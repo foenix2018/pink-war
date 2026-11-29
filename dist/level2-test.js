@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {createFunctionalProp} from './functional-props.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -184,14 +185,7 @@ function sign(text,x,y,z,width,color,side=1){
  const group=districtSigns.create(text,{width,height:width*.31});group.position.set(x,y,z);group.rotation.y=-side*Math.PI/2;root.add(group);return group;
 }
 
-function mark(x,y,z,hex=0x66dbe8){
- const group=new T.Group();group.position.set(x,y,z);
- group.add(new T.Mesh(new T.CylinderGeometry(.58,.7,.12,24),materials.iron));
- const halo=new T.Mesh(new T.TorusGeometry(.7,.027,6,32),glow(hex));halo.rotation.x=-Math.PI/2;halo.position.y=.18;group.add(halo);
- const rod=new T.Mesh(new T.CylinderGeometry(.05,.05,1.4,8),materials.black);rod.position.y=.75;group.add(rod);
- const dot=new T.Mesh(new T.IcosahedronGeometry(.19,1),glow(hex));dot.position.y=1.6;group.add(dot);root.add(group);
- beacons.push({group,halo,dot});
-}
+function mark(o,index){const station=createObjectiveStation(T,root,{...o,id:'street-'+index,number:index+1},{low:low()});beacons.push({station,index});}
 function pipesAlongFacade(x,z,len,height){
  for(let j=0;j<2;j++){const xx=x+(x>0?-.11:.11),zz=z-len/2+.9+j*1.15;
   beam([xx,1,zz],[xx,height-1,zz],.09,j?materials.rust:materials.iron,7);
@@ -402,7 +396,7 @@ function props(){
  const transit=sign('TRANSIT',0,7.7,-62.55,3.6,'#a4b7ac',-1);transit.rotation.y=0;
  const door=solid(0,3.7,-63,.38,7.2,8,materials.black,false);door.visible=false;
  archive(-5,-57,'TRANSIT / SORTIE','transit');collisions.push({x:-5,z:-57,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
- for(const o of objectives)mark(o.x,o.y+.28,o.z,o.y>0?0xffc16c:0x6addf1);
+ objectives.forEach(mark);
  details.finish();
 }
 function weather(){
@@ -856,7 +850,7 @@ function gameTick(dt){
  weapon.userData.setLevel?.(game.suitStage||game.hideoutArmorLevel||game.equipment?.level||1);
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  if(rain)rain.position.y=-(game.time*9%18);
- for(const b of beacons){b.halo.rotation.z+=dt*.4;b.dot.position.y=1.6+Math.sin(game.time*2)*.13;}
+ for(const b of beacons)b.station.setState(stage>b.index,stage===b.index);
  updateHUD();
 }
 let lastMinimalHudStage=-1;let combatHud=null;
