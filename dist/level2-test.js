@@ -41,6 +41,8 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import {buildGun,attachViewmodelLight} from './weapons.js';
 import {createDistrictArchitecture} from './level2-architecture.js';
+import {installM02Assets} from './m02-cc0-assets.js';
+let cc0Assets=null,m02CrateFallbacks=[];
 import {createEnvironmentFinish} from './m02-environment-finish.js';
 import {installLeanPBR} from './level2-materials.js';
 import {createStreetAtmosphere} from './level2-atmosphere.js';
@@ -358,6 +360,7 @@ function stairsAndSkybridges(){
  for(let i=-4;i<=4;i++)beam([i*2.2,11.5,-18],[i*2.2,12,-18],.06,materials.black);
 }
 function props(){
+ m02CrateFallbacks=[];
  const details=createVesperProps(T,root,{low:low()});
  electricPortals=createElectricPortalSet(T,scene,{height:3.5,poolSize:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend});
 
@@ -379,10 +382,15 @@ function props(){
  archive(-8,14,'GALERIE / HELIX','galerie');collisions.push({x:-8,z:14,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
  const crateGeometry=bevelBox(1.2,1,1.15,.055,1),lidGeometry=bevelBox(1.25,.10,1.2,.035,1),cratePaint=mat(0x4c5650,.83,.28);
  for(let i=0;i<9;i++){const z=29-i*2.2,x=(i%2?1:-1)*7;
+  const start=root.children.length;
   const crate=new T.Mesh(crateGeometry,cratePaint);crate.position.set(x,.5,z);crate.userData.staticBox=true;crate.castShadow=!low();crate.receiveShadow=true;root.add(crate);
   const lid=new T.Mesh(lidGeometry,materials.iron);lid.position.set(x,1.02,z);lid.userData.staticBox=true;root.add(lid);
   for(const dx of [-.39,.39])solid(x+dx,.51,z,.045,1.02,1.17,materials.dark,false);
   solid(x,.55,z+.59,.20,.15,.025,materials.warning,false);
+  const fallback=root.children.slice(start);
+  // Preserve these as individually removable until the optional model is ready.
+  fallback.forEach(o=>o.userData.staticBox=false);
+  m02CrateFallbacks.push({x,y:0,z,yaw:0,fallback});
   details.accessories({kind:'crates',x,z,hx:.6,hz:.575,height:1.08});
   collisions.push({x,z,hx:.63,hz:.6,y:0,height:1.08,surface:'metal'});
  }
@@ -460,6 +468,7 @@ function createEnvironment(){
  warZone=createWarZone(T,root,materials,collisions,{performance:low()});weather();
  const neons=createLevelNeons(T,root,{low:low(),metal:materials.iron,back:materials.dark,materials:[materials.cyan,materials.amber,materials.red,materials.rose,materials.blue,materials.white]});
  neons.meshes();neons.build();root.userData.neons=neons.stats();optimizeStaticBoxes();
+ cc0Assets=installM02Assets(T,root,{low:low()||profile.phone,crates:m02CrateFallbacks});
  // 3.70: the enclave of the covered market (north) and the transit tower (south) close the two ends of the street.
  try{extArt=createM02ExtensionArt(T,scene,{quality:low()?'low':'normal',accent:characterId==='lylu'?0x4da8ff:0xff4fa1,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,p)=>doorAudio.update(d,p)});extArt.build(extensionObstacles());}
  catch(error){console.warn('M02 extension dressing degraded, the mission stays playable:',error);extArt=null;}
@@ -1136,7 +1145,7 @@ window.addEventListener('orientationchange',()=>{cancelAim();keys.clear();});
 window.addEventListener('pointerdown',e=>reconcileAimModifiers(keys,e),{capture:true});
 window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'3.80.0',fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
  weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],capacity:game?.weapon.capacity,enemies:game?.enemies.length,
- shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
+ shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,cc0Assets:cc0Assets?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
  effects:combatEffects?.stats(),projectedShields:armorFx?.shieldStats(),armor:game&&{shieldDeployed:!!game.player.shieldDeployed,shield:game.player.shield,shieldCapacity:game.shieldCapacity,shieldCharging:game.shieldCharging,charges:game.charges,thrown:game.thrownCharges.length,meleeAt:game.meleeAt}}),
  // QA hooks (?debug=1): world data, teleport, look, clear machines, advance the clock.
  debug:new URLSearchParams(location.search).has('debug')?{get game(){return game;},collisions,floors,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});if(game.state==='playing'){game.step(1/60,{});extension?.update();}},look:(y,p)=>{yaw=y;pitch=p;},clear:()=>{game.enemies.length=0;extension?.update();},skip:s=>{game.time+=s;extension?.update();},god:()=>{game.invulnerable=1e9;},interact:()=>interact(),
