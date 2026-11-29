@@ -515,7 +515,17 @@ function medicalCentre(scene, colliders) {
     for (const [fx, fz, len, ry] of [[cx, z2 + .06, w, 0], [cx, z1 - .06, w, 0], [x2 + .06, cz, d, Math.PI / 2], [x1 - .06, cz, d, Math.PI / 2]]) {
       for (let fl = 0; fl < Math.floor(h / 3.4); fl++) for (let k = 1.6; k < len - 1.2; k += 3.2) {
         const off = k - len / 2, wx = ry ? fx : fx + off, wz = ry ? fz + off : fz, lit = glow && (k * 7 + fl * 3) % 5 < 2.2;
-        slab(ry ? .08 : 1.8, 1.3, ry ? 1.8 : .08, wx, wz, Y + 1.3 + fl * 3.4, lit ? glow : dark, 0, false);
+        const wy=Y+1.3+fl*3.4,side=ry?Math.sign(fx-cx):Math.sign(fz-cz),px=wx+(ry?side*.065:0),pz=wz+(ry?0:side*.065);
+        slab(ry?.08:1.8,1.3,ry?1.8:.08,wx,wz,wy,lit?glow:dark,0,false);
+        // External masonry reveals and metal frames remain against the solid building.
+        for(const u of [-.91,.91])slab(ry?.15:.10,1.42,ry?.10:.15,px+(ry?0:u),pz+(ry?u:0),wy-.06,metal,0,false);
+        for(const yy of [wy-.065,wy+1.30])slab(ry?.20:2.02,.085,ry?2.02:.20,px,pz,yy,metal,0,false);
+        slab(ry?.14:.065,1.25,ry?.065:.14,px,pz,wy+.025,metal,0,false);
+        slab(ry?.34:2.10,.10,ry?2.10:.34,px,pz,wy-.14,concrete,0,false);
+        if(hash(k,fl+x1)>.72){
+          const stainX=px+(ry?side*.015:-.62),stainZ=pz+(ry?-.62:side*.015);
+          slab(ry?.015:.14,.62,ry?.14:.015,stainX,stainZ,wy-.72,moss,0,false);
+        }
         if (lit) glows.push([wx, Y + 2 + fl * 3.4, wz, glow === pink ? 0xff4fa8 : 0x5fd8ff]);
       }
     }
