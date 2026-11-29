@@ -293,10 +293,27 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function chassis(x, z, stage) {
     // A Brute in assembly: legs, torso frame, and (from stage 2) armour and the red reactor.
     const g = new T.Group(); g.position.set(x, 1.2, z); add(g);
-    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.BoxGeometry(.5, 1.8, .6), M.graphite); leg.position.set(s * .6, .9, 0); g.add(leg); }
-    const torso = new T.Mesh(new T.BoxGeometry(1.9, 1.3, 1.2), stage > 0 ? M.graphite : M.steel); torso.position.y = 2.4; g.add(torso);
-    if (stage > 1) { const plate = new T.Mesh(new T.BoxGeometry(2.1, .9, .2), M.dark); plate.position.set(0, 2.5, .7); g.add(plate); const core = new T.Mesh(new T.SphereGeometry(.22, 10, 8), M.ledRed); core.position.set(0, 2.5, .82); g.add(core); }
-    for (const s of [-1, 1]) { const arm = new T.Mesh(new T.BoxGeometry(.4, 1.6, .45), M.graphite); arm.position.set(s * 1.25, 2.1, 0); g.add(arm); }
+    const mount=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const p=new T.Mesh(geo,mat);p.position.set(x,y,z);p.rotation.set(rx,ry,rz);g.add(p);return p;};
+    // Mechanical joints, hydraulic pistons and shaped armour follow the original chassis envelope.
+    for(const side of [-1,1]){
+      const x=side*.6;
+      mount(new T.CylinderGeometry(.24,.32,.81,low?8:12),M.graphite,x,1.30,0);
+      mount(new T.SphereGeometry(.25,10,8),M.steel,x,.83,0);
+      mount(new T.CylinderGeometry(.18,.27,.64,low?8:12),M.graphite,x,.40,.025);
+      mount(new T.CylinderGeometry(.073,.073,.65,8),M.steel,x+side*.23,.5,.10);
+      mount(new T.CylinderGeometry(.17,.20,.22,10),M.dark,x,.11,.12);
+      mount(new T.SphereGeometry(.27,10,8),M.steel,side*1.12,2.64,0);
+      mount(new T.CylinderGeometry(.18,.24,.60,10),M.graphite,side*1.30,2.32,0,0,0,side*.13);
+      mount(new T.SphereGeometry(.20,10,8),M.dark,side*1.36,1.99,0);
+      mount(new T.CylinderGeometry(.16,.22,.56,10),M.steel,side*1.36,1.64,0);
+    }
+    mount(new T.CylinderGeometry(.52,.69,1.05,8),stage>0?M.graphite:M.steel,0,2.35,0,0,Math.PI/8);
+    for(const side of [-1,1])mount(new T.CylinderGeometry(.23,.39,.88,6),M.graphite,side*.48,2.45,.15,0,0,side*.23);
+    if(stage>1){
+      mount(new T.CylinderGeometry(.43,.58,.20,8),M.dark,0,2.47,.46,Math.PI/2);
+      mount(new T.TorusGeometry(.28,.045,6,18),M.steel,0,2.47,.58);
+      mount(new T.SphereGeometry(.22,12,8),M.ledRed,0,2.47,.62);
+    }
     line.chassis.push({ g, z0: z });
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
