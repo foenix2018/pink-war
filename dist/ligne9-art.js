@@ -468,9 +468,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Machines with animation (pump motor, dynamic rack LEDs) remain specialized.
     const replacement={booth:'booth','ticket-machine':'ticket-machine',stretcher:'stretcher',cot:'cot',
       cabinet:'cabinet',table:'desk',desk:'desk',bench:'bench',kiosk:'kiosk',
-      vending:'vending',winch:'winch'};
+      vending:'vending',winch:'winch',crates:'crate-stack',barrier:'jersey-barrier','cable-drum':'cable-reel'};
     if(replacement[o.kind]){
-      const model=createFunctionalProp(T,replacement[o.kind],{w,d,h,low,M});
+      const model=createFunctionalProp(T,replacement[o.kind],{w,d,h,low,M:o.kind==='barrier'?{...M,paintedMetal:M.concrete}:M});
       model.position.set(o.x,y,o.z);add(model);
       if(o.kind==='booth')sign(signTex('GUICHET',{bg:'#0d3b5e'}),
         x2+.02,y+h-.45,o.z,Math.PI/2,Math.min(2.6,d*.9),.5);
