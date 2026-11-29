@@ -101,7 +101,34 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const x of [-111,-95]){box(x,8,72,4,8,2.2,'dark');box(x,8,73.15,.15,6,.08,'pink');}box(-103,12,72,17,1.1,2.1,'steel');sign('AEGIS · ACCÈS D’URGENCE',-103,11.3,73.1,14,1.6);light(-103,9,69,0xff318f,95,21);
  // Civilian encampment / infirmary: fabric shelters, cots, equipment and emergency vehicles off the route.
  for(const [x,z] of [[-87,39],[-67,49],[-57,20]]){for(const dx of [-2.8,2.8])for(const dz of [-3.5,3.5])beam([x+dx,4,z+dz],[x+dx,6.65,z+dz],.085,'steel');for(const s of [-1,1]){const roof=mesh(new T.BoxGeometry(3.15,.09,7.3),mats.fabric,x+s*1.4,7.0,z);roof.rotation.z=s*-.31;box(x+s*1.8,5.9,z+3.55,1.4,1.7,.08,'fabric');}box(x,6.4,z+3.59,1.15,.22,.05,'red');box(x,6.4,z+3.62,.22,.9,.05,'red');for(const dx of [-1.4,1.4]){box(x+dx,4.65,z,1.8,.13,.68,'white');for(const dz of [-.25,.25])for(const sx of [-.7,.7])beam([x+dx+sx,4,z+dz],[x+dx+sx,4.58,z+dz],.055,'steel');}equipment(x-2.8,z+2.7,4);}
- function truck(x,z,y){box(x,y+.65,z,2.7,.45,6.6,'steel');box(x,y+1.9,z-1.8,2.6,2,2,'dark');box(x,y+2.25,z+.8,2.6,2.5,3.2,'white');box(x,y+2.35,z-2.81,2,.8,.05,'glass');for(const dx of [-1.4,1.4])for(const dz of [-2,2]){let wheel=mesh(new T.CylinderGeometry(.48,.48,.36,14),mats.rubber,x+dx,y+.48,z+dz);wheel.rotation.z=Math.PI/2;}box(x,y+2.2,z+2.45,.85,.15,.06,'red');box(x,y+2.2,z+2.48,.15,.85,.06,'red');}
+ function truck(x,z,y){
+  // Ambulance: sloped cab, separate equipment body, working wheel silhouettes and rear doors.
+  const side=new T.Shape();for(const [i,p] of [[-2.90,.8],[-2.90,1.62],[-2.47,1.78],[-1.87,2.70],[-.72,2.70],[-.58,.82]].entries()){if(i)side.lineTo(...p);else side.moveTo(...p);}side.closePath();
+  const cab=mesh(new T.ExtrudeGeometry(side,{depth:2.35,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:1}),mats.white,x+1.175,y,z);cab.rotation.y=-Math.PI/2;
+  box(x,y+.75,z,2.55,.32,6.35,'steel');
+  box(x,y+2.02,z+.83,2.55,2.25,3.28,'white');
+  box(x,y+3.16,z+.83,2.62,.14,3.34,'steel');
+  const wind=mesh(new T.PlaneGeometry(2.05,.91),mats.glass,x,y+2.20,z-2.20);wind.rotation.set(-.58,Math.PI,0);
+  for(const q of [-1,1]){
+    box(x+q*1.22,y+2.24,z-1.26,.035,.57,.88,'glass');
+    box(x+q*1.25,y+1.57,z-1.32,.045,.06,.32,'rubber');
+    box(x+q*1.30,y+1.17,z+.83,.045,.18,3.2,'red');
+    box(x+q*1.28,y+1.91,z+1.04,.045,1.45,1.15,'steel');
+    box(x+q*1.31,y+1.77,z+.78,.05,.10,.28,'rubber');
+    for(const dz of [-2,2]){
+      const wheel=mesh(new T.CylinderGeometry(.49,.49,.37,compact?12:20),mats.rubber,x+q*1.37,y+.49,z+dz);wheel.rotation.z=Math.PI/2;
+      const hub=mesh(new T.CylinderGeometry(.25,.25,.035,12),mats.steel,x+q*1.58,y+.49,z+dz);hub.rotation.z=Math.PI/2;
+    }
+    box(x+q*.60,y+2.05,z+2.49,1.14,1.92,.055,'white');
+    box(x+q*.53,y+2.49,z+2.525,.68,.44,.02,'glass');
+    box(x+q*.13,y+1.83,z+2.54,.08,.25,.08,'steel');
+    box(x+q*1.10,y+1.02,z+2.52,.17,.25,.04,'red');
+    box(x+q*.80,y+1.43,z-2.94,.42,.17,.055,'warm');
+  }
+  box(x,y+1.16,z-2.95,1.20,.19,.06,'dark');
+  for(let i=0;i<6;i++)box(x-.48+i*.19,y+1.16,z-2.99,.07,.16,.03,'steel');
+  box(x,y+2.20,z+2.55,.78,.14,.03,'red');box(x,y+2.20,z+2.56,.14,.78,.03,'red');
+ }
  truck(-88,22,4);truck(-57,43,4);
  sign('REFUGE · INFIRMERIE',-87,8.2,42.8,7,1.1);lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
