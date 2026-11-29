@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createFunctionalProp,FUNCTIONAL_KINDS} from '../dist/functional-props.js';
-for(const kind of ['crate-stack','pipe-rack','jersey-barrier','cable-reel']){
+for(const kind of ['crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer']){
  test(kind+' has constructed geometry rather than a placeholder',()=>{
   assert.ok(FUNCTIONAL_KINDS.includes(kind));
   const M={steel:new T.MeshStandardMaterial(),wood:new T.MeshStandardMaterial(),paintedMetal:new T.MeshStandardMaterial(),dark:new T.MeshStandardMaterial(),yellow:new T.MeshStandardMaterial(),rubber:new T.MeshStandardMaterial()};
