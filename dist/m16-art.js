@@ -128,7 +128,11 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  const alarmLamps=[];for(const r of L.ROOMS){const o=mesh(new T.SphereGeometry(.17,12,8),new T.MeshBasicMaterial({color:0x382122}),r.x,r.height+4.5,r.z+r.d/2+.1);alarmLamps.push(o);}
  for(const q of [-1,1]){box(-150+q*11,15,100,2.3,6,3.2,'concrete');box(-150+q*11,18.1,100,2.5,.3,3.4,'snow');}box(-150,18,100,21,1.2,1.7,'dark');sign('REFUGE TEMPORAIRE',-150,18,101,10,.8,'#ddd',{sub:'PINK / ZONE MÉDICALE'});
  // AEGIS landing pad and engineered VTOL with distinct fuselage, wings, rotors and skid assemblies.
- ring(135,12.065,110,15,.12,'warm');ring(135,12.07,110,12,.065,'white');for(const q of [-1,1])box(135+q*2,12.03,110,.35,.05,4,'white');box(135,12.03,110,4,.05,.35,'white');
+ // AEGIS landing-zone hardware: protected edge lamps and existing H marking.
+ for(const q of [-1,1])for(const u of [-10,-5,0,5,10]){
+  box(135+u,12.065,110+q*11.8,.34,.13,.26,'dark');box(135+u,12.147,110+q*11.8,.18,.035,.14,'warm');
+  box(135+q*11.8,12.065,110+u,.26,.13,.34,'dark');box(135+q*11.8,12.147,110+u,.14,.035,.18,'warm');
+ }for(const q of [-1,1])box(135+q*2,12.03,110,.35,.05,4,'white');box(135,12.03,110,4,.05,.35,'white');
  const ax=150,az=120;const hull=(pts,y,depth,m)=>{const sh=new T.Shape();pts.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));sh.closePath();const o=mesh(new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.09,bevelSize:.12,bevelSegments:2}),mats[m],ax,y,az);o.rotation.x=-Math.PI/2;};
  hull([[-1.5,-4],[-2,1],[-1,4],[1,4],[2,1],[1.5,-4]],12.8,1.2,'dark');inst('sphere','glass',ax,14.1,az+1.9,1.25,.55,1.55);
  for(const q of [-1,1]){hull([[q*1,-2],[q*6,-2.5],[q*6,0],[q*2,2]],13.1,.30,'steel');cyl(ax+q*4.8,13.55,az-.5,1.22,.65,'dark');cyl(ax+q*4.8,13.91,az-.5,.96,.12,'steel');for(let j=0;j<6;j++){const a=j*Math.PI/3;box(ax+q*4.8+Math.cos(a)*.48,14.01,az-.5+Math.sin(a)*.48,.15,.06,.64,'dark',a);}beam([ax+q*1.1,13,az-2],[ax+q*1.45,12.15,az-2],.18);box(ax+q*1.45,12.1,az,.28,.2,4.8,'rubber');}
