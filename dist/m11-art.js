@@ -208,7 +208,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  buildM11Aircraft(T,kit,low);
  kit.finish();
  const markerGeometry=new T.TorusGeometry(.43,.026,6,24);
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:11,low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
   const marker=markers.get(id);
