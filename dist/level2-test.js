@@ -1,3 +1,4 @@
+import {createFunctionalProp} from './functional-props.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {frameDelta} from './frame-timing.js';
@@ -380,12 +381,10 @@ function props(){
  for(const x of [-4.35,-1.65])beam([x,0,54.8],[x,3.65,54.8],.035,materials.iron);
  // Market checkout + HELIX terminal.
  archive(-8,14,'GALERIE / HELIX','galerie');collisions.push({x:-8,z:14,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
- const crateGeometry=bevelBox(1.2,1,1.15,.055,1),lidGeometry=bevelBox(1.25,.10,1.2,.035,1),cratePaint=mat(0x4c5650,.83,.28);
+ const cratePaint=mat(0x4c5650,.83,.28);
  for(let i=0;i<9;i++){const z=29-i*2.2,x=(i%2?1:-1)*7;
   const start=root.children.length;
-  const crate=new T.Mesh(crateGeometry,cratePaint);crate.position.set(x,.5,z);crate.userData.staticBox=true;crate.castShadow=!low();crate.receiveShadow=true;root.add(crate);
-  const lid=new T.Mesh(lidGeometry,materials.iron);lid.position.set(x,1.02,z);lid.userData.staticBox=true;root.add(lid);
-  for(const dx of [-.39,.39])solid(x+dx,.51,z,.045,1.02,1.17,materials.dark,false);
+  const crate=createFunctionalProp(T,'crate-stack',{w:1.26,d:1.2,h:1.08,low:low(),M:{...materials,wood:cratePaint,paintedMetal:cratePaint,steel:materials.iron}});crate.position.set(x,0,z);root.add(crate);
   solid(x,.55,z+.59,.20,.15,.025,materials.warning,false);
   const fallback=root.children.slice(start);
   // Preserve these as individually removable until the optional model is ready.
