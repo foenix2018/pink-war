@@ -532,6 +532,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         else { paper.position.set(0, 1.45, .012); lamp.position.set(.22, 1.62, .02); lamp.scale.setScalar(.5); }
         g.add(paper);
       }
+      if(!at.o&&!moving&&it.id!=='radio'&&it.id!=='badge'){
+        part(M.steel,.46,.075,.36,0,.038,0);part(M.dark,.09,1.18,.09,0,.63,-.055);
+        part(M.plate,.48,.35,.075,0,1.32,-.045);
+      }
       devices.set(it.id, { it, lamp, moving, control, done: false, available: false, turn: 0 });
     }
   }
