@@ -73,16 +73,14 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   panel.position.set(0,-1.75,.209);group.add(panel);return panel;
  });
 
- const ringGeometry=new T.TorusGeometry(.65,.034,8,32);
  const beaconBase=new T.CylinderGeometry(.098,.12,.12,12),beaconLens=new T.CylinderGeometry(.074,.083,.105,12);
  const beaconHousing=new T.MeshStandardMaterial({color:0x38434c,metalness:.67,roughness:.45});
  for(const it of INTERACTIONS){
   const g=new T.Group();g.position.set(it.x,it.y,it.z);g.name='Objectif '+it.number;root.add(g);
-  const ring=addMesh(ringGeometry,glow(0xff4e9f),[0,.062,0],g);ring.rotation.x=-Math.PI/2;
   const beaconX=(it.consoleOffset??2.6)+.37;
   addMesh(beaconBase,beaconHousing,[beaconX,1.86,-.29],g);
   const beacon=addMesh(beaconLens,glow(0xff6cb4),[beaconX,1.969,-.29],g);
-  devices.set(it.id,{group:g,ring,beacon,done:false,available:false});
+  devices.set(it.id,{group:g,beacon,done:false,available:false});
  }
  // A soft, layered volume gives waterfall spray a thickness, without a fullscreen fog pass.
  const foamCanvas=document.createElement('canvas');foamCanvas.width=foamCanvas.height=128;const fc=foamCanvas.getContext('2d'),fg=fc.createRadialGradient(64,64,2,64,64,63);fg.addColorStop(0,'rgba(220,247,241,.55)');fg.addColorStop(.45,'rgba(189,228,223,.2)');fg.addColorStop(1,'rgba(189,228,223,0)');fc.fillStyle=fg;fc.fillRect(0,0,128,128);const foamMap=new T.CanvasTexture(foamCanvas);
@@ -195,7 +193,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    mesh.visible=dx*dx+dz*dz<(mesh.visible?78:72)**2;
   }
   cascade.update(t);waterFX.update(t,eye?.position);coreLight.intensity=(janus?1900:690)*(1+Math.sin(t*1.7)*.035);
-  for(const v of devices.values()){v.group.visible=v.available||v.done;v.ring.material.color.setHex(v.done?0x65e6ae:0xff4e9f);v.beacon.material.color.setHex(v.done?0x85e3b1:0xff6cb4);}
+  for(const v of devices.values()){v.group.visible=v.available||v.done;v.beacon.material.color.setHex(v.done?0x85e3b1:0xff6cb4);}
   for(const p of mist){p.mesh.position.copy(p.base);p.mesh.position.x+=Math.sin(t*.4+p.phase)*1.2;p.mesh.position.y+=Math.sin(t*.7+p.phase)*.6;if(eye?.quaternion)p.mesh.quaternion.copy(eye.quaternion);}
   for(const [i,b]of beams.entries()){const end=b.end.clone();end.x+=Math.sin(t*.28+i)*1.7;end.z+=Math.cos(t*.22+i)*1.7;const delta=b.origin.clone().sub(end);b.mesh.position.copy(b.origin).add(end).multiplyScalar(.5);b.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.clone().normalize());b.mesh.scale.y=delta.length()/b.h;}
   for(let i=0;i<petals.count;i++){const p=petalRest[i],fall=(t*.65+p.phase)%20;temp.position.set(p.x+Math.sin(t*.3+p.phase)*2,p.y-fall,p.z+Math.cos(t*.2+p.phase)*2);temp.rotation.set(t+p.phase,p.phase+t*.2,t*.5);temp.updateMatrix();petals.setMatrixAt(i,temp.matrix);}petals.instanceMatrix.needsUpdate=true;
@@ -218,10 +216,10 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    skyMap?.dispose();radiance.dispose();foamMap.dispose();cascade.dispose();waterFX.dispose();
    for(const m of [...falls,...waters])m.geometry.dispose();
    for(const p of mist){p.mesh.geometry.dispose();p.mesh.material.dispose();}
-   for(const {ring,beacon}of devices.values()){ring.material.dispose();beacon.material.dispose();}
+   for(const {beacon}of devices.values())beacon.material.dispose();
    for(const b of beams)b.mesh.geometry.dispose();
    beams[0]?.mesh.material.dispose();
-   ringGeometry.dispose();beaconBase.dispose();beaconLens.dispose();beaconHousing.dispose();
+   beaconBase.dispose();beaconLens.dispose();beaconHousing.dispose();
    petals.dispose();petals.geometry.dispose();petals.material.dispose();feedGeo.dispose();
   }
  };
