@@ -500,7 +500,7 @@ function ruins(scene, colliders) {
 }
 // The Centre de la Cascade, the VEILLE team's medical antenna, swallowed by the forest; its extraction court to the
 // south (the N-08 lands there), the servers wing and the archives wing to the east, water tanks and a mast on the roof.
-function medicalCentre(scene, colliders) {
+function medicalCentre(scene, colliders, low=false) {
   const concreteTex = canvasTexture(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = fbm(x * .05, y * .05) * .55 + hash(x, y) * .25 + (y % 64 < 2 ? -.25 : 0), v = 120 + n * 110, i = (y * w + x) * 4; img.data[i] = v; img.data[i + 1] = v * .98; img.data[i + 2] = v * .93; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); });
   concreteTex.wrapS = concreteTex.wrapT = T.RepeatWrapping;
   const concrete = new T.MeshStandardMaterial({ map: concreteTex, color: 0xb8b2a6, roughness: .95 }), dark = new T.MeshStandardMaterial({ color: 0x15181b, roughness: .7 }),
@@ -519,7 +519,7 @@ function medicalCentre(scene, colliders) {
     const ay=Y-.4;
     // Solid gameplay envelope retained, visual core is recessed behind independently constructed facade bays.
     slab(w-.36,h,d-.36,cx,cz,ay,concrete,0,false);colliders.push({x:cx,z:cz,hx:w/2+.35,hz:d/2+.35,ry:0,top:ay+h});
-    const arch=architectureKit(T,scene,{concrete,steel:metal,dark,glass:dark},false);
+    const arch=architectureKit(T,scene,{concrete,steel:metal,dark,glass:dark},low);
     if(!broken)arch.profile(x1,x2,z1,z2,ay+h+.50,Math.min(1.5,w*.08),'shed');
     for(const [fx,fz,len,along,side] of [[cx,z2,w,true,1],[cx,z1,w,true,-1],[x2,cz,d,false,1],[x1,cz,d,false,-1]]){
       const p=(u,y,t)=>[fx+(along?u:side*t),y,fz+(along?side*t:u)];
@@ -923,7 +923,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders); const centre = medicalCentre(scene, colliders); const grotte = cave(scene); sunbeams(scene);
+  ruins(scene, colliders); const centre = medicalCentre(scene, colliders, quality==='low'); const grotte = cave(scene); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.
