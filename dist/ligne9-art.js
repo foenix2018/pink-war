@@ -781,6 +781,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
           const plate = new T.Mesh(new T.PlaneGeometry(.6, .22), new T.MeshStandardMaterial({ map: signTex('POMPE A', { bg: '#c9a227', fg: '#16181a', w: 256, h: 96 }) })); plate.position.set(0, 2.05, .23); g.add(plate);
         }
       }
+      if(!at.o&&!moving&&it.id!=='relais-orme'){
+        // Free-standing mount for controls/documents that have no existing wall or table.
+        part(M.steel,.46,.075,.36,0,.038,0);part(M.dark,.09,1.18,.09,0,.63,-.055);
+        part(M.plate,.48,.35,.075,0,1.32,-.045);
+      }
       devices.set(it.id, { it, g, lamp, moving, control, done: false, available: false, turn: 0 });
     }
   }
