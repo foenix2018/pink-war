@@ -1,4 +1,4 @@
-import {createM01ExtensionArchitecture} from './m01-architecture.js?v=1';
+import {createM01ExtensionArchitecture} from './m01-architecture.js?v=2';
 import {createM01CC0Dressing} from './m01-cc0-detail.js?v=1';
 import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createFPSChapter} from './fps-environments.js';

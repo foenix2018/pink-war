@@ -16,7 +16,7 @@ function builder(T,parent,materials,low){
 export function createM01ExtensionArchitecture(T,parent,M,{low=false}={}){
  const k=builder(T,parent,M,low),{steel,dark,stone,paint,glass,roof,B,rod,panel,stats}=k;
  function cover(x1,x2,z1,z2,y,rise,style){
-  const span=x2-x1,P=style==='saw'?[[0,0],[.24,1],[.28,.08],[.52,1],[.56,.08],[.80,1],[.84,.08],[1,0]]:style==='vault'?[[0,0],[.12,.58],[.29,.88],[.5,1],[.71,.88],[.88,.58],[1,0]]:[[0,0],[.5,1],[1,0]];
+  const span=x2-x1,P=style==='lean'?[[0,1],[1,0]]:style==='saw'?[[0,0],[.24,1],[.28,.08],[.52,1],[.56,.08],[.80,1],[.84,.08],[1,0]]:style==='vault'?[[0,0],[.12,.58],[.29,.88],[.5,1],[.71,.88],[.88,.58],[1,0]]:[[0,0],[.5,1],[1,0]];
   stats.roofSections++;
   for(let i=0;i<P.length-1;i++){const [u,v]=P[i],[U,V]=P[i+1],x=x1+u*span,X=x1+U*span,Y=y+v*rise,YY=y+V*rise;
    const m=style==='greenhouse'||(style==='saw'&&i%2===1)?glass:roof;
@@ -30,7 +30,8 @@ export function createM01ExtensionArchitecture(T,parent,M,{low=false}={}){
  }
  // Station: folded industrial roof on the apparatus bay; archive roof is separate from its greenhouse.
  cover(-97,-80,74,96,7.65,2.1,'saw');
- cover(-97,-84,44,74,7.65,1.1,'gable');
+ // Existing west facade is 7.6 m, east facade 3.4 m. The roof must meet both.
+ cover(-97,-80,44,74,3.45,4.20,'lean');
  cover(-30,14,-97,-68,6.48,2.3,'vault');
  cover(14,42,-97,-68,10.08,3.4,'greenhouse');
  // Exposed greenhouse trusses above the existing floor and door openings.
