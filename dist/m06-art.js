@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -532,6 +533,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
+      stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
       buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
