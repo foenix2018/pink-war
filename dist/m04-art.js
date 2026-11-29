@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -371,6 +372,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   return {
     root, M, sun:moon, openPortal,get ready(){return Promise.all([photo.ready,station.ready]);},
     build(obstacles) {
+      stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
       buildGrounds(); buildDecks(); buildWalls(obstacles); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
