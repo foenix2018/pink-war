@@ -344,6 +344,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;

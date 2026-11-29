@@ -464,6 +464,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // ---------- Props from the colliders ----------
   const fans = [], pumpRotors = [], racks = [];
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y || 0, h = o.height, along = w >= d;
     // Functional silhouettes replace previous heavy box-based station props.

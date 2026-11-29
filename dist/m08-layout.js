@@ -134,6 +134,11 @@ function props() {
   add('cooling', 82, -48, 3, 3, 3); add('cooling', 94, -48, 3, 3, 3);
   // Lift lobby: crates.
   add('crates', 80, -6, 1.2, 1.2, 1.4);
+  add('workbench',-96,18,0.5,0.9,1,'metal',{architectureC:true,interiorZone:'ateliers'});
+  add('cabinet',-96,-16,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'securite'});
+  add('cabinet',42.8,-24,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'centre'});
+  add('desk',-96,-55,0.5,0.9,0.9,'metal',{architectureC:true,interiorZone:'archives'});
+  add('cabinet',73,-49,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'supervision'});
   return out.map(o => o.y ? { ...o } : o);
 }
 
