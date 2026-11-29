@@ -3,11 +3,11 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v1';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v2';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel'
 ]);
 export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
@@ -292,7 +292,59 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
      box(shadow,[.07,.065,D*.41],[x,y+.17,D*.02]);
    }
  }
- if(['cot','bed','stretcher'].includes(kind))bed();
+ // Distinct construction, not rounded placeholder volumes. All dimensions fit the collision hull.
+ function crateStack(){
+   const wood=material('wood','paintedMetal','plate'),count=H>1.05?2:1,hh=H/count;
+   for(let i=0;i<count;i++){
+    const y=i*hh, cw=W*(i?.85:.96), cd=D*(i?.85:.96),t=Math.min(.065,hh*.11,cw*.09,cd*.09);
+    box(shadow,[cw,.08,cd],[0,y+.04,0]);
+    box(wood,[cw*.87,hh*.76,cd*.87],[0,y+hh*.48,0],[],t*.55);
+    for(const sx of sides)for(const sz of sides)box(steel,[t,hh*.88,t],[sx*(cw/2-t/2),y+hh*.5,sz*(cd/2-t/2)],[],t*.15);
+    for(const yy of [y+hh*.13,y+hh*.88]){
+     for(const sz of sides)box(steel,[cw,t,t],[0,yy,sz*(cd/2-t/2)]);
+     for(const sx of sides)box(steel,[t,t,cd],[sx*(cw/2-t/2),yy,0]);
+    }
+    for(const sz of sides){
+     for(const x of [-cw*.24,0,cw*.24])box(body,[cw*.20,hh*.54,t*.48],[x,y+hh*.48,sz*(cd*.44+t*.24)],[],t*.14);
+     for(const x of [-cw*.29,cw*.29])box(shadow,[cw*.12,t*1.3,t],[x,y+hh*.81,sz*(cd/2-t/2)]);
+    }
+    for(const x of [-cw*.27,cw*.27])box(steel,[cw*.13,.07,cd],[x,y+.035,0]);
+    box(body,[cw*.94,t,cd*.94],[0,y+hh-t/2,0]);
+   }
+ }
+ function pipeRack(){
+   const r=Math.min(D*.16,H*.08,.17);
+   for(const x of [-W*.43,0,W*.43]){
+    for(const z of [-D*.35,D*.35]){box(steel,[.10,H*.96,.10],[x,H*.48,z]);box(shadow,[.24,.07,.22],[x,.035,z]);}
+    for(const yy of [H*.31,H*.60,H*.87])box(steel,[.14,.10,D*.84],[x,yy-r-.04,0]);
+   }
+   for(const y of [H*.31,H*.60,H*.87])for(const z of [-D*.20,D*.20]){
+    cyl(body,[0,y,z],r,W*.95,[0,0,Math.PI/2]);
+    for(const x of [-W*.40,0,W*.40])cyl(steel,[x,y,z],r*1.2,.065,[0,0,Math.PI/2]);
+    for(const x of [-W*.46,W*.46])cyl(shadow,[x,y,z],r*.70,.025,[0,0,Math.PI/2]);
+   }
+ }
+ function jerseyBarrier(){
+   const profile=[[-D*.5,0],[-D*.5,H*.13],[-D*.34,H*.25],[-D*.20,H*.87],[-D*.14,H],[D*.14,H],[D*.20,H*.87],[D*.34,H*.25],[D*.5,H*.13],[D*.5,0]];
+   const shape=new T.Shape();profile.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+   const g=new T.ExtrudeGeometry(shape,{depth:W*.96,bevelEnabled:false,steps:1});g.translate(0,0,-W*.48);g.rotateY(Math.PI/2);a.add(g,body,null,!low);g.dispose();
+   for(const x of [-W*.33,W*.33]){box(shadow,[W*.14,H*.10,D*.96],[x,H*.05,0]);box(warm,[W*.13,H*.12,.025],[x,H*.78,D*.24]);}
+ }
+ function cableReel(){
+   const r=Math.min(H*.48,W*.47),len=D*.84,y=r;
+   cyl(shadow,[0,y,0],r*.62,len*.78,[Math.PI/2,0,0]);
+   for(const z of [-len*.48,len*.48]){
+    cyl(body,[0,y,z],r,.085,[Math.PI/2,0,0]);
+    cyl(steel,[0,y,z+Math.sign(z)*.047],r*.22,.05,[Math.PI/2,0,0]);
+    for(let i=0;i<6;i++){const t=i*Math.PI/3;rod(steel,[Math.cos(t)*r*.25,y+Math.sin(t)*r*.25,z+Math.sign(z)*.05],[Math.cos(t)*r*.86,y+Math.sin(t)*r*.86,z+Math.sign(z)*.05],.018);}
+   }
+   for(let i=0;i<(low?7:12);i++)tor(rubber,[0,y,-len*.33+i*len*.66/((low?7:12)-1)],r*.67,Math.min(.045,len*.025));
+ }
+ if(kind==='crate-stack')crateStack();
+ else if(kind==='pipe-rack')pipeRack();
+ else if(kind==='jersey-barrier')jerseyBarrier();
+ else if(kind==='cable-reel')cableReel();
+ else if(['cot','bed','stretcher'].includes(kind))bed();
  else if(kind==='bench')bench();
  else if(kind==='forklift')forklift();
  else if(kind==='railcar')locomotive();
