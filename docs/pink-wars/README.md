@@ -2,6 +2,8 @@
 
 **Répertoire de documents de création (ajouté le 22 octobre 2026)** · dépôt `foenix2018/pink-war` · **documentation uniquement, aucun changement de gameplay**.
 
+La [charte générale de création AAA V2.0](./CHARTE_CREATION_AAA_V2.md) définit les exigences artistiques, techniques et de livraison à appliquer aux prochains travaux sur Pink Wars.
+
 ## Ordre de lecture
 
 1. [Bible narrative complète](./BIBLE_NARRATIVE_V1.md) — titre, récit, chronologie, personnages, factions, enjeux, mondes, armes et fin ouverte.
