@@ -215,7 +215,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     if(o.kind==='fps-cover')return;
     if(planting&&['planter','hedge'].includes(o.kind)){planting.add(o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y;
-    const surface={bench:'bench',kiosk:'kiosk',scanner:'scanner',desk:'desk'};
+    const surface={bench:'bench',kiosk:'kiosk',scanner:'scanner',desk:'desk',console:'console',barrier:'jersey-barrier'};
     if(surface[o.kind]){
       const model=createFunctionalProp(T,surface[o.kind],{w,d,h:o.height,low,M});
       model.position.set(o.x,y,o.z);add(model);return;
