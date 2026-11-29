@@ -219,6 +219,10 @@ export function addTriageEquipment(T, kit, x, y, z, kind) {
     kit.add(new T.SphereGeometry(.11, 10, 6), 'white', [px, y + .798, pz], [0, 0, 0], [1, .65, 1]);
     cylinder([px, y + .899, pz], .035, .064, 'gold');
     ring([px, y + .634, pz], .110, .013, 'edge');
+    // Oxygen regulator assembly: valve, protected gauges and hose routed above the bottle.
+    cylinder([px,y+.96,pz],.026,.075,'edge');
+    for(const q of [-1,1]){kit.add(new T.CylinderGeometry(.055,.055,.025,12),'edge',[px+q*.065,y+.91,pz+.048],[Math.PI/2,0,0]);kit.add(new T.CircleGeometry(.043,12),'white',[px+q*.065,y+.91,pz+.064]);rod([px+q*.065,y+.91,pz+.067],[px+q*.065+.019,y+.927,pz+.067],.004,'rubber');}
+    rod([px,y+.91,pz-.02],[px+.08,y+.82,pz-.035],.013,'rubber');
     box([px, y + .045, pz], [.249, .064, .245], 'rubber');
     carryCase(kit, x - .92, y, z + 1.23, 0);
   } else {

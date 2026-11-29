@@ -1,3 +1,6 @@
+import {createM01ExtensionArchitecture,createM01LifeDetails,facadeWindows} from './m01-architecture.js?v=3';
+import {createM01CC0Dressing} from './m01-cc0-detail.js?v=1';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createLightShafts} from './light-shafts.js';
@@ -35,7 +38,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null;
+  let fpsChapter=null,cc0Detail=null,architecture=null,lifeDetails=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -275,7 +278,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   function buildRooms() {
     for (const r of ROOMS) {
       floorRect(FLOOR[r.look] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
-      if (!roofed(r) || r.look === 'greenhouse') continue;
+      if (!roofed(r) || r.look === 'greenhouse' || r.look === 'garage') continue; // expose the real industrial roof and trusses
       ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
       // Roof edges seen from the quarter and the relay terrace.
@@ -304,6 +307,24 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
       return;
     }
     const m = WALL[o.look] || SURFACE[o.surface];
+    const bays=y1===0&&y2===o.height?facadeWindows(o):[];
+    if(m&&bays.length){
+      const along=bays[0].along,len=2*(along?o.hx:o.hz);
+      const span=(mat,a,b,lo,hi,depth=0)=>{if(b-a<.002||hi-lo<.002)return;along?box(mat,o.x+a,o.x+b,lo,hi,z1-depth,z2+depth):box(mat,x1-depth,x2+depth,lo,hi,o.z+a,o.z+b);};
+      const trim=(u,y,w,h,d,mat)=>along?piece(mat,o.x+u,y,o.z,w,h,d):piece(mat,o.x,y,o.z+u,d,h,w);
+      let cursor=-len/2;
+      for(const p of bays){const a=p.u-p.w/2,b=p.u+p.w/2;span(m,cursor,a,0,y2);span(m,a,b,0,p.lo);const n=p.arch?12:1;
+       for(let j=0;j<n;j++){const A=a+j*p.w/n,B=a+(j+1)*p.w/n,u=(A+B)/2-p.u,top=p.arch?p.hi-p.arch+p.arch*Math.sqrt(Math.max(0,1-(u/(p.w/2))**2)):p.hi;
+        span(m,A,B,top,y2);const glassLo=p.lo+.06,glassHi=top-.055;trim((A+B)/2,glassLo,B-A,glassHi-glassLo,.045,M.glass);
+        if(p.arch)trim((A+B)/2,top-.075,B-A+.008,.10,.37,M.stone);
+       }
+       trim(a,p.lo,.085,p.hi-p.lo-p.arch,.36,M.frame);trim(b,p.lo,.085,p.hi-p.lo-p.arch,.36,M.frame);
+       trim(p.u,p.lo-.075,p.w+.28,.12,.48,M.stone);trim(p.u,p.lo+(p.hi-p.lo-p.arch)*.53,p.w,.065,.10,M.frame);
+       trim(p.u,p.lo,.065,p.hi-p.lo-.055,.09,M.frame);
+       if(!p.arch)trim(p.u,p.hi-.035,p.w+.13,.11,.37,M.frame);
+       cursor=b;stats.facadeWindows=(stats.facadeWindows||0)+1;
+      }span(m,cursor,len/2,0,y2);return;
+    }
     if (m) { box(m, x1, x2, y1, y2, z1, z2); return; }
     const band = 1.25;
     if (y1 < band) box(M.dirtyTile, x1, x2, y1, Math.min(band, y2), z1, z2, { skip: ['bottom', 'top'] });
@@ -383,6 +404,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
     if(furnishings.dress(o)||stationGear.dress(o))return;
+    const trueShapes={"drill-tower":"drill-tower","day-tank":"tank","stack":"rack","reception":"counter","cabinet":"cabinet"};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
+    if(o.kind==='switchboard'||o.kind==='rack'){const model=createFunctionalProp(T,o.kind==='rack'?'servers':'cabinet',{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,0,o.z);add(model);return;}
     switch (o.kind) {
       case 'drill-tower':
         box(M.concrete, x1, x2, 0, h, z1, z2);
@@ -621,7 +644,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   return {
     root, M,
     build(obstacles) {
-      placeFixtures(); buildRooms(); buildWalls(obstacles);
+      placeFixtures(); buildRooms(); buildWalls(obstacles); architecture=createM01ExtensionArchitecture(T,root,M,{low}); lifeDetails=createM01LifeDetails(T,root,M,{low});
       for (const o of obstacles) if (o.extension) {
         dress(o);
         // New cupboard faces already include all their own locks, vents and handles;
@@ -631,6 +654,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); stationGear.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
+      cc0Detail=createM01CC0Dressing(T,root,{M,low,external:typeof location!=='undefined'&&new URLSearchParams(location.search).get('cc0')==='1'});
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);
@@ -667,6 +691,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, cc0:cc0Detail?.stats, architecture:architecture?.stats, lifeDetails:lifeDetails?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

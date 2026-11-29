@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -472,6 +473,12 @@ function ruins(scene, colliders) {
   block(.8, 4.4, 10, mx - 6, mz); block(.8, 2.2, 6, mx + 6, mz - 2);
   block(3, .6, 2, mx + 2, mz + 1.5, null, .4); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2);
   const wheel = new T.Mesh(new T.TorusGeometry(2.4, .25, 6, 18), new T.MeshStandardMaterial({ color: 0x4b3a2a, roughness: .9 })); wheel.position.set(mx - 7.4, terrainHeight(mx - 7, mz) + 2, mz + 1); wheel.rotation.set(0, Math.PI / 2, .3); group.add(wheel);
+  // Actual waterwheel: wooden spokes, paddles, axle and iron hub, within the old silhouette.
+  const wheelWood=new T.MeshStandardMaterial({color:0x493629,roughness:.94}),wheelIron=new T.MeshStandardMaterial({color:0x565453,roughness:.72,metalness:.65});
+  const wp=(g,mat,at,rz=0)=>{const m=new T.Mesh(g,mat);m.position.copy(new T.Vector3(...at).applyQuaternion(wheel.quaternion).add(wheel.position));m.quaternion.copy(wheel.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),rz));m.castShadow=m.receiveShadow=true;group.add(m);};
+  for(let k=0;k<12;k++){const a=k*Math.PI/6;wp(new T.BoxGeometry(.17,2.05,.24),wheelWood,[-Math.sin(a)*1.12,Math.cos(a)*1.12,0],a);wp(new T.BoxGeometry(.71,.15,.66),wheelWood,[-Math.sin(a)*2.28,Math.cos(a)*2.28,0],a);if(k%2===0)wp(new T.BoxGeometry(.25,.17,.38),wheelIron,[-Math.sin(a)*2.1,Math.cos(a)*2.1,0],a);}
+  const axle=new T.CylinderGeometry(.20,.20,.66,16).rotateX(Math.PI/2);wp(axle,wheelIron,[0,0,0]);wp(new T.CylinderGeometry(.39,.39,.18,18).rotateX(Math.PI/2),wheelWood,[0,0,.17]);
+
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
     const dx = a.x1 - a.x0, dz = a.z1 - a.z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, ry = -Math.atan2(dz, dx), span = L / a.piers;
@@ -495,7 +502,7 @@ function ruins(scene, colliders) {
 }
 // The Centre de la Cascade, the VEILLE team's medical antenna, swallowed by the forest; its extraction court to the
 // south (the N-08 lands there), the servers wing and the archives wing to the east, water tanks and a mast on the roof.
-function medicalCentre(scene, colliders) {
+function medicalCentre(scene, colliders, low=false) {
   const concreteTex = canvasTexture(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = fbm(x * .05, y * .05) * .55 + hash(x, y) * .25 + (y % 64 < 2 ? -.25 : 0), v = 120 + n * 110, i = (y * w + x) * 4; img.data[i] = v; img.data[i + 1] = v * .98; img.data[i + 2] = v * .93; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); });
   concreteTex.wrapS = concreteTex.wrapT = T.RepeatWrapping;
   const concrete = new T.MeshStandardMaterial({ map: concreteTex, color: 0xb8b2a6, roughness: .95 }), dark = new T.MeshStandardMaterial({ color: 0x15181b, roughness: .7 }),
@@ -511,21 +518,27 @@ function medicalCentre(scene, colliders) {
   // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
   const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null } = {}) => {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    slab(w, h, d, cx, cz, Y - .4);
+    const ay=Y-.4;
+    // Solid gameplay envelope retained, visual core is recessed behind independently constructed facade bays.
+    slab(w-.36,h,d-.36,cx,cz,ay,concrete,0,false);colliders.push({x:cx,z:cz,hx:w/2+.35,hz:d/2+.35,ry:0,top:ay+h});
+    const arch=architectureKit(T,scene,{concrete,steel:metal,dark,glass:dark},low);
+    if(!broken)arch.profile(x1,x2,z1,z2,ay+h+.50,Math.min(1.5,w*.08),'shed');
+    for(const [fx,fz,len,along,side] of [[cx,z2,w,true,1],[cx,z1,w,true,-1],[x2,cz,d,false,1],[x1,cz,d,false,-1]]){
+      const p=(u,y,t)=>[fx+(along?u:side*t),y,fz+(along?side*t:u)];
+      const band=(u,v,y,h)=>{if(v-u>.01&&h>.01)arch.B(concrete,p((u+v)/2,y+h/2,-.055),along?[v-u,h,.11]:[.11,h,v-u]);};
+      let cursor=-len/2;
+      for(let k=1.6;k<len-1.2;k+=3.2){const off=k-len/2;band(cursor,off-.92,ay,h);
+       let y=ay;
+       for(let fl=0;fl<Math.floor(h/3.4);fl++){const lo=Y+1.3+fl*3.4,hi=lo+1.3;band(off-.92,off+.92,y,lo-y);y=hi;
+        const m=glow&&(k*7+fl*3)%5<2.2?glow:dark;arch.B(m,p(off,(lo+hi)/2,-.14),along?[1.80,1.29,.025]:[.025,1.29,1.80]);
+        arch.B(metal,p(off,lo-.06,.055),along?[2.02,.12,.34]:[.34,.12,2.02]);arch.B(metal,p(off,hi+.055,.035),along?[2.02,.11,.25]:[.25,.11,2.02]);arch.rod(metal,p(off,lo,-.06),p(off,hi,-.06),.031);arch.stats.facadeBays++;
+       }band(off-.92,off+.92,y,ay+h-y);cursor=off+.92;
+      }band(cursor,len/2,ay,h);
+    }arch.finish();
     for (const [fx, fz, len, ry] of [[cx, z2 + .06, w, 0], [cx, z1 - .06, w, 0], [x2 + .06, cz, d, Math.PI / 2], [x1 - .06, cz, d, Math.PI / 2]]) {
       for (let fl = 0; fl < Math.floor(h / 3.4); fl++) for (let k = 1.6; k < len - 1.2; k += 3.2) {
         const off = k - len / 2, wx = ry ? fx : fx + off, wz = ry ? fz + off : fz, lit = glow && (k * 7 + fl * 3) % 5 < 2.2;
-        const wy=Y+1.3+fl*3.4,side=ry?Math.sign(fx-cx):Math.sign(fz-cz),px=wx+(ry?side*.065:0),pz=wz+(ry?0:side*.065);
-        slab(ry?.08:1.8,1.3,ry?1.8:.08,wx,wz,wy,lit?glow:dark,0,false);
-        // External masonry reveals and metal frames remain against the solid building.
-        for(const u of [-.91,.91])slab(ry?.15:.10,1.42,ry?.10:.15,px+(ry?0:u),pz+(ry?u:0),wy-.06,metal,0,false);
-        for(const yy of [wy-.065,wy+1.30])slab(ry?.20:2.02,.085,ry?2.02:.20,px,pz,yy,metal,0,false);
-        slab(ry?.14:.065,1.25,ry?.065:.14,px,pz,wy+.025,metal,0,false);
-        slab(ry?.34:2.10,.10,ry?2.10:.34,px,pz,wy-.14,concrete,0,false);
-        if(hash(k,fl+x1)>.72){
-          const stainX=px+(ry?side*.015:-.62),stainZ=pz+(ry?-.62:side*.015);
-          slab(ry?.015:.14,.62,ry?.14:.015,stainX,stainZ,wy-.72,moss,0,false);
-        }
+        // Window geometry is now built in the recessed facade above.
         if (lit) glows.push([wx, Y + 2 + fl * 3.4, wz, glow === pink ? 0xff4fa8 : 0x5fd8ff]);
       }
     }
@@ -553,7 +566,7 @@ function medicalCentre(scene, colliders) {
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
   const pad = new T.Mesh(new T.RingGeometry(6.2, 6.8, 48).rotateX(-Math.PI / 2), yellow); pad.position.set(55, YC + .03, 12); scene.add(pad);
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
-  for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) for (let k = 0; k < n; k++) slab(1.4, 1.1, 1.4, x + (k % 2) * 1.5, z + (k > 1 ? 1.5 : 0), YC - .1, k % 2 ? rust : metal);
+  for (const [x,z,n] of [[38,22,3],[70,4,2],[44,28,2],[74,18,3],[36,0,2]])for(let k=0;k<n;k++){const px=x+(k%2)*1.5,pz=z+(k>1?1.5:0);colliders.push({x:px,z:pz,hx:1.05,hz:1.05,ry:0,top:YC+1});const model=createFunctionalProp(T,'crate',{w:1.4,d:1.4,h:1.1,low:true,compact:true,M:{steel:metal,paintedMetal:k%2?rust:metal,dark},fitEnvelope:true});model.position.set(px,YC-.1,pz);scene.add(model);}
   // A VEILLE ambulance, burnt out, nose against the wall.
   slab(5, 2.2, 2.4, 64, 26, YC - .1, new T.MeshStandardMaterial({ color: 0x8a8278, roughness: .9 }), .3); slab(1.6, 1.5, 2.3, 61.6, 26.7, YC + .1, dark, .3, false);
   // Floodlight poles at the corners of the court (dead).
@@ -915,7 +928,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders); const centre = medicalCentre(scene, colliders); const grotte = cave(scene); sunbeams(scene);
+  ruins(scene, colliders); const centre = medicalCentre(scene, colliders, quality==='low'); const grotte = cave(scene); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.

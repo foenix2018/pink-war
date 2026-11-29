@@ -1,4 +1,5 @@
 import {createObjectiveStation} from './physical-objectives.js';
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createCouronneArt} from './couronne-art.js';
@@ -12,6 +13,10 @@ import * as L from './m10-layout.js';
 export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onPortalClose=()=>{}}={}){
  const low=quality==='low',base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10}),root=base.root;
  const accents=createHelixAccents(T,root,base.M,{low});
+ const architectureC=architectureKit(T,root,base.M,low);architectureC.deskSets(L.FIXTURES,10);
+ // Equipment service rails in the laboratory and archive, above head height and inside existing glazing.
+ for(const r of L.ROOMS){for(const x of [r.x1+.35,r.x2-.35]){architectureC.rod(architectureC.steel,[x,r.y+3.8,r.z1+.4],[x,r.y+3.8,r.z2-.4],.065);for(let z=r.z1+2;z<r.z2-1;z+=4)architectureC.B(architectureC.dark,[x,r.y+3.8,z],[.21,.18,.16]);}architectureC.rod(architectureC.steel,[r.x1+.35,r.y+3.8,r.z1+.4],[r.x2-.35,r.y+3.8,r.z1+.4],.065);}
+ const architectureResult=architectureC.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-4,y:12,z:-49,yaw:.3}});
  const sun=scene.children.find(o=>o.isDirectionalLight);if(sun)sun.castShadow=false;
  const clock=T.TSL.uniform(0),doors=new Map(),markers=new Map(),materials=new Map();let compiled=null,downloadBytes=0,disposed=false,batching=null;
@@ -114,7 +119,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
+  stats:()=>({architectureC:architectureResult.stats,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
   dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

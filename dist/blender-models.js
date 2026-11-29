@@ -44,15 +44,17 @@ export function boxUV(T, geometry, tile = 2) {
  */
 export async function loadBlenderModels(T, { files, M, alias = {}, base, low = false, fetchImpl = globalThis.fetch } = {}) {
   const ALIAS = alias;
-  const loader = new T.TextureLoader(), models = new Map(), stats = { models: 0, triangles: 0, instances: 0, draws: 0 };
+  const loader = new T.TextureLoader(), models = new Map(), stats = { models: 0, triangles: 0, instances: 0, draws: 0, missingAO: [] };
   const aoTexture = name => new Promise((resolve, reject) => loader.load(base + name + '_ao.jpg', t => { t.channel = 1; t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = low ? 2 : 4; resolve(t); }, undefined, reject));
   await Promise.all(Object.entries(files).map(async ([key, file]) => {
     const res = await fetchImpl(base + file + '.pwm'); if (!res.ok) throw Error(file + ' ' + res.status);
-    const model = parsePWM(T, await res.arrayBuffer()), ao = await aoTexture(file);
+    const model = parsePWM(T, await res.arrayBuffer());
+    // AO is cosmetic: a missing JPEG must never discard a valid authored mesh.
+    const ao = await aoTexture(file).catch(error=>{stats.missingAO.push(file);console.warn('PWM / AO indisponible, géométrie conservée',file);return null;});
     for (const p of model.primitives) {
       const src = M[ALIAS[p.material] || p.material] || M.steel; if (!p.geometry.attributes.uv) boxUV(T, p.geometry, src.userData?.tile || 2);
       p.mat = src.clone(); p.mat.name = 'Blender / ' + file + ' / ' + p.material;
-      if (!p.mat.isMeshBasicMaterial) { p.mat.aoMap = ao; p.mat.aoMapIntensity = 1; }
+      if (!p.mat.isMeshBasicMaterial && ao) { p.mat.aoMap = ao; p.mat.aoMapIntensity = 1; }
     }
     models.set(key, model); stats.models++;
   }));

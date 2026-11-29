@@ -29,6 +29,12 @@ export function createGardenFittings(T, parent, door, low) {
   for (const x of [-3.75,-2,2,3.75]) {
     box(casing, paint, [.52,.35,.25], [door.x+x,door.y+8.19,door.z+.66]);
   }
+  // Bolted guide carriage: physical wheel pairs and clevis hardware inside the original casing.
+  for(const x of [-3.75,-2,2,3.75]){
+    for(const side of [-1,1]){const g=new T.CylinderGeometry(.115,.115,.13,low?8:16);casing.add(g,metal,matrix([door.x+x+side*.15,door.y+8.02,door.z+.38],[Math.PI/2,0,0]),false);g.dispose();}
+    box(casing,metal,[.34,.12,.17],[door.x+x,door.y+8.34,door.z+.52],.012);
+    for(const q of [-1,1]){const g=new T.CylinderGeometry(.04,.04,.036,6);casing.add(g,seal,matrix([door.x+x+q*.12,door.y+8.37,door.z+.52]),false);g.dispose();}
+  }
   finish(casing, root);
   const leaves = [-1,1].map(side => {
     const group = new T.Group(), parts = new Assembly();

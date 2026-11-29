@@ -120,6 +120,8 @@ function props() {
   add('terminal', 0, -63.4, .8, .6, 1.1);
   // Loading dock: pallets.
   add('pallets', -88, -48, 1.6, 1.2, 1.2); add('pallets', -70, -90, 1.6, 1.2, 1.2);
+  add('cabinet',94.2,52,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'chaine'});
+  add('cabinet',-58.2,-85,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'coeur'});
   return out;
 }
 

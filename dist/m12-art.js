@@ -1,5 +1,6 @@
 import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m12-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
@@ -48,9 +49,19 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  function rail(a,b){const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.6));for(let i=0;i<=count;i++){const p=a.map((v,j)=>v+(b[j]-v)*i/count);box(p[0],p[1]+.035,p[2],.23,.07,.23,'steel');beam(p,[p[0],p[1]+1.13,p[2]],.095,'steel');box(p[0],p[1]+1.15,p[2],.13,.07,.13,'gold');}for(const h of [.14,.58,1.11])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],h===.14?.10:.075,h===1.11?'gold':'steel');}
  function lamp(x,z,y,bright=false){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,'warm');if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
  function equipment(x,z,y){box(x,y+.65,z,1.6,1.3,.85,'dark');box(x,y+.66,z+.45,1.46,1.2,.07,'steel');for(let j=0;j<6;j++)box(x,y+.25+j*.085,z+.49,1.25,.045,.09,'rubber');box(x,y+1.03,z+.52,.53,.21,.03,'blue');box(x+.57,y+1.02,z+.51,.12,.12,.04,'warm');}
+ function sculptedRoof(x,z,y,w,d,h,hostile,distant){
+  const rise=Math.min(2.2,Math.max(.75,w*.15)),hw=w*.5+.08,hd=d*.5+.08,Y=y+h+.05;
+  const P=hostile?[[-1,0],[-.68,.62],[.68,.62],[1,0]]:distant?[[-1,0],[-.5,.7],[.5,.7],[1,0]]:[[-1,0],[0,1],[1,0]];
+  const mat=mats[hostile?'dark':'steel'];
+  function panel(a,b,c,d,m){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,2,2,2,2,0],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();const o=mesh(g,m,0,0,0);o.name='M12 / toiture à profil';}
+  for(let i=0;i<P.length-1;i++){const [u,v]=P[i],[U,V]=P[i+1],a=x+u*hw,b=x+U*hw,ya=Y+v*rise,yb=Y+V*rise;panel([a,ya,z-hd],[a,ya,z+hd],[b,yb,z+hd],[b,yb,z-hd],mat);
+   for(const q of [-1,1]){const A=[a,Y,z+q*hd],B=[b,Y,z+q*hd],C=[b,yb,z+q*hd],D=[a,ya,z+q*hd];q===1?panel(A,B,C,D,mats.concrete):panel(D,C,B,A,mats.concrete);}
+   beam([a,ya+.045,z-hd],[a,ya+.045,z+hd],.085,'steel');}
+  for(const q of [-1,1])beam([x+q*hw,Y-.045,z-hd],[x+q*hw,Y-.045,z+hd],.10,'steel','cyl');
+ }
  function building(x,z,y,w,d,h){const distant=z<-130, hostile=x>78&&z<0;const accent=hostile?'pink':'blue';
   // Skyline LOD: no player reaches this facade, preserve silhouette and lit windows with fewer primitives.
-  if(distant){box(x,y+h/2,z,w,h,d,'concrete');box(x,y+h+.28,z,w*.84,.56,d*.84,'steel');for(let xx=x-w/2+1;xx<x+w/2-.6;xx+=compact?3.2:2.8)for(let yy=y+2.8;yy<y+h-.7;yy+=compact?4.8:3.5){box(xx,yy,z+d/2+.025,1.3,.9,.05,rnd()>.5?'warm':'glass');}for(let yy=y+5;yy<y+h;yy+=7)box(x,yy,z+d/2+.07,w-.1,.13,.12,'dark');return;}
+  if(distant){box(x,y+h/2,z,w,h,d,'concrete');sculptedRoof(x,z,y,w,d,h,hostile,true);for(let xx=x-w/2+1;xx<x+w/2-.6;xx+=compact?3.2:2.8)for(let yy=y+2.8;yy<y+h-.7;yy+=compact?4.8:3.5){box(xx,yy,z+d/2+.025,1.3,.9,.05,rnd()>.5?'warm':'glass');}for(let yy=y+5;yy<y+h;yy+=7)box(x,yy,z+d/2+.07,w-.1,.13,.12,'dark');return;}
   box(x,y+.36,z,w,.72,d,'dark');box(x,y+h/2+.15,z,w-.14,h-.30,d-.14,'concrete');box(x,y+h-.23,z,w,.46,d,'steel');
   for(const sx of [-1,1])for(const sz of [-1,1]){box(x+sx*(w/2-.18),y+h/2,z+sz*(d/2-.18),.34,h,.34,'steel');}
   for(const side of [-1,1]){const f=z+side*(d/2-.035);for(let xx=x-w/2+.7;xx<x+w/2-.45;xx+=2.4){box(xx,y+h/2,f,.11,h-.58,.11,'steel');for(let yy=y+2.35;yy<y+h-.6;yy+=2.65){box(xx,yy,f+side*.045,1.65,1.15,.14,'dark');box(xx,yy,f+side*.12,1.43,.91,.06,'glass');if(rnd()>.57)box(xx,yy,f+side*.15,1.31,.79,.025,'warm');box(xx,yy,f+side*.18,.075,.94,.03,'steel');box(xx,yy-.57,f+side*.10,1.67,.09,.14,'steel');}}
@@ -60,12 +71,18 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   const f=z+d/2-.04;box(x,y+1.48,f,2.25,2.96,.12,'dark');for(const side of [-1,1]){box(x+side*1.18,y+1.48,f+.07,.13,2.95,.08,'steel');box(x+side*.055,y+1.45,f+.073,.045,2.7,.03,'steel');}
   box(x,y+3.02,f,2.6,.18,.15,'steel');box(x,y+2.88,f+.09,1.1,.065,.035,accent);box(x+1.36,y+1.25,f+.07,.26,.43,.12,'dark');box(x+1.36,y+1.34,f+.14,.16,.13,.03,accent);
   if(!distant){for(let k=0;k<8;k++)box(x+w*.32,y+.75+k*.12,f+.08,Math.min(1.18,w*.23),.055,.10,'rubber');for(const side of [-1,1]){const xx=x+side*w*.39;beam([xx,y+.25,f+.03],[xx,y+h-.4,f+.03],.10,'rust','cyl');for(let yy=y+.65;yy<y+h-.5;yy+=1.8)box(xx,yy,f+.08,.18,.085,.15,'steel');}
-   box(x,y+h+.20,z,w*.84,.4,d*.83,'dark');for(const side of [-1,1]){box(x+side*w*.25,y+h+.65,z,Math.min(1.7,w*.28),.7,Math.min(1.65,d*.26),'steel');for(let k=0;k<5;k++)box(x+side*w*.25,y+h+1.02,z-.6+k*.27,Math.min(1.5,w*.25),.045,.09,'dark');}
+   sculptedRoof(x,z,y,w,d,h,hostile,false);for(const side of [-1,1]){box(x+side*w*.25,y+h+.65,z,Math.min(1.7,w*.28),.7,Math.min(1.65,d*.26),'steel');for(let k=0;k<5;k++)box(x+side*w*.25,y+h+1.02,z-.6+k*.27,Math.min(1.5,w*.25),.045,.09,'dark');}
    cyl(x-w*.29,y+h+1.65,z-d*.27,.065,2.6,'steel');box(x-w*.29,y+h+2.96,z-d*.27,.12,.13,.12,accent);
    for(const side of [-1,1]){box(x+side*(w/2-.16),y+h+.36,z,.16,.75,d-.2,'dark');box(x,y+h+.36,z+side*(d/2-.16),w-.2,.75,.16,'dark');}
   }
  }
- function tower(x,z,y,h){box(x,y+h/2,z,2.6,h,2.6,'dark');box(x,y+h,z,3.5,.6,3.5,'steel');box(x,y+h+.95,z,2.5,1.5,2.5,'glass');box(x,y+h+1.8,z,3.5,.2,3.5,'dark');for(const dx of [-1.5,1.5])for(const dz of [-1.5,1.5]){const lamp=mesh(new T.SphereGeometry(.16,8,6),mats.red.clone(),x+dx,y+h+2,z+dz);beacons.push(lamp);}box(x,y+h*.45,z+1.34,.17,h*.6,.06,'blue');}
+ function tower(x,z,y,h){box(x,y+.18,z,2.6,.36,2.6,'dark');const shaft=mesh(new T.CylinderGeometry(1.02,1.29,h-.32,8),mats.dark,x,y+h*.5+.12,z);shaft.name='M12 / fût tronconique';
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;beam([x+Math.cos(a)*1.22,y+.36,z+Math.sin(a)*1.22],[x+Math.cos(a)*.98,y+h-.1,z+Math.sin(a)*.98],.12,'steel');}
+ for(let yy=y+1;yy<y+h-.1;yy+=2.2)cyl(x,yy,z,1.24-(yy-y)/h*.2,.13,'steel');
+ cyl(x,y+h,z,1.73,.48,'steel');cyl(x,y+h+.39,z,1.36,.25,'dark');
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;beam([x+Math.cos(a)*1.3,y+h+.50,z+Math.sin(a)*1.3],[x+Math.cos(a)*1.3,y+h+1.65,z+Math.sin(a)*1.3],.075,'steel');}
+ const pane=mesh(new T.CylinderGeometry(1.28,1.28,1.12,8,1,true),mats.glass,x,y+h+1.07,z);pane.name='M12 / cabine octogonale';
+ const top=mesh(new T.CylinderGeometry(1.30,1.73,.42,8),mats.dark,x,y+h+1.82,z);top.name='M12 / toit de vigie';for(const dx of [-1.5,1.5])for(const dz of [-1.5,1.5]){const lamp=mesh(new T.SphereGeometry(.16,8,6),mats.red.clone(),x+dx,y+h+2,z+dz);beacons.push(lamp);}box(x,y+h*.45,z+1.34,.17,h*.6,.06,'blue');}
  function tree(x,z,y){const h=6+rnd()*8,lean=(rnd()-.5)*.55;beam([x,y,z],[x+lean,y+h*.94,z],.19,'rust','cyl');const tiers=compact?4:6;for(let i=0;i<tiers;i++){const frac=i/tiers,yy=y+h*(.32+frac*.63),r=h*(.205-frac*.16),n=compact?4:6,phase=rnd()*6.283;for(let j=0;j<n;j++){const a=phase+j*Math.PI*2/n,dx=Math.cos(a)*r,dz=Math.sin(a)*r;beam([x+lean*frac,yy,z],[x+dx,yy-.35,z+dz],.055,'rust','cyl');inst('needles',(i+j)%3?'leaf':'leaf2',x+dx*.64+lean*frac,yy+.06,z+dz*.64,r*.58,h*.16,r*.55,.17*Math.sin(a),a,.22*Math.cos(a));if(!compact)inst('leaf','leaf2',x+dx*.9,yy-.22,z+dz*.9,r*.44,h*.072,r*.38,0,a);}}inst('needles','leaf',x+lean,y+h*.94,z,h*.09,h*.23,h*.09);}
  // Construct disjoint decks from the union of the plan rectangles. One surface per cell.
  const xs=[...new Set(L.FLOORS.flatMap(f=>[f.x1,f.x2]))].sort((a,b)=>a-b),zs=[...new Set(L.FLOORS.flatMap(f=>[f.z1,f.z2]))].sort((a,b)=>a-b);
@@ -150,7 +167,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  truck(-88,22,4);truck(-57,43,4);
  sign('REFUGE · INFIRMERIE',-87,8.2,42.8,7,1.1);lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
- for(const [i,[x,z]] of [...L.GENERATORS].reverse().entries()){const id='gen-'+'abc'[i];box(x,4.25,z,4,.5,4,'steel');box(x,6,z,3.5,4,3.5,'dark');for(const dx of [-1.5,1.5])box(x+dx,6,z+1.8,.15,3.8,.15,'steel');let core=mesh(new T.BoxGeometry(2.5,2.5,.1),mats.blue.clone(),x,6.2,z+1.82);core.material.color.setHex(0x214b60);gens.set(id,core);for(let j=0;j<7;j++)box(x,5.2+j*.3,z+1.91,2.35,.075,.12,'steel');sign('GÉNÉRATEUR '+'ABC'[i],x,8.5,z+1.83,3.7,.75);equipment(x,z+3.7,4);beam([x,4.25,z-2],[x,4.25,z-7],.18,'rust','cyl');}
+ for(const [i,[x,z]] of [...L.GENERATORS].reverse().entries()){const id='gen-'+'abc'[i];const gen=createFunctionalProp(T,'generator',{w:3.5,d:3.5,h:4.1,low,compact,M:{...mats,paintedMetal:mats.dark,cyan:mats.blue},fitEnvelope:true});gen.position.set(x,4,z);root.add(gen);let core=mesh(new T.BoxGeometry(.48,.21,.06),mats.blue.clone(),x,6.15,z+1.70);core.material.color.setHex(0x214b60);gens.set(id,core);sign('GÉNÉRATEUR '+'ABC'[i],x,7.75,z+1.67,2.45,.45);equipment(x,z+3.7,4);beam([x,4.25,z-2],[x,4.25,z-7],.18,'rust','cyl');}
  for(const [x,z,y] of [[-109,-30,10],[-76,-16,10],[31,-55,16],[57,-48,16]]){cyl(x,y+.3,z,.95,.6);box(x,y+1,z,1.45,.75,1.3,'dark');beam([x,y+1.1,z],[x,y+1.25,z+2],.22,'steel','cyl');box(x,y+1.1,z+.68,.6,.12,.07,'blue');}
  // Fires at breach: animated emissive tongues and smoke sprites, restricted number for mobile.
  const smokeCanvas=document.createElement('canvas');smokeCanvas.width=smokeCanvas.height=128;const sp=smokeCanvas.getContext('2d'),grad=sp.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(140,135,145,.48)');grad.addColorStop(.4,'rgba(75,72,82,.25)');grad.addColorStop(1,'rgba(30,30,40,0)');sp.fillStyle=grad;sp.fillRect(0,0,128,128);const smokeTex=new T.CanvasTexture(smokeCanvas);textures.push(smokeTex);

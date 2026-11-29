@@ -1,7 +1,7 @@
 import {createObjectiveStation} from './physical-objectives.js';
-import {installWallFinish} from './architecture-finish.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createCargoContainer} from './m03-industrial-models.js';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -19,7 +19,7 @@ import {createLevelNeons} from './level-neons.js';
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT } from './m08-layout.js';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js';
+import { createFunctionalProp,createStreamedFallback } from './functional-props.js?v=physical-v4';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadBlenderModels } from './blender-models.js';
 
@@ -107,12 +107,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs ----------
   const FLOOR = { entree: M.wet, quai: M.wet, antenne: M.wet, ateliers: M.antiSkid, centre: M.plate, securite: M.slab, couloir: M.slab, archives: M.plate, galerie: M.slab, supervision: M.plate, ascenseur: M.plate };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.wet,{radius:340,tile:M.wet.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
       floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
       if (a.roof) {
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 10), a.roof);
+        for(let z=a.z1;z<a.z2;z+=12)architectureC.profile(a.x1,a.x2,z,Math.min(a.z2,z+10),a.roof,Math.min(2,(a.x2-a.x1)*.045),a.id==='centre'?'vault':'shed',{endCaps:false});
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.dark, x, a.roof - 1, (a.z1 + a.z2) / 2, .35, .35, a.z2 - a.z1);
         for (let z = a.z1 + 6; z < a.z2; z += 12) piece(M.ledMagenta, (a.x1 + a.x2) / 2, a.roof - .25, z, a.x2 - a.x1 - 2, .05, .08);
       }
@@ -163,7 +164,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         net.position.set(o.x, (o.height - .4) / 2, o.z); if (!along) net.rotation.y = Math.PI / 2; fenceTex.repeat.set(len / 2, (o.height - .4) / 2); add(net);
         piece(M.rust, o.x, o.height - .3, o.z, along ? len : .05, .05, along ? .05 : len); continue;
       }
-      box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
+      const bays=buildIndustrialWall(o,8,WALL[o.look] || M.concreteDark,box,piece,M.glass,M.steel);if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
       box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
       if (o.height > 7) piece(M.ledMagenta, o.x, o.height - .6, o.z, o.hx > o.hz ? o.hx * 2 : .44, .06, o.hx > o.hz ? .44 : o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
@@ -205,9 +206,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
   }
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if (o.kind === 'fps-cover') return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     if (BLENDER[o.kind]) { deferred.push(o); return; }
+    const trueShapes={"guardhouse":"guardhouse","booth":"booth","forklift":"forklift","desk":"desk","parts":"rack"};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
     switch (o.kind) {
       case 'guardhouse': {
         // Four separately framed facade elevations; the original collision envelope remains unchanged.
@@ -350,7 +353,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
       for (const [kind, key] of Object.entries(BLENDER)) lib.place(key, list.filter(o => o.kind === kind).map(o => ({ x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw || 0 })), root);
       stats.blender = lib.stats;
-    }).catch(error => { console.warn('M08 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
+    }).catch(error => { console.warn('M08 / modèles Blender indisponibles, modèles de secours détaillés', error); fallbackModels(list); flushGeometry(); });
   }
   // ---------- Doors ----------
   const doors = new Map();
@@ -459,8 +462,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady]); },
     build(obstacles) {
-      stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); for (const o of obstacles) dress(o); loadModels();
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,8);architectureC.deskSets(obstacles,8);stats.architectureC=architectureC.finish().stats; for (const o of obstacles) dress(o); loadModels();
       buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },

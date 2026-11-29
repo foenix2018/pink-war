@@ -114,6 +114,10 @@ function props() {
   add('reactor', 0, -64, 6, 6, 9, 'metal', { reactor: true });
   for (const [x, z] of [[-30, -60], [30, -60]]) add('stabilizer', x, z, 1.6, 1.6, 4.2, 'metal', { cage: true });
   add('console', 0, -77.6, 2, .5, 1.1); add('coolant', -46, -80, 3, 3, 4); add('coolant', 46, -80, 3, 3, 4); add('crates', -44, -50, 1.4, 1.2, 1.6); add('crates', 46, -52, 1.2, 1.4, 1.6);
+  add('cabinet',-90,16,0.5,1,1.9,'metal',{architectureC:true,interiorZone:'hangar'});
+  add('workbench',-90,40,0.5,0.9,1,'metal',{architectureC:true,interiorZone:'hangar'});
+  add('cabinet',90,7,0.5,0.9,1.9,'metal',{architectureC:true,interiorZone:'atelier'});
+  add('workbench',76,54,0.9,0.5,1,'metal',{architectureC:true,interiorZone:'atelier'});
   return out;
 }
 

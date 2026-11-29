@@ -1,5 +1,7 @@
 // M02 / real-world CC0 props. Each model is fetched once, with a local-first
 // path for vendoring, and instanced by primitive. Optional: never blocks boot.
+import {Assembly,matrix} from './geo.js';
+
 export const M02_ASSETS=Object.freeze({
   pipes:{id:37801,triangles:1372},
   camera:{id:37835,triangles:780},
@@ -53,9 +55,65 @@ function batchCrateFallback(T,root,crates){
   crates.forEach(p=>p.fallback=[stage]);
  }catch(error){stage.removeFromParent();console.warn('M02 fallback batching skipped',error);}
 }
+function buildFacadeHardware(T,root,placements,low){
+ const metal=new T.MeshStandardMaterial({color:0x717b7e,roughness:.55,metalness:.64});
+ const housing=new T.MeshStandardMaterial({color:0x3b4547,roughness:.76,metalness:.33});
+ const glass=new T.MeshStandardMaterial({color:0x304758,roughness:.19,metalness:.54});
+ const lamp=new T.MeshBasicMaterial({color:0x89c9a1,toneMapped:false});
+ const materials=[metal,housing,glass,lamp];
+ const meshGeometry=new T.CylinderGeometry(1,1,1,low?8:14);
+ for(const [kind,sites] of Object.entries(placements)){
+  if(!sites.length)continue;
+  const batch=new Assembly(),group=new T.Group();group.name='M02 / équipement de façade / '+kind;
+  for(const site of sites){
+   const transform=matrix([site.x,site.y,site.z],[0,site.yaw||0,0]);
+   const place=(geo,mat,position,rotation,scale)=>batch.add(geo,mat,transform.clone().multiply(matrix(position,rotation,scale)),false);
+   const box=(mat,w,h,d,x,y,z)=>{const geo=new T.BoxGeometry(w,h,d);place(geo,mat,[x,y,z]);geo.dispose();};
+   const drum=(mat,r,h,x,y,z,rx=0)=>place(meshGeometry,mat,[x,y,z],[rx,0,0],[r,h,r]);
+   if(kind==='pipes'){
+    for(const x of [-.105,.105]){
+     drum(metal,.042,1.64,x,.82,.12);
+     for(const y of [.18,1.31]){
+      box(housing,.15,.12,.12,x,y,.05);
+      drum(metal,.062,.076,x,y,.12);
+     }
+    }
+    box(housing,.37,.17,.12,0,.60,.05);
+    drum(metal,.056,.31,0,.60,.27,Math.PI/2);
+    drum(housing,.108,.032,0,.60,.43,Math.PI/2);
+    for(const x of [-.065,.065])box(metal,.029,.146,.023,x,.60,.45);
+   }else if(kind==='camera'){
+    box(housing,.16,.20,.055,0,.1,.031);
+    box(metal,.09,.07,.25,0,.08,.15);
+    drum(metal,.057,.14,0,.16,.25);
+    box(housing,.192,.145,.28,0,.23,.29);
+    box(metal,.216,.043,.31,0,.31,.31);
+    drum(metal,.064,.040,0,.23,.451,Math.PI/2);
+    drum(glass,.048,.017,0,.23,.479,Math.PI/2);
+    box(lamp,.022,.024,.011,.073,.18,.436);
+   }else if(kind==='meters'){
+    box(metal,.36,.55,.16,0,.46,.10);
+    box(housing,.325,.49,.06,0,.46,.201);
+    box(glass,.21,.11,.016,-.026,.55,.234);
+    box(lamp,.025,.025,.012,.11,.57,.235);
+    box(metal,.03,.12,.041,.16,.35,.234);
+    for(const x of [-.087,.087])drum(housing,.022,.32,x,.04,.14);
+    for(const x of [-.14,.14])for(const y of [.25,.67])drum(metal,.015,.018,x,y,.235,Math.PI/2);
+   }
+  }
+  const meshes=batch.build(group,{userData:{visualOnly:true,noWorldShadow:true}});
+  for(const part of batch.items)part.geometry.dispose();
+  root.add(group);
+  sites.forEach(site=>{site.fallback=[group];});
+  group.userData.release=()=>meshes.forEach(mesh=>mesh.geometry.dispose());
+ }
+ meshGeometry.dispose();
+ root.addEventListener('removed',()=>materials.forEach(material=>material.dispose()));
+}
 export function installM02Assets(T,root,{low=false,crates=[],catalog=M02_ASSETS,placements:customPlacements=null}={}){
- if(!customPlacements)batchCrateFallback(T,root,crates);
- const placements=customPlacements||{...m02Mounts(low),crate:crates};
+ const mounts=customPlacements?null:m02Mounts(low);
+ if(mounts){batchCrateFallback(T,root,crates);buildFacadeHardware(T,root,mounts,low);}
+ const placements=customPlacements||{...mounts,crate:crates};
  const stats={requested:Object.keys(catalog).filter(k=>placements[k]?.length).length,loaded:0,failed:0,instances:0,triangles:0,batches:0,replaced:0};
  const done=(async()=>{
   let loader;
@@ -97,7 +155,7 @@ export function installM02Assets(T,root,{low=false,crates=[],catalog=M02_ASSETS,
     if(!batches||triangles>30000)throw Error('Asset exceeds budget or has no mesh');
     root.add(staging);
     // Only discard fallback after every primitive has been built successfully.
-    for(const p of places)if(p.fallback?.length){for(const mesh of p.fallback)mesh.removeFromParent();stats.replaced++;}
+    for(const p of places)if(p.fallback?.length){for(const mesh of p.fallback){if(!mesh.parent)continue;mesh.removeFromParent();mesh.userData.release?.();}stats.replaced++;}
     stats.loaded++;stats.instances+=places.length;stats.batches+=batches;stats.triangles+=triangles;
    }catch(error){staging.removeFromParent();stats.failed++;console.warn('M02 CC0 '+key+' fallback retained',error);}
   }

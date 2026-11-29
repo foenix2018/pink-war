@@ -1,4 +1,4 @@
-import {installWallFinish} from './architecture-finish.js';
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -16,7 +16,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 // Magenta stays reserved to the phase signature of the JANUS-9 anchor (Tome II §22).
 import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt } from './ligne9-layout.js';
 
-import {createFunctionalProp} from './functional-props.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 const TAU = Math.PI * 2;
@@ -375,6 +375,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const FLOOR = { street: M.asphalt, stairwell: M.floorTile, hall: M.floorTile, technical: M.plate, corridor: M.floorTile, aid: M.floorTile, market: M.floorTile, shelter: M.concrete,
     platform: M.floorTile, service: M.concrete, pumps: M.concrete, lock: M.plate, lowtrack: M.trackbed, anchor: M.plate, control: M.floorTile, lift: M.grid };
   const CEIL = { hall: M.ceiling, corridor: M.whiteTile, platform: M.whiteTile, lift: M.plate };
+  let architectureC;
   function buildRooms() {
     for (const r of ROOMS) {
       if (r.id === 'rue') continue;
@@ -390,6 +391,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);
         if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
       }
+      if(['hall','platform','pumps'].includes(r.look)){architectureC.profile(r.x1,r.x2,r.z1,r.z2,r.ceiling,Math.min(3.4,(r.x2-r.x1)*.09),'vault');}
     }
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
@@ -470,6 +472,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // ---------- Props from the colliders ----------
   const fans = [], pumpRotors = [], racks = [];
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y || 0, h = o.height, along = w >= d;
     // Functional silhouettes replace previous heavy box-based station props.
@@ -966,8 +969,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   return {
     root, M,
     build(collisions) {
-      stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
-      placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
+      architectureC=architectureKit(T,root,M,low);placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();architectureC.wallServices(collisions,5);architectureC.deskSets(collisions,5);stats.architectureC=architectureC.finish().stats;
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();

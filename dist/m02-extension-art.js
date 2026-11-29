@@ -1,4 +1,4 @@
-import {installWallFinish} from './architecture-finish.js';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
 import {createLightShafts} from './light-shafts.js';
@@ -18,7 +18,7 @@ import {detailInterior,installInteriorAssets} from './m02-interior-detail.js';
 // nearest fixtures; the page dims its moon and sky light indoors with shelterAt(). Textures: CC0 sets already
 // shipped (assets/cc0, assets/ligne9).
 import {createVesperProps} from './vesper-props.js';
-import {createFunctionalProp} from './functional-props.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createM01SupplyCache} from './supply-cache-details.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m02-extension-layout.js';
@@ -262,12 +262,18 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
-  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.tile, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.vaultFloor, dock: M.dockFloor };
+  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.tile, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.slab, dock: M.slab };
+  let architectureC;
   function buildRooms() {
     for (const r of ROOMS) {
       // Street rooms lie over the street's own ground and asphalt (y ≤ .007).
       floorRect(FLOOR[r.look] || M.slab, r.x1, r.x2, r.z1, r.z2, r.look === 'street' ? .02 : .004);
       if (!roofed(r)) continue;
+      if(r.look==='market'){ // two shaped roof wings retain the original central scout aperture.
+        architectureC.profile(r.x1,-11,r.z1,r.z2,9.6,2.0,'gable');architectureC.profile(-5,r.x2,r.z1,r.z2,9.6,1.7,'shed');
+        ceilRect(M.corrugated,-11,-5,r.z1,86,r.ceiling);ceilRect(M.corrugated,-11,-5,94,r.z2,r.ceiling);
+        piece(M.glass,-8,r.ceiling,90,6,.02,8);for(let z=86;z<=94;z+=2)piece(M.steel,-8,r.ceiling-.05,z,6.2,.08,.1);continue;
+      }
       if (r.look === 'market') {
         // Covered market: a steel roof on trusses, a long skylight the HELIX scouts come through.
         ceilRect(M.corrugated, r.x1, -11, r.z1, r.z2, r.ceiling); ceilRect(M.corrugated, -5, r.x2, r.z1, r.z2, r.ceiling);
@@ -283,8 +289,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     for (const [x, z, w, d] of [[-4, 76, 5, 2.2], [6, 78.4, 3, 1.4], [-6, -78, 4, 2.4], [5, -80, 3.4, 1.2]]) piece(M.water, x, .021, z, w, .004, d, rng());
     piece(M.grid, -1, .022, 79.4, 20, .006, .4); piece(M.grid, -1, .022, -76, 20, .006, .4);
     // Upper floors of the transit tower above the lobby, so the street sees a tower.
-    box(M.helixBlack, -14, 14, 8.3, 30, -94, -82.2, { skip: ['bottom'] });
-    for (let y = 10; y < 30; y += 3) piece(M.helix, 0, y, -82.15, 27.6, .06, .04);
+    architectureC.tower();
   }
 
   // ---------- Walls from the colliders, lintels over doorways ----------
@@ -293,7 +298,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   function wallBox(o, y1 = 0, y2 = o.height) {
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
     const m = WALL[o.look] || SURFACE[o.surface];
-    if (m) { box(m, x1, x2, y1, y2, z1, z2); if (o.look === 'helix' && y1 === 0) box(M.helixRed, x1 - .01, x2 + .01, 0, .35, z1 - .01, z2 + .01, { skip: ['bottom', 'top'] }); return; }
+    if (m) { const bays=y1===0&&y2===o.height?buildIndustrialWall(o,2,m,box,piece,M.glass,M.steel):0; if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(m, x1, x2, y1, y2, z1, z2); if (o.look === 'helix' && y1 === 0) box(M.helixRed, x1 - .01, x2 + .01, 0, .35, z1 - .01, z2 + .01, { skip: ['bottom', 'top'] }); return; }
     const band = 1.25;
     if (y1 < band) box(M.dirtyTile, x1, x2, y1, Math.min(band, y2), z1, z2, { skip: ['bottom', 'top'] });
     if (y2 > band) box(M.tile, x1, x2, Math.max(band, y1), y2, z1, z2);
@@ -345,6 +350,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
@@ -620,8 +626,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   return {
     root, M,
     build(obstacles) {
-      stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
-      placeFixtures(); buildRooms(); buildWalls(obstacles);
+      architectureC=architectureKit(T,root,M,low);placeFixtures(); buildRooms(); buildWalls(obstacles);architectureC.wallServices(obstacles,2);architectureC.deskSets(obstacles,2);stats.architectureC=architectureC.finish().stats;
       for (const o of obstacles) if (o.extension) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});

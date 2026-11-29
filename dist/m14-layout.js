@@ -1,4 +1,6 @@
-import {slabCollision,rampCollision} from './world-collision.js';
+import {campaignRoofs,campaignRoofCollisions} from './campaign-roofs.js';
+import {slabCollision} from './world-collision.js';
+import {rampCollision} from './world-collision.js';
 // M14 — Convergence. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m14-convergence',PLAN={chapter:14,title:'La Tour de convergence'},Y=8,START={x:-100,z:107,y:8,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
@@ -19,6 +21,7 @@ export const BRIDGES=[F('lab-data',-64,-55,24,9,32,'Passerelle de recherche'),F(
 export const GROUNDED=['access','admin','lab','data','locks','transfer','evac'];
 export const TERRACES=[F('access-yard',-134,85,24,48,8,'Cour extérieure / accès'),F('admin-yard',-136,14,24,36,20,'Parvis administratif'),F('lab-yard',-136,-55,24,38,32,'Terrasse rocheuse / recherche'),F('data-yard',-30,-24,44,24,32,'Cour technique'),F('locks-yard',-67,-125,24,40,44,'Poste électrique extérieur'),F('transfer-yard',141,25,24,40,44,'Parvis de transmission'),F('evac-yard',105,157,54,24,8,'Aire de service AEGIS')];
 export const DECKS=[...FLOORS,...BRIDGES,...TERRACES],AREAS=FLOORS,ANNEXES=[],ROOMS=[...FLOORS.filter(f=>['admin','lab','data','locks','transfer'].includes(f.id)).map(f=>({...f,w:f.w-8,d:f.d-8,h:8}))];
+export const ROOFS=campaignRoofs(PLAN.chapter,ROOMS);
 const R=(id,x,z1,z2,y1,y2,w=9)=>({id,axis:'z',x1:x-w/2,x2:x+w/2,z1:Math.min(z1,z2),z2:Math.max(z1,z2),from:z1,to:z2,y0:y1,y1:y2});
 export const RAMPS=[R('access-admin',-100,61,32,8,20),R('admin-lab',-100,-4,-36,20,32),R('data-locks',-30,-74,-105,32,44),R('pink-arena',105,-105,-72,68,56),R('arena-transfer',105,-28,5,56,44),R('transfer-evac-a',105,45,75,44,26),R('transfer-evac-b',105,75,95,26,8)];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.
@@ -44,7 +47,7 @@ export function terrainHeight(x,z){let base=-58+5*Math.sin(x*.08)*Math.cos(z*.09
 const deckAndRoofCollisions=[
  ...DECKS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,.84)),
  ...RAMPS.map(r=>rampCollision([(r.x1+r.x2)/2,r.y0,r.from],[(r.x1+r.x2)/2,r.y1,r.to],(r.x2-r.x1)/2,.8)),
- ...ROOMS.map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
+ ...campaignRoofCollisions(ROOFS),
 ];
 export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[

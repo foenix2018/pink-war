@@ -1,4 +1,5 @@
-import {heightfieldHit,slabCollision} from './world-collision.js';
+import {campaignRoofs,campaignRoofCollisions} from './campaign-roofs.js';
+import {heightfieldHit} from './world-collision.js';
 // M15 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m15-pink',PLAN={chapter:15,title:'Les quatre enfants'},Y=8,START={x:-110,z:128,y:8,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
@@ -17,6 +18,7 @@ export const BRIDGES=[F('road-entry',-110,80.5,12,23,8,'Route d’accès'),F('ar
 export const GROUNDED=['access','security','lab','archives','pods','data','destruct','arena','evac'];
 export const TERRACES=[F('security-yard',-154,47,28,44,8,'Cour technique'),F('lab-yard',-152,-22,28,42,14,'Annexe de recherche'),F('archive-yard',-152,-100,28,44,26,'Antennes et maintenance'),F('data-yard',60,-133,52,22,26,'Refroidissement'),F('evac-yard',125,116,54,24,8,'Aire de service')];
 export const DECKS=[...FLOORS,...BRIDGES,...TERRACES],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.filter(f=>['lab','archives','data','destruct','pods'].includes(f.id)).map(f=>({...f,w:f.w-8,d:f.d-8,h:f.id==='pods'?15:9}));
+export const ROOFS=campaignRoofs(PLAN.chapter,ROOMS);
 const R=(id,x,z1,z2,y1,y2,w=10)=>({id,axis:'z',x1:x-w/2,x2:x+w/2,z1:Math.min(z1,z2),z2:Math.max(z1,z2),from:z1,to:z2,y0:y1,y1:y2});
 export const RAMPS=[R('security-lab',-110,25,-1,8,14),R('lab-archives',-110,-43,-78,14,26),R('destruct-arena',125,-79,-49,26,14),R('arena-evac',125,-1,54,14,8)];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.
@@ -62,7 +64,7 @@ export function groundSample(x,z){const {min,max,step,n}=GROUND_GRID;if(x<min||x
 export const TREES=(()=>{let seed=781;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),out=[];for(let i=0;i<320&&out.length<110;i++){const x=(rand()-.5)*430,z=(rand()-.5)*410,h=4+rand()*6;if(inside(x,z)||inside(x+4,z)||inside(x-4,z)||inside(x,z+4)||inside(x,z-4)||groundSample(x,z)<-25||out.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;out.push({x,z,y:groundSample(x,z),h});}return out;})();
 export const terminalPosition=p=>({x:p.x+(p.log==='ravine'?0:2.2),z:p.z+(p.log==='ravine'?2.2:0)});
 const deckAndRoofCollisions=[
- ...ROOMS.filter(r=>r.id!=='pods').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
+ ...campaignRoofCollisions(ROOFS),
 ];
 export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[

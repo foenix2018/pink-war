@@ -1,8 +1,10 @@
+import {buildCampaignRoofs} from './campaign-roof-art.js';
 import {dressScientific} from './scientific-props.js';
 import {dressMechanical} from './mechanical-props.js';
 import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
+import {buildDetailedProps,createScenicDrone} from './functional-props.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m19-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
@@ -79,22 +81,32 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Thin, flush interior floors only, with physical walls, equipment and overhead architecture.
  for(const r of L.ROOMS){const g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/3,uv.getY(i)*r.d/3);const o=mesh(g,mats.concrete,r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';}
  // Glass-walled offices, labs and data galleries. Doorways remain open.
- for(const r of L.ROOMS){const y=r.height;if(true)box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');if(true)for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],'pink');}sign(r.label.toUpperCase(),r.x,y+r.h+.9,r.z+r.d/2+.30,Math.min(r.w-3,20),1.6,'#9ee9ff',{faction:'ordre'});}
- for(const p of L.WALLS){const {x,z,y,w,d,h}=p,wide=w>d,len=wide?w:d,n=Math.ceil(len/3.2),step=len/n;
-  box(x,y+.65,z,w,1.3,d,'dark');box(x,y+h-.45,z,w,.9,d,'steel');
-  for(let i=0;i<n;i++){const a=-len/2+(i+.5)*step,xx=x+(wide?a:0),zz=z+(wide?0:a);const o=mesh(new T.BoxGeometry(wide?step-.16:.08,h-2.2,wide?.08:step-.16),glass,xx,y+(h+0.4)/2,zz);o.name=p.id+'-glass-'+i;box(xx-(wide?step/2:0),y+h/2,zz-(wide?0:step/2),.14,h,.14,'steel');box(xx,y+3.8,zz,wide?step:.18,.09,wide?.18:step,'steel');}
- }
- // Functional equipment, no random objects in the path.
- geo.profiledCover=coverGeometry(T);
- for(const wall of L.WALLS)facadeTrim(box,wall,{compact});
- for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;if(dressScientific(p,{box,cyl,beam,compact}))continue;
-  if(k==='medbed'){box(x,y+.22,z,3.0,.3,2.2,'dark');box(x,y+.56,z,2.1,.42,1.25,'steel');box(x,y+.87,z,3.35,.18,1.62,'steel');box(x,y+1.02,z,3.18,.18,1.52,'ceramic');box(x-1.15,y+1.17,z,.62,.18,1.42,'ceramic');for(const q of [-1,1]){beam([x-1.05,y+1.28,z+q*.81],[x+1.05,y+1.28,z+q*.81],.055,'steel','cyl');}box(x+1.35,y+1.4,z-.5,.40,.6,.35,'dark');box(x+1.35,y+1.4,z-.30,.31,.43,.035,'blue');}else if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
-  else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
-  else if(k==='gate'){box(x,y+1.65,z,w,3.3,d,'dark');for(const q of [-1,1]){box(x+q*1.6,y+1.7,z+.8,.25,3.2,.3,'steel');tube([x+q*1.6,y+.3,z+1],[x+q*1.6,y+3,z+1],'pink');}}
-  else if(k==='cover'){const height=Math.min(h,1.56);inst('profiledCover','concrete',x,y,z,w,height,d);coverDetail(box,x,y,z,w,height,d,{compact});}
-  else{for(const q of [-1,1])box(x+q*1.45,y+.48,z,.65,.95,d*.78,'dark');box(x,y+1.02,z,w,.16,d,'steel');box(x,y+1.65,z-.65,w*.63,1.05,.18,'dark');box(x,y+1.65,z-.53,w*.57,.88,.035,'blue');for(let j=0;j<9;j++)box(x-w*.34+j*w*.085,y+1.13,z+.35,.12,.03,.28,'rubber');sign(k==='terminal'?'TERMINAL / ORDRE':'CONTRÔLE INTERNE',x,y+1.68,z-.49,w*.57,.76,'#7cdbff');}
- }
 
+ buildCampaignRoofs(T,L.ROOFS,{mesh,box,beam,tube,roof:mats.dark,steel:mats.steel,glass,accent:'pink',compact});
+
+ for(const r of L.ROOMS){const y=r.height;for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],'pink');}sign(r.label.toUpperCase(),r.x,y+r.h+.9,r.z+r.d/2+.30,Math.min(r.w-3,20),1.6,'#9ee9ff',{faction:'ordre'});}
+ // Purpose-built wall bays: load-bearing lower sections, panel seams, vents and framed windows.
+ // All fittings are within original wall footprints; no doorway has been resized.
+ for(const p of L.WALLS){const {x,z,y,w,d,h}=p,wide=w>d,len=wide?w:d,thick=Math.min(w,d),n=Math.max(1,Math.ceil(len/3.4)),step=len/n;
+ const palette=["dark","polymer","pink"],span=(u,v,t,ww,hh,dd,m)=>box(x+(wide?u:t),y+v,z+(wide?t:u),wide?ww:dd,hh,wide?dd:ww,m);
+ const room=L.ROOMS.find(r=>p.id.startsWith(r.id+'-')||p.id.startsWith('wall-'+r.id.replace('sector-','')+'-'));
+ const label=(room?.label||'').toLowerCase(),lab=/recherche|pink|médic|mémoire|janus|neuron|laboratoire/.test(label),opaque=/sécurité|fret|ancrage|noyau|effacement|insurg|relai|maintenance/.test(label);
+ const foot=Math.min(1.25,h*.23),top=Math.min(.65,h*.13);
+ span(0,foot/2,0,len,foot,thick,palette[0]);span(0,h-top/2,0,len,top,thick,'steel');
+ for(let i=0;i<n;i++){const u=-len/2+(i+.5)*step,window=lab&&!opaque&&i%3!==0,bodyH=h-foot-top;
+ if(window){const o=mesh(new T.BoxGeometry(wide?step-.18:thick*.22,bodyH,wide?thick*.22:step-.18),glass,x+(wide?u:0),y+foot+bodyH/2,z+(wide?0:u));o.name=p.id+' / vitrage blindé';span(u,foot+bodyH*.45,0,step-.12,.09,thick,'steel');}
+ else{span(u,foot+bodyH/2,0,step-.08,bodyH,thick*.58,palette[0]);
+ for(const q of [-1,1]){span(u,foot+bodyH*.49,q*thick*.39,step-.25,bodyH*.92,thick*.15,palette[0]);span(u,foot+bodyH*.78,q*thick*.46,step-.30,.20,thick*.08,palette[1]);
+ if(i%3===0){span(u,foot+bodyH*.62,q*thick*.46,step*.59,.65,thick*.08,'dark');for(let k=0;k<5;k++)span(u,foot+bodyH*.62-.24+k*.12,q*thick*.49,step*.51,.035,thick*.02,'steel');}
+ else if(i%3===1){span(u,foot+bodyH*.45,q*thick*.46,step*.59,bodyH*.38,thick*.08,palette[1]);span(u+step*.20,foot+bodyH*.45,q*thick*.49,.05,.23,thick*.02,'steel');}
+ else{span(u,foot+.14,q*thick*.46,step*.70,.13,thick*.08,'rust');}}
+ }
+ span(u-step/2+.09,h/2,0,.18,h,thick,'steel');if(i%3===1){for(const q of [-1,1]){span(u-step*.31,h*.67,q*thick*.42,.20,.88,thick*.16,'dark');span(u-step*.31,h*.67,q*thick*.49,.085,.68,thick*.02,palette[2]);}}
+ if(!compact)for(const q of [-1,1])for(const v of [foot+.08,h-top-.08])span(u-step*.34,v,q*thick*.49,.065,.065,thick*.02,'steel');
+ }span(len/2-.09,h/2,0,.18,h,thick,'steel');
+ }
+ // Recognisable geometric models fitted to the original collision boxes, instanced by shape and material.
+ const physicalProps=buildDetailedProps(T,root,L.PROPS,{M:{...mats,glass},low,compact,chapter:19});
  // Detailed industrial families with bounded dimensions and physical subcomponents.
  geo.chamfer=new T.BoxGeometry(1,1,1,4,4,4);{const p=geo.chamfer.attributes.position;for(let i=0;i<p.count;i++){const v=new T.Vector3(p.getX(i),p.getY(i),p.getZ(i)),c=v.clone().clampScalar(-.42,.42),a=v.sub(c).normalize().multiplyScalar(.08).add(c);p.setXYZ(i,a.x,a.y,a.z);}geo.chamfer.computeVertexNormals();}
  const rounded=(x,y,z,w,h,d,m)=>inst('chamfer',m,x,y,z,w,h,d);
@@ -107,16 +119,18 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
   else if(k==='utility'){B(0,1.05,0,2.7,1.85,1.65,'dark');B(0,1.06,.84,2.45,1.63,.08,'steel');B(0,1.1,.90,.035,1.60,.04,'dark');for(const q of [-1,1]){B(q*.18,1.05,.95,.06,.25,.05,'rubber');for(let i=0;i<6;i++)B(q*.68,.54+i*.085,.91,.68,.035,.035,'dark');}}
   else{B(0,.83,0,3.05,1.4,2.35,'dark');for(const q of [-1,1]){B(q*1.30,.82,0,.17,1.5,2.4,'steel');B(0,1.29,q*1.19,2.95,.13,.055,'yellowPaint');for(let j=0;j<6;j++)B(-1.1+j*.44,.80,q*1.20,.075,.86,.065,'steel');}B(0,1.53,0,3.05,.16,2.35,'steel');}
  }
- // The existing consoles and pods now have visible housings, cable connectors, fasteners and panel seams.
- for(const p of L.PROPS){const {x,y,z,w,d,material:k}=p;
-  if(k==='pod'){for(const q of [-1,1]){pipe([x+q*1.32,y+.24,z-.55],[x+q*1.32,y+2.84,z-.55],.085);box(x+q*1.22,y+.48,z+.7,.27,.26,.20,'dark');}for(let i=0;i<8;i++){const a=i*Math.PI/4;box(x+Math.cos(a)*1.06,y+.51,z+Math.sin(a)*1.06,.16,.09,.16,'steel');}}
-  else if(k==='rack'){for(const q of [-1,1]){box(x+q*.95,y+3.19,z,1.52,.13,2.35,'steel');for(let i=0;i<4;i++)box(x+q*.95,y+3.28,z-.65+i*.42,1.15,.04,.085,'rubber');for(let i=0;i<6;i++)box(x+q*.95+.48,y+.40+i*.42,z+1.38,.055,.10,.035,'rubber');}}
-  else if(k==='desk'||k==='terminal'){rounded(x,y+1.18,z-.57,w*.67,.18,.28,'dark');for(const q of [-1,1]){box(x+q*w*.30,y+1.16,z+.40,.19,.08,.20,'dark');box(x+q*w*.30,y+1.22,z+.40,.12,.045,.13,'green');}pipe([x+w*.32,y+.14,z-.9],[x+w*.32,y+1.0,z-.9],.045);}
- }
+
 
 
 const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],lastFeature=L.MACHINES[1];
- for(const p of L.MACHINES){const {x,y,z}=p;box(x,y+.22,z,p.w,.44,p.d,'dark');box(x,y+1,z,p.w-.4,1.15,p.d-.4,'steel');for(const q of [-1,1]){pipe([x+q*2,y+.6,z-1.8],[x+q*2,y+3.1,z-1.8],.14);box(x+q*2,y+1.65,z+1.8,.75,.35,.45,'dark');}}
+ for(const p of L.MACHINES){const {x,y,z,w,d}=p;const r=Math.min(w,d)*.43;
+  const pad=mesh(new T.CylinderGeometry(r*1.03,r*1.13,.42,8),mats.dark,x,y+.21,z);pad.name=p.id+' / socle octogonal';
+  const shell=mesh(new T.CylinderGeometry(r*.76,r,1.22,12,1,true),mats.steel,x,y+.94,z);shell.name=p.id+' / carénage tronconique';
+  cyl(x,y+1.62,z,r*.77,.23,'dark');cyl(x,y+1.77,z,r*.62,.13,'steel');
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,xx=x+Math.cos(a)*r*.84,zz=z+Math.sin(a)*r*.84;beam([xx,y+.43,zz],[x+Math.cos(a)*r*.68,y+1.55,z+Math.sin(a)*r*.68],.16,'steel');
+   if(k%2===0){const t=a+.16;beam([x+Math.cos(t)*r*.92,y+.62,z+Math.sin(t)*r*.92],[x+Math.cos(t)*r*.74,y+1.42,z+Math.sin(t)*r*.74],.075,'pink','cyl');}}
+  for(const q of [-1,1]){pipe([x+q*r*.76,y+.44,z-r*.32],[x+q*r*.76,y+2.55,z-r*.32],.15);cyl(x+q*r*.76,y+2.53,z-r*.32,.22,.15,'steel');}
+ }
  const fx=feature.x,fy=feature.y,fz=feature.z;
  // Red ORDRE visage: luminous faceted projection, eyes and data rings.
  const face=new T.Group();face.position.set(fx,fy+3.8,fz);root.add(face);const wire=new T.MeshBasicMaterial({color:0xff3150,wireframe:true,transparent:true,opacity:.75});const o=new T.Mesh(new T.IcosahedronGeometry(2,3),wire);o.scale.set(.81,1.12,.5);face.add(o);for(const q of [-1,1]){const e=new T.Mesh(new T.BoxGeometry(.7,.12,.13),mats.red);e.position.set(q*.62,.35,1.02);face.add(e);}const mouth=new T.Mesh(new T.BoxGeometry(.75,.09,.09),mats.red);mouth.position.set(0,-.8,.88);face.add(mouth);focal=face;
@@ -148,7 +162,7 @@ const primary=[[-145,100],[-65,100],[-65,15],[15,15],[15,105],[105,105],[105,15]
  for(const r of L.EXPLORATION){const p=r.points[1],x=p[0]+2.7,z=p[1],y=L.groundSample(x,z);box(x,y+1.1,z,.12,2.2,.12,'steel');sign(r.label,x,y+2.05,z+.12,2.9,.48,'#ddd',{sub:'MAINTENANCE / ACCÈS LOCAL'});}
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
- const drones=[];for(let i=0;i<6;i++){const g=new T.Group(),o=new T.Mesh(new T.SphereGeometry(.7,12,8),mats.dark);o.scale.y=.45;g.add(o);for(const q of [-1,1]){const a=new T.Mesh(geo.box,mats.steel);a.scale.set(1.3,.1,.32);a.position.x=q;g.add(a);const b=new T.Mesh(geo.sphere,mats.red);b.scale.setScalar(.13);b.position.x=q*1.6;g.add(b);}root.add(g);drones.push(g);}
+ const drones=[];const templateDrone=createScenicDrone(T,{...mats,glass},compact);for(let i=0;i<6;i++){const g=templateDrone.clone(true);root.add(g);drones.push(g);}
  for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:19,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:19,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}

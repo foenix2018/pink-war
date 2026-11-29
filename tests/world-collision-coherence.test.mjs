@@ -104,3 +104,18 @@ for(let chapter=13;chapter<=20;chapter++)test('M'+chapter+' roof volumes block s
   assert.ok(segmentBox(end,start,b)>0);
  }
 });
+
+for(let chapter=14;chapter<=19;chapter++)test('M'+chapter+' sloped roof rays hit the visible profile',async()=>{
+ const {ROOFS,buildCollisions}=await import('../dist/m'+chapter+'-layout.js');
+ const colliders=buildCollisions().filter(o=>o.roofId);
+ assert.equal(colliders.length,ROOFS.reduce((n,r)=>n+r.spans.length,0));
+ for(const {id,spans} of ROOFS)for(const {start,end,glazed} of spans){
+  const x=start[0]+(end[0]-start[0])*.35, y=start[1]+(end[1]-start[1])*.35, z=start[2];
+  const from={x,y:y+.28,z},to={x,y:y-.28,z};
+  const collider=colliders.find(b=>b.roofId===id&&segmentBox(from,to,b)!==null);
+  assert.ok(collider,id);
+  assert.equal(collider.surface,glazed?'glass':'metal');
+  assert.ok(Math.abs(segmentBox(from,to,collider)-.5)<1e-7,id);
+  assert.equal(segmentBox({x,y:y-.40,z:z-1},{x,y:y-.40,z:z+1},collider),null,id);
+ }
+});

@@ -1,6 +1,6 @@
 import {createObjectiveStation} from './physical-objectives.js';
-import {installWallFinish} from './architecture-finish.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -18,7 +18,7 @@ import {createLevelNeons} from './level-neons.js';
 // of point lights moved to the nearest fixtures, the breach (beam, rings, sparks) driven by breach(v), shared signage.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt } from './m04-layout.js';
 import { createSignage } from './signage.js';
-import {createFunctionalProp} from './functional-props.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { createStationKit } from './m04-station.js';
 import { createLightShafts } from './light-shafts.js';
@@ -101,9 +101,10 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
 
   // ---------- Grounds, roofs ----------
   const FLOOR = { quai: M.antiSkid, sas: M.panel, cour: M.slab, hangar: M.slab, atelier: M.raised, 'relais-est': M.grid, maintenance: M.grid, anneau: M.plate, portique: M.plate };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:280,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
-    for (const a of AREAS) { if (a.id === 'portique') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006); if (a.roof) { ceilRect(a.id === 'hangar' ? M.corrugated : M.panel, a.x1, a.x2, a.z1, a.z2, a.roof); floorRect(M.concrete, a.x1 - .2, a.x2 + .2, a.z1 - .2, a.z2 + .2, a.roof + .3); } }
+    for (const a of AREAS) { if (a.id === 'portique') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006); if(a.id==='hangar'){architectureC.profile(a.x1,a.x2,a.z1,a.z2,12,3.4,'saw',{glazing:true});}else if (a.roof) { ceilRect(M.panel, a.x1, a.x2, a.z1, a.z2, a.roof); floorRect(M.concrete, a.x1 - .2, a.x2 + .2, a.z1 - .2, a.z2 + .2, a.roof + .3); } }
     // Yellow maintenance markings, the lane through the court, hazard hatching at the breach.
     for (let z = -26; z < 60; z += 4) piece(M.yellow, -6, .008, z, .14, .004, 2);
     for (let z = -26; z < 60; z += 4) piece(M.yellow, 6, .008, z, .14, .004, 2);
@@ -111,7 +112,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     for (const x of [-39.6, 39.6]) piece(M.ledBlue, x, .02, 16, .08, .03, 90);
     piece(M.ledYellow, 0, .02, 95.4, 46, .03, .1);
     // Hangar skylights.
-    for (let z = 8; z < 56; z += 12) { piece(M.glass, -66, 12.25, z, 30, .05, 4); piece(M.ledBlue, -66, 11.9, z, 28, .05, .12); }
+    for (let z = 8; z < 56; z += 12) { piece(M.ledBlue, -66, 11.9, z, 28, .05, .12); }
   }
   // Catwalk, ramps and the gantry deck.
   function buildDecks() {
@@ -134,7 +135,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     for (const o of obstacles) {
       if (o.kind !== 'wall') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
-      box(WALL[o.look] || M.concrete, x1, x2, 0, o.height, z1, z2);
+      const bays=buildIndustrialWall(o,4,WALL[o.look] || M.concrete,box,piece,M.glass,M.steel);if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(WALL[o.look] || M.concrete, x1, x2, 0, o.height, z1, z2);
       if (o.look === 'janus') { box(M.blue, x1 - .01, x2 + .01, 2.6, 2.9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] }); box(M.ledBlue, x1 - .02, x2 + .02, 2.7, 2.78, z1 - .02, z2 + .02, { skip: ['top', 'bottom'] }); box(M.yellow, x1 - .01, x2 + .01, 0, .3, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] }); }
       if (o.look === 'pipes') for (const y of [1.2, 2.2, 3.2]) piece(M.steel, o.x + (o.x < 0 ? .35 : -.35), y, o.z, .22, .22, o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
@@ -155,6 +156,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Props ----------
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
@@ -173,6 +175,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       if(isForklift)model.rotation.y=Math.PI/2;
       model.position.set(o.x,0,o.z);add(model);return;
     }
+    const trueShapes={'guard-post':'guardhouse',tank:'coolant',piperack:'piperack',coolant:'coolant'};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
     switch (o.kind) {
       case 'train': {
         for(const [x,name] of [[-16,'LOCO'],[-4,'SAN'],[9,'SAN'],[20,'FRET']]){
@@ -186,16 +189,16 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
         break;
       }
       case 'guard-post': box(M.white, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.2, z1 - .02, z1, { skip: ['top', 'bottom'] }); piece(M.ledBlue, o.x, h, o.z, w, .1, d); break;
-      case 'crates': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.yellow, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
+      case 'crates': {for(let k=0;k<4;k++){const prop=createFunctionalProp(T,'crate',{w:w*.49,d:d*.94,h:h*.49,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x+(k%2-.5)*w*.5,Math.floor(k/2)*h*.5,o.z);add(prop);}break;}
       case 'bench': piece(M.steel, o.x, .45, o.z, w, .06, d); piece(M.dark, o.x - o.hx + .2, 0, o.z, .08, .45, d); piece(M.dark, o.x + o.hx - .2, 0, o.z, .08, .45, d); break;
       case 'scanner': box(M.white, x1, x2, 0, h, z1, z2); piece(M.ledBlue, o.x, h - .2, o.z, w + .04, .12, d + .04); { const c = new T.Mesh(new T.PlaneGeometry(2.2, h - .3), worldFx.hologram({color:0x4aa8ff,opacity:.14,scanner:true})); c.position.set(o.x + (o.x < 0 ? 1.6 : -1.6), (h - .3) / 2, o.z); c.rotation.y = Math.PI / 2; add(c); animated.push(t => { c.material.opacity = .1 + .06 * Math.sin(t * 5 + o.x); }); } break;
       case 'transformer': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 6; k++) piece(M.steel, x1 + .4 + k * (w - .8) / 5, h, o.z, .22, .9, d - .4); piece(M.ledYellow, o.x, h * .6, z2 + .01, w * .6, .1, .02); break;
       case 'tank': cylinder(M.white, o.x, h / 2, o.z, o.hx, h); cylinder(M.blue, o.x, h * .75, o.z, o.hx + .03, .3); piece(M.steel, o.x - o.hx - .4, 0, o.z, .2, h + 1, .2); break;
-      case 'container': box(M.blue, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 - .01, .1, z1 + .3 + k * (d - .6) / 8, .02, h - .2, .05); break;
+      case 'container': {const prop=createFunctionalProp(T,'container',{w,d,h,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x,0,o.z);add(prop);break;}
       case 'forklift': piece(M.yellow, o.x, .3, o.z, w, 1.2, d * .7); piece(M.dark, o.x, 1.5, o.z + .2, w * .9, .9, d * .4); piece(M.steel, o.x, 0, o.z - o.hz + .1, w * .8, 2.2, .1); break;
       case 'piperack': for (const y of [1.2, 2.2, 3]) piece(M.steel, o.x, y, o.z, w, .3, .3); for (let k = -1; k <= 1; k++) piece(M.dark, o.x + k * o.hx * .9, 0, o.z, .2, h, .2); piece(M.ledYellow, o.x, 3.3, o.z, w, .04, .04); break;
       case 'generator': cylinder(M.rust, o.x, h / 2, o.z, o.hz, w, { axis: 'x' }); piece(M.dark, o.x, 0, o.z, w, .3, d); break;
-      case 'cabinet': box(M.panel, x1, x2, 0, h, z1, z2); piece(M.ledCyan, x2 + .01, h * .7, o.z, .02, .1, d * .7); break;
+      case 'cabinet': {const prop=createFunctionalProp(T,'cabinet',{w,d,h,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x,0,o.z);add(prop);break;}
       case 'rack': {
         box(M.dark, x1, x2, 0, .2, z1, z2); for (const y of [1, 2.2]) piece(M.steel, o.x, y, o.z, w, .08, d);
         for (let k = 0; k < 5; k++) for (const y of [1.08, 2.28]) { const dx = o.x - o.hx + 1.1 + k * (w - 2.2) / 4; piece(M.white, dx, y, o.z, .9, .3, .9); piece(M.ledRed, dx, y + .3, o.z, .2, .05, .2); }
@@ -373,10 +376,9 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   return {
     root, M, sun:moon, openPortal,get ready(){return Promise.all([photo.ready,station.ready]);},
     build(obstacles) {
-      stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,4);architectureC.deskSets(obstacles,4);stats.architectureC=architectureC.finish().stats; station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },

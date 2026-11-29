@@ -1,6 +1,6 @@
 import {createObjectiveStation} from './physical-objectives.js';
-import {installWallFinish} from './architecture-finish.js';
 import {createCargoContainer} from './m03-industrial-models.js';
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -19,11 +19,11 @@ import {createLevelNeons} from './level-neons.js';
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js?v=foundry-v2';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js';
+import { createFunctionalProp,createStreamedFallback } from './functional-props.js?v=physical-v4';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js?v=foundry-v2';
+import { buildDressing } from './m06-dressing.js?v=physical-v4';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -111,13 +111,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs (skylights broken: light shafts come through) ----------
   const FLOOR = { voie: M.asphalt, ferraille: M.asphalt, coulee: M.slab, chaine: M.antiSkid, coeur: M.plate, quai: M.slab, cabine: M.grid };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
       if (a.id === 'cabine') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
       if (a.roof) {
         // Corrugated roof with a missing strip every 12 m: the low sun cuts through.
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 9), a.roof);
+        for(let z=a.z1;z<a.z2;z+=12)architectureC.profile(a.x1,a.x2,z,Math.min(a.z2,z+9),a.roof,Math.min(2.6,(a.x2-a.x1)*.045),a.id==='coeur'?'vault':'gable',{endCaps:false});
         for (let z = a.z1 + 9; z < a.z2; z += 12) { piece(M.steel, (a.x1 + a.x2) / 2, a.roof - .3, z + 1.5, a.x2 - a.x1, .3, .25); if (!low) shaft((a.x1 + a.x2) / 2, a.roof, z + 1.5, a.x2 - a.x1); }
         // Roof trusses.
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.rust, x, a.roof - 1.2, (a.z1 + a.z2) / 2, .3, .3, a.z2 - a.z1);
@@ -328,9 +329,10 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       for (const kind of ['pump', 'valve', 'relay']) lib.place(kind, list.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: M06_YAW[kind] })), root);
       lib.place('bundle', M06_BUNDLES.map(([x, z, yaw]) => ({ x, z, yaw })), root);
       stats.blender = lib.stats;
-    }).catch(error => { console.warn('M06 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
+    }).catch(error => { console.warn('M06 / modèles Blender indisponibles, modèles de secours détaillés', error); fallbackModels(list); flushGeometry(); });
   }
   function dress(o) {
+    if(o.architectureC){const g=createFunctionalProp(T,o.kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,M,compact:low,fitEnvelope:true});g.position.set(o.x,o.y||0,o.z);add(g);return;}
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     switch (o.kind) {
@@ -534,12 +536,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
-      stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,6);architectureC.deskSets(obstacles,6);stats.architectureC=architectureC.finish().stats; buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
-        .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
+        .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, modèles de secours détaillés', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); flushBraces();
       if(shaftFx)for(let i=0;i<3;i++)shaftVolumes.push(shaftFx.fog(root,{width:8,height:10,depth:3,color:0xffb581,opacity:.075,beam:true}));

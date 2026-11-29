@@ -1,3 +1,4 @@
+import {buildDetailedProps} from './functional-props.js?v=physical-v2';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -66,7 +67,9 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  const root=new T.Group(),interior=new T.Group();root.name='AEGIS / ailes opérationnelles';interior.name='AEGIS / plafonds';interior.visible=false;root.add(interior);
  const batches=new Map(),geo=new T.BoxGeometry(1,1,1),owned=[],textures=[],extraGeos=[];
  const add=(m,x,y,z,w,h,d,hidden=false)=>{const k=m+'|'+hidden;if(!batches.has(k))batches.set(k,{m,hidden,items:[]});batches.get(k).items.push([x,y,z,w,h,d]);};
- const ghost={colliders:[]};architecture(ghost,add);equipment(ghost,add);
+ const ghost={colliders:[]};architecture(ghost,add);const furnishing={colliders:[]};equipment(furnishing);const names={'AEGIS / table tactique':'desk','AEGIS / pupitre':'desk','AEGIS / baie réseau':'rack','AEGIS / console transmissions':'desk','AEGIS / lit médical':'medbed','AEGIS / armoire médicale':'cabinet','AEGIS / établi':'workbench','AEGIS / cellule technique':'cabinet'};
+ const models=buildDetailedProps(T,root,furnishing.colliders.map(c=>({id:c.kind,x:c.x,z:c.z,y:c.y,w:c.hx*2,d:c.hz*2,h:c.height,material:names[c.kind]})),{M:{steel:materials.get('Acier patiné'),dark:materials.get('Cadres anthracite'),ceramic:materials.get('Peinture médicale'),white:materials.get('Peinture médicale'),fabric:materials.get('Tissu neutre'),blue:materials.get('Néon bleu'),pink:materials.get('Néon rose'),glass:materials.get('Vitrage')||materials.get('Cadres anthracite'),rubber:materials.get('Cuir et joints')},low,compact:low,chapter:0});
+
  const steel='Acier patiné',frame='Cadres anthracite',metal='Métal brossé',blue='Néon bleu',pink='Néon rose',white='Néon blanc';
  for(const side of [-1,1]){
   // Floor tiles, ceiling beams, structural pillars and continuous corridor lighting.
@@ -93,10 +96,10 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
   add(metal,x,1.12,-10.55,2.35,.1,.95);add(frame,x,1.58,-10.9,1.8,.85,.15);add(blue,x,1.58,-10.80,1.55,.63,.025);
  }
  for(const x of [-24.7,-13.2])for(const z of [4.7,6.7,8.7,10.25]){
-  for(let y=.28;y<2.25;y+=.19){add(steel,x,y,z,.75,.13,1);add(blue,x+.26,y,z+.51,.14,.035,.025);}
+  add(metal,x,2.37,z,.83,.05,.93);
  }
  for(const x of [14.2,18.5,22.8]){
-  add('Tissu neutre',x,.81,-8.8,1.02,.19,2.22);add('Peinture médicale',x,.93,-9.55,.85,.15,.5);
+  // Mattress and pillow are now part of the real bed mesh.
   add(metal,x,1.05,-9.96,1.15,.46,.12);for(const dx of [-.58,.58])add(metal,x+dx,.92,-8.8,.07,.28,1.6);
   add(frame,x+.78,1.42,-9.65,.34,.58,.16);add(blue,x+.78,1.42,-9.55,.27,.42,.025);
  }
@@ -124,5 +127,5 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  sign('AEGIS','TRANSMISSIONS SÉCURISÉES',-19,2.65,11.36,Math.PI);
  sign('AEGIS','UNITÉ MÉDICALE',19,2.65,-11.36);
  sign('AEGIS','INGÉNIERIE NANO',19,2.65,11.36,Math.PI);
- return{root,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:1,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();geo.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ return{root,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:2,physicalProps:models.objects,physicalPropDraws:models.drawCalls,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh&&o.name.startsWith('PW / ')){o.geometry.dispose();o.dispose();}});geo.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

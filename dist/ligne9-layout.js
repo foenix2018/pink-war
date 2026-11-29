@@ -180,6 +180,9 @@ function props() {
   add('crates', -34, 64, .8, .8, 1.4, 'metal'); add('crates', 14, 92, .8, .8, 1.4, 'metal');
   // Orme control post: the old signalling desk.
   add('desk', 32, 84, 3, .7, 1.1, 'metal');
+  add('bench',42,-40,0.35,0.85,0.45,'metal',{architectureC:true,interiorZone:'halles'});
+  add('cabinet',-92,39,0.4,0.9,1.9,'metal',{architectureC:true,interiorZone:'pompes'});
+  add('cabinet',41,94,0.65,0.5,1.9,'metal',{architectureC:true,interiorZone:'orme'});
   return out;
 }
 

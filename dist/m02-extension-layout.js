@@ -105,6 +105,9 @@ function props() {
   // Loading dock: HELIX trucks, a civilian container, crate stacks, the dock control post.
   add('truck', 26, -91, 4, 1.4, 3.2, 'metal', { vehicle: 'truck' }); add('container', 35, -85, 1.4, 2.4, 2.8, 'metal'); add('crates', 20, -84.4, 1, .8, 1.6);
   add('crates', 32, -94.6, 1.2, .7, 1.4); add('control-post', 44.6, -84.6, .6, .8, 1.2);
+  add('desk',24.8,82,0.7,0.35,0.82,'metal',{architectureC:true,interiorZone:'dispensaire'});
+  add('desk',37.8,88.7,0.7,0.35,0.85,'metal',{architectureC:true,interiorZone:'radio'});
+  add('cabinet',-38.6,-88.8,0.5,0.8,1.9,'metal',{architectureC:true,interiorZone:'coffre'});
   return out;
 }
 

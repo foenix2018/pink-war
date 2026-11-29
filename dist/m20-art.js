@@ -3,6 +3,7 @@ import {dressMechanical} from './mechanical-props.js';
 import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
+import {createScenicDrone} from './functional-props.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m20-layout.js?v=m20-v3';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
@@ -80,10 +81,51 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const r of L.ROOMS){const g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/3,uv.getY(i)*r.d/3);const o=mesh(g,mats.concrete,r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';}
  // Individual architectural envelopes: opaque steel/concrete, medical glass only where appropriate.
  const palettes={1:['bunker','aegis','warm'],2:['dark','steel','blue'],3:['ivory','pinkPanel','pink'],4:['dark','bluePanel','blue'],5:['bunker','aegis','warm'],7:['dark','pinkPanel','pink']};
+
+ // Roof geometry uses continuous cross-sections, never stacked rectangular slabs.
+ // Envelope begins at the existing wall head. Ground routes and wall openings stay unchanged.
+ function shapedRoof(r,style,finish='dark',accent='blue'){
+  const W=r.w/2+.23,D=r.d/2+.23,y=r.height+r.h+.06;
+  const rise=Math.min(4.5,Math.max(1.25,r.w*.10));
+  const profiles={
+   saw:[[-1,0],[-.70,.62],[-.64,.08],[-.34,.68],[-.28,.08],[.02,.68],[.08,.08],[.38,.68],[.44,.08],[.74,.68],[.80,.08],[1,0]],
+   vault:[[-1,0],[-.92,.38],[-.72,.70],[-.44,.90],[0,1],[.44,.90],[.72,.70],[.92,.38],[1,0]],
+   bunker:[[-1,0],[-.76,.55],[-.55,.70],[.55,.70],[.76,.55],[1,0]],
+   gable:[[-1,0],[0,1],[1,0]],
+   facet:[[-1,0],[-.83,.38],[-.5,.78],[0,1],[.5,.78],[.83,.38],[1,0]],
+   shed:[[-1,0],[-.80,.28],[.68,.68],[1,0]]
+  };
+  const P=profiles[style]||profiles.gable;
+  // Two-sided finite skin, with a distinct underside and actual end caps.
+  function panel(a,b,c,d,material,name){
+   const g=new T.BufferGeometry(),v=[...a,...b,...c,...d];g.setAttribute('position',new T.Float32BufferAttribute(v,3));
+   const u=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/3, vv=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])/3;
+   g.setAttribute('uv',new T.Float32BufferAttribute([0,0,u,0,u,vv,0,vv],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+   const o=mesh(g,material,0,0,0);o.name=name;return o;
+  }
+  const top=P.map(([u,v])=>[r.x+u*W,y+v*rise]);
+  const roofMat=mats[finish].clone(),insideMat=mats.steel.clone();roofMat.side=T.DoubleSide;insideMat.side=T.DoubleSide;
+  for(let i=0;i<top.length-1;i++){
+   const [x1,y1]=top[i],[x2,y2]=top[i+1],glazed=style==='saw'&&i%2===1&&i<top.length-2;
+   const A=[x1,y1,r.z-D],B=[x1,y1,r.z+D],C=[x2,y2,r.z+D],E=[x2,y2,r.z-D];
+   panel(A,B,C,E,glazed?glass:roofMat,r.id+' / toiture '+style);
+   if(!glazed)panel([x2,y2-.16,r.z-D],[x2,y2-.16,r.z+D],[x1,y1-.16,r.z+D],[x1,y1-.16,r.z-D],insideMat,r.id+' / sous-face');
+   for(const q of [-1,1])panel([x1,y-.04,r.z+q*D],[x2,y-.04,r.z+q*D],[x2,y2,r.z+q*D],[x1,y1,r.z+q*D],q<0?roofMat:roofMat,r.id+' / pignon');
+   // Longitudinal seams and transverse ribs follow the actual curved/sloped profile.
+   beam([x1,y1+.045,r.z-D],[x1,y1+.045,r.z+D],.14,'steel');
+   for(let z=r.z-D;z<=r.z+D+.01;z+=Math.max(3.0,2*D/8)){
+    beam([x1,y1+.035,z],[x2,y2+.035,z],.13,'steel');
+   }
+  }
+  // Gutter tubes, fascia, and protected physical lights at the eaves.
+  for(const q of [-1,1]){
+   beam([r.x+q*W,y-.08,r.z-D],[r.x+q*W,y-.08,r.z+D],.18,'steel','cyl');
+   for(let z=r.z-D+2;z<r.z+D;z+=8){box(r.x+q*(W-.12),y-.30,z,.26,.16,.44,'dark');tube([r.x+q*(W-.24),y-.48,z-.72],[r.x+q*(W-.24),y-.48,z+.72],accent);}
+  }
+ }
  const wallDecor=[];
  for(const r of L.ROOMS){const i=Number(r.id.split('-')[1]),y=r.height,p=palettes[i];const roof=i===3||i===7?'steel':'dark';
-  if(i===3||i===7){for(let k=-16;k<=16;k+=4){const dy=2.1*(1-Math.abs(k)/18);box(r.x+k,y+r.h+.24+dy,r.z,4.1,.38,r.d+.6,roof);for(const q of [-1,1])beam([r.x+k-2,y+r.h+.24+dy,r.z+q*17.6],[r.x+k+2,y+r.h+.24+dy,r.z+q*17.6],.21,p[1]);} }
-  else{box(r.x,y+r.h+.25,r.z,r.w+.4,.5,r.d+.4,roof);for(let k=-14;k<=14;k+=7)box(r.x+k,y+r.h+.65,r.z,1.25,.6,r.d-.8,'steel');}
+  shapedRoof(r,i===3||i===7?'vault':i===2?'saw':i===5?'gable':'bunker',roof,p[2]);
   for(let k=-14;k<=14;k+=7){box(r.x+k,y+r.h-.24,r.z,.24,.42,r.d-.4,'steel');for(const q of [-1,1]){box(r.x+k,y+r.h-.67,r.z+q*12.4,2.9,.21,.34,'dark');tube([r.x+k-1.18,y+r.h-.84,r.z+q*12.4],[r.x+k+1.18,y+r.h-.84,r.z+q*12.4],p[2]);}}
   sign(r.label.toUpperCase(),r.x,y+r.h+.95,r.z+r.d/2+.28,Math.min(13,r.w-3),1.12,'#d9e9f4',{faction:i===3||i===7?'ordre':'aegis',sub:['','LIAISON TECHNIQUE','ÉNERGIE / SECOURS','PINK / TRANSFERT','ARCHIVES / MÉMOIRES','AEGIS / ZONE CALME','','DERNIER PROTOCOLE'][i]});
  }
@@ -210,7 +252,14 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const p of L.GATES){const g=new T.Group();g.position.set(p.x,12,p.z);g.rotation.y=p.axis==='x'?Math.PI/2:0;root.add(g);g.name=p.id;localBox(g,0,5.15,0,9.5,.55,.72,'dark');const leaf=new T.Group();g.add(leaf);localBox(leaf,0,2.13,0,8.35,4.26,.48,'steel');for(let i=0;i<8;i++)localBox(leaf,-3.7+i*1.06,2.15,.26,.065,4.02,.055,'dark');localBox(leaf,0,3.9,.28,8,.12,.05,'yellowPaint');const lampMat=new T.MeshBasicMaterial({color:0xe65045,toneMapped:false});localBox(g,0,4.82,.41,.45,.15,.1,lampMat);gateMeshes.set(p.id,{leaf,lampMat,open:false});}
 
 const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],lastFeature=L.MACHINES[1];
- for(const p of L.MACHINES){const {x,y,z}=p;box(x,y+.22,z,p.w,.44,p.d,'dark');box(x,y+1,z,p.w-.4,1.15,p.d-.4,'steel');for(const q of [-1,1]){pipe([x+q*2,y+.6,z-1.8],[x+q*2,y+3.1,z-1.8],.14);box(x+q*2,y+1.65,z+1.8,.75,.35,.45,'dark');}}
+ for(const p of L.MACHINES){const {x,y,z,w,d}=p;const r=Math.min(w,d)*.43;
+  const pad=mesh(new T.CylinderGeometry(r*1.03,r*1.13,.42,8),mats.dark,x,y+.21,z);pad.name=p.id+' / socle octogonal';
+  const shell=mesh(new T.CylinderGeometry(r*.76,r,1.22,12,1,true),mats.steel,x,y+.94,z);shell.name=p.id+' / carénage tronconique';
+  cyl(x,y+1.62,z,r*.77,.23,'dark');cyl(x,y+1.77,z,r*.62,.13,'steel');
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,xx=x+Math.cos(a)*r*.84,zz=z+Math.sin(a)*r*.84;beam([xx,y+.43,zz],[x+Math.cos(a)*r*.68,y+1.55,z+Math.sin(a)*r*.68],.16,'steel');
+   if(k%2===0){const t=a+.16;beam([x+Math.cos(t)*r*.92,y+.62,z+Math.sin(t)*r*.92],[x+Math.cos(t)*r*.74,y+1.42,z+Math.sin(t)*r*.74],.075,'pink','cyl');}}
+  for(const q of [-1,1]){pipe([x+q*r*.76,y+.44,z-r*.32],[x+q*r*.76,y+2.55,z-r*.32],.15);cyl(x+q*r*.76,y+2.53,z-r*.32,.22,.15,'steel');}
+ }
  const fx=feature.x,fy=feature.y,fz=feature.z;
  // Two companion memory orbs, paired cradle and epilogue laser frame.
  for(const q of [-1,1]){const g=new T.Group();g.position.set(105+q*1.35,14.5,-45);root.add(g);const o=new T.Mesh(new T.IcosahedronGeometry(.83,2),new T.MeshBasicMaterial({color:q<0?0xff67b1:0x61caff,wireframe:true}));g.add(o);g.add(new T.Mesh(new T.SphereGeometry(.38,16,12),mats[q<0?'pink':'blue']));memoryOrbs.push({g,y:14.5});}sign('DERNIÈRE VEILLE',105,17.4,-45,5,.75,'#f3dbe8',{sub:'GAB-1 / CAR-14'});
@@ -251,7 +300,7 @@ const primary=[[-140,115],[-140,35],[-60,35],[-60,-45],[20,-45],[20,45],[105,45]
  for(const r of L.EXPLORATION){const p=r.points[1],x=p[0]+2.7,z=p[1],y=L.groundSample(x,z);box(x,y+1.1,z,.12,2.2,.12,'steel');sign(r.label,x,y+2.05,z+.12,2.9,.48,'#ddd',{sub:'MAINTENANCE / ACCÈS LOCAL'});}
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
- const drones=[];for(let i=0;i<6;i++){const g=new T.Group(),o=new T.Mesh(new T.SphereGeometry(.7,12,8),mats.dark);o.scale.y=.45;g.add(o);for(const q of [-1,1]){const a=new T.Mesh(geo.box,mats.steel);a.scale.set(1.3,.1,.32);a.position.x=q;g.add(a);const b=new T.Mesh(geo.sphere,mats.red);b.scale.setScalar(.13);b.position.x=q*1.6;g.add(b);}root.add(g);drones.push(g);}
+ const drones=[];const templateDrone=createScenicDrone(T,{...mats,glass},compact);for(let i=0;i<6;i++){const g=templateDrone.clone(true);root.add(g);drones.push(g);}
  for(const it of L.INTERACTIONS){if(L.DEVICES.some(d=>d.id===it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:20,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:20,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}

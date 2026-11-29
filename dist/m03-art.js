@@ -1,6 +1,7 @@
 import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import {createPhotoResponse} from './world-material-response.js';
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createServiceInfrastructure,WORKSHOP_EQUIPMENT,STREET_BLADES,createStreetSignSupports} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -27,7 +28,7 @@ import { createSignage, BLADES } from './signage.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
-import {createFunctionalProp} from './functional-props.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import { softCube, softEnough, splitPieces } from './soft-pieces.js';
 import {createCargoContainer,createFreightTrailer,createMedicalRailcar,createMedicalPartitions} from './m03-industrial-models.js';
 
@@ -418,6 +419,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     buildCity(); buildEast();
     stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
+    const architectureC=architectureKit(T,root,M,low);const real=sectorObstacles(sector.meta,extraObstacles());architectureC.wallServices(real,3);architectureC.deskSets(real,3);stats.architectureC=architectureC.finish().stats;
     createMedicalPartitions(T,root,M,{low});
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
