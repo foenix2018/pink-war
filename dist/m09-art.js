@@ -57,10 +57,12 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const guardMesh=new T.InstancedMesh(trimGeometries[0],trimMaterials[0],planterColliders.length*4);
  const drainMesh=new T.InstancedMesh(trimGeometries[1],trimMaterials[1],planterColliders.length);
  planterColliders.forEach((o,i)=>{
-   let k=0;for(const sx of [-1,1])for(const sz of [-1,1]){
-    trimPose.position.set(o.x+sx*o.hx*.67,o.y+.15,o.z+sz*o.hz*.67);trimPose.scale.set(.13,.30,.13);trimPose.updateMatrix();guardMesh.setMatrixAt(i*4+k++,trimPose.matrix);
+   const r=o.hx/.8; // exact radius from the Blender planter generator
+   for(let k=0;k<4;k++){
+    const a=k*Math.PI/2;
+    trimPose.position.set(o.x+Math.cos(a)*r*.981,o.y+.22,o.z+Math.sin(a)*r*.981);trimPose.rotation.set(0,-a,0);trimPose.scale.set(.09,.32,.17);trimPose.updateMatrix();guardMesh.setMatrixAt(i*4+k,trimPose.matrix);
    }
-   trimPose.position.set(o.x,o.y+.06,o.z);trimPose.scale.set(.22,.10,.22);trimPose.updateMatrix();drainMesh.setMatrixAt(i,trimPose.matrix);
+   trimPose.position.set(o.x+r*.993,o.y+.13,o.z);trimPose.rotation.set(0,0,Math.PI/2);trimPose.scale.set(.082,.065,.082);trimPose.updateMatrix();drainMesh.setMatrixAt(i,trimPose.matrix);
  });
  for(const m of [guardMesh,drainMesh]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;gardenTrim.add(m);}
 
