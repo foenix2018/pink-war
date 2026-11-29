@@ -53,18 +53,18 @@ function batchCrateFallback(T,root,crates){
   crates.forEach(p=>p.fallback=[stage]);
  }catch(error){stage.removeFromParent();console.warn('M02 fallback batching skipped',error);}
 }
-export function installM02Assets(T,root,{low=false,crates=[]}={}){
- batchCrateFallback(T,root,crates);
- const placements={...m02Mounts(low),crate:crates};
- const stats={requested:Object.keys(M02_ASSETS).length,loaded:0,failed:0,instances:0,triangles:0,batches:0,replaced:0};
+export function installM02Assets(T,root,{low=false,crates=[],catalog=M02_ASSETS,placements:customPlacements=null}={}){
+ if(!customPlacements)batchCrateFallback(T,root,crates);
+ const placements=customPlacements||{...m02Mounts(low),crate:crates};
+ const stats={requested:Object.keys(catalog).filter(k=>placements[k]?.length).length,loaded:0,failed:0,instances:0,triangles:0,batches:0,replaced:0};
  const done=(async()=>{
   let loader;
   try{const {GLTFLoader}=await import('./vendor/addons/loaders/GLTFLoader.js');loader=new GLTFLoader();}
   catch(error){stats.failed=stats.requested;console.warn('M02 CC0 loader unavailable',error);return stats;}
   // At most two requests at once. Repeated models share all textures and geometry.
-  const keys=Object.keys(M02_ASSETS);
+  const keys=Object.keys(catalog);
   async function load(key){
-   const spec=M02_ASSETS[key],places=placements[key];
+   const spec=catalog[key],places=placements[key]||[];
    if(!places.length)return;
    const staging=new T.Group();staging.name='M02 CC0 / '+key;
    try{
@@ -75,9 +75,10 @@ export function installM02Assets(T,root,{low=false,crates=[]}={}){
     const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
     if(![size.x,size.y,size.z].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid asset bounds');
     const normalization=new T.Matrix4();
-    if(key==='crate'){
-     // Fit exact original crate hull (1.26 x 1.08 x 1.2 m), including floor contact.
-     normalization.makeScale(1.26/size.x,1.08/size.y,1.2/size.z);
+    if(key==='crate'||spec.fit){
+     // Fit explicit local dimensions while keeping the base on the support surface.
+     const fit=spec.fit||[1.26,1.08,1.2];
+     normalization.makeScale(fit[0]/size.x,fit[1]/size.y,fit[2]/size.z);
      normalization.multiply(new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));
     }
     const transforms=places.map(p=>new T.Matrix4().compose(
@@ -96,7 +97,7 @@ export function installM02Assets(T,root,{low=false,crates=[]}={}){
     if(!batches||triangles>30000)throw Error('Asset exceeds budget or has no mesh');
     root.add(staging);
     // Only discard fallback after every primitive has been built successfully.
-    if(key==='crate'){for(const p of places)for(const mesh of p.fallback)mesh.removeFromParent();stats.replaced+=places.length;}
+    for(const p of places)if(p.fallback?.length){for(const mesh of p.fallback)mesh.removeFromParent();stats.replaced++;}
     stats.loaded++;stats.instances+=places.length;stats.batches+=batches;stats.triangles+=triangles;
    }catch(error){staging.removeFromParent();stats.failed++;console.warn('M02 CC0 '+key+' fallback retained',error);}
   }
