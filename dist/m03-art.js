@@ -1,3 +1,5 @@
+import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
+import {createPhotoResponse} from './world-material-response.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createServiceInfrastructure,WORKSHOP_EQUIPMENT,STREET_BLADES,createStreetSignSupports} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -35,7 +37,7 @@ function canvasTexture(T, w, h, paint) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, sector, accent = 0xff6fb4 } = {}) {
+export function createM03Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, sector, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(303);
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
   const root = new T.Group(); root.name = 'M03 / Le Convoi des Oubliés'; scene.add(root);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
@@ -69,7 +71,7 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const spots = neonSpots(sector, { max: low ? 90 : 200,drop:propList.drop });
 
   // ---------- Materials for what the mission adds ----------
-  const loader = new T.TextureLoader();
+  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low:low||compact});
   const tex = (url, srgb = true, repeat = 1) => { const t = loader.load(url); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
   const rich = webgpu && !low;
   const std = (color, roughness = .6, metalness = .2, extra = {}) => { const { phys = null, ...rest } = extra, base = { color, roughness, metalness, ...rest };
@@ -87,6 +89,11 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
     white: std(0xe8ebee, .35, .25, coat(.6, .15)), red: std(0xb5161e, .4, .3, coat(.6, .15)), yellow: std(0xd9b021, .5, .2, coat(.5, .2)), rust: std(0x7a4a32, .8, .4), container: [0x5a8fae, 0xc0573f, 0x6f9f5f].map(c => std(c, .5, .18, { ...coat(.35, .35), map: tex('./assets/cc0/corrugated_iron_diff_512.jpg', true, 1), ...(low ? {} : { normalMap: tex('./assets/cc0/corrugated_iron_normal_512.jpg', false, 1), roughnessMap: tex('./assets/cc0/corrugated_iron_rough_512.jpg', false, 1) }) })),
     neonCyan: glow(0x5fe0f0), neonPink: glow(0xff4fa1), neonAmber: glow(0xffb35c), neonRed: glow(0xff2f45), neonWhite: glow(0xe8f6ff)
   };
+  // Replace aliases with matching local photographic albedo/relief sets; preserve transforms and tints.
+  photo.bind(M.asphalt,'./assets/cc0/vesper-asphalt_diff_512.jpg');
+  photo.bind(M.concrete,'./assets/cc0/vesper-concrete_diff_512.jpg');
+  photo.bind(M.galva,'./assets/cc0/vesper-steel_diff_512.jpg');
+  let cc0=null;
   // Thick boxes get rounded edges (soft-pieces.js); thin strips stay plain.
   const box = (m, x, y, z, w, h, d, parent = root, ry = 0) => { const o = new T.Mesh(softEnough(w, h, d) ? softCube(T).clone().scale(w, h, d) : new T.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.rotation.y = ry; o.castShadow = false; o.receiveShadow = true; return add(o, parent); };
   const FONT = 'system-ui,"Segoe UI",Arial,sans-serif';
@@ -409,6 +416,8 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const neons=createLevelNeons(T,root,{low,metal:M.galva,back:M.dark,materials:[M.neonCyan,M.neonPink,M.neonAmber,M.neonRed,M.neonWhite]});
   function build() {
     buildCity(); buildEast();
+    stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
+    cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
@@ -464,6 +473,6 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats,cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }
