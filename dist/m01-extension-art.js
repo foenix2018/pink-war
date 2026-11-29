@@ -1,3 +1,4 @@
+import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createLightShafts} from './light-shafts.js';
@@ -383,6 +384,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
     if(furnishings.dress(o)||stationGear.dress(o))return;
+    if(o.kind==='switchboard'||o.kind==='rack'){const model=createFunctionalProp(T,o.kind==='rack'?'servers':'cabinet',{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,0,o.z);add(model);return;}
     switch (o.kind) {
       case 'drill-tower':
         box(M.concrete, x1, x2, 0, h, z1, z2);

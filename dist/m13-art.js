@@ -1,3 +1,4 @@
+import {buildDetailedProps} from './functional-props.js?v=physical-v2';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m13-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
@@ -79,8 +80,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  const glass=new T.MeshPhysicalMaterial({color:0x7ae5ff,metalness:.08,roughness:.13,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide});
  function figure(x,y,z,scale=1,col='blue'){cyl(x,y+1.18*scale,z,.23*scale,.72*scale,col);inst('sphere',col,x,y+1.83*scale,z,.24*scale,.29*scale,.24*scale);for(const k of [-1,1]){beam([x+k*.19*scale,y+1.48*scale,z],[x+k*.37*scale,y+.91*scale,z],.09*scale,col,'cyl');beam([x+k*.12*scale,y+.9*scale,z],[x+k*.15*scale,y+.12*scale,z],.10*scale,col,'cyl');}}
  for(const s of L.TANKS){const r=s.w/2,x=s.x,z=s.z,h=s.h;cyl(x,Y+.28,z,r,.56,'dark');cyl(x,Y+.62,z,r*.94,.20,'steel');cyl(x,Y+h-.18,z,r,.36,'steel');const g=mesh(new T.CylinderGeometry(r*.83,r*.83,h-1.1,compact?16:24,1,true),glass,x,Y+h/2,z);pods.push({id:s.id,o:g});figure(x,Y+.9,z,1.35);for(let k=0;k<4;k++){const a=k*Math.PI/2,px=x+Math.cos(a)*r*.91,pz=z+Math.sin(a)*r*.91;tube([px,Y+.75,pz],[px,Y+h-.46,pz],'blue');}pipe([x,Y+h,z],[x,Y+h+.7,z],.17);}
- for(const s of L.RACKS){box(s.x,Y+s.h/2,s.z,s.w,s.h,s.d,'dark');for(let k=0;k<12;k++){const yy=Y+.28+k*.28;box(s.x,yy,s.z+s.d/2+.04,s.w*.86,.23,.10,'steel');box(s.x-.6,yy,s.z+s.d/2+.11,.10,.055,.025,k%3?'blue':'green');for(let j=0;j<4;j++)box(s.x+.1+j*.15,yy,s.z+s.d/2+.12,.075,.07,.025,'rubber');}}
- for(const s of L.COVER){box(s.x,Y+s.h/2,s.z,s.w,s.h,s.d,'dark');for(const q of [-1,1]){box(s.x+q*s.w*.38,Y+s.h/2,s.z,.18,s.h+.04,s.d+.08,'steel');box(s.x,Y+s.h*.75,s.z+q*s.d/2,s.w,.10,.13,'gold');}}
+ const detailedLabProps=buildDetailedProps(T,root,[...L.RACKS.map(p=>({...p,y:Y,material:'rack'})),...L.COVER.map(p=>({...p,y:Y,material:'crate'}))],{M:{...mats,glass},low,compact,chapter:13});
  for(const s of L.MACHINES.filter(s=>s.material==='tower')){box(s.x,Y+s.h/2,s.z,s.w,s.h,s.d,'dark');box(s.x,Y+s.h+.2,s.z,s.w+1,.4,s.d+1,'steel');tube([s.x,Y+.8,s.z+2.6],[s.x,Y+s.h-.4,s.z+2.6]);cyl(s.x,Y+s.h+.55,s.z,.43,.4,'red');}
  sign('ORDRE / ACCÈS',-100,Y+8.2,56,18,3,'#ff347f',{faction:'ordre'});box(-100,Y+10,54,29,.7,1.5,'steel');
  const snapshot=()=>({counts:new Map([...batch].map(([k,v])=>[k,v.length])),children:root.children.length,lights:lightSources.length});

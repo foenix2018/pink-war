@@ -1,3 +1,4 @@
+import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import { createCascadeWater } from './water-detail.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import { createM07SourceTreeGeometry } from './m07-source-trees.js';
@@ -469,6 +470,12 @@ function ruins(scene, colliders) {
   block(.8, 4.4, 10, mx - 6, mz); block(.8, 2.2, 6, mx + 6, mz - 2);
   block(3, .6, 2, mx + 2, mz + 1.5, null, .4); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2);
   const wheel = new T.Mesh(new T.TorusGeometry(2.4, .25, 6, 18), new T.MeshStandardMaterial({ color: 0x4b3a2a, roughness: .9 })); wheel.position.set(mx - 7.4, terrainHeight(mx - 7, mz) + 2, mz + 1); wheel.rotation.set(0, Math.PI / 2, .3); group.add(wheel);
+  // Actual waterwheel: wooden spokes, paddles, axle and iron hub, within the old silhouette.
+  const wheelWood=new T.MeshStandardMaterial({color:0x493629,roughness:.94}),wheelIron=new T.MeshStandardMaterial({color:0x565453,roughness:.72,metalness:.65});
+  const wp=(g,mat,at,rz=0)=>{const m=new T.Mesh(g,mat);m.position.copy(new T.Vector3(...at).applyQuaternion(wheel.quaternion).add(wheel.position));m.quaternion.copy(wheel.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),rz));m.castShadow=m.receiveShadow=true;group.add(m);};
+  for(let k=0;k<12;k++){const a=k*Math.PI/6;wp(new T.BoxGeometry(.17,2.05,.24),wheelWood,[-Math.sin(a)*1.12,Math.cos(a)*1.12,0],a);wp(new T.BoxGeometry(.71,.15,.66),wheelWood,[-Math.sin(a)*2.28,Math.cos(a)*2.28,0],a);if(k%2===0)wp(new T.BoxGeometry(.25,.17,.38),wheelIron,[-Math.sin(a)*2.1,Math.cos(a)*2.1,0],a);}
+  const axle=new T.CylinderGeometry(.20,.20,.66,16).rotateX(Math.PI/2);wp(axle,wheelIron,[0,0,0]);wp(new T.CylinderGeometry(.39,.39,.18,18).rotateX(Math.PI/2),wheelWood,[0,0,.17]);
+ 
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
     const dx = a.x1 - a.x0, dz = a.z1 - a.z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, ry = -Math.atan2(dz, dx), span = L / a.piers;
@@ -540,7 +547,7 @@ function medicalCentre(scene, colliders) {
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
   const pad = new T.Mesh(new T.RingGeometry(6.2, 6.8, 48).rotateX(-Math.PI / 2), yellow); pad.position.set(55, YC + .03, 12); scene.add(pad);
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
-  for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) for (let k = 0; k < n; k++) slab(1.4, 1.1, 1.4, x + (k % 2) * 1.5, z + (k > 1 ? 1.5 : 0), YC - .1, k % 2 ? rust : metal);
+  for (const [x,z,n] of [[38,22,3],[70,4,2],[44,28,2],[74,18,3],[36,0,2]])for(let k=0;k<n;k++){const px=x+(k%2)*1.5,pz=z+(k>1?1.5:0);colliders.push({x:px,z:pz,hx:1.05,hz:1.05,ry:0,top:YC+1});const model=createFunctionalProp(T,'crate',{w:1.4,d:1.4,h:1.1,low:true,compact:true,M:{steel:metal,paintedMetal:k%2?rust:metal,dark},fitEnvelope:true});model.position.set(px,YC-.1,pz);scene.add(model);}
   // A VEILLE ambulance, burnt out, nose against the wall.
   slab(5, 2.2, 2.4, 64, 26, YC - .1, new T.MeshStandardMaterial({ color: 0x8a8278, roughness: .9 }), .3); slab(1.6, 1.5, 2.3, 61.6, 26.7, YC + .1, dark, .3, false);
   // Floodlight poles at the corners of the court (dead).

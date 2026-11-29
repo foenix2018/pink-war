@@ -24,7 +24,7 @@ import { createSignage, BLADES } from './signage.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
-import {createFunctionalProp} from './functional-props.js';
+import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import { softCube, softEnough, splitPieces } from './soft-pieces.js';
 import {createCargoContainer,createFreightTrailer,createMedicalRailcar,createMedicalPartitions} from './m03-industrial-models.js';
 
