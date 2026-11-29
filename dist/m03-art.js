@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import {createPhotoResponse} from './world-material-response.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -326,7 +327,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const it of INTERACTIONS) {
       const g = new T.Group();g.name='borne mission / '+it.id; g.position.set(it.x, (it.y || 0), it.z); add(g);
       const gem = new T.Mesh(new T.CylinderGeometry(.055,.055,.035,12), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); gem.rotation.x=Math.PI/2;gem.position.set(.17,1.2,.0475);g.add(gem);
-      const ring = new T.Mesh(new T.RingGeometry(.5, .58, 28), additive(0xffb35c, .35)); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+      const ring={material:{color:new T.Color(),opacity:0},visible:false};
       if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
@@ -335,8 +336,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      if(!it.log&&!control){const base=new T.Mesh(new T.CylinderGeometry(.18,.22,.06,12),M.galva);base.position.y=.03;g.add(base);const post=new T.Mesh(new T.CylinderGeometry(.045,.065,1.28,10),M.galva);post.position.y=.67;g.add(post);const plate=new T.Mesh(new T.BoxGeometry(.52,.25,.06),M.dark);plate.position.y=1.34;g.add(plate);}
-      devices.set(it.id, { it, g, gem, ring, control, done: false, available: false });
+      const station=!it.log&&!control?createObjectiveStation(T,g,it,{low,local:true}):null;
+      devices.set(it.id, { it, g, gem, ring, control, station, done: false, available: false });
     }
   }
   function updateDevices(t, eye, dt) {
@@ -346,7 +347,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
       d.gem.material.color.set(color); d.ring.material.color.set(color);
       const show = d.available || (doc && !d.done) || d.done;
-      d.gem.visible=show&&!d.control; d.ring.visible = show && !d.done;
+      d.gem.visible=show&&!d.control&&!d.station; d.station?.setState(d.done,d.available); d.ring.visible = show && !d.done;
       d.gem.position.y=d.it.log?1.2:1.34;
       d.ring.material.opacity = d.available ? .25 + .35 * blink : doc ? .22 : .12;
       if (eye && Math.hypot(eye.x - d.it.x, eye.z - d.it.z) > 60) d.g.visible = false; else d.g.visible = true;
