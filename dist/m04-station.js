@@ -253,7 +253,17 @@ export function createStationKit(T, root, { low = false, models = true, fetchImp
     F.box(M.concreteDark, 0, .08, 0, w + .2, .16, d + .2);
     F.box(M.paintWhite, 0, .16 + .5, 0, w, 1, d); F.box(M.paintWhite, 0, h - .3, 0, w, .5, d);
     for (const x of [-w / 2 + .05, w / 2 - .05]) F.box(M.paintWhite, x, h / 2, 0, .1, h - .2, d);
-    F.box(M.glass, 0, 1.66, 0, w - .2, 1.15, d - .2); for (let k = 0; k <= 4; k++) F.box(M.dark, -w / 2 + .1 + k * (w - .2) / 4, 1.66, -d / 2 + .02, .05, 1.15, .05);
+    // Four distinct glass panels rather than a transparent solid cabin.
+    for(const side of [-1,1]){
+      F.box(M.glass,0,1.66,side*(d/2-.075),w-.2,1.15,.035);
+      F.box(M.glass,side*(w/2-.075),1.66,0,.035,1.15,d-.2);
+      for(let k=0;k<=4;k++)F.box(M.dark,-w/2+.1+k*(w-.2)/4,1.66,side*(d/2-.045),.055,1.15,.07);
+      for(let k=0;k<=2;k++)F.box(M.dark,side*(w/2-.045),1.66,-d/2+.1+k*(d-.2)/2,.07,1.15,.055);
+    }
+    F.box(M.galv,0,1.08,0,w-.18,.055,d-.18);
+    F.box(M.dark,0,2.245,0,w-.18,.065,d-.18);
+    F.box(M.paintGrey,-w*.26,.91,-d*.23,w*.38,.075,d*.25);
+    F.box(M.dark,-w*.26,.60,-d*.23,w*.33,.54,d*.22);
     F.box(M.paintGrey, w / 2 - .6, 1.05, d / 2 + .01, .9, 2, .04); F.box(M.galv, w / 2 - .25, 1.05, d / 2 + .05, .12, .03, .05);
     F.box(M.dark, 0, h + .05, 0, w + .4, .12, d + .4); F.box(M.paintWhite, -w * .3, h + .3, 0, .8, .4, .6); for (let k = 0; k < 6; k++) F.box(M.dark, -w * .3, h + .3, -.31, .7, .02, .01, { rz: 0 });
     F.cyl(M.ledAmber, w * .3, h + .22, 0, .1, .2, { seg: 12 }); F.box(M.label, 0, h - .3, -d / 2 - .005, 1.2, .25, .01);
