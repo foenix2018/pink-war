@@ -1,3 +1,4 @@
+import {Assembly} from './geo.js';
 // M01 · CC0 resource study. Native geometry is always available, external GLB is optional.
 // Reference: Poly Haven Modular Industrial Pipes 01, Industrial Caged Sconce.
 // 3DAssets.dev: Fire and Emergency Services, foam extinguisher & breathing apparatus stand.
@@ -14,7 +15,7 @@ export const M01_DETAIL_PLACEMENTS=Object.freeze([
  {kind:'extinguisher',x:-29.57,y:.28,z:-72.1,yaw:Math.PI/2,w:.38,h:.66,d:.22},
  {kind:'extinguisher',x:13.57,y:.28,z:-72.8,yaw:-Math.PI/2,w:.38,h:.66,d:.22},
  {kind:'reel',x:-96.40,y:1.4,z:84.5,yaw:Math.PI/2,w:.90,h:1.02,d:.66},
- {kind:'ari',x:-96.38,y:.12,z:76.15,yaw:Math.PI/2,w:.61,h:1.22,d:.44}
+ {kind:'ari',x:-96.38,y:.12,z:80.15,yaw:Math.PI/2,w:.61,h:1.22,d:.44}
 ]);
 export function nativeM01Asset(T,kind,{M={},low=false}={}){
  const root=new T.Group(),std=(c,m=.35,r=.6)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
@@ -56,7 +57,7 @@ export function nativeM01Asset(T,kind,{M={},low=false}={}){
   for(const y of [.70,1.15]){cy(dark,[.20,y,0],.119,.042);for(let i=0;i<8;i++){const a=i*Math.PI/4;cy(steel,[.20+.095*Math.cos(a),y+.028,.095*Math.sin(a)],.011,.024);}}
   sphere(steel,[-.35,.25,0],[.13,.13,.13]);rod(steel,[-.35,.31,0],[-.35,.54,0],.035);ring(red,[-.35,.55,0],.14,.017,[Math.PI/2,0,0]);for(let i=0;i<4;i++){const a=i*Math.PI/2;rod(red,[-.35,.55,0],[-.35+.13*Math.cos(a),.55,.13*Math.sin(a)],.009);}
  }
- root.name='M01 / '+kind+' · géométrie locale';return root;
+ const batch=new Assembly(),parts=[...root.children];for(const o of parts){o.updateMatrix();batch.add(o.geometry,o.material,o.matrix,!low);root.remove(o);o.geometry.dispose();}batch.build(root,{name:'M01 / '+kind+' · matériaux regroupés'});for(const item of batch.items)item.geometry.dispose();batch.items.length=0;root.name='M01 / '+kind+' · géométrie locale';return root;
 }
 function fit(T,model,p){model.updateMatrixWorld(true);const box=new T.Box3().setFromObject(model),s=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());if(![s.x,s.y,s.z].every(v=>Number.isFinite(v)&&v>0))throw Error('invalid model');const group=new T.Group();model.position.sub(c);model.position.y+=s.y/2;group.add(model);const k=Math.min(p.w/s.x,p.h/s.y,p.d/s.z);if(!Number.isFinite(k)||k<.2||k>5)throw Error('unexpected scale');group.scale.setScalar(k);group.position.set(p.x,p.y,p.z);group.rotation.y=p.yaw||0;return group;}
 export function createM01CC0Dressing(T,parent,{M={},low=false,external=false}={}){
@@ -64,7 +65,7 @@ export function createM01CC0Dressing(T,parent,{M={},low=false,external=false}={}
  for(const p of M01_DETAIL_PLACEMENTS){const local=fit(T,nativeM01Asset(T,p.kind,{M,low}),p);root.add(local);slots.push({p,local});stats.native++;}
  for(const [x,y,z,yaw] of [[-96.71,2.2,47.7,Math.PI/2],[-96.71,2.2,61.3,Math.PI/2],[-96.71,2.8,81.3,Math.PI/2],[-96.71,2.8,91.1,Math.PI/2],[-29.71,2.3,-71.0,Math.PI/2],[13.71,2.5,-75.5,-Math.PI/2]]){const g=nativeM01Asset(T,'sconce',{M,low});g.position.set(x,y,z);g.rotation.y=yaw;root.add(g);stats.native++;}
  // Above the generator's existing footprint, keeping controls accessible.
- for(const z of [46.2,49.9]){const g=nativeM01Asset(T,'pipe',{M,low});g.position.set(-96.55,.66,z);g.rotation.y=Math.PI/2;root.add(g);stats.native++;}
+ for(const [z,y] of [[46.2,1.8],[48.1,1.1]]){const g=nativeM01Asset(T,'pipe',{M,low});g.position.set(-96.55,y,z);g.rotation.y=Math.PI/2;root.add(g);stats.native++;}
  let ready=Promise.resolve();
  if(external){ready=(async()=>{try{
   // Explicit opt-in on preview only; no external script required in default/offline mode.
