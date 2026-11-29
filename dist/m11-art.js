@@ -207,7 +207,6 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  trimSign('EXTRACTION AEGIS','HÉLISURFACE MÉDICALE',[109,31.08,-55.95],0,6.15,1.04,'aegis');
  buildM11Aircraft(T,kit,low);
  kit.finish();
- const markerGeometry=new T.TorusGeometry(.43,.026,6,24);
  for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:11,low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
