@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import {createFunctionalProp} from './functional-props.js?v=physical-v2';
 import { createCascadeWater } from './water-detail.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -515,11 +516,27 @@ function medicalCentre(scene, colliders) {
   // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
   const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null } = {}) => {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    slab(w, h, d, cx, cz, Y - .4);
+    const ay=Y-.4;
+    // Solid gameplay envelope retained, visual core is recessed behind independently constructed facade bays.
+    slab(w-.36,h,d-.36,cx,cz,ay,concrete,0,false);colliders.push({x:cx,z:cz,hx:w/2+.35,hz:d/2+.35,ry:0,top:ay+h});
+    const arch=architectureKit(T,scene,{concrete,steel:metal,dark,glass:dark},false);
+    if(!broken)arch.profile(x1,x2,z1,z2,ay+h+.50,Math.min(1.5,w*.08),'shed');
+    for(const [fx,fz,len,along,side] of [[cx,z2,w,true,1],[cx,z1,w,true,-1],[x2,cz,d,false,1],[x1,cz,d,false,-1]]){
+      const p=(u,y,t)=>[fx+(along?u:side*t),y,fz+(along?side*t:u)];
+      const band=(u,v,y,h)=>{if(v-u>.01&&h>.01)arch.B(concrete,p((u+v)/2,y+h/2,-.055),along?[v-u,h,.11]:[.11,h,v-u]);};
+      let cursor=-len/2;
+      for(let k=1.6;k<len-1.2;k+=3.2){const off=k-len/2;band(cursor,off-.92,ay,h);
+       let y=ay;
+       for(let fl=0;fl<Math.floor(h/3.4);fl++){const lo=Y+1.3+fl*3.4,hi=lo+1.3;band(off-.92,off+.92,y,lo-y);y=hi;
+        const m=glow&&(k*7+fl*3)%5<2.2?glow:dark;arch.B(m,p(off,(lo+hi)/2,-.14),along?[1.80,1.29,.025]:[.025,1.29,1.80]);
+        arch.B(metal,p(off,lo-.06,.055),along?[2.02,.12,.34]:[.34,.12,2.02]);arch.B(metal,p(off,hi+.055,.035),along?[2.02,.11,.25]:[.25,.11,2.02]);arch.rod(metal,p(off,lo,-.06),p(off,hi,-.06),.031);arch.stats.facadeBays++;
+       }band(off-.92,off+.92,y,ay+h-y);cursor=off+.92;
+      }band(cursor,len/2,ay,h);
+    }arch.finish();
     for (const [fx, fz, len, ry] of [[cx, z2 + .06, w, 0], [cx, z1 - .06, w, 0], [x2 + .06, cz, d, Math.PI / 2], [x1 - .06, cz, d, Math.PI / 2]]) {
       for (let fl = 0; fl < Math.floor(h / 3.4); fl++) for (let k = 1.6; k < len - 1.2; k += 3.2) {
         const off = k - len / 2, wx = ry ? fx : fx + off, wz = ry ? fz + off : fz, lit = glow && (k * 7 + fl * 3) % 5 < 2.2;
-        slab(ry ? .08 : 1.8, 1.3, ry ? 1.8 : .08, wx, wz, Y + 1.3 + fl * 3.4, lit ? glow : dark, 0, false);
+        // Window geometry is now built in the recessed facade above.
         if (lit) glows.push([wx, Y + 2 + fl * 3.4, wz, glow === pink ? 0xff4fa8 : 0x5fd8ff]);
       }
     }

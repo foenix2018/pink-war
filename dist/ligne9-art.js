@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -374,6 +375,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const FLOOR = { street: M.asphalt, stairwell: M.floorTile, hall: M.floorTile, technical: M.plate, corridor: M.floorTile, aid: M.floorTile, market: M.floorTile, shelter: M.concrete,
     platform: M.floorTile, service: M.concrete, pumps: M.concrete, lock: M.plate, lowtrack: M.trackbed, anchor: M.plate, control: M.floorTile, lift: M.grid };
   const CEIL = { hall: M.ceiling, corridor: M.whiteTile, platform: M.whiteTile, lift: M.plate };
+  let architectureC;
   function buildRooms() {
     for (const r of ROOMS) {
       if (r.id === 'rue') continue;
@@ -381,7 +383,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       if (r.id === 'escalier') parts = [{ x1: r.x1, x2: r.x2, z1: STAIRS[0].bottomZ, z2: r.z2 }];
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
-      ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      if(['hall','platform','pumps'].includes(r.look)){architectureC.profile(r.x1,r.x2,r.z1,r.z2,r.ceiling,Math.min(3.4,(r.x2-r.x1)*.09),'vault');}else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
     }
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
@@ -941,7 +943,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   return {
     root, M,
     build(collisions) {
-      placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
+      architectureC=architectureKit(T,root,M,low);placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();architectureC.wallServices(collisions,5);architectureC.deskSets(collisions,5);stats.architectureC=architectureC.finish().stats;
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();

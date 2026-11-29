@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -108,13 +109,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs (skylights broken: light shafts come through) ----------
   const FLOOR = { voie: M.asphalt, ferraille: M.asphalt, coulee: M.slab, chaine: M.antiSkid, coeur: M.plate, quai: M.slab, cabine: M.grid };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
       if (a.id === 'cabine') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
       if (a.roof) {
         // Corrugated roof with a missing strip every 12 m: the low sun cuts through.
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 9), a.roof);
+        for(let z=a.z1;z<a.z2;z+=12)architectureC.profile(a.x1,a.x2,z,Math.min(a.z2,z+9),a.roof,Math.min(2.6,(a.x2-a.x1)*.045),a.id==='coeur'?'vault':'gable',{endCaps:false});
         for (let z = a.z1 + 9; z < a.z2; z += 12) { piece(M.steel, (a.x1 + a.x2) / 2, a.roof - .3, z + 1.5, a.x2 - a.x1, .3, .25); if (!low) shaft((a.x1 + a.x2) / 2, a.roof, z + 1.5, a.x2 - a.x1); }
         // Roof trusses.
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.rust, x, a.roof - 1.2, (a.z1 + a.z2) / 2, .3, .3, a.z2 - a.z1);
@@ -513,7 +515,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
-      buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,6);architectureC.deskSets(obstacles,6);stats.architectureC=architectureC.finish().stats; buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })

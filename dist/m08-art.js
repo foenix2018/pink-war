@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -103,12 +104,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs ----------
   const FLOOR = { entree: M.wet, quai: M.wet, antenne: M.wet, ateliers: M.antiSkid, centre: M.plate, securite: M.slab, couloir: M.slab, archives: M.plate, galerie: M.slab, supervision: M.plate, ascenseur: M.plate };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.wet,{radius:340,tile:M.wet.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
       floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
       if (a.roof) {
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 10), a.roof);
+        for(let z=a.z1;z<a.z2;z+=12)architectureC.profile(a.x1,a.x2,z,Math.min(a.z2,z+10),a.roof,Math.min(2,(a.x2-a.x1)*.045),a.id==='centre'?'vault':'shed',{endCaps:false});
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.dark, x, a.roof - 1, (a.z1 + a.z2) / 2, .35, .35, a.z2 - a.z1);
         for (let z = a.z1 + 6; z < a.z2; z += 12) piece(M.ledMagenta, (a.x1 + a.x2) / 2, a.roof - .25, z, a.x2 - a.x1 - 2, .05, .08);
       }
@@ -375,7 +377,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady]); },
     build(obstacles) {
-      buildGrounds(); buildDecks(); buildWalls(obstacles); for (const o of obstacles) dress(o); loadModels();
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,8);architectureC.deskSets(obstacles,8);stats.architectureC=architectureC.finish().stats; for (const o of obstacles) dress(o); loadModels();
       buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },

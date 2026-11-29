@@ -1,3 +1,4 @@
+import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -98,9 +99,10 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs ----------
   const FLOOR = { quai: M.antiSkid, sas: M.panel, cour: M.slab, hangar: M.slab, atelier: M.raised, 'relais-est': M.grid, maintenance: M.grid, anneau: M.plate, portique: M.plate };
+  let architectureC;
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:280,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
-    for (const a of AREAS) { if (a.id === 'portique') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006); if (a.roof) { ceilRect(a.id === 'hangar' ? M.corrugated : M.panel, a.x1, a.x2, a.z1, a.z2, a.roof); floorRect(M.concrete, a.x1 - .2, a.x2 + .2, a.z1 - .2, a.z2 + .2, a.roof + .3); } }
+    for (const a of AREAS) { if (a.id === 'portique') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006); if(a.id==='hangar'){architectureC.profile(a.x1,a.x2,a.z1,a.z2,12,3.4,'saw',{glazing:true});}else if (a.roof) { ceilRect(M.panel, a.x1, a.x2, a.z1, a.z2, a.roof); floorRect(M.concrete, a.x1 - .2, a.x2 + .2, a.z1 - .2, a.z2 + .2, a.roof + .3); } }
     // Yellow maintenance markings, the lane through the court, hazard hatching at the breach.
     for (let z = -26; z < 60; z += 4) piece(M.yellow, -6, .008, z, .14, .004, 2);
     for (let z = -26; z < 60; z += 4) piece(M.yellow, 6, .008, z, .14, .004, 2);
@@ -108,7 +110,7 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const x of [-39.6, 39.6]) piece(M.ledBlue, x, .02, 16, .08, .03, 90);
     piece(M.ledYellow, 0, .02, 95.4, 46, .03, .1);
     // Hangar skylights.
-    for (let z = 8; z < 56; z += 12) { piece(M.glass, -66, 12.25, z, 30, .05, 4); piece(M.ledBlue, -66, 11.9, z, 28, .05, .12); }
+    for (let z = 8; z < 56; z += 12) { piece(M.ledBlue, -66, 11.9, z, 28, .05, .12); }
   }
   // Catwalk, ramps and the gantry deck.
   function buildDecks() {
@@ -371,7 +373,7 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun:moon, openPortal,get ready(){return Promise.all([photo.ready,station.ready]);},
     build(obstacles) {
-      buildGrounds(); buildDecks(); buildWalls(obstacles); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
+      architectureC=architectureKit(T,root,M,low);buildGrounds(); buildDecks(); buildWalls(obstacles);architectureC.wallServices(obstacles,4);architectureC.deskSets(obstacles,4);stats.architectureC=architectureC.finish().stats; station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },
