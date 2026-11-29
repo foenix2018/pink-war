@@ -79,7 +79,9 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     for (const z of [z1 + .05, (z1 + z2) / 2, z2 - .05]) for (let y = .5; y < H; y += .9) solid(M.rackBlue, x1 + .06, x2 - .06, y, y + .04, z - .02, z + .02);
     for (const y of [.12, 1.5, 2.9]) { for (const x of [x1 + .05, x2 - .05]) solid(M.rackOrange, x - .04, x + .04, y, y + .12, z1, z2);
       for (let z = z1 + .25; z < z2 - 1; z += 1.25) { if (r() < .14) continue; stats.pallets++; const hgt = .5 + r() * .7;
-        solid(M.wood, x1 + .08, x2 - .08, y + .12, y + .24, z, z + 1.05); solid(r() < .75 ? M.cardboard : M.wrap, x1 + .12, x2 - .12, y + .24, y + .24 + hgt, z + .05, z + 1, 1); } }
+        const loadMat=r()<.75?M.cardboard:M.wrap; const cw=x2-x1-.18,cd=1.02;
+        for(const dx of [-.32,0,.32])solid(M.wood,(x1+x2)/2+dx*cw-cw*.085,(x1+x2)/2+dx*cw+cw*.085,y+.12,y+.20,z+.02,z+cd);
+        const load=createFunctionalProp(T,'crate-stack',{w:cw,d:cd,h:hgt,low,M:{...M,wood:loadMat,paintedMetal:M.cardboard}});load.position.set((x1+x2)/2,y+.20,z+cd/2);group.add(load); } }
     solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z1 - .16, z1 - .06); solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z2 + .06, z2 + .16);
   }
   // Containers and crates.
