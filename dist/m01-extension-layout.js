@@ -141,6 +141,10 @@ function props() {
   add('terminal-desk', -16.6, -83.4, .8, 1.2, .9);
   // Herbarium cabinets.
   for (const z of [-94, -88]) add('cabinet', -8, z, 4, .45, 2, 'wood');
+  // Furniture for the functional zones. Authored collision hulls follow these additions.
+  add('bench', -85.1, 66, .32, .9, .46, 'wood', { interiorPass:'vestiaires' });
+  add('bench', -.95, -72.5, .34, 1.1, .46, 'wood', { interiorPass:'attente-hall' });
+  add('cabinet', -95.9, 53.2, .45, .48, 1.8, 'metal', { interiorPass:'salle-veille' });
   // Greenhouse: raised beds, a dry basin, the old tree's trunk.
   for (const [x, z] of [[20, -91], [36, -91], [20, -75], [36, -75]]) add('bed', x, z, 2.6, 3, .8, 'concrete');
   add('basin', 28, -83, 2, 2, .6, 'concrete'); add('trunk', 30.5, -88.5, .5, .5, 6, 'wood');

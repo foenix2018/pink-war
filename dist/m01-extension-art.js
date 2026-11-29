@@ -1,3 +1,4 @@
+import {createM01ExtensionArchitecture} from './m01-architecture.js?v=1';
 import {createM01CC0Dressing} from './m01-cc0-detail.js?v=1';
 import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createFPSChapter} from './fps-environments.js';
@@ -37,7 +38,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null,cc0Detail=null;
+  let fpsChapter=null,cc0Detail=null,architecture=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -625,7 +626,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   return {
     root, M,
     build(obstacles) {
-      placeFixtures(); buildRooms(); buildWalls(obstacles);
+      placeFixtures(); buildRooms(); buildWalls(obstacles); architecture=createM01ExtensionArchitecture(T,root,M,{low});
       for (const o of obstacles) if (o.extension) {
         dress(o);
         // New cupboard faces already include all their own locks, vents and handles;
@@ -672,6 +673,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, cc0:cc0Detail?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, cc0:cc0Detail?.stats, architecture:architecture?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
