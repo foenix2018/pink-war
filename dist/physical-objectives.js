@@ -1,3 +1,4 @@
+import {Assembly} from './geo.js';
 // Physical mission affordances. No visible floor circles. The existing mission ID,
 // position, interaction radius and F/touch input remain authoritative.
 export function objectiveKind(it){
@@ -55,5 +56,10 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
   if(ctx){ctx.fillStyle='#18252d';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#91a3ae';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#d8e5e9';ctx.font='bold 25px sans-serif';ctx.fillText(kind.toUpperCase()+' / '+(it.number||''),14,34);ctx.font='bold 24px sans-serif';const words=String(it.label||it.id).toUpperCase().split(' ');let line='',row=0;for(const w of words){if(ctx.measureText(line+' '+w).width>484&&line){ctx.fillText(line,14,66+row++*28);line=w;if(row>1)break;}else line+=(line?' ':'')+w;}if(row<2)ctx.fillText(line,14,66+row*28);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;add(new T.PlaneGeometry(.49,.123),new T.MeshBasicMaterial({map,toneMapped:false}),0,1.48,.125);}
  }
+ // Merge static components by material; only the actual status lamp remains independent.
+ const assembly=new Assembly();
+ for(const m of [...root.children]){if(m===lamp||m.material?.map)continue;m.updateMatrix();assembly.add(m.geometry,m.material,m.matrix,false);root.remove(m);m.geometry.dispose();}
+ assembly.build(root,{name:'Objectif / assemblage PBR',userData:{visualOnly:true}});
+ for(const part of assembly.items)part.geometry.dispose();assembly.items.length=0;
  return {root,lamp,setState(done,active){status.color.setHex(done?0x65e9a1:active?0xffc65b:0x46535e);}};
 }
