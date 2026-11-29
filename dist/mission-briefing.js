@@ -17,7 +17,7 @@ const ICONS = {
 const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 // Official story covers, optimized WebP. Numeric guard preserves mode/bonus fallbacks.
 export const chapterCover = n => Number.isInteger(n) && n >= 1 && n <= 20
-  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=20261031'
+  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + (n <= 5 ? '20261129' : '20261031')
   : null;
 
 // Percent positions account for the wide artwork cropped to a portrait screen.
@@ -26,6 +26,18 @@ const PORTRAIT_FOCUS=Object.freeze({1:[55,55],2:[65,65],3:[0,100],4:[0,100],5:[1
 export const portraitFocusFor=(mission,characterId='ghju')=>(PORTRAIT_FOCUS[mission]||[0,100])[characterId==='lylu'?1:0];
 function frameCover(root,mission,characterId){
  root.dataset.hero=characterId==='lylu'?'lylu':'ghju';root.style.setProperty('--pwb-portrait-focus',portraitFocusFor(mission,characterId)+'%');
+ // A portrait is optional until its matching new artwork is uploaded.
+ // Retain the existing working landscape cover if the asset is absent.
+ if(Number.isInteger(mission)&&mission>=1&&mission<=5&&typeof globalThis.Image==='function'){
+  const portrait=new URL('art/chapters/chapter-'+String(mission).padStart(2,'0')+'-portrait.webp?v=20261129',import.meta.url).href;
+  const probe=new globalThis.Image();
+  probe.onload=()=>{
+   root.style.setProperty('--pwb-art-portrait',`url("${portrait}")`);
+   root.dataset.pwResponsiveCover='true';
+  };
+  probe.src=portrait;
+ }
+
 }
 
 export const BRIEFINGS = Object.freeze({
@@ -77,7 +89,7 @@ export function briefingFor(mission = 1, characterId = 'ghju') {
     objectives: b.objectives.map(([icon, title, detail], i) => ({ icon, title, detail, n: String(i + 1).padStart(2, '0') })) };
 }
 
-const STYLE_URL = new URL('./mission-briefing.css?v=20261112-art-only', import.meta.url).href;
+const STYLE_URL = new URL('./mission-briefing.css?v=20261129-responsive', import.meta.url).href;
 const LOGO_URL = new URL('./art/pink-wars-wordmark.svg?v=2', import.meta.url).href;
 export function ensureBriefingStyle(doc = document) {
   if (doc.querySelector('[data-pw-briefing-style]')) return;

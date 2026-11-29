@@ -120,3 +120,17 @@
 @media(orientation:portrait){
  .pw-briefing.pwb-loading:not(.ended):not(.lost),.pw-briefing.pwb-wallpaper:not(.ended):not(.lost):not(.pwb-error){background-position:var(--pwb-portrait-focus,50%) center!important}
 }
+
+/* PW chapter wallpapers 01–05: activate only after the portrait asset loads. */
+.pw-briefing[data-pw-responsive-cover="true"].pwb-loading:not(.ended):not(.lost),
+.pw-briefing[data-pw-responsive-cover="true"].pwb-wallpaper:not(.ended):not(.lost):not(.pwb-error){
+ background-size:contain!important;
+ background-position:center!important;
+ background-color:#03050c!important;
+}
+@media (orientation:portrait){
+ .pw-briefing[data-pw-responsive-cover="true"]{
+  background-image:var(--pwb-art-portrait,var(--pwb-art,none))!important;
+  background-position:center!important;
+ }
+}
