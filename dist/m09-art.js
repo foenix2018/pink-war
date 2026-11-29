@@ -47,6 +47,23 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
 
  function addMesh(g,m,p=[0,0,0],parent=root){const mesh=new T.Mesh(g,m);mesh.position.set(...p);parent.add(mesh);return mesh;}
  const fittings=createGardenFittings(T,root,DOORS[0],low);
+ // Architectural attachments on the existing planter footprints: drain collars,
+ // metal corner protectors and irrigation inspection covers. Batched per material.
+ const gardenTrim=new T.Group();gardenTrim.name='Jardins / finitions des jardinières';root.add(gardenTrim);
+ const trimGeometries=[new T.BoxGeometry(1,1,1),new T.CylinderGeometry(1,1,1,low?8:12)];
+ const trimMaterials=[new T.MeshStandardMaterial({color:0x697b79,roughness:.52,metalness:.58}),new T.MeshStandardMaterial({color:0x263936,roughness:.82,metalness:.22})];
+ const planterColliders=DATA.colliders.filter(o=>o.kind==='jardinière');
+ const trimPose=new T.Object3D();
+ const guardMesh=new T.InstancedMesh(trimGeometries[0],trimMaterials[0],planterColliders.length*4);
+ const drainMesh=new T.InstancedMesh(trimGeometries[1],trimMaterials[1],planterColliders.length);
+ planterColliders.forEach((o,i)=>{
+   let k=0;for(const sx of [-1,1])for(const sz of [-1,1]){
+    trimPose.position.set(o.x+sx*o.hx*.67,o.y+.15,o.z+sz*o.hz*.67);trimPose.scale.set(.13,.30,.13);trimPose.updateMatrix();guardMesh.setMatrixAt(i*4+k++,trimPose.matrix);
+   }
+   trimPose.position.set(o.x,o.y+.06,o.z);trimPose.scale.set(.22,.10,.22);trimPose.updateMatrix();drainMesh.setMatrixAt(i,trimPose.matrix);
+ });
+ for(const m of [guardMesh,drainMesh]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;gardenTrim.add(m);}
+
  const displays=createGardenControlDisplays(T,root,{low});
  let gateTarget=0;
  const gateSigns=fittings.leaves.map(({group,side})=>{
@@ -188,7 +205,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   dispose(){
    if(disposed)return;disposed=true;root.removeFromParent();
    for(const p of gateSigns)p.userData.dispose?.();
-   fittings.dispose();displays.dispose();equipment?.dispose();altitude.dispose();partner?.dispose();
+   for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();fittings.dispose();displays.dispose();equipment?.dispose();altitude.dispose();partner?.dispose();
    for(const p of portals)p.fx.dispose();
    for(const g of ownedGeometry)g.dispose();
    for(const m of materials.values())m.dispose();
