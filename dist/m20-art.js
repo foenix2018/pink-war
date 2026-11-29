@@ -152,7 +152,32 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
  else if(k==='breaker'||k==='battery'||k==='archive'){B(0,.17,0,w*.90,.32,d*.84,'concrete');for(const q of [-1,1]){B(q*w*.24,h*.49,0,w*.43,h*.80,d*.80,'dark');B(q*w*.24,h*.49,d*.40,w*.40,h*.73,.08,k==='archive'?'bluePanel':'aegis');for(let j=0;j<8;j++)B(q*w*.24,h*.18+j*h*.075,d*.45,w*.32,.095,.04,'steel');for(let j=0;j<3;j++)B(q*w*.24-.21,h*.81-j*.12,d*.46,.065,.055,.03,j===1?'green':k==='archive'?'blue':'warm');B(q*w*.24+.29,h*.54,d*.46,.10,.28,.06,'rubber');}B(0,h*.94,0,w*.89,.14,d*.82,'steel');plaque(k==='archive'?'ARCHIVE / PINK':k==='battery'?'RÉSERVE / ÉNERGIE':'DISTRIBUTION LOCALE',h*.86,d*.46);}
  else if(k==='cradle'||k==='separator'){C(0,.31,0,1.42,.58,'dark');C(0,.70,0,1.24,.16,'steel');C(0,h-.22,0,1.32,.40,'steel');const g=mesh(new T.CylinderGeometry(1.08,1.08,h-1.18,32,1,true),glass,x,y+h*.52,z);g.name='Chambre de synchronisation';for(let j=0;j<6;j++){const a=j*Math.PI/3,xx=Math.cos(a)*1.25,zz=Math.sin(a)*1.25;B(xx,h*.52,zz,.14,h-.72,.14,'steel');if(j%2===0)tube([x+xx,y+.82,z+zz],[x+xx,y+h-.48,z+zz],p.id.endsWith('-0')?'pink':'blue');}for(const q of [-1,1])P([q*1.1,.55,-.5],[q*1.1,h-.36,-.5],.13);ring(x,y+1.0,z,.83,.055,p.id.endsWith('-0')?'pink':'blue',32);plaque(k==='separator'?'ANCRAGE / CANAL':'PINK / SYNCHRONISATION',h-.22,1.33);}
  else if(k==='display'||k==='memorial'){B(0,.24,0,w*.89,.48,d*.79,'concrete');B(0,1.02,-.30,w*.75,1.08,.55,'dark');B(0,2.17,-.42,w*.82,1.44,.26,'steel');B(0,2.17,-.25,w*.72,1.24,.035,k==='display'?'bluePanel':'dark');for(const q of [-1,1]){B(q*.75,2.17,-.22,.64,.93,.035,q<0?'pinkPanel':'bluePanel');B(q*.75,1.70,-.18,.53,.055,.035,q<0?'pink':'blue');}for(let j=0;j<3;j++){B(-.60+j*.54,.59,.50,.35,.09,.41,'paper');}C(.95,.72,.58,.095,.27,'warm');plaque(k==='memorial'?'GABRIELLE / CARLA':'ARCHIVES FAMILIALES',3.08,-.24);}
- else if(k==='wreck'){B(0,.47,0,w*.92,.55,d*.76,'dark');B(-.68,1.22,0,w*.59,.99,d*.73,'aegis');B(w*.26,1.32,0,w*.31,1.28,d*.70,'scorch');for(const q of [-1,1])for(const u of [-w*.29,w*.29]){const o=mesh(new T.CylinderGeometry(.61,.61,.37,18),mats.rubber,x+u,y+.57,z+q*d*.37);o.rotation.x=Math.PI/2;}B(-.8,1.86,0,2.4,.26,1.85,'steel');B(-1.1,1.51,d*.37,1.4,.34,.06,'glass');B(1.4,1.18,-.72,.59,.54,.48,'scorch');B(1.4,1.18,.72,.59,.54,.48,'redPaint');}
+ else if(k==='wreck'){
+  // AEGIS abandoned utility truck: separate sculpted bodywork, wheel assemblies and exposed engine.
+  const shell=(outline,width,offset,material)=>{
+   const sh=new T.Shape();outline.forEach(([u,v],i)=>i?sh.lineTo(u*w,v*h):sh.moveTo(u*w,v*h));sh.closePath();
+   const g=new T.ExtrudeGeometry(sh,{depth:width*d,steps:1,bevelEnabled:true,bevelSegments:1,bevelSize:.035,bevelThickness:.035});g.translate(0,0,-width*d/2);
+   return mesh(g,mats[material],x,y,z+offset*d);
+  };
+  B(0,h*.15,0,w*.92,h*.10,d*.69,'dark');
+  shell([[-.46,.20],[-.46,.35],[-.36,.39],[-.28,.65],[-.06,.68],[.07,.39],[.10,.23]],.65,0,'aegis');
+  shell([[-.05,.22],[-.05,.38],[.11,.42],[.24,.37],[.46,.28],[.46,.21]],.64,0,'scorch');
+  for(const q of [-1,1]){
+   for(const u of [-.30,.30]){
+    const o=mesh(new T.CylinderGeometry(h*.19,h*.19,d*.105,compact?14:22),mats.rubber,x+u*w,y+h*.19,z+q*d*.365);o.rotation.x=Math.PI/2;
+    const hub=mesh(new T.CylinderGeometry(h*.095,h*.095,.055,12),mats.steel,x+u*w,y+h*.19,z+q*d*.425);hub.rotation.x=Math.PI/2;
+   }
+   shell([[-.32,.40],[-.25,.60],[-.09,.62],[-.02,.42]],.012,q*.337,'glass');
+   B(-w*.21,h*.37,q*d*.337,w*.18,h*.022,.035,'steel');
+   B(-w*.12,h*.35,q*d*.35,w*.075,.055,.045,'rubber');
+   beam([x+w*.08,y+h*.28,z+q*d*.28],[x+w*.40,y+h*.37,z+q*d*.29],.085,'steel','cyl');
+   B(w*.43,h*.28,q*d*.25,w*.075,h*.065,d*.07,'redPaint');
+  }
+  for(let i=0;i<5;i++)B(w*(.17+i*.047),h*.35,0,w*.027,h*.08,d*.42,'steel');
+  B(w*.27,h*.42,0,w*.23,h*.09,d*.29,'dark');
+  beam([x+w*.12,y+h*.38,z-d*.19],[x+w*.42,y+h*.28,z-d*.19],.065,'copper','cyl');
+  B(-w*.45,h*.21,0,w*.07,h*.08,d*.72,'steel');
+ }
  else if(k==='barricade'){B(0,.42,0,w*.92,.84,d*.65,'concrete');B(0,.95,0,w*.87,.22,d*.48,'steel');for(const q of [-1,1]){B(q*w*.36,1.20,0,.21,.50,d*.55,'dark');B(q*w*.36,1.51,0,.23,.13,.23,'warm');}for(let j=0;j<6;j++)B(-w*.36+j*w*.14,.74,d*.33,.32,.14,.04,j%2?'dark':'yellowPaint');}
  else if(k==='robotarm'){C(0,.32,0,1.08,.58,'dark');C(0,.76,0,.75,.35,'steel');const A=[x,y+.90,z],D=[x-.8,y+2.57,z-.45],E=[x+.76,y+3.53,z],F=[x+1.3,y+2.66,z+.32];for(const [a,b] of [[A,D],[D,E],[E,F]])beam(a,b,.30,'steel');for(const a of [D,E,F])inst('sphere','dark',...a,.32,.32,.32);B(1.30,2.44,.32,.22,.33,.28,'dark');for(const q of [-1,1])B(1.3+q*.19,2.22,.32,.13,.31,.12,'steel');P([-.23,.5,-.45],[-.23,1.4,-.45],.11);plaque('RECONSTRUCTION / AUBE',.61,.9);}
  }
