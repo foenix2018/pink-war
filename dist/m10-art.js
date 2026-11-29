@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createCouronneArt} from './couronne-art.js';
@@ -70,7 +71,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   panel.position.set(0,d.height*.17,.168);leaves[0].leaf.add(panel);physicalDoorSigns.push(panel);
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
- for(const it of L.INTERACTIONS){const ring=mesh(new T.TorusGeometry(.48,.028,6,24),new T.MeshBasicMaterial({color:0x526275,toneMapped:false}),[it.x,it.y+.04,it.z]);ring.rotation.x=-Math.PI/2;markers.set(it.id,{ring,done:false,available:false});}
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{low});markers.set(it.id,{ring:station.lamp,done:false,available:false});}
  // The bureau screen has a native WGSL scan mask, rather than an unlit solid rectangle.
  let holo=null;
  if(webgpu){const{uv,sin,color,mix}=T.TSL,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});const scan=sin(uv().y.mul(250).sub(clock.mul(5))).mul(.5).add(.5);m.colorNode=mix(color(0x032334),color(0x56b9d6),scan);m.opacityNode=scan.mul(.10).add(.07);holo=mesh(new T.PlaneGeometry(9.2,4.6),m,[0,15.1,-56.57]);holo.name='HELIX / écran de liaison WebGPU';}
