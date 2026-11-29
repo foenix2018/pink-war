@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -953,6 +954,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   return {
     root, M,
     build(collisions) {
+      stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
