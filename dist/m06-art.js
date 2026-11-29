@@ -16,7 +16,7 @@ import {createLevelNeons} from './level-neons.js';
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js?v=foundry-v2';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js?v=physical-v2';
+import { createFunctionalProp } from './functional-props.js?v=physical-v3';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
@@ -352,8 +352,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         forge.channel=channel;break;
       }
       case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } for(let k=0;k<10;k++){const t=k*TAU/10;piece(M.oxidised,o.x+Math.cos(t)*o.hx*.93,.25,o.z+Math.sin(t)*o.hx*.93,.19,h-.45,.19);}for(const yy of [.28,h-.18]){const r=new T.Mesh(new T.TorusGeometry(o.hx*(yy>.5?1.13:1),.10,6,32),M.steel);r.rotation.x=Math.PI/2;r.position.set(o.x,yy,o.z);add(r);}piece(M.steel, o.x, h, o.z, w + .2, .3, .3); break;
-      case 'moulds': for (let k = 0; k < 3; k++) { piece(M.dark, x1 + .9 + k * (w - 1.8) / 2, 0, o.z, 1.6, h, d); piece(k === 1 ? M.molten : M.soot, x1 + .9 + k * (w - 1.8) / 2, h, o.z, 1.2, .02, d - .4); } break;
-      case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
+      case 'moulds': case 'mould-block': {const kind='mould';const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);break;}
+      case 'slag': {const kind='slag';const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);break;}
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
       case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'conveyor': {
@@ -380,7 +380,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const rings = []; for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(3.6 + k, .07, 6, 48), additive(0xff3b4e, .55)); r.position.set(o.x, 5 + k * 3, o.z); r.rotation.x = Math.PI / 2; add(r); rings.push(r); }
         Object.assign(forge, { eye, rings }); break;
       }
-      case 'mould-block': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.rust, o.x, h, o.z, w, .05, d); break;
       default: break;
     }
   }

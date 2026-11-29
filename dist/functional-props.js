@@ -3,11 +3,11 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v2';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v3';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate','container','press','barrier','pod'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate','container','press','barrier','pod','drill-tower','guardhouse','tank','coolant','antenna','mould','slag','drone','monolith','fountain','piperack'
 ]);
 export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={},fitEnvelope=false}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
@@ -56,6 +56,133 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
   box(steel,[W*.92,H*.12,D*.87],[0,H*.88,0]);box(shadow,[W*.74,H*.10,D*.72],[0,H*.28,0]);cyl(body,[0,H*.72,0],r*1.45,H*.22);cyl(steel,[0,H*.54,0],r*.75,H*.20);box(steel,[W*.66,H*.10,D*.65],[0,H*.43,0]);for(const x of [-W*.31,W*.31])rod(steel,[x,H*.32,-D*.24],[x,H*.78,-D*.24],r*.35);box(body,[W*.14,H*.28,D*.24],[W*.34,H*.56,D*.32]);for(const y of [H*.48,H*.56,H*.64])cyl(led,[W*.34,y,D*.45],Math.min(.045,r*.4),.022,[Math.PI/2,0,0]);}
  function barrier(){const pts=[[-D*.47,0],[D*.47,0],[D*.47,H*.16],[D*.25,H*.51],[D*.13,H*.93],[-D*.13,H*.93],[-D*.25,H*.51],[-D*.47,H*.16]];const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:W*.94,bevelEnabled:false});g.rotateY(Math.PI/2);g.translate(-W*.47,0,0);a.add(g,body,null,!low);g.dispose();for(const x of [-W*.36,W*.36])box(steel,[W*.10,H*.07,D*.30],[x,H*.93,0]);}
  function pod(){const r=Math.min(W,D)*.43; cyl(shadow,[0,H*.08,0],r*1.05,H*.16);cyl(steel,[0,H*.18,0],r,H*.07);cyl(steel,[0,H*.91,0],r,H*.14);const shell=new T.CylinderGeometry(r*.89,r*.89,H*.75,low?14:28,1,true);a.add(shell,glass,matrix([0,H*.55,0]),!low);shell.dispose();for(let i=0;i<6;i++){const t=i*Math.PI/3,x=Math.cos(t)*r*.95,z=Math.sin(t)*r*.95;rod(steel,[x,H*.17,z],[x,H*.9,z],r*.065);if(i%2===0)rod(led,[x*.89,H*.24,z*.89],[x*.89,H*.83,z*.89],r*.027);}for(const y of [H*.23,H*.85])tor(steel,[0,y,0],r*.92,r*.032,[Math.PI/2,0,0]);box(shadow,[r*.61,H*.18,r*.22],[0,H*.26,r*.84]);box(led,[r*.40,H*.09,.02],[0,H*.27,r*.94]);}
+
+ // Normalized shape families. Open frames, curved shells, recessed openings, and
+ // functional subassemblies are authored independently of material.
+ function frustum(m,p,r1,r2,hh,rot=[0,0,0],n=low?12:24){const g=new T.CylinderGeometry(r1,r2,hh,n);a.add(g,m,matrix(p,rot),!low);g.dispose();}
+ function ellipsoid(m,p,s){const g=new T.SphereGeometry(1,low?12:24,low?8:16);g.scale(...s);a.add(g,m,matrix(p),!low);g.dispose();}
+ function profile(m,pts,depth,at){const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1});g.translate(0,0,-depth/2);a.add(g,m,matrix(at),!low);g.dispose();}
+ function drillTower(){
+  const x=W*.43,z=D*.43,r=Math.min(.14,W*.038,D*.038),bottom=H*.06,top=H*.91;
+  box(shadow,[W*.92,H*.08,D*.92],[0,H*.04,0]);
+  for(const q of [-1,1])for(const k of [-1,1]){
+   rod(steel,[q*x,bottom,k*z],[q*x*.70,top,k*z*.70],r);
+   const count=Math.max(3,Math.min(10,Math.round(H/2.5)));
+   for(let i=0;i<count;i++){const a0=i/count,a1=(i+1)/count,Y0=bottom+(top-bottom)*a0,Y1=bottom+(top-bottom)*a1,X0=x*(1-.30*a0),X1=x*(1-.30*a1),Z0=z*(1-.30*a0),Z1=z*(1-.30*a1);
+    rod(body,[q*X0,Y0,k*Z0],[-q*X1,Y1,k*Z1],r*.56);
+    rod(body,[q*X0,Y0,k*Z0],[q*X1,Y1,-k*Z1],r*.56);
+    if(k===1)rod(steel,[-X1,Y1,q*Z1],[X1,Y1,q*Z1],r*.75);
+    if(q===1)rod(steel,[k*X1,Y1,-Z1],[k*X1,Y1,Z1],r*.75);
+   }
+  }
+  const rad=Math.min(W,D)*.15;
+  cyl(steel,[0,H*.38,0],rad,H*.61);
+  frustum(shadow,[0,H*.11,0],rad*.8,rad*1.6,H*.10);
+  box(body,[W*.69,H*.055,D*.69],[0,H*.92,0]);
+  cyl(warm,[0,H*.97,0],rad*.5,H*.045);
+ }
+ function guardhouse(){
+  const post=Math.min(.12,W*.055,D*.055),floor=H*.07,sill=H*.41,top=H*.87;
+  box(shadow,[W*.95,H*.12,D*.95],[0,H*.06,0]);
+  for(const x of [-W*.44,W*.44])for(const z of [-D*.44,D*.44])box(steel,[post,H*.82,post],[x,H*.48,z]);
+  for(const q of [-1,1]){
+   box(body,[W*.86,H*.29,post],[0,H*.25,q*D*.43]);
+   box(glass,[W*.86,H*.40,post*.32],[0,H*.63,q*D*.43]);
+   box(steel,[W*.88,post,post],[0,sill,q*D*.43]);
+   box(body,[post,H*.29,D*.86],[q*W*.43,H*.25,0]);
+   box(glass,[post*.32,H*.40,D*.86],[q*W*.43,H*.63,0]);
+  }
+  box(body,[W*.96,H*.10,D*.96],[0,H*.92,0],[],.035);
+  box(shadow,[W*.56,H*.36,post],[W*.12,H*.27,D*.44]);
+  rod(steel,[W*.30,H*.25,D*.46],[W*.30,H*.35,D*.46],post*.17);
+  box(steel,[W*.59,H*.07,D*.22],[0,H*.36,-D*.24]);
+  box(led,[W*.42,H*.035,post*.4],[0,H*.88,D*.465]);
+ }
+ function tankShape(){
+  const along=W>D,span=along?W:D,cross=along?D:W,r=Math.min(cross*.40,H*.31),len=Math.max(.1,span*.80-2*r),yy=H*.48,rot=along?[0,0,Math.PI/2]:[Math.PI/2,0,0];
+  cyl(body,[0,yy,0],r,len,rot,low?16:32);
+  for(const q of [-1,1]){
+   const p=along?[q*len/2,yy,0]:[0,yy,q*len/2];ellipsoid(body,p,along?[r*.72,r,r]:[r,r,r*.72]);
+   const s=along?[q*len*.32,yy,0]:[0,yy,q*len*.32];tor(steel,s,r*1.01,r*.045,along?[0,Math.PI/2,0]:[0,0,0]);
+   const pad=along?[q*span*.23,yy-r-.07,0]:[0,yy-r-.07,q*span*.23];
+   box(shadow,along?[span*.17,.15,cross*.75]:[cross*.75,.15,span*.17],pad);
+  }
+  cyl(steel,[0,yy+r+.07,0],r*.22,.14);cyl(shadow,[0,yy+r+.15,0],r*.13,.11);
+  tor(warm,[0,yy+r+.18,0],r*.24,r*.035,[Math.PI/2,0,0]);
+ }
+ function coolantShape(){
+  const r=Math.min(W*.27,D*.34,H*.23);
+  box(shadow,[W*.86,H*.08,D*.83],[0,H*.04,0]);
+  cyl(body,[0,H*.48,0],r,H*.63);
+  ellipsoid(steel,[0,H*.80,0],[r,r*.36,r]);
+  ellipsoid(steel,[0,H*.16,0],[r,r*.36,r]);
+  for(const y of [H*.23,H*.44,H*.72])tor(steel,[0,y,0],r*1.02,r*.045,[Math.PI/2,0,0]);
+  for(const q of [-1,1]){
+   const x=q*W*.35;
+   rod(steel,[x,H*.15,0],[x,H*.83,0],r*.15);
+   rod(steel,[x,H*.83,0],[q*r*.54,H*.83,0],r*.15);
+   for(const y of [H*.27,H*.63])cyl(warm,[x,y,0],r*.20,H*.045);
+   tor(steel,[x,H*.47,r*.16],r*.23,r*.045);
+  }
+  box(shadow,[W*.28,H*.22,.08],[0,H*.46,r*.98]);
+  box(led,[W*.20,H*.12,.025],[0,H*.49,r*1.06]);
+ }
+ function antennaShape(){
+  const r=Math.min(W*.43,D*.43,H*.32);
+  frustum(shadow,[0,H*.08,0],r*.38,r*.90,H*.15,[0,0,0],8);
+  frustum(steel,[0,H*.35,0],r*.10,r*.18,H*.46);
+  const g=new T.SphereGeometry(r,low?16:32,low?8:16,0,Math.PI*2,0,Math.PI*.39);g.scale(1,.42,1);g.rotateX(Math.PI*.69);a.add(g,steel,matrix([0,H*.69,0]),!low);g.dispose();
+  const rimR=r*Math.sin(Math.PI*.39);
+  tor(body,[0,H*.57,r*.11],rimR,r*.028,[Math.PI*.19,0,0]);
+  for(const q of [-1,1])rod(steel,[q*r*.66,H*.62,0],[0,H*.79,r*.55],r*.035);
+  rod(shadow,[0,H*.79,r*.45],[0,H*.84,r*.62],r*.11);
+ }
+ function mouldShape(){
+  const n=kind==='slag'?1:Math.max(1,Math.min(4,Math.round(W/1.6))),span=W*.94/n;
+  for(let i=0;i<n;i++){
+   const x=-W*.47+(i+.5)*span,r=Math.min(span*.39,D*.39);
+   frustum(shadow,[x,H*.10,0],r*.9,r*1.05,H*.17,[0,0,0],8);
+   const g=new T.CylinderGeometry(r,r*.72,H*.68,low?8:16,1,true);a.add(g,body,matrix([x,H*.49,0]),!low);g.dispose();
+   tor(steel,[x,H*.83,0],r*.98,r*.07,[Math.PI/2,0,0]);
+   cyl(kind==='slag'?warm:shadow,[x,H*.33,0],r*.77,H*.07);
+   for(const q of [-1,1]){rod(steel,[x+q*r*.73,H*.24,0],[x+q*r,H*.80,0],r*.09);tor(shadow,[x+q*r*.87,H*.69,0],r*.15,r*.04);}
+  }
+ }
+ function droneShape(){
+  const r=Math.min(W,D)*.14,y=H*.43;
+  ellipsoid(body,[0,y,0],[W*.24,H*.31,D*.25]);
+  ellipsoid(glass,[0,y,D*.20],[W*.15,H*.13,D*.12]);
+  for(const q of [-1,1])for(const k of [-1,1]){
+   const x=q*W*.31,z=k*D*.31;
+   rod(steel,[q*W*.12,y,k*D*.13],[x,y,z],Math.min(.05,r*.22));
+   tor(shadow,[x,y,z],r,r*.18,[Math.PI/2,0,0]);
+   cyl(steel,[x,y,z],r*.24,H*.22);
+   for(const t of [-1,1])box(body,[r*1.45,.025,r*.24],[x,y+.015,z],[0,t*Math.PI*.25,0]);
+   rod(steel,[x*.77,y-H*.10,z*.77],[x*.77,H*.04,z*.77],r*.12);
+  }
+  box(led,[W*.15,H*.045,.02],[0,y+H*.06,D*.32]);
+ }
+ function monolithShape(){
+  const P=[[-W*.44,0],[W*.44,0],[W*.44,H*.10],[W*.31,H*.76],[W*.19,H*.97],[-W*.19,H*.97],[-W*.31,H*.76],[-W*.44,H*.10]];
+  profile(body,P,D*.79,[0,0,0]);
+  for(const q of [-1,1]){rod(steel,[q*W*.35,H*.08,D*.405],[q*W*.25,H*.76,D*.405],Math.min(.055,W*.04));rod(led,[q*W*.17,H*.17,D*.415],[q*W*.11,H*.82,D*.415],Math.min(.025,W*.023));}
+  box(shadow,[W*.88,H*.10,D*.90],[0,H*.05,0]);
+ }
+ function fountainShape(){
+  const r=Math.min(W,D)*.45;
+  frustum(body,[0,H*.14,0],r,r*.85,H*.27,[0,0,0],low?12:28);
+  const shell=new T.CylinderGeometry(r,r*.91,H*.47,low?12:28,1,true);a.add(shell,body,matrix([0,H*.47,0]),!low);shell.dispose();
+  tor(steel,[0,H*.70,0],r,r*.055,[Math.PI/2,0,0]);cyl(material('water','glass'),[0,H*.42,0],r*.87,.025);
+  frustum(steel,[0,H*.58,0],r*.08,r*.23,H*.28);cyl(steel,[0,H*.86,0],r*.06,H*.24);
+ }
+ function pipeRack(){
+  const along=W>=D,span=along?W:D,cross=along?D:W;
+  const loc=(u,y,v)=>along?[u,y,v]:[v,y,u],r=Math.min(.13,cross*.09,H*.07);
+  const bays=Math.max(2,Math.min(5,Math.ceil(span/2.4)));
+  for(let i=0;i<bays;i++){const u=span*(-.45+.90*i/(bays-1));for(const q of [-1,1])rod(shadow,loc(u,0,q*cross*.32),loc(u,H*.95,q*cross*.32),r*.85);for(const y of [H*.28,H*.55,H*.82])rod(steel,loc(u,y,-cross*.40),loc(u,y,cross*.40),r*.7);}
+  for(const y of [H*.29,H*.55,H*.81])for(const q of [-1,1])rod(body,loc(-span*.46,y,q*cross*.21),loc(span*.46,y,q*cross*.21),r);
+ }
+
  const sides=[-1,1],face=D/2-.025,foot=(px,pz)=>box(steel,[.075,H-.18,.075],[px,H*.5,pz]);
  function table(){
    const y=Math.min(H,.93);
@@ -318,6 +445,7 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  else if(kind==='pump'||kind==='winch')pumpWinch();
  else if(kind==='chair')chair();
  else if(kind==='crate'||kind==='container')shipping();else if(kind==='press')press();else if(kind==='barrier')barrier();else if(kind==='pod')pod();
+ else if(kind==='drill-tower')drillTower();else if(kind==='guardhouse')guardhouse();else if(kind==='tank')tankShape();else if(kind==='coolant')coolantShape();else if(kind==='antenna')antennaShape();else if(kind==='mould'||kind==='slag')mouldShape();else if(kind==='drone')droneShape();else if(kind==='monolith')monolithShape();else if(kind==='fountain')fountainShape();else if(kind==='piperack')pipeRack();
  if(['cabinet','servers','rack','batteries','generator','transformer','terminal','vending'].includes(kind)){for(const x of [-W*.40,W*.40])for(const y of [H*.17,H*.79])cyl(steel,[x,y,D*.49],Math.min(.025,W*.022,H*.018),.018,[Math.PI/2,0,0],6);if(kind==='cabinet'||kind==='terminal')for(const q of [-1,1])rod(steel,[q*W*.37,H*.34,-D*.42],[q*W*.37,H*.48,-D*.42],Math.min(.019,W*.018));}
  if(kind==='forklift')for(const q of [-1,1]){rod(steel,[W*.36,H*.17,q*D*.25],[W*.36,H*.78,q*D*.25],Math.min(.035,D*.04));cyl(steel,[-W*.31,Math.min(.37,D*.27),q*D*.40],Math.min(.13,D*.11),.035,[Math.PI/2,0,0]);}
  if(kind==='generator'||kind==='pump')for(const q of [-1,1])tor(steel,[q*W*.20,H*.55,-D*.43],Math.min(W*.10,H*.10,D*.16),.018);
@@ -333,7 +461,7 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
 // no new gameplay obstacles and no geometry baked into a non-matching collider.
 export function buildDetailedProps(T,parent,items,{M={},low=false,compact=false,chapter=0}={}){
  const templates=new Map(),stats={objects:0,drawCalls:0,triangles:0};
- const kinds={gate:'cabinet',cover:'barrier',rack:'servers',terminal:'terminal',desk:'console',medbed:'bed',pod:'pod',cargo:'crate',generator:'generator',transformer:'transformer',utility:'cabinet',coolant:'pump',barrier:'barrier'};
+ const kinds={gate:'cabinet',cover:'barrier',rack:'servers',terminal:'terminal',desk:'console',medbed:'bed',pod:'pod',cargo:'crate',generator:'generator',transformer:'transformer',utility:'cabinet',coolant:'coolant',antenna:'antenna',barrier:'barrier'};
  for(const p of items){const kind=kinds[p.material]||p.material;if(!FUNCTIONAL_KINDS.includes(kind))throw Error('Unknown physical prop '+kind);
  const {w,d,h}=p;if(!(w>0&&d>0&&h>0))throw Error('Invalid prop envelope '+p.id);
  const paint=kind==='barrier'?M.concrete:kind==='bed'||kind==='pod'?(M.ceramic||M.white):chapter===17?(M.rust||M.steel):chapter===19?(M.dark||M.steel):M.steel;

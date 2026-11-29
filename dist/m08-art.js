@@ -15,7 +15,7 @@ import {createLevelNeons} from './level-neons.js';
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT } from './m08-layout.js';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js?v=physical-v2';
+import { createFunctionalProp } from './functional-props.js?v=physical-v3';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadBlenderModels } from './blender-models.js';
 
@@ -189,6 +189,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if (o.kind === 'fps-cover') return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     if (BLENDER[o.kind]) { deferred.push(o); return; }
+    const trueShapes={"guardhouse":"guardhouse","booth":"booth","forklift":"forklift","desk":"desk","parts":"rack"};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
     switch (o.kind) {
       case 'guardhouse': box(M.concreteDark, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.4, z2 - .02, z2 + .02, { skip: ['top', 'bottom', '-x', '+x'] }); piece(M.dark, o.x, h, o.z, w + .6, .25, d + .6); piece(M.ledWhite, o.x, h - .1, z2 + .25, w * .6, .06, .1); break;
       case 'crates': case 'pallets': {for(let k=0;k<4;k++){const prop=createFunctionalProp(T,'crate',{w:w*.49,d:d*.94,h:h*.49,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x+(k%2-.5)*w*.5,Math.floor(k/2)*h*.5,o.z);add(prop);}break;}
@@ -207,9 +208,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const light = new T.PointLight(0xff4fb4, 120, 30, 1.4); light.position.set(o.x, 6, o.z); add(light); effects.core = { rings, light }; break;
       }
       case 'cabinet': { const prop = createFunctionalProp(T, 'cabinet', { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
-      case 'console-row': box(M.dark, x1, x2, 0, 1, z1, z2); for (let x = x1 + 1; x < x2 - .5; x += 2) { piece(M.screen, x, 1.05, o.z - .2, 1.6, .9, .05); piece(M.ledBlue, x, 1, z2 + .02, .8, .03, .02); } break;
+      case 'console-row': {const n=Math.max(1,Math.ceil(w/2));for(let j=0;j<n;j++){const model=createFunctionalProp(T,'console',{w:w/n*.92,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(x1+(j+.5)*w/n,o.y||0,o.z);add(model);}break;}
       case 'desk': box(M.graphite, x1, x2, 0, h, z1, z2); for (const k of [-1, 0, 1]) piece(M.screen, o.x + k * 1.9, h, o.z - .4, 1.7, 1, .05, k * -.25); piece(M.ledRed, o.x, h, z2, w, .03, .04); break;
-      case 'drone-rack': for (let y = 0; y < 3; y++) { piece(M.steel, o.x, y * 1, o.z, w, .06, d); for (let k = 0; k < 3; k++) { const dz = z1 + 1.2 + k * (d - 2.4) / 2; soft(M.graphite, o.x, y + .3, dz, .9, .25, .9); piece(M.ledRed, o.x + .46, y + .3, dz, .02, .08, .08); } } break;
+      case 'drone-rack': {const shelf=createFunctionalProp(T,'rack',{w,d,h,low,compact:low,M,fitEnvelope:true});shelf.position.set(o.x,o.y||0,o.z);add(shelf);for(let j=0;j<3;j++)for(let k=0;k<3;k++){const drone=createFunctionalProp(T,'drone',{w:Math.min(.85,w*.65),d:Math.min(.85,d*.22),h:Math.min(.42,h*.16),low,compact:true,M,fitEnvelope:true});drone.position.set(o.x,(o.y||0)+h*(.12+j*.29),o.z+d*(-.31+k*.31));add(drone);}break;}
       case 'helix-building': helixBuilding(o); break;
       case 'lift-shaft': box(M.dark, x1, x2, o.y || 0, (o.y || 0) + Math.min(h, 22), z1, z2); break;
       case 'pillar': piece(M.dark, o.x, 0, o.z, w, h, d); break;

@@ -15,7 +15,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 // Magenta stays reserved to the phase signature of the JANUS-9 anchor (Tome II §22).
 import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt } from './ligne9-layout.js';
 
-import {createFunctionalProp} from './functional-props.js?v=physical-v2';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 const TAU = Math.PI * 2;
@@ -468,7 +468,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Machines with animation (pump motor, dynamic rack LEDs) remain specialized.
     const replacement={booth:'booth','ticket-machine':'ticket-machine',stretcher:'stretcher',cot:'cot',
       cabinet:'cabinet',table:'desk',desk:'desk',bench:'bench',kiosk:'kiosk',
-      vending:'vending',winch:'winch',barrier:'barrier'};
+      vending:'vending',winch:'winch',barrier:'barrier',crates:'crate'};
     if(replacement[o.kind]){
       const model=createFunctionalProp(T,replacement[o.kind],{w,d,h,low,M});
       model.position.set(o.x,y,o.z);add(model);

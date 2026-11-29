@@ -12,7 +12,7 @@ import {createHelixAtmosphere} from './m10-atmosphere.js';
 // (magenta, reserved to phase fields) as the long-range landmark. Original design; no other franchise's
 // environments are reproduced (§36). Budget: instancing for every repeated element, three dynamic lights.
 import { FLOORS, STAIRS, HEIGHTS, LANDING, SIDE_STEPS, stairHeight } from './couronne-layout.js';
-import {createFunctionalProp} from './functional-props.js?v=physical-v2';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import { softCube, softEnough, splitPieces } from './soft-pieces.js';
 
 const TAU = Math.PI * 2;
@@ -215,7 +215,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     if(o.kind==='fps-cover')return;
     if(planting&&['planter','hedge'].includes(o.kind)){planting.add(o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y;
-    const surface={bench:'bench',kiosk:'kiosk',scanner:'scanner',desk:'desk',crate:'crate',console:'console',barrier:'barrier'};
+    const surface={bench:'bench',kiosk:'kiosk',scanner:'scanner',desk:'desk',crate:'crate',console:'console',barrier:'barrier',monolith:'monolith',fountain:'fountain'};
     if(surface[o.kind]){
       const model=createFunctionalProp(T,surface[o.kind],{w,d,h:o.height,low,M,fitEnvelope:true});
       model.position.set(o.x,y,o.z);add(model);return;

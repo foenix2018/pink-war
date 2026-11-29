@@ -16,7 +16,7 @@ import {createLivedInDressing} from './vesper-lived-in.js';
 // nearest fixtures; the page dims its moon and sky light indoors with shelterAt(). Textures: CC0 sets already
 // shipped (assets/cc0, assets/ligne9).
 import {createVesperProps} from './vesper-props.js';
-import {createFunctionalProp} from './functional-props.js?v=physical-v2';
+import {createFunctionalProp} from './functional-props.js?v=physical-v3';
 import {createM01SupplyCache} from './supply-cache-details.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m02-extension-layout.js';
@@ -345,7 +345,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
     // The obstacle/layout object remains the authority for physics and objectives.
     const replacements={bed:'bed',desk:'desk','radio-rack':'rack',
       console:'console',batteries:'batteries','security-desk':'security-desk',
-      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate'};
+      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate',barricade:'barrier',cabinet:'cabinet',container:'container','control-post':'booth'};
     const type=replacements[o.kind];
     if(type){
       const model=createFunctionalProp(T,type,{w,d,h,low,M});
