@@ -75,7 +75,7 @@ import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
 import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
-import {createM02ExtensionArt} from './m02-extension-art.js';
+import {createM02ExtensionArt} from './m02-extension-art.js?v=m02-interiors-20261129';
 import {createSubtitles} from './story-subtitles.js';
 import {showMissionJournal} from './m01-narrative.js';
 
@@ -470,7 +470,7 @@ function createEnvironment(profile){
  neons.meshes();neons.build();root.userData.neons=neons.stats();optimizeStaticBoxes();
  cc0Assets=installM02Assets(T,root,{low:low()||profile.phone,crates:m02CrateFallbacks});
  // 3.70: the enclave of the covered market (north) and the transit tower (south) close the two ends of the street.
- try{extArt=createM02ExtensionArt(T,scene,{quality:low()?'low':'normal',accent:characterId==='lylu'?0x4da8ff:0xff4fa1,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,p)=>doorAudio.update(d,p)});extArt.build(extensionObstacles());}
+ try{extArt=createM02ExtensionArt(T,scene,{quality:low()?'low':'normal',compact:!!profile.phone||!!profile.headset,accent:characterId==='lylu'?0x4da8ff:0xff4fa1,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,p)=>doorAudio.update(d,p)});extArt.build(extensionObstacles());}
  catch(error){console.warn('M02 extension dressing degraded, the mission stays playable:',error);extArt=null;}
  worldShadows=createWorldShadows(T,{scene,renderer,light:moon,profile:{artQuality:low()?'low':'auto'},direction:{x:-28,y:56,z:28}});
  groundOcclusion=createGroundOcclusion(T,root,collisions,{compact:low()});
