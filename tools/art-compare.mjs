@@ -28,7 +28,8 @@ const shots=[
  {n:8,zone:'facade-helix',page:'niveau8.html',hook:'__PINK_M08',pos:[72,34],look:[0,.25]},
  {n:9,zone:'jardinieres',page:'niveau9.html',hook:'__PINK_M09',pos:[28,-76],look:[-1.2,-.12]},
  {n:10,zone:'verriere-laboratoire',page:'niveau10.html',hook:'__PINK_M10',pos:[-20,-55],look:[0,.04]},
- {n:10,zone:'esplanade',page:'niveau10.html',hook:'__PINK_M10',pos:[26,51],look:[0,-.03]}
+ {n:10,zone:'esplanade',page:'niveau10.html',hook:'__PINK_M10',pos:[26,51],look:[0,-.03]},
+ ...Array.from({length:10},(_,i)=>{const n=i+11;return {n,zone:'premier-objectif',page:'niveau'+n+'.html',hook:'__PINK_M'+n,objective:true,look:[0,-.04]};})
 ];
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -45,7 +46,7 @@ try{
    const start=page.locator('#start');
    if(await start.isVisible()&&await start.isEnabled())await start.click({timeout:5000});
    await page.waitForFunction(h=>{const s=window[h]?.snapshot?.();return s?.running===true;},shot.hook,{timeout:120000});
-   await page.evaluate(s=>{const d=window[s.hook].debug;d.god?.();d.clear?.();d.teleport(...s.pos);if(s.cam&&d.cam)d.cam(...s.cam);else d.look(...s.look);},shot);
+   await page.evaluate(async s=>{const d=window[s.hook].debug;d.god?.();d.clear?.();let pos=s.pos;if(s.objective){const L=await import('./m'+s.n+'-layout.js'),it=L.INTERACTIONS[0];pos=[it.x,it.z+2.4];}d.teleport(...pos);if(s.cam&&d.cam)d.cam(...s.cam);else d.look(...s.look);},shot);
    await page.waitForTimeout(9000);
    const filename='m'+String(shot.n).padStart(2,'0')+'-'+shot.zone+'-'+label+'.png';
    const canvas=page.locator('canvas').first();
