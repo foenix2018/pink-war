@@ -175,7 +175,11 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  box(87,12.3,-35,5.4,.6,4.4,'steel');cyl(87,15,-35,1.15,5.6,'dark');for(const x of [85.3,88.7])beam([x,12.5,-35],[87,17.5,-35],.16,'steel','cyl');
  const dish=mesh(new T.SphereGeometry(3.2,24,10,0,Math.PI*2,0,Math.PI*.28),new T.MeshStandardMaterial({color:0xd8e3e7,metalness:.65,roughness:.35,side:T.DoubleSide}),87,18.4,-35);dish.rotation.x=-.72;dish.scale.y=.56;beam([87,18,-35],[87,21,-33],.13,'steel','cyl');radio=mesh(new T.SphereGeometry(.29,12,8),mats.pink.clone(),87,21,-33);sign('RELAIS ORDRE',87,15,-32.9,5,1.1,'#ff4092');light(87,18,-33,0xff3e9a,34,18);
  // Extraction pad and dropship, taxi lights and edge markings.
- const pad=mesh(new T.TorusGeometry(10,.07,6,64),mats.warm,111,4.11,35);pad.rotation.x=-Math.PI/2;
+ // Physical landing lights and existing H markings; no circular waypoint.
+ for(const q of [-1,1])for(const u of [-8,-4,0,4,8]){
+  box(111+u,4.065,35+q*9,.32,.13,.24,'dark');box(111+u,4.147,35+q*9,.17,.035,.13,'warm');
+  box(111+q*9,4.065,35+u,.24,.13,.32,'dark');box(111+q*9,4.147,35+u,.13,.035,.17,'warm');
+ }
  for(const s of [-1,1])box(111+s*1.8,4.12,35,.42,.04,5,'white');box(111,4.12,35,3.6,.04,.42,'white');inst('rock','steel',111,6.1,35,1.5,1,4.4);inst('rock','glass',111,6.5,37,1.2,.68,1.6);box(111,6,34,11,.28,2.3,'dark');for(const s of [-1,1]){box(111+s*4.9,6.1,34,1.6,.8,3.1,'steel');cyl(111+s*4.9,6.65,34,1.25,.25,'dark');cyl(111+s*4.9,6.82,34,.8,.1,'blue');beam([111+s*1.15,4.4,33],[111+s*1.15,4.4,37],.18,'steel');}sign('AEGIS · EMBARQUEMENT',91,6.7,42.5,8,1.1);lamp(78,28,4,true);lamp(120,49,4,true);
  // Waterfalls below platforms, actual curved mesh and animated water texture.
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d');wctx.fillStyle='#507e99';wctx.fillRect(0,0,128,256);for(let i=0;i<180;i++){wctx.fillStyle='rgba(225,247,255,'+(.12+rnd()*.45)+')';wctx.fillRect(rnd()*128,rnd()*256,1+rnd()*4,12+rnd()*65);}const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(2,2);wt.colorSpace=T.SRGBColorSpace;textures.push(wt);
