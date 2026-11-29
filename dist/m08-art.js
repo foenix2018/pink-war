@@ -15,7 +15,7 @@ import {createLevelNeons} from './level-neons.js';
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT } from './m08-layout.js';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js?v=physical-v3';
+import { createFunctionalProp,createStreamedFallback } from './functional-props.js?v=physical-v4';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadBlenderModels } from './blender-models.js';
 
@@ -184,7 +184,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const soft = (m, x, y, z, sx, sy, sz, ry = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; parent.add(o); stats.meshes++; return o; };
   const deferred = []; let modelsReady = Promise.resolve();
   const BLENDER = { truck: 'truck', 'robot-arm': 'arm', rack: 'rack', cooling: 'cooling', dish: 'dish' };
-  function fallbackModels(list) { for (const o of list) box(o.kind === 'rack' ? M.graphite : o.kind === 'truck' ? M.white : M.steel, o.x - o.hx, o.x + o.hx, o.y || 0, (o.y || 0) + o.height, o.z - o.hz, o.z + o.hz); }
+  function fallbackModels(list) { for (const o of list) add(createStreamedFallback(T,o,{M,low})); }
   function dress(o) {
     if (o.kind === 'fps-cover') return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
@@ -266,7 +266,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
       for (const [kind, key] of Object.entries(BLENDER)) lib.place(key, list.filter(o => o.kind === kind).map(o => ({ x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw || 0 })), root);
       stats.blender = lib.stats;
-    }).catch(error => { console.warn('M08 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
+    }).catch(error => { console.warn('M08 / modèles Blender indisponibles, modèles de secours détaillés', error); fallbackModels(list); flushGeometry(); });
   }
   // ---------- Doors ----------
   const doors = new Map();

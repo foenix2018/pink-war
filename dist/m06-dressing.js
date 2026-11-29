@@ -1,3 +1,4 @@
+import {createStreamedFallback} from './functional-props.js?v=physical-v4';
 // CHAPITRE 06 — set dressing of the foundry: the yards, the halls and the core are filled so the place feels worked in.
 // Two kinds of pieces. Props with a footprint come from DRESSING (m06-layout.js, placed once with collisions): masts,
 // barrels, crushed cars, tyres, barriers, consoles, cabinets, container stacks, and (Blender, reused from chapter 4) the
@@ -147,7 +148,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
   // ---------- Blender models reused from chapter 4: substation transformers and the drone racks of the core ----------
   const alias = { steel: M.steel, paintGrey: M.aegis, label: M.white, dark: M.dark, porcelain: M.white, copper: M.rust, alu: M.steel, pipeRed: M.rust, warn: M.yellow,
     paintBlue: M.aegis, paintOrange: M.rust, galv: M.steel, caseGrey: M.graphite, black: M.black, glass: M.glass, ledRed: M.ledRed, ledGreen: M.ledBlue, paintWhite: M.white, rubber: M.soot };
-  const fallback = () => { for (const o of deferred) box(o.kind === 'drone-rack' ? M.paintBlue || M.aegis : M.aegis, o.x - o.hx, o.x + o.hx, 0, o.height, o.z - o.hz, o.z + o.hz); };
+  const fallback = () => { for (const o of deferred) add(createStreamedFallback(T,o,{M,low})); };
   const ready = deferred.length ? loadBlenderModels(T, { files: { transformer: 'transformer', rack: 'drone_rack' }, M: alias, base: './assets/m04/models/', low }) : Promise.resolve(null);
   return { deferred, ready, fallback, count: DRESSING.length, alias };
 }

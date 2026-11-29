@@ -3,11 +3,11 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v3';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v4';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate','container','press','barrier','pod','drill-tower','guardhouse','tank','coolant','antenna','mould','slag','drone','monolith','fountain','piperack'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate','container','press','barrier','pod','drill-tower','guardhouse','tank','coolant','antenna','mould','slag','drone','monolith','fountain','piperack','valve','robot-arm','truck'
 ]);
 export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={},fitEnvelope=false}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
@@ -181,6 +181,64 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
   const bays=Math.max(2,Math.min(5,Math.ceil(span/2.4)));
   for(let i=0;i<bays;i++){const u=span*(-.45+.90*i/(bays-1));for(const q of [-1,1])rod(shadow,loc(u,0,q*cross*.32),loc(u,H*.95,q*cross*.32),r*.85);for(const y of [H*.28,H*.55,H*.82])rod(steel,loc(u,y,-cross*.40),loc(u,y,cross*.40),r*.7);}
   for(const y of [H*.29,H*.55,H*.81])for(const q of [-1,1])rod(body,loc(-span*.46,y,q*cross*.21),loc(span*.46,y,q*cross*.21),r);
+ }
+
+
+ // Complete physical fallback models for streamed Blender assets.
+ function valveShape(){
+  const r=Math.min(W,D,H)*.24, y=H*.37;
+  box(shadow,[W*.85,H*.07,D*.87],[0,H*.035,0]);
+  const along=W>=D,len=along?W:D;
+  const rot=along?[0,0,Math.PI/2]:[Math.PI/2,0,0];
+  const p=u=>along?[u,y,0]:[0,y,u];
+  cyl(body,p(0),r*.80,len*.77,rot);
+  for(const q of [-1,1]){
+   cyl(steel,p(q*len*.38),r*1.23,len*.07,rot);
+   for(let j=0;j<8;j++){const a=j*Math.PI/4,s=r*1.07,pt=along?[q*len*.42,y+Math.cos(a)*s,Math.sin(a)*s]:[Math.sin(a)*s,y+Math.cos(a)*s,q*len*.42];cyl(shadow,pt,r*.10,len*.022,rot,6);}
+  }
+  ellipsoid(body,[0,y,0],[r*1.18,r*1.18,r*1.18]);
+  frustum(steel,[0,H*.58,0],r*.38,r*.76,H*.23);
+  cyl(steel,[0,H*.76,0],r*.19,H*.20);
+  const wr=Math.min(W,D)*.39;
+  tor(warm,[0,H*.90,0],wr,Math.min(.035,wr*.10),[Math.PI/2,0,0]);
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;rod(steel,[0,H*.90,0],[Math.cos(a)*wr,H*.90,Math.sin(a)*wr],r*.13);}
+  cyl(shadow,[0,H*.90,0],r*.30,H*.05);
+ }
+ function robotArm(){
+  const r=Math.min(W,D)*.31;
+  frustum(shadow,[0,H*.06,0],r*.94,r*1.35,H*.12,[0,0,0],12);
+  cyl(steel,[0,H*.14,0],r*.90,H*.08);
+  const pts=[[0,H*.20,0],[-W*.19,H*.51,-D*.12],[W*.13,H*.80,D*.08],[W*.28,H*.64,D*.19]];
+  for(let j=0;j<pts.length-1;j++){
+   const A=pts[j],B=pts[j+1],v=new T.Vector3(...B).sub(new T.Vector3(...A)),p=new T.Vector3(...A).addScaledVector(v,.5),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());
+   const g=new T.CylinderGeometry(r*(j===2?.28:.55),r*(j===2?.40:.72),v.length(),low?8:16);
+   a.add(g,body,new T.Matrix4().compose(p,q,new T.Vector3(1,1,1)),!low);g.dispose();
+   ellipsoid(steel,A,[r*.68,r*.68,r*.68]);cyl(shadow,A,r*.52,r*.45,[Math.PI/2,0,0]);
+   rod(steel,[A[0],A[1],A[2]-r*.44],[B[0],B[1],B[2]-r*.44],r*.13);
+  }
+  const E=pts[3];ellipsoid(shadow,E,[r*.40,r*.38,r*.40]);
+  for(const q of [-1,1])rod(steel,[E[0]+q*r*.25,E[1]-.06,E[2]],[E[0]+q*r*.43,E[1]-r*.65,E[2]+r*.20],r*.12);
+  const A=pts[1],B=pts[2];rod(rubber,[A[0],A[1]+r*.44,A[2]],[B[0],B[1]+r*.40,B[2]],r*.08);
+ }
+ function freightTruck(){
+  // Long axis Z: articulated tractor and trailer, wheels, chassis, cab and windscreen.
+  const tw=W*.91,tl=D*.94,r=Math.min(W*.19,H*.15,D*.08),cabZ=-tl*.34,cabD=tl*.25,cabH=H*.74;
+  box(shadow,[tw*.80,H*.12,tl],[0,H*.24,0],[],.025);
+  for(const z of [-tl*.40,-tl*.17,tl*.28,tl*.40])for(const q of [-1,1]){
+   const x=q*tw*.39;cyl(rubber,[x,r,z],r,r*.56,[0,0,Math.PI/2],low?12:24);cyl(steel,[x+q*r*.28,r,z],r*.54,.045,[0,0,Math.PI/2],low?10:18);
+  }
+  // A contoured cab extruded across its width; the sloping windshield is a separate plane.
+  const p=[[-cabD*.48,H*.24],[cabD*.48,H*.24],[cabD*.48,cabH],[-cabD*.14,cabH],[-cabD*.48,H*.50]];
+  const sh=new T.Shape();p.forEach((v,i)=>i?sh.lineTo(...v):sh.moveTo(...v));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:tw*.91,bevelEnabled:false});g.translate(0,0,-tw*.455);g.rotateY(-Math.PI/2);a.add(g,body,matrix([0,0,cabZ]),!low);g.dispose();
+  box(glass,[tw*.78,H*.20,.06],[0,H*.62,cabZ-cabD*.31],[.43,0,0],.008);
+  for(const q of [-1,1]){box(glass,[.025,H*.23,cabD*.43],[q*tw*.465,H*.61,cabZ]);rod(steel,[q*tw*.47,H*.52,cabZ-cabD*.31],[q*tw*.50,H*.62,cabZ-cabD*.45],.024);box(shadow,[.08,H*.12,cabD*.10],[q*tw*.51,H*.64,cabZ-cabD*.45]);}
+  box(shadow,[tw*.66,H*.19,.06],[0,H*.34,cabZ-cabD*.49]);for(let k=0;k<5;k++)box(steel,[tw*.58,.025,.035],[0,H*.28+k*H*.025,cabZ-cabD*.50]);
+  for(const q of [-1,1])box(light,[tw*.19,H*.08,.035],[q*tw*.32,H*.28,cabZ-cabD*.51]);
+  const tz=tl*.16,td=tl*.60;
+  box(body,[tw*.94,H*.65,td],[0,H*.61,tz],[],.035);
+  for(const q of [-1,1])for(let k=0;k<12;k++)box(steel,[.025,H*.58,.045],[q*tw*.475,H*.61,tz+td*(-.45+.90*k/11)]);
+  for(const q of [-1,1])for(const y of [H*.34,H*.88])box(steel,[.045,.065,td],[q*tw*.48,y,tz]);
+  for(const q of [-1,1]){rod(steel,[q*tw*.27,H*.33,tz+td*.505],[q*tw*.27,H*.88,tz+td*.505],.028);box(warm,[tw*.12,.075,.035],[q*tw*.35,H*.27,tz+td*.51]);}
  }
 
  const sides=[-1,1],face=D/2-.025,foot=(px,pz)=>box(steel,[.075,H-.18,.075],[px,H*.5,pz]);
@@ -445,7 +503,7 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  else if(kind==='pump'||kind==='winch')pumpWinch();
  else if(kind==='chair')chair();
  else if(kind==='crate'||kind==='container')shipping();else if(kind==='press')press();else if(kind==='barrier')barrier();else if(kind==='pod')pod();
- else if(kind==='drill-tower')drillTower();else if(kind==='guardhouse')guardhouse();else if(kind==='tank')tankShape();else if(kind==='coolant')coolantShape();else if(kind==='antenna')antennaShape();else if(kind==='mould'||kind==='slag')mouldShape();else if(kind==='drone')droneShape();else if(kind==='monolith')monolithShape();else if(kind==='fountain')fountainShape();else if(kind==='piperack')pipeRack();
+ else if(kind==='drill-tower')drillTower();else if(kind==='guardhouse')guardhouse();else if(kind==='tank')tankShape();else if(kind==='coolant')coolantShape();else if(kind==='antenna')antennaShape();else if(kind==='mould'||kind==='slag')mouldShape();else if(kind==='drone')droneShape();else if(kind==='monolith')monolithShape();else if(kind==='fountain')fountainShape();else if(kind==='piperack')pipeRack();else if(kind==='valve')valveShape();else if(kind==='robot-arm')robotArm();else if(kind==='truck')freightTruck();
  if(['cabinet','servers','rack','batteries','generator','transformer','terminal','vending'].includes(kind)){for(const x of [-W*.40,W*.40])for(const y of [H*.17,H*.79])cyl(steel,[x,y,D*.49],Math.min(.025,W*.022,H*.018),.018,[Math.PI/2,0,0],6);if(kind==='cabinet'||kind==='terminal')for(const q of [-1,1])rod(steel,[q*W*.37,H*.34,-D*.42],[q*W*.37,H*.48,-D*.42],Math.min(.019,W*.018));}
  if(kind==='forklift')for(const q of [-1,1]){rod(steel,[W*.36,H*.17,q*D*.25],[W*.36,H*.78,q*D*.25],Math.min(.035,D*.04));cyl(steel,[-W*.31,Math.min(.37,D*.27),q*D*.40],Math.min(.13,D*.11),.035,[Math.PI/2,0,0]);}
  if(kind==='generator'||kind==='pump')for(const q of [-1,1])tor(steel,[q*W*.20,H*.55,-D*.43],Math.min(W*.10,H*.10,D*.16),.018);
@@ -471,4 +529,17 @@ export function buildDetailedProps(T,parent,items,{M={},low=false,compact=false,
  const mat=new T.Matrix4(),pos=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(1,1,1);
  for(const e of templates.values())for(const part of e.parts){const batch=new T.InstancedMesh(part.geometry,part.material,e.items.length);batch.name='PW / '+e.items[0].material+' · '+e.items.length+' modèles';for(let i=0;i<e.items.length;i++){const p=e.items[i];mat.compose(pos.set(p.x,p.y,p.z),q,scale).multiply(part.matrix);batch.setMatrixAt(i,mat);}batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.receiveShadow=true;parent.add(batch);stats.drawCalls++;stats.triangles+=(part.geometry.index?.count||part.geometry.attributes.position.count)/3*e.items.length;}
  return stats;
+}
+
+// Single source of truth for all procedural replacements used when streamed Blender files fail.
+// Deliberately no generic box fallback: unknown kinds fail visibly in diagnostics.
+export const STREAMED_FALLBACK_KINDS=Object.freeze({pump:'pump',valve:'valve',relay:'cabinet',transformer:'transformer','drone-rack':'rack',rack:'rack',truck:'truck','robot-arm':'robot-arm',cooling:'coolant',dish:'antenna'});
+export function createStreamedFallback(T,o,{M={},low=false}={}){
+ const kind=STREAMED_FALLBACK_KINDS[o.kind];if(!kind)throw new Error('PW geometry missing: '+o.kind);
+ const model=createFunctionalProp(T,kind,{w:o.hx*2,d:o.hz*2,h:o.height,low,compact:low,M,fitEnvelope:true});
+ model.position.set(o.x,o.y||0,o.z);model.name='PW / secours détaillé '+o.kind;
+ if(o.yaw){ // authored axis remains authoritative; rotate only square footprints
+  if(Math.abs(o.hx-o.hz)<.01)model.rotation.y=o.yaw;
+ }
+ return model;
 }

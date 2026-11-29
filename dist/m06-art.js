@@ -16,11 +16,11 @@ import {createLevelNeons} from './level-neons.js';
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js?v=foundry-v2';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js?v=physical-v3';
+import { createFunctionalProp,createStreamedFallback } from './functional-props.js?v=physical-v4';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js?v=foundry-v2';
+import { buildDressing } from './m06-dressing.js?v=physical-v4';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -300,7 +300,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
   // Blender centrepieces (pump, valve, relay cabinets, pipe bundles); the code-built boxes are the fallback.
-  function fallbackModels(list) { for (const o of list) { const h = o.height; box(o.kind === 'relay' ? M.graphite : M.plate, o.x - o.hx, o.x + o.hx, 0, h, o.z - o.hz, o.z + o.hz); } }
+  function fallbackModels(list) { for (const o of list) add(createStreamedFallback(T,o,{M,low})); }
   function loadModels() {
     if (!deferredModels.length) return;
     const list = deferredModels.splice(0);
@@ -308,7 +308,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       for (const kind of ['pump', 'valve', 'relay']) lib.place(kind, list.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: M06_YAW[kind] })), root);
       lib.place('bundle', M06_BUNDLES.map(([x, z, yaw]) => ({ x, z, yaw })), root);
       stats.blender = lib.stats;
-    }).catch(error => { console.warn('M06 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
+    }).catch(error => { console.warn('M06 / modèles Blender indisponibles, modèles de secours détaillés', error); fallbackModels(list); flushGeometry(); });
   }
   function dress(o) {
     if(o.kind==='fps-cover')return;
@@ -517,7 +517,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
-        .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
+        .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, modèles de secours détaillés', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); flushBraces();
       if(shaftFx)for(let i=0;i<3;i++)shaftVolumes.push(shaftFx.fog(root,{width:8,height:10,depth:3,color:0xffb581,opacity:.075,beam:true}));
