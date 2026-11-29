@@ -287,12 +287,29 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // The HELIX building: dark concrete, lit floors behind ribbon windows, magenta trims, roof coolers, the big sign.
   function helixBuilding(o) {
     const { x1, x2, z1, z2, h } = HELIX_BUILDING;
-    box(M.concreteDark, x1, x2, 0, h, z1, z2);
-    for (let y = 3; y < h - 2; y += 4) {
-      piece(rng() < .3 ? M.windowPink : M.window, (x1 + x2) / 2, y, z2 + .03, x2 - x1 - 2, 1.1, .04); piece(M.window, (x1 + x2) / 2, y, z1 - .03, x2 - x1 - 2, 1.1, .04);
-      piece(M.window, x1 - .03, y, (z1 + z2) / 2, .04, 1.1, z2 - z1 - 2); piece(rng() < .3 ? M.windowPink : M.window, x2 + .03, y, (z1 + z2) / 2, .04, 1.1, z2 - z1 - 2);
-      piece(M.dark, (x1 + x2) / 2, y + 1.6, z2 + .2, x2 - x1, .4, .4);
-    }
+    // Preserve the solid gameplay envelope. The outer skin is now a separately constructed facade.
+    box(M.concreteDark,x1+.22,x2-.22,0,h,z1+.22,z2-.22);
+    const face=(along,fixed,lo,hi,side)=>{
+      const length=hi-lo,count=Math.max(2,Math.ceil(length/4.2)),step=length/count,at=(mat,u,y,span,height,depth,offset=0)=>{
+        const pos=fixed+side*offset;
+        piece(mat,along?u:pos,y,along?pos:u,along?span:depth,height,along?depth:span);
+      };
+      at(M.plate,(lo+hi)/2,0,length,2.8,.20,-.10);
+      for(let y=3;y<h-2;y+=4){
+        for(let i=0;i<count;i++){
+          const u=lo+(i+.5)*step;
+          at(M.dark,u,y,step-.12,1.38,.045,-.11);
+          at((i+Math.floor(y/4))%5===0?M.windowPink:M.window,u,y+.10,step-.34,1.08,.04,-.075);
+          at(M.steel,u-step/2+.08,y,.11,1.42,.16,-.02);
+          at(M.steel,u,y-.06,step-.06,.10,.19,0);
+          at(M.plate,u,y+1.40,step-.10,Math.min(2.48,h-y-1.4),.18,-.08);
+        }
+        at(M.dark,(lo+hi)/2,y+1.35,length,.15,.18,.02);
+      }
+      at(M.steel,(lo+hi)/2,h-.27,length,.27,.27,-.03);
+    };
+    face(true,z1,x1,x2,-1);face(true,z2,x1,x2,1);face(false,x1,z1,z2,-1);face(false,x2,z1,z2,1);
+    for(const x of [x1+.11,x2-.11])for(const z of [z1+.11,z2-.11])piece(M.steel,x,0,z,.24,h,.24);
     piece(M.ledMagenta, (x1 + x2) / 2, h, z2 + .1, x2 - x1, .1, .1); piece(M.ledMagenta, x1 - .1, h, (z1 + z2) / 2, .1, .1, z2 - z1);
     for (const [x, z] of [[54, -20], [68, -20], [54, 0], [68, 0], [54, 20], [68, 20]]) deferred.push({ kind: 'cooling', x, z, y: h, yaw: 0, hx: 3, hz: 3, height: 3 });
   }
