@@ -20,7 +20,7 @@ import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js';
+import { buildDressing } from './m06-dressing.js?v=foundry-v2';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -120,6 +120,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.rust, x, a.roof - 1.2, (a.z1 + a.z2) / 2, .3, .3, a.z2 - a.z1);
       }
     }
+    // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
+    for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}
+    for(const x of [-26,35])for(let z=-13;z<62;z+=7){piece(M.grease,x,.012,z,1.6,.004,2.2);piece(M.plate,x,.017,z,1.45,.008,1.8);for(const q of [-1,1])piece(M.dark,x+q*.56,.027,z,.11,.01,1.5);}
     // Rails of the spur and the line markings.
     for (const z of [97, 98.4]) piece(M.steel, 5, .02, z, 70, .12, .12);
     for (let x = -28; x < 38; x += 1.2) piece(M.rust, x, 0, 97.7, .25, .06, 2.4);
@@ -456,6 +459,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.hazard('CHANTIER INTERDIT', { sub: 'AUCUN PERSONNEL HUMAIN', picto: 'eye', w: 1.6, h: .8, x: -30.25, y: 2, z: 80, yaw: -Math.PI / 2 });
     signs.wayfinding('HALLE DE COULÉE', { sub: 'FOUR 1 · POCHES · MOULES', jp: '鋳造場', picto: 'bolt', arrow: 0, color: '#ff8a2a', w: 3.4, h: .8, x: -8, y: 7, z: 66.34, yaw: 0 });
     signs.wayfinding('CHAÎNE LOURDE', { sub: 'ASSEMBLAGE · BRUTES', jp: '組立', picto: 'bolt', arrow: -Math.PI / 2, color: '#ffc23a', w: 3.4, h: .8, x: 39.75, y: 7, z: 36, yaw: -Math.PI / 2 });
+    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{color:'#ffb45e',color2:'#ff40b4',w:5.8,h:1.15,x:-12,y:8.2,z:8.95,yaw:0});
+    signs.hazard('CHENAL DE COULÉE',{sub:'NE PAS FRANCHIR',picto:'phase',w:1.4,h:.65,x:-11.0,y:1.07,z:18.6,yaw:Math.PI/2});
+    signs.mounted(['PONT ROULANT','CAPACITÉ 20 T'],{color:'#e5c291',color2:'#ff40b4',w:5.1,h:1.0,x:16,y:12.5,z:24.35,yaw:0});
     signs.hazard('MÉTAL EN FUSION', { sub: 'DISTANCE 3 M', picto: 'phase', w: 1.6, h: .8, x: -18.25, y: 2.4, z: 18, yaw: -Math.PI / 2 });
     signs.neon(['CŒUR · COORDINATION', 'UNITÉ N-08'], { color: '#ff3b4e', kanji: '心', w: 7, h: 1.6, x: 10, y: 7.6, z: -19.66, yaw: Math.PI });
     signs.hazard('ACCÈS AU CŒUR', { sub: 'COORDINATION ACTIVE', picto: 'eye', w: 1.6, h: .8, x: 16, y: 2.4, z: -19.75, yaw: 0 });

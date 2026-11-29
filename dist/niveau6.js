@@ -42,7 +42,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-v2';
 import {createM06Art} from './m06-art.js?v=foundry-v2';
-import {createM06Mission} from './m06-mission.js';
+import {createM06Mission} from './m06-mission.js?v=foundry-v2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js';
 
 const $=id=>document.getElementById(id);
