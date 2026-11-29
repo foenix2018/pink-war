@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
@@ -440,6 +441,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady]); },
     build(obstacles) {
+      stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       buildGrounds(); buildDecks(); buildWalls(obstacles); for (const o of obstacles) dress(o); loadModels();
       buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
