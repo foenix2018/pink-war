@@ -3,11 +3,11 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v2';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v3';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer'
 ]);
 export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
@@ -340,7 +340,87 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    }
    for(let i=0;i<(low?7:12);i++)tor(rubber,[0,y,-len*.33+i*len*.66/((low?7:12)-1)],r*.67,Math.min(.045,len*.025));
  }
- if(kind==='crate-stack')crateStack();
+ // Shared mechanical silhouettes; no gameplay collision changes.
+ function press(){
+   box(shadow,[W*.96,H*.12,D*.94],[0,H*.06,0],[],.035);
+   box(steel,[W*.80,H*.08,D*.82],[0,H*.16,0],[],.025);
+   for(const x of [-W*.38,W*.38])for(const z of [-D*.34,D*.34]){
+     box(body,[W*.13,H*.72,D*.13],[x,H*.51,z],[],.025);
+     cyl(steel,[x,H*.22,z],Math.min(W,D)*.085,H*.12);
+   }
+   box(body,[W*.94,H*.17,D*.88],[0,H*.90,0],[],.035);
+   cyl(shadow,[0,H*.72,0],Math.min(W,D)*.19,H*.21);
+   cyl(steel,[0,H*.54,0],Math.min(W,D)*.085,H*.20);
+   box(steel,[W*.53,H*.07,D*.58],[0,H*.44,0],[],.018);
+   box(shadow,[W*.53,H*.055,D*.58],[0,H*.23,0]);
+   for(const x of [-W*.28,W*.28])rod(rubber,[x,H*.91,D*.38],[x,H*.56,D*.38],Math.min(.045,D*.025));
+   box(shadow,[W*.19,H*.21,D*.07],[W*.36,H*.59,D*.46],[],.018);
+   for(const y of [.53,.59,.65])cyl(y===.65?led:warm,[W*.36,H*y,D*.49],Math.min(W,D)*.018,.027,[Math.PI/2,0,0]);
+ }
+ function mould(){
+   const t=Math.min(W,D)*.105;
+   box(shadow,[W*.94,H*.17,D*.94],[0,H*.085,0],[],.035);
+   // Open casting cavity surrounded by four independent sloping walls.
+   for(const sign of sides){
+     box(body,[W*.94,H*.78,t],[0,H*.55,sign*(D*.5-t*.55)],[sign*.08,0,0],.022);
+     box(body,[t,H*.78,D*.78],[sign*(W*.5-t*.55),H*.55,0],[0,0,-sign*.08],.022);
+     for(const x of [-W*.30,0,W*.30])box(steel,[t*.65,H*.64,t*.8],[x,H*.52,sign*(D*.5-t*.35)],[],.008);
+     box(steel,[W*.95,H*.07,t*1.35],[0,H*.95,sign*(D*.5-t*.7)]);
+     box(steel,[t*1.35,H*.07,D*.80],[sign*(W*.5-t*.7),H*.95,0]);
+     tor(steel,[sign*W*.33,H*.56,D*.48],Math.min(H,D)*.09,Math.min(.025,t*.18));
+   }
+   box(shadow,[W*.66,H*.09,D*.66],[0,H*.20,0]);
+ }
+ function barricade(){
+   const t=Math.min(W,D,H)*.09;
+   for(const x of [-W*.4,W*.4]){
+     box(steel,[W*.17,H*.085,D*.95],[x,H*.043,0]);
+     box(shadow,[t*1.5,H*.84,t*1.5],[x,H*.49,0],[],.012);
+     rod(steel,[x,H*.12,-D*.36],[x,H*.73,0],t*.35);
+   }
+   for(const y of [.22,.79])box(steel,[W*.93,H*.08,D*.20],[0,H*y,0]);
+   for(let i=0;i<5;i++){
+     const x=W*((i+.5)/5-.5);
+     box(body,[W*.174,H*.52,D*.12],[x,H*.50,0],[],.012);
+     box(i%2?shadow:warm,[W*.16,H*.065,D*.035],[x,H*.72,D*.08]);
+   }
+ }
+ function monolith(){
+   const r=Math.min(W,D);
+   box(shadow,[W*.96,H*.065,D*.96],[0,H*.033,0],[],.025);
+   cyl(steel,[0,H*.115,0],r*.42,H*.10,[],8);
+   const g=new T.CylinderGeometry(.35,.46,H*.70,6,1,false,Math.PI/6);
+   g.scale(W,1,D);a.add(g,body,matrix([0,H*.50,0]),!low);g.dispose();
+   for(const x of [-W*.25,W*.25])for(const z of [-D*.28,D*.28]){
+     rod(steel,[x,H*.18,z],[x*.65,H*.82,z*.65],r*.035);
+   }
+   for(const z of [-D*.34,D*.34]){
+     box(shadow,[W*.42,H*.50,D*.075],[0,H*.51,z],[],.018);
+     box(led,[W*.075,H*.40,D*.035],[0,H*.53,z*1.09],[],.008);
+   }
+   cyl(shadow,[0,H*.90,0],r*.28,H*.08,[],8);
+   cyl(led,[0,H*.955,0],r*.17,H*.055,[],12);
+ }
+ function stabilizer(){
+   const r=Math.min(W,D);
+   cyl(shadow,[0,H*.07,0],r*.47,H*.14,[],12);
+   cyl(steel,[0,H*.18,0],r*.35,H*.12,[],12);
+   cyl(body,[0,H*.52,0],r*.22,H*.58,[],10);
+   for(const y of [.27,.50,.73,.86]){const g=new T.TorusGeometry(r*.30,r*.045,6,low?14:24);a.add(g,steel,matrix([0,H*y,0],[Math.PI/2,0,0]),!low);g.dispose();}
+   for(let i=0;i<4;i++){
+     const q=i*Math.PI/2, x=Math.cos(q),z=Math.sin(q);
+     rod(steel,[x*r*.40,H*.14,z*r*.40],[x*r*.28,H*.85,z*r*.28],r*.055);
+     rod(led,[x*r*.25,H*.31,z*r*.25],[x*r*.25,H*.70,z*r*.25],r*.025);
+   }
+   cyl(steel,[0,H*.92,0],r*.34,H*.10,[],12);
+   cyl(led,[0,H*.98,0],r*.18,H*.04,[],12);
+ }
+ if(kind==='industrial-press')press();
+ else if(kind==='casting-mould')mould();
+ else if(kind==='security-barricade')barricade();
+ else if(kind==='signal-monolith')monolith();
+ else if(kind==='stabilizer')stabilizer();
+ else if(kind==='crate-stack')crateStack();
  else if(kind==='pipe-rack')pipeRack();
  else if(kind==='jersey-barrier')jerseyBarrier();
  else if(kind==='cable-reel')cableReel();
