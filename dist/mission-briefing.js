@@ -17,7 +17,7 @@ const ICONS = {
 const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 // Official story covers, optimized WebP. Numeric guard preserves mode/bonus fallbacks.
 export const chapterCover = n => Number.isInteger(n) && n >= 1 && n <= 20
-  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + (n <= 5 ? '20261129' : '20261031')
+  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + '20261129-wallpapers20'
   : null;
 
 // Percent positions account for the wide artwork cropped to a portrait screen.
@@ -26,16 +26,11 @@ const PORTRAIT_FOCUS=Object.freeze({1:[55,55],2:[65,65],3:[0,100],4:[0,100],5:[1
 export const portraitFocusFor=(mission,characterId='ghju')=>(PORTRAIT_FOCUS[mission]||[0,100])[characterId==='lylu'?1:0];
 function frameCover(root,mission,characterId){
  root.dataset.hero=characterId==='lylu'?'lylu':'ghju';root.style.setProperty('--pwb-portrait-focus',portraitFocusFor(mission,characterId)+'%');
- // A portrait is optional until its matching new artwork is uploaded.
- // Retain the existing working landscape cover if the asset is absent.
- if(Number.isInteger(mission)&&mission>=1&&mission<=5&&typeof globalThis.Image==='function'){
-  const portrait=new URL('art/chapters/chapter-'+String(mission).padStart(2,'0')+'-portrait.webp?v=20261129',import.meta.url).href;
-  const probe=new globalThis.Image();
-  probe.onload=()=>{
-   root.style.setProperty('--pwb-art-portrait',`url("${portrait}")`);
-   root.dataset.pwResponsiveCover='true';
-  };
-  probe.src=portrait;
+ // All twenty chapter pairs are installed atomically.
+ if(Number.isInteger(mission)&&mission>=1&&mission<=20){
+  const portrait=new URL('art/chapters/chapter-'+String(mission).padStart(2,'0')+'-portrait.webp?v=20261129-wallpapers20',import.meta.url).href;
+  root.style.setProperty('--pwb-art-portrait',`url("${portrait}")`);
+  root.dataset.pwResponsiveCover='true';
  }
 
 }
@@ -54,15 +49,15 @@ export const BRIEFINGS = Object.freeze({
   9:{title:'Les Jardins suspendus',zone:'Vesper // Complexe Biotech ORDRE / HELIX',image:()=>null,text:()=>"Traverse les serres, retrouve l’autre héros, arrête JANUS et libère les Jardins.",objectives:[]},
   7: {title:'Mémoires Locales',zone:'Vesper // La forêt des Sources',image:()=>null,text:()=>"Suivre la piste de l’antenne de recherche des parents jusqu’à la cascade.",objectives:[]},
   10: {title:'La Couronne HELIX',zone:'Vesper // Siège HELIX — laboratoires et archives',image:()=>null,text:()=>"Infiltrer le siège HELIX, sécuriser les chercheurs, confronter Kessler aux archives et échapper au confinement avec les deux sphères.",objectives:[]},
-  1: { title: 'Le Dernier Signal', zone: 'Vesper // Quartier des secours', image: c => c === 'lylu' ? 'art/chargement-lylu.webp?v=3.47' : 'art/chargement.webp?v=3.47',
+  1: { title: 'Le Dernier Signal', zone: 'Vesper // Quartier des secours', image: () => chapterCover(1),
     text: c => `Une transmission dégradée est passée sur le canal 07. Elle porte VEILLE-4, l’indicatif que tes parents utilisaient avant la Chute. Les patrouilles d’ORDRE quadrillent le secteur. ${ia(c)} reste au-dessus de ton épaule.`,
     objectives: [['door', 'Revenir à la station 07', 'Lire le journal de la nuit de la Chute.'], ['bolt', 'Libérer les survivants', 'Groupe électrogène, atelier de maintenance, puis la porte.'],
       ['signal', 'Atteindre le relais A3', 'Le relais indépendant qui a réveillé le message.'], ['data', 'Restaurer le message VEILLE-4', 'Archives végétales, avant la purge d’ORDRE.']] },
-  2: { title: 'Les Profondeurs', zone: 'Vesper // Bas-Niveaux', image: () => 'art/mission02-cover.webp?v=3.74.0',
+  2: { title: 'Les Profondeurs', zone: 'Vesper // Bas-Niveaux', image: () => chapterCover(2),
     text: () => 'Le message de VEILLE-4 est chiffré. Dans les Bas-Niveaux, le Directoire fait réparer ses machines de guerre par les habitants et garde des modules de décryptage dans la tour de transit. Infiltre le secteur.',
     objectives: [['medic', 'Rejoindre l’enclave du marché', 'Dispensaire, radio, puis la grille de l’enclave.'], ['target', 'Repousser le Directoire', 'Éclaireurs de la verrière, puis la galerie.'],
       ['up', 'Rejoindre la tour de transit', 'Passerelles à +12 m, puis le poste de contrôle.'], ['lock', 'Prendre un module de décryptage', 'Coffre de données, puis bloquer le convoi 03.']] },
-  3: { title: 'Le Convoi des Oubliés', zone: 'Vesper // Secteur 03 · Archives A3', image: () => 'art/mission03-cover.svg?v=1',
+  3: { title: 'Le Convoi des Oubliés', zone: 'Vesper // Secteur 03 · Archives A3', image: () => chapterCover(3),
     text: () => 'AEGIS prépare l’évacuation des prisonniers du Directoire. Escorte l’ambulance d’Inès de l’annexe médicale jusqu’à la gare de fret de l’Anneau logistique, avant qu’ORDRE ne verrouille la zone.',
     objectives: [['medic', 'Fouiller l’annexe médicale', 'Rallumer le courant et prendre les kits.'], ['doc', 'Récupérer le manifeste du convoi', 'Dans l’atelier de maintenance.'],
       ['up', 'Rejoindre les archives A3', 'Accéder au niveau supérieur.'], ['target', 'Couper la balise d’ORDRE', 'Depuis la borne du barrage, puis escorter l’ambulance jusqu’à la gare.']] },
@@ -89,7 +84,7 @@ export function briefingFor(mission = 1, characterId = 'ghju') {
     objectives: b.objectives.map(([icon, title, detail], i) => ({ icon, title, detail, n: String(i + 1).padStart(2, '0') })) };
 }
 
-const STYLE_URL = new URL('./mission-briefing.css?v=20261129-responsive', import.meta.url).href;
+const STYLE_URL = new URL('./mission-briefing.css?v=20261129-wallpapers20', import.meta.url).href;
 const LOGO_URL = new URL('./art/pink-wars-wordmark.svg?v=2', import.meta.url).href;
 export function ensureBriefingStyle(doc = document) {
   if (doc.querySelector('[data-pw-briefing-style]')) return;

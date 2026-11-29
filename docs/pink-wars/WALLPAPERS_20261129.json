@@ -1,0 +1,108 @@
+{
+  "version": "20261129-wallpapers20",
+  "chapters": [
+    {
+      "chapter": 1,
+      "landscape": "9460b33b2bcce8241746e41b3b87ee45635a51c4",
+      "portrait": "84958db5111d55799d28af74e710f874f081dd32"
+    },
+    {
+      "chapter": 2,
+      "landscape": "34975c30dbfd8f6dfe46f416734bf294bec1dd69",
+      "portrait": "04745b9968b2ca0af637d6d51e39827c45f94c0c"
+    },
+    {
+      "chapter": 3,
+      "landscape": "8d48c79107318b5023ec84eea7d0cf4e5eaa7f49",
+      "portrait": "1cddac0b2da041e76939ca6a86e068c5b3a0ece7"
+    },
+    {
+      "chapter": 4,
+      "landscape": "269094cb284fee7bb5f2abd7f7748b1ad8564786",
+      "portrait": "97a2ff40fc55bf8b7d149d23a87796068cc6075d"
+    },
+    {
+      "chapter": 5,
+      "landscape": "db98ccca5a8df39cced4f0fd18833c73f70951f6",
+      "portrait": "82e5345d26fb2ba7bc0cf487a5f14a1ad5cc87d0"
+    },
+    {
+      "chapter": 6,
+      "landscape": "b8991f723c9d610369b35443478ee4a1a9b6f571",
+      "portrait": "5fe25ea73843e585f50326adbc442c1614c1ca1a"
+    },
+    {
+      "chapter": 7,
+      "landscape": "5f13a3665dc00b4d44f3f06450efe875d1e7769b",
+      "portrait": "0b9c404d5582e8e5a5cea8bb0f2a8ad897549e8a"
+    },
+    {
+      "chapter": 8,
+      "landscape": "e427644da1a024f85c8555947b711d178af230ad",
+      "portrait": "e1fc72edd33ba006da50b6fda953728138742bba"
+    },
+    {
+      "chapter": 9,
+      "landscape": "0e811cbdce27634708fc8f769964f12d6be05827",
+      "portrait": "3a84103467853812246f8bfc1f8a1172851a901d"
+    },
+    {
+      "chapter": 10,
+      "landscape": "a34a6a81cc284dc2b75b19321aadfa2971643c44",
+      "portrait": "72f1315edd96a4b9ae3f29a0fe8b6304d72b48ef"
+    },
+    {
+      "chapter": 11,
+      "landscape": "b3cb3954c9d965563b7010f5526fcbafe1e17da5",
+      "portrait": "80957c046a2f4f3adc9dc3d7d3c34881ff9a4997"
+    },
+    {
+      "chapter": 12,
+      "landscape": "9bd30fad50911d220665bd842410c08f7b1f4d53",
+      "portrait": "b664d3c486605237b2f71fcb51a4d6b38a45abd6"
+    },
+    {
+      "chapter": 13,
+      "landscape": "9d0e689c26bbfe683a3bccd6fda3bf70b0c34ef1",
+      "portrait": "512d5a3231beb0e91ecff3a8b0cd8a910c9c8bb8"
+    },
+    {
+      "chapter": 14,
+      "landscape": "17ba3dc23cd388085c1b4995160c96e52d0762ab",
+      "portrait": "92a4102183db4796cd872a3291056ef1d959bb8e"
+    },
+    {
+      "chapter": 15,
+      "landscape": "466257ec60a2137bcaed203fb351207448510c67",
+      "portrait": "ebca7003738a9af399cbc4ef93644fdbd944fe18"
+    },
+    {
+      "chapter": 16,
+      "landscape": "3f5a5f3f44d3036f93b663d297df186c0fd7d55a",
+      "portrait": "b7796998c3cdf5746a3063fabbf37d76c3d8d87e"
+    },
+    {
+      "chapter": 17,
+      "landscape": "63cc981bdbe0592cbb131ce476a1674918085635",
+      "portrait": "16ce401499dfe9c40415a73cce8bd3898de1fcfd"
+    },
+    {
+      "chapter": 18,
+      "landscape": "b6a85c64c20d6d0d62aee00afbd81e117768450d",
+      "portrait": "8b53b01f8663fe8e91f338832c1e6baef5570451"
+    },
+    {
+      "chapter": 19,
+      "landscape": "4b4c8338538f97fd9584b20b7cf5bcbc39d3240c",
+      "portrait": "644825af2cdf57ce1df244db41cc6a31f3fb3e87"
+    },
+    {
+      "chapter": 20,
+      "landscape": "f6d34a0d118ab1b59777095b9419ba5d7be2baee",
+      "portrait": "e359c71a54fefe9defefc34470c4283283659f8b"
+    }
+  ],
+  "source": "Archive.zip fourni par le créateur. 40 fonds WebP sans recadrage, paire paysage/portrait par chapitre.",
+  "selection": "Doublons, capture hors série et variante alternative du chapitre 15 écartés.",
+  "oldChapterCovers": "Replacement at original chapter asset paths. Legacy loading aliases overwritten to preserve compatibility."
+}
