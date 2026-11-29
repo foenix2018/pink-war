@@ -50,3 +50,34 @@ export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
  }
  return true;
 }
+
+// Twin equipment racks: four posts, removable server trays, rear cable loops, ventilation.
+// All parts are scaled to the authored collider dimensions.
+export function dressServerRack(p,{box,cyl,beam,compact=false}){
+ const {x,y,z,w,d,h}=p;if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(w,d,h)<=0)return;
+ const B=(u,v,s,ww,hh,dd,m='steel')=>box(x+u*w,y+v*h,z+s*d,ww*w,hh*h,dd*d,m);
+ for(const q of [-1,1]){
+  const u=q*.24;
+  for(const a of [-1,1])for(const b of [-1,1]){
+   B(u+a*.19,.5,b*.42,.035,.94,.045,'steel');
+   B(u+a*.19,.035,b*.42,.073,.07,.095,'dark');
+  }
+  for(const v of [.075,.93])B(u,v,0,.42,.055,.88,'steel');
+  B(u,.50,-.39,.36,.81,.055,'dark');
+  const trays=compact?6:10;
+  for(let i=0;i<trays;i++){
+   const yy=.14+i*.72/trays,hh=.51/trays;
+   B(u,yy,.06,.35,hh,.66,'dark');
+   B(u,yy,.397,.35,hh,.028,'steel');
+   B(u-.13,yy,.42,.025,hh*.47,.018,i%3?'blue':'green');
+   for(let k=0;k<3;k++)B(u+.045+k*.045,yy,.418,.027,hh*.37,.025,'rubber');
+   B(u+.154,yy,.421,.018,hh*.7,.035,'steel');
+  }
+  for(const a of [-1,1]){
+   B(u+a*.185,.52,0,.024,.72,.67,'grate');
+   const A=[x+(u+a*.12)*w,y+.12*h,z-.38*d],D=[x+(u+a*.12)*w,y+.83*h,z-.38*d];
+   beam(A,D,Math.min(w,d)*.018,'copper','cyl');
+  }
+  for(const a of [-1,1])B(u+a*.18,.5,.445,.025,.81,.035,'steel');
+ }
+}
