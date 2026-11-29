@@ -1,3 +1,4 @@
+import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js';
@@ -97,15 +98,11 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  trimSign('VESPER · DISTRICT OUEST','SECTEUR CIVIL  /  ACCÈS LIMITÉ',[-87,13,16.85],0,7,1.08);
  trimSign('ORDRE','POINT DE CONTRÔLE · ZONE BARRÉE',[-64,17.8,-7.31],0,5.8,1.05,'ordre');
 
+ const streetCoverGeometry=coverGeometry(T);ownedGeometry.add(streetCoverGeometry);
  for(const [i,[x,z,y]] of L.COVER.entries()){
   sector('Équipement de rue '+Math.floor(i/3));
-  box([x,y+.48,z],[2.60,.95,.80],'concrete');
-  box([x,y+.94,z],[2.55,.12,.73],'edge');
-  for(const s of [-1,1]){
-   box([x+s*.93,y+.47,z+.415],[.20,.73,.05],'paint');
-   for(const by of [.21,.72])cylinder([x+s*.93,y+by,z+.454],.029,.05,'edge',[Math.PI/2,0,0]);
-  }
-  box([x,y+.61,z+.422],[1.08,.105,.033],'gold');
+  const cover=mesh(streetCoverGeometry,M.concrete,[x,y,z],'Protection béton profilée '+i);cover.scale.set(2.6,1.06,.8);
+  coverDetail((xx,yy,zz,w,h,d,m)=>box([xx,yy,zz],[w,h,d],m),x,y,z,2.6,1.06,.8,{metal:'edge',dark:'dark',accent:'gold',compact:low});
  }
  const lampAt=[[-94,43,2],[-77,42,2],[-79,19,8],[-65,7,8],[-55,-1,12],[-39,-39,25],[0,-53,25],[25,-53,25],[50,-53,25],[75,-53,25],[100,-53,25]];
  for(const [i,[x,z,y]] of lampAt.entries()){
