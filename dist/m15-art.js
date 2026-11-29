@@ -132,7 +132,11 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  cyl(rx,ry+.5,rz,3.4,1,'dark');cyl(rx,ry+9.2,rz,3.1,.65,'steel');for(let j=0;j<8;j++){let a=j*Math.PI/4,xx=rx+3*Math.cos(a),zz=rz+3*Math.sin(a);box(xx,ry+4.9,zz,.38,8.4,.38,'steel');tube([xx,ry+1.1,zz],[xx,ry+8.5,zz],'red');}const nucleus=new T.Mesh(new T.IcosahedronGeometry(1.8,2),mats.red);nucleus.position.y=5;reactor.add(nucleus);light(rx,ry+5,rz,0xff4b45,22,10);
  for(const q of [-1,1]){box(-110+q*17,14,125,4,12,5,'concrete');box(-110+q*17,20.1,125,4.6,.4,5.5,'snow');}box(-110,19.8,125,30,2,2.2,'dark');sign('ACCÈS RÉGLEMENTÉ',-110,19.7,126.3,12,1.15,'#fff',{faction:'ordre',sub:'LABORATOIRE PINK / B2'});
  // AEGIS landing pad and engineered VTOL with distinct fuselage, wings, rotors and skid assemblies.
- ring(125,8.065,79,15,.12,'warm');ring(125,8.07,79,12,.065,'white');for(const q of [-1,1])box(125+q*2,8.03,79,.35,.05,4,'white');box(125,8.03,79,4,.05,.35,'white');
+ // AEGIS landing-zone hardware: discrete protected edge lights, not a mission ring.
+ for(const q of [-1,1])for(const u of [-10,-5,0,5,10]){
+  box(125+u,8.065,79+q*11.8,.34,.13,.26,'dark');box(125+u,8.147,79+q*11.8,.18,.035,.14,'warm');
+  box(125+q*11.8,8.065,79+u,.26,.13,.34,'dark');box(125+q*11.8,8.147,79+u,.14,.035,.18,'warm');
+ }for(const q of [-1,1])box(125+q*2,8.03,79,.35,.05,4,'white');box(125,8.03,79,4,.05,.35,'white');
  const ax=139,az=91;const hull=(pts,y,depth,m)=>{const sh=new T.Shape();pts.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));sh.closePath();const o=mesh(new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.09,bevelSize:.12,bevelSegments:2}),mats[m],ax,y,az);o.rotation.x=-Math.PI/2;};
  hull([[-1.5,-4],[-2,1],[-1,4],[1,4],[2,1],[1.5,-4]],8.8,1.2,'dark');inst('sphere','glass',ax,10.1,az+1.9,1.25,.55,1.55);
  for(const q of [-1,1]){hull([[q*1,-2],[q*6,-2.5],[q*6,0],[q*2,2]],9.1,.30,'steel');cyl(ax+q*4.8,9.55,az-.5,1.22,.65,'dark');cyl(ax+q*4.8,9.91,az-.5,.96,.12,'steel');for(let j=0;j<6;j++){const a=j*Math.PI/3;box(ax+q*4.8+Math.cos(a)*.48,10.01,az-.5+Math.sin(a)*.48,.15,.06,.64,'dark',a);}beam([ax+q*1.1,9,az-2],[ax+q*1.45,8.15,az-2],.18);box(ax+q*1.45,8.10,az,.28,.2,4.8,'rubber');}
