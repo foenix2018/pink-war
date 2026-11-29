@@ -154,7 +154,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
     if(o.kind==='fps-cover')return;
-    if(!['crates','piperack'].includes(o.kind)&&station.dress(o)) return;
+    if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.
     const shared={bench:'bench',scanner:'scanner',transformer:'transformer',
