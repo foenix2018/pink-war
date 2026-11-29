@@ -222,10 +222,10 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
    investigation.paint(!s.workshopReleased?['ALIMENTATION LOCALE COUPÉE','Réarmer le circuit dans l’atelier ouest.']:s.investigationRead?[`MESSAGE HUMAIN : ${s.sibling}`,'La balise d’ORDRE verrouille le relais.','Coupe-la dans la rue au nord-est.']:['Un journal a survécu dans cet atelier.','F / clic du stick libre : consulter']);
    sabotage.paint(s.sabotaged?['BALISE : HORS SERVICE','La voie du relais est ouverte.']:['SURVEILLANCE ORDRE : ACTIVE','F / clic du stick libre : saboter'],'BALISE ORDRE / COUPURE MANUELLE');
    for(const r of routes)r.o.visible=stage==='archive'?r.archive:['crossing','exit'].includes(stage)?r.north:false;
-   objective.mesh.visible=!!s.objective;
+   objective.mesh.visible=false;
    if(s.objective){const p=s.objective.position;objective.mesh.position.set(p.x,p.y+2.7,p.z+.22);objective.paint(['F / CLIC STICK LIBRE'],s.objective.label);}
   }
-  marker.visible=!!s.objective;if(s.objective){const p=s.objective.position;marker.position.set(p.x,p.y+3.2+Math.sin(time*2)*.05,p.z);marker.rotation.y=time*.5;}
+  marker.visible=false; // existing physical terminals and switches are the mission affordance
  }
  function setVisible(enabled){root.visible=!!enabled;lastState='';if(enabled)pbr.start();}
  function stats(){return{fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
