@@ -85,7 +85,7 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
   const B=(u,v,depth,ww,hh,dd,m)=>box(x+(wide?u:depth),y+v,z+(wide?depth:u),wide?ww:dd,hh,wide?dd:ww,m);
   B(0,.19,0,len,.38,.60,'concrete');B(0,h-.16,0,len,.32,.60,'steel');
   for(let j=0;j<n;j++){const u=-len/2+(j+.5)*step,window=(sector===3||sector===4||sector===7)&&j%3!==0;
-    B(u,h/2,0,step-.08,h-.7,window?.22:.34,p[0]);
+    if(!window)B(u,h/2,0,step-.08,h-.7,.34,p[0]);
     if(window){const pane=mesh(new T.BoxGeometry(wide?step-.30:.16,h-2.7,wide?.16:step-.30),glass,x+(wide?u:0),y+(h+.4)/2,z+(wide?0:u));pane.name='Vitrage blindé / '+w.id;B(u,1.15,0,step-.12,1.8,.56,p[1]);B(u,h-.63,0,step-.12,.64,.56,p[1]);}
     else for(const q of [-1,1]){B(u,2.1,q*.22,step-.24,3.45,.11,p[0]);B(u,4.84,q*.22,step-.24,1.78,.11,p[1]);B(u,.79,q*.22,step-.18,.55,.12,'dark');B(u,3.93,q*.25,step-.18,.09,.07,'steel');
      if(j%3===0){B(u,2.3,q*.28,step*.65,1.1,.04,'dark');for(let k=0;k<7;k++)B(u,1.88+k*.14,q*.30,step*.59,.045,.025,'steel');}
