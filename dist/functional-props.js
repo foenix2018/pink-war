@@ -3,13 +3,13 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v1';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v2';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate','container','press','barrier','pod'
 ]);
-export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={}}={}){
+export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={},fitEnvelope=false}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
  const root=new T.Group();root.name='PW / '+kind+' · géométrie fonctionnelle';
  root.userData.visualRevision=FUNCTIONAL_PROP_REV;
@@ -43,6 +43,19 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  function rod(m,u,v,r=.025){
    const g=limb(u,v,r,r,low?6:10);a.add(g,m,null,!low);g.dispose();
  }
+
+ function shipping(){const crate=kind==='crate',t=Math.min(.06,W*.035,D*.06,H*.045);
+  box(body,[W*.91,H*.84,D*.88],[0,H*.5,0],[],.022);
+  for(const x of [-W*.46,W*.46])for(const z of [-D*.45,D*.45]){box(steel,[t*1.5,H*.94,t*1.5],[x,H*.5,z]);for(const y of [H*.06,H*.94])box(shadow,[t*2,t*2,t*2],[x,y,z]);}
+  for(const y of [H*.05,H*.95]){for(const z of [-D*.45,D*.45])box(steel,[W*.94,t*1.5,t*1.5],[0,y,z]);for(const x of [-W*.46,W*.46])box(steel,[t*1.5,t*1.5,D*.92],[x,y,0]);}
+  for(const q of [-1,1]){const z=q*D*.46,n=crate?4:Math.min(20,Math.max(5,Math.round(W/.42)));for(let i=0;i<n;i++)box(shadow,[t,H*.79,t*.6],[W*(-.42+.84*i/(n-1)),H*.5,z],[],0);
+    if(crate){rod(steel,[-W*.40,H*.16,z],[W*.40,H*.84,z],t*.5);rod(steel,[-W*.40,H*.84,z],[W*.40,H*.16,z],t*.5);}}
+  for(const q of [-1,1]){const x=q*W*.47;box(body,[t,H*.80,D*.84],[x,H*.5,0]);for(const z of [-D*.29,D*.29]){rod(steel,[x+q*t*.5,H*.15,z],[x+q*t*.5,H*.85,z],t*.45);for(const y of [H*.23,H*.77])box(steel,[t*1.2,t*2,t*2],[x,y,z]);}}
+  for(const x of [-W*.31,W*.31])box(shadow,[W*.15,H*.09,D*.80],[x,H*.05,0]);}
+ function press(){const r=Math.min(W,D)*.13;box(shadow,[W*.94,H*.12,D*.91],[0,H*.06,0]);for(const x of [-W*.40,W*.40])for(const z of [-D*.36,D*.36]){box(body,[W*.12,H*.83,D*.13],[x,H*.51,z],[],.022);box(steel,[W*.18,H*.07,D*.18],[x,H*.13,z]);}
+  box(steel,[W*.92,H*.12,D*.87],[0,H*.88,0]);box(shadow,[W*.74,H*.10,D*.72],[0,H*.28,0]);cyl(body,[0,H*.72,0],r*1.45,H*.22);cyl(steel,[0,H*.54,0],r*.75,H*.20);box(steel,[W*.66,H*.10,D*.65],[0,H*.43,0]);for(const x of [-W*.31,W*.31])rod(steel,[x,H*.32,-D*.24],[x,H*.78,-D*.24],r*.35);box(body,[W*.14,H*.28,D*.24],[W*.34,H*.56,D*.32]);for(const y of [H*.48,H*.56,H*.64])cyl(led,[W*.34,y,D*.45],Math.min(.045,r*.4),.022,[Math.PI/2,0,0]);}
+ function barrier(){const pts=[[-D*.47,0],[D*.47,0],[D*.47,H*.16],[D*.25,H*.51],[D*.13,H*.93],[-D*.13,H*.93],[-D*.25,H*.51],[-D*.47,H*.16]];const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:W*.94,bevelEnabled:false});g.rotateY(Math.PI/2);g.translate(-W*.47,0,0);a.add(g,body,null,!low);g.dispose();for(const x of [-W*.36,W*.36])box(steel,[W*.10,H*.07,D*.30],[x,H*.93,0]);}
+ function pod(){const r=Math.min(W,D)*.43; cyl(shadow,[0,H*.08,0],r*1.05,H*.16);cyl(steel,[0,H*.18,0],r,H*.07);cyl(steel,[0,H*.91,0],r,H*.14);const shell=new T.CylinderGeometry(r*.89,r*.89,H*.75,low?14:28,1,true);a.add(shell,glass,matrix([0,H*.55,0]),!low);shell.dispose();for(let i=0;i<6;i++){const t=i*Math.PI/3,x=Math.cos(t)*r*.95,z=Math.sin(t)*r*.95;rod(steel,[x,H*.17,z],[x,H*.9,z],r*.065);if(i%2===0)rod(led,[x*.89,H*.24,z*.89],[x*.89,H*.83,z*.89],r*.027);}for(const y of [H*.23,H*.85])tor(steel,[0,y,0],r*.92,r*.032,[Math.PI/2,0,0]);box(shadow,[r*.61,H*.18,r*.22],[0,H*.26,r*.84]);box(led,[r*.40,H*.09,.02],[0,H*.27,r*.94]);}
  const sides=[-1,1],face=D/2-.025,foot=(px,pz)=>box(steel,[.075,H-.18,.075],[px,H*.5,pz]);
  function table(){
    const y=Math.min(H,.93);
@@ -304,8 +317,13 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  else if(kind==='transformer')transformer();
  else if(kind==='pump'||kind==='winch')pumpWinch();
  else if(kind==='chair')chair();
+ else if(kind==='crate'||kind==='container')shipping();else if(kind==='press')press();else if(kind==='barrier')barrier();else if(kind==='pod')pod();
+ if(['cabinet','servers','rack','batteries','generator','transformer','terminal','vending'].includes(kind)){for(const x of [-W*.40,W*.40])for(const y of [H*.17,H*.79])cyl(steel,[x,y,D*.49],Math.min(.025,W*.022,H*.018),.018,[Math.PI/2,0,0],6);if(kind==='cabinet'||kind==='terminal')for(const q of [-1,1])rod(steel,[q*W*.37,H*.34,-D*.42],[q*W*.37,H*.48,-D*.42],Math.min(.019,W*.018));}
+ if(kind==='forklift')for(const q of [-1,1]){rod(steel,[W*.36,H*.17,q*D*.25],[W*.36,H*.78,q*D*.25],Math.min(.035,D*.04));cyl(steel,[-W*.31,Math.min(.37,D*.27),q*D*.40],Math.min(.13,D*.11),.035,[Math.PI/2,0,0]);}
+ if(kind==='generator'||kind==='pump')for(const q of [-1,1])tor(steel,[q*W*.20,H*.55,-D*.43],Math.min(W*.10,H*.10,D*.16),.018);
  const meshes=a.build(root,{name:'PW / '+kind+' · batches PBR',userData:{visualOnly:true}});
  root.userData.drawCalls=meshes.length;
+ if(fitEnvelope){root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());if(!bounds.isEmpty()&&size.x>0&&size.y>0&&size.z>0){const wrap=new T.Group();wrap.name=root.name;wrap.userData={...root.userData};wrap.add(root);root.position.sub(center);root.position.y+=size.y/2;wrap.scale.setScalar(Math.min(1,w/size.x,d/size.z,h/size.y));for(const part of a.items)part.geometry.dispose();a.items.length=0;return wrap;}}
  for(const part of a.items)part.geometry.dispose();
  a.items.length=0;
  return root;
