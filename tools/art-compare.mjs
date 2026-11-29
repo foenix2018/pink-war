@@ -13,7 +13,13 @@ const shots=[
  {n:4,zone:'cour',page:'niveau4.html',hook:'__PINK_M04',pos:[12,18],cam:[12,2.8,18,14,.8,22,65]},
  {n:5,zone:'billetterie',page:'ligne9.html',hook:'__PINK_LIGNE9',pos:[11,-47],look:[0,0]},
  {n:5,zone:'pompes',page:'ligne9.html',hook:'__PINK_LIGNE9',pos:[-63,43],look:[Math.PI/2,-.08]},
- {n:5,zone:'ventilation',page:'ligne9.html',hook:'__PINK_LIGNE9',pos:[-22,41],look:[Math.PI,.0]}
+ {n:5,zone:'ventilation',page:'ligne9.html',hook:'__PINK_LIGNE9',pos:[-22,41],look:[Math.PI,.0]},
+ {n:6,zone:'fret',page:'niveau6.html',hook:'__PINK_M06',pos:[20,85],look:[-2.2,-.05]},
+ {n:7,zone:'vehicule-abandonne',page:'foret.html',hook:'__PINK_M07',pos:[-24,62],look:[0,-.05]},
+ {n:8,zone:'fret',page:'niveau8.html',hook:'__PINK_M08',pos:[78,80],look:[-Math.PI/2,-.08]},
+ {n:8,zone:'atelier',page:'niveau8.html',hook:'__PINK_M08',pos:[-30,34],look:[0,-.06]},
+ {n:9,zone:'serres',page:'niveau9.html',hook:'__PINK_M09',pos:[-90,64],look:[0,-.08]},
+ {n:10,zone:'esplanade',page:'niveau10.html',hook:'__PINK_M10',pos:[26,51],look:[0,-.03]}
 ];
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -32,7 +38,7 @@ try{
    await page.waitForFunction(h=>{const s=window[h]?.snapshot?.();return s?.running===true;},shot.hook,{timeout:120000});
    await page.evaluate(s=>{const d=window[s.hook].debug;d.god?.();d.clear?.();d.teleport(...s.pos);if(s.cam&&d.cam)d.cam(...s.cam);else d.look(...s.look);},shot);
    await page.waitForTimeout(9000);
-   const filename='m0'+shot.n+'-'+shot.zone+'-'+label+'.png';
+   const filename='m'+String(shot.n).padStart(2,'0')+'-'+shot.zone+'-'+label+'.png';
    const canvas=page.locator('canvas').first();
    await canvas.screenshot({path:out+'/'+filename,timeout:30000});
    result.push({chapter:shot.n,zone:shot.zone,label,filename,renderer:'webgl',errors,snapshot:await page.evaluate(h=>window[h].snapshot(),shot.hook)});
