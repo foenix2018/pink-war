@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createCouronneArt} from './couronne-art.js';
@@ -70,7 +71,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   panel.position.set(0,d.height*.17,.168);leaves[0].leaf.add(panel);physicalDoorSigns.push(panel);
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
- for(const it of L.INTERACTIONS){const ring=mesh(new T.TorusGeometry(.48,.028,6,24),new T.MeshBasicMaterial({color:0x526275,toneMapped:false}),[it.x,it.y+.04,it.z]);ring.rotation.x=-Math.PI/2;markers.set(it.id,{ring,done:false,available:false});}
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});}
  // The bureau screen has a native WGSL scan mask, rather than an unlit solid rectangle.
  let holo=null;
  if(webgpu){const{uv,sin,color,mix}=T.TSL,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});const scan=sin(uv().y.mul(250).sub(clock.mul(5))).mul(.5).add(.5);m.colorNode=mix(color(0x032334),color(0x56b9d6),scan);m.opacityNode=scan.mul(.10).add(.07);holo=mesh(new T.PlaneGeometry(9.2,4.6),m,[0,15.1,-56.57]);holo.name='HELIX / écran de liaison WebGPU';}
@@ -92,6 +93,17 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    const mat=m.emissive>=2||name==='terminal-ui'?new T.MeshBasicMaterial({color,map,toneMapped:false}):new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(.35,.35),roughnessMap,roughness:m.roughness,metalness:m.metalness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1?T.DoubleSide:T.FrontSide,forceSinglePass:name==='pane'});materials.set(name,mat);
   }));
   for(const p of compiled.primitives){const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  // Glazed labs: metal base channels, top channels and individual vertical frames.
+  // The existing door openings remain separate and unaltered.
+  const labTrim=new Assembly();
+  for(const o of L.buildCollisions({open:[]}).filter(c=>c.kind==='verrière laboratoire')){
+    const along=o.hx>o.hz,len=Math.max(o.hx,o.hz)*2;
+    const put=(u,y,w,h,d)=>{const g=bevelBox(along?w:d,h,along?d:w,.012,1);labTrim.add(g,steel,matrix([o.x+(along?u:0),y,o.z+(along?0:u)]),false);g.dispose();};
+    put(0,o.y+.09,len,.15,.24);put(0,o.y+o.height-.075,len,.15,.24);
+    const count=Math.max(1,Math.ceil(len/2.6));
+    for(let i=0;i<=count;i++)put(-len/2+.045+(len-.09)*i/count,o.y+o.height/2,.075,o.height-.20,.24);
+  }
+  finishDoor(labTrim,root);
   await partner.ready;
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();

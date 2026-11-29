@@ -121,6 +121,25 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
       for(let k=0;k<5;k++){const yy=4+k*(h-7)/5;beam([front-side*.38,yy,z+nz],[front-side*1.25,yy,z+nz],.047,stainless,7);}
     }
   }
+  // Street-facing details kept within the facade silhouette and outside the walkable route.
+  function streetFront(side,front,z,idx){
+    const x=front-side*.10,band=idx%2?brushed:ceramic;
+    // Drainage sill, masonry plinth, weathered lintel and shutter guide rails.
+    fabric(x,.24,z,.16,.42,16.2,dirty);
+    for(const zz of [z-5.1,z+5.1]){
+      fabric(x,3.22,zz,.19,.18,2.18,band);
+      for(const d of [-.94,.94])fabric(x,1.72,zz+d,.14,2.2,.11,brushed);
+      fabric(x-side*.06,1.02,zz,.06,.13,1.85,oxidation);
+    }
+    // Layered maintenance access with recessed vents, mounted over masonry pier.
+    const zz=z-7.94;
+    fabric(x,2.15,zz,.14,.78,.80,darkTrim);
+    for(let k=0;k<5;k++)fabric(x-side*.085,1.88+k*.12,zz,.05,.035,.63,brushed);
+    if(!low){
+      for(let k=0;k<3;k++)fabric(x-side*.015,.74+k*.35,z+7.5,.025,.16,.13,runoff);
+      fabric(x-side*.12,3.48,z+7.94,.16,.23,.23,oxidation);
+    }
+  }
   function residentialTower(side,z,idx){
     const x=side*Math.max(23+(idx%2)*3,13.6+(18+(idx%3)*3)/2),height=24+(idx*7%28),w=18+(idx%3)*3,d=17;
     collisions.push({x,z,hx:w/2,hz:d/2,y:0,height:Math.floor(height/3.2)*3.2+.27,groundSurface:true,surface:'concrete'});
@@ -165,6 +184,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     for(const zz of [z-6.7,z+6.7]){beam([front-side*.18,.5,zz],[front-side*.18,roof-.3,zz],.055,copper,8);}
     for(let n=0;n<7;n++)thin(front-side*.07,1.8+n*2.9,z+(n%3-1)*4.5,.025,2.3,.34,runoff);
     advertisement(idx%3===0?'HELIX':idx%3===1?'ÉVACUATION':'AVIS DE RECHERCHE',front-side*.075,1.94,z+3.825,1.05,1.55,side);
+    streetFront(side,front,z,idx);
     sign(['CLINIQUE 07','TRANSIT','ARCHIVES','ATELIER','ALIMENTATION','RELAIS'][idx%6],front-side*.21,4.05,z-3.5,2.7,'#b9b7ab',side);
   }
   function materialForRoof(idx){return idx%2?dirty:ceramic;}

@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -382,6 +383,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
       ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      // Architectural expansion joints and suspended metal channels sit against the ceiling.
+      if(r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
+        const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
+        for(const x of [r.x1+.22,r.x2-.22])piece(M.dark,x,y,(r.z1+r.z2)/2,.11,.08,d-.44);
+        for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);
+        if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
+      }
     }
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
@@ -468,9 +476,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Machines with animation (pump motor, dynamic rack LEDs) remain specialized.
     const replacement={booth:'booth','ticket-machine':'ticket-machine',stretcher:'stretcher',cot:'cot',
       cabinet:'cabinet',table:'desk',desk:'desk',bench:'bench',kiosk:'kiosk',
-      vending:'vending',winch:'winch'};
+      vending:'vending',winch:'winch',crates:'crate-stack',barrier:'jersey-barrier','cable-drum':'cable-reel'};
     if(replacement[o.kind]){
-      const model=createFunctionalProp(T,replacement[o.kind],{w,d,h,low,M});
+      const model=createFunctionalProp(T,replacement[o.kind],{w,d,h,low,M:o.kind==='barrier'?{...M,paintedMetal:M.concrete}:M});
       model.position.set(o.x,y,o.z);add(model);
       if(o.kind==='booth')sign(signTex('GUICHET',{bg:'#0d3b5e'}),
         x2+.02,y+h-.45,o.z,Math.PI/2,Math.min(2.6,d*.9),.5);
@@ -540,10 +548,22 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       case 'barrier': box(hazard, x1, x2, 0, h, z1, z2); break;
       case 'cable-drum': { const c = cylinder(M.wood, o.x, .7, o.z, .75, .9, { axis: 'z' }); c.rotation.set(Math.PI / 2, 0, 0); cylinder(M.dark, o.x, .7, o.z, .45, .92, { axis: 'z' }); break; }
       case 'fan': {
-        box(M.rust, x1, x2, 0, h, z1, z2); const ring = new T.Mesh(new T.TorusGeometry(Math.min(o.hx, h / 2) * .8, .06, 6, 28), M.dark); ring.position.set(o.x, h / 2, z1 - .05); add(ring);
-        const blades = new T.Group(); blades.position.set(o.x, h / 2, z1 - .08);
-        for (let k = 0; k < 5; k++) { const b = new T.Mesh(new T.BoxGeometry(.18, Math.min(o.hx, h / 2) * .75, .02), M.steel); b.position.y = Math.min(o.hx, h / 2) * .38; const arm = new T.Group(); arm.rotation.z = k / 5 * TAU; arm.add(b); blades.add(arm); }
-        add(blades); fans.push(blades); break;
+        const r=Math.min(o.hx,h*.5)*.83,depth=Math.min(d*.80,.85),cy=y+h*.5;
+        // Annular duct with a genuine opening; rear motor and front protective cage.
+        const casing=new T.Mesh(new T.CylinderGeometry(r*1.09,r*1.09,depth,low?20:36,1,true),M.rust);
+        casing.rotation.x=Math.PI/2;casing.position.set(o.x,cy,o.z);add(casing);
+        for(const z of [o.z-depth/2,o.z+depth/2]){
+          const ring=new T.Mesh(new T.TorusGeometry(r*1.04,r*.045,6,low?20:36),M.steel);ring.position.set(o.x,cy,z);add(ring);
+          for(let k=0;k<8;k++){const q=k*TAU/8;const bolt=new T.Mesh(new T.CylinderGeometry(r*.022,r*.022,.045,6),M.dark);bolt.rotation.x=Math.PI/2;bolt.position.set(o.x+Math.cos(q)*r*1.025,cy+Math.sin(q)*r*1.025,z);add(bolt);}
+        }
+        const motor=new T.Mesh(new T.CylinderGeometry(r*.23,r*.27,depth*.6,12),M.dark);motor.rotation.x=Math.PI/2;motor.position.set(o.x,cy,o.z);add(motor);
+        for(const sx of [-1,1])piece(M.steel,o.x+sx*r*.66,y,o.z,r*.19,h*.14,depth*.88);
+        const blades=new T.Group();blades.position.set(o.x,cy,o.z-depth*.31);
+        const shape=new T.Shape();shape.moveTo(-r*.07,r*.14);shape.quadraticCurveTo(-r*.27,r*.64,-r*.12,r*.90);shape.quadraticCurveTo(r*.27,r*.82,r*.18,r*.46);shape.lineTo(r*.07,r*.14);shape.closePath();
+        const blade=new T.ExtrudeGeometry(shape,{depth:.045,steps:1,bevelEnabled:false});
+        for(let k=0;k<5;k++){const p=new T.Mesh(blade,M.steel);p.rotation.z=k*TAU/5;blades.add(p);}add(blades);fans.push(blades);
+        for(const fraction of [-.6,-.3,0,.3,.6]){const x=r*fraction,len=2*Math.sqrt(r*r-x*x);piece(M.dark,o.x+x,cy-len/2,o.z-depth*.54,.024,len,.024);}
+        break;
       }
       case 'pump': {
         box(M.concrete, x1, x2, 0, .4, z1, z2); cylinder(M.rust, o.x, 1.7, o.z, 1.95, 2.6, { segments: 28 }); cylinder(M.rust, o.x, 3.2, o.z, 1.2, .5, { segments: 24 });
@@ -761,6 +781,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
           const plate = new T.Mesh(new T.PlaneGeometry(.6, .22), new T.MeshStandardMaterial({ map: signTex('POMPE A', { bg: '#c9a227', fg: '#16181a', w: 256, h: 96 }) })); plate.position.set(0, 2.05, .23); g.add(plate);
         }
       }
+      if(!at.o&&!moving&&it.id!=='relais-orme'){
+        // Free-standing mount for controls/documents that have no existing wall or table.
+        part(M.steel,.46,.075,.36,0,.038,0);part(M.dark,.09,1.18,.09,0,.63,-.055);
+        part(M.plate,.48,.35,.075,0,1.32,-.045);
+      }
       devices.set(it.id, { it, g, lamp, moving, control, done: false, available: false, turn: 0 });
     }
   }
@@ -941,6 +966,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   return {
     root, M,
     build(collisions) {
+      stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();

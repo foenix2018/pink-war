@@ -1,3 +1,6 @@
+import {createObjectiveStation} from './physical-objectives.js';
+import {installWallFinish} from './architecture-finish.js';
+import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -292,15 +295,32 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function chassis(x, z, stage) {
     // A Brute in assembly: legs, torso frame, and (from stage 2) armour and the red reactor.
     const g = new T.Group(); g.position.set(x, 1.2, z); add(g);
-    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.BoxGeometry(.5, 1.8, .6), M.graphite); leg.position.set(s * .6, .9, 0); g.add(leg); }
-    const torso = new T.Mesh(new T.BoxGeometry(1.9, 1.3, 1.2), stage > 0 ? M.graphite : M.steel); torso.position.y = 2.4; g.add(torso);
-    if (stage > 1) { const plate = new T.Mesh(new T.BoxGeometry(2.1, .9, .2), M.dark); plate.position.set(0, 2.5, .7); g.add(plate); const core = new T.Mesh(new T.SphereGeometry(.22, 10, 8), M.ledRed); core.position.set(0, 2.5, .82); g.add(core); }
-    for (const s of [-1, 1]) { const arm = new T.Mesh(new T.BoxGeometry(.4, 1.6, .45), M.graphite); arm.position.set(s * 1.25, 2.1, 0); g.add(arm); }
+    const mount=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const p=new T.Mesh(geo,mat);p.position.set(x,y,z);p.rotation.set(rx,ry,rz);g.add(p);return p;};
+    // Mechanical joints, hydraulic pistons and shaped armour follow the original chassis envelope.
+    for(const side of [-1,1]){
+      const x=side*.6;
+      mount(new T.CylinderGeometry(.24,.32,.81,low?8:12),M.graphite,x,1.30,0);
+      mount(new T.SphereGeometry(.25,10,8),M.steel,x,.83,0);
+      mount(new T.CylinderGeometry(.18,.27,.64,low?8:12),M.graphite,x,.40,.025);
+      mount(new T.CylinderGeometry(.073,.073,.65,8),M.steel,x+side*.23,.5,.10);
+      mount(new T.CylinderGeometry(.17,.20,.22,10),M.dark,x,.11,.12);
+      mount(new T.SphereGeometry(.27,10,8),M.steel,side*1.12,2.64,0);
+      mount(new T.CylinderGeometry(.18,.24,.60,10),M.graphite,side*1.30,2.32,0,0,0,side*.13);
+      mount(new T.SphereGeometry(.20,10,8),M.dark,side*1.36,1.99,0);
+      mount(new T.CylinderGeometry(.16,.22,.56,10),M.steel,side*1.36,1.64,0);
+    }
+    mount(new T.CylinderGeometry(.52,.69,1.05,8),stage>0?M.graphite:M.steel,0,2.35,0,0,Math.PI/8);
+    for(const side of [-1,1])mount(new T.CylinderGeometry(.23,.39,.88,6),M.graphite,side*.48,2.45,.15,0,0,side*.23);
+    if(stage>1){
+      mount(new T.CylinderGeometry(.43,.58,.20,8),M.dark,0,2.47,.46,Math.PI/2);
+      mount(new T.TorusGeometry(.28,.045,6,18),M.steel,0,2.47,.58);
+      mount(new T.SphereGeometry(.22,12,8),M.ledRed,0,2.47,.62);
+    }
     line.chassis.push({ g, z0: z });
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
   // Blender centrepieces (pump, valve, relay cabinets, pipe bundles); the code-built boxes are the fallback.
-  function fallbackModels(list) { for (const o of list) { const h = o.height; box(o.kind === 'relay' ? M.graphite : M.plate, o.x - o.hx, o.x + o.hx, 0, h, o.z - o.hz, o.z + o.hz); } }
+  function fallbackModels(list) { for(const o of list){const p=createFunctionalProp(T,o.kind==='pump'?'pump':o.kind==='valve'?'pipe-rack':'cabinet',{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y||0,o.z);add(p);} }
   function loadModels() {
     if (!deferredModels.length) return;
     const list = deferredModels.splice(0);
@@ -316,11 +336,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     switch (o.kind) {
       case 'wagons': for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 4, low, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, 0, 97.5); add(car); } break;
       case 'truck': aegisTruck(o.x, o.z, w, d); break;
-      case 'container': box(M.rust, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 + .3 + k * (w - .6) / 8, .1, z2 + .01, .05, h - .2, .02); break;
+      case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
-      case 'crates': case 'pallets': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.rust, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
+      case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
-      case 'press': box(M.yellow, x1, x2, 0, h * .4, z1, z2); box(M.dark, x1 + .3, x2 - .3, h * .4, h, z1 + .3, z2 - .3); piece(M.steel, o.x, h, o.z, w * .6, .3, d * .6); break;
+      case 'press': {const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
         box(M.refractory,x1,x2,0,.65,z1,z2);
@@ -352,7 +372,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         forge.channel=channel;break;
       }
       case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } for(let k=0;k<10;k++){const t=k*TAU/10;piece(M.oxidised,o.x+Math.cos(t)*o.hx*.93,.25,o.z+Math.sin(t)*o.hx*.93,.19,h-.45,.19);}for(const yy of [.28,h-.18]){const r=new T.Mesh(new T.TorusGeometry(o.hx*(yy>.5?1.13:1),.10,6,32),M.steel);r.rotation.x=Math.PI/2;r.position.set(o.x,yy,o.z);add(r);}piece(M.steel, o.x, h, o.z, w + .2, .3, .3); break;
-      case 'moulds': for (let k = 0; k < 3; k++) { piece(M.dark, x1 + .9 + k * (w - 1.8) / 2, 0, o.z, 1.6, h, d); piece(k === 1 ? M.molten : M.soot, x1 + .9 + k * (w - 1.8) / 2, h, o.z, 1.2, .02, d - .4); } break;
+      case 'moulds': {for(let k=0;k<3;k++){const p=createFunctionalProp(T,'casting-mould',{w:w*.27,d:d*.94,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x+(k-1)*w/3,0,o.z);add(p);}break;}
       case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
       case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
@@ -371,7 +391,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         line.arms.push({ a1, a2, tip, phase: rng() * TAU }); break;
       }
       case 'parts': { const rack = createFunctionalProp(T, 'rack', { w: d, d: w, h, low, M }); rack.rotation.y = Math.PI / 2; rack.position.set(o.x, 0, o.z); add(rack); }
-        box(M.dark, x1, x2, 0, .2, z1, z2); for (const y of [.9, 1.8]) piece(M.steel, o.x, y, o.z, w, .08, d); for (let k = 0; k < 6; k++) piece(k % 2 ? M.graphite : M.rust, o.x, .98 + (k % 2) * .9, z1 + .5 + Math.floor(k / 2) * (d - 1) / 2, w * .8, .5, .6); break;
+        break;
       case 'core': {
         cylinder(M.dark, o.x, 1.5, o.z, o.hx, 3, { segments: 32 }); cylinder(M.graphite, o.x, 8, o.z, o.hx - 1.6, 10, { segments: 24, r2: o.hx - 2.4 });
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; piece(M.yellow, o.x + Math.cos(a) * (o.hx + .2), 0, o.z + Math.sin(a) * (o.hx + .2), .5, 3.2, .5, -a); }
@@ -380,7 +400,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const rings = []; for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(3.6 + k, .07, 6, 48), additive(0xff3b4e, .55)); r.position.set(o.x, 5 + k * 3, o.z); r.rotation.x = Math.PI / 2; add(r); rings.push(r); }
         Object.assign(forge, { eye, rings }); break;
       }
-      case 'mould-block': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.rust, o.x, h, o.z, w, .05, d); break;
+      case 'mould-block': {const p=createFunctionalProp(T,'casting-mould',{w,d,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x,0,o.z);add(p);break;}
       default: break;
     }
   }
@@ -430,7 +450,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const it of INTERACTIONS) {
       const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
       const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
-      const ring = new T.Mesh(new T.RingGeometry(.5, .58, 28), additive(0xffb35c, .35)); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["commande", "disj-1", "disj-2", "disj-3"].includes(it.id)){
@@ -438,7 +457,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      devices.set(it.id, { it, g, gem, ring, control, done: false, available: false });
+      const station=!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
+      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
   function updateDevices(t, dt) {
@@ -446,8 +466,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const d of devices.values()) {
       d.control?.setState(d.done,{available:d.available,dt});
       const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-      d.gem.material.color.set(color); d.ring.material.color.set(color); d.gem.visible = d.available || doc || d.done; d.ring.visible = d.gem.visible && !d.done;
-      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6; d.ring.material.opacity = d.available ? .25 + .35 * blink : .2;
+      d.gem.material.color.set(color); d.gem.visible = false; d.station?.setState(d.done,d.available);
+      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6;
     }
   }
 
@@ -514,6 +534,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
+      stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
       buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;

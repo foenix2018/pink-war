@@ -233,24 +233,34 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   setCharacter(characterId);
 
 
-  // Holographic armories: emerging light pillar, rising circular plinth and an actual weapon model.
-  // Only 4 weapon stations exist at most; no update to the static instanced environment.
+  // Physical armory with open support frame and local indicators.
   const weaponStations=new Map();
   function makeStation(offer) {
-    const base=new T.Group();base.position.set(offer.x,offer.elevation||0,offer.z);scene.add(base);
-    const platform=mesh(new T.CylinderGeometry(.83,.9,.16,24),mats.steel,base,[0,.08,0]);
-    const rim=mesh(new T.TorusGeometry(.75,.055,8,40),mats.rose,base,[0,.19,0],[1,1,1],false);rim.rotation.x=-Math.PI/2;
-    const beam=mesh(new T.CylinderGeometry(.65,.78,7.5,22,1,true),
-      new T.MeshBasicMaterial({color:palette.rose,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}),base,[0,3.85,0],[1,1,1],false);
-    const core=mesh(new T.CylinderGeometry(.038,.038,6.8,8),mats.pale,base,[0,3.45,0],[1,1,1],false);
-    const ring=mesh(new T.TorusGeometry(.72,.055,6,36),mats.pale,base,[0,1.1,0],[1,1,1],false);ring.rotation.x=-Math.PI/2;
-    const beacon=mesh(new T.TorusGeometry(.8,.08,8,32),mats.rose,base,[0,6.8,0],[1,1,1],false);beacon.rotation.x=-Math.PI/2;
+    const base=new T.Group();base.name='AEGIS / armurerie de terrain';base.position.set(offer.x,offer.elevation||0,offer.z);scene.add(base);
+    const own=[];
+    const part=(g,m,p,rotation=0)=>{own.push(g);const o=mesh(g,m,base,p);o.rotation.z=rotation;return o;};
+    const block=(w,h,d,p,m=mats.steel,rotation=0)=>part(new T.BoxGeometry(w,h,d),m,p,rotation);
+    const post=(r,h,p,m=mats.steel,rotation=0)=>part(new T.CylinderGeometry(r,r,h,12),m,p,rotation);
+    for(const q of [-1,1]){
+      block(.19,.12,.87,[q*.48,.06,0]);
+      post(.065,1.04,[q*.48,.59,-.24]);
+      post(.055,.83,[q*.48,.49,.18],mats.steel,q*.16);
+      block(.14,.18,.12,[q*.48,1.12,0]);
+      block(.16,.075,.58,[q*.48,1.22,0]);
+      block(.10,.045,.20,[q*.48,1.28,.13],mats.rose);
+    }
+    block(1.14,.11,.76,[0,1.15,0]);
+    block(.87,.08,.55,[0,1.245,0],mats.dark);
+    block(.66,.35,.10,[0,.68,-.29],mats.dark);
+    block(.49,.20,.035,[0,.73,-.22],mats.pale);
+    for(let i=0;i<4;i++)block(.065,.035,.055,[-.15+i*.10,.55,-.205]);
+    const indicator=block(.27,.055,.07,[0,.91,-.22],mats.rose);
     const float=new T.Group();base.add(float);
     // Reuse the real in-game weapon geometry, but hide its glove grips for an unmanned pickup.
     const item=createGun({sleeve:false});item.userData.setVariant(offer.index);
     item.userData.hand.visible=false;item.userData.support.visible=false;
     item.scale.setScalar(1.65);float.add(item);
-    return {base,beam,core,ring,beacon,float,offer};
+    return {base,indicator,float,offer,own};
   }
   function updateStations(sim,time) {
     const visible=new Set();
@@ -260,16 +270,11 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       const grow=Math.min(1,(time-(offer.createdAt||0))*1.2);
       const ease=grow*grow*(3-2*grow);
       station.base.position.set(offer.x,offer.elevation||0,offer.z);
-      station.float.position.set(0,ease*(1.37+Math.sin(time*1.6+offer.index)*.11),0);
-      station.float.rotation.y=time*.65+offer.index;
-      station.beam.scale.y=Math.max(.001,ease);station.beam.position.y=3.85*ease;
-      station.beam.material.opacity=.23+.07*Math.sin(time*2.7);
-      station.ring.rotation.z=time*.45;
-      station.beacon.position.y=6.8*ease;station.beacon.scale.setScalar(.8+.22*Math.sin(time*3));
-      station.core.scale.y=Math.max(.001,ease);
+      station.float.position.set(0,1.31+ease*.14,0);
+      station.float.rotation.y=Math.PI/2;station.indicator.scale.x=.8+.2*Math.sin(time*2.7);
     }
     for(const [index,station] of weaponStations)if(!visible.has(index)){
-      scene.remove(station.base);station.base.traverse(child=>{if(child===station.beam)child.material.dispose();});
+      scene.remove(station.base);for(const g of station.own)g.dispose();
       weaponStations.delete(index);
     }
   }
@@ -304,7 +309,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // Survival pickups: a rose medical cross or an energy cell, turning above a ground ring.
   const pickupMeshes=new Map();
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
-  function resetDynamic(){city.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);station.beam.material.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();for(const m of bulletMeshes.values())scene.remove(m);bulletMeshes.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
+  function resetDynamic(){city.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();for(const m of bulletMeshes.values())scene.remove(m);bulletMeshes.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
     if(arenaRoot.visible)city.sync?.(sim);
     if(!campaignActive)city.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);traversal.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...sim.enemies,sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);

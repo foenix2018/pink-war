@@ -1,3 +1,5 @@
+import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
+import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m12-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
@@ -110,12 +112,41 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let i=0;i<18;i++){let x=-88+rnd()*175,z=-155+rnd()*16,h=14+rnd()*35;building(x,z,17,6+rnd()*9,9,h);}
  box(68,46,-169,16,57,14,'dark');box(68,77,-169,4,22,5,'pink');sign('ORDRE',68,46,-161.85,15,5,'#ff389c');for(const r of [13,22,31]){let ring=mesh(new T.TorusGeometry(r,.13,6,72),mats.pink,68,77,-169);ring.rotation.x=Math.PI/2;}
  for(const b of L.BUILDINGS)building(...b);for(const t of L.TOWERS)tower(...t);
- for(const [i,[x,z,y]] of L.COVER.entries()){const hostile=x>75&&z<0;box(x,y+.10,z,2.4,.20,.65,'dark');box(x,y+.35,z,2.36,.35,.60,'concrete');box(x,y+.72,z,2.23,.40,.43,'concrete');box(x,y+1.01,z,2.3,.18,.46,'steel');for(const side of [-1,1]){box(x+side*1.02,y+.57,z,.16,.76,.54,'steel');box(x+side*.95,y+.86,z+side*.24,.10,.11,.04,hostile?'pink':'gold');}for(let k=0;k<5;k++)box(x-.84+k*.42,y+.36,z+.308,.16,.12,.025,k%2?'dark':'gold');box(x,y+.74,z+.223,1.32,.16,.02,hostile?'pink':'paint');}
+ geo.profiledCover=coverGeometry(T);
+ for(const [i,[x,z,y]] of L.COVER.entries()){const hostile=x>75&&z<0;inst('profiledCover','concrete',x,y,z,2.4,1.1,.65);coverDetail(box,x,y,z,2.4,1.1,.65,{compact,accent:hostile?'pink':'gold'});}
+
  // Perimeter entrance, emergency gate.
  for(const x of [-111,-95]){box(x,8,72,4,8,2.2,'dark');box(x,8,73.15,.15,6,.08,'pink');}box(-103,12,72,17,1.1,2.1,'steel');sign('AEGIS · ACCÈS D’URGENCE',-103,11.3,73.1,14,1.6);light(-103,9,69,0xff318f,95,21);
  // Civilian encampment / infirmary: fabric shelters, cots, equipment and emergency vehicles off the route.
  for(const [x,z] of [[-87,39],[-67,49],[-57,20]]){for(const dx of [-2.8,2.8])for(const dz of [-3.5,3.5])beam([x+dx,4,z+dz],[x+dx,6.65,z+dz],.085,'steel');for(const s of [-1,1]){const roof=mesh(new T.BoxGeometry(3.15,.09,7.3),mats.fabric,x+s*1.4,7.0,z);roof.rotation.z=s*-.31;box(x+s*1.8,5.9,z+3.55,1.4,1.7,.08,'fabric');}box(x,6.4,z+3.59,1.15,.22,.05,'red');box(x,6.4,z+3.62,.22,.9,.05,'red');for(const dx of [-1.4,1.4]){box(x+dx,4.65,z,1.8,.13,.68,'white');for(const dz of [-.25,.25])for(const sx of [-.7,.7])beam([x+dx+sx,4,z+dz],[x+dx+sx,4.58,z+dz],.055,'steel');}equipment(x-2.8,z+2.7,4);}
- function truck(x,z,y){box(x,y+.65,z,2.7,.45,6.6,'steel');box(x,y+1.9,z-1.8,2.6,2,2,'dark');box(x,y+2.25,z+.8,2.6,2.5,3.2,'white');box(x,y+2.35,z-2.81,2,.8,.05,'glass');for(const dx of [-1.4,1.4])for(const dz of [-2,2]){let wheel=mesh(new T.CylinderGeometry(.48,.48,.36,14),mats.rubber,x+dx,y+.48,z+dz);wheel.rotation.z=Math.PI/2;}box(x,y+2.2,z+2.45,.85,.15,.06,'red');box(x,y+2.2,z+2.48,.15,.85,.06,'red');}
+ function truck(x,z,y){
+  // Ambulance: sloped cab, separate equipment body, working wheel silhouettes and rear doors.
+  const side=new T.Shape();for(const [i,p] of [[-2.90,.8],[-2.90,1.62],[-2.47,1.78],[-1.87,2.70],[-.72,2.70],[-.58,.82]].entries()){if(i)side.lineTo(...p);else side.moveTo(...p);}side.closePath();
+  const cab=mesh(new T.ExtrudeGeometry(side,{depth:2.35,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:1}),mats.white,x+1.175,y,z);cab.rotation.y=-Math.PI/2;
+  box(x,y+.75,z,2.55,.32,6.35,'steel');
+  box(x,y+2.02,z+.83,2.55,2.25,3.28,'white');
+  box(x,y+3.16,z+.83,2.62,.14,3.34,'steel');
+  const wind=mesh(new T.PlaneGeometry(2.05,.91),mats.glass,x,y+2.20,z-2.20);wind.rotation.set(-.58,Math.PI,0);
+  for(const q of [-1,1]){
+    box(x+q*1.22,y+2.24,z-1.26,.035,.57,.88,'glass');
+    box(x+q*1.25,y+1.57,z-1.32,.045,.06,.32,'rubber');
+    box(x+q*1.30,y+1.17,z+.83,.045,.18,3.2,'red');
+    box(x+q*1.28,y+1.91,z+1.04,.045,1.45,1.15,'steel');
+    box(x+q*1.31,y+1.77,z+.78,.05,.10,.28,'rubber');
+    for(const dz of [-2,2]){
+      const wheel=mesh(new T.CylinderGeometry(.49,.49,.37,compact?12:20),mats.rubber,x+q*1.37,y+.49,z+dz);wheel.rotation.z=Math.PI/2;
+      const hub=mesh(new T.CylinderGeometry(.25,.25,.035,12),mats.steel,x+q*1.58,y+.49,z+dz);hub.rotation.z=Math.PI/2;
+    }
+    box(x+q*.60,y+2.05,z+2.49,1.14,1.92,.055,'white');
+    box(x+q*.53,y+2.49,z+2.525,.68,.44,.02,'glass');
+    box(x+q*.13,y+1.83,z+2.54,.08,.25,.08,'steel');
+    box(x+q*1.10,y+1.02,z+2.52,.17,.25,.04,'red');
+    box(x+q*.80,y+1.43,z-2.94,.42,.17,.055,'warm');
+  }
+  box(x,y+1.16,z-2.95,1.20,.19,.06,'dark');
+  for(let i=0;i<6;i++)box(x-.48+i*.19,y+1.16,z-2.99,.07,.16,.03,'steel');
+  box(x,y+2.20,z+2.55,.78,.14,.03,'red');box(x,y+2.20,z+2.56,.14,.78,.03,'red');
+ }
  truck(-88,22,4);truck(-57,43,4);
  sign('REFUGE · INFIRMERIE',-87,8.2,42.8,7,1.1);lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
@@ -138,7 +169,21 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let j=1;j<=rings;j++)for(let i=0;i<segments;i++){beam(dp(i,j),dp(i+1,j),.07,'steel');beam(dp(i,j),dp(i,j-1),.07,'steel');if((i+j)%2===0)beam(dp(i,j),dp(i+1,j-1),.055,'steel');}
  for(let i=0;i<segments;i++){let p=dp(i,rings);if(!nearRoute(p[0],p[2],y0,4.5))beam([p[0],p[1],p[2]],[p[0],y0+.05,p[2]],.12,'steel');if(i%4===0&&!nearRoute(p[0],p[2],y0,4.5))box(p[0],y0+.4,p[2],.35,.8,.35,'blue');}
  for(let j=0;j<segments;j++){const a=j/segments*2*Math.PI,b=(j+1)/segments*2*Math.PI;if(!nearRoute(cx+16.7*Math.cos((a+b)/2),cz+16.7*Math.sin((a+b)/2),y0,4.8))beam([cx+16.7*Math.cos(a),y0+.22,cz+16.7*Math.sin(a)],[cx+16.7*Math.cos(b),y0+.22,cz+16.7*Math.sin(b)],.28,'steel');if(j%4===0){const x=cx+15.9*Math.cos(a),z=cz+15.9*Math.sin(a);if(!nearRoute(x,z,y0,4.5)){box(x,y0+.35,z,.65,.7,.65,'dark');box(x,y0+.73,z,.28,.08,.28,'blue');}}}sign('AEGIS · RÉSONANCE',5,23,-27,12,2.1);cyl(5,16.015,-44,6,.03,'dark');
- for(const r of [2.5,4.5,6]){let ring=mesh(new T.TorusGeometry(r,.065,6,64),mats.blue,5,16.14,-44);ring.rotation.x=-Math.PI/2;}
+ // AEGIS resonance installation: physical emitters on opposite sides of the chamber,
+ // outside the central walkable synchronization area. No luminous targets on the floor.
+ for(const q of [-1,1]){
+  const x=5+q*4.6,z=-44,y=16;
+  box(x,y+.08,z,1.25,.16,.92,'steel');
+  for(const a of [-1,1])beam([x+a*.42,y+.16,z-.29],[x+a*.24,y+1.65,z],.12,'steel','cyl');
+  cyl(x,y+.28,z,.37,.24,'dark');cyl(x,y+.92,z,.23,1.08,'steel');
+  for(const v of [.53,.87,1.21])cyl(x,y+v,z,.29,.075,'dark');
+  const head=mesh(new T.SphereGeometry(.27,compact?12:20,10),mats[q<0?'pink':'blue'],x,y+1.75,z);
+  head.name=q<0?'AEGIS / émetteur CAR-14':'AEGIS / émetteur GAB-1';
+  box(x,y+1.17,z+.36,.39,.25,.13,'dark');box(x,y+1.19,z+.44,.27,.15,.035,q<0?'pink':'blue');
+  sign(q<0?'CAR-14':'GAB-1',x,y+1.43,z+.43,.63,.17,'#e1e9ef');
+  for(const a of [-1,1])box(x+a*.40,y+.075,z+.58,.10,.15,.20,'dark');
+ }
+
  for(const x of [-5,15]){equipment(x,-49,16);light(x,19,-49,0x4cb8ff,22,13);}
  orbA=mesh(new T.SphereGeometry(.43,20,12),mats.pink.clone(),3.8,18.4,-44);orbB=mesh(new T.SphereGeometry(.43,20,12),mats.blue.clone(),6.2,18.4,-44);orbA.visible=orbB.visible=false;
  shieldDome=mesh(new T.SphereGeometry(6,28,14,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0x88bfff,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false,toneMapped:false}),5,16,-44);shieldDome.visible=false;
@@ -149,13 +194,17 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  box(87,12.3,-35,5.4,.6,4.4,'steel');cyl(87,15,-35,1.15,5.6,'dark');for(const x of [85.3,88.7])beam([x,12.5,-35],[87,17.5,-35],.16,'steel','cyl');
  const dish=mesh(new T.SphereGeometry(3.2,24,10,0,Math.PI*2,0,Math.PI*.28),new T.MeshStandardMaterial({color:0xd8e3e7,metalness:.65,roughness:.35,side:T.DoubleSide}),87,18.4,-35);dish.rotation.x=-.72;dish.scale.y=.56;beam([87,18,-35],[87,21,-33],.13,'steel','cyl');radio=mesh(new T.SphereGeometry(.29,12,8),mats.pink.clone(),87,21,-33);sign('RELAIS ORDRE',87,15,-32.9,5,1.1,'#ff4092');light(87,18,-33,0xff3e9a,34,18);
  // Extraction pad and dropship, taxi lights and edge markings.
- const pad=mesh(new T.TorusGeometry(10,.07,6,64),mats.warm,111,4.11,35);pad.rotation.x=-Math.PI/2;
+ // Physical landing lights and existing H markings; no circular waypoint.
+ for(const q of [-1,1])for(const u of [-8,-4,0,4,8]){
+  box(111+u,4.065,35+q*9,.32,.13,.24,'dark');box(111+u,4.147,35+q*9,.17,.035,.13,'warm');
+  box(111+q*9,4.065,35+u,.24,.13,.32,'dark');box(111+q*9,4.147,35+u,.13,.035,.17,'warm');
+ }
  for(const s of [-1,1])box(111+s*1.8,4.12,35,.42,.04,5,'white');box(111,4.12,35,3.6,.04,.42,'white');inst('rock','steel',111,6.1,35,1.5,1,4.4);inst('rock','glass',111,6.5,37,1.2,.68,1.6);box(111,6,34,11,.28,2.3,'dark');for(const s of [-1,1]){box(111+s*4.9,6.1,34,1.6,.8,3.1,'steel');cyl(111+s*4.9,6.65,34,1.25,.25,'dark');cyl(111+s*4.9,6.82,34,.8,.1,'blue');beam([111+s*1.15,4.4,33],[111+s*1.15,4.4,37],.18,'steel');}sign('AEGIS · EMBARQUEMENT',91,6.7,42.5,8,1.1);lamp(78,28,4,true);lamp(120,49,4,true);
  // Waterfalls below platforms, actual curved mesh and animated water texture.
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d');wctx.fillStyle='#507e99';wctx.fillRect(0,0,128,256);for(let i=0;i<180;i++){wctx.fillStyle='rgba(225,247,255,'+(.12+rnd()*.45)+')';wctx.fillRect(rnd()*128,rnd()*256,1+rnd()*4,12+rnd()*65);}const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(2,2);wt.colorSpace=T.SRGBColorSpace;textures.push(wt);
  for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){const h=y+25,g=new T.PlaneGeometry(w,h,3,12),p=g.attributes.position;for(let j=0;j<p.count;j++){let t=(h/2-p.getY(j))/h;p.setZ(j,4.5*t*t);}g.computeVertexNormals();falls.push(mesh(g,new T.MeshStandardMaterial({map:wt,color:0xb8dfed,roughness:.36,side:T.DoubleSide}),x,y-h/2,z));}
- // Objective floor rings use shared mission state.
- for(const it of L.INTERACTIONS){let r=mesh(new T.TorusGeometry(.47,.032,6,24),mats.blue.clone(),it.x,it.y+.07,it.z);r.rotation.x=-Math.PI/2;markers.set(it.id,{r,done:false,active:false});}
+ // Physical mission stations use shared mission state.
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:12,low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Architectural identity, facade paneling and external service walkways (outside the navigation centreline).
  sign('REFUGE AEGIS',-76,1.1,48.04,12,3.2,'#f0dcf5');sign('AEGIS',118,.4,62.0,10,2.8,'#c7eaff');
  for(const f of L.FLOORS){for(let x=f.x1+1.8;x<f.x2-1.8;x+=4.5){if(floorAt(x,f.z2+.45)>=f.height-.1)continue;box(x,f.height-3.2,f.z2+.38,2.8,.25,.32,'steel');box(x,f.height-3.55,f.z2+.4,.13,1.1,.25,'steel');} }

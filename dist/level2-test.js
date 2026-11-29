@@ -1,3 +1,5 @@
+import {createObjectiveStation} from './physical-objectives.js';
+import {createFunctionalProp} from './functional-props.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {frameDelta} from './frame-timing.js';
@@ -41,6 +43,8 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import {buildGun,attachViewmodelLight} from './weapons.js';
 import {createDistrictArchitecture} from './level2-architecture.js';
+import {installM02Assets} from './m02-cc0-assets.js';
+let cc0Assets=null,m02CrateFallbacks=[];
 import {createEnvironmentFinish} from './m02-environment-finish.js';
 import {installLeanPBR} from './level2-materials.js';
 import {createStreetAtmosphere} from './level2-atmosphere.js';
@@ -73,7 +77,7 @@ import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
 import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
-import {createM02ExtensionArt} from './m02-extension-art.js';
+import {createM02ExtensionArt} from './m02-extension-art.js?v=m02-interiors-20261129';
 import {createSubtitles} from './story-subtitles.js';
 import {showMissionJournal} from './m01-narrative.js';
 
@@ -181,14 +185,7 @@ function sign(text,x,y,z,width,color,side=1){
  const group=districtSigns.create(text,{width,height:width*.31});group.position.set(x,y,z);group.rotation.y=-side*Math.PI/2;root.add(group);return group;
 }
 
-function mark(x,y,z,hex=0x66dbe8){
- const group=new T.Group();group.position.set(x,y,z);
- group.add(new T.Mesh(new T.CylinderGeometry(.58,.7,.12,24),materials.iron));
- const halo=new T.Mesh(new T.TorusGeometry(.7,.027,6,32),glow(hex));halo.rotation.x=-Math.PI/2;halo.position.y=.18;group.add(halo);
- const rod=new T.Mesh(new T.CylinderGeometry(.05,.05,1.4,8),materials.black);rod.position.y=.75;group.add(rod);
- const dot=new T.Mesh(new T.IcosahedronGeometry(.19,1),glow(hex));dot.position.y=1.6;group.add(dot);root.add(group);
- beacons.push({group,halo,dot});
-}
+function mark(o,index){const station=createObjectiveStation(T,root,{...o,id:'street-'+index,number:index+1},{chapter:2,low:low()});beacons.push({station,index});}
 function pipesAlongFacade(x,z,len,height){
  for(let j=0;j<2;j++){const xx=x+(x>0?-.11:.11),zz=z-len/2+.9+j*1.15;
   beam([xx,1,zz],[xx,height-1,zz],.09,j?materials.rust:materials.iron,7);
@@ -358,6 +355,7 @@ function stairsAndSkybridges(){
  for(let i=-4;i<=4;i++)beam([i*2.2,11.5,-18],[i*2.2,12,-18],.06,materials.black);
 }
 function props(){
+ m02CrateFallbacks=[];
  const details=createVesperProps(T,root,{low:low()});
  electricPortals=createElectricPortalSet(T,scene,{height:3.5,poolSize:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend});
 
@@ -377,12 +375,15 @@ function props(){
  for(const x of [-4.35,-1.65])beam([x,0,54.8],[x,3.65,54.8],.035,materials.iron);
  // Market checkout + HELIX terminal.
  archive(-8,14,'GALERIE / HELIX','galerie');collisions.push({x:-8,z:14,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
- const crateGeometry=bevelBox(1.2,1,1.15,.055,1),lidGeometry=bevelBox(1.25,.10,1.2,.035,1),cratePaint=mat(0x4c5650,.83,.28);
+ const cratePaint=mat(0x4c5650,.83,.28);
  for(let i=0;i<9;i++){const z=29-i*2.2,x=(i%2?1:-1)*7;
-  const crate=new T.Mesh(crateGeometry,cratePaint);crate.position.set(x,.5,z);crate.userData.staticBox=true;crate.castShadow=!low();crate.receiveShadow=true;root.add(crate);
-  const lid=new T.Mesh(lidGeometry,materials.iron);lid.position.set(x,1.02,z);lid.userData.staticBox=true;root.add(lid);
-  for(const dx of [-.39,.39])solid(x+dx,.51,z,.045,1.02,1.17,materials.dark,false);
+  const start=root.children.length;
+  const crate=createFunctionalProp(T,'crate-stack',{w:1.26,d:1.2,h:1.08,low:low(),M:{...materials,wood:cratePaint,paintedMetal:cratePaint,steel:materials.iron}});crate.position.set(x,0,z);root.add(crate);
   solid(x,.55,z+.59,.20,.15,.025,materials.warning,false);
+  const fallback=root.children.slice(start);
+  // Preserve these as individually removable until the optional model is ready.
+  fallback.forEach(o=>o.userData.staticBox=false);
+  m02CrateFallbacks.push({x,y:0,z,yaw:0,fallback});
   details.accessories({kind:'crates',x,z,hx:.6,hz:.575,height:1.08});
   collisions.push({x,z,hx:.63,hz:.6,y:0,height:1.08,surface:'metal'});
  }
@@ -395,7 +396,7 @@ function props(){
  const transit=sign('TRANSIT',0,7.7,-62.55,3.6,'#a4b7ac',-1);transit.rotation.y=0;
  const door=solid(0,3.7,-63,.38,7.2,8,materials.black,false);door.visible=false;
  archive(-5,-57,'TRANSIT / SORTIE','transit');collisions.push({x:-5,z:-57,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
- for(const o of objectives)mark(o.x,o.y+.28,o.z,o.y>0?0xffc16c:0x6addf1);
+ objectives.forEach(mark);
  details.finish();
 }
 function weather(){
@@ -431,7 +432,7 @@ function optimizeStaticBoxes(){
   root.add(inst);
  }
 }
-function createEnvironment(){
+function createEnvironment(profile){
  scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);
  root=new T.Group();root.name='M02 / W02 LES BAS-NIVEAUX';scene.add(root);
  root.userData.horizon=createChapterHorizon(T,scene,{chapter:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend}).stats();
@@ -460,8 +461,9 @@ function createEnvironment(){
  warZone=createWarZone(T,root,materials,collisions,{performance:low()});weather();
  const neons=createLevelNeons(T,root,{low:low(),metal:materials.iron,back:materials.dark,materials:[materials.cyan,materials.amber,materials.red,materials.rose,materials.blue,materials.white]});
  neons.meshes();neons.build();root.userData.neons=neons.stats();optimizeStaticBoxes();
+ cc0Assets=installM02Assets(T,root,{low:low()||profile.phone,crates:m02CrateFallbacks});
  // 3.70: the enclave of the covered market (north) and the transit tower (south) close the two ends of the street.
- try{extArt=createM02ExtensionArt(T,scene,{quality:low()?'low':'normal',accent:characterId==='lylu'?0x4da8ff:0xff4fa1,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,p)=>doorAudio.update(d,p)});extArt.build(extensionObstacles());}
+ try{extArt=createM02ExtensionArt(T,scene,{quality:low()?'low':'normal',compact:!!profile.phone||!!profile.headset,accent:characterId==='lylu'?0x4da8ff:0xff4fa1,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,p)=>doorAudio.update(d,p)});extArt.build(extensionObstacles());}
  catch(error){console.warn('M02 extension dressing degraded, the mission stays playable:',error);extArt=null;}
  worldShadows=createWorldShadows(T,{scene,renderer,light:moon,profile:{artQuality:low()?'low':'auto'},direction:{x:-28,y:56,z:28}});
  groundOcclusion=createGroundOcclusion(T,root,collisions,{compact:low()});
@@ -848,7 +850,7 @@ function gameTick(dt){
  weapon.userData.setLevel?.(game.suitStage||game.hideoutArmorLevel||game.equipment?.level||1);
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  if(rain)rain.position.y=-(game.time*9%18);
- for(const b of beacons){b.halo.rotation.z+=dt*.4;b.dot.position.y=1.6+Math.sin(game.time*2)*.13;}
+ for(const b of beacons)b.station.setState(stage>b.index,stage===b.index);
  updateHUD();
 }
 let lastMinimalHudStage=-1;let combatHud=null;
@@ -985,7 +987,7 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,640);
-  scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});createEnvironment();
+  scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});createEnvironment(profile);
   missionLoading?.set(.52,'Quartier et voies de transit prêts');
   bootStep='jouabilité';status.textContent='Installation des commandes et des armes…';
   setupPlayer();resize();
@@ -1136,7 +1138,7 @@ window.addEventListener('orientationchange',()=>{cancelAim();keys.clear();});
 window.addEventListener('pointerdown',e=>reconcileAimModifiers(keys,e),{capture:true});
 window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'3.80.0',fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
  weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],capacity:game?.weapon.capacity,enemies:game?.enemies.length,
- shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
+ shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,cc0Assets:cc0Assets?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
  effects:combatEffects?.stats(),projectedShields:armorFx?.shieldStats(),armor:game&&{shieldDeployed:!!game.player.shieldDeployed,shield:game.player.shield,shieldCapacity:game.shieldCapacity,shieldCharging:game.shieldCharging,charges:game.charges,thrown:game.thrownCharges.length,meleeAt:game.meleeAt}}),
  // QA hooks (?debug=1): world data, teleport, look, clear machines, advance the clock.
  debug:new URLSearchParams(location.search).has('debug')?{get game(){return game;},collisions,floors,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});if(game.state==='playing'){game.step(1/60,{});extension?.update();}},look:(y,p)=>{yaw=y;pitch=p;},clear:()=>{game.enemies.length=0;extension?.update();},skip:s=>{game.time+=s;extension?.update();},god:()=>{game.invulnerable=1e9;},interact:()=>interact(),

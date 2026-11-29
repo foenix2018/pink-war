@@ -1,3 +1,6 @@
+import {createObjectiveStation} from './physical-objectives.js';
+import {installWallFinish} from './architecture-finish.js';
+import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -24,11 +27,11 @@ const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 function canvasTexture(T, w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 
-export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
+export function createM04Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(404);
   const worldFx=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M04 / Le Protocole Interdit'; scene.add(root);
-  let fpsChapter=null;
+  let fpsChapter=null,cc0=null;
   const animated = [], stats = { meshes: 0, instances: 0, lights: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -153,13 +156,13 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
     if(o.kind==='fps-cover')return;
-    if (station.dress(o)) return;
+    if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.
     const shared={bench:'bench',scanner:'scanner',transformer:'transformer',
       forklift:'forklift',generator:'generator',cabinet:'cabinet',
       rack:'rack',workbench:'workbench',batteries:'batteries',servers:'servers',
-      terminal:'terminal',console:'console'};
+      terminal:'terminal',console:'console',crates:'crate-stack',piperack:'pipe-rack'};
     if(shared[o.kind]){
       // The old JANUS forklift mast faced -Z; local +X detailed model is
       // rotated with its footprint exchanged so collision sizes stay constant.
@@ -280,7 +283,6 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const it of INTERACTIONS) {
       const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
       const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
-      const ring = new T.Mesh(new T.RingGeometry(.5, .58, 28), additive(0xffb35c, .35)); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["scanner", "relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
@@ -288,7 +290,8 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      devices.set(it.id, { it, g, gem, ring, control, done: false, available: false });
+      const station=!control?createObjectiveStation(T,g,it,{chapter:4,low,local:true}):null;
+      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
   function updateDevices(t, dt) {
@@ -296,8 +299,8 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const d of devices.values()) {
       d.control?.setState(d.done,{available:d.available,dt});
       const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-      d.gem.material.color.set(color); d.ring.material.color.set(color); d.gem.visible = d.available || doc || d.done; d.ring.visible = d.gem.visible && !d.done;
-      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6; d.ring.material.opacity = d.available ? .25 + .35 * blink : .2;
+      d.gem.material.color.set(color); d.gem.visible = false; d.station?.setState(d.done,d.available);
+      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6;
     }
   }
 
@@ -370,6 +373,9 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun:moon, openPortal,get ready(){return Promise.all([photo.ready,station.ready]);},
     build(obstacles) {
+      stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
+      stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
+      cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
       buildGrounds(); buildDecks(); buildWalls(obstacles); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
@@ -386,6 +392,6 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
     breach(v) { breach.target = Math.max(0, Math.min(1, v)); },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; if (id.startsWith('stab-')) { if (isDone) done.add(id); else done.delete(id); } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, station: station.stats, photo:photo.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), portals: portals.length, breach: +breach.level.toFixed(2), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, cc0:cc0?.stats, station: station.stats, photo:photo.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), portals: portals.length, breach: +breach.level.toFixed(2), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
