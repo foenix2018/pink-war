@@ -1,4 +1,4 @@
-import {architectureKit} from './campaign-architecture-c.js?v=1';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -133,7 +133,7 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const o of obstacles) {
       if (o.kind !== 'wall') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
-      box(WALL[o.look] || M.concrete, x1, x2, 0, o.height, z1, z2);
+      const bays=buildIndustrialWall(o,4,WALL[o.look] || M.concrete,box,piece,M.glass,M.steel);if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(WALL[o.look] || M.concrete, x1, x2, 0, o.height, z1, z2);
       if (o.look === 'janus') { box(M.blue, x1 - .01, x2 + .01, 2.6, 2.9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] }); box(M.ledBlue, x1 - .02, x2 + .02, 2.7, 2.78, z1 - .02, z2 + .02, { skip: ['top', 'bottom'] }); box(M.yellow, x1 - .01, x2 + .01, 0, .3, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] }); }
       if (o.look === 'pipes') for (const y of [1.2, 2.2, 3.2]) piece(M.steel, o.x + (o.x < 0 ? .35 : -.35), y, o.z, .22, .22, o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);

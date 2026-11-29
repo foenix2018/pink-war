@@ -96,3 +96,25 @@ export function architectureKit(T,parent,M={},low=false){
  function finish(){const meshes=a.build(root,{name:'PW / architecture C · assemblage matériaux'});stats.batches=meshes.length;stats.triangles=meshes.reduce((n,o)=>n+(o.geometry.index?.count||o.geometry.attributes.position.count)/3,0);for(const v of a.items)v.geometry.dispose();a.items.length=0;return{root,stats,dispose(){root.removeFromParent();for(const o of meshes)o.geometry.dispose();for(const m of own)m.dispose();}};}
  return {root,stats,steel,dark,stone,rust,white,wood,glass,roof,paper,B,rod,tor,cyl,panel,profile,tower,wallServices,deskSets,hydroponics,finish};
 }
+
+// Carve true visual openings into the authored wall segment. Full non-breakable wall collider retained.
+export function industrialBays(o,chapter){
+ if(o.kind!=='wall'||o.height<7)return [];
+ const along=o.hx>o.hz,len=2*(along?o.hx:o.hz),fixed=along?o.z:o.x,mid=along?o.x:o.z;
+ if(len<5)return [];
+ const yes=chapter===2?o.look==='facade'&&(along&&Math.abs(fixed-80)<.01||along&&Math.abs(fixed-98)<.01||!along&&Math.abs(fixed+30)<.01):chapter===4?o.look==='hangar':chapter===8?o.look==='panel'&&(!along&&Math.abs(fixed-45)<.01||along&&Math.abs(fixed+30)<.01):false;
+ if(!yes)return [];
+ const count=Math.max(1,Math.floor(len/4.4)),step=len/count,lo=o.height-3.25,hi=o.height-.62;
+ return Array.from({length:count},(_,i)=>({u:-len/2+(i+.5)*step,w:Math.min(2.65,step-1.05),lo,hi,along})).filter(p=>chapter!==2||!along||mid+p.u+p.w/2<11.75);
+}
+export function buildIndustrialWall(o,chapter,mat,box,piece,glass,steel){
+ const bays=industrialBays(o,chapter);if(!bays.length)return 0;
+ const along=bays[0].along,len=2*(along?o.hx:o.hz),x1=o.x-o.hx,x2=o.x+o.hx,z1=o.z-o.hz,z2=o.z+o.hz;
+ const span=(a,b,lo,hi)=>{if(b-a<.001||hi-lo<.001)return;along?box(mat,o.x+a,o.x+b,lo,hi,z1,z2):box(mat,x1,x2,lo,hi,o.z+a,o.z+b);};
+ const trim=(m,u,y,w,h,d)=>along?piece(m,o.x+u,y,o.z,w,h,d):piece(m,o.x,y,o.z+u,d,h,w);
+ let cursor=-len/2;
+ for(const p of bays){const a=p.u-p.w/2,b=p.u+p.w/2;span(cursor,a,0,o.height);span(a,b,0,p.lo);span(a,b,p.hi,o.height);
+ trim(glass,p.u,p.lo+.045,p.w-.06,p.hi-p.lo-.09,.055);for(const u of [a,p.u,b])trim(steel,u,p.lo,.09,p.hi-p.lo,.28);
+ trim(steel,p.u,p.lo-.05,p.w+.20,.11,.46);trim(steel,p.u,p.hi-.05,p.w+.16,.11,.35);trim(steel,p.u,(p.lo+p.hi)/2,p.w,.065,.10);cursor=b;}
+ span(cursor,len/2,0,o.height);return bays.length;
+}

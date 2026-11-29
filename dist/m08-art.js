@@ -1,4 +1,4 @@
-import {architectureKit} from './campaign-architecture-c.js?v=1';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -161,7 +161,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         net.position.set(o.x, (o.height - .4) / 2, o.z); if (!along) net.rotation.y = Math.PI / 2; fenceTex.repeat.set(len / 2, (o.height - .4) / 2); add(net);
         piece(M.rust, o.x, o.height - .3, o.z, along ? len : .05, .05, along ? .05 : len); continue;
       }
-      box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
+      const bays=buildIndustrialWall(o,8,WALL[o.look] || M.concreteDark,box,piece,M.glass,M.steel);if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
       box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
       if (o.height > 7) piece(M.ledMagenta, o.x, o.height - .6, o.z, o.hx > o.hz ? o.hx * 2 : .44, .06, o.hx > o.hz ? .44 : o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);

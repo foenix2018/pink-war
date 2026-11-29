@@ -1,4 +1,4 @@
-import {architectureKit} from './campaign-architecture-c.js?v=1';
+import {architectureKit,buildIndustrialWall} from './campaign-architecture-c.js?v=2';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
 import {createLightShafts} from './light-shafts.js';
@@ -292,7 +292,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   function wallBox(o, y1 = 0, y2 = o.height) {
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
     const m = WALL[o.look] || SURFACE[o.surface];
-    if (m) { box(m, x1, x2, y1, y2, z1, z2); if (o.look === 'helix' && y1 === 0) box(M.helixRed, x1 - .01, x2 + .01, 0, .35, z1 - .01, z2 + .01, { skip: ['bottom', 'top'] }); return; }
+    if (m) { const bays=y1===0&&y2===o.height?buildIndustrialWall(o,2,m,box,piece,M.glass,M.steel):0; if(bays)stats.architectureWindows=(stats.architectureWindows||0)+bays;else box(m, x1, x2, y1, y2, z1, z2); if (o.look === 'helix' && y1 === 0) box(M.helixRed, x1 - .01, x2 + .01, 0, .35, z1 - .01, z2 + .01, { skip: ['bottom', 'top'] }); return; }
     const band = 1.25;
     if (y1 < band) box(M.dirtyTile, x1, x2, y1, Math.min(band, y2), z1, z2, { skip: ['bottom', 'top'] });
     if (y2 > band) box(M.tile, x1, x2, Math.max(band, y1), y2, z1, z2);
