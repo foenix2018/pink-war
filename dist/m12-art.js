@@ -1,3 +1,4 @@
+import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m12-layout.js';
@@ -93,7 +94,9 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let i=0;i<18;i++){let x=-88+rnd()*175,z=-155+rnd()*16,h=14+rnd()*35;building(x,z,17,6+rnd()*9,9,h);}
  box(68,46,-169,16,57,14,'dark');box(68,77,-169,4,22,5,'pink');sign('ORDRE',68,46,-161.85,15,5,'#ff389c');for(const r of [13,22,31]){let ring=mesh(new T.TorusGeometry(r,.13,6,72),mats.pink,68,77,-169);ring.rotation.x=Math.PI/2;}
  for(const b of L.BUILDINGS)building(...b);for(const t of L.TOWERS)tower(...t);
- for(const [i,[x,z,y]] of L.COVER.entries()){const hostile=x>75&&z<0;box(x,y+.10,z,2.4,.20,.65,'dark');box(x,y+.35,z,2.36,.35,.60,'concrete');box(x,y+.72,z,2.23,.40,.43,'concrete');box(x,y+1.01,z,2.3,.18,.46,'steel');for(const side of [-1,1]){box(x+side*1.02,y+.57,z,.16,.76,.54,'steel');box(x+side*.95,y+.86,z+side*.24,.10,.11,.04,hostile?'pink':'gold');}for(let k=0;k<5;k++)box(x-.84+k*.42,y+.36,z+.308,.16,.12,.025,k%2?'dark':'gold');box(x,y+.74,z+.223,1.32,.16,.02,hostile?'pink':'paint');}
+ geo.profiledCover=coverGeometry(T);
+ for(const [i,[x,z,y]] of L.COVER.entries()){const hostile=x>75&&z<0;inst('profiledCover','concrete',x,y,z,2.4,1.1,.65);coverDetail(box,x,y,z,2.4,1.1,.65,{compact,accent:hostile?'pink':'gold'});}
+
  // Perimeter entrance, emergency gate.
  for(const x of [-111,-95]){box(x,8,72,4,8,2.2,'dark');box(x,8,73.15,.15,6,.08,'pink');}box(-103,12,72,17,1.1,2.1,'steel');sign('AEGIS · ACCÈS D’URGENCE',-103,11.3,73.1,14,1.6);light(-103,9,69,0xff318f,95,21);
  // Civilian encampment / infirmary: fabric shelters, cots, equipment and emergency vehicles off the route.
