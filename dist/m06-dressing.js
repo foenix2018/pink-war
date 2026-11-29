@@ -4,7 +4,7 @@
 // substation transformers and the drone racks of the core. Everything overhead or flush with a wall (crane runways, pipes,
 // columns, lamps, vents, perimeter fence) has no collision. Static pieces go through the art's merged/instanced helpers;
 // barrels, tyres and steam are their own instanced meshes. No dynamic light is added (the pooled lights stay in charge).
-import { DRESSING, AREAS } from './m06-layout.js';
+import { DRESSING, AREAS } from './m06-layout.js?v=foundry-v2';
 import { loadBlenderModels } from './blender-models.js';
 
 const TAU = Math.PI * 2;

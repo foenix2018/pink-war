@@ -103,7 +103,7 @@ function props() {
   for (const [x, z, r] of [[-80, 84, 5], [-60, 76, 4], [-82, 56, 6], [-48, 50, 4], [-66, 38, 4.5], [-86, 36, 3.5], [-44, 88, 3]]) add('scrap', x, z, r, r, 3.2, 'metal', { mound: r });
   add('press', -56, 62, 2.4, 2.4, 4.2);
   // Casting hall: the furnace, two ladles on their stands, ingot moulds, the slag pit wall.
-  add('furnace', -12, 4, 6, 5, 10, 'metal', { furnace: true }); add('ladle', 10, 16, 2.4, 2.4, 3.6, 'metal', { round: true }); add('ladle', 24, 36, 2.4, 2.4, 3.6, 'metal', { round: true });
+  add('furnace', -12, 4, 6, 5, 10, 'metal', { furnace: true }); add('molten-trough', -12, 14, 1.45, 5, 1.15, 'metal'); add('ladle', 10, 16, 2.4, 2.4, 3.6, 'metal', { round: true }); add('ladle', 24, 36, 2.4, 2.4, 3.6, 'metal', { round: true });
   for (const [x, z] of [[-4, 30], [8, 30], [-4, 50], [8, 50]]) add('moulds', x, z, 3, 1.2, 1.2);
   // Cooling circuit of the furnace (Blender models: pump, gate valve) and the three breaker cabinets of the heavy chain.
   add('pump', -24, 6, 3, 1.6, 2.6); add('valve', -24, 13, 1.6, .7, 2.6);

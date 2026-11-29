@@ -14,13 +14,13 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js?v=foundry-v2';
 import { createSignage } from './signage.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js';
+import { buildDressing } from './m06-dressing.js?v=foundry-v2';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -34,10 +34,10 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
   // ---------- Late afternoon: low sun through smoke, sooty haze ----------
-  scene.background = new T.Color(0x6b4a3a);
-  scene.fog = new T.FogExp2(0x8a5d45, low ? .0052 : .0042); // light haze: the skyline and the ridges beyond the fence stay readable
-  const sky = new T.HemisphereLight(0xffc89a, 0x3a2a22, 1.2); scene.add(sky);
-  const sun = new T.DirectionalLight(0xffb070, 2.6); sun.position.set(-70, 45, 40); scene.add(sun);
+  scene.background = new T.Color(0x252b38);
+  scene.fog = new T.FogExp2(0x4d4650, low ? .0043 : .0035); // light haze: the skyline and the ridges beyond the fence stay readable
+  const sky = new T.HemisphereLight(0xaebfdb, 0x38251d, 1.1); scene.add(sky);
+  const sun = new T.DirectionalLight(0xffd2a9, 2.1); sun.position.set(-70, 45, 40); scene.add(sun);
   stats.horizon=createChapterHorizon(T,scene,{chapter:6,low,webgpu}).stats();
   let horizon = null; try { horizon = createFoundryHorizon(T, { scene: root, low, sun: [sun.position.x, sun.position.y, sun.position.z] }); } catch (error) { console.warn('M06 / horizon simplifié', error); }
 
@@ -59,6 +59,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     molten: glow(0xff8a2a), moltenHot: glow(0xffd27a), ledRed: glow(0xff3328), ledYellow: glow(0xffc23a), ledWhite: glow(0xfff0d8), ledBlue: glow(0x4aa8ff), ledMagenta: glow(0xff3fb4), screen: glow(0xc04a2a)
   };
 
+  // Foundry-specific oxidised shell, refractory brick and hot-metal texture.
+  M.oxidised=tiled(L9('metal_plate'),0x5f514a,.66,.63,2.1);
+  M.refractory=tiled(L9('concrete_wall_006'),0x776052,.96,.03,1.4);
+  M.enamel=std(0x723a53,.49,.45);M.grease=std(0x27282b,.31,.58);
+  const hotTex=canvasTexture(T,256,512,(c,w,h)=>{const rr=seeded(6606);c.fillStyle='#e44b04';c.fillRect(0,0,w,h);for(let i=0;i<160;i++){let x=rr()*w,y=rr()*h;const g=c.createLinearGradient(x,y,x+8,y+70);g.addColorStop(0,'rgba(255,63,0,0)');g.addColorStop(.45,i%3?'#ffb319':'#fff4ad');g.addColorStop(1,'rgba(255,80,0,0)');c.strokeStyle=g;c.lineWidth=1+rr()*5;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-6,y+20,x+12,y+48,x+2,y+80);c.stroke();}});
+  hotTex.wrapS=hotTex.wrapT=T.RepeatWrapping;hotTex.repeat.set(1,2);
+  M.hotFlow=new T.MeshBasicMaterial({map:hotTex,color:0xffffff,toneMapped:false,side:T.DoubleSide});
   const neons=createLevelNeons(T,root,{low,floorHeights:[0,...FLOORS.map(f=>f.height).filter(Number.isFinite)],metal:M.steel,back:M.dark,materials:Object.entries(M).filter(([name])=>name.startsWith('led')).map(([,m])=>m)});
 
   // ---------- Merged geometry with world UVs ----------
@@ -94,6 +101,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh); stats.instances += list.length; }
     pieces.clear();
   }
+  const braceBatches=new Map(),braceCube=new T.BoxGeometry(1,1,1);
+  function brace(m,a,b,width=.20,depth=width){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
+  function flushBraces(){for(const [m,list] of braceBatches){const o=new T.InstancedMesh(braceCube,m,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;add(o);stats.instances+=list.length;}braceBatches.clear();}
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
   // ---------- Grounds, roofs (skylights broken: light shafts come through) ----------
@@ -110,6 +120,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.rust, x, a.roof - 1.2, (a.z1 + a.z2) / 2, .3, .3, a.z2 - a.z1);
       }
     }
+    // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
+    for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}
+    for(const x of [-26,35])for(let z=-13;z<62;z+=7){piece(M.grease,x,.012,z,1.6,.004,2.2);piece(M.plate,x,.017,z,1.45,.008,1.8);for(const q of [-1,1])piece(M.dark,x+q*.56,.027,z,.11,.01,1.5);}
     // Rails of the spur and the line markings.
     for (const z of [97, 98.4]) piece(M.steel, 5, .02, z, 70, .12, .12);
     for (let x = -28; x < 38; x += 1.2) piece(M.rust, x, 0, 97.7, .25, .06, 2.4);
@@ -123,6 +136,23 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     shaftVolumes.forEach((mesh,i)=>{const s=nearest[i];mesh.visible=!!s;if(!s)return;mesh.position.set(s.x-2,s.y*.5,s.z+4);mesh.scale.set(Math.min(14,s.len*.5)/2,(s.y-1)/2,1.8);mesh.rotation.set(-.45,0,.22);});
   }
 
+  function buildFoundryStructure(){
+    for(const r of AREAS.filter(r=>r.roof&&r.roof>=14)){const y=r.roof-1.35,span=r.x2-r.x1;
+      for(let z=r.z1+6;z<r.z2-3;z+=12){brace(M.oxidised,[r.x1,y,z],[r.x2,y,z],.38,.48);brace(M.steel,[r.x1,y+1,z],[r.x2,y+1,z],.23,.25);const n=Math.ceil(span/5);for(let k=0;k<n;k++){const x=r.x1+k*span/n,xx=r.x1+(k+1)*span/n;brace(M.rust,[x,y,z],[xx,y+1,z],.18,.19);brace(M.rust,[x,y+1,z],[xx,y,z],.18,.19);}}
+      for(const x of [r.x1+1,r.x2-1]){brace(M.steel,[x,y-.7,r.z1],[x,y-.7,r.z2],.28,.34);for(let z=r.z1+8;z<r.z2;z+=16){piece(M.dark,x,y-1.1,z,.4,.18,.7);piece(M.ledMagenta,x,y-1.22,z,.13,.12,.58);}}
+    }
+    // Crane runway above the casting hall, suspended ladle well above the player's head.
+    for(const z of [20,24]){brace(M.oxidised,[-29,10.8,z],[39,10.8,z],.52,.48);brace(M.steel,[-29,12.2,z],[39,12.2,z],.26,.32);for(let x=-28;x<36;x+=4){brace(M.rust,[x,10.8,z],[x+4,12.2,z],.21,.24);brace(M.rust,[x,12.2,z],[x+4,10.8,z],.21,.24);}}
+    for(let x=-27;x<39;x+=5)brace(M.steel,[x,11.4,20],[x,11.4,24],.22);
+    piece(M.yellow,16,11.1,22,3.2,.65,4.3);piece(M.dark,16,10.8,22,1.6,.32,1.9);
+    const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
+    const shell=new T.Mesh(new T.CylinderGeometry(1.13,.79,1.52,low?16:28,1,true),M.oxidised);shell.position.y=-.76;bucket.add(shell);
+    const bottom=new T.Mesh(new T.CylinderGeometry(.81,.81,.17,20),M.soot);bottom.position.y=-1.5;bucket.add(bottom);
+    for(const q of [-1,1]){tube(M.steel,[q*.95,-.10,0],[0,1.5,0],.085,bucket);tube(M.dark,[0,1.5,0],[0,3.0,0],.065,bucket);}
+    const rim=new T.Mesh(new T.TorusGeometry(1.13,.10,6,24),M.steel);rim.rotation.x=Math.PI/2;bucket.add(rim);
+    animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
+    stats.foundryStructure=true;
+  }
   // Booth deck, crane deck, ramps.
   function buildDecks() {
     for (const f of FLOORS) {
@@ -136,7 +166,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     piece(M.steel, -18, HEIGHTS.cabine + 1, 48, .06, .06, 8);
     for (const z of [-18.6, -11.4]) piece(M.yellow, 69, 12.6, z, 44, .6, .6);
     piece(M.steel, 69, HEIGHTS.pont + 1, -11.8, 38, .06, .06); for (let x = 50; x <= 88; x += 2) piece(M.steel, x, HEIGHTS.pont, -11.8, .05, 1, .05);
-    box(M.yellow, 56, 64, HEIGHTS.pont, HEIGHTS.pont + 2.6, -18, -15.2); box(M.glass, 56.05, 63.95, HEIGHTS.pont + 1, HEIGHTS.pont + 2.4, -15.25, -15.15, { skip: ['top', 'bottom'] });
+    box(M.oxidised,56,64,HEIGHTS.pont+2.5,HEIGHTS.pont+2.7,-18,-15.2);
+    box(M.yellow,56,64,HEIGHTS.pont,HEIGHTS.pont+.48,-18,-17.83);
+    box(M.glass,56.15,63.85,HEIGHTS.pont+.50,HEIGHTS.pont+2.42,-18,-17.90,{skip:['top','bottom']});
+    for(const x of [56.15,59.9,63.85])piece(M.steel,x,HEIGHTS.pont,-17.93,.18,2.55,.18);
+    for(const x of [56.15,63.85])piece(M.steel,x,HEIGHTS.pont,-15.25,.18,2.55,.18);
+    piece(M.dark,60,HEIGHTS.pont,-17.48,3.5,.9,.56);piece(M.screen,60,HEIGHTS.pont+.91,-17.43,2.1,.23,.07);
     for (const [x, z] of [[-27.4, 44.6], [-18.6, 44.6], [-27.4, 51.4], [-18.6, 51.4]]) piece(M.dark, x, 0, z, .5, HEIGHTS.cabine - .16, .5);
     for (let x = 52; x <= 86; x += 8.5) piece(M.dark, x, 0, -12.6, .6, HEIGHTS.pont - .16, .6);
   }
@@ -155,7 +190,23 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         net.position.set(o.x, (o.height - .4) / 2, o.z); if (!along) net.rotation.y = Math.PI / 2; fenceTex.repeat.set(len / 2, (o.height - .4) / 2); add(net);
         piece(M.rust, o.x, o.height - .3, o.z, along ? len : .05, .05, along ? .05 : len); continue;
       }
-      box(WALL[o.look] || M.brick, x1, x2, 0, o.height, z1, z2);
+      const along=o.hx>o.hz,len=2*Math.max(o.hx,o.hz),height=o.height,window=height>=12,base=window?height-3.3:height;
+      box(M.refractory,x1,x2,0,Math.min(base,2.4),z1,z2);
+      if(base>2.4)box(M.corrugated,x1,x2,2.4,base,z1,z2);
+      if(window){box(M.steel,x1,x2,height-.35,height,z1,z2);const pane=new T.Mesh(new T.PlaneGeometry(len,2.85),std(0xa2b2c3,.27,.15,{transparent:true,opacity:.35,side:T.DoubleSide}));pane.position.set(o.x,height-1.83,o.z);if(!along)pane.rotation.y=Math.PI/2;add(pane);}
+      const P=(u,y,v,w,h,d,m)=>piece(m,o.x+(along?u:v),y,o.z+(along?v:u),along?w:d,h,along?d:w);
+      const count=Math.max(1,Math.ceil(len/5)),step=len/count;
+      for(let i=0;i<count;i++){const u=-len/2+(i+.5)*step,edge=u-step/2+.13;
+       P(edge,0,0,.26,height,.42,M.oxidised);P(edge,.15,0,.40,.32,.43,M.steel);
+       for(const side of [-1,1]){P(u,.35,side*.204,step-.34,1.72,.045,M.plate);P(u,2.12,side*.21,step-.23,.16,.045,M.steel);
+        P(u,base-.48,side*.20,step-.20,.22,.065,M.oxidised);
+        if(i%3===0){P(u,3.05,side*.211,step*.68,1.15,.05,M.soot);for(let k=0;k<6;k++)P(u,3.12+k*.16,side*.24,step*.61,.052,.028,M.steel);}
+        if(i%3===1){P(u,1.05,side*.23,step*.52,.12,.04,M.yellow);}
+        if(window){P(edge,base,side*.19,.13,3.05,.06,M.steel);P(u,base+1.4,side*.20,step,.09,.06,M.oxidised);}
+        if(i%2===0){P(edge+.20,2.45,side*.23,.12,.12,.045,M.steel);P(edge+.20,base-.72,side*.23,.12,.12,.045,M.rust);}
+       }
+       if(i%3===0&&height>9){P(u,base-2.2,0,.25,1.78,.41,M.dark);P(u,base-2.04,.22,.10,1.44,.035,M.ledMagenta);P(u,base-2.04,-.22,.10,1.44,.035,M.ledMagenta);}
+      }
       box(M.soot, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
       if (!lines.has(key)) lines.set(key, []); lines.get(key).push({ o, a: axis === 'x' ? x1 : z1, b: axis === 'x' ? x2 : z2 });
@@ -271,15 +322,36 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
       case 'press': box(M.yellow, x1, x2, 0, h * .4, z1, z2); box(M.dark, x1 + .3, x2 - .3, h * .4, h, z1 + .3, z2 - .3); piece(M.steel, o.x, h, o.z, w * .6, .3, d * .6); break;
       case 'furnace': {
-        box(M.brick, x1, x2, 0, h * .7, z1, z2); cylinder(M.soot, o.x, h * .7 + 4, o.z, 1.6, 8, { r2: 1.2 });
-        const mouth = new T.Mesh(new T.PlaneGeometry(4, 2.6), M.moltenHot); mouth.position.set(o.x, 1.8, z2 + .02); add(mouth);
-        const glowPlane = new T.Mesh(new T.PlaneGeometry(9, 6), additive(0xff7a22, .35)); glowPlane.position.set(o.x, 2.5, z2 + .3); add(glowPlane);
-        // A channel of molten metal runs from the furnace to the moulds.
-        const channel = new T.Mesh(new T.BoxGeometry(1.2, .1, 20), M.molten); channel.position.set(o.x + 6, .08, z2 + 10); add(channel);
-        const light = new T.PointLight(0xff7a2a, 160, 40, 1.4); light.position.set(o.x, 3, z2 + 3); add(light);
-        Object.assign(forge, { mouth, glowPlane, channel, light }); break;
+        const x=o.x,z=o.z;
+        box(M.refractory,x1,x2,0,.65,z1,z2);
+        cylinder(M.oxidised,x,3.2,z,4.72,5.1,{segments:low?24:48,r2:4.7});
+        cylinder(M.plate,x,6.55,z,4.7,1.6,{segments:32,r2:3.65});
+        cylinder(M.oxidised,x,8.28,z,3.65,1.85,{segments:32,r2:3.3});
+        cylinder(M.dark,x,9.55,z,3.4,.58,{segments:32});
+        for(const [y,r] of [[.75,4.74],[2.4,4.76],[4.95,4.75],[5.78,4.72],[7.26,3.75],[9.16,3.38]]){const ring=new T.Mesh(new T.TorusGeometry(r,.13,6,low?32:56),M.steel);ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);add(ring);}
+        for(let k=0;k<16;k++){const q=k*TAU/16,c=Math.cos(q),s=Math.sin(q);piece(M.dark,x+c*4.55,.75,z+s*4.55,.21,4.8,.21,-q);for(const y of [1.0,2.45,4.9,5.65])piece(M.steel,x+c*4.73,y,z+s*4.73,.20,.18,.20);if(k%4===0){piece(M.dark,x+c*4.64,3.0,z+s*4.64,.34,1.8,.34);piece(M.ledMagenta,x+c*4.76,3.15,z+s*4.76,.09,1.5,.09);}}
+        for(const q of [-1,1]){const pts=[[x+q*3.5,9.0,z],[x+q*3.5,11.5,z],[x+q*5.0,11.5,z],[x+q*5.0,12.6,z-3.8]];for(let i=1;i<pts.length;i++){tube(M.steel,pts[i-1],pts[i],.53);joint(M.oxidised,pts[i],.54);const A=new T.Vector3(...pts[i-1]),B=new T.Vector3(...pts[i]),D=B.clone().sub(A).normalize();for(const t of [.2,.8]){const p=A.clone().lerp(B,t);tube(M.dark,p.clone().addScaledVector(D,-.12).toArray(),p.clone().addScaledVector(D,.12).toArray(),.64);}}}
+        // Refractory tap opening and the curved cascade. Everything below waist height lies in the trough collider.
+        box(M.dark,x-1.62,x+1.62,2.7,4.55,z+3.75,z+4.9);
+        const mouth=new T.Mesh(new T.PlaneGeometry(2.25,1.18),M.moltenHot);mouth.position.set(x,3.67,z+4.915);add(mouth);
+        for(const q of [-1,1])piece(M.plate,x+q*1.35,2.75,z+4.75,.33,1.7,.31);piece(M.refractory,x,4.4,z+4.75,3.1,.34,.43);
+        const positions=[],uvs=[],indices=[],rows=24,cols=12;
+        for(let i=0;i<=rows;i++){const t=i/rows;for(let k=0;k<=cols;k++){const u=k/cols-.5;positions.push(x+u*(1.25+.8*t),3.45-2.9*t*t,z+4.92+1.1*t+.45*t*t);uvs.push(k/cols,t*1.8);}}
+        for(let i=0;i<rows;i++)for(let k=0;k<cols;k++){const b=i*(cols+1)+k;indices.push(b,b+cols+1,b+1,b+1,b+cols+1,b+cols+2);}
+        const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();const cascade=new T.Mesh(g,M.hotFlow);add(cascade);
+        const glowPlane=new T.Mesh(new T.PlaneGeometry(5,5),additive(0xff6a16,.28));glowPlane.position.set(x,2.3,z+4.97);add(glowPlane);
+        const light=new T.PointLight(0xff781e,160,32,1.5);light.position.set(x,2.8,z+6);add(light);
+        Object.assign(forge,{mouth,glowPlane,light,cascade,hotTex});break;
       }
-      case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } piece(M.steel, o.x, h, o.z, w + 1.2, .3, .3); break;
+      case 'molten-trough': {
+        box(M.refractory,x1,x2,0,.44,z1,z2);
+        for(const q of [-1,1]){piece(M.oxidised,o.x+q*(o.hx-.22),.44,o.z,.36,.64,d);for(let z=z1+.6;z<z2;z+=2){piece(M.steel,o.x+q*(o.hx-.20),.75,z,.39,.29,.28);}}
+        const channel=new T.Mesh(new T.PlaneGeometry(w-.78,d-.1),M.hotFlow);channel.rotation.x=-Math.PI/2;channel.position.set(o.x,.49,o.z);add(channel);
+        piece(M.refractory,o.x,.44,z2-.14,w,.61,.28);
+        for(const q of [-1,1]){const xx=o.x+q*(o.hx-.06);for(let z=z1+.3;z<z2;z+=2.5)piece(M.dark,xx,.83,z,.08,.29,.08);piece(M.steel,xx,1.07,o.z,.08,.08,d); }
+        forge.channel=channel;break;
+      }
+      case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } for(let k=0;k<10;k++){const t=k*TAU/10;piece(M.oxidised,o.x+Math.cos(t)*o.hx*.93,.25,o.z+Math.sin(t)*o.hx*.93,.19,h-.45,.19);}for(const yy of [.28,h-.18]){const r=new T.Mesh(new T.TorusGeometry(o.hx*(yy>.5?1.13:1),.10,6,32),M.steel);r.rotation.x=Math.PI/2;r.position.set(o.x,yy,o.z);add(r);}piece(M.steel, o.x, h, o.z, w + .2, .3, .3); break;
       case 'moulds': for (let k = 0; k < 3; k++) { piece(M.dark, x1 + .9 + k * (w - 1.8) / 2, 0, o.z, 1.6, h, d); piece(k === 1 ? M.molten : M.soot, x1 + .9 + k * (w - 1.8) / 2, h, o.z, 1.2, .02, d - .4); } break;
       case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
@@ -303,6 +375,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'core': {
         cylinder(M.dark, o.x, 1.5, o.z, o.hx, 3, { segments: 32 }); cylinder(M.graphite, o.x, 8, o.z, o.hx - 1.6, 10, { segments: 24, r2: o.hx - 2.4 });
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; piece(M.yellow, o.x + Math.cos(a) * (o.hx + .2), 0, o.z + Math.sin(a) * (o.hx + .2), .5, 3.2, .5, -a); }
+        for(let k=0;k<12;k++){const t=k*TAU/12;const xx=o.x+Math.cos(t)*3.65,zz=o.z+Math.sin(t)*3.65;piece(M.oxidised,xx,3,zz,.45,9,.45);piece(M.ledMagenta,xx,5.8,zz,.11,2.3,.11);tube(M.steel,[xx,1.0,zz],[xx,3.4,zz],.15);}
         const eye = new T.Mesh(new T.SphereGeometry(1.1, 20, 14), M.ledRed); eye.position.set(o.x, 9, o.z); add(eye);
         const rings = []; for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(3.6 + k, .07, 6, 48), additive(0xff3b4e, .55)); r.position.set(o.x, 5 + k * 3, o.z); r.rotation.x = Math.PI / 2; add(r); rings.push(r); }
         Object.assign(forge, { eye, rings }); break;
@@ -313,7 +386,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   // Forge sparks, the line moving, the N-08 core breathing, the ring on the spot the N-08 has learnt.
   function buildEffects() {
-    const N = low ? 90 : 240, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
+    const smokeTex=canvasTexture(T,128,128,(c,w,h)=>{const g=c.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(155,133,123,.52)');g.addColorStop(.48,'rgba(126,120,128,.25)');g.addColorStop(1,'rgba(90,87,96,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
+    const plume=[];for(let i=0;i<(low?7:14);i++){const m=new T.SpriteMaterial({map:smokeTex,color:0x9c9398,transparent:true,opacity:.3,depthWrite:false});const o=new T.Sprite(m);add(o);plume.push(o);}forge.plume=plume;
+    const N = low ? 110 : 300, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
     const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .14, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
     Object.assign(forge, { sparks, seeds, pos });
@@ -322,6 +397,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function updateEffects(t, dt) {
     const f = forge;
     if (f.mouth) { const k = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 3.1); f.glowPlane.material.opacity = .25 + .15 * k; f.light.intensity = 130 + 50 * k; }
+    if(f.hotTex)f.hotTex.offset.y=-(t*.75)%1;
+    if(f.plume)f.plume.forEach((o,i)=>{const phase=(t*.12+i/f.plume.length)%1;o.position.set(-12+Math.sin(i*1.8+t*.14)*phase*2.4,4+phase*8,10+phase*5);o.scale.setScalar(2.3+phase*6);o.material.opacity=.35*Math.sin(phase*Math.PI);});
     if (f.sparks) { f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
     if (f.eye) { f.eye.scale.setScalar(1 + .08 * Math.sin(t * 4)); f.rings.forEach((r, k) => { r.rotation.z += dt * (.5 + k * .3) * (k % 2 ? -1 : 1); }); }
     const speed = line.running ? 1 : 0;
@@ -382,6 +459,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.hazard('CHANTIER INTERDIT', { sub: 'AUCUN PERSONNEL HUMAIN', picto: 'eye', w: 1.6, h: .8, x: -30.25, y: 2, z: 80, yaw: -Math.PI / 2 });
     signs.wayfinding('HALLE DE COULÉE', { sub: 'FOUR 1 · POCHES · MOULES', jp: '鋳造場', picto: 'bolt', arrow: 0, color: '#ff8a2a', w: 3.4, h: .8, x: -8, y: 7, z: 66.34, yaw: 0 });
     signs.wayfinding('CHAÎNE LOURDE', { sub: 'ASSEMBLAGE · BRUTES', jp: '組立', picto: 'bolt', arrow: -Math.PI / 2, color: '#ffc23a', w: 3.4, h: .8, x: 39.75, y: 7, z: 36, yaw: -Math.PI / 2 });
+    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{color:'#ffb45e',color2:'#ff40b4',w:5.8,h:1.15,x:-12,y:8.2,z:8.95,yaw:0});
+    signs.hazard('CHENAL DE COULÉE',{sub:'NE PAS FRANCHIR',picto:'phase',w:1.4,h:.65,x:-11.0,y:1.07,z:18.6,yaw:Math.PI/2});
+    signs.mounted(['PONT ROULANT','CAPACITÉ 20 T'],{color:'#e5c291',color2:'#ff40b4',w:5.1,h:1.0,x:16,y:12.5,z:24.35,yaw:0});
     signs.hazard('MÉTAL EN FUSION', { sub: 'DISTANCE 3 M', picto: 'phase', w: 1.6, h: .8, x: -18.25, y: 2.4, z: 18, yaw: -Math.PI / 2 });
     signs.neon(['CŒUR · COORDINATION', 'UNITÉ N-08'], { color: '#ff3b4e', kanji: '心', w: 7, h: 1.6, x: 10, y: 7.6, z: -19.66, yaw: Math.PI });
     signs.hazard('ACCÈS AU CŒUR', { sub: 'COORDINATION ACTIVE', picto: 'eye', w: 1.6, h: .8, x: 16, y: 2.4, z: -19.75, yaw: 0 });
@@ -434,13 +514,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
-      buildGrounds(); buildDecks(); buildWalls(obstacles); for (const o of obstacles) dress(o); loadModels();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
         .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces();
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); flushBraces();
       if(shaftFx)for(let i=0;i<3;i++)shaftVolumes.push(shaftFx.fog(root,{width:8,height:10,depth:3,color:0xffb581,opacity:.075,beam:true}));
       fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu});
     },
@@ -455,6 +535,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt(spot) { if (!learnt.ring) return; learnt.ring.position.set(spot.x, .05, spot.z); learnt.level = 1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, line: line.running, chassis: line.chassis.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-foundry-v2',...stats, photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, line: line.running, chassis: line.chassis.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
