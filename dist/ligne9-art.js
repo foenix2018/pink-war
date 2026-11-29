@@ -540,10 +540,22 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       case 'barrier': box(hazard, x1, x2, 0, h, z1, z2); break;
       case 'cable-drum': { const c = cylinder(M.wood, o.x, .7, o.z, .75, .9, { axis: 'z' }); c.rotation.set(Math.PI / 2, 0, 0); cylinder(M.dark, o.x, .7, o.z, .45, .92, { axis: 'z' }); break; }
       case 'fan': {
-        box(M.rust, x1, x2, 0, h, z1, z2); const ring = new T.Mesh(new T.TorusGeometry(Math.min(o.hx, h / 2) * .8, .06, 6, 28), M.dark); ring.position.set(o.x, h / 2, z1 - .05); add(ring);
-        const blades = new T.Group(); blades.position.set(o.x, h / 2, z1 - .08);
-        for (let k = 0; k < 5; k++) { const b = new T.Mesh(new T.BoxGeometry(.18, Math.min(o.hx, h / 2) * .75, .02), M.steel); b.position.y = Math.min(o.hx, h / 2) * .38; const arm = new T.Group(); arm.rotation.z = k / 5 * TAU; arm.add(b); blades.add(arm); }
-        add(blades); fans.push(blades); break;
+        const r=Math.min(o.hx,h*.5)*.83,depth=Math.min(d*.80,.85),cy=y+h*.5;
+        // Annular duct with a genuine opening; rear motor and front protective cage.
+        const casing=new T.Mesh(new T.CylinderGeometry(r*1.09,r*1.09,depth,low?20:36,1,true),M.rust);
+        casing.rotation.x=Math.PI/2;casing.position.set(o.x,cy,o.z);add(casing);
+        for(const z of [o.z-depth/2,o.z+depth/2]){
+          const ring=new T.Mesh(new T.TorusGeometry(r*1.04,r*.045,6,low?20:36),M.steel);ring.position.set(o.x,cy,z);add(ring);
+          for(let k=0;k<8;k++){const q=k*TAU/8;const bolt=new T.Mesh(new T.CylinderGeometry(r*.022,r*.022,.045,6),M.dark);bolt.rotation.x=Math.PI/2;bolt.position.set(o.x+Math.cos(q)*r*1.025,cy+Math.sin(q)*r*1.025,z);add(bolt);}
+        }
+        const motor=new T.Mesh(new T.CylinderGeometry(r*.23,r*.27,depth*.6,12),M.dark);motor.rotation.x=Math.PI/2;motor.position.set(o.x,cy,o.z);add(motor);
+        for(const sx of [-1,1])piece(M.steel,o.x+sx*r*.66,y,o.z,r*.19,h*.14,depth*.88);
+        const blades=new T.Group();blades.position.set(o.x,cy,o.z-depth*.31);
+        const shape=new T.Shape();shape.moveTo(-r*.07,r*.14);shape.quadraticCurveTo(-r*.27,r*.64,-r*.12,r*.90);shape.quadraticCurveTo(r*.27,r*.82,r*.18,r*.46);shape.lineTo(r*.07,r*.14);shape.closePath();
+        const blade=new T.ExtrudeGeometry(shape,{depth:.045,steps:1,bevelEnabled:false});
+        for(let k=0;k<5;k++){const p=new T.Mesh(blade,M.steel);p.rotation.z=k*TAU/5;blades.add(p);}add(blades);fans.push(blades);
+        for(const fraction of [-.6,-.3,0,.3,.6]){const x=r*fraction,len=2*Math.sqrt(r*r-x*x);piece(M.dark,o.x+x,cy-len/2,o.z-depth*.54,.024,len,.024);}
+        break;
       }
       case 'pump': {
         box(M.concrete, x1, x2, 0, .4, z1, z2); cylinder(M.rust, o.x, 1.7, o.z, 1.95, 2.6, { segments: 28 }); cylinder(M.rust, o.x, 3.2, o.z, 1.2, .5, { segments: 24 });
