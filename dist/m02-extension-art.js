@@ -35,7 +35,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
   const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0xff6fb4, webgpu=false, onDoorMotion = () => {} } = {}) {
+export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=false, accent = 0xff6fb4, webgpu=false, onDoorMotion = () => {} } = {}) {
   let cc0Interior=null;
   const low = quality === 'low', rng = seeded(2202), worldFx=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M02 / enclave du marché et tour de transit'; scene.add(root);
@@ -618,9 +618,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
       placeFixtures(); buildRooms(); buildWalls(obstacles);
       for (const o of obstacles) if (o.extension) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
-      stats.interiorDetailPieces=detailInterior({M,piece,low});
+      stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); livedIn.build(obstacles); life.build();clinic.finish();
-      cc0Interior=installInteriorAssets(T,root,{low});
+      cc0Interior=installInteriorAssets(T,root,{low:low||compact});
       fpsChapter=createFPSChapter(T,root,{chapter:'m02',obstacles:obstacles,areas:ROOMS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player = eye.position, { crank = false } = {}) {
