@@ -6,7 +6,7 @@ const installChapterCovers=()=>{
   for(const button of buttons){
     const match=/^\s*(\d{1,2})\s*[—–-]/.exec(button.textContent||'');
     const n=match&&Number(match[1]);if(!n||n>20)continue;
-    const src='./art/chapters/chapter-'+String(n).padStart(2,'0')+'.webp?v='+(n<=5?'20261129':'20261031');
+    const src='./art/chapters/chapter-'+String(n).padStart(2,'0')+'.webp?v='+'20261129-wallpapers20';
     button.dataset.pwCover=String(n);
     items.push({button,src});
   }

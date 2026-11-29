@@ -121,7 +121,7 @@
  .pw-briefing.pwb-loading:not(.ended):not(.lost),.pw-briefing.pwb-wallpaper:not(.ended):not(.lost):not(.pwb-error){background-position:var(--pwb-portrait-focus,50%) center!important}
 }
 
-/* PW chapter wallpapers 01–05: activate only after the portrait asset loads. */
+/* PW chapter wallpapers 01–20: native landscape and portrait artwork, uncropped. */
 .pw-briefing[data-pw-responsive-cover="true"].pwb-loading:not(.ended):not(.lost),
 .pw-briefing[data-pw-responsive-cover="true"].pwb-wallpaper:not(.ended):not(.lost):not(.pwb-error){
  background-size:contain!important;
