@@ -2,7 +2,7 @@
 // Five local CC0 photo sets (Poly Haven, source 1K, packaged at 512px),
 // plus the existing CC0 Quaternius brick maps reused from M01, are resized
 // once to 512px desktop / 256px Performance. Desktop receives albedo, normal
-// and roughness; mobile omits normals. No displacement, transmission or SSR.
+// and roughness; mobile receives relief only for the two near-player ground surfaces. No displacement, transmission or SSR.
 // If a local image fails, procedural albedo keeps the mission playable.
 // Direct asset references: https://polyhaven.com/a/{asset}
 export const PBR_ASSETS=Object.freeze({
@@ -88,12 +88,13 @@ export function installLeanPBR(T,materials,architecture,{performance=false,hiRes
  };
  const size=performance?256:512;
  const textures=[];
- const stats={ready:0,requested:Object.keys(targets).length,loadedFromSource:0,fallback:0,size,totalEstimatedGPUMiB:Math.round((5*size*size+(performance?128:512)**2)*4*1.34*(performance?2:3)/1048576*10)/10};
+ const stats={ready:0,requested:Object.keys(targets).length,loadedFromSource:0,fallback:0,size,totalEstimatedGPUMiB:Math.round((performance?(2*512*512*3+3*256*256*2+128*128*2):((hiRes?2*1024*1024:2*512*512)+4*512*512)*3)*4*1.34/1048576*10)/10};
  onProgress({...stats});
  // Parallel, bounded loading. No PBR network promise blocks the level boot.
  const jobs=Object.entries(targets).map(async ([key,materials])=>{
    const hi=hiRes&&!performance&&HI_RES_PBR.includes(key),res=hi?'1k':'512',aniso=hiRes&&!performance?8:2;
-   const mapSize=performance&&key==='masonry'?128:hi?1024:size;
+   const ground=HI_RES_PBR.includes(key);
+   const mapSize=performance&&key==='masonry'?128:hi?1024:performance&&ground?512:size;
    let texSource=null,timer;const pending=image(profileSource(PBR_ASSETS[key],'diff',res));
    let fallback=false;
    try {
@@ -111,8 +112,8 @@ export function installLeanPBR(T,materials,architecture,{performance=false,hiRes
    // photograph finishes decoding. A temporary fallback must not become final.
    if(fallback)pending.then(source=>{albedo.image=downsample(source,mapSize);albedo.needsUpdate=true;stats.fallback--;stats.loadedFromSource++;onProgress({...stats});}).catch(()=>{});
    // A missing optional relief map never blocks a playable frame. Mobile keeps
-   // roughness and albedo; desktop also receives the scanned surface normals.
-   await Promise.allSettled((performance?['rough']:['normal','rough']).map(async channel=>{
+   // roughness and albedo, plus scanned relief for the road and concrete.
+   await Promise.allSettled((performance&&!ground?['rough']:['normal','rough']).map(async channel=>{
      const source=await image(profileSource(PBR_ASSETS[key],channel,res));
      textures.push(apply(T,source,mapSize,materials,PBR_ASSETS[key],channel,aniso));
    }));
