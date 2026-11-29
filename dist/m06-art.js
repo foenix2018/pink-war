@@ -450,7 +450,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const it of INTERACTIONS) {
       const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
       const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
-      const ring={material:{color:new T.Color(),opacity:0},visible:false};
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["commande", "disj-1", "disj-2", "disj-3"].includes(it.id)){
@@ -458,8 +457,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=!control?createObjectiveStation(T,g,it,{low,local:true}):null;
-      devices.set(it.id, { it, g, gem, ring, control, station, done: false, available: false });
+      const station=!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
+      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
   function updateDevices(t, dt) {
@@ -467,8 +466,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const d of devices.values()) {
       d.control?.setState(d.done,{available:d.available,dt});
       const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-      d.gem.material.color.set(color); d.ring.material.color.set(color); d.gem.visible = false; d.station?.setState(d.done,d.available); d.ring.visible = d.gem.visible && !d.done;
-      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6; d.ring.material.opacity = d.available ? .25 + .35 * blink : .2;
+      d.gem.material.color.set(color); d.gem.visible = false; d.station?.setState(d.done,d.available);
+      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6;
     }
   }
 
