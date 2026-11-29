@@ -646,9 +646,16 @@ function remnants(scene, colliders) {
   { const x = -34, z = -14, y = ground(x, z); box(.5, 14, .5, 0x3a3d42, x, y + 7, z, 0, -.18); box(1.6, .9, 1.6, 0x24272c, x + 1.3, y + 13.6, z, 0, -.18);
     glow.push([x + 1.3 + .9, y + 13.6, z, 0xff2a2a]); }
   // The ORDRE machine shot down in the mill court: legs folded, chassis cracked, sensor still red.
-  { const x = 40, z = 24, y = ground(x, z); box(2.6, 1.2, 1.8, 0x2c2f35, x, y + .7, z, .7, .3); box(1, .8, 1, 0x1f2227, x + 1.4, y + 1, z + 1, .7, .5);
-    for (const [a, l] of [[.2, 2.2], [1.4, 2], [2.6, 2.3], [4, 1.9]]) box(.25, .25, l, 0x3a3d43, x + Math.cos(a) * 1.3, y + .35, z + Math.sin(a) * 1.3, a, 0, .4);
-    glow.push([x + 1.9, y + 1.1, z + 1.3, 0xff3b4e]); colliders.push({ x, z, hx: 1.6, hz: 1.3, ry: .7 }); }
+  { const x=40,z=24,y=ground(x,z);
+    const shell= new T.SphereGeometry(1,14,9);shell.scale(1.30,.53,.88);add(shell,0x2c2f35,x,y+.67,z,.7,.3,0,.12,37);
+    const head=new T.SphereGeometry(.5,12,8);head.scale(1,.72,.95);add(head,0x1f2227,x+1.25,y+.93,z+.9,.7,.5,0,.09,38);
+    for(const [a,l] of [[.2,2.2],[1.4,2],[2.6,2.3],[4,1.9]]){
+      const px=x+Math.cos(a)*.8,pz=z+Math.sin(a)*.8;
+      add(new T.SphereGeometry(.21,9,7),0x68676a,px,y+.48,pz,0,0,0,.08,39);
+      add(new T.CylinderGeometry(.11,.17,l*.55,8).rotateX(Math.PI/2),0x3a3d43,x+Math.cos(a)*1.1,y+.35,z+Math.sin(a)*1.1,Math.PI/2-a,0,.26,.09,40);
+      add(new T.CylinderGeometry(.07,.12,l*.38,8).rotateX(Math.PI/2),0x77726a,x+Math.cos(a)*1.55,y+.20,z+Math.sin(a)*1.55,Math.PI/2-a,0,-.22,.09,41);
+    }
+    glow.push([x+1.9,y+1.1,z+1.3,0xff3b4e]);colliders.push({x,z,hx:1.6,hz:1.3,ry:.7}); }
   // Rusted barrels and a collapsed fence along the river path.
   for (let k = 0; k < 6; k++) { const x = -38 - (k % 3) * 1.1, z = 12 + Math.floor(k / 3) * 1.2; add(new T.CylinderGeometry(.35, .35, .9, 10), k % 2 ? 0x6e4a2c : 0x4b5a3a, x, ground(x, z) + .3, z, k, k % 3 ? 1.4 : 0, 0, .3, 9 + k); }
   for (let k = 0; k < 12; k++) { const x = 72 + k * 2.2, z = 46 - k * .2; box(.1, 1.2, .1, 0x5a5048, x, ground(x, z) + .5, z, 0, (k % 4 === 1 ? .9 : 0) + .05 * k); }
