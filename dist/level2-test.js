@@ -439,7 +439,7 @@ function optimizeStaticBoxes(){
   root.add(inst);
  }
 }
-function createEnvironment(){
+function createEnvironment(profile){
  scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);
  root=new T.Group();root.name='M02 / W02 LES BAS-NIVEAUX';scene.add(root);
  root.userData.horizon=createChapterHorizon(T,scene,{chapter:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend}).stats();
@@ -994,7 +994,7 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,640);
-  scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});createEnvironment();
+  scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});createEnvironment(profile);
   missionLoading?.set(.52,'Quartier et voies de transit prêts');
   bootStep='jouabilité';status.textContent='Installation des commandes et des armes…';
   setupPlayer();resize();
