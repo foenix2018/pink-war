@@ -1,0 +1,67 @@
+{
+  "base": "1c1f888772f94a90e1ad6653b0fd439e5e4da84f",
+  "windows": 41,
+  "arched": 14,
+  "newFurniture": 6,
+  "nav": [
+    {
+      "zone": 0,
+      "previous": 3033,
+      "current": 3018,
+      "targets": 8,
+      "accessible": 8,
+      "lost": 0
+    },
+    {
+      "zone": 1,
+      "previous": 5349,
+      "current": 5291,
+      "targets": 7,
+      "accessible": 7,
+      "lost": 0
+    }
+  ],
+  "QA": [
+    {
+      "low": true,
+      "roof": {
+        "roofSections": 4,
+        "roofPanels": 16,
+        "windowFittings": 0,
+        "serviceDetails": 8,
+        "batches": 4,
+        "triangles": 5446
+      },
+      "detail": {
+        "roofSections": 0,
+        "roofPanels": 0,
+        "windowFittings": 0,
+        "serviceDetails": 13,
+        "batches": 5,
+        "triangles": 3794
+      },
+      "bad": 0
+    },
+    {
+      "low": false,
+      "roof": {
+        "roofSections": 4,
+        "roofPanels": 16,
+        "windowFittings": 0,
+        "serviceDetails": 8,
+        "batches": 4,
+        "triangles": 12158
+      },
+      "detail": {
+        "roofSections": 0,
+        "roofPanels": 0,
+        "windowFittings": 0,
+        "serviceDetails": 13,
+        "batches": 5,
+        "triangles": 5554
+      },
+      "bad": 0
+    }
+  ],
+  "limits": "No browser rendering. Windows are non-breakable; wall colliders retained. Existing plot and floorplans retained. Concept image only reference, not a screenshot."
+}

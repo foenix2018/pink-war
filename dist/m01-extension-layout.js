@@ -145,6 +145,13 @@ function props() {
   add('bench', -85.1, 66, .32, .9, .46, 'wood', { interiorPass:'vestiaires' });
   add('bench', -.95, -72.5, .34, 1.1, .46, 'wood', { interiorPass:'attente-hall' });
   add('cabinet', -95.9, 53.2, .45, .48, 1.8, 'metal', { interiorPass:'salle-veille' });
+  // Architecture B: additional real furniture, on existing walkable room footprints.
+  add('bench', -90, 72.1, 1, .3, .46, 'wood', { interiorPass:'B-vestiaires' });
+  add('desk', -4, -81.1, .9, .45, .82, 'wood', { interiorPass:'B-herbiers' });
+  add('shelves', -29.2, -94, .4, 1.8, 2.3, 'wood', { interiorPass:'B-registres' });
+  add('cabinet', -17, -94, .5, .8, 1.8, 'wood', { interiorPass:'B-registres-armoire' });
+  add('desk', -12.2, -71.5, .6, .42, .8, 'wood', { interiorPass:'B-copies' });
+  add('shelves', -29.1, -72.3, .4, .95, 2.1, 'wood', { interiorPass:'B-conservateur' });
   // Greenhouse: raised beds, a dry basin, the old tree's trunk.
   for (const [x, z] of [[20, -91], [36, -91], [20, -75], [36, -75]]) add('bed', x, z, 2.6, 3, .8, 'concrete');
   add('basin', 28, -83, 2, 2, .6, 'concrete'); add('trunk', 30.5, -88.5, .5, .5, 6, 'wood');
