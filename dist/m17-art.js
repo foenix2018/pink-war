@@ -1,3 +1,4 @@
+import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m17-layout.js';
@@ -79,11 +80,13 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(let i=0;i<n;i++){const a=-len/2+(i+.5)*step,xx=x+(wide?a:0),zz=z+(wide?0:a);const o=mesh(new T.BoxGeometry(wide?step-.16:.08,h-2.2,wide?.08:step-.16),glass,xx,y+(h+0.4)/2,zz);o.name=p.id+'-glass-'+i;box(xx-(wide?step/2:0),y+h/2,zz-(wide?0:step/2),.14,h,.14,'steel');box(xx,y+3.8,zz,wide?step:.18,.09,wide?.18:step,'steel');}
  }
  // Functional equipment, no random objects in the path.
+ geo.profiledCover=coverGeometry(T);
+ for(const wall of L.WALLS)facadeTrim(box,wall,{compact});
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;
   if(k==='medbed'){box(x,y+.22,z,3.0,.3,2.2,'dark');box(x,y+.56,z,2.1,.42,1.25,'steel');box(x,y+.87,z,3.35,.18,1.62,'steel');box(x,y+1.02,z,3.18,.18,1.52,'ceramic');box(x-1.15,y+1.17,z,.62,.18,1.42,'ceramic');for(const q of [-1,1]){beam([x-1.05,y+1.28,z+q*.81],[x+1.05,y+1.28,z+q*.81],.055,'steel','cyl');}box(x+1.35,y+1.4,z-.5,.40,.6,.35,'dark');box(x+1.35,y+1.4,z-.30,.31,.43,.035,'blue');}else if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
   else if(k==='rack'){for(const q of [-1,1]){const xx=x+q*.95;box(xx,y+1.65,z,1.65,3.3,2.6,'dark');for(let j=0;j<10;j++){box(xx,y+.35+j*.27,z+1.31,1.42,.19,.08,'steel');box(xx-.52,y+.35+j*.27,z+1.37,.08,.06,.03,j%3?'blue':'pink');}}}
   else if(k==='gate'){box(x,y+1.65,z,w,3.3,d,'dark');for(const q of [-1,1]){box(x+q*1.6,y+1.7,z+.8,.25,3.2,.3,'steel');tube([x+q*1.6,y+.3,z+1],[x+q*1.6,y+3,z+1],'pink');}}
-  else if(k==='cover'){box(x,y+.75,z,w,1.5,d,'dark');box(x,y+1.48,z,w,.15,d,'steel');for(const q of [-1,1])box(x+q*1.75,y+.76,z,.16,1.5,d,'yellowPaint');}
+  else if(k==='cover'){inst('profiledCover','concrete',x,y,z,w,h,d);coverDetail(box,x,y,z,w,h,d,{compact});}
   else{for(const q of [-1,1])box(x+q*1.45,y+.48,z,.65,.95,d*.78,'dark');box(x,y+1.02,z,w,.16,d,'steel');box(x,y+1.65,z-.65,w*.63,1.05,.18,'dark');box(x,y+1.65,z-.53,w*.57,.88,.035,'blue');for(let j=0;j<9;j++)box(x-w*.34+j*w*.085,y+1.13,z+.35,.12,.03,.28,'rubber');sign(k==='terminal'?'TERMINAL / ORDRE':'CONTRÔLE INTERNE',x,y+1.68,z-.49,w*.57,.76,'#7cdbff');}
  }
 
