@@ -1,0 +1,317 @@
+{
+  "before": "0dc5768c109686b2af8101e5d3d1ba80706cfc9e",
+  "after": "58844edcb3b75ec413e2efd49db7a500f601e888",
+  "scope": "Décors ; 1/2 extensions et Planque ailes AEGIS ; hors jeu, ressources communes non modifiées partagées ; aucune validation de rendu navigateur.",
+  "chapters": [
+    {
+      "n": 1,
+      "title": "Le Dernier Signal",
+      "art": "m01-extension-art.js",
+      "layout": "m01-extension-layout.js",
+      "factory": "createM01ExtensionArt",
+      "note": "Extension station AEGIS et archives : tours, racks et équipements."
+    },
+    {
+      "n": 2,
+      "title": "Les Profondeurs",
+      "art": "m02-extension-art.js",
+      "layout": "m02-extension-layout.js",
+      "factory": "createM02ExtensionArt",
+      "note": "Extension enclave et tour de transit : caisses, barrières, armoires et poste de contrôle."
+    },
+    {
+      "n": 3,
+      "title": "Le Convoi des Oubliés",
+      "art": "m03-art.js",
+      "layout": "m03-layout.js",
+      "factory": "createM03Art",
+      "note": "Bibliothèque d’objets commune ; différence visible à vérifier."
+    },
+    {
+      "n": 4,
+      "title": "Le Protocole Interdit",
+      "art": "m04-art.js",
+      "layout": "m04-layout.js",
+      "factory": "createM04Art",
+      "note": "Postes de garde, cuves, racks de tuyauterie et conteneurs."
+    },
+    {
+      "n": 5,
+      "title": "La Ligne Noyée",
+      "art": "ligne9-art.js",
+      "layout": "ligne9-layout.js",
+      "factory": "createLigne9Art",
+      "note": "Caisses, barrières et équipements de station."
+    },
+    {
+      "n": 6,
+      "title": "Le Cœur d’Acier",
+      "art": "m06-art.js",
+      "layout": "m06-layout.js",
+      "factory": "createM06Art",
+      "note": "Fonderie : presses, caisses, conteneurs, moules et modèles de secours."
+    },
+    {
+      "n": 7,
+      "title": "Mémoires Locales",
+      "art": "foret.js",
+      "layout": null,
+      "factory": "buildForestWorld",
+      "note": "Roue du moulin : rayons, pales, axe ; caisses."
+    },
+    {
+      "n": 8,
+      "title": "Les ordres de JANUS",
+      "art": "m08-art.js",
+      "layout": "m08-layout.js",
+      "factory": "createM08Art",
+      "note": "Atelier JANUS : postes, consoles, racks et pièces de secours."
+    },
+    {
+      "n": 9,
+      "title": "Les Jardins suspendus",
+      "art": "m09-art.js",
+      "layout": "m09-layout.js",
+      "factory": "createM09Art",
+      "note": "Guidages, chariots et fixations de portes."
+    },
+    {
+      "n": 10,
+      "title": "La Couronne HELIX",
+      "art": "m10-art.js",
+      "layout": "m10-layout.js",
+      "factory": "createM10Art",
+      "note": "Mobilier et équipements de Couronne HELIX."
+    },
+    {
+      "n": 11,
+      "title": "La Traversée",
+      "art": "m11-art.js",
+      "layout": "m11-layout.js",
+      "factory": "createM11Art",
+      "note": "Bâtiments, toitures, vigies et triage."
+    },
+    {
+      "n": 12,
+      "title": "La nuit d’ORDRE",
+      "art": "m12-art.js",
+      "layout": "m12-layout.js",
+      "factory": "createM12Art",
+      "note": "Générateurs, toitures et vigies."
+    },
+    {
+      "n": 13,
+      "title": "Les vies sous contrôle",
+      "art": "m13-art.js",
+      "layout": "m13-layout.js",
+      "factory": "createM13Art",
+      "note": "Baies techniques et caisses du BIO-LAB."
+    },
+    {
+      "n": 14,
+      "title": "La Tour de convergence",
+      "art": "m14-art.js",
+      "layout": "m14-layout.js",
+      "factory": "createM14Art",
+      "note": "Murs, toitures, objets, équipements et drones."
+    },
+    {
+      "n": 15,
+      "title": "Les quatre enfants",
+      "art": "m15-art.js",
+      "layout": "m15-layout.js",
+      "factory": "createM15Art",
+      "note": "Murs, toitures, objets, équipements et drones."
+    },
+    {
+      "n": 16,
+      "title": "Ce qui reste de nous",
+      "art": "m16-art.js",
+      "layout": "m16-layout.js",
+      "factory": "createM16Art",
+      "note": "Murs, toitures, objets, équipements et drones."
+    },
+    {
+      "n": 17,
+      "title": "Le soulèvement des hommes",
+      "art": "m17-art.js",
+      "layout": "m17-layout.js",
+      "factory": "createM17Art",
+      "note": "Murs, toitures, machines, ruines urbaines, objets et drones."
+    },
+    {
+      "n": 18,
+      "title": "Le prix de la liberté",
+      "art": "m18-art.js",
+      "layout": "m18-layout.js",
+      "factory": "createM18Art",
+      "note": "Murs, toitures, machines, objets et drones."
+    },
+    {
+      "n": 19,
+      "title": "Débrancher un dieu",
+      "art": "m19-art.js",
+      "layout": "m19-layout.js",
+      "factory": "createM19Art",
+      "note": "Murs, toitures, machines, objets et drones."
+    },
+    {
+      "n": 20,
+      "title": "La dernière veille",
+      "art": "m20-art.js",
+      "layout": "m20-layout.js",
+      "factory": "createM20Art",
+      "note": "Toitures, machines, objets, équipements et drones."
+    },
+    {
+      "n": 21,
+      "title": "Planque AEGIS",
+      "art": "hideout-aegis.js",
+      "layout": null,
+      "factory": "createAegisExpansion",
+      "note": "Mobilier des quatre ailes opérationnelles AEGIS."
+    }
+  ],
+  "changed": [
+    {
+      "file": "AGENTS.md",
+      "add": 2,
+      "del": 0
+    },
+    {
+      "file": "dist/blender-models.js",
+      "add": 5,
+      "del": 3
+    },
+    {
+      "file": "dist/comparateur-formes.html",
+      "add": 18,
+      "del": 0
+    },
+    {
+      "file": "dist/couronne-art.js",
+      "add": 3,
+      "del": 3
+    },
+    {
+      "file": "dist/foret.js",
+      "add": 8,
+      "del": 1
+    },
+    {
+      "file": "dist/functional-props.js",
+      "add": 243,
+      "del": 3
+    },
+    {
+      "file": "dist/hideout-aegis.js",
+      "add": 7,
+      "del": 4
+    },
+    {
+      "file": "dist/ligne9-art.js",
+      "add": 2,
+      "del": 2
+    },
+    {
+      "file": "dist/m01-extension-art.js",
+      "add": 3,
+      "del": 0
+    },
+    {
+      "file": "dist/m02-extension-art.js",
+      "add": 2,
+      "del": 2
+    },
+    {
+      "file": "dist/m03-art.js",
+      "add": 1,
+      "del": 1
+    },
+    {
+      "file": "dist/m04-art.js",
+      "add": 5,
+      "del": 4
+    },
+    {
+      "file": "dist/m06-art.js",
+      "add": 10,
+      "del": 11
+    },
+    {
+      "file": "dist/m06-dressing.js",
+      "add": 2,
+      "del": 1
+    },
+    {
+      "file": "dist/m08-art.js",
+      "add": 8,
+      "del": 7
+    },
+    {
+      "file": "dist/m09-fittings.js",
+      "add": 6,
+      "del": 0
+    },
+    {
+      "file": "dist/m11-construction.js",
+      "add": 18,
+      "del": 7
+    },
+    {
+      "file": "dist/m11-hardware.js",
+      "add": 4,
+      "del": 0
+    },
+    {
+      "file": "dist/m12-art.js",
+      "add": 21,
+      "del": 4
+    },
+    {
+      "file": "dist/m13-art.js",
+      "add": 2,
+      "del": 2
+    },
+    {
+      "file": "dist/m14-art.js",
+      "add": 70,
+      "del": 29
+    },
+    {
+      "file": "dist/m15-art.js",
+      "add": 70,
+      "del": 29
+    },
+    {
+      "file": "dist/m16-art.js",
+      "add": 70,
+      "del": 29
+    },
+    {
+      "file": "dist/m17-art.js",
+      "add": 85,
+      "del": 22
+    },
+    {
+      "file": "dist/m18-art.js",
+      "add": 76,
+      "del": 21
+    },
+    {
+      "file": "dist/m19-art.js",
+      "add": 76,
+      "del": 21
+    },
+    {
+      "file": "dist/m20-art.js",
+      "add": 59,
+      "del": 29
+    },
+    {
+      "file": "docs/pink-wars/CHARTE_CREATIVE_GEOMETRIE.md",
+      "add": 14,
+      "del": 0
+    }
+  ]
+}
