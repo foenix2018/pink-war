@@ -317,8 +317,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const indicator=new T.Mesh(new T.CylinderGeometry(.12,.12,.07,low?10:18),M.neonRed.clone());indicator.rotation.x=Math.PI/2;indicator.position.set(0,.03,.37);head.add(indicator);
     const lens=new T.Mesh(new T.TorusGeometry(.15,.025,6,18),M.dark);lens.position.copy(indicator.position);head.add(lens);
     const beam = new T.Mesh(new T.CylinderGeometry(.15, .5, 60, 12, 1, true), additive(0xff2f45, .25)); beam.position.y = 34; g.add(beam);
-    const ring = new T.Mesh(new T.RingGeometry(1.2, 1.4, 36), additive(0xff2f45, .6)); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(ring);
-    beacon = { g, head,indicator, beam, ring, off: 0 };
+    // Real beacon indicator and mast are the signal; no floor target ring.
+    beacon = { g, head,indicator, beam, off: 0 };
   }
 
   // ---------- Interaction markers ----------
@@ -327,7 +327,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const it of INTERACTIONS) {
       const g = new T.Group();g.name='borne mission / '+it.id; g.position.set(it.x, (it.y || 0), it.z); add(g);
       const gem = new T.Mesh(new T.CylinderGeometry(.055,.055,.035,12), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); gem.rotation.x=Math.PI/2;gem.position.set(.17,1.2,.0475);g.add(gem);
-      const ring={material:{color:new T.Color(),opacity:0},visible:false};
       if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
@@ -336,8 +335,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=!it.log&&!control?createObjectiveStation(T,g,it,{low,local:true}):null;
-      devices.set(it.id, { it, g, gem, ring, control, station, done: false, available: false });
+      const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
+      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
   function updateDevices(t, eye, dt) {
@@ -345,11 +344,11 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const d of devices.values()) {
       d.control?.setState(d.done,{available:d.available,dt});
       const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-      d.gem.material.color.set(color); d.ring.material.color.set(color);
+      d.gem.material.color.set(color);
       const show = d.available || (doc && !d.done) || d.done;
-      d.gem.visible=show&&!d.control&&!d.station; d.station?.setState(d.done,d.available); d.ring.visible = show && !d.done;
+      d.gem.visible=show&&!d.control&&!d.station; d.station?.setState(d.done,d.available);
       d.gem.position.y=d.it.log?1.2:1.34;
-      d.ring.material.opacity = d.available ? .25 + .35 * blink : doc ? .22 : .12;
+     
       if (eye && Math.hypot(eye.x - d.it.x, eye.z - d.it.z) > 60) d.g.visible = false; else d.g.visible = true;
     }
   }
@@ -456,7 +455,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
       if (devicesExtra.treuil && crank) devicesExtra.treuil.rotation.x += dt * 6;
       if (beacon) { beacon.off += ((beaconOff ? 1 : 0) - beacon.off) * Math.min(1, dt * 2); const on = 1 - beacon.off;
-        beacon.beam.material.opacity = (.18 + .1 * Math.sin(t * 4)) * on; beacon.ring.material.opacity = .6 * on * (.5 + .5 * Math.sin(t * 6)); beacon.head.rotation.y = t * .6; beacon.indicator.material.color.set(on > .5 ? 0xff2f45 : 0x3dff8a); }
+        beacon.beam.material.opacity = (.18 + .1 * Math.sin(t * 4)) * on; beacon.head.rotation.y = t * .6; beacon.indicator.material.color.set(on > .5 ? 0xff2f45 : 0x3dff8a); }
       if (van && amb) {
         amb.body.userData.updateVehicle?.(dt,{speed:van.moving?VAN.speed:0});
         amb.g.position.set(van.x, 0, van.z); amb.g.rotation.y = van.yaw;
