@@ -73,7 +73,50 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Thin, flush interior floors only, with physical walls, equipment and overhead architecture.
  for(const r of L.ROOMS){const g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/3,uv.getY(i)*r.d/3);const o=mesh(g,mats.concrete,r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';}
  // Glass-walled offices, labs and data galleries. Doorways remain open.
- for(const r of L.ROOMS){const y=r.height;if(true)box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');if(true)for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],'pink');}sign(r.label.toUpperCase(),r.x,y+r.h+.9,r.z+r.d/2+.30,Math.min(r.w-3,20),1.6,'#9ee9ff',{faction:'ordre'});}
+
+ // Roof geometry uses continuous cross-sections, never stacked rectangular slabs.
+ // Envelope begins at the existing wall head. Ground routes and wall openings stay unchanged.
+ function shapedRoof(r,style,finish='dark',accent='blue'){
+  const W=r.w/2+.23,D=r.d/2+.23,y=r.height+r.h+.06;
+  const rise=Math.min(4.5,Math.max(1.25,r.w*.10));
+  const profiles={
+   saw:[[-1,0],[-.70,.62],[-.64,.08],[-.34,.68],[-.28,.08],[.02,.68],[.08,.08],[.38,.68],[.44,.08],[.74,.68],[.80,.08],[1,0]],
+   vault:[[-1,0],[-.92,.38],[-.72,.70],[-.44,.90],[0,1],[.44,.90],[.72,.70],[.92,.38],[1,0]],
+   bunker:[[-1,0],[-.76,.55],[-.55,.70],[.55,.70],[.76,.55],[1,0]],
+   gable:[[-1,0],[0,1],[1,0]],
+   facet:[[-1,0],[-.83,.38],[-.5,.78],[0,1],[.5,.78],[.83,.38],[1,0]],
+   shed:[[-1,0],[-.80,.28],[.68,.68],[1,0]]
+  };
+  const P=profiles[style]||profiles.gable;
+  // Two-sided finite skin, with a distinct underside and actual end caps.
+  function panel(a,b,c,d,material,name){
+   const g=new T.BufferGeometry(),v=[...a,...b,...c,...d];g.setAttribute('position',new T.Float32BufferAttribute(v,3));
+   const u=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/3, vv=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])/3;
+   g.setAttribute('uv',new T.Float32BufferAttribute([0,0,u,0,u,vv,0,vv],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+   const o=mesh(g,material,0,0,0);o.name=name;return o;
+  }
+  const top=P.map(([u,v])=>[r.x+u*W,y+v*rise]);
+  const roofMat=mats[finish].clone(),insideMat=mats.steel.clone();roofMat.side=T.DoubleSide;insideMat.side=T.DoubleSide;
+  for(let i=0;i<top.length-1;i++){
+   const [x1,y1]=top[i],[x2,y2]=top[i+1],glazed=style==='saw'&&i%2===1&&i<top.length-2;
+   const A=[x1,y1,r.z-D],B=[x1,y1,r.z+D],C=[x2,y2,r.z+D],E=[x2,y2,r.z-D];
+   panel(A,B,C,E,glazed?glass:roofMat,r.id+' / toiture '+style);
+   if(!glazed)panel([x2,y2-.16,r.z-D],[x2,y2-.16,r.z+D],[x1,y1-.16,r.z+D],[x1,y1-.16,r.z-D],insideMat,r.id+' / sous-face');
+   for(const q of [-1,1])panel([x1,y-.04,r.z+q*D],[x2,y-.04,r.z+q*D],[x2,y2,r.z+q*D],[x1,y1,r.z+q*D],q<0?roofMat:roofMat,r.id+' / pignon');
+   // Longitudinal seams and transverse ribs follow the actual curved/sloped profile.
+   beam([x1,y1+.045,r.z-D],[x1,y1+.045,r.z+D],.14,'steel');
+   for(let z=r.z-D;z<=r.z+D+.01;z+=Math.max(3.0,2*D/8)){
+    beam([x1,y1+.035,z],[x2,y2+.035,z],.13,'steel');
+   }
+  }
+  // Gutter tubes, fascia, and protected physical lights at the eaves.
+  for(const q of [-1,1]){
+   beam([r.x+q*W,y-.08,r.z-D],[r.x+q*W,y-.08,r.z+D],.18,'steel','cyl');
+   for(let z=r.z-D+2;z<r.z+D;z+=8){box(r.x+q*(W-.12),y-.30,z,.26,.16,.44,'dark');tube([r.x+q*(W-.24),y-.48,z-.72],[r.x+q*(W-.24),y-.48,z+.72],accent);}
+  }
+ }
+
+ for(const r of L.ROOMS){const y=r.height;if(true)shapedRoof(r,["facet","vault","bunker"][L.ROOMS.indexOf(r)%3],'dark','pink');if(true)for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],'pink');}sign(r.label.toUpperCase(),r.x,y+r.h+.9,r.z+r.d/2+.30,Math.min(r.w-3,20),1.6,'#9ee9ff',{faction:'ordre'});}
  // Purpose-built wall bays: load-bearing lower sections, panel seams, vents and framed windows.
  // All fittings are within original wall footprints; no doorway has been resized.
  for(const p of L.WALLS){const {x,z,y,w,d,h}=p,wide=w>d,len=wide?w:d,thick=Math.min(w,d),n=Math.max(1,Math.ceil(len/3.4)),step=len/n;
@@ -112,7 +155,14 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
 
 
 const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],lastFeature=L.MACHINES[1];
- for(const p of L.MACHINES){const {x,y,z}=p;box(x,y+.22,z,p.w,.44,p.d,'dark');box(x,y+1,z,p.w-.4,1.15,p.d-.4,'steel');for(const q of [-1,1]){pipe([x+q*2,y+.6,z-1.8],[x+q*2,y+3.1,z-1.8],.14);box(x+q*2,y+1.65,z+1.8,.75,.35,.45,'dark');}}
+ for(const p of L.MACHINES){const {x,y,z,w,d}=p;const r=Math.min(w,d)*.43;
+  const pad=mesh(new T.CylinderGeometry(r*1.03,r*1.13,.42,8),mats.dark,x,y+.21,z);pad.name=p.id+' / socle octogonal';
+  const shell=mesh(new T.CylinderGeometry(r*.76,r,1.22,12,1,true),mats.steel,x,y+.94,z);shell.name=p.id+' / carénage tronconique';
+  cyl(x,y+1.62,z,r*.77,.23,'dark');cyl(x,y+1.77,z,r*.62,.13,'steel');
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,xx=x+Math.cos(a)*r*.84,zz=z+Math.sin(a)*r*.84;beam([xx,y+.43,zz],[x+Math.cos(a)*r*.68,y+1.55,z+Math.sin(a)*r*.68],.16,'steel');
+   if(k%2===0){const t=a+.16;beam([x+Math.cos(t)*r*.92,y+.62,z+Math.sin(t)*r*.92],[x+Math.cos(t)*r*.74,y+1.42,z+Math.sin(t)*r*.74],.075,'pink','cyl');}}
+  for(const q of [-1,1]){pipe([x+q*r*.76,y+.44,z-r*.32],[x+q*r*.76,y+2.55,z-r*.32],.15);cyl(x+q*r*.76,y+2.53,z-r*.32,.22,.15,'steel');}
+ }
  const fx=feature.x,fy=feature.y,fz=feature.z;
  // Red ORDRE visage: luminous faceted projection, eyes and data rings.
  const face=new T.Group();face.position.set(fx,fy+3.8,fz);root.add(face);const wire=new T.MeshBasicMaterial({color:0xff3150,wireframe:true,transparent:true,opacity:.75});const o=new T.Mesh(new T.IcosahedronGeometry(2,3),wire);o.scale.set(.81,1.12,.5);face.add(o);for(const q of [-1,1]){const e=new T.Mesh(new T.BoxGeometry(.7,.12,.13),mats.red);e.position.set(q*.62,.35,1.02);face.add(e);}const mouth=new T.Mesh(new T.BoxGeometry(.75,.09,.09),mats.red);mouth.position.set(0,-.8,.88);face.add(mouth);focal=face;
