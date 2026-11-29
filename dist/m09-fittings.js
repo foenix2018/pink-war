@@ -1,4 +1,4 @@
-import {Assembly, bevelBox, matrix} from './geo.js';
+import {Assembly, bevelBox, matrix, limb} from './geo.js';
 import {createNeonFixtures} from './neon-fixtures.js';
 import {DATA} from './m09-layout.js';
 
@@ -104,6 +104,20 @@ export function gardenEquipment(T, root, asset, materials) {
     const a = .40 + i * Math.PI / 2;
     units.push({x:treatment.x+Math.sin(a)*10.57,y:treatment.y+.902,z:treatment.z+Math.cos(a)*10.57,rotation:a});
   }
+  // Physical flexible feed hoses and ferrules on the existing hydroponic mounts.
+  // Build a single reusable assembly and instance it; never extend the collider into the walkway.
+  const hoseMat=new T.MeshStandardMaterial({color:0x202c2a,roughness:.91,metalness:.08});
+  const ferruleMat=new T.MeshStandardMaterial({color:0x879c96,roughness:.44,metalness:.72});
+  const hoseGeo=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.18,.45,-.035),new T.Vector3(-.27,.32,-.06),new T.Vector3(-.10,.18,-.09),new T.Vector3(.15,.22,-.07),new T.Vector3(.20,.45,-.035)]),12,.023,6,false);
+  const ferruleGeo=new T.CylinderGeometry(.034,.034,.075,8);
+  const fittingsMesh=new T.InstancedMesh(hoseGeo,hoseMat,mounts.length);
+  const ferrules=new T.InstancedMesh(ferruleGeo,ferruleMat,mounts.length*2);
+  const fittingPose=new T.Object3D();
+  mounts.forEach((p,i)=>{
+    fittingPose.position.set(p.x,p.y,p.z);fittingPose.updateMatrix();fittingsMesh.setMatrixAt(i,fittingPose.matrix);
+    for(const [k,dx] of [-.18,.20].entries()){fittingPose.position.set(p.x+dx,p.y+.45,p.z-.035);fittingPose.updateMatrix();ferrules.setMatrixAt(i*2+k,fittingPose.matrix);}
+  });
+  for(const m of [fittingsMesh,ferrules]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;root.add(m);}
   const signal = new T.MeshBasicMaterial({color:pink,toneMapped:false});
   const stamp = new T.Object3D(), meshes = [];
   for (const p of asset.primitives) {
@@ -125,9 +139,10 @@ export function gardenEquipment(T, root, asset, materials) {
   }
   return {
     setPowered(power) { signal.color.setHex(power ? pink : 0x88d4a7); },
-    stats: () => ({irrigation:mounts.length,janus:units.length,triangles:asset.triangles}),
+    stats: () => ({irrigation:mounts.length,janus:units.length,triangles:asset.triangles,feedHoses:mounts.length}),
     dispose() {
       for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
+      for(const mesh of [fittingsMesh,ferrules]){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}hoseMat.dispose();ferruleMat.dispose();
       signal.dispose();
     },
   };
