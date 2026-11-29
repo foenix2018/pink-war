@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js';
 import {createM11Materials} from './m11-materials.js';
@@ -210,11 +211,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  buildM11Aircraft(T,kit,low);
  kit.finish();
  const markerGeometry=new T.TorusGeometry(.43,.026,6,24);
- for(const it of L.INTERACTIONS){
-  const r=mesh(markerGeometry,M.blue.clone(),[it.x,it.y+.052,it.z],'Repère de mission · '+it.id,true);
-  r.rotation.x=-Math.PI/2;
-  markers.set(it.id,{r,done:false,active:false});
- }
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
   const marker=markers.get(id);
