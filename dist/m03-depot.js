@@ -1,3 +1,4 @@
+import {installWallFinish} from './architecture-finish.js';
 import {createFunctionalProp} from './functional-props.js';
 // MISSION 03 — the three added places, drawn to match their collision boxes in m03-layout.js:
 //  · the Directoire logistics depot (interior of the east warehouse): steel-clad shell with a dock door on the avenue,
@@ -49,6 +50,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
 
   // ---------- Depot ----------
   const D = DEPOT, obstacles = extraObstacles();
+  stats.architectureFinish=installWallFinish(T,group,obstacles.filter(o=>['depot','factory'].includes(o.look)),{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.clad}});
   for (const o of obstacles.filter(o => o.look === 'depot')) { // shell: cladding outside, lighter lining inside
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, y1 = o.y || 0, y2 = y1 + o.height;
     solid(M.clad, x1, x2, y1, y2, z1, z2, 3);
