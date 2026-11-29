@@ -383,6 +383,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
       ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      // Architectural expansion joints and suspended metal channels sit against the ceiling.
+      if(r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
+        const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
+        for(const x of [r.x1+.22,r.x2-.22])piece(M.dark,x,y,(r.z1+r.z2)/2,.11,.08,d-.44);
+        for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);
+        if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
+      }
     }
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
