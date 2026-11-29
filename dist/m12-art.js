@@ -150,7 +150,21 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let j=1;j<=rings;j++)for(let i=0;i<segments;i++){beam(dp(i,j),dp(i+1,j),.07,'steel');beam(dp(i,j),dp(i,j-1),.07,'steel');if((i+j)%2===0)beam(dp(i,j),dp(i+1,j-1),.055,'steel');}
  for(let i=0;i<segments;i++){let p=dp(i,rings);if(!nearRoute(p[0],p[2],y0,4.5))beam([p[0],p[1],p[2]],[p[0],y0+.05,p[2]],.12,'steel');if(i%4===0&&!nearRoute(p[0],p[2],y0,4.5))box(p[0],y0+.4,p[2],.35,.8,.35,'blue');}
  for(let j=0;j<segments;j++){const a=j/segments*2*Math.PI,b=(j+1)/segments*2*Math.PI;if(!nearRoute(cx+16.7*Math.cos((a+b)/2),cz+16.7*Math.sin((a+b)/2),y0,4.8))beam([cx+16.7*Math.cos(a),y0+.22,cz+16.7*Math.sin(a)],[cx+16.7*Math.cos(b),y0+.22,cz+16.7*Math.sin(b)],.28,'steel');if(j%4===0){const x=cx+15.9*Math.cos(a),z=cz+15.9*Math.sin(a);if(!nearRoute(x,z,y0,4.5)){box(x,y0+.35,z,.65,.7,.65,'dark');box(x,y0+.73,z,.28,.08,.28,'blue');}}}sign('AEGIS · RÉSONANCE',5,23,-27,12,2.1);cyl(5,16.015,-44,6,.03,'dark');
- for(const r of [2.5,4.5,6]){let ring=mesh(new T.TorusGeometry(r,.065,6,64),mats.blue,5,16.14,-44);ring.rotation.x=-Math.PI/2;}
+ // AEGIS resonance installation: physical emitters on opposite sides of the chamber,
+ // outside the central walkable synchronization area. No luminous targets on the floor.
+ for(const q of [-1,1]){
+  const x=5+q*4.6,z=-44,y=16;
+  box(x,y+.08,z,1.25,.16,.92,'steel');
+  for(const a of [-1,1])beam([x+a*.42,y+.16,z-.29],[x+a*.24,y+1.65,z],.12,'steel','cyl');
+  cyl(x,y+.28,z,.37,.24,'dark');cyl(x,y+.92,z,.23,1.08,'steel');
+  for(const v of [.53,.87,1.21])cyl(x,y+v,z,.29,.075,'dark');
+  const head=mesh(new T.SphereGeometry(.27,compact?12:20,10),mats[q<0?'pink':'blue'],x,y+1.75,z);
+  head.name=q<0?'AEGIS / émetteur CAR-14':'AEGIS / émetteur GAB-1';
+  box(x,y+1.17,z+.36,.39,.25,.13,'dark');box(x,y+1.19,z+.44,.27,.15,.035,q<0?'pink':'blue');
+  sign(q<0?'CAR-14':'GAB-1',x,y+1.43,z+.43,.63,.17,'#e1e9ef');
+  for(const a of [-1,1])box(x+a*.40,y+.075,z+.58,.10,.15,.20,'dark');
+ }
+
  for(const x of [-5,15]){equipment(x,-49,16);light(x,19,-49,0x4cb8ff,22,13);}
  orbA=mesh(new T.SphereGeometry(.43,20,12),mats.pink.clone(),3.8,18.4,-44);orbB=mesh(new T.SphereGeometry(.43,20,12),mats.blue.clone(),6.2,18.4,-44);orbA.visible=orbB.visible=false;
  shieldDome=mesh(new T.SphereGeometry(6,28,14,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0x88bfff,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false,toneMapped:false}),5,16,-44);shieldDome.visible=false;
@@ -166,7 +180,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Waterfalls below platforms, actual curved mesh and animated water texture.
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d');wctx.fillStyle='#507e99';wctx.fillRect(0,0,128,256);for(let i=0;i<180;i++){wctx.fillStyle='rgba(225,247,255,'+(.12+rnd()*.45)+')';wctx.fillRect(rnd()*128,rnd()*256,1+rnd()*4,12+rnd()*65);}const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(2,2);wt.colorSpace=T.SRGBColorSpace;textures.push(wt);
  for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){const h=y+25,g=new T.PlaneGeometry(w,h,3,12),p=g.attributes.position;for(let j=0;j<p.count;j++){let t=(h/2-p.getY(j))/h;p.setZ(j,4.5*t*t);}g.computeVertexNormals();falls.push(mesh(g,new T.MeshStandardMaterial({map:wt,color:0xb8dfed,roughness:.36,side:T.DoubleSide}),x,y-h/2,z));}
- // Objective floor rings use shared mission state.
+ // Physical mission stations use shared mission state.
  for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:12,low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Architectural identity, facade paneling and external service walkways (outside the navigation centreline).
  sign('REFUGE AEGIS',-76,1.1,48.04,12,3.2,'#f0dcf5');sign('AEGIS',118,.4,62.0,10,2.8,'#c7eaff');
