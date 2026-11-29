@@ -345,7 +345,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
     // The obstacle/layout object remains the authority for physics and objectives.
     const replacements={bed:'bed',desk:'desk','radio-rack':'rack',
       console:'console',batteries:'batteries','security-desk':'security-desk',
-      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate',barricade:'barrier',cabinet:'cabinet',container:'container','control-post':'booth'};
+      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate',barricade:'barrier',cabinet:'cabinet',container:'container','control-post':'terminal'};
     const type=replacements[o.kind];
     if(type){
       const model=createFunctionalProp(T,type,{w,d,h,low,M});

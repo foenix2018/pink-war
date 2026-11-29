@@ -170,7 +170,7 @@ export function createM04Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if(isForklift)model.rotation.y=Math.PI/2;
       model.position.set(o.x,0,o.z);add(model);return;
     }
-    const trueShapes={'guard-post':'guardhouse',tank:'tank',piperack:'piperack',coolant:'coolant'};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
+    const trueShapes={'guard-post':'guardhouse',tank:'coolant',piperack:'piperack',coolant:'coolant'};if(trueShapes[o.kind]){const kind=trueShapes[o.kind];const model=createFunctionalProp(T,kind,{w,d,h,low,compact:low,M,fitEnvelope:true});model.position.set(o.x,o.y||0,o.z);add(model);return;}
     switch (o.kind) {
       case 'train': {
         for(const [x,name] of [[-16,'LOCO'],[-4,'SAN'],[9,'SAN'],[20,'FRET']]){

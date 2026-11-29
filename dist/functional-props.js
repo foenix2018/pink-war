@@ -144,7 +144,7 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    frustum(shadow,[x,H*.10,0],r*.9,r*1.05,H*.17,[0,0,0],8);
    const g=new T.CylinderGeometry(r,r*.72,H*.68,low?8:16,1,true);a.add(g,body,matrix([x,H*.49,0]),!low);g.dispose();
    tor(steel,[x,H*.83,0],r*.98,r*.07,[Math.PI/2,0,0]);
-   cyl(kind==='slag'?warm:shadow,[x,H*.33,0],r*.77,H*.07);
+   cyl(kind==='slag'?material('molten','moltenHot','amber','yellow'):i===1?material('molten','amber','yellow'):shadow,[x,H*.33,0],r*.77,H*.07);
    for(const q of [-1,1]){rod(steel,[x+q*r*.73,H*.24,0],[x+q*r,H*.80,0],r*.09);tor(shadow,[x+q*r*.87,H*.69,0],r*.15,r*.04);}
   }
  }

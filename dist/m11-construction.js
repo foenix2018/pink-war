@@ -172,11 +172,17 @@ export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
  };
  box([x,y+h/2,z],[w,h,d],m);
  box([x,y+.23,z],[w+.13,.43,d+.13],'wetRock');
- box([x,y+h+.15,z],[w+.34,.28,d+.34],'concrete');
- for(const side of [-1,1]){
-  box([x,y+h+.41,z+side*d*.49],[w+.48,.24,.18],'edge');
-  box([x+side*w*.5,y+h+.41,z],[.18,.24,d-.08],'edge');
+ // Real roof profiles vary with the building's architectural function.
+ const rY=y+h+.06,hw=w*.5+.10,hd=d*.5+.10,rise=Math.min(2.5,Math.max(.8,w*.15));
+ const P=variant==='civic'?[[-1,0],[0,1],[1,0]]:variant==='helix'?[[-1,0],[-.70,.70],[.70,.70],[1,0]]:[[-1,0],[-.62,.62],[.62,.62],[1,0]];
+ for(let i=0;i<P.length-1;i++){const [u,v]=P[i],[U,V]=P[i+1],a=x+u*hw,b=x+U*hw,ya=rY+v*rise,yb=rY+V*rise;
+  quad([a,ya,z-hd],[a,ya,z+hd],[b,yb,z+hd],[b,yb,z-hd],variant==='civic'?'brick':'edge');
+  quad([b,yb-.09,z-hd],[b,yb-.09,z+hd],[a,ya-.09,z+hd],[a,ya-.09,z-hd],'paint');
+  for(const q of [-1,1]){const zz=z+q*hd;const A=[a,rY,zz],B=[b,rY,zz],C=[b,yb,zz],D=[a,ya,zz];q===1?quad(A,B,C,D,m):quad(D,C,B,A,m);}
+  rod([a,ya+.025,z-hd],[a,ya+.025,z+hd],.055,'edge');
+  for(let zz=z-hd;zz<=z+hd+.01;zz+=2.8)rod([a,ya+.035,zz],[b,yb+.035,zz],.045,'edge');
  }
+ for(const q of [-1,1])rod([x+q*hw,rY-.06,z-hd],[x+q*hw,rY-.06,z+hd],.085,'edge');
  for(const axis of ['z','x'])for(const n of [-1,1]){
   const span=axis==='x'?d:w;
   const count=Math.max(1,Math.floor(span/(variant==='helix'?3.55:3.2))),bay=span/count;
@@ -221,20 +227,25 @@ export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
 
 export function watchTower(k,x,z,y,h){
  const {box,rod,cylinder}=k;
- box([x,y+h*.5,z],[3.69,h,3.69],'paint');
+ // Closed octagonal base, tapered shaft, actual vertical service ribs.
+ box([x,y+.19,z],[3.69,.38,3.69],'paint');
+ cylinder([x,y+h*.51,z],1.80,h*.98,'paint');
+ for(let j=0;j<8;j++){const a=j*Math.PI/4;rod([x+Math.cos(a)*1.72,y+.40,z+Math.sin(a)*1.72],[x+Math.cos(a)*1.72,y+h-.12,z+Math.sin(a)*1.72],.105,'edge');}
+ for(let yy=y+1.1;yy<y+h-.4;yy+=2.1)cylinder([x,yy,z],1.79,.10,'edge');
  for(const sx of [-1,1])for(const sz of [-1,1]){
   box([x+sx*1.58,y+h*.5,z+sz*1.58],[.20,h,.20],'edge');
   rod([x+sx*1.62,y+h-1.48,z+sz*1.48],[x+sx*2.21,y+h-.18,z+sz*2.21],.116);
  }
  box([x,y+h,z],[4.65,.41,4.65],'steel');
- box([x,y+h+1.05,z],[3.36,1.68,3.36],'dark');
+ box([x,y+h+.39,z],[3.36,.36,3.36],'dark');
+ for(const sx of [-1,1])for(const sz of [-1,1])rod([x+sx*1.57,y+h+.51,z+sz*1.57],[x+sx*1.57,y+h+1.85,z+sz*1.57],.095,'edge');
  for(const s of [-1,1]){
   box([x,y+h+1.14,z+s*1.703],[2.82,1.04,.069],'coldglass');
   box([x+s*1.703,y+h+1.14,z],[.069,1.04,2.82],'coldglass');
   box([x,y+h+1.14,z+s*1.77],[.105,1.14,.091],'edge');
   box([x+s*1.77,y+h+1.14,z],[.091,1.14,.105],'edge');
  }
- box([x,y+h+2.0,z],[4.47,.38,4.47],'paint');
+ cylinder([x,y+h+2.0,z],2.17,.29,'paint');cylinder([x,y+h+2.24,z],1.86,.18,'edge');
  for(const s of [-1,1]){
   cylinder([x+s*1.86,y+h+2.27,z+1.78],.11,.31,'edge');
   cylinder([x+s*1.86,y+h+2.47,z+1.78],.063,.13,'red');
