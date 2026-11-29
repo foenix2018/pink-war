@@ -1,3 +1,4 @@
+import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -300,7 +301,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
   // Blender centrepieces (pump, valve, relay cabinets, pipe bundles); the code-built boxes are the fallback.
-  function fallbackModels(list) { for (const o of list) { const h = o.height; box(o.kind === 'relay' ? M.graphite : M.plate, o.x - o.hx, o.x + o.hx, 0, h, o.z - o.hz, o.z + o.hz); } }
+  function fallbackModels(list) { for(const o of list){const p=createFunctionalProp(T,o.kind==='pump'?'pump':o.kind==='valve'?'pipe-rack':'cabinet',{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y||0,o.z);add(p);} }
   function loadModels() {
     if (!deferredModels.length) return;
     const list = deferredModels.splice(0);
@@ -316,9 +317,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     switch (o.kind) {
       case 'wagons': for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 4, low, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, 0, 97.5); add(car); } break;
       case 'truck': aegisTruck(o.x, o.z, w, d); break;
-      case 'container': box(M.rust, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 + .3 + k * (w - .6) / 8, .1, z2 + .01, .05, h - .2, .02); break;
+      case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
-      case 'crates': case 'pallets': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.rust, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
+      case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
       case 'press': box(M.yellow, x1, x2, 0, h * .4, z1, z2); box(M.dark, x1 + .3, x2 - .3, h * .4, h, z1 + .3, z2 - .3); piece(M.steel, o.x, h, o.z, w * .6, .3, d * .6); break;
       case 'furnace': {
