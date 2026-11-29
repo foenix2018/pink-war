@@ -1,3 +1,4 @@
+import {createFunctionalProp} from './functional-props.js';
 // MISSION 03 — the three added places, drawn to match their collision boxes in m03-layout.js:
 //  · the Directoire logistics depot (interior of the east warehouse): steel-clad shell with a dock door on the avenue,
 //    polished slab with painted aisles, pallet racks loaded with boxes, containers, crates, roof trusses, high-bay
@@ -85,7 +86,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   obstacles.filter(o => o.kind === 'container' && o.x > D.x1 && o.x < D.x2 && o.z > D.z1 && o.z < D.z2).forEach((o, i) => { const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
     solid(i ? M.contB : M.contA, x1, x2, .12, o.height, z1, z2, 2.4); for (const x of [x1 + .07, x2 - .07]) for (const z of [z1 + .07, z2 - .07]) solid(M.steel, x - .09, x + .09, 0, o.height + .04, z - .09, z + .09);
     for (const k of [-.5, .5]) solid(M.dark, o.x + k - .02, o.x + k + .02, .3, o.height - .3, z2, z2 + .04); });
-  for (const o of obstacles.filter(o => o.look === 'depot-crate')) { solid(M.wood, o.x - o.hx, o.x + o.hx, 0, .14, o.z - o.hz, o.z + o.hz); solid(M.cardboard, o.x - o.hx + .04, o.x + o.hx - .04, .14, o.height, o.z - o.hz + .04, o.z + o.hz - .04, 1); }
+  for (const o of obstacles.filter(o => o.look === 'depot-crate')) { const model=createFunctionalProp(T,'crate-stack',{w:o.hx*2,d:o.hz*2,h:o.height,low,M:{...M,paintedMetal:M.cardboard}});model.position.set(o.x,0,o.z);group.add(model); }
   // The convoy's energy cells behind the control: two pallets of glowing cells.
   const cell = INTERACTIONS.find(i => i.id === 'cellules');
   for (const dz of [-1.6, 1.6]) { const x = cell.x + 1.3, z = cell.z + dz; solid(M.wood, x - .55, x + .55, 0, .14, z - .5, z + .5);
