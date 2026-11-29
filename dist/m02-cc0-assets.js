@@ -11,14 +11,14 @@ export function m02Mounts(low=false){
  const groups={pipes:[],camera:[],meters:[]};
  for(let i=0;i<7;i++)for(const side of [-1,1]){
   if((i===2&&side===-1)||(i===3&&side===1))continue;
-  if(low&&(i%2===1))continue;
+  if(low&&i!==0&&i!==1&&i!==4)continue;
   const idx=i+(side>0?4:0),w=18+(idx%3)*3;
   const x=side*(Math.max(23+(idx%2)*3,13.6+w/2)-w/2-.09);
   const z=65-i*22,yaw=-side*Math.PI/2;
   // Face the street, on the actual outer masonry piers; never in an entrance.
   if(i%2===0)groups.pipes.push({x,y:.08,z:z-7.94,yaw});
   if(i%2===0)groups.camera.push({x,y:3.03,z:z+7.94,yaw});
-  if(i%2===1||low)groups.meters.push({x,y:.26,z:z+7.94,yaw});
+  if(i%2===1)groups.meters.push({x,y:.26,z:z+7.94,yaw});
  }
  return groups;
 }
@@ -32,7 +32,29 @@ async function fetchGLB(url){
   return b;
  }finally{clearTimeout(timer);}
 }
+// Keep the fallback draw calls batched while the optional model downloads.
+function batchCrateFallback(T,root,crates){
+ const meshes=crates.flatMap(p=>p.fallback),groups=new Map();
+ if(!meshes.length||meshes.some(m=>!m.isMesh||m.parent!==root||Array.isArray(m.material)))return;
+ const stage=new T.Group();stage.name='M02 / crate fallback';
+ try{
+  for(const m of meshes){
+   const key=[m.geometry.uuid,m.material.uuid,m.castShadow,m.receiveShadow].join(':');
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(m);
+  }
+  for(const group of groups.values()){
+   const m=group[0],batch=new T.InstancedMesh(m.geometry,m.material,group.length);
+   batch.castShadow=m.castShadow;batch.receiveShadow=m.receiveShadow;
+   group.forEach((mesh,i)=>{mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix);});
+   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();stage.add(batch);
+  }
+  root.add(stage);meshes.forEach(m=>m.removeFromParent());
+  crates.forEach(p=>p.fallback=[stage]);
+ }catch(error){stage.removeFromParent();console.warn('M02 fallback batching skipped',error);}
+}
 export function installM02Assets(T,root,{low=false,crates=[]}={}){
+ batchCrateFallback(T,root,crates);
  const placements={...m02Mounts(low),crate:crates};
  const stats={requested:Object.keys(M02_ASSETS).length,loaded:0,failed:0,instances:0,triangles:0,batches:0,replaced:0};
  const done=(async()=>{
