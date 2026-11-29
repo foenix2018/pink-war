@@ -338,7 +338,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
       case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
-      case 'press': box(M.yellow, x1, x2, 0, h * .4, z1, z2); box(M.dark, x1 + .3, x2 - .3, h * .4, h, z1 + .3, z2 - .3); piece(M.steel, o.x, h, o.z, w * .6, .3, d * .6); break;
+      case 'press': {const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
         box(M.refractory,x1,x2,0,.65,z1,z2);
@@ -370,7 +370,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         forge.channel=channel;break;
       }
       case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } for(let k=0;k<10;k++){const t=k*TAU/10;piece(M.oxidised,o.x+Math.cos(t)*o.hx*.93,.25,o.z+Math.sin(t)*o.hx*.93,.19,h-.45,.19);}for(const yy of [.28,h-.18]){const r=new T.Mesh(new T.TorusGeometry(o.hx*(yy>.5?1.13:1),.10,6,32),M.steel);r.rotation.x=Math.PI/2;r.position.set(o.x,yy,o.z);add(r);}piece(M.steel, o.x, h, o.z, w + .2, .3, .3); break;
-      case 'moulds': for (let k = 0; k < 3; k++) { piece(M.dark, x1 + .9 + k * (w - 1.8) / 2, 0, o.z, 1.6, h, d); piece(k === 1 ? M.molten : M.soot, x1 + .9 + k * (w - 1.8) / 2, h, o.z, 1.2, .02, d - .4); } break;
+      case 'moulds': {for(let k=0;k<3;k++){const p=createFunctionalProp(T,'casting-mould',{w:w*.27,d:d*.94,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x+(k-1)*w/3,0,o.z);add(p);}break;}
       case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
       case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
@@ -389,7 +389,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         line.arms.push({ a1, a2, tip, phase: rng() * TAU }); break;
       }
       case 'parts': { const rack = createFunctionalProp(T, 'rack', { w: d, d: w, h, low, M }); rack.rotation.y = Math.PI / 2; rack.position.set(o.x, 0, o.z); add(rack); }
-        box(M.dark, x1, x2, 0, .2, z1, z2); for (const y of [.9, 1.8]) piece(M.steel, o.x, y, o.z, w, .08, d); for (let k = 0; k < 6; k++) piece(k % 2 ? M.graphite : M.rust, o.x, .98 + (k % 2) * .9, z1 + .5 + Math.floor(k / 2) * (d - 1) / 2, w * .8, .5, .6); break;
+        break;
       case 'core': {
         cylinder(M.dark, o.x, 1.5, o.z, o.hx, 3, { segments: 32 }); cylinder(M.graphite, o.x, 8, o.z, o.hx - 1.6, 10, { segments: 24, r2: o.hx - 2.4 });
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; piece(M.yellow, o.x + Math.cos(a) * (o.hx + .2), 0, o.z + Math.sin(a) * (o.hx + .2), .5, 3.2, .5, -a); }
@@ -398,7 +398,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const rings = []; for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(3.6 + k, .07, 6, 48), additive(0xff3b4e, .55)); r.position.set(o.x, 5 + k * 3, o.z); r.rotation.x = Math.PI / 2; add(r); rings.push(r); }
         Object.assign(forge, { eye, rings }); break;
       }
-      case 'mould-block': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.rust, o.x, h, o.z, w, .05, d); break;
+      case 'mould-block': {const p=createFunctionalProp(T,'casting-mould',{w,d,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x,0,o.z);add(p);break;}
       default: break;
     }
   }
