@@ -16,7 +16,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
   const devices = new Map();
   for (const it of INTERACTIONS) {
     const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); root.add(g);
-    const station=createObjectiveStation(T,g,it,{low,local:true});
+    const station=createObjectiveStation(T,g,it,{chapter:7,low,local:true});
     devices.set(it.id,{it,g,station,done:false,available:false});
   }
   // ---------- Portals of ORDRE ----------
