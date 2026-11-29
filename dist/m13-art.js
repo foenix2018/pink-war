@@ -131,7 +131,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let i=0;i<(compact?8:14);i++){const x=-165+i*330/(compact?7:13),z=-95+Math.sin(i*2.1)*34;const o=new T.Sprite(mistMat);o.position.set(x,-21,z);o.scale.set(45,11,1);root.add(o);mist.push({o,x,z,y:-21,phase:rnd()*6.28});}
  for(let i=0;i<65;i++){const x=(rnd()-.5)*380,z=-125-rnd()*100,h=12+rnd()*43;box(x,-23+h/2,z,5+rnd()*8,h,5+rnd()*8,'dark');for(let j=0;j<h-3;j+=4)box(x,-22+j,z+3.1,2,.3,.1,rnd()<.25?'pink':'warm');}
  for(let i=0;i<65;i++){const x=(rnd()-.5)*380,z=(rnd()-.5)*270;if(L.inside(x,z))continue;inst('rock','rock',x,-21,z,8+rnd()*13,12+rnd()*15,8+rnd()*12);}
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:13,low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Detailed workstations, coolant circuits and cabinets, bounded by shared physics footprints.
  function detailProp(s){const {x,z,w,d,h}=s;const Y=s.y;
  if(s.material==='desk'){box(x,Y+.12,z,w*.88,.24,d*.92,'rubber');for(const q of [-1,1]){box(x+q*w*.35,Y+.49,z,w*.22,.76,d*.83,'dark');for(let k=0;k<3;k++)box(x+q*w*.35,Y+.27+k*.19,z+d*.43,w*.16,.035,.04,'steel');}box(x,Y+.91,z,w,.12,d,'steel');box(x,Y+1.03,z-d*.27,w*.56,.12,d*.35,'dark');box(x,Y+1.12,z-d*.28,w*.48,.035,d*.26,'blue');for(let k=0;k<9;k++)box(x-w*.36+k*w*.08,Y+.99,z+d*.19,w*.048,.025,d*.12,'rubber');for(const q of [-1,1])box(x+q*w*.43,Y+1.04,z-d*.28,.12,.12,.12,'warm');}
