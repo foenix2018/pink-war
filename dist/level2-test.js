@@ -185,7 +185,7 @@ function sign(text,x,y,z,width,color,side=1){
  const group=districtSigns.create(text,{width,height:width*.31});group.position.set(x,y,z);group.rotation.y=-side*Math.PI/2;root.add(group);return group;
 }
 
-function mark(o,index){const station=createObjectiveStation(T,root,{...o,id:'street-'+index,number:index+1},{low:low()});beacons.push({station,index});}
+function mark(o,index){const station=createObjectiveStation(T,root,{...o,id:'street-'+index,number:index+1},{chapter:2,low:low()});beacons.push({station,index});}
 function pipesAlongFacade(x,z,len,height){
  for(let j=0;j<2;j++){const xx=x+(x>0?-.11:.11),zz=z-len/2+.9+j*1.15;
   beam([xx,1,zz],[xx,height-1,zz],.09,j?materials.rust:materials.iron,7);
