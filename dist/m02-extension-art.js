@@ -8,6 +8,7 @@ import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
 import {createLivedInDressing} from './vesper-lived-in.js';
+import {detailInterior,installInteriorAssets} from './m02-interior-detail.js';
 // M02 extension dressing: the enclave of the covered market (stalls turned into barricades and beds, dormitory
 // tents, kitchen, school corner, water purifier, dispensary, radio room, the service lift from the Archives) and
 // the transit tower held by HELIX Security (black, industrial white, safety red: scanner gates, data vault, loading
@@ -35,6 +36,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
 }
 
 export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0xff6fb4, webgpu=false, onDoorMotion = () => {} } = {}) {
+  let cc0Interior=null;
   const low = quality === 'low', rng = seeded(2202), worldFx=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M02 / enclave du marché et tour de transit'; scene.add(root);
   const details = createVesperProps(T, root, {low});
@@ -91,6 +93,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
     amber: glow(0xffb35c), cyan: glow(0x5fe0f0), green: glow(0x3dff8a), redGlow: glow(0xff3328), helix: glow(0xff2f45), rose: glow(accent)
   };
 
+  // Separate concrete treatments using the existing local Poly Haven scans.
+  // The vault is dry and cool; the dock has worn, darker concrete. Shared texture cache, separate materials.
+  M.vaultFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x929a9e,roughness:.85,label:'béton technique du coffre'});
+  M.dockFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
   // Shared physical surface channels for close-up furniture and equipment.
   for (const [keys,kind] of [
     [['wood','woodDark'],'wood'],[['fabric','blanket','sheet','tarp','tarpAmber'],'fabric'],
@@ -255,7 +261,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
-  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.tile, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.slab, dock: M.slab };
+  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.tile, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.vaultFloor, dock: M.dockFloor };
   function buildRooms() {
     for (const r of ROOMS) {
       // Street rooms lie over the street's own ground and asphalt (y ≤ .007).
@@ -612,7 +618,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
       placeFixtures(); buildRooms(); buildWalls(obstacles);
       for (const o of obstacles) if (o.extension) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
+      stats.interiorDetailPieces=detailInterior({M,piece,low});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); livedIn.build(obstacles); life.build();clinic.finish();
+      cc0Interior=installInteriorAssets(T,root,{low});
       fpsChapter=createFPSChapter(T,root,{chapter:'m02',obstacles:obstacles,areas:ROOMS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player = eye.position, { crank = false } = {}) {
@@ -647,6 +655,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
