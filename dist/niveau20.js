@@ -38,10 +38,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m20-layout.js';
-import {createM20Art} from './m20-art.js?v=m20-art-v1';
-import {createM20Mission} from './m20-mission.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js';
+import * as L from './m20-layout.js?v=m20-v2';
+import {createM20Art} from './m20-art.js?v=m20-art-v2';
+import {createM20Mission} from './m20-mission.js?v=m20-v2';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-v2';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -254,7 +254,7 @@ function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  const it=mission.interact();if(!it)return;audioReady();if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);
+ if(it.log)openDocument(it.log);else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
@@ -477,7 +477,7 @@ function updateHUD(){
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
- const hold=mission.hold,timer=$('timer');
+ const hold=mission.hold,timer=$('timer');art.setEngaged?.(hold?.name);
  if(hold){timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent=(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF')+' · '+Math.floor(hold.remaining/60)+':'+String(Math.floor(hold.remaining%60)).padStart(2,'0');$('timer-bar').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
  else timer.hidden=true;
  // The N-08: health, and how much it has learnt the player's position.
@@ -503,7 +503,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:area==='noyau',player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId});}
+  cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:L.ROOMS.some(r=>r.id===area),player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId});}
  if(epilogue){const p=L.MACHINES[1];camera.fov=52;camera.position.set(p.x+7,p.y+4,p.z+9);camera.lookAt(p.x,p.y+2.5,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}

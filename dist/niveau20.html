@@ -78,7 +78,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <div class="kicker">PINK WARS / ACTE V · LA DERNIÈRE VEILLE · CHAPITRE 20</div>
   <h1 id="panel-title">20 — LA DERNIÈRE VEILLE</h1>
   <p id="panel-text">Le canal est instable. GAB-1 et CAR-14 savent ce qu’il leur reste à faire.</p>
-  <p class="small" id="panel-small">AEGIS · corridor de séparation · 22 objectifs · 4 itinéraires secondaires et archives. Durée cible : 30 minutes.</p>
+  <p class="small" id="panel-small">AEGIS · 22 objectifs · commandes physiques, sas sécurisés et quatre itinéraires secondaires. Durée cible : 30 minutes.</p>
   <div class="chars"><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a></div>
   <button id="start" class="primary">COMMENCER</button>
   <button id="epilogue" class="primary" hidden>VOIR L’ÉPILOGUE 3D</button>
@@ -88,12 +88,12 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 </div></div>
 <script type="module">
 
-import {decorateShade} from './mission-briefing.js?v=m20-campaign-v1';
+import {decorateShade} from './mission-briefing.js?v=m20-campaign-v2';
 decorateShade(document.getElementById('shade'),{mission:20,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau20.html?character=lylu&renderer=webgl';
-import('./niveau20.js?v=m20-campaign-v1').catch(error=>{
+import('./niveau20.js?v=m20-campaign-v2').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}
