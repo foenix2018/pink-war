@@ -1,3 +1,4 @@
+import {footprintContains,solidCollider} from './world-collision.js';
 import {moveInArena} from './game-logic.js';
 
 export const PARTNER_RADIUS = .36;
@@ -11,9 +12,9 @@ export function partnerGround(game, x, z, elevation) {
   if (!Number.isFinite(y) || Math.abs(y - elevation) > STEP + .025) return null;
   for (const b of game.obstacles) {
     const base = b.y || 0, top = base + b.height;
-    if (b.walkableSurface || top <= y + .02 || base >= y + 1.8) continue;
+    if (!solidCollider(b) || b.walkableSurface || top <= y + .02 || base >= y + 1.8) continue;
     if (b.stairBody && Math.abs(x - b.x) < b.hx - .08 && top <= y + .62) continue;
-    if (Math.abs(x - b.x) < b.hx + PARTNER_RADIUS && Math.abs(z - b.z) < b.hz + PARTNER_RADIUS) return null;
+    if (footprintContains(b,x,z,PARTNER_RADIUS)) return null;
   }
   return {x, z, elevation: y};
 }

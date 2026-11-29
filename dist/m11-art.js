@@ -180,9 +180,8 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   box([x,3.43,-37.71],[2.8,40.95,1.9],'wetRock');
   box([x,22.79,-36.71],[2.92,.56,1.89],'concrete');
  }
- for(const z of [-34,-56])for(let i=0;i<4;i++){
-  sector('Garde-corps de crête '+i);
-  railM11(kit,[-22+i*32,25,z],[10+i*32,25,z]);
+ for(const [i,[a,b]] of L.CREST_RAILS.entries()){
+  sector('Garde-corps de crête '+i%4);railM11(kit,a,b);
  }
  sector('Plaques du barrage');
  trimSign('ORDRE','COMPLEXE HYDRAULIQUE OUEST',[-9,20.5,-37.96],0,6.9,1.24,'ordre');

@@ -1,3 +1,4 @@
+import {footprintContains,bodyOverlapsHeight} from '../dist/world-collision.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ const storage=()=>{const values=new Map();return{getItem:k=>values.get(k)||null,
 function fixture(hero='ghju',store=storage(),resume=false){
  const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),hero),m=createM09Mission({game:g,characterId:hero,storage:store});m.start({resume});g.invulnerable=1e8;return{g,m,store};
 }
-const blocking=(p,boxes,r=.55)=>boxes.filter(b=>p.height<(b.y||0)+b.height-.02&&p.height+1.8>(b.y||0)&&Math.abs(p.x-b.x)<b.hx+r&&Math.abs(p.z-b.z)<b.hz+r);
+const blocking=(p,boxes,r=.55)=>boxes.filter(b=>!b.walkableSurface&&bodyOverlapsHeight({...p,elevation:p.height},b)&&footprintContains(b,p.x,p.z,r));
 const place=(g,p)=>Object.assign(g.player,{x:p.x,z:p.z,elevation:g.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0});
 
 test('the authored map preserves the nine ordered sites, left conservatories, central ascent and eastern exfiltration',()=>{

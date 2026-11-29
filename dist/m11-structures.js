@@ -1,5 +1,5 @@
 import {bevelBox,loft} from './geo.js';
-import {FLOORS,ROUTE} from './m11-layout.js';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS} from './m11-layout.js';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;
@@ -20,47 +20,24 @@ export function buildM11Roads(k){
    }
   }
  }
- // Platforms are already physical surfaces. Render only the exposed part of
- // each ramp, leaving the original traversal equation and collider boxes intact.
- let spans=0;
- for(let i=1;i<ROUTE.length;i++){
-  const a=ROUTE[i-1],b=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len;
-  const pos=(t,s=0)=>[a[0]+dx*t+nx*s,a[1]+(b[1]-a[1])*t,a[2]+dz*t+nz*s];
-  const visible=(x,y,z)=>!FLOORS.some(f=>x>f.x1+.012&&x<f.x2-.012&&z>f.z1+.012&&z<f.z2-.012&&y<=f.height+.035);
-  const across=[-2.895,-1.45,0,1.45,2.895],n=Math.ceil(len/1.1);
-  const railStarts=[null,null];
-  sector(i<4?'Passerelle civile':i<11?'Montée au barrage':'Rampe AEGIS');
-  for(let j=0;j<n;j++){
-   const begin=j/n,end=(j+1)/n,mid=(begin+end)*.5;
-   let any=false;
-   for(let m=1;m<across.length;m++){
-    const l=across[m-1],r=across[m];
-    if(!visible(...pos(mid,(l+r)*.5)))continue;
-    const at=(t,s)=>{const p=pos(t,s);p[1]+=.008;return p;};
-    quad(at(begin,r),at(begin,l),at(end,l),at(end,r),'deck');any=true;
-   }
-   if(any)spans++;
-   for(const [edge,s] of [-2.9,2.9].entries()){
-    if(visible(...pos(mid,s))&&Math.abs(b[1]-a[1])>.45){
-     if(railStarts[edge]===null)railStarts[edge]=begin;
-    }else if(railStarts[edge]!==null){
-     sideRail(railStarts[edge],begin,s);railStarts[edge]=null;
-    }
-   }
-  }
-  for(const [edge,s] of [-2.9,2.9].entries())if(railStarts[edge]!==null)sideRail(railStarts[edge],1,s);
-  function sideRail(start,end,s){
-   const f=pos(start,s),t=pos(end,s);
-   rod([f[0],f[1]-.10,f[2]],[t[0],t[1]-.10,t[2]],.137,'edge');
-   rod([f[0],f[1]+1.04,f[2]],[t[0],t[1]+1.04,t[2]],.045,'edge');
-   const steps=Math.max(1,Math.ceil((end-start)*len/3));
-   for(let j=0;j<=steps;j++){
-    const [x,y,z]=pos(start+(end-start)*j/steps,s);
-    rod([x,y,z],[x,y+1.04,z],.031,'edge');
-   }
+ // The geometry uses exactly the same exposed sections as the collision slabs.
+ let lastIndex=-1;
+ const raise=p=>[p[0],p[1]+.008,p[2]];
+ for(const {index,lanes} of ROAD_SPANS){
+  if(index!==lastIndex){sector(index<4?'Passerelle civile':index<11?'Montée au barrage':'Rampe AEGIS');lastIndex=index;}
+  for(const [a,laterA,b,laterB] of lanes)quad(raise(laterA),raise(a),raise(b),raise(laterB),'deck');
+ }
+ sector('Garde-corps des rampes');
+ for(const [f,t] of BRIDGE_RAILS){
+  rod([f[0],f[1]-.10,f[2]],[t[0],t[1]-.10,t[2]],.137,'edge');
+  rod([f[0],f[1]+1.04,f[2]],[t[0],t[1]+1.04,t[2]],.045,'edge');
+  const steps=Math.max(1,Math.ceil(Math.hypot(t[0]-f[0],t[2]-f[2])/3));
+  for(let j=0;j<=steps;j++){
+   const [x,y,z]=f.map((v,i)=>v+(t[i]-v)*j/steps);
+   rod([x,y,z],[x,y+1.04,z],.031,'edge');
   }
  }
- return spans;
+ return ROAD_SPANS.length;
 }
 export function buildM11Aircraft(T,k,low){
  const x=109,y=32,z=-71;

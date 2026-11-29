@@ -1,3 +1,4 @@
+import {colliderYaw,collisionNormal} from './world-collision.js';
 import {hasLocalFireSlot} from './enemy-engagement.js';
 // S-03: former municipal surveillance probes now controlled by the hostile AI.
 // Flight is simulated in three dimensions; roofs and catwalk undersides remain
@@ -12,21 +13,29 @@ export const PROBE = Object.freeze({radius: .9, height: 1.08, aimHeight: .55, ho
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 export function moveProbe(game, enemy, dx, dy, dz, segmentBox) {
-  const edge = 100 - PROBE.radius - 1;
+  const high = (enemy.worldBounds?.max ?? game.player?.worldBounds?.max ?? 99) - PROBE.radius;
+  const low = (enemy.worldBounds?.min ?? game.player?.worldBounds?.min ?? -99) + PROBE.radius;
   for (const [axis, delta] of [['x', dx], ['z', dz], ['elevation', dy]]) {
     if (Math.abs(delta) < 1e-9) continue;
     const start = {x: enemy.x, y: enemy.elevation + PROBE.aimHeight, z: enemy.z};
     const end = {...start}; const coordinate = axis === 'elevation' ? 'y' : axis;
-    end[coordinate] = axis === 'elevation' ? Math.max(PROBE.aimHeight + .15, start.y + delta) : clamp(start[coordinate] + delta, -edge, edge);
-    let nearest = 1;
+    end[coordinate] = axis === 'elevation' ? Math.max(PROBE.aimHeight + .15, start.y + delta) : clamp(start[coordinate] + delta, low, high);
+    const terrain=game.traversal?.traceGround;
+    const ground=terrain&&terrain({...start,y:start.y-PROBE.aimHeight},{...end,y:end.y-PROBE.aimHeight});
+    let nearest=ground==null?1:Math.max(0,ground-.01);
     for (const box of game.obstacles) {
       // Broad-phase rejection avoids constructing expanded boxes for buildings
       // far from this short flight segment. Include walkable slabs in flight.
-      if (Math.min(start.x, end.x) > box.x + box.hx + PROBE.radius || Math.max(start.x, end.x) < box.x - box.hx - PROBE.radius
-        || Math.min(start.z, end.z) > box.z + box.hz + PROBE.radius || Math.max(start.z, end.z) < box.z - box.hz - PROBE.radius) continue;
-      const hit = segmentBox(start, end, {...box, hx: box.hx + PROBE.radius, hz: box.hz + PROBE.radius,
-        y: (box.y || 0) - (PROBE.height - PROBE.aimHeight), height: box.height + PROBE.height});
-      if (hit !== null) nearest = Math.min(nearest, Math.max(0, hit - .01));
+      const reach = colliderYaw(box) ? Math.hypot(box.hx+PROBE.radius,box.hz+PROBE.radius) : 0;
+      const x = reach || box.hx + PROBE.radius, z = reach || box.hz + PROBE.radius;
+      if (Math.min(start.x,end.x) > box.x+x || Math.max(start.x,end.x) < box.x-x
+        || Math.min(start.z,end.z) > box.z+z || Math.max(start.z,end.z) < box.z-z) continue;
+      const expanded={...box,hx:box.hx+PROBE.radius,hz:box.hz+PROBE.radius,
+        y:(box.y||0)-(PROBE.height-PROBE.aimHeight),height:box.height+PROBE.height};
+      const hit=segmentBox(start,end,expanded);
+      if(hit===null)continue;
+      if(hit===0&&collisionNormal(start,expanded)[coordinate]*(end[coordinate]-start[coordinate])>0)continue;
+      nearest = Math.min(nearest, Math.max(0, hit - .01));
     }
     enemy[axis] += (end[coordinate] - start[coordinate]) * nearest;
   }

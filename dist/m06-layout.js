@@ -1,3 +1,4 @@
+import {rampCollision,slabCollision} from './world-collision.js';
 import {chapterCovers} from './fps-level-layout.js';
 // CHAPITRE 06 — « Le Cœur d’Acier » (bible « Les Héritiers du Silence », Acte II, chapitre 6). La fonderie
 // automatisée de Vesper-Nord, celle que nomment les bons de fabrication P-0 trouvés sous la Ligne 9 (chapitre 05).
@@ -133,9 +134,22 @@ export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
   return d.axis === 'x' ? box('door', d.centre - half, d.centre + half, d.fixed - .25, d.fixed + .25, 0, d.height + 2, extra) : box('door', d.fixed - .25, d.fixed + .25, d.centre - half, d.centre + half, 0, d.height + 2, extra);
 }
+// Thin covers follow the visible roof and deck, including real skylight openings.
+const physicalSurfaces=[
+ ...FLOORS.map(f=>{
+  const x=(f.x1+f.x2)/2,z=(f.z1+f.z2)/2;
+  if(f.ramp==='x')return rampCollision([f.x1,f.from,z],[f.x2,f.to,z],(f.z2-f.z1)/2,.16);
+  if(f.ramp==='z')return rampCollision([x,f.from,f.id==='rampe-pont'?-12:f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
+  return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
+ }),
+ ...AREAS.filter(a=>a.roof).flatMap(a=>Array.from({length:Math.ceil((a.z2-a.z1)/12)},(_,i)=>{
+  const z=a.z1+i*12,end=Math.min(a.z2,z+9);
+  return slabCollision((a.x1+a.x2)/2,(z+end)/2,a.roof+.08,(a.x2-a.x1)/2,(end-z)/2,.08,{kind:'toiture',surface:'metal'});
+ })),
+];
 export function buildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m06'), ...walls(), ...supports(), ...props(), ...DRESSING.map(d => at(d.kind, d.x, d.z, d.hx, d.hz, d.height, { surface: d.surface || 'metal', yaw: d.yaw })), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
+  return [...physicalSurfaces,...chapterCovers('m06'), ...walls(), ...supports(), ...props(), ...DRESSING.map(d => at(d.kind, d.x, d.z, d.hx, d.hz, d.height, { surface: d.surface || 'metal', yaw: d.yaw })), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 

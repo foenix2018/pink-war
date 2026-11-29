@@ -71,15 +71,33 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  function quad(p){const k=pos.length/3;for(const v of p){pos.push(...v);uv.push(v[0]/2.8,v[2]/2.8);}idx.push(k,k+1,k+2,k,k+2,k+3);}
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){const x1=xs[i],x2=xs[i+1],z1=zs[j],z2=zs[j+1],x=(x1+x2)/2,z=(z1+z2)/2;const f=L.FLOORS.filter(f=>x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2).sort((a,b)=>b.height-a.height)[0];if(!f)continue;const y=f.height;cells.push({x1,x2,z1,z2,y});box(x,y-.62,z,x2-x1,1.24,z2-z1,'concrete');box(x,y-12.8,z,x2-x1,24.36,z2-z1,'rock');quad([[x1,y+.008,z1],[x1,y+.008,z2],[x2,y+.008,z2],[x2,y+.008,z1]]);}
  const deck=new T.BufferGeometry();deck.setAttribute('position',new T.Float32BufferAttribute(pos,3));deck.setAttribute('uv',new T.Float32BufferAttribute(uv,2));deck.setIndex(idx);deck.computeVertexNormals();mesh(deck,mats.road,0,0,0);
- const floorAt=(x,z)=>L.FLOORS.filter(f=>x>=f.x1-.001&&x<=f.x2+.001&&z>=f.z1-.001&&z<=f.z2+.001).reduce((m,f)=>Math.max(m,f.height),-100);
- const nearRoute=(x,z,y,pad=4)=>L.ROUTE.some((a,i)=>{const b=L.ROUTE[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)));return Math.abs(a[1]+(b[1]-a[1])*t-y)<2.2&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<pad;});
- // Vertical concrete retaining walls, buttresses, maintenance girders and exposed-edge rails.
- for(const f of L.FLOORS){const y=f.height;for(const [a,b,nx,nz] of [[[f.x1,y,f.z1],[f.x2,y,f.z1],0,-1],[[f.x1,y,f.z2],[f.x2,y,f.z2],0,1],[[f.x1,y,f.z1],[f.x1,y,f.z2],-1,0],[[f.x2,y,f.z1],[f.x2,y,f.z2],1,0]]){const len=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.ceil(len/3.5);for(let i=0;i<n;i++){let p=a.map((v,j)=>v+(b[j]-v)*i/n),q=a.map((v,j)=>v+(b[j]-v)*(i+1)/n),x=(p[0]+q[0])/2,z=(p[2]+q[2])/2;if(floorAt(x+nx*.3,z+nz*.3)>=y-.1)continue;const span=len/n;box(x+nx*.08,y-4.6,z+nz*.08,nx?.25:span-.03,9.2,nz?.25:span-.03,'concrete');box(x+nx*.23,y-4.8,z+nz*.23,nx?.46:.42,9.6,nz?.46:.42,'steel');box(x+nx*.32,y-1.5,z+nz*.32,.32,.28,.32,'warm');if(!nearRoute(x,z,y,4.5))rail(p,q);if(i%2===0)inst('rock','rock',x+nx*1.1,y-13,z+nz*1.1,2.2+rnd(),6+rnd()*4,2.5+rnd(),0,rnd()*6);}}}
- // Jointed road ribbon; a shared miter at each bend prevents overlapping ramp polygons.
- const rp=[],ru=[],ri=[];let distance=0;function edge(i){const a=L.ROUTE[Math.max(0,i-1)],p=L.ROUTE[i],b=L.ROUTE[Math.min(L.ROUTE.length-1,i+1)];function normal(a,b){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return[dz/l,-dx/l];}let n1=normal(a,p),n2=normal(p,b);if(i===0)n1=n2;if(i===L.ROUTE.length-1)n2=n1;let mx=n1[0]+n2[0],mz=n1[1]+n2[1],m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;const k=Math.min(4.4,3.2/Math.max(.55,mx*n2[0]+mz*n2[1]));return[mx*k,mz*k];}
+ const {floorAt,nearRoute,routeEdge:edge}=L;
+ for(const {p,q,x,y,z,nx,nz,span,railed,buttress} of L.EXPOSED_EDGES){
+  box(x+nx*.08,y-4.6,z+nz*.08,nx?.25:span-.03,9.2,nz?.25:span-.03,'concrete');
+  box(x+nx*.23,y-4.8,z+nz*.23,nx?.46:.42,9.6,nz?.46:.42,'steel');
+  box(x+nx*.32,y-1.5,z+nz*.32,.32,.28,.32,'warm');
+  if(railed)rail(p,q);
+  if(buttress)inst('rock','rock',x+nx*1.1,y-13,z+nz*1.1,2.2+rnd(),6+rnd()*4,2.5+rnd()*6,0,rnd()*6);
+ }
+ // Jointed road ribbon with a shared miter at each bend.
+ const rp=[],ru=[],ri=[];let distance=0;
  for(let i=0;i<L.ROUTE.length;i++){const p=L.ROUTE[i],e=edge(i);if(i)distance+=Math.hypot(p[0]-L.ROUTE[i-1][0],p[2]-L.ROUTE[i-1][2]);for(const side of [1,-1]){rp.push(p[0]+e[0]*side,p[1]+.055,p[2]+e[1]*side);ru.push(side===1?0:2.25,distance/2.8);}if(i){const k=(i-1)*2;ri.push(k,k+2,k+1,k+1,k+2,k+3);}}
  const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(rp,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(ru,2));ribbon.setIndex(ri);ribbon.computeVertexNormals();const rm=mats.road.clone();rm.side=T.DoubleSide;mesh(ribbon,rm,0,0,0);
- for(let i=0;i<L.ROUTE.length-1;i++){const a=L.ROUTE[i],b=L.ROUTE[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),ea=edge(i),eb=edge(i+1);for(let k=0;k<Math.ceil(len/1.8);k++){const t=k*1.8/len,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;for(const side of [-1,1]){const ex=(ea[0]+(eb[0]-ea[0])*t)*side*.75,ez=(ea[1]+(eb[1]-ea[1])*t)*side*.75;box(x+ex,Math.max(y,floorAt(x+ex,z+ez))+.09,z+ez,.14,.055,.2,'pink');}}for(const side of [-1,1]){const p=[a[0]+ea[0]*side,a[1],a[2]+ea[1]*side],q=[b[0]+eb[0]*side,b[1],b[2]+eb[1]*side];const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2,y=(p[1]+q[1])/2;if(floorAt(x,z)<y-.16){beam(p,q,.27,'steel');rail(p,q);if(Math.abs(a[1]-b[1])>.1)box(x,y-5,z,.8,10,.8,'steel');}}}
+ for(let i=0;i<L.ROUTE.length-1;i++){
+  const a=L.ROUTE[i],b=L.ROUTE[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),ea=edge(i),eb=edge(i+1);
+  for(let k=0;k<Math.ceil(len/1.8);k++){
+   const t=k*1.8/len,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;
+   for(const side of [-1,1]){
+    const ex=(ea[0]+(eb[0]-ea[0])*t)*side*.75,ez=(ea[1]+(eb[1]-ea[1])*t)*side*.75;
+    box(x+ex,Math.max(y,floorAt(x+ex,z+ez))+.09,z+ez,.14,.055,.2,'pink');
+   }
+  }
+ }
+ for(const [p,q] of L.ROAD_RAILS){
+  const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2,y=(p[1]+q[1])/2;
+  beam(p,q,.27,'steel');rail(p,q);
+  if(Math.abs(p[1]-q[1])>.1)box(x,y-5,z,.8,10,.8,'steel');
+ }
  // Route finish: separate lane paint, wet patches, bridge anti-slip plates, drainage and edge strips.
  function flatPatch(x,y,z,w,d,m,ang=0){const p=mesh(new T.PlaneGeometry(w,d),mats[m],x,y,z);p.rotation.x=-Math.PI/2;p.rotation.z=ang;return p;}
  for(let i=0;i<L.ROUTE.length-1;i++){const a=L.ROUTE[i],b=L.ROUTE[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len,slope=(b[1]-a[1])/len,ang=Math.atan2(dx,dz);
@@ -109,8 +127,9 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  sign('BRÈCHE EST · DANGER',-93,14,-31.1,7,1.3,'#ff7b47');lamp(-96,-18,10,true);
  // Subterranean control core: service tunnel, cable trays, server racks and ceiling, open ingress/egress.
  for(const x of [-53,-46,-39,-32,-26]){box(x,2.3,-46,.18,4.6,3,'steel');box(x,4.6,-36,.22,.23,18,'steel');box(x,4.5,-36,.12,.08,14,'warm');}
- for(const z of [-45.5,-26.5])box(-40,2.4,z,30,4.8,.25,'concrete');box(-40,4.85,-36,27,.5,18,'dark');
- for(let x=-50;x<-28;x+=3){box(x,1.2,-42.8,1.7,2.4,.9,'dark');box(x,1.3,-42.3,1.4,2,.05,'glass');for(let i=0;i<7;i++)box(x,0.5+i*.24,-42.23,1.1,.035,.04,i%2?'blue':'green');}
+ for(const wall of L.CORE_WALLS)box(wall.x,wall.height/2,wall.z,2*wall.hx,wall.height,2*wall.hz,'concrete');
+ const roof=L.CORE_ROOF;box(roof.x,roof.y+roof.height/2,roof.z,2*roof.hx,roof.height,2*roof.hz,'dark');
+ for(const rack of L.CORE_RACKS){const x=rack.x;box(x,rack.height/2,rack.z,2*rack.hx,rack.height,2*rack.hz,'dark');box(x,1.3,-42.3,1.4,2,.05,'glass');for(let i=0;i<7;i++)box(x,0.5+i*.24,-42.23,1.1,.035,.04,i%2?'blue':'green');}
  sign('NOYAU · CONTRÔLE AEGIS',-38,3.9,-44.8,8,1);light(-40,3.5,-36,0x5dbcfb,28,18);
  // Iconic geodesic AEGIS dome. Lower ring remains open for access; glass is non-opaque.
  const cx=5,cz=-44,y0=16,R=17,segments=compact?32:48,rings=compact?8:12;

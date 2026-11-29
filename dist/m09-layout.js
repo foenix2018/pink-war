@@ -1,3 +1,4 @@
+import {rampCollision,slabCollision} from './world-collision.js';
 // The same metric plan builds the Blender model, physics and mission route.
 import {DATA} from './m09-data.js';
 export {DATA};
@@ -30,8 +31,23 @@ export function createTraversal(){
   navigation:{edge:-164,size:165,surface:height},bounds:{min:-162,max:162}};
 }
 export const DOORS=Object.freeze([{id:'access',x:-105,z:115,y:10,width:8,height:8.5}]);
+// Thicknesses and widths follow the Blender terrace and walkway meshes.
+const terraceDecks=DATA.platforms.map(p=>slabCollision(p.x,p.z,p.y,p.r+.1,p.r+.1,4.4,{shape:'disc'}));
+const bridgeDecks=DATA.links.flatMap(link=>{
+ const [a,b]=linkEnds(link);
+ const count=Math.max(8,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.33),Math.ceil(Math.abs(a.y-b.y)/.17)*2);
+ const spans=[];
+ for(let i=0;i<count;i++){
+  const p=linkPoint(link,i/count),q=linkPoint(link,(i+1)/count);
+  const previous=spans.at(-1);
+  if(previous&&p.height===q.height&&previous[0][1]===q.height&&previous[1][1]===q.height)previous[1]=[q.x,q.height,q.z];
+  else spans.push([[p.x,p.height,p.z],[q.x,q.height,q.z]]);
+ }
+ return spans.map(([p,q])=>rampCollision(p,q,link.width/2,.58));
+});
+
 export function buildCollisions({open=[]}={}){
- return[...DATA.colliders.map(b=>({...b})),...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
+ return[...DATA.colliders.map(b=>({...b})),...terraceDecks,...bridgeDecks,...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
 }
 export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>({...i})));
 const hints=[

@@ -58,3 +58,49 @@ test('relocated street furniture carries its horizontal lenses and light sources
  assert.deepEqual(sectorFaceOffset(src,0,.01),{x:0,z:-7});
  const spot=neonSpots({meta:{scale:.01},world:src},{minArea:.1})[0];assert.ok(Math.abs(spot.z+48)<.001);
 });
+
+const chapterLayouts=[
+ ['M04','m04-layout'],['M05','ligne9-layout'],['M06','m06-layout'],['M07','m07-layout'],['M08','m08-layout'],
+ ['M09','m09-layout'],['M10','m10-layout'],['M11','m11-layout'],['M12','m12-layout'],['M13','m13-layout'],['M14','m14-layout'],
+ ['M15','m15-layout'],['M16','m16-layout'],['M17','m17-layout'],['M18','m18-layout'],['M19','m19-layout'],['M20','m20-layout'],
+];
+for(const [chapter,file] of chapterLayouts)test(chapter+' authored cover stops both actors and both projectile directions',async()=>{
+ const {buildCollisions}=await import('../dist/'+file+'.js');
+ const wall=buildCollisions().find(b=>!b.walkableSurface&&!b.slope&&!b.collisionYaw&&b.height>=2.5&&Math.min(b.hx,b.hz)>.06&&Math.max(b.hx,b.hz)>1.5);
+ assert.ok(wall);
+ const axis=wall.hx<=wall.hz?'x':'z',half=axis==='x'?wall.hx:wall.hz;
+ const y=(wall.y||0)+1.3,center={x:wall.x,y,z:wall.z};
+ const bounds={min:-300,max:300};
+ for(const side of [-1,1]){
+  const point={...center,[axis]:wall[axis]+side*(half+1.2),elevation:y-1.3,worldBounds:bounds};
+  for(const radius of [.55,.86]){
+   const actor={...point},delta=-side*(2*half+4);
+   moveInArena(actor,axis==='x'?delta:0,axis==='z'?delta:0,radius,[wall]);
+   assert.ok(side*(actor[axis]-wall[axis])>=half+radius-1e-6);
+  }
+  const game=new ArenaGame([wall],()=>.5,{routes:[],lifts:[],height:()=>0,surfaces:()=>[],bounds});
+  game.toSpawn=0;game.nextWave=-1;
+  Object.assign(game.player,{x:point.x,z:point.z,elevation:y-1.3});
+  const muzzle=clipMuzzleOrigin(game.player,{...center,[axis]:wall[axis]+side*(half-.04)},[wall]);
+  assert.ok(side*(muzzle[axis]-wall[axis])>half);
+  const shot={...point,id:902,vx:0,vy:0,vz:0,life:2,damage:40,splash:0};
+  const velocity=axis==='x'?'vx':'vz';
+  game.bullets.push({...shot,hostile:false,[velocity]:-side*500},
+   {...shot,id:903,hostile:true,[axis]:wall[axis]-side*(half+1.2),[velocity]:side*500});
+  game.step(.025,{});
+  assert.equal(game.player.hp,100);
+  assert.equal(game.bullets.length,0);
+  assert.equal(game.drainEvents().filter(e=>e.type==='impact').length,2);
+ }
+});
+
+for(let chapter=13;chapter<=20;chapter++)test('M'+chapter+' roof volumes block shots at the rendered level',async()=>{
+ const {buildCollisions}=await import('../dist/m'+chapter+'-layout.js');
+ const roofs=buildCollisions().filter(o=>o.kind==='toiture');
+ assert.ok(roofs.length>0);
+ for(const b of roofs){
+  const start={x:b.x,y:b.y+b.height+2,z:b.z},end={...start,y:b.y-2};
+  assert.ok(segmentBox(start,end,b)>0);
+  assert.ok(segmentBox(end,start,b)>0);
+ }
+});

@@ -6,6 +6,18 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/world-collision.js",
+      "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]
+    },
+    {
+      "source": "/room-layout.js",
+      "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]
+    },
+    {
+      "source": "/m07-layout.js",
+      "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]
+    },
+    {
       "source": "/niveau17.html",
       "headers": [
         {

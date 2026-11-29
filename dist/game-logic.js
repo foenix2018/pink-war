@@ -1,3 +1,5 @@
+import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,collisionNormal,colliderBaseAt,exposedImpact} from './world-collision.js';
+export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation} from './hideout-state.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration} from './nano-forge.js';
@@ -139,18 +141,6 @@ export function segmentSphere(start, end, center, radius) {
   return t >= 0 && t <= 1 ? t : null;
 }
 
-export function segmentBox(start, end, box) {
-  let lo = 0, hi = 1;
-  for (const axis of ['x', 'y', 'z']) {
-    const min = axis === 'y' ? (box.y || 0) : box[axis] - box[axis === 'x' ? 'hx' : 'hz'];
-    const max = axis === 'y' ? (box.y || 0) + box.height : box[axis] + box[axis === 'x' ? 'hx' : 'hz'];
-    const d = end[axis] - start[axis];
-    if (Math.abs(d) < 1e-10) { if (start[axis] < min || start[axis] > max) return null; }
-    else { const a = (min - start[axis]) / d, b = (max - start[axis]) / d; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b)); if (lo > hi) return null; }
-  }
-  return lo >= 0 && lo <= 1 ? lo : null;
-}
-
 // An arm or a long barrel may extend beyond nearby cover. Always start a shot on
 // the player's side of the nearest wall, in every mission and in WebXR.
 export function clipMuzzleOrigin(player, muzzle, obstacles) {
@@ -165,30 +155,21 @@ export function clipMuzzleOrigin(player, muzzle, obstacles) {
 }
 
 export function moveInArena(entity, dx, dz, radius, obstacles) {
-  const edge = (entity.worldBounds?.max ?? (ARENA_SIZE / 2 - 1)) - radius;
-  let x = clamp(entity.x + dx, -edge, edge), z = entity.z;
+  const high = (entity.worldBounds?.max ?? (ARENA_SIZE / 2 - 1)) - radius;
+  const low = (entity.worldBounds?.min ?? -(ARENA_SIZE / 2 - 1)) + radius;
+  let x = clamp(entity.x + dx, low, high), z = clamp(entity.z + dz, low, high);
   for (const b of obstacles) {
-    // Stair treads meet the feet before a capsule's forward radius. Allow this
-    // overlap inside the flight, while preserving its full solid side faces.
+    if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
+    // Treads advance under the body; the sides of the flight remain solid.
     if (b.stairBody && Math.abs(entity.x-b.x)<b.hx-.08 && Math.abs(x-b.x)<b.hx-.08 && (b.y||0)+b.height<=(entity.elevation||0)+.62) continue;
-    if (b.walkableSurface || ((entity.elevation||0) >= (b.y||0)+b.height-.02) || ((entity.elevation||0)+(entity.crouched?.95:1.8) < (b.y||0))) continue;
-    const near=b.x-b.hx-radius,far=b.x+b.hx+radius;
-    const crosses=(x>near&&x<far)||(dx>0&&entity.x<=near&&x>=near)||(dx<0&&entity.x>=far&&x<=far);
-    if (z > b.z - b.hz - radius && z < b.z + b.hz + radius && crosses) {
-      x = dx > 0 ? b.x - b.hx - radius : dx < 0 ? b.x + b.hx + radius : x;
-    }
+    x = clipWalkAxis(entity.x,x,entity.z,true,radius,b);
   }
-  z = clamp(entity.z + dz, -edge, edge);
   for (const b of obstacles) {
+    if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
     if (b.stairBody && Math.abs(entity.x-b.x)<b.hx-.08 && Math.abs(x-b.x)<b.hx-.08 && (b.y||0)+b.height<=(entity.elevation||0)+.62) continue;
-    if (b.walkableSurface || ((entity.elevation||0) >= (b.y||0)+b.height-.02) || ((entity.elevation||0)+(entity.crouched?.95:1.8) < (b.y||0))) continue;
-    const near=b.z-b.hz-radius,far=b.z+b.hz+radius;
-    const crosses=(z>near&&z<far)||(dz>0&&entity.z<=near&&z>=near)||(dz<0&&entity.z>=far&&z<=far);
-    if (x > b.x - b.hx - radius && x < b.x + b.hx + radius && crosses) {
-      z = dz > 0 ? b.z - b.hz - radius : dz < 0 ? b.z + b.hz + radius : z;
-    }
+    z = clipWalkAxis(entity.z,z,x,false,radius,b);
   }
-  entity.x = clamp(x, -edge, edge); entity.z = clamp(z, -edge, edge);
+  entity.x = x; entity.z = z;
 }
 
 // Zoned raycast keeps head / torso / extremities distinct in 3D, including in WebXR.
@@ -243,11 +224,11 @@ class CoverNavigation {
     this.size = terrain?.size || 99; this.cell = 2; this.edge = terrain?.edge ?? -98; this.obstacles = obstacles;
     this.solid = new Uint8Array(this.size * this.size); this.distance = new Int16Array(this.solid.length);
     this.queue = new Int32Array(this.solid.length); this.refreshAt = -1; this.goal = -1;
-    const groundSolids=obstacles.filter(b=>!b.walkableSurface&&(terrain?.surface||(b.y||0)<2));
+    const groundSolids=obstacles.filter(b=>solidCollider(b)&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2));
     for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
       const wx = this.edge + x * 2, wz = this.edge + z * 2;
       const floor=terrain?.surface?terrain.surface(wx,wz):0;
-      this.solid[z * this.size + x] = (terrain?.surface&&floor< -40)||groundSolids.some(b => (!terrain?.surface||(b.y||0)<floor+2&&(b.y||0)+b.height>floor+.3)&&Math.abs(wx-b.x) < b.hx+(b.navPad??1.3) && Math.abs(wz-b.z) < b.hz+(b.navPad??1.3)) ? 1 : 0;
+      this.solid[z * this.size + x] = (terrain?.surface&&floor< -40)||groundSolids.some(b => footprintContains(b,wx,wz,b.navPad??1.3)&&(!terrain?.surface||bodyOverlapsHeight({x:wx,z:wz,elevation:floor+.3,bodyHeight:1.7},b))) ? 1 : 0;
     }
   }
   point(index) { return { x: this.edge + index % this.size * 2, z: this.edge + Math.floor(index / this.size) * 2 }; }
@@ -364,11 +345,10 @@ export class ArenaGame {
   surfaceHeight(x,z,time=this.time,max=Infinity) { return this.traversal?.height(x,z,time,max)??walkSurfaceHeight(x,z,time,max); }
   groundHeight(x,z,standingHeight=this.player.elevation||0) {
     let floor=this.surfaceHeight(x,z,this.time,standingHeight+.3);
-    for(const b of this.obstacles){const top=(b.y||0)+b.height;
+    for(const b of this.obstacles){const top=colliderBaseAt(b,x,z)+b.height;
       const max=b.groundSurface?standingHeight+.3:standingHeight+.12;
-      if((b.groundSurface||!b.walkableSurface&&b.height<=1.35)&&top<=max){
-        const dx=x-b.x,dz=z-b.z,c=Math.cos(b.surfaceYaw||0),s=Math.sin(b.surfaceYaw||0);
-        if(Math.abs(dx*c-dz*s)<b.hx&&Math.abs(dx*s+dz*c)<b.hz)floor=Math.max(floor,top);
+      if((b.groundSurface||top<=standingHeight+.022||!b.walkableSurface&&b.height<=1.35)&&top<=max){
+        if(solidCollider(b)&&footprintContains(b,x,z))floor=Math.max(floor,top);
       }
     }
     return floor;
@@ -392,18 +372,27 @@ export class ArenaGame {
   }
   settle(entity,dt,isPlayer=false) {
     const previous=entity.elevation||0;
-    const floor=this.groundHeight(entity.x,entity.z,previous);
+    let floor=this.groundHeight(entity.x,entity.z,previous);
     if(entity.grounded && previous-floor>.32){entity.grounded=false;entity.verticalSpeed=0;}
     if(entity.grounded){entity.elevation=floor;entity.verticalSpeed=0;}
     else{
       entity.verticalSpeed=Math.max(-18,(entity.verticalSpeed||0)-(isPlayer&&entity.jetpackActive&&entity.jetpackElapsed>JETPACK_RULES.boostWindow?0:18)*dt);
       entity.elevation=previous+entity.verticalSpeed*dt;
-      const bodyHeight=entity.crouched?.95:1.8;
-      if(entity.verticalSpeed>0)for(const b of this.obstacles){
-        const underside=b.y||0;
-        if(b.walkableSurface && Math.abs(entity.x-b.x)<b.hx && Math.abs(entity.z-b.z)<b.hz && previous+bodyHeight<=underside && entity.elevation+bodyHeight>underside){entity.elevation=underside-bodyHeight;entity.verticalSpeed=0;}
+      const bodyHeight=entity.crouched?.95:entity.bodyHeight||1.8;
+      const rising=entity.verticalSpeed>0;
+      for(const b of this.obstacles){
+        if(!solidCollider(b))continue;
+        const underside=colliderBaseAt(b,entity.x,entity.z),top=underside+b.height;
+        if(rising){
+          if(previous+bodyHeight>underside+.002||entity.elevation+bodyHeight<=underside)continue;
+          if(footprintContains(b,entity.x,entity.z,(isPlayer?.55:entity.radius||.45)*.85)){
+            entity.elevation=underside-bodyHeight;entity.verticalSpeed=0;
+          }
+        }else if(previous>=top-.002&&entity.elevation<=top&&top>floor&&footprintContains(b,entity.x,entity.z)){
+          floor=top;
+        }
       }
-      if(entity.elevation<=floor){entity.elevation=floor;entity.verticalSpeed=0;entity.grounded=true;if(isPlayer){entity.jetpackArmed=false;entity.jetpackActive=false;this.event('land');}}
+      if(!rising&&entity.elevation<=floor){entity.elevation=floor;entity.verticalSpeed=0;entity.grounded=true;if(isPlayer){entity.jetpackArmed=false;entity.jetpackActive=false;this.event('land');}}
     }
     entity.onLift=null;
     if(entity.grounded)for(const l of this.lifts)if(insideSurface(entity.x,entity.z,l) && Math.abs(entity.elevation-liftHeightAt(l,this.time))<.025){entity.onLift=l.id;break;}
@@ -459,7 +448,9 @@ export class ArenaGame {
     this.event('survival');return true;
   }
   drainEvents() { const e = this.events; this.events = []; return e; }
-  blocked(start, end) { return this.obstacles.some(b => segmentBox(start, end, b) !== null); }
+  blocked(start,end) {
+    return this.obstacles.some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
+  }
   selectWeapon(index) {
     if (this.state !== 'playing' || !this.isWeaponAvailable(index) || !weaponAllowedForCharacter(index,this.characterId) || !this.ownedWeapons.has(index) || index === this.weaponIndex) return false;
     this.weaponIndex = index; this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
@@ -829,8 +820,17 @@ export class ArenaGame {
     const p = this.player, jumpDown = !!(input.jump||input.jumpPressed);
     tickSlideCooldown(p,dt);
     if(input.sprint||Math.hypot(this.planarVelocity.x,this.planarVelocity.z)>=SLIDE_RULES.runSpeed)p.lastRunAt=this.time;
+    const crouchedBefore=p.crouched;
+    const lowCeiling=()=>this.obstacles.some(b=>{
+      const base=colliderBaseAt(b,p.x,p.z);
+      return solidCollider(b)&&base>=p.elevation+.94&&base<p.elevation+1.8&&footprintContains(b,p.x,p.z,.46);
+    });
     if(input.crouchToggle) {
-      if(p.sliding){endSlide(p);this.event('crouch',{active:false});}
+      if(p.crouched&&lowCeiling()){
+        if(p.sliding)endSlide(p);
+        p.crouched=true;
+      }
+      else if(p.sliding){endSlide(p);this.event('crouch',{active:false});}
       else if(!grappleAttached(this.grapple)&&canSlide(p,this.planarVelocity,input.sprint,this.time)){startSlide(p,this.planarVelocity);this.event('slide',{speed:p.slideSpeed});this.emitNoise('sprint',NOISE_RADIUS.sprint);}
       else { p.crouched=!p.crouched;this.event('crouch',{active:p.crouched}); }
     }
@@ -852,6 +852,7 @@ export class ArenaGame {
     const oldX=p.x,oldZ=p.z,oldY=p.elevation,wasGrounded=p.grounded;
     const moveScale=input.touchMoving?TOUCH_SPEED_MULTIPLIER:input.gamepadMoving?GAMEPAD_SPEED_MULTIPLIER:1;
     const slide=slideVelocity(p,dt);
+    if(crouchedBefore&&!p.crouched&&lowCeiling())p.crouched=true;
     const travel=slide?(this.planarVelocity.x=slide.x,this.planarVelocity.z=slide.z,{x:slide.x*dt,z:slide.z*dt}):inertialMove(this.planarVelocity,(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale,(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale,dt,{grounded:p.grounded,crouched:p.crouched});
     const dx=travel.x,dz=travel.z;
     // Fine treads must be sampled along the whole move, including sprint at low FPS.
@@ -1046,7 +1047,7 @@ export class ArenaGame {
         const volley=enemyVolley(this.wave,e.form);let muzzle=rangedMuzzle(e);
         const target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
         if(isReco1(e.form)){aimReco1(e,target);muzzle=rangedMuzzle(e);}
-        if(!this.blocked(eye,muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
+        if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
           e.shotIntent=null;e.firedAt=this.time;
           this.bullets.push({id:this.nextId++,...muzzle,vx:(target.x-muzzle.x)/n*speed,
@@ -1069,9 +1070,9 @@ export class ArenaGame {
         const contact=bladeBulletContact(start,end,this.bladePrevious.base,this.bladePrevious.tip,this.bladeGuard?.10:.075);
         const playerHit=segmentSphere(start,end,{x:this.player.x,y:this.player.elevation+(this.player.crouched?.58:1.25),z:this.player.z},this.player.crouched?.46:.62);
         if(contact&&(playerHit===null||contact.t<=playerHit)&&!this.blocked(start,contact.point)&&!this.blocked(this.bladeEye||{x:this.player.x,y:this.player.elevation+1.35,z:this.player.z},contact.point)){
-          const reflected=reflectedVelocity({x:b.vx,y:b.vy,z:b.vz},this.bladePrevious,contact),speed=Math.hypot(reflected.x,reflected.y,reflected.z)||1;
+          const reflected=reflectedVelocity({x:b.vx,y:b.vy,z:b.vz},this.bladePrevious,contact);
           b.vx=reflected.x;b.vy=reflected.y;b.vz=reflected.z;b.hostile=false;b.reflected=true;b.weapon='aurora';b.power=1;
-          b.x=contact.point.x+b.vx/speed*.04;b.y=contact.point.y+b.vy/speed*.04;b.z=contact.point.z+b.vz/speed*.04;
+          b.x=contact.point.x;b.y=contact.point.y;b.z=contact.point.z;
           b.originX=contact.point.x;b.originY=contact.point.y;b.originZ=contact.point.z;b.life=Math.max(b.life,1.2);
           this.event('blade-parry',{...contact.point,bulletId:b.id,surface:'metal',weapon:'aurora',power:1,normal:reflected.normal,direction:{x:b.vx,y:b.vy,z:b.vz}});continue;
         }
@@ -1079,12 +1080,13 @@ export class ArenaGame {
       let shieldContact=false;
       let nearest = 1.01, target = null, zone='torso',multiplier=1,surface='concrete',hitBox=null;
       if (b.hostile) {
-        const hit = segmentSphere(start, end, { x: this.player.x, y: (this.player.elevation || 0) + (this.player.crouched?.58:1.25), z: this.player.z }, this.player.crouched?.46:.62);
-        if (hit !== null) { nearest = hit; target = this.player; }
-        const barrier=tracePlayerShield(this,start,end);if(barrier!==null&&barrier<nearest){nearest=barrier;target=this.player;shieldContact=true;}
+        const center={x:this.player.x,y:(this.player.elevation||0)+(this.player.crouched?.58:1.25),z:this.player.z};
+        const hit = segmentSphere(start,end,center,this.player.crouched?.46:.62);
+        if (hit !== null && exposedImpact(this,start,end,hit,center)) { nearest = hit; target = this.player; }
+        const barrier=tracePlayerShield(this,start,end);if(barrier!==null&&barrier<nearest&&exposedImpact(this,start,end,barrier,center)){nearest=barrier;target=this.player;shieldContact=true;}
       } else for (const e of this.enemies) {
         const barrier=traceEnemyShield(this,e,start,end),bodyHit=traceEnemyHit(start,end,e),hit=barrier!==null&&(!bodyHit||barrier<=bodyHit.t)?{t:barrier,zone:'shield',multiplier:1}:bodyHit;
-        if (hit && hit.t < nearest) { nearest = hit.t; target = e;zone=hit.zone;multiplier=hit.multiplier; }
+        if (hit && hit.t < nearest && exposedImpact(this,start,end,hit.t,{x:e.x,y:(e.elevation||0)+(e.aimHeight||1.15),z:e.z})) { nearest = hit.t; target = e;zone=hit.zone;multiplier=hit.multiplier; }
       }
       for(const turret of this.turrets){
         if(turret.hp<=0||b.turretId===turret.id)continue;
@@ -1092,19 +1094,17 @@ export class ArenaGame {
         if(hit!==null&&hit<nearest){nearest=hit;target=b.hostile?null:turret;hitBox=b.hostile?box:null;surface='metal';zone='torso';multiplier=1;}
       }
       for (const obstacle of this.obstacles) { const t = segmentBox(start, end, obstacle); if (t !== null && t <= nearest) { nearest = t; target = null;shieldContact=false;hitBox=obstacle;surface=obstacle.surface||'concrete'; } }
-      if (end.y < .06 && start.y >= .06) { const t = (start.y - .06) / (start.y - end.y); if (t < nearest) { nearest = t; target = null;shieldContact=false;hitBox=null;surface='ground'; } }
+      const terrain=this.traversal?.traceGround;
+      const soil=terrain?terrain(start,end):end.y<.06&&start.y>=.06?(start.y-.06)/(start.y-end.y):null;
+      if(soil!==null&&soil<=nearest){nearest=soil;target=null;shieldContact=false;hitBox=null;surface=terrain?'rock':'ground';}
       if(b.hostile&&this.companionWard?.until>this.time&&this.companionWard.remaining>0){
         const shieldHit=segmentSphere(start,end,{x:this.player.x,y:this.player.elevation+(this.player.crouched?.58:1.25),z:this.player.z},1.7);
-        if(shieldHit!==null&&shieldHit<nearest){this.companionWard.remaining--;this.bullets.splice(i,1);this.event('companion-assist',{name:'Gaby',kind:'ward'});continue;}
+        if(shieldHit!==null&&shieldHit<nearest&&exposedImpact(this,start,end,shieldHit,{x:this.player.x,y:this.player.elevation+1.25,z:this.player.z})){this.companionWard.remaining--;this.bullets.splice(i,1);this.event('companion-assist',{name:'Gaby',kind:'ward'});continue;}
       }
       if(!b.hostile){const t=Math.min(1,nearest);registerIncomingFire(this.enemies,start,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t},this.time,(a,c)=>this.blocked(a,c));}
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
-        let normal={x:0,y:1,z:0};
-        if(hitBox){
-          const faces=[['x',hitBox.x-hitBox.hx,-1],['x',hitBox.x+hitBox.hx,1],['y',hitBox.y||0,-1],['y',(hitBox.y||0)+hitBox.height,1],['z',hitBox.z-hitBox.hz,-1],['z',hitBox.z+hitBox.hz,1]];
-          faces.sort((a,c)=>Math.abs(at[a[0]]-a[1])-Math.abs(at[c[0]]-c[1]));normal={x:0,y:0,z:0};normal[faces[0][0]]=faces[0][2];
-        }
+        const normal=hitBox?collisionNormal(at,hitBox):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.partner?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
@@ -1113,13 +1113,13 @@ export class ArenaGame {
           if (e === target) continue;
           const center = { x: e.x, y: e.elevation + e.aimHeight, z: e.z }, d = Math.hypot(e.x - at.x, e.z - at.z, center.y - at.y);
           // Cover also stops blast damage; back off the impact point from a wall.
-          const blast = { x: at.x - b.vx * .0001, y: at.y, z: at.z - b.vz * .0001 };
+          const blast = { x: at.x - b.vx * .0001, y: at.y - b.vy * .0001, z: at.z - b.vz * .0001 };
           if (d < b.splash && !this.blocked(blast, center)) this.damageEnemy(e, b.damage * (1 - d / b.splash * .65), center,'torso',1,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation});
         }
         this.bullets.splice(i, 1);
       } else {
         b.x = end.x; b.y = end.y; b.z = end.z; b.life -= dt;
-        if (b.life <= 0 || b.x <= bulletMin || b.x >= bulletMax || b.z <= bulletMin || b.z >= bulletMax || b.y < 0) this.bullets.splice(i, 1);
+        if (b.life <= 0 || b.x <= bulletMin || b.x >= bulletMax || b.z <= bulletMin || b.z >= bulletMax || (!terrain && b.y < 0)) this.bullets.splice(i, 1);
       }
     }
     if (this.wave > 0 && this.toSpawn === 0 && this.enemies.length === 0 && this.nextWave < 0 && this.state === 'playing') {
