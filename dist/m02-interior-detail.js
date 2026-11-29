@@ -15,7 +15,7 @@ export function interiorPlacements(low=false){
   intercom:[p(36,1.25,90.16,0),p(12.16,1.25,84,Math.PI/2)],
   camera:[p(8,3.4,-93.84,0),p(-38,3.35,-95.84,0),...(!low?[p(43,4,-95.84,0),p(-20,5.2,97.84,Math.PI)]:[])],
   // On the existing radio console and kitchen workbench, clear of interaction positions.
-  parts:[p(30.75,.98,80.6,0),...(!low?[p(7.85,1.04,95.6,Math.PI)]:[])]
+  parts:[p(32,.98,80.91,0),...(!low?[p(8.17,1.04,96.1,Math.PI)]:[])]
  };
 }
 export function installInteriorAssets(T,root,{low=false}={}){
