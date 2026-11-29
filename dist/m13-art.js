@@ -1,3 +1,4 @@
+import {dressServiceEquipment} from './late-service-equipment.js';
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -173,7 +174,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  // M13 V4 — individually recognizable, functional industrial and medical equipment.
  geo.roundbox=new T.BoxGeometry(1,1,1,4,4,4);{const p=geo.roundbox.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const r=.08,cl=v=>Math.max(-.5+r,Math.min(.5-r,v)),a=cl(x),b=cl(y),c=cl(z),v=new T.Vector3(x-a,y-b,z-c).normalize().multiplyScalar(r);p.setXYZ(i,a+v.x,b+v.y,c+v.z);}geo.roundbox.computeVertexNormals();}
  const rb=(x,y,z,w,h,d,m='steel')=>inst('roundbox',m,x,y,z,w,h,d);
- function newProp(s){const {x,y,z,w,d,h}=s;const yb=y;
+ function newProp(s){const {x,y,z,w,d,h}=s;const yb=y;if(dressServiceEquipment({...s,material:s.material==='electric'?'utility':s.material},{box:rb,cyl,beam,compact}))return;
  const B=(xx,yy,zz,ww,hh,dd,m='steel')=>rb(x+xx,yb+yy,z+zz,ww,hh,dd,m);
  const C=(xx,yy,zz,r,hh,m='steel')=>cyl(x+xx,yb+yy,z+zz,r,hh,m);
  const screw=(xx,yy,zz)=>B(xx,yy,zz,.055,.055,.035,'steel');
