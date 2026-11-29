@@ -196,7 +196,7 @@ export function createSectorProps(T, root, props, { low = false, rich = false,we
     m4.compose(pv.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), sv.set(sx, sy, sz)); out.add(material, geometry, frame.clone().multiply(m4));
   };
   const geo = new Map(), g = (key, make) => { if (!geo.has(key)) geo.set(key, make()); return geo.get(key); };
-  const box = (w, h, d, r = 0) => g(`b${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r}`, () => r > 0 && !low ? roundedBox(T, w, h, d, Math.min(r, Math.min(w, h, d) * .45)) : new T.BoxGeometry(w, h, d));
+  const box = (w, h, d, r = 0) => g(`b${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r}`, () => r > 0 ? roundedBox(T, w, h, d, Math.min(r, Math.min(w, h, d) * .45)) : new T.BoxGeometry(w, h, d));
   const cyl = (rt, rb, h, n = 16) => g(`c${rt},${rb},${h},${n}`, () => new T.CylinderGeometry(rt, rb, h, S(n)));
   const sph = (r, n = 16) => g(`s${r},${n}`, () => new T.SphereGeometry(r, S(n), Math.max(4, Math.round(S(n) * .6))));
   const stats = {};
