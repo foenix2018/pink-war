@@ -1,3 +1,6 @@
+import {createFunctionalProp} from './functional-props.js';
+import {createCivilCar} from './civil-vehicle-detail.js';
+import {createFreightTruck} from './freight-truck-detail.js';
 import { createCascadeWater } from './water-detail.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import { createM07SourceTreeGeometry } from './m07-source-trees.js';
@@ -566,10 +569,10 @@ function cave(scene) {
     g.setAttribute('color', new T.BufferAttribute(cc, 3)); g.computeVertexNormals();
     const vault = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.BackSide, roughness: .85 })); vault.position.set(CHAMBER.x, CAVE_FLOOR + 1.2, CHAMBER.z); scene.add(vault);
     const pool = new T.Mesh(new T.CircleGeometry(2.2, 32).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x0a3442, emissive: 0x1a8fb0, emissiveIntensity: .9, roughness: .05, metalness: .3 })); pool.position.set(CHAMBER.x - 2.2, CAVE_FLOOR + .03, CHAMBER.z + 2); scene.add(pool);
-    const rack = new T.Mesh(new T.BoxGeometry(1.8, 2.4, .8), new T.MeshStandardMaterial({ color: 0x1b242a, roughness: .5, metalness: .6 })); rack.position.set(CHAMBER.x + 2.4, CAVE_FLOOR + 1.2, CHAMBER.z - 2.6); scene.add(rack);
+    const rack=createFunctionalProp(T,'servers',{w:1.8,d:.8,h:2.4,low:true,M:{steel:new T.MeshStandardMaterial({color:0x69787f,metalness:.7,roughness:.6}),paintedMetal:new T.MeshStandardMaterial({color:0x283238,metalness:.45,roughness:.75}),dark:new T.MeshStandardMaterial({color:0x11191d}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});rack.position.set(CHAMBER.x+2.4,CAVE_FLOOR,CHAMBER.z-2.6);scene.add(rack);
     for (let k = 0; k < 6; k++) { const led = new T.Mesh(new T.BoxGeometry(1.2, .06, .02), new T.MeshBasicMaterial({ color: k % 2 ? 0x3fd0ff : 0x9ff0ff })); led.position.set(CHAMBER.x + 2.4, CAVE_FLOOR + .5 + k * .3, CHAMBER.z - 2.19); scene.add(led); }
     for (let k = 0; k < 4; k++) { const cable = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(CHAMBER.x + 2 + k * .2, CAVE_FLOOR + 2.3, CHAMBER.z - 2.4), new T.Vector3(CHAMBER.x + k, CAVE_FLOOR + 4.4, CHAMBER.z - 1), new T.Vector3(CHAMBER.x - 3 + k, CAVE_FLOOR + 3.6, CHAMBER.z + 3)), 12, .05, 5), new T.MeshStandardMaterial({ color: 0x111316 })); scene.add(cable); } }
-  const relay = new T.Mesh(new T.BoxGeometry(.9, 1.6, .5), new T.MeshStandardMaterial({ color: 0x223038, emissive: 0x3fd0ff, emissiveIntensity: 1.6 }));
+  const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;relay.add(relayModel);
   const end = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 }; relay.position.set(end.x, CAVE_FLOOR + .8, end.z); scene.add(relay);
   const glow = new T.PointLight(0x58d8ff, 60, 18, 1.4); glow.position.set(end.x, CAVE_FLOOR + 1.6, end.z + 1); scene.add(glow);
   const fill = new T.PointLight(0x3a8cff, 30, 16, 1.4); fill.position.set(CHAMBER.x - 2, CAVE_FLOOR + 2.4, CHAMBER.z + 2); scene.add(fill);
@@ -625,14 +628,10 @@ function remnants(scene, colliders) {
   for (let k = 0; k < 26; k++) { const t = k / 25, seg = Math.min(ROAD.length - 2, Math.floor(t * (ROAD.length - 1))), u = t * (ROAD.length - 1) - seg, x = lerp(ROAD[seg][0], ROAD[seg + 1][0], u), z = lerp(ROAD[seg][1], ROAD[seg + 1][1], u); box(4.2, .14, 5.5, k % 3 ? 0x3b3b3c : 0x2f3033, x, ground(x, z) + .05, z, .05 * Math.sin(k * 3), .04 * Math.cos(k * 2), .03 * Math.sin(k)); }
   // The AEGIS truck (back from the foundry): cab, box body, wheels, a pink and blue stripe faded by the sun.
   { const x = -72, z = 90.5, y = ground(x, z), ry = Math.PI / 2 - .2;
-    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
-    const local = []; const lb = (w, h, d, c, px, py, pz) => { const m = new T.Mesh(paint(shape(w, h, d), c, .12, 3), rust); m.position.set(px, py, pz); g.add(m); local.push(m); };
-    lb(2.5, 1.9, 2.2, 0x55616a, 0, 1.55, -2.7); lb(2.6, 2.6, 5, 0x6c7880, 0, 1.9, .9); lb(2.62, .25, 5.02, 0x8a3d6a, 0, 2.25, .9); lb(2.63, .12, 5.03, 0x3c6b9a, 0, 1.95, .9);
-    for (const [px, pz] of [[-1.25, -2.6], [1.25, -2.6], [-1.25, 2.2], [1.25, 2.2]]) { const w = new T.Mesh(paint(new T.CylinderGeometry(.55, .55, .4, 12).rotateZ(Math.PI / 2), 0x1b1b1b, .1, 4), rust); w.position.set(px, .55, pz); g.add(w); local.push(w); }
-    g.updateMatrixWorld(true); for (const m of local) { g.remove(m); m.applyMatrix4(g.matrixWorld); parts.push(m); } scene.remove(g);
+    const coat=new T.MeshStandardMaterial({color:0x68747b,roughness:.86,metalness:.25}),trim=new T.MeshStandardMaterial({color:0x8a3d6a,roughness:.8,metalness:.3});const truck=createFreightTruck(T,{length:7.6,width:2.6,low:true,M:{paint:coat,red:trim}});truck.position.set(x,y,z);truck.rotation.y=ry+Math.PI/2;scene.add(truck);
     colliders.push({ x, z: z - .9, hx: 1.6, hz: 4.1, ry }); }
   // A rusted car swallowed by ferns, doors missing.
-  { const x = -24, z = 56, y = ground(x, z); box(1.9, .8, 4.2, 0x7a4a2e, x, y + .55, z, -.5, .06); box(1.7, .7, 2.1, 0x6a3f28, x - .1, y + 1.25, z + .2, -.5, .06); colliders.push({ x, z, hx: 1.2, hz: 2.3, ry: -.5 }); }
+  { const x = -24, z = 56, y = ground(x, z); const material=(color,roughness=.85,metalness=.3)=>new T.MeshStandardMaterial({color,roughness,metalness});const car=createCivilCar(T,{length:4.2,width:1.9,low:true,M:{red:material(0x7a4a2e),glass:material(0x303b39,.35,.15),dark:material(0x292927),steel:material(0x6c655b),black:material(0x181817),white:material(0x8b8b74),redGlow:material(0x60362e),yellow:material(0x806635)}});car.position.set(x,y,z);car.rotation.set(0,Math.PI/2-.5,.06);scene.add(car); colliders.push({ x, z, hx: 1.2, hz: 2.3, ry: -.5 }); }
   // A fallen high-voltage pylon across the undergrowth, with its cables.
   { const x = -41, z = 42, y = ground(x, z) + .6;
     for (let k = 0; k < 4; k++) { const len = 26; box(.25, .25, len, 0x5d5a55, x + (k % 2 ? 1.8 : -1.8), y + (k > 1 ? 1.8 : 0), z, .9, 0, 0); }
