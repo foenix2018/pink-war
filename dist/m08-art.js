@@ -1,3 +1,4 @@
+import {createFreightTruck} from './freight-truck-detail.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -185,7 +186,22 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const soft = (m, x, y, z, sx, sy, sz, ry = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; parent.add(o); stats.meshes++; return o; };
   const deferred = []; let modelsReady = Promise.resolve();
   const BLENDER = { truck: 'truck', 'robot-arm': 'arm', rack: 'rack', cooling: 'cooling', dish: 'dish' };
-  function fallbackModels(list) { for (const o of list) box(o.kind === 'rack' ? M.graphite : o.kind === 'truck' ? M.white : M.steel, o.x - o.hx, o.x + o.hx, o.y || 0, (o.y || 0) + o.height, o.z - o.hz, o.z + o.hz); }
+  function fallbackModels(list) {
+    for(const o of list){
+      const w=o.hx*2,d=o.hz*2,h=o.height,along=w>=d;
+      let p;
+      if(o.kind==='truck'){p=createFreightTruck(T,{length:Math.max(w,d),width:Math.min(w,d),low,M});p.rotation.y=along?0:Math.PI/2;}
+      else if(o.kind==='robot-arm'||o.kind==='dish'){
+        // Articulated mechanical fallback, not a solid volume.
+        p=new T.Group();const mat=M.steel,base=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.36,Math.min(w,d)*.42,h*.12,12),M.dark);base.position.y=h*.06;p.add(base);
+        const arm=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.09,Math.min(w,d)*.12,h*.60,10),mat);arm.position.y=h*.39;arm.rotation.z=.16;p.add(arm);
+        const joint=new T.Mesh(new T.SphereGeometry(Math.min(w,d)*.13,10,8),M.graphite);joint.position.set(-h*.046,h*.68,0);p.add(joint);
+        if(o.kind==='dish'){const dish=new T.Mesh(new T.SphereGeometry(Math.min(w,d)*.37,16,8,0,Math.PI*2,0,Math.PI*.35),M.steel);dish.rotation.z=Math.PI*.78;dish.position.y=h*.75;p.add(dish);}
+        else{const boom=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.075,Math.min(w,d)*.10,h*.32,10),mat);boom.rotation.z=-Math.PI*.32;boom.position.set(h*.095,h*.79,0);p.add(boom);}
+      }else{p=createFunctionalProp(T,o.kind==='rack'?'rack':'generator',{w,d,h,low,M});}
+      p.position.set(o.x,o.y||0,o.z);add(p);
+    }
+  }
   function dress(o) {
     if (o.kind === 'fps-cover') return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
