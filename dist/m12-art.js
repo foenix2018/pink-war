@@ -167,7 +167,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d');wctx.fillStyle='#507e99';wctx.fillRect(0,0,128,256);for(let i=0;i<180;i++){wctx.fillStyle='rgba(225,247,255,'+(.12+rnd()*.45)+')';wctx.fillRect(rnd()*128,rnd()*256,1+rnd()*4,12+rnd()*65);}const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(2,2);wt.colorSpace=T.SRGBColorSpace;textures.push(wt);
  for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){const h=y+25,g=new T.PlaneGeometry(w,h,3,12),p=g.attributes.position;for(let j=0;j<p.count;j++){let t=(h/2-p.getY(j))/h;p.setZ(j,4.5*t*t);}g.computeVertexNormals();falls.push(mesh(g,new T.MeshStandardMaterial({map:wt,color:0xb8dfed,roughness:.36,side:T.DoubleSide}),x,y-h/2,z));}
  // Objective floor rings use shared mission state.
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:12,low:low});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Architectural identity, facade paneling and external service walkways (outside the navigation centreline).
  sign('REFUGE AEGIS',-76,1.1,48.04,12,3.2,'#f0dcf5');sign('AEGIS',118,.4,62.0,10,2.8,'#c7eaff');
  for(const f of L.FLOORS){for(let x=f.x1+1.8;x<f.x2-1.8;x+=4.5){if(floorAt(x,f.z2+.45)>=f.height-.1)continue;box(x,f.height-3.2,f.z2+.38,2.8,.25,.32,'steel');box(x,f.height-3.55,f.z2+.4,.13,1.1,.25,'steel');} }
