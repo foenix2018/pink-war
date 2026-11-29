@@ -3,7 +3,7 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v4';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v5';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
@@ -542,4 +542,11 @@ export function createStreamedFallback(T,o,{M={},low=false}={}){
   if(Math.abs(o.hx-o.hz)<.01)model.rotation.y=o.yaw;
  }
  return model;
+}
+
+// The airborne scenic drone retains a compact authored shell and real rotor geometry.
+// Its visible bounding volume stays centred on the historical animation anchor.
+export function createScenicDrone(T,M,low=false){
+ const body=createFunctionalProp(T,'drone',{w:3.35,d:2.15,h:.84,low,compact:true,fitEnvelope:true,M:{...M,paintedMetal:M.dark,cyan:M.red}});
+ body.position.y=-.42;const root=new T.Group();root.name='PW / drone atmosphérique détaillé';root.add(body);return root;
 }
