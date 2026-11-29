@@ -226,7 +226,24 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'cabinet': { const prop = createFunctionalProp(T, 'cabinet', { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'console-row': box(M.dark, x1, x2, 0, 1, z1, z2); for (let x = x1 + 1; x < x2 - .5; x += 2) { piece(M.screen, x, 1.05, o.z - .2, 1.6, .9, .05); piece(M.ledBlue, x, 1, z2 + .02, .8, .03, .02); } break;
       case 'desk': {const p=createFunctionalProp(T,'console',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
-      case 'drone-rack': for (let y = 0; y < 3; y++) { piece(M.steel, o.x, y * 1, o.z, w, .06, d); for (let k = 0; k < 3; k++) { const dz = z1 + 1.2 + k * (d - 2.4) / 2; soft(M.graphite, o.x, y + .3, dz, .9, .25, .9); piece(M.ledRed, o.x + .46, y + .3, dz, .02, .08, .08); } } break;
+      case 'drone-rack': {
+        // Frames and articulated quadrotor silhouettes instead of solid boxes.
+        for(const dx of [-w*.43,w*.43])for(const dz of [-d*.46,d*.46])piece(M.steel,o.x+dx,0,o.z+dz,.09,h,.09);
+        for(let k=0;k<3;k++){
+          const y=.1+k*h/3;piece(M.steel,o.x,y,o.z,w,.06,d);
+          for(let j=0;j<3;j++){
+            const z=z1+(j+.5)*d/3,x=o.x,cy=y+.25;
+            const g=new T.Group();g.position.set(x,cy,z);add(g);
+            const core=new T.Mesh(new T.SphereGeometry(.23,12,8),M.graphite);core.scale.set(1.3,.52,1);g.add(core);
+            for(const ax of [-1,1])for(const az of [-1,1]){
+              const px=ax*.36,pz=az*.36;
+              const arm=new T.Mesh(new T.CylinderGeometry(.034,.034,.52,6),M.steel);arm.position.set(px*.5,0,pz*.5);arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(px,0,pz).normalize());g.add(arm);
+              const motor=new T.Mesh(new T.CylinderGeometry(.10,.10,.10,10),M.dark);motor.position.set(px,0,pz);g.add(motor);
+              const ring=new T.Mesh(new T.TorusGeometry(.15,.016,5,12),M.steel);ring.rotation.x=-Math.PI/2;ring.position.set(px,.065,pz);g.add(ring);
+            }
+            const lens=new T.Mesh(new T.SphereGeometry(.055,8,6),M.ledRed);lens.position.set(.22,0,0);g.add(lens);
+          }
+        }break;}
       case 'helix-building': helixBuilding(o); break;
       case 'lift-shaft': box(M.dark, x1, x2, o.y || 0, (o.y || 0) + Math.min(h, 22), z1, z2); break;
       case 'pillar': piece(M.dark, o.x, 0, o.z, w, h, d); break;
