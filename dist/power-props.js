@@ -41,8 +41,15 @@ export function createPowerKit(T,{webgpu=false,accent=0xff6fb4,low=false}={}){
  }
  const energy=buildToken(false),medical=buildToken(true),dock=new T.Group(),a=new Assembly();
  const add=(g,m,p=[0,0,0],r=[0,0,0])=>{a.add(g,m,matrix(p,r),false);g.dispose();};
- add(new T.CylinderGeometry(.27,.33,.075,low?16:24),dark,[0,.038,0]);add(new T.CylinderGeometry(.26,.27,.025,low?16:24),alloy,[0,.085,0]);
- for(let i=0;i<3;i++){const angle=i*Math.PI*2/3;add(new T.TorusGeometry(.21,.012,5,12,Math.PI*.42),cyan,[0,.103,0],[Math.PI/2,0,angle]);const x=Math.sin(angle)*.20,z=Math.cos(angle)*.20;add(bevelBox(.07,.13,.08,.01,1),edge,[x,.13,z]);}
+ // Physical charging cradle replaces the old luminous circular ground marking.
+ add(bevelBox(.58,.09,.49,.035,1),dark,[0,.045,0]);
+ add(bevelBox(.48,.035,.39,.018,1),alloy,[0,.10,0]);
+ for(const q of [-1,1]){
+  add(bevelBox(.085,.16,.33,.015,1),edge,[q*.20,.16,0]);
+  add(bevelBox(.045,.028,.18,.008,1),cyan,[q*.20,.25,0]);
+ }
+ for(const x of [-.10,.10])add(bevelBox(.055,.028,.08,.008,1),ceramic,[x,.127,0]);
+ add(bevelBox(.19,.028,.045,.008,1),cyan,[0,.125,.19]);
  a.build(dock);for(const item of a.items)item.geometry.dispose();dock.name='AEGIS / socle inductif';
  const kit={energy,medical,dock,materials:{alloy,edge,dark,ceramic,glass,cyan,pink,white},time,update(t){time.value=t;}};pool.set(key,kit);return kit;
 }
