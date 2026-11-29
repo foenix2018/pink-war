@@ -328,3 +328,19 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  a.items.length=0;
  return root;
 }
+
+// Scene-scoped instancing for repeated objects. Uses the exact authored solid envelope;
+// no new gameplay obstacles and no geometry baked into a non-matching collider.
+export function buildDetailedProps(T,parent,items,{M={},low=false,compact=false,chapter=0}={}){
+ const templates=new Map(),stats={objects:0,drawCalls:0,triangles:0};
+ const kinds={gate:'cabinet',cover:'barrier',rack:'servers',terminal:'terminal',desk:'console',medbed:'bed',pod:'pod',cargo:'crate',generator:'generator',transformer:'transformer',utility:'cabinet',coolant:'pump',barrier:'barrier'};
+ for(const p of items){const kind=kinds[p.material]||p.material;if(!FUNCTIONAL_KINDS.includes(kind))throw Error('Unknown physical prop '+kind);
+ const {w,d,h}=p;if(!(w>0&&d>0&&h>0))throw Error('Invalid prop envelope '+p.id);
+ const paint=kind==='barrier'?M.concrete:kind==='bed'||kind==='pod'?(M.ceramic||M.white):chapter===17?(M.rust||M.steel):chapter===19?(M.dark||M.steel):M.steel;
+ const key=[kind,w,d,h,paint?.uuid].join(':');let entry=templates.get(key);
+ if(!entry){const model=createFunctionalProp(T,kind,{w,d,h,low,compact,M:{...M,paintedMetal:paint,screenOff:M.glass,cyan:chapter===19?M.pink:M.blue,amber:M.warm},fitEnvelope:true});model.updateMatrixWorld(true);const parts=[];model.traverse(o=>{if(o.isMesh)parts.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()});});entry={parts,items:[]};templates.set(key,entry);}
+ entry.items.push(p);stats.objects++;}
+ const mat=new T.Matrix4(),pos=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(1,1,1);
+ for(const e of templates.values())for(const part of e.parts){const batch=new T.InstancedMesh(part.geometry,part.material,e.items.length);batch.name='PW / '+e.items[0].material+' · '+e.items.length+' modèles';for(let i=0;i<e.items.length;i++){const p=e.items[i];mat.compose(pos.set(p.x,p.y,p.z),q,scale).multiply(part.matrix);batch.setMatrixAt(i,mat);}batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.receiveShadow=true;parent.add(batch);stats.drawCalls++;stats.triangles+=(part.geometry.index?.count||part.geometry.attributes.position.count)/3*e.items.length;}
+ return stats;
+}

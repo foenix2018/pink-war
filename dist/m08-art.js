@@ -15,7 +15,7 @@ import {createLevelNeons} from './level-neons.js';
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT } from './m08-layout.js';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js';
+import { createFunctionalProp } from './functional-props.js?v=physical-v2';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadBlenderModels } from './blender-models.js';
 
@@ -191,9 +191,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if (BLENDER[o.kind]) { deferred.push(o); return; }
     switch (o.kind) {
       case 'guardhouse': box(M.concreteDark, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.4, z2 - .02, z2 + .02, { skip: ['top', 'bottom', '-x', '+x'] }); piece(M.dark, o.x, h, o.z, w + .6, .25, d + .6); piece(M.ledWhite, o.x, h - .1, z2 + .25, w * .6, .06, .1); break;
-      case 'crates': case 'pallets': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.graphite, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
+      case 'crates': case 'pallets': {for(let k=0;k<4;k++){const prop=createFunctionalProp(T,'crate',{w:w*.49,d:d*.94,h:h*.49,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x+(k%2-.5)*w*.5,Math.floor(k/2)*h*.5,o.z);add(prop);}break;}
       case 'barrier': for (let k = 0; k < 8; k++) piece(k % 2 ? M.yellow : M.black, x1 + (k + .5) * w / 8, .8, o.z, w / 8, .18, .18); piece(M.dark, x1, 0, o.z, .3, 1.1, .3); piece(M.ledRed, x1, 1.1, o.z, .15, .1, .15); break;
-      case 'container': box(o.x > 80 ? M.rust : M.graphite, x1, x2, 0, h, z1, z2); for (let k = 0; k < 11; k++) piece(M.dark, x1 + .3 + k * (w - .6) / 10, .1, z2 + .01, .05, h - .2, .02); break;
+      case 'container': {const prop=createFunctionalProp(T,'container',{w,d,h,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x,0,o.z);add(prop);break;}
       case 'booth': box(M.glass, x1, x2, 0, h, z1, z2, { skip: ['bottom'] }); piece(M.dark, o.x, 0, o.z, w - .4, 1, d - .4); piece(M.screen, o.x, 1, o.z - d / 2 + .5, 1.2, .6, .05); piece(M.ledMagenta, o.x, h, o.z, w + .2, .08, d + .2); break;
       case 'bay-dock': box(M.concreteDark, x1, x2, 0, h, z1, z2); piece(M.yellow, o.x, h, z1 + .1, w, .02, .2); for (let x = x1 + 4; x < x2; x += 8) { piece(M.dark, x, h, z2 - .3, 3, 4, .2); piece(M.ledWhite, x, h + 4.2, z2 - .4, 2, .08, .2); } break;
       case 'assembly': box(M.dark, x1, x2, 0, .9, z1, z2); for (let x = x1 + .5; x < x2; x += .9) piece(M.steel, x, .9, o.z, .12, .1, d - .2); piece(M.ledMagenta, o.x, .7, z2 + .02, w, .05, .03); piece(M.ledMagenta, o.x, .7, z1 - .02, w, .05, .03); for (let x = x1 + 3; x < x2 - 2; x += 6) soft(M.graphite, x, 1.35, o.z, 1.8, .9, 1.4); break;

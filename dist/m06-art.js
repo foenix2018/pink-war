@@ -16,7 +16,7 @@ import {createLevelNeons} from './level-neons.js';
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS } from './m06-layout.js?v=foundry-v2';
 import { createSignage } from './signage.js';
-import { createFunctionalProp } from './functional-props.js';
+import { createFunctionalProp } from './functional-props.js?v=physical-v2';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
@@ -316,11 +316,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     switch (o.kind) {
       case 'wagons': for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 4, low, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, 0, 97.5); add(car); } break;
       case 'truck': aegisTruck(o.x, o.z, w, d); break;
-      case 'container': box(M.rust, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 + .3 + k * (w - .6) / 8, .1, z2 + .01, .05, h - .2, .02); break;
+      case 'container': {const prop=createFunctionalProp(T,'container',{w,d,h,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x,0,o.z);add(prop);break;}
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
-      case 'crates': case 'pallets': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.rust, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
+      case 'crates': case 'pallets': {for(let k=0;k<4;k++){const prop=createFunctionalProp(T,'crate',{w:w*.49,d:d*.94,h:h*.49,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x+(k%2-.5)*w*.5,Math.floor(k/2)*h*.5,o.z);add(prop);}break;}
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
-      case 'press': box(M.yellow, x1, x2, 0, h * .4, z1, z2); box(M.dark, x1 + .3, x2 - .3, h * .4, h, z1 + .3, z2 - .3); piece(M.steel, o.x, h, o.z, w * .6, .3, d * .6); break;
+      case 'press': {const prop=createFunctionalProp(T,'press',{w,d,h,low,compact:low,M,fitEnvelope:true});prop.position.set(o.x,0,o.z);add(prop);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
         box(M.refractory,x1,x2,0,.65,z1,z2);
