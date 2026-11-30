@@ -1,3 +1,4 @@
+import {galleryPlan} from './m15-gallery.js';
 import {M15_WATER} from './m15-cascade.js';
 import * as L from './m15-layout.js';
 import {smoothLoop} from './nature-audio.js';
@@ -15,6 +16,7 @@ export const M15_SOUND_SOURCES=Object.freeze([
  ...L.EQUIPMENT.filter(p=>p.material==='coolant').map(p=>base(p,'vent',22,.07,p.y+1.2)),
  ...L.ROOMS.filter(r=>['lab','archives','data'].includes(r.id)).map(r=>base({...r,id:'vent-'+r.id},'vent',27,.095,r.height+2.7)),
  ...L.PODS.map(p=>base(p,'vent',12,.045,p.y+2.4)),
+ ...galleryPlan().map(p=>base({id:'vent-'+p.id,x:(p.a+p.c)/2,z:p.z,y:p.y+4.9},'vent',15,.048)),
  base(L.MACHINES.find(p=>p.id==='reactor'),'vent',30,.115,31),
  base(L.MACHINES.find(p=>p.id==='aircraft'),'vtol',32,.08,9.7),
  {id:'ravine-falls',kind:'falls',...M15_WATER.source,r:65,gain:.21}
@@ -28,7 +30,7 @@ export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){
   let state=1;if(s.id.startsWith('child-')&&completed.has('pod-'+'abcd'[Number(s.id.slice(-1))]))state=.12;
   if(s.id==='reactor'&&completed.has('purge'))state=.06;
   if(s.id==='aircraft'&&!['evac','extract','fin'].includes(stage))state=.16;
-  const occlusion=inside===(shelter>.7)?1:.48;
+  const sourceShelter=m15Shelter(s.x,s.z);const occlusion=1-.52*Math.min(1,Math.abs(sourceShelter-shelter)/.65);
   return {...s,dist,level:s.gain*Math.max(0,1-dist/s.r)**1.6*state*occlusion,pan:clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(dist,1),-.8,.8),filter:occlusion<1?1700:8500};
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,3);
 }

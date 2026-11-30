@@ -1,3 +1,4 @@
+import {galleryCollisions,galleryShelter} from './m15-gallery.js';
 import * as L from './m15-layout.js';
 // Authoritative terrain and authored mission objects remain the sole physics sources.
 const hash=(x,z,k=0)=>{let n=Math.imul(Math.round(x*101)+k*73,374761393)+Math.imul(Math.round(z*97)-k*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
@@ -25,7 +26,7 @@ function buildRocks(){
 export function m15WorldCollisions(){
  const rocks=m15RockPlan().filter(r=>r.size>=1.30);
  // Both quality profiles render every collidable rock; only small gravel can disappear.
- return [...L.buildCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
+ return [...L.buildCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
 export function mountainTint(x,z,y,walk,slope){
  const v=hash(x,z,2),strata=.5+.5*Math.sin(y*.58+x*.033-z*.012);
@@ -48,7 +49,7 @@ export function m15Surface(x,z){
  if(['archive-pods','pods-data','data-destruct'].includes(a))return 'concrete';
  return 'gravel'; // documented approximation of compressed mountain paths, not a snow recording.
 }
-export function m15Shelter(x,z){return L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2)? .88:['archive-pods','pods-data','data-destruct'].includes(L.areaAt(x,z))?.42:0;}
+export function m15Shelter(x,z){if(galleryShelter(x,z))return .68;return L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2)? .88:['archive-pods','pods-data','data-destruct'].includes(L.areaAt(x,z))?.42:0;}
 export function coniferGeometry(T,{compact=false,snow=false}={}){
  // Irregular overlapping branch silhouettes rather than smooth cones.
  const p=[],indices=[],n=compact?8:12,tiers=compact?5:7;
