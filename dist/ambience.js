@@ -3,7 +3,7 @@ import {createSurfaceSteps} from './surface-steps.js';
 import {loadRLHFootsteps,rlhStepClips} from './rlh-footsteps.js';
 import {createRLHDroneAudio} from './rlh-drone-audio.js';
 // Ruins reclaimed by vegetation: quiet wind, working power systems, distant metal fatigue.
-// Wind uses CC0 recordings; legacy machinery and alarm synthesis remain for a later pass. A caller supplies a gesture-unlocked AudioContext;
+// Wind and ventilation use CC0 recordings; legacy drone and alarm synthesis remain for a later pass. A caller supplies a gesture-unlocked AudioContext;
 // this module never constructs/resumes one, and never touches the independent music track.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(n,fallback=0)=>Number.isFinite(n)?n:fallback;
@@ -16,8 +16,8 @@ function envelope(param,time,level,duration){
   param.exponentialRampToValueAtTime(.0001,time+duration);
 }
 
-// Sound design per authored location. Reuse the existing three persistent
-// sources and filters instead of adding voices or network audio on mobile.
+// Sound design per authored location. Reuse shared decoded recording loops
+// and filters instead of adding voices or network audio on mobile.
 export const AMBIENCE_PROFILES=Object.freeze({
  m01:{wind:.70,leaf:.75,hum:1.1,hz:53,filter:.83,creak:1.1},
  m02:{wind:.63,leaf:.35,hum:1.25,hz:61,filter:.9,creak:.85},
@@ -30,22 +30,32 @@ export const AMBIENCE_PROFILES=Object.freeze({
  m09:{wind:1.15,leaf:1.4,hum:.38,hz:56,filter:1.2,creak:1.7},
  m10:{wind:.8,leaf:.16,hum:.85,hz:60,filter:1.05,creak:1.6},
  hideout:{wind:.07,leaf:.02,hum:.4,hz:50,filter:.45,creak:2.6},
+ m11:{wind:.70,leaf:.25,hum:.55,hz:50,filter:.75,creak:1.1},
+ m12:{wind:.45,leaf:.20,hum:.40,hz:50,filter:.70,creak:1.8},
+ m13:{wind:.28,leaf:.05,hum:0,hz:50,filter:.65,creak:2.1}, // dedicated positional ventilation in M13
+ m14:{wind:1.10,leaf:.04,hum:.65,hz:50,filter:.75,creak:1.3},
+ m15:{wind:1.30,leaf:.65,hum:.10,hz:50,filter:.80,creak:1.3},
+ m16:{wind:.55,leaf:.12,hum:.65,hz:50,filter:.70,creak:1.4},
+ m17:{wind:.85,leaf:.25,hum:.40,hz:50,filter:.80,creak:1.2},
+ m18:{wind:.38,leaf:.06,hum:.90,hz:50,filter:.65,creak:1.5},
+ m19:{wind:.30,leaf:.04,hum:.95,hz:50,filter:.55,creak:1.5},
+ m20:{wind:.42,leaf:.06,hum:.65,hz:50,filter:.70,creak:1.2},
  arena:{wind:.9,leaf:.16,hum:1.1,hz:58,filter:1.1,creak:1.2}
 });
 export function ambienceChapter(path=''){
  const p=String(path).toLowerCase();
  if(/planque/.test(p))return 'hideout';
- if(/vesper-level1/.test(p))return 'm01';
+ if(/vesper-level1|niveau1\b|campaign-level1/.test(p))return 'm01';
  if(/level2/.test(p))return 'm02';
  if(/ligne9/.test(p))return 'ligne9';
  if(/foret/.test(p))return 'foret';
- const n=/niveau(3|4|6|8|9|10)\b/.exec(p);return n?'m'+String(n[1]).padStart(2,'0'):'arena';
+ const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');
 }
 export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createRLHDroneAudio(ctx);
-  const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall});
+  const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall,ventilation:profile.hum>0&&chapter!=='foret'&&chapter!=='m13'});
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
   const voices=new Set(),persistent=[];
@@ -65,16 +75,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   function startGraph(){
     if(graph||!ready())return;
     const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-    const machinePan=ctx.createStereoPanner?.();
-    const drone=ctx.createOscillator(),droneGain=ctx.createGain();
-    drone.type='sine';drone.frequency.value=57;droneGain.gain.value=.002;
-    drone.connect(droneGain);droneGain.connect(machinePan||master);machinePan?.connect(master);
-    const lift=ctx.createOscillator(),liftGain=ctx.createGain();
-    lift.type='sine';lift.frequency.value=93;liftGain.gain.value=0;
-    lift.connect(liftGain);liftGain.connect(master);
-    graph={master,machinePan,drone,droneGain,lift,liftGain,
-      nodes:[master,drone,droneGain,lift,liftGain,...[machinePan].filter(Boolean)]};
-    persistent.push(drone,lift);drone.start();lift.start();
+    // Real recordings are started lazily by the shared loop bank.
+    graph={master,nodes:[master]};
     target(master.gain,.85,ctx.currentTime,.45);audible=true;
   }
   function mute(){
@@ -114,20 +116,18 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
       gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
-      nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,position,yaw,shelter});
       let machinery=.12,sourceBearing=0;
       if(position)for(const source of localInstallations){
         const distance=Math.hypot(finite(position.x)-source.x,finite(position.z)-source.z);
         const proximity=clamp(1-distance/35,0,1);
         if(proximity>machinery){machinery=proximity;sourceBearing=Math.atan2(source.x-finite(position.x),-(source.z-finite(position.z)));}
       }
-      // The low 57 Hz machinery bed is separate from the authentic RLH quadrotor.
-      target(graph.droneGain.gain,(.001+machinery*.007)*profile.hum,t,.3);
-      if(graph.machinePan)target(graph.machinePan.pan,Math.sin(sourceBearing-finite(yaw))*.65,t,.25);
-      target(graph.drone.frequency,profile.hz+Math.sin(elapsed*.4)*.3,t,.4);
+      // Ventilation recording, not an oscillator. Quiet diffuse bed only in
+      // industrial/refuge profiles; stronger near actual installations.
+      const ventGain=chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
+      nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
       droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,time:elapsed});
-      target(graph.liftGain.gain,onLift?.022:0,t,.12);
-      target(graph.lift.frequency,onLift?104+Math.sin(elapsed*1.3)*3:78,t,.16);
+      // No synthetic lift tone. A dedicated licensed hoist recording is still required.
     }
     if(position){
       const x=finite(position.x),z=finite(position.z);

@@ -105,10 +105,17 @@ export function paintPhysicalSign(ctx,W,H,{title,subtitle='',sector='',family,we
  ctx.restore();
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
  const titleText=String(title),sub=String(subtitle),scope=String(sector);
- const fs=Math.min(H*(sub||scope? .34:.53),maxW/Math.max(1,titleText.length)*1.75);
- ctx.font='800 '+Math.max(9,Math.round(fs))+'px Arial,sans-serif';ctx.fillText(titleText,left,sub||scope?H*.35:H*.50,maxW);
- if(sub){ctx.font='600 '+Math.max(8,Math.round(H*.16))+'px Arial,sans-serif';ctx.fillText(sub,left,H*.62,maxW);}
- if(scope){ctx.font='600 '+Math.max(7,Math.round(H*.10))+'px monospace';ctx.fillText(scope,left,H*.82,maxW);}
+ // Physical letter height is determined by the sign format, then fitted by actual
+ // measured glyph width. Avoid horizontally squashed titles and keep arrows clear.
+ const fit=(str,size,min,weight,font='Arial,sans-serif')=>{
+  let px=Math.max(min,Math.floor(size));ctx.font=weight+' '+px+'px '+font;
+  const measured=ctx.measureText?.(str)?.width;
+  if(Number.isFinite(measured)&&measured>maxW){px=Math.max(min,Math.floor(px*maxW/measured));ctx.font=weight+' '+px+'px '+font;}
+  return px;
+ };
+ fit(titleText,H*(sub||scope? .34:.53),8,'800');ctx.fillText(titleText,left,sub||scope?H*.35:H*.50,maxW);
+ if(sub){fit(sub,H*.16,7,'600');ctx.fillText(sub,left,H*.62,maxW);}
+ if(scope){fit(scope,H*.10,6,'600','monospace');ctx.fillText(scope,left,H*.82,maxW);}
  if(arrow){ctx.fillStyle=ink;ctx.font='bold '+Math.round(H*.38)+'px Arial';ctx.textAlign='center';ctx.fillText(arrow,W-pad-badge*.25,H*.50,badge*.6);}
  // Wear stays at the edges: readable main lettering, scratches and chipped paint.
  for(let i=0;i<Math.min(380,W*H/700)*style.wear;i++){
@@ -149,7 +156,7 @@ export function createMapInfoPanel(T,{
  }
  const redraw=()=>{
   if(!context)return false; // cached arena/décor text is intentionally immutable
-  (digital?renderPanel:paintPhysicalSign)(context,W,H,{...current,accent,family,compact:h<.45});return true;
+  (digital?renderPanel:paintPhysicalSign)(context,W,H,{...current,accent,family,wear,arrow,picto,compact:h<.45});return true;
  };
  const frontMat=digital?new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}):new T.MeshStandardMaterial({map:texture,roughness:.78,metalness:.08,side:T.DoubleSide});
  add(new T.PlaneGeometry(w,h),frontMat,digital? .022:.001).receiveShadow=!digital;

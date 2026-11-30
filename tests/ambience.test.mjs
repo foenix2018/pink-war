@@ -30,7 +30,7 @@ test('ambience waits for unlocked audio, reuses persistent sources and respects 
   assert.equal(nodes.length,0,'construction cannot autoplay');
   ambience.update(.05,{active:true,position:{x:0,z:0}});assert.equal(calls.starts,0);
   ctx.state='running';ambience.update(.05,{active:true,position:{x:0,z:0}});
-  assert.equal(ambience.playing,true);assert.equal(calls.starts,2);
+  assert.equal(ambience.playing,true);assert.equal(calls.starts,0);
   const count=nodes.length;
   for(let i=0;i<120;i++){ctx.tick(1/90);ambience.update(1/90,{active:true,position:{x:0,z:0}});}
   assert.equal(nodes.length,count,'continuous sound cannot allocate on every XR frame');
@@ -41,10 +41,10 @@ test('ambience waits for unlocked audio, reuses persistent sources and respects 
   assert.equal(nodes[0].gain.targets.length,targets,'muted frames do not reschedule automation');
   ambience.setEnabled(true);ambience.update(.016,{active:true});assert.equal(ambience.playing,true);
   ambience.pause();assert.equal(ambience.playing,false);assert.equal(nodes[0].gain.value,0);
-  ambience.update(.016,{active:true});assert.equal(calls.starts,2,'resume reuses the bed');
+  ambience.update(.016,{active:true});assert.equal(calls.starts,0,'resume reuses the bed');
   ambience.dispose();assert.equal(ambience.playing,false);assert.equal(ambience.stats.persistentSources,0);
   assert.ok(nodes.every(n=>n.disconnected));
-  ambience.update(.05,{active:true});assert.equal(calls.starts,2);
+  ambience.update(.05,{active:true});assert.equal(calls.starts,0);
 });
 
 test('footsteps follow traveled distance, not joystick intent; jumping and lifts suppress them',()=>{
@@ -61,7 +61,7 @@ test('footsteps follow traveled distance, not joystick intent; jumping and lifts
   for(let i=0;i<20;i++){x+=.35;move({onLift:true,elevation:4});}
   assert.equal(ambience.stats.steps,before);
   for(let i=0;i<12;i++){x+=.35;move({elevation:6});}
-  assert.ok(nodes.some(n=>n.kind==='filter'&&n.frequency.value===2800),'catwalks use metallic resonance');
+  assert.ok(surfaces.includes('metal'),'catwalks select metal steps');
   const preTeleport=ambience.stats.steps;x+=80;move();assert.equal(ambience.stats.steps,preTeleport);
   ambience.dispose();
 });
@@ -78,7 +78,7 @@ test('a nearby probe engages the exact RLH four-motor synthesis without new sour
   assert.equal(ambience.stats.drone.motors,4);
   for(let i=0;i<10;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},probes:[]});}
   assert.equal(nodes.length,count+14);
-  assert.ok(nodes.some(n=>n.kind==='oscillator'&&n.frequency.value>56&&n.frequency.value<58),'low environmental machinery hum remains');
+  assert.ok(!nodes.some(n=>n.kind==='oscillator'&&n.type==='sine'),'no synthetic environmental machinery hum');
   ambience.dispose();
   assert.ok(nodes.every(n=>n.disconnected),'all RLH motor nodes are released');
 });
