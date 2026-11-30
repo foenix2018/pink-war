@@ -37,18 +37,31 @@ const shots=[
  {n:13,zone:'chariot-medical',page:'niveau13.html',hook:'__PINK_M13',pos:[-81,-25],look:[0,-.10]},
  {n:12,zone:'ambulance-refuge',page:'niveau12.html',hook:'__PINK_M12',pos:[-88,28],look:[0,-.04]},
  {n:20,zone:'porte-blindee-refuge',page:'niveau20.html',hook:'__PINK_M20',pos:[-140,99],look:[0,.03]},
+ {n:15,zone:'entree-massif',page:'niveau15.html',hook:'__PINK_M15',pos:[-110,132],look:[0,.16]},
+ {n:15,zone:'perimetre-securite',page:'niveau15.html',hook:'__PINK_M15',pos:[-110,57],look:[0,0]},
+ {n:15,zone:'bloc-b2',page:'niveau15.html',hook:'__PINK_M15',pos:[-110,-12],look:[0,0]},
+ {n:15,zone:'archives-pink',page:'niveau15.html',hook:'__PINK_M15',pos:[-110,-88],look:[0,0]},
+ {n:15,zone:'quatre-caissons',page:'niveau15.html',hook:'__PINK_M15',pos:[-25,-91],look:[0,.12]},
+ {n:15,zone:'centre-donnees',page:'niveau15.html',hook:'__PINK_M15',pos:[60,-88],look:[0,0]},
+ {n:15,zone:'reacteur',page:'niveau15.html',hook:'__PINK_M15',pos:[125,-98],look:[0,.11]},
+ {n:15,zone:'contre-attaque',page:'niveau15.html',hook:'__PINK_M15',pos:[125,-12],look:[0,.02]},
+ {n:15,zone:'extraction-aegis',page:'niveau15.html',hook:'__PINK_M15',pos:[125,69],look:[-2.55,.02]},
+ {n:15,zone:'sentier-montagne',page:'niveau15.html',hook:'__PINK_M15',pos:[-174,40],look:[0,.08]},
+ {n:15,zone:'galerie-maintenance',page:'niveau15.html',hook:'__PINK_M15',pos:[-174,-48],look:[0,.04]},
+ {n:15,zone:'ravin',page:'niveau15.html',hook:'__PINK_M15',pos:[-6,-43],look:[-.55,-.25]},
+ {n:15,zone:'piste-ravitaillement',page:'niveau15.html',hook:'__PINK_M15',pos:[177,3],look:[Math.PI,-.04]},
  ...Array.from({length:10},(_,i)=>{const n=i+11;return {n,zone:'premier-objectif',page:'niveau'+n+'.html',hook:'__PINK_M'+n,objective:true,look:[0,-.04]};})
 ];
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
 const result=[];
 try{
- for(const shot of shots)for(const [label,base] of [['avant',before],['apres',after]]){
+ for(const shot of shots.filter(s=>!process.env.PW_ART_CHAPTER||String(s.n)===process.env.PW_ART_CHAPTER))for(const [label,base] of [['avant',before],['apres',after]]){
   const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   try{
-   const url=new URL(shot.page,base.replace(/\/?$/,'/') );url.searchParams.set('debug','1');url.searchParams.set('renderer','webgl');url.searchParams.set('character','ghju');url.searchParams.set('view','fps');url.searchParams.set('quality','high');url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(shot.n===3)url.searchParams.set('chapter','3');
+   const url=new URL(shot.page,base.replace(/\/?$/,'/') );url.searchParams.set('debug','1');url.searchParams.set('renderer',process.env.PW_ART_RENDERER||'webgl');url.searchParams.set('character','ghju');url.searchParams.set('view','fps');url.searchParams.set('quality',process.env.PW_ART_QUALITY||'high');url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(shot.n===3)url.searchParams.set('chapter','3');
    await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
    await page.waitForFunction(h=>!!window[h]?.debug,shot.hook,{timeout:90000});
    const start=page.locator('#start');

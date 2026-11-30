@@ -248,9 +248,30 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d'),wi=wctx.createImageData(128,256);for(let j=0;j<256;j++)for(let i=0;i<128;i++){let k=(j*128+i)*4,v=.5+.26*Math.sin(i*.32+Math.sin(j*.08))+.15*Math.sin(i*.91-j*.09);wi.data[k]=80+v*110;wi.data[k+1]=125+v*120;wi.data[k+2]=170+v*85;wi.data[k+3]=110+v*140;}wctx.putImageData(wi,0,0);const flow=new T.CanvasTexture(wc);flow.wrapS=flow.wrapT=T.RepeatWrapping;flow.repeat.set(2,3);textures.push(flow);const fm=new T.MeshStandardMaterial({map:flow,color:0xb2d6ec,roughness:.27,transparent:true,opacity:.82,side:T.DoubleSide,depthWrite:false});for(const x of [7,12,17]){const f=mesh(new T.PlaneGeometry(4.9,43),fm,x,-17,-75);f.name='Cascade / ravin PINK';}const pool=mesh(new T.PlaneGeometry(42,45),new T.MeshPhysicalMaterial({color:0x4a7897,roughness:.18,metalness:.18,clearcoat:.5}),12,-38.5,-65);pool.rotation.x=-Math.PI/2;
 
  // Sparse gravel and snow shoulder details, no continuous retaining boxes.
- for(const f of L.TERRACES)for(let i=0;i<12;i++){const x=f.x+(rnd()-.5)*f.w,z=f.z+(rnd()-.5)*f.d;box(x,L.groundSample(x,z)+.012,z,.28,.024,.22,'dark');}
+ for(const f of L.TERRACES)for(let i=0;i<(compact?8:16);i++){
+  const x=f.x+(rnd()-.5)*f.w,z=f.z+(rnd()-.5)*f.d,r=.08+rnd()*.16;
+  if(L.SOLIDS.some(p=>Math.abs(p.x-x)<p.w/2+.4&&Math.abs(p.z-z)<p.d/2+.4))continue;
+  inst('rock',i%3?'rock':'rockDark',x,L.groundSample(x,z)+.035,z,r,.07+rnd()*.05,r*.7,0,rnd()*Math.PI,0);
+ }
  // Small physical wayfinding plates, installed at trail junctions.
- for(const r of L.EXPLORATION){const p=r.points[1],x=p[0]+2.7,z=p[1],y=L.groundSample(x,z);box(x,y+1.1,z,.12,2.2,.12,'steel');box(x,y+.06,z,.38,.12,.38,'concrete');sign(r.label,x,y+2.05,z+.12,2.9,.48,'#ddd',{faction:r.id==='supply'?'aegis':'ordre',sub:r.id==='supply'?'AEGIS / PISTE LOGISTIQUE':'SITE PINK / ACCÈS LOCAL'});}
+ // Signs face the incoming trail, mounted on the shoulder rather than the walking lane.
+ for(const r of L.EXPLORATION){
+  const a=r.points[0],b=r.points[1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+  const x=a[0]+dx*.58+nx*(r.width*.5+.7),z=a[1]+dz*.58+nz*(r.width*.5+.7),y=L.groundSample(x,z);
+  const yaw=Math.atan2(a[0]-x,a[1]-z);
+  for(const q of [-1,1]){const xx=x+q*Math.cos(yaw)*1.10,zz=z-q*Math.sin(yaw)*1.10,yy=L.groundSample(xx,zz);box(xx,(yy+y+2.15)/2,zz,.12,Math.max(.5,y+2.15-yy),.12,'steel');box(xx,yy+.06,zz,.36,.12,.36,'concrete');}
+  sign(r.label,x,y+2.05,z,2.9,.52,'#ddd',{yaw,faction:r.id==='supply'?'aegis':'ordre',sub:r.id==='supply'?'AEGIS / PISTE LOGISTIQUE':'SITE PINK / ACCÈS LOCAL'});
+ }
+ // Authored route shoulders are dressed with low gravel clusters, not square blocks.
+ for(const r of L.EXPLORATION)for(let k=1;k<r.points.length;k++){
+  const a=r.points[k-1],b=r.points[k],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  for(let u=3;u<len-2;u+=compact?6:3.5)for(const q of [-1,1]){
+   const x=a[0]+dx*u/len-q*dz/len*(1.8+rnd()*.9),z=a[1]+dz*u/len+q*dx/len*(1.8+rnd()*.9);
+   if(L.SOLIDS.some(p=>Math.abs(p.x-x)<p.w/2+.25&&Math.abs(p.z-z)<p.d/2+.25)||L.INTERACTIONS.some(p=>Math.hypot(x-p.x,z-p.z)<3))continue;
+   const r=.07+rnd()*.14;inst('rock',q<0?'rock':'rockDark',x,L.groundSample(x,z)+.025,z,r,.05,r*.66,0,rnd()*Math.PI,0);
+  }
+ }
+
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
