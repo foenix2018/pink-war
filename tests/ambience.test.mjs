@@ -30,21 +30,21 @@ test('ambience waits for unlocked audio, reuses persistent sources and respects 
   assert.equal(nodes.length,0,'construction cannot autoplay');
   ambience.update(.05,{active:true,position:{x:0,z:0}});assert.equal(calls.starts,0);
   ctx.state='running';ambience.update(.05,{active:true,position:{x:0,z:0}});
-  assert.equal(ambience.playing,true);assert.equal(calls.starts,3);
+  assert.equal(ambience.playing,true);assert.equal(calls.starts,2);
   const count=nodes.length;
   for(let i=0;i<120;i++){ctx.tick(1/90);ambience.update(1/90,{active:true,position:{x:0,z:0}});}
   assert.equal(nodes.length,count,'continuous sound cannot allocate on every XR frame');
-  assert.equal(calls.buffers,1,'the continuous bed keeps a single cached noise buffer');
+  assert.equal(calls.buffers,0,'no procedural wind buffer; recorded ambience loads asynchronously');
   ambience.setEnabled(false);assert.equal(ambience.playing,false);assert.equal(nodes[0].gain.value,0);
   const targets=nodes[0].gain.targets.length;
   for(let i=0;i<30;i++)ambience.update(.016,{active:true});
   assert.equal(nodes[0].gain.targets.length,targets,'muted frames do not reschedule automation');
   ambience.setEnabled(true);ambience.update(.016,{active:true});assert.equal(ambience.playing,true);
   ambience.pause();assert.equal(ambience.playing,false);assert.equal(nodes[0].gain.value,0);
-  ambience.update(.016,{active:true});assert.equal(calls.starts,3,'resume reuses the bed');
+  ambience.update(.016,{active:true});assert.equal(calls.starts,2,'resume reuses the bed');
   ambience.dispose();assert.equal(ambience.playing,false);assert.equal(ambience.stats.persistentSources,0);
   assert.ok(nodes.every(n=>n.disconnected));
-  ambience.update(.05,{active:true});assert.equal(calls.starts,3);
+  ambience.update(.05,{active:true});assert.equal(calls.starts,2);
 });
 
 test('footsteps follow traveled distance, not joystick intent; jumping and lifts suppress them',()=>{
