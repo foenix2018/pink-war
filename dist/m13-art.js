@@ -222,7 +222,25 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  const terrain=new T.PlaneGeometry(650,260,compact?48:100,compact?24:48);terrain.rotateX(-Math.PI/2);{const p=terrain.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),ridge=Math.pow(Math.abs(Math.sin(x*.022+Math.sin(z*.028)*1.8)),1.6),detail=Math.sin(x*.093+z*.12)*Math.cos(z*.083-x*.05);p.setY(i,18+ridge*68+detail*7+Math.sin(z*.055)*11);}terrain.computeVertexNormals();const o=mesh(terrain,mats.rock,0,-28,-320);o.name='massif Vesper';}
  for(const f of [...L.FLOORS,...L.ANNEXES])for(const side of [-1,1]){for(let j=0;j<4;j++){const x=f.x+side*(f.w*.42),z=f.z-f.d*.35+j*f.d*.23;inst('rock','rock',x,-20+rnd()*4,z,7+rnd()*6,13+rnd()*8,6+rnd()*5);}}
  // Animated roof ventilation rotors & distant patrol craft.
- const rotors=[];for(const r of L.ROOMS){for(const q of [-1,1]){const x=r.x+q*r.w*.29,z=r.z,y=Y+r.h+1.83;cyl(x,y,z,.93,.15,'dark');const gr=new T.Group();gr.position.set(x,y+.09,z);for(let j=0;j<5;j++){const a=j*Math.PI*2/5,o=new T.Mesh(new T.BoxGeometry(.15,.055,.62),mats.steel);o.position.set(Math.sin(a)*.37,0,Math.cos(a)*.37);o.rotation.y=a;gr.add(o);}root.add(gr);rotors.push(gr);}}
+ const rotors=[];
+ // True open ventilator casing, a curved blade impeller and fixed guard.
+ const bladeShape=new T.Shape();bladeShape.moveTo(-.055,.16);bladeShape.quadraticCurveTo(-.23,.46,-.10,.75);bladeShape.quadraticCurveTo(.23,.72,.19,.43);bladeShape.lineTo(.055,.16);bladeShape.closePath();
+ const rotorBlade=new T.ExtrudeGeometry(bladeShape,{depth:.045,steps:1,bevelEnabled:false,curveSegments:compact?4:8});rotorBlade.rotateX(-Math.PI/2);
+ const ductGeo=new T.CylinderGeometry(.90,.90,.19,compact?16:28,1,true);
+ const rimGeo=new T.TorusGeometry(.86,.047,6,compact?16:28);rimGeo.rotateX(-Math.PI/2);
+ const hubGeo=new T.CylinderGeometry(.16,.21,.17,12);
+ const cageGeo=new T.TorusGeometry(.72,.018,5,compact?16:24);cageGeo.rotateX(-Math.PI/2);
+ for(const r of L.ROOMS)for(const q of [-1,1]){
+  const x=r.x+q*r.w*.29,z=r.z,y=Y+r.h+1.83;
+  mesh(ductGeo,mats.dark,x,y,z);mesh(rimGeo,mats.steel,x,y+.10,z);
+  const gr=new T.Group();gr.position.set(x,y+.005,z);root.add(gr);
+  const hub=new T.Mesh(hubGeo,mats.steel);gr.add(hub);
+  for(let j=0;j<5;j++){const b=new T.Mesh(rotorBlade,mats.steel);b.rotation.y=j*Math.PI*2/5;gr.add(b);}
+  rotors.push(gr);
+  mesh(cageGeo,mats.steel,x,y+.18,z);
+  for(let j=0;j<(compact?4:6);j++){const a=j*Math.PI/(compact?4:6);beam([x+Math.cos(a)*.80,y+.18,z+Math.sin(a)*.80],[x-Math.cos(a)*.80,y+.18,z-Math.sin(a)*.80],.024,'steel','cyl');}
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;cyl(x+Math.cos(a)*.87,y+.13,z+Math.sin(a)*.87,.045,.045,'dark');}
+ }
  const patrols=[];for(let i=0;i<4;i++){const g=new T.Group(),body=new T.Mesh(new T.SphereGeometry(.85,12,8),mats.dark);body.scale.set(1,.42,.72);g.add(body);for(const q of [-1,1]){const wing=new T.Mesh(new T.BoxGeometry(1.15,.11,.35),mats.steel);wing.position.x=q*1.05;g.add(wing);const lamp=new T.Mesh(new T.SphereGeometry(.12,8,6),mats.red);lamp.position.set(q*1.55,0,.12);g.add(lamp);}root.add(g);patrols.push(g);}
  // Diegetic identification and service lines under the existing ceilings, not extra floor clutter.
  for(const r of L.ROOMS){const {x,z,w,d,h}=r,col=r.id==='bio'?'blue':r.id==='stase'?'warm':'pink';for(const q of [-1,1]){const zz=z+q*(d/2-1.15),yy=Y+h-.85;pipe([x-w/2+2,yy,zz],[x+w/2-2,yy,zz],.16);pipe([x-w/2+2,yy-.43,zz],[x+w/2-2,yy-.43,zz],.11);for(let k=-w/2+4;k<w/2-2;k+=8){box(x+k,yy-.20,zz,.40,.85,.44,'dark');tube([x+k-1,yy-.78,zz],[x+k+1,yy-.78,zz],col);}}sign(r.id==='bio'?'TRANSFERT / SÉQUENCE PINK':r.id==='stase'?'MAINTIEN DES FONCTIONS VITALES':'DONNÉES / ACCÈS RESTREINT',x,Y+h-.9,z-d/2+.5,Math.min(w*.64,14),1.25,'#93e1ff',{faction:'ordre',sub:'ORDRE / CONTRÔLE BIOMÉTRIQUE'});}
