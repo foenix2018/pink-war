@@ -1,26 +1,12 @@
+import {createNatureAudio} from './nature-audio.js';
 import {createSurfaceSteps} from './surface-steps.js';
 import {loadRLHFootsteps,rlhStepClips} from './rlh-footsteps.js';
 import {createRLHDroneAudio} from './rlh-drone-audio.js';
 // Ruins reclaimed by vegetation: quiet wind, working power systems, distant metal fatigue.
-// Wind and machinery are synthesized; footsteps reuse the RLH recordings. A caller supplies a gesture-unlocked AudioContext;
+// Wind uses CC0 recordings; legacy machinery and alarm synthesis remain for a later pass. A caller supplies a gesture-unlocked AudioContext;
 // this module never constructs/resumes one, and never touches the independent music track.
-const buffers=new WeakMap();
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(n,fallback=0)=>Number.isFinite(n)?n:fallback;
-function noiseBuffer(ctx){
-  if(buffers.has(ctx))return buffers.get(ctx);
-  const length=Math.ceil(ctx.sampleRate*4),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
-  let seed=47913,brown=0;
-  for(let i=0;i<length;i++){
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    const white=seed/2147483648-1;brown=(brown+white*.025)/1.025;
-    data[i]=brown*2.7+white*.11;
-  }
-  // Equal endpoints avoid a hard click where the persistent wind loop wraps.
-  const seam=Math.min(2048,Math.floor(length/8));
-  for(let i=0;i<seam;i++){const blend=(i+1)/seam;data[length-seam+i]=data[length-seam+i]*(1-blend)+data[0]*blend;}
-  buffers.set(ctx,buffer);return buffer;
-}
 function target(param,value,time,smooth=.14){
   if(param.setTargetAtTime)param.setTargetAtTime(value,time,smooth);
   else {param.cancelScheduledValues(time);param.setValueAtTime(value,time);}
@@ -55,10 +41,11 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(3|4|6|8|9|10)\b/.exec(p);return n?'m'+String(n[1]).padStart(2,'0'):'arena';
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createRLHDroneAudio(ctx);
+  const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall});
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
   const voices=new Set(),persistent=[];
@@ -78,33 +65,23 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   function startGraph(){
     if(graph||!ready())return;
     const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-    const noise=ctx.createBufferSource(),wind=ctx.createBiquadFilter(),windGain=ctx.createGain();
-    noise.buffer=noiseBuffer(ctx);noise.loop=true;wind.type='lowpass';wind.frequency.value=620;wind.Q.value=.35;
-    windGain.gain.value=.035;noise.connect(wind);wind.connect(windGain);
-    const windPan=ctx.createStereoPanner?.(),machinePan=ctx.createStereoPanner?.();
-    windGain.connect(windPan||master);windPan?.connect(master);
-    const howl=ctx.createBiquadFilter(),howlGain=ctx.createGain();
-    howl.type='bandpass';howl.frequency.value=340;howl.Q.value=2.2;howlGain.gain.value=.006;
-    noise.connect(howl);howl.connect(howlGain);howlGain.connect(windPan||master);
-    const high=ctx.createBiquadFilter(),leaves=ctx.createGain();
-    high.type='bandpass';high.frequency.value=2400;high.Q.value=.6;leaves.gain.value=.017;
-    noise.connect(high);high.connect(leaves);leaves.connect(master);
+    const machinePan=ctx.createStereoPanner?.();
     const drone=ctx.createOscillator(),droneGain=ctx.createGain();
     drone.type='sine';drone.frequency.value=57;droneGain.gain.value=.002;
     drone.connect(droneGain);droneGain.connect(machinePan||master);machinePan?.connect(master);
     const lift=ctx.createOscillator(),liftGain=ctx.createGain();
     lift.type='sine';lift.frequency.value=93;liftGain.gain.value=0;
     lift.connect(liftGain);liftGain.connect(master);
-    graph={master,wind,windGain,windPan,machinePan,howl,howlGain,leaves,drone,droneGain,lift,liftGain,
-      nodes:[master,noise,wind,windGain,high,leaves,howl,howlGain,drone,droneGain,lift,liftGain,...[windPan,machinePan].filter(Boolean)]};
-    persistent.push(noise,drone,lift);noise.start();drone.start();lift.start();
+    graph={master,machinePan,drone,droneGain,lift,liftGain,
+      nodes:[master,drone,droneGain,lift,liftGain,...[machinePan].filter(Boolean)]};
+    persistent.push(drone,lift);drone.start();lift.start();
     target(master.gain,.85,ctx.currentTime,.45);audible=true;
   }
   function mute(){
     if(graph&&audible)target(graph.master.gain,0,ctx.currentTime,.025);
     audible=false;
     for(const entry of [...voices])if(entry.footstep){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();voices.delete(entry);}
-    surfaceBank?.pause?.();droneAudio.mute();lastPosition=null;stride=0;
+    surfaceBank?.pause?.();droneAudio.mute();nature.mute();lastPosition=null;stride=0;
   }
   function footstep(metal,speed,crouched,surface){
     if(!ready()||voices.size>7)return;
@@ -137,12 +114,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
       gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
-      target(graph.windGain.gain,(.021+gust*.037+height*.015)*exposure*profile.wind,t,.7);
-      if(graph.windPan)target(graph.windPan.pan,Math.sin(-.65-finite(yaw))*.45,t,.35);
-      target(graph.howlGain.gain,(.002+gust*gust*.013+height*.003)*exposure*profile.wind,t,.8);
-      target(graph.howl.frequency,270+gust*190,t,1.1);
-      target(graph.wind.frequency,(430+gust*540)*profile.filter,t,.6);
-      target(graph.leaves.gain,(1-height*.8)*(.011+gust*.013)*exposure*profile.leaf,t,.5);
+      nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,position,yaw,shelter});
       let machinery=.12,sourceBearing=0;
       if(position)for(const source of localInstallations){
         const distance=Math.hypot(finite(position.x)-source.x,finite(position.z)-source.z);
@@ -181,10 +153,10 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       if(disposed)return;disposed=true;active=false;
       for(const source of persistent)try{source.stop();}catch{}
       for(const entry of voices){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();}
-      voices.clear();surfaceBank?.dispose?.();droneAudio.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
+      voices.clear();surfaceBank?.dispose?.();droneAudio.dispose();nature.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
     },
     get enabled(){return enabled;},
     get playing(){return ready()&&!!graph;},
-    get stats(){return {chapter,steps,recordedSteps,footstepClips:rlhStepClips(ctx).filter(Boolean).length,creaks,voices:voices.size,persistentSources:graph?persistent.length:0,gustStrength,drone:droneAudio.stats};}
+    get stats(){return {chapter,steps,recordedSteps,footstepClips:rlhStepClips(ctx).filter(Boolean).length,creaks,voices:voices.size,persistentSources:graph?persistent.length:0,gustStrength,nature:nature.stats(),drone:droneAudio.stats};}
   };
 }
