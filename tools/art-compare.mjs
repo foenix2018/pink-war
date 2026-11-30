@@ -33,6 +33,8 @@ const shots=[
  {n:13,zone:'pompe-bio',page:'niveau13.html',hook:'__PINK_M13',pos:[53,33],look:[0,-.06]},
  {n:13,zone:'console-archives',page:'niveau13.html',hook:'__PINK_M13',pos:[-46,25],look:[0,-.12]},
  {n:13,zone:'chariot-medical',page:'niveau13.html',hook:'__PINK_M13',pos:[-81,-25],look:[0,-.10]},
+ {n:12,zone:'ambulance-refuge',page:'niveau12.html',hook:'__PINK_M12',pos:[-88,28],look:[0,-.04]},
+ {n:20,zone:'porte-blindee-refuge',page:'niveau20.html',hook:'__PINK_M20',pos:[-140,99],look:[0,.03]},
  ...Array.from({length:10},(_,i)=>{const n=i+11;return {n,zone:'premier-objectif',page:'niveau'+n+'.html',hook:'__PINK_M'+n,objective:true,look:[0,-.04]};})
 ];
 await mkdir(out,{recursive:true});
