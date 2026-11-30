@@ -461,8 +461,15 @@ function ruins(scene, colliders) {
   const tex = stoneTexture(); tex.wrapS = tex.wrapT = T.RepeatWrapping;
   const stone = new T.MeshStandardMaterial({ map: tex, color: 0xb9b3a2, roughness: .92 }), moss = new T.MeshStandardMaterial({ color: 0x4d6a30, roughness: 1 });
   const group = new T.Group(); group.name = 'ruines'; scene.add(group);
-  const block = (w, h, d, x, z, y = null, ry = 0, mat = stone) => {
-    const geo = new T.BoxGeometry(w, h, d); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(w, d) / 3, uv.getY(i) * h / 3);
+  // Fragments have chipped corners and uneven fracture faces, within the original bounding box.
+  const fragment=(w,h,d,x,z)=>{
+    const shape=new T.Shape(),outline=[[-.50,-.28],[-.32,-.50],[.29,-.47],[.50,-.21],[.46,.29],[.22,.50],[-.31,.45],[-.50,.19]];
+    outline.forEach(([u,v],i)=>{const a=u*w,b=v*d;if(i)shape.lineTo(a,b);else shape.moveTo(a,b);});shape.closePath();
+    const g=new T.ExtrudeGeometry(shape,{depth:h,steps:1,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,-h/2,0);
+    const p=g.attributes.position;for(let i=0;i<p.count;i++){if(p.getY(i)>0){const u=p.getX(i)/w,v=p.getZ(i)/d,chip=.12+.22*hash(x+u*12,z+v*12);p.setY(i,h/2-h*chip);}}p.needsUpdate=true;g.computeVertexNormals();return g;
+  };
+  const block = (w, h, d, x, z, y = null, ry = 0, mat = stone, fractured=false) => {
+    const geo = fractured?fragment(w,h,d,x,z):new T.BoxGeometry(w, h, d); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(w, d) / 3, uv.getY(i) * h / 3);
     const m = new T.Mesh(geo, mat); const gy = y ?? terrainHeight(x, z) - .3; m.position.set(x, gy + h / 2, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; group.add(m);
     colliders.push({ x, z, hx: w / 2 + .35, hz: d / 2 + .35, ry, top: gy + h }); return m;
   };
@@ -470,7 +477,7 @@ function ruins(scene, colliders) {
   const mx = MILL.x, mz = MILL.z;
   block(12, 5.5, .8, mx, mz - 5); block(5, 3.2, .8, mx - 3.5, mz + 5); block(3, 6.2, .8, mx + 4.5, mz + 5);
   block(.8, 4.4, 10, mx - 6, mz); block(.8, 2.2, 6, mx + 6, mz - 2);
-  block(3, .6, 2, mx + 2, mz + 1.5, null, .4); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2);
+  block(3, .6, 2, mx + 2, mz + 1.5, null, .4,stone,true); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9,stone,true); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2,stone,true);
   const wheel = new T.Mesh(new T.TorusGeometry(2.4, .25, 6, 18), new T.MeshStandardMaterial({ color: 0x4b3a2a, roughness: .9 })); wheel.position.set(mx - 7.4, terrainHeight(mx - 7, mz) + 2, mz + 1); wheel.rotation.set(0, Math.PI / 2, .3); group.add(wheel);
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
@@ -485,7 +492,7 @@ function ruins(scene, colliders) {
         block(span, 1.3, 2.4, cx, cz, top, ry);
       }
     }
-    if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [ox, oz, s] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]]) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox); b.rotation.z = .4; } }
+    if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [ox, oz, s] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]]) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox,stone,true); b.rotation.z = .4; } }
   }
   // Moss caps.
   for (const m of [...group.children]) if (m.geometry?.type === 'BoxGeometry' && m.scale.y > 0) { const cap = new T.Mesh(new T.BoxGeometry(m.geometry.parameters.width + .1, .12, m.geometry.parameters.depth + .1), moss); cap.position.copy(m.position); cap.position.y += m.geometry.parameters.height / 2; cap.rotation.copy(m.rotation); group.add(cap); }
@@ -501,6 +508,7 @@ function medicalCentre(scene, colliders) {
   const concrete = new T.MeshStandardMaterial({ map: concreteTex, color: 0xb8b2a6, roughness: .95 }), dark = new T.MeshStandardMaterial({ color: 0x15181b, roughness: .7 }),
     moss = new T.MeshStandardMaterial({ color: 0x46622c, roughness: 1 }), metal = new T.MeshStandardMaterial({ color: 0x6d7479, roughness: .5, metalness: .6 }),
     pink = new T.MeshBasicMaterial({ color: 0xff4fa8 }), cyan = new T.MeshBasicMaterial({ color: 0x5fd8ff }), yellow = new T.MeshStandardMaterial({ color: 0xd8b23a, roughness: .7 }), rust = new T.MeshStandardMaterial({ color: 0x6e4a2e, roughness: .9, metalness: .3 });
+  const brokenGlass=new T.MeshStandardMaterial({color:0x56666c,roughness:.48,metalness:.20,side:T.DoubleSide});
   const parts = [], glows = [];
   const slab = (w, h, d, x, z, y, mat = concrete, ry = 0, solid = true) => {
     const geo = new T.BoxGeometry(w, h, d), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(w, d) / 4, uv.getY(i) * h / 4);
@@ -525,6 +533,13 @@ function medicalCentre(scene, colliders) {
         if(hash(k,fl+x1)>.72){
           const stainX=px+(ry?side*.015:-.62),stainZ=pz+(ry?-.62:side*.015);
           slab(ry?.015:.14,.62,ry?.14:.015,stainX,stainZ,wy-.72,moss,0,false);
+        }
+        // Facade-only broken-glazing silhouettes; no changes to the opaque building collider.
+        if(broken&&hash(k+fl*3,x1+fz)>.48){
+          const geometry=new T.BufferGeometry(),verts=[];
+          const tri=(a,b,c)=>{for(const [u,v] of [a,b,c])verts.push(ry?px+side*.086:px+u,wy+v,ry?pz+u:pz+side*.086);};
+          tri([-.84,.07],[-.42,.07],[-.84,.58]);tri([-.84,1.22],[-.27,1.22],[-.84,.76]);tri([.84,.07],[.84,.65],[.25,.07]);tri([.84,1.22],[.34,1.22],[.84,.89]);
+          geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.computeVertexNormals();const shard=new T.Mesh(geometry,brokenGlass);shard.receiveShadow=true;parts.push(shard);
         }
         if (lit) glows.push([wx, Y + 2 + fl * 3.4, wz, glow === pink ? 0xff4fa8 : 0x5fd8ff]);
       }
