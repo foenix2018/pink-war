@@ -1,0 +1,44 @@
+{
+  "status": "approved_license_only_not_downloaded",
+  "author": "Joseph Sardin",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "checked": "2026-11-30",
+  "assets": [
+    {
+      "key": "rain",
+      "id": "1289",
+      "page": "https://bigsoundbank.com/rain-on-concrete-s1289.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/1289.mp3",
+      "notes": "Rain on concrete; recorded mono."
+    },
+    {
+      "key": "wind",
+      "id": "1450",
+      "page": "https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/1450.mp3",
+      "notes": "Recorded stereo storm wind."
+    },
+    {
+      "key": "falls",
+      "id": "0507",
+      "page": "https://bigsoundbank.com/small-cascade-s0507.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/0507.mp3",
+      "notes": "Recorded mono waterfall."
+    },
+    {
+      "key": "generator",
+      "id": "0115",
+      "page": "https://bigsoundbank.com/generator-1-kw-s0115.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/0115.mp3",
+      "notes": "Contains startup, running and stop; isolate stable section before loop. Not a heavy diesel."
+    },
+    {
+      "key": "fire",
+      "id": "0988",
+      "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/0988.mp3",
+      "notes": "Recorded mono wood fire; not substitute for all fire types."
+    }
+  ]
+}
