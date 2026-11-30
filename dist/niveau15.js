@@ -78,7 +78,7 @@ function audioReady(){
  if(audioCtx){void audioCtx.resume?.().catch?.(()=>{});return;}
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
-  audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();audioCtx.resume?.().catch?.(()=>{});
+  audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);ambience=createAmbience(audioCtx);
   cityBed=createCityBed(audioCtx);
  }catch(error){console.warn('M15 audio',error);}
@@ -159,7 +159,7 @@ function showStage(index,s){
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
-const comms=createHologramComms();
+const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
 function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
