@@ -23,3 +23,10 @@ test('Blocked emergence uses the authored position, not a wall or different floo
  const g=game();g.time=2;g.blocked=()=>true;const e=unit(2);g.enemies.push(e);queueCampaignArrival(g,e);
  const [p]=advanceCampaignArrivals(g);assert.equal(p.x,e.x);assert.equal(p.z,e.z);
 });
+
+test('Elapsed-time jump completes a crossing once and preserves its authored destination',()=>{
+ const g=game();g.time=1;const a=unit(1),b=unit(2),c=unit(3);g.enemies.push(a,b,c);for(const e of g.enemies)queueCampaignArrival(g,e);
+ advanceCampaignArrivals(g);g.time+=ARRIVAL_CHARGE+.25;advanceCampaignArrivals(g);assert.equal(a.arrivalVisible,true);assert.notEqual(a.x,4);
+ g.time+=30;const sites=advanceCampaignArrivals(g);assert.equal(a.x,4);assert.equal(a.z,0);assert.equal(b.x,8);assert.equal(a.arrivalPending,false);assert.equal(b.arrivalPending,false);assert.equal(c.arrivalVisible,false);assert.equal(sites.length,1);
+ g.time+=30;advanceCampaignArrivals(g);assert.equal(g.events.filter(e=>e.type==='spawn').length,3);assert.equal(c.x,12);
+});

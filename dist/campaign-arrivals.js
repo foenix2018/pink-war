@@ -28,11 +28,7 @@ export function advanceCampaignArrivals(game){
  if(!game?.campaignArrivalPolicy)return [];
  const s=state(game),now=game.time,units=new Set(game.enemies);
  // Removed units (debug reset or mission transition) release their slot.
- s.slots=s.slots.filter(g=>units.has(g.e)||g.activated).filter(g=>now<g.openedAt+ARRIVAL_CHARGE+ARRIVAL_CROSSING+ARRIVAL_HOLD+ARRIVAL_CLOSE);
- for(const e of game.enemies){
-  if(s.slots.length>=MAX_ARRIVAL_GATES)break;
-  if(e.arrivalPending&&!s.slots.some(g=>g.e===e))s.slots.push(gatePlan(game,e,s));
- }
+ s.slots=s.slots.filter(g=>units.has(g.e)||g.activated);
  for(const g of s.slots){
   if(g.activated||!units.has(g.e))continue;
   const age=now-g.openedAt;if(age<ARRIVAL_CHARGE)continue;
@@ -43,6 +39,12 @@ export function advanceCampaignArrivals(game){
    e.x=g.endX;e.z=g.endZ;e.elevation=g.endY;e.arrivalPending=false;e.arrivalVisible=true;e.attackTimer=Math.max(e.attackTimer||0,.6);e.motionX=e.motionZ=0;g.activated=true;
    game.event?.('spawn',{id:e.id,x:e.x,y:e.elevation+(e.aimHeight||1),z:e.z});
   }
+ }
+ // Finish an existing crossing before expiring its slot, even after a time jump.
+ s.slots=s.slots.filter(g=>now<g.openedAt+ARRIVAL_CHARGE+ARRIVAL_CROSSING+ARRIVAL_HOLD+ARRIVAL_CLOSE);
+ for(const e of game.enemies){
+  if(s.slots.length>=MAX_ARRIVAL_GATES)break;
+  if(e.arrivalPending&&!s.slots.some(g=>g.e===e))s.slots.push(gatePlan(game,e,s));
  }
  return s.slots.filter(g=>now<g.openedAt+ARRIVAL_CHARGE+ARRIVAL_CROSSING+ARRIVAL_HOLD).map(({id,x,y,z,yaw,openedAt})=>({id,x,y,z,yaw,openedAt}));
 }

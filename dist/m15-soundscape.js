@@ -26,7 +26,7 @@ export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){
  if(!player)return [];
  const completed=new Set(done),shelter=m15Shelter(player.x,player.z),ear=(player.elevation||0)+1.55;
  return M15_SOUND_SOURCES.map(s=>{
-  const dx=s.x-player.x,dz=s.z-player.z,dist=Math.hypot(dx,dz,s.y-ear),inside=m15Shelter(s.x,s.z)>.7;
+  const dx=s.x-player.x,dz=s.z-player.z,dist=Math.hypot(dx,dz,s.y-ear);
   let state=1;if(s.id.startsWith('child-')&&completed.has('pod-'+'abcd'[Number(s.id.slice(-1))]))state=.12;
   if(s.id==='reactor'&&completed.has('purge'))state=.06;
   if(s.id==='aircraft'&&!['evac','extract','fin'].includes(stage))state=.16;

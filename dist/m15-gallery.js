@@ -5,8 +5,10 @@ const THEMES={
  'pods-data':{from:'pods',to:'data',name:'TRANSFERT DE CONSCIENCE',dest:'CENTRE DE DONNÉES',back:'PHASE ENFANTS',color:'blue'},
  'data-destruct':{from:'data',to:'destruct',name:'GALERIE TECHNIQUE',dest:'RÉACTEUR / CONTRÔLE',back:'CENTRE DE DONNÉES',color:'warm'}
 };
+let cachedPlan=null;
 export function galleryPlan(){
- return L.BRIDGES.filter(b=>THEMES[b.id]).map(b=>{
+ if(cachedPlan)return cachedPlan;
+ return cachedPlan=L.BRIDGES.filter(b=>THEMES[b.id]).map(b=>{
   const theme=THEMES[b.id],from=L.ROOMS.find(r=>r.id===theme.from),to=L.ROOMS.find(r=>r.id===theme.to);
   const a=Math.max(b.x1+.8,from.x+from.w/2+.7),c=Math.min(b.x2-.8,to.x-to.w/2-.7);
   const count=Math.max(2,Math.ceil((c-a)/5.5)),frames=Array.from({length:count+1},(_,i)=>a+(c-a)*i/count);
@@ -24,17 +26,18 @@ export function galleryCollisions(){
  return out;
 }
 export function galleryShelter(x,z){return galleryPlan().some(p=>x>=p.a&&x<=p.c&&Math.abs(z-p.z)<p.side);}
-export function renderGallery(p,{box,beam,rail,pipe,sign,light,compact=false}){
+export function renderGallery(p,{box,beam,rail,pipe,sign,light,roofPanel,compact=false}){
  const {a,c,y,z,side,frames,color}=p,mid=(a+c)/2;
  // Metal roof panels with raised standing seams and structural slopes.
  for(let i=0;i<frames.length-1;i++){
   const l=frames[i],r=frames[i+1],x=(l+r)/2;
   for(const q of [-1,1]){
-   const zz=z+q*(side/2),angle=-q*Math.atan(.65/side);
-   // Pitched panels are built by beams between actual frame nodes, not a featureless ceiling cube.
-   for(let j=0;j<(compact?3:5);j++){
-    const n=compact?3:5,u=(j+.5)/n;
-    box(x,y+6.32-.65*u,z+q*side*u,r-l-.045,.11,side/n+.03,'steel');
+   const angle=q*Math.atan(.65/side),slope=Math.hypot(side,.65);
+   // One continuous pitched sheet per half-bay, with actual raised standing seams.
+   roofPanel(x,y+5.995,z+q*side*.5,r-l+.025,.12,slope+.08,'steel',angle);
+   for(let j=1;j<=(compact?2:4);j++){
+    const u=j/(compact?3:5),zz=z+q*side*u;
+    beam([l,y+6.32-.65*u+.08,zz],[r,y+6.32-.65*u+.08,zz],.045,'dark','box');
    }
    beam([l,y+5.73,z+q*side],[r,y+5.73,z+q*side],.12,'dark','box');
   }
@@ -60,6 +63,10 @@ export function renderGallery(p,{box,beam,rail,pipe,sign,light,compact=false}){
   pipe([a+.3,y+4.9,z+q*(side-.18)],[c-.3,y+4.9,z+q*(side-.18)],.095);
   for(const x of frames)beam([x,y+4.8,z+q*side],[x,y+5.18,z+q*(side-.18)],.06,'steel','cyl');
  }
+ // A real overhead ventilation unit at the same position as its localized sound.
+ box(mid,y+4.90,z,1.35,.42,.90,'dark');box(mid,y+4.67,z,1.18,.065,.75,'steel');
+ for(let j=0;j<7;j++)box(mid-.47+j*.156,y+4.62,z,.055,.035,.61,'dark');
+ for(const q of [-1,1])pipe([mid,y+4.9,z+q*.44],[mid,y+4.9,z+q*(side-.18)],.095);
  for(const q of [-1,1]){
   const x=q<0?a+.15:c-.15,tx=q<0?a+.35:c-.35;
   box(tx,y+5.35,z,.12,.58,3.8,'dark');

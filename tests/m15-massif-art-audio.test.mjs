@@ -6,7 +6,7 @@ import {m15RockPlan,m15WorldCollisions,distantRelief,m15Surface,m15Shelter} from
 import {m15Mix,M15_SOUND_SOURCES,M15_AUDIO_FILES,createM15Soundscape} from '../dist/m15-soundscape.js';
 import {M15_SCAN_SETS,loadM15Scans} from '../dist/m15-scan-materials.js';
 test('Every major rock is present in both profiles and clear of all guide points',()=>{
- const normal=m15RockPlan(),compact=m15RockPlan({compact:true}),original=L.buildCollisions(),extra=m15WorldCollisions().slice(original.length);
+ const normal=m15RockPlan(),compact=m15RockPlan({compact:true}),extra=m15WorldCollisions().filter(c=>c.kind==='rock');
  assert.ok(normal.length>compact.length&&extra.length>20);
  for(const r of normal){assert.ok(!L.inside(r.x,r.z));assert.equal(r.y,L.groundSample(r.x,r.z));}
  for(const c of extra){assert.ok(compact.some(r=>r.x===c.x&&r.z===c.z));
