@@ -16,7 +16,7 @@ export function companionTarget(game,origin,direction,range=36){
  const n=Math.hypot(direction.x,direction.y,direction.z);if(n<1e-8)return null;
  const end={x:origin.x+direction.x/n*range,y:origin.y+direction.y/n*range,z:origin.z+direction.z/n*range};
  let nearest=1,enemy=null;
- for(const e of game.enemies){const hit=traceEnemyHit(origin,end,e);if(hit&&hit.t<nearest){nearest=hit.t;enemy=e;}}
+ for(const e of game.enemies.filter(e=>!e.arrivalPending)){const hit=traceEnemyHit(origin,end,e);if(hit&&hit.t<nearest){nearest=hit.t;enemy=e;}}
  for(const b of game.obstacles){const t=segmentBox(origin,end,b);if(t!==null&&t<=nearest){nearest=t;enemy=null;}}
  if(end.y<.08&&origin.y>.08){const t=(origin.y-.08)/(origin.y-end.y);if(t<nearest){nearest=t;enemy=null;}}
  return {point:{x:origin.x+(end.x-origin.x)*nearest,y:origin.y+(end.y-origin.y)*nearest,z:origin.z+(end.z-origin.z)*nearest},enemy};
@@ -62,7 +62,7 @@ export function createCompanionSkills({characterId='ghju',mission=1,mode='campai
  }
  function explode(p,game,at){
   const blast={x:at.x,y:Math.max(.08,at.y),z:at.z};
-  for(const e of [...game.enemies]){
+  for(const e of game.enemies.filter(e=>!e.arrivalPending)){
    const body=center(e),d=distance(blast,body);
    if(d>p.radius||!clear(game,blast,body))continue;
    game.damageEnemy(e,p.damage*(1-.55*d/p.radius),body,'torso',1,{x:blast.x,z:blast.z,elevation:blast.y,companion:true});
@@ -88,7 +88,7 @@ export function createCompanionSkills({characterId='ghju',mission=1,mode='campai
    const end={x:p.x+p.vx*step,y:p.y+p.vy*step-p.gravity*step*step/2,z:p.z+p.vz*step};
    let t=1,hit=false;
    for(const box of game.obstacles){const h=segmentBox(start,end,box);if(h!==null&&h<=t){t=h;hit=true;}}
-   for(const e of game.enemies){const h=traceEnemyHit(start,end,e);if(h&&h.t<t){t=h.t;hit=true;}}
+   for(const e of game.enemies.filter(e=>!e.arrivalPending)){const h=traceEnemyHit(start,end,e);if(h&&h.t<t){t=h.t;hit=true;}}
    if(end.y<.08&&start.y>=.08){const h=(start.y-.08)/(start.y-end.y);if(h<=t){t=h;hit=true;}}
    p.x=start.x+(end.x-start.x)*t;p.y=start.y+(end.y-start.y)*t;p.z=start.z+(end.z-start.z)*t;p.vy-=p.gravity*step;p.age+=step;
    if(hit||p.age>=p.life-1e-7){

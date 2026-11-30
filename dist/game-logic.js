@@ -1,3 +1,4 @@
+import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation} from './hideout-state.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration} from './nano-forge.js';
@@ -326,6 +327,7 @@ export class ArenaGame {
     this.searchFields=new Map();
   }
   reset(characterId=this.characterId||'ghju') {
+    resetCampaignArrivals(this);
     this.hideoutPreparationChecked=false;this.hideoutArmorLevel=null;
     this.nano=null;this.nanoStats=null;this.suitStats=null;this.suitStage=null;this.nanoCraftAt=-100;
     if(this.baseShieldCapacity)this.shieldCapacity=this.baseShieldCapacity;
@@ -567,7 +569,7 @@ export class ArenaGame {
     if(form==='sentinel'){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
     if(this.traversal?.bounds)enemy.worldBounds=this.traversal.bounds;
     enemy.maxHp=enemy.hp;if(this.projectedShieldsEnabled)ensureEnemyBubble(enemy);
-    this.enemies.push(enemy); this.toSpawn--; this.event('spawn', { id: enemy.id, x: enemy.x, y: enemy.elevation + enemy.aimHeight, z: enemy.z });
+    this.enemies.push(enemy); this.toSpawn--; if(!queueCampaignArrival(this,enemy))this.event('spawn', { id: enemy.id, x: enemy.x, y: enemy.elevation + enemy.aimHeight, z: enemy.z });
   }
   // The first-wave Sentinel stands in plain view ahead of the player: free ground for its 1.4 m body (no
   // wall, cover block or portal frame) and an open line of sight, else the next nearby spot.
@@ -688,7 +690,7 @@ export class ArenaGame {
     if(!this.player.shieldDeployed)releaseGrapple(this,{reason:'shield'});
     this.player.shieldDeployed=!this.player.shieldDeployed;this.event('projected-shield-toggle',{active:this.player.shieldDeployed});return true;
   }
-  melee(forward = forwardOf(this.player.yaw)) { return meleeStrike(this, forward); }
+  melee(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeStrike(this,forward)); }
   // GROZA 40 mm uses the grenade control; armour charges keep their own pool.
   throwCharge(origin,direction){
     if(this.weapon?.id!=='groza40')return throwCharge(this,origin,direction);
@@ -724,7 +726,7 @@ export class ArenaGame {
     if(this.time>=this.bladeHumAt){this.emitNoise('blade-hum',6);this.bladeHumAt=this.time+1.5;}
     if(this.bladeSpeed>.65||this.bladePhase<1){
       const eye=this.bladeEye;
-      for(const hit of sweepBlade(previous,segment,[...this.enemies,...this.turrets.filter(t=>t.hp>0)],this.obstacles,eye,segmentBox,(a,b,e)=>{if(!e.defenceTurret)return traceEnemyHit(a,b,e);const t=segmentBox(a,b,turretHitbox(e));return t===null?null:{t,zone:'torso',multiplier:1};})){
+      for(const hit of sweepBlade(previous,segment,[...this.enemies.filter(e=>!e.arrivalPending),...this.turrets.filter(t=>t.hp>0)],this.obstacles,eye,segmentBox,(a,b,e)=>{if(!e.defenceTurret)return traceEnemyHit(a,b,e);const t=segmentBox(a,b,turretHitbox(e));return t===null?null:{t,zone:'torso',multiplier:1};})){
         if(this.time-(this.bladeHitTimes.get(hit.enemy.id)??-99)<.48)continue;
         this.bladeHitTimes.set(hit.enemy.id,this.time);
         if(hit.enemy.defenceTurret)this.damageDefenseTurret(hit.enemy,this.weapon.damage,{weapon:'aurora',at:hit.point});
@@ -737,7 +739,7 @@ export class ArenaGame {
   }
   damageDefenseTurret(t,amount,options){return damageDefenseTurret(this,t,amount,options);}
   damageEnemy(target, amount, at, zone='torso',multiplier=HIT_ZONE_DAMAGE[zone]??1,source=this.player) {
-    if (!this.enemies.includes(target)) return;
+    if (target.arrivalPending||!this.enemies.includes(target)) return;
     if(this.projectedShieldsEnabled){
       ensureEnemyBubble(target);
       if(target.shield>0){const held=Math.min(target.shield,Math.max(0,amount));target.shield-=held;amount-=held;target.shieldHitAt=this.time;target.alertedUntil=this.time+5;target.awareness='search';target.lastKnownX=source.x;target.lastKnownZ=source.z;target.lastKnownHeight=source.elevation??this.player.elevation;
@@ -799,7 +801,8 @@ export class ArenaGame {
       this.event('pickup', { kind: pickup.kind, x: pickup.x, y: pickup.y + .6, z: pickup.z });
     }
   }
-  step(dt, input = {}) {
+  step(dt,input={}) {return withActiveCampaignEnemies(this,()=>this.stepActive(dt,input),{advance:true});}
+  stepActive(dt, input = {}) {
     if (this.state !== 'playing') return;
     applyHideoutPreparation(this);
     if(this.mode==='campaign'&&this.isWeaponAvailable(IEM_INDEX))this.ownedWeapons.add(IEM_INDEX);

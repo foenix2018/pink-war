@@ -93,11 +93,11 @@ export function createHeroPartner({id, meeting} = {}) {
     if (time >= nextThreat) {
       nextThreat = time + .16;
       const eye = chest(state);
-      const candidates = game.enemies.filter(e => e.hp > 0 && distance(e, state) < cfg.range &&
+      const candidates = game.enemies.filter(e => !e.arrivalPending && e.hp > 0 && distance(e, state) < cfg.range &&
         distance(e, player) < 30 && !game.blocked(eye, aimPoint(e)));
       target = lock.pick(candidates, e => distance(e, player) + .28 * distance(e, state), time);
     }
-    if (target && (!game.enemies.includes(target) || target.hp <= 0)) target = null;
+    if (target && (!game.enemies.includes(target) || target.arrivalPending || target.hp <= 0)) target = null;
     if (reloadUntil && time >= reloadUntil) {
       reloadUntil = 0;
       state.ammo = cfg.magazine;

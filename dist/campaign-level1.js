@@ -1,3 +1,4 @@
+import {queueCampaignArrival} from './campaign-arrivals.js';
 import { createTargetLock } from './target-lock.js';
 import {isReco1} from './reco1-profile.js';
 import { ArenaGame, clamp, segmentBox } from './game-logic.js';
@@ -277,7 +278,7 @@ export class CampaignLevel1 extends ArenaGame {
       const site=sites[i];if(!this.portalIsClear(site))break;
       const e=this.makeEnemy(site.form,{...site,id:0,yaw:0});
       Object.assign(e,{defense:{x:site.x,z:site.z,role:site.role,facing:site.facing},yaw:site.facing,opening:true,awareness:'patrol',lastKnownX:site.x,lastKnownZ:site.z,lastKnownHeight:0,alertedUntil:0,stunnedUntil:this.time+3});
-      this.enemies.push(e);this.openingSpawned++;
+      this.enemies.push(e);queueCampaignArrival(this,e);this.openingSpawned++;
     }
   }
 
