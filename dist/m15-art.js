@@ -1,3 +1,4 @@
+import {interiorPlan,renderInteriorBay,resonanceFrame} from './m15-interior.js';
 import {loadM15Scans} from './m15-scan-materials.js';
 import {m15RockPlan,mountainTint,distantRelief,coniferGeometry,m15WorldCollisions} from './m15-environment.js';
 import {fillWorldRadiance} from './world-material-response.js';
@@ -60,7 +61,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Preserve authored wording, pose and scale; the common physical sign renderer owns the design.
  function sign(text,x,y,z,w=4,h=1,color='#a7e8ff',opts={}){
   const scope=opts.faction==='ordre'?'ORDRE / SECTEUR 15':opts.faction==='aegis'?'AEGIS / SECTEUR 15':/ORDRE|HELIX|JANUS/i.test(text)?'INFRASTRUCTURE / SECTEUR 15':'VESPER / SECTEUR 15';
-  const board=createMapInfoPanel(T,{title:String(text),subtitle:opts.sub||'',sector:scope,width:w,height:h,low:compact,style:'physical',wear:.58});
+  const board=createMapInfoPanel(T,{title:String(text),subtitle:opts.sub||'',sector:scope,width:w,height:h,low:compact,style:'physical',family:opts.family,wear:opts.wear??.58});
   board.position.set(x,y,z);board.rotation.y=opts.yaw||0;root.add(board);board.traverse(o=>{if(o.isMesh&&o.material?.map)textures.push(o.material.map);});return board;
  }
 
@@ -97,6 +98,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   beam(at(-len/2+.35,-.34),at(len/2-.35,-.34),.085,'copper','cyl');
   for(let i=0;i<Math.floor(len/3.5);i++){const t=-len/2+1.5+i*3.5;beam(at(t,-.46),at(t,.22),.08,'dark');}
  }
+ const interiorBays=interiorPlan();for(const p of interiorBays)renderInteriorBay(p,{box,beam,sign,light,compact});
  // Roof exhaust units are assemblies, not new obstacles in the room.
  for(const r of L.ROOMS.filter(r=>r.id!=='pods')){
   const y=r.height+r.h+.36;
@@ -166,16 +168,41 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   
   for(let i=0;i<6;i++){const a=i*Math.PI/3,xx=x+1.78*Math.cos(a),zz=z+1.78*Math.sin(a);box(xx,y+2.9,zz,.13,4.45,.13,'steel');if(i%2===0)tube([xx,y+.84,zz],[xx,y+4.88,zz],'blue');}
   for(const q of [-1,1]){pipe([x+q*1.82,y+.62,z],[x+q*1.82,y+4.95,z],.09);box(x+q*1.66,y+1.12,z+1.18,.27,.26,.20,'dark');}
-  const figure=new T.Group();figure.position.set(x,y+1.0,z);root.add(figure);const body=(xx,yy,zz,w,h,d)=>{const o=new T.Mesh(geo.sphere,holoMat);o.position.set(xx,yy,zz);o.scale.set(w,h,d);figure.add(o);return o;};
-  body(0,2.45,0,.30,.36,.30);body(0,1.79,0,.44,.54,.24);body(0,1.21,0,.36,.24,.25);for(const q of [-1,1]){const arm=body(q*.47,1.64,0,.13,.45,.14);arm.rotation.z=q*.13;body(q*.20,.64,0,.16,.57,.18);}
-  sign(p.label,x,y+5.93,z+1.75,3.7,.53,'#a7e8ff',{faction:'ordre',sub:'PHASE ENFANTS'});light(x,y+3,z,0x73c7ff,16,7);children.set(p.id,{shell,doors,figure,indicatorMat,open:false});
+  // Symbolic consciousness projection: connected articulated silhouette, not a row of spheres.
+  const figure=new T.Group();figure.position.set(x,y+1.0,z);root.add(figure);
+  const body=(xx,yy,zz,w,h,d)=>{const o=new T.Mesh(geo.sphere,holoMat);o.position.set(xx,yy,zz);o.scale.set(w,h,d);figure.add(o);return o;};
+  const link=(a,b,r1,r2)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),o=new T.Mesh(new T.CylinderGeometry(r2,r1,v.length(),compact?8:12),holoMat);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());figure.add(o);return o;};
+  const scale=[1,.94,.86,.80][Number(p.id.slice(-1))];figure.scale.setScalar(scale);
+  body(0,2.45,0,.27,.34,.25);link([0,2.02,0],[0,2.25,0],.14,.12);
+  body(0,1.77,0,.37,.45,.21);body(0,1.17,0,.29,.26,.20);
+  link([0,1.22,0],[0,1.64,0],.25,.28);
+  for(const q of [-1,1]){
+   link([q*.30,1.99,0],[q*.43,1.58,0],.115,.09);body(q*.43,1.58,0,.095,.095,.095);
+   link([q*.43,1.58,0],[q*.48,1.18,.06],.09,.065);body(q*.48,1.12,.06,.085,.12,.065);
+   link([q*.16,1.16,0],[q*.19,.68,0],.145,.105);body(q*.19,.67,0,.105,.105,.105);
+   link([q*.19,.67,0],[q*.19,.19,.025],.105,.075);body(q*.19,.13,.10,.10,.075,.17);
+  }
+  // Individually moving curved leaves remain inside the original cylindrical frame.
+  for(const {leaf,q} of doors)if(q<0)leaf.scale.set(.975,1,.975);
+
+  sign(p.label,x,y+5.93,z+1.75,3.7,.53,'#a7e8ff',{faction:'ordre',sub:'PHASE ENFANTS'});const podLight=light(x,y+3,z,0x73c7ff,16,7);children.set(p.id,{shell,doors,figure,indicatorMat,podLight,open:false});
  }
  // Shared upper manifold: all four individual circuits lead to the PINK archive.
  for(const h of [6.48,6.82])pipe([-46,26+h,-118.8],[-4,26+h,-118.8],.14);
  for(const p of L.PODS){box(p.x,32.7,-118.8,.24,.62,.24,'dark');sign(p.label,p.x,33.20,-118.55,2.45,.37,'#a7e8ff',{faction:'ordre',sub:'CIRCUIT DE CONSCIENCE'});}
  const px=-25,py=26,pz=-121.7;for(const q of [-1,1])box(px+q*25,py+8,pz,3.5,16,2.8,'dark');
  for(let i=0;i<16;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16;beam([px+25*Math.cos(a),py+2+19*Math.sin(a),pz],[px+25*Math.cos(b),py+2+19*Math.sin(b),pz],.85,'dark');beam([px+23.9*Math.cos(a),py+2+18*Math.sin(a),pz+.55],[px+23.9*Math.cos(b),py+2+18*Math.sin(b),pz+.55],.085,'pink','cyl');}
+ // The project sign is supported by a real crossbeam; animated status lights are attached to the arch.
+ beam([px-21,py+13.6,pz],[px+21,py+13.6,pz],.35,'steel');
  sign('PROJET PINK',px,py+13.6,pz+.64,20,2.1,'#ff79be',{faction:'ordre',sub:'PHASE ENFANTS / ARCHIVES DE CONSCIENCE'});
+ const syncMaterial=mats.pink.clone(),syncNodes=[];
+ for(let i=0;i<12;i++){
+  const a=.27+(Math.PI-.54)*i/11,x=px+23.9*Math.cos(a),y=py+2+18*Math.sin(a);
+  box(x,y,pz+.53,.30,.30,.22,'dark');
+  const o=mesh(new T.SphereGeometry(.10,8,6),syncMaterial.clone(),x,y,pz+.70);syncNodes.push(o);
+ }
+ const syncLight=light(px,py+5,-104,0xff75b9,0,20);
+
  const rx=125,ry=26,rz=-112;const reactor=new T.Group();reactor.position.set(rx,ry,rz);root.add(reactor);
  cyl(rx,ry+.5,rz,3.4,1,'dark');cyl(rx,ry+9.2,rz,3.1,.65,'steel');for(let j=0;j<8;j++){let a=j*Math.PI/4,xx=rx+3*Math.cos(a),zz=rz+3*Math.sin(a);box(xx,ry+4.9,zz,.38,8.4,.38,'steel');tube([xx,ry+1.1,zz],[xx,ry+8.5,zz],'red');}for(const q of [-1,1]){
   const x=rx+q*3.6;
@@ -186,7 +213,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(let j=0;j<4;j++)box(x,ry+.73+j*.13,rz+1.27,.38,.04,.055,'steel');
  }
  sign('DANGER / RÉACTEUR',rx,ry+9.75,rz+2.8,5.4,.67,'#fff',{faction:'ordre',sub:'EFFACEMENT DU PROGRAMME'});
- const nucleus=new T.Mesh(new T.IcosahedronGeometry(1.8,2),mats.red);nucleus.position.y=5;reactor.add(nucleus);light(rx,ry+5,rz,0xff4b45,22,10);
+ const nucleus=new T.Mesh(new T.IcosahedronGeometry(1.8,2),mats.red);nucleus.position.y=5;reactor.add(nucleus);const reactorLight=light(rx,ry+5,rz,0xff4b45,22,10);
  for(const q of [-1,1]){box(-110+q*17,14,125,4,12,5,'concrete');box(-110+q*17,20.1,125,4.6,.4,5.5,'snow');}box(-110,19.8,125,30,2,2.2,'dark');sign('ACCÈS RÉGLEMENTÉ',-110,19.7,126.3,12,1.15,'#fff',{faction:'ordre',sub:'LABORATOIRE PINK / B2'});
  // AEGIS landing pad and engineered VTOL with distinct fuselage, wings, rotors and skid assemblies.
  // AEGIS landing-zone hardware: discrete protected edge lights, not a mission ring.
@@ -278,7 +305,15 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:15,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
- const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false;
+ const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=!val;v.indicatorMat.color.setHex(val?0x74ffb7:0x50cfff);v.indicatorMat.emissive.setHex(val?0x74ffb7:0x50cfff);}}}
- return {root,sun,partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);for(const v of children.values())for(const {leaf,q} of v.doors)leaf.position.x+=(q*(v.open?.34:0)-leaf.position.x)*Math.min(1,dt*3.4);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({revision:'m15-art-v3-massif',outcrops:outcrops.length,scans:scanMaterials.stats(),instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
+ const rf=resonanceFrame(t,resonanceAmount);
+ syncLight.intensity=rf.pulse*26;
+ syncNodes.forEach((o,i)=>{const wave=Math.max(0,1-Math.abs(i/11-rf.travel)*4);o.material.emissiveIntensity=.20+rf.arch*(.9+wave*1.8);});
+ for(const v of children.values()){
+  for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
+  v.podLight.intensity=v.open?2+rf.pulse*9:16+rf.pulse*7;
+ }
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({revision:'m15-art-v4-interieurs',interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
