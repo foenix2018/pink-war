@@ -47,7 +47,18 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
  function rail(a,b){const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.6));for(let i=0;i<=count;i++){const p=a.map((v,j)=>v+(b[j]-v)*i/count);box(p[0],p[1]+.035,p[2],.23,.07,.23,'steel');beam(p,[p[0],p[1]+1.13,p[2]],.095,'steel');box(p[0],p[1]+1.15,p[2],.13,.07,.13,'gold');}for(const h of [.14,.58,1.11])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],h===.14?.10:.075,h===1.11?'gold':'steel');}
  function lamp(x,z,y,bright=false){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,'warm');if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
- function equipment(x,z,y){box(x,y+.65,z,1.6,1.3,.85,'dark');box(x,y+.66,z+.45,1.46,1.2,.07,'steel');for(let j=0;j<6;j++)box(x,y+.25+j*.085,z+.49,1.25,.045,.09,'rubber');box(x,y+1.03,z+.52,.53,.21,.03,'blue');box(x+.57,y+1.02,z+.51,.12,.12,.04,'warm');}
+ function equipment(x,z,y){
+  // Separate cabinet body, feet, hinged ventilated door and electrical conduit.
+  for(const q of [-1,1])box(x+q*.53,y+.07,z,.20,.14,.72,'dark');
+  for(const q of [-1,1])box(x+q*.73,y+.73,z,.12,1.18,.73,'steel');
+  box(x,y+.73,z-.35,1.35,1.18,.10,'dark');box(x,y+1.35,z,1.57,.12,.87,'steel');
+  box(x,y+.76,z+.36,1.33,1.12,.08,'paint');box(x,y+.48,z+.413,1.16,.52,.025,'rubber');
+  for(let j=0;j<7;j++)box(x,y+.27+j*.067,z+.44,1.12,.025,.045,'steel');
+  for(const v of [.34,1.08])cyl(x-.66,y+v,z+.43,.042,.12,'steel');
+  box(x+.58,y+.83,z+.46,.055,.20,.055,'rubber');box(x-.10,y+1.08,z+.435,.55,.20,.035,'dark');box(x-.10,y+1.08,z+.46,.47,.14,.015,'blue');
+  for(const q of [-1,1])cyl(x+.36+q*.10,y+1.02,z+.47,.036,.035,q===1?'green':'warm');
+  beam([x+.55,y+.15,z-.35],[x+.55,y+.10,z-.57],.045,'rubber','cyl');
+ }
  function building(x,z,y,w,d,h){const distant=z<-130, hostile=x>78&&z<0;const accent=hostile?'pink':'blue';
   // Skyline LOD: no player reaches this facade, preserve silhouette and lit windows with fewer primitives.
   if(distant){box(x,y+h/2,z,w,h,d,'concrete');box(x,y+h+.28,z,w*.84,.56,d*.84,'steel');for(let xx=x-w/2+1;xx<x+w/2-.6;xx+=compact?3.2:2.8)for(let yy=y+2.8;yy<y+h-.7;yy+=compact?4.8:3.5){box(xx,yy,z+d/2+.025,1.3,.9,.05,rnd()>.5?'warm':'glass');}for(let yy=y+5;yy<y+h;yy+=7)box(x,yy,z+d/2+.07,w-.1,.13,.12,'dark');return;}
@@ -132,7 +143,24 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  truck(-88,22,4);truck(-57,43,4);
  sign('REFUGE · INFIRMERIE',-87,8.2,42.8,7,1.1);lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
- for(const [i,[x,z]] of [...L.GENERATORS].reverse().entries()){const id='gen-'+'abc'[i];box(x,4.25,z,4,.5,4,'steel');box(x,6,z,3.5,4,3.5,'dark');for(const dx of [-1.5,1.5])box(x+dx,6,z+1.8,.15,3.8,.15,'steel');let core=mesh(new T.BoxGeometry(2.5,2.5,.1),mats.blue.clone(),x,6.2,z+1.82);core.material.color.setHex(0x214b60);gens.set(id,core);for(let j=0;j<7;j++)box(x,5.2+j*.3,z+1.91,2.35,.075,.12,'steel');sign('GÉNÉRATEUR '+'ABC'[i],x,8.5,z+1.83,3.7,.75);equipment(x,z+3.7,4);beam([x,4.25,z-2],[x,4.25,z-7],.18,'rust','cyl');}
+ for(const [i,[x,z]] of [...L.GENERATORS].reverse().entries()){
+  const id='gen-'+'abc'[i];
+  // Open generator skid with alternator, cooling radiator and insulated piping.
+  for(const q of [-1,1]){box(x+q*1.45,4.20,z,.36,.40,3.8,'steel');for(const a of [-1,1])box(x+q*1.45,4.44,z+a*1.25,.48,.12,.47,'rubber');}
+  beam([x-1.10,5.66,z],[x+1.05,5.66,z],1.02,'dark','cyl');
+  for(const q of [-1,1])beam([x+q*1.05,5.66,z],[x+q*1.34,5.66,z],1.12,'steel','cyl');
+  for(let j=0;j<(compact?6:10);j++){const u=-.95+j*1.9/((compact?6:10)-1);beam([x+u-.028,5.66,z],[x+u+.028,5.66,z],1.07,'steel','cyl');}
+  for(const q of [-1,1])for(const a of [-1,1]){box(x+q*1.35,5.0,z+a*.74,.19,1.0,.22,'steel');beam([x+q*1.45,4.44,z+a*.74],[x+q*.87,5.11,z+a*.74],.12,'steel','cyl');}
+  // Radiator at the rear; open front guard and separate illuminated control screen.
+  box(x,5.85,z-1.42,2.95,2.45,.38,'dark');
+  for(let j=0;j<(compact?8:13);j++)box(x-1.24+j*2.48/((compact?8:13)-1),5.86,z-1.65,.085,2.21,.14,'steel');
+  for(const q of [-1,1]){beam([x+q*1.08,6.42,z-.35],[x+q*1.08,7.10,z-.35],.105,'rust','cyl');beam([x+q*1.08,7.10,z-.35],[x+q*.54,7.10,z-1.30],.105,'rust','cyl');}
+  box(x,6.33,z+1.49,1.55,.80,.36,'dark');box(x,6.34,z+1.69,1.41,.67,.06,'steel');
+  let core=mesh(new T.PlaneGeometry(1.13,.37),mats.blue.clone(),x,6.42,z+1.735);core.material.color.setHex(0x214b60);gens.set(id,core);
+  for(const q of [-1,1])box(x+q*.45,6.08,z+1.75,.12,.09,.04,q===1?'green':'warm');
+  sign('GÉNÉRATEUR '+'ABC'[i],x,7.67,z+1.6,2.95,.58);
+  equipment(x,z+3.7,4);beam([x,4.25,z-2],[x,4.25,z-7],.18,'rust','cyl');
+ }
  for(const [x,z,y] of [[-109,-30,10],[-76,-16,10],[31,-55,16],[57,-48,16]]){cyl(x,y+.3,z,.95,.6);box(x,y+1,z,1.45,.75,1.3,'dark');beam([x,y+1.1,z],[x,y+1.25,z+2],.22,'steel','cyl');box(x,y+1.1,z+.68,.6,.12,.07,'blue');}
  // Fires at breach: animated emissive tongues and smoke sprites, restricted number for mobile.
  const smokeCanvas=document.createElement('canvas');smokeCanvas.width=smokeCanvas.height=128;const sp=smokeCanvas.getContext('2d'),grad=sp.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(140,135,145,.48)');grad.addColorStop(.4,'rgba(75,72,82,.25)');grad.addColorStop(1,'rgba(30,30,40,0)');sp.fillStyle=grad;sp.fillRect(0,0,128,128);const smokeTex=new T.CanvasTexture(smokeCanvas);textures.push(smokeTex);
