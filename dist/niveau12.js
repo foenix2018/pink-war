@@ -1,3 +1,4 @@
+import {smoothLoop} from './nature-audio.js';
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -105,7 +106,7 @@ function createCityBed(ctx){
   return b;
  }
  const cache=new Map(),licensed=Object.freeze({generator:'./audio/cc0-machinery/generator.ogg',falls:'./audio/cc0-nature/amb_waterfall.ogg'});
- for(const [kind,file] of Object.entries(licensed))void (async()=>{try{const r=await fetch(new URL(file,import.meta.url));if(!r.ok)throw Error('audio HTTP '+r.status);cache.set(kind,await ctx.decodeAudioData(await r.arrayBuffer()));}catch(error){console.warn('M12 CC0 sample unavailable',kind,error);}})();
+ for(const [kind,file] of Object.entries(licensed))void (async()=>{try{const r=await fetch(new URL(file,import.meta.url));if(!r.ok)throw Error('audio HTTP '+r.status);const decoded=await ctx.decodeAudioData(await r.arrayBuffer());cache.set(kind,kind==='falls'?smoothLoop(ctx,decoded):decoded);}catch(error){console.warn('M12 CC0 sample unavailable',kind,error);}})();
  const get=k=>{if(!cache.has(k)){if(licensed[k])return null;cache.set(k,buffer(k));}return cache.get(k);};
  function loop(kind,gain){const src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.()||null,filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=16000;g.gain.value=0;src.buffer=get(kind);src.loop=true;src.connect(filter);filter.connect(g);if(pan){g.connect(pan);pan.connect(out);}else g.connect(out);src.start();return{src,g,pan,filter,kind,gain};}
  const rain=loop('rain',.09),voices=[null,null]; // wind is already provided by the shared recorded ambience

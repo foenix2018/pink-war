@@ -93,13 +93,13 @@ export function paintPhysicalSign(ctx,W,H,{title,subtitle='',sector='',family,we
  ctx.strokeStyle=accent;ctx.lineWidth=Math.max(1,H*.018);ctx.strokeRect(pad*.50,pad*.50,W-pad,H-pad);
  ctx.fillStyle=accent;ctx.fillRect(pad*.55,pad*.55,badge,H-pad*1.1);
  const cx=pad*.55+badge*.5,cy=H*.49,r=Math.min(badge*.35,H*.24);
- ctx.save();ctx.translate(cx,cy);ctx.fillStyle=family==='hazard'?'#f4d45a':'#f3f1e7';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(2,r*.16);
+ ctx.save();ctx.translate(cx,cy);ctx.fillStyle=family==='hazard'?'#f4d45a':family==='escape'?'#205b43':'#f3f1e7';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(2,r*.16);
  if(family==='hazard'){ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,r*.8);ctx.lineTo(-r,r*.8);ctx.closePath();ctx.stroke();ctx.fillRect(-r*.075,-r*.45,r*.15,r*.70);ctx.beginPath();ctx.arc(0,r*.47,r*.09,0,Math.PI*2);ctx.fill();}
  else if(family==='restricted'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();ctx.fillRect(-r*.67,-r*.13,r*1.34,r*.26);}
  else if(family==='medical'){ctx.fillRect(-r*.26,-r,r*.52,r*2);ctx.fillRect(-r,-r*.26,r*2,r*.52);}
  else if(family==='occupation'){ctx.beginPath();ctx.moveTo(-r,0);ctx.quadraticCurveTo(0,-r*1.25,r,0);ctx.quadraticCurveTo(0,r*1.25,-r,0);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r*.27,0,Math.PI*2);ctx.fill();}
  else if(family==='aegis'){ctx.beginPath();ctx.moveTo(-r,-r*.74);ctx.lineTo(r,-r*.74);ctx.lineTo(r*.75,r*.30);ctx.lineTo(0,r);ctx.lineTo(-r*.75,r*.30);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.48,r*.05);ctx.lineTo(0,-r*.45);ctx.lineTo(r*.48,r*.05);ctx.stroke();}
- else if(family==='escape'){ctx.strokeStyle='#f3f1e7';ctx.strokeRect(-r*.68,-r,r*1.36,r*1.85);ctx.beginPath();ctx.arc(r*.37,-r*.05,r*.09,0,Math.PI*2);ctx.fill();}
+ else if(family==='escape'){ctx.strokeStyle='#205b43';ctx.strokeRect(-r*.68,-r,r*1.36,r*1.85);ctx.beginPath();ctx.arc(r*.37,-r*.05,r*.09,0,Math.PI*2);ctx.fill();}
  else if(family==='botanical'){ctx.beginPath();ctx.moveTo(-r*.7,r*.65);ctx.quadraticCurveTo(-r*.8,-r*.65,r,-r);ctx.quadraticCurveTo(r*.92,r*.76,-r*.7,r*.65);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.65,r*.6);ctx.lineTo(r*.62,-r*.65);ctx.stroke();}
  else {ctx.beginPath();ctx.moveTo(-r,-r*.65);ctx.lineTo(r,-r*.65);ctx.lineTo(r,r*.65);ctx.lineTo(-r,r*.65);ctx.closePath();ctx.stroke();for(const t of [-.3,.3]){ctx.beginPath();ctx.moveTo(-r*.60,t*r);ctx.lineTo(r*.60,t*r);ctx.stroke();}}
  ctx.restore();
