@@ -241,7 +241,25 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(let j=0;j<(compact?4:6);j++){const a=j*Math.PI/(compact?4:6);beam([x+Math.cos(a)*.80,y+.18,z+Math.sin(a)*.80],[x-Math.cos(a)*.80,y+.18,z-Math.sin(a)*.80],.024,'steel','cyl');}
   for(let j=0;j<4;j++){const a=j*Math.PI/2;cyl(x+Math.cos(a)*.87,y+.13,z+Math.sin(a)*.87,.045,.045,'dark');}
  }
- const patrols=[];for(let i=0;i<4;i++){const g=new T.Group(),body=new T.Mesh(new T.SphereGeometry(.85,12,8),mats.dark);body.scale.set(1,.42,.72);g.add(body);for(const q of [-1,1]){const wing=new T.Mesh(new T.BoxGeometry(1.15,.11,.35),mats.steel);wing.position.x=q*1.05;g.add(wing);const lamp=new T.Mesh(new T.SphereGeometry(.12,8,6),mats.red);lamp.position.set(q*1.55,0,.12);g.add(lamp);}root.add(g);patrols.push(g);}
+ const patrols=[];
+ // Patrol drone: tapered wing silhouette, central sensor, ducted propulsion and guards.
+ const wingShape=new T.Shape();wingShape.moveTo(.42,-.22);wingShape.lineTo(1.59,-.34);wingShape.lineTo(1.66,.08);wingShape.lineTo(.92,.29);wingShape.lineTo(.42,.24);wingShape.closePath();
+ const wingGeometry=new T.ExtrudeGeometry(wingShape,{depth:.085,bevelEnabled:false});wingGeometry.rotateX(-Math.PI/2);
+ const fuselageGeo=new T.SphereGeometry(.85,compact?12:20,10),ductGeoPatrol=new T.CylinderGeometry(.24,.22,.16,compact?10:16,1,true),motorGeo=new T.CylinderGeometry(.105,.115,.15,10),guardGeo=new T.TorusGeometry(.24,.026,5,16);guardGeo.rotateX(-Math.PI/2);
+ for(let i=0;i<4;i++){
+  const g=new T.Group();g.name='ORDRE / drone de patrouille';
+  const body=new T.Mesh(fuselageGeo,mats.dark);body.scale.set(.86,.43,1.10);g.add(body);
+  const lens=new T.Mesh(new T.SphereGeometry(.115,10,8),mats.red);lens.position.set(0,-.04,.89);g.add(lens);
+  for(const q of [-1,1]){
+   const wing=new T.Mesh(wingGeometry,mats.steel);wing.scale.x=q;g.add(wing);
+   const duct=new T.Mesh(ductGeoPatrol,mats.dark);duct.position.set(q*1.35,.03,.03);g.add(duct);
+   const motor=new T.Mesh(motorGeo,mats.steel);motor.position.copy(duct.position);g.add(motor);
+   const guard=new T.Mesh(guardGeo,mats.steel);guard.position.set(q*1.35,.11,.03);g.add(guard);
+   const lamp=new T.Mesh(new T.SphereGeometry(.055,8,6),mats.red);lamp.position.set(q*1.61,.045,.02);g.add(lamp);
+   const p=new T.Mesh(new T.CylinderGeometry(.032,.032,.46,6),mats.steel);p.rotation.z=Math.PI/2;p.position.set(q*1.35,.075,.03);g.add(p);
+  }
+  root.add(g);patrols.push(g);
+ }
  // Diegetic identification and service lines under the existing ceilings, not extra floor clutter.
  for(const r of L.ROOMS){const {x,z,w,d,h}=r,col=r.id==='bio'?'blue':r.id==='stase'?'warm':'pink';for(const q of [-1,1]){const zz=z+q*(d/2-1.15),yy=Y+h-.85;pipe([x-w/2+2,yy,zz],[x+w/2-2,yy,zz],.16);pipe([x-w/2+2,yy-.43,zz],[x+w/2-2,yy-.43,zz],.11);for(let k=-w/2+4;k<w/2-2;k+=8){box(x+k,yy-.20,zz,.40,.85,.44,'dark');tube([x+k-1,yy-.78,zz],[x+k+1,yy-.78,zz],col);}}sign(r.id==='bio'?'TRANSFERT / SÉQUENCE PINK':r.id==='stase'?'MAINTIEN DES FONCTIONS VITALES':'DONNÉES / ACCÈS RESTREINT',x,Y+h-.9,z-d/2+.5,Math.min(w*.64,14),1.25,'#93e1ff',{faction:'ordre',sub:'ORDRE / CONTRÔLE BIOMÉTRIQUE'});}
  // Reuse material/geometry for impact foam and water; stable static transforms after batching.
