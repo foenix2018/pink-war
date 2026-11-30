@@ -1,0 +1,10 @@
+{
+  "file": "generator.ogg",
+  "author": "KVV_Audio",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://freesound.org/people/KVV_Audio/sounds/748274/",
+  "mirror": "https://github.com/JustGoscha/omg-audio/blob/main/demo/assets/motor248.ogg",
+  "note": "Source titled Diesel Generator 03 but description specifies approximately 6 kW gasoline generator; use as generic small-generator sound, not authenticated diesel. Mirror cut 6s, seam crossfaded and peak normalized to 0.7.",
+  "gitBlob": "f8f6f210545973fa98556003967af68ac51d810d"
+}
