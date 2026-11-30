@@ -45,3 +45,6 @@ Le niveau 12 utilise le fichier audio/cc0-machinery/generator.ogg (KVV_Audio, Fr
 
 ## Ventilation M13
 Fichier CC0 air-vent.mp3 importé depuis le miroir documenté (voir vent-manifest.json), licence originale confirmée sur Freesound 536942. Boucle documentée .25–9.25 s ; six positions conformes aux ventilateurs du toit, deux voix spatiales locales maximum partagées avec les autres machines. Le groupe électrogène local remplace sa synthèse au niveau 13 ; vent artificiel redondant supprimé. Les autres synthèses historiques ne sont pas encore toutes remplacées.
+
+## Campagne entière — profils de mixage
+Les vingt chapitres et la planque possèdent des profils distincts. Le module commun remplace le bourdonnement oscillateur par la ventilation CC0 locale (air-vent.mp3), atténuée selon le profil et les installations déjà renseignées ; M07 extérieur et M13 déjà sonorisé sont exemptés pour éviter les doublons. Le sifflement synthétique d'ascenseur est retiré en attendant un enregistrement de treuil approprié. Les sons historiques de drones et alarmes ne sont pas encore remplacés. Aucune nouvelle ressource sonore importée dans cette passe ; réutilisation des fichiers autorisés existants. Écoute et performance sur appareils cibles restent à valider.

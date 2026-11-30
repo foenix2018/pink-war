@@ -3,7 +3,7 @@
 // changes authored collision envelopes, objective coordinates or interaction IDs.
 // Three.js MeshStandardMaterial supports WebGPURenderer and WebGL fallback.
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
-export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v3';
+export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v4';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
@@ -165,8 +165,20 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
      return;
    }
    const y=H/2;
-   box(body,[W,H,D],[0,y,0],[],.035);
-   box(shadow,[W-.16,H-.19,.055],[0,y,face+.017],[],.012);
+   // Separate sheet-metal shell, door reveal, service base and side cooling slots.
+   const wall=Math.min(.07,W*.055,D*.09),base=Math.min(.11,H*.10);
+   box(shadow,[W*.94,base,D*.92],[0,base/2,0],[],.012);
+   for(const q of sides){
+    box(body,[wall,H-base,D],[q*(W-wall)/2,(H+base)/2,0],[],.012);
+    box(steel,[wall*.65,H-base*.80,D*.055],[q*(W-wall)/2,(H+base)/2,face-wall],[],.006);
+   }
+   box(body,[W-wall*2,wall,D],[0,H-wall/2,0],[],.014);
+   box(body,[W-wall*2,H-base-wall,wall],[0,(H+base-wall)/2,-D/2+wall/2],[],.012);
+   box(shadow,[W*.91,H-base-wall,.035],[0,(H+base-wall)/2,face-.052],[],.008);
+   box(body,[W*.87,H-base-wall-.04,.035],[0,(H+base-wall)/2,face-.028],[],.012);
+   for(const v of [.25,.76])box(steel,[wall*.72,Math.min(.11,H*.08),.035],[-W*.43,H*v,face+.003],[],.005);
+   box(steel,[Math.min(.04,W*.07),H*.12,.028],[W*.42,H*.47,face+.017],[],.006);
+   for(let j=0;j<(low?4:7);j++)box(shadow,[W*.66,.016,.018],[0,H*.13+j*H*.016,face+.002],[],.002);
    if(tall){
      const screenY=kind==='vending'?H*.65:H*.70;
      box(steel,[W*.72,H*.36,.060],[0,screenY,face+.061],[],.012);

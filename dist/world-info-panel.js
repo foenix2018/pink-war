@@ -167,6 +167,14 @@ export function createMapInfoPanel(T,{
   const rivets=new T.InstancedMesh(geo,mat,4),pose=new T.Object3D();let i=0;
   for(const x of [-w*.475,w*.475])for(const y of [-h*.40,h*.40]){pose.position.set(x,y,.012);pose.rotation.x=Math.PI/2;pose.updateMatrix();rivets.setMatrixAt(i++,pose.matrix);}
   rivets.instanceMatrix.needsUpdate=true;rivets.computeBoundingSphere();group.add(rivets);disposeList.push(geo);own.push(mat);
+  // Rear mounting tabs: small folded metal supports behind the plate, within its width.
+  // Kept behind the face and away from the readable area.
+  if(w>=.85&&h>=.32){
+   const tabGeo=new T.BoxGeometry(Math.min(.14,w*.095),Math.min(.11,h*.24),.025);
+   const tabs=new T.InstancedMesh(tabGeo,baseMat,2);
+   for(let j=0;j<2;j++){pose.position.set((j?1:-1)*w*.36,0,-.045);pose.rotation.set(0,0,0);pose.updateMatrix();tabs.setMatrixAt(j,pose.matrix);}
+   tabs.instanceMatrix.needsUpdate=true;tabs.computeBoundingSphere();group.add(tabs);disposeList.push(tabGeo);
+  }
  }
  // Real 3D neon rails, deliberately no lights to keep the Quest 3 draw budget bounded.
  if(digital){const pinkMat=new T.MeshBasicMaterial({color:0xff42aa,toneMapped:false});

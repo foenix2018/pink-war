@@ -33,3 +33,6 @@ Cette passe raccorde les modules M12 à M20, M11, M02 (quartier et extension), M
 
 ## Devantures et ascenseur
 M02 : rails, coffres de rideaux métalliques, vitrines avec traverses et tablettes dans les ouvertures existantes. M14 : cabine mobile, garde-corps latéraux, guides fixes, éclairage, commandes et patins ; 30 pièces regroupées par matériau. Aucun changement de collision ou progression. Vérification du gabarit visuel et syntaxe, rendu réel non testé.
+
+## Passe commune campagne
+Plaques : ajustement de la taille des caractères selon leur largeur mesurée, conservation des flèches et de l'usure lors d'une actualisation, pattes de fixation arrière. Équipements communs : armoires et terminaux avec coque assemblée, panneau d'accès, charnières, poignée, socle et ventilation. Les modifications s'appliquent aux consommateurs des bibliothèques partagées, pas à chaque maillage Blender individuellement. Les comparatifs en jeu restent à réaliser.
