@@ -1,6 +1,7 @@
+import {PORTAL_OPEN_SECONDS,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 // Campaign arrival policy: initial units exist at load; all subsequent scripted
 // units reserve their mission IDs immediately, then pass through the M02 gate.
-export const ARRIVAL_CHARGE=2.65,ARRIVAL_CROSSING=.70,ARRIVAL_HOLD=.75,ARRIVAL_CLOSE=1.95,MAX_ARRIVAL_GATES=2;
+export const ARRIVAL_CHARGE=PORTAL_OPEN_SECONDS,ARRIVAL_CROSSING=.70,ARRIVAL_HOLD=.75,ARRIVAL_CLOSE=PORTAL_CLOSE_SECONDS,MAX_ARRIVAL_GATES=2;
 const states=new WeakMap(),busy=new WeakSet();
 function state(game){let s=states.get(game);if(!s){s={slots:[],serial:0};states.set(game,s);}return s;}
 export function resetCampaignArrivals(game){states.delete(game);}

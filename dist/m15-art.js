@@ -242,7 +242,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  cyl(windX,windY+1.65,windZ,.09,3.3,'steel');box(windX,windY+.08,windZ,.38,.16,.38,'concrete');
  const windSock=new T.Group();windSock.position.set(windX,windY+3.18,windZ);root.add(windSock);
  for(let i=0;i<5;i++){const radius=.32-i*.045,g=new T.CylinderGeometry(radius-.045,radius,.25,compact?8:12,1,true),o=new T.Mesh(g,mats[i%2?'white':'redPaint']);o.rotation.z=-Math.PI/2;o.position.x=.125+i*.25;windSock.add(o);}
- for(const q of [-1,1]){const x=125+q*19,z=96,y=L.groundSample(x,z);cyl(x,y+1.45,z,.08,2.9,'steel');box(x,y+.10,z,.42,.20,.42,'concrete');box(x,y+2.90,z,.42,.17,.35,'dark');box(x,y+2.84,z,.30,.055,.27,'warm');light(x,y+2.8,z,0xffd5a5,18,14);}
+ for(const q of [-1,1]){const x=q<0?106:149,z=102,y=L.groundSample(x,z);cyl(x,y+1.45,z,.08,2.9,'steel');box(x,y+.10,z,.42,.20,.42,'concrete');box(x,y+2.90,z,.42,.17,.35,'dark');box(x,y+2.84,z,.30,.055,.27,'warm');light(x,y+2.8,z,0xffd5a5,18,14);}
 
  // AEGIS recovery point: anchored sign in service apron, not a plate below ground.
  const sx=145,sz=104.2,sy=L.groundSample(sx,sz);
