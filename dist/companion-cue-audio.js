@@ -14,7 +14,9 @@ export function companionCuePlan(person,mood='message',duration=.8){
  return Array.from({length:count},(_,i)=>({delay:i*.25,rate:rate*(urgent?1.12:1)*(i%2?.96:1),gain:(urgent?.12:.085)*(i?.64:1),limit:.20}));
 }
 export function preloadCompanionCues(ctx,fetchFile=globalThis.fetch){
- if(!ctx?.decodeAudioData||!fetchFile)return Promise.resolve({});
+ if(!ctx?.decodeAudioData)return Promise.resolve({});
+ if(banks.has(ctx))return banks.get(ctx);
+ if(!fetchFile)return Promise.resolve({});
  if(!banks.has(ctx))banks.set(ctx,Promise.all(Object.entries(COMMS_FILES).map(async([k,file])=>{try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return[k,null];return[k,await ctx.decodeAudioData(await r.arrayBuffer())];}catch{return[k,null];}})).then(Object.fromEntries));
  return banks.get(ctx);
 }

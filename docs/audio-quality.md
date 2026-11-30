@@ -51,3 +51,6 @@ Les vingt chapitres et la planque possèdent des profils distincts. Le module co
 
 ## Passe moteurs
 Deux fichiers Kenney Sci-Fi Sounds CC0 (spaceEngineSmall_000 et engineCircular_003) importés depuis le miroir contraption ; manifest kenney-motor-manifest.json. Ce sont des effets préfabriqués, pas des enregistrements réels. Le module commun remplace les quatre oscillateurs de drones par une boucle locale, avec distance, vitesse et état des rotors. Le servomoteur du M14 suit la position et le mouvement de la cage animée. Deux boucles maximum, aucune synthèse de secours. Les alarmes historiques restent à traiter ; écoute, décodage Ogg et performances réelles à valider.
+
+## Identité sonore GAB-1 / CAR-14
+Deux effets Kenney Interface Sounds CC0 locaux (confirmation_002 et toggle_001), manifest audio/cc0-comms/manifest.json. Sons brefs et distincts lors des véritables dialogues holographiques M02–M20 et des expressions autonomes M01 ; les tonalités oscillateurs de ces expressions sont remplacées. Aucun doublage vocal ajouté. Préchargement et lecture sur contexte audio existant, respect du réglage son, arrêt lors des effacements de dialogue. Tests simulés ; écoute sur appareils cibles encore nécessaire.
