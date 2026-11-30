@@ -1,0 +1,38 @@
+[
+  {
+    "file": "step-hard-0.wav",
+    "author": "Joseph Sardin / BigSoundBank",
+    "license": "CC0-equivalent",
+    "source": "https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html",
+    "mirror": "https://github.com/yegors/hard-lines/blob/main/public/audio/step-hard-0.wav",
+    "gitBlob": "cba0f6646e38654e78eeb5b7b2e53fdedd2eb06a",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "step-hard-1.wav",
+    "author": "Joseph Sardin / BigSoundBank",
+    "license": "CC0-equivalent",
+    "source": "https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html",
+    "mirror": "https://github.com/yegors/hard-lines/blob/main/public/audio/step-hard-1.wav",
+    "gitBlob": "2bac9d00b1d9f19fcee5068270fd3bb687e66b05",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "step-hard-2.wav",
+    "author": "Joseph Sardin / BigSoundBank",
+    "license": "CC0-equivalent",
+    "source": "https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html",
+    "mirror": "https://github.com/yegors/hard-lines/blob/main/public/audio/step-hard-2.wav",
+    "gitBlob": "576450707fbd57b3beab5747cb0a0f2c41477f4d",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "step-hard-3.wav",
+    "author": "Joseph Sardin / BigSoundBank",
+    "license": "CC0-equivalent",
+    "source": "https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html",
+    "mirror": "https://github.com/yegors/hard-lines/blob/main/public/audio/step-hard-3.wav",
+    "gitBlob": "aed0d578258ff68a6466dffd6ab66192a07f8e4a",
+    "conversion": "Exact edited WAV from mirror"
+  }
+]
