@@ -1,3 +1,4 @@
+import {M15_WATER} from './m15-cascade.js';
 import * as L from './m15-layout.js';
 import {smoothLoop} from './nature-audio.js';
 import {m15Shelter} from './m15-environment.js';
@@ -16,7 +17,7 @@ export const M15_SOUND_SOURCES=Object.freeze([
  ...L.PODS.map(p=>base(p,'vent',12,.045,p.y+2.4)),
  base(L.MACHINES.find(p=>p.id==='reactor'),'vent',30,.115,31),
  base(L.MACHINES.find(p=>p.id==='aircraft'),'vtol',32,.08,9.7),
- {id:'ravine-falls',kind:'falls',x:12,y:4,z:-75,r:65,gain:.21}
+ {id:'ravine-falls',kind:'falls',...M15_WATER.source,r:65,gain:.21}
 ]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){

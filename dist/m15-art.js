@@ -1,3 +1,5 @@
+import {M15_WATER,createCascadeGeometry,poolOutline} from './m15-cascade.js';
+import {renderExtractionDetail} from './m15-extraction-detail.js';
 import {interiorPlan,renderInteriorBay,resonanceFrame} from './m15-interior.js';
 import {loadM15Scans} from './m15-scan-materials.js';
 import {m15RockPlan,mountainTint,distantRelief,coniferGeometry,m15WorldCollisions} from './m15-environment.js';
@@ -232,7 +234,16 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   beam([ax+q*1.45,8.25,az+1.7],[ax+q*1.12,9.0,az+1.7],.14,'steel','cyl');
   box(ax+q*1.6,8.68,az+.35,.22,.10,1.7,'rubber');
  }
+ renderExtractionDetail({x:ax,y:8,z:az},{box,beam});
  sign('AEGIS',ax,9.85,az+3.8,1.9,.45,'#9edcff',{faction:'aegis',sub:'EXTRACTION'});
+ for(const q of [-1,1]){sign('SECOURS / AEGIS',ax+q*2.06,9.88,az-.35,1.18,.27,'#fff',{yaw:q*Math.PI/2,faction:'aegis',wear:.18});}
+ // The service apron has a physical windsock mast and paired lighting fixtures.
+ const windX=150,windZ=98,windY=L.groundSample(windX,windZ);
+ cyl(windX,windY+1.65,windZ,.09,3.3,'steel');box(windX,windY+.08,windZ,.38,.16,.38,'concrete');
+ const windSock=new T.Group();windSock.position.set(windX,windY+3.18,windZ);root.add(windSock);
+ for(let i=0;i<5;i++){const radius=.32-i*.045,g=new T.CylinderGeometry(radius-.045,radius,.25,compact?8:12,1,true),o=new T.Mesh(g,mats[i%2?'white':'redPaint']);o.rotation.z=-Math.PI/2;o.position.x=.125+i*.25;windSock.add(o);}
+ for(const q of [-1,1]){const x=125+q*19,z=96,y=L.groundSample(x,z);cyl(x,y+1.45,z,.08,2.9,'steel');box(x,y+.10,z,.42,.20,.42,'concrete');box(x,y+2.90,z,.42,.17,.35,'dark');box(x,y+2.84,z,.30,.055,.27,'warm');light(x,y+2.8,z,0xffd5a5,18,14);}
+
  // AEGIS recovery point: anchored sign in service apron, not a plate below ground.
  const sx=145,sz=104.2,sy=L.groundSample(sx,sz);
  for(const q of [-1,1]){box(sx+q*2.65,sy+1.24,sz,.17,2.48,.17,'steel');box(sx+q*2.65,sy+.06,sz,.42,.12,.42,'dark');}
@@ -272,7 +283,13 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   if(!compact||Math.sin(x+z)>.1)inst('snowBough','snow',x,y+h*.08+.055,z,wide*.96,h*.87,wide*.96,0,turn,0);
  }
  // Archive terminals are rendered once at the authoritative collision position below.
- const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d'),wi=wctx.createImageData(128,256);for(let j=0;j<256;j++)for(let i=0;i<128;i++){let k=(j*128+i)*4,v=.5+.26*Math.sin(i*.32+Math.sin(j*.08))+.15*Math.sin(i*.91-j*.09);wi.data[k]=80+v*110;wi.data[k+1]=125+v*120;wi.data[k+2]=170+v*85;wi.data[k+3]=110+v*140;}wctx.putImageData(wi,0,0);const flow=new T.CanvasTexture(wc);flow.wrapS=flow.wrapT=T.RepeatWrapping;flow.repeat.set(2,3);textures.push(flow);const fm=new T.MeshStandardMaterial({map:flow,color:0xb2d6ec,roughness:.27,transparent:true,opacity:.82,side:T.DoubleSide,depthWrite:false});for(const x of [7,12,17]){const f=mesh(new T.PlaneGeometry(4.9,43),fm,x,-17,-75);f.name='Cascade / ravin PINK';}const pool=mesh(new T.PlaneGeometry(42,45),new T.MeshPhysicalMaterial({color:0x4a7897,roughness:.18,metalness:.18,clearcoat:.5}),12,-38.5,-65);pool.rotation.x=-Math.PI/2;
+ const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d'),wi=wctx.createImageData(128,256);for(let j=0;j<256;j++)for(let i=0;i<128;i++){let k=(j*128+i)*4,v=.5+.26*Math.sin(i*.32+Math.sin(j*.08))+.15*Math.sin(i*.91-j*.09);wi.data[k]=80+v*110;wi.data[k+1]=125+v*120;wi.data[k+2]=170+v*85;wi.data[k+3]=110+v*140;}wctx.putImageData(wi,0,0);const flow=new T.CanvasTexture(wc);flow.wrapS=flow.wrapT=T.RepeatWrapping;flow.repeat.set(2,3);textures.push(flow);const fm=new T.MeshStandardMaterial({map:flow,color:0xb2d6ec,roughness:.27,transparent:true,opacity:.82,side:T.DoubleSide,depthWrite:false});for(const lane of [-1,0,1]){const f=mesh(createCascadeGeometry(T,{compact,lane}),fm,0,0,0);f.name='Cascade / ruissellement sur roche';}
+ const poolShape=new T.Shape();poolOutline().forEach(([x,z],i)=>i?poolShape.lineTo(x,-z):poolShape.moveTo(x,-z));poolShape.closePath();
+ const pool=mesh(new T.ShapeGeometry(poolShape),new T.MeshPhysicalMaterial({color:0x527a90,roughness:.22,metalness:.12,clearcoat:.4,side:T.DoubleSide}),0,M15_WATER.poolY,0);pool.rotation.x=-Math.PI/2;pool.name='Bassin naturel / ravin';
+ // Fine foam streaks where the water enters the basin (no objective markers).
+ const foamMat=new T.MeshBasicMaterial({color:0xd9f4f8,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide});
+ const foam=[];for(let i=0;i<(compact?7:13);i++){const o=mesh(new T.PlaneGeometry(.18+(i%3)*.10,.7+(i%5)*.11),foamMat,0,M15_WATER.poolY+.035,0);o.rotation.x=-Math.PI/2;foam.push(o);}
+
 
  // Sparse gravel and snow shoulder details, no continuous retaining boxes.
  for(const f of L.TERRACES)for(let i=0;i<(compact?8:16);i++){
@@ -315,5 +332,5 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
   v.podLight.intensity=v.open?2+rf.pulse*9:16+rf.pulse*7;
  }
- reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({revision:'m15-art-v4-interieurs',interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({revision:'m15-art-v5-extraction',cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
