@@ -1,0 +1,12 @@
+{
+  "file": "air-vent.mp3",
+  "author": "lllBabaBooeylll",
+  "license": "CC0-1.0",
+  "source": "https://freesound.org/people/lllBabaBooeylll/sounds/536942/",
+  "mirror": "https://github.com/AlexanderLeusch/framed-one-night-in-lisbon/blob/main/room-1-escape/sounds/air-vent.mp3",
+  "credits": "https://github.com/AlexanderLeusch/framed-one-night-in-lisbon/blob/main/room-1-escape/sounds/CREDITS.md",
+  "gitBlob": "58350554431b17581f8d27b7ff19adf8ad13d38b",
+  "loopStart": 0.25,
+  "loopEnd": 9.25,
+  "notes": "Mirror mono 44.1 kHz MP3, pre-crossfaded; same Git blob, no additional conversion."
+}
