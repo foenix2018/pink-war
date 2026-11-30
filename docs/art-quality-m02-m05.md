@@ -23,3 +23,6 @@ Comparer le commit de référence 0c6e7f4a036d7b8175628c65b288e15f7fb05340 et le
 - Les chapitres 11 à 20 utilisent également des protections à section profilée et assemblages de fixation; les chapitres 13 à 20 reçoivent des finitions murales qui n'empiètent pas sur les ouvertures.
 - Les interactions et rayons existants restent autoritaires. Les nouveaux objets visuels doivent faire l'objet d'un contrôle en jeu des collisions, du positionnement, de la lisibilité et des performances.
 - Le script de comparaison comporte également les premiers objectifs des chapitres 11–20. Ne pas présenter les captures comme disponibles avant exécution.
+
+## Conception sonore (obligatoire, tous niveaux et planque)
+Les règles graphiques ci-dessus sont cumulatives avec [le cahier des charges audio](audio-quality.md) : enregistrements réels prioritaires, licences vérifiées, spatialisation, boucles propres, variantes et comparaison en jeu. Les effets existants validés ne sont remplacés qu'après écoute comparative.
