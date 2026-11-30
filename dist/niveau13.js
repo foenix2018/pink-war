@@ -79,7 +79,7 @@ function audioReady(){
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();audioCtx.resume?.().catch?.(()=>{});
-  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);ambience=createAmbience(audioCtx);
+  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);void robotShutdownAudio.preload(audioCtx);ambience=createAmbience(audioCtx);
   cityBed=createCityBed(audioCtx);
  }catch(error){console.warn('M13 audio',error);}
 }
