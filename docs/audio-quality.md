@@ -1,0 +1,35 @@
+# Cahier des charges audio — PINK WARS et RED LINE HEAT
+
+Norme cumulative de création et de livraison, applicable à toute nouvelle passe de développement (campagne entière, modes de jeu, menus, VR/AR selon le produit).
+
+## Sources prioritaires
+- Freesound : https://freesound.org/help/faq/ — vérifier la licence de chaque enregistrement. CC0 prioritaire ; CC BY admis avec attribution complète.
+- BigSoundBank : https://bigsoundbank.com/licenses.html — fichiers explicitement gratuits et libres, licence équivalente au domaine public ; vérifier la fiche.
+- Kenney : https://kenney.nl/support — packs CC0, interfaces, impacts et effets numériques.
+- Sonniss : https://sonniss.com/gdc-bundle-license/ — qualité professionnelle, utilisation synchronisée sous licence applicable à la date du téléchargement, pas une licence CC0. Vérifier les conditions de distribution et conserver la version de licence. Ne pas publier les fichiers bruts ni les exposer comme bibliothèque téléchargeable.
+- Sources secondaires : OpenGameArt, Openverse, Pixabay, Mixkit, ZapSplat ; vérifier individuellement droits, attribution, redistribution et conditions de compte. Ne pas assimiler « gratuit » à « libre ».
+
+## Contrôle obligatoire des droits
+CC0 et équivalents documentés sont privilégiés pour GitHub et Vercel. CC BY admis si auteur, titre, URL source, licence/version et modifications sont crédités dans le jeu et dans les fichiers de crédits. CC BY-NC, droits inconnus et licences incompatibles sont exclus. Un dépôt privé ne dispense pas de respecter les droits de redistribution. Pour les jeux web, un fichier livré au navigateur peut être récupéré : ne pas considérer une URL privée ou un encodage comme une protection juridique suffisante.
+Pour chaque fichier : ID stable, titre, auteur, URL de fiche, licence et URL/version, date de récupération, fichier original, transformations, empreinte SHA-256, chemin d'intégration, catégorie, variantes, statut de validation et justification de redistribution. Aucun téléchargement massif ou contournement de restrictions.
+
+## Qualité de conception
+1. Priorité aux enregistrements réels pour véhicules, environnement, mécanique, pas, eau, feu, matériel, impacts. Effets de science-fiction : enregistrements transformés et superposés autorisés. Synthèse originale uniquement pour les sons sans équivalent réaliste, ou repli provisoire explicitement identifié ; ne jamais présenter une synthèse comme un enregistrement.
+2. Spatialisation 3D à partir de la position réelle de la source et de la caméra/tête : atténuation selon la distance, orientation, occlusion, réverbération adaptée aux lieux ; HRTF lorsque disponible, profil compact sinon. Interface et musique non spatialisées.
+3. Boucles : points de raccord audités, fondu enchaîné si nécessaire, aucun clic ni silence au raccord, transitions de régime cohérentes. Variations pour pas, impacts et machines (viser 4 à 8 prises si disponibles, éviter la répétition immédiate ; pas de modification de hauteur pour les signaux opérationnels dont le timbre est significatif).
+4. Mixage par bus : ambiance, véhicules/mécanique, effets, voix/radio, interface, musique. Prioriser voix et alarmes essentielles ; contrôler les crêtes et éviter la saturation. Arrêter et libérer les sources à la sortie du scénario. Déclenchement après geste utilisateur, pause et reprise fiables.
+5. Conserver les masters hors du chargement initial. Préférer mono pour les sources ponctuelles, stéréo pour les ambiances. Formats adaptés aux navigateurs cibles (AAC/MP4 ou MP3 de repli, Opus si décodage vérifié), débit et durée raisonnables. Cache des buffers décodés, préchargement local par niveau, plafond de voix et profil mobile/VR. Pas de dépendance à un CDN tiers au moment de jouer.
+6. Validation : comparer audio avant/après à position, réglages et action identiques ; tester les raccords, les variantes, le mute, le volume, la latence et la mémoire sur iPhone 14 Pro, Mac M2 et Quest 3 quand pertinent. Rapport par élément avec source et licence, résultat et limites. Ne pas annoncer de remplacement sonore avant intégration réelle et écoute.
+
+## PINK WARS — priorités
+- 20 niveaux et planque : ambiance par zone (rue abandonnée, métro, forêt, fonderie, laboratoire, refuge), matériaux de pas, portes blindées, ascenseurs, ventilateurs, pompes et générateurs, consoles et interrupteurs physiques, drones/robots (moteurs et servos), impacts, boucliers et résonance.
+- Attacher le son aux événements réels (ouverture, validation, déplacement, impact) et non à un marqueur fictif. Garder les objectifs, progression, animations, lore et sons approuvés.
+- Audit initial : door-audio.js et portal-laser-audio.js référencent des échantillons existants ; enemy-shutdown-audio.js est procédural ; niveau12.js synthétise notamment pluie, vent, eau, feu et générateurs. Vérifier les crédits existants avant toute modification. Ne pas déclarer ces sons déjà remplacés.
+
+## RED LINE HEAT — priorités
+- Diesel (ralenti/accélération/charge), sirènes, moteurs aéronautiques, radio, incendie, hydraulique, pompe, eau et mousse, respiration ARI, alarmes NRBC et pas avec EPI.
+- Adapter aux états physiques simulés : régime, débit, pression, distance, habitacle/extérieur, ARI et équipements. Ne pas altérer les signaux opérationnels ni rendre les communications radio inintelligibles ; pas de messages opérationnels réels confidentiels.
+- Vérifier les scénarios CFR, PIAP, NRBC, conduite, VR et AR. Distinguer une source audio réelle d'un son simulé et valider la fidélité pédagogique.
+
+## Règles graphiques inchangées
+Aucun objet autonome générique, aucun cercle au sol servant seul d'objectif, ressources PBR/CC0, modélisation fonctionnelle, conservation des collisions et objectifs, optimisation mobile et comparatifs réellement exécutés.
