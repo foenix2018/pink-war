@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -559,10 +560,7 @@ function medicalCentre(scene, colliders) {
   glows.push([60.5, Y + 14.4, -37.5, 0xff2a2a]);
   for (let k = 0; k < 4; k++) slab(2.4, .1, 1.4, 54 + k * 2.6, -26, Y + 8.4, dark, 0, false);
   // The sign of the VEILLE medical antenna above the entrance.
-  const sign = canvasTexture(1024, 256, (g, w, h) => { g.fillStyle = '#e9e4da'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8303c'; g.fillRect(60, 70, 120, 36); g.fillRect(102, 28, 36, 120);
-    g.fillStyle = '#20262b'; g.font = 'bold 96px system-ui,sans-serif'; g.fillText('VEILLE', 220, 118); g.font = 'bold 44px system-ui,sans-serif'; g.fillText('CENTRE DE LA CASCADE', 220, 176); g.font = '34px system-ui,sans-serif'; g.fillText('(ANTENNE MÉDICALE)', 220, 222);
-    g.fillStyle = 'rgba(70,90,40,.55)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(hash(i, 1) * w, hash(1, i) * 40 + (i % 2 ? 0 : h - 30), 10 + hash(i, i) * 30, 0, TAU); g.fill(); } });
-  const plate = new T.Mesh(new T.PlaneGeometry(14, 3.5), new T.MeshStandardMaterial({ map: sign, roughness: .8 })); plate.position.set(50, Y + 6.4, -19.7); scene.add(plate);
+  const plate=createMapInfoPanel(T,{title:'CENTRE DE LA CASCADE',subtitle:'VEILLE / ANTENNE MÉDICALE',sector:'VESPER / RECHERCHE ET SOINS',width:14,height:3.5,style:'physical',family:'medical',wear:.78});plate.position.set(50,Y+6.4,-19.7);scene.add(plate);
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
   const wall = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1); slab(L, 1.3, .6, (x1 + x2) / 2, (z1 + z2) / 2, YC - .3, concrete, -Math.atan2(z2 - z1, x2 - x1)); };
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);

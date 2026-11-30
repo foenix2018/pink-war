@@ -1,3 +1,4 @@
+import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly} from './geo.js';
 // Physical mission affordances. No visible floor circles. The existing mission ID,
 // position, interaction radius and F/touch input remain authoritative.
@@ -95,7 +96,10 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  // Label is a physical plate, with no floating HUD. Canvas is optional for node tests.
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
-  if(ctx){ctx.fillStyle='#18252d';ctx.fillRect(0,0,512,128);ctx.strokeStyle=faction==='HELIX'?'#be649d':faction==='ORDRE'?'#b85e60':'#91a3ae';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#d8e5e9';ctx.font='bold 25px sans-serif';ctx.fillText(faction+' / '+kind.toUpperCase()+' '+(it.number||''),14,34);ctx.font='bold 24px sans-serif';const words=String(it.label||it.title||it.id).toUpperCase().split(' ');let line='',row=0;for(const w of words){if(ctx.measureText(line+' '+w).width>484&&line){ctx.fillText(line,14,66+row++*28);line=w;if(row>1)break;}else line+=(line?' ':'')+w;}if(row<2)ctx.fillText(line,14,66+row*28);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;add(new T.PlaneGeometry(.49,.123),new T.MeshBasicMaterial({map,toneMapped:false}),0,1.448,.124);}
+  if(ctx){
+   paintPhysicalSign(ctx,512,128,{title:String(it.label||it.title||it.id).toUpperCase(),subtitle:faction+' / '+kind.toUpperCase(),sector:'',wear:.32});
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;add(new T.PlaneGeometry(.49,.123),new T.MeshStandardMaterial({map,roughness:.72,metalness:.18}),0,1.448,.124);
+  }
  }
  // Merge static components by material; only the actual status lamp remains independent.
  const assembly=new Assembly();

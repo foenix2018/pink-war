@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
@@ -162,12 +163,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
 
   // ---------- Canvas textures: signs, papers ----------
   const FONT = 'system-ui,"Segoe UI",Arial,sans-serif';
-  const signTex = (lines, { bg = '#0d3b5e', fg = '#f2f4f2', w = 512, h = 128, border = null } = {}) => canvasTexture(T, w, h, (c, W, H) => {
+  const signTex = (lines, { bg = '#0d3b5e', fg = '#f2f4f2', w = 512, h = 128, border = null } = {}) => {const result=canvasTexture(T, w, h, (c, W, H) => {
     if (bg) { c.fillStyle = bg; c.fillRect(0, 0, W, H); }
     if (border) { c.strokeStyle = border; c.lineWidth = Math.max(4, H * .05); c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, W - c.lineWidth, H - c.lineWidth); }
     const rows = Array.isArray(lines) ? lines : [lines]; c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     rows.forEach((row, k) => { c.font = `${k ? 700 : 900} ${Math.round(H * (k ? .2 : .42) / Math.max(1, rows.length * .7))}px ${FONT}`; c.fillText(row, W / 2, H * (rows.length === 1 ? .52 : (k + .8) / (rows.length + .6)), W * .92); });
   });
+    const rows=Array.isArray(lines)?lines:[lines];result.userData.pwInfo={title:String(rows[0]),subtitle:rows.slice(1).join(' · ')};return result;
+  };
   function ageMountedSign(tex){
     const canvas=tex.image;if(!canvas?.getContext)return tex;
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
@@ -182,6 +185,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     c.restore();tex.needsUpdate=true;return tex;
   }
   function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false } = {}) {
+    if(!see&&tex?.userData?.pwInfo&&w>=.65&&h>=.20){
+      const board=createMapInfoPanel(T,{...tex.userData.pwInfo,sector:'VESPER / SECTEUR 02',width:w,height:h,low,style:'physical',wear:.62});board.position.set(x,y,z);board.rotation.y=yaw;root.add(board);return board;
+    }
     if(!lit&&!see)ageMountedSign(tex);
     const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, transparent: see, alphaTest: see ? .05 : 0 });
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow=!lit; return add(mesh);
