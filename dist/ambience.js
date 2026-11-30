@@ -1,9 +1,9 @@
 import {createNatureAudio} from './nature-audio.js';
 import {createSurfaceSteps} from './surface-steps.js';
 import {loadRLHFootsteps,rlhStepClips} from './rlh-footsteps.js';
-import {createRLHDroneAudio} from './rlh-drone-audio.js';
+import {createMotorAudio} from './motor-sample-audio.js';
 // Ruins reclaimed by vegetation: quiet wind, working power systems, distant metal fatigue.
-// Wind and ventilation use CC0 recordings; legacy drone and alarm synthesis remain for a later pass. A caller supplies a gesture-unlocked AudioContext;
+// Wind and ventilation use CC0 recordings; legacy alarm synthesis remains for a later pass. A caller supplies a gesture-unlocked AudioContext;
 // this module never constructs/resumes one, and never touches the independent music track.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(n,fallback=0)=>Number.isFinite(n)?n:fallback;
@@ -54,7 +54,7 @@ export function ambienceChapter(path=''){
 export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
-  const droneAudio=createRLHDroneAudio(ctx);
+  const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,servo:chapter==='m14'||chapter==='m01'});
   const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall,ventilation:profile.hum>0&&chapter!=='foret'&&chapter!=='m13'});
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
@@ -104,7 +104,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(!ready()||voices.size>5)return;
     if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();return;}
@@ -126,8 +126,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       // industrial/refuge profiles; stronger near actual installations.
       const ventGain=chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
       nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
-      droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,time:elapsed});
-      // No synthetic lift tone. A dedicated licensed hoist recording is still required.
+      droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,lift:liftSource,destination:graph.master});
+      // Fictional servo sample only on an explicitly moving authored lift.
     }
     if(position){
       const x=finite(position.x),z=finite(position.z);

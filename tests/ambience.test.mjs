@@ -66,23 +66,11 @@ test('footsteps follow traveled distance, not joystick intent; jumping and lifts
   ambience.dispose();
 });
 
-test('a nearby probe engages the exact RLH four-motor synthesis without new sources per frame',()=>{
-  const {ctx,nodes,calls}=audioMock(),ambience=createAmbience(ctx);
-  ambience.update(.05,{active:true,position:{x:0,z:0}});const count=nodes.length,starts=calls.starts;
-  for(let i=0;i<10;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},probes:[{form:'probe',x:3,z:-3,elevation:2.7,motionX:3.6}]});}
-  const motors=nodes.filter(n=>n.kind==='oscillator'&&n.type==='sawtooth');
-  assert.equal(motors.length,4,'RLH Rescue 01 uses four sawtooth electric motors');
-  assert.ok(motors.some(n=>n.frequency.value>158),'actual drone speed changes motor pitch');
-  assert.equal(nodes.length,count+14,'four RLH motors share one gain and one stereo bus');
-  assert.equal(calls.starts,starts+4,'the motor bank is started only once');
-  assert.equal(ambience.stats.drone.motors,4);
-  for(let i=0;i<10;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},probes:[]});}
-  assert.equal(nodes.length,count+14);
-  assert.ok(!nodes.some(n=>n.kind==='oscillator'&&n.type==='sine'),'no synthetic environmental machinery hum');
-  ambience.dispose();
-  assert.ok(nodes.every(n=>n.disconnected),'all RLH motor nodes are released');
+test('no procedural drone motor starts while sample is unavailable',()=>{
+ const {ctx,nodes,calls}=audioMock(),ambience=createAmbience(ctx);
+ for(let i=0;i<10;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},probes:[{form:'probe',x:3,z:-3,elevation:2.7,motionX:3.6}]});}
+ assert.equal(calls.starts,0);assert.ok(!nodes.some(n=>n.kind==='oscillator'));ambience.dispose();assert.ok(nodes.every(n=>n.disconnected));
 });
-
 test('environment event sources finish, context suspension schedules no creaks',()=>{
   const {ctx,calls}=audioMock(),samples=[],ambience=createAmbience(ctx,{installations:[{x:0,z:0}],footsteps:{load(){},play(surface){samples.push(surface);return true;},pause(){},dispose(){}}});
   for(let i=0;i<180;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},onLift:true});}
