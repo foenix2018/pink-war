@@ -1,0 +1,22 @@
+[
+  {
+    "file": "gab.ogg",
+    "original": "confirmation_002",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/confirm.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "4e01396f1e0f5e247848bfceb8c6a05a780ef3a3"
+  },
+  {
+    "file": "car.ogg",
+    "original": "toggle_001",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/ui-toggle.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "3848ea8734b7b84a80ea72a5a3522706db3314a2"
+  }
+]
