@@ -56,8 +56,6 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
     if(crate){rod(steel,[-W*.40,H*.16,z],[W*.40,H*.84,z],t*.5);rod(steel,[-W*.40,H*.84,z],[W*.40,H*.16,z],t*.5);}}
   for(const q of [-1,1]){const x=q*W*.47;box(body,[t,H*.80,D*.84],[x,H*.5,0]);for(const z of [-D*.29,D*.29]){rod(steel,[x+q*t*.5,H*.15,z],[x+q*t*.5,H*.85,z],t*.45);for(const y of [H*.23,H*.77])box(steel,[t*1.2,t*2,t*2],[x,y,z]);}}
   for(const x of [-W*.31,W*.31])box(shadow,[W*.15,H*.09,D*.80],[x,H*.05,0]);}
- function press(){const r=Math.min(W,D)*.13;box(shadow,[W*.94,H*.12,D*.91],[0,H*.06,0]);for(const x of [-W*.40,W*.40])for(const z of [-D*.36,D*.36]){box(body,[W*.12,H*.83,D*.13],[x,H*.51,z],[],.022);box(steel,[W*.18,H*.07,D*.18],[x,H*.13,z]);}
-  box(steel,[W*.92,H*.12,D*.87],[0,H*.88,0]);box(shadow,[W*.74,H*.10,D*.72],[0,H*.28,0]);cyl(body,[0,H*.72,0],r*1.45,H*.22);cyl(steel,[0,H*.54,0],r*.75,H*.20);box(steel,[W*.66,H*.10,D*.65],[0,H*.43,0]);for(const x of [-W*.31,W*.31])rod(steel,[x,H*.32,-D*.24],[x,H*.78,-D*.24],r*.35);box(body,[W*.14,H*.28,D*.24],[W*.34,H*.56,D*.32]);for(const y of [H*.48,H*.56,H*.64])cyl(led,[W*.34,y,D*.45],Math.min(.045,r*.4),.022,[Math.PI/2,0,0]);}
  function barrier(){const pts=[[-D*.47,0],[D*.47,0],[D*.47,H*.16],[D*.25,H*.51],[D*.13,H*.93],[-D*.13,H*.93],[-D*.25,H*.51],[-D*.47,H*.16]];const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:W*.94,bevelEnabled:false});g.rotateY(Math.PI/2);g.translate(-W*.47,0,0);a.add(g,body,null,!low);g.dispose();for(const x of [-W*.36,W*.36])box(steel,[W*.10,H*.07,D*.30],[x,H*.93,0]);}
  function pod(){const r=Math.min(W,D)*.43; cyl(shadow,[0,H*.08,0],r*1.05,H*.16);cyl(steel,[0,H*.18,0],r,H*.07);cyl(steel,[0,H*.91,0],r,H*.14);const shell=new T.CylinderGeometry(r*.89,r*.89,H*.75,low?14:28,1,true);a.add(shell,glass,matrix([0,H*.55,0]),!low);shell.dispose();for(let i=0;i<6;i++){const t=i*Math.PI/3,x=Math.cos(t)*r*.95,z=Math.sin(t)*r*.95;rod(steel,[x,H*.17,z],[x,H*.9,z],r*.065);if(i%2===0)rod(led,[x*.89,H*.24,z*.89],[x*.89,H*.83,z*.89],r*.027);}for(const y of [H*.23,H*.85])tor(steel,[0,y,0],r*.92,r*.032,[Math.PI/2,0,0]);box(shadow,[r*.61,H*.18,r*.22],[0,H*.26,r*.84]);box(led,[r*.40,H*.09,.02],[0,H*.27,r*.94]);}
 
@@ -178,13 +176,6 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
   const shell=new T.CylinderGeometry(r,r*.91,H*.47,low?12:28,1,true);a.add(shell,body,matrix([0,H*.47,0]),!low);shell.dispose();
   tor(steel,[0,H*.70,0],r,r*.055,[Math.PI/2,0,0]);cyl(material('water','glass'),[0,H*.42,0],r*.87,.025);
   frustum(steel,[0,H*.58,0],r*.08,r*.23,H*.28);cyl(steel,[0,H*.86,0],r*.06,H*.24);
- }
- function pipeRack(){
-  const along=W>=D,span=along?W:D,cross=along?D:W;
-  const loc=(u,y,v)=>along?[u,y,v]:[v,y,u],r=Math.min(.13,cross*.09,H*.07);
-  const bays=Math.max(2,Math.min(5,Math.ceil(span/2.4)));
-  for(let i=0;i<bays;i++){const u=span*(-.45+.90*i/(bays-1));for(const q of [-1,1])rod(shadow,loc(u,0,q*cross*.32),loc(u,H*.95,q*cross*.32),r*.85);for(const y of [H*.28,H*.55,H*.82])rod(steel,loc(u,y,-cross*.40),loc(u,y,cross*.40),r*.7);}
-  for(const y of [H*.29,H*.55,H*.81])for(const q of [-1,1])rod(body,loc(-span*.46,y,q*cross*.21),loc(span*.46,y,q*cross*.21),r);
  }
 
 

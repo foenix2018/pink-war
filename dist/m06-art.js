@@ -1,4 +1,5 @@
 import {createObjectiveStation} from './physical-objectives.js';
+import {Assembly,matrix} from './geo.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import {architectureKit} from './campaign-architecture-c.js?v=1';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
@@ -296,7 +297,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function chassis(x, z, stage) {
     // A Brute in assembly: legs, torso frame, and (from stage 2) armour and the red reactor.
     const g = new T.Group(); g.position.set(x, 1.2, z); add(g);
-    const mount=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const p=new T.Mesh(geo,mat);p.position.set(x,y,z);p.rotation.set(rx,ry,rz);g.add(p);return p;};
+    const assembly = new Assembly();
+    const mount=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{
+      assembly.add(geo,mat,matrix([x,y,z],[rx,ry,rz]),!low);
+      geo.dispose();
+    };
     // Mechanical joints, hydraulic pistons and shaped armour follow the original chassis envelope.
     for(const side of [-1,1]){
       const x=side*.6;
@@ -317,11 +322,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       mount(new T.TorusGeometry(.28,.045,6,18),M.steel,0,2.47,.58);
       mount(new T.SphereGeometry(.22,12,8),M.ledRed,0,2.47,.62);
     }
+    assembly.build(g,{name:'Châssis de Brute / assemblage par matériau'});
+    for(const part of assembly.items)part.geometry.dispose();
     line.chassis.push({ g, z0: z });
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
-  // Blender centrepieces (pump, valve, relay cabinets, pipe bundles); the code-built boxes are the fallback.
-  function fallbackModels(list) { for(const o of list){const p=createFunctionalProp(T,o.kind==='pump'?'pump':o.kind==='valve'?'pipe-rack':'cabinet',{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y||0,o.z);add(p);} }
+  // Use complete procedural assemblies if the Blender model cannot stream.
+  function fallbackModels(list) { for(const o of list)add(createStreamedFallback(T,o,{M,low})); }
   function loadModels() {
     if (!deferredModels.length) return;
     const list = deferredModels.splice(0);
@@ -342,7 +349,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
       case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': scrapMound(o.x, o.z, o.mound); break;
-      case 'press': {const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
+      case 'press': {const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,fitEnvelope:true,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
         box(M.refractory,x1,x2,0,.65,z1,z2);
@@ -451,7 +458,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function buildDevices() {
     for (const it of INTERACTIONS) {
       const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
-      const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["commande", "disj-1", "disj-2", "disj-3"].includes(it.id)){
@@ -460,16 +466,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
-      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
+      devices.set(it.id, { control, station, done: false, available: false });
     }
   }
-  function updateDevices(t, dt) {
-    const blink = .5 + .5 * Math.sin(t * 5);
+  function updateDevices(dt) {
     for (const d of devices.values()) {
       d.control?.setState(d.done,{available:d.available,dt});
-      const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-      d.gem.material.color.set(color); d.gem.visible = false; d.station?.setState(d.done,d.available);
-      d.gem.position.y = 1.9 + Math.sin(t * 2 + d.it.x) * .08; d.gem.rotation.y = t * 1.6;
+      d.station?.setState(d.done,d.available);
     }
   }
 
@@ -548,7 +551,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     },
     update(t, dt, eye, player) {
       updateShafts(t,eye.position);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
-      const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? (d.d.open ? 'auto' : 'open') : 'closed'; },
