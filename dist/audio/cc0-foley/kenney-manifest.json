@@ -1,0 +1,38 @@
+[
+  {
+    "file": "footstep-wood-1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "mirror": "https://github.com/receptron/jinglescript/blob/main/samples/sfx/footstep-wood-1.wav",
+    "gitBlob": "a2503a02aeed438019603ab0dea4a39e4a31408c",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "footstep-wood-2.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "mirror": "https://github.com/receptron/jinglescript/blob/main/samples/sfx/footstep-wood-2.wav",
+    "gitBlob": "eb11d32e29ea6491ea12a6c6dcb4330c8fd14afa",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "footstep-carpet.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "mirror": "https://github.com/receptron/jinglescript/blob/main/samples/sfx/footstep-carpet.wav",
+    "gitBlob": "386b9a9949a8b1b6da7c30d363c3dd1e0ba0fd48",
+    "conversion": "Exact edited WAV from mirror"
+  },
+  {
+    "file": "door-creak.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "mirror": "https://github.com/receptron/jinglescript/blob/main/samples/sfx/door-creak.wav",
+    "gitBlob": "43f444e989d15428215c57a899ef55f08aff172c",
+    "conversion": "Exact edited WAV from mirror"
+  }
+]
