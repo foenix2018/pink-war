@@ -1,3 +1,5 @@
+import {createM15Soundscape} from './m15-soundscape.js';
+import {m15Surface,m15Shelter} from './m15-environment.js';
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -39,7 +41,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
-import {createM15Art} from './m15-art.js?v=m15-art-v2';
+import {createM15Art} from './m15-art.js?v=m15-art-v3-massif';
 import {createM15Mission} from './m15-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m15-story.js';
 
@@ -80,73 +82,16 @@ function audioReady(){
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);ambience=createAmbience(audioCtx);
-  cityBed=createCityBed(audioCtx);
+  cityBed=createM15Soundscape(audioCtx);
  }catch(error){console.warn('M15 audio',error);}
 }
 document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
 document.addEventListener('keydown',audioReady,{once:true,capture:true});
-// Original procedural sound design: a quiet global bed + two nearest spatial sources.
-function createCityBed(ctx){
- const out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
- const rate=ctx.sampleRate;let seed=1203;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)*2-1;
- function buffer(kind){const len=rate*4,b=ctx.createBuffer(1,len,rate),d=b.getChannelData(0);let slow=0,mid=0;
-  for(let i=0;i<len;i++){const t=i/rate,n=rand();slow=.992*slow+.008*n;mid=.84*mid+.16*n;let v=0;
-   if(kind==='rain')v=(n-mid)*.45+mid*.14;
-   else if(kind==='wind')v=slow*3+mid*.18;
-   else if(kind==='falls')v=mid*1.1+slow*.9+n*.08;
-   else if(kind==='fire')v=mid*.56+(Math.abs(n)>.995?rand()*.85:0);
-   else if(kind==='generator')v=Math.sin(2*Math.PI*55*t)*.45+Math.sin(2*Math.PI*110*t)*.16+mid*.13;
-   else if(kind==='medical')v=mid*.14+Math.sin(2*Math.PI*780*t)*.12*(Math.sin(Math.PI*(t%1.0)/.09)**2)*(t%1<.09?1:0);
-   else if(kind==='core')v=Math.sin(2*Math.PI*82*t)*.28+Math.sin(2*Math.PI*123*t)*.18+slow*.22;
-   else if(kind==='resonance')v=Math.sin(2*Math.PI*110*t)*.22+Math.sin(2*Math.PI*165*t)*.15+Math.sin(2*Math.PI*220*t)*.12*Math.sin(2*Math.PI*.5*t);
-   else if(kind==='relay')v=Math.sin(2*Math.PI*138*t)*.22+Math.sin(2*Math.PI*414*t)*.10*(1+Math.sin(2*Math.PI*2*t))+mid*.13;
-   else if(kind==='vtol')v=(Math.sin(2*Math.PI*48*t)*.27+mid*.4)*(.76+.24*Math.sin(2*Math.PI*6*t));
-   d[i]=v;
-  } // crossfade the wrap, eliminating audible ticks on cyclic loops
-  const n=Math.floor(rate*.035);for(let i=0;i<n;i++){const f=i/n;d[i]=d[len-n+i]*(1-f)+d[i]*f;}for(let i=0;i<n;i++)d[len-n+i]=d[len-n+i]*(1-i/n)+d[0]*(i/n);
-  return b;
- }
- const cache=new Map(),get=k=>{if(!cache.has(k))cache.set(k,buffer(k));return cache.get(k);};
- function loop(kind,gain){const src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.()||null,filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=16000;g.gain.value=0;src.buffer=get(kind);src.loop=true;src.connect(filter);filter.connect(g);if(pan){g.connect(pan);pan.connect(out);}else g.connect(out);src.start();return{src,g,pan,filter,kind,gain};}
- const rain=loop('rain',.09),wind=loop('wind',.10),voices=[null,null];
- const sources=[{id:'bio',kind:'medical',x:40,y:8,z:34,r:24,v:.12},{id:'archives',kind:'generator',x:-40,y:8,z:12,r:23,v:.14},{id:'stase',kind:'medical',x:-79,y:8,z:-34,r:24,v:.12},{id:'core',kind:'core',x:70,y:8,z:-57,r:28,v:.20},{id:'dome',kind:'resonance',x:-5,y:8,z:-51,r:26,v:.15},{id:'vtol',kind:'vtol',x:135,y:8,z:-56,r:25,v:.15}];
- let scan=0,lastDone=new Set(),lastRes=false,nextAlarm=18,wasActive=false;
- function tone(freq,end,duration,delay,amp=.08,type='sine'){const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(out);o.start(t);o.stop(t+duration+.02);o.onended=()=>{o.disconnect();g.disconnect();};}
- function retire(v){if(!v)return;const t=ctx.currentTime;v.g.gain.setTargetAtTime(0,t,.08);v.src.stop(t+.4);v.src.onended=()=>{v.src.disconnect();v.filter.disconnect();v.g.disconnect();v.pan?.disconnect();};}
- function mute(){out.gain.setTargetAtTime(0,ctx.currentTime,.06);}
- return{mute,update(dt,{active,area,indoor,player,yaw=0,done=[],resonance=false,stage}){
-  const t=ctx.currentTime;active=!!active&&!document.hidden;out.gain.setTargetAtTime(active?.72:0,t,.14);if(!active){wasActive=false;return;}
-  const inCore=area==='noyau'||indoor;rain.g.gain.setTargetAtTime(inCore?.014:.085,t,.25);rain.filter.frequency.setTargetAtTime(inCore?950:7500,t,.25);wind.g.gain.setTargetAtTime(inCore?.016:.09,t,.25);
-  const completed=new Set(done);if(!wasActive){lastDone=completed;lastRes=resonance;wasActive=true;}else{for(const id of completed)if(!lastDone.has(id)){if(id.startsWith('gen-')){tone(42,92,.85,0,.12,'triangle');tone(392,523,.2,.24,.05);}else if(id==='relais'){tone(520,90,.6,0,.10,'triangle');}else if(id==='evacuation'||id==='extraction'){tone(392,392,.25,0,.06);tone(523,523,.32,.25,.07);}}if(resonance&&!lastRes){tone(110,220,1.7,0,.08);tone(165,330,1.7,.06,.06);tone(220,440,1.7,.12,.045);}lastDone=completed;lastRes=resonance;}
-  scan-=dt;if(player&&scan<=0){scan=.16;const ranked=sources.map(q=>{const dx=q.x-player.x,dz=q.z-player.z,dy=q.y-(player.elevation||0),dist=Math.hypot(dx,dz,dy),v=q.v*Math.max(0,1-dist/q.r)**1.6*(q.id.startsWith('gen-')&&!completed.has(q.id)?.12:q.id==='relay'&&completed.has('relais')?.05:q.id==='dome'&&resonance?2:1);return{...q,dx,dz,v,dist};}).filter(q=>q.v>.001).sort((a,b)=>b.v-a.v).slice(0,2);
-   for(let i=0;i<voices.length;i++){const q=ranked[i];let v=voices[i];if(!q){if(v){retire(v);voices[i]=null;}continue;}if(!v||v.id!==q.id){retire(v);v=voices[i]=loop(q.kind,q.v);v.id=q.id;}v.g.gain.setTargetAtTime(q.v,t,.13);v.filter.frequency.setTargetAtTime(inCore&&q.kind!=='core'?1300:8000,t,.2);if(v.pan)v.pan.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,(q.dx*Math.cos(yaw)-q.dz*Math.sin(yaw))/Math.max(q.dist,1))),t,.12);}
-  }
-  nextAlarm-=dt;if(nextAlarm<0){nextAlarm=20+Math.random()*18;if(['breche','assaut'].includes(stage)){tone(420,620,.8,0,.045);tone(620,420,.8,.8,.04);}}
- }};
-}
-// Short synthesised cues for the mission beats.
 let lastPortalSource=null;
 function cue(kind){
- if(kind==='portal'){
-  if(audioCtx?.state==='running')playPortalLaser(audioCtx,'open',{source:lastPortalSource||{},listener:game?.player||{},yaw});
-  return;
- }
- if(!audioCtx||audioCtx.state!=='running')return;
- try{
-  const now=audioCtx.currentTime,out=audioCtx.createGain();out.gain.value=.12;out.connect(audioCtx.destination);
-  const tone=(type,from,to,length,delay=0,gain=.9)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(from,now+delay);o.frequency.exponentialRampToValueAtTime(to,now+delay+length);
-   g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(gain,now+delay+.02);g.gain.exponentialRampToValueAtTime(.0001,now+delay+length);o.connect(g);g.connect(out);o.start(now+delay);o.stop(now+delay+length+.05);};
-  if(kind==='portal'){} // The laser portal cue was already handled above.
-  else if(kind==='console'){tone('sine',660,990,.12);tone('sine',990,1320,.14,.13);}
-  else if(kind==='stage'){tone('triangle',440,660,.25);tone('triangle',660,880,.3,.22);}
-  else if(kind==='door'){playDoorMotion(audioCtx,'open',{id:'m15-access',style:'gate',axis:'x',centre:0,fixed:60},{listener:game.player,yaw});}
-  else if(kind==='valve'){for(let k=0;k<5;k++)tone('square',220+k*20,200+k*20,.08,k*.16,.35);}
-  else if(kind==='read'){tone('triangle',1200,900,.06,0,.25);tone('triangle',900,700,.08,.07,.2);}
-  else if(kind==='hold'){tone('sine',110,220,1.8,0,.6);tone('sine',55,110,2.2,.1,.6);}
-  else if(kind==='emerge'){tone('sine',180,60,.8,0,.7);tone('sawtooth',300,90,.6,.15,.3);}
-  else if(kind==='blackout'){tone('sawtooth',120,30,1.6,0,.8);tone('square',60,40,.4,.05,.5);}
-  else if(kind==='alarm'){for(let k=0;k<6;k++)tone('square',k%2?660:520,k%2?660:520,.32,k*.36,.35);}
- }catch{}
+ if(!enableAudio||audioCtx?.state!=='running')return;
+ if(kind==='portal'){playPortalLaser(audioCtx,'open',{source:lastPortalSource||{},listener:game?.player||{},yaw});return;}
+ cityBed?.cue(kind);
 }
 
 // ---------- Text: notices, objective, subtitles ----------
@@ -450,7 +395,7 @@ function gameTick(dt){
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false});companionSkills?.update(dt,{game});skillMenu?.refresh();
- ambience?.update(dt,{active:running,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:game.enemies,surface:walkingSurface(game)});
+ ambience?.update(dt,{active:running,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:game.enemies,surface:m15Surface(game.player.x,game.player.z),shelter:m15Shelter(game.player.x,game.player.z)});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(OPTICS[game.weapon.id],aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
@@ -501,7 +446,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:area==='noyau',player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId});}
+  cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:m15Shelter(game.player.x,game.player.z)>.7,player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId});}
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M15 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
@@ -609,6 +554,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code));
 const releaseAll=()=>{keys.clear();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();pinkControls.reset();touchControls?.reset();};
 window.addEventListener('blur',releaseAll);
+window.addEventListener('pagehide',e=>{if(!e.persisted)cityBed?.dispose();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();cityBed?.mute();}});
 window.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault();});
 window.addEventListener('mousemove',e=>{
@@ -634,12 +580,12 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M15=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m15-campaign-v2',running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m15-campaign-v3-massif',running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),soundscape:cityBed?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},

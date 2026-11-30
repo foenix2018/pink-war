@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pink Wars — 13 Les quatre enfants</title>
+<title>Pink Wars — 15 Les quatre enfants</title>
 <meta name="description" content="Chapitre 15 — Les quatre enfants, laboratoire PINK.">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#05070a;color:#eef1f6}
@@ -87,12 +87,12 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 </div></div>
 <script type="module">
 
-import {decorateShade} from './mission-briefing.js?v=m15-campaign-v2';
+import {decorateShade} from './mission-briefing.js?v=m15-campaign-v3-massif';
 decorateShade(document.getElementById('shade'),{mission:15,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau15.html?character=lylu&renderer=webgl';
-import('./niveau15.js?v=m15-campaign-v2').catch(error=>{
+import('./niveau15.js?v=m15-campaign-v3-massif').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}
