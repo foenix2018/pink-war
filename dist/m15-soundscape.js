@@ -5,7 +5,7 @@ import {m15Shelter} from './m15-environment.js';
 export const M15_AUDIO_FILES=Object.freeze({
  generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3',
  falls:'./audio/cc0-nature/amb_waterfall.ogg',vtol:'./audio/cc0-machinery/loop-rotor.ogg',
- field:'./assets/audio/robot/force-field-002.m4a',electronic:'./assets/audio/robot/computer-noise-000.m4a',
+ field:'./audio/cc0-m15/resonance.ogg',electronic:'./audio/cc0-m15/console.ogg',door:'./audio/cc0-m15/door-latch.ogg',
  metal:'./audio/combat/metal-medium.wav'
 });
 const base=(p,kind,r,gain,y=p.y)=>({id:p.id,kind,x:p.x,z:p.z,y,r,gain});
@@ -41,7 +41,7 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
  function release(v){try{v.src.stop();}catch{}v.src.disconnect();v.g.disconnect();v.filter?.disconnect();v.pan?.disconnect();}
  function cue(kind){
   if(disposed||ctx.state!=='running')return false;
-  const key=['hold','emerge','resonance'].includes(kind)?'field':['door','valve'].includes(kind)?'metal':'electronic',buffer=bank.get(key);
+  const key=['emerge','resonance'].includes(kind)?'field':kind==='door'?'door':kind==='valve'?'metal':'electronic',buffer=bank.get(key);
   if(!buffer)return false;
   while(cues.size>=2){const first=cues.values().next().value;cues.delete(first);release(first);}
   const src=ctx.createBufferSource(),g=ctx.createGain(),v={src,g};src.buffer=buffer;g.gain.value=kind==='resonance'?.105:.075;src.connect(g);g.connect(master);cues.add(v);src.onended=()=>{cues.delete(v);src.disconnect();g.disconnect();};src.start();return true;

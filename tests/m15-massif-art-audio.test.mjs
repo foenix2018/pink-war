@@ -32,7 +32,7 @@ test('Three local audio loops maximum; no duplicate sources; disposal',async()=>
  const ctx={state:'running',currentTime:0,destination:{},decodeAudioData:async()=>({duration:12,length:0,sampleRate:44100}),createGain:node,createBiquadFilter:node,createStereoPanner:node,createBufferSource(){return {...node(),start(){starts++},stop(){stops++}}}};
  const n=createM15Soundscape(ctx,{fetchFile:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)})});await n.ready;
  for(let i=0;i<20;i++)n.update(.016,{active:true,player:{x:-25,z:-114,elevation:26}});
- assert.equal(n.stats().files,7);assert.equal(n.stats().loops,3);assert.equal(starts,3);n.dispose();assert.equal(stops,3);
+ assert.equal(n.stats().files,Object.keys(M15_AUDIO_FILES).length);assert.equal(n.stats().loops,3);assert.equal(starts,3);n.dispose();assert.equal(stops,3);
 });
 test('All nine PBR files exist and a missing map does not replace one channel alone',async()=>{
  for(const a of Object.values(M15_SCAN_SETS))for(const c of ['diff','normal','rough'])assert.ok(existsSync(new URL('../dist/assets/cc0/'+a+'_'+c+'_512.jpg',import.meta.url)));

@@ -1,0 +1,38 @@
+[
+  {
+    "file": "resonance.ogg",
+    "original": "forceField_002",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/grab-latch.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "86995e1a313f367e6ffc6a313fa823aa0cf2485b",
+    "note": "Fictional sound effect; not a field recording."
+  },
+  {
+    "file": "console.ogg",
+    "original": "click_001",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/ui-click.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "7ca77c7186126ce177640aad0c7ccc4c59bf4446",
+    "note": "Fictional sound effect; not a field recording."
+  },
+  {
+    "file": "door-latch.ogg",
+    "original": "doorClose_001",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/separate.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "ac54ad85e850f94982bb7d72c199b7d20d247d55",
+    "note": "Fictional sound effect; not a field recording."
+  }
+]
