@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -38,11 +39,11 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  function beam(a,b,w=.12,m='steel',g='box'){let av=new T.Vector3(...a),bv=new T.Vector3(...b),d=bv.clone().sub(av);if(d.length()<.001)return;tmp.position.copy(av.add(bv).multiplyScalar(.5));tmp.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());tmp.scale.set(w,d.length(),w);push(g,m);}
  function mesh(g,m,x,y,z){let o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);return o;}
  // Diegetic signs: distinct faction emblems, condensed readable labels, small technical metadata.
- function sign(text,x,y,z,w=4,h=1,color='#a7e8ff',opts={}){const isOrdre=opts.faction==='ordre'||/ORDRE|BRÈCHE|DANGER/.test(text),ink=isOrdre?'#ff347f':color,c=document.createElement('canvas');c.width=compact?512:1024;c.height=compact?128:256;const p=c.getContext('2d');p.scale(c.width/512,c.height/128);
-  p.fillStyle='#0b111b';p.fillRect(0,0,512,128);p.fillStyle=isOrdre?'#29111d':'#102831';p.fillRect(7,7,498,114);p.strokeStyle=ink;p.lineWidth=2;p.strokeRect(6,6,500,116);p.fillStyle=ink;p.fillRect(8,8,5,112);p.fillRect(499,8,5,112);
-  p.beginPath();p.moveTo(29,78);p.lineTo(56,23);p.lineTo(83,78);p.lineTo(56,63);p.closePath();p.strokeStyle=ink;p.lineWidth=3;p.stroke();if(!isOrdre){p.beginPath();p.moveTo(36,84);p.lineTo(56,99);p.lineTo(76,84);p.stroke();}else{p.beginPath();p.moveTo(56,24);p.lineTo(56,63);p.stroke();}
-  p.fillStyle=ink;p.textAlign='left';p.textBaseline='middle';p.font='bold 12px sans-serif';p.fillText(isOrdre?'ORDRE // DIRECTOIRE':'AEGIS // REFUGE VESPER',99,23);p.font='bold '+(text.length>25?26:text.length>19?32:41)+'px Arial, sans-serif';p.fillText(text,99,60,385);p.font='12px monospace';p.fillText(opts.sub|| (isOrdre?'SECTEUR SOUS CONTRÔLE':'CORRIDOR DE SECOURS // M12'),100,100,380);p.fillStyle=ink;for(let k=0;k<8;k++)p.fillRect(29+k*6,112,3,3);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const o=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,side:T.DoubleSide,toneMapped:false}),x,y,z);o.rotation.y=opts.yaw||0;return o;
+ // Preserve authored wording, pose and scale; the common physical sign renderer owns the design.
+ function sign(text,x,y,z,w=4,h=1,color='#a7e8ff',opts={}){
+  const scope=opts.faction==='ordre'?'ORDRE / SECTEUR 12':opts.faction==='aegis'?'AEGIS / SECTEUR 12':/ORDRE|HELIX|JANUS/i.test(text)?'INFRASTRUCTURE / SECTEUR 12':'VESPER / SECTEUR 12';
+  const board=createMapInfoPanel(T,{title:String(text),subtitle:opts.sub||'',sector:scope,width:w,height:h,low:compact,style:'physical',wear:.24});
+  board.position.set(x,y,z);board.rotation.y=opts.yaw||0;root.add(board);return board;
  }
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
  function rail(a,b){const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.6));for(let i=0;i<=count;i++){const p=a.map((v,j)=>v+(b[j]-v)*i/count);box(p[0],p[1]+.035,p[2],.23,.07,.23,'steel');beam(p,[p[0],p[1]+1.13,p[2]],.095,'steel');box(p[0],p[1]+1.15,p[2],.13,.07,.13,'gold');}for(const h of [.14,.58,1.11])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],h===.14?.10:.075,h===1.11?'gold':'steel');}
