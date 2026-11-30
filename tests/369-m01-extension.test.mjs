@@ -79,10 +79,10 @@ test('the prologue plays: yard, dispatch log, lockers, generator hold, apparatus
   assert.equal(use('main-courante').id,'main-courante');assert.equal(g.stage,'x-vestiaires');
   const casier=use('casier');assert.equal(casier.then,'casier');assert.match(casier.entry.lines.join(' '),/GHJU/);assert.equal(g.stage,'x-groupe');
   Object.assign(g.player,{x:-91,z:50.4});assert.equal(g.getInteraction()?.id,undefined,'no start before the fuel valve');
-  use('gazole');use('demarreur');assert.equal(ext.hold.name,'groupe');
+  use('gazole');use('demarreur');assert.equal(ext.hold.name,'groupe');assert.ok(!ext.stationPowered);
   const run=s=>{for(let t=0;t<s;t+=1/30){g.invulnerable=1e9;g.step(1/30,{});}};
   run(4);assert.ok(ext.groups().nid.deployed===3,'machines wake in the bay');assert.ok(log.said.includes('nid'));
-  run(X.HOLDS.groupe);assert.equal(ext.hold,null);assert.equal(g.stage,'x-remise');g.enemies.length=0;
+  run(X.HOLDS.groupe);assert.equal(ext.hold,null);assert.equal(g.stage,'x-remise');assert.ok(ext.stationPowered);g.enemies.length=0;
   use('porte-remise');assert.equal(log.doors.portail,true);assert.ok(!g.obstacles.some(o=>o.door==='portail'),'the bay opens');assert.equal(g.stage,'x-sortie');
   g.enemies.length=0;Object.assign(g.player,{x:-82,z:86});p=walkNav(g,[-70,88]);
   assert.equal(g.stage,'approach','the original chapter takes over');assert.ok(ext.prologueDone);assert.ok(log.said.includes('quartier'));

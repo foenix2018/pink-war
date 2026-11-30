@@ -14,6 +14,7 @@ import {createVesperProps} from './vesper-props.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {createStationEquipment} from './station-equipment-detail.js';
+import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {installM01WreckedCar} from './m01-wrecked-car.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
@@ -74,6 +75,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     rust: pbr(L9('green_metal_rust'), { tile: 2.5, color: 0x9fb0a0, metalness: .45, label: 'acier vert' }),
     corrugated: pbr(CC('corrugated_iron'), { tile: 2, color: 0xa7aaa6, metalness: .5, label: 'bac acier' }),
     paintedMetal: pbr(CC('rusty_painted_metal'), { tile: 2, color: 0xc9c2b4, metalness: .4, label: 'métal peint' }),
+    machineEnamel: pbr(L9('green_metal_rust'), { tile: .72, color: 0xc5d7bc, roughness: .86, metalness: .33, label: 'émail industriel AEGIS usé' }),
     red: flat(0xa3241c, .45, .35), white: flat(0xe8e6df, .5, .2), yellow: flat(0xd8a91f, .55, .2), dark: flat(0x1c2126, .5, .6), steel: flat(0x7a838a, .32, .85),
     black: flat(0x0c0e10, .7, .3), wood: flat(0x6a4c33, .85, 0), woodDark: flat(0x3d2a1c, .85, 0), fabric: flat(0x55603e, .95, 0), blanket: flat(0xb0402e, .95, 0),
     foliage: flat(0x2f4a2c, .9, 0, { side: T.DoubleSide }), soil: flat(0x2b211a, 1, 0), frame: flat(0x2b3a33, .5, .6), cardboard: flat(0x9b8263, .95, 0), paper: flat(0xe4ddc8, .95, 0, { side: T.DoubleSide }),
@@ -212,12 +214,12 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   // ---------- Fixtures and the light pool ----------
   let shafts;
   const fixtures = [], power = { caserne: false };
-  const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0 } = {}) => {
-    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, room: roomAt(x, z), level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
+  const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0, backup = 0 } = {}) => {
+    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
   };
   function placeFixtures() {
     for (let z = 47; z <= 71; z += 4) fixture('tube', -82, 2.95, z, { axis: 'z', flicker: z === 63 ? .5 : .05 });
-    fixture('tube', -90.5, 3.35, 48, {}); fixture('tube', -90.5, 2.95, 55, {}); fixture('tube', -90.5, 2.95, 61, { flicker: .3 }); fixture('tube', -90.5, 2.95, 69, {});
+    fixture('tube', -90.5, 3.35, 48.8, { intensity: 24, backup: .46 }); fixture('tube', -90.5, 2.95, 55, { intensity: 20, backup: .38 }); fixture('tube', -90.5, 2.95, 61, { flicker: .3 }); fixture('tube', -90.5, 2.95, 69, {});
     for (const [x, z] of [[-91, 79], [-85, 79], [-91, 89], [-85, 89]]) fixture('highbay', x, 6.9, z, { intensity: 40, range: 20 });
     for (const [x, z] of [[-81.6, 45], [-81.6, 73], [-79.6, 92]]) fixture('emergency', x, 2.6, z, { zone: 'battery', color: 0x3dff8a, intensity: 2.5, range: 6 });
     // Archives: skylight shafts in the hall, a daylight slit in the gallery, the greenhouse is sunlit.
@@ -233,7 +235,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     if (f.zone === 'battery') return power.caserne ? .3 : 1;
     if (f.zone === 'camp') return .9 + .1 * Math.sin(t * 9 + f.phase);
     if (f.zone === 'lift') return liftLit ? 1 : 0;
-    return power.caserne ? .85 : 0;
+    return power.caserne ? .85 : f.backup;
   };
   const flickerOf = (f, t) => { if (!f.flicker) return 1; const n = Math.sin(t * 13.1 + f.phase) + Math.sin(t * 29.7 + f.phase * 1.7) * .6 + Math.sin(t * 2.1 + f.phase * .3) * 1.4; return n > 2.2 - f.flicker * 1.4 ? .08 : 1; };
   let liftLit = false;
@@ -363,7 +365,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
 
   // ---------- Props ----------
-  const rotors = [];
+  const equipment = createM01Equipment(T, root, { M, low, sign, signTex, computer: details.computer });
   function vehicle(o, kind) {
     const along=o.hx>o.hz,L=(along?o.hx:o.hz)*2,W=(along?o.hz:o.hx)*2;
     // Keep exactly the authored visual centre and collider envelope. The cab
@@ -381,6 +383,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   function dress(o) {
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
+    if(o.kind==='terminal-desk'&&equipment.dress(o))return;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
     if(!['rack','cabinet','lockers','radio-table','map-table','display','bench'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
@@ -903,9 +906,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     const map = new T.Mesh(new T.PlaneGeometry(.9, .9), new T.MeshStandardMaterial({ map: mapTex, roughness: .9 })); map.rotation.x = -Math.PI / 2; map.position.set(-27.2, .81, -70); add(map);
     // Leaves on the greenhouse floor.
     for (let k = 0; k < (low ? 40 : 90); k++) piece(rng() < .5 ? M.foliage : M.soil, 15 + rng() * 26, 0, -96 + rng() * 27, .3, .01, .2, rng() * 3);
-    // Greenhouse roof: ribs, glass, and the sun shafts.
-    for (let x = 15; x <= 41; x += 2.6) piece(M.frame, x, 9.95, -82.5, .12, .14, 29);
-    piece(M.glass, 28, 10, -82.5, 28, .02, 29);
+
   }
 
   // ---------- Vesper 2196: neon, holograms, ORDRE scanners (cyberpunk layer) ----------
@@ -975,7 +976,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o);
       }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); stationGear.finish(); details.finish(); livedIn.build(obstacles);
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
@@ -984,6 +985,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power);
+      equipment.update(dt,power.caserne);
       for (const r of rotors) r.rotation.x -= (power.caserne ? 14 : 0) * dt;
       for (const f of animated) f(t, dt, eye);
     },

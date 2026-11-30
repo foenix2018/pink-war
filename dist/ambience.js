@@ -51,7 +51,7 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,localVentilation=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,recordings=null,waterfall=null,localVentilation=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,servo:chapter==='m14'||chapter==='m01'});
@@ -83,7 +83,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(graph&&audible)target(graph.master.gain,0,ctx.currentTime,.025);
     audible=false;
     for(const entry of [...voices])if(entry.footstep){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();voices.delete(entry);}
-    surfaceBank?.pause?.();droneAudio.mute();nature.mute();lastPosition=null;stride=0;
+    surfaceBank?.pause?.();recordings?.pause();droneAudio.mute();nature.mute();lastPosition=null;stride=0;
   }
   function footstep(metal,speed,crouched,surface){
     if(!ready()||voices.size>7)return;
@@ -104,7 +104,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(!ready()||voices.size>5)return;
     if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,stationPowered=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();return;}
@@ -113,6 +113,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     // Control-rate updates (10 Hz) avoid creating automation events every XR frame.
     if(elapsed-lastParameterUpdate>=.1){
       lastParameterUpdate=elapsed;
+      recordings?.update(graph.master,{position,yaw,stationPowered});
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
       gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
@@ -147,13 +148,14 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   }
   return {
     update,footstepReady,
+    print(position,yaw){return ready()&&!!recordings?.print(position,yaw);},
     setEnabled(value){enabled=!!value;if(!enabled)mute();else if(ready()&&graph&&!audible){target(graph.master.gain,.85,ctx.currentTime,.35);audible=true;}},
     pause(){active=false;mute();},
     dispose(){
       if(disposed)return;disposed=true;active=false;
       for(const source of persistent)try{source.stop();}catch{}
       for(const entry of voices){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();}
-      voices.clear();surfaceBank?.dispose?.();droneAudio.dispose();nature.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
+      voices.clear();recordings?.pause(true);surfaceBank?.dispose?.();droneAudio.dispose();nature.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
     },
     get enabled(){return enabled;},
     get playing(){return ready()&&!!graph;},
