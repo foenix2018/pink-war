@@ -1,6 +1,4 @@
-// Pink Wars — procedural robotic shutdown audio (Web Audio, no external samples).
-// Uses the game's unlocked AudioContext; never autoplays or creates a context.
-// All nodes are short-lived and disconnected; no audio process in the render loop.
+// Sample-only robot damage/shutdown cues. Kenney CC0 source manifest in assets/audio/robot.
 export function robotShutdownPitch(form='stalker'){
  if(form==='brute'||form==='sentinel')return {base:92,fall:36,body:1.3};
  if(form==='bulwark')return {base:135,fall:48,body:1.12};
@@ -17,86 +15,69 @@ export function robotShutdownSpatial(source={},listener=null,yaw=0){
  const pan=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,distance),-.88,.88);
  return {gain:clamp(Math.pow(1+distance/12,-1.45),0,1),pan,distance};
 }
+
+export const ROBOT_SAMPLES=Object.freeze({
+ computer:'./assets/audio/robot/computer-noise-000.m4a',
+ fieldA:'./assets/audio/robot/force-field-002.m4a',
+ fieldB:'./assets/audio/robot/force-field-004.m4a',
+ heavy:'./audio/combat/metal-heavy.wav',
+ medium:'./audio/combat/metal-medium.wav',
+ light:'./audio/combat/metal-light.wav'
+});
+const cache=new WeakMap(),pending=new WeakMap();
+export function loadRobotSamples(ctx,fetcher=globalThis.fetch){
+ if(!ctx?.decodeAudioData||!fetcher)return Promise.resolve({});
+ if(cache.has(ctx))return Promise.resolve(cache.get(ctx));
+ if(pending.has(ctx))return pending.get(ctx);
+ const task=Promise.all(Object.entries(ROBOT_SAMPLES).map(async([key,file])=>{
+  try{const r=await fetcher(new URL(file,import.meta.url));if(!r.ok)throw Error('sample HTTP '+r.status);return[key,await ctx.decodeAudioData(await r.arrayBuffer())];}
+  catch{return[key,null];}
+ })).then(entries=>{const bank=Object.fromEntries(entries);cache.set(ctx,bank);return bank;}).finally(()=>pending.delete(ctx));
+ pending.set(ctx,task);return task;
+}
+export function robotSamplePlan(kind,form='stalker',variant=0){
+ const heavy=robotShutdownPitch(form).body>=1.1,rate=heavy?.84:form==='probe'?1.14:1,field=variant%2?'fieldA':'fieldB';
+ switch(kind){
+  case 'rupture':return [{key:heavy?'heavy':'medium',rate,gain:.85,duration:.30,delay:0},{key:field,rate,gain:.22,duration:.16,delay:.035}];
+  case 'shutdown':return [{key:'computer',rate,gain:.60,duration:.85,delay:0},{key:field,rate:rate*.90,gain:.26,duration:.42,delay:.12},{key:heavy?'heavy':'light',rate,gain:.25,duration:.24,delay:.24}];
+  case 'terminal':return [{key:field,rate,gain:.55,duration:.22,delay:0},{key:'light',rate,gain:.25,duration:.20,delay:.04}];
+  case 'fault':case 'glitch':return [{key:field,rate:rate*(kind==='glitch'?1.08:1),gain:.48,duration:.14,delay:0}];
+  default:return [];
+ }
+}
 export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>null,getYaw=()=>0,maxVoices=7}={}){
- let voices=new Set(),disposed=false;
- const noiseCache=new WeakMap();
- const faultTimes=new Map();
- let played=0;
- const envelope=(param,t,peak,duration)=>{
-   param.setValueAtTime(.0001,t);
-   param.linearRampToValueAtTime(Math.max(.0002,peak),t+.012);
-   param.exponentialRampToValueAtTime(.0001,t+duration);
- };
- function noise(ctx){
-   let b=noiseCache.get(ctx);if(b)return b;
-   const sampleRate=ctx.sampleRate||44100,count=Math.max(512,Math.floor(sampleRate*.43));
-   b=ctx.createBuffer(1,count,sampleRate);
-   const data=b.getChannelData(0);let seed=7213;
-   for(let i=0;i<count;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;data[i]=((seed>>>0)/2147483648-1)*(.6+.4*Math.sin(i*.047));}
-   noiseCache.set(ctx,b);return b;
- }
+ const voices=new Set();let disposed=false,played=0,variant=0;
+ function finish(v){if(v.closed)return;v.closed=true;voices.delete(v);for(const n of v.nodes){try{n.disconnect();}catch{}}}
  function play(kind,source={}){
-   if(disposed)return false;
-   const ctx=getContext?.();if(!ctx||ctx.state==='closed')return false;
-   if(!['fault','glitch','shutdown','terminal','rupture'].includes(kind))return false;
-   const listener=getListener?.(),spatial=robotShutdownSpatial(source,listener,getYaw?.()||0);
-   if(spatial.distance>65||spatial.gain<.018||voices.size>=maxVoices)return false;
-   const t=ctx.currentTime+.008,pitch=robotShutdownPitch(source.form),isHeavy=pitch.body>=1.1;
-   const duration=kind==='shutdown'?Math.min(1.4,Math.max(.42,Number(source.duration)||.85))
-                  :kind==='terminal'?.22:kind==='rupture'?.26:kind==='fault'?.17:.13;
-   const master=ctx.createGain(),node=ctx.createGain(),pan=ctx.createStereoPanner?.();
-   const strength=kind==='rupture'?.2:kind==='shutdown'?.07:kind==='terminal'?.075:kind==='glitch'?.040:.028;
-   // Single capped voice per robot, all output below -17dB even nearby.
-   const peak=Math.min(kind==='rupture'?.24:.12,strength*pitch.body*spatial.gain);
-   master.gain.value=1;
-   if(pan){pan.pan.value=spatial.pan;node.connect(pan);pan.connect(master);}else node.connect(master);
-   master.connect(ctx.destination);envelope(node.gain,t,peak,duration);
-   const entry={master,node,pan,sources:[],end:t+duration+.035};
-   voices.add(entry);played++;
-   function oscillator(type,start,end,length=duration,offset=0,vol=1){
-     const o=ctx.createOscillator(),g=ctx.createGain();
-     o.type=type;o.frequency.setValueAtTime(Math.max(21,start),t+offset);
-     o.frequency.exponentialRampToValueAtTime(Math.max(21,end),t+offset+length);
-     g.gain.setValueAtTime(vol,t+offset);
-     o.connect(g);g.connect(node);
-     o.start(t+offset);o.stop(t+offset+length+.012);
-     entry.sources.push({source:o,gain:g});
-     o.onended=()=>{try{o.disconnect();g.disconnect();}catch{};entry.sources=entry.sources.filter(s=>s.source!==o);if(!entry.sources.length){voices.delete(entry);try{node.disconnect();pan?.disconnect();master.disconnect();}catch{}}};
+  const ctx=getContext?.();if(disposed||ctx?.state!=='running'||voices.size>=maxVoices)return false;
+  const spatial=robotShutdownSpatial(source,getListener?.(),getYaw?.()||0);
+  const plan=robotSamplePlan(kind,source.form,variant++);
+  if(!plan.length||spatial.distance>65||spatial.gain<.018)return false;
+  const v={nodes:[],sources:[],closed:false};voices.add(v);
+  const requested=ctx.currentTime;
+  const begin=bank=>{
+   if(v.closed||disposed||ctx.state!=='running'||ctx!==getContext?.()||ctx.currentTime-requested>.30){finish(v);return;}
+   const usable=plan.filter(p=>bank[p.key]?.duration>0);
+   if(!usable.length){finish(v);return;}
+   const master=ctx.createGain(),pan=ctx.createStereoPanner?.();
+   master.gain.value=(kind==='rupture'?.21:.12)*spatial.gain;
+   if(pan){pan.pan.value=spatial.pan;master.connect(pan);pan.connect(ctx.destination);v.nodes.push(pan);}else master.connect(ctx.destination);
+   v.nodes.push(master);let remaining=usable.length;const start=ctx.currentTime+.008;
+   for(const p of usable){
+    const src=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();src.buffer=bank[p.key];src.playbackRate.value=p.rate;
+    filter.type='lowpass';filter.frequency.value=Math.max(950,6500/(1+spatial.distance*.06));
+    const t=start+p.delay,len=Math.min(p.duration,src.buffer.duration/p.rate),end=t+len;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p.gain,t+Math.min(.008,len*.2));g.gain.setValueAtTime(p.gain,Math.max(t+Math.min(.008,len*.2),end-Math.min(.055,len*.25)));g.gain.linearRampToValueAtTime(0,end);
+    src.connect(filter);filter.connect(g);g.connect(master);v.nodes.push(src,filter,g);v.sources.push(src);src.onended=()=>{if(--remaining===0)finish(v);};
+    src.start(t,0,len*p.rate);
    }
-   if(kind==='shutdown'){
-     oscillator('sawtooth',pitch.base*1.55,pitch.fall,duration*.91,0,.58);
-     oscillator('triangle',pitch.base*.61,pitch.fall*.55,duration*.95,0,.65);
-   }else if(kind==='rupture'){
-     // Hard metallic crack and a chest thump: the killing hit, not a power-down.
-     oscillator('sine',pitch.base*.9,34,duration*.9,0,.9);
-     oscillator('square',pitch.base*7.5,pitch.base*1.1,.07,0,.3);
-   }else if(kind==='terminal'){
-     oscillator('square',pitch.base*1.7,28,duration*.84,0,.42);
-     oscillator('triangle',pitch.base*.53,34,duration*.92,0,.45);
-   }else{
-     oscillator('square',pitch.base*(kind==='glitch'?5.4:6.1),pitch.base*(kind==='glitch'?1.3:2.8),duration*.83,0,.22);
-     oscillator('triangle',pitch.base*1.2,pitch.fall*1.25,duration*.92,0,.28);
-   }
-   // High-passed electric crackle (generated once per AudioContext).
-   const buffer=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),ng=ctx.createGain();
-   buffer.buffer=noise(ctx);filter.type=kind==='shutdown'?'bandpass':kind==='rupture'?'lowpass':'highpass';
-   filter.frequency.value=kind==='shutdown'?(isHeavy?410:700):kind==='rupture'?(isHeavy?1500:2600):1400;
-   ng.gain.value=kind==='shutdown'?.48:kind==='rupture'?1.1:.75;
-   buffer.connect(filter);filter.connect(ng);ng.connect(node);
-   buffer.start(t);buffer.stop(t+Math.min(duration,.41));
-   entry.sources.push({source:buffer,gain:ng,filter});
-   buffer.onended=()=>{try{buffer.disconnect();filter.disconnect();ng.disconnect();}catch{};entry.sources=entry.sources.filter(s=>s.source!==buffer);if(!entry.sources.length){voices.delete(entry);try{node.disconnect();pan?.disconnect();master.disconnect();}catch{}}};
-   return true;
+   played++;
+  };
+  if(cache.has(ctx))begin(cache.get(ctx));else void loadRobotSamples(ctx).then(begin,()=>finish(v));
+  return true;
  }
- function stop(){
-   for(const entry of voices){try{
-     entry.node.gain.cancelScheduledValues(getContext()?.currentTime||0);
-     entry.node.gain.setValueAtTime(.0001,getContext()?.currentTime||0);
-     for(const item of entry.sources){try{item.source.stop();}catch{}}
-     entry.node.disconnect();entry.pan?.disconnect();entry.master.disconnect();
-   }catch{}}
-   voices.clear();faultTimes.clear();
- }
- function dispose(){if(disposed)return;disposed=true;stop();}
- return {play,stop,dispose,stats:()=>({active:voices.size,played})};
+ function stop(){for(const v of [...voices]){for(const src of v.sources){try{src.stop();}catch{}}finish(v);}}
+ function dispose(){disposed=true;stop();}
+ function preload(ctx=getContext?.()){return loadRobotSamples(ctx);}
+ return {play,stop,dispose,preload,stats:()=>({active:voices.size,played})};
 }
