@@ -123,8 +123,8 @@ export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
 // All parts are scaled to the authored collider dimensions.
 export function dressServerRack(p,{box,cyl,beam,compact=false}){
  const {x,y,z,w,d,h}=p;if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(w,d,h)<=0)return;
- const B=(u,v,s,ww,hh,dd,m='steel')=>box(x+u*w,y+v*h,z+s*d,ww*w,hh*h,dd*d,m);
- const narrow=w<1.6,modules=narrow?[0]:[-1,1];
+ const narrow=w<1.6,modules=narrow?[0]:[-1,1],factor=narrow?1.95:1;
+ const B=(u,v,s,ww,hh,dd,m='steel')=>box(x+u*w*factor,y+v*h,z+s*d,ww*w*factor,hh*h,dd*d,m);
  for(const q of modules){
   const u=q*.24;
   for(const a of [-1,1])for(const b of [-1,1]){
@@ -147,7 +147,7 @@ export function dressServerRack(p,{box,cyl,beam,compact=false}){
   }
   for(const a of [-1,1]){
    B(u+a*.185,.52,0,.024,.72,.67,'grate');
-   const A=[x+(u+a*.12)*w,y+.12*h,z-.38*d],D=[x+(u+a*.12)*w,y+.83*h,z-.38*d];
+   const A=[x+(u+a*.12)*w*factor,y+.12*h,z-.38*d],D=[x+(u+a*.12)*w*factor,y+.83*h,z-.38*d];
    beam(A,D,Math.min(w,d)*.018,'copper','cyl');
   }
   for(const a of [-1,1])B(u+a*.18,.5,.445,.025,.81,.035,'steel');
