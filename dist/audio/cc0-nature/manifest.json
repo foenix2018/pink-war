@@ -1,0 +1,47 @@
+[
+  {
+    "file": "step_gravel_1.ogg",
+    "author": "Anthousai",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Anthousai/sounds/398777/",
+    "mirror": "https://github.com/StarKnightt/island/blob/master/public/assets/audio/step_gravel_1.ogg",
+    "gitBlob": "e1260dbf1f818de5f0480ba6f0548cd8484f6689",
+    "conversion": "Exact Ogg mirror; source CC0 per mirror credits."
+  },
+  {
+    "file": "step_gravel_2.ogg",
+    "author": "Anthousai",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Anthousai/sounds/398777/",
+    "mirror": "https://github.com/StarKnightt/island/blob/master/public/assets/audio/step_gravel_2.ogg",
+    "gitBlob": "23a54b0f94a845a9776c9232061c8dc3170a27eb",
+    "conversion": "Exact Ogg mirror; source CC0 per mirror credits."
+  },
+  {
+    "file": "step_gravel_3.ogg",
+    "author": "Anthousai",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Anthousai/sounds/398777/",
+    "mirror": "https://github.com/StarKnightt/island/blob/master/public/assets/audio/step_gravel_3.ogg",
+    "gitBlob": "3ff9bf2eff6312df989cd84afaddc3745451442f",
+    "conversion": "Exact Ogg mirror; source CC0 per mirror credits."
+  },
+  {
+    "file": "amb_waterfall.ogg",
+    "author": "nsmusic",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/nsmusic/sounds/321886/",
+    "mirror": "https://github.com/StarKnightt/island/blob/master/public/assets/audio/amb_waterfall.ogg",
+    "gitBlob": "0e12e4f760ba8ccfe632546cc70a77fab9c68fee",
+    "conversion": "Exact Ogg mirror; source CC0 per mirror credits."
+  },
+  {
+    "file": "amb_wind.ogg",
+    "author": "florianreichelt",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/florianreichelt/sounds/459981/",
+    "mirror": "https://github.com/StarKnightt/island/blob/master/public/assets/audio/amb_wind.ogg",
+    "gitBlob": "890262ce306e45bffd03ca157417f920b2aefbbf",
+    "conversion": "Exact Ogg mirror; source CC0 per mirror credits."
+  }
+]
