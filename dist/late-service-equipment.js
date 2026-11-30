@@ -1,13 +1,81 @@
 // Scaled equipment geometry for late campaign chapters. Uses the scene's
 // existing PBR materials and sector-instancing functions. No new collisions.
 export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
- const {x,y,z,w,d,h,material:kind}=p;
- if(!['cargo','utility'].includes(kind))return false;
+ const {x,y,z,w,d,h}=p,kind=({cabinet:'utility',electric:'utility',bench:'workstation',desk:'workstation',console:'workstation',med:'treatment'})[p.material]||p.material;
+ if(!['cargo','utility','pump','cart','workstation','treatment'].includes(kind))return false;
  if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(w,d,h)<=0)return false;
  const B=(u,v,s,ww,hh,dd,m='steel')=>box(x+u*w,y+v*h,z+s*d,ww*w,hh*h,dd*d,m);
  const C=(u,v,s,r,hh,m='steel')=>cyl(x+u*w,y+v*h,z+s*d,r*Math.min(w,d),hh*h,m);
  const R=(a,b,r,m='steel')=>beam([x+a[0]*w,y+a[1]*h,z+a[2]*d],[x+b[0]*w,y+b[1]*h,z+b[2]*d],r*Math.min(w,d),m,'cyl');
- if(kind==='cargo'){
+ if(kind==='pump'){
+  // Vertical process pump with a real drive, volute, flanges and return line.
+  for(const q of [-1,1])B(q*.32,.045,0,.15,.09,.91,'steel');
+  C(-.08,.24,0,.30,.27,'dark');C(-.08,.38,0,.33,.06,'steel');
+  C(-.08,.62,0,.23,.39,'steel');
+  for(let i=0;i<(compact?5:9);i++){
+   const a=i*Math.PI*2/(compact?5:9);
+   B(-.08+Math.cos(a)*.24,.62,Math.sin(a)*.24,.042,.32,.045,'dark');
+  }
+  C(-.08,.83,0,.24,.055,'steel');C(-.08,.89,0,.15,.075,'dark');
+  R([.15,.22,0],[.37,.22,0],.115,'steel');R([.37,.22,0],[.37,.72,0],.075,'copper');
+  R([.37,.72,0],[.13,.72,0],.075,'copper');
+  for(const v of [.25,.68])C(.37,v,0,.105,.045,'steel');
+  B(0,.52,.33,.38,.20,.095,'dark');B(0,.54,.39,.27,.12,.02,'blue');
+  for(const q of [-1,1])B(q*.11,.45,.39,.06,.035,.02,q===1?'green':'warm');
+  for(const q of [-1,1])for(const a of [-1,1])C(q*.32,.11,a*.33,.035,.035,'steel');
+ }else if(kind==='cart'){
+  // Mobile instrument cart: three open trays, raised edges, casters and push handle.
+  for(const q of [-1,1])for(const a of [-1,1]){
+   const u=q*.38,v=a*.36;
+   R([u,.12,v],[u,.84,v],.031,'steel');
+   R([u-.045,.06,v],[u+.045,.06,v],.045,'rubber');
+   C(u,.115,v,.033,.055,'steel');
+  }
+  for(const y0 of [.23,.49,.77]){
+   B(0,y0,0,.88,.045,.85,'steel');
+   for(const q of [-1,1]){B(0,y0+.035,q*.40,.88,.07,.045,'steel');B(q*.42,y0+.035,0,.045,.07,.78,'steel');}
+  }
+  for(const q of [-1,1])R([-.40,.82,q*.34],[-.40,.93,q*.34],.025);
+  R([-.40,.93,-.34],[-.40,.93,.34],.035,'rubber');
+  B(.13,.825,-.10,.32,.065,.30,'polymer');
+  for(const q of [-1,1])B(.13+q*.10,.865,-.10,.045,.025,.27,'steel');
+  for(let i=0;i<3;i++)C(-.12+i*.10,.84,.18,.035,.085,'ceramic');
+ }else if(kind==='workstation'){
+  // Work surface at usable height, exposed underframe, monitor, keyboard and drawers.
+  for(const q of [-1,1])for(const a of [-1,1]){
+   R([q*.39,.04,a*.34],[q*.39,.70,a*.34],.030,'steel');
+   B(q*.39,.035,a*.34,.11,.07,.10,'rubber');
+  }
+  for(const q of [-1,1])R([q*.39,.18,-.34],[q*.39,.65,.34],.018,'steel');
+  R([-.39,.22,-.34],[.39,.22,-.34],.025,'steel');
+  B(0,.71,0,.96,.08,.91,'steel');B(0,.759,0,.91,.018,.85,'polymer');
+  B(-.31,.51,-.08,.25,.32,.58,'dark');
+  for(let i=0;i<3;i++){B(-.31,.40+i*.10,.23,.22,.077,.025,'steel');B(-.31,.41+i*.10,.25,.10,.018,.025,'rubber');}
+  if(p.material!=='bench'){
+   R([.12,.76,-.22],[.12,.91,-.22],.027,'steel');
+   B(.12,.89,-.27,.53,.20,.08,'dark');B(.12,.89,-.222,.47,.16,.012,'blue');
+   for(let i=0;i<(compact?5:8);i++)for(let j=0;j<3;j++)B(-.16+i*.08,.78,.02+j*.065,.052,.025,.04,'rubber');
+  }else{
+   B(-.09,.79,-.19,.44,.035,.25,'dark');for(let i=0;i<5;i++)C(-.27+i*.09,.84,-.19,.025,.12,'ceramic');
+   B(.30,.81,.07,.23,.08,.28,'polymer');
+  }
+ }else if(kind==='treatment'){
+  // Segmented medical couch, open lifting linkage, mattress, protective side rails.
+  for(const q of [-1,1])for(const a of [-1,1]){
+   R([q*.34-.04,.075,a*.33],[q*.34+.04,.075,a*.33],.055,'rubber');
+   B(q*.34,.13,a*.33,.11,.09,.11,'steel');
+  }
+  for(const q of [-1,1]){
+   B(0,.18,q*.30,.80,.08,.09,'steel');
+   R([-.31,.22,q*.27],[.23,.64,q*.27],.034,'steel');
+   R([.31,.22,q*.27],[-.23,.64,q*.27],.034,'steel');
+   R([-.30,.80,q*.41],[.30,.80,q*.41],.027,'steel');
+   for(const a of [-1,1])R([a*.30,.68,q*.41],[a*.30,.80,q*.41],.022,'steel');
+  }
+  B(0,.66,0,.94,.085,.82,'steel');B(.14,.735,0,.61,.08,.75,'ceramic');B(-.31,.765,0,.25,.12,.75,'ceramic');
+  B(-.35,.845,0,.14,.045,.53,'polymer');
+  R([.36,.63,-.31],[.36,.90,-.31],.026,'steel');B(.36,.90,-.31,.18,.18,.12,'dark');B(.36,.91,-.235,.14,.12,.02,'blue');
+ }else if(kind==='cargo'){
   // Open cage: pallet runners, load-bearing corners, crossbars, distinct containers.
   for(const q of [-1,0,1])B(q*.31,.045,0,.11,.09,.92,'steel');
   for(const q of [-1,1])for(const s of [-1,1]){
@@ -56,7 +124,8 @@ export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
 export function dressServerRack(p,{box,cyl,beam,compact=false}){
  const {x,y,z,w,d,h}=p;if(![x,y,z,w,d,h].every(Number.isFinite)||Math.min(w,d,h)<=0)return;
  const B=(u,v,s,ww,hh,dd,m='steel')=>box(x+u*w,y+v*h,z+s*d,ww*w,hh*h,dd*d,m);
- for(const q of [-1,1]){
+ const narrow=w<1.6,modules=narrow?[0]:[-1,1];
+ for(const q of modules){
   const u=q*.24;
   for(const a of [-1,1])for(const b of [-1,1]){
    B(u+a*.19,.5,b*.42,.035,.94,.045,'steel');
@@ -72,6 +141,9 @@ export function dressServerRack(p,{box,cyl,beam,compact=false}){
    B(u-.13,yy,.42,.025,hh*.47,.018,i%3?'blue':'green');
    for(let k=0;k<3;k++)B(u+.045+k*.045,yy,.418,.027,hh*.37,.025,'rubber');
    B(u+.154,yy,.421,.018,hh*.7,.035,'steel');
+   // Recessed pull handles and individually terminated network ports.
+   B(u-.16,yy,.442,.018,hh*.55,.034,'steel');
+   if(!compact)for(let k=0;k<4;k++)B(u-.085+k*.045,yy-hh*.23,.438,.026,hh*.21,.014,'dark');
   }
   for(const a of [-1,1]){
    B(u+a*.185,.52,0,.024,.72,.67,'grate');
