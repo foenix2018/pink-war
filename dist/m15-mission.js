@@ -1,3 +1,4 @@
+import {m15WorldCollisions} from './m15-environment.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m15-layout.js';
@@ -7,7 +8,7 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
  const done=new Set(),reads=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=15000,resonance=false;
  const key=(campaign?'pink-wars-m15-checkpoint-v1-':'pink-wars-preview-m15-checkpoint-v1-')+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],reads:[...reads]}));}catch{}};
- function world(){const cols=L.buildCollisions();game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('purge'));}
+ function world(){const cols=m15WorldCollisions();game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('purge'));}
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
  function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:15});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;setResonance(false);h.clear();world();place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}

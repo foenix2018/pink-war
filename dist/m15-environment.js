@@ -2,10 +2,17 @@ import * as L from './m15-layout.js';
 // Authoritative terrain and authored mission objects remain the sole physics sources.
 const hash=(x,z,k=0)=>{let n=Math.imul(Math.round(x*101)+k*73,374761393)+Math.imul(Math.round(z*97)-k*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
 const distRect=(o,x,z)=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz));
+let rockCache=null;
 export function m15RockPlan({compact=false}={}){
+ if(!rockCache)rockCache=buildRocks();
+ if(!compact)return rockCache;
+ const large=rockCache.filter(r=>r.size>=1.30),small=rockCache.filter(r=>r.size<1.30);
+ return [...large,...small.slice(0,Math.max(0,120-large.length))];
+}
+function buildRocks(){
  const rocks=[],cols=L.buildCollisions(),waypoints=[...L.INTERACTIONS,...L.EXPLORATION_LOGS,...L.SUPPLIES];
  // Deterministic outcrops only beyond the authored walking areas; no new obstacle in an encounter or guide.
- for(let i=0;i<1800&&rocks.length<(compact?120:240);i++){
+ for(let i=0;i<1800&&rocks.length<240;i++){
   const x=-185+370*hash(i,29,1),z=-185+370*hash(i,13,2),size=.38+Math.pow(hash(i,71,3),2)*2.1;
   if(L.inside(x,z)||[[-1,0],[1,0],[0,-1],[0,1]].some(([u,v])=>L.inside(x+u*(size+2.6),z+v*(size+2.6))))continue;
   if(cols.some(o=>distRect(o,x,z)<size+1.1)||waypoints.some(o=>Math.hypot(o.x-x,o.z-z)<size+5.0))continue;
@@ -14,6 +21,11 @@ export function m15RockPlan({compact=false}={}){
   rocks.push({x,z,y,size,h:size*(.5+hash(i,31,4)*.43),rot:hash(i,67,5)*Math.PI*2,tint:hash(i,19,6)>.61?'rockDark':'rock',snow:y>11&&hash(i,4,7)>.63});
  }
  return rocks;
+}
+export function m15WorldCollisions(){
+ const rocks=m15RockPlan().filter(r=>r.size>=1.30);
+ // Both quality profiles render every collidable rock; only small gravel can disappear.
+ return [...L.buildCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
 export function mountainTint(x,z,y,walk,slope){
  const v=hash(x,z,2),strata=.5+.5*Math.sin(y*.58+x*.033-z*.012);
@@ -42,7 +54,7 @@ export function coniferGeometry(T,{compact=false,snow=false}={}){
  const p=[],indices=[],n=compact?8:12,tiers=compact?5:7;
  for(let j=0;j<tiers;j++){
   const y=.12+j*.78/tiers,r=(.36*(1-j/tiers)+.032),base=p.length/3,phase=j*1.17;
-  p.push(0,y+.23,0);
+  p.push(0,y+.23+(snow?.055:0),0);
   for(let i=0;i<n;i++){const a=i*2*Math.PI/n+phase,rr=r*(i%2?.63:1)*( .87+.15*Math.sin(i*3.1+j));p.push(Math.cos(a)*rr*(snow?.83:1),y+(snow?.04:0)+.035*Math.sin(i*2.7+j),Math.sin(a)*rr*(snow?.83:1));}
   p.push(0,y-.045+(snow?.05:0),0);
   for(let i=0;i<n;i++){const a=base+1+i,b=base+1+(i+1)%n;indices.push(base,b,a,base+n+1,a,b);}

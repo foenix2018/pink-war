@@ -1,5 +1,5 @@
 import {createM15Soundscape} from './m15-soundscape.js';
-import {m15Surface,m15Shelter} from './m15-environment.js';
+import {m15Surface,m15Shelter,m15WorldCollisions} from './m15-environment.js';
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -13,7 +13,6 @@ import {createSupplyPickup} from './power-props.js';
 import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
-import {walkingSurface} from './surface-steps.js';
 // CHAPITRE 15 — the AEGIS night siege on the shared combat / input / XR engine.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -143,7 +142,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(profile){
  art=createM15Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',mobile:!!profile.phone,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
- art.build(L.buildCollisions());
+ art.build(m15WorldCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -155,7 +154,7 @@ function enemyMaterials(){
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
 function setupPlayer(){
- collisions=L.buildCollisions();
+ collisions=m15WorldCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:15});game.enableArmorShield();game.enableProjectedShields();
  mission=createM15Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),

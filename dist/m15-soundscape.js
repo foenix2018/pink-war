@@ -33,7 +33,7 @@ export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){
 }
 export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
  const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
- const bank=new Map(),voices=new Map(),cues=new Set();let disposed=false,lastRes=false,wasActive=false;
+ const bank=new Map(),voices=new Map(),cues=new Set();let disposed=false,lastRes=false,wasActive=false,scan=0;
  const ready=Promise.all(Object.entries(M15_AUDIO_FILES).map(async([key,file])=>{
   try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)throw Error('audio HTTP');const b=await ctx.decodeAudioData(await r.arrayBuffer());if(disposed)return;if(key==='vent'&&b.duration<9.25)return;
   bank.set(key,['falls','vtol'].includes(key)?smoothLoop(ctx,b,.35):b);}catch{}
@@ -49,7 +49,7 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
  function update(dt,{active,player,yaw=0,done=[],stage='',resonance=false}={}){
   if(disposed)return;const t=ctx.currentTime;
   if(!active||ctx.state!=='running'){mute();return;}master.gain.setTargetAtTime(.8,t,.14);
-  if(wasActive&&resonance&&!lastRes)cue('resonance');lastRes=resonance;wasActive=true;
+  if(wasActive&&resonance&&!lastRes)cue('resonance');lastRes=resonance;wasActive=true;scan-=Math.max(0,dt||0);if(scan>0)return;scan=.12;
   const ranked=m15Mix(player,yaw,done,stage,resonance).filter(s=>bank.has(s.kind)),ids=new Set(ranked.map(s=>s.id));
   for(const [id,v] of voices)if(!ids.has(id)){release(v);voices.delete(id);}
   for(const s of ranked){
@@ -61,6 +61,6 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
    v.g.gain.setTargetAtTime(s.level,t,.18);v.filter.frequency.setTargetAtTime(s.filter,t,.2);v.pan?.pan.setTargetAtTime(s.pan,t,.12);
   }
  }
- function mute(){wasActive=false;master.gain.setTargetAtTime(0,ctx.currentTime,.05);for(const v of cues)release(v);cues.clear();}
+ function mute(){wasActive=false;scan=0;master.gain.setTargetAtTime(0,ctx.currentTime,.05);for(const v of cues)release(v);cues.clear();}
  return {ready,update,cue,mute,dispose(){disposed=true;for(const v of voices.values())release(v);for(const v of cues)release(v);voices.clear();cues.clear();bank.clear();master.disconnect();},stats:()=>({files:bank.size,sources:M15_SOUND_SOURCES.length,loops:voices.size,cues:cues.size})};
 }
