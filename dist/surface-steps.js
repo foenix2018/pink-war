@@ -1,5 +1,5 @@
 import {BREACH_GROUND_SURFACES} from './breach-layout.js';
-const allowed=new Set(['metal','concrete','tarmac','wood','carpet']);
+const allowed=new Set(['metal','concrete','tarmac','wood','carpet','gravel']);
 export function walkingSurface(game){
  const p=game.player,h=p.elevation||0;
  // The top actually supporting the feet takes priority over the ground below it.
@@ -18,6 +18,7 @@ export const SURFACE_CLIPS=Object.freeze({
  concrete:[0,1,2,3].map(n=>'./audio/cc0-foley/step-hard-'+n+'.wav'),
  wood:['./audio/cc0-foley/footstep-wood-1.wav','./audio/cc0-foley/footstep-wood-2.wav'],
  carpet:['./audio/cc0-foley/footstep-carpet.wav'],
+ gravel:[1,2,3].map(n=>'./audio/cc0-nature/step_gravel_'+n+'.ogg'),
  creak:['./audio/cc0-foley/door-creak.wav']
 });
 export function createSurfaceSteps(ctx,{fetchFile=globalThis.fetch}={}){
@@ -39,7 +40,7 @@ export function createSurfaceSteps(ctx,{fetchFile=globalThis.fetch}={}){
   if(choices.length){const next=available.find(n=>n>prev);if(next!==undefined)last.set(key,next);else if(prev!==undefined)last.set(key,available[0]);}
   const n=last.get(key),buffer=bank.get(key+'-'+n),source=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
   source.buffer=buffer;source.playbackRate.value=.97+(played%5)*.015;
-  filter.type='lowpass';filter.frequency.value=({metal:4800,tarmac:1800,concrete:3800,wood:3400,carpet:2100,creak:2800})[key];
+  filter.type='lowpass';filter.frequency.value=({metal:4800,tarmac:1800,concrete:3800,wood:3400,carpet:2100,gravel:4200,creak:2800})[key];
   gain.gain.value=volume??(crouched?.038:.075)*Math.max(.7,Math.min(1.25,speed/6));
   source.connect(filter);filter.connect(gain);gain.connect(pan||destination);if(pan){pan.pan.value=panValue??(foot%2?1:-1)*.12;pan.connect(destination);}
   const nodes=[source,filter,gain,...(pan?[pan]:[])],entry={source,nodes};voices.add(entry);
