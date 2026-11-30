@@ -1,9 +1,9 @@
 // Subtitled dialogue for the missions: a DOM line on screen and a camera-attached panel in the headset.
 // Lines are { who, speaker: { name, color }, text }; durations come from the text length.
 import {createHologramComms} from './hologram-comms.js';
-export function createSubtitles({ T, camera, seconds = text => Math.max(3.2, Math.min(9, text.length / 15)) } = {}) {
+export function createSubtitles({ T, camera, getAudioContext=()=>null, soundEnabled=()=>true, seconds = text => Math.max(3.2, Math.min(9, text.length / 15)) } = {}) {
   const queue = []; let current = null;
-  const comms=createHologramComms();
+  const comms=createHologramComms({getAudioContext,soundEnabled});
   const box = document.createElement('div'); box.className = 'pw-subtitle'; box.setAttribute('aria-live', 'polite');
   box.style.cssText = 'position:fixed;left:50%;bottom:max(122px,calc(env(safe-area-inset-bottom) + 112px));transform:translateX(-50%);width:min(720px,calc(100vw - 28px));padding:10px 16px;background:rgba(5,9,15,.8);border-radius:10px;font:15px/1.45 system-ui,sans-serif;color:#eef1f6;text-align:center;z-index:6;pointer-events:none;display:none;text-shadow:0 1px 2px #000';
   if (matchMedia?.('(pointer:coarse)').matches) Object.assign(box.style, { bottom: '40vh', fontSize: '13px', width: 'min(560px,calc(100vw - 28px))' });
@@ -27,6 +27,7 @@ export function createSubtitles({ T, camera, seconds = text => Math.max(3.2, Mat
     c.fillText(row, 34, y); plane.material.map.needsUpdate = true;
   }
   return {
+    preloadAudio:comms.preloadAudio,
     say(lines) { for (const line of lines) queue.push(line); },
     clear() { queue.length = 0; current = null; comms.clear(); box.style.display = 'none'; if (plane) plane.visible = false; },
     update(dt, { xr = false, hidden = false } = {}) {

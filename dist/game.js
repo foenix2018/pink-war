@@ -1,3 +1,4 @@
+import {preloadCompanionCues} from './companion-cue-audio.js';
 import {hideoutURL} from './hideout-state.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {createTouchOrbit} from './touch-orbit.js';
@@ -164,6 +165,7 @@ function audioReady() {
   if (!settings.sound && settings.music===false) return;
   try { audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    void preloadCompanionCues(audioContext);
     ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS});
     saberAudio ||= createSaberSound(audioContext);
     ambience.setEnabled(settings.sound);setLaserAudioEnabled(audioContext,settings.sound);

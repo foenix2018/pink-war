@@ -126,7 +126,7 @@ function audioReady(){
  if(audioCtx){void audioCtx.resume?.().catch?.(()=>{});return;}
  try{
   const Context=window.AudioContext||window.webkitAudioContext;
-  if(!Context)return;audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();
+  if(!Context)return;audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void subtitles?.preloadAudio?.();
   audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,enableAudio);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);
   environmentAudio=createAmbience(audioCtx);
@@ -528,7 +528,7 @@ function createEnemies(){
 }
 function setupExtension(){
  streetMission=createM02Street(game,{deploy:createEnemies,onNotice:notice,onStage:(value,reason)=>{stage=value;lastMinimalHudStage=-1;if(reason!=='restore')saveCheckpoint();},onEpilogue:()=>extension.beginEpilogue()});
- try{subtitles=createSubtitles({T,camera});}catch(error){console.warn('M02 subtitles disabled:',error);}
+ try{subtitles=createSubtitles({T,camera,getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});}catch(error){console.warn('M02 subtitles disabled:',error);}
  extension=createM02Extension(game,{characterId,obstacles:collisions.filter(o=>!o.extension),hooks:{
   setDoor:(id,open)=>extArt?.setDoor(id,open),
   setObstacles:list=>{collisions.splice(0,collisions.length,...list);},

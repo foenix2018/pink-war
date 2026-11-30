@@ -1,3 +1,4 @@
+import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // GAB-1 / Gaby and CAR-14 / Cara — optical hologram + emotional binary communication.
 // Independent of character geometry: the authentic four-petal shell and its
 // optical pupil remain untouched and the hologram is invisible outside speech.
@@ -37,9 +38,10 @@ export const gabMoodForEvent=(event={})=>{
 };
 // Original API remains compatible with existing GAB-1 integration and tests.
 export function createGabCommunication(T,root,{defensive=true}={}){
+ const cues=createCompanionCuePlayer();
  const identity=defensive?'GAB-1':'CAR-14',moods=defensive?GAB1_MOODS:CAR14_MOODS;
  const accent=defensive?0xff86d2:0x57baff,haloTint=defensive?0xffa8e8:0x84e2ff;
- let elapsed=0,open=0,remaining=0,mood='message',speaking=false,drawAt=0,voiceNodes=[],disposed=false;
+ let elapsed=0,open=0,remaining=0,mood='message',speaking=false,drawAt=0,disposed=false;
  let canvas=null,ctx=null,texture=null,holo=null,beam=null,halo=null,group=null;
  let owned=[];
  // When Gaby communicates in-game, her image faces the player's camera without
@@ -111,29 +113,8 @@ export function createGabCommunication(T,root,{defensive=true}={}){
   }
   c.restore();texture.needsUpdate=true;
  }
- function silence(){
-  for(const [osc,g] of voiceNodes){try{osc.stop();}catch{}try{osc.disconnect();g.disconnect();}catch{}}
-  voiceNodes.length=0;
- }
- function playBeeps(audio,which){
-  if(!audio||audio.state!=='running')return;
-  const cfg=moods[which],notes=cfg.notes,step=cfg.duration/notes.length;
-  try{
-   let t=audio.currentTime+.035;
-   for(let i=0;i<notes.length;i++){
-    const osc=audio.createOscillator(),env=audio.createGain(),frequency=cfg.base*Math.pow(2,notes[i]/12);
-    osc.type=which==='danger'||which==='attaque'||which==='cible'?'square':'sine';
-    osc.frequency.setValueAtTime(frequency,t);
-    osc.frequency.exponentialRampToValueAtTime(frequency*(which==='danger'?1.13:.93),t+step*.64);
-    env.gain.setValueAtTime(.0001,t);
-    env.gain.linearRampToValueAtTime(which==='danger'?.025:.018,t+.008);
-    env.gain.exponentialRampToValueAtTime(.0001,t+step*.77);
-    osc.connect(env);env.connect(audio.destination);osc.start(t);osc.stop(t+step*.81);
-    voiceNodes.push([osc,env]);osc.onended=()=>{osc.disconnect();env.disconnect();const idx=voiceNodes.findIndex(x=>x[0]===osc);if(idx>=0)voiceNodes.splice(idx,1);};
-    t+=step;
-   }
-  }catch{silence();}
- }
+ function silence(){cues.stop();}
+ function playBeeps(audio,which){cues.play(defensive?'gab':'car',{context:audio,mood:which,duration:moods[which].duration});}
  function say(next='message',{audio=null,sound=true}={}){
   if(disposed)return false;
   mood=moods[next]?next:'message';elapsed=0;remaining=moods[mood].duration;
@@ -164,7 +145,7 @@ export function createGabCommunication(T,root,{defensive=true}={}){
   if(group?.visible&&elapsed>=drawAt){face();drawAt=elapsed+1/30;}
  }
  function reset(){stop();open=0;elapsed=0;if(group)group.visible=false;if(beam)beam.visible=false;if(halo)halo.visible=false;}
- function dispose(){if(disposed)return;disposed=true;stop();group?.removeFromParent();beam?.removeFromParent();halo?.removeFromParent();for(const obj of owned)obj.dispose();}
+ function dispose(){if(disposed)return;disposed=true;stop();cues.dispose();group?.removeFromParent();beam?.removeFromParent();halo?.removeFromParent();for(const obj of owned)obj.dispose();}
  const snapshot=()=>({identity,mood,speaking,projection:open,visible:!!group?.visible,hasScreen:!!group,remaining});
  return {say,stop,reset,update,dispose,snapshot};
 }
