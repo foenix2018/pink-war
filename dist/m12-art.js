@@ -1,3 +1,4 @@
+import {railDetail,pipeDetail,renderInfrastructure} from './infrastructure-detail.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -46,7 +47,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   board.position.set(x,y,z);board.rotation.y=opts.yaw||0;root.add(board);board.traverse(o=>{if(o.isMesh&&o.material?.map)textures.push(o.material.map);});return board;
  }
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
- function rail(a,b){const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.6));for(let i=0;i<=count;i++){const p=a.map((v,j)=>v+(b[j]-v)*i/count);box(p[0],p[1]+.035,p[2],.23,.07,.23,'steel');beam(p,[p[0],p[1]+1.13,p[2]],.095,'steel');box(p[0],p[1]+1.15,p[2],.13,.07,.13,'gold');}for(const h of [.14,.58,1.11])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],h===.14?.10:.075,h===1.11?'gold':'steel');}
+ function rail(a,b){renderInfrastructure(railDetail(a,b,{compact}),{box,beam});}
  function lamp(x,z,y,bright=false){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,'warm');if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
  function equipment(x,z,y){
   // Separate cabinet body, feet, hinged ventilated door and electrical conduit.
