@@ -4,10 +4,10 @@ const KEY_AXIS = {
   ' ':'up', control:'down', shift:'boost',
 };
 
-export function installComparisonFlight({canvas,button,controls,speed,position,direction,redraw,ready}) {
+export function installComparisonFlight({canvas,button,controls,touchControls,speed,position,direction,redraw,ready}) {
   const keys = new Set();
   const pad = {x:0,y:0};
-  const stick = controls.querySelector('#flight-stick');
+  const stick = touchControls.querySelector('#flight-stick');
   let active = false, stickId = null, up = false, down = false, frameID = 0, previous = 0;
 
   function resetMovement() {
@@ -21,10 +21,12 @@ export function installComparisonFlight({canvas,button,controls,speed,position,d
     stick.style.setProperty('--stick-y','0px');
   }
   function setActive(value) {
+    if (active === value) return;
     active = value;
     if (!active) resetMovement();
     button.setAttribute('aria-pressed',String(active));
     controls.hidden = !active;
+    touchControls.hidden = !active;
     redraw();
   }
   function update(now) {
@@ -79,7 +81,7 @@ export function installComparisonFlight({canvas,button,controls,speed,position,d
     stick.style.setProperty('--stick-x','0px');
     stick.style.setProperty('--stick-y','0px');
   });
-  for (const item of controls.querySelectorAll('[data-flight-height]')) {
+  for (const item of touchControls.querySelectorAll('[data-flight-height]')) {
     const isUp = item.dataset.flightHeight==='up';
     const hold = value => {if(isUp)up=value;else down=value;if(value)start();};
     item.addEventListener('pointerdown',event=>{item.setPointerCapture(event.pointerId);hold(true);});

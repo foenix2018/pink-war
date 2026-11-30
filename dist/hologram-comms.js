@@ -42,7 +42,7 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4}=
    frame.append(canvas);
   }else if(person==='ghju'||person==='lylu'){
    const image=doc.createElement('img');image.alt='';
-   image.loading='lazy';image.src=person==='ghju'?'./art/updates/3664/game-ghju.webp':'./art/updates/3664/game-lylu.webp';
+   image.loading='lazy';image.src=new URL('./icons/pw-character-'+person+'-icon.webp',import.meta.url).href;
    frame.append(image);
   }else{
    const symbol=doc.createElement('span');symbol.textContent='◈';frame.append(symbol);

@@ -17,6 +17,7 @@ const STYLES = {
   19: ['facet','vault','bunker'],
 };
 const OPEN_ROOM = {15:'pods',16:'memory'};
+const FINALE_STYLES = {2:'saw',3:'vault',5:'gable',7:'vault'};
 
 export const ROOF_THICKNESS = .16;
 
@@ -24,7 +25,7 @@ export function campaignRoofs(chapter, rooms) {
   return rooms.flatMap((room,index) => {
     if (room.id === OPEN_ROOM[chapter]) return [];
     const styles = STYLES[chapter];
-    const style = styles[index % styles.length];
+    const style = chapter===20 ? FINALE_STYLES[room.id.slice('sector-'.length)]||'bunker' : styles[index % styles.length];
     const halfWidth = room.w / 2 + .23, halfDepth = room.d / 2 + .23;
     const eave = room.height + room.h + .06;
     const rise = Math.min(4.5, Math.max(1.25, room.w * .10));

@@ -105,7 +105,7 @@ for(let chapter=13;chapter<=20;chapter++)test('M'+chapter+' roof volumes block s
  }
 });
 
-for(let chapter=14;chapter<=19;chapter++)test('M'+chapter+' sloped roof rays hit the visible profile',async()=>{
+for(let chapter=14;chapter<=20;chapter++)test('M'+chapter+' sloped roof rays hit the visible profile',async()=>{
  const {ROOFS,buildCollisions}=await import('../dist/m'+chapter+'-layout.js');
  const colliders=buildCollisions().filter(o=>o.roofId);
  assert.equal(colliders.length,ROOFS.reduce((n,r)=>n+r.spans.length,0));
