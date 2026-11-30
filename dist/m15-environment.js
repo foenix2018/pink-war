@@ -1,0 +1,51 @@
+import * as L from './m15-layout.js';
+// Authoritative terrain and authored mission objects remain the sole physics sources.
+const hash=(x,z,k=0)=>{let n=Math.imul(Math.round(x*101)+k*73,374761393)+Math.imul(Math.round(z*97)-k*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
+const distRect=(o,x,z)=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz));
+export function m15RockPlan({compact=false}={}){
+ const rocks=[],cols=L.buildCollisions(),waypoints=[...L.INTERACTIONS,...L.EXPLORATION_LOGS,...L.SUPPLIES];
+ // Deterministic outcrops only beyond the authored walking areas; no new obstacle in an encounter or guide.
+ for(let i=0;i<1800&&rocks.length<(compact?120:240);i++){
+  const x=-185+370*hash(i,29,1),z=-185+370*hash(i,13,2),size=.38+Math.pow(hash(i,71,3),2)*2.1;
+  if(L.inside(x,z)||[[-1,0],[1,0],[0,-1],[0,1]].some(([u,v])=>L.inside(x+u*(size+2.6),z+v*(size+2.6))))continue;
+  if(cols.some(o=>distRect(o,x,z)<size+1.1)||waypoints.some(o=>Math.hypot(o.x-x,o.z-z)<size+5.0))continue;
+  const y=L.groundSample(x,z),dx=L.groundSample(x+1,z)-L.groundSample(x-1,z),dz=L.groundSample(x,z+1)-L.groundSample(x,z-1);
+  if(y<-27||Math.hypot(dx,dz)>4.4||rocks.some(o=>Math.hypot(o.x-x,o.z-z)<o.size+size+.9))continue;
+  rocks.push({x,z,y,size,h:size*(.5+hash(i,31,4)*.43),rot:hash(i,67,5)*Math.PI*2,tint:hash(i,19,6)>.61?'rockDark':'rock',snow:y>11&&hash(i,4,7)>.63});
+ }
+ return rocks;
+}
+export function mountainTint(x,z,y,walk,slope){
+ const v=hash(x,z,2),strata=.5+.5*Math.sin(y*.58+x*.033-z*.012);
+ if(walk)return [.52+v*.035,.54+v*.035,.55+v*.035];
+ const snow=Math.max(0,Math.min(1,(y+5)/32))*(1-Math.min(1,slope*.45));
+ const moss=Math.max(0,1-Math.abs(y-4)/28)*(1-Math.min(1,slope*.7))*(1-snow)*(.18+.30*v);
+ const stone=.30+strata*.065+v*.055;
+ return [stone*(1-snow)+snow*.87-moss*.05,stone*(1-snow)+snow*.91+moss*.035,stone*(1-snow)+snow*.95-moss*.015];
+}
+// Fine natural strata only outside the gameplay grid: no visible/physical terrain mismatch inside it.
+export function distantRelief(x,z){
+ const edge=Math.max(Math.abs(x),Math.abs(z))-190;
+ if(edge<=0)return 0;
+ const t=Math.min(1,edge/65),r=.56+.25*Math.sin(x*.022+z*.035)+.19*Math.sin(x*.065-z*.031);
+ return t*t*(3-2*t)*(23+Math.max(0,edge)*.40)*r;
+}
+export function m15Surface(x,z){
+ const a=L.areaAt(x,z);
+ if(L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2))return 'concrete';
+ if(['archive-pods','pods-data','data-destruct'].includes(a))return 'concrete';
+ return 'gravel'; // documented approximation of compressed mountain paths, not a snow recording.
+}
+export function m15Shelter(x,z){return L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2)? .88:['archive-pods','pods-data','data-destruct'].includes(L.areaAt(x,z))?.42:0;}
+export function coniferGeometry(T,{compact=false,snow=false}={}){
+ // Irregular overlapping branch silhouettes rather than smooth cones.
+ const p=[],indices=[],n=compact?8:12,tiers=compact?5:7;
+ for(let j=0;j<tiers;j++){
+  const y=.12+j*.78/tiers,r=(.36*(1-j/tiers)+.032),base=p.length/3,phase=j*1.17;
+  p.push(0,y+.23,0);
+  for(let i=0;i<n;i++){const a=i*2*Math.PI/n+phase,rr=r*(i%2?.63:1)*( .87+.15*Math.sin(i*3.1+j));p.push(Math.cos(a)*rr*(snow?.83:1),y+(snow?.04:0)+.035*Math.sin(i*2.7+j),Math.sin(a)*rr*(snow?.83:1));}
+  p.push(0,y-.045+(snow?.05:0),0);
+  for(let i=0;i<n;i++){const a=base+1+i,b=base+1+(i+1)%n;indices.push(base,b,a,base+n+1,a,b);}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(indices);g.computeVertexNormals();return g;
+}
