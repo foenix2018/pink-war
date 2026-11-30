@@ -1,3 +1,4 @@
+import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createFunctionalProp} from './functional-props.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
@@ -475,7 +476,7 @@ function enemyMaterials(){
  return {monster:materials.wall,monsterFace:materials.black,cyan:materials.cyan,rose:materials.rose,violet:materials.blue,pale:materials.white};
 }
 function setupPlayer(){
- game=new ArenaGame(collisions,Math.random,traversal);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
+ game=new ArenaGame(collisions,Math.random,traversal);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:2});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  Object.assign(game.player,{x:0,z:72,elevation:0,yaw:0,hp:100,grounded:true});
  game.wave=2;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;
  game.ownedWeapons=new Set([...starterWeaponOrder(characterId),1,2]);game.ammo=WEAPONS.map(w=>w.capacity);
@@ -708,7 +709,7 @@ async function loadAuthenticSoldier(){
 }
 function updateEnemies(dt){
  const live=new Set();
- for(const e of game.enemies){
+ for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
   if(!model){
    try{model=(e.helix?helixFactory||enemyFactory:enemyFactory)?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M02 enemy model fallback:',err);}
@@ -786,7 +787,7 @@ function gameTick(dt){
  updateOriginalSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(xr?.active)xr.update(dt,weaponFeel.state,weaponFeel.state.flash);
  const forward=new T.Vector3();camera.getWorldDirection(forward);
- const target=sightPoint(T,camera.position,forward,{obstacles:collisions,enemies:game.enemies});
+ const target=sightPoint(T,camera.position,forward,{obstacles:collisions,enemies:activeCampaignEnemies(game)});
  const gun=view==='third'?playerRig?.model?.gun:weapon;
  const muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash;
  const origin=new T.Vector3();
@@ -795,7 +796,7 @@ function gameTick(dt){
   catch{origin.copy(camera.position).addScaledVector(forward,.23);}
  }else origin.copy(camera.position).addScaledVector(forward,.23);
  const shotDirection=target.clone().sub(origin).normalize();
- const aim=xr?.active?xr.aim():{origin,direction:aimBlend>.3?shotDirection:new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction:shotDirection,enemies:game.enemies,obstacles:collisions,touch:!!navigator.maxTouchPoints}))};
+ const aim=xr?.active?xr.aim():{origin,direction:aimBlend>.3?shotDirection:new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction:shotDirection,enemies:activeCampaignEnemies(game),obstacles:collisions,touch:!!navigator.maxTouchPoints}))};
  aim.origin=muzzleBeforeCover(game.player,aim.origin,collisions);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;
  firePressQueued=false;
@@ -833,7 +834,7 @@ function gameTick(dt){
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
- environmentAudio?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:game.enemies,surface:walkingSurface(game)});
+ environmentAudio?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game)});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(OPTICS[game.weapon.id],aimBlend);
  const kickPose=recoilPose(game.weapon.id,weaponFeel.state,{aiming:aimBlend,dual:!!game.weapon.dual});
@@ -927,14 +928,14 @@ function animation(t,frame){
   extArt.update(clock,dt,eye,game.player,{crank:extension?.hold?.name==='grille'});extArt.syncPickups(game.pickups,clock);
   if(skyLights){const f=extArt.shelter(eye.position,dt);skyLights.ambient.intensity=1.4*(.5+.5*f);skyLights.moon.intensity=2.15*f;}
  }catch(error){console.warn('M02 extension dressing frame disabled:',error);extArt=null;}
- portalAudio.sync(game?.activePortals||[],game?.time||0);
- electricPortals?.sync(game?.activePortals||[],game?.time||0,clock);
+ const arrivalSites=campaignPortalSites(game,{includeAuthored:true});portalAudio.sync(arrivalSites,game?.time||0);
+ electricPortals?.sync(arrivalSites,game?.time||0,clock);
  subtitles?.update(dt,{xr:!!xr?.active,hidden:journalOpen||paused||(!running&&!endCine)});
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M02 end cinematic frame:',error);endCine.skip();}
  warZone?.update(game?.time||0,{active:running});for(const event of warZone?.drainEvents()||[])if(enableAudio&&battleAudio)battleAudio.event(event,game.player,yaw);
  if(xr?.active){if(!running||paused)xr.update(dt,weaponFeel.state,weaponFeel.state.flash);xr.renderScope();}
- worldShadows?.update(clock,game?.player||camera.position,{entities:game?[...game.enemies,game.player]:[],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+ worldShadows?.update(clock,game?.player||camera.position,{entities:game?[...visibleCampaignEnemies(game),game.player]:[],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
  if(scene&&camera&&!framePending&&!recovering){
    try{
      const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);

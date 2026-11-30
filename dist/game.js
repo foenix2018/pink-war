@@ -1,3 +1,4 @@
+import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {preloadCompanionCues} from './companion-cue-audio.js';
 import {hideoutURL} from './hideout-state.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
@@ -383,6 +384,7 @@ async function start() {
   const checkpoint=selectedMode==='breach'&&game?.state==='over'?game.checkpoint:null;
   game=armed(selectedMode==='breach'?new BreachLevel1(world.obstacles,Math.random,character.id):selectedMode==='campaign'?new CampaignLevel1(world.obstacles,Math.random,character.id):
     selectedMode==='training'?new ShootingRangeGame(world.obstacles,Math.random,trainingWeaponIndex??starterWeaponIndex(character.id),character.id):new ArenaGame(world.obstacles,Math.random,null,character.id));
+  if(selectedMode==='campaign')game.campaignArrivalPolicy=true;
   if(checkpoint)game.resumeCheckpoint(checkpoint);
   portalAudio.reset();world.resetDynamic(); phase = 'loading'; yaw = 0; pitch = -.075;
   if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
@@ -520,7 +522,7 @@ function updateWeaponVisuals(dt, firing, moving) {
 // Converge the muzzle on the surface actually under the reticle. A silhouette outside that eye ray never
 // attracts a shot.
 function sightTarget(eye,forward){
-  return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:game.enemies,turrets:game.turrets,plates:game.mode==='training'?game.targets:[],tracePlate:traceTrainingTarget,time:game.time});
+  return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:activeCampaignEnemies(game),turrets:game.turrets,plates:game.mode==='training'?game.targets:[],tracePlate:traceTrainingTarget,time:game.time});
 }
 function aim(hand=game.weapon.dual?game.nextDualHand:'right') {
   if (vr?.mode==='xr') {
@@ -536,7 +538,7 @@ function aim(hand=game.weapon.dual?game.nextDualHand:'right') {
   const muzzle=gun.userData.flashFor?.(hand)||gun.userData.flash;
   muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(origin);
   let direction = sightTarget(camera.position,forward).sub(origin).normalize();
-  if(game.mode!=='training'&&aimBlend<.3)direction=new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction,enemies:game.enemies,obstacles:world.obstacles,touch:!!navigator.maxTouchPoints,enabled:settings.aimAssist!==false}));
+  if(game.mode!=='training'&&aimBlend<.3)direction=new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction,enemies:activeCampaignEnemies(game),obstacles:world.obstacles,touch:!!navigator.maxTouchPoints,enabled:settings.aimAssist!==false}));
   return { origin, direction };
 }
 
@@ -747,7 +749,7 @@ function updateHud() {
   }
   c.restore();
   // Every opened breach gets its own tactical marker, including emerging ones.
-  for(const gate of game.activePortals){
+  for(const gate of campaignPortalSites(game,{includeAuthored:true})){
     const px=cx+gate.x*scale,pz=cy+gate.z*scale,active=game.time>=gate.openedAt;
     c.save();c.strokeStyle=active?'#fa8fd5':'#85758e';c.lineWidth=active?2:1;
     c.beginPath();c.arc(px,pz,active?5:3,0,Math.PI*2);c.stroke();
@@ -762,7 +764,7 @@ function updateHud() {
     c.fillRect(x-2,z-2,4,4);c.font='bold 9px monospace';c.fillText('ARME',x,z-10);
     c.restore();
   }
-  for (const e of game.enemies) { c.fillStyle = e.elite ? radarTheme.elite : radarTheme.enemy; c.beginPath(); c.arc(cx + e.x * scale, cy + e.z * scale, 2.6, 0, Math.PI * 2); c.fill(); }
+  for (const e of visibleCampaignEnemies(game)) { c.fillStyle = e.elite ? radarTheme.elite : radarTheme.enemy; c.beginPath(); c.arc(cx + e.x * scale, cy + e.z * scale, 2.6, 0, Math.PI * 2); c.fill(); }
   c.save(); c.translate(cx + game.player.x * scale, cy + game.player.z * scale); c.rotate(-yaw); c.fillStyle = radarTheme.player; c.beginPath(); c.moveTo(0, -6); c.lineTo(4, 4); c.lineTo(0, 2); c.lineTo(-4, 4); c.closePath(); c.fill(); c.restore();
   if (game.time > 9) $('game-tip').style.opacity = '0';
 }
@@ -779,7 +781,7 @@ function updatePortalHUD(){
     guide.setAttribute('aria-label',`${hint.label} · ${Math.round(hint.distance)} mètres${hint.behind?' · derrière vous':''}`);
     guide.title=guide.getAttribute('aria-label');
   }
-  const dots=portalIndicators(game.activePortals,game.player,heading,game.time,game.state),strip=$('portal-indicator');
+  const dots=portalIndicators(campaignPortalSites(game,{includeAuthored:true}),game.player,heading,game.time,game.state),strip=$('portal-indicator');
   strip.hidden=!!hint||!dots.length;
   while(strip.children.length<dots.length){const dot=document.createElement('i');dot.className='portal-dot';strip.append(dot);}
   [...strip.children].forEach((dot,i)=>{
@@ -922,7 +924,7 @@ function stepFrame(timestamp, xrFrame) {
     jetpackAudio.update(!!game.player.jetpackActive&&settings.sound,jetpackFuel(game.player));
     cameraFeel.update(dt,{speed:Math.hypot(game.playerVelocity.x,game.playerVelocity.z),grounded:game.player.grounded,verticalSpeed:game.player.verticalSpeed,strafe:x,sprint:currentSprinting,aim:aimBlend});
     try{filmLook ||= mountFilmLook({canvas:document.getElementById('world'),graded:()=>!!world?.renderer?.fpsPresentation?.stats?.().enabled});const on=game.state==='playing'&&vr?.mode!=='xr'&&vr?.mode!=='stereo';if(on!==filmOn){filmOn=on;filmLook.setEnabled(on);}filmLook.update(dt,{health:game.player.hp/100});}catch{}
-    portalAudio.sync(game.activePortals,game.time);
+    portalAudio.sync(campaignPortalSites(game,{includeAuthored:true}),game.time);
     crouchCameraBlend+=(Number(game.player.crouched)-crouchCameraBlend)*Math.min(1,dt*8);
     if(pickupQueued||vrInput.pickup){game.collectWeapon();pickupQueued=false;syncRangeArmory();}
     armorActions(vrInput);
@@ -986,7 +988,7 @@ function stepFrame(timestamp, xrFrame) {
   const heading=listenerHeading();
   ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,
     moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,
-    grounded:game.player.grounded,crouched:game.player.crouched,probes:game.enemies,surface:walkingSurface(game),
+    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),surface:walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});
   setScreenMusic(['lobby','outfit'].includes(phase)?'menu':phase==='loading'?'loading':phase==='playing'?'gameplay':'paused',selectedMode==='campaign2'?2:1,settings.music!==false,{game,mode:selectedMode});
   if(audioContext)setWeaponCharge(audioContext,game.weapon.id,game.charge,audioActive&&settings.sound&&game.charge>.015);

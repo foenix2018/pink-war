@@ -1,3 +1,4 @@
+import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
@@ -292,7 +293,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let portalSites=[],portalTime=0,portalFrame=0;
   function syncSecondaryPortals(sim,time){
     portal.visible=!rangeActive&&!campaignActive&&!sim.wave;
-    portalSites=rangeActive?[]:sim.activePortals||[];portalTime=time;electricPortals.sync(portalSites,time,portalFrame);
+    portalSites=rangeActive?[]:campaignPortalSites(sim,{includeAuthored:true});portalTime=time;electricPortals.sync(portalSites,time,portalFrame);
   }
   const monsters=new Map(), bulletMeshes=new Map(), particles=[],probeSparkAt=new Map();
   const enemyFactory=createEnemyFactory(mats,{detail:profile.phone||profile.headset||quality==='low'?'low':'high'});
@@ -312,7 +313,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function resetDynamic(){city.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();for(const m of bulletMeshes.values())scene.remove(m);bulletMeshes.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
     if(arenaRoot.visible)city.sync?.(sim);
-    if(!campaignActive)city.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);traversal.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...sim.enemies,sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);
+    if(!campaignActive)city.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);traversal.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);rangeArt.update(rangeActive?sim:null);
     if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim);}
     for(const event of sim.events||[]){
@@ -322,7 +323,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     }
     enemyFailureFX.update(dt);
     soldier.root.scale.setScalar(soldier.heightScale);soldier.root.position.set(sim.player.x,sim.player.elevation||0,sim.player.z);soldier.root.rotation.y=sim.player.yaw;
-    const present=new Set();for(const e of sim.enemies){
+    const present=new Set();for(const e of visibleCampaignEnemies(sim)){
       if(e.form==='probe'&&e.rotorDestroyed?.some(Boolean)&&sim.time>=(probeSparkAt.get(e.id)||0)){
         const index=e.rotorDestroyed.findIndex(Boolean),p=probeRotorAt(e,index);
         if(p)burst(p.x,p.y,p.z,palette.violet,3);

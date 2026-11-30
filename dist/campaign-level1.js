@@ -1,4 +1,4 @@
-import {queueCampaignArrival} from './campaign-arrivals.js';
+import {queueCampaignArrival,ARRIVAL_CHARGE} from './campaign-arrivals.js';
 import { createTargetLock } from './target-lock.js';
 import {isReco1} from './reco1-profile.js';
 import { ArenaGame, clamp, segmentBox } from './game-logic.js';
@@ -287,7 +287,7 @@ export class CampaignLevel1 extends ArenaGame {
     if (this.state !== 'playing' || !(COMBAT_STAGES.includes(this.stage)||preArchive) || this.toSpawn <= 0
       || this.enemies.length>=activeThreatBudget(this.encounter) || this.spawned >= limit || this.time + 1e-8 < this.nextSpawnAt) return false;
     const site = this.activePortals[0];
-    if (!site || !this.portalIsClear(site)) return false;
+    if (!site || !this.portalIsClear(site) || (this.campaignArrivalPolicy&&this.time<(site.openedAt??this.time)+ARRIVAL_CHARGE)) return false;
     const form = ENCOUNTERS[this.encounter][this.spawned], probe = form === 'probe';
     const enemy=this.makeEnemy(form,site);
     this.enemies.push(enemy);

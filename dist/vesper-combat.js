@@ -1,3 +1,4 @@
+import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
@@ -125,7 +126,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const salvage=await createM01Salvage(T,missionArt.root,{performance:profile.artQuality==='low'});
   onProgress(.58,'Objets et surfaces du secteur');
   const obstacles=missionArt.obstacles;obstacles.push(...salvage.colliders);
-  const game=new CampaignLevel1(obstacles,Math.random,characterId);
+  const game=new CampaignLevel1(obstacles,Math.random,characterId);game.campaignArrivalPolicy=true;
   // Chapter 1 moves the player with its own controller (vesper-level1-v7.html), which the grappling hook cannot drive: no hook here.
   Object.defineProperty(game,'grappleEnabled',{get:()=>false,set(){}});
   let combatHud=null;game.enableArmorShield();game.enableProjectedShields();
@@ -197,7 +198,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
   document.addEventListener('keydown',audioReady,{once:true,capture:true});
-  const electricPortals=createElectricPortalSet(T,scene,{height:3.5,low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
+  const electricPortals=createElectricPortalSet(T,scene,{height:3.5,poolSize:2,low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
   const portalMarker=document.createElement('div');portalMarker.className='pw-portal-marker';portalMarker.setAttribute('aria-label','Direction du portail ORDRE');portalMarker.hidden=true;
   portalMarker.style.cssText='position:fixed;top:max(58px,env(safe-area-inset-top));width:7px;height:7px;border-radius:50%;background:#ff72b4;box-shadow:0 0 10px #ff3388;pointer-events:none;z-index:4';document.body.append(portalMarker);
   const objectiveMarker=document.createElement('div');objectiveMarker.className='pw-objective-marker';objectiveMarker.setAttribute('aria-label','Direction de l’objectif');
@@ -228,12 +229,12 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function aim(){
     if(xr?.active)return xr.aim();
     camera.updateMatrixWorld(true);camera.getWorldDirection(forward);
-    const target=sightPoint(T,camera.position,forward,{obstacles:game.obstacles,enemies:game.enemies});
+    const target=sightPoint(T,camera.position,forward,{obstacles:game.obstacles,enemies:activeCampaignEnemies(game)});
     const heldGun=effectiveView()==='third'?rig?.model.gun:gun;
     const muzzle=heldGun?.userData.flashFor?.(game.nextDualHand)||heldGun?.userData.flash;if(muzzle){muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}else origin.copy(camera.position).addScaledVector(forward,.28);
     for(const o of obstacles){const hit=segmentBox(camera.position,origin,o);if(hit!==null){origin.lerpVectors(camera.position,origin,Math.max(0,hit-.02));break;}}
     const direction=target.sub(origin).normalize();
-    return {origin,direction:ads>.3?direction:new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction,enemies:game.enemies,obstacles:game.obstacles,touch:!!navigator.maxTouchPoints}))};
+    return {origin,direction:ads>.3?direction:new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction,enemies:activeCampaignEnemies(game),obstacles:game.obstacles,touch:!!navigator.maxTouchPoints}))};
   }
   function syncCamera(s,dt){
     if(xr?.active){xr.syncPose();return;}
@@ -274,7 +275,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   let portalFrame=0;
   function update(dt,s){
     heroAudio.update(game,sound&&game.state==='playing'&&!s.free&&ready&&!completed&&!journalOpen&&!skillMenu.isOpen);
-    portalFrame+=dt;electricPortals.sync(completed?[]:game.activePortals,game.time,portalFrame);
+    portalFrame+=dt;electricPortals.sync(completed?[]:campaignPortalSites(game,{includeAuthored:true}),game.time,portalFrame);
     setScreenMusic(ready&&!completed&&!journalOpen&&!skillMenu.isOpen&&game.state==='playing'?'gameplay':'paused',1,undefined,{game,dialogue:!!subtitles.current});
     if(!ready||completed||journalOpen||skillMenu.isOpen)return;
     syncCamera(s,dt);
@@ -282,7 +283,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     if(!s.free){
       if(!xr?.active)p.crouched=s.crouching;
       game.step(dt,{...(s.input||{}),yaw:-s.yaw,moveYaw:xr?.active?xr.controls?.moveYaw:undefined});
-      portalAudio.sync(game.activePortals,game.time);
+      portalAudio.sync(campaignPortalSites(game,{includeAuthored:true}),game.time);
       setPlayer?.(p);
       syncCamera(getState(),dt);
       if(meleeQueued||s.input?.melee){camera.getWorldDirection(v);game.melee({x:v.x,z:v.z});}
@@ -299,8 +300,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     else game.trigger(xr?.active?!!xr.controls?.fire:fireInput.requested(held,game.weapon,game.time)&&!s.free,dt,a.origin,a.direction);
     if(game.ammo[game.weaponIndex]<ammoBefore||game.bladeSlashAt!==bladeBefore)fireInput.consume();
     if(game.weapon.melee)game.updateBlade((xr?.active?xr.gun():gun)?.userData.getBladeSegment?.(),dt,s.aiming,camera.getWorldPosition(new T.Vector3()));
-    const portal=game.activePortals[0];
-    electricPortals.sync(game.activePortals,game.time,portalFrame);portalMarker.hidden=!portal;
+    const portal=campaignPortalSites(game,{includeAuthored:true})[0];
+    electricPortals.sync(campaignPortalSites(game,{includeAuthored:true}),game.time,portalFrame);portalMarker.hidden=!portal;
     if(portal){
       const bearing=Math.atan2(portal.x-p.x,-(portal.z-p.z))-s.yaw;
       const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing));portalMarker.style.left=(50+Math.max(-42,Math.min(42,angle*30)))+'%';
@@ -317,11 +318,11 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     extArt.setAvailable(EXTENSION_INTERACTIONS.filter(i=>!i.log&&!i.core&&extension.available(i.id)).map(i=>i.id));
     const hold=extension.hold;holdBar.hidden=!hold;
     if(hold){holdBar.querySelector('.pw-hold-label').textContent=(hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE')+' · '+Math.ceil(hold.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
-    for(const e of game.enemies){
+    for(const e of visibleCampaignEnemies(game)){
       if(!enemyModels.has(e.id)){const model=enemyFactory.create(e.elite,e.ranged,e.form);model.traverse(o=>{if(o.isMesh){o.castShadow=profile.shadows;o.receiveShadow=true;}});enemyModels.set(e.id,model);scene.add(model);}
       const model=enemyModels.get(e.id);model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(game.time,e.phase,true,e,game.time);
     }
-    for(const [id,model] of enemyModels)if(!game.enemies.some(e=>e.id===id)){scene.remove(model);enemyModels.delete(id);}
+    for(const [id,model] of enemyModels)if(!visibleCampaignEnemies(game).some(e=>e.id===id)){scene.remove(model);enemyModels.delete(id);}
     for(const event of game.drainEvents()){
       effects.event(event);armorFx.handle(event);
       if(event.type==='weapon')feel.reset();
@@ -357,7 +358,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     skills.update(dt,{game});skillMenu.refresh();
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);
     const active=game.state==='playing';
-    ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:game.enemies,surface:walkingSurface(game)});
+    ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game)});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
     (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
@@ -390,7 +391,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   // Short synthesised cues for the extension beats (doors, valves, engine, holds, portals).
   function extensionCue(kind){
     if(!sound||!audio||audio.state!=='running')return;
-    if(kind==='portal'){playPortalLaser(audio,'open',{source:game.activePortals[0]||{},listener:game.player,yaw:-getState().yaw});return;}
+    if(kind==='portal')return;
     try{
       const now=audio.currentTime,out=audio.createGain();out.gain.value=.12;out.connect(audio.destination);
       const tone=(type,from,to,length,delay=0,gain=.9)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(from,now+delay);o.frequency.exponentialRampToValueAtTime(to,now+delay+length);
@@ -423,7 +424,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     createGun:()=>rig?.createGun({sleeve:false})||buildGun({mats:starterMaterials,gloves:starterGloves,sleeve:false,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.06,8,6),heroGlow);parent.add(f);return f;}}),createHand:()=>createGlove(rig?.kit.gloves||starterGloves,{sleeve:false})}),
     getYaw:()=>-getState().yaw,setYaw:onHeading,isPaused:()=>!!getState().menuPaused||journalOpen||game.state!=='playing',
     onPause:onPauseRequest,onResume:onResumeRequest,onHome:()=>location.assign('./index.html'),onExit:()=>{},skillsInput:args=>skillMenu.xrInput(args),
-    onFrame:(ms,frame)=>{const dt=Math.min(.045,Math.max(0,(ms-lastTime*1000)/1000||.016));const c=xr.input(frame,dt);const s=getState();if(c.interact)onInteract();if(!s.menuPaused&&!journalOpen&&!skillMenu.isOpen)update(dt,{...s,free:false,yaw:-xr.yaw,aiming:c.aim,input:c});else xr.update(dt,feel.state,feel.state.flash);xr.renderScope();lastTime=ms/1000;atmosphere.update(lastTime,camera,{day:s.day,shadows:s.shadows!==false,focus:game.player,entities:[...game.enemies,game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});const eye=renderer.xr.getCamera().getWorldPosition(new T.Vector3());extArt.update(lastTime,dt,{position:eye,quaternion:camera.quaternion},game.player);extArt.adapt(atmosphere,eye,dt);ambiance.update(lastTime,dt,{position:eye},{atmosphere,renderer,day:s.day});try{renderer.render(scene,camera);}catch(error){onFailure(error);}}});
+    onFrame:(ms,frame)=>{const dt=Math.min(.045,Math.max(0,(ms-lastTime*1000)/1000||.016));const c=xr.input(frame,dt);const s=getState();if(c.interact)onInteract();if(!s.menuPaused&&!journalOpen&&!skillMenu.isOpen)update(dt,{...s,free:false,yaw:-xr.yaw,aiming:c.aim,input:c});else xr.update(dt,feel.state,feel.state.flash);xr.renderScope();lastTime=ms/1000;atmosphere.update(lastTime,camera,{day:s.day,shadows:s.shadows!==false,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});const eye=renderer.xr.getCamera().getWorldPosition(new T.Vector3());extArt.update(lastTime,dt,{position:eye,quaternion:camera.quaternion},game.player);extArt.adapt(atmosphere,eye,dt);ambiance.update(lastTime,dt,{position:eye},{atmosphere,renderer,day:s.day});try{renderer.render(scene,camera);}catch(error){onFailure(error);}}});
   // Validate a real terrain frame while the loading card is still displayed.
   // A published GPU API or a running simulation alone cannot prove rendering.
   syncCamera(getState(),0);atmosphere.update(0,camera,{day:getState().day,shadows:profile.shadows});extArt.update(0,0,camera,game.player);extArt.adapt(atmosphere,camera.position,1);ambiance.update(0,0,camera,{atmosphere,renderer,day:getState().day});
@@ -477,7 +478,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       skillMenu.setVisible(ready&&!completed&&!journalOpen&&game.player.hp>0);
       torch.visible=s.flashlight!==false;
       const shadows=s.shadows!==false;
-      atmosphere.update(t,camera,{shadows,day:s.day,focus:game.player,entities:[...game.enemies,game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+      atmosphere.update(t,camera,{shadows,day:s.day,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
       extArt.update(t,frameDt,camera,game.player);extArt.adapt(atmosphere,camera.position,frameDt);ambiance.update(t,frameDt,camera,{atmosphere,renderer,day:s.day});
       try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){pending=true;result.then(()=>pending=false).catch(error=>{pending=false;onFailure(error);});}}
       catch(error){onFailure(error);}
@@ -490,7 +491,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       closeJournal(){const d=document.getElementById('m01-journal');if(d){d.close();d.remove();}if(journalOpen){journalOpen=false;game.state='playing';}}}:null,
     snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'3.74.0',characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
       capacity:game.weapon.capacity,ownedWeapons:[...game.ownedWeapons],offers:game.weaponOffers.map(o=>({...o})),campaign:game.campaign,journalOpen,
-      enemies:game.enemies.length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
+      enemies:activeCampaignEnemies(game).length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
       kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),triangles:terrain.triangles,
       art:missionArt.stats(),dressing:dressing.stats,salvage:salvage.stats,shadowing:atmosphere.shadows.stats(),lighting:{exposure:renderer.toneMappingExposure,ambient:atmosphere.ambient.intensity,sun:atmosphere.sun.intensity},ambiance:ambiance.stats(),pbr:missionArt.stats().pbr,effects:effects.stats(),companion:companion.snapshot(),position:{...getState().position},
       skills:skills.snapshot(game),skillsMenuOpen:skillMenu.isOpen,
