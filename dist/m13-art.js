@@ -88,7 +88,27 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const wall of L.WALLS)facadeTrim(box,{...wall,y:Y},{compact});
  for(const s of L.COVER){inst('profiledCover','concrete',s.x,Y,s.z,s.w,s.h,s.d);coverDetail(box,s.x,Y,s.z,s.w,s.h,s.d,{compact,accent:'gold'});}
 
- for(const s of L.MACHINES.filter(s=>s.material==='tower')){box(s.x,Y+s.h/2,s.z,s.w,s.h,s.d,'dark');box(s.x,Y+s.h+.2,s.z,s.w+1,.4,s.d+1,'steel');tube([s.x,Y+.8,s.z+2.6],[s.x,Y+s.h-.4,s.z+2.6]);cyl(s.x,Y+s.h+.55,s.z,.43,.4,'red');}
+ for(const s of L.MACHINES.filter(s=>s.material==='tower')){
+  const {x,z,w,d,h}=s,y=Y;
+  box(x,y+.16,z,w*.98,.32,d*.96,'concrete');
+  // Closed service core and visible open load-bearing truss.
+  box(x,y+h*.46,z,w*.50,h*.86,d*.48,'dark');
+  for(const a of [-1,1])for(const q of [-1,1]){
+   const px=x+a*w*.43,pz=z+q*d*.43;
+   beam([px,y+.32,pz],[px,y+h*.86,pz],.15,'steel');
+   box(px,y+.22,pz,.38,.16,.38,'steel');
+  }
+  for(const a of [-1,1])for(let i=0;i<3;i++){
+   const ya=y+.42+i*h*.25,yb=ya+h*.25;
+   beam([x+a*w*.43,ya,z-d*.43],[x+a*w*.43,yb,z+d*.43],.08,'steel');
+   beam([x-w*.43,ya,z+a*d*.43],[x+w*.43,yb,z+a*d*.43],.08,'steel');
+   box(x,yb,z+a*d*.43,w*.90,.12,.15,'steel');box(x+a*w*.43,yb,z,.15,.12,d*.90,'steel');
+  }
+  box(x,y+h*.85,z,w*.94,.22,d*.94,'steel');
+  for(const q of [-1,1]){box(x+q*w*.43,y+h*.92,z,.10,h*.10,d*.94,'steel');box(x,y+h*.92,z+q*d*.43,w*.86,h*.10,.10,'steel');}
+  cyl(x,y+h-.14,z,.27,.25,'dark');cyl(x,y+h-.02,z,.18,.16,'red');
+  for(const q of [-1,1])tube([x+q*w*.28,y+.65,z+d*.26],[x+q*w*.28,y+h*.78,z+d*.26]);
+ }
  sign('ORDRE / ACCÈS',-100,Y+8.2,56,18,3,'#ff347f',{faction:'ordre'});box(-100,Y+10,54,29,.7,1.5,'steel');
  const snapshot=()=>({counts:new Map([...batch].map(([k,v])=>[k,v.length])),children:root.children.length,lights:lightSources.length});
  function rescaleAdded(s,oldX,oldZ,newX,newZ,sx,sy,sz){const transform=new T.Matrix4().makeTranslation(newX,Y,newZ).multiply(new T.Matrix4().makeScale(sx,sy,sz)).multiply(new T.Matrix4().makeTranslation(-oldX,-Y,-oldZ));for(const [k,arr] of batch)for(let i=s.counts.get(k)||0;i<arr.length;i++)arr[i].premultiply(transform);for(const o of root.children.slice(s.children)){o.position.applyMatrix4(transform);o.scale.multiply(new T.Vector3(sx,sy,sz));}for(const l of lightSources.slice(s.lights))l.position.applyMatrix4(transform);}
