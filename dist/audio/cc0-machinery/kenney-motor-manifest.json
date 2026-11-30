@@ -1,0 +1,26 @@
+[
+  {
+    "file": "loop-rotor.ogg",
+    "original": "spaceEngineSmall_000",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/loop-rotor.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "2c98998e0f8b922ce9695496ab991832cd603330",
+    "note": "Pre-made science fiction sound effect, not a real field recording."
+  },
+  {
+    "file": "loop-servo.ogg",
+    "original": "engineCircular_003",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/loop-servo.ogg",
+    "credits": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/LICENCE.md",
+    "gitBlob": "e2c0c547f323ab7fb7a500de722c8eb02c28f582",
+    "note": "Pre-made science fiction sound effect, not a real field recording."
+  }
+]
