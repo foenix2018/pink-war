@@ -1,3 +1,4 @@
+import {POOL,waterY} from './foret.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -10,7 +11,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
-import {walkingSurface} from './surface-steps.js';
+import {forestFootSurface} from './forest-foot-surface.js';
 // CHAPITRE 07 — « Mémoires locales » (campagne). La forêt des Sources au coucher du soleil, jouée avec le moteur, le HUD,
 // les commandes et les capacités communes (glissade, mini-jetpack, grappin, tir + visée, armes, compagnon, XR) :
 // lisière et portail d’AEGIS, sous-bois, gué, moulin et aqueduc, cascade, grotte et relais, Centre de la Cascade,
@@ -81,7 +82,7 @@ function audioReady(){
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();audioCtx.resume?.().catch?.(()=>{});
-  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx);
+  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{waterfall:{x:POOL.x,z:POOL.z,y:waterY(POOL.z)}});
   cityBed=createCityBed(audioCtx);
  }catch(error){console.warn('M07 audio',error);}
 }
@@ -424,7 +425,7 @@ function gameTick(dt){
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false});companionSkills?.update(dt,{game});skillMenu?.refresh();
- ambience?.update(dt,{active:running,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:game.enemies,surface:walkingSurface(game)});
+ ambience?.update(dt,{active:running,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:game.enemies,surface:forestFootSurface(L.areaAt(game.player.x,game.player.z)),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(OPTICS[game.weapon.id],aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
