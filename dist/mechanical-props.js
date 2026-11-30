@@ -35,7 +35,8 @@ export function dressMechanical(p,{box,cyl,beam,compact=false}){
   for(const q of [-1,1]){
    B(q*.31,.10,0,.12,.08,.69,'steel');
    for(const s of [-1,1]){
-    C(q*.31,.045,s*.31,.065,.085,'rubber');
+    R([q*.31-.045,.065,s*.31],[q*.31+.045,.065,s*.31],.055,'rubber');
+    R([q*.31-.05,.065,s*.31],[q*.31+.05,.065,s*.31],.022,'steel');
     B(q*.31,.13,s*.31,.085,.085,.085,'dark');
    }
    R([q*.30,.14,-.22],[-q*.21,.32,.17],.037,'steel');
@@ -44,6 +45,9 @@ export function dressMechanical(p,{box,cyl,beam,compact=false}){
   B(0,.34,0,.89,.09,.62,'steel');
   B(-.29,.43,0,.30,.095,.56,'ceramic');B(.15,.41,0,.57,.08,.56,'ceramic');
   B(-.36,.49,0,.16,.06,.47,'rubber');
+  // Segmented upholstery seams and adjustable foot restraint.
+  for(const v of [-.12,.10,.29])B(v,.453,0,.014,.013,.53,'polymer');
+  R([.40,.43,-.27],[.40,.52,-.27],.023,'steel');R([.40,.43,.27],[.40,.52,.27],.023,'steel');R([.40,.52,-.27],[.40,.52,.27],.023,'steel');
   for(const q of [-1,1]){
    R([-.30,.43,q*.34],[-.30,.57,q*.34],.025);
    R([.30,.43,q*.34],[.30,.57,q*.34],.025);
@@ -63,6 +67,11 @@ export function dressMechanical(p,{box,cyl,beam,compact=false}){
    for(let i=0;i<n;i++){const u=-.30+i*.60/(n-1);R([u-.018,.43,0],[u+.018,.43,0],.24,'steel');}
    R([.20,.65,-.12],[.20,.83,-.12],.035,'copper');
    R([.20,.83,-.12],[-.12,.83,-.12],.035,'copper');
+   // Separate alternator bearing housings and rear radiator fan guard.
+   R([-.44,.43,0],[-.36,.43,0],.115,'steel');R([.36,.43,0],[.44,.43,0],.115,'steel');
+   B(0,.41,-.35,.67,.40,.09,'dark');
+   for(let j=0;j<(compact?5:9);j++)B(-.29+j*.58/((compact?5:9)-1),.41,-.405,.025,.35,.035,'steel');
+   for(const q of [-1,1])R([q*.31,.14,-.27],[q*.31,.30,-.10],.030,'steel');
    B(0,.75,.27,.48,.22,.10,'dark');B(-.09,.76,.33,.20,.11,.025,'blue');
    for(const q of [-1,1])B(q*.15,.68,.33,.045,.04,.025,'green');
   }else{
