@@ -36,3 +36,6 @@ M02 : rails, coffres de rideaux métalliques, vitrines avec traverses et tablett
 
 ## Passe commune campagne
 Plaques : ajustement de la taille des caractères selon leur largeur mesurée, conservation des flèches et de l'usure lors d'une actualisation, pattes de fixation arrière. Équipements communs : armoires et terminaux avec coque assemblée, panneau d'accès, charnières, poignée, socle et ventilation. Les modifications s'appliquent aux consommateurs des bibliothèques partagées, pas à chaque maillage Blender individuellement. Les comparatifs en jeu restent à réaliser.
+
+## Passe infrastructures
+M12 à M20 : les garde-corps et conduites existantes utilisent infrastructure-detail.js. Montants tubulaires, platines, colliers, mains courantes, brides, joints et manchons. Les segments de conduite et les axes des garde-corps sont conservés. Les murs industriels et du métro utilisant architecture-finish.js reçoivent des goulottes et brides de fixation restant à moins de 8 cm du mur, sans traverser les passages. Tests géométriques effectués sur segments représentatifs, pas un test de collision dans chaque scène. Les affiches narratives et maillages spécifiques restent à auditer.

@@ -48,3 +48,6 @@ Fichier CC0 air-vent.mp3 importé depuis le miroir documenté (voir vent-manifes
 
 ## Campagne entière — profils de mixage
 Les vingt chapitres et la planque possèdent des profils distincts. Le module commun remplace le bourdonnement oscillateur par la ventilation CC0 locale (air-vent.mp3), atténuée selon le profil et les installations déjà renseignées ; M07 extérieur et M13 déjà sonorisé sont exemptés pour éviter les doublons. Le sifflement synthétique d'ascenseur est retiré en attendant un enregistrement de treuil approprié. Les sons historiques de drones et alarmes ne sont pas encore remplacés. Aucune nouvelle ressource sonore importée dans cette passe ; réutilisation des fichiers autorisés existants. Écoute et performance sur appareils cibles restent à valider.
+
+## Passe moteurs
+Deux fichiers Kenney Sci-Fi Sounds CC0 (spaceEngineSmall_000 et engineCircular_003) importés depuis le miroir contraption ; manifest kenney-motor-manifest.json. Ce sont des effets préfabriqués, pas des enregistrements réels. Le module commun remplace les quatre oscillateurs de drones par une boucle locale, avec distance, vitesse et état des rotors. Le servomoteur du M14 suit la position et le mouvement de la cage animée. Deux boucles maximum, aucune synthèse de secours. Les alarmes historiques restent à traiter ; écoute, décodage Ogg et performances réelles à valider.

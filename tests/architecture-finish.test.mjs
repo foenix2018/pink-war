@@ -20,3 +20,11 @@ test('joints and fittings remain attached to each wall and leave door gaps open'
 test('transparent walls and fences never receive solid opaque decorative panels',()=>{
  assert.deepEqual(wallFinishPlan([wall(0,0,5,.2,5,{look:'glass'}),wall(0,0,5,.2,5,{look:'fence'}),wall(0,0,5,.2,5,{surface:'glass'})]),[]);
 });
+
+test('Electrical trunking remains on individual opaque wall segments',()=>{
+ const walls=[wall(-5,0,4,.2),wall(5,0,4,.2)];
+ for(const style of ['industrial','metro'])for(const low of [false,true]){
+  const parts=wallFinishPlan(walls,{style,low}).filter(p=>p.role.startsWith('trunk'));
+  assert.ok(parts.length>0);for(const p of parts){assert.ok(p.x-p.w/2>=1||p.x+p.w/2<=-1);assert.ok(Math.abs(p.z)+p.d/2<=.28+1e-8);}
+ }
+});
