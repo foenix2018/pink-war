@@ -8,7 +8,7 @@ export const DOOR_SAMPLES=Object.freeze({
 });
 export function doorSoundProfile(door={}){
  if(door.id==='dispensaire'||door.id==='soins')return 'medical';
- return ['gate','vault','helix'].includes(door.style)?'heavy':'medical';
+ return ['gate','vault','helix','sectional'].includes(door.style)?'heavy':'medical';
 }
 export function loadDoorSamples(ctx,fetcher=globalThis.fetch){
  if(!ctx?.decodeAudioData||!fetcher)return Promise.resolve(null);

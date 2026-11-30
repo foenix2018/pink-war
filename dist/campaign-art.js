@@ -18,6 +18,7 @@ import {liftHeightAt} from './world-layout.js';
 import {bevelBox} from './geo.js';
 import {LEVEL1_STORY,createLevel1Story} from './level1-story.js';
 import {installPhotographicSurfaces} from './photographic-surfaces.js';
+import {createM01StreetFixtures} from './m01-street-fixtures.js';
 import {createM01Dressing} from './m01-dressing.js';
 import {createCampaignCeilings} from './m01-ceilings.js';
 import {createWorkshopArt} from './m01-workshop.js';
@@ -192,6 +193,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  const rlh=createRlhEnvironment(T,root,maps,{performance:quality==='low',equipment:computers.materials});obstacles.push(...rlh.colliders);
  const courtyard=createCourtyardArt(T,root,maps,{quality});obstacles.push(...courtyard.colliders);
  const ceilings=createCampaignCeilings(T,root,maps,{quality});
+ const street=createM01StreetFixtures(T,root,maps,{low:quality==='low'});
  const workshop=createWorkshopArt(T,root,maps,{quality,equipment:computers.materials});
  for(const beat of LEVEL1_STORY.beats){
   const sign=panel(beat.title,beat.x,beat.id==='occupation'?3.05:2.65,beat.z+.16,2.4,1.25,768,320);sign.paint(beat.lines);
@@ -228,8 +230,8 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   marker.visible=false; // existing physical terminals and switches are the mission affordance
  }
  function setVisible(enabled){root.visible=!!enabled;lastState='';if(enabled)pbr.start();}
- function stats(){return{fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
- function dispose(){if(disposed)return;disposed=true;rainWater.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();dressing?.dispose();boundary.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
+ function stats(){return{fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),street:street.stats,rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
+ function dispose(){if(disposed)return;disposed=true;rainWater.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();street.dispose();dressing?.dispose();boundary.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
 
  return{root,obstacles,update,setVisible,stats,dispose,updateLift,ready,materials:maps,dressing};
 }

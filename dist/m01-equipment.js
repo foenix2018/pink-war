@@ -1,4 +1,5 @@
 import { Assembly, bevelBox, limb, matrix } from './geo.js';
+import { drainGrate } from './vesper-drain-grate.js';
 
 export function createM01Equipment(T, root, { M, low, sign, signTex, computer }) {
   // Batch within each room so distant interiors can be frustum culled independently.
@@ -269,9 +270,85 @@ export function createM01Equipment(T, root, { M, low, sign, signTex, computer })
     }
   }
 
+  function bayWorkbench(o) {
+    const { box, pipe, ring, plate } = builder(o, 'remise');
+    const w = 2 * o.hx, d = 2 * o.hz, h = o.height;
+    box(M.wood, [w, .075, d], [0, h - .038, 0], .023);
+    box(M.steel, [w - .045, .043, .045], [0, h - .052, -o.hz + .023], .006);
+    for (const x of [-1.88, -.42, 1.88]) {
+      for (const z of [-.39, .39]) {
+        box(M.plate, [.075, h - .06, .074], [x, (h - .06) * .5, z], .006);
+        box(M.dark, [.12, .035, .11], [x, .019, z], .007);
+      }
+      box(M.plate, [.060, .048, .88], [x, .23, 0], .006);
+    }
+    box(M.dark, [w - .13, .065, .075], [0, .29, .39], .009);
+    box(M.plate, [1.26, .047, .78], [1.15, .255, .02]);
+    box(M.machineEnamel, [1.20, .58, .77], [-1.14, .561, .012], .017);
+    for (let i = 0; i < 3; i++) {
+      const y = .38 + i * .187;
+      box(M.paintedMetal, [1.17, .168, .067], [-1.14, y, -.40], .010);
+      box(M.dark, [.29, .058, .019], [-1.14, y + .027, -.438], .005);
+      pipe(M.steel, [-1.25, y+.027, -.455], [-1.03, y+.027, -.455], .012);
+    }
+    box(M.paper, [.15, .058, .005], [-.77, .785, -.436]);
+    // Slotted steel rack behind the bench. The hanging tools from lived-in dressing
+    // project in front of the slots and remain attached to their existing hooks.
+    for (const x of [-1.87, 1.87]) box(M.plate, [.074, .94, .065], [x, h + .43, .438], .008);
+    for (const y of [h + .13, h + .73]) box(M.plate, [3.73, .038, .047], [0, y, .440]);
+    for (let row = 0; row < 11; row++) {
+      const y = h + .168 + row * .054;
+      box(M.machineEnamel, [3.70, .035, .030], [0, y, .475]);
+    }
+    const posts = low ? 10 : 16;
+    for (let i = 0; i <= posts; i++) {
+      box(M.machineEnamel, [.09, .59, .024], [(i / posts - .5) * 3.62, h + .438, .475]);
+    }
+    // Parts tray and a roll of spare hose on the lower shelf.
+    box(M.plate, [.40, .052, .27], [1.09, .304, -.10], .009);
+    for (const z of [-.242, .042]) box(M.dark, [.40, .08, .025], [1.09, .33, z], .005);
+    for (const x of [.892, 1.288]) box(M.dark, [.028, .08, .27], [x, .33, -.10], .005);
+    for (const r of [.08, .118, .155]) ring(M.black, [1.55, .324, .05], r, .017, [-Math.PI / 2, 0, 0]);
+    // The wall-side arms carry the emergency work light.
+    for (const x of [-.48, .48]) {
+      pipe(M.plate, [x, 2.03, .18], [x, 2.03, .65], .022);
+      pipe(M.plate, [x, 2.03, .18], [x, 1.83, .65], .017);
+    }
+    box(M.dark, [.69, .157, .035], [-1.24, h + .854, .458], .008);
+    plate(['POSTE D’ENTRETIEN', 'OUTILLAGE · AEGIS 07'], [-1.24, h + .854, .435], Math.PI, .66, .15, { bg: '#d2b976', fg: '#272e27' });
+  }
+
+  function bayServices() {
+    const { box, pipe } = builder({ x: -88, z: 86 }, 'remise');
+    // Drain outlets sit between the parking bays and across the threshold.
+    for (const z of [-2.45, .65]) {
+      drainGrate(box, { x: .20, z, y: .006, width: .31, length: 2.86, alongZ: false, metal: M.plate, recess: M.black, low });
+    }
+    drainGrate(box, { x: 7.65, z: 0, y: .006, width: .30, length: 4.58, alongZ: true, metal: M.plate, recess: M.black, low });
+    // Suspension connects the existing inboard tracks to the bay's steelwork.
+    for (const x of [3.80, 5.37]) {
+      for (const z of [-2.68, 2.68]) {
+        pipe(M.plate, [x, 4.53, z], [x, 5.91, z], .036);
+        box(M.plate, [.23, .09, .21], [x, 4.55, z], .009);
+      }
+      pipe(M.steel, [x, 5.91, -2.76], [x, 5.91, 2.76], .05);
+      pipe(M.plate, [x, 5.91, 0], [x, 7.09, 0], .029);
+    }
+    // Aisle markings sit above the concrete by 4 mm. Small breaks read as worn paint.
+    for (const bay of [-7.42, -2.47, 2.45, 6.43]) {
+      for (const [x, length] of [[-5.90, 1.25], [-3.33, 2.15], [.38, 2.72], [3.70, 1.27]]) {
+        box(M.floorStripe, [length, .004, .093], [x, .008, bay]);
+      }
+    }
+    for (const [x, z] of [[4.18, -6.84], [4.18, 6.96]]) {
+      for (let i = 0; i < 4; i++) box(M.floorStripe, [.46, .004, .086], [x, .009, z + i * .19], 0, [0, -.59, 0]);
+    }
+    stats.bayDrains = 3;
+  }
+
   const handlers = {
     generator, 'day-tank': tank, 'fuel-tank': tank, switchboard, console: consoleDesk,
-    'terminal-desk': registryDesk, stack: archiveStack, cabinet: specimenCabinet, planter: plantContainer, bed: plantContainer
+    'workbench': bayWorkbench, 'terminal-desk': registryDesk, stack: archiveStack, cabinet: specimenCabinet, planter: plantContainer, bed: plantContainer
   };
   return {
     dress(o) {
@@ -281,6 +358,7 @@ export function createM01Equipment(T, root, { M, low, sign, signTex, computer })
       return true;
     },
     finish() {
+      bayServices();
       for (const [room, batch] of rooms) {
         const meshes = batch.build(root, { name: `M01 / équipements / ${room}` });
         stats.meshes += meshes.length;

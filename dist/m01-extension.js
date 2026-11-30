@@ -34,7 +34,7 @@ export function installM01Extension(game, hooks = {}) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].fence) { const split = X.splitFence(list[i]); if (split) { list.splice(i, 1); replaced.push(...split.map(b => ({ ...b, extension: false }))); } }
     list.push(...replaced);
   }
-  function openDoor(id) { if (opened.has(id)) return; opened.add(id); applyObstacles(); h.setDoor(id, true); h.cue('door'); }
+  function openDoor(id) { if (opened.has(id)) return; opened.add(id); applyObstacles(); h.setDoor(id, true); }
   const say = id => { if (said.has(id)) return; said.add(id); h.say(id); };
 
   // ---------- Encounters ----------

@@ -32,6 +32,7 @@ import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playLa
 import {createSaberSound} from './saber-sound.js';
 import {createAmbience} from './ambience.js';
 import {createM01RecordedAudio} from './m01-recorded-audio.js';
+import {createDoorAudioController,loadDoorSamples} from './door-audio.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {PHOTO_SURFACES} from './photographic-surfaces.js';
 import {attachCampaignStory} from './story-chapters.js';
@@ -135,7 +136,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 prologue and Archives végétales epilogue around the original quarter.
-  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend});
+  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,progress)=>doorAudio.update(d,progress)});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
@@ -188,13 +189,17 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const heroAudio=createHeroCapabilityAudio(()=>sound&&audio?.state==='running'?audio:null);
   let sound=true;try{const settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');sound=settings.sound!==false;}catch{}
   let ambientEnabled=sound;
+  const doorAudio=createDoorAudioController({
+    getContext:()=>audio,getListener:()=>game.player,getYaw:()=>-getState().yaw,
+    enabled:()=>sound&&game.state==='playing'&&!getState().menuPaused&&!document.hidden
+  });
   const portalAudio=createPortalLaserController({
     getContext:()=>audio,getListener:()=>game.player,getYaw:()=>-getState().yaw,enabled:()=>sound
   });
   function audioReady(){
     if(!sound)return;
     try{
-      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio,{chapter:'m01',localVentilation:true,recordings:createM01RecordedAudio(audio)});localAcoustics=createM01Acoustics(audio);saber=createSaberSound(audio);}
+      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);void loadDoorSamples(audio);ambience=createAmbience(audio,{chapter:'m01',localVentilation:true,recordings:createM01RecordedAudio(audio)});localAcoustics=createM01Acoustics(audio);saber=createSaberSound(audio);}
       if(audio.state!=='running')void audio.resume().catch(()=>{});
     }catch(error){console.warn('Vesper audio',error);}
   }
@@ -338,7 +343,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       if(event.type==='reload'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-out');
       if(event.type==='reloaded'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-ready');
       if(event.type==='over'){
-        held=false;fireInput.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
+        held=false;fireInput.reset();doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
         if(xr?.active)onPauseRequest();const dialog=document.createElement('dialog');const saved=readExtensionCheckpoint(characterId)||readM01Checkpoint(characterId);
         dialog.innerHTML='<h2>SIGNAL PERDU</h2><p>ORDRE a repris le secteur.</p>'+(saved?'<button data-resume>REPRENDRE AU POINT DE CONTRÔLE</button> ':'')+'<button data-restart>REJOUER LA MISSION</button> <a href="./index.html">RETOUR AU MENU</a>';
         const go=resume=>{const url=new URL(location.href);if(resume)url.searchParams.set('resume','1');else url.searchParams.delete('resume');location.assign(url.href);};
@@ -380,7 +385,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   function finishMission(){
     portalAudio.closeAll();
-    if(completed)return;completed=true;held=false;ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
+    if(completed)return;completed=true;held=false;doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
     const dialog=document.createElement('dialog');dialog.id='end-dialog';
     const p=document.createElement('p');p.textContent=M01_ENDING.text[characterId];clearExtensionCheckpoint(characterId);
     dialog.innerHTML='<h2>LE DERNIER SIGNAL</h2><button id="retry-button">RETOUR AU MENU</button>';dialog.insertBefore(p,dialog.querySelector('#retry-button'));
@@ -389,11 +394,11 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   function openJournal(entry,then){
     if(!entry)return;
-    combatHud?.reset();journalOpen=true;held=false;fireInput.reset();game.state='paused';document.exitPointerLock?.();
+    doorAudio.reset();combatHud?.reset();journalOpen=true;held=false;fireInput.reset();game.state='paused';document.exitPointerLock?.();
     showMissionJournal(entry,{sound,onClose(){journalOpen=false;game.state='playing';if(then)subtitles.say(extensionLines(then,characterId));}});
     if(xr?.active)xr.showJournal(entry,()=>document.getElementById('m01-journal')?.close());
   }
-  // Short synthesised cues for the extension beats (doors, valves, engine, holds, portals).
+  // Short cues for mission beats. The door motor starts with the animated leaf.
   function extensionCue(kind){
     if(!sound||!audio||audio.state!=='running')return;
     if(kind==='portal')return;
@@ -401,8 +406,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       const now=audio.currentTime,out=audio.createGain();out.gain.value=.12;out.connect(audio.destination);
       const tone=(type,from,to,length,delay=0,gain=.9)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(from,now+delay);o.frequency.exponentialRampToValueAtTime(to,now+delay+length);
         g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(gain,now+delay+.02);g.gain.exponentialRampToValueAtTime(.0001,now+delay+length);o.connect(g);g.connect(out);o.start(now+delay);o.stop(now+delay+length+.05);};
-      if(kind==='door'){tone('sawtooth',70,55,1.4,0,.5);tone('square',140,120,.2,0,.3);}
-      else if(kind==='valve'){for(let k=0;k<5;k++)tone('square',220+k*20,200+k*20,.08,k*.16,.35);}
+      if(kind==='valve'){for(let k=0;k<5;k++)tone('square',220+k*20,200+k*20,.08,k*.16,.35);}
       else if(kind==='engine'){tone('sawtooth',30,62,2.6,0,.8);tone('square',45,90,2.4,.3,.35);}
       else if(kind==='hold'){tone('sine',110,220,1.8,0,.6);tone('sine',55,110,2.2,.1,.6);}
       // Portal effects are handled by the dedicated laser generator.
@@ -468,7 +472,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     cycle(delta=1){game.cycleWeapon(delta);},
     select(index){game.selectWeapon(index);},
     interact:onInteract,
-    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);ambience?.pause();localAcoustics?.mute();saber?.update({active:false});},
+    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);doorAudio.reset();ambience?.pause();localAcoustics?.mute();saber?.update({active:false});},
     resume(){held=false;fireInput.reset();if(game.state==='playing'){audioReady();}},
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){
