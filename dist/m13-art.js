@@ -1,4 +1,5 @@
-import {dressServiceEquipment} from './late-service-equipment.js';
+import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
+import {dressMechanical} from './mechanical-props.js';
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -82,7 +83,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  const glass=new T.MeshPhysicalMaterial({color:0x7ae5ff,metalness:.08,roughness:.13,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide});
  function figure(x,y,z,scale=1,col='blue'){cyl(x,y+1.18*scale,z,.23*scale,.72*scale,col);inst('sphere',col,x,y+1.83*scale,z,.24*scale,.29*scale,.24*scale);for(const k of [-1,1]){beam([x+k*.19*scale,y+1.48*scale,z],[x+k*.37*scale,y+.91*scale,z],.09*scale,col,'cyl');beam([x+k*.12*scale,y+.9*scale,z],[x+k*.15*scale,y+.12*scale,z],.10*scale,col,'cyl');}}
  for(const s of L.TANKS){const r=s.w/2,x=s.x,z=s.z,h=s.h;cyl(x,Y+.28,z,r,.56,'dark');cyl(x,Y+.62,z,r*.94,.20,'steel');cyl(x,Y+h-.18,z,r,.36,'steel');const g=mesh(new T.CylinderGeometry(r*.83,r*.83,h-1.1,compact?16:24,1,true),glass,x,Y+h/2,z);pods.push({id:s.id,o:g});figure(x,Y+.9,z,1.35);for(let k=0;k<4;k++){const a=k*Math.PI/2,px=x+Math.cos(a)*r*.91,pz=z+Math.sin(a)*r*.91;tube([px,Y+.75,pz],[px,Y+h-.46,pz],'blue');}pipe([x,Y+h,z],[x,Y+h+.7,z],.17);}
- for(const s of L.RACKS){box(s.x,Y+s.h/2,s.z,s.w,s.h,s.d,'dark');for(let k=0;k<12;k++){const yy=Y+.28+k*.28;box(s.x,yy,s.z+s.d/2+.04,s.w*.86,.23,.10,'steel');box(s.x-.6,yy,s.z+s.d/2+.11,.10,.055,.025,k%3?'blue':'green');for(let j=0;j<4;j++)box(s.x+.1+j*.15,yy,s.z+s.d/2+.12,.075,.07,.025,'rubber');}}
+ for(const s of L.RACKS) dressServerRack(s,{box,cyl,beam,compact});
  geo.profiledCover=coverGeometry(T);
  for(const wall of L.WALLS)facadeTrim(box,{...wall,y:Y},{compact});
  for(const s of L.COVER){inst('profiledCover','concrete',s.x,Y,s.z,s.w,s.h,s.d);coverDetail(box,s.x,Y,s.z,s.w,s.h,s.d,{compact,accent:'gold'});}
@@ -133,10 +134,10 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let i=0;i<65;i++){const x=(rnd()-.5)*380,z=(rnd()-.5)*270;if(L.inside(x,z))continue;inst('rock','rock',x,-21,z,8+rnd()*13,12+rnd()*15,8+rnd()*12);}
  for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:13,low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Detailed workstations, coolant circuits and cabinets, bounded by shared physics footprints.
- function detailProp(s){const {x,z,w,d,h}=s;const Y=s.y;
- if(s.material==='desk'){box(x,Y+.12,z,w*.88,.24,d*.92,'rubber');for(const q of [-1,1]){box(x+q*w*.35,Y+.49,z,w*.22,.76,d*.83,'dark');for(let k=0;k<3;k++)box(x+q*w*.35,Y+.27+k*.19,z+d*.43,w*.16,.035,.04,'steel');}box(x,Y+.91,z,w,.12,d,'steel');box(x,Y+1.03,z-d*.27,w*.56,.12,d*.35,'dark');box(x,Y+1.12,z-d*.28,w*.48,.035,d*.26,'blue');for(let k=0;k<9;k++)box(x-w*.36+k*w*.08,Y+.99,z+d*.19,w*.048,.025,d*.12,'rubber');for(const q of [-1,1])box(x+q*w*.43,Y+1.04,z-d*.28,.12,.12,.12,'warm');}
- else if(s.material==='pump'){box(x,Y+.15,z,w,.3,d,'dark');cyl(x,Y+h*.47,z,Math.min(w,d)*.38,h*.76,'steel');cyl(x,Y+h*.84,z,Math.min(w,d)*.40,.18,'dark');cyl(x,Y+h*.22,z,Math.min(w,d)*.40,.18,'dark');for(const q of [-1,1]){pipe([x+q*w*.32,Y+.25,z],[x+q*w*.32,Y+h-.3,z],.12);box(x+q*w*.44,Y+h*.48,z,.16,h*.7,.20,'steel');}for(let k=0;k<7;k++)box(x,Y+.45+k*.19,z+d*.48,w*.60,.06,.04,'rubber');box(x,Y+h*.78,z+d*.48,w*.25,.18,.06,'blue');}
- else{box(x,Y+h/2,z,w,h,d,'dark');for(const q of [-1,1]){box(x+q*w*.25,Y+h*.55,z+d*.51,w*.43,h*.72,.055,'steel');box(x+q*.13,Y+h*.54,z+d*.55,.06,.25,.06,'rubber');}for(let k=0;k<7;k++)box(x,Y+.15+k*.065,z+d*.54,w*.68,.027,.05,'rubber');box(x,Y+h*.87,z+d*.52,w*.20,.07,.03,'green');}}
+ function detailProp(s){
+  if(s.id.includes('transformer')&&dressMechanical({...s,material:'transformer'},{box,cyl,beam,compact}))return;
+  if(!dressServiceEquipment(s,{box,cyl,beam,compact}))console.warn('M13 / équipement non défini',s.id,s.material);
+ }
  [...L.DETAIL_PROPS,...L.ANNEX_PROPS].forEach(detailProp);
  // Exposed architectural fixings, rain channels, rooftop service frames and illuminated window bays.
  for(const r of L.ROOMS){const {x,z,w,d,h}=r;
@@ -174,7 +175,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  // M13 V4 — individually recognizable, functional industrial and medical equipment.
  geo.roundbox=new T.BoxGeometry(1,1,1,4,4,4);{const p=geo.roundbox.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const r=.08,cl=v=>Math.max(-.5+r,Math.min(.5-r,v)),a=cl(x),b=cl(y),c=cl(z),v=new T.Vector3(x-a,y-b,z-c).normalize().multiplyScalar(r);p.setXYZ(i,a+v.x,b+v.y,c+v.z);}geo.roundbox.computeVertexNormals();}
  const rb=(x,y,z,w,h,d,m='steel')=>inst('roundbox',m,x,y,z,w,h,d);
- function newProp(s){const {x,y,z,w,d,h}=s;const yb=y;if(dressServiceEquipment({...s,material:s.material==='electric'?'utility':s.material},{box:rb,cyl,beam,compact}))return;
+ function newProp(s){const {x,y,z,w,d,h}=s;const yb=y;if(s.material==='server'){dressServerRack(s,{box:rb,cyl,beam,compact});return;}if(dressServiceEquipment({...s,material:s.material==='electric'?'utility':s.material},{box:rb,cyl,beam,compact}))return;
  const B=(xx,yy,zz,ww,hh,dd,m='steel')=>rb(x+xx,yb+yy,z+zz,ww,hh,dd,m);
  const C=(xx,yy,zz,r,hh,m='steel')=>cyl(x+xx,yb+yy,z+zz,r,hh,m);
  const screw=(xx,yy,zz)=>B(xx,yy,zz,.055,.055,.035,'steel');
