@@ -28,7 +28,7 @@ export function armoredGateParts({compact=false}={}){
   const y=(i+.5)*step;
   P('steel',0,y,0,8.32,step-.012,.36);
   for(const q of [-1,1]){
-   P('dark',0,y-step*.45,q*.19,8.28,.031,.027);
+   P('dark',0,Math.max(.016,y-step*.45),q*.19,8.28,.031,.027);
    P('steel',0,y+step*.26,q*.19,8.18,.042,.044);
   }
  }
