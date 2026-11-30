@@ -92,10 +92,8 @@ function createCityBed(ctx){
  function buffer(kind){const len=rate*4,b=ctx.createBuffer(1,len,rate),d=b.getChannelData(0);let slow=0,mid=0;
   for(let i=0;i<len;i++){const t=i/rate,n=rand();slow=.992*slow+.008*n;mid=.84*mid+.16*n;let v=0;
    if(kind==='rain')v=(n-mid)*.45+mid*.14;
-   else if(kind==='wind')v=slow*3+mid*.18;
-   else if(kind==='falls')v=mid*1.1+slow*.9+n*.08;
    else if(kind==='fire')v=mid*.56+(Math.abs(n)>.995?rand()*.85:0);
-   else if(kind==='generator')v=Math.sin(2*Math.PI*55*t)*.45+Math.sin(2*Math.PI*110*t)*.16+mid*.13;
+
    else if(kind==='medical')v=mid*.14+Math.sin(2*Math.PI*780*t)*.12*(Math.sin(Math.PI*(t%1.0)/.09)**2)*(t%1<.09?1:0);
    else if(kind==='core')v=Math.sin(2*Math.PI*82*t)*.28+Math.sin(2*Math.PI*123*t)*.18+slow*.22;
    else if(kind==='resonance')v=Math.sin(2*Math.PI*110*t)*.22+Math.sin(2*Math.PI*165*t)*.15+Math.sin(2*Math.PI*220*t)*.12*Math.sin(2*Math.PI*.5*t);
@@ -106,9 +104,11 @@ function createCityBed(ctx){
   const n=Math.floor(rate*.035);for(let i=0;i<n;i++){const f=i/n;d[i]=d[len-n+i]*(1-f)+d[i]*f;}for(let i=0;i<n;i++)d[len-n+i]=d[len-n+i]*(1-i/n)+d[0]*(i/n);
   return b;
  }
- const cache=new Map(),get=k=>{if(!cache.has(k))cache.set(k,buffer(k));return cache.get(k);};
+ const cache=new Map(),licensed=Object.freeze({generator:'./audio/cc0-machinery/generator.ogg',falls:'./audio/cc0-nature/amb_waterfall.ogg'});
+ for(const [kind,file] of Object.entries(licensed))void (async()=>{try{const r=await fetch(new URL(file,import.meta.url));if(!r.ok)throw Error('audio HTTP '+r.status);cache.set(kind,await ctx.decodeAudioData(await r.arrayBuffer()));}catch(error){console.warn('M12 CC0 sample unavailable',kind,error);}})();
+ const get=k=>{if(!cache.has(k)){if(licensed[k])return null;cache.set(k,buffer(k));}return cache.get(k);};
  function loop(kind,gain){const src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.()||null,filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=16000;g.gain.value=0;src.buffer=get(kind);src.loop=true;src.connect(filter);filter.connect(g);if(pan){g.connect(pan);pan.connect(out);}else g.connect(out);src.start();return{src,g,pan,filter,kind,gain};}
- const rain=loop('rain',.09),wind=loop('wind',.10),voices=[null,null];
+ const rain=loop('rain',.09),voices=[null,null]; // wind is already provided by the shared recorded ambience
  const sources=[{id:'med',kind:'medical',x:-87,y:4,z:39,r:17,v:.11},{id:'gen-a',kind:'generator',x:-75,y:4,z:8,r:23,v:.19},{id:'gen-b',kind:'generator',x:-91,y:4,z:8,r:23,v:.19},{id:'gen-c',kind:'generator',x:-102,y:4,z:8,r:23,v:.19},{id:'breche',kind:'fire',x:-93,y:10,z:-27,r:24,v:.22},{id:'core',kind:'core',x:-40,y:0,z:-36,r:21,v:.18},{id:'dome',kind:'resonance',x:5,y:16,z:-44,r:26,v:.12},{id:'relay',kind:'relay',x:87,y:12,z:-35,r:24,v:.16},{id:'vtol',kind:'vtol',x:111,y:4,z:35,r:30,v:.21},...[[ -55,4,45],[29,16,-23],[67,12,-16],[94,4,62],[128,4,59]].map(([x,y,z],i)=>({id:'falls'+i,kind:'falls',x,y,z,r:31,v:.20}))];
  let scan=0,lastDone=new Set(),lastRes=false,nextAlarm=18,wasActive=false;
  function tone(freq,end,duration,delay,amp=.08,type='sine'){const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(out);o.start(t);o.stop(t+duration+.02);o.onended=()=>{o.disconnect();g.disconnect();};}
@@ -116,9 +116,9 @@ function createCityBed(ctx){
  function mute(){out.gain.setTargetAtTime(0,ctx.currentTime,.06);}
  return{mute,update(dt,{active,area,indoor,player,yaw=0,done=[],resonance=false,stage}){
   const t=ctx.currentTime;active=!!active&&!document.hidden;out.gain.setTargetAtTime(active?.72:0,t,.14);if(!active){wasActive=false;return;}
-  const inCore=area==='noyau'||indoor;rain.g.gain.setTargetAtTime(inCore?.014:.085,t,.25);rain.filter.frequency.setTargetAtTime(inCore?950:7500,t,.25);wind.g.gain.setTargetAtTime(inCore?.016:.09,t,.25);
+  const inCore=area==='noyau'||indoor;rain.g.gain.setTargetAtTime(inCore?.014:.085,t,.25);rain.filter.frequency.setTargetAtTime(inCore?950:7500,t,.25);
   const completed=new Set(done);if(!wasActive){lastDone=completed;lastRes=resonance;wasActive=true;}else{for(const id of completed)if(!lastDone.has(id)){if(id.startsWith('gen-')){tone(42,92,.85,0,.12,'triangle');tone(392,523,.2,.24,.05);}else if(id==='relais'){tone(520,90,.6,0,.10,'triangle');}else if(id==='evacuation'||id==='extraction'){tone(392,392,.25,0,.06);tone(523,523,.32,.25,.07);}}if(resonance&&!lastRes){tone(110,220,1.7,0,.08);tone(165,330,1.7,.06,.06);tone(220,440,1.7,.12,.045);}lastDone=completed;lastRes=resonance;}
-  scan-=dt;if(player&&scan<=0){scan=.16;const ranked=sources.map(q=>{const dx=q.x-player.x,dz=q.z-player.z,dy=q.y-(player.elevation||0),dist=Math.hypot(dx,dz,dy),v=q.v*Math.max(0,1-dist/q.r)**1.6*(q.id.startsWith('gen-')&&!completed.has(q.id)?.12:q.id==='relay'&&completed.has('relais')?.05:q.id==='dome'&&resonance?2:1);return{...q,dx,dz,v,dist};}).filter(q=>q.v>.001).sort((a,b)=>b.v-a.v).slice(0,2);
+  scan-=dt;if(player&&scan<=0){scan=.16;const ranked=sources.map(q=>{const dx=q.x-player.x,dz=q.z-player.z,dy=q.y-(player.elevation||0),dist=Math.hypot(dx,dz,dy),v=q.v*Math.max(0,1-dist/q.r)**1.6*(q.id.startsWith('gen-')&&!completed.has(q.id)?.12:q.id==='relay'&&completed.has('relais')?.05:q.id==='dome'&&resonance?2:1);return{...q,dx,dz,v,dist};}).filter(q=>q.v>.001&&(!licensed[q.kind]||cache.has(q.kind))).sort((a,b)=>b.v-a.v).slice(0,2);
    for(let i=0;i<voices.length;i++){const q=ranked[i];let v=voices[i];if(!q){if(v){retire(v);voices[i]=null;}continue;}if(!v||v.id!==q.id){retire(v);v=voices[i]=loop(q.kind,q.v);v.id=q.id;}v.g.gain.setTargetAtTime(q.v,t,.13);v.filter.frequency.setTargetAtTime(inCore&&q.kind!=='core'?1300:8000,t,.2);if(v.pan)v.pan.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,(q.dx*Math.cos(yaw)-q.dz*Math.sin(yaw))/Math.max(q.dist,1))),t,.12);}
   }
   nextAlarm-=dt;if(nextAlarm<0){nextAlarm=20+Math.random()*18;if(['breche','assaut'].includes(stage)){tone(420,620,.8,0,.045);tone(620,420,.8,.8,.04);}}
