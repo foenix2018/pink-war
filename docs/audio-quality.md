@@ -42,3 +42,6 @@ Aucun objet autonome générique, aucun cercle au sol servant seul d'objectif, r
 
 ## Passe signalétique et mécanique — 30 novembre 2026
 Le niveau 12 utilise le fichier audio/cc0-machinery/generator.ogg (KVV_Audio, Freesound 748274, CC0 1.0, extrait bouclé du miroir omg-audio), ainsi que la cascade CC0 locale pour ses sources d'eau ; suppression du doublon de vent synthétique. Le titre source mentionne diesel mais la description indique un générateur à essence d'environ 6 kW : aucune revendication de fidélité diesel. Les autres synthèses historiques subsistent. Ventilation CC0 candidate : https://freesound.org/people/lllBabaBooeylll/sounds/536942/ ; fichier non récupéré. Les tests de décodage Ogg et écoute comparative sur iPhone restent obligatoires.
+
+## Ventilation M13
+Fichier CC0 air-vent.mp3 importé depuis le miroir documenté (voir vent-manifest.json), licence originale confirmée sur Freesound 536942. Boucle documentée .25–9.25 s ; six positions conformes aux ventilateurs du toit, deux voix spatiales locales maximum partagées avec les autres machines. Le groupe électrogène local remplace sa synthèse au niveau 13 ; vent artificiel redondant supprimé. Les autres synthèses historiques ne sont pas encore toutes remplacées.

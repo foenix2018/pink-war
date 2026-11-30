@@ -1,3 +1,4 @@
+import {liftCabinParts} from './lift-cabin-parts.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {dressMechanical} from './mechanical-props.js';
 import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
@@ -125,21 +126,12 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const q of [-1,1])for(const k of [-1,1]){box(35+q*12,56,-125+k*10,.7,31,.7,'steel');const o=new T.Mesh(geo.box,mats.steel);o.position.set(q*4,2.5,k*4);o.scale.set(.12,5,.12);lift.add(o);}
  // Moving cabin hardware remains on the original 8m deck. Leave both access
  // faces clear; rails and mechanisms follow the original animation.
- function cabinPart(x,y,z,w,h,d,m){
-  const o=new T.Mesh(geo.box,mats[m]);o.position.set(x,y,z);o.scale.set(w,h,d);lift.add(o);return o;
- }
- for(const q of [-1,1]){
-  cabinPart(q*3.86,.13,0,.18,.26,7.70,'steel');
-  for(const z of [-3.6,-1.2,1.2,3.6])cabinPart(q*3.86,.70,z,.12,1.12,.12,'steel');
-  for(const h of [.48,1.25])cabinPart(q*3.86,h,0,.12,.095,7.7,'steel');
-  for(const z of [-3.5,3.5]){
-   cabinPart(q*3.69,4.73,z,.40,.48,.35,'dark');
-   cabinPart(q*3.69,4.76,z,.27,.20,.38,'steel');
-  }
-  cabinPart(q*3.6,4.84,0,.34,.20,7.6,'steel');
-  cabinPart(q*3.45,4.66,0,.12,.06,6.6,'warm');
-  cabinPart(q*3.83,1.15,-2.5,.20,.37,.31,'dark');
-  cabinPart(q*3.71,1.18,-2.5,.05,.19,.18,'blue');
+ const cabinGroups=new Map();
+ for(const p of liftCabinParts()){if(!cabinGroups.has(p.m))cabinGroups.set(p.m,[]);cabinGroups.get(p.m).push(p);}
+ for(const [m,parts] of cabinGroups){
+  const o=new T.InstancedMesh(geo.box,mats[m],parts.length),pose=new T.Object3D();
+  parts.forEach((p,i)=>{pose.position.set(p.x,p.y,p.z);pose.scale.set(p.w,p.h,p.d);pose.updateMatrix();o.setMatrixAt(i,pose.matrix);});
+  o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;lift.add(o);
  }
  // Fixed guide rails with mounting brackets; no additional collider.
  for(const q of [-1,1]){
