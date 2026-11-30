@@ -146,7 +146,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [i,[x,z]] of [...L.GENERATORS].reverse().entries()){
   const id='gen-'+'abc'[i];
   // Open generator skid with alternator, cooling radiator and insulated piping.
-  for(const q of [-1,1]){box(x+q*1.45,4.20,z,.36,.40,3.8,'steel');for(const a of [-1,1])box(x+q*1.45,4.44,z+a*1.25,.48,.12,.47,'rubber');}
+  for(const q of [-1,1]){box(x+q*1.45,4.20,z,.36,.40,3.42,'steel');for(const a of [-1,1])box(x+q*1.45,4.44,z+a*1.25,.48,.12,.47,'rubber');}
   beam([x-1.10,5.66,z],[x+1.05,5.66,z],1.02,'dark','cyl');
   for(const q of [-1,1])beam([x+q*1.05,5.66,z],[x+q*1.34,5.66,z],1.12,'steel','cyl');
   for(let j=0;j<(compact?6:10);j++){const u=-.95+j*1.9/((compact?6:10)-1);beam([x+u-.028,5.66,z],[x+u+.028,5.66,z],1.07,'steel','cyl');}
