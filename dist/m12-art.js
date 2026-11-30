@@ -135,7 +135,20 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
     box(x+q*.13,y+1.83,z+2.54,.08,.25,.08,'steel');
     box(x+q*1.10,y+1.02,z+2.52,.17,.25,.04,'red');
     box(x+q*.80,y+1.43,z-2.94,.42,.17,.055,'warm');
+    // Access step, mirror arm and rear equipment latch.
+    box(x+q*1.35,y+.73,z-1.42,.24,.085,.72,'rubber');
+    beam([x+q*1.23,y+2.03,z-1.95],[x+q*1.53,y+2.03,z-1.95],.045,'steel','cyl');
+    box(x+q*1.54,y+2.06,z-1.95,.11,.26,.23,'dark');
+    box(x+q*.60,y+1.80,z+2.56,.09,.07,.24,'steel');
+    box(x+q*1.04,y+2.72,z+2.55,.15,.15,.045,'blue');
+    for(const dz of [-2,2])for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      const lug=mesh(new T.CylinderGeometry(.022,.022,.035,6),mats.steel,x+q*1.605,y+.49+Math.cos(a)*.12,z+dz+Math.sin(a)*.12);lug.rotation.z=Math.PI/2;
+    }
   }
+  box(x,y+3.26,z+.83,1.36,.09,.31,'steel');
+  for(const q of [-1,1])box(x+q*.53,y+3.38,z+.83,.30,.15,.25,'blue');
+  box(x,y+.66,z+2.69,1.92,.11,.29,'rubber');
   box(x,y+1.16,z-2.95,1.20,.19,.06,'dark');
   for(let i=0;i<6;i++)box(x-.48+i*.19,y+1.16,z-2.99,.07,.16,.03,'steel');
   box(x,y+2.20,z+2.55,.78,.14,.03,'red');box(x,y+2.20,z+2.56,.14,.78,.03,'red');
