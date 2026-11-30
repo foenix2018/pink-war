@@ -68,6 +68,13 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
   circle(M.steel,[x,.425,z+s*.126],.20,.023,[Math.PI/2,0,0]);
   circle(M.black,[x,.425,z+s*.145],.07,.026,[Math.PI/2,0,0]);
   ring(M.steel,[x,.425,z+s*.14],.30,.022);
+  // Hub spokes and lug nuts, all on the same wheel axle.
+  for(let i=0;i<5;i++){
+   const a0=i*Math.PI*2/5;
+   box(M.dark,[.11,.031,.018],[x+Math.cos(a0)*.20,.425+Math.sin(a0)*.20,z+s*.144],[0,0,a0],.003);
+   circle(M.steel,[x+Math.cos(a0)*.105,.425+Math.sin(a0)*.105,z+s*.158],.019,.017,[Math.PI/2,0,0]);
+  }
+  for(const off of [-.066,.066])ring(M.black,[x,.425,z+off],.391,.012);
  }
  // RLH V750: proper inset grille, stacked slats, bumper rubbers and a visible registration.
  box(M.dark,[.045,.17,width*.58],[L+.006,.77,0],[],.009);
@@ -76,6 +83,12 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
  box(M.dark,[.09,.15,width*.67],[-L+.027,.57,0],[],.010);
  for(const s of [-1,1])box(M.yellow,[.019,.048,.115],[L+.016,.67,s*(W-.16)],[],.003);
  if(family==='break')for(const s of [-1,1])box(M.steel,[length*.48,.028,.04],[-.26,1.48,s*(W-.15)],[],.007);
+ // Lower chassis, exhaust outlet and independent wiper arms.
+ for(const side of [-1,1]){
+  box(M.dark,[length*.58,.07,.07],[0,.37,side*width*.31],[],.009);
+  box(M.black,[.018,.23,.024],[L-.67,1.22,side*width*.20],[0,0,-.56],.003);
+ }
+ circle(M.dark,[-L+.08,.40,width*.28],.045,.16,[0,0,Math.PI/2]);
  // Luggage hatch line and marked seat belt inserts.
  box(M.dark,[.023,.42,width-.28],[-L+.43,1.22,0],[0,0,.18],.004);
  box(M.dark,[.14,.022,.045],[-L+.045,.83,0],[],.004);
