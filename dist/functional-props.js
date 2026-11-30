@@ -66,13 +66,27 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    }
  }
  function bench(){
-  const y=Math.min(.55,H*.74);
-  box(steel,[W,.075,D],[0,y,0],[],.014);
-  box(body,[W-.07,.043,D-.07],[0,y+.055,0],[],.013);
-  for(const x of [-W*.44,W*.44])for(const z of [-D*.39,D*.39])
-    box(shadow,[.07,y-.08,.06],[x,(y-.08)*.5,z],[],.005);
-  for(const x of [-W*.44,W*.44])rod(steel,[x,y-.04,-D*.37],[x,y+.45,-D*.37],.025);
-  box(steel,[W-.11,.20,.052],[0,y+.35,-D*.37],[-.15,0,0],.009);
+  const y=Math.min(.55,H*.60),back=Math.max(.08,Math.min(.33,H-y-.08)),wood=material('wood','paintedMetal','plate');
+  for(const x of [-W*.38,W*.38]){
+   for(const z of [-D*.34,D*.34]){
+    rod(steel,[x,.045,z],[x,y-.035,z],.028);
+    box(shadow,[.12,.045,.10],[x,.024,z],[],.009);
+   }
+   rod(steel,[x,y-.04,-D*.37],[x,y+back,-D*.37],.025);
+   rod(steel,[x,y-.05,-D*.35],[x,y-.05,D*.35],.028);
+  }
+  rod(steel,[-W*.44,y-.055,0],[W*.44,y-.055,0],.025);
+  const count=4;
+  for(let i=0;i<count;i++){
+   const z=-D*.39+(i+.5)*D*.78/count;
+   box(wood,[W*.97,.055,D*.78/count-.012],[0,y,z],[],.012);
+   for(const x of [-W*.38,W*.38])cyl(steel,[x,y+.032,z],.012,.012);
+  }
+  for(let i=0;i<2;i++)box(wood,[W*.96,back*.42,.055],[0,y+back*(.35+i*.50),-D*.37],[-.12,0,0],.013);
+  for(const x of [-W*.44,W*.44]){
+   rod(steel,[x,y,D*.22],[x,y+back*.55,D*.12],.022);
+   rod(steel,[x,y+back*.55,D*.12],[x,y+back*.55,-D*.33],.022);
+  }
  }
  function bed(){
    const y=Math.min(.55,H*.48);
@@ -278,18 +292,25 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    }
  }
  function chair(){
-   const y=Math.min(H*.48,.58);
+   const y=Math.min(H*.48,.58),bw=W*.76,bh=Math.min(H*.36,H-y-.05);
    box(shadow,[W*.73,.14,D*.67],[0,y,0],[],.05);
-   box(body,[W*.76,H*.34,.12],[0,y+H*.26,D*.34],[-.16,0,0],.042);
+   box(body,[bw,bh,.12],[0,y+bh*.66,D*.34],[-.16,0,0],.042);
+   // Upholstery seam, lumbar pad, tilt linkage and independent twin casters.
+   box(shadow,[bw*.84,bh*.20,.055],[0,y+bh*.38,D*.27],[-.16,0,0],.024);
+   for(const q of [-1,1])rod(steel,[q*bw*.36,y+.06,D*.28],[q*bw*.36,y+bh*.82,D*.37],.016);
    cyl(steel,[0,y*.52,0],.053,y);
+   cyl(shadow,[0,y*.33,0],.076,y*.35);
+   box(steel,[W*.42,.08,D*.40],[0,y-.10,0],[],.013);
+   rod(steel,[0,y-.09,0],[W*.31,y-.08,-D*.12],.018);
    for(let k=0;k<5;k++){
-     const a=k*Math.PI*2/5;
-     rod(shadow,[0,.16,0],[Math.sin(a)*W*.45,.13,Math.cos(a)*D*.43],.032);
-     cyl(rubber,[Math.sin(a)*W*.45,.10,Math.cos(a)*D*.43],.06,.055,[Math.PI/2,0,0],8);
+     const a=k*Math.PI*2/5,px=Math.sin(a)*W*.39,pz=Math.cos(a)*D*.37;
+     rod(shadow,[0,.16,0],[px,.13,pz],.032);
+     for(const q of [-1,1])cyl(rubber,[px+q*.029,.065,pz],.05,.035,[0,0,Math.PI/2],8);
+     cyl(steel,[px,.12,pz],.022,.08);
    }
    for(const x of [-W*.39,W*.39]){
      rod(steel,[x,y-.10,-D*.15],[x,y+.16,D*.12],.027);
-     box(shadow,[.07,.065,D*.41],[x,y+.17,D*.02]);
+     box(shadow,[.07,.065,D*.41],[x,y+.17,D*.02],[],.014);
    }
  }
  // Distinct construction, not rounded placeholder volumes. All dimensions fit the collision hull.
