@@ -48,14 +48,14 @@ test('ambience waits for unlocked audio, reuses persistent sources and respects 
 });
 
 test('footsteps follow traveled distance, not joystick intent; jumping and lifts suppress them',()=>{
-  const {ctx,nodes}=audioMock(),ambience=createAmbience(ctx);
+  const {ctx,nodes}=audioMock(),surfaces=[],ambience=createAmbience(ctx,{footsteps:{load(){},play(surface){surfaces.push(surface);return true;},pause(){},dispose(){}}});
   let x=0;
   const move=(options={})=>{ctx.tick(.05);ambience.update(.05,{active:true,position:{x,z:0},moving:true,...options});};
   for(let i=0;i<30;i++)move();
   assert.equal(ambience.stats.steps,0,'pushing against a wall is silent');
   for(let i=0;i<18;i++){x+=.35;move();}
   assert.ok(ambience.stats.steps>=3);
-  assert.ok(nodes.some(n=>n.kind==='filter'&&n.type==='lowpass'&&n.frequency.value===950),'ground uses damp rubble steps');
+  assert.ok(surfaces.includes('concrete'),'ground selects recorded concrete steps');
   const before=ambience.stats.steps;
   for(let i=0;i<20;i++){x+=.35;move({grounded:false});}
   for(let i=0;i<20;i++){x+=.35;move({onLift:true,elevation:4});}
@@ -84,9 +84,9 @@ test('a nearby probe engages the exact RLH four-motor synthesis without new sour
 });
 
 test('environment event sources finish, context suspension schedules no creaks',()=>{
-  const {ctx,calls}=audioMock(),ambience=createAmbience(ctx,{installations:[{x:0,z:0}]});
+  const {ctx,calls}=audioMock(),samples=[],ambience=createAmbience(ctx,{installations:[{x:0,z:0}],footsteps:{load(){},play(surface){samples.push(surface);return true;},pause(){},dispose(){}}});
   for(let i=0;i<180;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},onLift:true});}
-  assert.equal(ambience.stats.creaks,1);assert.equal(ambience.stats.voices,0);
+  assert.equal(ambience.stats.creaks,1);assert.deepEqual(samples,['creak']);assert.equal(ambience.stats.voices,0);
   ctx.state='suspended';const starts=calls.starts;
   for(let i=0;i<400;i++)ambience.update(.1,{active:true});
   assert.equal(calls.starts,starts);assert.equal(ambience.playing,false);
