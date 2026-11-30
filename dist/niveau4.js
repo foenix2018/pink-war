@@ -99,10 +99,7 @@ document.addEventListener('keydown',audioReady,{once:true,capture:true});
 // Short synthesised cues for the mission beats.
 let lastPortalSource=null;
 function cue(kind){
- if(kind==='portal'){
-  if(audioCtx?.state==='running')playPortalLaser(audioCtx,'open',{source:lastPortalSource||{},listener:game?.player||{},yaw});
-  return;
- }
+ if(kind==='portal')return;
  if(!audioCtx||audioCtx.state!=='running')return;
  try{
   const now=audioCtx.currentTime,out=audioCtx.createGain();out.gain.value=.12;out.connect(audioCtx.destination);
@@ -490,7 +487,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running,area,indoor:!!L.AREAS.find(a=>a.id===area)?.roof,breach:breachLevel});}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M04 end cinematic frame:',error);endCine.skip();}
- arrivalPresentation?.sync(game,clock,running&&!completed());
+ arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M04 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}

@@ -101,10 +101,7 @@ document.addEventListener('keydown',audioReady,{once:true,capture:true});
 // Short synthesised cues for the mission beats.
 let lastPortalSource=null;
 function cue(kind){
- if(kind==='portal'){
-  if(audioCtx?.state==='running')playPortalLaser(audioCtx,'open',{source:lastPortalSource||{},listener:game?.player||{},yaw});
-  return;
- }
+ if(kind==='portal')return;
  if(!audioCtx||audioCtx.state!=='running')return;
  try{
   const now=audioCtx.currentTime,out=audioCtx.createGain();out.gain.value=.12;out.connect(audioCtx.destination);
@@ -503,7 +500,7 @@ function animation(t,frame){
  if(started){updateSubtitles(running||endCine?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running,area,indoor:!!L.AREAS.find(a=>a.id===area)?.roof});}
- arrivalPresentation?.sync(game,clock,running&&!completed());
+ arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil'});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
