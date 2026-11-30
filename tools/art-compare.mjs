@@ -24,6 +24,8 @@ const shots=[
  {n:8,zone:'fret',page:'niveau8.html',hook:'__PINK_M08',pos:[78,80],look:[-Math.PI/2,-.08]},
  {n:8,zone:'atelier',page:'niveau8.html',hook:'__PINK_M08',pos:[-30,34],look:[0,-.06]},
  {n:9,zone:'serres',page:'niveau9.html',hook:'__PINK_M09',pos:[-90,64],look:[0,-.08]},
+ {n:7,zone:'moulin-fragments',page:'foret.html',hook:'__PINK_M07',pos:[12,-20],look:[0,-.12]},
+ {n:7,zone:'facade-endommagee',page:'foret.html',hook:'__PINK_M07',pos:[50,-13],look:[0,.10]},
  {n:7,zone:'centre-medical',page:'foret.html',hook:'__PINK_M07',pos:[50,-13],look:[0,.08]},
  {n:8,zone:'facade-helix',page:'niveau8.html',hook:'__PINK_M08',pos:[72,34],look:[0,.25]},
  {n:9,zone:'jardinieres',page:'niveau9.html',hook:'__PINK_M09',pos:[28,-76],look:[-1.2,-.12]},
