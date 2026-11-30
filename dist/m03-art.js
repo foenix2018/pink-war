@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -117,7 +118,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for(let i=0;i<W*H/360;i++){const x=rand()*W,y=rand()*H,edge=Math.min(x,y,W-x,H-y)<pad*1.5;c.fillStyle=edge?'rgba(50,36,25,.22)':'rgba(50,36,25,.045)';c.fillRect(x,y,1+rand()*4,1+rand()*2);}
     c.restore();tex.needsUpdate=true;return tex;
   }
-  const sign = (lines, x, y, z, yaw, w, h, opts = {}, lit = true) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), lit ? new T.MeshBasicMaterial({ map: signTex(lines, opts), toneMapped: false }) : new T.MeshStandardMaterial({ map: ageMountedSign(signTex(lines, opts)), roughness: .83, metalness:.08 })); m.position.set(x, y, z); m.rotation.y = yaw; m.receiveShadow=!lit; return add(m); };
+  const sign = (lines,x,y,z,yaw,w,h,opts={},lit=true)=>{const rows=Array.isArray(lines)?lines:[lines];const board=createMapInfoPanel(T,{title:rows[0],subtitle:rows.slice(1).join(' · '),sector:'VESPER / SECTEUR 03',width:w,height:h,low,style:'physical',wear:lit?.30:.58});board.position.set(x,y,z);board.rotation.y=yaw;root.add(board);return board;};
 
   const signs = createSignage(T, { root, low });
   // The avenue and the city around it: shop blades, brand holograms, wayfinding towards the annex, the workshop and the freight station.

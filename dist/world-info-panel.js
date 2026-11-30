@@ -93,7 +93,7 @@ export function paintPhysicalSign(ctx,W,H,{title,subtitle='',sector='',family,we
  ctx.strokeStyle=accent;ctx.lineWidth=Math.max(1,H*.018);ctx.strokeRect(pad*.50,pad*.50,W-pad,H-pad);
  ctx.fillStyle=accent;ctx.fillRect(pad*.55,pad*.55,badge,H-pad*1.1);
  const cx=pad*.55+badge*.5,cy=H*.49,r=Math.min(badge*.35,H*.24);
- ctx.save();ctx.translate(cx,cy);ctx.fillStyle=family==='hazard'?ink:'#f3f1e7';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(2,r*.16);
+ ctx.save();ctx.translate(cx,cy);ctx.fillStyle=family==='hazard'?'#f4d45a':'#f3f1e7';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(2,r*.16);
  if(family==='hazard'){ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,r*.8);ctx.lineTo(-r,r*.8);ctx.closePath();ctx.stroke();ctx.fillRect(-r*.075,-r*.45,r*.15,r*.70);ctx.beginPath();ctx.arc(0,r*.47,r*.09,0,Math.PI*2);ctx.fill();}
  else if(family==='restricted'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();ctx.fillRect(-r*.67,-r*.13,r*1.34,r*.26);}
  else if(family==='medical'){ctx.fillRect(-r*.26,-r,r*.52,r*2);ctx.fillRect(-r,-r*.26,r*2,r*.52);}

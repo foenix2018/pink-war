@@ -41,6 +41,14 @@ export function createSignage(T, { root, low = false } = {}) {
     ? new T.MeshBasicMaterial({ map: tex, transparent, toneMapped: false, depthWrite: !additive, blending: additive ? T.AdditiveBlending : T.NormalBlending, side })
     : new T.MeshStandardMaterial({ map: tex, transparent, alphaTest: transparent ? .05 : 0, roughness: .55, metalness: .1, side }));
   const place = (m, x, y, z, yaw) => { m.position.set(x, y, z); m.rotation.y = yaw; return add(m); };
+  function attachHousing(mesh,w,h,depth=.09){
+    const material=new T.MeshStandardMaterial({color:0x394147,roughness:.72,metalness:.58});
+    const frame=new T.Mesh(new T.BoxGeometry(w+.025,h+.025,depth),material);frame.position.z=-depth/2-.012;mesh.add(frame);
+    const geo=new T.CylinderGeometry(Math.min(.024,h*.05),Math.min(.024,h*.05),.015,8);
+    const pins=new T.InstancedMesh(geo,material,4),pose=new T.Object3D();let j=0;
+    for(const x of [-w*.475,w*.475])for(const y of [-h*.45,h*.45]){pose.position.set(x,y,.012);pose.rotation.x=Math.PI/2;pose.updateMatrix();pins.setMatrixAt(j++,pose.matrix);}
+    pins.computeBoundingSphere();mesh.add(pins);
+  }
   const flicker = (mesh, rate = .93) => animated.push(t => { mesh.material.opacity = Math.sin(t * 17 + mesh.id) > rate ? .35 : 1; });
 
   // Non-powered lettering on a real plate, for industrial, transit and public
@@ -60,7 +68,7 @@ export function createSignage(T, { root, low = false } = {}) {
     g.textAlign = kanji ? 'left' : 'center'; g.textBaseline = 'middle';
     rows.forEach((row, k) => { const size = k ? H * .2 : H * (rows.length > 1 ? .4 : .5); g.font = `${k ? 700 : 900} ${Math.round(size)}px ${COND}`; g.fillStyle = k ? '#e8eef4' : color;
       const yy = rows.length === 1 ? H * .53 : k ? H * .78 : H * .42; const xx = kanji ? left : W / 2; if (k) g.fillText(row, xx, yy, W - left - 30); else glowText(g, row, xx, yy, color, 26); });
-    const m = place(plane(texture(T, c), w, h), x, y, z, yaw); if (flick && !low) flicker(m, .965); return m;
+    const m = place(plane(texture(T, c), w, h), x, y, z, yaw); if(plate)attachHousing(m,w,h); if (flick && !low) flicker(m, .965); return m;
   }
   // Vertical blade with kanji (and a small Latin line), double-sided, hanging off a facade.
   function blade(word, { color = '#ff4fa1', sub = '', w = .7, h = 2.6, x = 0, y = 0, z = 0, yaw = 0 } = {}) {
@@ -98,17 +106,17 @@ export function createSignage(T, { root, low = false } = {}) {
     // Scan lines.
     g.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = 0; yy < H; yy += 6) g.fillRect(0, yy, W, 2);
     const m = place(plane(texture(T, c), w, h, { additive: holo, side: holo ? T.DoubleSide : T.FrontSide }), x, y, z, yaw);
-    if (holo) { m.material.opacity = .85; animated.push(t => { m.material.opacity = (.7 + .15 * Math.sin(t * 2.3 + m.id)) * (Math.sin(t * 11 + m.id * 3) > .97 ? .35 : 1); m.position.y = y + Math.sin(t * .8 + m.id) * .03; }); }
+    attachHousing(m,w,h,holo?.045:.11); if (holo) { m.material.opacity = .85; animated.push(t => { m.material.opacity = (.7 + .15 * Math.sin(t * 2.3 + m.id)) * (Math.sin(t * 11 + m.id * 3) > .97 ? .35 : 1); m.position.y = y + Math.sin(t * .8 + m.id) * .03; }); }
     return m;
   }
   // Wayfinding plate: pictogram, French line, Japanese line, optional direction arrow. Lit (back-lit plate).
   // In-world wall mounted Liquid Glass information boards.
   // Coordinates and headings of the original signs are preserved.
   function wayfinding(title,{sub='',jp='',picto='arrow',arrow=0,color='#ffc890',bg='#0b0d10',w=3,h=.8,x=0,y=0,z=0,yaw=0}={}){
-    const height=Math.max(h,Math.min(1.25,w*.35));
+    const height=h;
     const direction=arrow==null?'':Math.abs(arrow)>2?'←':arrow>0.4?'↓':arrow<-.4?'↑':'→';
     const info=createMapInfoPanel(T,{
-      title,subtitle:[sub,direction].filter(Boolean).join('  '),sector:jp?('VESPER / '+jp):'VESPER / DIRECTION',
+      title,subtitle:sub,arrow:direction,picto,sector:jp?('VESPER / '+jp):'VESPER / DIRECTION',style:'physical',
       width:w,height,accent:color,low
     });
     return place(info,x,y,z,yaw);
@@ -120,7 +128,7 @@ export function createSignage(T, { root, low = false } = {}) {
     g.save(); g.translate(H * .45, H * .5); g.fillStyle = '#111'; (pictos[picto] || pictos.warn)(g, H * .2); g.restore();
     g.fillStyle = '#111'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(H * .17)}px ${COND}`; g.fillText(text, H * .8, sub ? H * .44 : H * .5, W - H * .9);
     if (sub) { g.font = `700 ${Math.round(H * .1)}px ${COND}`; g.fillText(sub, H * .8, H * .62, W - H * .9); }
-    return place(plane(texture(T, c), w, h, { emissive: false, transparent: false }), x, y, z, yaw);
+    const m=place(plane(texture(T,c),w,h,{emissive:false,transparent:false}),x,y,z,yaw);attachHousing(m,w,h,.027);return m;
   }
   return { mounted, neon, blade, advert, wayfinding, hazard, update(t) { for (const f of animated) f(t); }, stats: () => ({ ...stats }) };
 }

@@ -32,7 +32,7 @@ export function createDistrictSignage(T,{performance=false}={}){
   const material=new T.MeshStandardMaterial({map,color:poster?0xe3dccc:0xadb7b3,roughness:poster?.98:.69,metalness:poster?0:.18});materials.push(material);maps.set(key,material);return material;
  }
  return{create(text,{width=2.5,height=.85,poster=false}={}){
-  if(!poster){const board=createMapInfoPanel(T,{title:text,subtitle:'VESPER · SECTEUR 07',sector:'RÉSEAU URBAIN / INFORMATIONS',width,height:Math.max(height,.92),accent:/RESEAU|HELIX/.test(text)?'#60e5ff':'#ff4fac',low:performance});panels.push(board);count++;return board;}
+  if(!poster){const board=createMapInfoPanel(T,{title:text,subtitle:'VESPER · SECTEUR 07',sector:'RÉSEAU URBAIN / INFORMATIONS',width,height,style:'physical',wear:.58,accent:/RESEAU|HELIX/.test(text)?'#60e5ff':'#ff4fac',low:performance});panels.push(board);count++;return board;}
   const group=new T.Group();group.name='W02 / '+(poster?'notice imprimée / ':'enseigne montée / ')+text;
   const backing=new T.BoxGeometry(width+.08,height+.08,poster?.025:.11);geometry.push(backing);
   const back=new T.Mesh(backing,frame);back.position.z=-.067;group.add(back);

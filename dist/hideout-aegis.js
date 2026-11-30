@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -112,9 +113,9 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.name='AEGIS / '+m;(hidden?interior:root).add(mesh);
  }
  function sign(text,sub,x,y,z,rotation=0,w=3.4,h=.76){
-  const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');
-  c.fillStyle='#101b27';c.fillRect(0,0,512,128);c.strokeStyle='#4e96b1';c.lineWidth=4;c.strokeRect(4,4,504,120);c.fillStyle='#86e9ff';c.font='bold 39px sans-serif';c.fillText(text,20,55,472);c.fillStyle='#c4cbd9';c.font='22px monospace';c.fillText(sub,20,95,472);
-  const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;textures.push(map);const mat=new T.MeshBasicMaterial({map,toneMapped:false,side:T.DoubleSide});owned.push(mat);const g=new T.PlaneGeometry(w,h);extraGeos.push(g);const mesh=new T.Mesh(g,mat);mesh.position.set(x,y,z);mesh.rotation.y=rotation;root.add(mesh);
+  const board=createMapInfoPanel(T,{title:text,subtitle:sub,sector:'AEGIS / REFUGE',width:w,height:h,style:'physical',wear:.12,low:!!low});
+  board.position.set(x,y,z);board.rotation.y=rotation;root.add(board);
+  board.traverse(o=>{if(o.isMesh){extraGeos.push(o.geometry);owned.push(o.material);if(o.material.map)textures.push(o.material.map);}});
  }
  sign('AEGIS / COMMAND','VESPER · SECTEUR 01',-18.5,2.98,-2.09,0);
  sign('AEGIS / INTEL','RÉSEAU · SECTEUR 02',-18.5,2.98,2.09,Math.PI);

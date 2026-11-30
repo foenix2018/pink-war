@@ -159,7 +159,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // Signs are opaque unless see-through (graffiti): transparent planes would draw over the XR reading panel.
   function sign(tex, x, y, z, yaw, w, h, { lit = false, material = null, see = false } = {}) {
     if(!see&&!material&&tex?.userData?.pwInfo&&w>=1.55&&h>=.35){
-      const info=tex.userData.pwInfo,board=createMapInfoPanel(T,{...info,sector:'LIGNE 9 / RÉSEAU DE VESPER',width:w,height:Math.max(h,Math.min(w*.34,1.25)),low});
+      const info=tex.userData.pwInfo,board=createMapInfoPanel(T,{...info,sector:'LIGNE 9 / RÉSEAU DE VESPER',width:w,height:h,low,style:'physical',wear:.62});
       board.position.set(x,y,z);board.rotation.y=yaw;add(board);signs.push(board);return board;
     }
     const mat = material || (lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 })

@@ -1,3 +1,4 @@
+import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';
 
 // Geometry carrying a scan has UVs projected in metres before it is batched.
@@ -87,14 +88,8 @@ export function createM11Construction(T,root,M,{low=false}={}){
  }
  function trimSign(text,subtitle,at,yaw,w=4.8,h=1.08,style='civic'){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-  const ctx=canvas.getContext('2d'),base=style==='ordre'?'#292e31':style==='aegis'?'#ddd2b9':'#bfa88e';
-  const letters=style==='ordre'?'#e3d8c5':'#2f3b3b';
-  ctx.fillStyle=base;ctx.fillRect(0,0,512,128);
-  ctx.strokeStyle=style==='ordre'?'#87524a':'#666458';ctx.lineWidth=4;ctx.strokeRect(9,8,492,112);
-  ctx.fillStyle=letters;ctx.font='bold 37px sans-serif';ctx.fillText(text,25,59,462);
-  ctx.font='bold 16px sans-serif';ctx.fillText(subtitle,26,92,465);
-  for(let i=0;i<75;i++){ctx.globalAlpha=.17;ctx.fillStyle=i%3?'#766557':'#e9dbc5';ctx.fillRect(13+(i*107)%480,11+(i*67)%105,2+i%9,1+i%3);}
-  ctx.globalAlpha=1;
+  const ctx=canvas.getContext('2d');
+  paintPhysicalSign(ctx,512,128,{title:text,subtitle,sector:'VESPER / SECTEUR 11',family:style==='ordre'?'occupation':style==='aegis'?'aegis':undefined,wear:style==='aegis'?.23:.58});
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;owned.add(map);
   const mat=new T.MeshStandardMaterial({map,roughness:.81,metalness:.13});materials.add(mat);
   const [x,y,z]=at;
