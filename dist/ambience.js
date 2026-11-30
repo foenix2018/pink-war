@@ -57,7 +57,7 @@ export function ambienceChapter(path=''){
 }
 export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
-  const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps;
+  const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createRLHDroneAudio(ctx);
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
@@ -108,7 +108,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   }
   function footstep(metal,speed,crouched,surface){
     if(!ready()||voices.size>7)return;
-    if(surface){surfaceBank ||=createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();if(surfaceBank.play(surface,{destination:graph.master,speed,crouched,foot})){foot++;steps++;recordedSteps++;return;}}
+    if(surfaceBank){if(surfaceBank.play(surface||(metal?'metal':'concrete'),{destination:graph.master,speed,crouched,foot})){foot++;steps++;recordedSteps++;return;}}
     const recordings=rlhStepClips(ctx).filter(Boolean);
     if(recordings.length){
       const t=ctx.currentTime,source=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
@@ -119,28 +119,11 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       source.connect(filter);filter.connect(gain);const pan=connectPan(gain,(foot++%2?1:-1)*.14);
       remember(source,[source,filter,gain,...(pan?[pan]:[])]).footstep=true;source.start(t);source.stop(t+duration+.005);recordedSteps++;steps++;return;
     }
-    const t=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-    source.buffer=noiseBuffer(ctx);filter.type='lowpass';filter.frequency.value=metal?2800:950;filter.Q.value=.65;
-    const duration=metal?.16:.115,volume=(crouched?.018:.027)*clamp(speed/5,.65,1.35);
-    envelope(gain.gain,t,volume,duration);source.connect(filter);filter.connect(gain);
-    const pan=connectPan(gain,(foot++%2?1:-1)*.19);
-    remember(source,[source,filter,gain,...(pan?[pan]:[])]);
-    source.start(t,.3+random()*2);source.stop(t+duration+.01);
-    // A quiet boot sole body, with a longer metallic ring on catwalks.
-    const osc=ctx.createOscillator(),body=ctx.createGain();osc.type='sine';
-    osc.frequency.setValueAtTime(metal?245:128,t);osc.frequency.exponentialRampToValueAtTime(metal?176:66,t+duration);
-    envelope(body.gain,t,volume*.55,duration*(metal?1.35:.8));osc.connect(body);body.connect(graph.master);
-    remember(osc,[osc,body]);osc.start(t);osc.stop(t+duration*1.4);steps++;
+    // Do not generate substitute footsteps if a recording is not ready.
   }
   function creak(){
     if(!ready()||voices.size>5)return;
-    const t=ctx.currentTime,duration=1.1+random()*.9,osc=ctx.createOscillator(),gain=ctx.createGain();
-    const hz=180+random()*130;osc.type='triangle';osc.frequency.setValueAtTime(hz,t);
-    osc.frequency.exponentialRampToValueAtTime(hz*.72,t+duration);
-    gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.004,t+.28);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    osc.connect(gain);const pan=connectPan(gain,(random()*2-1)*.6);
-    remember(osc,[osc,gain,...(pan?[pan]:[])]);osc.start(t);osc.stop(t+duration+.01);creaks++;
+    if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
   function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
     if(disposed)return;
