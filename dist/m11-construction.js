@@ -280,6 +280,15 @@ export function evacuationTent(T,k,x,y,z,tag){
    rod([px+.25,y+.035,z+dz],[px-.25,y+.54,z+dz],.035);
   }
   box([px,y+.67,z-.82],[.58,.105,.51],'clothShadow');
+  // Stretcher frame, carry handles and restraint straps; same cot footprint.
+  for(const q of [-1,1]){
+   rod([px+q*.34,y+.52,z-1.24],[px+q*.34,y+.52,z+.72],.027,'edge');
+   for(const end of [-1,1]){const zz=z-.26+end*.96;rod([px+q*.34,y+.52,zz],[px+q*.34,y+.52,zz+end*.10],.031,'rubber');}
+  }
+  for(const zz of [z-.29,z+.18]){
+   box([px,y+.635,zz],[.70,.015,.072],'rubber');
+   box([px+.18,y+.649,zz],[.085,.020,.09],'edge');
+  }
  }
 }
 
