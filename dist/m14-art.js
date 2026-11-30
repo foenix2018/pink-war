@@ -123,6 +123,29 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Central lift cabin: two open landings and an animated cage between them.
  const lift=new T.Group();lift.name='Ascenseur central / cage';lift.position.set(35,44,-125);root.add(lift);
  for(const q of [-1,1])for(const k of [-1,1]){box(35+q*12,56,-125+k*10,.7,31,.7,'steel');const o=new T.Mesh(geo.box,mats.steel);o.position.set(q*4,2.5,k*4);o.scale.set(.12,5,.12);lift.add(o);}
+ // Moving cabin hardware remains on the original 8m deck. Leave both access
+ // faces clear; rails and mechanisms follow the original animation.
+ function cabinPart(x,y,z,w,h,d,m){
+  const o=new T.Mesh(geo.box,mats[m]);o.position.set(x,y,z);o.scale.set(w,h,d);lift.add(o);return o;
+ }
+ for(const q of [-1,1]){
+  cabinPart(q*3.86,.13,0,.18,.26,7.70,'steel');
+  for(const z of [-3.6,-1.2,1.2,3.6])cabinPart(q*3.86,.70,z,.12,1.12,.12,'steel');
+  for(const h of [.48,1.25])cabinPart(q*3.86,h,0,.12,.095,7.7,'steel');
+  for(const z of [-3.5,3.5]){
+   cabinPart(q*3.69,4.73,z,.40,.48,.35,'dark');
+   cabinPart(q*3.69,4.76,z,.27,.20,.38,'steel');
+  }
+  cabinPart(q*3.6,4.84,0,.34,.20,7.6,'steel');
+  cabinPart(q*3.45,4.66,0,.12,.06,6.6,'warm');
+  cabinPart(q*3.83,1.15,-2.5,.20,.37,.31,'dark');
+  cabinPart(q*3.71,1.18,-2.5,.05,.19,.18,'blue');
+ }
+ // Fixed guide rails with mounting brackets; no additional collider.
+ for(const q of [-1,1]){
+  box(35+q*4.22,57,-125,.14,30,.19,'steel');
+  for(let y=44;y<=70;y+=4)box(35+q*4.36,y,-125,.36,.15,.36,'dark');
+ }
  const lp=new T.Mesh(new T.BoxGeometry(8,.3,8),mats.grate);lp.position.y=-.15;lift.add(lp);const lc=new T.Mesh(new T.BoxGeometry(8,.22,8),mats.dark);lc.position.y=5;lift.add(lc);sign('ASCENSEUR CENTRAL',35,49,-135,9,1.3,'#90deff',{faction:'ordre'});sign('PALIER 05',35,73,-135,9,1.3,'#90deff',{faction:'ordre'});
  // Brain chamber / holographic core, segmented gantry and cooling circuits.
  const bx=105,bz=-134,by=68;box(bx,by+.4,bz,11,.8,8,'dark');ring(bx,by+1.1,bz,3.3,.25,'steel');

@@ -168,6 +168,20 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
         for(const offset of [-.94,.94])fabric(front+side*.03,wy,zz+offset,.15,1.92,.065,brushed);
         for(const offset of [-.87,.87])fabric(front+side*.03,wy+offset,zz,.17,.07,1.95,brushed);
         fabric(front-side*.10,wy-.96,zz,.42,.10,2.14,ceramic);stats.recessedWindows++;
+        // Ground-floor shop display: recessed lower glazing rail, kick plate and
+        // narrow display shelves. All construction follows the existing opening.
+        if(floor===0){
+          fabric(front+side*.08,wy-.51,zz,.15,.058,1.81,brushed);
+          fabric(front+side*.19,wy-.73,zz,.045,.30,1.79,idx%2?pastel:darkTrim);
+          for(const d of [-.57,.57])fabric(front+side*.14,wy+.13,zz+d,.09,1.13,.038,brushed);
+          if(!damaged){
+            fabric(front+side*.27,wy-.32,zz,.065,.045,1.76,stainless);
+            for(const q of [-1,1])fabric(front+side*.20,wy-.45,zz+q*.70,.06,.20,.045,stainless);
+          }else if(!low){
+            // Short surviving pieces of the broken mullion, never a fake solid glass block.
+            for(const q of [-1,1])fabric(front+side*.20,wy+.64,zz+q*.32,.035,.23,.055,brushed);
+          }
+        }
         if(!damaged&&bay%3===1)fabric(front+side*.06,wy,zz,.12,1.73,.045,brushed);
       }
       // Balconies remain outside the playable stair envelope (x = ±10.6 m).
@@ -202,7 +216,12 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     // Shutters open through a 5 m entrance, closed in side units.
     for(const zz of [z-5.4,z+5.4]){
       collisions.push({x:front,z:zz,hx:.14,hz:1.55,y:0,height:4.3,surface:'metal',kind:'closed-market-shutter'});
-      for(let yy=.6;yy<4.3;yy+=.30)thin(front,yy,zz,.23,.16,3.1,brushed);
+      for(let yy=.15;yy<4.3;yy+=.22)fabric(front,yy,zz,.20,.20,3.06,brushed);
+      // Roller shutter guide channels, weathered bottom rail and overhead roller box.
+      for(const q of [-1,1])fabric(front-side*.025,2.15,zz+q*1.52,.25,4.30,.09,darkTrim);
+      fabric(front-side*.05,.10,zz,.27,.20,3.10,oxidation);
+      fabric(front-side*.025,4.48,zz,.33,.36,3.20,darkTrim);
+      for(const q of [-1,1])fabric(front-side*.21,4.48,zz+q*1.40,.035,.25,.16,stainless);
     }
     beam([front,7.8,z-7.5],[front,7.8,z+7.5],.12,copper);
     for(let k=0;k<3;k++){

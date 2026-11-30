@@ -329,7 +329,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       }
     }
     // Market facade: rusty shutters of the closed shops on both sides of the gate.
-    for (const x of [-24, -16, 8]) piece(M.shutter, x, 0, 79.82, 5, 3.4, .06);
+    for(const x of [-24,-16,8]){
+      piece(M.shutter,x,0,79.82,5,3.4,.06);
+      for(const q of [-1,1])piece(M.steel,x+q*2.47,0,79.78,.09,3.4,.14);
+      piece(M.dark,x,3.40,79.82,5.08,.24,.25);
+      piece(M.steel,x,.03,79.77,4.90,.12,.12);
+      for(let y=.20;y<3.32;y+=.22)piece(M.steel,x,y,79.77,4.90,.021,.028);
+      for(const q of [-1,1])piece(M.dark,x+q*2.19,3.46,79.66,.19,.12,.035);
+    }
   }
 
   // ---------- Props ----------
