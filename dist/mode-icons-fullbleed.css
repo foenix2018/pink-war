@@ -1,7 +1,7 @@
 /* Pink Wars mode menu — correct full-tile artwork, without duplicate icons.
    The source atlas has four equal square quadrants; each is painted on a
    *square* span before being clipped to its enclosing responsive menu card. */
-#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home){
+#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home,.mode-hideout){
   position:relative!important;
   padding:0!important;
   overflow:hidden!important;
@@ -9,8 +9,8 @@
   display:block!important;
 }
 /* Deactivate old oversized sprite and the old Liquid Glass reflection layer. */
-#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home)::before,
-#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home)::after{
+#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home,.mode-hideout)::before,
+#lobby .intro>.mode-choice>:is(#story-open,[data-mode=training],[data-mode=arena],.gallery-home-link,.mode-home,.mode-hideout)::after{
   content:none!important;display:none!important;
   background-image:none!important;
 }
@@ -54,4 +54,21 @@
 }
 @media(prefers-reduced-motion:reduce){
  #lobby .intro>.mode-choice .pw-mode-art{transition:none!important}
+}
+
+/* AEGIS hideout — sixth mode, same full-bleed visual treatment. */
+#lobby .intro>.mode-choice .mode-hideout .pw-mode-art{
+  background-image:url("icons/pink-wars-mode-hideout.svg?v=1")!important;
+  background-size:cover!important;background-position:center!important;
+}
+#lobby:not(.story-page) .intro>.mode-choice{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#lobby:not(.story-page) .intro>.mode-choice>*,
+#lobby:not(.story-page) .intro>.mode-choice>*:nth-child(n+4){grid-column:auto!important;grid-row:auto!important}
+@media(min-width:850px){
+  #lobby:not(.story-page) .intro>.mode-choice{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  #lobby:not(.story-page) .intro>.mode-choice>*{grid-row:1!important}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:849px){
+  #lobby:not(.story-page) .intro>.mode-choice{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  #lobby:not(.story-page) .intro>.mode-choice>:is(button,a){min-height:83px!important}
 }
