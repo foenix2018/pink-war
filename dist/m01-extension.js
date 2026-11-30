@@ -207,7 +207,7 @@ export function installM01Extension(game, hooks = {}) {
       if (game.time >= hold.until) {
         const name = hold.name; hold = null; done.add(name); h.cue('stage');
         if (name === 'groupe') { say('groupeOk'); setStage('x-remise'); h.notice('GROUPE EN CHARGE · HANGAR ALIMENTÉ'); }
-        if (name === 'copie') { reads.add('registre'); lastJournal = 'registre'; afterJournal = 'copieOk'; setStage('x-depart'); deploy('sortie'); game.grantCharges(1); }
+        if (name === 'copie') { h.cue('registry-printer'); reads.add('registre'); lastJournal = 'registre'; afterJournal = 'copieOk'; setStage('x-depart'); deploy('sortie'); game.grantCharges(1); }
       }
     }
     const s = game.stage;
@@ -254,6 +254,7 @@ export function installM01Extension(game, hooks = {}) {
 
   const api = {
     get stage() { return game.stage; }, get extension() { return isExtension(game.stage); }, get prologueDone() { return prologueDone; },
+    get stationPowered() { return done.has('groupe') || prologueDone; },
     get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: X.HOLDS[hold.name] }; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },

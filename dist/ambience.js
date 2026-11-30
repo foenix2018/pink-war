@@ -55,7 +55,7 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(3|4|6|8|9|10)\b/.exec(p);return n?'m'+String(n[1]).padStart(2,'0'):'arena';
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,recordings=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps;
   const droneAudio=createRLHDroneAudio(ctx);
@@ -104,7 +104,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(graph&&audible)target(graph.master.gain,0,ctx.currentTime,.025);
     audible=false;
     for(const entry of [...voices])if(entry.footstep){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();voices.delete(entry);}
-    surfaceBank?.pause?.();droneAudio.mute();lastPosition=null;stride=0;
+    surfaceBank?.pause?.();recordings?.pause();droneAudio.mute();lastPosition=null;stride=0;
   }
   function footstep(metal,speed,crouched,surface){
     if(!ready()||voices.size>7)return;
@@ -142,7 +142,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     osc.connect(gain);const pan=connectPan(gain,(random()*2-1)*.6);
     remember(osc,[osc,gain,...(pan?[pan]:[])]);osc.start(t);osc.stop(t+duration+.01);creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false,stationPowered=false}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();return;}
@@ -151,6 +151,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     // Control-rate updates (10 Hz) avoid creating automation events every XR frame.
     if(elapsed-lastParameterUpdate>=.1){
       lastParameterUpdate=elapsed;
+      recordings?.update(graph.master,{position,yaw,stationPowered});
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
       gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
@@ -166,7 +167,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
         const proximity=clamp(1-distance/35,0,1);
         if(proximity>machinery){machinery=proximity;sourceBearing=Math.atan2(source.x-finite(position.x),-(source.z-finite(position.z)));}
       }
-      // The low 57 Hz machinery bed is separate from the authentic RLH quadrotor.
+      // The low machinery bed is separate from the authentic RLH quadrotor.
       target(graph.droneGain.gain,(.001+machinery*.007)*profile.hum,t,.3);
       if(graph.machinePan)target(graph.machinePan.pan,Math.sin(sourceBearing-finite(yaw))*.65,t,.25);
       target(graph.drone.frequency,profile.hz+Math.sin(elapsed*.4)*.3,t,.4);
@@ -192,13 +193,14 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   }
   return {
     update,footstepReady,
+    print(position,yaw){return ready()&&!!recordings?.print(position,yaw);},
     setEnabled(value){enabled=!!value;if(!enabled)mute();else if(ready()&&graph&&!audible){target(graph.master.gain,.85,ctx.currentTime,.35);audible=true;}},
     pause(){active=false;mute();},
     dispose(){
       if(disposed)return;disposed=true;active=false;
       for(const source of persistent)try{source.stop();}catch{}
       for(const entry of voices){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();}
-      voices.clear();surfaceBank?.dispose?.();droneAudio.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
+      voices.clear();recordings?.pause(true);surfaceBank?.dispose?.();droneAudio.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
     },
     get enabled(){return enabled;},
     get playing(){return ready()&&!!graph;},

@@ -29,6 +29,7 @@ import {magnifiedFov,flatSightPose} from './optics.js';
 import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playLaserImpact,playWeaponAction,setLaserAudioEnabled} from './laser-sound.js';
 import {createSaberSound} from './saber-sound.js';
 import {createAmbience} from './ambience.js';
+import {createM01RecordedAudio} from './m01-recorded-audio.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {PHOTO_SURFACES} from './photographic-surfaces.js';
 import {attachCampaignStory} from './story-chapters.js';
@@ -191,7 +192,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function audioReady(){
     if(!sound)return;
     try{
-      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio);saber=createSaberSound(audio);}
+      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio,{recordings:createM01RecordedAudio(audio)});saber=createSaberSound(audio);}
       if(audio.state!=='running')void audio.resume().catch(()=>{});
     }catch(error){console.warn('Vesper audio',error);}
   }
@@ -313,7 +314,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     if(checkpointPending&&(extension.extension?extension.writeCheckpoint():writeM01Checkpoint(game)))checkpointPending=false;
     if(!journalOpen){const later=extension.takeJournal();if(later)openJournal(later.entry,later.then);}
     subtitles.update(dt,{xr:!!xr?.active,hidden:journalOpen});
-    extArt.setPower(extension.done.includes('groupe')||extension.prologueDone);extArt.syncPickups(game.pickups,game.time,characterId==='lylu'?0x6fb8ff:0xff6fb4);
+    extArt.setPower(extension.stationPowered);extArt.syncPickups(game.pickups,game.time,characterId==='lylu'?0x6fb8ff:0xff6fb4);
     extArt.setAvailable(EXTENSION_INTERACTIONS.filter(i=>!i.log&&!i.core&&extension.available(i.id)).map(i=>i.id));
     const hold=extension.hold;holdBar.hidden=!hold;
     if(hold){holdBar.querySelector('.pw-hold-label').textContent=(hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE')+' · '+Math.ceil(hold.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
@@ -357,7 +358,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     skills.update(dt,{game});skillMenu.refresh();
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);
     const active=game.state==='playing';
-    ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:game.enemies,surface:walkingSurface(game)});
+    ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:game.enemies,surface:walkingSurface(game),stationPowered:extension.stationPowered});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
     (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
@@ -390,6 +391,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   // Short synthesised cues for the extension beats (doors, valves, engine, holds, portals).
   function extensionCue(kind){
     if(!sound||!audio||audio.state!=='running')return;
+    if(kind==='registry-printer'){if(ambientEnabled)ambience?.print(game.player,-getState().yaw);return;}
     if(kind==='portal'){playPortalLaser(audio,'open',{source:game.activePortals[0]||{},listener:game.player,yaw:-getState().yaw});return;}
     try{
       const now=audio.currentTime,out=audio.createGain();out.gain.value=.12;out.connect(audio.destination);

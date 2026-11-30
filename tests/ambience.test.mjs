@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAmbience} from '../dist/ambience.js';
+import {createM01RecordedAudio} from '../dist/m01-recorded-audio.js';
 import {playLaserShot,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio} from '../dist/laser-sound.js';
 
 function audioMock(){
@@ -47,6 +48,46 @@ test('ambience waits for unlocked audio, reuses persistent sources and respects 
   ambience.update(.05,{active:true});assert.equal(calls.starts,3);
 });
 
+test('M01 recordings follow station power, room acoustics and ambience pause', async()=>{
+  const {ctx,nodes,calls}=audioMock(),requests=[];
+  const cabinet={id:'cabinet'},printer={id:'printer'};
+  ctx.decodeAudioData=async data=>data.byteLength===4?cabinet:printer;
+  const recordings=createM01RecordedAudio(ctx,async url=>{
+    requests.push(url);
+    return {ok:true,arrayBuffer:async()=>new ArrayBuffer(url.includes('electrical-cabinet')?4:8)};
+  });
+  await recordings.ready;
+  const ambience=createAmbience(ctx,{chapter:'m01',recordings,footstepFetch:async()=>({ok:false})});
+  const move=(x,z,stationPowered,yaw=0)=>{
+    ctx.tick(.1);
+    for(let i=0;i<2;i++)ambience.update(.1,{active:true,position:{x,z},yaw,stationPowered});
+  };
+  assert.equal(requests.length,2);
+  const inRoom={x:-93,z:48},atCopy={x:-18.4,z:-83.4};
+  assert.equal(ambience.print(atCopy,0),false,'the gesture-unlocked ambience graph has not started');
+  move(inRoom.x,inRoom.z,false);
+  assert.equal(calls.starts,3,'there is no electrical sound before the cabinet is powered');
+  move(inRoom.x,inRoom.z,true);
+  const hum=nodes.find(node=>node.buffer===cabinet);
+  assert.ok(hum?.loop);
+  assert.ok(hum.connections[0].connections[0].pan.value<0);
+  move(inRoom.x,inRoom.z,true,Math.PI);
+  assert.ok(hum.connections[0].connections[0].pan.value>0);
+  move(inRoom.x,54,true);
+  ctx.tick(.12);
+  assert.ok(hum.disconnected,'the room wall prevents sound spill into the dispatch room');
+  move(atCopy.x,atCopy.z,true);
+  assert.equal(ambience.print(atCopy,0),true);
+  const print=nodes.find(node=>node.buffer===printer);
+  assert.equal(print.loop,false);
+  assert.equal(ambience.print(atCopy,0),false,'printing cannot stack voices');
+  ambience.pause();
+  ctx.tick(.12);
+  assert.ok(print.disconnected);
+  assert.equal(ambience.print(atCopy,0),false);
+  ambience.dispose();
+});
+
 test('footsteps follow traveled distance, not joystick intent; jumping and lifts suppress them',()=>{
   const {ctx,nodes}=audioMock(),ambience=createAmbience(ctx);
   let x=0;
@@ -78,7 +119,7 @@ test('a nearby probe engages the exact RLH four-motor synthesis without new sour
   assert.equal(ambience.stats.drone.motors,4);
   for(let i=0;i<10;i++){ctx.tick(.1);ambience.update(.1,{active:true,position:{x:0,z:0},probes:[]});}
   assert.equal(nodes.length,count+14);
-  assert.ok(nodes.some(n=>n.kind==='oscillator'&&n.frequency.value>56&&n.frequency.value<58),'low environmental machinery hum remains');
+  assert.ok(nodes.some(n=>n.kind==='oscillator'&&Math.abs(n.frequency.value-58)<=.31),'low environmental machinery hum remains');
   ambience.dispose();
   assert.ok(nodes.every(n=>n.disconnected),'all RLH motor nodes are released');
 });
