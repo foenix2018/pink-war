@@ -33,3 +33,9 @@ Pour chaque fichier : ID stable, titre, auteur, URL de fiche, licence et URL/ver
 
 ## Règles graphiques inchangées
 Aucun objet autonome générique, aucun cercle au sol servant seul d'objectif, ressources PBR/CC0, modélisation fonctionnelle, conservation des collisions et objectifs, optimisation mobile et comparatifs réellement exécutés.
+
+## Passe nature — 30 novembre 2026
+- Cinq fichiers importés localement : trois prises gravier (Anthousai), cascade (nsmusic), vent (florianreichelt). Voir dist/audio/cc0-nature/manifest.json et les fiches Freesound ; vent corroboré par le registre CC0 du miroir. Empreintes Git identiques au miroir.
+- Module commun : boucle de vent issue d'un fichier au lieu du bruit généré, fondu de raccord .65 s, cache par contexte, distance et panoramique de la cascade du M07. Pas de repli synthétique pour ces deux sources. Le format Ogg doit encore être testé sur les appareils cibles.
+- Les anciens pas métalliques et le mix tarmac sont documentés dans dist/audio/footsteps/PROVENANCE.md (CC BY 3.0 et CC0 pour la couche gravier). Le mix tarmac n'est pas une prise d'asphalte réelle. Conserver les crédits et les notices.
+- Les sons procéduraux de machines, drones et alarmes historiques restent à remplacer par des sources validées. Aucun remplacement audio global ni validation auditive complète n'est revendiqué.
