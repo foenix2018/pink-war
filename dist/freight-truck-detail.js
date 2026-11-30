@@ -63,8 +63,22 @@ export function createFreightTruck(T,{length=8,width=2.6,low=false,M={}}={}){
    cy(steel,[x,.48,outside],.28,.027,[Math.PI/2,0,0]);
    cy(dark,[x,.48,outside+side*.025],.075,.035,[Math.PI/2,0,0]);
    tor(steel,[x,.48,outside+side*.042],.35,.022);
+   for(let j=0;j<(low?5:8);j++){const a0=j*Math.PI*2/(low?5:8);cy(steel,[x+Math.cos(a0)*.15,.48+Math.sin(a0)*.15,outside+side*.048],.027,.023,[Math.PI/2,0,0]);}
+   tor(rubber,[x,.48,z+.075],.442,.012);tor(rubber,[x,.48,z-.075],.442,.012);
    box(dark,[1.04,.07,.12],[x,1.02,side*(halfW-.09)]);
   }
+ // Rear freight doors: seam, locking bars, hinges, step and tail lights.
+ const rear=-L/2+.065;
+ box(dark,[.032,2.01,.026],[rear,1.94,0],[],.003);
+ for(const q of [-1,1]){
+  const z=q*W*.25;
+  cy(steel,[rear-.017,1.94,z],.024,1.93);
+  for(const y of [1.12,2.75])box(steel,[.065,.10,.12],[rear-.035,y,z]);
+  box(dark,[.055,.085,.29],[rear-.038,1.52,z-q*.11]);
+  for(const y of [1.22,2.59])box(steel,[.045,.075,.22],[rear-.014,y,q*(halfW-.17)]);
+  box(trim,[.055,.19,.15],[rear-.075,.92,q*(halfW-.21)]);
+ }
+ box(steel,[.28,.085,W*.70],[rear-.08,.49,0],[],.012);
  for(let side of [-1,1]){
   const z=side*(halfW-.18);
   box(dark,[.09,.11,.25],[cabX-.54,.84,z]);
