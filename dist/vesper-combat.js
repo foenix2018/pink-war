@@ -1,3 +1,5 @@
+import {createLevelSounds} from './level-sounds.js';
+import {createCompanionCue,preloadCompanionCue} from './companion-cue.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
@@ -49,7 +51,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js';
 import {createM01ExtensionArt} from './m01-extension-art.js';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
-import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
+import {INTERACTIONS as EXTENSION_INTERACTIONS, roomAt as extensionRoomAt, ROOMS as EXTENSION_ROOMS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
 
 export function buildVesperGeometry(source,{art=false}={}){
@@ -133,7 +135,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 prologue and Archives végétales epilogue around the original quarter.
   const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,webgpu:!!renderer.backend?.isWebGPUBackend});
-  const subtitles=createSubtitles({T,camera});
+  const subtitles=createSubtitles({T,camera,onLine:line=>void companionCue.play(line),onHidden:()=>companionCue.stop()});
   const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
   if(extensionSave&&(!coreRestored||(extensionSave.savedAt||0)>(checkpoint.savedAt||0)))extension.restoreCheckpoint(extensionSave);
@@ -181,7 +183,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   gun=buildGun({mats:starterMaterials,gloves:starterGloves,makeFlash:parent=>{
     const flash=new T.Mesh(new T.SphereGeometry(.06,8,6),heroGlow);flash.visible=false;parent.add(flash);return flash;
   }});camera.add(gun);
-  let audio=null,ambience=null,saber=null;
+  let audio=null,ambience=null,saber=null,levelAudio=null;
+  const companionCue=createCompanionCue(()=>audio,()=>sound&&!journalOpen);
   const heroAudio=createHeroCapabilityAudio(()=>sound&&audio?.state==='running'?audio:null);
   let sound=true;try{const settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');sound=settings.sound!==false;}catch{}
   let ambientEnabled=sound;
@@ -191,7 +194,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function audioReady(){
     if(!sound)return;
     try{
-      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio);saber=createSaberSound(audio);}
+      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio,{recordedWorld:true});levelAudio=createLevelSounds(audio,{chapter:1,recordingsOnly:true});void preloadCompanionCue(audio);saber=createSaberSound(audio);}
       if(audio.state!=='running')void audio.resume().catch(()=>{});
     }catch(error){console.warn('Vesper audio',error);}
   }
@@ -335,7 +338,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       if(event.type==='reload'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-out');
       if(event.type==='reloaded'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-ready');
       if(event.type==='over'){
-        held=false;fireInput.reset();ambience?.pause();document.exitPointerLock?.();
+        held=false;fireInput.reset();ambience?.pause();levelAudio?.pause();companionCue.stop();document.exitPointerLock?.();
         if(xr?.active)onPauseRequest();const dialog=document.createElement('dialog');const saved=readExtensionCheckpoint(characterId)||readM01Checkpoint(characterId);
         dialog.innerHTML='<h2>SIGNAL PERDU</h2><p>ORDRE a repris le secteur.</p>'+(saved?'<button data-resume>REPRENDRE AU POINT DE CONTRÔLE</button> ':'')+'<button data-restart>REJOUER LA MISSION</button> <a href="./index.html">RETOUR AU MENU</a>';
         const go=resume=>{const url=new URL(location.href);if(resume)url.searchParams.set('resume','1');else url.searchParams.delete('resume');location.assign(url.href);};
@@ -358,6 +361,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);
     const active=game.state==='playing';
     ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:game.enemies,surface:walkingSurface(game)});
+    const acousticRoom=extensionRoomAt(p.x,p.z);levelAudio?.update(dt,{active:active&&sound&&ambientEnabled&&!journalOpen,area:acousticRoom,indoor:!!EXTENSION_ROOMS.find(r=>r.id===acousticRoom&&r.ceiling>0)});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
     (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
@@ -374,7 +378,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   function finishMission(){
     portalAudio.closeAll();
-    if(completed)return;completed=true;held=false;ambience?.pause();document.exitPointerLock?.();
+    if(completed)return;completed=true;held=false;ambience?.pause();levelAudio?.pause();companionCue.stop();document.exitPointerLock?.();
     const dialog=document.createElement('dialog');dialog.id='end-dialog';
     const p=document.createElement('p');p.textContent=M01_ENDING.text[characterId];clearExtensionCheckpoint(characterId);
     dialog.innerHTML='<h2>LE DERNIER SIGNAL</h2><button id="retry-button">RETOUR AU MENU</button>';dialog.insertBefore(p,dialog.querySelector('#retry-button'));
@@ -461,7 +465,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     cycle(delta=1){game.cycleWeapon(delta);},
     select(index){game.selectWeapon(index);},
     interact:onInteract,
-    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);ambience?.pause();saber?.update({active:false});},
+    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);ambience?.pause();levelAudio?.pause();companionCue.stop();saber?.update({active:false});},
     resume(){held=false;fireInput.reset();if(game.state==='playing'){audioReady();}},
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){

@@ -1,3 +1,4 @@
+import {mountSignHardware} from './spatial-sign-hardware.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createServiceInfrastructure,WORKSHOP_EQUIPMENT,STREET_BLADES,createStreetSignSupports} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -109,7 +110,7 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for(let i=0;i<W*H/360;i++){const x=rand()*W,y=rand()*H,edge=Math.min(x,y,W-x,H-y)<pad*1.5;c.fillStyle=edge?'rgba(50,36,25,.22)':'rgba(50,36,25,.045)';c.fillRect(x,y,1+rand()*4,1+rand()*2);}
     c.restore();tex.needsUpdate=true;return tex;
   }
-  const sign = (lines, x, y, z, yaw, w, h, opts = {}, lit = true) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), lit ? new T.MeshBasicMaterial({ map: signTex(lines, opts), toneMapped: false }) : new T.MeshStandardMaterial({ map: ageMountedSign(signTex(lines, opts)), roughness: .83, metalness:.08 })); m.position.set(x, y, z); m.rotation.y = yaw; m.receiveShadow=!lit; return add(m); };
+  const sign = (lines, x, y, z, yaw, w, h, opts = {}, lit = true) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), lit ? new T.MeshBasicMaterial({ map: signTex(lines, opts), toneMapped: false }) : new T.MeshStandardMaterial({ map: ageMountedSign(signTex(lines, opts)), roughness: .83, metalness:.08 })); m.position.set(x, y, z); m.rotation.y = yaw; m.receiveShadow=!lit;if(!lit)mountSignHardware(T,root,{x,y,z,yaw,w,h,low}); return add(m); };
 
   const signs = createSignage(T, { root, low });
   // The avenue and the city around it: shop blades, brand holograms, wayfinding towards the annex, the workshop and the freight station.
@@ -412,6 +413,7 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
     createMedicalPartitions(T,root,M,{low});
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
+    for(const o of extraObstacles().filter(o=>o.kind==='quality-furnishing')){const p=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y,o.z);root.add(p);}
     for(const o of COMBAT_STATIONS){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);}
     const contacts=createGroundOcclusion(T,root,sectorObstacles(sector.meta,extraObstacles()),{compact:low,floor:.025});stats.contactOcclusion=contacts.stats();
     const wet=worldFx.water({color:0x182c39,puddle:true,refraction:false,opacity:.68}),puddles=new T.InstancedMesh(new T.CircleGeometry(1,low?16:24),wet,5),pose=new T.Object3D();

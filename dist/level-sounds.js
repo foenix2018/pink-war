@@ -32,6 +32,25 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // How loud each bed is in each area, per chapter (0 = silent). Anything not listed falls back to "outdoors".
 const OUTDOOR={rain:1,rainRoof:0,wind:1,city:1,electric:.15,reactor:.12,fans:0,hangar:0,machinery:.1};
 const ROOMS={
+  1:{
+    cour:{rain:0,rainRoof:0,wind:.7,city:.18,electric:0,reactor:0,fans:0,hangar:0,machinery:0},
+    couloir:{rain:0,rainRoof:0,wind:0,city:.04,electric:0,reactor:0,fans:.15,hangar:0,machinery:0},
+    technique:{rain:0,rainRoof:0,wind:0,city:0,electric:0,reactor:0,fans:.35,hangar:0,machinery:.6},
+    cta:{rain:0,rainRoof:0,wind:0,city:0,electric:0,reactor:0,fans:.4,hangar:0,machinery:0},
+    vestiaires:{rain:0,rainRoof:0,wind:0,city:0,electric:0,reactor:0,fans:.09,hangar:0,machinery:0},
+    remise:{rain:0,rainRoof:0,wind:.1,city:.08,electric:0,reactor:0,fans:0,hangar:.65,machinery:.12},
+    serveur:{rain:0,rainRoof:0,wind:0,city:0,electric:0,reactor:0,fans:.85,hangar:0,machinery:0},
+    serre:{rain:0,rainRoof:0,wind:.3,city:.04,electric:0,reactor:0,fans:0,hangar:0,machinery:0}
+  },
+  2:{
+    marche:{rain:0,rainRoof:.65,wind:.12,city:.45,electric:0,reactor:0,fans:.10,hangar:.28,machinery:0},
+    dispensaire:{rain:0,rainRoof:.35,wind:0,city:.10,electric:0,reactor:0,fans:.25,hangar:0,machinery:0},
+    radio:{rain:0,rainRoof:.30,wind:0,city:.05,electric:0,reactor:0,fans:.55,hangar:0,machinery:0},
+    couloir:{rain:0,rainRoof:.3,wind:0,city:.08,electric:0,reactor:0,fans:.12,hangar:0,machinery:0},
+    tour:{rain:0,rainRoof:.45,wind:.05,city:.18,electric:0,reactor:0,fans:.35,hangar:.28,machinery:0},
+    coffre:{rain:0,rainRoof:.15,wind:0,city:0,electric:0,reactor:0,fans:1,hangar:0,machinery:0},
+    quai:{rain:0,rainRoof:.7,wind:.22,city:.25,electric:0,reactor:0,fans:0,hangar:.65,machinery:.22}
+  },
   3:{
     'usine':{rain:0,rainRoof:.8,wind:.1,city:.15,electric:.25,reactor:0,fans:0,hangar:.5,machinery:1},
     'depot':{rain:0,rainRoof:.9,wind:.1,city:.2,electric:.15,reactor:0,fans:0,hangar:.6,machinery:.35},
@@ -53,6 +72,8 @@ const ROOMS={
 };
 // Events: which slot, the gap in seconds between two of them, and where they can happen.
 const EVENTS={
+  1:[{slot:'server-blip',gap:[18,36],where:a=>['cta','serveur'].includes(a.id),level:.22}],
+  2:[{slot:'thunder-distant',gap:[35,80],where:a=>a.outdoor,level:.4},{slot:'server-blip',gap:[18,40],where:a=>['radio','coffre'].includes(a.id),level:.22},{slot:'electric-arc',gap:[20,45],where:a=>a.outdoor,level:.22}],
   3:[
     {slot:'thunder-distant',gap:[28,70],where:a=>a.outdoor,level:.55},
     {slot:'siren-distant',gap:[30,60],where:a=>a.outdoor,level:.35},
@@ -75,11 +96,11 @@ const BED_LEVEL={rain:.2,rainRoof:.12,wind:.07,city:.07,electric:.035,reactor:.1
 export function bedLevels(chapter,area,indoor){
   const rooms=ROOMS[chapter]||{},room=rooms[area];
   if(room)return {...room};
-  const out={...OUTDOOR};if(indoor){out.rain=0;out.rainRoof=.8;out.wind*=.1;out.city*=.3;}
+  const out={...OUTDOOR};if(chapter===1){out.rain=0;out.city=.18;out.wind=.65;out.reactor=0;out.electric=0;out.machinery=0;if(indoor){out.wind=.02;out.city=.04;out.fans=.1;return out;}}if(indoor){out.rain=0;out.rainRoof=.8;out.wind*=.1;out.city*=.3;}
   return out;
 }
 
-export function createLevelSounds(ctx,{chapter=3,fetchImpl=globalThis.fetch,base='./assets/sfx/',seed=20261119}={}){
+export function createLevelSounds(ctx,{chapter=3,fetchImpl=globalThis.fetch,base='./assets/sfx/',seed=20261119,recordingsOnly=false}={}){
   const events=EVENTS[chapter]||[];
   let rng=seed>>>0;const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;};
   const between=([a,b])=>a+(b-a)*random();
@@ -135,10 +156,11 @@ export function createLevelSounds(ctx,{chapter=3,fetchImpl=globalThis.fetch,base
   }
   // A bed is built only while it is audible, and released once it has faded out.
   function ensureBed(bed){
-    if(bed.node)return;
-    const file=files.get(bed.slot);let node;
+    const file=files.get(bed.slot);
+    if(bed.node&&file&&!bed.node.file)releaseBed(bed);
+    if(bed.node)return;let node;
     if(file){const s=ctx.createBufferSource();s.buffer=file;s.loop=true;const out=ctx.createGain();s.connect(out);s.start();node={out,sources:[s],file:true};}
-    else node=SYNTH[bed.key]();
+    else if(!recordingsOnly)node=SYNTH[bed.key]();else return;
     node.out.gain.value=0;node.out.connect(master);bed.node=node;
   }
   function releaseBed(bed){
@@ -166,6 +188,7 @@ export function createLevelSounds(ctx,{chapter=3,fetchImpl=globalThis.fetch,base
     if(!ctx||ctx.state!=='running')return;
     const t=ctx.currentTime+.02,file=files.get(slot);
     if(file){const s=ctx.createBufferSource();s.buffer=file;s.playbackRate.value=.94+random()*.12;const g=ctx.createGain();g.gain.value=level*.5;const p=pan(random()*1.4-.7);s.connect(g);(p?(g.connect(p),p.connect(master)):g.connect(master));s.start(t);voices.add(s);s.onended=()=>voices.delete(s);return;}
+    if(recordingsOnly)return;
     const g=ctx.createGain();g.gain.value=1;g.connect(master);const len=EVENT_SYNTH[slot]?.(g,t,level);
     if(len)setTimeout?.(()=>{try{g.disconnect();}catch{}},(len+.5)*1000);
   }
@@ -187,9 +210,9 @@ export function createLevelSounds(ctx,{chapter=3,fetchImpl=globalThis.fetch,base
     }
     if(!active)return;
     elapsed+=dt;
-    const where={id:area,outdoor:!indoor&&(!ROOMS[chapter]?.[area]||area==='gare'||area==='quai'||area==='cour')};
+    const where={id:area,outdoor:!indoor};
     events.forEach((e,i)=>{nextAt[i]-=dt;if(nextAt[i]>0)return;nextAt[i]=between(e.gap);if(e.where(where))playEvent(e.slot,e.level);});
   }
-  return {update,stats:()=>({beds:Object.values(beds).filter(b=>b.node).map(b=>b.key),files:[...files.keys()],voices:voices.size}),
+  return {update,pause(){if(master)master.gain.setTargetAtTime(0,ctx.currentTime,.025);},stats:()=>({beds:Object.values(beds).filter(b=>b.node).map(b=>b.key),files:[...files.keys()],recordingsOnly,voices:voices.size}),
     dispose(){disposed=true;for(const b of Object.values(beds))releaseBed(b);for(const v of voices){try{v.stop();}catch{}}try{master?.disconnect();}catch{}}};
 }

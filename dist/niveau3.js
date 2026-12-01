@@ -1,3 +1,4 @@
+import {createCompanionCue,preloadCompanionCue} from './companion-cue.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -88,8 +89,8 @@ function audioReady(){
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();audioCtx.resume?.().catch?.(()=>{});
-  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx);
-  cityBed=createLevelSounds(audioCtx,{chapter:3});
+  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{recordedWorld:true});void preloadCompanionCue(audioCtx);
+  cityBed=createLevelSounds(audioCtx,{chapter:3,recordingsOnly:true});
  }catch(error){console.warn('M03 audio',error);}
 }
 document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
@@ -130,6 +131,7 @@ function showStage(index,s){
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
+const companionCue=createCompanionCue(()=>audioCtx,()=>enableAudio&&!paused&&!reading);
 const comms=createHologramComms();
 function say(id){for(const line of linesFor(id,characterId,choice))subtitles.push(line);}
 function updateSubtitles(dt){
@@ -140,7 +142,7 @@ function updateSubtitles(dt){
  if(subtitlePlane)subtitlePlane.visible=!!(subtitle&&xr?.active&&!reading);
 }
 function drawSubtitle(line){
- comms.push(line);
+ comms.push(line);void companionCue.play(line);
  const box=$('subtitle');box.innerHTML='';const who=document.createElement('b');who.textContent=line.speaker?.name||line.who.toUpperCase();who.style.color=line.speaker?.color||'#fff';
  box.append(who,document.createTextNode(' '+line.text));
  if(!subtitlePlane)return;
@@ -231,7 +233,7 @@ function syncDevices(){
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id)||(it.id==='ines'&&mission.stage>0)||(it.id==='treuil'&&done.has('treuil'))||(it.id==='barriere'&&done.has('barriere')));
 }
 function finishMission(){
- running=false;ambience?.pause?.();document.exitPointerLock?.();
+ running=false;ambience?.pause?.();cityBed?.pause();companionCue.stop();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,3)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Convoi <em>des Oubliés</em>';
@@ -497,7 +499,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||endCine?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running,area,indoor:!!L.AREAS.find(a=>a.id===area)?.roof});}
+  cityBed?.update(dt,{active:running&&enableAudio&&!paused&&!reading,area,indoor:!!L.AREAS.find(a=>a.id===area)?.roof});}
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil'});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
@@ -522,7 +524,7 @@ function resize(){
 }
 function pauseMission(){heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
- if(!running||paused)return;paused=true;running=false;ambience?.pause?.();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
+ if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.pause();companionCue.stop();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
 }
 function unpauseMission(){

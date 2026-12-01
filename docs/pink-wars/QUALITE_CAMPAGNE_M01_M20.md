@@ -1,0 +1,8 @@
+# Qualité spatiale et sonore — campagne M01 à M20
+## Règles bloquantes
+Des espaces de mission construits, des couloirs et des portes, des salles de recherche identifiables, des couvertures de combat, des interactions portées par des objets, des collisions fiables et des décors adaptés au récit. Aucune primitive brute comme objet final. Préserver les espaces extérieurs justifiés, le cheminement et les checkpoints.
+Audio : ressources réutilisables documentées, privilégier CC0, pas de remplacement synthétique des nouvelles ambiances. Sons de GAB-1 et CAR-14 différenciés, sans couvrir les dialogues.
+Validation : contrôler les collisions et objectifs, tester FPS/TPS, mobile et drone avant production. Les renforts doivent arriver par le portail électrique validé M02 ou être déjà présents. Les anciens sons de combat et événements narratifs doivent faire l'objet d'un audit séparé, notamment leurs fallbacks.
+## Lot initial M01–M03
+M01 : station et archives déjà structurées (15 zones, 13 portes). M02 : enclave et tour (10 zones, 10 portes). M03 : 12 secteurs dont annexe, atelier, dépôt et usine. Le lot conserve ces architectures; ajoute des équipements fonctionnels là où le filtre géométrique l'autorise, de la signalétique métallique avec fixation et des ambiances zonées provenant des fichiers CC0 déjà présents dans assets/sfx/CREDITS.md. Les sons Gaby/Cara sont une variante de vitesse du bip CC0 terminal_01, pas des voix générées. Les ambiances et pas synthétiques de secours sont neutralisés dans les trois chapitres; les anciens sons de combat et événements ne sont pas déclarés intégralement audités.
+Les chapitres 4 à 20 restent à inspecter individuellement. Les tests ne remplacent pas un parcours visuel.

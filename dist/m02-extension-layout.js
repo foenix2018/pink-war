@@ -1,3 +1,4 @@
+import {qualityFurnishings} from './spatial-quality-layout.js';
 import {chapterCovers} from './fps-level-layout.js';
 import {enclaveLifeSolids} from './m02-life-layout.js';
 // M02 « Sous les Néons » — extension of the existing street (Tome II M02: enclave secourue → galerie marchande →
@@ -171,5 +172,8 @@ export const HOLD_WAVES = Object.freeze({ grille: [[2, 'grille1'], [12, 'grille2
 
 export function extensionObstacles({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m02'), ...walls(), ...props(), ...enclaveLifeSolids(), ...CEILINGS, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const base=[...chapterCovers('m02'), ...walls(), ...props(), ...enclaveLifeSolids(), ...CEILINGS, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const doorPoints=DOORS.map(d=>({x:d.axis==='x'?d.centre:d.fixed,z:d.axis==='x'?d.fixed:d.centre,radius:d.width/2+1}));
+  const protectedPoints=[...INTERACTIONS,...doorPoints,...Object.values(STAGE).map(s=>s.checkpoint),...Object.values(ENCOUNTERS).flatMap(e=>[...e.units,e.portal]),...SUPPLIES];
+  return [...base,...qualityFurnishings('m02',base,protectedPoints)];
 }
