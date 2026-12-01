@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mix as m17,SOURCES as a} from '../dist/m17-acoustics.js';import {mix as m18,SOURCES as b} from '../dist/m18-acoustics.js';import {mix as m19,SOURCES as c} from '../dist/m19-acoustics.js';import {mix as m20,SOURCES as d} from '../dist/m20-acoustics.js';
+const player=s=>({x:s.x,z:s.z,elevation:s.y-1.55});
+test('M17 relay power',()=>{const p=player(a[0]);assert.equal(m17(p).sources.length,0);assert.ok(m17(p,0,{done:['s4-0']}).sources.length);});
+test('M18 energetic shaft isolation',()=>{const p=player(b.find(s=>s.id==='energy-cooling'));assert.ok(m18(p).sources.length);assert.equal(m18(p,0,{done:['wave-b']}).sources.length,0);});
+test('M19 Alpha cooling shutdown',()=>{const p=player(c.find(s=>s.room==='sector-2'));assert.ok(m19(p).sources.length);assert.equal(m19(p,0,{done:['s2-1']}).sources.length,0);});
+test('M20 separation sequence and quiet final',()=>{const p=player(d.find(s=>s.id==='story-7-0'));assert.equal(m20(p).sources.length,0);assert.ok(m20(p,0,{done:['s7-0']}).sources.length);assert.equal(m20(p,0,{done:['s7-0','s7-2']}).sources.length,0);assert.equal(m20({x:105,z:-130,elevation:12},0,{done:['s7-0','s7-2']}).sources.length,0);});
