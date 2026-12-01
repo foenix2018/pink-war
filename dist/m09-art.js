@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { createWorldEffects } from './webgpu-world-fx.js';
@@ -10,7 +11,7 @@ import {createGardenControlDisplays} from './m09-control-displays.js';
 import {gardenGeometrySectors} from './m09-geometry.js';
 import {gardenAqueduct,gardenBasinMap} from './m09-water.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
-import {DATA,INTERACTIONS,DOORS,STAGE_INDEX} from './m09-layout.js';
+import {DATA,INTERACTIONS,DOORS,STAGE_INDEX,midChapterSpaces} from './m09-layout.js';
 
 const scans={
  stone:{name:'concrete_wall_006',scale:.23},
@@ -23,6 +24,7 @@ const scans={
 // on WebGPU; the same model remains available with ordinary materials on WebGL.
 export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClose=()=>{},characterId='ghju',reunion=false}={}){
  const low=quality==='low',root=new T.Group();root.name='N09 · Les Jardins suspendus · Blender';scene.add(root);
+ const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
  const clock=T.TSL.uniform(0),materials=new Map(),devices=new Map(),portals=[],falls=[],waters=[],mist=[],beams=[];
  const ownedGeometry=new Set(),textures=new Set(),finePlants=[];
  let compiled=null,downloadBytes=0,janus=true,disposed=false,skyMap,equipment,geometrySectors=0;

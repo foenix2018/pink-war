@@ -132,17 +132,69 @@
     {
       "chapter": 14,
       "sector": "pink",
-      "reason": "Protect existing core machinery and mission; bespoke interior redesign required"
+      "reason": "Layout candidate is accessible in structural checks; actual in-game appearance and interactions require visual review.",
+      "structuralState": "candidate-found-and-access-checked",
+      "visualState": "pending"
     },
     {
       "chapter": 16,
       "sector": "access",
-      "reason": "Existing sas geometry leaves no safe footprint"
+      "reason": "Layout candidate is accessible in structural checks; actual in-game appearance and interactions require visual review.",
+      "structuralState": "candidate-found-and-access-checked",
+      "visualState": "pending"
     },
     {
       "chapter": 20,
       "sector": "sector-7",
-      "reason": "Existing story fixtures/gates; bespoke redesign required"
+      "reason": "Layout candidate is accessible in structural checks; actual in-game appearance and interactions require visual review.",
+      "structuralState": "candidate-found-and-access-checked",
+      "visualState": "pending"
     }
-  ]
+  ],
+  "structuralEvidence": {
+    "date": "2026-12-01",
+    "method": "Executed planner and actual collision/render calls from repository source; checked coverage, guide/objective clearance and flood access to authored doorways. Not a browser visual review.",
+    "chapters": [
+      13,
+      14,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "resolvedLayoutCandidates": [
+      {
+        "chapter": 13,
+        "sector": "archives"
+      },
+      {
+        "chapter": 14,
+        "sector": "pink"
+      },
+      {
+        "chapter": 16,
+        "sector": "access"
+      },
+      {
+        "chapter": 20,
+        "sector": "sector-7"
+      }
+    ],
+    "exceptions": [
+      {
+        "chapter": 14,
+        "sectors": [
+          "lift",
+          "core"
+        ]
+      },
+      {
+        "chapter": 20,
+        "sectors": [
+          "sector-8"
+        ]
+      }
+    ]
+  }
 }

@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
@@ -16,7 +17,7 @@ import {createLevelNeons} from './level-neons.js';
 // with its catwalk, drone hangar, server workshop, maintenance passage, the stabiliser ring around the violet breach
 // and the guardian's gantry. Merged geometry with world UVs (CC0 sets already shipped), instanced pieces, a small pool
 // of point lights moved to the nearest fixtures, the breach (beam, rings, sparks) driven by breach(v), shared signage.
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt } from './m04-layout.js';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js';
 import { createSignage } from './signage.js';
 import {createFunctionalProp} from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -373,6 +374,8 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   return {
     root, M, sun:moon, openPortal,get ready(){return Promise.all([photo.ready,station.ready]);},
     build(obstacles) {
+      obstacles=obstacles.filter(o=>!o.id?.startsWith('s4-'));
+      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});

@@ -9,7 +9,7 @@ export function renderCampaignSpaces(plan,{box,beam,sign,light,compact=false,flo
  }
  for(const p of plan.doors){
   const {x,z,y,axis,gap,h}=p,along=axis==='x',B=(u,v,n,w,hh,d,m)=>box(x+(along?u:n),y+v,z+(along?n:u),along?w:d,hh,along?d:w,m);
-  const w=p.style==='shelter'?1.10:gap/2,doorH=h-.16;
+  const w=p.style==='shelter'?Math.min(1.10,gap*.40):gap/2,doorH=h-.16;
   // Visible open sliding leaves recessed beside the clear aperture, rails, handles and access reader.
   for(const q of [-1,1]){
    B(q*(gap/2+.08),h/2,0,.16,h,.30,'steel');

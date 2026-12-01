@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import { chapterCovers } from './fps-level-layout.js';
 // CHAPITRE 08 — « Les ordres de JANUS » (bible, Acte II, chapitre 8). Le complexe industriel JANUS / HELIX de Vesper,
 // la nuit, d’après la carte de level design : 01 entrée de service (sud-ouest), 02 quai de livraison et contrôles
@@ -152,7 +153,7 @@ export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
   return d.axis === 'x' ? box('door', d.centre - half, d.centre + half, d.fixed - .3, d.fixed + .3, 0, d.height + 2, extra) : box('door', d.fixed - .3, d.fixed + .3, d.centre - half, d.centre + half, 0, d.height + 2, extra);
 }
-export function buildCollisions({ open = [] } = {}) {
+function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
   return [...chapterCovers('m08'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.2 }));
@@ -222,3 +223,7 @@ export const STAGES = Object.freeze([
   stage('fin', 'LES ORDRES DE JANUS', 'Les preuves sont chez AEGIS.', { x: LIFT.x, z: LIFT.z, yaw: Math.PI })
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:8,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ateliers","bench","JANUS / INSTRUMENTATION"],["archives","archive","HELIX / CONSERVATION"],["securite","server","ORDRE / VIDÉOSURVEILLANCE"]],reserved});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}

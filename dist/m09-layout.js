@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // The same metric plan builds the Blender model, physics and mission route.
 import {DATA} from './m09-data.js';
 export {DATA};
@@ -30,7 +31,7 @@ export function createTraversal(){
   navigation:{edge:-164,size:165,surface:height},bounds:{min:-162,max:162}};
 }
 export const DOORS=Object.freeze([{id:'access',x:-105,z:115,y:10,width:8,height:8.5}]);
-export function buildCollisions({open=[]}={}){
+function baseBuildCollisions({open=[]}={}){
  return[...DATA.colliders.map(b=>({...b})),...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
 }
 export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>({...i})));
@@ -65,3 +66,7 @@ export const ENCOUNTERS=Object.freeze({
  liberation:[{form:'brute',x:85,z:2},{form:'stalker',x:100,z:7},{form:'probe',x:94,z:-9}],
  extraction:[{form:'probe',x:93,z:72},{form:'stalker',x:110,z:91}]
 });
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=DATA.links.flatMap(l=>{const [a,b]=linkEnds(l),n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/1.5);return Array.from({length:n+1},(_,i)=>{const p=linkPoint(l,i/n);return [p.x,p.height,p.z]});});midSpacesCache=planMidChapter({chapter:9,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["research","bench","PINK / ANALYSES BOTANIQUES"],["pavilion","bench","JANUS / CULTURES"],["control","server","ORDRE / DISTRIBUTION OPTIQUE"],["extraction","control","AEGIS / LOGISTIQUE"]],routes});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}

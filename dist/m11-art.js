@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -13,6 +14,7 @@ import {createVesperBuildings} from './vesper-altitude.js';
 
 export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId='ghju'}={}){
  const low=quality==='low',root=new T.Group();root.name='Vesper · La Traversée';scene.add(root);
+ const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
  scene.background=new T.Color(0x79506b);
  scene.fog=new T.FogExp2(0x85607d,.0038);
  const sun=new T.DirectionalLight(0xffcca9,2.18);

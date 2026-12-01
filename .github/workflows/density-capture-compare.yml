@@ -1,0 +1,41 @@
+name: Real game before-after captures
+on:
+  push:
+    branches:
+      - release/campaign-density-batch-04-20261201
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    env:
+      PW_BEFORE_SHA: a613ade8eb5aa989cf7ac42cb9555772bf2d0910
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a613ade8eb5aa989cf7ac42cb9555772bf2d0910
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 --directory before/dist > /tmp/pw-before.log 2>&1 &
+          python3 -m http.server 4174 --directory dist > /tmp/pw-after.log 2>&1 &
+          node tools/compare-density-captures.mjs http://127.0.0.1:4173/ http://127.0.0.1:4174/ ${{ matrix.chapter }} captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pink-wars-m${{ matrix.chapter }}-avant-apres
+          path: captures/

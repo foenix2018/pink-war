@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // LIGNE 9 — « La Ligne Noyée » (campaign mission M05, Tome II W05 / B05 / B06, storyboard 05A–05C).
 // Pure data shared by the renderer, the mission flow and the tests: rooms, walls, doors, water, props,
@@ -256,7 +257,7 @@ export const STAGES = Object.freeze([
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
 
 // Collision world for a mission state: open doors and drained water are left out.
-export function buildCollisions({ open = [], drained = [] } = {}) {
+function baseBuildCollisions({ open = [], drained = [] } = {}) {
   const openSet = new Set(open), drainedSet = new Set(drained);
   return [
     ...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
@@ -322,3 +323,7 @@ export function keepPressure(game, ids, { range = PRESSURE_RANGE, spread = 2.5 }
   }
   return pressed;
 }
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:5,areas:ROOMS,base:baseBuildCollisions({open:DOORS.map(d=>d.id),drained:[]}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:[],stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hall","control","GUICHETS / RÉGULATION"],["halles","archive","HALLES / RÉSERVES"],["quai","control","QUAI 9 / EXPLOITATION"]],reserved});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}

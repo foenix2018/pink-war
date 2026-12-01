@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -17,7 +18,7 @@ import {createLevelNeons} from './level-neons.js';
 // Blender models (tools/blender/m08_assets.py): the JANUS tower and its glowing core, the round supervision chamber,
 // the AEGIS dish, the HELIX archive racks, the assembly arms, the JANUS semi-trailers, the roof coolers. Around them:
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT } from './m08-layout.js';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces } from './m08-layout.js';
 import { createSignage } from './signage.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -459,6 +460,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady]); },
     build(obstacles) {
+      obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
+      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       buildGrounds(); buildDecks(); buildWalls(obstacles); for (const o of obstacles) dress(o); loadModels();
       buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();

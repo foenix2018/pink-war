@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // CHAPITRE 07 — « Mémoires locales » : la forêt des Sources jouée avec le moteur de combat commun (ArenaGame).
 // La géographie (relief, rivière, gué, moulin, aqueducs, cascade, grotte, Centre de la Cascade, cour d'extraction)
 // est celle de foret.js et de la carte du chapitre ; ce module en tire ce dont le moteur a besoin : le sol marchable
@@ -81,13 +82,13 @@ function vegetation() {
   return out;
 }
 let cached = null;
-export function buildCollisions() {
+function baseBuildCollisions() {
   if (!cached) cached = [...cliff(), ...caveWalls(), ...built(), ...vegetation()].map(o => Object.freeze({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.1 }));
   return cached;
 }
 
 // Spots placed by hand are nudged, at load, to the nearest free ground: a unit never spawns inside a trunk or a pier.
-function blocked(x, z, m) { return buildCollisions().some(b => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); return Math.abs(dx * c - dz * s) < b.hx + m && Math.abs(dx * s + dz * c) < b.hz + m; }); }
+function blocked(x, z, m) { return baseBuildCollisions().some(b => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); return Math.abs(dx * c - dz * s) < b.hx + m && Math.abs(dx * s + dz * c) < b.hz + m; }); }
 export function freeSpot(x, z, m = 1) {
   if (!blocked(x, z, m)) return { x, z };
   for (let r = .5; r <= 10; r += .5) for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2, px = Math.round((x + Math.cos(t) * r) * 10) / 10, pz = Math.round((z + Math.sin(t) * r) * 10) / 10; if (!blocked(px, pz, m)) return { x: px, z: pz }; }
@@ -154,3 +155,7 @@ export const STAGES = Object.freeze([
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
 export { POOL, CENTRE, COURT };
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
+export function buildCollisions(){return [...baseBuildCollisions(),...chapterSpaceCollisions(midChapterSpaces())];}

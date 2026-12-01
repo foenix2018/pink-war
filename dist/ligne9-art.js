@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -14,7 +15,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 // few point lights moved to the fixtures nearest to the camera, so that hundreds of tubes, cages and battery
 // lamps light the scene with a fixed budget. Power states (off / emergency) drive tubes, ambient and fog.
 // Magenta stays reserved to the phase signature of the JANUS-9 anchor (Tome II §22).
-import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt } from './ligne9-layout.js';
+import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt, midChapterSpaces } from './ligne9-layout.js';
 
 import {createFunctionalProp} from './functional-props.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -966,6 +967,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   return {
     root, M,
     build(collisions) {
+      collisions=collisions.filter(o=>!o.id?.startsWith('s5-'));
+      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
       for (const o of collisions) dress(o);

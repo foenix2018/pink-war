@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // M12 — La nuit d'ORDRE. Metres. AEGIS refuge: 10 sectors, 12 actions.
 export const LEVEL_ID='m12-la-nuit-d-ordre',PLAN={chapter:12,title:'La nuit d’ORDRE'};
 export const START={x:-103,z:76,y:4,yaw:Math.PI};
@@ -20,7 +21,7 @@ export const TOWERS=[[-113,69,4,8],[-94,70,4,8],[-101,30,4,7],[-111,-25,10,8],[-
 export const COVER=[[-96,37,4],[-79,45,4],[-59,35,4],[-84,4,4],[-101,0,4],[-97,-31,10],[-86,-19,10],[-75,-31,10],[-48,-40,0],[-30,-43,0],[15,-51,16],[23,-32,16],[35,-32,16],[48,-48,16],[54,-32,16],[80,-34,12],[96,-30,12],[83,25,4],[97,32,4],[110,55,4],[123,55,4]];
 export const GENERATORS=[[-102,8],[-91,8],[-75,8]];export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
-export const buildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
+const baseBuildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=3.2)out.push({id:'route-'+i,height:y+(h-y)*t});}return out;
@@ -48,3 +49,7 @@ const u=(form,x,z)=>({form,x,z});
 export const ENCOUNTERS={access:[u('stalker',-100,50),u('probe',-99,55)],civils:[u('stalker',-69,35),u('synth',-78,33),u('probe',-73,44)],'gen-a':[u('synth',-76,13),u('probe',-79,17)],'gen-b':[u('stalker',-87,11),u('seer',-94,17)],'gen-c':[u('stalker',-97,12),u('probe',-103,19)],breche:[u('synth',-92,-23),u('stalker',-88,-26),u('bulwark',-79,-25),u('probe',-89,-21)],noyau:[u('stalker',-42,-33),u('synth',-32,-34)],resonance:[u('stalker',9,-36),u('probe',-1,-37)],assaut:[u('bulwark',36,-40),u('brute',48,-41),u('stalker',43,-35),u('seer',50,-36),u('probe',39,-37)],relais:[u('synth',85,-24),u('seer',91,-26),u('probe',83,-28)],extraction:[u('stalker',83,38),u('synth',91,31),u('probe',86,34)],evacuation:[u('bulwark',119,47),u('stalker',124,51),u('probe',127,46)]};
 export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return null;let nearest=0,best=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-p.x,z-p.z,(y-p.elevation)*2);if(d<best){best=d;nearest=i;}}let target=0,dist=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-it.x,z-it.z,(y-it.y)*2);if(d<dist){dist=d;target=i;}}if(Math.abs(target-nearest)<=1&&Math.abs(p.elevation-it.y)<.5)return it;const [x,y,z]=ROUTE[nearest+Math.sign(target-nearest)];return{x,y,z};}
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:12,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["civils","medical","AEGIS / INFIRMERIE"],["generateurs","bench","AEGIS / MAINTENANCE"],["assaut","control","AEGIS / POSTE DE DÉFENSE"],["civils-extraction","control","AEGIS / EMBARQUEMENT"]],routes});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}

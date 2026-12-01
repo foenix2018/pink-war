@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // CHAPITRE 06 — « Le Cœur d’Acier » (bible « Les Héritiers du Silence », Acte II, chapitre 6). La fonderie
 // automatisée de Vesper-Nord, celle que nomment les bons de fabrication P-0 trouvés sous la Ligne 9 (chapitre 05).
@@ -133,7 +134,7 @@ export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
   return d.axis === 'x' ? box('door', d.centre - half, d.centre + half, d.fixed - .25, d.fixed + .25, 0, d.height + 2, extra) : box('door', d.fixed - .25, d.fixed + .25, d.centre - half, d.centre + half, 0, d.height + 2, extra);
 }
-export function buildCollisions({ open = [] } = {}) {
+function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
   return [...chapterCovers('m06'), ...walls(), ...supports(), ...props(), ...DRESSING.map(d => at(d.kind, d.x, d.z, d.hx, d.hz, d.height, { surface: d.surface || 'metal', yaw: d.yaw })), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
@@ -235,3 +236,7 @@ function dressingProps() {
   return Object.freeze(out.map(o => Object.freeze(o)));
 }
 export const DRESSING = dressingProps();
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
