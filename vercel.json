@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node tools/fetch-m01-wrecked-car.mjs",
+  "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "dist",
   "headers": [

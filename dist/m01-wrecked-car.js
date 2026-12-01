@@ -24,8 +24,7 @@ export function fitWreckToEnvelope(T,model,{length,width,height}){
   return orient;
 }
 export async function loadWreckAsset(loader,low){
-  try{return await loader.loadAsync(low?M01_WRECK.low:M01_WRECK.normal);}
-  catch(localError){return loader.loadAsync(low?M01_WRECK.remoteLow:M01_WRECK.remoteNormal);}
+  return loader.loadAsync(low?M01_WRECK.low:M01_WRECK.normal);
 }
 export async function installM01WreckedCar(T,vehicle,{length,width,height,low=false,loader,renderer}={}){
   if(!loader&&(typeof window==='undefined'||!renderer))return false;

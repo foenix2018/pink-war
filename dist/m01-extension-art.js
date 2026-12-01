@@ -396,7 +396,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         vehicle.position.set(o.x,0,o.z);
         if(!along)vehicle.rotation.y=Math.PI/2;
         add(vehicle);
-        if(o.x===-91&&o.z===40)installM01WreckedCar(T,vehicle,{length:Math.max(w,d),width:Math.min(w,d),height:h,low,renderer});
+        if(o.x===-91&&o.z===40){
+          stats.cc0Car='loading';
+          void installM01WreckedCar(T,vehicle,{length:Math.max(w,d),width:Math.min(w,d),height:h,low,renderer}).then(ok=>{stats.cc0Car=ok?'loaded':'fallback';});
+        }
         break;
       }
       case 'generator': {

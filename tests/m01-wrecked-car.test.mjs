@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {fitWreckToEnvelope,installM01WreckedCar,M01_WRECK,loadWreckAsset} from '../dist/m01-wrecked-car.js';
@@ -31,7 +32,13 @@ test('failed download keeps old car visible',async()=>{
   assert.equal(ok,false);assert.equal(fallback.visible,true);assert.equal(parent.userData.cc0Wreck,'fallback');
 });
 
-test('missing local asset retries only the pinned same-LOD remote',async()=>{
- const seen=[];const result=await loadWreckAsset({loadAsync:async url=>{seen.push(url);if(seen.length===1)throw Error('404');return {scene:car()};}},true);
- assert.ok(result.scene);assert.deepEqual(seen,[M01_WRECK.low,M01_WRECK.remoteLow]);
+test('missing local asset never triggers a third-party request',async()=>{
+ const seen=[];await assert.rejects(loadWreckAsset({loadAsync:async url=>{seen.push(url);throw Error('404');}},true));
+ assert.deepEqual(seen,[M01_WRECK.low]);
+});
+test('both upstream GLBs are vendored and have valid v2 headers',()=>{
+ for(const [path,size] of [[M01_WRECK.normal,1367460],[M01_WRECK.low,213788]]){
+  const b=readFileSync(new URL('../dist/'+path,import.meta.url));assert.equal(b.length,size);
+  assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);
+ }
 });
