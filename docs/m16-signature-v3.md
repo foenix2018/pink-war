@@ -1,0 +1,2 @@
+# M16 signature V3
+Large physical structures, two-sided signage, PINK fabric, warm local lighting and magenta tube assemblies. Visible build label. Source reference: portrait refuge art. Structural result: {"frames":29,"main":["access","archives","memory","maintenance","security","arena","tunnel","evac"],"links":["entry-a","entry-b","archives-med","med-memory","memory-maint","maint-security","security-arena","arena-tunnel","tunnel-bend","evac-link","evac-lane"],"unreachable":[],"conflicts":[]}. Not a verified screenshot or device test.

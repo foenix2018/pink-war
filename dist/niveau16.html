@@ -74,7 +74,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 </div>
 <div id="doc" hidden><article><small id="doc-stamp"></small><h2 id="doc-title"></h2><div id="doc-body"></div><button id="doc-close" type="button">REPOSER LE DOCUMENT (F)</button></article></div>
 <button id="pwMission" class="pw-minimal-action" aria-label="Afficher l’objectif" title="Objectif" onclick="document.body.classList.toggle('pw-objective-open');document.body.classList.remove('pw-graphics-open')">◎</button><button id="pwSettings" class="pw-minimal-action" aria-label="Afficher les réglages" title="Réglages" onclick="document.body.classList.toggle('pw-graphics-open');document.body.classList.remove('pw-objective-open')">⚙</button><select id="quality" aria-label="Qualité graphique"><option value="normal">QUALITÉ NORMALE</option><option value="low">PERFORMANCE</option></select>
-<div id="shade"><div class="panel">
+<div id="m16-build" style="position:fixed;bottom:calc(env(safe-area-inset-bottom) + 4px);left:50%;transform:translateX(-50%);pointer-events:none;z-index:9;color:#e5bed0;font:10px system-ui;opacity:.72;letter-spacing:.08em">M16 · REFUGE V3</div><div id="shade"><div class="panel">
   <div class="kicker">PINK WARS / ACTE IV · LES ENFANTS DE LA TRANSCENDANCE · CHAPITRE 16</div>
   <h1 id="panel-title">16 — CE QUI RESTE <em>DE NOUS</em></h1>
   <p id="panel-text">Après la révélation du projet PINK, retrouvez les souvenirs familiaux et protégez GAB-1 et CAR-14 de la tentative de capture d’ORDRE.</p>
@@ -92,7 +92,7 @@ decorateShade(document.getElementById('shade'),{mission:16,characterId:new URLSe
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau16.html?character=lylu&renderer=webgl';
-import('./niveau16.js?v=m16-full-density-v2').catch(error=>{
+import('./niveau16.js?v=m16-signature-v3').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

@@ -1,3 +1,4 @@
+import {planSignature} from './m16-signature.js';
 import {planM16Density,m16DensityCollisions} from './m16-density.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
@@ -113,4 +114,6 @@ export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal(
  }return authoredSpaceCache;}
 let densityCache=null;
 export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();densityCache=planM16Density({FLOORS,TERRACES,BRIDGES,EXPLORATION,EXPLORATION_LOGS,INTERACTIONS,GUIDES,SUPPLIES,ENCOUNTERS,REINFORCEMENTS,createTraversal},[...baseBuildCollisions(),...chapterSpaceCollisions(spaces)],spaces);}return densityCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())];}
+let signatureCache=null;
+export function signaturePlan(){if(!signatureCache)signatureCache=planSignature({FLOORS,BRIDGES,GUIDES,EXPLORATION},[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())]);return signatureCache;}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan()),...signaturePlan().solids];}
