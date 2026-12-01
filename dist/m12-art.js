@@ -1,3 +1,4 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {railDetail,pipeDetail,renderInfrastructure} from './infrastructure-detail.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {coverGeometry,coverDetail} from './late-chapter-architecture.js';
@@ -7,6 +8,7 @@ import * as L from './m12-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||mobile,root=new T.Group();root.name='M12 — Refuge AEGIS';scene.add(root);
+ const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
  scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0035);
  const sun=new T.DirectionalLight(0x8caef8,1.65);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0xa3c7ff,0x4f3b3c,1.15));
  let seed=212;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
