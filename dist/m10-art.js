@@ -92,8 +92,10 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    return cache.get(key);
   };
   await Promise.all(Object.entries(defs).map(async([name,m])=>{const scale=m.uvScale??.5,[map,normalMap,roughnessMap]=await Promise.all([m.texture?texture(m.texture,scale,true):null,m.normalTexture&&!low?texture(m.normalTexture,scale):null,m.roughTexture?texture(m.roughTexture,scale):null]);const color=new T.Color(...m.color);
-   const mat=m.emissive>=2||name==='terminal-ui'?new T.MeshBasicMaterial({color,map,toneMapped:false}):new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(.35,.35),roughnessMap,roughness:m.roughness,metalness:m.metalness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1?T.DoubleSide:T.FrontSide,forceSinglePass:name==='pane'});materials.set(name,mat);
+   const mat=m.emissive>=2||name==='terminal-ui'?new T.MeshBasicMaterial({color,map,toneMapped:false}):new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(name==='ceramic'?.23:.35,name==='ceramic'?.23:.35),roughnessMap,roughness:m.roughness,metalness:m.metalness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1?T.DoubleSide:T.FrontSide,forceSinglePass:name==='pane'});materials.set(name,mat);
   }));
+  // Share the scanned steel response with the existing door hardware, not new collision volumes.
+  const steelScan=materials.get('steel');if(steelScan){steel.map=steelScan.map;steel.normalMap=steelScan.normalMap;steel.roughnessMap=steelScan.roughnessMap;steel.normalScale.set(.27,.27);steel.needsUpdate=true;}
   for(const p of compiled.primitives){const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
   // Glazed labs: metal base channels, top channels and individual vertical frames.
   // The existing door openings remain separate and unaltered.
