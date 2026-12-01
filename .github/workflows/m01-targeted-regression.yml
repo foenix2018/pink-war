@@ -1,0 +1,53 @@
+name: M01 targeted regression baseline and candidate
+on:
+  push:
+    branches: [work/m01-object-pass-20261201]
+    paths:
+      - '.github/workflows/m01-targeted-regression.yml'
+      - 'dist/m01-extension-art.js'
+      - 'dist/rescue-vehicle-detail.js'
+      - 'dist/civil-vehicle-detail.js'
+      - 'dist/station-equipment-detail.js'
+      - 'tests/m01-object-livery-fan.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            revision: 28765b7d2dfbab1d18bab07488cc45e97d6b981e
+          - label: candidate
+            revision: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Targeted geometry and gameplay tests
+        shell: bash
+        run: |
+          mkdir -p qa
+          files=(tests/369-m01-extension.test.mjs tests/371-vesper-props.test.mjs tests/372-vesper-realism.test.mjs tests/380-furniture-and-world-realism.test.mjs)
+          if [ -f tests/m01-object-livery-fan.test.mjs ]; then files+=(tests/m01-object-livery-fan.test.mjs); fi
+          set +e
+          node --test --test-reporter=spec "${files[@]}" > qa/results.txt 2>&1
+          result=$?
+          set -e
+          printf '%s\n' "$result" > qa/exit-code.txt
+          git rev-parse HEAD > qa/commit.txt
+          tail -c 14000 qa/results.txt
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m01-regression-${{ matrix.label }}
+          path: qa/

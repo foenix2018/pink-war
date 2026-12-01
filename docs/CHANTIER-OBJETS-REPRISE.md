@@ -47,3 +47,6 @@ PR brouillon #67 : https://github.com/foenix2018/pink-war/pull/67 ; GitHub indiq
 
 ## Correctif de finition CCRM
 Corrosion renforcée après examen des captures du lot 4 : seuil abaissé de .53 à .485, palette d'oxydation plus contrastée ; couverture de texture de 34,47 % à 45.05 % sur la génération de test 128×128. Camouflage ambulance conservé. Nouvelle validation visuelle nécessaire. Le contrôle d'architecture du PR 67 a bloqué sur la revue globale non effectuée (niveaux 1–20 et planque, zones 14/pink, 16/access, 20/sector-7). Ne pas modifier artificiellement les statuts de validation. Les tests unitaires et les captures lot 5 étaient encore en cours.
+
+## Régression ciblée avant livraison
+Suite générale PR67 run 46656045068 : échec (notamment armures, sprint, projectiles, stand, chemins de déplacement). Attribution à la refonte M01 non établie. Nouvelle CI ciblée comparant les mêmes tests d'extension, accessoires, matériaux et mobilier au HEAD main 28765b7 et à la branche active ; test additionnel rotor/livrées sur la branche candidate. Aucun assouplissement des assertions ni du verrou d'architecture. Captures lot 5 run 46655060948 et finition CCRM run 46656526858 encore en cours au dernier contrôle. Reprendre par récupération des trois résultats (deux ZIP captures et rapport de comparaison tests), corriger les régressions propres à M01 avant fusion.
