@@ -382,7 +382,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
-    if(!['rack','cabinet'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
+    if(!['rack','cabinet','lockers','radio-table','map-table'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
       case 'drill-tower':
         box(M.concrete, x1, x2, 0, h, z1, z2);
@@ -487,15 +487,64 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         break;
       }
       case 'console': {
-        box(M.white, x1, x2, 0, h - .05, z1, z2); piece(M.dark, o.x, h - .05, o.z, w, .05, d);
-        for (let k = -1; k <= 1; k++) details.computer({x: x1 + .55, y: h, z: o.z + k * 1.8, yaw: Math.PI / 2, scale: .82, power: 'caserne'});
+        // Dispatch workstation along west wall: leg clearance, integrated cable tray and displays.
+        piece(M.plate,o.x,h-.075,o.z,w,.075,d);
+        for(const z of [z1+.13,o.z,z2-.13])for(const x of [x1+.12,x2-.12])piece(M.steel,x,.03,z,.075,h-.105,.075);
+        piece(M.dark,x1+.095,.23,o.z,.10,.46,d-.15);
+        for(let k=-1;k<=1;k++){
+          const zz=o.z+k*2.15;
+          details.computer({x:x1+.55,y:h,z:zz,yaw:Math.PI/2,scale:.82,power:'caserne'});
+          piece(M.dark,x2-.34,h+.012,zz,.28,.022,.47);
+          for(let ix=0;ix<4;ix++)for(let iz=0;iz<9;iz++)piece(M.steel,x2-.44+ix*.06,h+.035,zz-.19+iz*.047,.042,.008,.036);
+          piece(M.dark,x2-.32,h+.015,zz+.36,.18,.018,.14);
+          const mouse=new T.Mesh(new T.SphereGeometry(.062,10,6),M.black);mouse.scale.set(1,.44,.78);mouse.position.set(x2-.32,h+.035,zz+.36);add(mouse);
+        }
         break;
       }
-      case 'radio-table': piece(M.steel, o.x, h - .05, o.z, w, .05, d); for (const sx of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z, .05, h - .05, d - .1); piece(M.dark, o.x - .5, h, o.z, .7, .35, .4); piece(M.amber, o.x - .3, h + .2, o.z - .21, .1, .04, .01); break;
-      case 'map-table': box(M.wood, x1, x2, 0, h, z1, z2); { const mp = new T.Mesh(new T.PlaneGeometry(w - .2, d - .2), new T.MeshStandardMaterial({ map: mapTex, roughness: .9 })); mp.rotation.x = -Math.PI / 2; mp.position.set(o.x, h + .005, o.z); add(mp); } break;
+      case 'radio-table': {
+        piece(M.wood,o.x,h-.07,o.z,w,.07,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),.03,o.z+sz*(o.hz-.10),.07,h-.10,.07);
+        const rx=o.x-.64,rz=o.z+.10;
+        piece(M.dark,rx,h,rz,.67,.26,.38);
+        piece(M.plate,rx,h+.035,rz-.198,.64,.20,.025);
+        piece(M.screenOff,rx-.11,h+.15,rz-.213,.25,.07,.012);
+        piece(M.amber,rx-.11,h+.174,rz-.222,.16,.022,.008);
+        for(const dx of [.16,.26])cylinder(M.dark,rx+dx,h+.14,rz-.22,.039,.037,{axis:'z',segments:12});
+        for(let k=0;k<6;k++)piece(M.black,rx-.23+k*.082,h+.057,rz-.214,.043,.026,.008);
+        cylinder(M.steel,rx+.25,h+.49,rz+.11,.012,.48,{segments:8});
+        piece(M.dark,o.x+.40,h+.012,o.z-.12,.16,.04,.22);
+        cylinder(M.black,o.x+.40,h+.112,o.z-.12,.039,.15,{segments:10});
+        cylinder(M.steel,o.x+.40,h+.192,o.z-.12,.051,.035,{segments:12});
+        break;
+      }
+      case 'map-table': {
+        piece(M.wood,o.x,h-.075,o.z,w,.075,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),.03,o.z+sz*(o.hz-.12),.075,h-.105,.075);
+        piece(M.steel,o.x,.16,o.z,w-.17,.04,d-.16);
+        const mp=new T.Mesh(new T.PlaneGeometry(w-.23,d-.23),new T.MeshStandardMaterial({map:mapTex,roughness:.91}));mp.rotation.x=-Math.PI/2;mp.position.set(o.x,h+.008,o.z);add(mp);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.dark,o.x+sx*(o.hx-.18),h+.013,o.z+sz*(o.hz-.18),.10,.025,.10);
+        cylinder(M.red,o.x+.44,h+.025,o.z+.34,.009,.19,{axis:'x',segments:8});
+        break;
+      }
       case 'lockers': {
-        box(M.paintedMetal, x1, x2, 0, h, z1, z2); const n = Math.round(Math.max(w, d) / .6), face = along ? (o.z > 70 ? z1 - .01 : z2 + .01) : (o.x < -90 ? x2 + .01 : x1 - .01);
-        for (let k = 0; k < n; k++) { const t = -Math.max(o.hx, o.hz) + (k + .5) * Math.max(w, d) / n; along ? piece(M.dark, o.x + t, .2, face, .02, h - .4, .01) : piece(M.dark, face, .2, o.z + t, .01, h - .4, .02); along ? piece(M.dark, o.x + t, h - .35, face, .3, .03, .01) : piece(M.dark, face, h - .35, o.z + t, .01, .03, .3); }
+        // Room-facing doors on correct axes, with structural side walls and an individual name holder.
+        const span=along?w:d,depth=along?d:w,n=Math.round(span/.6),bay=span/n;
+        const world=(u,v)=>along?[o.x+u,o.z-v]:[o.x+v,o.z+u];
+        const panel=(m,u,y,v,su,sy,sv)=>{const [xx,zz]=world(u,v);piece(m,xx,y,zz,along?su:sv,sy,along?sv:su);};
+        panel(M.plate,0,.065,-depth/2+.03,span-.04,h-.11,.05);
+        panel(M.dark,0,0,0,span-.04,.085,depth-.04);
+        panel(M.plate,0,h-.065,0,span-.025,.065,depth-.025);
+        for(let i=0;i<=n;i++)panel(M.steel,-span/2+.025+i*(span-.05)/n,.08,0,.045,h-.15,depth-.07);
+        for(let i=0;i<n;i++){
+          const u=-span/2+(i+.5)*bay,v=depth/2-.025;
+          panel(M.dark,u,.11,v-.02,bay-.038,h-.20,.027);
+          panel(M.paintedMetal,u,.13,v,bay-.065,h-.24,.028);
+          for(let k=0;k<5;k++)panel(M.dark,u,h-.36-k*.036,v+.018,bay*.55,.012,.011);
+          panel(M.dark,u+bay*.29,.94,v+.025,.045,.16,.04);
+          panel(M.steel,u,h-.20,v+.021,.16,.064,.012);
+          panel(M.paper,u,h-.19,v+.029,.13,.042,.006);
+          for(const y of [.35,h-.30])panel(M.steel,u-bay*.44,y,v+.018,.025,.10,.025);
+        }
         break;
       }
       case 'bench': piece(o.surface === 'wood' ? M.wood : M.steel, o.x, h - .06, o.z, w, .06, d); for (const s of [-1, 1]) along ? piece(M.dark, o.x + s * (o.hx - .2), 0, o.z, .06, h - .06, d - .05) : piece(M.dark, o.x, 0, o.z + s * (o.hz - .2), w - .05, h - .06, .06); break;

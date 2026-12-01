@@ -5,44 +5,52 @@ await mkdir(out,{recursive:true});
 const entries=[];
 const views=[
   {
-    "id": "etabli",
-    "x": -84.4,
-    "z": 93.6,
-    "tx": -86,
-    "tz": 95.3,
-    "ty": 1.04
+    "id": "ari",
+    "x": -94.5,
+    "z": 77.5,
+    "tx": -96.4,
+    "tz": 77.5,
+    "ty": 1.05
   },
   {
-    "id": "chauffage",
-    "x": -20.4,
-    "z": -72.5,
-    "tx": -18.6,
-    "tz": -73.4,
-    "ty": 0.55
+    "id": "tuyaux",
+    "x": -94.4,
+    "z": 93,
+    "tx": -96.4,
+    "tz": 93,
+    "ty": 0.94
   },
   {
-    "id": "baies-serveurs",
-    "x": -9,
-    "z": -73.1,
-    "tx": -9,
-    "tz": -69.2,
-    "ty": 1.15
+    "id": "vestiaires",
+    "x": -92.9,
+    "z": 70.3,
+    "tx": -96.4,
+    "tz": 69,
+    "ty": 1.13
   },
   {
-    "id": "rayonnages",
-    "x": -25.9,
-    "z": -87.5,
-    "tx": -28,
-    "tz": -90,
+    "id": "cta",
+    "x": -92.7,
+    "z": 58,
+    "tx": -95.6,
+    "tz": 58,
     "ty": 1.12
   },
   {
-    "id": "herbiers",
-    "x": -8,
-    "z": -91,
-    "tx": -8,
-    "tz": -94,
-    "ty": 1.1
+    "id": "radio",
+    "x": -89,
+    "z": 60.5,
+    "tx": -89,
+    "tz": 62.8,
+    "ty": 1.03
+  },
+  {
+    "id": "carte",
+    "x": -90,
+    "z": 57.5,
+    "tx": -90,
+    "tz": 55.6,
+    "ty": 1
   }
 ];
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
