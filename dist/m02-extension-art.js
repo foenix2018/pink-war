@@ -61,7 +61,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const pbr = (maps, { tile = 2, color = 0xffffff, roughness = 1, metalness = 0, label, phys = null } = {}) => {
     const m = physical({ color, roughness, metalness, name: label }, phys); m.userData.tile = tile;
     Promise.all([maps.diff && load(maps.diff, true), maps.nor && !low && load(maps.nor, false), maps.rough && load(maps.rough, false)]).then(([d, n, r]) => {
-      if (d) m.map = d; if (n) { m.normalMap = n; m.normalScale = new T.Vector2(.8, .8); } if (r) m.roughnessMap = r; m.needsUpdate = true;
+      if (d) m.map = d; if (n) { m.normalMap = n; m.normalScale = new T.Vector2(.45, .45); } if (r) m.roughnessMap = r; m.needsUpdate = true;
     });
     return m;
   };
@@ -97,7 +97,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
 
   // Separate concrete treatments using the existing local Poly Haven scans.
   // The vault is dry and cool; the dock has worn, darker concrete. Shared texture cache, separate materials.
-  M.vaultFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x929a9e,roughness:.85,label:'béton technique du coffre'});
+  M.vaultFloor=pbr(L9('anti_skid_tiles'),{tile:1.6,color:0x929a9e,roughness:.92,label:'dalles antidérapantes du coffre'});
   M.dockFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
   // Shared physical surface channels for close-up furniture and equipment.
   for (const [keys,kind] of [

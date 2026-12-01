@@ -11,11 +11,15 @@ export const PBR_ASSETS=Object.freeze({
  blueMetal: Object.freeze({asset:'corrugated_iron',hex:0xaebfc9,repeat:[3,4],roughness:.52,metalness:.59}),
  chequer: Object.freeze({asset:'corrugated_iron',hex:0xc3c7c3,repeat:[8,3],roughness:.60,metalness:.66}),
  rust: Object.freeze({asset:'rusty_painted_metal',hex:0xd0b6ab,repeat:[2,2],roughness:.82,metalness:.32}),
+ clinic:Object.freeze({asset:'long_white_tiles',local:'ligne9',hex:0xb8c6cf,repeat:[2,2],roughness:.72,metalness:0}),
+ wornTile:Object.freeze({asset:'dirty_tiles',local:'ligne9',hex:0xa6ada9,repeat:[2,2],roughness:.94,metalness:0}),
+ brushedPlate:Object.freeze({asset:'metal_plate',local:'ligne9',hex:0x9caab5,repeat:[2,2],roughness:.66,metalness:.65}),
+ paintedPanel:Object.freeze({asset:'rusty_painted_metal',hex:0x78959c,repeat:[2,2],roughness:.84,metalness:.28}),
  masonry:Object.freeze({asset:'Quaternius T_RedBrick',source:'https://quaternius.com',prefix:'m01-brick-',hex:0xb7aba0,repeat:[1,1],roughness:.95,metalness:0})
 });
 const src=name=>'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+name+'/'+name+'_diff_1k.jpg';
 const localSource=(name,channel='diff',res='512')=>'./assets/cc0/'+name+'_'+channel+'_'+res+'.jpg';
-const profileSource=(profile,channel='diff',res='512')=>profile.prefix?'./assets/cc0/'+profile.prefix+(channel==='rough'?'orm':channel)+'_512.jpg':localSource(profile.asset,channel,res);
+const profileSource=(profile,channel='diff',res='512')=>profile.local==='ligne9'?'./assets/ligne9/l9-'+profile.asset+'_'+(channel==='normal'?'nor':channel)+'_512.jpg':profile.prefix?'./assets/cc0/'+profile.prefix+(channel==='rough'?'orm':channel)+'_512.jpg':localSource(profile.asset,channel,res);
 // Scans packaged at 1K too: WebGPU desktops receive them (the street floor fills most of the screen).
 export const HI_RES_PBR=Object.freeze(['asphalt','concrete']);
 function proceduralCanvas(size,kind){
@@ -80,15 +84,19 @@ function apply(T,source,size,targets,profile,channel='diff',anisotropy=2){
 export function installLeanPBR(T,materials,architecture,{performance=false,hiRes=false,onProgress=()=>{},fallbackAfter=4000}={}){
  const targets={
    asphalt:[materials.asphalt],
-   concrete:[materials.concrete,materials.wall,materials.plaster,architecture?.pbrTargets?.ceramic,architecture?.pbrTargets?.dirty],
-   blueMetal:[materials.dark,materials.iron,architecture?.pbrTargets?.brushed,architecture?.pbrTargets?.darkTrim,architecture?.pbrTargets?.pastel],
+   concrete:[materials.concrete,materials.wall,materials.plaster],
+   blueMetal:[materials.dark,materials.iron,architecture?.pbrTargets?.darkTrim],
    chequer:[materials.road],
    rust:[materials.rust,architecture?.pbrTargets?.copper],
+   clinic:[architecture?.pbrTargets?.ceramic],
+   wornTile:[architecture?.pbrTargets?.dirty],
+   brushedPlate:[architecture?.pbrTargets?.brushed],
+   paintedPanel:[architecture?.pbrTargets?.pastel],
    masonry:[architecture?.pbrTargets?.masonry]
  };
  const size=performance?256:512;
  const textures=[];
- const stats={ready:0,requested:Object.keys(targets).length,loadedFromSource:0,fallback:0,size,totalEstimatedGPUMiB:Math.round((performance?(2*512*512*3+3*256*256*2+128*128*2):((hiRes?2*1024*1024:2*512*512)+4*512*512)*3)*4*1.34/1048576*10)/10};
+ const stats={ready:0,requested:Object.keys(targets).length,loadedFromSource:0,fallback:0,size,totalEstimatedGPUMiB:Math.round((performance?(2*512*512*3+7*256*256*2+128*128*2):((hiRes?2*1024*1024:2*512*512)+8*512*512)*3)*4*1.34/1048576*10)/10};
  onProgress({...stats});
  // Parallel, bounded loading. No PBR network promise blocks the level boot.
  const jobs=Object.entries(targets).map(async ([key,materials])=>{
