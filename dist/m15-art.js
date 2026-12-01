@@ -73,9 +73,26 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const r of L.ROOMS){const g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/3,uv.getY(i)*r.d/3);const o=mesh(g,mats.concrete,r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';}
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  for(const r of L.ROOMS){const y=r.height;if(r.id!=='pods')box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');if(r.id!=='pods')for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],r.id==='lab'?'blue':'warm');}sign(r.label.toUpperCase(),r.x,y+r.h+.9,r.z+r.d/2+.30,Math.min(r.w-3,20),1.6,'#9ee9ff',{faction:'ordre'});}
+
+ // Solid concrete panels, textured metal ribs and baseboards: not transparent empty shells.
  for(const p of L.WALLS){const {x,z,y,w,d,h}=p,wide=w>d,len=wide?w:d,n=Math.ceil(len/3.2),step=len/n;
-  box(x,y+.65,z,w,1.3,d,'dark');box(x,y+h-.45,z,w,.9,d,'steel');
-  for(let i=0;i<n;i++){const a=-len/2+(i+.5)*step,xx=x+(wide?a:0),zz=z+(wide?0:a);const o=mesh(new T.BoxGeometry(wide?step-.16:.08,h-2.2,wide?.08:step-.16),glass,xx,y+(h+0.4)/2,zz);o.name=p.id+'-glass-'+i;box(xx-(wide?step/2:0),y+h/2,zz-(wide?0:step/2),.14,h,.14,'steel');box(xx,y+3.8,zz,wide?step:.18,.09,wide?.18:step,'steel');}
+  box(x,y+h/2,z,w,h,d,'concrete');
+  box(x,y+.16,z,wide?w:.66,.32,wide?.66:d,'dark');
+  box(x,y+h-.17,z,wide?w:.72,.34,wide?.72:d,'steel');
+  for(let i=0;i<=n;i++){const a=-len/2+i*step,xx=x+(wide?a:0),zz=z+(wide?0:a);box(xx,y+h/2,zz,wide?.11:.64,h,wide?.64:.11,'steel');}
+ }
+ // Framed, visibly open sliding doors. Their overhead lintels share the physical layout.
+ for(const p of L.DOORWAYS){const {x,z,y,width:w,height:h,axis}=p,wide=axis==='x';
+  const at=(u,v,n,ww,hh,dd,m)=>box(x+(wide?u:n),y+v,z+(wide?n:u),wide?ww:dd,hh,wide?dd:ww,m);
+  at(0,h+.14,0,w,.28,.36,'steel');
+  for(const q of [-1,1]){
+   at(q*w/2,h/2,0,.24,h,.52,'steel');
+   at(q*(w/2+.63),h*.46,.37,1.05,h*.87,.16,'dark');
+   at(q*(w/2+.63),h*.46,.47,.74,h*.67,.055,'steel');
+   at(q*(w/2+.24),1.25,.52,.085,.38,.07,'yellowPaint');
+   at(q*(w/2+.63),h*.78,.54,.24,.08,.04,'green');
+  }
+  light(x,y+h-.3,z,0x9bd5ff,9,7);
  }
  // Functional equipment, no random objects in the path.
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;
@@ -162,9 +179,16 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
  const drones=[];for(let i=0;i<6;i++){const g=new T.Group(),o=new T.Mesh(new T.SphereGeometry(.7,12,8),mats.dark);o.scale.y=.45;g.add(o);for(const q of [-1,1]){const a=new T.Mesh(geo.box,mats.steel);a.scale.set(1.3,.1,.32);a.position.x=q;g.add(a);const b=new T.Mesh(geo.sphere,mats.red);b.scale.setScalar(.13);b.position.x=q*1.6;g.add(b);}root.add(g);drones.push(g);}
- for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS]){const o=mesh(new T.TorusGeometry(.65,.055,6,24),new T.MeshBasicMaterial({color:0x3d586b,toneMapped:false}),it.x,L.groundSample(it.x,it.z)+.07,it.z);o.rotation.x=Math.PI/2;markers.set(it.id,{r:o,done:false,active:false});}
+ // Diegetic mission controls: each main objective gets a physical terminal and a status light.
+ for(const p of L.OBJECTIVE_TERMINALS){const y=L.groundSample(p.x,p.z),x=p.x,z=p.z;
+  box(x,y+.09,z,.76,.18,.66,'steel');box(x,y+.57,z,.52,.85,.48,'dark');
+  box(x,y+1.08,z,.74,.28,.60,'steel');box(x,y+1.235,z,.57,.03,.43,'blue');
+  box(x-.22,y+.96,z+.31,.09,.08,.04,'rubber');
+  const o=mesh(new T.SphereGeometry(.075,8,6),new T.MeshBasicMaterial({color:0x3d586b,toneMapped:false}),x+.28,y+1.25,z+.19);markers.set(p.objective,{r:o,done:false,active:false});
+ }
+ for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it),y=L.groundSample(x,z);const o=mesh(new T.SphereGeometry(.075,8,6),new T.MeshBasicMaterial({color:0x3d586b,toneMapped:false}),x+.27,y+1.27,z+.20);markers.set(it.id,{r:o,done:false,active:false});}
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);v.shell.visible=!val;v.figure.visible=!val;}}
- return {root,sun,partner,ready:partner.ready,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));for(const p of markers.values())p.r.scale.setScalar(p.active?1+.1*Math.sin(t*4):1);partner.update(t,dt,camera,{pulse:0});},stats:()=>({revision:'m15-art-v2',instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,partner,ready:partner.ready,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));for(const p of markers.values())p.r.scale.setScalar(p.active?1+.1*Math.sin(t*4):1);partner.update(t,dt,camera,{pulse:0});},stats:()=>({revision:'m15-art-v3',walls:L.WALLS.length,doorways:L.DOORWAYS.length,sectorProps:L.SECTOR_PROPS.length,objectiveTerminals:L.OBJECTIVE_TERMINALS.length,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
