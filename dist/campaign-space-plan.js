@@ -14,7 +14,7 @@ function theme(f,inside){
  if(/assaut|offensive|barrage|carrefour|sentinelle|derniere ligne/.test(s))return {type:'control',labels:['POSITION DÉFENSIVE','POSTE DE COMBAT']};
  return {type:'control',labels:inside?['CONTRÔLE / MAINTENANCE','POSTE TECHNIQUE']:['CONTRÔLE / SÉCURITÉ','POSTE DE GARDE']};
 }
-export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,encounters=[],supplies=[],exploration=[],heightAt,skip=[]}){
+export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,encounters=[],supplies=[],exploration=[],heightAt,skip=[],sectorProfiles={}}){
  const walls=[],doors=[],furniture=[],shelters=[],spaces=[],omitted=[],coverage=[],reserved=[],points=[];
  const sample=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/.6));for(let i=0;i<=n;i++)points.push(a.map((x,k)=>x+(b[k]-x)*i/n));};
  for(let i=1;i<route.length;i++)sample(route[i-1],route[i]);
@@ -23,11 +23,13 @@ export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,
  function safe(p,pad=.5){return ![...occupied,...reserved].some(o=>overlaps(p,o,pad))&&!points.some(([x,y,z])=>Math.abs(p.y-y)<2&&distance(p,x,z)<1.9)&&!units.some(o=>Math.abs(p.y-(o.y??heightAt(o.x,o.z,p.y+.5)))<2&&distance(p,o.x,o.z)<2.25);}
  for(const f of floors){
   if(skip.includes(f.id)){omitted.push({id:f.id,reason:'narrative / moving platform preserved'});continue;}
-  const r=rooms.find(r=>r.id===f.id),inside=!!r,limit=r||f,y=f.height??r?.height??0,H=inside?4.4:3.4,t=theme(f,inside),wanted=inside?2:1,items=[];
+  const r=rooms.find(r=>r.id===f.id),inside=!!r,limit=r||f,y=f.height??r?.height??0,profile=sectorProfiles[f.id],H=inside?4.4:3.4,t=profile?.theme||theme(f,inside),wanted=profile?.wanted??(inside?2:1),items=[];
   // Place independent enclosed rooms in available wings; never displace authored machinery or block mission routes.
-  const offsets=[[-1,-1],[1,1],[-1,1],[1,-1]];
-  for(const [w,d] of [[7.4,6.6],[6.4,5.6],[5.6,4.8]]){
-   for(const [q,k] of offsets)for(const u of [.86,.63,.40])for(const v of [.86,.63,.40]){
+  const offsets=profile?.offsets||[[-1,-1],[1,1],[-1,1],[1,-1]];
+  const sizes=[[7.4,6.6],[6.4,5.6],[5.6,4.8],...(profile?.compactSizes||[])];
+  const positions=profile?.positions||[.86,.63,.40];
+  for(const [w,d] of sizes){
+   for(const [q,k] of offsets)for(const u of positions)for(const v of positions){
     if(items.length>=wanted)continue;
     const maxX=limit.w/2-w/2-1.0,maxZ=limit.d/2-d/2-1.0;if(maxX<1||maxZ<1)continue;
     const x=limit.x+q*maxX*u,z=limit.z+k*maxZ*v,id='s'+chapter+'-'+f.id+'-'+items.length,foot=piece(id,f.id,x,z,y,w,d,H+.3,'room');
@@ -45,7 +47,7 @@ export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,
      entrance={doorAxis:axis,side,front,doorX,doorZ,approach};break;
     }
     if(!entrance)continue;
-    const {doorAxis,side,front,doorX,doorZ,approach}=entrance,span=doorAxis==='z'?d:w,gap=2.8,depth=.24;
+    const {doorAxis,side,front,doorX,doorZ,approach}=entrance,span=doorAxis==='z'?d:w,gap=Math.min(2.8,span-1.0),depth=.24;
     // One entry opens toward the circulation spine. A separate door lintel has its own high collision.
     const add=(name,xx,zz,ww,dd,h=H,yy=y,kind='partition')=>walls.push(piece(id+'-'+name,f.id,xx,zz,yy,ww,dd,h,kind));
     if(doorAxis==='z'){
@@ -60,14 +62,15 @@ export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,
     add('ceiling',x,z,w+.14,d+.14,.20,y+H,'ceiling');
     const title=t.labels[items.length%t.labels.length];
     doors.push({id:id+'-door',room:f.id,title,x:doorX,z:doorZ,y,axis:doorAxis,gap,h:2.7,side,pocket:.65,style:'shelter'});
-    const fw=t.type==='medical'?1.5:t.type==='server'?1.2:1.75,fd=t.type==='medical'?2.15:1.0,fh=t.type==='archive'||t.type==='server'?2.0:1.25;
+    const fw=Math.min(w-1.4,t.type==='medical'?1.5:t.type==='server'?1.2:1.75),fd=Math.min(d-1.4,t.type==='medical'?2.15:1.0),fh=t.type==='archive'||t.type==='server'?2.0:1.25;
     const fx=doorAxis==='z'?x-side*(w/2-fw/2-.55):x,fz=doorAxis==='x'?z-side*(d/2-fd/2-.55):z;
     furniture.push(piece(id+'-furn',f.id,fx,fz,y,fw,fd,fh,t.type));
     const a={id,room:f.id,title,x,z,y,w,d,door:{x:doorX,z:doorZ},kind:t.type};if(inside)spaces.push(a);else shelters.push(a);
     reserved.push(foot,approach);items.push(a);
    }
   }
-  coverage.push({id:f.id,label:f.label,inside,count:items.length,wanted});if(!items.length)omitted.push({id:f.id,reason:'no safe footprint; requires authored redesign'});
+  coverage.push({id:f.id,label:f.label,inside,count:items.length,wanted});
+  if(items.length<wanted)omitted.push({id:f.id,count:items.length,wanted,reason:items.length?'partial coverage; additional authored space required':'no safe footprint; requires authored redesign'});
  }
  return {chapter,walls,doors,furniture,shelters,rooms:spaces,coverage,omitted};
 }
