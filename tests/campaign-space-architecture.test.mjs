@@ -54,3 +54,18 @@ test('M15 precise physical geometry and fully equipped reactor suites',()=>{
  assert.ok(parts.some(p=>p.id.includes('-door-part-')));
  assert.equal(M15.INTERACTIONS.length,23);
 });
+
+test('M16 medical, archives, service workshops, escape and three service yards are furnished and reachable',async()=>{
+ const L=await import('../dist/m16-layout.js'),p=L.chapterSpaces(),cols=L.buildCollisions();
+ assert.equal(p.rooms.length,16);assert.equal(p.shelters.length,6);assert.equal(p.omitted.length,0);assert.equal(L.INTERACTIONS.length,22);
+ for(const [id,kind] of [['archives','archive'],['medical','medical'],['maintenance','bench'],['tunnel','control']]){
+  const rooms=p.rooms.filter(s=>s.room===id);assert.equal(rooms.length,3,id);assert.ok(rooms.every(s=>s.kind===kind),id);
+ }
+ for(const f of [...L.FLOORS,...L.TERRACES]){
+  const start=L.INTERACTIONS.find(p=>Math.abs(p.x-f.x)<f.w/2&&Math.abs(p.z-f.z)<f.d/2)||f,can=flood(f,cols,start);
+  for(const s of [...p.rooms,...p.shelters].filter(s=>s.room===f.id)){
+   const d=p.doors.find(d=>d.id===s.id+'-door'),qx=d.axis==='z'?Math.sign(s.x-d.x):0,qz=d.axis==='x'?Math.sign(s.z-d.z):0;
+   assert.ok(can(d.x+qx*1.35,d.z+qz*1.35),s.id);
+  }
+ }
+});
