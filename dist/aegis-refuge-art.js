@@ -1,7 +1,7 @@
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,stairY} from './aegis-refuge-layout.js';
+import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -284,6 +284,14 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  for(const [x,z,y,w,d] of [[18.5,21.0,upper,16.3,7.85],[-18.4,32.4,social,14.8,7.81],[18.35,22.3,social,15.1,12],[0,26.8,service,53.79,12.0]]){
   slab(dark,x,y+3.92,z,w,.20,d,true);
+  // Roof slabs bear on perimeter walls. Cross-members bridge each room
+  // and terminate in the existing wall planes, never across walkways.
+  const beams=Math.ceil(d/2.7);
+  for(let i=0;i<beams;i++){
+   const zz=z-d/2+(i+.5)*d/beams;
+   slab(steel,x,y+3.73,zz,w-.08,.20,.20,true);
+   for(const side of [-1,1])slab(metal,x+side*(w/2-.16),y+3.69,zz,.28,.26,.38,true);
+  }
   for(const u of [-1,1])fixture(x+w*.24*u,y+3.58,z,Math.min(w*.33,3.7),0xffcf9a,warm,true);
  }
  for(const x of [-23,-14,-5,4,13,22]){
@@ -489,7 +497,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   const x=12.9+i*1.23;disc(ivory,x,social+1.13,17.46,.17,.03);if(i%2===0)cup(x+.19,social+1.12,17.52);
   if(i%3===1){const wire=17.33;beam(metal,[x,social+1.12,wire-.060],[x,social+1.12,wire+.09],.011);}
  }
- for(const [x,z] of [[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]]){
+ for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
   for(let k=0;k<10;k++){
    const t=k*2.399,top=[x+Math.cos(t)*(.10+random()*.24),social+.66+random()*.63,z+Math.sin(t)*(.10+random()*.24)];
@@ -515,9 +523,9 @@ export function createRefugeArt(T,materials,{low=false}={}){
    cutaway=!player;
    nextLights=t+.25;
    const px=player?.x??0,py=player?.elevation??social,pz=player?.z??28;
-   for(const r of ranked)r.range=(r.info.x-px)**2+(r.info.y-py)**2*2+(r.info.z-pz)**2;
+   for(const r of ranked){const dy=r.info.y-py;r.range=(r.info.x-px)**2+(dy-1.6)**2*2+(r.info.z-pz)**2+(dy<.15||dy>4.25?100000:0);}
    ranked.sort((a,b)=>a.range-b.range);
-   lights.forEach((light,i)=>{const a=cutaway?cutawayLights[i]:ranked[i].info;light.position.set(a.x,a.y,a.z);light.color.setHex(a.color);light.intensity=a.intensity;});
+   lights.forEach((light,i)=>{const a=cutaway?cutawayLights[i]:ranked[i].info;light.position.set(a.x,a.y,a.z);light.color.setHex(a.color);light.intensity=cutaway||ranked[i].range<225?a.intensity:0;});
   }
   for(let i=0;i<flags.length;i++)flags[i].rotation.y=Math.sin(t*.68+i)*.047;
   for(const p of people){
@@ -532,7 +540,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:4,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:5,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

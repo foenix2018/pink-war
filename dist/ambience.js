@@ -51,7 +51,7 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,localVentilation=false,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,localVentilation=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,servo:chapter==='m14'||chapter==='m01'});
@@ -74,7 +74,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
   }
   function startGraph(){
     if(graph||!ready())return;
-    const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+    const master=ctx.createGain();master.gain.value=0;master.connect(destination);
     // Real recordings are started lazily by the shared loop bank.
     graph={master,nodes:[master]};
     target(master.gain,.85,ctx.currentTime,.45);audible=true;

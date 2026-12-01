@@ -9,15 +9,15 @@ export function zoneMix(p,yaw=0,{done=[],obstacles=[],trace=null}={},sources,loc
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,2);
  return {shelter,sources:ranked};
 }
-export function createRecordedZoneAudio(ctx,{mix,sourceCount,files={generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3'},fetchFile=globalThis.fetch}={}){
- const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+export function createRecordedZoneAudio(ctx,{mix,sourceCount,files={generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3'},fetchFile=globalThis.fetch,destination=ctx.destination}={}){
+ const master=ctx.createGain();master.gain.value=0;master.connect(destination);
  const bank=new Map(),voices=new Map();let disposed=false,scan=0;
  const ready=Promise.all(Object.entries(files).map(async([k,file])=>{try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=await ctx.decodeAudioData(await r.arrayBuffer());if(!disposed&&(k!=='vent'||b.duration>=9.25))bank.set(k,k==='vent'?b:smoothLoop(ctx,b,k==='water'?.65:.2));}catch{}}));
  function release(v){try{v.src.stop();}catch{}v.src.disconnect();v.g.disconnect();v.f.disconnect();v.pan?.disconnect();}
  function mute(){master.gain.setTargetAtTime(0,ctx.currentTime,.05);scan=0;}
- function update(dt,{active,player,yaw,done,obstacles,trace}={}){
+ function update(dt,{active,player,yaw,done,obstacles,trace,doors}={}){
  if(disposed)return;if(!active||ctx.state!=='running'){mute();return;}master.gain.setTargetAtTime(.72,ctx.currentTime,.15);scan-=Math.max(0,dt||0);if(scan>0)return;scan=.15;
- const list=mix(player,yaw,{done,obstacles,trace}).sources.filter(s=>bank.has(s.kind)),ids=new Set(list.map(s=>s.id));
+ const list=mix(player,yaw,{done,obstacles,trace,doors}).sources.filter(s=>bank.has(s.kind)),ids=new Set(list.map(s=>s.id));
  for(const [id,v] of voices)if(!ids.has(id)){release(v);voices.delete(id);}
  for(const s of list){let v=voices.get(s.id);if(!v){const src=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();src.buffer=bank.get(s.kind);src.loop=true;if(s.kind==='vent'){src.loopStart=.25;src.loopEnd=9.25;}g.gain.value=0;f.type='lowpass';f.frequency.value=s.filter;src.connect(f);f.connect(g);g.connect(pan||master);pan?.connect(master);src.start(0,s.kind==='vent'?.25:0);v={src,g,f,pan};voices.set(s.id,v);}v.g.gain.setTargetAtTime(s.level,ctx.currentTime,.2);v.f.frequency.setTargetAtTime(s.filter,ctx.currentTime,.2);v.pan?.pan.setTargetAtTime(s.pan,ctx.currentTime,.15);}
  }

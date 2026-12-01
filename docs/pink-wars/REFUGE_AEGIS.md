@@ -53,3 +53,8 @@ Vérifications faites en JavaScript isolé à partir des fichiers GitHub, avec T
 ### Relance de livraison production — 1er décembre 2026
 
 Version à livrer : état complet de main après `b780ed8` (les trois passes AEGIS). Relance du déploiement Git intégré par ce commit documentaire, sans modification du jeu, de la configuration Vercel, des sauvegardes ni du domaine. Le connecteur Vercel reconnaît FLASHOVER X mais n'affiche aucun projet lié et retourne 404 pour pink-war ; le statut GitHub du commit précédent indique build-rate-limit. Le statut de cette relance doit être vérifié avant d'annoncer une mise en ligne.
+
+
+## Quatrième passe — architecture et acoustique spatiale
+
+Porte appartement alignée sur le mur de façade (z=11,90 m), quatre jardinières dotées de colliders et ancrages de plafond renforcés sur les salles existantes. Sélection des lumières selon l'étage réel. Réverbération de pièce par deux convolutions bornées, appliquée aux ambiances et enregistrements ; zones acoustiques de l'appartement, pas sur tapis/bois, générateurs existants de l'aile ingénierie et moteur de porte uniquement en mouvement. Enregistrements CC0 existants réutilisés ; pas de voix ni de vaisselle inventées. Contrôles isolés : 382 colliders, 18/18 stations et 36/36 trajets, 27/27 assertions de logique acoustique et bus audio simulé. Pas d'audition, de rendu navigateur ni de mesure FPS. Livraison groupée dans un seul commit pour réduire les déclenchements Vercel.

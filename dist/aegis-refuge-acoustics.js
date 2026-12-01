@@ -1,4 +1,4 @@
-import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,stairAt} from './aegis-refuge-layout.js';
+import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
@@ -18,6 +18,17 @@ export const REFUGE_VENTS=Object.freeze([
  ['medical','aegis-medical',19,upper,-11.55,.035,9],
  ['engineering','aegis-engineering',24,upper,2.25,.055,10]
 ].map(([id,room,x,deck,wallZ,gain,r])=>Object.freeze({id,room,x,z:wallZ+.48,wallZ:wallZ+.15,deck,y:deck+3.35,gain,r,kind:'vent'})));
+const domestic=[
+ {id:'dortoir',y:upper,bounds:[-10.75,-11.5,-4.55,-5]},
+ {id:'bain',y:upper,bounds:[4.55,-11.5,10.75,-5]},
+ {id:'salon',y:upper,bounds:[-2.95,-5,2.95,3.2]},
+ {id:'archives',y:upper,bounds:[-4.55,-11.5,4.55,-5]},
+ {id:'armurerie',y:upper,bounds:[-10.75,-5,-4.55,3.2]},
+ {id:'tenues',y:upper,bounds:[-10.75,3.2,-4.55,11.45]},
+ {id:'atelier',y:upper,bounds:[4.55,-5,10.75,3.2]},
+ {id:'gym',y:upper,bounds:[4.55,3.2,10.75,11.45]},
+ {id:'recharge',y:upper,bounds:[-4.55,3.2,4.55,11.45]}
+];
 const wings=[
  {id:'aegis-command',y:upper,bounds:[-26.8,-11.35,-11.15,-2.25]},
  {id:'aegis-intel',y:upper,bounds:[-26.8,2.25,-11.15,11.35]},
@@ -28,11 +39,13 @@ export function refugeRoom(p){
  if(!p)return 'circulation';
  const y=p.elevation??0;
  const flight=stairAt(p.x,p.z);if(flight&&Math.abs(y-(flight.high+(flight.low-flight.high)*(p.z-flight.z0)/(flight.z1-flight.z0)))<.35)return 'stairs';
- const room=[...REFUGE_ROOMS,...wings].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
+ const room=[...REFUGE_ROOMS,...wings,...domestic].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
  return room?.id||(Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
 }
 export function refugeSurface(p){
  const room=refugeRoom(p);
+ if(room==='salon'&&Math.abs(p.x)<2.7&&p.z>=-.95&&p.z<=2.95)return 'carpet';
+ if(room==='dortoir'||room==='bibliotheque'||room==='lounge')return 'wood';
  return room==='stairs'||room==='circulation'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
 export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
@@ -46,4 +59,31 @@ export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,2);
  return {shelter:room==='cour'?.70:.97,sources};
 }
-export const createRefugeAcoustics=ctx=>createRecordedZoneAudio(ctx,{mix:mixRefuge,sourceCount:REFUGE_VENTS.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3'}});
+// The existing CC0 generator and motor clips remain recordings, not synthetic
+// stand-ins. Generator locations match the machines in the engineering wing.
+export const REFUGE_MACHINES=Object.freeze([5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})));
+export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[]}={}){
+ const base=mixRefuge(p,yaw,{obstacles,trace});if(!p)return base;
+ const floor=p.elevation??0,ear=floor+1.55,room=refugeRoom(p);
+ const sources=[...REFUGE_MACHINES,...doors.filter(d=>d.moving).map(d=>({id:'motor-'+d.id,kind:'servo',x:d.x,z:d.z,y:(d.y||0)+2.5,deck:d.y||0,room:refugeRoom({x:d.x,z:d.z,elevation:d.y||0}),r:8,gain:.085}))];
+ const activity=sources.map(s=>{
+  if(Math.abs(floor-s.deck)>1.2)return {...s,level:0};
+  const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room;
+  const blocked=!!trace&&obstacles.some(o=>{if(o.noCollision||o.walkableSurface||o.height<.3||o.kind==='refuge-staff')return false;const hit=trace({x:p.x,y:ear,z:p.z},{x:s.x,y:s.y,z:s.z},o);return hit!==null&&hit>.025&&hit<.86;});
+  return {...s,level:s.gain*Math.max(0,1-dist/s.r)**1.5*(blocked?.22:different?.48:1),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)+yaw)*.8)),filter:blocked?650:different?1700:6400};
+ }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,1);
+ return {...base,sources:[...base.sources,...activity]};
+}
+export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[]}={}){
+ const previous=new Map(),doorById=new Map(doors.map(d=>[d.id,d]));
+ const audio=createRecordedZoneAudio(ctx,{destination,mix:mixRefugeActivity,sourceCount:REFUGE_VENTS.length+REFUGE_MACHINES.length+doors.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',servo:'./audio/cc0-machinery/loop-servo.ogg'}});
+ function update(dt,options={}){
+  const moving=[];
+  for(const state of options.doors||[]){
+   const d=doorById.get(state.id),old=previous.get(state.id);previous.set(state.id,state.open);
+   if(d&&old!==undefined&&Math.abs(state.open-old)>.0001)moving.push({...d,moving:true});
+  }
+  audio.update(dt,{...options,doors:moving});
+ }
+ return {...audio,update};
+}

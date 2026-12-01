@@ -1,7 +1,7 @@
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
-export const APARTMENT_DOOR=Object.freeze({id:'aegis-apartment',name:'Appartement / refuge',x:0,z:11.15,y:upper,axis:'z',width:3.3});
+export const APARTMENT_DOOR=Object.freeze({id:'aegis-apartment',name:'Appartement / refuge',x:0,z:11.9,y:upper,axis:'z',width:3.3});
 export const REFUGE_STAIRS=Object.freeze([
  {id:'escalier-cour',x:6.5,z0:17,z1:29.2,high:upper,low:social,width:3.65,steps:27},
  {id:'escalier-services',x:21.7,z0:37,z1:49.2,high:social,low:service,width:3.65,steps:27},
@@ -74,7 +74,7 @@ function enclose(id,y,[left,near,right,far],entrance,{front=false,backDoor=null}
  wallZ(id+'-near',y,near,left,right,{door:front?entrance:backDoor});
  wallZ(id+'-far',y,far,left,right,{door:front?null:entrance});
 }
-wallZ('appartement-front',upper,11.9,-11.3,11.3,{door:APARTMENT_DOOR,h:2.92});
+wallZ('appartement-front',upper,APARTMENT_DOOR.z,-11.3,11.3,{door:APARTMENT_DOOR,h:2.92});
 enclose('archives',upper,[10.5,17,26.75,24.85],door('aegis-library'),{front:true});
 enclose('salon',social,[-25.8,28.5,-11,36.3],door('aegis-rest'),{front:true});
 enclose('cantine',social,[10.8,16.3,25.9,28.3],door('aegis-canteen'));
@@ -128,6 +128,7 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'canteen-operator-b',x:22,y:social,z:18.55,yaw:.1},
  {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25}
 ]);
+export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
 export function stairAt(x,z){return REFUGE_STAIRS.find(s=>Math.abs(x-s.x)<=s.width/2+1e-6&&z>=s.z0-1e-6&&z<=s.z1+1e-6);}
 export function stairY(s,z){const i=Math.min(s.steps,Math.max(0,Math.floor((z-s.z0)/(s.z1-s.z0)*s.steps+1e-6)));return s.high+(s.low-s.high)*i/s.steps;}
@@ -148,6 +149,7 @@ export function extendRefugeLayout(layout){
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of REFUGE_PLANTERS)layout.colliders.push({...a,kind:'refuge-planter'});
  for(const a of REFUGE_STAFF)layout.colliders.push({id:a.id,kind:'refuge-staff',x:a.x,z:a.z,y:a.y,hx:.32,hz:.32,height:1.82});
  for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
  for(const s of REFUGE_STAIRS){
