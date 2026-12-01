@@ -259,9 +259,15 @@ export function createRefugeArt(T,materials,{low=false}={}){
  sign('APPARTEMENT','GHJU & LYLU',0,3.11,12.11,{w:3.9});
  sign('COUR CENTRALE','FORUM · RÉFECTOIRE',1.8,social+.73,32.25,{w:2.5,h:.38});
  // Reinforced steel uprights and ceiling luminaires between the three floors.
- for(const [y,z] of [[social,15.2],[service,33.3]])for(let x=-25;x<27;x+=5.5){
-  box(dark,x,y+1.89,z,.43,3.8,.56);box(steel,x,y+.23,z,.71,.46,.72);
-  box(metal,x,y+3.70,z,.69,.19,.70);fixture(x+1.7,y+3.54,z,2.45,0xffd5a5,warm,true);
+ // The old free-standing column row crossed four service doorway openings
+ // and had no matching physical colliders. Integrate the load into existing
+ // solid wall sections instead; overhead fixtures remain clear of the doors.
+ for(let x=-24;x<26;x+=6){
+  box(steel,x,social+1.94,13.015,.19,3.87,.25);
+  fixture(x,social+3.54,13.27,2.4,0xffd5a5,warm,true);
+ }
+ for(const d of REFUGE_DOORS.filter(d=>d.y===service&&d.z===32.8)){
+  fixture(d.x,service+3.44,33.08,Math.min(2.4,d.width-.25),0xffd5a5,warm,true);
  }
  for(const [x,z,y,w,d] of [[18.5,21.0,upper,16.3,7.85],[-18.4,32.4,social,14.8,7.81],[18.35,22.3,social,15.1,12],[0,26.8,service,53.79,12.0]]){
   slab(dark,x,y+3.92,z,w,.20,d,true);
@@ -289,8 +295,14 @@ export function createRefugeArt(T,materials,{low=false}={}){
   box(rubber,x,y,z+.37,1.06,.34,.030);
   for(let i=0;i<(low?5:9);i++)box(metal,x,y-.136+i*.272/((low?5:9)-1),z+.39,1.04,.020,.035);
   for(const dx of [-.52,.52])for(const dy of [-.19,.19])box(metal,x+dx,y+dy,z+.405,.045,.045,.025);
-  for(const dx of [-.42,.42])beam(steel,[x+dx,y+.27,z],[x+dx,v.deck+3.86,z],.037);
-  beam(metal,[x,y+.28,z-.05],[x,v.deck+3.82,z-.05],.15);
+  // Each bracket runs to the authored wall, rather than hanging in air
+  // in the open forum and service vestibule.
+  for(const dx of [-.42,.42]){
+   beam(steel,[x+dx,y-.20,z],[x+dx,y-.20,v.wallZ],.037);
+   box(metal,x+dx,y-.20,v.wallZ,.14,.14,.06);
+  }
+  beam(metal,[x,y+.18,z],[x,y+.18,v.wallZ],.13);
+  box(steel,x,y+.18,v.wallZ,.34,.34,.065);
   box(safety,x+.46,y-.18,z+.401,.055,.045,.022);
  }
  // Rim beams are tied into the existing deck thickness, with bolted splice
@@ -469,13 +481,13 @@ export function createRefugeArt(T,materials,{low=false}={}){
   for(const p of people){
    if(player&&Math.abs(player.elevation-p.y)>7)continue;
    const idle=Math.sin(t*.84+p.index)*.05;
-   p.actor.position.y=p.y+idle*.13;
+   p.actor.position.y=p.y; // Keep boots on the floor; idle is articulated at the arms.
    p.joints[0].rotation.x=-.30-idle;
    p.joints[1].rotation.x=-.46-Math.sin(t*1.12+p.index)*.20;
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:2,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:3,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
