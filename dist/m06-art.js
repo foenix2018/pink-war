@@ -54,18 +54,21 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
   const additive = (color, opacity = .6) => new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const M = {
-    brick: tiled(L9('concrete_wall_006'), 0x8a5a48, .92, .02, 2.5), concrete: tiled(L9('concrete_wall_006'), 0x7d7670, .9, .02, 3), slab: tiled(CC('concrete_floor'), 0x6e6862, .88, .05, 3),
-    asphalt: tiled(CC('vesper-asphalt'), 0x5e5a56, .6, .1, 4), plate: tiled(L9('metal_plate'), 0x7a7470, .5, .65, 2), grid: tiled(L9('rusty_metal_grid'), 0x8c7a6a, .55, .55, 1.5),
+    brick: tiled('./assets/cc0/m01-brick-diff_512.jpg', 0x9c8074, .94, 0, 2.5), concrete: tiled(L9('concrete_wall_006'), 0x7d7670, .9, .02, 3), slab: tiled(CC('concrete_floor'), 0x6e6862, .88, .05, 3),
+    asphalt: tiled('./assets/cc0/asphalt_03_diff_'+(low?'512':'1k')+'.jpg',0x77716b,.65,.025,4), plate: tiled(L9('metal_plate'), 0x7a7470, .5, .65, 2), grid: tiled(L9('rusty_metal_grid'), 0x8c7a6a, .55, .55, 1.5),
     shutter: tiled(L9('rusted_shutter'), 0x9a8270, .6, .4, 3), antiSkid: tiled(L9('anti_skid_tiles'), 0x6a6460, .75, .2, 2), corrugated: tiled(CC('corrugated_iron'), 0x7a6a5a, .5, .55, 2),
-    steel: tiled(CC('vesper-steel'), 0x8a8a8a, .38, .8, 2),
-    soot: std(0x1c1816, .85, .3), yellow: std(0xd9a21e, .55, .2), dark: std(0x181614, .55, .6), black: std(0x0b0a09, .6, .3), white: std(0xbdb6ac, .5, .2), rust: std(0x6e3e26, .85, .45),
+    steel: tiled(L9('metal_plate'),0x8a8a8a,.52,.7,2),
+    soot: std(0x1c1816, .85, .3), yellow: std(0xd9a21e, .55, .2), dark: std(0x181614, .55, .6), black: std(0x0b0a09, .6, .3), white: std(0xbdb6ac, .5, .2), rust: tiled(L9('green_metal_rust'),0x917159,.87,.32,1.8),
     graphite: std(0x3a3f45, .55, .7), aegis: std(0x55616a, .6, .4), glass: std(0x9a8a7a, .1, .5, { transparent: true, opacity: .25 }),
     molten: glow(0xff8a2a), moltenHot: glow(0xffd27a), ledRed: glow(0xff3328), ledYellow: glow(0xffc23a), ledWhite: glow(0xfff0d8), ledBlue: glow(0x4aa8ff), ledMagenta: glow(0xff3fb4), screen: glow(0xc04a2a)
   };
 
   // Foundry-specific oxidised shell, refractory brick and hot-metal texture.
-  M.oxidised=tiled(L9('metal_plate'),0x5f514a,.66,.63,2.1);
-  M.refractory=tiled(L9('concrete_wall_006'),0x776052,.96,.03,1.4);
+  M.oxidised=tiled(CC('rusty_painted_metal'),0x66544b,.86,.46,2.1);
+  M.refractory=tiled('./assets/cc0/m01-brick-diff_512.jpg',0x9b8270,.98,0,1.4);
+  // Brick scan has a dedicated Quaternius normal, not a concrete relief alias.
+  const brickNormal=tex('./assets/cc0/m01-brick-normal_512.jpg',false);
+  if(!low)for(const m of [M.brick,M.refractory]){m.normalMap=brickNormal;m.normalScale.set(.38,.38);}
   M.enamel=std(0x723a53,.49,.45);M.grease=std(0x27282b,.31,.58);
   const hotTex=canvasTexture(T,256,512,(c,w,h)=>{const rr=seeded(6606);c.fillStyle='#e44b04';c.fillRect(0,0,w,h);for(let i=0;i<160;i++){let x=rr()*w,y=rr()*h;const g=c.createLinearGradient(x,y,x+8,y+70);g.addColorStop(0,'rgba(255,63,0,0)');g.addColorStop(.45,i%3?'#ffb319':'#fff4ad');g.addColorStop(1,'rgba(255,80,0,0)');c.strokeStyle=g;c.lineWidth=1+rr()*5;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-6,y+20,x+12,y+48,x+2,y+80);c.stroke();}});
   hotTex.wrapS=hotTex.wrapT=T.RepeatWrapping;hotTex.repeat.set(1,2);

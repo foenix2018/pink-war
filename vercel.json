@@ -3528,7 +3528,8 @@
   "git": {
     "deploymentEnabled": {
       "work/aaa-chapters-20261201": false,
-      "work/aaa-chapters-04-20261201": false
+      "work/aaa-chapters-04-20261201": false,
+      "work/aaa-chapters-06-20261201": false
     }
   }
 }
