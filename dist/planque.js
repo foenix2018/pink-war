@@ -1,4 +1,6 @@
 import {createAmbience} from './ambience.js';
+import {mountCombatHud} from './combat-hud.js';
+import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js';
 import {readNanoProfile,equipNanoSuit,nanoRecipes} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
@@ -229,7 +231,42 @@ function depart(level){
  saveCurrent();if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
  return travel('aegis-mission',url,'Ouverture du sas de surface…');
 }
-let refugeAudio=null,refugeContext=null;
+let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeHud=null,refugeHudOpen=false,refugeCrouch=false,lastHudWeapon=null;
+function refugeHudAction(kind){
+ if(!ready||paused||opened||training||leaving||!['visit','third'].includes(view))return;
+ if(kind==='interact'&&near)openStation(near.id);
+ else if(kind==='reload')game.reload();
+ else if(kind==='next'){game.cycleWeapon();saveCurrent();}
+ else if(kind==='crouch'&&!civilMode)refugeCrouch=true;
+ // The refuge is a safe hub. Live fire, melee and charges belong to the actual range.
+}
+function refreshRefugeHud(){
+ if(!ready||!game)return;
+ if(!refugeHud){
+  refugeHud=mountCombatHud({characterId,onAction:refugeHudAction});
+  refugeHud.root.dataset.refuge='safe';
+  refugeHud.root.querySelector('.pw-hud-gear-grenade').title='Utilisable au stand de tir';
+ }
+ const shown=!paused&&!opened&&!training&&!leaving&&!vr?.active&&['visit','third'].includes(view);
+ if(refugeHud.root.hidden===shown)refugeHud.setVisible(shown);
+ document.body.classList.toggle('refuge-hud-active',shown);
+ if(!shown){refugeHudOpen=false;return;}
+ refugeHud.update(game);
+ const room=art.layout.rooms.find(q=>Math.abs((q.y||0)-(game.player.elevation||0))<.65&&game.player.x>=q.bounds[0]&&game.player.x<=q.bounds[2]&&game.player.z>=q.bounds[1]&&game.player.z<=q.bounds[3]);
+ refugeHud.setObjective({label:'REFUGE AEGIS',detail:(room?.name||'Circulation')+' · Zone sécurisée'});
+ refugeHud.setContext(near?.action||'');
+ for(const button of refugeHud.root.querySelectorAll('.pw-hud-melee-direct,.pw-hud-grenade-direct,.pw-hud-gear-grenade')){
+  button.disabled=true;button.title='Utilisable au stand de tir';
+ }
+ const crouch=refugeHud.root.querySelector('.pw-hud-crouch-direct');if(crouch)crouch.disabled=!!civilMode;
+ if(lastHudWeapon!==game.weaponIndex){if(lastHudWeapon!==null)saveCurrent();lastHudWeapon=game.weaponIndex;}
+ if(armorLevel!==game.nano.profile.equippedSuit)vrSuitChanged();
+}
+function updateRefugeAudio(dt,active,yaw,walking){
+ const p=game.player;
+ refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:refugeRoom(p)==='cour'?.70:.97,yaw,surface:refugeSurface(p)});
+ refugeAcoustics?.update(dt,{active,player:p,yaw,obstacles:art.layout.colliders,trace:segmentBox});
+}
 function unlockRefugeAudio(){
  if(refugeAudio||!ready)return;
  try{
@@ -237,13 +274,15 @@ function unlockRefugeAudio(){
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   refugeContext=window.__PINKWAR_BOOT_AUDIO||new Context();
   void refugeContext.resume?.().catch(()=>{});
-  refugeAudio=createAmbience(refugeContext,{chapter:'hideout'});
+  refugeAudio=createAmbience(refugeContext,{chapter:'hideout',localVentilation:true});
+  refugeAcoustics=createRefugeAcoustics(refugeContext);
  }catch(error){console.warn('Planque / ambiance',error);}
 }
 function bindWorld(){
  window.addEventListener('pointerdown',unlockRefugeAudio,{passive:true});window.addEventListener('keydown',unlockRefugeAudio);
- window.addEventListener('pagehide',()=>{refugeAudio?.dispose();refugeAudio=null;});
- for(const b of document.querySelectorAll('[data-station]'))b.onclick=()=>chooseStation(b.dataset.station);
+ window.addEventListener('pagehide',()=>{refugeAudio?.dispose();refugeAcoustics?.dispose();refugeHud?.dispose();refugeAudio=null;refugeAcoustics=null;});
+ const destinations=$('refuge-destinations');if(destinations)destinations.onclick=()=>{const active=document.body.classList.toggle('refuge-destinations-open');destinations.setAttribute('aria-expanded',String(active));};
+ for(const b of document.querySelectorAll('[data-station]'))b.onclick=()=>{document.body.classList.remove('refuge-destinations-open');$('refuge-destinations')?.setAttribute('aria-expanded','false');chooseStation(b.dataset.station);};
  $('drone-view').onclick=enterDrone;$('drone-frame').onclick=frameDrone;
  $('drone-speed').oninput=e=>{droneSpeed=Number(e.target.value);};$('drone-photo').onclick=()=>{droneCapture=true;};
  for(const b of document.querySelectorAll('[data-drone-lift]')){
@@ -292,7 +331,7 @@ function updatePlayerCamera(){
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);third.lookAt(p.x-sy*(training?.id==='rower'?.15:.75),y+(training?.id==='rower'?.88:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*(training?.id==='rower'?.15:.75));
  }
  if(view==='visit'){
-  const p=game.player;visit.position.set(p.x,p.elevation+1.65,p.z);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
+  const p=game.player;visit.position.set(p.x,p.elevation+1.65-(p.crouched?.48:0),p.z);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
  }
 }
 function fitnessStations(){return civilMode&&fitnessProps?(art?.layout.fitnessEquipment||[]).map(e=>({...e,id:'fitness-'+e.id,room:'gym',radius:1.0,action:'Utiliser '+e.name})):[];}
@@ -311,6 +350,8 @@ function update(dt){
   $('action').hidden=true;art.updateEnhancements?.(clock,null);return;
  }
  if(paused){updatePlayerCamera();if(control.pause)resumeHideout();return;}
+ if(refugeHud?.isOpen){if(!refugeHudOpen){clearMotion();refugeHudOpen=true;}moving=false;updatePlayerCamera();return;}
+ refugeHudOpen=false;
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}
  if(!opened&&(view==='visit'||view==='third')){cameraYaw-=control.lookX*dt;cameraPitch=clamp(cameraPitch-control.lookY*dt,-.65,.3);}
  if(!opened&&control.interact){if(training)stopTraining();else if(near)openStation(near.id);}
@@ -323,9 +364,10 @@ function update(dt){
  else if(Math.hypot(x,z)>.12){path=[];destination=null;}
  else if(path.length){const goal=path[0],dx=goal.x-game.player.x,dz=goal.z-game.player.z,d=Math.hypot(dx,dz);if(d<.18){path.shift();if(!path.length&&destination){const target=destination;destination=null;if(Math.hypot(game.player.x-target.x,game.player.z-target.z)<target.radius)openStation(target.id);}}else{yaw=-Math.atan2(dx,-dz);x=0;z=-Math.min(1,d/.4);}}
  art.updateDoors(dt,game.player,{moving:!opened&&Math.hypot(x,z)>.03});
- if(!opened&&!training&&!leaving&&view!=='portrait')game.step(dt,{x,z,yaw,moveYaw:yaw,sprint:control.sprint,gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
+ if(!opened&&!training&&!leaving&&view!=='portrait')game.step(dt,{x,z,yaw,moveYaw:yaw,sprint:control.sprint,crouchToggle:!civilMode&&(refugeCrouch||control.crouchToggle),gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
+ refugeCrouch=false;
  moving=view!=='portrait'&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
- if(rig){const m=rig.model,p=game.player;m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;m.root.visible=(view==='overview'||view==='third')&&(!lylu||!civilMode);if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);if(!lylu||!civilMode)m.animate(game.time,moving,0,0,0,opened?0:dt,{velocity:game.playerVelocity,ground:(x,z)=>game.footGroundHeight(x,z),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:false,sprint:!!control.sprint,aim:false,firing:false});}
+ if(rig){const m=rig.model,p=game.player;m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;m.root.visible=(view==='overview'||view==='third')&&(!lylu||!civilMode);if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);if(!lylu||!civilMode)m.animate(game.time,moving,0,0,0,opened?0:dt,{velocity:game.playerVelocity,ground:(x,z)=>game.footGroundHeight(x,z),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,sprint:!!control.sprint,aim:false,firing:false});}
  if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:game.player,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:game.player.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving:!opened&&moving,sprint:!!control.sprint,velocity:game.playerVelocity,station:opened,visible:civilMode&&view!=='visit'});
  if(training){advanceFitness(training,dt);fitnessProps?.update(training.id,civil.fitnessPose());refreshTrainingHUD();if(training.complete)stopTraining(true);}else fitnessProps?.update(null,null);
  if(view==='portrait'){
@@ -349,7 +391,7 @@ async function paintOutfitPreview(){
  if(outfitPreview!==p||p.hero!==state.hero||p.tier!==state.tier)return;const pixels=new Uint8ClampedArray(384*288*4),stride=bytes.length/(288);for(let row=0;row<288;row++){const y=renderer.isWebGLRenderer?287-row:row;pixels.set(bytes.subarray(y*stride,y*stride+1536),row*1536);}p.canvas.getContext('2d').putImageData(new ImageData(pixels,384,288),0,0);p.canvas.dataset.modelStage=String(state.tier);p.canvas.dataset.modelHero=state.hero;p.canvas.dataset.modelAngle=String(angle);p.painted=key;
 }
 function frame(now){
- if(pending||!game)return;const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;update(dt);refugeAudio?.update(dt,{active:!paused&&!document.hidden,position:game.player,moving:!opened&&moving,grounded:true,shelter:1,yaw:cameraYaw,surface:'concrete'});pending=true;
+ if(pending||!game)return;const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;update(dt);refreshRefugeHud();updateRefugeAudio(dt,!paused&&!document.hidden&&view!=='drone',cameraYaw,!opened&&moving);pending=true;
  (async()=>{await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}await paintOutfitPreview();})().then(()=>pending=false).catch(error=>{pending=false;console.error(error);message('Le rendu a été interrompu. Recharge la planque.',8);});
 }
 
@@ -416,7 +458,7 @@ function vrFrame(now,xrFrame){
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
  nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player);
- refugeAudio?.update(dt,{active:!document.hidden,position:game.player,moving:free&&moving,grounded:true,shelter:1,yaw:c.yaw,surface:'concrete'});
+ refugeHud?.setVisible(false);document.body.classList.remove('refuge-hud-active');updateRefugeAudio(dt,!document.hidden,c.yaw,free&&moving);
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);
  const xrOn=renderer.xr.enabled;renderer.xr.enabled=false;try{art.renderExterior(renderer,vrEye,clock);}finally{renderer.xr.enabled=xrOn;}
