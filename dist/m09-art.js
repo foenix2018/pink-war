@@ -147,14 +147,14 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    ]);
    const Kind=webgpu&&/^(leaf|blossom)/.test(name)?T.MeshStandardNodeMaterial:T.MeshStandardMaterial;
    const relief=name==='deck'?.19:name==='wetstone'?.25:.36;
-   const params={color:new T.Color(...m.color),map,normalMap:normalMap||null,normalScale:new T.Vector2(relief,relief),roughnessMap,roughness:roughnessMap?1:m.roughness,metalness:name==='deck'?.21:m.metalness,alphaTest:m.alphaTest||0,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,forceSinglePass:true,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide};
+   const params={color:new T.Color(...m.color),map,normalMap:normalMap||null,normalScale:new T.Vector2(relief,relief),roughnessMap,roughness:roughnessMap?1:m.roughness,metalness:name==='deck'?.06:name==='wetstone'?0:m.metalness,alphaTest:m.alphaTest||0,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,forceSinglePass:true,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide};
    const material=m.emissive>=2?new T.MeshBasicMaterial({color:new T.Color(...m.color),transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:T.DoubleSide,toneMapped:false}):new Kind(params);
    if(m.emissive&&m.emissive<2){material.emissive=new T.Color(...m.color);material.emissiveIntensity=m.emissive;if(map)material.emissiveMap=map;}
    if(Kind===T.MeshStandardNodeMaterial){const {positionLocal,vec3,sin}=T.TSL;material.positionNode=positionLocal.add(vec3(sin(positionLocal.z.mul(.7).add(clock)).mul(.045),0,sin(positionLocal.x.mul(.5).add(clock.mul(.7))).mul(.035)));}
    materials.set(name,material);
   }));
   const steel=materials.get('steel');
-  fittings.paint.map=steel.map;fittings.paint.roughnessMap=steel.roughnessMap;fittings.paint.needsUpdate=true;
+  fittings.paint.map=steel.map;fittings.paint.roughnessMap=steel.roughnessMap;fittings.paint.normalMap=steel.normalMap;fittings.paint.normalScale.set(.27,.27);fittings.paint.needsUpdate=true;
   for(const p of compiled.primitives){
    const material=materials.get(p.material),smallStems=low&&p.material==='stem';
    const sectors=material.transparent?[p.geometry]:gardenGeometrySectors(T,p.geometry,smallStems?66:undefined);
