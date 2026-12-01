@@ -32,10 +32,10 @@ export function rescueLiveryPixels(kind,size=256){
   const olive=[99,109,65],forest=[54,70,43],khaki=[139,132,84],charcoal=[45,49,41];
   let c=camo?(mask<.35?charcoal:mask<.48?forest:mask<.61?olive:khaki):mix([111,28,23],[170,54,40],big);
   const rustField=.56*noise(u,v,7)+.26*noise(u,v,23)+.18*fine;
-  const rustThreshold=camo?.73:.53;
+  const rustThreshold=camo?.73:.485;
   const oxidized=rustField>rustThreshold;
   const chip=grain>.995&&fine>.57;
-  if(oxidized){c=mix([65,36,25],[170,83,39],mid*.75+fine*.25);corrosion++;}
+  if(oxidized){c=mix([78,39,24],[193,97,43],mid*.75+fine*.25);corrosion++;}
   else{paint++;if(chip)c=[107,91,71];}
   const dirt=(.82+.18*mid)*(.92+.12*grain),scratch=grain>.98&&noise(u,v,19)>.67;
   if(scratch&&!oxidized)c=mix(c,[156,144,111],.42);

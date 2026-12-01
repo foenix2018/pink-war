@@ -5,36 +5,20 @@ await mkdir(out,{recursive:true});
 const entries=[];
 const views=[
   {
-    "id": "ventilateur",
-    "x": -86.65,
-    "z": 48,
-    "tx": -88.4,
-    "tz": 48,
-    "ty": 1.12
+    "id": "ccrm-rouille",
+    "x": -85.2,
+    "z": 84.9,
+    "tx": -90.5,
+    "tz": 81,
+    "ty": 1.5
   },
   {
-    "id": "voiture",
-    "x": -87.5,
-    "z": 38.4,
-    "tx": -91,
-    "tz": 40,
-    "ty": 0.9
-  },
-  {
-    "id": "banc",
-    "x": -89,
-    "z": 70.4,
-    "tx": -91,
-    "tz": 68.6,
-    "ty": 0.45
-  },
-  {
-    "id": "vitrine",
-    "x": 10,
-    "z": -71.3,
-    "tx": 12.4,
-    "tz": -70.2,
-    "ty": 1.04
+    "id": "ccrm-lateral",
+    "x": -90.5,
+    "z": 85,
+    "tx": -90.5,
+    "tz": 81,
+    "ty": 1.5
   }
 ];
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});

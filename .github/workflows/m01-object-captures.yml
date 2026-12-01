@@ -14,14 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
-      PW_BEFORE_SHA: e128aa5b3fadf0e09327e1a7fbd552f0d7fdead6
+      PW_BEFORE_SHA: cd1e9d188e9873b0636e2d0bfcb4d92ad6050a23
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e128aa5b3fadf0e09327e1a7fbd552f0d7fdead6
+          ref: cd1e9d188e9873b0636e2d0bfcb4d92ad6050a23
           path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -36,5 +36,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m01-lot5-ventilateur-captures-reelles
+          name: m01-ccrm-finition-captures-reelles
           path: captures/
