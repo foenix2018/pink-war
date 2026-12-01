@@ -22,7 +22,7 @@ export const M15_SOUND_SOURCES=Object.freeze([
  {id:'ravine-falls',kind:'falls',...M15_WATER.source,r:65,gain:.21}
 ]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){
+export function m15Mix(player,yaw=0,done=[],stage='',resonance=false,{obstacles=[],trace=null}={}){
  if(!player)return [];
  const completed=new Set(done),shelter=m15Shelter(player.x,player.z),ear=(player.elevation||0)+1.55;
  return M15_SOUND_SOURCES.map(s=>{
@@ -30,8 +30,8 @@ export function m15Mix(player,yaw=0,done=[],stage='',resonance=false){
   let state=1;if(s.id.startsWith('child-')&&completed.has('pod-'+'abcd'[Number(s.id.slice(-1))]))state=.12;
   if(s.id==='reactor'&&completed.has('purge'))state=.06;
   if(s.id==='aircraft'&&!['evac','extract','fin'].includes(stage))state=.16;
-  const sourceShelter=m15Shelter(s.x,s.z);const occlusion=1-.52*Math.min(1,Math.abs(sourceShelter-shelter)/.65);
-  return {...s,dist,level:s.gain*Math.max(0,1-dist/s.r)**1.6*state*occlusion,pan:clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(dist,1),-.8,.8),filter:occlusion<1?1700:8500};
+  const sourceShelter=m15Shelter(s.x,s.z);const wall=dist<s.r&&!!trace&&obstacles.some(o=>{if(o.walkableSurface||o.height<.3)return false;const hit=trace({x:player.x,y:ear,z:player.z},{x:s.x,y:s.y,z:s.z},o);return hit!==null&&hit>.015&&hit<.9;});const occlusion=(1-.52*Math.min(1,Math.abs(sourceShelter-shelter)/.65))*(wall?.28:1);
+  return {...s,dist,level:s.gain*Math.max(0,1-dist/s.r)**1.6*state*occlusion,pan:clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(dist,1),-.8,.8),filter:wall?850:occlusion<1?1700:8500};
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,3);
 }
 export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
@@ -49,11 +49,11 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
   while(cues.size>=2){const first=cues.values().next().value;cues.delete(first);release(first);}
   const src=ctx.createBufferSource(),g=ctx.createGain(),v={src,g};src.buffer=buffer;g.gain.value=kind==='resonance'?.105:.075;src.connect(g);g.connect(master);cues.add(v);src.onended=()=>{cues.delete(v);src.disconnect();g.disconnect();};src.start();return true;
  }
- function update(dt,{active,player,yaw=0,done=[],stage='',resonance=false}={}){
+ function update(dt,{active,player,yaw=0,done=[],stage='',resonance=false,obstacles=[],trace=null}={}){
   if(disposed)return;const t=ctx.currentTime;
   if(!active||ctx.state!=='running'){mute();return;}master.gain.setTargetAtTime(.8,t,.14);
   if(wasActive&&resonance&&!lastRes)cue('resonance');lastRes=resonance;wasActive=true;scan-=Math.max(0,dt||0);if(scan>0)return;scan=.12;
-  const ranked=m15Mix(player,yaw,done,stage,resonance).filter(s=>bank.has(s.kind)),ids=new Set(ranked.map(s=>s.id));
+  const ranked=m15Mix(player,yaw,done,stage,resonance,{obstacles,trace}).filter(s=>bank.has(s.kind)),ids=new Set(ranked.map(s=>s.id));
   for(const [id,v] of voices)if(!ids.has(id)){release(v);voices.delete(id);}
   for(const s of ranked){
    let v=voices.get(s.id);
