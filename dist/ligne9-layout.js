@@ -1,3 +1,4 @@
+import {slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // LIGNE 9 — « La Ligne Noyée » (campaign mission M05, Tome II W05 / B05 / B06, storyboard 05A–05C).
@@ -257,10 +258,12 @@ export const STAGES = Object.freeze([
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
 
 // Collision world for a mission state: open doors and drained water are left out.
+const ceilings=ROOMS.filter(r=>r.ceiling>0).map(r=>slabCollision(
+ (r.x1+r.x2)/2,(r.z1+r.z2)/2,r.ceiling+.12,(r.x2-r.x1)/2,(r.z2-r.z1)/2,.12,{kind:'toiture'}));
 function baseBuildCollisions({ open = [], drained = [] } = {}) {
   const openSet = new Set(open), drainedSet = new Set(drained);
   return [
-    ...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
+    ...ceilings,...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
     ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider),
     ...WATER.filter(w => !(w.drainable && drainedSet.has(w.id))).map(waterCollider)
   ].map(o => ({ ...o }));

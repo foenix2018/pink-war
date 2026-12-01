@@ -1,3 +1,4 @@
+import {rampCollision,slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // MISSION 04 — « La Brèche Violette » (Tome II M04, W04 « Puits et stations de phase »: cour réacteur → hangar → relais
@@ -129,9 +130,19 @@ export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
   return d.axis === 'x' ? box('door', d.centre - half, d.centre + half, d.fixed - .25, d.fixed + .25, 0, d.height + 2, extra) : box('door', d.fixed - .25, d.fixed + .25, d.centre - half, d.centre + half, 0, d.height + 2, extra);
 }
+// Thin covers follow the visible roof and deck, including real skylight openings.
+const physicalSurfaces=[
+ ...FLOORS.map(f=>{
+  const x=(f.x1+f.x2)/2,z=(f.z1+f.z2)/2;
+  if(f.ramp==='x')return rampCollision([f.x1,f.from,z],[f.x2,f.to,z],(f.z2-f.z1)/2,.16);
+  if(f.ramp==='z')return rampCollision([x,f.from,f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
+  return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
+ }),
+ ...AREAS.filter(a=>a.roof).map(a=>slabCollision((a.x1+a.x2)/2,(a.z1+a.z2)/2,a.roof+.3,(a.x2-a.x1)/2,(a.z2-a.z1)/2,.3,{kind:'toiture'})),
+];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m04'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
+  return [...physicalSurfaces,...chapterCovers('m04'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 

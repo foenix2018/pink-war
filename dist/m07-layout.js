@@ -83,7 +83,7 @@ function vegetation() {
 }
 let cached = null;
 function baseBuildCollisions() {
-  if (!cached) cached = [...cliff(), ...caveWalls(), ...built(), ...vegetation()].map(o => Object.freeze({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.1 }));
+  if (!cached) cached = [...cliff(), ...caveWalls(), ...built(), ...vegetation()].map(o => Object.freeze({ ...o, collisionYaw:o.yaw, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.1 }));
   return cached;
 }
 
