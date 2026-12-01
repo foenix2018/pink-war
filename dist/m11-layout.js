@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // Vesper West — V2 FPS metric layout, coordinates from the prototype.
 export const LEVEL_ID='m11-la-traversee',PLAN={chapter:11,title:'La Traversée'};
 export const START={x:-88,z:60,y:2,yaw:0};
@@ -13,7 +14,7 @@ export const COVER=[[66,-51,25],[74,-38,25],[86,-50,25],[93,-38,25],[-82,48,2],[
 export const RELAYS=[-8,11,30];
 export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
-export const buildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
+const baseBuildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=2.9)out.push({id:'route-'+i,height:y+(h-y)*t});}
@@ -40,3 +41,7 @@ const u=(form,x,z)=>({form,x,z});
 export const ENCOUNTERS={access:[u('stalker',-91,40),u('probe',-84,45)],civils:[u('stalker',-70,11),u('synth',-64,12),u('probe',-68,8)],surveillance:[u('seer',-48,-11),u('stalker',-53,-18),u('probe',-55,-5)],barrage:[u('stalker',-32,-44),u('synth',-22,-43)],'relais-a':[u('synth',-3,-40),u('probe',0,-43)],'relais-b':[u('stalker',15,-40),u('seer',19,-43)],'relais-c':[u('bulwark',35,-43),u('probe',37,-40)],vannes:[u('stalker',55,-40),u('synth',57,-43)],'contre-attaque':[u('bulwark',85,-43),u('brute',91,-43),u('probe',90,-40),u('stalker',77,-41)],extraction:[u('stalker',112,-60),u('probe',105,-61)]};
 export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return null;let nearest=0,best=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-p.x,z-p.z,(y-p.elevation)*2);if(d<best){best=d;nearest=i;}}let target=0,dist=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-it.x,z-it.z,(y-it.y)*2);if(d<dist){dist=d;target=i;}}if(Math.abs(target-nearest)<=1&&Math.abs(p.elevation-it.y)<.5)return it;const [x,y,z]=ROUTE[nearest+Math.sign(target-nearest)];return{x,y,z};}
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:11,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["helix","control","HELIX / POSTE DE SORTIE"],["civils","medical","AEGIS / SECOURS CIVILS"],["controle","server","ORDRE / SURVEILLANCE"],["barrage","control","ORDRE / POSTE DE DÉFENSE"]],routes});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
