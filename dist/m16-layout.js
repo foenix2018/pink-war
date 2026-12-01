@@ -1,3 +1,4 @@
+import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m16-memoires',PLAN={chapter:16,title:'Ce qui reste de nous'},Y=12,START={x:-150,z:105,y:12,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
@@ -58,7 +59,7 @@ export function groundSample(x,z){const {min,max,step,n}=GROUND_GRID;if(x<min||x
 // Deterministic woodland and archive stations share scene/collision data.
 export const TREES=(()=>{let seed=781;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),out=[];for(let i=0;i<320&&out.length<110;i++){const x=(rand()-.5)*430,z=(rand()-.5)*410,h=4+rand()*6;if(inside(x,z)||inside(x+4,z)||inside(x-4,z)||inside(x,z+4)||inside(x,z-4)||groundSample(x,z)<-25||out.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;out.push({x,z,y:groundSample(x,z),h});}return out;})();
 export const terminalPosition=p=>({x:p.x+(p.dx||0),z:p.z+(p.dz||0)});
-export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...solid,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...solid,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-150,100,'Rejoindre le refuge temporaire'],
  ['gate',-150,84,'Rétablir le sas PINK'],
@@ -103,3 +104,7 @@ export const GUIDES=way.map((nodes,i)=>[i?INTERACTIONS[i-1]:START,...nodes.map((
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
 export function guideTarget(i,p){const a=GUIDES[i]||[];let k=0,best=Infinity;a.forEach((v,j)=>{const d=Math.hypot(p.x-v.x,p.z-v.z,2*(p.elevation-v.y));if(d<best){best=d;k=j;}});return a[Math.min(k+1,a.length-1)];}
 export const DURATION_TARGET_MIN=30;
+
+let authoredSpaceCache=null;
+export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:16,floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}

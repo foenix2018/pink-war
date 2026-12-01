@@ -1,3 +1,4 @@
+import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M14 — Convergence. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m14-convergence',PLAN={chapter:14,title:'La Tour de convergence'},Y=8,START={x:-100,z:107,y:8,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
@@ -40,7 +41,7 @@ export const SOLIDS=[...WALLS,...PROPS,...MACHINES,...EQUIPMENT],DRESS_PROPS=[..
 // Rock mesa height under each grounded zone. Gameplay remains on exact registered surfaces.
 export function terrainHeight(x,z){let base=-58+5*Math.sin(x*.08)*Math.cos(z*.09),value=base;for(const f of [...FLOORS.filter(a=>GROUNDED.includes(a.id)),...TERRACES]){const dist=Math.hypot(Math.max(f.x1-x,0,x-f.x2),Math.max(f.z1-z,0,z-f.z2));const slope=Math.max(0,1-dist/21);value=Math.max(value,base+(f.height-.95-base)*slope*slope);}for(const r of RAMPS.filter(a=>['access-admin','admin-lab','data-locks','transfer-evac-a','transfer-evac-b'].includes(a.id))){const dist=Math.hypot(Math.max(r.x1-x,0,x-r.x2),Math.max(r.z1-z,0,z-r.z2)),slope=Math.max(0,1-dist/15),h=rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z)));value=Math.max(value,base+(h-.95-base)*slope*slope);}const walk=walkSurfaces(x,z);if(walk.length)value=Math.min(value,Math.min(...walk.map(a=>a.height))-.85);return value;}
 
-export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-100,88,8,'Infiltrer le sas ORDRE'],['scan',-100,69,8,'Détourner le contrôle d’accès'],
  ['admin',-100,14,20,'Sécuriser l’administration'],['badge',-92,14,20,'Collecter les habilitations'],['admin-exit',-100,2,20,'Ouvrir le passage de recherche'],
@@ -63,3 +64,7 @@ export const GUIDES=way.map((nodes,i)=>{const p=INTERACTIONS[i],prev=i?INTERACTI
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
 export function guideTarget(i,p){const a=GUIDES[i]||[];let k=0,best=Infinity;a.forEach((v,j)=>{const d=Math.hypot(p.x-v.x,p.z-v.z,2*(p.elevation-v.y));if(d<best){best=d;k=j;}});return a[Math.min(k+1,a.length-1)];}
 export const DURATION_TARGET_MIN=30;
+
+let authoredSpaceCache=null;
+export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:14,floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:["lift","core"]});}return authoredSpaceCache;}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}
