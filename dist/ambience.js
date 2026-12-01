@@ -51,11 +51,11 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,waterfall=null,localVentilation=false,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,servo:chapter==='m14'||chapter==='m01'});
-  const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall,ventilation:profile.hum>0&&chapter!=='foret'&&chapter!=='m13'});
+  const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall,ventilation:!localVentilation&&profile.hum>0&&chapter!=='foret'&&chapter!=='m13'});
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
   const voices=new Set(),persistent=[];
@@ -124,7 +124,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       }
       // Ventilation recording, not an oscillator. Quiet diffuse bed only in
       // industrial/refuge profiles; stronger near actual installations.
-      const ventGain=chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
+      const ventGain=localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
       nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
       droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,lift:liftSource,destination:graph.master});
       // Fictional servo sample only on an explicitly moving authored lift.

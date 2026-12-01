@@ -1,3 +1,4 @@
+import {createM01Acoustics,m01Acoustics} from './m01-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
@@ -182,7 +183,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   gun=buildGun({mats:starterMaterials,gloves:starterGloves,makeFlash:parent=>{
     const flash=new T.Mesh(new T.SphereGeometry(.06,8,6),heroGlow);flash.visible=false;parent.add(flash);return flash;
   }});camera.add(gun);
-  let audio=null,ambience=null,saber=null;
+  let audio=null,ambience=null,saber=null,localAcoustics=null;window.addEventListener('pagehide',e=>{if(!e.persisted){localAcoustics?.dispose();ambience?.dispose();}},{once:true});
   const heroAudio=createHeroCapabilityAudio(()=>sound&&audio?.state==='running'?audio:null);
   let sound=true;try{const settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');sound=settings.sound!==false;}catch{}
   let ambientEnabled=sound;
@@ -192,7 +193,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function audioReady(){
     if(!sound)return;
     try{
-      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio);saber=createSaberSound(audio);}
+      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);ambience=createAmbience(audio,{chapter:'m01',localVentilation:true});localAcoustics=createM01Acoustics(audio);saber=createSaberSound(audio);}
       if(audio.state!=='running')void audio.resume().catch(()=>{});
     }catch(error){console.warn('Vesper audio',error);}
   }
@@ -336,7 +337,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       if(event.type==='reload'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-out');
       if(event.type==='reloaded'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-ready');
       if(event.type==='over'){
-        held=false;fireInput.reset();ambience?.pause();document.exitPointerLock?.();
+        held=false;fireInput.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
         if(xr?.active)onPauseRequest();const dialog=document.createElement('dialog');const saved=readExtensionCheckpoint(characterId)||readM01Checkpoint(characterId);
         dialog.innerHTML='<h2>SIGNAL PERDU</h2><p>ORDRE a repris le secteur.</p>'+(saved?'<button data-resume>REPRENDRE AU POINT DE CONTRÔLE</button> ':'')+'<button data-restart>REJOUER LA MISSION</button> <a href="./index.html">RETOUR AU MENU</a>';
         const go=resume=>{const url=new URL(location.href);if(resume)url.searchParams.set('resume','1');else url.searchParams.delete('resume');location.assign(url.href);};
@@ -358,7 +359,10 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     skills.update(dt,{game});skillMenu.refresh();
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);
     const active=game.state==='playing';
-    ambience?.update(dt,{active:active&&sound&&ambientEnabled,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game)});
+    const acoustic=m01Acoustics(p,-s.yaw,false);const covered=game.obstacles.some(b=>b.y>p.elevation+1.9&&b.y<p.elevation+12&&b.height<1.6&&Math.abs(p.x-b.x)<b.hx&&Math.abs(p.z-b.z)<b.hz);
+    const audioActive=active&&sound&&ambientEnabled;
+    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:Math.max(acoustic.shelter,covered?.82:0)});
+    localAcoustics?.update(dt,{active:audioActive,player:p,yaw:-s.yaw,powered:extension.done.includes('groupe')||extension.prologueDone,obstacles:game.obstacles,trace:segmentBox});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
     (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
@@ -375,7 +379,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   function finishMission(){
     portalAudio.closeAll();
-    if(completed)return;completed=true;held=false;ambience?.pause();document.exitPointerLock?.();
+    if(completed)return;completed=true;held=false;ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
     const dialog=document.createElement('dialog');dialog.id='end-dialog';
     const p=document.createElement('p');p.textContent=M01_ENDING.text[characterId];clearExtensionCheckpoint(characterId);
     dialog.innerHTML='<h2>LE DERNIER SIGNAL</h2><button id="retry-button">RETOUR AU MENU</button>';dialog.insertBefore(p,dialog.querySelector('#retry-button'));
@@ -462,7 +466,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     cycle(delta=1){game.cycleWeapon(delta);},
     select(index){game.selectWeapon(index);},
     interact:onInteract,
-    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);ambience?.pause();saber?.update({active:false});},
+    pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);ambience?.pause();localAcoustics?.mute();saber?.update({active:false});},
     resume(){held=false;fireInput.reset();if(game.state==='playing'){audioReady();}},
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){
@@ -489,7 +493,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       use(id){const it=EXTENSION_INTERACTIONS.find(i=>i.id===id);if(it){Object.assign(game.player,{x:it.x,z:it.z,elevation:0,grounded:true});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);}const done=onInteract();return done;},
       // Synchronous close for scripted QA (the dialog's close event can lag behind a slow software renderer).
       closeJournal(){const d=document.getElementById('m01-journal');if(d){d.close();d.remove();}if(journalOpen){journalOpen=false;game.state='playing';}}}:null,
-    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'3.74.0',characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
+    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',localAcoustics:localAcoustics?.stats(),characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
       capacity:game.weapon.capacity,ownedWeapons:[...game.ownedWeapons],offers:game.weaponOffers.map(o=>({...o})),campaign:game.campaign,journalOpen,
       enemies:activeCampaignEnemies(game).length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
       kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),triangles:terrain.triangles,

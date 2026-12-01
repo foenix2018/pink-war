@@ -49,12 +49,12 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
   const pbr = (maps, { tile = 2, color = 0xffffff, roughness = 1, metalness = 0, label } = {}) => {
     const m = new T.MeshStandardMaterial({ color, roughness, metalness, name: label }); m.userData.tile = tile;
     Promise.all([maps.diff && load(maps.diff, true), maps.nor && !low && load(maps.nor, false), maps.rough && load(maps.rough, false)]).then(([d, n, r]) => {
-      if (d) m.map = d; if (n) { m.normalMap = n; m.normalScale = new T.Vector2(.8, .8); } if (r) m.roughnessMap = r; m.needsUpdate = true;
+      if (d) m.map = d; if (n) { m.normalMap = n; m.normalScale = new T.Vector2(.48, .48); } if (r) m.roughnessMap = r; m.needsUpdate = true;
     });
     return m;
   };
   const L9 = name => ({ diff: `./assets/ligne9/l9-${name}_diff_512.jpg`, nor: `./assets/ligne9/l9-${name}_nor_512.jpg`, rough: `./assets/ligne9/l9-${name}_rough_512.jpg` });
-  const CC = (name, nor = 'normal') => ({ diff: `./assets/cc0/${name}_diff_512.jpg`, nor: `./assets/cc0/${name}_${nor}_512.jpg`, rough: `./assets/cc0/${name}_rough_512.jpg` });
+  const CC = (name, nor = 'normal') => { const size=!low&&['concrete_floor','asphalt_03'].includes(name)?'1k':'512';return {diff:`./assets/cc0/${name}_diff_${size}.jpg`,nor:`./assets/cc0/${name}_${nor}_${size}.jpg`,rough:`./assets/cc0/${name}_rough_${size}.jpg`};};
   const flat = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
   const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
   const M = {

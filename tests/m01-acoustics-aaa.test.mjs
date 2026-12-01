@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {m01Acoustics} from '../dist/m01-acoustics.js';
+test('M01 actual generator and roofed rooms, powered state, occlusion and distance',()=>{const p={x:-91,z:48};assert.equal(m01Acoustics(p).sources.length,0);const a=m01Acoustics(p,0,true);assert.equal(a.sources[0].id,'generator-07');assert.ok(a.shelter>.9);assert.equal(m01Acoustics(p,0,true,[{height:2}],()=>.5).sources[0].filter,850);assert.equal(m01Acoustics({x:0,z:100},0,true).sources.length,0);});
