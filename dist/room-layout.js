@@ -1,3 +1,5 @@
+export const isRoomBarrier=surface=>!surface.isFloor&&(surface.isCover||surface.kind==='wall'||surface.kind==='ceiling'||surface.kind==='mesh');
+
 // Metres in the headset's local-floor reference space; never infer a floor from a table.
 export function classifyRoomSurface(polygon, label='') {
   if(!polygon?.length)return 'object';

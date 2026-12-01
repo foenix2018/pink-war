@@ -1,3 +1,4 @@
+import {footprintContains,solidCollider,bodyOverlapsHeight} from './world-collision.js';
 // Shared world-space checkpoint: machined tripod, rotating split halo and scanned crystal.
 // Native TSL on WebGPU; the same geometry remains available in compatible mode.
 export function checkpointPlacement(cp,game){
@@ -5,7 +6,7 @@ export function checkpointPlacement(cp,game){
  for(const [dx,dz]of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6],[2,2],[-2,2],[2,-2],[-2,-2],[0,0]]){
   const x=cp.x+dx,z=cp.z+dz;
   if(Math.abs((game.surfaceHeight?.(x,z,game.time,y+.3)??y)-y)>.3)continue;
-  if((game.obstacles||[]).some(o=>!o.walkableSurface&&(o.y||0)<y+2&&(o.y||0)+o.height>y+.12&&Math.abs(x-o.x)<o.hx+.48&&Math.abs(z-o.z)<o.hz+.48))continue;
+  if((game.obstacles||[]).some(o=>solidCollider(o)&&!o.walkableSurface&&bodyOverlapsHeight({x,z,elevation:y+.1},o)&&footprintContains(o,x,z,.48)))continue;
   return{x,y,z};
  }
  return null;
@@ -36,13 +37,14 @@ export function createCheckpointBeacon(T,{scene,renderer}={}){
  for(let i=0;i<3;i++){const arc=add(new T.TorusGeometry(.47,.014,6,28,Math.PI*.47),glow,0,0,0,halo);arc.rotation.set(Math.PI/2,0,i*Math.PI*2/3);}
  const crystal=add(new T.OctahedronGeometry(.25,0),holo,0,1.13);crystal.scale.y=1.8;
  const edges=add(new T.OctahedronGeometry(.255,0),glow,0,1.13);edges.scale.y=1.8;edges.material=new T.MeshBasicMaterial({color:0x47bdff,wireframe:true,toneMapped:false});owned.add(edges.material);
- let current='',at=0;
+ let current='',lastTime=-Infinity,lastObstacles=null,lastPlayer=null;
  return{root,update(game,dt){
-  const cp=game?.checkpointPosition;if(!cp||!['playing','paused'].includes(game.state)){root.visible=false;return;}
-  const key=[cp.id,cp.x,cp.z,cp.elevation,game.characterId].join(':');
-  if(key!==current){const p=checkpointPlacement(cp,game);if(!p){root.visible=false;return;}root.position.set(p.x,p.y,p.z);current=key;at=game.time;root.userData.checkpoint={...cp};}
-  root.visible=true;const t=game.time||0,color=game.characterId==='lylu'?0x47bdff:0xff4da6;
+  const cp=game?.checkpointPosition;if(!cp||!['playing','paused'].includes(game.state)){root.visible=false;current='';return;}
+  const key=[cp.id,cp.x,cp.z,cp.elevation??cp.y,game.characterId].join(':');
+  const t=game.time||0;
+  if(key!==current||t<lastTime||game.obstacles!==lastObstacles||game.player!==lastPlayer){const p=checkpointPlacement(cp,game);if(!p){current='';root.visible=false;return;}root.position.set(p.x,p.y,p.z);current=key;lastObstacles=game.obstacles;lastPlayer=game.player;root.userData.checkpoint={...cp};}
+  root.visible=true;lastTime=t;const color=game.characterId==='lylu'?0x47bdff:0xff4da6;
   glow.color.setHex(color);edges.material.color.setHex(color);if(tint)tint.value.setHex(color);else holo.color.setHex(color);if(clock)clock.value=t;
-  crystal.rotation.y=edges.rotation.y=t*.5;halo.rotation.y=-t*.4;const pulse=1+Math.max(0,1-(t-at)/2)*Math.sin((t-at)*8)*.08;root.scale.setScalar(pulse);
+  crystal.rotation.y=edges.rotation.y=t*.5;halo.rotation.y=-t*.4;
  },dispose(){root.removeFromParent();for(const g of geos)g.dispose();for(const m of owned)m.dispose();}};
 }

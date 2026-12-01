@@ -225,7 +225,7 @@ export function createShootingRangeArt(T,scene,options={}){
   // ballistic shields break up the old flat infinite corridor.
   for(const z of [-63.55,-61.9]){
     for(let lane=-2;lane<=2;lane++){
-      box('Caisson absorbeur balistique',lane*4.6,2.35,z,4.15,3.9,.12,mats.padding);
+      solid('Caisson absorbeur balistique',lane*4.6,2.35,z,4.15,3.9,.12,mats.padding);
       for(let y of [.5,1.52,2.54,3.56])
         box('Raidisseur pare-balles',lane*4.6,y,z+.11,4.18,.055,.045,mats.trim);
     }
@@ -235,7 +235,7 @@ export function createShootingRangeArt(T,scene,options={}){
     box('Bande de sécurité',side*12.2,.015,-13,.12,.016,100,mats.yellow);
     // Repeating steel gantries give a recognizable indoor-training perspective.
     for(let z=16;z>=-58;z-=10){
-      box('Pilier de protection',side*12.5,2.6,z,.24,5.1,.26,mats.metal);
+      solid('Pilier de protection',side*12.5,2.6,z,.24,5.1,.26,mats.metal);
       box('Projecteur technique',side*11.95,3.65,z,.26,.14,.18,mats.cyan);
     }
   }
@@ -305,7 +305,7 @@ export function createShootingRangeArt(T,scene,options={}){
   sign('STAND DE TIR','ACCES REGLEMENTE  /  5 COULOIRS',0,3.38,35.73,5.5,.75,'#ff5fac');
   // Secondary bullet-trap panels behind each drill distance.
   for(const z of [-61]){
-    box('Blindage arrière des couloirs',0,2.55,z,25.6,4.45,.18,mats.wall);
+    solid('Blindage arrière des couloirs',0,2.55,z,25.6,4.45,.18,mats.wall);
     for(let lane=-2;lane<=2;lane++)
       box('Plaque acoustique',lane*4.6,2.55,z+.11,3.8,3.4,.07,mats.padding);
   }

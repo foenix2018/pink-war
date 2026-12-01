@@ -7,7 +7,7 @@ const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 test('chapter 6 set dressing: dozens of props, none on a wall, door, interaction, spawn, checkpoint, supply or portal',()=>{
   assert.ok(L.DRESSING.length>=60,String(L.DRESSING.length));
   const kinds=new Set(L.DRESSING.map(d=>d.kind));for(const k of ['mast','barrels','cars','tires','jersey','console','cabinet-row','container-stack','transformer','drone-rack'])assert.ok(kinds.has(k),k);
-  const base=[...L.buildCollisions().filter(o=>!L.DRESSING.some(d=>d.x===o.x&&d.z===o.z&&d.kind===o.kind))].filter(o=>(o.y||0)<3);
+  const base=L.buildCollisions().filter(o=>!o.walkableSurface&&(o.y||0)<3&&!L.DRESSING.some(d=>d.x===o.x&&d.z===o.z&&d.kind===o.kind));
   for(const d of L.DRESSING){
     assert.ok(!base.some(b=>Math.abs(d.x-b.x)<d.hx+b.hx+2&&Math.abs(d.z-b.z)<d.hz+b.hz+2),`${d.kind}@${d.x},${d.z} touches a collider`);
     for(const i of L.INTERACTIONS)assert.ok(!(Math.abs(d.x-i.x)<d.hx+3&&Math.abs(d.z-i.z)<d.hz+3),`${d.kind} near ${i.id}`);

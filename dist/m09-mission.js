@@ -42,7 +42,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   update(){
    if(completed||game.state!=='playing')return;
    if(hold&&game.time>=hold.until){hold=null;advance();}
-   if(game.player.elevation<-48){game.damagePlayer(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RAVIN · RETOUR AU POINT DE CONTRÔLE');}
+   if(game.player.elevation<-48){game.damage(18);place(L.STAGES[stage].checkpoint);h.notice('RAVIN · RETOUR AU POINT DE CONTRÔLE');}
    // A machine falling into the ravine cannot make the current objective impossible.
    for(const e of [...game.enemies])if(e.m09Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);
   }

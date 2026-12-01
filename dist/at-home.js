@@ -6,7 +6,7 @@ import { characterForId } from './characters.js';
 import { GAME_VERSION } from './launch-ui.js';
 import { WEAPONS } from './game-logic.js';
 import { RoomGame } from './room-game.js';
-import { classifyRoomSurface, insideRoomPolygon, roomBounds, roomFloorAt, createRoomNavigation } from './room-layout.js';
+import { classifyRoomSurface, isRoomBarrier, insideRoomPolygon, roomBounds, roomFloorAt, createRoomNavigation } from './room-layout.js';
 import { playLaserShot, playEnemyShot, loadRealLaserSample, loadCombatSamples, playLaserImpact, playWeaponAction } from './laser-sound.js';
 import { createSaberSound } from './saber-sound.js';
 import { syncTrackedHands } from './xr-hands.js';
@@ -55,17 +55,17 @@ function info(text){scanMessage=text;status.textContent=text;}
 function detectedRecords(){return [...surfaces.values(),...meshes.values()];}
 function surfaceRecords(){return zoneRecord?[...detectedRecords(),zoneRecord]:detectedRecords();}
 function floors(){const real=detectedRecords().filter(r=>r.isFloor&&r.polygon?.length>=3);return real.length?real:zoneRecord?[zoneRecord]:[];}
-function blockers(){const supported=new Set(floors());return surfaceRecords().filter(r=>supported.has(r)||r.isCover).map(r=>r.collider);}
+function blockers(){const supported=new Set(floors());return surfaceRecords().filter(r=>supported.has(r)||isRoomBarrier(r)).map(r=>r.collider);}
 function traceRoom(a,b,objects=blockers()){
- const length=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);if(length<.001)return null;
- raycaster.set(tmp.set(a.x,a.y,a.z),direction.set(b.x-a.x,b.y-a.y,b.z-a.z).divideScalar(length));raycaster.near=.012;raycaster.far=length;
+ const length=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);if(length<1e-6)return null;
+ raycaster.set(tmp.set(a.x,a.y,a.z),direction.set(b.x-a.x,b.y-a.y,b.z-a.z).divideScalar(length));raycaster.near=.0001;raycaster.far=length;
  const hit=raycaster.intersectObjects(objects,false)[0];if(!hit)return null;
  const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld)||new THREE.Vector3(0,1,0);
  return {t:hit.distance/length,point:{x:hit.point.x,y:hit.point.y,z:hit.point.z},normal:{x:normal.x,y:normal.y,z:normal.z},surface:'metal'};
 }
 function clearLineOfSight(a,b){return !traceRoom(a,b);}
 function canStandOnField(p,radius=.33){
- const nonFloor=detectedRecords().filter(r=>r.isCover).map(r=>r.collider),y=p.y;
+ const nonFloor=detectedRecords().filter(isRoomBarrier).map(r=>r.collider),y=p.y;
  for(const [dx,dz] of [[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]]){
   const q={x:p.x+dx,z:p.z+dz,y:y+.08};
   if(traceRoom(q,{...q,y:y+1.95},nonFloor))return false;

@@ -1,3 +1,4 @@
+import {exposedImpact} from './world-collision.js';
 import {isReco1,RECO1,reco1ProjectileScale} from './reco1-profile.js';
 import { ArenaGame, WEAPONS, MAX_LEVEL, REGEN_DELAY, levelCount, traceEnemyHit, segmentSphere,projectileDamage,weaponAllowedForCharacter } from './game-logic.js';
 import {tacticalOrder,grenadeAvoidance} from './tactical-enemies.js';
@@ -109,6 +110,19 @@ export class RoomGame extends ArenaGame {
       else{this.nextWave=6;this.roomPhase='between';this.event('wave-clear',{wave:this.wave});}
     }
   }
+  moveRoomEnemy(enemy,dx,dz){
+    const length=Math.hypot(dx,dz);
+    if(length<1e-6)return false;
+    const end={x:enemy.x+dx,y:enemy.groundY,z:enemy.z+dz};
+    if(!this.room.canStand(end,enemy.radius))return false;
+    const x=-dz/length*enemy.radius,z=dx/length*enemy.radius;
+    const base=enemy.elevation+.14,top=enemy.elevation+(enemy.aimHeight||1);
+    for(const [ox,oz,y] of [[0,0,base],[0,0,top],[x,z,base],[-x,-z,base],[x,z,top],[-x,-z,top]]){
+      if(this.blocked({x:enemy.x+ox,y,z:enemy.z+oz},{x:end.x+ox,y,z:end.z+oz}))return false;
+    }
+    enemy.x=end.x;enemy.z=end.z;return true;
+  }
+  knockback(enemy,dx,dz){this.moveRoomEnemy(enemy,dx,dz);}
   moveEnemies(dt){
     const coverBoxes=this.room.coverBoxes?.()||[];
     for(const e of this.enemies){
@@ -123,9 +137,8 @@ export class RoomGame extends ArenaGame {
       e.moving=false;
       if(target){
         const waypoint=this.room.waypoint?.(e,target)||target,dx=waypoint.x-e.x,dz=waypoint.z-e.z,n=Math.hypot(dx,dz)||1;
-        if((order?Math.hypot(target.x-e.x,target.z-e.z)>order.stopDistance:distance>(e.ranged?(this.room.outdoor?7:2.0):.92))&&e.stunnedUntil<=this.time){const speed=e.speed*(e.limpUntil>this.time?.6:1)*(order?.speedScale??1),p={x:e.x+dx/n*speed*dt,y:e.groundY,z:e.z+dz/n*speed*dt};
-          const origin={x:e.x,y:e.elevation+.4*enemyScale(e.form,e.elite)*(e.roomScale||1),z:e.z};
-          if(this.room.canStand(p,e.radius)&&!this.blocked(origin,{x:p.x,y:origin.y,z:p.z})){e.x=p.x;e.z=p.z;e.moving=true;}}
+        if((order?Math.hypot(target.x-e.x,target.z-e.z)>order.stopDistance:distance>(e.ranged?(this.room.outdoor?7:2.0):.92))&&e.stunnedUntil<=this.time){const speed=e.speed*(e.limpUntil>this.time?.6:1)*(order?.speedScale??1);
+          e.moving=this.moveRoomEnemy(e,dx/n*speed*dt,dz/n*speed*dt);}
         e.yaw=Math.atan2((order?e.lastKnownX:target.x)-e.x,(order?e.lastKnownZ:target.z)-e.z)+Math.PI;
       }
       if(e.form==='probe')e.elevation=e.groundY+.85+Math.sin(this.time*1.4+e.phase)*.09;
@@ -133,13 +146,13 @@ export class RoomGame extends ArenaGame {
       if(e.stunnedUntil>this.time){e.chargeProgress=0;e.lockedTarget=null;e.burstRemaining=0;continue;}
       e.attackTimer-=dt;
       if(!seen||order&&!order.canFire){e.chargeProgress=0;e.lockedTarget=null;e.burstRemaining=0;continue;}
-      if(!e.ranged&&distance<1&&e.attackTimer<=0){this.damage(7+Math.floor(this.wave*.5));e.attackTimer=1.4;}
+      if(!e.ranged&&distance<1&&e.attackTimer<=0&&!this.blocked(enemySightPoint(e),this.head)){this.damage(7+Math.floor(this.wave*.5));e.attackTimer=1.4;}
       if(e.ranged&&e.attackTimer<.65){e.lockedTarget||={...this.head};e.chargeProgress=clamp(1-e.attackTimer/.65,0,1);}
       if(e.ranged&&e.attackTimer<=0){
         const target=e.lockedTarget||this.head;
         if(isReco1(e.form))aimReco1(e,{...target,y:target.y-.15});
         const muzzle=e.form==='probe'?{...eye}:rangedMuzzle(e);
-        if(!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
+        if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const speed=Math.min(14,8+this.wave*.25),dx=target.x-muzzle.x,dy=target.y-.15-muzzle.y,dz=target.z-muzzle.z,n=Math.hypot(dx,dy,dz)||1;
           this.bullets.push({id:this.nextId++,...muzzle,vx:dx/n*speed,vy:dy/n*speed,vz:dz/n*speed,life:2.5,damage:6+Math.floor(this.wave*.55),hostile:true,weapon:'enemy',splash:0});
           e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form});
@@ -157,20 +170,20 @@ export class RoomGame extends ArenaGame {
       const playerHit=b.hostile?segmentSphere(a,end,playerBody,.32):null;
       if(b.hostile&&this.companionWard?.until>this.time&&this.companionWard.remaining>0){
         const shieldHit=segmentSphere(a,end,playerBody,1.7);
-        if(shieldHit!==null&&(!wall||shieldHit<wall.t)){
+        if(shieldHit!==null&&(!wall||shieldHit<wall.t)&&exposedImpact(this,a,end,shieldHit,playerBody)){
           this.companionWard.remaining--;this.bullets.splice(i,1);this.event('companion-assist',{name:'Gaby',kind:'ward'});continue;
         }
       }
       if(b.hostile&&this.bladePrevious?.extension>.95){const contact=bladeBulletContact(a,end,this.bladePrevious.base,this.bladePrevious.tip,this.bladeGuard?.10:.075);
         if(contact&&(!wall||contact.t<wall.t)&&(playerHit===null||contact.t<playerHit)&&!this.blocked(this.head,contact.point)){
-          const v=reflectedVelocity({x:b.vx,y:b.vy,z:b.vz},this.bladePrevious,contact),n=Math.hypot(v.x,v.y,v.z)||1;
-          Object.assign(b,{x:contact.point.x+v.x/n*.04,y:contact.point.y+v.y/n*.04,z:contact.point.z+v.z/n*.04,vx:v.x,vy:v.y,vz:v.z,hostile:false,reflected:true,weapon:'aurora',power:1,life:Math.max(b.life,1)});
+          const v=reflectedVelocity({x:b.vx,y:b.vy,z:b.vz},this.bladePrevious,contact);
+          Object.assign(b,{x:contact.point.x,y:contact.point.y,z:contact.point.z,vx:v.x,vy:v.y,vz:v.z,hostile:false,reflected:true,weapon:'aurora',power:1,life:Math.max(b.life,1)});
           this.event('blade-parry',{...contact.point,normal:v.normal});continue;
         }
       }
       let nearest=wall?.t??1.01,target=null,zone='torso',multiplier=1;
-      if(b.hostile&&playerHit!==null&&playerHit<nearest){nearest=playerHit;target=this.player;}
-      if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
+      if(b.hostile&&playerHit!==null&&playerHit<nearest&&exposedImpact(this,a,end,playerHit,playerBody)){nearest=playerHit;target=this.player;}
+      if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest&&exposedImpact(this,a,end,hit.t,enemySightPoint(e))){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
       if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
         if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
         if(!b.hostile&&b.splash>0)for(const e of [...this.enemies])if(e!==target){const c={x:e.x,y:e.elevation+e.aimHeight,z:e.z},d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d<b.splash&&!this.blocked(a,c))this.damageEnemy(e,b.damage*(1-d/b.splash*.65),c);}

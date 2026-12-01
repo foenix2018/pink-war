@@ -42,7 +42,7 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
   update(){
    if(completed||game.state!=='playing')return;
    if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id);if(Math.hypot(game.player.x-it.x,game.player.z-it.z)>it.radius+1||Math.abs(game.player.elevation-it.y)>1.2){hold=null;h.notice('REVIENS AU TERMINAL POUR TERMINER LA LIAISON');}else if(game.time>=hold.until){hold=null;advance();}}
-   if(game.player.elevation<-48){game.damagePlayer(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('QUAI · RETOUR AU POINT DE CONTRÔLE');}
+   if(game.player.elevation<-48){game.damage(18);place(L.STAGES[stage].checkpoint);h.notice('QUAI · RETOUR AU POINT DE CONTRÔLE');}
    // A machine falling into the ravine cannot make the current objective impossible.
    for(const e of [...game.enemies])if(e.m11Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);
   }
