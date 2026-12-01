@@ -574,11 +574,61 @@ function medicalCentre(scene, colliders, quality='balanced') {
   building(68, 82, -42, -24, 6.6, { glow: pink, door: [75, -23.8] });             // servers
   building(68, 82, -20, -8, 5.6, { glow: pink, door: [75, -7.8] });               // archives (Transcendance project)
   building(32, 42, -16, -8, 4.2);                                                  // store
-  // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
-  for (const [x, z] of [[40, -36], [45, -36]]) { slab(.2, 2, .2, x - 1, z - 1, Y + 7.8, metal, 0, false); slab(.2, 2, .2, x + 1, z + 1, Y + 7.8, metal, 0, false); const t = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 2.8, 16), metal); t.position.set(x, Y + 11.2, z); parts.push(t); }
-  for (let k = 0; k < 8; k++) slab(.12, 1.6, .12, 60 + (k % 2) * .9, -38 + (k > 3 ? .9 : 0), Y + 7.8 + Math.floor(k / 2) * 1.6, metal, 0, false);
-  glows.push([60.5, Y + 14.4, -37.5, 0xff2a2a]);
-  for (let k = 0; k < 4; k++) slab(2.4, .1, 1.4, 54 + k * 2.6, -26, Y + 8.4, dark, 0, false);
+  // M07: roof plant assembled as actual equipment; all pieces remain in the
+  // existing static material batches and outside the playable ground footprint.
+  const roofY=Y+8.3, segments=quality==='low'?10:18;
+  const roofPart=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{
+    const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);
+    mesh.rotation.set(rx,ry,rz);mesh.castShadow=mesh.receiveShadow=true;parts.push(mesh);return mesh;
+  };
+  const pipe=(from,to,r,mat)=>{
+    const a=new T.Vector3(...from),b=new T.Vector3(...to),d=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5);
+    const m=roofPart(new T.CylinderGeometry(r,r,d.length(),segments,1),mat,mid.x,mid.y,mid.z);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;
+  };
+  for(const [x,z] of [[40,-36],[45,-36]]){
+    // Four anchored legs, diagonal braces, ribbed cylindrical vessel and domed cap.
+    for(const dx of [-.92,.92])for(const dz of [-.92,.92]){
+      slab(.43,.12,.43,x+dx,z+dz,roofY,metal,0,false);
+      pipe([x+dx,roofY+.1,z+dz],[x+dx,roofY+1.65,z+dz],.085,metal);
+    }
+    for(const dz of [-.92,.92])pipe([x-.92,roofY+.2,z+dz],[x+.92,roofY+1.5,z+dz],.05,rust);
+    const bodyY=roofY+2.65;
+    roofPart(new T.CylinderGeometry(1.48,1.48,2.05,segments),metal,x,bodyY,z);
+    roofPart(new T.SphereGeometry(1.48,segments,quality==='low'?4:8,0,Math.PI*2,0,Math.PI/2).scale(1,.28,1),metal,x,bodyY+1.025,z);
+    for(const offset of [-.87,.84])roofPart(new T.CylinderGeometry(1.53,1.53,.09,segments),rust,x,bodyY+offset,z);
+    roofPart(new T.CylinderGeometry(.36,.36,.12,segments),dark,x,bodyY+1.45,z);
+    pipe([x+1.49,bodyY-.68,z],[x+1.77,bodyY-.68,z],.105,rust);
+    pipe([x+1.77,bodyY-.68,z],[x+1.77,roofY+.2,z],.105,metal);
+    pipe([x+1.77,roofY+.2,z],[x+1.77,roofY+.2,z+1.1],.105,metal);
+    roofPart(new T.TorusGeometry(.20,.035,6,segments),rust,x+1.77,bodyY-.9,z+.14,0,0,0);
+  }
+  // Lattice communications mast: continuous uprights, cross bracing and aerial.
+  const mx=60.5,mz=-37.5,mh=5.4,span=.45;
+  for(const dx of [-span,span])for(const dz of [-span,span]){
+    slab(.31,.13,.31,mx+dx,mz+dz,roofY,metal,0,false);
+    pipe([mx+dx,roofY,mz+dz],[mx+dx*.55,roofY+mh,mz+dz*.55],.055,metal);
+  }
+  for(let k=0;k<4;k++){
+    const y0=roofY+k*mh/4,y1=y0+mh/4,w0=span*(1-.45*k/4),w1=span*(1-.45*(k+1)/4);
+    for(const side of [-1,1]){
+      pipe([mx-w0,y0,mz+side*w0],[mx+w1,y1,mz+side*w1],.035,metal);
+      pipe([mx+side*w0,y0,mz-w0],[mx+side*w1,y1,mz+w1],.035,metal);
+    }
+  }
+  pipe([mx,roofY+mh,mz],[mx,roofY+mh+.55,mz],.05,metal);
+  glows.push([mx,roofY+mh+.68,mz,0xff2a2a]);
+  // Tilted photovoltaic modules: frame, individual dark cells and rails.
+  for(let k=0;k<4;k++){
+    const x=54+k*2.6,z=-26,tilt=-.20,py=roofY+.34;
+    slab(.12,.40,1.2,x-.82,z,roofY,metal,0,false);
+    slab(.12,.40,1.2,x+.82,z,roofY,metal,0,false);
+    roofPart(new T.BoxGeometry(2.4,.10,1.4),metal,x,py,z,tilt);
+    for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+      const dz=(j-.5)*.62;
+      roofPart(new T.BoxGeometry(.54,.025,.58),dark,x+(i-1.5)*.57,py+.065-dz*Math.sin(tilt),z+dz*Math.cos(tilt),tilt);
+    }
+  }
   // The sign of the VEILLE medical antenna above the entrance.
   const plate=createMapInfoPanel(T,{title:'CENTRE DE LA CASCADE',subtitle:'VEILLE / ANTENNE MÉDICALE',sector:'VESPER / RECHERCHE ET SOINS',width:14,height:3.5,style:'physical',family:'medical',wear:.78});plate.position.set(50,Y+6.4,-19.7);scene.add(plate);
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
@@ -602,7 +652,16 @@ function medicalCentre(scene, colliders, quality='balanced') {
   wreck.position.set(64,YC-.1,26);wreck.rotation.y=.3;scene.add(wreck);
   colliders.push({x:64,z:26,hx:2.5*fit,hz:1.2*fit,ry:.3,top:YC-.1+wreck.userData.vehicle.height*fit});
   // Floodlight poles at the corners of the court (dead).
-  for (const [x, z] of [[31.5, 30.5], [78.5, 30.5], [78.5, -4.5]]) { slab(.25, 7, .25, x, z, YC - .2, metal, 0, false); slab(1.6, .5, .4, x, z, YC + 6.6, dark, 0, false); }
+  for(const [x,z] of [[31.5,30.5],[78.5,30.5],[78.5,-4.5]]){
+    const base=YC-.2;
+    roofPart(new T.CylinderGeometry(.30,.38,.18,segments),rust,x,base+.09,z);
+    roofPart(new T.CylinderGeometry(.075,.14,6.9,segments),metal,x,base+3.45,z);
+    pipe([x-.82,base+6.8,z],[x+.82,base+6.8,z],.055,metal);
+    for(const dx of [-.45,.45]){
+      roofPart(new T.BoxGeometry(.70,.38,.24),metal,x+dx,base+6.98,z,.16);
+      roofPart(new T.BoxGeometry(.58,.26,.035),dark,x+dx,base+6.96,z+.14,.16);
+    }
+  }
   for (const m of mergeStatic(parts)) scene.add(m);
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights, pink, cyan };
