@@ -17,5 +17,6 @@ Le stand charge le mode de qualification par son entrée habituelle et conserve 
 ## Vérification
 
 - 43 tests ciblés passent. Ils couvrent les stations existantes, les deux escaliers dans les deux sens, les portes et les collisions, les sauvegardes, le choix du chapitre, l’équipement, la salle de sport et les commandes VR simulées.
-- Les captures comparent `44cfe5a` et la branche `art/refuge-aegis-vivant` aux mêmes positions et réglages avec GHJU, WebGL Performance, résolution 1 140 × 705. Les secteurs ajoutés sont également documentés par des vues rapprochées. [Captures avant/après](REFUGE_AEGIS_AVANT_APRES.jpg)
+- Chromium a chargé le stand actif depuis son sas, puis ramené GHJU au palier du stand. Le pupitre du sas de surface a enregistré l’équipement et ouvert l’URL du chapitre 1. Le rendu du refuge a aussi été exécuté dans Chromium avec WebGPU.
+- Les captures comparent `44cfe5a` et `24df2e0` aux mêmes positions et réglages avec GHJU, WebGL Performance, résolution 1 140 × 705. Les secteurs ajoutés sont également documentés par des vues rapprochées. [Captures avant/après](REFUGE_AEGIS_AVANT_APRES.jpg)
 - La scène emploie les matériaux PBR et les ambiances enregistrées du jeu. Les nouvelles pièces répétées sont instanciées par matériau et secteur. Le profil compact réduit les chanfreins et le nombre de lumières. Les captures logicielles ne mesurent pas la fluidité sur iPhone, MacBook M2 ou Quest.
