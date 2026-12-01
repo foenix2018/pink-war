@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mix} from '../dist/m06-acoustics.js';
+test('Foundry assembly ventilation follows individual circuit breakers',()=>{const p={x:68,z:22};assert.ok(mix(p).sources.some(s=>s.id==='assembly-east'));assert.ok(!mix(p,0,{done:['disj-2']}).sources.some(s=>s.id==='assembly-east'));assert.ok(!mix(p,0,{done:['disj-1','disj-2','disj-3']}).sources.some(s=>s.id.startsWith('assembly')));});
