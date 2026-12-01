@@ -5,7 +5,7 @@ Dépôt : foenix2018/pink-war.
 Production officielle : https://pink-war.vercel.app
 Branche de production : main ; dernier commit vérifié : d96e70553c95cfa4687d177bae3f47dc5d0cc662 (passe matériaux/audio M01–M20).
 Branche de travail active : work/m01-object-pass-20261201.
-Dernier commit de modélisation : da741da87dddbba40250c36c29afaa68648729b2.
+Dernier commit de modélisation : ffe3398272b03ecec96fdec815b5ef4275b88561.
 
 ## Règles de travail à conserver
 - Travailler dans le jeu réel, niveau par niveau, objet par objet. Préserver le lore, les objectifs, les interactions, le HUD FPS/TPS, les sauvegardes et les travaux précédents.
@@ -17,17 +17,18 @@ Dernier commit de modélisation : da741da87dddbba40250c36c29afaa68648729b2.
 - Actualiser ce journal après chaque lot et chaque changement de statut significatif, avec SHA, liens de captures, défauts résiduels et prochaine tâche. Lire ce fichier avant toute reprise dans une nouvelle conversation.
 
 ## État exact — M01 « Le dernier signal »
-Passe objets : 3/5 lots réalisés et enregistrés ; 15 familles d'objets modifiées.
+Passe objets : 4/5 lots réalisés et enregistrés ; 21 familles d'objets modifiées (dont deux livrées en changement de peinture sur modèles RLH).
 - Lot 1 : cuve gazole, groupe électrogène, cuve journalière, armoire électrique. Commit art ce6b3b2cf6c410d53501e7cb3d77697901382ebb ; correctif capture 4e2d18cce41db8c16c9c5a3fdaf8067d1c78167b. 8 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46629054150 ; artefact 15479546502. Éclairage sombre, groupe électrogène et cuve journalière à revoir.
 - Lot 2 : établi, chauffage, baies serveurs, rayonnages, herbiers. Commit 16df45525f61fb1901a4b6f73326a724d180f80d. 10 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46631174773 ; artefact 15479314962. Établi sombre, chauffage à détailler. Utilisateur a demandé de poursuivre, sans certification AAA.
-- Lot 3 : ARI, tuyaux, vestiaires, CTA, radio, table cartographique. Commit da741da87dddbba40250c36c29afaa68648729b2. 12 captures extraites ; run https://github.com/foenix2018/pink-war/actions/runs/46647942714 terminé avec succès, artefact 15489486651 (ZIP original, manifeste et 12 PNG 1280×720). Comparatifs présentés au joueur. Contrôle visuel : CTA et table cartographique améliorés, vestiaires mieux détaillés ; ARI encore trop sombres, radio à vérifier car deux boîtiers visibles, tuyaux à contrôler pour le support réel et les raccords. Trois entrées du manifeste rapportent seulement 1 appel / 2 triangles (ARI avant/après et tuyaux après), bien que les images montrent les scènes ; métriques à fiabiliser. Validation joueur encore attendue ; aucune certification AAA.
+- Lot 3 : ARI, tuyaux, vestiaires, CTA, radio, table cartographique. Commit da741da87dddbba40250c36c29afaa68648729b2. 12 captures extraites ; run https://github.com/foenix2018/pink-war/actions/runs/46647942714 terminé avec succès, artefact 15489486651 (ZIP original, manifeste et 12 PNG 1280×720). Comparatifs présentés au joueur. Contrôle visuel : CTA et table cartographique améliorés, vestiaires mieux détaillés ; ARI encore trop sombres, radio à vérifier car deux boîtiers visibles, tuyaux à contrôler pour le support réel et les raccords. Trois entrées du manifeste rapportent seulement 1 appel / 2 triangles (ARI avant/après et tuyaux après), bien que les images montrent les scènes ; métriques à fiabiliser. Utilisateur a demandé de poursuivre et a précisé la livrée du lot 4 ; aucune certification AAA.
+- Lot 4 : CCRM original RLH rouge oxydé, ambulance CMIA camouflage vert olive/forêt/kaki vieilli, tour d’exercice, jardinières, bacs de serre, bassin. Commit ffe3398272b03ecec96fdec815b5ef4275b88561 ; captures appariées : https://github.com/foenix2018/pink-war/actions/runs/46654290879 ; 12 vues demandées, non récupérées. Livrée limitée à M01 à ce stade, marquages/vitrages préservés, volumes existants conservés. Voiture civile reportée au lot 5. Tests de syntaxe, couverture de corrosion et positions des caméras réalisés ; rendu, collisions et performances non validés.
 - Aucun des lots objets M01 n'a été publié sur main/Vercel. Collisions existantes conservées ; précision des collisions, performances sur iPhone et conformité visuelle complète non vérifiées.
 
 ## Reprise
 1. Vérifier HEAD de la branche de travail et de main. Lire les éventuels commits plus récents et ce journal.
 2. Lot 3 : ZIP et comparatifs récupérés, présentés au joueur. Attendre son appréciation visuelle ; conserver les défauts relevés pour correction. Artefact 15489486651 ; run 46647942714.
-3. Après validation, lot 4 : véhicules, tour d'exercice et mobilier extérieur. Examiner les modèles réellement utilisés avant d'intervenir ; ne pas remplacer un modèle détaillé par un proxy. Corriger aussi les défauts visuels signalés.
-4. Lot 5 : objets restants du niveau 1, audit de couverture, collisions, éclairage, optimisation et régression ; produire captures. Après validation et cinq lots, intégrer sans écraser main, déclencher et vérifier Vercel.
+3. Lot 4 : récupérer le ZIP du run, examiner les six paires et présenter au joueur. Conserver les livrées rouillées/camouflage demandées. Corriger les défauts avant publication.
+4. Lot 5 : voiture civile et objets restants du niveau 1, audit de couverture, collisions, éclairage, optimisation et régression ; produire captures. Après validation et cinq lots, intégrer sans écraser main, déclencher et vérifier Vercel.
 5. Poursuivre la passe objets des niveaux 2 à 20, avec le même protocole. Les passes matériaux/audio antérieures ne constituent pas une certification AAA.
 
 ## Outils et fichiers
