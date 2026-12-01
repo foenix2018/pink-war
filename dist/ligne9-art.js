@@ -48,12 +48,12 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const loader = new T.TextureLoader(), cache = new Map();
   const loadMap = (name, channel, srgb) => {
     const key = name + channel; if (cache.has(key)) return cache.get(key);
-    const p = new Promise(resolve => loader.load(assets + 'l9-' + name + '_' + channel + '_512.jpg', tex => {
+    const p = new Promise(resolve => loader.load(name==='asphalt_03'?'./assets/cc0/asphalt_03_'+(channel==='nor'?'normal':channel)+'_'+(low?'512':'1k')+'.jpg':assets + 'l9-' + name + '_' + channel + '_512.jpg', tex => {
       tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = low ? 2 : 8; if (srgb) tex.colorSpace = T.SRGBColorSpace; stats.textures++; resolve(tex);
     }, undefined, () => resolve(null)));
     cache.set(key, p); return p;
   };
-  const pbr = (name, { tile = 2, color = 0xffffff, roughness = 1, metalness = 0, normal = 1, label } = {}) => {
+  const pbr = (name, { tile = 2, color = 0xffffff, roughness = 1, metalness = 0, normal = .45, label } = {}) => {
     const m = new T.MeshStandardMaterial({ color, roughness, metalness, name: label || name });
     m.userData.tile = tile;
     Promise.all([loadMap(name, 'diff', true), loadMap(name, 'nor', false), loadMap(name, 'rough', false)]).then(([d, n, r]) => {
@@ -75,9 +75,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     rust: pbr('green_metal_rust', { tile: 2.5, color: 0x9fb0a0, metalness: .45, label: 'acier vert rouillé' }),
     concrete: pbr('concrete_wall_006', { tile: 3, color: 0xa7a59f, label: 'béton' }),
     ceiling: pbr('concrete_wall_006', { tile: 4, color: 0x7d7b77, label: 'voûte' }),
-    asphalt: pbr('concrete_wall_006', { tile: 2.5, color: 0x35383d, roughness: .55, metalness: .1, label: 'chaussée mouillée' }),
+    asphalt: pbr('asphalt_03', { tile: 3, color: 0x777d82, roughness: .5, metalness: .025, label: 'chaussée mouillée' }),
     trackbed: pbr('concrete_wall_006', { tile: 2, color: 0x3a3631, label: 'ballast' }),
-    dark: flat(0x1c2126, .5, .6), steel: flat(0x6f777e, .35, .85), black: flat(0x0b0d10, .7, .3), rail: flat(0x8d8a86, .3, .95),
+    dark: flat(0x1c2126, .5, .6), steel: pbr('metal_plate',{tile:1.6,color:0x9ba5ab,roughness:.48,metalness:.7,normal:.35}), black: flat(0x0b0d10, .7, .3), rail: pbr('metal_plate',{tile:1.1,color:0xa8aaa8,roughness:.36,metalness:.82,normal:.22}),
     wood: flat(0x5d4532, .85, 0), fabric: flat(0x4e5640, .95, 0), canvasRed: flat(0x7a3530, .95, 0, { side: T.DoubleSide }), canvasBlue: flat(0x2f4a63, .95, 0, { side: T.DoubleSide }),
     orange: flat(0xc05a26, .8, 0), yellow: flat(0xc9a227, .6, .1), glass: flat(0x7f98a8, .05, .6, { transparent: true, opacity: .22, depthWrite: false }),
     paper: flat(0xd9d2bf, .95, 0, { side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3),
