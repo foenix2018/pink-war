@@ -48,3 +48,8 @@ Contrôles exécutés dans un environnement JavaScript isolé à partir du code 
 - `7f6c9bd`, `fe70112` : quatre agents partagent les mêmes coordonnées entre rendu et collision ; anatomie, poches, ceinture, visage, cheveux, bottes, articulations et animation de tête améliorées. Navigation réelle recalculée : 378 colliders, 18/18 stations accessibles, 36/36 chemins dans les deux sens.
 
 Vérifications faites en JavaScript isolé à partir des fichiers GitHub, avec Three.js core et une adaptation minimale AbortController pour l'environnement de test. Les panneaux canvas du mobilier sont substitués uniquement dans ce banc d'essai géométrique. Pas de navigateur, de rendu WebGPU réel, de capture ni de mesure FPS. Les visages et les animations des agents restent procéduraux, pas de rig humain AAA complet. Les sons humains, la réverbération par pièce et une éventuelle redistribution architecturale de l'appartement restent en attente. Vercel : contrôler le statut de la compilation, précédemment limitée par quota.
+
+
+### Relance de livraison production — 1er décembre 2026
+
+Version à livrer : état complet de main après `b780ed8` (les trois passes AEGIS). Relance du déploiement Git intégré par ce commit documentaire, sans modification du jeu, de la configuration Vercel, des sauvegardes ni du domaine. Le connecteur Vercel reconnaît FLASHOVER X mais n'affiche aucun projet lié et retourne 404 pour pink-war ; le statut GitHub du commit précédent indique build-rate-limit. Le statut de cette relance doit être vérifié avant d'annoncer une mise en ligne.
