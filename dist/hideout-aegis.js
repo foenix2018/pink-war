@@ -73,13 +73,21 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  const functionalKinds={'AEGIS / baie réseau':'servers','AEGIS / lit médical':'bed','AEGIS / établi':'workbench','AEGIS / armoire médicale':'cabinet','AEGIS / cellule technique':'generator','AEGIS / pupitre':'console','AEGIS / console transmissions':'console','AEGIS / table tactique':'desk'};
  equipment(ghost,(m,x,y,z,w,h,d,kind)=>{
   const type=functionalKinds[kind];if(!type){add(m,x,y,z,w,h,d);return;}
-  const key=[type,m,w,h,d].join('/');let template=functionalTemplates.get(key);
+  // Front panels face the working aisle. Fit after rotation, not before.
+  const yaw=kind==='AEGIS / armoire médicale'||kind==='AEGIS / cellule technique'? -Math.PI/2:
+   kind==='AEGIS / baie réseau'?(x<-20?Math.PI/2:-Math.PI/2):
+   kind==='AEGIS / établi'||kind==='AEGIS / console transmissions'?Math.PI:0;
+  const sideways=Math.abs(Math.sin(yaw))>.5;
+  const key=[type,m,w,h,d,yaw].join('/');let template=functionalTemplates.get(key);
   if(!template){
-   const model=createFunctionalProp(T,type,{w,d,h,low,compact:true,M:{steel:materials.get('Acier patiné'),paintedMetal:materials.get(m),dark:materials.get('Cadres anthracite'),black:materials.get('Cuir et joints'),cyan:materials.get('Néon bleu'),white:materials.get('Peinture médicale'),fabric:materials.get('Tissu neutre')}});
-   const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());
+   const model=createFunctionalProp(T,type,{w:sideways?d:w,d:sideways?w:d,h,low,compact:true,M:{steel:materials.get('Acier patiné'),paintedMetal:materials.get(m),dark:materials.get('Cadres anthracite'),black:materials.get('Cuir et joints'),cyan:materials.get('Néon bleu'),white:materials.get('Peinture médicale'),fabric:materials.get('Tissu neutre'),glass:materials.get('Écran sombre'),rubber:materials.get('Cuir et joints')}});
+   if(!model){add(m,x,y,z,w,h,d);return;}
+   const oriented=new T.Group();oriented.rotation.y=yaw;oriented.add(model);
+   const bounds=new T.Box3().setFromObject(oriented),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());
    if(Math.min(size.x,size.y,size.z)<=0){add(m,x,y,z,w,h,d);return;}
-   model.scale.set(w/size.x,h/size.y,d/size.z);model.position.set(-centre.x*model.scale.x,-bounds.min.y*model.scale.y,-centre.z*model.scale.z);
-   template=new T.Group();template.add(model);functionalTemplates.set(key,template);
+   const fitted=new T.Group();fitted.add(oriented);
+   fitted.scale.set(w/size.x,h/size.y,d/size.z);fitted.position.set(-centre.x*fitted.scale.x,-bounds.min.y*fitted.scale.y,-centre.z*fitted.scale.z);
+   template=new T.Group();template.add(fitted);functionalTemplates.set(key,template);
    model.traverse(o=>{if(o.isMesh)functionalGeometries.add(o.geometry);});
   }
   const placed=template.clone(true);placed.name=kind+' / équipement détaillé';placed.position.set(x,y-h/2,z);root.add(placed);
@@ -106,9 +114,7 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  // Command table: raised tactical glass, edge lighting, chairs and console screens.
  add(frame,-19,1.06,-7.5,4.95,.10,2.3);add(blue,-19,1.13,-7.5,4.65,.025,2.03);
  add(frame,-19,1.16,-7.5,4.46,.035,1.86);
- for(const x of [-24.5,-21.7,-18.9,-16.1,-13.3]){
-  add(metal,x,1.12,-10.55,2.35,.1,.95);add(frame,x,1.58,-10.9,1.8,.85,.15);add(blue,x,1.58,-10.80,1.55,.63,.025);
- }
+ // Fitted consoles supply their own worktop and screen.
  // Network racks now contain their own rails, slots, chassis and LEDs.
  for(const x of [14.2,18.5,22.8]){
   // The functional bed already contains its mattress, chassis and side rails.
@@ -138,5 +144,5 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  sign('AEGIS','TRANSMISSIONS SÉCURISÉES',-19,2.65,11.36,Math.PI);
  sign('AEGIS','UNITÉ MÉDICALE',19,2.65,-11.36);
  sign('AEGIS','INGÉNIERIE NANO',19,2.65,11.36,Math.PI);
- return{root,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:2,functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ return{root,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:3,functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }
