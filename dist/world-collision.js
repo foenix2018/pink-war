@@ -43,6 +43,7 @@ function horizontalSlice(b,entity){
   return {...b,x:b.x+Math.sin(yaw)*mid,z:b.z+Math.cos(yaw)*mid,hz:(hi-lo)/2};
 }
 export function expandForBody(b,radius=0,halfHeight=0){
+  if(Array.isArray(b.parts))return {...b,hx:b.hx+radius,hz:b.hz+radius,y:(b.y||0)-halfHeight,height:b.height+2*halfHeight,partBounds:false,parts:b.parts.map(p=>expandForBody(p,radius,halfHeight))};
   if(b.obbHalfY!==undefined){const q=b.collisionPitch||0,c=Math.abs(Math.cos(q)),s=Math.abs(Math.sin(q));
     return orientedSolid({...b,x:b.x,y:b.obbCenterY,z:b.z,hx:b.hx+radius,hy:b.obbHalfY+halfHeight*c+radius*s,hz:b.obbHalfZ+radius*c+halfHeight*s,yaw:colliderYaw(b),pitch:q});
   }
@@ -67,7 +68,7 @@ export function footprintContains(b,x,z,padding=0){
 // First contact along a finite segment. The y range is left in world space.
 export function segmentBox(start, end, b) {
   if (!solidCollider(b)) return null;
-  if(Array.isArray(b.parts)){let best=null;for(const p of b.parts){const t=segmentBox(start,end,p);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  if(Array.isArray(b.parts)){if(b.partBounds&&segmentBox(start,end,{...b,parts:undefined})===null)return null;let best=null;for(const p of b.parts){const t=segmentBox(start,end,p);if(t!==null&&(best===null||t<best))best=t;}return best;}
   if(b.obbHalfY!==undefined)return orientedHit(start,end,b);
   let x = start.x - b.x, z = start.z - b.z, dx = end.x - start.x, dz = end.z - start.z;
   const yaw = colliderYaw(b), reach = yaw ? b.hx+b.hz : 0;

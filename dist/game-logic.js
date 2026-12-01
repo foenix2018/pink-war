@@ -225,11 +225,15 @@ class CoverNavigation {
     this.size = terrain?.size || 99; this.cell = 2; this.edge = terrain?.edge ?? -98; this.obstacles = [...solidParts(obstacles)];
     this.solid = new Uint8Array(this.size * this.size); this.distance = new Int16Array(this.solid.length);
     this.queue = new Int32Array(this.solid.length); this.refreshAt = -1; this.goal = -1;
-    const groundSolids=this.obstacles.filter(b=>solidCollider(b)&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2));
-    for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
-      const wx = this.edge + x * 2, wz = this.edge + z * 2;
-      const floor=terrain?.surface?terrain.surface(wx,wz):0;
-      this.solid[z * this.size + x] = (terrain?.surface&&floor< -40)||groundSolids.some(b => footprintContains(b,wx,wz,b.navPad??1.3)&&(!terrain?.surface||bodyOverlapsHeight({x:wx,z:wz,elevation:floor+.3,bodyHeight:1.7},b))) ? 1 : 0;
+    const groundSolids=obstacles.filter(b=>solidCollider(b)&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2)).map(b=>b.partBounds?{...b,parts:undefined}:b);
+    const floors=terrain?.surface?new Float32Array(this.solid.length):null;
+    if(floors)for(let z=0;z<this.size;z++)for(let x=0;x<this.size;x++){const i=z*this.size+x;floors[i]=terrain.surface(this.edge+x*2,this.edge+z*2);if(floors[i]<-40)this.solid[i]=1;}
+    for(const b of groundSolids){
+      const pad=b.navPad??1.3,yaw=b.collisionYaw??b.surfaceYaw??0,c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+      const hx=b.hx*c+b.hz*s+pad,hz=b.hx*s+b.hz*c+pad;
+      const x0=Math.max(0,Math.ceil((b.x-hx-this.edge)/2)),x1=Math.min(this.size-1,Math.floor((b.x+hx-this.edge)/2));
+      const z0=Math.max(0,Math.ceil((b.z-hz-this.edge)/2)),z1=Math.min(this.size-1,Math.floor((b.z+hz-this.edge)/2));
+      for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const i=z*this.size+x;if(this.solid[i])continue;const wx=this.edge+x*2,wz=this.edge+z*2;if(footprintContains(b,wx,wz,pad)&&(!floors||bodyOverlapsHeight({x:wx,z:wz,elevation:floors[i]+.3,bodyHeight:1.7},b)))this.solid[i]=1;}
     }
   }
   point(index) { return { x: this.edge + index % this.size * 2, z: this.edge + Math.floor(index / this.size) * 2 }; }

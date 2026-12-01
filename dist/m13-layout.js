@@ -1,3 +1,4 @@
+import {detailedRail} from './precise-chapter-props.js';
 import {slabCollision,rampCollision} from './world-collision.js';
 // M13 — metres, shared geometry / physics data. Prototype outside campaign.
 export const LEVEL_ID='m13-bio-lab',PLAN={chapter:13,title:'Les vies sous contrôle'};
@@ -76,7 +77,7 @@ const deckAndRoofCollisions=[
     :rampCollision([x,r.y0,r.from],[x,r.y1,r.to],(r.x2-r.x1)/2,.64);}),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,Y+r.h+.7,(r.w+.7)/2,(r.d+.7)/2,.7,{kind:'toiture',surface:'metal'})),
 ];
-export const buildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...RAILS.map(([x,z,a,b])=>({kind:'rail',x:(x+a)/2,z:(z+b)/2,y:Y,hx:Math.max(.12,Math.abs(x-a)/2),hz:Math.max(.12,Math.abs(z-b)/2),height:1.3,navPad:.12})),...UPPER_RAILS.map(r=>({kind:'rail-upper',x:(r.x+r.b)/2,z:(r.z+r.d)/2,y:r.y0,hx:Math.max(.12,Math.abs(r.x-r.b)/2),hz:Math.max(.12,Math.abs(r.z-r.d)/2),height:1.3,navPad:.12})),...SLOPE_RAILS.flatMap(r=>{const n=Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/1.5);return Array.from({length:n},(_,i)=>{const t=(i+.5)/n,y=r.y0+(r.y1-r.y0)*t;return {kind:'rail-slope',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:y-.35,hx:Math.max(.13,Math.abs(r.b-r.x)/n/2),hz:Math.max(.13,Math.abs(r.d-r.z)/n/2),height:1.8,navPad:.12};});})];
+export const buildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...RAILS.map(([x,z,a,b])=>detailedRail([x,Y,z],[a,Y,b])),...[...UPPER_RAILS,...SLOPE_RAILS].map(r=>detailedRail([r.x,r.y0,r.z],[r.b,r.y1,r.d]))];
 export function walkSurfaces(x,z){const out=baseInside(x,z)?[{id:areaAt(x,z),height:Y}]:[];for(const f of ANNEXES)if(inRect(f,x,z))out.push({id:f.id,height:f.height});for(const r of RAMPS)if(inRect(r,x,z))out.push({id:r.id,height:rampHeight(r,x,z)});return out;}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,f)=>f.height<=max+.011?Math.max(a,f.height):a,-65);return{routes:[],lifts:[],bounds:{min:-175,max:175},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-174,size:175,surface:height}};}
 const defs=[

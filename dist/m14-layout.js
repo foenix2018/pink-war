@@ -1,3 +1,4 @@
+import {detailedRail,detailedCampaignProp,treeTrunk} from './precise-chapter-props.js';
 import {slabCollision,rampCollision} from './world-collision.js';
 // M14 — Convergence. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m14-convergence',PLAN={chapter:14,title:'La Tour de convergence'},Y=8,START={x:-100,z:107,y:8,yaw:0};
@@ -46,7 +47,7 @@ const deckAndRoofCollisions=[
  ...RAMPS.map(r=>rampCollision([(r.x1+r.x2)/2,r.y0,r.from],[(r.x1+r.x2)/2,r.y1,r.to],(r.x2-r.x1)/2,.8)),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+export function buildCollisions(){const solid=SOLIDS.map(p=>PROPS.includes(p)?detailedCampaignProp(p):({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...[...UPPER_RAILS,...SLOPE_RAILS].map(r=>detailedRail([r.x,r.y0,r.z],[r.b,r.y1,r.d]))];}
 const defs=[
  ['access',-100,88,8,'Infiltrer le sas ORDRE'],['scan',-100,69,8,'Détourner le contrôle d’accès'],
  ['admin',-100,14,20,'Sécuriser l’administration'],['badge',-92,14,20,'Collecter les habilitations'],['admin-exit',-100,2,20,'Ouvrir le passage de recherche'],
