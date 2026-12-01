@@ -38,6 +38,16 @@ export function spacePlan(){
     if(Math.hypot(px-x,pz-(r.z+k*mid))<3.2||!safe(p,.65))continue;
     furniture.push(p);count++;
    }
+   if(count<2&&r.id==='destruct'){
+    // Compact secondary maintenance console, in addition to the primary work station.
+    for(const u of [.86,.64,.42,.20])for(const v of [.15,.34,.66,.85]){
+     if(count>=2)continue;
+     const px=r.x+q*(innerX+(halfX-innerX)*u),pz=r.z+k*(innerZ+(halfZ-innerZ)*v);
+     const p=solid(id+'-furn-'+count,r.id,px,pz,r.height,1.30,.72,1.25,'control');
+     if(Math.hypot(px-x,pz-(r.z+k*mid))<2.8||!safe(p,.48))continue;
+     furniture.push(p);count++;
+    }
+   }
    if(!count)throw Error('unfurnished suite '+id);
   }
   // Existing large facade openings get visible physical door frames, with doors parked open.
