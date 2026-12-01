@@ -32,7 +32,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
   const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, webgpu=false } = {}) {
+export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false } = {}) {
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
@@ -396,7 +396,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         vehicle.position.set(o.x,0,o.z);
         if(!along)vehicle.rotation.y=Math.PI/2;
         add(vehicle);
-        if(o.x===-91&&o.z===40)installM01WreckedCar(T,vehicle,{length:Math.max(w,d),width:Math.min(w,d),height:h,low});
+        if(o.x===-91&&o.z===40)installM01WreckedCar(T,vehicle,{length:Math.max(w,d),width:Math.min(w,d),height:h,low,renderer});
         break;
       }
       case 'generator': {

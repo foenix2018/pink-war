@@ -10,10 +10,11 @@ function validate(b){
   const j=JSON.parse(b.toString('utf8',20,end).trim());
   if(!j.meshes?.length||!j.scenes?.length)throw Error('GLB lacks meshes or scenes');
   for(const v of [...(j.buffers||[]),...(j.images||[])])if(v.uri&&!v.uri.startsWith('data:'))throw Error('GLB depends on external files');
-  if((j.extensionsRequired||[]).some(x=>['KHR_draco_mesh_compression','EXT_meshopt_compression','KHR_texture_basisu'].includes(x)))throw Error('GLB requires an unconfigured decoder');
+  if((j.extensionsRequired||[]).includes('KHR_draco_mesh_compression'))throw Error('GLB requires an unconfigured Draco decoder');
 }
 await mkdir(dir,{recursive:true});
 for(const lod of [1,2]){
+ try{
   const filename=dir+'wrecked-sedan-v1-lod'+lod+'.glb';
   let b;
   try{b=await readFile(filename);}catch(e){if(e.code!=='ENOENT')throw e;}
@@ -26,4 +27,8 @@ for(const lod of [1,2]){
     await writeFile(filename+'.tmp',b);await rename(filename+'.tmp',filename);
   }else validate(b);
   console.log('M01 CC0 car LOD'+lod+': '+b.length+' bytes');
+ }catch(error){
+  if(process.env.M01_ASSET_STRICT==='1')throw error;
+  console.warn('M01: local GLB not available; browser may use pinned CORS source:',error.message);
+ }
 }

@@ -4,7 +4,9 @@ export const M01_WRECK = Object.freeze({
   source:'https://tevy.dev/models/wrecked-sedan',
   license:'CC0-1.0', version:'v1',
   normal:'./assets/m01/cc0/wrecked-sedan-v1-lod1.glb',
-  low:'./assets/m01/cc0/wrecked-sedan-v1-lod2.glb'
+  low:'./assets/m01/cc0/wrecked-sedan-v1-lod2.glb',
+  remoteNormal:'https://tevy.dev/models/wrecked-sedan/v1/lod1.glb',
+  remoteLow:'https://tevy.dev/models/wrecked-sedan/v1/lod2.glb'
 });
 export function fitWreckToEnvelope(T,model,{length,width,height}){
   // The M01 proxy uses +X as the long axis; GLB may use +Z.
@@ -21,11 +23,25 @@ export function fitWreckToEnvelope(T,model,{length,width,height}){
   orient.updateMatrixWorld(true);
   return orient;
 }
-export async function installM01WreckedCar(T,vehicle,{length,width,height,low=false,loader}={}){
-  if(!loader&&typeof window==='undefined')return false;
+export async function loadWreckAsset(loader,low){
+  try{return await loader.loadAsync(low?M01_WRECK.low:M01_WRECK.normal);}
+  catch(localError){return loader.loadAsync(low?M01_WRECK.remoteLow:M01_WRECK.remoteNormal);}
+}
+export async function installM01WreckedCar(T,vehicle,{length,width,height,low=false,loader,renderer}={}){
+  if(!loader&&(typeof window==='undefined'||!renderer))return false;
+  let ktx2;
   vehicle.userData.cc0Wreck='loading';
   try{
-    const gltf=await (loader||new GLTFLoader()).loadAsync(low?M01_WRECK.low:M01_WRECK.normal);
+    if(!loader){
+      const [{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
+        import('./vendor/addons/loaders/KTX2Loader.js'),
+        import('./vendor/addons/libs/meshopt_decoder.module.js')
+      ]);
+      ktx2=new KTX2Loader().setTranscoderPath(new URL('./vendor/addons/libs/basis/',import.meta.url).href).setWorkerLimit(low?1:2);
+      ktx2.detectSupport(renderer);
+      loader=new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+    }
+    const gltf=await loadWreckAsset(loader,low);
     if(!gltf.scene)throw Error('Missing scene');
     const model=fitWreckToEnvelope(T,gltf.scene,{length,width,height});
     let meshes=0;
@@ -36,10 +52,11 @@ export async function installM01WreckedCar(T,vehicle,{length,width,height,low=fa
     model.name='VESPER / berline abandonnee CC0 tevy v1';
     vehicle.add(model);
     vehicle.userData.cc0Wreck='loaded';
+    if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true;
     return true;
   }catch(error){
     vehicle.userData.cc0Wreck='fallback';
     console.warn('M01 CC0 car unavailable; keeping authored fallback',error);
     return false;
-  }
+  }finally{ktx2?.dispose();}
 }

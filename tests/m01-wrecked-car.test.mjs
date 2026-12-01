@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {fitWreckToEnvelope,installM01WreckedCar,M01_WRECK} from '../dist/m01-wrecked-car.js';
+import {fitWreckToEnvelope,installM01WreckedCar,M01_WRECK,loadWreckAsset} from '../dist/m01-wrecked-car.js';
 const dims={length:4.4,width:2,height:1.5};
 function car(){
   const g=new T.Group(),m=new T.Mesh(new T.BoxGeometry(3.01,1.74,4.67),new T.MeshStandardMaterial());
@@ -29,4 +29,9 @@ test('failed download keeps old car visible',async()=>{
   const parent=new T.Group(),fallback=car();parent.add(fallback);
   const ok=await installM01WreckedCar(T,parent,{...dims,loader:{loadAsync:async()=>({})}});
   assert.equal(ok,false);assert.equal(fallback.visible,true);assert.equal(parent.userData.cc0Wreck,'fallback');
+});
+
+test('missing local asset retries only the pinned same-LOD remote',async()=>{
+ const seen=[];const result=await loadWreckAsset({loadAsync:async url=>{seen.push(url);if(seen.length===1)throw Error('404');return {scene:car()};}},true);
+ assert.ok(result.scene);assert.deepEqual(seen,[M01_WRECK.low,M01_WRECK.remoteLow]);
 });
