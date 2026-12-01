@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Refuge AEGIS">
+<defs>
+ <radialGradient id="bg" cx=".5" cy=".47" r=".73"><stop stop-color="#49102f"/><stop offset=".65" stop-color="#180813"/><stop offset="1" stop-color="#08030b"/></radialGradient>
+ <linearGradient id="frame" x2=".7" y2="1"><stop stop-color="#ffe0f5"/><stop offset=".26" stop-color="#ff7ac8"/><stop offset=".6" stop-color="#c71977"/><stop offset="1" stop-color="#ff9cd6"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff0f9"/><stop offset=".15" stop-color="#f7a2d0"/><stop offset=".33" stop-color="#7c2b58"/><stop offset=".49" stop-color="#2f1029"/><stop offset=".68" stop-color="#c0528d"/><stop offset=".86" stop-color="#5a2145"/><stop offset="1" stop-color="#ffe1f2"/></linearGradient>
+ <linearGradient id="door" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b3864"/><stop offset=".23" stop-color="#38132c"/><stop offset=".55" stop-color="#1b0b1a"/><stop offset="1" stop-color="#a7467b"/></linearGradient>
+ <radialGradient id="haze"><stop stop-color="#ed287e" stop-opacity=".75"/><stop offset="1" stop-color="#d51770" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="mist" x="-.2" y="-.2" width="1.4" height="1.4"><feTurbulence type="fractalNoise" baseFrequency=".035 .065" numOctaves="3" seed="17" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .96  0 0 0 0 .09  0 0 0 0 .48  0 0 0 1.8 -.82" result="t"/><feComposite in="t" in2="SourceGraphic" operator="in"/></filter>
+ <clipPath id="tile"><rect x="4" y="4" width="248" height="248" rx="51"/></clipPath>
+</defs>
+<g clip-path="url(#tile)">
+ <rect width="256" height="256" fill="url(#bg)"/>
+ <ellipse cx="128" cy="225" rx="151" ry="79" fill="url(#haze)" opacity=".63"/>
+ <path d="M-10 175Q24 162 57 202T133 199T216 194T266 175V270H-10Z" fill="#f12b8c" opacity=".7" filter="url(#mist)"/>
+ <ellipse cx="129" cy="187" rx="83" ry="20" fill="#08020a" opacity=".85"/>
+ <!-- Three-dimensional blast-door housing and bevelled flanks -->
+ <g stroke-linejoin="round">
+ <path d="M36 179V105L65 70 86 60H178L207 80 225 105V179L201 199H56Z" fill="#180914" stroke="#9f386d" stroke-width="2.4"/>
+ <path d="M36 105 65 70 86 60 76 82 58 108V177L36 179Z" fill="url(#steel)" stroke="#f59ac8" stroke-width="2"/>
+ <path d="M178 60 207 80 225 105V179L202 177V108L184 82Z" fill="url(#steel)" stroke="#eb91bd" stroke-width="2"/>
+ <path d="M65 75 86 57H174L194 75 207 103V178L193 193H63L49 178V103Z" fill="url(#steel)" stroke="#ffc1df" stroke-width="2.8"/>
+ <path d="M80 83 94 70H162L176 83 190 107V173L180 184H76L66 173V107Z" fill="#160b18" stroke="#fb81be" stroke-width="2.6"/>
+ <path d="M84 92 97 80H159L172 92 181 110V170L172 178H84L75 170V110Z" fill="url(#door)" stroke="#b6608c" stroke-width="1.6"/>
+ <path d="M128 81 128 106 117 117 117 144 128 154V177" fill="none" stroke="#140918" stroke-width="6"/>
+ <path d="M128 81 128 106 117 117 117 144 128 154V177" fill="none" stroke="#f18fc1" stroke-width="1.8"/>
+ <path d="M80 111H103L112 120M80 164H103L111 155M176 111H153L144 120M176 164H153L144 155" fill="none" stroke="#d578a8" stroke-width="2.4"/>
+ <path d="M54 111V166M202 111V166M92 64H164" stroke="#ffb7df" stroke-width="3.6" stroke-linecap="round" filter="url(#glow)"/>
+ <path d="M51 180H205L220 198H36Z" fill="url(#steel)" stroke="#f8acd4" stroke-width="2"/>
+ <path d="M86 187H170" stroke="#ffb4d9" stroke-width="3" stroke-linecap="round"/>
+ <path d="M128 110 147 119V135Q147 150 128 159 109 150 109 135V119Z" fill="#31132b" stroke="#ffd3ec" stroke-width="3.8" filter="url(#glow)"/>
+ <path d="m119 140 9-17 9 17m-15-6h12" stroke="#ffd5ee" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ <rect x="193" y="138" width="14" height="23" rx="2" fill="#1c0a18" stroke="#ff9ece" stroke-width="1.5"/>
+ <path d="M197 144h6m-6 4h6" stroke="#ff9acb" stroke-width="2" stroke-linecap="round"/>
+ <circle cx="200" cy="155" r="2" fill="#ffe6f4" filter="url(#glow)"/>
+ </g>
+</g>
+<rect x="5" y="5" width="246" height="246" rx="48" fill="none" stroke="#f52f97" stroke-width="7" opacity=".65" filter="url(#glow)"/>
+<rect x="6" y="6" width="244" height="244" rx="47" fill="none" stroke="url(#frame)" stroke-width="5"/>
+<rect x="11" y="11" width="234" height="234" rx="42" fill="none" stroke="#ff6db7" stroke-width="1.5" opacity=".9"/>
+</svg>
