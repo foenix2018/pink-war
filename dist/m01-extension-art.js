@@ -382,7 +382,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
-    if(!['rack','cabinet','lockers','radio-table','map-table'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
+    if(!['rack','cabinet','lockers','radio-table','map-table','display','bench'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
       case 'drill-tower': {
         // Non-traversable training tower: actual facade openings with shallow dark recesses,
@@ -445,7 +445,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         const base=.19,top=h-.15,front=z2-.075;
         piece(M.dark,o.x,0,o.z,w-.04,.15,d-.04);
         for(const z of [z1+.13,z2-.13])piece(M.steel,o.x,.025,z,w-.12,.17,.15);
-        box(M.rust,x1+.055,x2-.055,base,top,z1+.075,z2-.075);
+        const face=x2-.012,fanY=h*.53,fanR=.43,well=x2-.22;
+        // Recess the end wall. A fan must not be drawn over an opaque panel.
+        box(M.rust,x1+.055,well,base,top,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,base,fanY-fanR,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,fanY+fanR,top,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,fanY-fanR,fanY+fanR,z1+.075,o.z-fanR);
+        box(M.rust,well,x2-.052,fanY-fanR,fanY+fanR,o.z+fanR,z2-.075);
         piece(M.plate,o.x,top,o.z,w-.02,.12,d-.02);
         const bay=(w-.28)/3;
         for(let i=0;i<3;i++){
@@ -462,11 +468,24 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
             for(const j of [-1,0,1])piece(j===1?M.redGlow:M.green,xx+j*.10,1.27,front+.083,.035,.035,.011);
           }
         }
-        // Radiator fan housed behind a protective grille, retaining the existing powered rotor.
-        const fan = new T.Group();fan.position.set(x2-.025,h*.53,o.z);
-        for(let k=0;k<5;k++){const b=new T.Mesh(new T.BoxGeometry(.021,.76,.13),M.steel);b.rotation.x=k*Math.PI/5;fan.add(b);}add(fan);rotors.push(fan);
-        const guard=new T.Mesh(new T.TorusGeometry(.43,.025,6,low?16:26),M.dark);guard.rotation.y=Math.PI/2;guard.position.set(x2-.005,h*.53,o.z);add(guard);
-        for(let k=-4;k<=4;k++)piece(M.steel,x2-.005,h*.53-.41+k*.092,o.z,.022,.021,Math.sqrt(Math.max(.01,.43*.43-(k*.092-.04)**2))*1.86);
+        // AXIAL EXTRACTION: intake/motor at -X; guard and discharge at +X (accessible aisle).
+        // Everything including the protective grille remains inside the existing end-wall envelope.
+        cylinder(M.dark,well+.015,fanY,o.z,fanR-.025,.030,{axis:'x',segments:low?20:32});
+        cylinder(M.steel,well+.052,fanY,o.z,.115,.075,{axis:'x',segments:16});
+        const fan=new T.Group();fan.name='AEGIS07 / ventilateur axial - face couloir +X';
+        fan.position.set(face-.105,fanY,o.z);
+        const hub=new T.Mesh(new T.CylinderGeometry(.10,.10,.065,16),M.steel);
+        hub.rotation.z=-Math.PI/2;fan.add(hub);
+        // Seven discrete swept, pitched blades. Local rotor axis +X.
+        const bladeMat=M.plate.clone();bladeMat.side=T.DoubleSide;
+        const bladeGeo=new T.BufferGeometry(),pts=[[-.024,.095,-.026],[.020,.19,-.058],[.037,.39,-.108],[.007,.395,-.023],[-.019,.22,.036],[-.027,.10,.037]];
+        bladeGeo.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));bladeGeo.setIndex([0,1,5,1,4,5,1,2,4,2,3,4]);bladeGeo.computeVertexNormals();
+        for(let k=0;k<7;k++){const b=new T.Mesh(bladeGeo,bladeMat);b.rotation.x=k*2*Math.PI/7;fan.add(b);}
+        add(fan);rotors.push(fan);
+        const cap=new T.Mesh(new T.SphereGeometry(.070,12,8),M.steel);cap.scale.x=.40;cap.position.set(face-.065,fanY,o.z);add(cap);
+        for(const rr of [.18,.31,.42]){const guard=new T.Mesh(new T.TorusGeometry(rr,.012,6,low?18:32),M.steel);guard.rotation.y=Math.PI/2;guard.position.set(face,fanY,o.z);add(guard);}
+        for(let k=0;k<8;k++){const t=k*Math.PI/4,bar=new T.Mesh(new T.BoxGeometry(.013,.39,.018),M.steel);bar.position.set(face,fanY+Math.cos(t)*.205,o.z+Math.sin(t)*.205);bar.rotation.x=t;add(bar);}
+        for(const sy of [-1,1])for(const sz of [-1,1])cylinder(M.steel,face-.008,fanY+sy*.40,o.z+sz*.40,.018,.018,{axis:'x',segments:8});
         cylinder(M.steel,x1+.48,h-.10,o.z,.11,.36,{segments:14});
         cylinder(M.dark,x1+.48,h+.09,o.z,.17,.18,{segments:14});
         sign(signTex(['GROUPE ÉLECTROGÈNE','125 kVA · STATION 07'],{bg:'#d8a91f',fg:'#16181a',w:512,h:128}),o.x,1.47,z1-.003,Math.PI,1.52,.38);
@@ -569,7 +588,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         }
         break;
       }
-      case 'bench': piece(o.surface === 'wood' ? M.wood : M.steel, o.x, h - .06, o.z, w, .06, d); for (const s of [-1, 1]) along ? piece(M.dark, o.x + s * (o.hx - .2), 0, o.z, .06, h - .06, d - .05) : piece(M.dark, o.x, 0, o.z + s * (o.hz - .2), w - .05, h - .06, .06); break;
+      case 'bench': {
+        const span=along?w:d,depth=along?d:w;
+        for(let k=0;k<4;k++){
+          const pos=(k-1.5)*depth/4;
+          piece(M.wood,o.x+(along?0:pos),h-.065,o.z+(along?pos:0),along?span-.06:depth/4-.018,.065,along?depth/4-.018:span-.06);
+        }
+        for(const u of [-span*.36,span*.36])for(const v of [-depth*.33,depth*.33]){
+          const xx=o.x+(along?u:v),zz=o.z+(along?v:u);
+          piece(M.steel,xx,.025,zz,.055,h-.09,.055);
+          piece(M.black,xx,0,zz,.085,.025,.085);
+        }
+        for(const v of [-depth*.33,depth*.33])piece(M.steel,o.x+(along?0:v),.15,o.z+(along?v:0),along?span*.74:.04,.04,along?.04:span*.74);
+        break;
+      }
       case 'vsav': case 'fpt': vehicle(o, o.kind); break;
       case 'ari-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 6; k++) for (const y of [.35, 1.15]) cylinder(M.yellow, o.x + .1, y + .35, z1 + .35 + k * (d - .7) / 5, .1, .6); break;
       case 'hose-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 4; k++) for (const y of [.5, 1.3]) { const c = cylinder(M.white, o.x + .15, y, z1 + .5 + k * (d - 1) / 3, .28, .12, { axis: 'x', segments: 14 }); c.material = M.white; } break;
@@ -613,7 +645,26 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         break;
       }
       case 'reception': box(M.wood, x1, x2, 0, h, z1, z2); piece(M.woodDark, o.x, h, o.z, w + .1, .05, d + .1); break;
-      case 'display': piece(M.woodDark, o.x, 0, o.z, w, .8, d); piece(M.glass, o.x, .8, o.z, w, h - .8, d);  break;
+      case 'display': {
+        const plinth=.61;
+        piece(M.woodDark,o.x,.07,o.z,w-.05,plinth-.10,d-.05);
+        piece(M.dark,o.x,0,o.z,w-.12,.07,d-.12);
+        piece(M.wood,o.x,plinth-.03,o.z,w,.06,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.035),plinth+.03,o.z+sz*(o.hz-.035),.05,h-plinth-.08,.05);
+        for(const yy of [plinth+.05,h-.05]){
+          for(const sz of [-1,1])piece(M.steel,o.x,yy,o.z+sz*(o.hz-.04),w-.07,.04,.04);
+          for(const sx of [-1,1])piece(M.steel,o.x+sx*(o.hx-.04),yy,o.z,.04,.04,d-.07);
+        }
+        for(const sx of [-1,1])piece(M.glass,o.x+sx*(o.hx-.04),plinth+.09,o.z,.010,h-plinth-.16,d-.12);
+        for(const sz of [-1,1])piece(M.glass,o.x,plinth+.09,o.z+sz*(o.hz-.04),w-.12,h-plinth-.16,.010);
+        piece(M.glass,o.x,h-.044,o.z,w-.12,.012,d-.12);
+        // Archived field log resting on an individual inclined support.
+        piece(M.woodDark,o.x-.24,plinth+.06,o.z,.34,.06,.26);
+        const book=new T.Mesh(new T.BoxGeometry(.32,.038,.24),M.paper);book.rotation.x=-.18;book.position.set(o.x-.24,plinth+.16,o.z);add(book);
+        piece(M.plate,o.x+.24,plinth+.06,o.z,.22,.045,.14);
+        piece(M.paper,o.x+.24,plinth+.107,o.z,.19,.008,.11);
+        break;
+      }
       case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
       case 'shelves': {
         // Open bays: books sit on real shelves, visible in front of a thin back.
@@ -927,7 +978,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power);
-      for (const r of rotors) r.rotation.x += (power.caserne ? 14 : 0) * dt;
+      for (const r of rotors) r.rotation.x -= (power.caserne ? 14 : 0) * dt;
       for (const f of animated) f(t, dt, eye);
     },
     // Scale the sun and sky light after the atmosphere has set them for the frame.
