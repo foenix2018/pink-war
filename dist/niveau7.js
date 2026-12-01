@@ -1,3 +1,4 @@
+import {createAcoustics,mix as acousticMix,acousticFlags} from './m07-acoustics.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -85,28 +86,13 @@ function audioReady(){
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
-  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{waterfall:{x:POOL.x,z:POOL.z,y:waterY(POOL.z)}});
-  cityBed=createCityBed(audioCtx);
+  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{chapter:'foret',localVentilation:true,waterfall:{x:POOL.x,z:POOL.z,y:waterY(POOL.z)}});
+  cityBed=createAcoustics(audioCtx);
  }catch(error){console.warn('M07 audio',error);}
 }
 document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
 document.addEventListener('keydown',audioReady,{once:true,capture:true});
 // Forest bed: wind in the canopy (filtered noise, slow gusts), the river and the roar of the waterfall when near.
-function createCityBed(ctx){
- const out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
- const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);
- for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
- const noise=ctx.createBufferSource();noise.buffer=buffer;noise.loop=true;
- const wind=ctx.createBiquadFilter();wind.type='bandpass';wind.frequency.value=420;wind.Q.value=.6;const windGain=ctx.createGain();windGain.gain.value=.12;
- const water=ctx.createBiquadFilter();water.type='lowpass';water.frequency.value=900;const waterGain=ctx.createGain();waterGain.gain.value=0;
- noise.connect(wind);wind.connect(windGain);windGain.connect(out);noise.connect(water);water.connect(waterGain);waterGain.connect(out);noise.start();
- let t=0;
- return{update(dt,{active,area,indoor}){
-  t+=dt;const now=ctx.currentTime;out.gain.setTargetAtTime(active?.2:0,now,.4);
-  windGain.gain.setTargetAtTime(indoor?.02:.08+.06*Math.max(0,Math.sin(t*.23)),now,.8);wind.frequency.setTargetAtTime(380+120*Math.sin(t*.11),now,1);
-  waterGain.gain.setTargetAtTime(area==='cascade'?.5:area==='gue'||area==='ruines'?.22:area==='grotte'?.12:.04,now,1);
- }};
-}
 // Short synthesised cues for the mission beats.
 let lastPortalSource=null;
 function cue(kind){
@@ -241,7 +227,7 @@ function syncDevices(){
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
 function finishMission(){
- running=false;ambience?.pause?.();document.exitPointerLock?.();
+ running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,7)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Mémoires <em>locales</em>';
@@ -427,7 +413,7 @@ function gameTick(dt){
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false});companionSkills?.update(dt,{game});skillMenu?.refresh();
- ambience?.update(dt,{active:running,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:forestFootSurface(L.areaAt(game.player.x,game.player.z)),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
+ ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:forestFootSurface(L.areaAt(game.player.x,game.player.z)),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(OPTICS[game.weapon.id],aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
@@ -478,7 +464,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running,area:area==='anneau'||area==='portique'?'gare':area,indoor:!!L.AREAS.find(a=>a.id===area)?.roof});}
+  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:acousticFlags(mission),obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M07 / décor animé désactivé',error);art.update=()=>{};}
@@ -503,7 +489,7 @@ function resize(){
 }
 function pauseMission(){heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
- if(!running||paused)return;paused=true;running=false;ambience?.pause?.();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
+ if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
 }
 function unpauseMission(){
@@ -613,7 +599,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M07=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m07-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
@@ -628,4 +614,4 @@ window.__PINK_M07=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted)arrivalPresentation?.dispose();});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
