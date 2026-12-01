@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mix as m11} from '../dist/m11-acoustics.js';import {mix as m12} from '../dist/m12-acoustics.js';import {mix as m13,SOURCES} from '../dist/m13-acoustics.js';
+test('M11 relay cooling follows individual relay state',()=>{const p={x:-8,z:-51,elevation:25};assert.ok(m11(p).sources.some(s=>s.id==='relay-0'));assert.ok(!m11(p,0,{done:['relais-a']}).sources.some(s=>s.id==='relay-0'));});
+test('M12 power and relay state',()=>{const p={x:-75,z:8,elevation:4};assert.ok(!m12(p).sources.some(s=>s.id==='gen-a'));assert.ok(m12(p,0,{done:['gen-a']}).sources.some(s=>s.id==='gen-a'));assert.ok(!m12({x:87,z:-35,elevation:12},0,{done:['relais']}).sources.some(s=>s.id==='relay-air'));});
+test('M13 water emitters and cooling stop',()=>{assert.ok(SOURCES.some(s=>s.kind==='water'));assert.ok(!m13({x:86,z:-53,elevation:8},0,{done:['shutdown']}).sources.some(s=>s.id==='core-cooling'));});
