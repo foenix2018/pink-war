@@ -1,4 +1,4 @@
-import {colliderYaw,collisionNormal} from './world-collision.js';
+import {colliderYaw,collisionNormal,solidParts,expandForBody,nearbyDoorBlocks} from './world-collision.js';
 import {hasLocalFireSlot} from './enemy-engagement.js';
 // S-03: former municipal surveillance probes now controlled by the hostile AI.
 // Flight is simulated in three dimensions; roofs and catwalk undersides remain
@@ -23,15 +23,14 @@ export function moveProbe(game, enemy, dx, dy, dz, segmentBox) {
     const terrain=game.traversal?.traceGround;
     const ground=terrain&&terrain({...start,y:start.y-PROBE.aimHeight},{...end,y:end.y-PROBE.aimHeight});
     let nearest=ground==null?1:Math.max(0,ground-.01);
-    for (const box of game.obstacles) {
+    for (const box of solidParts(game.obstacles)) {
       // Broad-phase rejection avoids constructing expanded boxes for buildings
       // far from this short flight segment. Include walkable slabs in flight.
       const reach = colliderYaw(box) ? Math.hypot(box.hx+PROBE.radius,box.hz+PROBE.radius) : 0;
       const x = reach || box.hx + PROBE.radius, z = reach || box.hz + PROBE.radius;
       if (Math.min(start.x,end.x) > box.x+x || Math.max(start.x,end.x) < box.x-x
         || Math.min(start.z,end.z) > box.z+z || Math.max(start.z,end.z) < box.z-z) continue;
-      const expanded={...box,hx:box.hx+PROBE.radius,hz:box.hz+PROBE.radius,
-        y:(box.y||0)-(PROBE.height-PROBE.aimHeight),height:box.height+PROBE.height};
+      const expanded=expandForBody(box,PROBE.radius,Math.max(PROBE.aimHeight,PROBE.height-PROBE.aimHeight));
       const hit=segmentBox(start,end,expanded);
       if(hit===null)continue;
       if(hit===0&&collisionNormal(start,expanded)[coordinate]*(end[coordinate]-start[coordinate])>0)continue;
@@ -97,8 +96,11 @@ export function updateProbe(game, e, dt, segmentBox) {
     if (!game.blocked(eye, {x: eye.x + sideX * .65, y: eye.y, z: eye.z + sideZ * .65})) {vx = sideX; vz = sideZ;}
     else {vx = 0; vz = 0;}
   }
+  const waitPoint={x:e.lastKnownX??e.x,y:eye.y,z:e.lastKnownZ??e.z};
+  const waitingDoor=e.awareness==='search'&&nearbyDoorBlocks(game.obstacles,eye,waitPoint,3);
+  if(waitingDoor){vx=vz=0;desiredHeight=e.elevation;e.combatPose='wait-door';}
   const beforeX = e.x, beforeZ = e.z, beforeY = e.elevation;
-  const momentum=e.flightVelocity||(e.flightVelocity={x:0,z:0}),travel=inertialMove(momentum,vx,vz,dt,{grounded:false});
+  const momentum=e.flightVelocity||(e.flightVelocity={x:0,z:0});if(waitingDoor)momentum.x=momentum.z=0;const travel=inertialMove(momentum,vx,vz,dt,{grounded:false});
   moveProbe(game, e, travel.x, clamp(desiredHeight - e.elevation, -2.3, 2.3) * dt, travel.z, segmentBox);
   if(Math.abs(e.x-beforeX)<Math.abs(travel.x)*.35)momentum.x=0;if(Math.abs(e.z-beforeZ)<Math.abs(travel.z)*.35)momentum.z=0;
   e.motionX = (e.x - beforeX) / dt; e.motionZ = (e.z - beforeZ) / dt;
@@ -108,7 +110,7 @@ export function updateProbe(game, e, dt, segmentBox) {
   turnEnemy(e,desiredYaw,dt);
   e.aimPitch = Math.atan2(sight.y-eye.y, Math.hypot(sight.x-eye.x,sight.z-eye.z)||.001);
 
-  if (stunned || !seen || e.awareness !== 'engaged' || range > 35) {
+  if (stunned || waitingDoor || !seen || game.blocked({x:e.x,y:e.elevation+PROBE.aimHeight,z:e.z},target) || e.awareness !== 'engaged' || range > 35) {
     e.chargeRemaining = 0; e.chargeProgress = 0; e.lockedTarget = null;
     e.attackTimer = Math.max(.5, (e.attackTimer || 0) - dt); return;
   }

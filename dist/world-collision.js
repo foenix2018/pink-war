@@ -3,19 +3,72 @@
 export const colliderYaw = b => b.collisionYaw ?? b.surfaceYaw ?? 0;
 export const solidCollider = b => !b.noCollision && !b.trigger;
 
-export function footprintContains(b, x, z, padding = 0) {
-  const dx = x - b.x, dz = z - b.z;
-  const hx = b.hx + padding, hz = b.hz + padding;
-  if (b.shape === 'disc') return dx * dx + dz * dz < hx * hx;
-  const yaw = colliderYaw(b);
-  if (!yaw) return Math.abs(dx) < hx && Math.abs(dz) < hz;
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz;
+// Composite colliders are unions of authored solids in world coordinates.
+// The parent is metadata, NEVER a filled envelope.
+export function* solidParts(obstacles){
+  for(const b of obstacles||[]){if(!solidCollider(b))continue;
+    if(Array.isArray(b.parts))yield* solidParts(b.parts);else yield b;
+  }
+}
+export function orientedSolid({x,y,z,hx,hy,hz,yaw=0,pitch=0,...meta}){
+  const c=Math.abs(Math.cos(pitch)),s=Math.abs(Math.sin(pitch)),ey=hy*c+hz*s,ez=hy*s+hz*c;
+  return {...meta,x,z,y:y-ey,hx,hz:ez,height:2*ey,collisionYaw:yaw,collisionPitch:pitch,obbCenterY:y,obbHalfY:hy,obbHalfZ:hz};
+}
+function localOBB(p,b){
+  const a=colliderYaw(b),c=Math.cos(a),s=Math.sin(a),q=b.collisionPitch||0,C=Math.cos(q),S=Math.sin(q);
+  const x=p.x-b.x,z=p.z-b.z,u=x*c-z*s,v=x*s+z*c,y=p.y-b.obbCenterY;
+  return [u,y*C+v*S,-y*S+v*C];
+}
+function orientedHit(start,end,b){
+  const a=localOBB(start,b),d=localOBB(end,b),hs=[b.hx,b.obbHalfY,b.obbHalfZ];let lo=0,hi=1;
+  for(let i=0;i<3;i++){const delta=d[i]-a[i],h=hs[i];if(Math.abs(delta)<1e-10){if(Math.abs(a[i])>h)return null;continue;}
+    const p=(-h-a[i])/delta,q=(h-a[i])/delta;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q));if(lo>hi)return null;}
+  return lo;
+}
+// The tilt of a rolling door is not an invisible upright wall. Slice its
+// local Y/Z rectangle at the actor's real vertical interval.
+function horizontalSlice(b,entity){
+  if(b.obbHalfY===undefined||!entity)return b;
+  const c=Math.cos(b.collisionPitch||0),s=Math.sin(b.collisionPitch||0),poly=[];
+  for(const [yy,zz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const y=yy*b.obbHalfY,z=zz*b.obbHalfZ;poly.push([b.obbCenterY+y*c-z*s,y*s+z*c]);
+  }
+  const clip=(points,level,above)=>{const out=[];for(let i=0;i<points.length;i++){
+    const a=points[i],d=points[(i+1)%points.length],ia=above?a[0]>=level:a[0]<=level,id=above?d[0]>=level:d[0]<=level;
+    if(ia)out.push(a);if(ia!==id){const t=(level-a[0])/(d[0]-a[0]);out.push([level,a[1]+(d[1]-a[1])*t]);}
+  }return out;};
+  const feet=entity.elevation||0,head=feet+(entity.crouched?.95:entity.bodyHeight||1.8);
+  const slice=clip(clip(poly,feet+.001,true),head-.001,false);if(!slice.length)return null;
+  const lo=Math.min(...slice.map(p=>p[1])),hi=Math.max(...slice.map(p=>p[1])),mid=(lo+hi)/2,yaw=colliderYaw(b);
+  return {...b,x:b.x+Math.sin(yaw)*mid,z:b.z+Math.cos(yaw)*mid,hz:(hi-lo)/2};
+}
+export function expandForBody(b,radius=0,halfHeight=0){
+  if(b.obbHalfY!==undefined){const q=b.collisionPitch||0,c=Math.abs(Math.cos(q)),s=Math.abs(Math.sin(q));
+    return orientedSolid({...b,x:b.x,y:b.obbCenterY,z:b.z,hx:b.hx+radius,hy:b.obbHalfY+halfHeight*c+radius*s,hz:b.obbHalfZ+radius*c+halfHeight*s,yaw:colliderYaw(b),pitch:q});
+  }
+  return {...b,hx:b.hx+radius,hz:b.hz+radius,y:(b.y||0)-halfHeight,height:b.height+2*halfHeight};
+}
+export function nearbyDoorBlocks(obstacles,start,end,distance=3){
+  const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);if(length<.1)return false;
+  return obstacles.some(b=>b.door&&!b.doorPassable&&b.kind!=='door-frame'&&(()=>{const t=segmentBox(start,end,b);return t!==null&&t*length<=distance;})());
+}
+
+
+export function footprintContains(b,x,z,padding=0){
+  if(!solidCollider(b))return false;
+  if(Array.isArray(b.parts))return b.parts.some(p=>footprintContains(p,x,z,padding));
+  const dx=x-b.x,dz=z-b.z,yaw=colliderYaw(b),c=Math.cos(yaw),s=Math.sin(yaw);
+  if(b.shape==='disc')return dx*dx+dz*dz<(b.hx+padding)**2;
+  const u=Math.abs(dx*c-dz*s),v=Math.abs(dx*s+dz*c);
+  if(padding<=0)return u<b.hx+padding&&v<b.hz+padding;
+  return Math.hypot(Math.max(0,u-b.hx),Math.max(0,v-b.hz))<padding;
 }
 
 // First contact along a finite segment. The y range is left in world space.
 export function segmentBox(start, end, b) {
   if (!solidCollider(b)) return null;
+  if(Array.isArray(b.parts)){let best=null;for(const p of b.parts){const t=segmentBox(start,end,p);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  if(b.obbHalfY!==undefined)return orientedHit(start,end,b);
   let x = start.x - b.x, z = start.z - b.z, dx = end.x - start.x, dz = end.z - start.z;
   const yaw = colliderYaw(b), reach = yaw ? b.hx+b.hz : 0;
   if (Math.min(x,x+dx)>(reach||b.hx)||Math.max(x,x+dx)<-(reach||b.hx)
@@ -59,6 +112,12 @@ export function segmentBox(start, end, b) {
 }
 
 export function collisionNormal(point, b) {
+  if(Array.isArray(b.parts)){const hit=b.parts.find(p=>segmentBox(point,point,p)!==null);return hit?collisionNormal(point,hit):{x:0,y:1,z:0};}
+  if(b.obbHalfY!==undefined){
+    const p=localOBB(point,b),h=[b.hx,b.obbHalfY,b.obbHalfZ],i=[0,1,2].sort((a,c)=>Math.abs(Math.abs(p[a])-h[a])-Math.abs(Math.abs(p[c])-h[c]))[0],n=[0,0,0];n[i]=p[i]<0?-1:1;
+    const q=b.collisionPitch||0,y=n[1]*Math.cos(q)-n[2]*Math.sin(q),z=n[1]*Math.sin(q)+n[2]*Math.cos(q),a=colliderYaw(b),c=Math.cos(a),s=Math.sin(a);
+    return {x:n[0]*c+z*s,y,z:-n[0]*s+z*c};
+  }
   const base = b.y || 0, dx = point.x-b.x, dz = point.z-b.z;
   const yaw = colliderYaw(b), c = Math.cos(yaw), s = Math.sin(yaw);
   const x = dx*c-dz*s, z = dx*s+dz*c;
@@ -84,6 +143,9 @@ export function collisionNormal(point, b) {
 }
 
 export function bodyOverlapsHeight(entity, b) {
+  if(!solidCollider(b))return false;
+  if(Array.isArray(b.parts))return b.parts.some(p=>bodyOverlapsHeight(entity,p));
+  if(b.obbHalfY!==undefined)return horizontalSlice(b,entity)!==null;
   const feet = entity.elevation || 0, base = colliderBaseAt(b,entity.x,entity.z);
   return feet < base + b.height - .02 && feet + (entity.crouched ? .95 : entity.bodyHeight || 1.8) > base + .001;
 }
@@ -91,43 +153,33 @@ export function bodyOverlapsHeight(entity, b) {
 // Clip a single movement axis so the other axis can still slide along cover.
 // An actor touching or spawned inside the expanded footprint may back out
 // toward the nearer face, but a movement step never relocates it across a wall.
-export function clipWalkAxis(start, end, cross, alongX, radius, b) {
-  const centre = alongX ? b.x : b.z, offset = cross - (alongX ? b.z : b.x);
-  const hx = b.hx + radius, hz = b.hz + radius, yaw = colliderYaw(b);
-  let lo, hi;
-  if (b.shape === 'disc') {
-    if (Math.abs(offset) >= hx) return end;
-    hi = Math.sqrt(hx*hx-offset*offset); lo = -hi;
-  } else if (!yaw) {
-    if (Math.abs(offset) >= (alongX ? hz : hx) - 1e-8) return end;
-    hi = alongX ? hx : hz; lo = -hi;
-  } else {
-    if (Math.abs(offset) >= hx+hz) return end;
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    const u = alongX ? -s*offset : c*offset, v = alongX ? c*offset : s*offset;
-    const a = alongX ? c : -s, d = alongX ? s : c;
-    lo = -Infinity; hi = Infinity;
-    if (Math.abs(a) < 1e-9) {
-      if (Math.abs(u) >= hx-1e-8) return end;
-    } else {
-      lo = (-Math.sign(a)*hx-u)/a; hi = (Math.sign(a)*hx-u)/a;
+export function clipWalkAxis(start,end,cross,alongX,radius,b,entity=null){
+  if(!solidCollider(b))return end;
+  if(Array.isArray(b.parts)){for(const p of solidParts(b.parts))if(!entity||bodyOverlapsHeight(entity,p))end=clipWalkAxis(start,end,cross,alongX,radius,p,entity);return end;}
+  b=horizontalSlice(b,entity);if(!b)return end;
+  const centre=alongX?b.x:b.z,offset=cross-(alongX?b.z:b.x),yaw=colliderYaw(b),c=Math.cos(yaw),s=Math.sin(yaw);
+  let lo=Infinity,hi=-Infinity;
+  const include=(a,d)=>{if(a<d){lo=Math.min(lo,a);hi=Math.max(hi,d);}};
+  if(b.shape==='disc'){
+    const r=b.hx+radius;if(Math.abs(offset)>=r)return end;const edge=Math.sqrt(r*r-offset*offset);include(-edge,edge);
+  }else{
+    // Line in the rotated rectangle's local plane: two strips and four
+    // corner circles form the exact rounded Minkowski footprint of a body.
+    const u=alongX?-s*offset:c*offset,v=alongX?c*offset:s*offset,a=alongX?c:-s,d=alongX?s:c;
+    const rect=(hx,hz)=>{let l=-Infinity,h=Infinity;for(const [p,q,k] of [[u,a,hx],[v,d,hz]]){
+      if(Math.abs(q)<1e-10){if(Math.abs(p)>=k-1e-9)return;continue;}
+      const t=(-k-p)/q,j=(k-p)/q;l=Math.max(l,Math.min(t,j));h=Math.min(h,Math.max(t,j));if(l>=h)return;
+    }include(l,h);};
+    rect(b.hx+radius,b.hz);rect(b.hx,b.hz+radius);
+    if(radius>0)for(const x of [-b.hx,b.hx])for(const z of [-b.hz,b.hz]){
+      const U=u-x,V=v-z,projection=U*a+V*d,disc=projection*projection-(U*U+V*V-radius*radius);
+      if(disc>0){const edge=Math.sqrt(disc);include(-projection-edge,-projection+edge);}
     }
-    if (Math.abs(d) < 1e-9) {
-      if (Math.abs(v) >= hz-1e-8) return end;
-    } else {
-      lo = Math.max(lo, (-Math.sign(d)*hz-v)/d);
-      hi = Math.min(hi, (Math.sign(d)*hz-v)/d);
-    }
-    if (lo >= hi) return end;
   }
-  lo += centre; hi += centre;
-  if (end > start) {
-    if (start <= lo) return Math.min(end,lo);
-    if (start < (lo+hi)*.5) return start;
-  } else if (end < start) {
-    if (start >= hi) return Math.max(end,hi);
-    if (start > (lo+hi)*.5 && start < hi) return start;
-  }
+  if(lo>=hi)return end;
+  lo+=centre;hi+=centre;
+  if(end>start){if(start<=lo)return Math.min(end,lo);if(start<(lo+hi)*.5)return start;}
+  else if(end<start){if(start>=hi)return Math.max(end,hi);if(start>(lo+hi)*.5&&start<hi)return start;}
   return end;
 }
 

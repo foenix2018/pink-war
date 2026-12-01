@@ -1,3 +1,4 @@
+import {renderedDoorSnapshot,doorwayOccupied} from './rendered-door-collisions.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -408,7 +409,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
 
   // ---------- Doors ----------
-  const doors = new Map();
+  const doors = new Map();let doorActors=[];
   function buildDoors() {
     for(const d of DOORS){
       const model=createIndustrialDoor(T,root,d,{low,materials:{paint:d.style==='hazard'?M.yellow:M.plate,steel:M.steel,dark:M.dark,glass:M.glass}});
@@ -419,6 +420,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const door of doors.values()) {
       const { d } = door; let target = door.state === 'open' ? 1 : 0;
       if (door.state === 'auto') target = Math.hypot(p.x - (d.axis === 'x' ? d.centre : d.fixed), p.z - (d.axis === 'x' ? d.fixed : d.centre)) < 4.5 ? 1 : 0;
+      if(door.state==='auto'&&door.open>.01&&target===0&&doorwayOccupied(d,doorActors))target=1;
       door.open += Math.sign(target - door.open) * Math.min(Math.abs(target - door.open), dt * 1.4);
       door.model.update(door.open,door.state==='closed');
     }
@@ -512,6 +514,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
 
   return {
+    doorColliders(actors=[]){doorActors=actors;return renderedDoorSnapshot(doors);},
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
       buildGrounds(); buildDecks(); buildWalls(obstacles); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();

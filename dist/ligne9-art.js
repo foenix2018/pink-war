@@ -1,3 +1,4 @@
+import {renderedDoorSnapshot,doorwayOccupied} from './rendered-door-collisions.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -616,7 +617,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   });
 
   // ---------- Doors ----------
-  const doors = new Map();
+  const doors = new Map();let doorActors=[];
   const SPEED = { fire: 1.3, glass: 1.8, shutter: .45, grille: .7, lock: 1 / 45, lift: 1 };
   function buildDoors() {
     for(const d of DOORS){
@@ -632,6 +633,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       else if (door.state === 'opening') target = 1;
       else if (door.state === 'auto') { const dx = d.axis === 'x' ? player.x - d.centre : player.x - d.fixed, dz = d.axis === 'x' ? player.z - d.fixed : player.z - d.centre; target = Math.hypot(dx, dz) < 4.2 ? 1 : 0; }
       const speed = door.state === 'opening' ? SPEED.lock : (SPEED[d.style] || 1) * (d.style === 'lock' ? 12 : 1);
+      if(door.state==='auto'&&door.open>.01&&target===0&&doorwayOccupied(d,doorActors))target=1;
       door.open += Math.sign(target - door.open) * Math.min(Math.abs(target - door.open), dt * speed);
       door.model.update(door.open,door.state==='closed');
     }
@@ -939,6 +941,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   }
 
   return {
+    doorColliders(actors=[]){doorActors=actors;return renderedDoorSnapshot(doors);},
     root, M,
     build(collisions) {
       placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();

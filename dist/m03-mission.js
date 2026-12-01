@@ -32,7 +32,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   function rebuild() { collisions = [...base, ...L.extraObstacles({ open: [...opened] }), ...L.CHECKPOINT_POSTS.map(o => ({ ...o })), van.obstacle]; syncVanObstacle(); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function open(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setMovable(name, true); h.cue('door'); }
-  function syncVanObstacle() { const o = van.obstacle, c=Math.abs(Math.cos(van.yaw)), s=Math.abs(Math.sin(van.yaw)); Object.assign(o, { x: van.x, z: van.z, hx:c*L.VAN.halfWidth+s*L.VAN.halfLength, hz:c*L.VAN.halfLength+s*L.VAN.halfWidth }); }
+  function syncVanObstacle() { const o=van.obstacle;Object.assign(o,{x:van.x,z:van.z,hx:L.VAN.halfWidth,hz:L.VAN.halfLength,collisionYaw:van.yaw}); }
   function placeVan(index) { const p = L.VAN_PATH[index], q = L.VAN_PATH[Math.min(index + 1, L.VAN_PATH.length - 1)]; Object.assign(van, { x: p.x, z: p.z, index, hp: L.VAN.hp, moving: false, waiting: null, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)) || van.yaw }); syncVanObstacle(); }
 
   // ---------- Encounters ----------
