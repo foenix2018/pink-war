@@ -5,52 +5,52 @@ await mkdir(out,{recursive:true});
 const entries=[];
 const views=[
   {
-    "id": "ari",
-    "x": -94.5,
-    "z": 77.5,
-    "tx": -96.4,
-    "tz": 77.5,
-    "ty": 1.05
+    "id": "ccrm",
+    "x": -85.2,
+    "z": 84.9,
+    "tx": -90.5,
+    "tz": 81,
+    "ty": 1.5
   },
   {
-    "id": "tuyaux",
-    "x": -94.4,
-    "z": 93,
-    "tx": -96.4,
-    "tz": 93,
-    "ty": 0.94
-  },
-  {
-    "id": "vestiaires",
-    "x": -92.9,
-    "z": 70.3,
-    "tx": -96.4,
-    "tz": 69,
-    "ty": 1.13
-  },
-  {
-    "id": "cta",
-    "x": -92.7,
-    "z": 58,
-    "tx": -95.6,
-    "tz": 58,
-    "ty": 1.12
-  },
-  {
-    "id": "radio",
-    "x": -89,
-    "z": 60.5,
-    "tx": -89,
-    "tz": 62.8,
-    "ty": 1.03
-  },
-  {
-    "id": "carte",
-    "x": -90,
-    "z": 57.5,
+    "id": "ambulance",
+    "x": -85.2,
+    "z": 86.9,
     "tx": -90,
-    "tz": 55.6,
-    "ty": 1
+    "tz": 90,
+    "ty": 1.6
+  },
+  {
+    "id": "tour",
+    "x": -89.2,
+    "z": 33.8,
+    "tx": -94,
+    "tz": 31,
+    "ty": 5.3
+  },
+  {
+    "id": "jardiniere",
+    "x": 3.4,
+    "z": -64.4,
+    "tx": 0.4,
+    "tz": -65,
+    "ty": 0.85
+  },
+  {
+    "id": "serre",
+    "x": 25,
+    "z": -87.5,
+    "tx": 20,
+    "tz": -91,
+    "ty": 0.95
+  },
+  {
+    "id": "bassin",
+    "x": 25,
+    "z": -83,
+    "tx": 28,
+    "tz": -83,
+    "ty": 0.45
   }
 ];
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});

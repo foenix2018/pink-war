@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
-      PW_BEFORE_SHA: 16df45525f61fb1901a4b6f73326a724d180f80d
+      PW_BEFORE_SHA: 5b090b37b042f19bde67e62bfe957f8bfe423f77
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 16df45525f61fb1901a4b6f73326a724d180f80d
+          ref: 5b090b37b042f19bde67e62bfe957f8bfe423f77
           path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,5 +32,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m01-lot3-caserne-captures-reelles
+          name: m01-lot4-vehicules-captures-reelles
           path: captures/

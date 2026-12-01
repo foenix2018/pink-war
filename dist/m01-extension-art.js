@@ -368,7 +368,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Keep exactly the authored visual centre and collider envelope. The cab
     // faces the bay opening in its original world orientation.
     const g=createRescueVehicle(T,{
-      kind,length:L,width:W,low,M,
+      kind,length:L,width:W,low,M,livery:'aegis-worn',
       signTexture:(id)=>signTex([id,'AEGIS · VESPER'],{bg:null,fg:kind==='vsav'?'#a3241c':'#e9e3d7',w:512,h:128})
     });
     g.position.set(o.x,0,o.z);
@@ -384,10 +384,32 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
     if(!['rack','cabinet','lockers','radio-table','map-table'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
-      case 'drill-tower':
-        box(M.concrete, x1, x2, 0, h, z1, z2);
-        for (let y = 3; y < h; y += 3) { piece(M.black, x2 + .01, y - 1.6, o.z, .02, 1.3, 1.2); piece(M.steel, x2 + .5, y - .1, o.z, 1, .08, 1.8); piece(M.steel, x2 + 1, y - .1, o.z, .05, 1, 1.8); }
-        sign(signTex('07', { bg: '#a3241c', w: 256, h: 256 }), x2 + .02, h - 1.4, o.z, Math.PI / 2, 1.4, 1.4); break;
+      case 'drill-tower': {
+        // Non-traversable training tower: actual facade openings with shallow dark recesses,
+        // continuous collision core retained; rail assemblies stay inside the footprint.
+        const inset=.22,core=x2-inset;
+        box(M.concrete,x1,core,0,h,z1,z2);
+        const opening=1.15,baseZ=o.z-opening/2;
+        for(let level=0;level<4;level++){
+          const floor=level*3,lo=floor+.75,hi=floor+2.20;
+          box(M.concrete,core,x2,floor,lo,z1,z2);
+          box(M.concrete,core,x2,hi,floor+3,z1,z2);
+          box(M.concrete,core,x2,lo,hi,z1,baseZ);
+          box(M.concrete,core,x2,lo,hi,baseZ+opening,z2);
+          piece(M.black,core+.014,lo,o.z,.022,hi-lo,opening);
+          for(const zz of [baseZ+.035,baseZ+opening-.035])piece(M.steel,x2-.04,lo,zz,.07,hi-lo,.06);
+          piece(M.steel,x2-.05,lo,o.z,.14,.075,opening);
+          piece(M.stone,x2-.06,hi-.05,o.z,.13,.085,opening+.16);
+          for(let k=0;k<3;k++)piece(M.steel,x2-.035,lo+.09,o.z-.43+k*.43,.035,.66,.025);
+          piece(M.steel,x2-.03,lo+.75,o.z,.035,.045,opening);
+          if(level>0){piece(M.plate,x2-.10,floor+.12,o.z,.16,.12,1.66);piece(M.dark,x2-.05,floor+.20,o.z,.06,.05,1.66);}
+        }
+        for(const xx of [x1+.13,x2-.13])for(const zz of [z1+.13,z2-.13])piece(M.steel,xx,h-.66,zz,.055,.66,.055);
+        for(const zz of [z1+.13,z2-.13])piece(M.steel,o.x,h-.055,zz,w-.20,.055,.055);
+        for(const xx of [x1+.13,x2-.13])piece(M.steel,xx,h-.055,o.z,.055,.055,d-.20);
+        sign(signTex('07',{bg:'#a3241c',w:256,h:256}),x2+.012,h-.47,o.z,Math.PI/2,.64,.64);
+        break;
+      }
       case 'fuel-tank': {
         // Horizontal diesel tank with dished ends, two saddles and a service manifold.
         const r=Math.min(o.hx-.11,.78),cy=r+.37,span=d-.28;
@@ -576,7 +598,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         cylinder(M.dark,vx+.34,h+.112,vz,.014,.20,{axis:'z',segments:8});
         break;
       }
-      case 'planter': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .2, .06, d - .2); details.planting(o, low ? 4 : 7); break;
+      case 'planter': {
+        // Recessed soil bed, separate masonry courses and capstones.
+        const t=.17,b=.13;
+        box(M.stone,x1,x2,0,b,z1,z2);
+        for(const [a,c] of [[x1,x1+t],[x2-t,x2]])box(M.stone,a,c,b,h-.10,z1,z2);
+        for(const [a,c] of [[z1,z1+t],[z2-t,z2]])box(M.stone,x1+t,x2-t,b,h-.10,a,c);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),h-.11,o.z,t+.04,.11,d-.03);
+          piece(M.stone,o.x,h-.11,o.z+side*(o.hz-t/2),w-2*t,.11,t+.04);
+          for(let k=0;k<3;k++)piece(M.dark,o.x+side*(o.hx-.005),.18,o.z-d*.25+k*d*.25,.015,.055,.065);
+        }
+        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.20},low?4:7);
+        break;
+      }
       case 'reception': box(M.wood, x1, x2, 0, h, z1, z2); piece(M.woodDark, o.x, h, o.z, w + .1, .05, d + .1); break;
       case 'display': piece(M.woodDark, o.x, 0, o.z, w, .8, d); piece(M.glass, o.x, .8, o.z, w, h - .8, d);  break;
       case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
@@ -686,11 +721,35 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         }
         break;
       }
-      case 'bed': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .3, .06, d - .3); details.planting(o, low ? 7 : 12); break;
+      case 'bed': {
+        const t=.20,b=.13;
+        box(M.stone,x1,x2,0,b,z1,z2);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),b,o.z,t,h-b-.08,d);
+          piece(M.stone,o.x,b,o.z+side*(o.hz-t/2),w-2*t,h-b-.08,t);
+          piece(M.plate,o.x+side*(o.hx-t/2),h-.08,o.z,t+.03,.08,d-.04);
+          piece(M.plate,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.03);
+        }
+        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.18},low?7:12);
+        for(const side of [-1,1])cylinder(M.dark,o.x+side*(o.hx-.45),h-.10,o.z,.018,d-.65,{axis:'z',segments:8});
+        break;
+      }
       case 'basin': {
+        const t=.19;
         box(M.stone,x1,x2,0,.14,z1,z2);
-        for(const [a,b,c,e] of [[x1,x1+.16,z1,z2],[x2-.16,x2,z1,z2],[x1+.16,x2-.16,z1,z1+.16],[x1+.16,x2-.16,z2-.16,z2]])box(M.stone,a,b,.14,h,c,e);
-        piece(M.dark,o.x,.14,o.z,w-.32,.014,d-.32);break;
+        for(const [a,b,c,e] of [[x1,x1+t,z1,z2],[x2-t,x2,z1,z2],[x1+t,x2-t,z1,z1+t],[x1+t,x2-t,z2-t,z2]])box(M.stone,a,b,.14,h-.08,c,e);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),h-.08,o.z,t+.035,.08,d-.02);
+          piece(M.stone,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.035);
+        }
+        piece(M.dirtyTile,o.x,.14,o.z,w-2*t,.02,d-2*t);
+        cylinder(M.dark,o.x,.169,o.z,.16,.018,{segments:16});
+        cylinder(M.steel,o.x,.183,o.z,.14,.012,{segments:16});
+        for(let k=-3;k<=3;k++)piece(M.black,o.x+k*.032,.19,o.z,.013,.008,.18);
+        cylinder(M.steel,x1+.25,.32,o.z,.044,.36,{axis:'x',segments:12});
+        cylinder(M.steel,x1+.42,.41,o.z,.044,.18,{segments:12});
+        const nozzle=new T.Mesh(new T.TorusGeometry(.06,.014,5,12),M.dark);nozzle.rotation.x=Math.PI/2;nozzle.position.set(x1+.42,.51,o.z);add(nozzle);
+        break;
       }
       case 'trunk': details.tree(o); break;
       default: break;
