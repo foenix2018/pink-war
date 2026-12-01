@@ -27,7 +27,7 @@ function buildRocks(){
 export function m15WorldCollisions(){
  const rocks=m15RockPlan().filter(r=>r.size>=1.30);
  // Both quality profiles render every collidable rock; only small gravel can disappear.
- return [...L.buildCollisions(),...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
+ return [...L.buildCollisions(),...L.RESEARCH_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
 export function mountainTint(x,z,y,walk,slope){
  const v=hash(x,z,2),strata=.5+.5*Math.sin(y*.58+x*.033-z*.012);

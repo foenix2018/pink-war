@@ -64,15 +64,17 @@ export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:
 const defs=[
  ['access',-110,116,8,'Atteindre le laboratoire PINK'],['gate',-110,96,8,'Déverrouiller le sas'],
  ['security',-110,47,8,'Sécuriser le périmètre'],['security-scan',-110,32,8,'Neutraliser le contrôle ORDRE'],
- ['lab',-110,-16,14,'Accéder au bloc de recherche B2'],['lab-scan',-110,-30,14,'Analyser les bio-expériences'],
- ['archives',-110,-100,26,'Accéder aux archives PINK'],['archive-copy',-110,-111,26,'Copier le protocole Phase Enfants'],['archive-decode',-110,-90,26,'Déchiffrer les transferts de conscience'],
+ ['lab',-110,-16,14,'Accéder au bloc de recherche B2'],['lab-scan',-121.8,-34.145,14,'Analyser les bio-expériences'],
+ ['archives',-110,-100,26,'Accéder aux archives PINK'],['archive-copy',-121.8,-112.645,26,'Copier le protocole Phase Enfants'],['archive-decode',-98.2,-87.355,26,'Déchiffrer les transferts de conscience'],
  ['pods',-25,-100,26,'Accéder aux caissons d’hibernation'],['pod-a',-43,-107,26,'Ouvrir le registre LISANDRU'],['pod-b',-31,-107,26,'Ouvrir le registre GHJULIA'],['pod-c',-19,-107,26,'Libérer le caisson GABRIELLE'],['pod-d',-7,-107,26,'Libérer le caisson CARLA'],['truth',-25,-94,26,'Découvrir la vérité sur GAB-1 et CAR-14'],
- ['data',60,-100,26,'Récupérer les données complètes'],['upload',60,-109,26,'Transférer les preuves à AEGIS'],
+ ['data',60,-100,26,'Récupérer les données complètes'],['upload',71.8,-112.645,26,'Transférer les preuves à AEGIS'],
  ['destruct',125,-100,26,'Déclencher l’effacement du programme'],['purge',125,-91,26,'Confirmer l’autodestruction'],
  ['arena',125,-25,14,'Résister à la contre-attaque'],['wave-b',125,-15,14,'Repousser les dernières unités ORDRE'],
  ['evac',125,66,8,'Sécuriser l’héliport'],['extract',125,79,8,'Rejoindre AEGIS']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1}));
+const investigationSide={'lab-scan':-1,'archive-copy':-1,'archive-decode':1,upload:1};
+export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
+export const RESEARCH_STATIONS=INTERACTIONS.filter(p=>p.station).map(p=>({id:p.id+'-station',kind:'research-station',x:p.station.x,z:p.station.z,y:p.station.y,hx:.34,hz:.34,height:1.55,navPad:.08}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Laboratoire évacué',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:35,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
 export const EXPLORATION_LOGS=[
@@ -83,11 +85,12 @@ export const EXPLORATION_LOGS=[
 ];
 export const EXPLORATION_SUPPLIES=[{kind:'heal',x:-174,z:38,y:8},{kind:'cell',x:-174,z:-48,y:18},{kind:'heal',x:-6,z:-43,y:22},{kind:'cell',x:177,z:3,y:12}];
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>[0,2,4,6,9,15,19,21].includes(i)).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y})).concat(EXPLORATION_SUPPLIES);
+const combatOrigin={'lab-scan':[-110,-30],'archive-copy':[-110,-111],'archive-decode':[-110,-90],upload:[60,-109]};
 const combat=new Set(['access','security','security-scan','lab','lab-scan','archives','archive-copy','archive-decode','data','upload','destruct','purge','arena','wave-b','evac','extract']);
-export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:p.x+q*3,z:p.z,y:p.y})):[]]));
-export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['security-scan','archive-copy','upload','purge','arena','wave-b','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:p.x+q*3,z:p.z+3,y:p.y}))]));
+export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:combatOrigin[p.id]?.[1]??p.z,y:p.y})):[]]));
+export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['security-scan','archive-copy','upload','purge','arena','wave-b','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:(combatOrigin[p.id]?.[1]??p.z)+3,y:p.y}))]));
 const way=[
- [[-110,116]], [[-110,96]], [[-110,92],[-110,69],[-110,47]], [[-110,32]], [[-110,25],[-110,-1],[-110,-16]], [[-110,-30]], [[-110,-43],[-110,-78],[-110,-100]], [[-110,-111]], [[-110,-90]], [[-110,-100],[-25,-100]], [[-43,-100],[-43,-107]], [[-43,-101],[-31,-101],[-31,-107]], [[-31,-101],[-19,-101],[-19,-107]], [[-19,-101],[-7,-101],[-7,-107]], [[-7,-100],[-25,-100],[-25,-94]], [[-25,-100],[60,-100]], [[60,-109]], [[60,-100],[125,-100]], [[125,-91]], [[125,-79],[125,-49],[125,-25]], [[125,-15]], [[125,-1],[125,54],[125,66]], [[125,79]]
+ [[-110,116]], [[-110,96]], [[-110,92],[-110,69],[-110,47]], [[-110,32]], [[-110,25],[-110,-1],[-110,-16]], [[-110,-34.145],[-121.8,-34.145]], [[-110,-34.145],[-110,-43],[-110,-78],[-110,-100]], [[-110,-112.645],[-121.8,-112.645]], [[-110,-112.645],[-110,-87.355],[-98.2,-87.355]], [[-110,-87.355],[-110,-100],[-25,-100]], [[-43,-100],[-43,-107]], [[-43,-101],[-31,-101],[-31,-107]], [[-31,-101],[-19,-101],[-19,-107]], [[-19,-101],[-7,-101],[-7,-107]], [[-7,-100],[-25,-100],[-25,-94]], [[-25,-100],[60,-100]], [[60,-112.645],[71.8,-112.645]], [[60,-112.645],[60,-100],[125,-100]], [[125,-91]], [[125,-79],[125,-49],[125,-25]], [[125,-15]], [[125,-1],[125,54],[125,66]], [[125,79]]
 ];
 export const GUIDES=way.map((nodes,i)=>{const prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const v=walkSurfaces(x,z).sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];y=v?.height??INTERACTIONS[i].y;return{x,z,y};})];});
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
