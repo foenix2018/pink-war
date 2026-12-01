@@ -1,3 +1,4 @@
+import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // MISSION 04 — « La Brèche Violette » (Tome II M04, W04 « Puits et stations de phase »: cour réacteur → hangar → relais
 // → stabilisateurs → portique ; neutraliser 3 stabilisateurs, réactiver 2 relais, boss de portique BS01 ; remparts et
@@ -128,7 +129,7 @@ export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
   return d.axis === 'x' ? box('door', d.centre - half, d.centre + half, d.fixed - .25, d.fixed + .25, 0, d.height + 2, extra) : box('door', d.fixed - .25, d.fixed + .25, d.centre - half, d.centre + half, 0, d.height + 2, extra);
 }
-export function buildCollisions({ open = [] } = {}) {
+function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
   return [...chapterCovers('m04'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
@@ -190,3 +191,7 @@ export const STAGES = Object.freeze([
   stage('fin', 'LE PROTOCOLE INTERDIT', 'ORDRE lance ses unités de poursuite.', { x: 0, z: -76, yaw: 0 })
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
+
+let midSpacesCache=null;
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:4,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hangar","bench","ATELIER / DIAGNOSTIC DRONES"],["atelier","server","JANUS / MAINTENANCE RÉSEAU"],["cour","control","POSTE DE SURVEILLANCE"]],reserved});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
