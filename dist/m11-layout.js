@@ -1,4 +1,5 @@
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
+import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // Vesper West — V2 FPS metric layout, coordinates from the prototype.
 export const LEVEL_ID='m11-la-traversee',PLAN={chapter:11,title:'La Traversée'};
 export const START={x:-88,z:60,y:2,yaw:0};
@@ -14,7 +15,56 @@ export const COVER=[[66,-51,25],[74,-38,25],[86,-50,25],[93,-38,25],[-82,48,2],[
 export const RELAYS=[-8,11,30];
 export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
-const baseBuildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
+// Exposed ramp segments are shared with the render mesh and rail art.
+function clearRailAt(x,y,z,routeIndex){
+ return !ROUTE.slice(1).some((b,i)=>{
+  if(i===routeIndex)return false;
+  const a=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2];
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)));
+  const roadY=a[1]+(b[1]-a[1])*t;
+  return roadY>y-.02-1.8&&roadY<y+1.12&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<1;
+ });
+}
+export const ROAD_SPANS=[],BRIDGE_RAILS=[],CREST_RAILS=[];
+const roadSolids=[];
+for(let i=1;i<ROUTE.length;i++){
+ const a=ROUTE[i-1],b=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+ const pos=(t,s=0)=>[a[0]+dx*t+dz/len*s,a[1]+(b[1]-a[1])*t,a[2]+dz*t-dx/len*s];
+ const visible=(x,y,z)=>!FLOORS.some(f=>x>f.x1+.012&&x<f.x2-.012&&z>f.z1+.012&&z<f.z2-.012&&y<=f.height+.035);
+ const across=[-2.895,-1.45,0,1.45,2.895],n=Math.ceil(len/1.1),railStarts=[null,null],laneStarts=Array(4).fill(null);
+ for(let j=0;j<n;j++){
+  const begin=j/n,end=(j+1)/n,mid=(begin+end)*.5;
+  const lanes=[];
+  for(let m=1;m<across.length;m++){
+   const l=across[m-1],r=across[m];
+   const side=(l+r)/2;
+   if(visible(...pos(mid,side))){
+    lanes.push([pos(begin,l),pos(begin,r),pos(end,l),pos(end,r)]);
+    laneStarts[m-1]??=begin;
+   }else if(laneStarts[m-1]!==null){
+    roadSolids.push(rampCollision(pos(laneStarts[m-1],side),pos(begin,side),(r-l)/2,.20));laneStarts[m-1]=null;
+   }
+  }
+  if(lanes.length)ROAD_SPANS.push({index:i,lanes});
+  for(const [edge,s] of [-2.9,2.9].entries()){
+   if(visible(...pos(mid,s))&&Math.abs(a[1]-b[1])>.45&&[begin,mid,end].every(t=>clearRailAt(...pos(t,s),i-1))){
+    railStarts[edge]??=begin;
+   }
+   else if(railStarts[edge]!==null){BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(begin,s)]);railStarts[edge]=null;}
+  }
+ }
+ for(const [i,start] of laneStarts.entries())if(start!==null){
+  const l=across[i],r=across[i+1],side=(l+r)/2;
+  roadSolids.push(rampCollision(pos(start,side),pos(1,side),(r-l)/2,.20));
+ }
+ for(const [edge,s] of [-2.9,2.9].entries())if(railStarts[edge]!==null)BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(1,s)]);
+}
+for(const z of [-34,-56])for(let i=0;i<4;i++)CREST_RAILS.push([[-22+i*32,25,z],[10+i*32,25,z]]);
+const decks=[
+ ...FLOORS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,1.38)),
+ ...roadSolids,
+];
+const baseBuildCollisions=()=>[...decks,...BRIDGE_RAILS.map(([a,b])=>railCollision(a,b,1.12)),...CREST_RAILS.map(([a,b])=>railCollision(a,b,1.16)),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=2.9)out.push({id:'route-'+i,height:y+(h-y)*t});}

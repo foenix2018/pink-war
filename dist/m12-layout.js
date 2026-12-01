@@ -1,4 +1,5 @@
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
+import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // M12 — La nuit d'ORDRE. Metres. AEGIS refuge: 10 sectors, 12 actions.
 export const LEVEL_ID='m12-la-nuit-d-ordre',PLAN={chapter:12,title:'La nuit d’ORDRE'};
 export const START={x:-103,z:76,y:4,yaw:Math.PI};
@@ -21,7 +22,52 @@ export const TOWERS=[[-113,69,4,8],[-94,70,4,8],[-101,30,4,7],[-111,-25,10,8],[-
 export const COVER=[[-96,37,4],[-79,45,4],[-59,35,4],[-84,4,4],[-101,0,4],[-97,-31,10],[-86,-19,10],[-75,-31,10],[-48,-40,0],[-30,-43,0],[15,-51,16],[23,-32,16],[35,-32,16],[48,-48,16],[54,-32,16],[80,-34,12],[96,-30,12],[83,25,4],[97,32,4],[110,55,4],[123,55,4]];
 export const GENERATORS=[[-102,8],[-91,8],[-75,8]];export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
-const baseBuildCollisions=()=>[...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
+export const floorAt=(x,z)=>FLOORS.filter(f=>x>=f.x1-.001&&x<=f.x2+.001&&z>=f.z1-.001&&z<=f.z2+.001).reduce((m,f)=>Math.max(m,f.height),-100);
+export const nearRoute=(x,z,y,pad=4)=>ROUTE.some((a,i)=>{
+ const b=ROUTE[i+1];if(!b)return false;
+ const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)));
+ return Math.abs(a[1]+(b[1]-a[1])*t-y)<2.2&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<pad;
+});
+export function routeEdge(i){
+ const a=ROUTE[Math.max(0,i-1)],p=ROUTE[i],b=ROUTE[Math.min(ROUTE.length-1,i+1)];
+ function normal(a,b){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [dz/l,-dx/l];}
+ let n1=normal(a,p),n2=normal(p,b);
+ if(i===0)n1=n2;if(i===ROUTE.length-1)n2=n1;
+ let mx=n1[0]+n2[0],mz=n1[1]+n2[1],m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;
+ const k=Math.min(4.4,3.2/Math.max(.55,mx*n2[0]+mz*n2[1]));
+ return [mx*k,mz*k];
+}
+export const EXPOSED_EDGES=FLOORS.flatMap(f=>{
+ const y=f.height,out=[];
+ for(const [a,b,nx,nz] of [[[f.x1,y,f.z1],[f.x2,y,f.z1],0,-1],[[f.x1,y,f.z2],[f.x2,y,f.z2],0,1],[[f.x1,y,f.z1],[f.x1,y,f.z2],-1,0],[[f.x2,y,f.z1],[f.x2,y,f.z2],1,0]]){
+  const len=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.ceil(len/3.5);
+  for(let i=0;i<n;i++){
+   const p=a.map((v,j)=>v+(b[j]-v)*i/n),q=a.map((v,j)=>v+(b[j]-v)*(i+1)/n),x=(p[0]+q[0])/2,z=(p[2]+q[2])/2;
+   if(floorAt(x+nx*.3,z+nz*.3)>=y-.1)continue;
+   out.push({p,q,x,y,z,nx,nz,span:len/n,railed:!nearRoute(x,z,y,4.5),buttress:i%2===0});
+  }
+ }
+ return out;
+});
+export const ROAD_RAILS=ROUTE.slice(1).flatMap((b,i)=>{
+ const a=ROUTE[i],ea=routeEdge(i),eb=routeEdge(i+1),out=[];
+ for(const side of [-1,1]){
+  const p=[a[0]+ea[0]*side,a[1],a[2]+ea[1]*side],q=[b[0]+eb[0]*side,b[1],b[2]+eb[1]*side];
+  if(floorAt((p[0]+q[0])/2,(p[2]+q[2])/2)<(p[1]+q[1])/2-.16)out.push([p,q]);
+ }
+ return out;
+});
+export const CORE_WALLS=[-45.5,-26.5].map(z=>box('paroi du noyau',-40,z,0,30,.25,4.8));
+export const CORE_ROOF=slabCollision(-40,-36,5.10,13.5,9,.50);
+export const CORE_RACKS=Array.from({length:8},(_,i)=>box('baie du noyau',-50+i*3,-42.8,0,1.7,.9,2.4));
+const physicalTerrain=[
+ ...FLOORS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,1.24)),
+ ...ROUTE.slice(1).map((b,i)=>rampCollision(ROUTE[i],b,3.2,.14)),
+ ...EXPOSED_EDGES.filter(o=>o.railed).map(({p,q})=>railCollision(p,q,1.19)),
+ ...ROAD_RAILS.map(([p,q])=>railCollision(p,q,1.19)),
+ ...CORE_WALLS,CORE_ROOF,...CORE_RACKS,
+];
+const baseBuildCollisions=()=>[...physicalTerrain,...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=3.2)out.push({id:'route-'+i,height:y+(h-y)*t});}return out;
