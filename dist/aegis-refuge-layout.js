@@ -121,6 +121,13 @@ export const REFUGE_STRUCTURE=Object.freeze(structures);
 // Keep this shared placement data independent of the furniture renderer.
 export const REFUGE_DINING_CHAIRS=Object.freeze(REFUGE_STRUCTURE.filter(a=>a.kind==='dining').flatMap(a=>[-1,1].flatMap(i=>[-1,1].map(j=>Object.freeze({id:a.id+'-chair-'+i+'-'+j,table:a.id,x:a.x+i*a.w*.27,z:a.z+j*(a.d*.5+.35),y:a.y,side:j,w:.43,d:.44,h:.90})))));
 
+// Fixed staff positions are shared by character art and collision.
+export const REFUGE_STAFF=Object.freeze([
+ {id:'briefing-officer',x:-20.8,y:social,z:21.4,yaw:-Math.PI/2},
+ {id:'canteen-operator-a',x:16.2,y:social,z:18.55,yaw:0},
+ {id:'canteen-operator-b',x:22,y:social,z:18.55,yaw:.1},
+ {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25}
+]);
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
 export function stairAt(x,z){return REFUGE_STAIRS.find(s=>Math.abs(x-s.x)<=s.width/2+1e-6&&z>=s.z0-1e-6&&z<=s.z1+1e-6);}
 export function stairY(s,z){const i=Math.min(s.steps,Math.max(0,Math.floor((z-s.z0)/(s.z1-s.z0)*s.steps+1e-6)));return s.high+(s.low-s.high)*i/s.steps;}
@@ -141,6 +148,7 @@ export function extendRefugeLayout(layout){
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of REFUGE_STAFF)layout.colliders.push({id:a.id,kind:'refuge-staff',x:a.x,z:a.z,y:a.y,hx:.32,hz:.32,height:1.82});
  for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
  for(const s of REFUGE_STAIRS){
   const run=(s.z1-s.z0)/s.steps;
