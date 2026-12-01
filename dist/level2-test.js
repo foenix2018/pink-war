@@ -314,7 +314,7 @@ function stairsAndSkybridges(){
   const body=stairBody(eastX,z,2.55,step+.012,h);if(body)collisions.push(body);
   solid(eastX,h+.012,z,2.55,.028,step,materials.warning,false);
   walkway(eastX,z,2.55,step+.06,h,'east-stair-'+i);
-  for(const side of [-1,1])collisions.push({x:eastX+side*1.345,z,hx:.043,hz:step/2+.02,y:h+.85,height:.24,surface:'metal',stairRail:true});
+  for(const side of [-1,1])collisions.push({x:eastX+side*1.345,z,hx:.043,hz:step/2+.02,y:h,height:1.09,surface:'metal',stairRail:true});
 
  }
  solid(eastX,11.87,-12.5,2.9,.26,12,materials.road,false);
@@ -333,7 +333,7 @@ function stairsAndSkybridges(){
   const body=stairBody(westX,z,2.55,step+.012,h);if(body)collisions.push(body);
   solid(westX,h+.012,z,2.55,.03,step,materials.warning,false);
   walkway(westX,z,2.55,step+.07,h,'west-stair-'+i);
-  for(const side of [-1,1])collisions.push({x:westX+side*1.345,z,hx:.043,hz:step/2+.02,y:h+.85,height:.24,surface:'metal',stairRail:true});
+  for(const side of [-1,1])collisions.push({x:westX+side*1.345,z,hx:.043,hz:step/2+.02,y:h,height:1.09,surface:'metal',stairRail:true});
  }
  createStairHardware(T,root,{id:'m02-est',x:eastX,halfWidth:1.275,bottomZ:16.1,topZ:16.1-upN*step,height:12},{low:low(),steps:upN,topReturn:false,materials:{steel:materials.iron,dark:materials.black}});
  createStairHardware(T,root,{id:'m02-ouest',x:westX,halfWidth:1.275,bottomZ:-19.7-(upN-1)*step,topZ:-19.7,height:12-rise},{low:low(),steps:upN-1,topReturn:false,materials:{steel:materials.iron,dark:materials.black}});
@@ -345,7 +345,7 @@ function stairsAndSkybridges(){
   const body=stairBody(roofX,z,2.4,.37,h,12);if(body)collisions.push(body);
   solid(roofX,h+.01,z,2.4,.03,.36,materials.iron,false);
   walkway(roofX,z,2.4,.40,h,'roof-stair-'+i);
-  for(const side of [-1,1])collisions.push({x:roofX+side*1.27,z,hx:.043,hz:.20,y:h+.85,height:.24,surface:'metal',stairRail:true});
+  for(const side of [-1,1])collisions.push({x:roofX+side*1.27,z,hx:.043,hz:.20,y:h,height:1.09,surface:'metal',stairRail:true});
  }
  createStairHardware(T,root,{id:'m02-toit',x:roofX,halfWidth:1.2,bottomZ:-19.8,topZ:-19.8-72*.36,base:12,height:25},{low:low(),steps:72,topReturn:false,materials:{steel:materials.iron,dark:materials.black}});
  solid(-6.7,24.85,-51,10.4,.30,13.5,materials.road,false);
