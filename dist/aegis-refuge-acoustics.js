@@ -42,7 +42,7 @@ export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
   const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room,crossFloor=Math.abs(s.deck-floor)>1.2;
   if(dist>=s.r||crossFloor)return {...s,level:0};
   const blocked=!!trace&&obstacles.some(o=>{if(o.noCollision||o.walkableSurface||o.height<.3)return false;const hit=trace({x:p.x,y:ear,z:p.z},{x:s.x,y:s.y,z:s.z},o);return hit!==null&&hit>.02&&hit<.94;});
-  return {...s,level:s.gain*Math.pow(Math.max(0,1-dist/s.r),1.6)*(blocked?.19:different?.42:1),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)-yaw)*.8)),filter:blocked?650:different?1400:6800};
+  return {...s,level:s.gain*Math.pow(Math.max(0,1-dist/s.r),1.6)*(blocked?.19:different?.42:1),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)+yaw)*.8)),filter:blocked?650:different?1400:6800};
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,2);
  return {shelter:room==='cour'?.70:.97,sources};
 }
