@@ -51,7 +51,7 @@ export function renderM16Density(plan,{box,beam,sign,light,tube,photo,sphere}){
   const shelf=(u,t,ww,dd,h)=>{frame(u,t,ww,dd,h);for(let j=0;j<4;j++){const v=.19+j*(h-.25)/4;B(u,v,t,ww,.10,dd,'steel');for(let k=0;k<3;k++){const a=ww/3-.13;B(u+(k-1)*ww/3,v+.22,t,a,.34,dd-.14,j%2?'paint':'dark');top(u+(k-1)*ww/3,v+.23,t+dd/2-.065,a*.52,.085,.025,'white');top(u+(k-1)*ww/3,v+.32,t+dd/2-.05,.12,.045,.04,'steel');}}};
   const desk=(u,t,ww,dd)=>{frame(u,t,ww,dd,.91);B(u,.95,t,ww,.12,dd,'steel');B(u-ww*.32,.47,t,ww*.28,.72,dd*.82,'dark');for(let j=0;j<3;j++){top(u-ww*.32,.23+j*.20,t+dd*.42,ww*.20,.065,.045,'steel');}B(u+ww*.19,1.22,t-dd*.27,ww*.40,.40,.12,'dark');top(u+ww*.19,1.23,t-dd*.20,ww*.35,.32,.035,'pink');};
   const crate=(u,t,ww,dd,h)=>{B(u,h/2,t,ww,h,dd,'paint');for(const q of [-1,1]){B(u+q*(ww/2-.055),h/2,t,.11,h+.03,dd+.03,'steel');top(u+q*ww*.24,h*.52,t+dd/2+.018,.16,.13,.05,'dark');}B(u,h-.05,t,ww+.04,.10,dd+.04,'dark');top(u,h*.65,t+dd/2+.035,ww*.38,.10,.03,'yellowPaint');};
-  const bed=(u,t,ww,dd,bunk=false)=>{frame(u,t,ww,dd,bunk?1.88:.70);for(const v of bunk?[.49,1.48]:[.67]){B(u,v,t,ww,.14,dd,'steel');B(u,v+.12,t,ww*.94,.15,dd*.94,'fabric');top(u,v+.23,t-dd*.32,ww*.80,.13,dd*.24,'white');top(u,v+.22,t+dd*.12,ww*.94,.10,dd*.56,bunk?'redPaint':'fabric');}if(bunk){for(let j=0;j<5;j++)B(u+ww/2-.07,.30+j*.32,t+dd/2-.05,.12,.06,.36,'steel');}};
+  const bed=(u,t,ww,dd,bunk=false)=>{frame(u,t,ww,dd,bunk?1.88:.70);for(const v of bunk?[.49,1.48]:[.67]){B(u,v,t,ww,.14,dd,'steel');B(u,v+.12,t,ww*.94,.15,dd*.94,'fabric');top(u,v+.23,t-dd*.32,ww*.80,.13,dd*.24,'linen');top(u,v+.22,t+dd*.12,ww*.94,.10,dd*.56,bunk?'blanket':'linen');}if(bunk){for(let j=0;j<5;j++)B(u+ww/2-.07,.30+j*.32,t+dd/2-.05,.12,.06,.36,'steel');}};
   // Actual architecture in the wings: solid knee wall and privacy screens, leaving a clear approach.
   if(!p.link&&['archive','desk','medical','memorial','bunk','bench','control'].includes(kind)){
    B(0,1.05,-localD/2+.12,localW-.10,2.1,.22,'concrete');
@@ -69,7 +69,7 @@ export function renderM16Density(plan,{box,beam,sign,light,tube,photo,sphere}){
    if(kind==='bench'){for(let i=0;i<4;i++){top(-.55+i*.28,1.05,.48,.20,.07,.20,'gold');bar([-.58+i*.28,1.08,.40],[-.44+i*.28,1.10,.58],.035,'steel');}}
    if(kind==='memorial'||kind==='desk'){
     for(let i=0;i<4;i++){const u=-localW*.30+i*.31;top(u,1.025,.42,.24,.035,.32,'white');photo?.(F(u,1.047,.42),.22,.30,i,rot);}
-    top(-localW*.23,1.10,.01,.46,.13,.31,'redPaint');top(-localW*.23,1.177,.01,.43,.025,.29,'fabric');
+    top(-localW*.23,1.10,.01,.46,.13,.31,'bookcloth');top(-localW*.23,1.177,.01,.43,.025,.29,'linen');
     if(kind==='memorial'&&sphere){const A=(u,v,t,a,b,c,m)=>sphere(...F(u,v,t),a,b,c,m);A(localW*.31,1.23,.38,.30,.40,.25,'fabric');A(localW*.31,1.48,.38,.25,.25,.24,'fabric');for(const q of [-1,1]){A(localW*.31+q*.17,1.57,.38,.13,.13,.11,'fabric');A(localW*.31+q*.18,1.22,.40,.14,.23,.17,'fabric');A(localW*.31+q*.10,1.10,.52,.15,.13,.19,'fabric');}top(localW*.31,1.37,.54,.25,.06,.07,'redPaint');}
    }
   }
