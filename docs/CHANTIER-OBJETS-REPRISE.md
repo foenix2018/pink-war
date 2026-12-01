@@ -39,3 +39,6 @@ Passe objets : 5/5 lots créés et enregistrés ; validation et contrôles rési
 - tools/m01-object-captures.mjs : captures réelles via CDP Page.captureScreenshot ; conserver la procédure validée.
 - .github/workflows/m01-object-captures.yml : comparaison entre deux commits ; mettre à jour le SHA de référence, vues et nom de l'artefact pour chaque lot.
 - docs/m01-object-pass*.md : détails des lots et limites.
+
+## Contrôle pré-intégration
+Comparaison au HEAD main 28765b7d2dfbab1d18bab07488cc45e97d6b981e : 10 commits de travail, 2 commits main indépendants ; listes de fichiers modifiés disjointes. Tests de régression ajoutés pour le rotor et les livrées, ancienne assertion de révision équipement V2 actualisée à V3 sans assouplir les budgets géométriques. Les extractions 46654290879 et 46655060948 sont toujours en cours au dernier contrôle. Aucune fusion ni publication avant examen des captures.

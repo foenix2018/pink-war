@@ -55,7 +55,7 @@ test('firefighter rack equipment keeps identifiable ARI and rolled-hose geometry
  const s=detail.finish(),b=bounds(root);
  assert.ok(s.ari>=10&&s.hoses>=8);
  assert.equal(s.revision,undefined); // revision is a module-wide immutable constant.
- assert.equal(STATION_GEAR_REVISION,'AEGIS-07-EQUIPMENT-V2');
+ assert.equal(STATION_GEAR_REVISION,'AEGIS-07-EQUIPMENT-V3');
  assert.ok(s.groups<=6&&s.triangles<20000,'hardware is merged by material');
  assert.ok(b.min.y>=0);
 });

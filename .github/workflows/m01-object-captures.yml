@@ -2,6 +2,10 @@ name: M01 actual game object before-after
 on:
   push:
     branches: [work/m01-object-pass-20261201]
+    paths:
+      - 'dist/**'
+      - 'tools/m01-object-captures.mjs'
+      - '.github/workflows/m01-object-captures.yml'
   workflow_dispatch:
 permissions:
   contents: read
