@@ -34,8 +34,18 @@ export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,
     if(!safe(foot,.65)||items.some(p=>Math.hypot(p.x-x,p.z-z)<9))continue;
     // Keep the entire footprint on the actual walking surface.
     if([-1,1].some(a=>[-1,1].some(b=>Math.abs(heightAt(x+a*w/2,z+b*d/2,y+.5)-y)>.28)))continue;
-    const doorAxis=Math.abs(x-f.x)>Math.abs(z-f.z)?'z':'x',side=doorAxis==='z'?-q:-k,span=doorAxis==='z'?d:w,gap=2.8,depth=.24,front=doorAxis==='z'?x+side*w/2:z+side*d/2;
-    const doorX=doorAxis==='z'?front:x,doorZ=doorAxis==='z'?z:front;
+    const preferred=Math.abs(x-f.x)>Math.abs(z-f.z)?'z':'x',other=preferred==='z'?'x':'z';
+    const choices=[[preferred,preferred==='z'?-q:-k],[other,other==='z'?-q:-k],[preferred,preferred==='z'?q:k],[other,other==='z'?q:k]];
+    let entrance=null;
+    for(const [axis,side] of choices){
+     const front=axis==='z'?x+side*w/2:z+side*d/2,doorX=axis==='z'?front:x,doorZ=axis==='z'?z:front;
+     const approach=piece(id+'-approach',f.id,doorX+(axis==='z'?side*1.25:0),doorZ+(axis==='x'?side*1.25:0),y,axis==='z'?2.50:2.55,axis==='z'?2.55:2.50,2.1,'approach');
+     if(Math.abs(approach.x-f.x)+approach.w/2>f.w/2-.25||Math.abs(approach.z-f.z)+approach.d/2>f.d/2-.25)continue;
+     if([...occupied,...reserved].some(o=>overlaps(approach,o,.40)))continue;
+     entrance={doorAxis:axis,side,front,doorX,doorZ,approach};break;
+    }
+    if(!entrance)continue;
+    const {doorAxis,side,front,doorX,doorZ,approach}=entrance,span=doorAxis==='z'?d:w,gap=2.8,depth=.24;
     // One entry opens toward the circulation spine. A separate door lintel has its own high collision.
     const add=(name,xx,zz,ww,dd,h=H,yy=y,kind='partition')=>walls.push(piece(id+'-'+name,f.id,xx,zz,yy,ww,dd,h,kind));
     if(doorAxis==='z'){
@@ -54,7 +64,7 @@ export function planChapterSpaces({chapter,floors,rooms,base,route,interactions,
     const fx=doorAxis==='z'?x-side*(w/2-fw/2-.55):x,fz=doorAxis==='x'?z-side*(d/2-fd/2-.55):z;
     furniture.push(piece(id+'-furn',f.id,fx,fz,y,fw,fd,fh,t.type));
     const a={id,room:f.id,title,x,z,y,w,d,door:{x:doorX,z:doorZ},kind:t.type};if(inside)spaces.push(a);else shelters.push(a);
-    reserved.push(foot);items.push(a);
+    reserved.push(foot,approach);items.push(a);
    }
   }
   coverage.push({id:f.id,label:f.label,inside,count:items.length,wanted});if(!items.length)omitted.push({id:f.id,reason:'no safe footprint; requires authored redesign'});
