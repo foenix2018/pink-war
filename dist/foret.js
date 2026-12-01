@@ -24,7 +24,6 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {linesFor,lineSeconds,logFor,ENDING} from './m07-story.js';
 import {softCube,softEnough} from './soft-pieces.js';
-import {createMapInfoPanel} from './world-info-panel.js';
 import {createM07Hud} from './m07-hud.js?v=2';
 import {configureNanoForge,discoverNanoBlueprint,nanoSnapshot} from './nano-forge.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
