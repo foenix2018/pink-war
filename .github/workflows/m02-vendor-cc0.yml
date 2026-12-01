@@ -1,0 +1,31 @@
+name: M02 - vendor CC0 facade and interior assets
+on:
+  push:
+    branches: [art/m02-cc0-local-20261201]
+    paths:
+      - 'tools/vendor-m02-cc0.mjs'
+      - 'dist/m02-cc0-assets.js'
+      - '.github/workflows/m02-vendor-cc0.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  vendor:
+    if: github.ref == 'refs/heads/art/m02-cc0-local-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test tests/m02-cc0-assets.test.mjs tests/m02-interior-detail.test.mjs tests/m02-cc0-local.test.mjs
+      - run: node tools/vendor-m02-cc0.mjs
+      - name: Commit validated assets on isolated branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/assets/m02/3dassets/*.glb dist/assets/m02/3dassets/manifest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "M02: vendor validated CC0 GLBs and provenance manifest"
+          git push origin HEAD:refs/heads/art/m02-cc0-local-20261201

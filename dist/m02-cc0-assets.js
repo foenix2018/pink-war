@@ -4,11 +4,13 @@ export const M02_ASSETS=Object.freeze({
   pipes:{id:37801,triangles:1372},
   camera:{id:37835,triangles:780},
   meters:{id:37800,triangles:1500},
-  crate:{id:23863,triangles:1280}
+  crate:{id:23863,triangles:1280},
+ graffiti:{id:37798,triangles:1296},
+ condenser:{id:37842,triangles:2464}
 });
 const source=id=>'https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb';
 export function m02Mounts(low=false){
- const groups={pipes:[],camera:[],meters:[]};
+ const groups={pipes:[],camera:[],meters:[],graffiti:[],condenser:[]};
  for(let i=0;i<7;i++)for(const side of [-1,1]){
   if((i===2&&side===-1)||(i===3&&side===1))continue;
   if(low&&i!==0&&i!==1&&i!==4)continue;
@@ -19,6 +21,11 @@ export function m02Mounts(low=false){
   if(i%2===0)groups.pipes.push({x,y:.08,z:z-7.94,yaw});
   if(i%2===0)groups.camera.push({x,y:3.03,z:z+7.94,yaw});
   if(i%2===1)groups.meters.push({x,y:.26,z:z+7.94,yaw});
+  // The same masonry piers, opposite the street openings. Wall art is cosmetic;
+  // condensers are above the player and outside door clearances. Compact mode
+  // retains one of each. Condensers are unpowered (static) in this sector.
+  if(side===1&&(i===0||(!low&&(i===2||i===4))))groups.graffiti.push({x,y:.7,z:z+7.94,yaw});
+  if(side===-1&&(i===1||(!low&&(i===3||i===5))))groups.condenser.push({x,y:3.75,z:z-7.94,yaw});
  }
  return groups;
 }
@@ -68,7 +75,7 @@ export function installM02Assets(T,root,{low=false,crates=[],catalog=M02_ASSETS,
    if(!places.length)return;
    const staging=new T.Group();staging.name='M02 CC0 / '+key;
    try{
-    let b;try{b=await fetchGLB('./assets/m02/3dassets/'+spec.id+'.glb');}catch{b=await fetchGLB(source(spec.id));}
+    let b;try{b=await fetchGLB('./assets/m02/3dassets/'+spec.id+'.glb');}catch{b=await fetchGLB(source(spec.id));} // CDN only if local file is unavailable.
     const gltf=await loader.parseAsync(b,'');
     if(!root.parent)return;
     const model=gltf.scene;model.updateMatrixWorld(true);
