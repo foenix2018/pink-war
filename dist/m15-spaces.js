@@ -1,9 +1,9 @@
+import {chapterSpaceCollisions} from './campaign-space-plan.js';
 import {renderCampaignSpaces} from './campaign-space-render.js';
 import * as L from './m15-layout.js';
 const THEMES={lab:['CHIMIE / ANALYSES','BIOLOGIE CELLULAIRE','PRÉPARATION STÉRILE','OBSERVATION'],archives:['REGISTRES PHYSIQUES','CONSERVATION','LECTURE / INDEX','TRANSFERTS'],data:['BAIES DE CALCUL','RÉSEAU OPTIQUE','STOCKAGE','SUPERVISION'],destruct:['CONTRÔLE THERMIQUE','CIRCUITS SECONDAIRES','ISOLATION','MAINTENANCE'],pods:['SURVEILLANCE BIOLOGIQUE','ASSISTANCE / STASE']};
 const TYPES={lab:'bench',archives:'archive',data:'server',destruct:'control',pods:'medical'};
 const solid=(id,room,x,z,y,w,d,h,kind='partition')=>({id,room,x,z,y,w,d,h,kind});
-const collider=p=>({id:p.id,kind:'m15-'+p.kind,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.10});
 const overlaps=(a,b,pad=.0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.z-b.z)<(a.d+b.d)/2+pad&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const distance=(p,x,z)=>Math.hypot(Math.max(0,Math.abs(x-p.x)-p.w/2),Math.max(0,Math.abs(z-p.z)-p.d/2));
 function routeSamples(){
@@ -84,5 +84,5 @@ export function spacePlan(){
  }
  cached={walls,doors,furniture,shelters,rooms,cover};return cached;
 }
-export function spaceCollisions(){const p=spacePlan();return [...p.walls,...p.furniture].map(collider);}
+export function spaceCollisions(){return chapterSpaceCollisions(spacePlan());}
 export function renderM15Spaces(plan,api){return renderCampaignSpaces(plan,{...api,floors:L.FLOORS});}
