@@ -40,8 +40,15 @@ export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const s=
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});
-export const WALLS=ROOMS.flatMap(r=>{const w=(r.w-10)/2,d=(r.d-10)/2;return [-1,1].flatMap(a=>[-1,1].flatMap(b=>[S(r.id+'-n'+a+b,r.x+b*(w+10)/2,r.z+a*r.d/2,r.height,w,.6,r.h,'wall'),S(r.id+'-e'+a+b,r.x+a*r.w/2,r.z+b*(d+10)/2,r.height,.6,d,r.h,'wall')]))});
-export const PROPS=FLOORS.filter(f=>!['pods','evac'].includes(f.id)).flatMap(f=>[-1,1].flatMap(q=>[-1,1].map(k=>S(f.id+'-prop-'+q+'-'+k,f.x+q*f.w*.30,f.z+k*f.d*.27,f.height,4,3,3.3,({access:'gate',security:'cover',lab:'pod',archives:'rack',data:'rack',destruct:'terminal',arena:'cover'}[f.id])))));
+// Authored side laboratories: keep both main axes clear, with walkable lateral bays.
+export const PARTITIONS=ROOMS.filter(r=>r.id!=='pods').flatMap(r=>[-1,1].flatMap(q=>[-1,1].map(k=>S(r.id+'-partition-'+q+'-'+k,r.x+q*7,r.z+k*8.5,r.height,.24,7,3.8,'partition'))));
+export const ACCESS_DOOR={id:'m15-access',axis:'x',centre:-110,fixed:90,y:8,width:4.4,height:3.6,style:'gate'};
+export const ACCESS_JAMBS=[-1,1].map(q=>S('access-jamb-'+q,-110+q*4.1,90,8,3.8,.24,3.8,'partition'));
+export const ACCESS_COVER=FLOORS.filter(f=>['access','security','arena','evac'].includes(f.id)).flatMap(f=>(f.id==='evac'?[[-1,-1],[-1,1],[1,-1]]:[[-1,-1],[-1,1],[1,-1],[1,1]]).map(([q,k])=>S(f.id+'-field-cover-'+q+'-'+k,f.x+q*9,f.z+k*8,f.height,3.2,1.2,1.55,'cover')));
+const SHELL_WALLS=ROOMS.flatMap(r=>{const w=(r.w-10)/2,d=(r.d-10)/2;return [-1,1].flatMap(a=>[-1,1].flatMap(b=>[S(r.id+'-n'+a+b,r.x+b*(w+10)/2,r.z+a*r.d/2,r.height,w,.6,r.h,'wall'),S(r.id+'-e'+a+b,r.x+a*r.w/2,r.z+b*(d+10)/2,r.height,.6,d,r.h,'wall')]))});
+export const WALLS=[...SHELL_WALLS,...PARTITIONS,...ACCESS_JAMBS];
+const BASE_PROPS=FLOORS.filter(f=>!['pods','evac'].includes(f.id)).flatMap(f=>[-1,1].flatMap(q=>[-1,1].map(k=>S(f.id+'-prop-'+q+'-'+k,f.x+q*f.w*.30,f.z+k*f.d*.27,f.height,4,3,3.3,({access:'gate',security:'cover',lab:'pod',archives:'rack',data:'rack',destruct:'terminal',arena:'cover'}[f.id])))));
+export const PROPS=[...BASE_PROPS,...ACCESS_COVER];
 export const PODS=[-43,-31,-19,-7].map((x,i)=>({...S('child-'+i,x,-114,26,4.2,4.2,5.8,'child-pod'),label:['LISANDRU','GHJULIA','GABRIELLE','CARLA'][i]}));
 export const MACHINES=[...PODS,S('reactor',125,-112,26,10,7,11,'reactor'),S('aircraft',139,91,8,15,10,4,'aircraft')];
 export const EQUIPMENT=TERRACES.flatMap(f=>[-1,1].flatMap(q=>[-1,1].map(k=>S(f.id+'-'+q+'-'+k,f.x+q*f.w*.30,f.z+k*f.d*.30,f.height,3.3,2.7,2.5,({'security-yard':'barrier','lab-yard':'coolant','archive-yard':'antenna','data-yard':'generator','evac-yard':'cargo'}[f.id])))));
@@ -64,7 +71,7 @@ export const terminalPosition=p=>({x:p.x+(p.log==='ravine'?0:2.2),z:p.z+(p.log==
 const deckAndRoofCollisions=[
  ...ROOMS.filter(r=>r.id!=='pods').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-export function buildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+export function buildCollisions({open=[]}={}){const solid=SOLIDS.map(p=>({id:p.id,kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));const d=ACCESS_DOOR;const door=open.includes(d.id)?[]:[{id:d.id,kind:'door',x:d.centre,z:d.fixed,y:d.y,hx:d.width/2,hz:.05,height:d.height,navPad:.12}];return [...deckAndRoofCollisions,...solid,...door,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-110,116,8,'Atteindre le laboratoire PINK'],['gate',-110,96,8,'Déverrouiller le sas'],
  ['security',-110,47,8,'Sécuriser le périmètre'],['security-scan',-110,32,8,'Neutraliser le contrôle ORDRE'],
