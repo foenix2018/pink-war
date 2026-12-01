@@ -15,6 +15,7 @@ import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {createStationEquipment} from './station-equipment-detail.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
+import {installM01WreckedCar} from './m01-wrecked-car.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
 import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m01-extension-layout.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -394,7 +395,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         const vehicle=createCivilCar(T,{length:Math.max(w,d),width:Math.min(w,d),low,M});
         vehicle.position.set(o.x,0,o.z);
         if(!along)vehicle.rotation.y=Math.PI/2;
-        add(vehicle);break;
+        add(vehicle);
+        if(o.x===-91&&o.z===40)installM01WreckedCar(T,vehicle,{length:Math.max(w,d),width:Math.min(w,d),height:h,low});
+        break;
       }
       case 'generator': {
         box(M.rust, x1, x2, .2, h, z1, z2); piece(M.dark, o.x, 0, o.z, w + .2, .2, d + .2);
