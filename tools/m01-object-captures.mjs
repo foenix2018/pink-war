@@ -13,7 +13,7 @@ const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use
 try {
  for(const [label,base] of [['avant',before],['apres',after]]){
   const ctx=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
-  const page=await ctx.newPage(),errors=[];
+  const page=await ctx.newPage(),errors=[];const cdp=await ctx.newCDPSession(page);
   page.on('pageerror',e=>errors.push(String(e)));
   try {
    // Camera-only QA hook injected into BOTH unmodified game documents. No art substitution.
@@ -21,7 +21,7 @@ try {
     const response=await route.fetch(),html=await response.text();
     const marker='window.__PINK_VESPER={';
     if(!html.includes(marker))throw Error('Missing Vesper hook');
-    await route.fulfill({response,body:html.replace(marker,"window.__PW_OBJECT_CAMERA=(v)=>{combatWorld.setView('fps');combatWorld.debug.god();combatWorld.debug.clear();combatWorld.debug.teleport(v.x,v.z);yaw=Math.atan2(v.tx-v.x,-(v.tz-v.z));pitch=Math.atan2(v.ty-1.65,Math.hypot(v.tx-v.x,v.tz-v.z));};"+marker)});
+    await route.fulfill({response,body:html.replace(marker,"window.__PW_OBJECT_CAMERA=(v)=>{document.exitPointerLock?.();combatWorld.setView('fps');combatWorld.debug.god();combatWorld.debug.clear();combatWorld.debug.teleport(v.x,v.z);yaw=Math.atan2(v.tx-v.x,-(v.tz-v.z));pitch=Math.atan2(v.ty-1.65,Math.hypot(v.tx-v.x,v.tz-v.z));};"+marker)});
    });
    const u=new URL('vesper-level1-v7.html',base);
    for(const [k,v] of Object.entries({debug:'1',renderer:'webgl',quality:'normal',character:'ghju',view:'fps',source:'campaign',autostart:'1',prologue:'done'}))u.searchParams.set(k,v);
@@ -36,8 +36,12 @@ try {
     if(snap.state!=='playing'||Math.hypot(snap.position.x-v.x,snap.position.z-v.z)>.65)throw Error('Camera mismatch '+v.id);
     if(errors.length)throw Error(errors.join('; '));
     const filename='m01-'+v.id+'-'+label+'.png';
-    await page.locator('canvas').filter({visible:true}).first().screenshot({path:out+'/'+filename,timeout:30000});
-    entries.push({label,filename,camera:v,backend:snap.backend,revision:snap.revision,position:snap.position});
+    if(!(snap.render?.calls>0||snap.render?.drawCalls>0||snap.render?.triangles>0))throw Error('No rendered game frame');
+    // Capture compositor directly: no scrollIntoView / element stability wait on a continuously animated canvas.
+    const shot=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});
+    const bytes=Buffer.from(shot.data,'base64');if(bytes.length<10000)throw Error('Unexpectedly small game capture');
+    await writeFile(out+'/'+filename,bytes);
+    entries.push({label,filename,camera:v,backend:snap.backend,revision:snap.revision,position:snap.position,render:snap.render,bytes:bytes.length});
    }
   }catch(e){entries.push({label,error:String(e),errors});}
   finally{await ctx.close();}
