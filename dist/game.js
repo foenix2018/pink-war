@@ -1,6 +1,6 @@
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {preloadCompanionCues} from './companion-cue-audio.js';
-import {hideoutURL} from './hideout-state.js';
+import {hideoutURL,isRefugeRange} from './hideout-state.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {createTouchOrbit} from './touch-orbit.js';
 import {frameDelta} from './frame-timing.js';
@@ -344,6 +344,10 @@ $('outfit-front').onclick=()=>{$('outfit-rotation').value=180;};$('outfit-back')
 
 async function home() {
   if (vr?.active) await vr.exit();
+  const params=new URLSearchParams(location.search);
+  if(isRefugeRange(params)&&selectedMode==='training'){
+    location.replace(hideoutURL({characterId:character.id,renderer:params.get('renderer'),entrance:'range'}));return;
+  }
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
   document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();
   saberAudio?.update({active:false,equipped:false});
@@ -351,6 +355,7 @@ async function home() {
   $('damage-flash').style.setProperty('--injury', '0'); $('damage-flash').classList.remove('active'); $('wave-announcement').classList.remove('show');
 }
 $('quit-button').onclick = home; $('end-home').onclick = home;
+if(isRefugeRange(new URLSearchParams(location.search)))$('quit-button').textContent='RETOUR AU REFUGE AEGIS';
 // Same mission pages and parameters as the first launch from the home page.
 function openMissionPage(mission){
   if(mission>=3){

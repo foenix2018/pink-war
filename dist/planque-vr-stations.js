@@ -1,3 +1,5 @@
+import {refugeStationAction} from './aegis-refuge-layout.js';
+
 // Contenu des menus VR de la planque. Fonctions pures : le contexte (jeu, profil, actions) est injecté par planque.js,
 // ce qui permet de les tester sans WebGL. Les mêmes règles que les panneaux HTML : aucune fabrication sans plan ni
 // nanoparticules, aucun chapitre à venir révélé, aucune arme hors inventaire.
@@ -57,11 +59,14 @@ export function restMenu(ctx){
 }
 
 export function stationMenu(id,ctx){
-  const c={...ctx,id};
-  if(id==='weapons')return weaponsMenu(c);
-  if(id==='workshop'||id==='outfits')return outfitsMenu(c);
-  if(id==='archive')return archiveMenu(c);
-  if(id==='mission')return missionMenu(c);
+  if(id==='range')return{title:'Stand de tir',body:['Accès au stand de qualification.'],buttons:[{label:'Entrer au stand',onSelect:ctx.actions.enterRange}]};
+  if(id==='briefing')return{title:'Forum AEGIS',body:[ctx.chapters.find(c=>c.level===ctx.next)?.title||'La bibliothèque conserve les opérations terminées.'],buttons:[]};
+  if(id==='cour')return{title:'Cour centrale',body:['Les escaliers relient la coursive de l’appartement au niveau des services.'],buttons:[]};
+  const action=refugeStationAction(id),c={...ctx,id:action};
+  if(action==='weapons')return weaponsMenu(c);
+  if(action==='workshop'||action==='outfits')return outfitsMenu(c);
+  if(action==='archive')return archiveMenu(c);
+  if(action==='mission')return missionMenu(c);
   return restMenu(c);
 }
 
@@ -93,7 +98,7 @@ export function nearestStation(stations,player,inRoom){
 // Cap pour regarder un point depuis une position (même convention que le déplacement à l'écran : yaw = -atan2(dx, -dz)).
 export const faceYaw=(from,to)=>-Math.atan2(to.x-from.x,-(to.z-from.z));
 // Premier point d'un itinéraire qui entre dans le rayon de la station (sinon le dernier) : on s'arrête devant, pas dedans.
-export function arrivalSpot(route,station){return route.find(p=>Math.hypot(p.x-station.x,p.z-station.z)<station.radius*.85)||route[route.length-1];}
+export function arrivalSpot(route,station){return route.find(p=>Math.abs((p.elevation||0)-(station.y||0))<.48&&Math.hypot(p.x-station.x,p.z-station.z)<station.radius*.85)||route[route.length-1];}
 
 // Entrées de la manette : seuil de stick, rotation par à-coups, bords de boutons.
 export const stickAxis=(v,dead=.16)=>Math.abs(v||0)>dead?v:0;

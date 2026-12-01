@@ -56,8 +56,15 @@ export function nextHideoutChapter(profile){
  if(profile.completed.includes(profile.lastChapter))return CHAPTER_ROUTES[profile.lastChapter+1]?profile.lastChapter+1:null;
  return profile.lastChapter;
 }
-export function hideoutURL({characterId='ghju',renderer=null,level=null}={}){
- const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));return './planque.html?'+q;
+export function hideoutURL({characterId='ghju',renderer=null,level=null,entrance=null}={}){
+ const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));if(entrance==='range')q.set('entrance','range');return './planque.html?'+q;
+}
+export function hideoutRangeURL({characterId='ghju',renderer=null}={}){
+ const q=new URLSearchParams({mode:'training',source:'refuge',autostart:'1',character:heroOf(characterId)});
+ if(renderer==='webgl')q.set('renderer','webgl');return './index.html?'+q;
+}
+export function isRefugeRange(params){
+ return params.get('mode')==='training'&&params.get('source')==='refuge'&&params.get('autostart')==='1';
 }
 export function chapterURL(level,{characterId='ghju',renderer=null,resume=false}={}){
  if(!CHAPTER_ROUTES[level])return null;

@@ -4,14 +4,15 @@ import {bevelBox,merge,matrix} from './geo.js';
 // Navigation can plan through a doorway. The real player still meets these
 // moving, solid leaves until their geometry has physically cleared the passage.
 export function createHideoutDoorState(layout){
- const states=layout.doors.map(d=>({...d,open:0,hold:0,previousSide:null})),colliders=[];
- for(const d of states){d.leaves=[-1,1].map(side=>{const b={kind:'Porte dépolie · '+d.name,x:d.x,z:d.z,hx:d.axis==='x'?.07:d.width/4,hz:d.axis==='x'?d.width/4:.07,y:0,height:2.6,noCollision:false,side};colliders.push(b);return b;});}
+ const states=layout.doors.map(d=>({y:0,...d,open:0,hold:0})),colliders=[];
+ for(const d of states){d.leaves=[-1,1].map(side=>{const b={kind:'Porte dépolie · '+d.name,x:d.x,z:d.z,hx:d.axis==='x'?.07:d.width/4,hz:d.axis==='x'?d.width/4:.07,y:d.y,height:2.6,noCollision:false,side};colliders.push(b);return b;});}
  function update(dt,player,{moving=false}={}){
   dt=Math.max(0,Math.min(.125,dt));
   for(const d of states){
    const normal=d.axis==='x'?Math.abs(player.x-d.x):Math.abs(player.z-d.z),along=d.axis==='x'?Math.abs(player.z-d.z):Math.abs(player.x-d.x);
-   const occupied=normal<.95&&along<d.width/2+.55;
-   if(occupied||moving&&normal<2.25&&along<d.width/2+.45)d.hold=1.1;
+   const sameFloor=Math.abs((player.elevation||0)-d.y)<.80;
+   const occupied=sameFloor&&normal<.95&&along<d.width/2+.55&&(!d.manual||d.open>.05);
+   if(occupied||!d.manual&&sameFloor&&moving&&normal<2.25&&along<d.width/2+.45)d.hold=Math.max(d.hold,1.1);
    else d.hold=Math.max(0,d.hold-dt);
    const target=d.hold>0?1:0;d.open=Math.max(0,Math.min(1,d.open+Math.sign(target-d.open)*dt*(target?2.7:1.45)));
    const travel=d.open*d.open*(3-2*d.open)*(d.width/2+.07);
@@ -41,8 +42,8 @@ export function createHideoutDoors(layout,materials){
  const handleFrame=merge([box([.10,.023,.025],[0,.098,0]),box([.10,.023,.025],[0,-.098,0]),box([.018,.17,.025],[-.041,0,0]),box([.018,.17,.025],[.041,0,0])]);
  const handles=[[handleFrame,materials.get('Métal brossé')],[box([.066,.17,.012],[0,0,0]),materials.get('Cuir et joints')]].map(([g,m])=>{const mesh=new T.InstancedMesh(g,m,count*2);mesh.frustumCulled=false;root.add(mesh);return mesh;});
  const transform=new T.Object3D();
- function sync(){let i=0;for(const d of state.states)for(const leaf of d.leaves){transform.position.set(leaf.x,1.29,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,1,1);transform.updateMatrix();for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
-   for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),1.16,leaf.z+(d.axis==='x'?along:depth));transform.scale.set(1,1,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);}i++;}
+ function sync(){let i=0;for(const d of state.states)for(const leaf of d.leaves){transform.position.set(leaf.x,d.y+1.29,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,1,1);transform.updateMatrix();for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
+   for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),d.y+1.16,leaf.z+(d.axis==='x'?along:depth));transform.scale.set(1,1,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);}i++;}
   for(const mesh of [...parts,...handles])mesh.instanceMatrix.needsUpdate=true;parts[3].instanceColor.needsUpdate=true;}
  sync();
  return{...state,root,update(dt,player,options){state.update(dt,player,options);sync();},dispose(){root.removeFromParent();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};

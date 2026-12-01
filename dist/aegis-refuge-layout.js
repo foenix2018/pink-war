@@ -1,0 +1,150 @@
+// Metres in the hideout coordinate system. The apartment stays on the upper deck.
+export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
+const [upper,social,service]=REFUGE_HEIGHTS;
+export const APARTMENT_DOOR=Object.freeze({id:'aegis-apartment',name:'Appartement / refuge',x:0,z:11.15,y:upper,axis:'z',width:3.3});
+export const REFUGE_STAIRS=Object.freeze([
+ {id:'escalier-cour',x:6.5,z0:17,z1:29.2,high:upper,low:social,width:3.65,steps:27},
+ {id:'escalier-services',x:21.7,z0:37,z1:49.2,high:social,low:service,width:3.65,steps:27},
+]);
+const rect=(id,y,x1,z1,x2,z2)=>({id,y,x1,z1,x2,z2});
+export const REFUGE_DECKS=Object.freeze([
+ rect('appartement',upper,-26.85,-11.4,26.85,11.38),
+ rect('passerelle-haute',upper,-26.85,11.35,26.85,17),
+ rect('bibliotheque',upper,10.35,17,26.85,25),
+ rect('forum',social,-26.85,13,26.85,37),
+ rect('services',service,-26.85,13,26.85,41.5),
+ rect('palier-bas',service,19.875,41.5,26.85,50.7),
+]);
+const room=(id,name,y,bounds)=>({id,name,y,bounds});
+export const REFUGE_ROOMS=Object.freeze([
+ room('bibliotheque','Bibliothèque et documentation',upper,[10.4,17,26.7,24.8]),
+ room('briefing','Forum et briefing',social,[-26.65,15,-9,27]),
+ room('cour','Cour centrale',social,[-9,24,10.5,36.8]),
+ room('lounge','Salle de repos',social,[-25.8,28.5,-11,36.3]),
+ room('canteen','Réfectoire',social,[10.8,16.3,25.9,28.3]),
+ room('stand-access','Sas du stand de tir',service,[-26.6,32.8,-13.3,39.8]),
+ room('arsenal','Armurerie AEGIS',service,[-12.8,20.8,-2.1,32.8]),
+ room('equipement','Vestiaire et équipement',service,[-1.3,20.8,9.5,32.8]),
+ room('logistique','Réserves et logistique',service,[10.25,20.8,19.5,32.8]),
+ room('depart','Sas de départ en mission',service,[20.2,20.8,26.8,32.8]),
+]);
+const station=(id,name,action,x,z,y,room,radius=1.6)=>({id,name,action,x,z,y,elevation:y,room,radius});
+export const REFUGE_STATIONS=Object.freeze([
+ station('cour','Cour centrale','Rejoindre la cour',3.65,33,social,'cour'),
+ station('briefing','Forum AEGIS','Consulter le briefing',-16.5,20.5,social,'briefing'),
+ station('canteen','Réfectoire','Consulter le réfectoire',18.1,25.7,social,'canteen'),
+ station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
+ station('hub-archive','Bibliothèque','Relire les événements vécus',18.6,20.25,upper,'bibliotheque'),
+ station('range','Stand de tir','Ouvrir le sas du stand',-19.8,34.45,service,'stand-access',1.8),
+ station('hub-weapons','Armurerie AEGIS','Préparer les armes',-7.45,30.2,service,'arsenal'),
+ station('hub-outfits','Vestiaire et équipement','Préparer les tenues',4.2,29.9,service,'equipement'),
+ station('logistique','Réserves AEGIS','Consulter le stock',14.85,29.55,service,'logistique'),
+ station('mission','Porte de départ','Choisir la prochaine mission',23.55,24.7,service,'depart',1.85),
+]);
+export const REFUGE_ARRIVAL=Object.freeze({x:-19.8,z:35.65,elevation:service,yaw:0});
+const stationAliases={lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest'};
+export const refugeStationAction=id=>stationAliases[id]||id;
+export const REFUGE_DOORS=Object.freeze([
+ APARTMENT_DOOR,
+ {id:'aegis-library',name:'Bibliothèque',x:18.5,z:17,y:upper,width:3,axis:'z'},
+ {id:'aegis-rest',name:'Salle de repos',x:-18.5,z:28.5,y:social,width:2.8,axis:'z'},
+ {id:'aegis-canteen',name:'Réfectoire',x:18.4,z:28.3,y:social,width:3.4,axis:'z'},
+ {id:'aegis-range',name:'Stand de tir',x:-19.8,z:32.8,y:service,width:3.3,axis:'z',manual:true},
+ {id:'aegis-armory',name:'Armurerie',x:-7.45,z:32.8,y:service,width:3.2,axis:'z'},
+ {id:'aegis-outfits',name:'Équipement',x:4.15,z:32.8,y:service,width:3.2,axis:'z'},
+ {id:'aegis-storage',name:'Logistique',x:14.85,z:32.8,y:service,width:3.2,axis:'z'},
+ {id:'aegis-mission-access',name:'Accès au sas de départ',x:23.55,z:32.8,y:service,width:2.9,axis:'z'},
+ {id:'aegis-mission',name:'Sortie mission / surface',x:23.55,z:20.8,y:service,width:3.3,axis:'z',manual:true},
+]);
+// These dimensions drive both the visible enclosure and the physical bodies.
+const structures=[];
+function part(id,x,z,y,w,d,h,kind='wall'){
+ if(w>.02&&d>.02&&h>.02)structures.push({id,x,z,y,w,d,h,kind});
+}
+function wallZ(id,y,z,left,right,{door=null,h=3.88}={}){
+ const wall=(suffix,a,b,height=h,base=y)=>part(id+suffix,(a+b)/2,z,base,b-a,.28,height);
+ if(!door){wall('',left,right);return;}
+ const a=door.x-door.width/2,b=door.x+door.width/2;
+ wall('-left',left,a);wall('-right',b,right);wall('-header',a,b,h-2.65,y+2.65);
+}
+function wallX(id,y,x,near,far,h=3.88){part(id,x,(near+far)/2,y,.28,far-near,h);}
+const door=id=>REFUGE_DOORS.find(d=>d.id===id);
+function enclose(id,y,[left,near,right,far],entrance,{front=false,backDoor=null}={}){
+ wallX(id+'-left',y,left,near,far);wallX(id+'-right',y,right,near,far);
+ wallZ(id+'-near',y,near,left,right,{door:front?entrance:backDoor});
+ wallZ(id+'-far',y,far,left,right,{door:front?null:entrance});
+}
+wallZ('appartement-front',upper,11.9,-11.3,11.3,{door:APARTMENT_DOOR,h:2.92});
+enclose('archives',upper,[10.5,17,26.75,24.85],door('aegis-library'),{front:true});
+enclose('salon',social,[-25.8,28.5,-11,36.3],door('aegis-rest'),{front:true});
+enclose('cantine',social,[10.8,16.3,25.9,28.3],door('aegis-canteen'));
+for(const [id,left,right] of [['range',-26.25,-13.35],['armory',-12.8,-2.1],['outfits',-1.3,9.5],['storage',10.25,19.5],['mission-access',20.2,26.72]]){
+ enclose(id,service,[left,20.8,right,32.8],door('aegis-'+id),{backDoor:id==='mission-access'?door('aegis-mission'):null});
+}
+for(const [id,y] of [['social',social],['service',service]]){
+ wallZ(id+'-back',y,13,-26.85,26.85);
+ wallX(id+'-west',y,-26.85,13,y===social?37:41.5);
+ wallX(id+'-east',y,26.85,13,y===social?37:50.7);
+}
+function rail(id,y,x1,z1,x2,z2){part(id,(x1+x2)/2,(z1+z2)/2,y,Math.abs(x2-x1)||.12,Math.abs(z2-z1)||.12,1.14,'rail');}
+for(const [id,y,z,x1,x2] of [
+ ['upper-left',upper,17,-26.85,4.675],['upper-mid',upper,17,8.325,10.5],
+ ['court-left',social,37,-26.85,19.875],['court-right',social,37,23.525,26.85],
+ ['service-left',service,41.5,-26.85,19.875],['service-front',service,50.7,19.875,26.85],
+])rail(id,y,x1,z,x2,z);
+rail('palier-west',service,19.875,41.5,19.875,50.7);
+rail('upper-edge-west',upper,-26.85,11.4,-26.85,17);
+rail('upper-edge-east',upper,26.85,11.4,26.85,17);
+// Furniture authored at metric scale. Edge benches and consoles leave the two stair axes clear.
+const prop=(id,x,z,y,w,d,h,kind)=>part(id,x,z,y,w,d,h,kind);
+prop('arbre-bac',0,29.7,social,5.25,5.25,.62,'planter');
+prop('briefing-table',-18.0,22.4,social,4.2,2.1,1.02,'tactics');
+for(const [i,z] of [18.0,19.3,24.5].entries())prop('briefing-banc-'+i,-21.5,z,social,4.6,.64,.87,'bench');
+for(const [i,x] of [-23.0,-15.0].entries())prop('salon-canape-'+i,x,34.9,social,3.8,.87,1.04,'sofa');
+prop('salon-table',-22.8,32.7,social,2.1,.9,.51,'coffee');
+prop('salon-rangement',-11.7,34.2,social,.65,2.7,2.45,'locker-side');
+prop('cuisine-service',18.2,17.4,social,11.7,.98,1.12,'counter');
+for(const [i,[x,z]] of [[13.4,21.5],[18.3,20.9],[23.25,21.5],[13.45,25.4],[23.35,25.4]].entries())prop('repas-'+i,x,z,social,2.6,.86,.81,'dining');
+for(const [i,x] of [12,14.4,17,19.65,22.3,24.8].entries())prop('archives-biblio-'+i,x,24.05,upper,1.94,.59,2.58,'bookcase');
+prop('archives-lecture',15.0,21.8,upper,3,1.05,.82,'desk');
+prop('archives-index',23.0,21.25,upper,2.8,1.05,.9,'desk');
+prop('range-checkin',-24.65,34.55,service,2.4,.85,.98,'desk');
+prop('armes-comptoir',-7.4,26.65,service,5.35,1.33,1.04,'armory');
+prop('armes-etagere',-7.4,21.5,service,7.3,.57,2.68,'locker');
+prop('tenues-comptoir',4.2,26.65,service,4.9,1.16,.94,'counter');
+for(const [i,x] of [1.25,4.2,7.15].entries())prop('tenues-casier-'+i,x,21.65,service,1.8,.73,2.65,'locker');
+for(const [i,x] of [11.3,14.9,18.55].entries())prop('racks-'+i,x,21.8,service,1.7,1.35,2.7,'tools');
+prop('palette-evac',17.6,30.4,service,1.12,1.53,1.24,'pallet');
+prop('sortie-pupitre',25.5,23.75,service,.92,.78,1.22,'console');
+export const REFUGE_STRUCTURE=Object.freeze(structures);
+
+export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
+export function stairAt(x,z){return REFUGE_STAIRS.find(s=>Math.abs(x-s.x)<=s.width/2+1e-6&&z>=s.z0-1e-6&&z<=s.z1+1e-6);}
+export function stairY(s,z){const i=Math.min(s.steps,Math.max(0,Math.floor((z-s.z0)/(s.z1-s.z0)*s.steps+1e-6)));return s.high+(s.low-s.high)*i/s.steps;}
+function surfaces(x,z){
+ const levels=REFUGE_DECKS.filter(r=>insideRefugeRect({x,z},r)).map(r=>({id:r.id,height:r.y}));
+ const stair=stairAt(x,z);if(stair)levels.push({id:stair.id,height:stairY(stair,z)});
+ return levels.sort((a,b)=>b.height-a.height);
+}
+export function createRefugeTraversal(){
+ return{surfaces,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
+  bounds:{min:-29,max:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
+}
+export function extendRefugeLayout(layout){
+ layout.bounds={x1:-26.85,x2:26.85,z1:-11.4,z2:50.7};
+ layout.rooms.push(...REFUGE_ROOMS);
+ layout.stations=layout.stations.filter(s=>s.id!=='mission').concat(REFUGE_STATIONS);
+ layout.doors.push(...REFUGE_DOORS);
+ layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
+ for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
+ for(const s of REFUGE_STAIRS){
+  const run=(s.z1-s.z0)/s.steps;
+  for(let i=0;i<s.steps;i++)for(const side of [-1,1]){
+   const z=s.z0+(i+.5)*run;
+   layout.colliders.push({kind:'stair-rail',x:s.x+side*s.width/2,z,y:stairY(s,z)-.35,hx:.12,hz:run/2+.011,height:1.55});
+  }
+ }
+ layout.refugeRevision=1;
+ return layout;
+}

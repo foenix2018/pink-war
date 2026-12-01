@@ -1,11 +1,11 @@
 {
   "source": "Blender 4.3 · original editable scene",
-  "triangles": 381618,
-  "batches": 27,
-  "vertices": 510458,
-  "pwmBytes": 15006060,
-  "downloadBytes": 4561885,
-  "colliders": 94,
+  "triangles": 380674,
+  "batches": 26,
+  "vertices": 509652,
+  "pwmBytes": 14989856,
+  "downloadBytes": 4553654,
+  "colliders": 95,
   "stations": 9,
   "doors": 4,
   "rooms": 9

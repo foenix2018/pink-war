@@ -48,7 +48,7 @@ export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},o
       }catch(error){if(opened)await opened.end().catch(()=>{});if(session)finish();throw error;}finally{busy=false;}
     },
     // Place l'origine du repère de jeu : le joueur est là où le rig est, aux pieds de l'utilisateur.
-    syncPose(){if(!session)return;const w=getWorld(),p=w.game.player;rig.position.set(p.x,0,p.z);rig.rotation.y=yaw;rig.updateMatrixWorld(true);w.renderer.xr.updateCamera(w.camera);},
+    syncPose(){if(!session)return;const w=getWorld(),p=w.game.player;rig.position.set(p.x,p.elevation||0,p.z);rig.rotation.y=yaw;rig.updateMatrixWorld(true);w.renderer.xr.updateCamera(w.camera);},
     // Déplacement instantané (pièce choisie dans le menu) ; la direction du regard suit le yaw donné.
     face(value){yaw=value;setYaw(yaw);api.syncPose();},
     input(frame,dt){

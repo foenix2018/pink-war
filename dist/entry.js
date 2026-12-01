@@ -1,5 +1,5 @@
 import {chapterForMode} from './score-catalogue.js';
-import {hideoutURL} from './hideout-state.js';
+import {hideoutURL,isRefugeRange} from './hideout-state.js';
 import {readM02Checkpoint} from './m02-checkpoint-index.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
@@ -19,7 +19,8 @@ const $=id=>document.getElementById(id);
 let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null;
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
 try{character=localStorage.getItem('pink-war-character')==='lylu'?'lylu':'ghju';Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
-const requestedMode=new URLSearchParams(location.search).get('mode');
+const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
+if(refugeRange)character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','breach'].includes(requestedMode))mode=requestedMode;
 const profile=graphicsProfile(navigator,settings.quality);
 document.documentElement.classList.toggle('iphone-launch',profile.ios);
@@ -158,6 +159,7 @@ $('lore-dialog').append(replay);
 $('loading-screen').hidden=true;
 $('online-launch').hidden=location.protocol!=='file:';
 refresh();
+if(refugeRange)void begin('play');
 // iOS Safari / DualShock 4: controller navigation works before any 3D code is
 // loaded. The controller must be neutral once before its first intentional press.
 createGamepadAid();

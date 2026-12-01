@@ -1,6 +1,8 @@
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js';
+import {extendRefugeLayout} from './aegis-refuge-layout.js';
+import {createRefugeArt} from './aegis-refuge-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
  const [meshResponse,materialResponse,layoutResponse]=await Promise.all(['planque.pwm.gz','materials.json','layout.json'].map(f=>fetch(new URL('./assets/hideout/'+f,import.meta.url))));
@@ -32,13 +34,26 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  }));
  for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Blender / '+p.material;mesh.castShadow=p.material!=='Verre'&&!definitions[p.material]?.emissive;mesh.receiveShadow=true;mesh.userData.interior=!!definitions[p.material]?.interior;mesh.visible=!mesh.userData.interior;root.add(mesh);}
  const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const aegis=createAegisExpansion(T,layout,materials,{low});root.add(aegis.root);
+ extendRefugeLayout(layout);const refuge=createRefugeArt(T,materials,{low});root.add(refuge.root);
  const screenArt=layout.enhancementRevision&&parsed.primitives.find(p=>p.material==='Écran sombre');const screens=screenArt?diversifyHideoutScreens(T,screenArt.geometry,materials.get('Écran sombre')):null;if(screens)textures.push(screens.map);
  const extras=layout.enhancementRevision?createHideoutEnhancements(T,layout,materials,{low}):null;if(extras)root.add(extras.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
  const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js'),import('./hideout-city.js'),import('./hideout-doors.js')]);
- const [showcase,city]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),createHideoutCity(materials,{low})]);root.add(showcase.root);
+ const [showcase,city]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),createHideoutCity(materials,{low})]);root.add(showcase.root,city.backdrop);
  const doors=createHideoutDoors(layout,materials);root.add(doors.root);materials.get('Panorama Vesper').map=city.texture;materials.get('Panorama Vesper').needsUpdate=true;
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,triangles:parsed.triangles,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements:t=>extras?.update(t),enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,aegis:{...aegis.snapshot(),removedSideFaces}}),setArmorLevel:showcase.setArmorLevel,doorColliders:doors.colliders,updateDoors:doors.update,doors:doors.snapshot,openDoor:doors.open,city:city.snapshot,renderExterior:city.render,windowTarget:city.target,surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){aegis.setInterior(value);for(const mesh of root.children)if(mesh.userData.interior)mesh.visible=!!value;},dispose(){root.removeFromParent();city.dispose();doors.dispose();showcase.dispose();extras?.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
+ const upstairs=[aegis.root,showcase.root,extras?.root,contacts.mesh].filter(Boolean);
+ let interior=false,showApartment=true;
+ function syncVisibility(){
+  for(const mesh of apartment)mesh.visible=showApartment&&(!mesh.userData.interior||interior);
+  for(const group of upstairs)group.visible=showApartment;
+ }
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,triangles:parsed.triangles,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player){
+  const seen=!player||player.elevation>-7.4&&player.z<35;
+  if(seen!==showApartment){showApartment=seen;syncVisibility();}
+  city.backdrop.visible=!player;
+  if(!player||player.z<14)extras?.update(t);refuge.update(t,player);
+ },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,aegis:{...aegis.snapshot(),removedSideFaces},refuge:refuge.snapshot()}),setArmorLevel:showcase.setArmorLevel,doorColliders:doors.colliders,updateDoors:doors.update,doors:doors.snapshot,openDoor:doors.open,city:city.snapshot,renderExterior(renderer,camera,t){if(camera.position.z<22&&camera.position.y>-1)return city.render(renderer,camera,t);},windowTarget:city.target,surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){root.removeFromParent();city.dispose();doors.dispose();showcase.dispose();extras?.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where
@@ -52,5 +67,5 @@ function addHideoutContacts(T,root,layout){
  if(layout.gymRevision)footprints.push([8.75,5.02,2.55,3.3],[10.03,7.65,1.05,3.0],[7.3,10.14,2.9,1.0],[10.1,10.55,1.05,1.2]);
  const mesh=new T.InstancedMesh(geometry,material,footprints.length),o=new T.Object3D();mesh.name='Ombres de contact du mobilier';mesh.renderOrder=1;
  footprints.forEach(([x,z,w,d],i)=>{o.position.set(x,.061,z);o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
- return{dispose(){mesh.dispose();geometry.dispose();material.dispose();map.dispose();}};
+ return{mesh,dispose(){mesh.dispose();geometry.dispose();material.dispose();map.dispose();}};
 }

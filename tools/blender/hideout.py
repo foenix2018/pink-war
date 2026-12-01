@@ -229,7 +229,8 @@ DOORS=[
 ]
 PORTALS=[{'id':'atelier','name':'Atelier nano','axis':'x','x':4.55,'z':1.25,'width':2.10,'height':2.65},{'id':'gym','name':'Salle de sport','axis':'x','x':4.55,'z':7.65,'width':3.05,'height':2.65},
  {'id':'recharge-ouvert','name':'Recharge et salon','axis':'z','x':0,'z':3.2,'width':8.9,'height':2.65},
- {'id':'archives-ouvert','name':'Livre de l’Histoire','axis':'z','x':0,'z':-5,'width':8.9,'height':2.65}]
+ {'id':'archives-ouvert','name':'Livre de l’Histoire','axis':'z','x':0,'z':-5,'width':8.9,'height':2.65},
+ {'id':'refuge-aegis','name':'Accès au refuge','axis':'z','x':0,'z':11.45,'width':3.3,'height':2.65}]
 ROOMS=[
  {'id':'dortoir','name':'Dortoir','bounds':[-10.75,-11.5,-4.55,-5]},
  {'id':'bain','name':'Salle de bain','bounds':[4.55,-11.5,10.75,-5]},
@@ -239,7 +240,7 @@ ROOMS=[
  {'id':'gym','name':'Salle de sport','bounds':[4.55,3.2,10.75,11.45]},
  {'id':'archives','name':'Archives','bounds':[-4.55,-11.5,4.55,-5]},
  {'id':'salon','name':'Salon','bounds':[-2.95,-5,2.95,3.2]},
- {'id':'recharge','name':'Recharge et mission','bounds':[-4.55,3.2,4.55,11.45]}
+ {'id':'recharge','name':'Recharge et accès au refuge','bounds':[-4.55,3.2,4.55,11.45]}
 ]
 def wall(axis,at,start,end,openings=()):
  cuts=sorted((max(start,c-w/2),min(end,c+w/2))for c,w in openings)
@@ -662,21 +663,19 @@ for side in [-1,1]:
 box('Cadres anthracite',(7.6,3.43,7.45),(2.7,.10,.72))
 box('Néon blanc',(7.6,3.367,7.45),(2.55,.025,.60))
 ZONE='Porte de mission'
-SOLIDS.append({'kind':'porte de mission','x':0,'z':11.15,'hx':2.9,'hz':.37,'y':0,'height':4.85})
-outline=[(-2.1,0),(2.1,0),(2.9,.8),(2.9,2.8),(2.1,3.6),(-2.1,3.6),(-2.9,2.8),(-2.9,.8)]
-profile('Acier patiné',0,11.15,outline,.65);profile('Cadres anthracite',0,11.52,[(x*.84,.1+y*.90)for x,y in outline],.12)
+# The old mission bulkhead is now a through doorway. Its moving leaves are
+# mounted by the refuge runtime, in the same aperture as the existing façade.
 for side in [-1,1]:
- profile('Métal brossé',side*.88,11.60,[(-.82,.15),(.82,.15),(.82,3.1),(-.82,3.1)],.08)
- box('Verre dépoli des portes',(side*.85,1.65,11.66),(1.52,2.7,.025));box('Verre dépoli des portes',(side*.85,1.65,10.79),(1.52,2.7,.025));rod('Métal brossé',(side*.24,1.35,11.72),(side*.24,1.80,11.72),.035)
- for yy in [.55,2.66]:
-  profile('Acier patiné',side*.91,11.70,[(-.64,yy-.16),(.5,yy-.16),(.66,yy),(.5,yy+.16),(-.64,yy+.16)],.04)
-  for xx in [-.48,.48]:cyl('Métal brossé',(side*.91+xx,yy,11.74),.025,.02,8,axis='z')
- rod('Cadres anthracite',(side*2.27,.68,11.60),(side*2.27,2.45,11.60),.075,12)
- rod('Métal brossé',(side*2.27,2.45,11.60),(side*2.27,3.0,11.60),.035,12)
-pts=[(x*.88,.12+y*.88,11.73)for x,y in outline];polyline('Néon rose',pts+[pts[0]],.034);text('P',0,1.25,11.76,1.05,'Néon rose')
-box('Cadres anthracite',(0,3.75,11.34),(4.4,.7,.35));text('PORTE MISSION',0,3.78,11.56,.30);text('PROCHAINE DESTINATION',0,3.53,11.56,.12,'Néon bleu')
+ profile('Acier patiné',0,11.15,[(x*side,y) for x,y in [(1.65,0),(2.10,0),(2.90,.80),(2.90,2.8),(1.65,2.8)]],.65)
+ SOLIDS.append({'kind':'Montant du sas AEGIS','x':side*2.275,'z':11.15,'hx':.625,'hz':.325,'y':0,'height':2.65})
+ for z in [10.79,11.52]:
+  polyline('Néon rose',[(side*1.83,.24,z),(side*2.52,.88,z),(side*2.52,2.53,z)],.031)
+  for y in [.92,1.56,2.20]:box('Métal brossé',(side*2.48,y,z),(.14,.08,.08))
+box('Cadres anthracite',(0,2.98,11.15),(5.4,.62,.65))
+box('Acier patiné',(0,3.46,11.15),(4.1,.42,.65))
+box('Cadres anthracite',(0,3.35,11.53),(4.25,.39,.16));text('REFUGE AEGIS',0,3.37,11.64,.27)
 for z in [9.0,9.65,10.3]:
- polyline('Néon rose',[(-.4,.04,z+.2),(0,.04,z-.2),(.4,.04,z+.2)],.014)
+ polyline('Néon rose',[(-.4,.04,z-.2),(0,.04,z+.2),(.4,.04,z-.2)],.014)
 for x in [-3.2,3.2]:crate(x,11.0,scale=.65)
 # Crest, distressed paint and small floor drains provide scale without blocking movement.
 ZONE='Marquages et détails'

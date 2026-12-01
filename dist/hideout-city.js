@@ -17,7 +17,8 @@ export async function createHideoutCity(materials,{low=false}={}){
  else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  else{const {gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
  const parsed=parsePWM(T,bytes),scene=new T.Scene();scene.name='Vesper · avenue et profondeur';scene.background=new T.Color(0x20162b);scene.fog=new T.FogExp2(0x3b233d,.008);
- for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Vesper / '+p.material;scene.add(mesh);}
+ const backdrop=new T.Group();backdrop.name='Vesper / horizon du refuge';backdrop.position.set(0,-4,-57);backdrop.scale.setScalar(.66);
+ for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Vesper / '+p.material;scene.add(mesh);if(p.material!=='Brume rose')backdrop.add(mesh.clone());}
  scene.add(new T.HemisphereLight(0x8b9fbf,0x281426,1.2));const moon=new T.DirectionalLight(0x91a4c8,1.8);moon.position.set(-25,40,0);scene.add(moon);
  for(const [color,x,z]of [[0xff4b93,-14,-22],[0x55bdff,14,-27]]){const light=new T.PointLight(color,100,35,2);light.position.set(x,3,z);scene.add(light);}
  const camera=new T.PerspectiveCamera();camera.name='Vue décentrée de la baie';
@@ -76,5 +77,5 @@ export async function createHideoutCity(materials,{low=false}={}){
   catch(error){restore();throw error;}
  }
  update(0);
- return{target,texture:target.texture,render,update,snapshot:()=>({real3D:true,parallax:true,mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){target.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
+ return{target,texture:target.texture,backdrop,render,update,snapshot:()=>({real3D:true,parallax:true,mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){backdrop.removeFromParent();target.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
 }

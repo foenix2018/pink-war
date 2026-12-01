@@ -123,8 +123,11 @@
     },
     {
       "chapter": "planque",
-      "state": "zone-audit-pending",
-      "evidence": [],
+      "state": "expansion-validated-locally-device-review-pending",
+      "evidence": [
+        "pink-wars/REFUGE_AEGIS.md",
+        "pink-wars/REFUGE_AEGIS_AVANT_APRES.jpg"
+      ],
       "reviewer": null
     }
   ],

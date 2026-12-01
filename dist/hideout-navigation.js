@@ -1,14 +1,22 @@
+import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js';
+
 // A compact, precomputed navigation grid for the furnished refuge. World units = metres.
-export function createHideoutNavigation(layout,{radius=.55,step=.25}={}){
+export function createHideoutNavigation(layout,options={}){
+ if(layout.refugeRevision)return createRefugeNavigation(layout,options);
+ return createFloorNavigation(layout,options);
+}
+function createFloorNavigation(layout,{radius=.55,step=.25}={}){
  const bounds=layout.bounds,w=Math.ceil((bounds.x2-bounds.x1)/step)+1,h=Math.ceil((bounds.z2-bounds.z1)/step)+1;
  const solid=new Uint8Array(w*h),boxes=layout.colliders.filter(b=>!b.noCollision&&(b.y||0)<1.8&&(b.y||0)+b.height>.05);
  const point=i=>({x:bounds.x1+(i%w)*step,z:bounds.z1+Math.floor(i/w)*step});
  const index=(x,z)=>Math.max(0,Math.min(h-1,Math.round((z-bounds.z1)/step)))*w+Math.max(0,Math.min(w-1,Math.round((x-bounds.x1)/step)));
  for(const b of boxes){const x1=Math.max(0,Math.ceil((b.x-b.hx-radius-bounds.x1)/step)),x2=Math.min(w-1,Math.floor((b.x+b.hx+radius-bounds.x1)/step)),z1=Math.max(0,Math.ceil((b.z-b.hz-radius-bounds.z1)/step)),z2=Math.min(h-1,Math.floor((b.z+b.hz+radius-bounds.z1)/step));for(let z=z1;z<=z2;z++)for(let x=x1;x<=x2;x++)solid[z*w+x]=1;}
- const free=(x,z)=>x>=bounds.x1&&x<=bounds.x2&&z>=bounds.z1&&z<=bounds.z2&&!boxes.some(b=>Math.abs(x-b.x)<b.hx+radius&&Math.abs(z-b.z)<b.hz+radius);
+ if(layout.walkable)for(let i=0;i<solid.length;i++){const p=point(i);if(!layout.walkable(p.x,p.z))solid[i]=1;}
+ const free=(x,z)=>x>=bounds.x1&&x<=bounds.x2&&z>=bounds.z1&&z<=bounds.z2&&(!layout.walkable||layout.walkable(x,z))&&!boxes.some(b=>Math.abs(x-b.x)<b.hx+radius&&Math.abs(z-b.z)<b.hz+radius);
  function nearest(p){const base=index(p.x,p.z);if(!solid[base])return base;let best=-1,distance=Infinity;const bx=base%w,bz=Math.floor(base/w);for(let dz=-8;dz<=8;dz++)for(let dx=-8;dx<=8;dx++){const x=bx+dx,z=bz+dz;if(x<0||x>=w||z<0||z>=h)continue;const i=z*w+x;if(solid[i])continue;const q=point(i),d=Math.hypot(q.x-p.x,q.z-p.z);if(d<distance){distance=d;best=i;}}return best;}
  function clear(a,b){
   if(!free(a.x,a.z)||!free(b.x,b.z))return false;
+  if(layout.walkable){const samples=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/step);for(let i=1;i<samples;i++){const f=i/samples;if(!layout.walkable(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f))return false;}}
   for(const box of boxes){let lo=0,hi=1;for(const [key,half]of [['x','hx'],['z','hz']]){const min=box[key]-box[half]-radius,max=box[key]+box[half]+radius,d=b[key]-a[key];if(Math.abs(d)<1e-9){if(a[key]<min||a[key]>max){lo=2;break;}}else{const p=(min-a[key])/d,q=(max-a[key])/d;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q));if(lo>hi)break;}}if(lo<=hi&&lo<=1&&hi>=0)return false;}
   return true;
  }
@@ -21,4 +29,41 @@ export function createHideoutNavigation(layout,{radius=.55,step=.25}={}){
  }
  const inRoom=(point,id)=>{const room=layout.rooms?.find(r=>r.id===id);if(!room)return !layout.rooms?.length;const [x1,z1,x2,z2]=room.bounds;return point.x>=x1&&point.x<=x2&&point.z>=z1&&point.z<=z2;};
  return{path,free,clear,point,index,solid,width:w,height:h,step,inRoom};
+}
+
+function createRefugeNavigation(layout,options){
+ const elevation=p=>p.elevation??p.y??0;
+ const level=p=>REFUGE_HEIGHTS.reduce((a,y,i)=>Math.abs(y-elevation(p))<Math.abs(REFUGE_HEIGHTS[a]-elevation(p))?i:a,0);
+ const floorGrids=REFUGE_HEIGHTS.map(y=>{
+  const surfaces=REFUGE_DECKS.filter(d=>d.y===y);
+  const overheadFlight=REFUGE_STAIRS.find(s=>s.low===y);
+  const underFlight=(x,z)=>overheadFlight&&Math.abs(x-overheadFlight.x)<overheadFlight.width/2+.63&&z>=overheadFlight.z0-.48&&z<=overheadFlight.z1+.50;
+  return createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>!underFlight(x,z)&&surfaces.some(s=>insideRefugeRect({x,z},s)),
+   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
+ });
+ const landing=(s,upper)=>({x:s.x,z:upper?s.z0-.82:s.z1+.78,elevation:upper?s.high:s.low});
+ function path(from,to){
+  let at=from,deck=level(from);const goal=level(to),points=[];
+  const stair=stairAt(from.x,from.z);
+  if(stair&&Math.abs(stairY(stair,from.z)-elevation(from))<.32){
+   const index=REFUGE_STAIRS.indexOf(stair),upper=goal<=index;
+   points.push({x:stair.x,z:from.z,elevation:elevation(from)});
+   at=landing(stair,upper);deck=upper?index:index+1;points.push(at);
+  }
+  while(deck!==goal){
+   const down=deck<goal,s=REFUGE_STAIRS[down?deck:deck-1];
+   const first=landing(s,down),last=landing(s,!down),walk=floorGrids[deck].path(at,first);
+   if(!walk?.length||!floorGrids[deck].free(first.x,first.z))return null;
+   points.push(...walk.map(p=>({...p,elevation:REFUGE_HEIGHTS[deck]})),last);
+   at=last;deck+=down?1:-1;
+  }
+  const end=floorGrids[deck].path(at,to);
+  return end?.length?points.concat(end.map(p=>({...p,elevation:REFUGE_HEIGHTS[deck]}))):null;
+ }
+ function inRoom(point,id){
+  const room=layout.rooms.find(r=>r.id===id);
+  if(!room||Math.abs(elevation(point)-(room.y||0))>.48)return false;
+  const [x1,z1,x2,z2]=room.bounds;return insideRefugeRect(point,{x1,z1,x2,z2});
+ }
+ return{path,inRoom,level,free:(x,z,y=0)=>floorGrids[level({y})].free(x,z),clear:(a,b)=>level(a)===level(b)&&floorGrids[level(a)].clear(a,b)};
 }
