@@ -11,6 +11,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
 import {createLivedInDressing} from './vesper-lived-in.js';
 import {detailInterior,installInteriorAssets} from './m02-interior-detail.js';
+import {createMarketCanopy} from './m02-market-canopy.js';
 // M02 extension dressing: the enclave of the covered market (stalls turned into barricades and beds, dormitory
 // tents, kitchen, school corner, water purifier, dispensary, radio room, the service lift from the Archives) and
 // the transit tower held by HELIX Security (black, industrial white, safety red: scanner gates, data vault, loading
@@ -390,29 +391,17 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       case 'stall': {
         // A market stall turned into a barricade bed: crates, a mattress, a tarp on poles.
         const cot=createFunctionalProp(T,'cot',{w:w-.1,d:d-.1,h:Math.max(.85,h),low,M});cot.position.set(o.x,0,o.z);add(cot);
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z + sz * (o.hz - .05), .05, 2.6, .05);
-        const tarp = new T.Mesh(new T.PlaneGeometry(w + .4, d + .6), rng() < .5 ? M.tarp : M.tarpAmber); tarp.rotation.x = -Math.PI / 2 + .12; tarp.position.set(o.x, 2.6, o.z); add(tarp);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z + sz * (o.hz - .05), .05, 2.35, .05);
+        const canopy=createMarketCanopy(T,{width:w-.1,depth:d-.1,rise:.20,edge:2.35,low:low||compact,cloth:rng()<.5?M.tarp:M.tarpAmber,metal:M.steel});
+        canopy.position.set(o.x,0,o.z);add(canopy);stats.marketCanopies=(stats.marketCanopies||0)+1;
         break;
       }
       case 'tent': {
         // Sloped tent canopy: four physical supports plus two hanging textile panels.
         const tent=new T.Group();tent.position.set(o.x,0,o.z);add(tent);
         const tarpMaterial=rng()<.5?M.tarp:M.tarpAmber;
-        const cross=[[[-w*.47,.15,-d*.44],[0,h,-d*.44],[w*.47,.15,-d*.44]],
-                     [[-w*.47,.15,d*.44],[0,h,d*.44],[w*.47,.15,d*.44]]];
-        for(const z of [-d*.44,d*.44])for(const x of [-w*.45,w*.45]){
-          const pole=new T.Mesh(new T.CylinderGeometry(.024,.024,h*.61,low?6:9),M.steel);
-          pole.position.set(x,h*.305,z);tent.add(pole);
-        }
-        for(const sx of [-1,1]){
-          const geom=new T.BufferGeometry();
-          const vertices=new Float32Array([sx*w*.47,.18,-d*.46,0,h,-d*.46,
-            sx*w*.47,.18,d*.46,0,h,d*.46]);
-          geom.setAttribute('position',new T.BufferAttribute(vertices,3));
-          geom.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
-          geom.setIndex([0,1,2,1,3,2]);geom.computeVertexNormals();
-          const panel=new T.Mesh(geom,tarpMaterial);panel.castShadow=!low;tent.add(panel);
-        }
+        const canopy=createMarketCanopy(T,{width:w*.94,depth:d*.92,rise:h-.20,edge:.18,low:low||compact,cloth:tarpMaterial,metal:M.steel,groundFrame:true});
+        tent.add(canopy);stats.marketCanopies=(stats.marketCanopies||0)+1;
         const bedding=createFunctionalProp(T,'cot',{w:w*.53,d:d*.55,h:.85,low,M});
         bedding.position.set(0,0,-d*.1);tent.add(bedding);break;
       }
@@ -431,7 +420,22 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         for(const side of [-1,1])piece(M.white,o.x,0,o.z+side*(o.hz-.035),w,h,.07);
         piece(M.white,o.x,0,o.z,w,.1,d);piece(M.white,o.x,h-.08,o.z,w,.08,d);
         for(let y=.5;y<h-.2;y+=.4)piece(M.steel,o.x,y-.035,o.z,w-.04,.035,d-.08);
-        piece(M.glass,x1-.01,.15,o.z,.02,h-.24,d-.12);break;
+        piece(M.glass,x1+.018,.15,o.z,.02,h-.24,d-.12);
+        for(const side of [-1,1]){
+          piece(M.steel,x1+.04,.12,o.z+side*(o.hz-.065),.065,h-.24,.07);
+          for(const yy of [.35,h-.35])piece(M.dark,x1+.045,yy,o.z+side*(o.hz-.10),.075,.10,.08);
+          piece(M.steel,x1+.055,h*.45,o.z+side*.11,.075,.16,.035);
+        }
+        piece(M.steel,x1+.04,.12,o.z,.065,h-.24,.045);
+        for(const yy of [.12,h-.12])piece(M.steel,x1+.04,yy,o.z,.065,.045,d-.10);
+        for(const y of [.50,.90,1.30,1.70].filter(y=>y<h-.23))for(let k=0;k<(low||compact?3:6);k++){
+          const zz=z1+.22+k*(d-.44)/(low||compact?2:5),xx=o.x+.08+(k%2)*.10;
+          const rad=k%3===0?.072:.052,ht=k%3===0?.18:.125;
+          cylinder(k%2?M.white:M.paintedMetal,xx,y+ht/2,zz,rad,ht,{segments:low||compact?7:12});
+          cylinder(M.steel,xx,y+ht+.018,zz,rad*.72,.036,{segments:low||compact?7:12});
+          if(!low&&!compact)piece(M.paper,xx-rad-.002,y+.032,zz,.006,.045,rad*1.25);
+        }
+        stats.detailedMedicalCabinets=(stats.detailedMedicalCabinets||0)+1;break;
       }
       case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
       case 'radio-rack': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 8; k++) piece(k % 3 ? M.amber : M.green, x1 - .01, .5 + k * .2, o.z + (k % 2 ? .4 : -.4), .01, .04, .12); break;
@@ -461,7 +465,20 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['MANIFESTE · CONVOI 02', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
       case 'truck': vehicle(o); break;
       case 'container': {
-        box(M.rust, x1, x2, 0, h, z1, z2); for (let k = 0; k < 12; k++) piece(M.dark, x1 - .01, .1, z1 + .2 + k * (d - .4) / 11, .02, h - .2, .04);
+        // Corrugated shell and locking equipment kept inside the authored envelope.
+        box(M.rust,x1+.045,x2-.045,.07,h-.075,z1+.045,z2-.045);
+        const reduced=low||compact;
+        for(const xx of [x1+.025,x2-.025])for(let k=0;k<(reduced?12:22);k++)piece(M.corrugated,xx,.12,z1+.12+k*(d-.24)/(reduced?11:21),.05,h-.24,.064);
+        for(const zz of [z1+.025,z2-.025])for(let k=0;k<(reduced?7:13);k++)piece(M.corrugated,x1+.12+k*(w-.24)/(reduced?6:12),.12,zz,.064,h-.24,.05);
+        for(const xx of [x1+.06,x2-.06])for(const zz of [z1+.06,z2-.06])piece(M.steel,xx,0,zz,.12,h,.12);
+        for(const xx of [x1+.04,x2-.04])for(const yy of [.035,h-.075])piece(M.steel,xx,yy,o.z,.08,.075,d);
+        for(const zz of [z1+.04,z2-.04])for(const yy of [.035,h-.075])piece(M.steel,o.x,yy,zz,w,.075,.08);
+        for(const zz of [o.z-.45,o.z+.45]){
+          cylinder(M.steel,x1+.025,h*.5,zz,.021,h-.30,{segments:reduced?7:12});
+          for(const yy of [.25,h-.28])piece(M.dark,x1+.035,yy,zz,.07,.075,.13);
+          piece(M.steel,x1+.033,h*.48,zz+.12,.065,.055,.25);
+        }
+        stats.detailedCargoContainers=(stats.detailedCargoContainers||0)+1;
         sign(signTex(['C-3', 'CONVOI 03'], { bg: '#e9ecee', fg: '#c1121f', w: 256, h: 128 }), x1 - .02, 2, o.z, -Math.PI / 2, 1.2, .6);
         // Hands knocking from inside: a faint warm light through the air vents.
         for (const z of [o.z - 1, o.z + 1]) piece(M.amber, x1 - .02, h - .4, z, .01, .1, .4); break;

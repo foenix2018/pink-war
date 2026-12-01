@@ -1,0 +1,41 @@
+name: M02 - art comparison
+on:
+  push:
+    branches: [art/m02-cc0-local-20261201]
+    paths:
+      - 'dist/m02-extension-art.js'
+      - 'dist/m02-market-canopy.js'
+      - 'tools/verify-m02-art.mjs'
+      - 'tests/m02-market-canopy.test.mjs'
+      - '.github/workflows/m02-art-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e30bdef2490ddd7f05bc9740b9a8d4ff09a532fe
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --check dist/m02-extension-art.js && node --test tests/m02-market-canopy.test.mjs tests/m02-cc0-local.test.mjs tests/m02-cc0-assets.test.mjs tests/m02-interior-detail.test.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 --directory dist > /tmp/m02-after.log 2>&1 &
+          python3 -m http.server 4174 --directory baseline/dist > /tmp/m02-before.log 2>&1 &
+      - run: node tools/verify-m02-art.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m02-real-before-after
+          path: m02-comparison
