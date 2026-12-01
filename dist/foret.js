@@ -599,9 +599,43 @@ function medicalCentre(scene, colliders, quality='balanced') {
     roofCylinder(.09,.09,2.0,x+1.2,Y+8.8,z,rust);
     roofCylinder(.13,.13,.065,x+1.2,Y+9.45,z,metal);
   }
-  for (let k = 0; k < 8; k++) slab(.12, 1.6, .12, 60 + (k % 2) * .9, -38 + (k > 3 ? .9 : 0), Y + 7.8 + Math.floor(k / 2) * 1.6, metal, 0, false);
-  glows.push([60.5, Y + 14.4, -37.5, 0xff2a2a]);
-  for (let k = 0; k < 4; k++) slab(2.4, .1, 1.4, 54 + k * 2.6, -26, Y + 8.4, dark, 0, false);
+  // Reconcile the complementary mast and photovoltaic geometry from PR #71.
+  const roofY=Y+8.3,segments=quality==='low'?10:18;
+  const roofPart=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{
+    const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);
+    mesh.rotation.set(rx,ry,rz);mesh.castShadow=mesh.receiveShadow=true;parts.push(mesh);return mesh;
+  };
+  const pipe=(from,to,r,mat)=>{
+    const a=new T.Vector3(...from),b=new T.Vector3(...to),d=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5);
+    const m=roofPart(new T.CylinderGeometry(r,r,d.length(),segments,1),mat,mid.x,mid.y,mid.z);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;
+  };
+  // Lattice communications mast: continuous uprights, cross bracing and aerial.
+  const mx=60.5,mz=-37.5,mh=5.4,span=.45;
+  for(const dx of [-span,span])for(const dz of [-span,span]){
+    slab(.31,.13,.31,mx+dx,mz+dz,roofY,metal,0,false);
+    pipe([mx+dx,roofY,mz+dz],[mx+dx*.55,roofY+mh,mz+dz*.55],.055,metal);
+  }
+  for(let k=0;k<4;k++){
+    const y0=roofY+k*mh/4,y1=y0+mh/4,w0=span*(1-.45*k/4),w1=span*(1-.45*(k+1)/4);
+    for(const side of [-1,1]){
+      pipe([mx-w0,y0,mz+side*w0],[mx+w1,y1,mz+side*w1],.035,metal);
+      pipe([mx+side*w0,y0,mz-w0],[mx+side*w1,y1,mz+w1],.035,metal);
+    }
+  }
+  pipe([mx,roofY+mh,mz],[mx,roofY+mh+.55,mz],.05,metal);
+  glows.push([mx,roofY+mh+.68,mz,0xff2a2a]);
+  // Tilted photovoltaic modules: frame, individual dark cells and rails.
+  for(let k=0;k<4;k++){
+    const x=54+k*2.6,z=-26,tilt=-.20,py=roofY+.34;
+    slab(.12,.40,1.2,x-.82,z,roofY,metal,0,false);
+    slab(.12,.40,1.2,x+.82,z,roofY,metal,0,false);
+    roofPart(new T.BoxGeometry(2.4,.10,1.4),metal,x,py,z,tilt);
+    for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+      const dz=(j-.5)*.62;
+      roofPart(new T.BoxGeometry(.54,.025,.58),dark,x+(i-1.5)*.57,py+.065-dz*Math.sin(tilt),z+dz*Math.cos(tilt),tilt);
+    }
+  }
   // The sign of the VEILLE medical antenna above the entrance.
   const plate=createMapInfoPanel(T,{title:'CENTRE DE LA CASCADE',subtitle:'VEILLE / ANTENNE MÉDICALE',sector:'VESPER / RECHERCHE ET SOINS',width:14,height:3.5,style:'physical',family:'medical',wear:.78});plate.position.set(50,Y+6.4,-19.7);scene.add(plate);
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
