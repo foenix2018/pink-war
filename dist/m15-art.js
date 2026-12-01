@@ -1,3 +1,4 @@
+import {auditRenderedArchitecture} from './campaign-architecture-audit.js';
 import {spacePlan,renderM15Spaces} from './m15-spaces.js';
 import {galleryPlan,renderGallery} from './m15-gallery.js';
 import {facadePlan,renderFacadeBay} from './m15-facades.js';
@@ -329,7 +330,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=!val;v.indicatorMat.color.setHex(val?0x74ffb7:0x50cfff);v.indicatorMat.emissive.setHex(val?0x74ffb7:0x50cfff);}}}
- return {root,sun,partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
  const rf=resonanceFrame(t,resonanceAmount);
  syncLight.intensity=rf.pulse*26;
  syncNodes.forEach((o,i)=>{const wave=Math.max(0,1-Math.abs(i/11-rf.travel)*4);o.material.emissiveIntensity=.20+rf.arch*(.9+wave*1.8);});
