@@ -1,0 +1,39 @@
+# PINK WARS — Journal de reprise du chantier objets AAA
+
+Dernier état vérifié : 1 décembre 2026.
+Dépôt : foenix2018/pink-war.
+Production officielle : https://pink-war.vercel.app
+Branche de production : main ; dernier commit vérifié : d96e70553c95cfa4687d177bae3f47dc5d0cc662 (passe matériaux/audio M01–M20).
+Branche de travail active : work/m01-object-pass-20261201.
+Dernier commit de modélisation : da741da87dddbba40250c36c29afaa68648729b2.
+
+## Règles de travail à conserver
+- Travailler dans le jeu réel, niveau par niveau, objet par objet. Préserver le lore, les objectifs, les interactions, le HUD FPS/TPS, les sauvegardes et les travaux précédents.
+- Aucun proxy cubique générique en guise d'objet fini ; géométrie fonctionnelle reconnaissable, matériaux PBR, échelle plausible, usure cohérente, vrais néons et activateurs physiques.
+- S'inspirer des fonds d'écran officiels de chaque niveau. Pas d'espaces vides injustifiés. Collisions cohérentes avec les formes, portes et couloirs praticables. Optimiser pour iPhone 14 Pro et WebGPU ; ne pas déclarer une validation non effectuée.
+- Enregistrer immédiatement chaque modification achevée par un commit GitHub, même si les captures ne sont pas encore prêtes. Ne jamais écraser les travaux concurrents ; vérifier le HEAD et utiliser des mises à jour non forcées.
+- Extraire et présenter dans la conversation les vraies captures avant/après de chaque série, mêmes caméras, qualité et éclairage ; aucune image générée en remplacement. Vérifier les PNG et le manifeste ; télécharger l'artefact GitHub Actions avant de déclarer les captures obtenues. Demander validation visuelle avant la mise en production.
+- Déployer sur l'adresse officielle après cinq lots de modélisation validés (sauf demande explicite contraire). Vérifier le statut Vercel et distinguer compilation, déploiement et test effectif sur appareil.
+- Actualiser ce journal après chaque lot et chaque changement de statut significatif, avec SHA, liens de captures, défauts résiduels et prochaine tâche. Lire ce fichier avant toute reprise dans une nouvelle conversation.
+
+## État exact — M01 « Le dernier signal »
+Passe objets : 3/5 lots réalisés et enregistrés ; 15 familles d'objets modifiées.
+- Lot 1 : cuve gazole, groupe électrogène, cuve journalière, armoire électrique. Commit art ce6b3b2cf6c410d53501e7cb3d77697901382ebb ; correctif capture 4e2d18cce41db8c16c9c5a3fdaf8067d1c78167b. 8 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46629054150 ; artefact 15479546502. Éclairage sombre, groupe électrogène et cuve journalière à revoir.
+- Lot 2 : établi, chauffage, baies serveurs, rayonnages, herbiers. Commit 16df45525f61fb1901a4b6f73326a724d180f80d. 10 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46631174773 ; artefact 15479314962. Établi sombre, chauffage à détailler. Utilisateur a demandé de poursuivre, sans certification AAA.
+- Lot 3 : ARI, tuyaux, vestiaires, CTA, radio, table cartographique. Commit da741da87dddbba40250c36c29afaa68648729b2. 12 captures demandées ; run https://github.com/foenix2018/pink-war/actions/runs/46647942714, en cours au dernier contrôle, aucun artefact encore disponible. À récupérer, inspecter et présenter avant validation.
+- Aucun des lots objets M01 n'a été publié sur main/Vercel. Collisions existantes conservées ; précision des collisions, performances sur iPhone et conformité visuelle complète non vérifiées.
+
+## Reprise
+1. Vérifier HEAD de la branche de travail et de main. Lire les éventuels commits plus récents et ce journal.
+2. Contrôler le run du lot 3, télécharger son ZIP si disponible, vérifier manifeste et PNG, présenter les comparatifs avant/après au joueur.
+3. Après validation, lot 4 : véhicules, tour d'exercice et mobilier extérieur. Examiner les modèles réellement utilisés avant d'intervenir ; ne pas remplacer un modèle détaillé par un proxy. Corriger aussi les défauts visuels signalés.
+4. Lot 5 : objets restants du niveau 1, audit de couverture, collisions, éclairage, optimisation et régression ; produire captures. Après validation et cinq lots, intégrer sans écraser main, déclencher et vérifier Vercel.
+5. Poursuivre la passe objets des niveaux 2 à 20, avec le même protocole. Les passes matériaux/audio antérieures ne constituent pas une certification AAA.
+
+## Outils et fichiers
+- dist/m01-extension-art.js : objets de la station AEGIS 07 et des archives.
+- dist/station-equipment-detail.js : ARI et tuyaux.
+- dist/m01-extension-layout.js : positions et volumes de collision.
+- tools/m01-object-captures.mjs : captures réelles via CDP Page.captureScreenshot ; conserver la procédure validée.
+- .github/workflows/m01-object-captures.yml : comparaison entre deux commits ; mettre à jour le SHA de référence, vues et nom de l'artefact pour chaque lot.
+- docs/m01-object-pass*.md : détails des lots et limites.
