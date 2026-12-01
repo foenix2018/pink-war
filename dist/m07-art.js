@@ -1,14 +1,16 @@
+import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction markers, ORDRE portals, the ring on the spot the SY-05 has learnt. Same API as m06-art.js.
 import { buildForestWorld, SUN_DIR } from './foret.js';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
-import { INTERACTIONS } from './m07-layout.js';
+import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
+  const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
   const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
   const additive = (color, opacity = .6) => new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
 
@@ -54,6 +56,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
     adapt(spot) { learnt.ring.position.set(spot.x, (spot.y ?? 0) + .08, spot.z); learnt.level = 1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return { serviceRooms, portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }
