@@ -1,3 +1,5 @@
+import {createFunctionalProp} from './functional-props.js';
+import {mountSignHardware} from './spatial-sign-hardware.js';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createLightShafts} from './light-shafts.js';
@@ -180,8 +182,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Shared instanced backing plates are recessed behind the sign face.
     // Translucent graffiti, lettering and holograms must stay flat.
     if(!see && !lit){
-      const depth=.028,offset=depth*.5+.006;
-      piece(M.dark,x-Math.sin(yaw)*offset,y-h*.5,z-Math.cos(yaw)*offset,w,h,depth,yaw);
+      mountSignHardware(T,root,{x,y,z,yaw,w,h,low});
     }
     return add(mesh);
   }
@@ -378,6 +379,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     stats.vehicles=(stats.vehicles||0)+1;
   }
   function dress(o) {
+    if(o.kind==='quality-furnishing'){const p=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y,o.z);add(p);return;}
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     // Furniture gets authored, recognizable geometry instead of collision proxies.

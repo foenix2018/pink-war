@@ -1,3 +1,5 @@
+import {createLevelSounds} from './level-sounds.js';
+import {createCompanionCue,preloadCompanionCue} from './companion-cue.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {frameDelta} from './frame-timing.js';
@@ -71,7 +73,7 @@ import {createBattleAudio} from './level2-battle-audio.js';
 import {bevelBox} from './geo.js';
 import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
-import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
+import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE,roomAt as extensionRoomAt,ROOMS as EXTENSION_ROOMS} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
 import {createM02ExtensionArt} from './m02-extension-art.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -116,7 +118,8 @@ const pauseMenu=createPauseMenu({title:'HISTOIRE / LES PROFONDEURS',canOpen:()=>
 let endCine=null,webgpuFinish=null,combatEffects=null,companion=null,environmentAudio=null,warZone=null,battleAudio=null;
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
-let companionSkills=null,skillMenu=null;
+let companionSkills=null,skillMenu=null,levelAudio=null;
+const companionCue=createCompanionCue(()=>audioCtx,()=>enableAudio&&!paused&&!journalOpen);
 function audioReady(){
  if(!enableAudio)return;
  if(audioCtx){void audioCtx.resume?.().catch?.(()=>{});return;}
@@ -125,7 +128,7 @@ function audioReady(){
   if(!Context)return;audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();
   audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,enableAudio);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);
-  environmentAudio=createAmbience(audioCtx);
+  environmentAudio=createAmbience(audioCtx,{recordedWorld:true});levelAudio=createLevelSounds(audioCtx,{chapter:2,recordingsOnly:true});void preloadCompanionCue(audioCtx);
   battleAudio=createBattleAudio(audioCtx);
  }catch(error){console.warn('M02 audio fallback',error);}
 }
@@ -526,7 +529,7 @@ function createEnemies(){
 }
 function setupExtension(){
  streetMission=createM02Street(game,{deploy:createEnemies,onNotice:notice,onStage:(value,reason)=>{stage=value;lastMinimalHudStage=-1;if(reason!=='restore')saveCheckpoint();},onEpilogue:()=>extension.beginEpilogue()});
- try{subtitles=createSubtitles({T,camera});}catch(error){console.warn('M02 subtitles disabled:',error);}
+ try{subtitles=createSubtitles({T,camera,onLine:line=>void companionCue.play(line),onHidden:()=>companionCue.stop()});}catch(error){console.warn('M02 subtitles disabled:',error);}
  extension=createM02Extension(game,{characterId,obstacles:collisions.filter(o=>!o.extension),hooks:{
   setDoor:(id,open)=>extArt?.setDoor(id,open),
   setObstacles:list=>{collisions.splice(0,collisions.length,...list);},
@@ -675,7 +678,7 @@ function updateOriginalSoldier(dt,moving,sprint,firing){
 function pauseMission(){heroAudio.stop();
  if(!running||paused)return;
  saveCheckpoint();updateCheckpointMenu();
- cancelAim();keys.clear();doorAudio.reset();combatHud?.reset();touchSprinting=false;paused=true;running=false;battleAudio?.pause();environmentAudio?.pause();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
+ cancelAim();keys.clear();doorAudio.reset();combatHud?.reset();touchSprinting=false;paused=true;running=false;battleAudio?.pause();environmentAudio?.pause();levelAudio?.pause();companionCue.stop();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();
  // The immersive headset uses its own selectable 3D pause menu.
  // Avoid an invisible HTML pause dialog retaining the wrong state.
@@ -925,6 +928,7 @@ function animation(t,frame){
   extArt.update(clock,dt,eye,game.player,{crank:extension?.hold?.name==='grille'});extArt.syncPickups(game.pickups,clock);
   if(skyLights){const f=extArt.shelter(eye.position,dt);skyLights.ambient.intensity=1.4*(.5+.5*f);skyLights.moon.intensity=2.15*f;}
  }catch(error){console.warn('M02 extension dressing frame disabled:',error);extArt=null;}
+ if(game){const acousticRoom=extensionRoomAt(game.player.x,game.player.z);levelAudio?.update(dt,{active:running&&enableAudio&&!paused&&!journalOpen,area:acousticRoom,indoor:!!EXTENSION_ROOMS.find(r=>r.id===acousticRoom&&r.ceiling>0)});}
  portalAudio.sync(game?.activePortals||[],game?.time||0);
  electricPortals?.sync(game?.activePortals||[],game?.time||0,clock);
  subtitles?.update(dt,{xr:!!xr?.active,hidden:journalOpen||paused||(!running&&!endCine)});

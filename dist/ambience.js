@@ -55,7 +55,7 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(3|4|6|8|9|10)\b/.exec(p);return n?'m'+String(n[1]).padStart(2,'0'):'arena';
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,chapter=ambienceChapter(globalThis.location?.pathname),recordedWorld=false}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps;
   const droneAudio=createRLHDroneAudio(ctx);
@@ -119,6 +119,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       source.connect(filter);filter.connect(gain);const pan=connectPan(gain,(foot++%2?1:-1)*.14);
       remember(source,[source,filter,gain,...(pan?[pan]:[])]).footstep=true;source.start(t);source.stop(t+duration+.005);recordedSteps++;steps++;return;
     }
+    if(recordedWorld)return;
     const t=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
     source.buffer=noiseBuffer(ctx);filter.type='lowpass';filter.frequency.value=metal?2800:950;filter.Q.value=.65;
     const duration=metal?.16:.115,volume=(crouched?.018:.027)*clamp(speed/5,.65,1.35);
@@ -173,6 +174,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,time:elapsed});
       target(graph.liftGain.gain,onLift?.022:0,t,.12);
       target(graph.lift.frequency,onLift?104+Math.sin(elapsed*1.3)*3:78,t,.16);
+      if(recordedWorld)for(const gain of [graph.windGain,graph.howlGain,graph.leaves,graph.droneGain,graph.liftGain])target(gain.gain,0,t,.025);
     }
     if(position){
       const x=finite(position.x),z=finite(position.z);
@@ -187,8 +189,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       }else stride=0;
       lastPosition={x,z};
     }else {lastPosition=null;stride=0;}
-    if(alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
-    if(elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
+    if(!recordedWorld&&alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
+    if(!recordedWorld&&elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
   }
   return {
     update,footstepReady,

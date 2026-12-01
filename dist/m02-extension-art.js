@@ -1,3 +1,4 @@
+import {mountSignHardware} from './spatial-sign-hardware.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
 import {createLightShafts} from './light-shafts.js';
@@ -177,7 +178,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false } = {}) {
     if(!lit&&!see)ageMountedSign(tex);
     const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, transparent: see, alphaTest: see ? .05 : 0 });
-    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow=!lit; return add(mesh);
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow=!lit;if(!lit&&!see)mountSignHardware(T,root,{x,y,z,yaw,w,h,low}); return add(mesh);
   }
   const paperTex = (title, seed) => canvasTexture(T, 128, 180, (c, w, h) => {
     const r = seeded(seed); c.fillStyle = '#e8e1cf'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2b2b'; c.font = `800 11px ${FONT}`; c.fillText(title, 8, 16, w - 16);
@@ -338,6 +339,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
   function dress(o) {
+    if(o.kind==='quality-furnishing'){const p=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});p.position.set(o.x,o.y,o.z);add(p);return;}
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;

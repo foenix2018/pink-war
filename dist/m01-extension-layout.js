@@ -1,3 +1,4 @@
+import {qualityFurnishings} from './spatial-quality-layout.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
 // enrichir sans le remplacer »). Two built areas outside the original fence, on free ground of the same arena:
@@ -214,5 +215,8 @@ export const HOLD_WAVES = Object.freeze({ groupe: [[3, 'nid'], [16, 'nid2']], co
 // Collision world for an extension state: open doors are left out.
 export function extensionObstacles({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m01'), ...walls(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const base=[...chapterCovers('m01'), ...walls(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const doorPoints=DOORS.map(d=>({x:d.axis==='x'?d.centre:d.fixed,z:d.axis==='x'?d.fixed:d.centre,radius:d.width/2+1}));
+  const protectedPoints=[...INTERACTIONS,...doorPoints,...Object.values(STAGE).map(s=>s.checkpoint),...Object.values(ENCOUNTERS).flatMap(e=>[...e.units,e.portal]),...SUPPLIES];
+  return [...base,...qualityFurnishings('m01',base,protectedPoints)];
 }
