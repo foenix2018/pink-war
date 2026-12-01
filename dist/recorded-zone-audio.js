@@ -9,10 +9,10 @@ export function zoneMix(p,yaw=0,{done=[],obstacles=[],trace=null}={},sources,loc
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,2);
  return {shelter,sources:ranked};
 }
-export function createRecordedZoneAudio(ctx,{mix,sourceCount,fetchFile=globalThis.fetch}={}){
+export function createRecordedZoneAudio(ctx,{mix,sourceCount,files={generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3'},fetchFile=globalThis.fetch}={}){
  const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
  const bank=new Map(),voices=new Map();let disposed=false,scan=0;
- const ready=Promise.all(Object.entries({generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3'}).map(async([k,file])=>{try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=await ctx.decodeAudioData(await r.arrayBuffer());if(!disposed&&(k!=='vent'||b.duration>=9.25))bank.set(k,k==='generator'?smoothLoop(ctx,b,.2):b);}catch{}}));
+ const ready=Promise.all(Object.entries(files).map(async([k,file])=>{try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=await ctx.decodeAudioData(await r.arrayBuffer());if(!disposed&&(k!=='vent'||b.duration>=9.25))bank.set(k,k==='vent'?b:smoothLoop(ctx,b,k==='water'?.65:.2));}catch{}}));
  function release(v){try{v.src.stop();}catch{}v.src.disconnect();v.g.disconnect();v.f.disconnect();v.pan?.disconnect();}
  function mute(){master.gain.setTargetAtTime(0,ctx.currentTime,.05);scan=0;}
  function update(dt,{active,player,yaw,done,obstacles,trace}={}){
