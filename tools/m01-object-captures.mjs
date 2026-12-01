@@ -4,10 +4,46 @@ const [before,after,out='captures']=process.argv.slice(2);
 await mkdir(out,{recursive:true});
 const entries=[];
 const views=[
- {id:'cuve-gazole',x:-88.6,z:32.7,tx:-85,tz:30.5,ty:1.15},
- {id:'groupe-electrogene',x:-86.3,z:48,tx:-91,tz:48,ty:1.10},
- {id:'armoire-et-cuve-journaliere',x:-91,z:51.4,tx:-96.0,tz:49.0,ty:1.15},
- {id:'cuve-journaliere',x:-91,z:45.7,tx:-95.8,tz:45.6,ty:1.0}
+  {
+    "id": "etabli",
+    "x": -84.4,
+    "z": 93.6,
+    "tx": -86,
+    "tz": 95.3,
+    "ty": 1.04
+  },
+  {
+    "id": "chauffage",
+    "x": -20.4,
+    "z": -72.5,
+    "tx": -18.6,
+    "tz": -73.4,
+    "ty": 0.55
+  },
+  {
+    "id": "baies-serveurs",
+    "x": -9,
+    "z": -73.1,
+    "tx": -9,
+    "tz": -69.2,
+    "ty": 1.15
+  },
+  {
+    "id": "rayonnages",
+    "x": -25.9,
+    "z": -87.5,
+    "tx": -28,
+    "tz": -90,
+    "ty": 1.12
+  },
+  {
+    "id": "herbiers",
+    "x": -8,
+    "z": -91,
+    "tx": -8,
+    "tz": -94,
+    "ty": 1.1
+  }
 ];
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
 try {
@@ -21,10 +57,10 @@ try {
     const response=await route.fetch(),html=await response.text();
     const marker='window.__PINK_VESPER={';
     if(!html.includes(marker))throw Error('Missing Vesper hook');
-    await route.fulfill({response,body:html.replace(marker,"window.__PW_OBJECT_CAMERA=(v)=>{document.exitPointerLock?.();combatWorld.setView('fps');combatWorld.debug.god();combatWorld.debug.clear();combatWorld.debug.teleport(v.x,v.z);yaw=Math.atan2(v.tx-v.x,-(v.tz-v.z));pitch=Math.atan2(v.ty-1.65,Math.hypot(v.tx-v.x,v.tz-v.z));};"+marker)});
+    await route.fulfill({response,body:html.replace(marker,"window.__PW_OBJECT_CAMERA=(v)=>{document.exitPointerLock?.();flashlight=true;combatWorld.setView('fps');combatWorld.debug.god();combatWorld.debug.clear();combatWorld.debug.teleport(v.x,v.z);yaw=Math.atan2(v.tx-v.x,-(v.tz-v.z));pitch=Math.atan2(v.ty-position.y,Math.hypot(v.tx-v.x,v.tz-v.z));};"+marker)});
    });
    const u=new URL('vesper-level1-v7.html',base);
-   for(const [k,v] of Object.entries({debug:'1',renderer:'webgl',quality:'normal',character:'ghju',view:'fps',source:'campaign',autostart:'1',prologue:'done'}))u.searchParams.set(k,v);
+   for(const [k,v] of Object.entries({debug:'1',renderer:'webgl',quality:'equilibre',character:'ghju',view:'fps',source:'campaign',autostart:'1',prologue:'done'}))u.searchParams.set(k,v);
    await page.goto(u.href,{waitUntil:'domcontentloaded',timeout:90000});
    await page.waitForFunction(()=>!!window.__PINK_VESPER?.debug,{timeout:150000});
    const start=page.locator('#start');if(await start.isVisible()&&await start.isEnabled())await start.click({timeout:5000});

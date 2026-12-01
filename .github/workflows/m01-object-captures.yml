@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
-      PW_BEFORE_SHA: d96e70553c95cfa4687d177bae3f47dc5d0cc662
+      PW_BEFORE_SHA: 4e2d18cce41db8c16c9c5a3fdaf8067d1c78167b
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d96e70553c95cfa4687d177bae3f47dc5d0cc662
+          ref: 4e2d18cce41db8c16c9c5a3fdaf8067d1c78167b
           path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,5 +32,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m01-objets-captures-reelles
+          name: m01-lot2-archives-captures-reelles
           path: captures/

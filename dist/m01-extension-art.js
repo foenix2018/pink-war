@@ -382,7 +382,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
-    if(furnishings.dress(o)||stationGear.dress(o))return;
+    if(!['rack','cabinet'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
       case 'drill-tower':
         box(M.concrete, x1, x2, 0, h, z1, z2);
@@ -503,11 +503,28 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
       case 'ari-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 6; k++) for (const y of [.35, 1.15]) cylinder(M.yellow, o.x + .1, y + .35, z1 + .35 + k * (d - .7) / 5, .1, .6); break;
       case 'hose-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 4; k++) for (const y of [.5, 1.3]) { const c = cylinder(M.white, o.x + .15, y, z1 + .5 + k * (d - 1) / 3, .28, .12, { axis: 'x', segments: 14 }); c.material = M.white; } break;
       case 'workbench': {
-        box(M.wood,x1,x2,h-.06,h,z1,z2);
-        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.1),0,o.z+sz*(o.hz-.1),.07,h-.06,.07);
-        piece(M.steel,o.x,.18,z2-.1,w-.12,.06,.06);
-        piece(M.paintedMetal,o.x,h+.16,z2-.025,w-.12,.72,.04);
-        for(let col=0;col<24;col++)for(let row=0;row<4;row++)piece(M.dark,x1+.15+col*(w-.3)/23,h+.24+row*.15,z2-.048,.022,.022,.004);
+        // Steel bench with separate legs, braces, drawer bank, perforated toolboard and tools.
+        piece(M.wood,o.x,h-.07,o.z,w,.07,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.095),.025,o.z+sz*(o.hz-.09),.075,h-.095,.075);
+        piece(M.steel,o.x,.18,z2-.08,w-.12,.06,.06);
+        for(const side of [-1,1])piece(M.steel,o.x+side*(o.hx-.10),.18,o.z,.06,.06,d-.15);
+        const drawerX=x2-.49,front=z1+.025;
+        piece(M.plate,drawerX,.16,o.z,.82,h-.24,d-.13);
+        for(let i=0;i<3;i++){const y=.20+i*.22;piece(M.dark,drawerX,y,front,.77,.193,.026);piece(M.steel,drawerX,y+.136,front-.022,.33,.027,.035);}
+        piece(M.paintedMetal,o.x,h+.10,z2-.04,w-.12,.69,.045);
+        for(let col=0;col<(low?16:24);col++)for(let row=0;row<4;row++)piece(M.dark,x1+.15+col*(w-.3)/(low?15:23),h+.17+row*.16,z2-.07,.023,.023,.005);
+        for(let k=0;k<5;k++){
+          const xx=x1+.35+k*.40,yy=h+.31+(k%2)*.12,zz=z2-.12;
+          const shaft=new T.Mesh(new T.CylinderGeometry(.013,.013,.21,8),M.steel);shaft.position.set(xx,yy,zz);add(shaft);
+          if(k%2===0){const jaw=new T.Mesh(new T.TorusGeometry(.045,.013,6,12,Math.PI*1.55),M.steel);jaw.position.set(xx,yy+.12,zz);add(jaw);}
+          else cylinder(M.red,xx,yy-.10,zz,.029,.10,{segments:8});
+        }
+        // Bench vice: fixed jaw, slide, moving jaw and screw handle.
+        const vx=x1+.42,vz=o.z-.22;piece(M.dark,vx,h,vz,.32,.045,.30);
+        piece(M.red,vx,h+.044,vz,.20,.13,.26);
+        for(const s of [-1,1])piece(M.steel,vx+s*.10,h+.174,vz,.055,.085,.19);
+        cylinder(M.steel,vx+.20,h+.112,vz,.025,.32,{axis:'x',segments:10});
+        cylinder(M.dark,vx+.34,h+.112,vz,.014,.20,{axis:'z',segments:8});
         break;
       }
       case 'planter': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .2, .06, d - .2); details.planting(o, low ? 4 : 7); break;
@@ -525,9 +542,74 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
           }
         }break;
       }
-      case 'stove': cylinder(M.dark, o.x, .25, o.z, .22, .5); piece(M.amber, o.x, .5, o.z, .2, .02, .2); break;
-      case 'rack': box(M.black, x1, x2, 0, h, z1, z2); for (let k = 0; k < 10; k++) piece(k % 4 ? M.cyan : M.helix, o.x - o.hx + .1 + (k % 5) * .2, .5 + Math.floor(k / 5) * .8, z1 - .01, .05, .03, .01); break;
-      case 'stack': box(M.plate, x1, x2, 0, h, z1, z2); for (let y = .3; y < h - .2; y += .55) for (let k = 0; k < 12; k++) for (const s of [-1, 1]) piece(M.cardboard, o.x + s * (o.hx + .01), y, z1 + .4 + k * (d - .8) / 11, .02, .38, .3); break;
+      case 'stove': {
+        // Compact field heater: foot ring, combustion enclosure, service door and flue stub.
+        cylinder(M.dark,o.x,.055,o.z,.255,.11,{segments:low?12:20});
+        cylinder(M.paintedMetal,o.x,.275,o.z,.225,.33,{segments:low?12:20});
+        cylinder(M.steel,o.x,.45,o.z,.242,.045,{segments:16});
+        piece(M.black,o.x,.175,z2-.055,.26,.18,.022);
+        piece(M.plate,o.x,.194,z2-.036,.22,.132,.02);
+        piece(M.dark,o.x+.092,.24,z2-.015,.035,.025,.045);
+        for(let i=0;i<4;i++)piece(M.dark,o.x-.066+i*.045,.19,z2-.021,.022,.047,.006);
+        cylinder(M.steel,o.x,.48,o.z-.085,.06,.04,{segments:10});
+        break;
+      }
+      case 'rack': {
+        // Room-facing server rack, with U-rails, independent chassis, grills and patch leads.
+        // In the copy room the rear wall is +Z, therefore the equipment faces -Z.
+        const face=z1+.045;
+        piece(M.dark,o.x,0,o.z,w-.04,.10,d-.04);
+        piece(M.plate,o.x,h-.065,o.z,w-.02,.065,d-.02);
+        piece(M.plate,o.x,.10,z2-.034,w-.04,h-.19,.05);
+        for(const sx of [-1,1])for(const zz of [z1+.055,z2-.055])piece(M.steel,o.x+sx*(o.hx-.055),.10,zz,.064,h-.18,.064);
+        for(const sx of [-1,1])piece(M.plate,o.x+sx*(o.hx-.026),.15,o.z,.033,h-.25,d-.15);
+        for(let k=0;k<7;k++){
+          const y=.18+k*(h-.32)/7,hh=(h-.32)/7-.028;
+          piece(M.dark,o.x,y,o.z,w-.22,hh,d-.18);
+          piece(M.plate,o.x,y+.018,face,w-.16,hh-.04,.045);
+          for(let l=0;l<(low?5:9);l++)piece(M.black,x1+.19+l*(w-.38)/(low?4:8),y+.07,face-.027,.035,hh*.31,.008);
+          for(const sx of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),y+.035,face-.035,.027,hh-.07,.025);
+          piece(M.screenOff,x2-.22,y+hh*.57,face-.028,.09,.04,.013);
+          piece(k%3?M.cyan:M.amber,x2-.27,y+hh*.66,face-.036,.018,.018,.012);
+        }
+        // Distinct patch panel and short cable loops at upper rail.
+        for(let i=0;i<5;i++){
+          const xx=x1+.24+i*(w-.48)/4;
+          const cable=new T.Mesh(new T.TorusGeometry(.060,.009,5,12,Math.PI),i%2?M.red:M.dark);cable.rotation.z=Math.PI;cable.position.set(xx,h-.21,face-.037);add(cable);
+        }
+        sign(signTex(['ARCHIVES','COPIE LOCALE'],{bg:'#243139',w:256,h:128}),o.x,h-.115,z1-.002,Math.PI,.72,.16);
+        break;
+      }
+      case 'stack': {
+        // Mobile double-sided archival shelving: no solid metal block behind the folders.
+        const bayN=4,bay=d/bayN,levels=5;
+        piece(M.steel,o.x,.035,o.z,w-.03,.11,d-.04);
+        for(let i=0;i<=bayN;i++)for(const sx of [-1,1])piece(M.plate,o.x+sx*(o.hx-.033),.14,z1+.035+i*(d-.07)/bayN,.054,h-.20,.065);
+        piece(M.plate,o.x,h-.048,o.z,w-.02,.048,d-.02);
+        piece(M.woodDark,o.x,.16,o.z,.04,h-.26,d-.10);
+        for(let l=0;l<levels;l++){
+          const y=.16+l*(h-.30)/levels;
+          piece(M.steel,o.x,y,o.z,w-.06,.04,d-.05);
+          for(let b=0;b<bayN;b++){
+            const bz=z1+(b+.5)*bay;
+            for(const sx of [-1,1]){
+              const n=low?5:8;
+              for(let k=0;k<n;k++){
+                if((k+b+l)%7===0)continue;
+                const zz=bz-bay*.43+(k+.5)*bay*.86/n,fw=bay*.86/n-.024,bh=.26+.055*((k+l)%3);
+                piece(k%4===0?M.woodDark:k%3===0?M.fabric:M.cardboard,o.x+sx*.17,y+.042,zz,.26,bh,fw);
+                piece(M.paper,o.x+sx*.306,y+.085,zz,.011,.09,fw*.63);
+              }
+            }
+          }
+        }
+        for(const zz of [z1+.09,z2-.09]){
+          piece(M.plate,o.x,.15,zz,w-.04,h-.22,.048);
+          const wheel=new T.Mesh(new T.TorusGeometry(.105,.014,5,14),M.steel);wheel.position.set(o.x,1.10,zz+(zz<o.z?-.034:.034));add(wheel);
+          cylinder(M.dark,o.x,1.10,zz,.026,.13,{axis:'z',segments:10});
+        }
+        break;
+      }
       case 'terminal-desk':
         box(M.steel, x1, x2, 0, h, z1, z2);
         piece(M.dark, o.x, h, o.z, w + .02, .035, d + .02);
@@ -536,7 +618,25 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
           piece(M.steel, o.x + side * w * .35, h * .46, z2 + .03, w * .12, .025, .015);
         }
         break;
-      case 'cabinet': box(M.woodDark, x1, x2, 0, h, z1, z2); for (let y = .2; y < h - .1; y += .3) for (let k = 0; k < 13; k++) for (const s of [-1, 1]) piece(M.amber, x1 + .3 + k * (w - .6) / 12, y + .12, o.z + s * (o.hz + .005), .12, .02, .01); break;
+      case 'cabinet': {
+        // Herbarium flat files: shallow independent drawers with label holders, not full-height lockers.
+        const cols=5,rows=7,bay=(w-.13)/cols,rh=(h-.22)/rows;
+        piece(M.woodDark,o.x,0,o.z,w-.035,.12,d-.035);
+        piece(M.wood,o.x,h-.055,o.z,w-.016,.055,d-.02);
+        piece(M.woodDark,o.x,.12,o.z,w-.05,h-.23,.065);
+        for(let i=0;i<=cols;i++)piece(M.woodDark,x1+.065+i*bay,.11,o.z,.05,h-.18,d-.05);
+        for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+          const xx=x1+.065+(i+.5)*bay,y=.14+j*rh;
+          for(const side of [-1,1]){
+            const zz=o.z+side*(o.hz-.055);
+            piece(M.wood,xx,y,zz,bay-.065,rh-.027,.065);
+            piece(M.dark,xx,y+rh*.50,zz+side*.039,.19,.026,.036);
+            piece(M.steel,xx,y+rh*.19,zz+side*.037,.13,.061,.012);
+            piece(M.paper,xx,y+rh*.20,zz+side*.046,.106,.039,.006);
+          }
+        }
+        break;
+      }
       case 'bed': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .3, .06, d - .3); details.planting(o, low ? 7 : 12); break;
       case 'basin': {
         box(M.stone,x1,x2,0,.14,z1,z2);
