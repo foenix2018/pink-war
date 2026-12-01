@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planChapterSpaces,chapterSpaceCollisions} from '../dist/campaign-space-plan.js';
 import {renderCampaignSpaces} from '../dist/campaign-space-render.js';
-const f={id:'core',label:'Noyau',x:0,z:0,w:14,d:12,height:0};
+const f={id:'core',label:'Noyau',x:0,z:0,w:15,d:12,height:0};
 const profile={core:{wanted:1,compactSizes:[[4,4]],positions:[.96,.70,.40,.10],theme:{type:'server',labels:['SUPERVISION OPTIQUE']}}};
 const inputs={chapter:14,floors:[f],rooms:[],base:[],route:[[0,0,-6],[0,0,6]],interactions:[],heightAt:()=>0,sectorProfiles:profile};
 test('Compact authored sector profile fills narrow service bay without closing main spine',()=>{
