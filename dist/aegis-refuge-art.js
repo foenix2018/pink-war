@@ -1,7 +1,7 @@
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,stairY} from './aegis-refuge-layout.js';
+import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,stairY} from './aegis-refuge-layout.js';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -134,6 +134,19 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  function shelf(a){
   const {x,y,z,w,d,h,kind}=a;
+  if(kind==='locker-side'){
+   box(steel,x,y+h-.045,z,w,.09,d);
+   box(dark,x,y+.045,z,w,.09,d);
+   box(metal,x+w*.45,y+h/2,z,.055,h-.14,d);
+   for(let i=0;i<3;i++){
+    const zz=z+(i-1)*d/3;
+    box(steel,x,y+h/2,zz,w,h-.17,d/3-.025);
+    box(dark,x-w*.51,y+h*.56,zz,.035,h-.24,d/3-.09);
+    box(metal,x-w*.55,y+h*.53,zz+.22,.06,.19,.055);
+    for(let j=0;j<4;j++)box(metal,x-w*.54,y+h*.80-j*.055,zz,.025,.018,d*.20);
+   }
+   return;
+  }
   for(const s of [-1,1])box(dark,x+s*(w/2-.035),y+h/2,z,.085,h,d);
   box(kind==='bookcase'?wood:steel,x,y+h*.54,z-d/2+.04,w-.08,h-.09,.06);
   for(let j=0;j<=5;j++){
@@ -172,7 +185,6 @@ export function createRefugeArt(T,materials,{low=false}={}){
   for(const j of [-1,1])box(metal,x,y+h-.10,z+j*d*.487,w-.04,.075,.035);
   if(kind==='dining'){
    for(const i of [-1,1])for(const j of [-1,1]){
-    chair(x+i*w*.27,y,z+j*(d*.5+.35),j);
     disc(ivory,x+i*w*.27,y+h+.008,z+j*d*.28,.123,.021);
     cup(x+i*w*.27+.20,y+h,z+j*d*.23);beam(metal,[x+i*w*.27-.19,y+h+.02,z+j*d*.26-.055],[x+i*w*.27-.19,y+h+.02,z+j*d*.26+.06],.010);
    }
@@ -217,6 +229,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   else if(a.kind==='pallet'){for(let i=0;i<5;i++)box(wood,a.x,a.y+.055,a.z+(i-2)*.25,a.w,.11,.21);crate(a.x,a.y+.13,a.z,a.w*.92,.57,a.d*.81);crate(a.x-.22,a.y+.70,a.z+.19,a.w*.46,.46,.66);}
   else if(a.kind!=='planter')table(a);
  }
+ for(const a of REFUGE_DINING_CHAIRS)chair(a.x,a.y,a.z,a.side);
  // The armory exhibits the same weapon meshes used by the game.
  const stock=[createVX9Orbital,createNexusV9,createVortexAR7];
  for(let i=0;i<stock.length;i++){
