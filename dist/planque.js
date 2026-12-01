@@ -22,7 +22,7 @@ import {GAME_VERSION} from './launch-ui.js';
 import {createLyluCivil} from './lylu-civil-hideout.js?v=20261126legs';
 import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
-import {bindViewButton,mountViewControl,savePreferredView} from './view-options.js';
+import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
 import {createHideoutVR,headsetAvailable} from './planque-vr.js';
@@ -83,7 +83,7 @@ async function boot(){
   const fromRange=params.get('entrance')==='range',spawn=fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   progress(.9,'Chargement de '+characterId.toUpperCase());resize(graphics);bindWorld();
-  await loadHero();setView(params.get('drone')==='1'?'drone':fromRange||lylu?'third':'overview');setupVR(graphics);renderer.setAnimationLoop(frame);
+  await loadHero();setView(params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');setupVR(graphics);renderer.setAnimationLoop(frame);
   ready=true;$('loading').hidden=true;setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(lylu)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule LYLU',error));
  }catch(error){console.error('La Planque',error);$('loading').hidden=false;progress(0,error?.message||'Le refuge n’a pas pu s’ouvrir.');$('retry').hidden=false;}
@@ -250,7 +250,7 @@ function refreshRefugeHud(){
  const shown=!paused&&!opened&&!training&&!leaving&&!vr?.active&&['visit','third'].includes(view);
  if(refugeHud.root.hidden===shown)refugeHud.setVisible(shown);
  document.body.classList.toggle('refuge-hud-active',shown);
- if(!shown){refugeHudOpen=false;return;}
+ if(!shown){refugeHudOpen=false;document.body.classList.remove('refuge-destinations-open');$('refuge-destinations')?.setAttribute('aria-expanded','false');return;}
  refugeHud.update(game);
  const room=art.layout.rooms.find(q=>Math.abs((q.y||0)-(game.player.elevation||0))<.65&&game.player.x>=q.bounds[0]&&game.player.x<=q.bounds[2]&&game.player.z>=q.bounds[1]&&game.player.z<=q.bounds[3]);
  refugeHud.setObjective({label:'REFUGE AEGIS',detail:(room?.name||'Circulation')+' · Zone sécurisée'});
@@ -326,7 +326,7 @@ function bindWorld(){
 function updatePlayerCamera(){
  if(view==='third'){
   const p=training?FITNESS_PROGRAMS[training.id].anchor:game.player,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
-  const y=p.elevation||0,start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};let fraction=1;
+  const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};let fraction=1;
   for(const box of [...art.layout.colliders,...art.doorColliders]){if(box.noCollision||(training?.id==='rower'&&box.kind==='Gym rameur'))continue;const hit=segmentBox(start,end,{...box,hx:box.hx+.10,hz:box.hz+.10});if(hit!==null)fraction=Math.min(fraction,Math.max(.10,hit-.04));}
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);third.lookAt(p.x-sy*(training?.id==='rower'?.15:.75),y+(training?.id==='rower'?.88:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*(training?.id==='rower'?.15:.75));
  }
@@ -355,6 +355,7 @@ function update(dt){
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}
  if(!opened&&(view==='visit'||view==='third')){cameraYaw-=control.lookX*dt;cameraPitch=clamp(cameraPitch-control.lookY*dt,-.65,.3);}
  if(!opened&&control.interact){if(training)stopTraining();else if(near)openStation(near.id);}
+ if(!opened&&!training&&!leaving&&['visit','third'].includes(view)){if(control.next)refugeHudAction('next');if(control.reload)refugeHudAction('reload');}
  if(healing){const h=healing;h.age+=dt;const u=Math.min(1,h.age/h.life);h.progress.value=u;if(h.rest)game.player.hp=h.startHP+(100-h.startHP)*u;game.player.shield=h.startShield+(game.shieldCapacity-h.startShield)*u;
   if(u>=1){if(h.rest)profile.rested=true;else{profile.recharged=true;game.ammo=WEAPONS.map(w=>w.capacity);game.dual.ammo={left:12,right:12};game.charges=4;}game.player.shield=game.shieldCapacity;saveCurrent();profile.rested=profile.rested||h.rest;profile.recharged=profile.recharged||!h.rest;saveHideoutProfile(characterId,profile);h.button.textContent=h.rest?'RÉGÉNÉRATION TERMINÉE':'ÉQUIPEMENT RECHARGÉ';$('close').disabled=false;healing=null;}
  }
