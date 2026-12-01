@@ -1,0 +1,32 @@
+name: M01 - vendor CC0 car
+on:
+  push:
+    branches: [art/m01-cc0-wrecked-car-20261201]
+    paths: ['.github/workflows/m01-vendor-cc0-car.yml', 'tools/fetch-m01-wrecked-car.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  vendor:
+    if: github.ref == 'refs/heads/art/m01-cc0-wrecked-car-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Download and validate versioned CC0 GLBs
+        run: M01_ASSET_STRICT=1 node tools/fetch-m01-wrecked-car.mjs
+      - name: Run targeted tests
+        run: node --test tests/m01-wrecked-car.test.mjs
+      - name: Vendor the two GLBs on the feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f dist/assets/m01/cc0/wrecked-sedan-v1-lod1.glb dist/assets/m01/cc0/wrecked-sedan-v1-lod2.glb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'M01: vendor verified upstream CC0 sedan GLBs'
+          git push origin HEAD:refs/heads/art/m01-cc0-wrecked-car-20261201
