@@ -1,7 +1,7 @@
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,stairY} from './aegis-refuge-layout.js';
+import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,stairY} from './aegis-refuge-layout.js';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -438,23 +438,52 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  // Each operator is anchored to a real workstation. Only small idle actions
  // update in view; the four figures share the same body geometries.
- function operator(x,y,z,yaw,index){
-  const actor=new T.Group(),joints=[];actor.position.set(x,y,z);actor.rotation.y=yaw;root.add(actor);
-  const uniform=index===1?tan:index===2?olive:dark;
+ function operator({x,y,z,yaw,id},index){
+  const actor=new T.Group(),joints=[];actor.position.set(x,y,z);actor.rotation.y=yaw;actor.name='AEGIS / '+id;root.add(actor);
+  const uniform=index===1?tan:index===2?olive:dark,skinMat=skin[index%3],hair=index%2?dark:bark;
   function piece(g,m,x,y,z,w,h,d,parent=actor){const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;}
-  piece(seatG,uniform,0,1.24,0,.41,.58,.24);piece(seatG,steel,0,1.07,0,.43,.066,.26);
-  piece(ovoidG,skin[index%3],0,1.66,0,.138,.169,.137);piece(ovoidG,index%2?dark:bark,0,1.74,.021,.142,.109,.138);
-  piece(seatG,cloth,.13,1.33,-.14,.11,.095,.013);
+  // Tailored torso, neck, collar, seams, belt, functional cargo pockets.
+  piece(ovoidG,uniform,0,1.26,0,.218,.298,.137);
+  piece(seatG,uniform,0,1.09,0,.35,.22,.21);
+  piece(seatG,rubber,0,1.055,0,.39,.066,.247);
+  piece(seatG,steel,0,1.055,-.132,.073,.05,.025);
+  piece(roundG,skinMat,0,1.515,0,.073,.125,.073);
+  piece(seatG,dark,0,1.49,-.008,.19,.076,.17);
+  piece(seatG,steel,0,1.30,-.138,.021,.34,.014);
   for(const side of [-1,1]){
-   piece(ovoidG,uniform,side*.114,.70,.01,.111,.41,.115);piece(coneG,uniform,side*.114,.31,.01,.096,.39,.097);
-   piece(seatG,rubber,side*.114,.087,-.049,.198,.174,.32);
-   const arm=new T.Group();arm.position.set(side*.24,1.47,0);arm.rotation.z=side*.09;
-   piece(ovoidG,uniform,0,-.18,.015,.084,.23,.093,arm);piece(coneG,uniform,0,-.40,-.012,.070,.26,.065,arm);
-   piece(ovoidG,skin[index%3],0,-.54,-.015,.052,.077,.060,arm);actor.add(arm);joints.push(arm);
+   piece(seatG,uniform,side*.112,1.34,-.13,.14,.12,.038);
+   piece(seatG,dark,side*.112,1.39,-.156,.13,.025,.014);
+   piece(seatG,side===1?cloth:steel,side*.116,1.43,-.128,.085,.035,.015);
   }
-  return{actor,joints,index,x,y,z};
+  const head=new T.Group();head.position.y=1.65;actor.add(head);
+  piece(ovoidG,skinMat,0,0,0,.123,.155,.112,head);
+  piece(ovoidG,hair,0,.077,.022,.129,.100,.111,head);
+  piece(ovoidG,skinMat,0,-.045,-.098,.089,.073,.043,head);
+  piece(ovoidG,skinMat,0,-.008,-.118,.023,.032,.030,head);
+  for(const side of [-1,1]){
+   piece(ovoidG,skinMat,side*.122,-.005,.005,.024,.044,.024,head);
+   piece(ovoidG,ivory,side*.046,.016,-.105,.022,.010,.008,head);
+   piece(ovoidG,dark,side*.046,.015,-.112,.009,.009,.005,head);
+   piece(seatG,hair,side*.047,.037,-.103,.045,.009,.009,head);
+   piece(ovoidG,uniform,side*.105,.765,.015,.101,.265,.103);
+   piece(ovoidG,uniform,side*.111,.43,.005,.085,.218,.09);
+   piece(seatG,dark,side*.109,.55,-.075,.135,.17,.045);
+   piece(seatG,uniform,side*.161,.78,.02,.055,.18,.155);
+   piece(seatG,rubber,side*.111,.11,-.04,.178,.20,.27);
+   piece(seatG,rubber,side*.111,.026,-.058,.191,.046,.30);
+   const shoulder=new T.Group();shoulder.position.set(side*.209,1.443,0);shoulder.rotation.z=side*.095;actor.add(shoulder);
+   piece(ovoidG,uniform,0,-.127,0,.084,.162,.085,shoulder);
+   const elbow=new T.Group();elbow.position.y=-.258;shoulder.add(elbow);
+   piece(ovoidG,uniform,0,-.111,0,.065,.132,.066,elbow);
+   piece(roundG,dark,0,-.229,0,.060,.047,.060,elbow);
+   piece(ovoidG,skinMat,0,-.298,-.006,.049,.072,.036,elbow);
+   piece(ovoidG,skinMat,-side*.039,-.272,-.021,.017,.041,.018,elbow);
+   joints.push({shoulder,elbow});
+  }
+  piece(seatG,dark,0,-.062,-.134,.043,.008,.006,head);
+  return{actor,joints,head,index,x,y,z};
  }
- const people=[operator(-20.8,social,21.4,-1.7,0),operator(16.2,social,18.55,0,1),operator(22,social,18.55,.1,2),operator(13.45,service,23.2,.25,3)];
+ const people=REFUGE_STAFF.map(operator);
  // Utensils and equipment stay on the corresponding work surface.
  for(let i=0;i<9;i++){
   const x=12.9+i*1.23;disc(ivory,x,social+1.13,17.46,.17,.03);if(i%2===0)cup(x+.19,social+1.12,17.52);
@@ -495,12 +524,15 @@ export function createRefugeArt(T,materials,{low=false}={}){
    if(player&&Math.abs(player.elevation-p.y)>7)continue;
    const idle=Math.sin(t*.84+p.index)*.05;
    p.actor.position.y=p.y; // Keep boots on the floor; idle is articulated at the arms.
-   p.joints[0].rotation.x=-.30-idle;
-   p.joints[1].rotation.x=-.46-Math.sin(t*1.12+p.index)*.20;
+   p.head.rotation.y=Math.sin(t*.38+p.index)*.12;
+   p.joints[0].shoulder.rotation.x=.24+idle;
+   p.joints[0].elbow.rotation.x=.58+Math.sin(t*.9+p.index)*.10;
+   p.joints[1].shoulder.rotation.x=.35+Math.sin(t*.85+p.index)*.06;
+   p.joints[1].elbow.rotation.x=.70+Math.sin(t*1.12+p.index)*.14;
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:3,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:4,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
