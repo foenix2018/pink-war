@@ -574,7 +574,31 @@ function medicalCentre(scene, colliders, quality='balanced') {
   building(68, 82, -20, -8, 5.6, { glow: pink, door: [75, -7.8] });               // archives (Transcendance project)
   building(32, 42, -16, -8, 4.2);                                                  // store
   // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
-  for (const [x, z] of [[40, -36], [45, -36]]) { slab(.2, 2, .2, x - 1, z - 1, Y + 7.8, metal, 0, false); slab(.2, 2, .2, x + 1, z + 1, Y + 7.8, metal, 0, false); const t = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 2.8, 16), metal); t.position.set(x, Y + 11.2, z); parts.push(t); }
+  // Rooftop water storage: four-legged braced stands, tank end caps, flanges,
+  // inspection hatch, supply and drain pipes. These are non-playable roof details.
+  const roofCylinder=(r1,r2,h,x,y,z,mat=metal,rx=0,rz=0)=>{
+    const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,quality==='low'?8:16),mat);
+    m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=true;parts.push(m);
+  };
+  for(const [x,z] of [[40,-36],[45,-36]]){
+    for(const dx of [-1,1])for(const dz of [-1,1]){
+      slab(.16,2,.16,x+dx,z+dz,Y+7.8,metal,0,false);
+      slab(.38,.09,.38,x+dx,z+dz,Y+7.8,metal,0,false);
+    }
+    for(const dz of [-1,1]){
+      slab(2.3,.14,.17,x,z+dz,Y+9.6,metal,0,false);
+      const brace=slab(.095,2.67,.095,x,z+dz,Y+7.47,metal,0,false);
+      brace.rotation.z=dz*Math.PI/4;
+    }
+    roofCylinder(1.6,1.6,2.45,x,Y+11.05,z);
+    roofCylinder(1.42,1.6,.22,x,Y+12.38,z);
+    roofCylinder(1.6,1.32,.22,x,Y+9.72,z);
+    for(const yy of [10.0,12.1])roofCylinder(1.63,1.63,.065,x,Y+yy,z,rust);
+    roofCylinder(.37,.37,.11,x,Y+12.55,z,dark);
+    roofCylinder(.30,.30,.075,x,Y+12.63,z,metal);
+    roofCylinder(.09,.09,2.0,x+1.2,Y+8.8,z,rust);
+    roofCylinder(.13,.13,.065,x+1.2,Y+9.45,z,metal);
+  }
   for (let k = 0; k < 8; k++) slab(.12, 1.6, .12, 60 + (k % 2) * .9, -38 + (k > 3 ? .9 : 0), Y + 7.8 + Math.floor(k / 2) * 1.6, metal, 0, false);
   glows.push([60.5, Y + 14.4, -37.5, 0xff2a2a]);
   for (let k = 0; k < 4; k++) slab(2.4, .1, 1.4, 54 + k * 2.6, -26, Y + 8.4, dark, 0, false);
@@ -585,7 +609,21 @@ function medicalCentre(scene, colliders, quality='balanced') {
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
   const pad = new T.Mesh(new T.RingGeometry(6.2, 6.8, 48).rotateX(-Math.PI / 2), yellow); pad.position.set(55, YC + .03, 12); scene.add(pad);
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
-  for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) for (let k = 0; k < n; k++) slab(1.4, 1.1, 1.4, x + (k % 2) * 1.5, z + (k > 1 ? 1.5 : 0), YC - .1, k % 2 ? rust : metal);
+  // VEILLE evacuation freight: reinforced cases with separate corner posts, rails,
+  // panel ribs, handles and skids. Keep every authored footprint and cover height.
+  const crateTemplates=[metal,rust].map(body=>{
+    const model=createFunctionalProp(T,'crate-stack',{w:1.4,d:1.4,h:1.05,low:quality==='low',compact:quality==='low',M:{steel:metal,paintedMetal:body,wood:body,dark}});
+    const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+    const fitted=new T.Group();model.scale.set(1.4/size.x,1.1/size.y,1.4/size.z);
+    model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);fitted.add(model);
+    return fitted;
+  });
+  for (const [x,z,n] of [[38,22,3],[70,4,2],[44,28,2],[74,18,3],[36,0,2]]) for(let k=0;k<n;k++){
+    const px=x+(k%2)*1.5,pz=z+(k>1?1.5:0),model=crateTemplates[k%2].clone(true);
+    model.position.set(px,YC-.1,pz);model.updateMatrixWorld(true);
+    model.traverse(m=>{if(m.isMesh)parts.push(m);});
+    colliders.push({x:px,z:pz,hx:1.05,hz:1.05,ry:0,top:YC+1});
+  }
   // A VEILLE ambulance, burnt out, nose against the wall.
   const wreck=createRescueVehicle(T,{kind:'vsav',length:5,width:2.4,low:true,burnt:true});
   // Uniform fit within the pre-existing hull; keep wheels, glazing and cab visible.
@@ -593,7 +631,21 @@ function medicalCentre(scene, colliders, quality='balanced') {
   wreck.position.set(64,YC-.1,26);wreck.rotation.y=.3;scene.add(wreck);
   colliders.push({x:64,z:26,hx:2.5*fit,hz:1.2*fit,ry:.3,top:YC-.1+wreck.userData.vehicle.height*fit});
   // Floodlight poles at the corners of the court (dead).
-  for (const [x, z] of [[31.5, 30.5], [78.5, 30.5], [78.5, -4.5]]) { slab(.25, 7, .25, x, z, YC - .2, metal, 0, false); slab(1.6, .5, .4, x, z, YC + 6.6, dark, 0, false); }
+  for(const [x,z] of [[31.5,30.5],[78.5,30.5],[78.5,-4.5]]){
+    // Weathered tubular mast, bolted pedestal and two unpowered projector heads.
+    roofCylinder(.085,.14,6.8,x,YC+3.2,z,metal);
+    slab(.46,.12,.46,x,z,YC-.15,metal,0,false);
+    for(const dx of [-.15,.15])for(const dz of [-.15,.15])roofCylinder(.027,.027,.045,x+dx,YC-.008,z+dz,rust);
+    slab(1.6,.10,.12,x,z,YC+6.55,metal,0,false);
+    for(const dx of [-.48,.48]){
+      slab(.18,.28,.14,x+dx,z,YC+6.56,metal,0,false);
+      const heading=z>20?-1:1;
+      const housing=slab(.65,.35,.32,x+dx,z,YC+6.78,dark,0,false);
+      housing.rotation.x=heading*.16;
+      const lens=slab(.53,.25,.045,x+dx,z+heading*.17,YC+6.82,brokenGlass,0,false);
+      lens.rotation.x=heading*.16;
+    }
+  }
   for (const m of mergeStatic(parts)) scene.add(m);
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights, pink, cyan };
