@@ -1,4 +1,5 @@
 import {bevelBox} from './geo.js';
+import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,stairY} from './aegis-refuge-layout.js';
 import {createVX9Orbital} from './vx9-orbital.js';
@@ -280,6 +281,53 @@ export function createRefugeArt(T,materials,{low=false}={}){
   for(const d of [1.32,2.1])beam(steel,[x-.56,top-d,z],[x+.56,top-d,z],.038);
   disc(pink,x,top+.98,z,.073,.09);
  }
+ // Real ventilation modules, same positions as the recorded acoustic emitters.
+ for(const v of REFUGE_VENTS){
+  const {x,y,z}=v;
+  box(dark,x,y,z,1.28,.54,.65);
+  box(steel,x,y,z+.33,1.22,.48,.055);
+  box(rubber,x,y,z+.37,1.06,.34,.030);
+  for(let i=0;i<(low?5:9);i++)box(metal,x,y-.136+i*.272/((low?5:9)-1),z+.39,1.04,.020,.035);
+  for(const dx of [-.52,.52])for(const dy of [-.19,.19])box(metal,x+dx,y+dy,z+.405,.045,.045,.025);
+  for(const dx of [-.42,.42])beam(steel,[x+dx,y+.27,z],[x+dx,v.deck+3.86,z],.037);
+  beam(metal,[x,y+.28,z-.05],[x,v.deck+3.82,z-.05],.15);
+  box(safety,x+.46,y-.18,z+.401,.055,.045,.022);
+ }
+ // Rim beams are tied into the existing deck thickness, with bolted splice
+ // plates and support brackets outside the walkable volume.
+ for(const deck of REFUGE_DECKS.slice(1)){
+  const {x1,x2,z1,z2,y}=deck,w=x2-x1;
+  for(const z of [z1+.09,z2-.09]){
+   box(steel,(x1+x2)/2,y-.31,z,w,.20,.15);
+   for(let x=x1+.55;x<x2-.4;x+=3.2){
+    box(metal,x,y-.30,z,.24,.25,.19);
+    for(const dx of [-.075,.075])for(const dy of [-.07,.07])box(dark,x+dx,y-.30+dy,z+.105,.027,.027,.024);
+   }
+  }
+ }
+ // Functional details above existing worktops: kitchen equipment, reading
+ // lamps, communications desk and mission terminal cable connections.
+ const kitchenY=social+1.12;
+ for(const x of [14.4,21.8]){
+  box(steel,x,kitchenY+.21,17.4,.62,.42,.58);
+  box(dark,x,kitchenY+.23,17.71,.49,.28,.035);
+  box(metal,x,kitchenY+.08,17.75,.42,.045,.08);
+  for(let i=0;i<3;i++)disc(dark,x-.18+i*.16,kitchenY+.43,17.4,.04,.035);
+ }
+ for(const [x,z,y,h] of [[15,21.8,upper,.82],[23,21.25,upper,.90],[-24.65,34.55,service,.98]]){
+  const bx=x-.80,by=y+h;
+  disc(steel,bx,by+.025,z,.13,.05);
+  beam(metal,[bx,by+.05,z],[bx,by+.43,z-.16],.026);
+  beam(metal,[bx,by+.43,z-.16],[bx+.23,by+.51,z],.025);
+  put(coneG,dark,bx+.23,by+.47,z,.18,.13,.18);
+  disc(warm,bx+.23,by+.405,z,.12,.022);
+ }
+ // Cable trays are anchored to the rear structural wall above head height.
+ for(const deck of [social,service]){
+  beam(steel,[-25.5,deck+3.55,13.25],[25.5,deck+3.55,13.25],.065);
+  beam(dark,[-25.5,deck+3.43,13.28],[25.5,deck+3.43,13.28],.045);
+  for(let x=-25;x<26;x+=2.5)box(metal,x,deck+3.50,13.25,.12,.32,.18);
+ }
  // Porous rock shoulders continue around the visible cutaway. They sit outside
  // the playable outline and keep the refuge buried rather than floating.
  const rockGeos=Array.from({length:5},(_,style)=>{
@@ -427,7 +475,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:1,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:2,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
