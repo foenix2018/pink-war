@@ -18,6 +18,7 @@ import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m15-layout.js';
+import {createIndustrialDoor} from './industrial-door.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M15 — Les quatre enfants / massif PINK';scene.add(root);
@@ -90,9 +91,11 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  for(const r of L.ROOMS){const y=r.height;if(r.id!=='pods')box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');if(r.id!=='pods')for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],r.id==='lab'?'blue':'warm');}const name={lab:'BLOC B2 / BIO-RECHERCHE',archives:'ARCHIVES PINK',pods:'PHASE ENFANTS',data:'CENTRE DE DONNÉES',destruct:'RÉACTEUR / CONTRÔLE'}[r.id];const sw=Math.min(r.w-3,16);for(const q of [-1,1]){box(r.x+q*sw*.40,y+r.h+.82,r.z+r.d/2+.08,.18,1.56,.21,'steel');box(r.x+q*sw*.40,y+r.h+.38,r.z+r.d/2-.24,.28,.16,.80,'dark');}box(r.x,y+r.h+.9,r.z+r.d/2+.16,sw,.20,.18,'steel');sign(name,r.x,y+r.h+.9,r.z+r.d/2+.30,sw,1.6,'#9ee9ff',{faction:'ordre',sub:r.id==='pods'?'ACCÈS SOUS AUTORISATION':'SITE DE RECHERCHE PINK'});}
  // Opaque structural walls match the original full-height collision volumes.
- for(const p of L.WALLS){const {x,z,y,w,d,h}=p;box(x,y+h/2,z,w,h,d,'concrete');
+ for(const p of [...L.WALLS,...L.ACCESS_JAMBS]){const {x,z,y,w,d,h}=p;box(x,y+h/2,z,w,h,d,'concrete');
   box(x,y+.24,z,w+.035,.38,d+.035,'dark');box(x,y+h-.24,z,w+.04,.28,d+.04,'steel');
  }
+ const accessDoor=createIndustrialDoor(T,root,L.ACCESS_DOOR,{low:compact,materials:{steel:mats.steel,dark:mats.dark,paint:mats.yellowPaint}});
+ sign('SAS B2 / CONTRÔLE ORDRE',-110,12.25,90.25,4.2,.52,'#9ee9ff',{faction:'ordre'});
  const authoredSpaces=spacePlan();renderM15Spaces(authoredSpaces,{box,beam,sign,light,compact});
  // Functional equipment, no random objects in the path.
  geo.profiledCover=coverGeometry(T);
@@ -330,7 +333,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=!val;v.indicatorMat.color.setHex(val?0x74ffb7:0x50cfff);v.indicatorMat.emissive.setHex(val?0x74ffb7:0x50cfff);}}}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
  const rf=resonanceFrame(t,resonanceAmount);
  syncLight.intensity=rf.pulse*26;
  syncNodes.forEach((o,i)=>{const wave=Math.max(0,1-Math.abs(i/11-rf.travel)*4);o.material.emissiveIntensity=.20+rf.arch*(.9+wave*1.8);});
