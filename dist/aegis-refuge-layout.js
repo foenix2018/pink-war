@@ -117,6 +117,9 @@ for(const [i,x] of [11.3,14.9,18.55].entries())prop('racks-'+i,x,21.8,service,1.
 prop('palette-evac',17.6,30.4,service,1.12,1.53,1.24,'pallet');
 prop('sortie-pupitre',25.5,23.75,service,.92,.78,1.22,'console');
 export const REFUGE_STRUCTURE=Object.freeze(structures);
+// The four chairs around each dining table are visible separate bodies.
+// Keep this shared placement data independent of the furniture renderer.
+export const REFUGE_DINING_CHAIRS=Object.freeze(REFUGE_STRUCTURE.filter(a=>a.kind==='dining').flatMap(a=>[-1,1].flatMap(i=>[-1,1].map(j=>Object.freeze({id:a.id+'-chair-'+i+'-'+j,table:a.id,x:a.x+i*a.w*.27,z:a.z+j*(a.d*.5+.35),y:a.y,side:j,w:.43,d:.44,h:.90})))));
 
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
 export function stairAt(x,z){return REFUGE_STAIRS.find(s=>Math.abs(x-s.x)<=s.width/2+1e-6&&z>=s.z0-1e-6&&z<=s.z1+1e-6);}
@@ -137,6 +140,7 @@ export function extendRefugeLayout(layout){
  layout.doors.push(...REFUGE_DOORS);
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
  for(const s of REFUGE_STAIRS){
   const run=(s.z1-s.z0)/s.steps;
