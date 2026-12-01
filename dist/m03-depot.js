@@ -1,5 +1,7 @@
 import {installWallFinish} from './architecture-finish.js';
 import {createFunctionalProp} from './functional-props.js';
+import {createCargoContainer} from './m03-industrial-models.js';
+import {Assembly,matrix} from './geo.js';
 // MISSION 03 — the three added places, drawn to match their collision boxes in m03-layout.js:
 //  · the Directoire logistics depot (interior of the east warehouse): steel-clad shell with a dock door on the avenue,
 //    polished slab with painted aisles, pallet racks loaded with boxes, containers, crates, roof trusses, high-bay
@@ -14,6 +16,40 @@ export const M03_MODEL_FILES = Object.freeze({ line: 'factory_line', module: 'de
 
 function canvasTexture(T, w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+
+// Fit the same detailed ISO freight model used at the station to the existing depot collision envelope.
+export function createDepotContainer(T,o,M,low=false,body=M.contA){
+  const model=createCargoContainer(T,{length:o.hx*2,width:o.hz*2,height:o.height,M:{...M,galva:M.steel},low,body});
+  const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+  const fitted=new T.Group(); fitted.name='M03 / conteneur ISO du dépôt';
+  model.scale.set(o.hx*2/size.x,o.height/size.y,o.hz*2/size.z);
+  model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
+  fitted.add(model); fitted.position.set(o.x,o.y||0,o.z);return fitted;
+}
+
+// Sealed energy cartridges: cylindrical housings, metal collars and recessed status lenses.
+// Keep the old pallet footprint and height; merge the fixed parts by material.
+export function createEnergyCellPallets(T,cell,M,low=false){
+  const root=new T.Group();root.name='M03 / cartouches énergétiques du convoi';
+  const a=new Assembly(),radial=low?8:16;
+  const cylinder=(mat,x,y,z,r,h)=>{const g=new T.CylinderGeometry(r,r,h,radial);a.add(g,mat,matrix([x,y,z]),false);g.dispose();};
+  const box=(mat,x,y,z,w,h,d)=>{const g=new T.BoxGeometry(w,h,d);a.add(g,mat,matrix([x,y,z]),false);g.dispose();};
+  for(const dz of [-1.6,1.6]){
+    const x=cell.x+1.3,z=cell.z+dz;
+    for(const dx of [-.39,0,.39])box(M.wood,x+dx,.035,z,.15,.07,1);
+    for(const zz of [-.41,-.14,.14,.41])box(M.wood,x,.105,z+zz,1.1,.07,.18);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+      const px=x-.36+i*.34,pz=z-.33+j*.32;
+      cylinder(M.dark,px,.405,pz,.115,.53);
+      cylinder(M.steel,px,.18,pz,.135,.08);
+      cylinder(M.steel,px,.64,pz,.135,.07);
+      cylinder(M.trafo,px,.685,pz,.13,.02);
+      cylinder(M.cell,px,.699,pz,.08,.008);
+      if(!low)cylinder(M.steel,px,.39,pz,.124,.035);
+    }
+  }
+  a.build(root);for(const item of a.items)item.geometry.dispose();a.items.length=0;return root;
+}
 
 export function createAddedPlaces(T, root, { low = false, rich = false, models = true, fetchImpl = globalThis.fetch } = {}) {
   const group = new T.Group(); group.name = 'M03 / dépôt, poste électrique, cour de rétention'; root.add(group);
@@ -87,14 +123,13 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z1 - .16, z1 - .06); solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z2 + .06, z2 + .16);
   }
   // Containers and crates.
-  obstacles.filter(o => o.kind === 'container' && o.x > D.x1 && o.x < D.x2 && o.z > D.z1 && o.z < D.z2).forEach((o, i) => { const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
-    solid(i ? M.contB : M.contA, x1, x2, .12, o.height, z1, z2, 2.4); for (const x of [x1 + .07, x2 - .07]) for (const z of [z1 + .07, z2 - .07]) solid(M.steel, x - .09, x + .09, 0, o.height + .04, z - .09, z + .09);
-    for (const k of [-.5, .5]) solid(M.dark, o.x + k - .02, o.x + k + .02, .3, o.height - .3, z2, z2 + .04); });
+  obstacles.filter(o => o.kind === 'container' && o.x > D.x1 && o.x < D.x2 && o.z > D.z1 && o.z < D.z2).forEach((o,i) => {
+    group.add(createDepotContainer(T,o,M,low,i?M.contB:M.contA));
+  });
   for (const o of obstacles.filter(o => o.look === 'depot-crate')) { const model=createFunctionalProp(T,'crate-stack',{w:o.hx*2,d:o.hz*2,h:o.height,low,M:{...M,paintedMetal:M.cardboard}});model.position.set(o.x,0,o.z);group.add(model); }
   // The convoy's energy cells behind the control: two pallets of glowing cells.
   const cell = INTERACTIONS.find(i => i.id === 'cellules');
-  for (const dz of [-1.6, 1.6]) { const x = cell.x + 1.3, z = cell.z + dz; solid(M.wood, x - .55, x + .55, 0, .14, z - .5, z + .5);
-    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { solid(M.dark, x - .5 + a * .34, x - .22 + a * .34, .14, .7, z - .46 + b * .32, z - .2 + b * .32); solid(M.cell, x - .46 + a * .34, x - .26 + a * .34, .7, .72, z - .42 + b * .32, z - .24 + b * .32); } }
+  group.add(createEnergyCellPallets(T,cell,M,low));
   lights.push({ x: cell.x + 1.2, y: 1, z: cell.z, color: 0x5fe0f0, intensity: 8, range: 7 });
 
   // ---------- Reconditioning plant ----------
