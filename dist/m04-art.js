@@ -54,11 +54,11 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // Photo-scanned station surfaces and the plant equipment models (m04-station.js).
   const station = createStationKit(T, root, { low }), S = station.M;
   const M = {
-    concrete: S.precast, slab: S.slab, asphalt: tiled(CC('vesper-asphalt'), 0x6c7076, .55, .1, 4),
+    concrete: S.precast, slab: S.slab, asphalt: tiled('./assets/cc0/asphalt_03_diff_'+(low?'512':'1k')+'.jpg', 0x6c7076, .55, .025, 4),
     plate: S.plate, grid: S.tread, shutter: S.shutter,
     panel: tiled(L9('long_white_tiles'), 0xc7ced8, .4, .2, 1.6), antiSkid: S.antiSlip, corrugated: S.cladding, raised: Object.assign(S.raised, { userData: { tile: 1.2 } }),
-    steel: tiled(CC('vesper-steel'), 0x9aa3ad, .35, .8, 2),
-    blue: std(0x1d4f8c, .45, .4), yellow: std(0xe0b21e, .5, .2), dark: std(0x161b24, .5, .6), black: std(0x0b0d10, .6, .3), white: std(0xdfe3e8, .4, .2), rust: std(0x6e4530, .8, .4),
+    steel: tiled(L9('metal_plate'), 0x9aa3ad, .48, .72, 2),
+    blue: tiled(CC('rusty_painted_metal'),0x365985,.72,.28,1.8), yellow: tiled(CC('rusty_painted_metal'),0xe0b21e,.72,.22,1.8), dark: std(0x161b24, .5, .6), black: std(0x0b0d10, .6, .3), white: std(0xdfe3e8, .4, .2), rust: tiled(L9('green_metal_rust'),0x8e6953,.84,.35,1.6),
     glass: std(0x6f8fb0, .05, .6, { transparent: true, opacity: .3 }),
     ledBlue: glow(0x4aa8ff), ledCyan: glow(0x5fe0f0), ledYellow: glow(0xffc23a), ledMagenta: glow(0xff3fb4), ledRed: glow(0xff3328), ledWhite: glow(0xe8f2ff), screen: glow(0x2a7fd0)
   };
