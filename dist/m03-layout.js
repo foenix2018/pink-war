@@ -104,12 +104,12 @@ function depotZone() {
 export const RETENTION_MODULES = Object.freeze([{ x1: 60, x2: 68, z1: 60, z2: 63.6 }, { x1: 50, x2: 58, z1: 50, z2: 53.6 }].map(o => Object.freeze(o)));
 function retentionZone() { return RETENTION_MODULES.map(m => box('module', m.x1, m.x2, m.z1, m.z2, 0, 2.9, { surface: 'metal', look: 'retention' })); }
 export const MOVABLE = Object.freeze({
-  barriere: Object.freeze(at('boom', 0, -34, 9, .3, 1.25, { surface: 'metal', movable: 'barriere' })),
-  remorque: Object.freeze(at('trailer', 80, -51, 6.5, 1.4, 3.6, { surface: 'metal', movable: 'remorque' }))
+  barriere: Object.freeze(at('boom', 0, -34, 9, .3, 1.25, { surface: 'metal', movable: 'barriere',doorId:'barriere' })),
+  remorque: Object.freeze(at('trailer', 80, -51, 6.5, 1.4, 3.6, { surface: 'metal', movable: 'remorque',doorId:'remorque' }))
 });
 export function extraObstacles({ open = [] } = {}) {
   const gone = new Set(open);
-  return [...sectorFixes(), ...depotZone(), ...factoryZone(), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS,...STREET_BLADES.map(([x,y,z])=>at('sign-post',x+Math.sign(x)*.65,z,.1,.1,y+1.1,{surface:'metal'})),...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
+  return [...sectorFixes(), ...depotZone(), ...factoryZone(), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS,...STREET_BLADES.map(([x,y,z])=>at('sign-post',x+Math.sign(x)*.65,z,.1,.1,y+1.1,{surface:'metal'})),...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque',doorId:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 // Barrier posts of the ORDRE checkpoint stay; pedestrians pass along the pavements (x ±11).
 export const CHECKPOINT_POSTS = Object.freeze([at('post', -9.6, -34, .35, .35, 1.6, { surface: 'metal' }), at('post', 9.6, -34, .35, .35, 1.6, { surface: 'metal' })]);

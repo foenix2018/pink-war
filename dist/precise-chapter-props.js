@@ -55,3 +55,14 @@ export function detailedCampaignProp(p){
  }
  return compound(k,parts,{id:p.id,navPad:.12,surface:'metal',modelFamily:k,preciseParts:true});
 }
+
+export function ligne9DetailedProp(b){
+ const {x,z,y=0,height:h,hx}=b,parts=[];
+ if(b.kind==='bollard'){
+  parts.push(disc('bollard-body',x,y+h/2,z,.14,h),box('bollard-band',x,y+h-.17,z,.3,.06,.3));
+ }else if(b.kind==='parapet'){
+  for(let px=x-hx;px<=x+hx+1e-6;px+=1.2)parts.push(box('parapet-post',px,y+h/2,z,.06,h,.06));
+  parts.push(box('parapet-top',x,y+h-.02,z,hx*2,.06,.08),box('parapet-middle',x,y+.52,z,hx*2,.04,.04));
+ }else return b;
+ return {...b,parts,partBounds:false,preciseParts:true};
+}

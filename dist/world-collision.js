@@ -244,3 +244,15 @@ export function heightfieldHit(start,end,height,{min,step}) {
     previous=t;gap=nextGap;
   }
 }
+
+export function vehicleFootprintHits(body,b){
+ if(!solidCollider(b)||b.walkableSurface)return false;
+ if(Array.isArray(b.parts))return b.parts.some(p=>vehicleFootprintHits(body,p));
+ const actor={x:body.x,z:body.z,elevation:body.y||0,bodyHeight:body.height};
+ if(!bodyOverlapsHeight(actor,b))return false;
+ b=horizontalSlice(b,actor);if(!b)return false;
+ const a=colliderYaw(body),q=colliderYaw(b),A=[[Math.cos(a),-Math.sin(a)],[Math.sin(a),Math.cos(a)]],B=[[Math.cos(q),-Math.sin(q)],[Math.sin(q),Math.cos(q)]],dx=b.x-body.x,dz=b.z-body.z;
+ if(b.shape==='disc'){const u=Math.abs(dx*A[0][0]+dz*A[0][1]),v=Math.abs(dx*A[1][0]+dz*A[1][1]);return Math.hypot(Math.max(0,u-body.hx),Math.max(0,v-body.hz))<b.hx;}
+ const projection=(axes,sizes,axis)=>axes.reduce((v,p,i)=>v+sizes[i]*Math.abs(p[0]*axis[0]+p[1]*axis[1]),0);
+ return [...A,...B].every(axis=>Math.abs(dx*axis[0]+dz*axis[1])<projection(A,[body.hx,body.hz],axis)+projection(B,[b.hx,b.hz],axis));
+}

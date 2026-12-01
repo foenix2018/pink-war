@@ -1,3 +1,4 @@
+import {m03MovingSnapshot} from './m03-movable-physics.js';
 import { createChapterHorizon } from './chapter-horizon.js';
 import {createServiceInfrastructure,WORKSHOP_EQUIPMENT,STREET_BLADES,createStreetSignSupports} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -440,6 +441,7 @@ export function createM03Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   return {
     root, M, build, openPortal,
+    doorColliders(){return m03MovingSnapshot(movable,MOVABLE);},
     update(t, dt, eye, player, { van = null, beaconOff = false, crank = false } = {}) {
       const e = eye.position;
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);

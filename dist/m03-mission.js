@@ -1,3 +1,4 @@
+import {vehicleFootprintHits} from './world-collision.js';
 // MISSION 03 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
 // Ligne 9). Stages in m03-layout.js; the medical van follows VAN_PATH, waits at each stop until its stage clears the
 // way, waits for the player (leash) and for the machines in front of it, and loses integrity while machines sabotage
@@ -85,7 +86,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
     const nx=van.x+dx/(d||1)*stepLen,nz=van.z+dz/(d||1)*stepLen,c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
     const hx=c*L.VAN.halfWidth+s*L.VAN.halfLength,hz=c*L.VAN.halfLength+s*L.VAN.halfWidth;
     // Sweep the complete vehicle hull, including rotation and roof clearance.
-    if(collisions.some(o=>o!==van.obstacle&&!o.walkableSurface&&(o.y||0)<L.VAN.height&&(o.y||0)+o.height>.3&&segmentBox({x:van.x,y:.5,z:van.z},{x:nx,y:.5,z:nz},{...o,y:0,height:1,hx:o.hx+hx,hz:o.hz+hz})!==null)){van.waiting='passage';return;}
+    if(collisions.some(o=>o!==van.obstacle&&[.5,1].some(t=>vehicleFootprintHits({x:van.x+(nx-van.x)*t,z:van.z+(nz-van.z)*t,y:.30,hx:L.VAN.halfWidth,hz:L.VAN.halfLength,height:L.VAN.height-.30,collisionYaw:yaw},o)))){van.waiting='passage';return;}
     const px=p.x-nx,pz=p.z-nz,localX=px*Math.cos(yaw)-pz*Math.sin(yaw),localZ=px*Math.sin(yaw)+pz*Math.cos(yaw);
     if((p.elevation||0)<L.VAN.height&&Math.hypot(Math.max(0,Math.abs(localX)-L.VAN.halfWidth),Math.max(0,Math.abs(localZ)-L.VAN.halfLength))<.58){van.waiting='passage';return;}
     van.yaw=yaw;van.x=nx;van.z=nz;van.moving=stepLen>0;
