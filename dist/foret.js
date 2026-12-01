@@ -1,3 +1,5 @@
+import {createRescueVehicle} from './rescue-vehicle-detail.js';
+import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
@@ -478,7 +480,19 @@ function ruins(scene, colliders) {
   block(12, 5.5, .8, mx, mz - 5); block(5, 3.2, .8, mx - 3.5, mz + 5); block(3, 6.2, .8, mx + 4.5, mz + 5);
   block(.8, 4.4, 10, mx - 6, mz); block(.8, 2.2, 6, mx + 6, mz - 2);
   block(3, .6, 2, mx + 2, mz + 1.5, null, .4,stone,true); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9,stone,true); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2,stone,true);
-  const wheel = new T.Mesh(new T.TorusGeometry(2.4, .25, 6, 18), new T.MeshStandardMaterial({ color: 0x4b3a2a, roughness: .9 })); wheel.position.set(mx - 7.4, terrainHeight(mx - 7, mz) + 2, mz + 1); wheel.rotation.set(0, Math.PI / 2, .3); group.add(wheel);
+  // Mill wheel: twin timber rims, real radial spokes, paddles, iron hub and axle.
+  // Keep the original radius and centre so the assembly stays at the mill wall.
+  const wheelY=terrainHeight(mx-7,mz)+2,wx=mx-7.4,wz=mz+1;
+  const timber=new T.MeshStandardMaterial({color:0x49392a,roughness:.94});
+  const iron=new T.MeshStandardMaterial({color:0x625448,roughness:.84,metalness:.45});
+  const wheelPart=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;group.add(m);return m;};
+  for(const q of [-1,1]){
+    wheelPart(new T.TorusGeometry(2.4,.15,6,24),timber,wx+q*.38,wheelY,wz,0,Math.PI/2);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;wheelPart(new T.BoxGeometry(.14,2.08,.14),timber,wx+q*.38,wheelY+Math.cos(a)*1.12,wz+Math.sin(a)*1.12,a);}
+  }
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;wheelPart(new T.BoxGeometry(.91,.18,.42),timber,wx,wheelY+Math.cos(a)*2.28,wz+Math.sin(a)*2.28,a);}
+  wheelPart(new T.CylinderGeometry(.35,.35,1.12,12),iron,wx,wheelY,wz,0,0,Math.PI/2);
+  wheelPart(new T.CylinderGeometry(.12,.12,2.0,12),iron,wx+.18,wheelY,wz,0,0,Math.PI/2);
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
     const dx = a.x1 - a.x0, dz = a.z1 - a.z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, ry = -Math.atan2(dz, dx), span = L / a.piers;
@@ -567,7 +581,11 @@ function medicalCentre(scene, colliders) {
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
   for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) for (let k = 0; k < n; k++) slab(1.4, 1.1, 1.4, x + (k % 2) * 1.5, z + (k > 1 ? 1.5 : 0), YC - .1, k % 2 ? rust : metal);
   // A VEILLE ambulance, burnt out, nose against the wall.
-  slab(5, 2.2, 2.4, 64, 26, YC - .1, new T.MeshStandardMaterial({ color: 0x8a8278, roughness: .9 }), .3); slab(1.6, 1.5, 2.3, 61.6, 26.7, YC + .1, dark, .3, false);
+  const wreck=createRescueVehicle(T,{kind:'vsav',length:5,width:2.4,low:true,burnt:true});
+  // Uniform fit within the pre-existing hull; keep wheels, glazing and cab visible.
+  const fit=Math.min(1,2.2/(wreck.userData.vehicle.height||2.2));wreck.scale.setScalar(fit);
+  wreck.position.set(64,YC-.1,26);wreck.rotation.y=.3;scene.add(wreck);
+  colliders.push({x:64,z:26,hx:2.5*fit,hz:1.2*fit,ry:.3,top:YC-.1+wreck.userData.vehicle.height*fit});
   // Floodlight poles at the corners of the court (dead).
   for (const [x, z] of [[31.5, 30.5], [78.5, 30.5], [78.5, -4.5]]) { slab(.25, 7, .25, x, z, YC - .2, metal, 0, false); slab(1.6, .5, .4, x, z, YC + 6.6, dark, 0, false); }
   for (const m of mergeStatic(parts)) scene.add(m);
