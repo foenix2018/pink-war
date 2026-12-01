@@ -1,0 +1,148 @@
+{
+  "policy": "No empty playable zone; production approval requires real per-zone screenshots, navigation/combat review, and mobile review. Preview compilation is not acceptance.",
+  "levels": [
+    {
+      "chapter": 1,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 2,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 3,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 4,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 5,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 6,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 7,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 8,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 9,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 10,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 11,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 12,
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 13,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 14,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 15,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 16,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 17,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 18,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 19,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": 20,
+      "state": "structure-updated-visual-review-pending",
+      "evidence": [],
+      "reviewer": null
+    },
+    {
+      "chapter": "planque",
+      "state": "zone-audit-pending",
+      "evidence": [],
+      "reviewer": null
+    }
+  ],
+  "unresolved": [
+    {
+      "chapter": 14,
+      "sector": "pink",
+      "reason": "Protect existing core machinery and mission; bespoke interior redesign required"
+    },
+    {
+      "chapter": 16,
+      "sector": "access",
+      "reason": "Existing sas geometry leaves no safe footprint"
+    },
+    {
+      "chapter": 20,
+      "sector": "sector-7",
+      "reason": "Existing story fixtures/gates; bespoke redesign required"
+    }
+  ]
+}
