@@ -443,6 +443,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     }
   }catch(error){onFailure(error);throw error;}
   onProgress(.98,'Rendu du secteur validé');
+  let qaCaptureActive=false;
   const api={
     get view(){return effectiveView();},get viewReady(){return !!rig&&!xr?.active;},
     setView(next){if(xr?.active)return false;const selected=normalizeView(next);if(selected==='third'&&!rig)return false;view=selected;savePreferredView(view);syncCamera(getState(),0);return true;},
@@ -478,7 +479,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     update(dt){update(dt,getState());},
     draw(t){
       if(xr.active)return;
-      if(pending)return;const s=getState(),frameDt=Math.min(.05,t-lastTime||.016);syncCamera(s,frameDt);lastTime=t;gate.mesh.rotation.z=t*.052;
+      if(pending||qaCaptureActive)return;const s=getState(),frameDt=Math.min(.05,t-lastTime||.016);syncCamera(s,frameDt);lastTime=t;gate.mesh.rotation.z=t*.052;
       skillMenu.setVisible(ready&&!completed&&!journalOpen&&game.player.hp>0);
       torch.visible=s.flashlight!==false;
       const shadows=s.shadows!==false;
@@ -489,7 +490,28 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     },
     // QA hooks (?debug=1): move the player, clear machines, advance the mission clock.
     debug:params.has('debug')?{game,teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
-      face(heading){onHeading(heading);},clear(){game.enemies.length=0;game.toSpawn=0;},skip(seconds){game.time+=seconds;},god(){game.invulnerable=1e9;},
+      face(heading){onHeading(heading);},
+      async captureCar(){
+        if(extArt.stats().cc0Car!=='loaded')throw Error('CC0 car not loaded');
+        if(!renderer.isWebGLRenderer)throw Error('WebGL capture required');
+        qaCaptureActive=true;
+        const previousPosition=camera.position.clone(),previousQuaternion=camera.quaternion.clone(),gunVisible=gun?.visible;
+        try{
+          const deadline=performance.now()+20000;
+          while(pending&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
+          if(pending)throw Error('Renderer busy');
+          // Actual level camera; no proxy or generated illustration.
+          camera.position.set(-85.8,2.35,44.7);camera.lookAt(-91,.72,40);
+          camera.updateMatrixWorld(true);
+          if(gun)gun.visible=false;
+          renderer.render(scene,camera);
+          return renderer.domElement.toDataURL('image/png');
+        }finally{
+          camera.position.copy(previousPosition);camera.quaternion.copy(previousQuaternion);
+          if(gun)gun.visible=gunVisible;
+          qaCaptureActive=false;
+        }
+      },clear(){game.enemies.length=0;game.toSpawn=0;},skip(seconds){game.time+=seconds;},god(){game.invulnerable=1e9;},
       use(id){const it=EXTENSION_INTERACTIONS.find(i=>i.id===id);if(it){Object.assign(game.player,{x:it.x,z:it.z,elevation:0,grounded:true});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);}const done=onInteract();return done;},
       // Synchronous close for scripted QA (the dialog's close event can lag behind a slow software renderer).
       closeJournal(){const d=document.getElementById('m01-journal');if(d){d.close();d.remove();}if(journalOpen){journalOpen=false;game.state='playing';}}}:null,

@@ -17,11 +17,14 @@ try{
    await page.evaluate(()=>{const d=window.__PINK_VESPER.debug;d.god();d.clear();d.teleport(-91,46);d.face(0);});
    await page.waitForTimeout(1500);
    const s=await page.evaluate(()=>window.__PINK_VESPER.snapshot());
-   await page.locator('canvas#view').screenshot({path:out+'/'+quality+'.png',timeout:30000});
+   const png=await page.evaluate(()=>window.__PINK_VESPER.debug.captureCar());
+   if(!png.startsWith('data:image/png;base64,')||png.length<4000)throw Error('Invalid captured frame');
+   await writeFile(out+'/'+quality+'.png',Buffer.from(png.split(',')[1],'base64'));
    if(errors.length)throw Error(errors.join('; '));
    results.push({quality,backend:s.backend,car:s.extension.art.cc0Car,position:s.position,passed:true});
-  }catch(e){results.push({quality,error:String(e),errors,passed:false});await page.screenshot({path:out+'/'+quality+'-error.png'}).catch(()=>{});}
+  }catch(e){console.error(quality,e,errors);results.push({quality,error:String(e),errors,passed:false});}
   finally{await page.close();}
  }
 }finally{await browser.close();await writeFile(out+'/manifest.json',JSON.stringify(results,null,2));}
+console.log(JSON.stringify(results,null,2));
 if(results.some(r=>!r.passed))process.exitCode=1;
