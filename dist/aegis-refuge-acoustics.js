@@ -3,24 +3,37 @@ import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
 export const REFUGE_VENTS=Object.freeze([
- ['library','bibliotheque',18.6,upper,23.6,.035,8],
- ['briefing','briefing',-18.5,social,15.7,.045,12],
- ['canteen','canteen',18.2,social,17.0,.080,10],
- ['lounge','lounge',-18.5,social,35.8,.025,7],
- ['range','stand-access',-20,service,29.0,.055,9],
- ['armory','arsenal',-7.45,service,21.4,.045,9],
- ['outfits','equipement',4.15,service,21.4,.035,8],
- ['storage','logistique',14.85,service,21.4,.050,9],
- ['departure','depart',23.55,service,31.9,.045,8]
-].map(([id,room,x,deck,z,gain,r])=>Object.freeze({id,room,x,z,deck,y:deck+3.35,gain,r,kind:'vent'})));
+ // id, room, x, floor, mount face z, source gain, range
+ ['library','bibliotheque',12.6,upper,17,.035,8],
+ ['briefing','briefing',-18.5,social,13,.045,12],
+ ['canteen','canteen',18.2,social,16.3,.080,10],
+ ['lounge','lounge',-23.0,social,28.5,.025,7],
+ ['range','stand-access',-23.1,service,32.8,.055,9],
+ ['armory','arsenal',-7.45,service,20.8,.045,9],
+ ['outfits','equipement',4.15,service,20.8,.035,8],
+ ['storage','logistique',14.85,service,20.8,.050,9],
+ ['departure','depart',25.5,service,20.8,.045,8],
+ ['command','aegis-command',-19,upper,-11.55,.032,9],
+ ['intel','aegis-intel',-24,upper,2.25,.052,10],
+ ['medical','aegis-medical',19,upper,-11.55,.035,9],
+ ['engineering','aegis-engineering',24,upper,2.25,.055,10]
+].map(([id,room,x,deck,wallZ,gain,r])=>Object.freeze({id,room,x,z:wallZ+.48,wallZ:wallZ+.15,deck,y:deck+3.35,gain,r,kind:'vent'})));
+const wings=[
+ {id:'aegis-command',y:upper,bounds:[-26.8,-11.35,-11.15,-2.25]},
+ {id:'aegis-intel',y:upper,bounds:[-26.8,2.25,-11.15,11.35]},
+ {id:'aegis-medical',y:upper,bounds:[11.15,-11.35,26.8,-2.25]},
+ {id:'aegis-engineering',y:upper,bounds:[11.15,2.25,26.8,11.35]}
+];
 export function refugeRoom(p){
- const y=p?.elevation??0;
- const room=REFUGE_ROOMS.find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
- return room?.id||(stairAt(p.x,p.z)?'stairs':Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
+ if(!p)return 'circulation';
+ const y=p.elevation??0;
+ const flight=stairAt(p.x,p.z);if(flight&&Math.abs(y-(flight.high+(flight.low-flight.high)*(p.z-flight.z0)/(flight.z1-flight.z0)))<.35)return 'stairs';
+ const room=[...REFUGE_ROOMS,...wings].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
+ return room?.id||(Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
 }
 export function refugeSurface(p){
  const room=refugeRoom(p);
- return room==='stairs'||room==='circulation'||['arsenal','equipement','logistique','depart','stand-access'].includes(room)?'metal':'concrete';
+ return room==='stairs'||room==='circulation'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
 export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
  if(!p)return {shelter:1,sources:[]};
