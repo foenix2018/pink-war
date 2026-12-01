@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mix as m14} from '../dist/m14-acoustics.js';import {mix as m16} from '../dist/m16-acoustics.js';
+test('M14 cooling follows CONVERGENCE shutdown',()=>{const p={x:105,z:-134,elevation:68};assert.ok(m14(p).sources.some(s=>s.id==='convergence-cooling'));assert.ok(!m14(p,0,{done:['disrupt']}).sources.some(s=>s.id==='convergence-cooling'));});
+test('M16 quiet memorial and powered maintenance',()=>{const p={x:30,z:0,elevation:12};assert.ok(!m16(p).sources.some(s=>s.id==='maintenance-extraction'));assert.ok(m16(p,0,{done:['maintenance']}).sources.some(s=>s.id==='maintenance-extraction'));assert.equal(m16({x:-45,z:0,elevation:12}).sources.length,0);});
