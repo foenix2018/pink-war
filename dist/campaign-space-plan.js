@@ -2,7 +2,20 @@
 const distance=(p,x,z)=>Math.hypot(Math.max(0,Math.abs(x-p.x)-p.w/2),Math.max(0,Math.abs(z-p.z)-p.d/2));
 const overlaps=(a,b,pad=.0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.z-b.z)<(a.d+b.d)/2+pad&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const piece=(id,room,x,z,y,w,d,h,kind='partition')=>({id,room,x,z,y,w,d,h,kind});
-export function chapterSpaceCollisions(plan){return [...plan.walls,...plan.furniture].map(p=>({id:p.id,kind:'chapter-'+p.kind,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.10}));}
+import {renderCampaignSpaces} from './campaign-space-render.js';
+export function chapterSpaceCollisions(plan){
+ const walls=plan.walls.map(p=>({id:p.id,kind:'chapter-'+p.kind,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.10}));
+ const parts=[];
+ for(const [type,items] of [['door',plan.doors],['furniture',plan.furniture]])for(const p of items){
+  let i=0;
+  renderCampaignSpaces({walls:[],doors:type==='door'?[p]:[],furniture:type==='furniture'?[p]:[],rooms:[],shelters:[]},{compact:false,box(x,y,z,w,h,d,m){
+   // Use actual structural component bounds; thin decorative trim is non-solid.
+   if(Math.min(w,h,d)<.065)return;
+   parts.push({id:p.id+'-part-'+i++,kind:'chapter-'+(p.kind||type),x,z,y:y-h/2,hx:w/2,hz:d/2,height:h,navPad:.10});
+  },beam(){},sign(){},light(){},floors:[]});
+ }
+ return [...walls,...parts];
+}
 function theme(f,inside){
  const s=(f.label||f.id).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(/medical|stase|civils|secours/.test(s))return {type:'medical',labels:['SOINS / TRIAGE','ASSISTANCE / MATÉRIEL']};
