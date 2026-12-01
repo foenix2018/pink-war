@@ -1,3 +1,4 @@
+import {planM16Density,m16DensityCollisions} from './m16-density.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m16-memoires',PLAN={chapter:16,title:'Ce qui reste de nous'},Y=12,START={x:-150,z:105,y:12,yaw:0};
@@ -110,4 +111,6 @@ export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal(
  const service=planChapterSpaces({chapter:16,floors:TERRACES,rooms:[],base:[...baseBuildCollisions(),...chapterSpaceCollisions(authoredSpaceCache)],route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:[...INTERACTIONS,...EXPLORATION_LOGS],encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),sectorProfiles:{"archive-service":{"wanted":1,"theme":{"type":"archive","labels":["COUR DES ARCHIVES / RÉCEPTION"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"medical-service":{"wanted":1,"theme":{"type":"bench","labels":["MAINTENANCE MÉDICALE / FLUIDES"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"evac-service":{"wanted":1,"theme":{"type":"control","labels":["AEGIS / RÉCEPTION LOGISTIQUE"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]}}});
  for(const key of ['walls','doors','furniture','shelters','rooms','coverage','omitted'])authoredSpaceCache[key].push(...service[key]);
  }return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}
+let densityCache=null;
+export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();densityCache=planM16Density({FLOORS,TERRACES,BRIDGES,EXPLORATION,EXPLORATION_LOGS,INTERACTIONS,GUIDES,SUPPLIES,ENCOUNTERS,REINFORCEMENTS,createTraversal},[...baseBuildCollisions(),...chapterSpaceCollisions(spaces)],spaces);}return densityCache;}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())];}
