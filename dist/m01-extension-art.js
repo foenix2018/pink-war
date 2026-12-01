@@ -388,7 +388,29 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         box(M.concrete, x1, x2, 0, h, z1, z2);
         for (let y = 3; y < h; y += 3) { piece(M.black, x2 + .01, y - 1.6, o.z, .02, 1.3, 1.2); piece(M.steel, x2 + .5, y - .1, o.z, 1, .08, 1.8); piece(M.steel, x2 + 1, y - .1, o.z, .05, 1, 1.8); }
         sign(signTex('07', { bg: '#a3241c', w: 256, h: 256 }), x2 + .02, h - 1.4, o.z, Math.PI / 2, 1.4, 1.4); break;
-      case 'fuel-tank': { const c = cylinder(M.paintedMetal, o.x, 1.2, o.z, .85, d, { axis: 'z', segments: 20 }); piece(M.dark, o.x, 0, o.z - .8, w, .4, .3); piece(M.dark, o.x, 0, o.z + .8, w, .4, .3); sign(signTex(['GAZOLE', 'CUVE 07'], { bg: '#d8a91f', fg: '#16181a', w: 256, h: 128 }), o.x + .87, 1.3, o.z, Math.PI / 2, .9, .45); c.name = 'cuve'; break; }
+      case 'fuel-tank': {
+        // Horizontal diesel tank with dished ends, two saddles and a service manifold.
+        const r=Math.min(o.hx-.11,.78),cy=r+.37,span=d-.28;
+        cylinder(M.paintedMetal,o.x,cy,o.z,r,span-.44,{axis:'z',segments:low?14:24});
+        for(const s of [-1,1]){
+          const cap=new T.Mesh(new T.SphereGeometry(r,low?12:20,low?8:12),M.paintedMetal);
+          cap.scale.z=.22/r;cap.position.set(o.x,cy,o.z+s*(span-.44)/2);add(cap);
+          piece(M.dark,o.x,.035,o.z+s*d*.30,w-.09,.12,.43);
+          piece(M.steel,o.x,.12,o.z+s*d*.30,w-.33,.26,.23);
+          const band=new T.Mesh(new T.TorusGeometry(r+.015,.035,6,low?16:28),M.dark);band.position.set(o.x,cy,o.z+s*d*.24);add(band);
+        }
+        cylinder(M.steel,o.x,cy+r+.045,o.z-.65,.085,.09,{segments:12});
+        cylinder(M.dark,o.x,cy+r+.11,o.z-.65,.11,.06,{segments:12});
+        cylinder(M.steel,o.x+.34,cy+r-.04,o.z+.65,.035,.28,{axis:'x',segments:10});
+        cylinder(M.steel,o.x+.46,cy+r+.06,o.z+.65,.035,.19,{segments:10});
+        const vent=new T.Mesh(new T.CylinderGeometry(.065,.065,.045,12),M.dark);vent.position.set(o.x+.46,cy+r+.17,o.z+.65);add(vent);
+        const portZ=o.z+.95;
+        cylinder(M.steel,o.x+r-.02,.53,portZ,.055,.26,{axis:'x',segments:10});
+        const valve=new T.Mesh(new T.TorusGeometry(.105,.022,6,14),M.red);valve.rotation.y=Math.PI/2;valve.position.set(o.x+r+.07,.66,portZ);add(valve);
+        for(const i of [0,1,2]){const spoke=new T.Mesh(new T.BoxGeometry(.02,.17,.018),M.red);spoke.rotation.x=i*Math.PI/3;spoke.position.copy(valve.position);add(spoke);}
+        sign(signTex(['GAZOLE','CUVE 07'],{bg:'#d8a91f',fg:'#16181a',w:256,h:128}),o.x+r+.026,cy,o.z-.13,Math.PI/2,.83,.37);
+        break;
+      }
       case 'car': {
         const along=w>d;
         const vehicle=createCivilCar(T,{length:Math.max(w,d),width:Math.min(w,d),low,M});
@@ -397,14 +419,73 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         add(vehicle);break;
       }
       case 'generator': {
-        box(M.rust, x1, x2, .2, h, z1, z2); piece(M.dark, o.x, 0, o.z, w + .2, .2, d + .2);
-        for (let k = 0; k < 9; k++) piece(M.black, x1 + .3 + k * (w - .6) / 8, .6, z2 + .01, .06, h - 1, .02);
-        const ex = cylinder(M.steel, x1 + .5, h + .6, o.z, .14, 1.2); ex.name = 'échappement';
-        const fan = new T.Group(); fan.position.set(x2 + .02, h * .55, o.z); for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.BoxGeometry(.02, .9, .14), M.steel); b.rotation.x = k / 4 * Math.PI; fan.add(b); } add(fan); rotors.push(fan);
-        sign(signTex(['GROUPE ÉLECTROGÈNE', '125 kVA · STATION 07'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 128 }), o.x, 1.5, z1 - .01, Math.PI, 1.6, .4); break;
+        // Acoustic enclosure with skid, separate access leaves, radiator grille and silencer.
+        const base=.19,top=h-.15,front=z2-.075;
+        piece(M.dark,o.x,0,o.z,w-.04,.15,d-.04);
+        for(const z of [z1+.13,z2-.13])piece(M.steel,o.x,.025,z,w-.12,.17,.15);
+        box(M.rust,x1+.055,x2-.055,base,top,z1+.075,z2-.075);
+        piece(M.plate,o.x,top,o.z,w-.02,.12,d-.02);
+        const bay=(w-.28)/3;
+        for(let i=0;i<3;i++){
+          const xx=x1+.14+(i+.5)*bay;
+          piece(M.dark,xx,.27,front+.011,bay-.036,top-.32,.026);
+          piece(M.paintedMetal,xx,.31,front+.033,bay-.09,top-.40,.029);
+          for(const y of [.48,top-.22])piece(M.steel,xx-bay*.39,y,front+.054,.065,.10,.018);
+          piece(M.dark,xx+bay*.29,.94,front+.066,.15,.035,.026);
+          if(i!==1){
+            for(let k=0;k<(low?7:13);k++)piece(M.dark,xx, .44+k*(top-.78)/(low?6:12),front+.053,bay*.60,.036,.014);
+          }else{
+            piece(M.dark,xx,1.21,front+.056,.43,.32,.034);
+            piece(M.screenOff,xx-.04,1.37,front+.078,.22,.11,.008);
+            for(const j of [-1,0,1])piece(j===1?M.redGlow:M.green,xx+j*.10,1.27,front+.083,.035,.035,.011);
+          }
+        }
+        // Radiator fan housed behind a protective grille, retaining the existing powered rotor.
+        const fan = new T.Group();fan.position.set(x2-.025,h*.53,o.z);
+        for(let k=0;k<5;k++){const b=new T.Mesh(new T.BoxGeometry(.021,.76,.13),M.steel);b.rotation.x=k*Math.PI/5;fan.add(b);}add(fan);rotors.push(fan);
+        const guard=new T.Mesh(new T.TorusGeometry(.43,.025,6,low?16:26),M.dark);guard.rotation.y=Math.PI/2;guard.position.set(x2-.005,h*.53,o.z);add(guard);
+        for(let k=-4;k<=4;k++)piece(M.steel,x2-.005,h*.53-.41+k*.092,o.z,.022,.021,Math.sqrt(Math.max(.01,.43*.43-(k*.092-.04)**2))*1.86);
+        cylinder(M.steel,x1+.48,h-.10,o.z,.11,.36,{segments:14});
+        cylinder(M.dark,x1+.48,h+.09,o.z,.17,.18,{segments:14});
+        sign(signTex(['GROUPE ÉLECTROGÈNE','125 kVA · STATION 07'],{bg:'#d8a91f',fg:'#16181a',w:512,h:128}),o.x,1.47,z1-.003,Math.PI,1.52,.38);
+        break;
       }
-      case 'day-tank': box(M.paintedMetal, x1, x2, 0, h, z1, z2); cylinder(M.steel, o.x + .4, 1.4, o.z, .04, 1.4, { axis: 'x' }); break;
-      case 'switchboard': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = -1; k <= 1; k++) piece(k ? M.amber : M.redGlow, x2 + .01, h * .8, o.z + k * .4, .02, .05, .05); break;
+      case 'day-tank': {
+        // Bunded day tank with a real fill neck, level indicator, drain and support feet.
+        piece(M.dark,o.x,0,o.z,w-.03,.15,d-.03);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.18),.13,o.z+sz*(o.hz-.18),.17,.23,.17);
+        const shell=new T.Mesh(new T.CapsuleGeometry(.36,.44,low?5:8,low?10:16),M.paintedMetal);
+        shell.scale.set((w-.16)/.72,(h-.44)/1.16,(d-.18)/.72);shell.position.set(o.x,(h-.44)/2+.35,o.z);add(shell);
+        cylinder(M.steel,o.x,h-.13,o.z-.35,.06,.22,{segments:12});
+        cylinder(M.dark,o.x,h-.025,o.z-.35,.085,.055,{segments:12});
+        piece(M.steel,x2-.034,.45,o.z+.31,.055,.77,.13);
+        piece(M.screenOff,x2+.002,.51,o.z+.31,.012,.65,.064);
+        piece(M.amber,x2+.013,.53,o.z+.31,.013,.32,.030);
+        for(let k=0;k<5;k++)piece(M.white,x2+.014,.55+k*.135,o.z+.36,.014,.014,.025);
+        cylinder(M.steel,o.x+.25,.32,z2-.14,.036,.23,{axis:'z',segments:10});
+        break;
+      }
+      case 'switchboard': {
+        // Separate electrical enclosures, door seam, hinges, breaker handles, pilot lamps.
+        box(M.plate,x1+.025,x2-.055,.10,h-.06,z1+.03,z2-.03);
+        piece(M.dark,o.x,0,o.z,w-.08,.10,d-.08);
+        const bz=(d-.13)/2;
+        for(let i=0;i<2;i++){
+          const zz=z1+.065+(i+.5)*bz;
+          piece(M.dark,x2-.036,.18,zz,.032,h-.28,bz-.023);
+          piece(M.paintedMetal,x2-.010,.22,zz,.025,h-.36,bz-.055);
+          for(const y of [.36,h-.36])piece(M.steel,x2+.006,y,zz-bz*.38,.026,.13,.046);
+          piece(M.dark,x2+.018,.93,zz+bz*.30,.036,.19,.042);
+          piece(M.black,x2+.014,1.41,zz,.026,.34,.45);
+          for(let k=0;k<3;k++){
+            piece(k===0?M.redGlow:M.green,x2+.034,1.64,zz+(k-1)*.12,.025,.048,.048);
+            piece(M.steel,x2+.029,1.46,zz+(k-1)*.12,.025,.095,.064);
+            piece(M.dark,x2+.046,1.49,zz+(k-1)*.12,.035,.047,.049);
+          }
+          sign(signTex(['AEGIS 07',i===0?'ARRIVÉE BT':'DÉPARTS'],{bg:'#d8a91f',fg:'#16181a',w:256,h:128}),x2+.024,1.91,zz,Math.PI/2,.49,.21);
+        }
+        break;
+      }
       case 'console': {
         box(M.white, x1, x2, 0, h - .05, z1, z2); piece(M.dark, o.x, h - .05, o.z, w, .05, d);
         for (let k = -1; k <= 1; k++) details.computer({x: x1 + .55, y: h, z: o.z + k * 1.8, yaw: Math.PI / 2, scale: .82, power: 'caserne'});

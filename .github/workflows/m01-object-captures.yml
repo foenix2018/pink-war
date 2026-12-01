@@ -1,0 +1,36 @@
+name: M01 actual game object before-after
+on:
+  push:
+    branches: [work/m01-object-pass-20261201]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PW_BEFORE_SHA: d96e70553c95cfa4687d177bae3f47dc5d0cc662
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d96e70553c95cfa4687d177bae3f47dc5d0cc662
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 --directory before/dist > /tmp/pw-before.log 2>&1 &
+          python3 -m http.server 4174 --directory dist > /tmp/pw-after.log 2>&1 &
+          node tools/m01-object-captures.mjs http://127.0.0.1:4173/ http://127.0.0.1:4174/ captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m01-objets-captures-reelles
+          path: captures/
