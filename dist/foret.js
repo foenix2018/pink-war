@@ -2,6 +2,7 @@ import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
+import {fitStaticProp} from './static-prop-fit.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { createCascadeWater } from './water-detail.js';
@@ -585,7 +586,15 @@ function medicalCentre(scene, colliders, quality='balanced') {
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
   const pad = new T.Mesh(new T.RingGeometry(6.2, 6.8, 48).rotateX(-Math.PI / 2), yellow); pad.position.set(55, YC + .03, 12); scene.add(pad);
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
-  for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) for (let k = 0; k < n; k++) slab(1.4, 1.1, 1.4, x + (k % 2) * 1.5, z + (k > 1 ? 1.5 : 0), YC - .1, k % 2 ? rust : metal);
+  // Extraction supplies: physical ribbed cases on pallets rather than blank blocks.
+  // Keep the previous individual scenic collider and campaign group footprint.
+  for (const [x,z,n] of [[38,22,3],[70,4,2],[44,28,2],[74,18,3],[36,0,2]]) for(let k=0;k<n;k++){
+    const px=x+(k%2)*1.5,pz=z+(k>1?1.5:0),y=YC-.1;
+    const model=createFunctionalProp(T,'crate-stack',{w:1.4,d:1.4,h:1.1,low:quality==='low',compact:true,
+      M:{steel:metal,paintedMetal:k%2?rust:metal,dark,wood:rust,yellow}});
+    scene.add(fitStaticProp(T,model,{x:px,y,z:pz,w:1.4,d:1.4,h:1.1},'M07 / fret médical VEILLE'));
+    colliders.push({x:px,z:pz,hx:1.05,hz:1.05,ry:0,top:y+1.1});
+  }
   // A VEILLE ambulance, burnt out, nose against the wall.
   const wreck=createRescueVehicle(T,{kind:'vsav',length:5,width:2.4,low:true,burnt:true});
   // Uniform fit within the pre-existing hull; keep wheels, glazing and cab visible.
