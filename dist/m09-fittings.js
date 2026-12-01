@@ -66,9 +66,9 @@ export function createGardenFittings(T, parent, door, low) {
   ];
   let open = 0, selected, nextCheck = 0;
   return {
-    root, leaves, metal, seal, paint,
+    root, leaves, metal, seal, paint,get openAmount(){return open;},
     update(t, dt, target, camera) {
-      open += (target - open) * (1 - Math.exp(-dt * 3));
+      open += (target - open) * (1 - Math.exp(-dt * 3));if(Math.abs(target-open)<.001)open=target;
       for (const {group,side} of leaves) group.position.x = door.x + side * (2 + open * 4.2);
       lens.color.setHex(target ? 0x85e3b1 : pink);
       const eye = camera?.position;

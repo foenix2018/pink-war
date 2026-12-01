@@ -70,3 +70,19 @@ export function doorwayOccupied(d,actors=[]){
  const x=d.axis==='x'?d.centre:d.fixed,z=d.axis==='x'?d.fixed:d.centre,y=d.y||0;
  return actors.some(a=>{if(!a||a.hp<=0)return false;const r=a.radius||.55,along=d.axis==='x'?Math.abs(a.x-x):Math.abs(a.z-z),cross=d.axis==='x'?Math.abs(a.z-z):Math.abs(a.x-x),feet=a.elevation||0;return along<d.width/2+r&&cross<r+.7&&feet<y+d.height&&feet+(a.bodyHeight||1.8)>y;});
 }
+
+// Special chapter doors use the actual world transform of each authored part.
+// Dimensions are in local model space, with no navigation padding in the rays.
+export function panelSnapshot(entries){
+ const ids=[],parts=[],navParts=[],keys=[],navKeys=[];
+ for(const e of entries){
+  ids.push(e.id);keys.push(e.id+':'+e.amount);navKeys.push(e.id+':'+Number(e.amount>=.999));
+  const open=e.amount>=.999;
+  for(const [i,p] of e.parts.entries()){
+   const b=orientedSolid({...p,id:'rendered-door-'+e.id+'-'+i,door:e.id,renderedDoor:true,doorPassable:open,kind:p.frame?'door-frame':'door-leaf',surface:'metal',navPad:.12});
+   parts.push(b);if(open||p.frame)navParts.push(b);
+  }
+  if(!open)navParts.push({...e.closed,kind:'door-navigation-only',door:e.id,navPad:.12});
+ }
+ return {ids,parts,navParts,stamp:keys.join('|'),navStamp:navKeys.join('|')};
+}

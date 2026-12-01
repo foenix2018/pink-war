@@ -7,3 +7,5 @@
 ## Premier lot
 Moteur commun: intersection des panneaux orientés en 3D, volumes composés, dégagement arrondi des acteurs, contrôle des tirs après déplacement, attente à la porte. Portes industrielles M01, M02, M04, M05, M06 et M08 reliées aux positions animées. Ambulance M03: empreinte orientée au lieu d'un rectangle agrandi par la rotation.
 Les panneaux chanfreinés et petits accessoires utilisent encore des volumes analytiques locaux. Les autres portes spécifiques et les anciennes enveloppes de décor des 20 chapitres doivent être auditées modèle par modèle avant certification de conformité. Tests unitaires et visite FPS/TPS/VR indispensables.
+
+Deuxième lot : M09 et M10, vantaux coulissants reliés à leur translation réelle ; M20, portes de mission et linteaux reliés à leur état visible. Les barrières énergétiques spécifiques restent à vérifier séparément. Les petites pièces décoratives et les chanfreins ne sont pas certifiés au triangle près.

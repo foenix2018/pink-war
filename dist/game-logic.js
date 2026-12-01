@@ -314,7 +314,7 @@ export class ArenaGame {
     const changedArray=this._doorArray!==this.obstacles;
     if(!force&&!changedArray&&this._doorStamp===snap.stamp)return;
     const ids=new Set(snap.ids);
-    for(let i=this.obstacles.length-1;i>=0;i--){const o=this.obstacles[i];if(ids.has(o.door)&&(o.kind==='door'||o.renderedDoor))this.obstacles.splice(i,1);}
+    for(let i=this.obstacles.length-1;i>=0;i--){const o=this.obstacles[i];if(ids.has(o.door??o.doorId)&&(o.kind==='door'||o.renderedDoor||o.doorId!==undefined))this.obstacles.splice(i,1);}
     this.obstacles.push(...snap.parts);
     this._doorArray=this.obstacles;this._doorStamp=snap.stamp;this._doorNavParts=snap.navParts;
     const navChanged=this._doorNavStamp!==snap.navStamp||changedArray;this._doorNavStamp=snap.navStamp;

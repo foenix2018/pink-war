@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArenaGame,moveInArena,segmentBox} from '../dist/game-logic.js';
 import {orientedSolid,footprintContains,nearbyDoorBlocks} from '../dist/world-collision.js';
-import {doorCollisionParts,renderedDoorSnapshot,doorwayOccupied} from '../dist/rendered-door-collisions.js';
+import {doorCollisionParts,renderedDoorSnapshot,doorwayOccupied,panelSnapshot} from '../dist/rendered-door-collisions.js';
 const terrain={routes:[],lifts:[],height:()=>0,surfaces:()=>[]};
 const door={id:'test',axis:'x',centre:0,fixed:0,width:3,height:2.6,style:'fire'};
 const ray=(parts,a,b)=>parts.some(p=>segmentBox(a,b,p)!==null);
@@ -50,3 +50,5 @@ test('unlocking a mission door cannot remove its physical leaf before animation'
  assert.ok(doorwayOccupied(door,[{x:0,z:.4,elevation:0,radius:.5,hp:100}]));
  assert.ok(!doorwayOccupied(door,[{x:0,z:4,elevation:0,radius:.5,hp:100}]));
 });
+
+test('special mission door replaces its old envelope with its physical sliding leaf',()=>{const g=new ArenaGame([{kind:'sas fermé',doorId:'special',x:0,z:0,y:0,hx:2,hz:.25,height:3}],()=>.5,terrain);let amount=0;g.setRenderedDoorSource(()=>panelSnapshot([{id:'special',amount,closed:{x:0,z:0,y:0,hx:2,hz:.1,height:3},parts:[{x:amount*4,y:1.5,z:0,hx:2,hy:1.5,hz:.1}]}]));assert.ok(g.blocked(...across()));amount=1;g.syncRenderedDoors();assert.equal(g.blocked(...across()),false);assert.equal(g.obstacles.some(b=>b.doorId==='special'),false);});
