@@ -53,11 +53,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const additive = (color, opacity = .6) => new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const M = {
     brick: tiled(L9('concrete_wall_006'), 0x8a5a48, .92, .02, 2.5), concrete: tiled(L9('concrete_wall_006'), 0x7d7670, .9, .02, 3), slab: tiled(CC('concrete_floor'), 0x6e6862, .88, .05, 3),
-    asphalt: tiled(CC('vesper-asphalt'), 0x5e5a56, .6, .1, 4), plate: tiled(L9('metal_plate'), 0x7a7470, .5, .65, 2), grid: tiled(L9('rusty_metal_grid'), 0x8c7a6a, .55, .55, 1.5),
+    asphalt: tiled('./assets/cc0/asphalt_03_diff_'+(low?'512':'1k')+'.jpg',0x77777b,.65,.025,4), plate: tiled(L9('metal_plate'), 0x7a7470, .5, .65, 2), grid: tiled(L9('rusty_metal_grid'), 0x8c7a6a, .55, .55, 1.5),
     shutter: tiled(L9('rusted_shutter'), 0x9a8270, .6, .4, 3), antiSkid: tiled(L9('anti_skid_tiles'), 0x6a6460, .75, .2, 2), corrugated: tiled(CC('corrugated_iron'), 0x7a6a5a, .5, .55, 2),
-    steel: tiled(CC('vesper-steel'), 0x8a8a8a, .38, .8, 2),
-    soot: std(0x1c1816, .85, .3), yellow: std(0xd9a21e, .55, .2), dark: std(0x181614, .55, .6), black: std(0x0b0a09, .6, .3), white: std(0xbdb6ac, .5, .2), rust: std(0x6e3e26, .85, .45),
-    graphite: std(0x3a3f45, .55, .7), aegis: std(0x55616a, .6, .4), glass: std(0x9a8a7a, .1, .5, { transparent: true, opacity: .25 }),
+    steel: tiled(L9('metal_plate'),0x9ba5ab,.49,.72,2),
+    soot: std(0x1c1816, .85, .3), yellow: std(0xd9a21e, .55, .2), dark: std(0x181614, .55, .6), black: std(0x0b0a09, .6, .3), white: std(0xbdb6ac, .5, .2), rust: tiled(L9('green_metal_rust'),0x8a6e59,.86,.35,1.8),
+    graphite: tiled(CC('rusty_painted_metal'),0x51545b,.78,.32,1.6), aegis: tiled(CC('rusty_painted_metal'),0x82919a,.76,.32,1.6), glass: std(0x9a8a7a, .1, .5, { transparent: true, opacity: .25 }),
     molten: glow(0xff8a2a), moltenHot: glow(0xffd27a), ledRed: glow(0xff3328), ledYellow: glow(0xffc23a), ledWhite: glow(0xfff0d8), ledBlue: glow(0x4aa8ff), ledMagenta: glow(0xff3fb4), screen: glow(0xc04a2a)
   };
 
@@ -241,7 +241,21 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
       case 'booth': {const p=createFunctionalProp(T,'booth',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'bay-dock': box(M.concreteDark, x1, x2, 0, h, z1, z2); piece(M.yellow, o.x, h, z1 + .1, w, .02, .2); for (let x = x1 + 4; x < x2; x += 8) { piece(M.dark, x, h, z2 - .3, 3, 4, .2); piece(M.ledWhite, x, h + 4.2, z2 - .4, 2, .08, .2); } break;
-      case 'assembly': box(M.dark, x1, x2, 0, .9, z1, z2); for (let x = x1 + .5; x < x2; x += .9) piece(M.steel, x, .9, o.z, .12, .1, d - .2); piece(M.ledMagenta, o.x, .7, z2 + .02, w, .05, .03); piece(M.ledMagenta, o.x, .7, z1 - .02, w, .05, .03); for (let x = x1 + 3; x < x2 - 2; x += 6) soft(M.graphite, x, 1.35, o.z, 1.8, .9, 1.4); break;
+      case 'assembly': {
+        // Roller conveyor, service legs, cross braces and drive motors; within original hull.
+        for(const z of [z1+.16,z2-.16]){
+          piece(M.graphite,o.x,.68,z,w,.22,.24);
+          for(let x=x1+.5;x<x2;x+=3.0){piece(M.steel,x,.06,z,.14,.62,.14);piece(M.plate,x,0,z,.38,.06,.34);}
+          for(let x=x1+1.5;x<x2-.8;x+=3.0)piece(M.plate,x,.28,z,.18,.13,Math.min(.27,d));
+        }
+        for(let x=x1+.35;x<x2-.2;x+=low?.48:.32)cylinder(M.steel,x,.94,o.z,.105,d-.39,{segments:low?8:12,axis:'z'});
+        for(let x=x1+2;x<x2-1;x+=8){
+          cylinder(M.graphite,x,.46,z1+.49,.28,.66,{segments:12,axis:'z'});
+          for(let k=0;k<4;k++)piece(M.steel,x-.19+k*.12,.43,z1+.36,.055,.12,.34);
+          piece(M.yellow,x,.72,z1+.17,.52,.16,.12);
+        }
+        for(let x=x1+3;x<x2-2;x+=6){piece(M.plate,x,1.045,o.z,1.6,.08,1.25);for(const q of [-1,1])piece(M.graphite,x+q*.55,1.125,o.z,.20,.075,1.1);}
+        break;}
       case 'parts': {
         const p=createFunctionalProp(T,'rack',{w:d,d:w,h,low,M});p.rotation.y=Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;
       }
