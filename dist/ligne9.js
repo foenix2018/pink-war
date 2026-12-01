@@ -197,6 +197,7 @@ function enemyMaterials(){
 }
 function setupPlayer(){
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:5});game.enableArmorShield();game.enableProjectedShields();
+ game.setRenderedDoorSource(()=>art.doorColliders([game.player,...game.enemies]));
  mission=createLigne9Mission({game,characterId,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},
   setDoor:(id,state)=>art.setDoor(id,state),setWater:(id,state)=>art.setWater(id,state),setPower:(zone,state)=>art.setPower(zone,state),

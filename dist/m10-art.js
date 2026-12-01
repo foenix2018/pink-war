@@ -1,3 +1,4 @@
+import {panelSnapshot} from './rendered-door-collisions.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createCouronneArt} from './couronne-art.js';
@@ -97,8 +98,9 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
  return{root,sun,ready,partner,
+  doorColliders(){return panelSnapshot([...doors.entries()].map(([id,p])=>{const d=p.data,yaw=d.axis==='z'?-Math.PI/2:0,w=d.width/2-.04,h=d.height,c=Math.cos(yaw),s=Math.sin(yaw);return {id,amount:p.open,closed:{x:d.x,z:d.z,y:d.y,hx:d.width/2,hz:.094,height:h,collisionYaw:yaw},parts:p.leaves.flatMap(({leaf})=>[{x:0,y:h/2,z:0,hx:w/2,hy:h/2,hz:.094},{x:0,y:h*.542,z:.108,hx:(w-.25)/2,hy:h*.68/2,hz:.0325},{x:0,y:h*.557,z:.139,hx:(w-.36)/2,hy:h*.625/2,hz:.021}].map(b=>({...b,x:d.x+(b.x+leaf.position.x)*c+b.z*s,z:d.z-(b.x+leaf.position.x)*s+b.z*c,y:d.y+b.y,yaw}))) };}));},
   build(collisions){base.build(collisions.filter(c=>!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
-  update(t,dt,camera){clock.value=t;base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
+  update(t,dt,camera){clock.value=t;base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));if(Math.abs(p.target-p.open)<.001)p.open=p.target;for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),

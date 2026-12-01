@@ -1,3 +1,4 @@
+import {doorEase,rollingPanelPose} from './rendered-door-collisions.js';
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 
 // Authored door dimensions and mission locks remain authoritative. All hardware
@@ -105,12 +106,10 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
  if(batch){root.updateMatrix();for(const item of fixed.items){batch.add(item.geometry,item.material,root.matrix,item.shadow);item.geometry.dispose();}fixed.items.length=0;}
  else finish(fixed,root);
  function update(value,locked=false){
-  const amount=Number.isFinite(value)?Math.min(1,Math.max(0,value)):0,p=amount*amount*(3-2*amount);
+  const amount=Number.isFinite(value)?Math.min(1,Math.max(0,value)):0,p=doorEase(amount);
   for(const leaf of leaves){
    if(rolling){
-    const radius=.25,arc=Math.PI*radius/2,travel=leaf.base+p*(h+arc+.35),u=Math.max(0,travel-(h+.08));
-    if(u===0){leaf.root.position.set(0,travel,0);leaf.root.rotation.x=0;}
-    else {const angle=Math.min(Math.PI/2,u/radius);leaf.root.position.set(0,h+.08+radius*Math.sin(angle),-radius*(1-Math.cos(angle))-Math.max(0,u-arc));leaf.root.rotation.x=-angle;}
+    const pose=rollingPanelPose(leaf.base,h,p);leaf.root.position.set(0,pose.y,pose.z);leaf.root.rotation.x=pose.pitch;
    }else{
     if(hinged)leaf.pivot.rotation.y=-p*Math.PI/2;else leaf.pivot.position.x=leaf.base+leaf.dir*leaf.slide*p;
     leaf.handle.rotation.z=-Math.sin(Math.min(1,amount/.20)*Math.PI)*.28;

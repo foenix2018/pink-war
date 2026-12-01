@@ -1,3 +1,4 @@
+import {ligne9DetailedProp} from './precise-chapter-props.js';
 import {slabCollision} from './world-collision.js';
 import {chapterCovers} from './fps-level-layout.js';
 // LIGNE 9 — « La Ligne Noyée » (campaign mission M05, Tome II W05 / B05 / B06, storyboard 05A–05C).
@@ -265,7 +266,7 @@ export function buildCollisions({ open = [], drained = [] } = {}) {
     ...ceilings,...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
     ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider),
     ...WATER.filter(w => !(w.drainable && drainedSet.has(w.id))).map(waterCollider)
-  ].map(o => ({ ...o }));
+  ].map(o => ligne9DetailedProp({ ...o }));
 }
 
 // ---------- Street floor and stair (same scheme as the Couronne HELIX) ----------

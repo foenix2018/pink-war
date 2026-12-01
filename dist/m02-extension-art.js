@@ -1,3 +1,4 @@
+import {renderedDoorSnapshot,doorwayOccupied} from './rendered-door-collisions.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
 import {createLightShafts} from './light-shafts.js';
@@ -466,7 +467,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   }
 
   // ---------- Doors ----------
-  const doors = new Map();
+  const doors = new Map();let doorActors=[];
   const SPEED = { fire: 1.3, glass: 1.8, gate: .3, helix: 1.2, vault: .5, lift: .8 };
   function buildDoors() {
     for (const d of DOORS) {
@@ -481,6 +482,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
     for (const door of doors.values()) {
       const { d } = door; let target = door.state === 'open' ? 1 : 0;
       if (door.state === 'auto') { const dx = d.axis === 'x' ? player.x - d.centre : player.x - d.fixed, dz = d.axis === 'x' ? player.z - d.fixed : player.z - d.centre; target = Math.hypot(dx, dz) < 3.8 ? 1 : 0; }
+      if(door.state==='auto'&&door.open>.01&&target===0&&doorwayOccupied(d,doorActors))target=1;
       door.open += Math.sign(target - door.open) * Math.min(Math.abs(target - door.open), dt * (SPEED[d.style] || 1));
       door.model.update(door.open, door.state === 'closed');
       onDoorMotion(d,door.open);
@@ -607,6 +609,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', accent = 0
   function shelterAt(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return 1; return SHELTER[r.look] ?? 1; }
 
   return {
+    doorColliders(actors=[]){doorActors=actors;return renderedDoorSnapshot(doors);},
     root, M,
     build(obstacles) {
       placeFixtures(); buildRooms(); buildWalls(obstacles);
