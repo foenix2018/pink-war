@@ -516,12 +516,18 @@ function ruins(scene, colliders) {
 }
 // The Centre de la Cascade, the VEILLE team's medical antenna, swallowed by the forest; its extraction court to the
 // south (the N-08 lands there), the servers wing and the archives wing to the east, water tanks and a mast on the roof.
-function medicalCentre(scene, colliders) {
+function medicalCentre(scene, colliders, quality='balanced') {
   const concreteTex = canvasTexture(256, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = fbm(x * .05, y * .05) * .55 + hash(x, y) * .25 + (y % 64 < 2 ? -.25 : 0), v = 120 + n * 110, i = (y * w + x) * 4; img.data[i] = v; img.data[i + 1] = v * .98; img.data[i + 2] = v * .93; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); });
   concreteTex.wrapS = concreteTex.wrapT = T.RepeatWrapping;
   const concrete = new T.MeshStandardMaterial({ map: concreteTex, color: 0xb8b2a6, roughness: .95 }), dark = new T.MeshStandardMaterial({ color: 0x15181b, roughness: .7 }),
     moss = new T.MeshStandardMaterial({ color: 0x46622c, roughness: 1 }), metal = new T.MeshStandardMaterial({ color: 0x6d7479, roughness: .5, metalness: .6 }),
     pink = new T.MeshBasicMaterial({ color: 0xff4fa8 }), cyan = new T.MeshBasicMaterial({ color: 0x5fd8ff }), yellow = new T.MeshStandardMaterial({ color: 0xd8b23a, roughness: .7 }), rust = new T.MeshStandardMaterial({ color: 0x6e4a2e, roughness: .9, metalness: .3 });
+  // Use matching documented scan channels on the concrete and steel hospital surfaces.
+  const loader=new T.TextureLoader(),photo=createPhotoResponse(T,{low:quality==='low',loader});
+  const scan=(m,url)=>{const t=loader.load(url,()=>{},undefined,()=>{});t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=quality==='low'?2:4;m.map=t;photo.bind(m,url);};
+  scan(concrete,'./assets/ligne9/l9-concrete_wall_006_diff_512.jpg');
+  scan(metal,'./assets/ligne9/l9-metal_plate_diff_512.jpg');
+  scan(rust,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
   const brokenGlass=new T.MeshStandardMaterial({color:0x56666c,roughness:.48,metalness:.20,side:T.DoubleSide});
   const parts = [], glows = [];
   const slab = (w, h, d, x, z, y, mat = concrete, ry = 0, solid = true) => {
@@ -945,7 +951,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders); const centre = medicalCentre(scene, colliders); const grotte = cave(scene); sunbeams(scene);
+  ruins(scene, colliders); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.
