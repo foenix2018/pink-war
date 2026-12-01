@@ -5,6 +5,9 @@ on:
     paths:
       - 'dist/m02-extension-art.js'
       - 'dist/m02-market-canopy.js'
+      - 'dist/dispensary-details.js'
+      - 'dist/level2-architecture.js'
+      - 'dist/level2-test.js'
       - 'tools/verify-m02-art.mjs'
       - 'tests/m02-market-canopy.test.mjs'
       - '.github/workflows/m02-art-comparison.yml'
@@ -27,7 +30,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - run: node --check dist/m02-extension-art.js && node --test tests/m02-market-canopy.test.mjs tests/m02-cc0-local.test.mjs tests/m02-cc0-assets.test.mjs tests/m02-interior-detail.test.mjs
+      - run: node --check dist/m02-extension-art.js && node --check dist/dispensary-details.js && node --check dist/level2-architecture.js && node --check dist/level2-test.js && node --test tests/m02-market-canopy.test.mjs tests/m02-cc0-local.test.mjs tests/m02-cc0-assets.test.mjs tests/m02-interior-detail.test.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |

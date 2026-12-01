@@ -15,7 +15,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     cooler(x,z){thin(x,1.2,z,2.2,2.1,1.38,C.iron);},
     build(){return {hydrants:0,generators:0,coolers:0,batches:0,triangles:0};}
   };
-  const stats={buildings:0,recessedWindows:0,brokenWindows:0,masonryBays:0};
+  const stats={buildings:0,recessedWindows:0,brokenWindows:0,masonryBays:0,shopShutters:0};
   const ringGeo=new T.TorusGeometry(1,.07,6,32);
   const prism=(x,y,z,w,h,d,mat,top=1)=>{
     const mesh=new T.Mesh(new T.CylinderGeometry(top,1,h,8,1,false,Math.PI/8),mat);
@@ -216,7 +216,22 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     // Shutters open through a 5 m entrance, closed in side units.
     for(const zz of [z-5.4,z+5.4]){
       collisions.push({x:front,z:zz,hx:.14,hz:1.55,y:0,height:4.3,surface:'metal',kind:'closed-market-shutter'});
-      for(let yy=.15;yy<4.3;yy+=.22)fabric(front,yy,zz,.20,.20,3.06,brushed);
+      for(let yy=.15;yy<4.3;yy+=.22){
+        fabric(front,yy,zz,.18,.18,3.06,brushed);
+        // Rolled slats have a raised return and a visible interlocking seam.
+        if(!low||Math.round(yy/.22)%2===0)solid(front-side*.105,yy-.062,zz,.04,.027,3.01,stainless,false,false);
+      }
+      stats.shopShutters++;
+      for(const q of [-1,1]){
+        const edge=zz+q*1.36;
+        for(const yy of [.35,1.4,2.5,3.7])solid(front-side*.13,yy,edge,.028,.052,.052,stainless,false,false);
+      }
+      // Recessed lock, pull handle, and a dead manual release, no fake objective light.
+      solid(front-side*.13,.43,zz,.05,.24,.30,darkTrim,false,false);
+      solid(front-side*.17,.43,zz,.06,.11,.13,oxidation,false,false);
+      beam([front-side*.15,.64,zz-.14],[front-side*.22,.64,zz-.14],.018,stainless,8);
+      beam([front-side*.15,.64,zz+.14],[front-side*.22,.64,zz+.14],.018,stainless,8);
+      beam([front-side*.22,.64,zz-.14],[front-side*.22,.64,zz+.14],.021,stainless,8);
       // Roller shutter guide channels, weathered bottom rail and overhead roller box.
       for(const q of [-1,1])fabric(front-side*.025,2.15,zz+q*1.52,.25,4.30,.09,darkTrim);
       fabric(front-side*.05,.10,zz,.27,.20,3.10,oxidation);

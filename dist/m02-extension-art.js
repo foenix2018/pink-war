@@ -360,7 +360,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
   function dress(o) {
     if(o.kind==='fps-cover')return;
-    if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
+    if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);if(o.kind==='cabinet')stats.detailedMedicalCabinets=(stats.detailedMedicalCabinets||0)+1;return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // Reuse physically distinct functional props across the whole game.
     // The obstacle/layout object remains the authority for physics and objectives.

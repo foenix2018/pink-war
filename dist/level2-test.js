@@ -282,9 +282,22 @@ function blockBuildings(){
  // Telephone booths, wiring, carts, ducts, vending, awnings, scattered props.
  for(let z=60;z>-68;z-=17){
   const side=z%2?1:-1,x=side*8.8;
-  solid(x,1.1,z,1.15,2.2,.9,materials.iron,true);
-  solid(x-side*.1,1.6,z,.1,.55,.7,z%3?materials.cyan:materials.amber,false);
-  solid(x,2.25,z,1.4,.15,1.15,materials.black,false);
+  const phoneHull=solid(x,1.1,z,1.15,2.2,.9,materials.iron,true);phoneHull.visible=false;
+  // Open emergency call booth, original physics footprint retained.
+  const face=x-side*.48,back=x+side*.48;
+  for(const xx of [face,back])for(const zz of [z-.38,z+.38]){
+   beam([xx,.10,zz],[xx,2.16,zz],.035,materials.iron,8);
+  }
+  solid(back,1.10,z,.10,2.04,.76,materials.dark,false);
+  solid(x,.10,z,1.08,.12,.86,materials.rust,false);
+  solid(x,2.16,z,1.12,.10,.88,materials.iron,false);
+  solid(back-side*.10,1.39,z,.17,.61,.47,materials.iron,false);
+  solid(back-side*.195,1.53,z,.025,.21,.32,materials.glass,false);
+  for(let row=0;row<3;row++)for(let col=0;col<3;col++)solid(back-side*.20,1.30-row*.065,z-.10+col*.10,.026,.033,.043,materials.black,false,false);
+  // Handset and coiled cable silhouette; screen is dead, no floating waypoint.
+  beam([back-side*.21,1.28,z+.23],[back-side*.21,1.63,z+.23],.035,materials.black,8);
+  for(const yy of [1.28,1.63])beam([back-side*.20,yy,z+.17],[back-side*.20,yy,z+.29],.041,materials.black,8);
+  beam([back-side*.20,1.28,z+.23],[back-side*.20,1.11,z+.17],.011,materials.black,6);
   solid(-x,1.2,z+4,2.2,2.4,.75,materials.rust,true);
   for(let j=0;j<5;j++)solid(-x,.5+j*.26,z+4,1.6,.11,.4,materials.iron,false);
   const poleX=side*8.2;
