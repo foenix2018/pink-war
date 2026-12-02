@@ -62,7 +62,7 @@ test('weapon, wardrobe, regenerated health and replenished charges are applied a
  const p=readHideoutProfile('ghju',store);p.completed=[1,2,3];p.rested=true;p.recharged=true;saveHideoutProfile('ghju',p,store);
  assert.ok(prepareHideoutDeparture(hub,{level:4,armorLevel:3,storage:store,now:123}));
  const mission=fixture(4);mission.nano=null;configureNanoForge(mission,{storage:store});mission.enableArmorShield();mission.player.hp=22;mission.player.shield=0;mission.ammo.fill(0);mission.charges=0;assert.ok(applyHideoutPreparation(mission,{storage:store}));
- assert.equal(mission.weaponIndex,2);assert.ok(mission.ownedWeapons.has(2));assert.equal(mission.player.hp,100);assert.equal(mission.player.shield,80);assert.equal(mission.charges,4);assert.equal(mission.hideoutArmorLevel,3);assert.equal(mission.ammo[2],WEAPONS[2].capacity);assert.equal(readHideoutProfile('ghju',store).pendingLevel,null);
+ assert.equal(mission.weaponIndex,7);assert.deepEqual(mission.carriedWeapons,[7,2]);assert.ok(mission.ownedWeapons.has(2));assert.equal(mission.player.hp,100);assert.equal(mission.player.shield,80);assert.equal(mission.charges,4);assert.equal(mission.hideoutArmorLevel,3);assert.equal(mission.ammo[2],WEAPONS[2].capacity);assert.equal(readHideoutProfile('ghju',store).pendingLevel,null);
  assert.equal(applyHideoutPreparation(mission,{storage:store}),false);assert.equal(mission.drainEvents().filter(e=>e.type==='hideout-prepared').length,1);
 });
 test('rest restores health and shield without granting ammunition; recharge does not heal',()=>{

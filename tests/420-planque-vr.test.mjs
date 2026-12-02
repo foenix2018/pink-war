@@ -30,7 +30,7 @@ test('menu : six boutons par page, ◀ ▶ seulement s’il y a plusieurs pages,
 
 const ctxFor=(over={})=>{
   const calls=[],owned=new Set([0,1]),nano={profile:{suitStage:2,equippedSuit:2,balance:500,discovered:['tenue-3'],crafted:[],upgrades:{}}};
-  const game={weaponIndex:0,ownedWeapons:owned,isWeaponAvailable:()=>true,nanoWeaponAllowed:i=>i<4,missionLevel:3,nano,player:{hp:70,shield:20},shieldCapacity:60};
+  const game={characterId:'lylu',weaponIndex:0,hideoutLoadout:[0,1],ownedWeapons:owned,isWeaponAvailable:()=>true,nanoWeaponAllowed:i=>i<4,missionLevel:3,nano,player:{hp:70,shield:20},shieldCapacity:60};
   const recipes=[{id:'suit:3',enabled:true,reason:''},{id:'suit:4',enabled:false,reason:'Fabriquer d’abord le stade 3'},{id:'suit:5',enabled:false,reason:'Plan à découvrir · niveau 15'}];
   const rec=name=>(...a)=>calls.push([name,...a]);
   return{calls,game,weapons:WEAPONS,profile:{completed:[1,2]},tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes,
@@ -41,8 +41,9 @@ const ctxFor=(over={})=>{
 test('stations VR : armes, tenues, missions, archives et repos suivent les règles des panneaux HTML',()=>{
   let c=ctxFor(),w=stationMenu('weapons',c);
   assert.ok(w.buttons.length>=2&&w.buttons.length<=4,'seules les armes autorisées par la forge');
-  assert.equal(w.buttons[0].active,true);assert.equal(w.buttons[1].disabled,false);assert.equal(w.buttons[2].disabled,true,'hors inventaire');
-  w.buttons[1].onSelect();assert.deepEqual(c.calls,[['weapon',1]]);
+  assert.equal(w.buttons[0].active,true);assert.equal(w.buttons[0].disabled,false);assert.equal(w.buttons[1].disabled,true,'hors inventaire');
+  assert.ok(w.buttons.every(button=>!button.label.startsWith('VX-9')));
+  w.buttons[0].onSelect();assert.deepEqual(c.calls,[['weapon',1]]);
   c=ctxFor();const o=stationMenu('outfits',c);assert.equal(o.buttons.length,5);
   assert.equal(o.buttons[1].active,true,'tenue 2 portée');assert.equal(o.buttons[1].disabled,true);assert.match(o.buttons[1].sub,/PORTÉE/);
   assert.equal(o.buttons[0].disabled,false);o.buttons[0].onSelect();assert.deepEqual(c.calls.pop(),['equip',1],'tenue possédée : équiper');

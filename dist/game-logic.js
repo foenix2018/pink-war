@@ -2,7 +2,7 @@ import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} fr
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,collisionNormal,colliderBaseAt,exposedImpact} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
-import {applyHideoutPreparation,missionWeaponSlots,MISSION_WEAPON_LIMIT,persistMissionWeapons} from './hideout-state.js';
+import {applyHideoutPreparation,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
@@ -444,7 +444,8 @@ export class ArenaGame {
       &&this.isWeaponAvailable(index)&&(!this.carriedWeapons||this.carriedWeapons.includes(index));
   }
   setCarriedWeapons(slots){
-    this.carriedWeapons=missionWeaponSlots(slots);
+    this.carriedWeapons=missionWeaponSlots(this.characterId,slots,i=>this.ownedWeapons.has(i)&&this.isWeaponAvailable(i));
+    this.ownedWeapons.add(this.carriedWeapons[0]);
     this.player.carriedWeapons=this.carriedWeapons;
     this.player.weaponParts=this.nano?.profile.weaponParts;
   }
@@ -518,12 +519,7 @@ export class ArenaGame {
     const offer=this.nearbyWeapon();if(!offer)return false;
     this.weaponOffers.splice(this.weaponOffers.indexOf(offer),1);
     this.ownedWeapons.add(offer.index);
-    if(this.carriedWeapons&&!this.carriedWeapons.includes(offer.index)){
-      const slots=[...this.carriedWeapons];
-      if(slots.length===MISSION_WEAPON_LIMIT)slots.splice(Math.max(0,slots.indexOf(this.weaponIndex)),1,offer.index);
-      else slots.push(offer.index);
-      this.setCarriedWeapons(slots);
-    }
+    if(this.carriedWeapons&&isDorsalWeapon(offer.index))this.setCarriedWeapons([offer.index]);
     this.event('unlock',{index:offer.index,name:WEAPONS[offer.index].name});
     this.selectWeapon(offer.index);
     return true;

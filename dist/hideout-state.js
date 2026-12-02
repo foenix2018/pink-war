@@ -32,9 +32,15 @@ export const HIDEOUT_HISTORY=Object.freeze([
 const heroOf=id=>id==='lylu'?'lylu':'ghju';
 const chapter=n=>Number.isInteger(Number(n))&&CHAPTER_ROUTES[Number(n)]?Number(n):1;
 const validIndex=i=>Number.isInteger(i)&&i>=0&&i<=10;
-export const MISSION_WEAPON_LIMIT=3;
-export function missionWeaponSlots(value,allows=validIndex){
- return [...new Set((Array.isArray(value)?value:[]).filter(i=>validIndex(i)&&allows(i)))].slice(0,MISSION_WEAPON_LIMIT);
+export const missionSidearm=hero=>hero==='lylu'?0:7;
+export const isDorsalWeapon=index=>validIndex(index)&&index!==0&&index!==7;
+export function missionWeaponSlots(hero,value,allows=validIndex){
+ const dorsal=Array.isArray(value)?value.find(index=>isDorsalWeapon(index)&&allows(index)):null;
+ return dorsal==null?[missionSidearm(hero)]:[missionSidearm(hero),dorsal];
+}
+function restoreWeaponSlots(hero,slots,held){
+ const legacyDorsals=Array.isArray(slots)&&slots.filter(isDorsalWeapon).length>1;
+ return missionWeaponSlots(hero,legacyDorsals&&isDorsalWeapon(held)&&slots.includes(held)?[held]:slots);
 }
 export function armoryWeaponAvailable(game,index){
  return game.ownedWeapons.has(index)&&game.isWeaponAvailable(index)&&game.nanoWeaponAllowed?.(index)!==false;
@@ -45,9 +51,9 @@ export function readHideoutProfile(hero,storage=storageOrNull()){
  try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
   p.owned=[...new Set((Array.isArray(s.owned)?s.owned:[]).filter(validIndex))];p.selectedWeapon=validIndex(s.selectedWeapon)?s.selectedWeapon:null;
-  p.missionWeapons=missionWeaponSlots(s.missionWeapons);
+  if(Array.isArray(s.missionWeapons)&&s.missionWeapons.length)p.missionWeapons=restoreWeaponSlots(hero,s.missionWeapons,p.selectedWeapon);
   if(CHAPTER_ROUTES[s.activeLoadout?.level]){
-   const slots=missionWeaponSlots(s.activeLoadout.slots);
+   const slots=restoreWeaponSlots(hero,s.activeLoadout.slots,s.activeLoadout.selected);
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
   }
   p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(210,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
@@ -90,34 +96,28 @@ export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storage
  try{
   game.missionLevel=Number(level);
   const allowed=i=>armoryWeaponAvailable(game,i);
-  const slots=missionWeaponSlots(game.hideoutLoadout??p.missionWeapons,allowed);
-  if(!slots.length)slots.push(allowed(game.weaponIndex)?game.weaponIndex:[...game.ownedWeapons].find(allowed));
-  if(!validIndex(slots[0]))return false;
-  p.selectedWeapon=slots.includes(game.weaponIndex)?game.weaponIndex:slots[0];
+  const slots=missionWeaponSlots(game.characterId,game.hideoutLoadout??(p.missionWeapons.length?p.missionWeapons:[game.weaponIndex]),allowed);
+  p.selectedWeapon=slots[0];
   p.activeLoadout={level:Number(level),slots,selected:p.selectedWeapon};
  }finally{game.missionLevel=missionLevel;}
- p.missionWeapons=missionWeaponSlots(game.hideoutLoadout??p.missionWeapons);p.armorLevel=game.nano?.profile.equippedSuit||1;
+ p.missionWeapons=missionWeaponSlots(game.characterId,game.hideoutLoadout??p.activeLoadout.slots);p.armorLevel=game.nano?.profile.equippedSuit||1;
  p.health=game.player.hp;p.shield=game.player.shield||0;p.charges=game.charges||0;p.pendingLevel=Number(level);p.preparedAt=now;
  return saveHideoutProfile(game.characterId,p,storage);
 }
 export function applyHideoutPreparation(game,{storage=storageOrNull()}={}){
  if(game.inHideout||game.mode!=='campaign'||game.hideoutPreparationChecked||!game.nanoWeapons)return false;
  const p=readHideoutProfile(game.characterId,storage),level=game.missionLevel??game.campaign?.level??1;
- const prepared=p.pendingLevel===level&&!!p.preparedAt,loadout=p.activeLoadout?.level===level?p.activeLoadout:null;
+ const prepared=p.pendingLevel===level&&!!p.preparedAt;
+ const loadout=p.activeLoadout?.level===level?p.activeLoadout:prepared?{slots:[p.selectedWeapon],selected:p.selectedWeapon}:null;
  game.hideoutPreparationChecked=true;
- if(!prepared&&!loadout)return false;
+ if(!loadout)return false;
  for(const i of p.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed?.(i)!==false)game.ownedWeapons.add(i);
- if(loadout){
-  const slots=missionWeaponSlots(loadout.slots,i=>armoryWeaponAvailable(game,i));
-  if(slots.length){
-   game.setCarriedWeapons?.(slots);
-   game.weaponIndex=slots.includes(loadout.selected)?loadout.selected:slots[0];
-   game.reloadRemaining=0;game.triggerHeld=false;
-  }
- }else if(p.selectedWeapon!==null&&armoryWeaponAvailable(game,p.selectedWeapon)){
-  game.weaponIndex=p.selectedWeapon;game.reloadRemaining=0;game.triggerHeld=false;
- }
- if(!prepared)return !!loadout;
+ const slots=missionWeaponSlots(game.characterId,loadout.slots,i=>armoryWeaponAvailable(game,i));
+ game.setCarriedWeapons(slots);
+ game.weaponIndex=slots.includes(loadout.selected)?loadout.selected:slots[0];
+ game.reloadRemaining=0;game.triggerHeld=false;
+ if(!prepared)return true;
+ p.activeLoadout={level,slots,selected:game.weaponIndex};
  game.hideoutArmorLevel=game.nano?.profile.equippedSuit||1;
  if(p.rested){game.player.hp=100;game.player.shield=game.shieldCapacity||0;}
  if(p.recharged){game.player.shield=game.shieldCapacity||0;game.charges=Math.max(game.charges||0,p.charges);game.ammo=game.ammo.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};}
@@ -127,7 +127,7 @@ export function applyHideoutPreparation(game,{storage=storageOrNull()}={}){
 export function persistMissionWeapons(game,storage=storageOrNull()){
  const p=readHideoutProfile(game.characterId,storage);
  if(p.activeLoadout?.level!==game.missionLevel)return false;
- p.activeLoadout={level:game.missionLevel,slots:missionWeaponSlots(game.carriedWeapons),selected:game.weaponIndex};
+ p.activeLoadout={level:game.missionLevel,slots:missionWeaponSlots(game.characterId,game.carriedWeapons),selected:game.weaponIndex};
  p.owned=[...new Set([...p.owned,...game.ownedWeapons])].filter(validIndex);
  return saveHideoutProfile(game.characterId,p,storage);
 }

@@ -10,7 +10,7 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {frameDelta} from './frame-timing.js';
 import {loadHideoutArt} from './hideout-art.js';
 import {createHideoutNavigation} from './hideout-navigation.js';
-import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,MISSION_WEAPON_LIMIT} from './hideout-state.js';
+import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
@@ -82,8 +82,9 @@ async function boot(){
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
   for(const i of profile.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i))game.ownedWeapons.add(i);
   if(profile.selectedWeapon!==null&&game.ownedWeapons.has(profile.selectedWeapon)&&game.isWeaponAvailable(profile.selectedWeapon)&&game.nanoWeaponAllowed(profile.selectedWeapon))game.weaponIndex=profile.selectedWeapon;
-  game.hideoutLoadout=missionWeaponSlots(profile.missionWeapons,i=>armoryWeaponAvailable(game,i));
-  if(!game.hideoutLoadout.length)game.hideoutLoadout=[game.weaponIndex];
+  const preferred=profile.missionWeapons.length?profile.missionWeapons:[profile.selectedWeapon,8];
+  game.hideoutLoadout=missionWeaponSlots(characterId,preferred,i=>armoryWeaponAvailable(game,i));
+  if(!game.hideoutLoadout.includes(game.weaponIndex))game.weaponIndex=game.hideoutLoadout[0];
   game.player.carriedWeapons=game.hideoutLoadout;
   const fromRange=params.get('entrance')==='range',spawn=fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
@@ -118,18 +119,11 @@ function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id)
 function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
 function closePanel(){if(healing)return;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;keys.clear();touch.x=touch.z=0;$('panel').close();document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;}
-function toggleMissionWeapon(index){
- if(!armoryWeaponAvailable(game,index))return false;
- const slots=game.hideoutLoadout,position=slots.indexOf(index);
- const issue=position<0&&slots.length===MISSION_WEAPON_LIMIT?'Les trois emplacements sont occupés. Retire une arme pour en ajouter une autre.':position===0&&slots.length===1?'Garde au moins une arme pour partir.':'';
- if(issue){
-  const status=$('panel').open&&$('panel-content').querySelector('[data-loadout-status]');
-  if(status)status.textContent=issue;else message(issue);
-  return false;
- }
- if(position<0)slots.push(index);else slots.splice(position,1);
- if(!slots.includes(game.weaponIndex))game.selectWeapon(slots[0]);
- rig?.model.shadowUnit?.gear.setStowed(slots,game.weaponIndex,true);
+function chooseDorsalWeapon(index){
+ if(!isDorsalWeapon(index)||!armoryWeaponAvailable(game,index)||game.hideoutLoadout[1]===index)return false;
+ const slots=missionWeaponSlots(characterId,[index]);
+ game.hideoutLoadout=slots;game.player.carriedWeapons=slots;
+ game.selectWeapon(index);
  saveCurrent();
  return true;
 }
@@ -143,12 +137,12 @@ function openStation(id){
  if(id.startsWith('fitness-')){const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];if(!p)return;const fresh=readHideoutProfile(characterId);content.append(element('p',p.reps+' répétitions · '+FITNESS_LABELS[p.stat]+' '+fresh.fitness[p.stat]+'/100 · +1 par série terminée.'));content.append(element('p','Approche de l’appareil, lance la série et observe ton personnage utiliser le matériel. F ou Arrêter pour interrompre.'));content.append(primary('COMMENCER LA SÉRIE',()=>{closePanel();startTraining(equipment);}));return;
  }
  if(action==='weapons'){
-  content.append(element('p',game.hideoutLoadout.length+' / '+MISSION_WEAPON_LIMIT+' armes · Clique sur une arme pour l’ajouter ou la retirer.'));
-  const status=element('small');status.dataset.loadoutStatus='';status.setAttribute('role','status');content.append(status);
+  content.append(element('p','Choisis l’arme à porter dans le dos. '+WEAPONS[game.hideoutLoadout[0]].name+' fait partie de ton équipement de départ.'));
   const list=element('div','','hub-list');for(const [i,w]of WEAPONS.entries()){
-   const owned=game.ownedWeapons.has(i)&&game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i);if(!game.nanoWeaponAllowed(i))continue;
-   const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(game.hideoutLoadout.includes(i)));b.append(element('strong',w.name),element('small',owned?(game.hideoutLoadout.includes(i)?'EMPORTÉE · Retirer':'Ajouter au paquetage'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
-   b.onclick=()=>{if(toggleMissionWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
+   if(!isDorsalWeapon(i))continue;
+   const owned=armoryWeaponAvailable(game,i),chosen=i===game.hideoutLoadout[1];
+   const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(chosen));b.append(element('strong',w.name),element('small',owned?(chosen?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
+   b.onclick=()=>{if(chooseDorsalWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
   }content.append(list);
  }else if(id==='workshop'){
   content.append(element('p',(lylu?'Cara · CAR-14':'Gaby · GAB-1')+' réassemble ton équipement avec les nanoparticules récupérées en mission.'));
@@ -407,10 +401,10 @@ function update(dt){
   const m=rig.model;
   for(const i of game.hideoutLoadout)m.gun.userData.setWeaponParts?.(i,{id:WEAPONS[i].id,...game.nano.profile.weaponParts[i]});
   m.shadowUnit?.gear.setStowed(game.hideoutLoadout,game.weaponIndex,true);
-  m.gun.visible=false;m.freeHand.visible=false;
   m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;
   visibleHero();
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
+  m.gun.visible=false;m.freeHand.visible=false;
   if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
  if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout);
@@ -470,7 +464,7 @@ async function setupVR(graphics){
 function vrContext(){
  return{game,weapons:WEAPONS,profile,tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes:nanoRecipes(game),chapters:HIDEOUT_HISTORY,next:nextHideoutChapter(profile),history:historyForHero(profile),
   actions:{
-   selectWeapon:i=>{if(toggleMissionWeapon(i))vrRefresh();},
+   selectWeapon:i=>{if(chooseDorsalWeapon(i))vrRefresh();},
    equipTier:tier=>{const level=NANO_ARMOR_TIERS[tier-1].gameLevel;if(level>game.nano.profile.suitStage)return;if(level!==game.nano.profile.equippedSuit&&!equipNanoSuit(game,level)){message('Cette tenue ne peut pas être équipée.',5);return;}vrSuitChanged();message('Tenue '+tier+' équipée');vrRefresh();},
    fabricateTier:tier=>{if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}vrSuitChanged();message('Tenue '+tier+' fabriquée et équipée');vrRefresh();},
    heal:rest=>{game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},

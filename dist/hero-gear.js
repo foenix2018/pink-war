@@ -1,4 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {bevelBox} from './geo.js';
+import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
 import {parsePWM} from './blender-models.js';
 
 // GHJU / LYLU Shadow Unit gear made in Blender (tools/blender/heroes_assets.py), after the concept art:
@@ -66,12 +68,13 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   }
   const hips = model.actor.bone('Hips'), chest = model.body;
   const rack=anchor(chest,'harnais de mission');
-  const stow=createBackRack(T,rack);
-  let fixedRifle=null;
+  const holsters=anchor(hips,'étuis de hanche');
+  const stow=createBackRack(T,rack,holsters,{hero:profile.id});
+  let fixedRifle=null,customLoadout=false;
   function setStowed(slots,held,all=false,parts=null){
-    if(fixedRifle)fixedRifle.visible=!slots;
-    if(slots)stow.update(model.gun,slots,all?null:held,parts);
-    else stow.update(model.gun,[],null);
+    customLoadout=Array.isArray(slots);
+    if(fixedRifle)fixedRifle.visible=!customLoadout;
+    stow.update(model.gun,slots,all?null:held,parts);
   }
   const ready = (async () => {
     const cloak = await texture('cloak_' + (blue ? 'lylu' : 'ghju') + '.png'), fabric = await texture('fabric.png'), fabricNor = await texture('fabric_nor.jpg', { srgb: false });
@@ -104,7 +107,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
       if (disposed) return;
       place(anchor(hips, 'protections de hanche'), hipsGuard, aoHips);
     }
-    fixedRifle=anchor(chest, 'fusil porté dans le dos', new T.Matrix4().compose(new T.Vector3(...RIFLE_MOUNT.position), new T.Quaternion().setFromEuler(new T.Euler(0, 0, RIFLE_MOUNT.roll)), new T.Vector3(1, 1, 1)));fixedRifle.visible=!stow.active;place(fixedRifle, rifle, aoRifle);
+    fixedRifle=anchor(chest, 'fusil porté dans le dos', new T.Matrix4().compose(new T.Vector3(...RIFLE_MOUNT.position), new T.Quaternion().setFromEuler(new T.Euler(0, 0, RIFLE_MOUNT.roll)), new T.Vector3(1, 1, 1)));fixedRifle.visible=!customLoadout;place(fixedRifle, rifle, aoRifle);
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {
@@ -113,24 +116,50 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   };
 }
 
-export function createBackRack(T,anchor){
- let signature='',active=false;
+// Mount both carriers in the rig's neutral frame so their position follows the bone.
+const mountMaterial=new T.MeshStandardMaterial({color:0x252930,roughness:.72,metalness:.28});
+const rearSaddle=bevelBox(.15,.16,.065,.021,2);
+const holsterShell=bevelBox(.13,.13,.115,.018,2);
+export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
+ const sidearm=missionSidearm(hero),dual=sidearm===7;
+ const bounds=new T.Box3(),center=new T.Vector3();
+ let signature='',source;
+ function fit(item,x,y,z,scale,pitch,roll){
+  item.scale.multiplyScalar(scale);bounds.setFromObject(item).getCenter(center);
+  item.rotation.set(pitch,0,roll,'ZYX');
+  item.position.set(x,y,z).sub(center.applyQuaternion(item.quaternion));
+ }
  return {
-  get active(){return active;},
   update(gun,slots,held,parts){
-   active=slots.length>0;
-   const spare=slots.filter(i=>i!==held);
-   for(const index of spare)if(parts)gun?.userData.setWeaponParts?.(index,parts[index]||{});
-   const key=spare.join(',')+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
-   if(signature===key)return;
-   signature=key;anchor.clear();
-   for(const [i,index] of spare.entries()){
-    const item=gun?.userData.createStowed?.(index);if(!item)continue;
-    const centered=i===2,x=centered?0:spare.length===1?.06:(i===0?-.19:.19);
-    item.position.set(x,centered?1.14:1.10,centered?.42:.31);
-    item.rotation.set(1.48,0,centered?.48:i===0?-.24:.24);
-    item.scale.multiplyScalar(index===5?.72:.90);
-    anchor.add(item);
+   const dorsal=slots?.find(isDorsalWeapon);
+   const carried=dorsal!=null&&held!==dorsal;
+   const sidearms=!!slots?.includes(sidearm)&&held!==sidearm;
+   if(carried&&parts)gun?.userData.setWeaponParts?.(dorsal,parts[dorsal]||{});
+   const key=(carried?dorsal:'-')+':'+sidearms+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
+   if(source===gun&&signature===key)return;
+   source=gun;signature=key;anchor.clear();holsters.clear();
+   if(carried){
+    const rifle=gun?.userData.createStowed?.(dorsal);
+    if(rifle){
+     const depth=civil?.19:.25;
+     // Weapon models point down local -Z. Put the muzzle below the stock,
+     // with the stock over the right shoulder and the receiver on the saddle.
+     fit(rifle,.02,1.33,depth,dorsal===5?.78:.90,-Math.PI/2,-.53);
+     const saddle=new T.Mesh(rearSaddle,mountMaterial);
+     saddle.position.set(.008,1.33,depth-.037);saddle.rotation.z=-.53;
+     anchor.add(saddle,rifle);
+    }
+   }
+   if(sidearms){
+    for(const side of dual?[-1,1]:[1]){
+     const pistol=gun?.userData.createStowed?.(0);if(!pistol)continue;
+     pistol.name='Pistolet en étui / '+(side<0?'gauche':'droite');
+     const x=side*(civil?.20:.232),y=civil?.89:.91;
+     fit(pistol,x,y,.052,.78,-Math.PI/2,side*.12);
+     const shell=new T.Mesh(holsterShell,mountMaterial);
+     shell.position.set(x-side*.019,y-.045,.062);shell.rotation.z=side*.12;
+     holsters.add(shell,pistol);
+    }
    }
   }
  };

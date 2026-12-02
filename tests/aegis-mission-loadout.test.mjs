@@ -4,6 +4,7 @@ import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame,WEAPONS} from '../dist/game-logic.js';
 import {applyHideoutPreparation,prepareHideoutDeparture,readHideoutProfile,persistMissionWeapons} from '../dist/hideout-state.js';
 import {configureNanoForge,discoverNanoBlueprint,readNanoProfile} from '../dist/nano-forge.js';
+import {createBackRack} from '../dist/hero-gear.js';
 import {weaponOptic} from '../dist/weapons.js';
 import {createAICompanion} from '../dist/ai-companions.js';
 
@@ -19,31 +20,60 @@ function sim(level,store,hero='lylu'){
  return game;
 }
 
-test('the refuge loadout is limited to three valid slots and survives checkpoint initialization',()=>{
+test('the refuge loadout starts with the hero’s pistol and keeps one valid dorsal weapon across checkpoints',()=>{
  const store=storage(),hub=sim(10,store);
  hub.inHideout=true;hub.ownedWeapons.add(1);hub.ownedWeapons.add(2);
  hub.hideoutLoadout=[9,2,2,1,8,10];hub.weaponIndex=2;
  assert.equal(prepareHideoutDeparture(hub,{level:3,storage:store,now:1}),true);
  const mission=sim(3,store);assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
- assert.deepEqual(mission.carriedWeapons,[2,1,8]);
+ assert.deepEqual(mission.carriedWeapons,[0,2]);assert.equal(mission.weaponIndex,0);
  assert.equal(mission.selectWeapon(10),false);
- assert.equal(mission.cycleWeapon(),true);assert.equal(mission.weaponIndex,1);
+ assert.equal(mission.cycleWeapon(),true);assert.equal(mission.weaponIndex,2);
  persistMissionWeapons(mission,store);
  const restored=sim(3,store);restored.player.hp=26;
  assert.equal(applyHideoutPreparation(restored,{storage:store}),true);
- assert.deepEqual(restored.player.carriedWeapons,[2,1,8]);assert.equal(restored.weaponIndex,1);
+ assert.deepEqual(restored.player.carriedWeapons,[0,2]);assert.equal(restored.weaponIndex,2);
  assert.equal(restored.player.hp,26);
  assert.deepEqual(readHideoutProfile('ghju',store).missionWeapons,[]);
 });
 
-test('picking up a fourth weapon replaces the held slot and keeps the previous weapon in the arsenal',()=>{
- const game=sim(6,storage());
+test('a field pickup replaces only the dorsal weapon and keeps both GHJU pistols',()=>{
+ const game=sim(6,storage(),'ghju');
  for(const i of [1,2,3])game.ownedWeapons.add(i);
- game.weaponIndex=1;game.setCarriedWeapons([0,1,2]);
+ game.setCarriedWeapons([7,1]);game.weaponIndex=7;
  game.weaponOffers.push({index:3,x:game.player.x,z:game.player.z,elevation:game.player.elevation});
  assert.equal(game.collectWeapon(),true);
- assert.deepEqual(game.carriedWeapons,[0,3,2]);assert.equal(game.weaponIndex,3);
+ assert.deepEqual(game.carriedWeapons,[7,3]);assert.equal(game.weaponIndex,3);
  assert.equal(game.ownedWeapons.has(1),true);assert.equal(game.canEquipWeapon(1),false);
+});
+
+test('old three-slot saves restore the previously selected long gun with the hero’s sidearm',()=>{
+ const store=storage();
+ store.setItem('pink-wars-hideout-v1-ghju',JSON.stringify({version:1,owned:[0,1,2,7,8],selectedWeapon:2,missionWeapons:[8,1,2],
+  activeLoadout:{level:3,slots:[8,1,2],selected:2}}));
+ assert.deepEqual(readHideoutProfile('ghju',store).missionWeapons,[7,2]);
+ const mission=sim(3,store,'ghju');assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
+ assert.deepEqual(mission.carriedWeapons,[7,2]);assert.equal(mission.weaponIndex,2);
+});
+
+test('the dorsal mount angles the muzzle down and each pistol is drawn from its own hip',()=>{
+ const gun={userData:{createStowed:index=>{
+  const item=new T.Group();item.name='Arme emportée / '+index;
+  item.add(new T.Mesh(new T.BoxGeometry(.06,.12,.8)));return item;
+ }}};
+ for(const [hero,sidearm,hipCount] of [['lylu',0,1],['ghju',7,2]]){
+  const back=new T.Group(),hips=new T.Group(),mount=createBackRack(T,back,hips,{hero});
+  const dorsals=()=>back.children.filter(node=>node.name.startsWith('Arme emportée'));
+  const holstered=()=>hips.children.filter(node=>node.name.startsWith('Pistolet en étui'));
+  mount.update(gun,[sidearm,8,2],null);
+  assert.equal(dorsals().length,1);assert.equal(holstered().length,hipCount);
+  const muzzle=new T.Vector3(0,0,-1).applyQuaternion(dorsals()[0].quaternion);
+  assert.ok(muzzle.y<-.8&&Math.abs(muzzle.x)>.4);
+  mount.update(gun,[sidearm,8],sidearm);
+  assert.equal(dorsals().length,1);assert.equal(holstered().length,0);
+  mount.update(gun,[sidearm,8],8);
+  assert.equal(dorsals().length,0);assert.equal(holstered().length,hipCount);
+ }
 });
 
 test('shared accessory designs are fitted per weapon and affect optical zoom and real reload capacity',()=>{

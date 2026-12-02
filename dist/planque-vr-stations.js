@@ -1,4 +1,4 @@
-import {MISSION_WEAPON_LIMIT} from './hideout-state.js';
+import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
 import {refugeStationAction} from './aegis-refuge-layout.js';
 
 // Contenu des menus VR de la planque. Fonctions pures : le contexte (jeu, profil, actions) est injecté par planque.js,
@@ -11,12 +11,12 @@ export const stationLabel=(id,fallback)=>STATION_ROOMS[id]||fallback||id;
 export function weaponsMenu(ctx){
   const {game,weapons}=ctx,buttons=[],slots=game.hideoutLoadout||[game.weaponIndex];
   weapons.forEach((w,i)=>{
-    if(!game.nanoWeaponAllowed(i))return;
+    if(!isDorsalWeapon(i)||!game.nanoWeaponAllowed(i))return;
     const owned=game.ownedWeapons.has(i)&&game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i),current=slots.includes(i);
-    buttons.push({label:w.name,sub:owned?(current?'EMPORTÉE · Retirer':'Ajouter au paquetage'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis',
+    buttons.push({label:w.name,sub:owned?(current?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis',
       disabled:!owned,active:current,onSelect:()=>ctx.actions.selectWeapon(i)});
   });
-  return{title:'Armes',body:[slots.length+' / '+MISSION_WEAPON_LIMIT+' armes pour la prochaine mission.'],buttons};
+  return{title:'Armes',body:['Une arme dans le dos · '+(weapons[missionSidearm(game.characterId)]?.name||'Pistolet de dotation')],buttons};
 }
 
 export function outfitsMenu(ctx){
