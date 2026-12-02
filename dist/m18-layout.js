@@ -1,3 +1,5 @@
+import {groundSound,roadPoints} from './m18-floor-spec.js';
+import {planStations} from './m16-objectives.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
@@ -10,6 +12,7 @@ export const DECKS=[...FLOORS,...BRIDGES],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.f
 export const RAMPS=[];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.
 export const rampHeight=(r,x,z)=>r.y0+(r.y1-r.y0)*(z-r.from)/(r.to-r.from);
+export const STREET=roadPoints(FLOORS);
 const insideRect=(f,x,z)=>x>=f.x1-.0001&&x<=f.x2+.0001&&z>=f.z1-.0001&&z<=f.z2+.0001;
 export const EXPLORATION=[{"id":"ridge","label":"Voie de service","width":10,"points":[[-130,130,12],[-165,130,12],[-165,50,12],[-130,50,12]]},{"id":"maintenance","label":"Ancienne galerie","width":10,"points":[[-50,50,12],[0,50,12],[0,-5,12],[-35,-5,12],[-35,-45,12]]},{"id":"ravine","label":"Passage secondaire","width":10,"points":[[-130,-45,12],[-130,-100,12],[-35,-100,12],[-35,-45,12]]},{"id":"supply","label":"Piste de ravitaillement","width":10,"points":[[55,40,12],[55,100,12],[140,100,12],[140,40,12]]}];
 const segs=EXPLORATION.flatMap(r=>r.points.slice(1).map((b,i)=>({id:r.id,a:r.points[i],b,width:r.width})));
@@ -19,8 +22,8 @@ export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
 function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
-export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z)}]:[];}
-export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const s=walkSurfaces(x,z)[0];return s?s.height:-65;};return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
+export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:groundSound(x,z,ROOMS,FLOORS,STREET)}]:[];}
+export function createTraversal(){const height=(x,z)=>x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});
@@ -55,4 +58,7 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:18,floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}
+let fixedCache=null,stationCache=null;
+function fixedCollisions(){return fixedCache??=[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces())];}
+export function objectiveStations(){if(!stationCache)stationCache=planStations({chapter:18,interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:fixedCollisions(),ground:groundSample});return stationCache.stations;}
+export function buildCollisions(){objectiveStations();return [...fixedCollisions(),...stationCache.solids];}
