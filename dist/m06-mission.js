@@ -5,7 +5,7 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m06-layout.js?v=foundry-v2';
+import * as L from './m06-layout.js?v=foundry-sols-v3';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () => {};

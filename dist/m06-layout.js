@@ -38,7 +38,7 @@ export const FLOORS = Object.freeze([
   floor('palier-pont', 88, 94, -18, -12, HEIGHTS.pont)
 ]);
 export function createTraversal() {
-  const on = (f, x, z) => x >= f.x1 && x <= f.x2 && z >= f.z1 && z <= f.z2;
+  const on = (f, x, z) => x >= f.x1 && x <= f.x2 && z >= f.z1 && z <= f.z2 && (f.id!=='rampe-pont'||z>-12);
   const h = (f, x, z) => {
     if (!f.ramp) return f.height;
     // The crane ramp starts at the edge of the landing (z −12) and reaches the floor at z 2.
@@ -47,7 +47,7 @@ export function createTraversal() {
   };
   return {
     routes: [], lifts: [],
-    surfaces(x, z) { return FLOORS.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z) })); },
+    surfaces(x, z) { return FLOORS.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z),surface:'metal' })); },
     height(x, z, time = 0, max = Infinity) { let v = 0; for (const f of FLOORS) if (on(f, x, z)) { const k = h(f, x, z); if (k <= max + .01) v = Math.max(v, k); } return v; },
     routeForSurface() { return null; }
   };

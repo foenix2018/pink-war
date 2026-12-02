@@ -1,3 +1,4 @@
+import {finishM06Floors} from './m06-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -18,13 +19,13 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-v2';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v3';
 import { createSignage } from './signage.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js?v=foundry-v2';
+import { buildDressing } from './m06-dressing.js?v=foundry-sols-v3';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -73,6 +74,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const hotTex=canvasTexture(T,256,512,(c,w,h)=>{const rr=seeded(6606);c.fillStyle='#e44b04';c.fillRect(0,0,w,h);for(let i=0;i<160;i++){let x=rr()*w,y=rr()*h;const g=c.createLinearGradient(x,y,x+8,y+70);g.addColorStop(0,'rgba(255,63,0,0)');g.addColorStop(.45,i%3?'#ffb319':'#fff4ad');g.addColorStop(1,'rgba(255,80,0,0)');c.strokeStyle=g;c.lineWidth=1+rr()*5;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-6,y+20,x+12,y+48,x+2,y+80);c.stroke();}});
   hotTex.wrapS=hotTex.wrapT=T.RepeatWrapping;hotTex.repeat.set(1,2);
   M.hotFlow=new T.MeshBasicMaterial({map:hotTex,color:0xffffff,toneMapped:false,side:T.DoubleSide});
+  M.walkSlab=tiled(CC('concrete_floor'),0x9d9790,.86,.025,2.8);
+  M.wornFloor=tiled(CC('concrete_floor'),0x625d58,.96,.04,2.5);
+  M.ballast=tiled('./assets/cc0/gravel_embedded_concrete_diff_512.jpg',0x938b80,.97,0,2.2);
+  M.refractoryFloor=tiled('./assets/cc0/m01-brick-diff_512.jpg',0x93786b,.97,0,1.66);
+  M.seal=std(0x282e30,.9,.20);M.servicePaint=std(0xbd903a,.96,.02);
   const neons=createLevelNeons(T,root,{low,floorHeights:[0,...FLOORS.map(f=>f.height).filter(Number.isFinite)],metal:M.steel,back:M.dark,materials:Object.entries(M).filter(([name])=>name.startsWith('led')).map(([,m])=>m)});
 
   // ---------- Merged geometry with world UVs ----------
@@ -134,7 +140,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const z of [97, 98.4]) piece(M.steel, 5, .02, z, 70, .12, .12);
     for (let x = -28; x < 38; x += 1.2) piece(M.rust, x, 0, 97.7, .25, .06, 2.4);
     for (let z = -16; z < 62; z += 4) piece(M.yellow, 60, .008, z, .14, .004, 2), piece(M.yellow, 76, .008, z, .14, .004, 2);
-    for (let a = 0; a < 40; a++) { const ang = a / 40 * TAU; piece(a % 2 ? M.yellow : M.black, Math.cos(ang) * 9, .009, -70 + Math.sin(ang) * 9, 1.4, .004, .6, -ang); }
+    stats.floorFinish=finishM06Floors({M,floorRect,piece,low});
   }
   const shafts=[],shaftVolumes=[];
   const shaftFx=webgpu&&!low&&!/OculusBrowser|Quest|PicoBrowser/i.test(globalThis.navigator?.userAgent||'')?createWorldEffects(T,{webgpu:true,low:false}):null;
@@ -165,7 +171,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const f of FLOORS) {
       if (f.ramp) {
         createFloorRampHardware(T,root,{...f,z1:f.id==='rampe-pont'?-12:f.z1},{low,materials:{steel:M.steel,dark:M.dark,tread:M.grid}});
-        if(f.id==='rampe-pont')box(M.grid,f.x1,f.x2,f.from-.16,f.from,f.z1,-12,{skip:[]});
+        // palier-pont owns the flat section; emitting it here too caused z-fighting.
       } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
     }
     // Booth: glass front, consoles. Crane: the bridge beams and the cab where Kim hides.

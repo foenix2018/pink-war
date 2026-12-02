@@ -17,7 +17,8 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M03 :** revue logicielle terminée. Douze traitements de sol, rampe de chargement praticable, gestes sur iPhone émulé, escorte et point de contrôle vérifiés. Voir [journal M03](M03_CONVOI_REVUE_20261202.md).
 - **M04 :** revue logicielle terminée. Neuf sols, suppression des chevauchements, deux rampes, relais et stabilisateurs, pause, reprise et archive finale en iPhone émulé. Voir [journal M04](M04_PROTOCOLE_REVUE_20261202.md).
 - **M05 :** revue logicielle terminée. Vingt espaces traités, accès P9 dégagé, descente, reprise, vidanges et extraction vérifiées en iPhone émulé. Voir [journal M05](M05_LIGNE_NOYEE_REVUE_20261202.md).
-- **M06–M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
+- **M06 :** revue logicielle terminée. Sept sols refaits, palier du pont corrigé, reprise, deux rampes et parcours jusqu’au départ AEGIS vérifiés sur iPhone émulé. Voir [journal M06](M06_COEUR_ACIER_REVUE_20261202.md).
+- **M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
 - **M08–M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
 - **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
 - **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
