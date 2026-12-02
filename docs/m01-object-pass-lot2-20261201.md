@@ -1,0 +1,2 @@
+# M01 object pass lot 2
+Reworked five actual asset families: workbench with tools and vise, field heater, server cabinets with room-facing rack units, rolling archive shelving, shallow herbarium drawers. Existing collision envelopes, interaction anchors and routes unchanged. Real game comparisons use identical camera and player flashlight on both revisions. Camera locations checked against extension obstacle data. No claim of visual approval before capture retrieval. Lot 2/5 (art batches; capture fix is QA only).

@@ -20,6 +20,7 @@ import {createLevelNeons} from './level-neons.js';
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js';
 import { createSignage } from './signage.js';
 import {createFunctionalProp} from './functional-props.js';
+import {createMedicalRailcar} from './m03-industrial-models.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { createStationKit } from './m04-station.js';
 import { createLightShafts } from './light-shafts.js';
@@ -27,6 +28,17 @@ import { createLightShafts } from './light-shafts.js';
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 function canvasTexture(T, w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
+
+export function createJanusMedicalTrain(T,o,M,S,low=false){
+  const materials={...M,galva:S.galv,rubber:S.rubber,paint:S.paintWhite,red:S.pipeRed,
+    neonWhite:M.ledWhite,glass:M.glass,dark:M.dark,white:M.white};
+  return [[-16,'LOCO',11],[-4,'SAN',11],[9,'SAN',11],[20,'FRET',7]].map(([offset,name,length])=>{
+    const vehicle=createMedicalRailcar(T,{length,width:2.5,height:4.2,
+      locomotive:name==='LOCO',freight:name==='FRET',M:materials,low});
+    vehicle.name='M04 / train sanitaire 7 · '+name;
+    vehicle.position.set(o.x+offset,o.y||0,o.z);return vehicle;
+  });
+}
 
 export function createM04Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(404);
@@ -176,14 +188,9 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     }
     switch (o.kind) {
       case 'train': {
-        for(const [x,name] of [[-16,'LOCO'],[-4,'SAN'],[9,'SAN'],[20,'FRET']]){
-          const lw=name==='FRET'?7:11;
-          const vehicle=createFunctionalProp(T,'railcar',{w:lw,d:2.5,h:4.2,low,
-            M:{...M,paintedMetal:name==='LOCO'?M.dark:M.white,
-              white:name==='LOCO'?M.dark:M.white,glass:M.glass||M.screenOff,
-              ledCyan:name==='SAN'?M.ledYellow:M.ledBlue}});
-          vehicle.name='M04 / wagon '+name;vehicle.position.set(x,0,97.55);add(vehicle);
-        }
+        // Same rolling stock as the M03 medical evacuation. Dedicated locomotive,
+        // passenger coaches and freight van, kept inside the existing train collider.
+        for(const vehicle of createJanusMedicalTrain(T,o,M,S,low))add(vehicle);
         break;
       }
       case 'guard-post': box(M.white, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.2, z1 - .02, z1, { skip: ['top', 'bottom'] }); piece(M.ledBlue, o.x, h, o.z, w, .1, d); break;

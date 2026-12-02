@@ -1,0 +1,55 @@
+# PINK WARS — Journal de reprise du chantier objets AAA
+
+Dernier état vérifié : 1 décembre 2026.
+Dépôt : foenix2018/pink-war.
+Production officielle : https://pink-war.vercel.app
+Branche de production : main ; dernier HEAD vérifié : 28765b7d2dfbab1d18bab07488cc45e97d6b981e (évolutions indépendantes du refuge AEGIS ; ne pas écraser).
+Branche de travail active : work/m01-object-pass-20261201.
+Dernier commit de modélisation : e67857fb16a5a5d399700559f15b6533788261b2.
+
+## Règles de travail à conserver
+- Travailler dans le jeu réel, niveau par niveau, objet par objet. Préserver le lore, les objectifs, les interactions, le HUD FPS/TPS, les sauvegardes et les travaux précédents.
+- Aucun proxy cubique générique en guise d'objet fini ; géométrie fonctionnelle reconnaissable, matériaux PBR, échelle plausible, usure cohérente, vrais néons et activateurs physiques.
+- S'inspirer des fonds d'écran officiels de chaque niveau. Pas d'espaces vides injustifiés. Collisions cohérentes avec les formes, portes et couloirs praticables. Optimiser pour iPhone 14 Pro et WebGPU ; ne pas déclarer une validation non effectuée.
+- Enregistrer immédiatement chaque modification achevée par un commit GitHub, même si les captures ne sont pas encore prêtes. Ne jamais écraser les travaux concurrents ; vérifier le HEAD et utiliser des mises à jour non forcées.
+- Extraire et présenter dans la conversation les vraies captures avant/après de chaque série, mêmes caméras, qualité et éclairage ; aucune image générée en remplacement. Vérifier les PNG et le manifeste ; télécharger l'artefact GitHub Actions avant de déclarer les captures obtenues. Demander validation visuelle avant la mise en production.
+- Déployer sur l'adresse officielle après cinq lots de modélisation validés (sauf demande explicite contraire). Vérifier le statut Vercel et distinguer compilation, déploiement et test effectif sur appareil.
+- Actualiser ce journal après chaque lot et chaque changement de statut significatif, avec SHA, liens de captures, défauts résiduels et prochaine tâche. Lire ce fichier avant toute reprise dans une nouvelle conversation.
+
+## État exact — M01 « Le dernier signal »
+Passe objets : 5/5 lots créés et enregistrés ; validation et contrôles résiduels encore nécessaires.
+- Lot 1 : cuve gazole, groupe électrogène, cuve journalière, armoire électrique. Commit art ce6b3b2cf6c410d53501e7cb3d77697901382ebb ; correctif capture 4e2d18cce41db8c16c9c5a3fdaf8067d1c78167b. 8 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46629054150 ; artefact 15479546502. Éclairage sombre, groupe électrogène et cuve journalière à revoir.
+- Lot 2 : établi, chauffage, baies serveurs, rayonnages, herbiers. Commit 16df45525f61fb1901a4b6f73326a724d180f80d. 10 captures extraites, run https://github.com/foenix2018/pink-war/actions/runs/46631174773 ; artefact 15479314962. Établi sombre, chauffage à détailler. Utilisateur a demandé de poursuivre, sans certification AAA.
+- Lot 3 : ARI, tuyaux, vestiaires, CTA, radio, table cartographique. Commit da741da87dddbba40250c36c29afaa68648729b2. 12 captures extraites ; run https://github.com/foenix2018/pink-war/actions/runs/46647942714 terminé avec succès, artefact 15489486651 (ZIP original, manifeste et 12 PNG 1280×720). Comparatifs présentés au joueur. Contrôle visuel : CTA et table cartographique améliorés, vestiaires mieux détaillés ; ARI encore trop sombres, radio à vérifier car deux boîtiers visibles, tuyaux à contrôler pour le support réel et les raccords. Trois entrées du manifeste rapportent seulement 1 appel / 2 triangles (ARI avant/après et tuyaux après), bien que les images montrent les scènes ; métriques à fiabiliser. Utilisateur a demandé de poursuivre et a précisé la livrée du lot 4 ; aucune certification AAA.
+- Lot 4 : CCRM original RLH rouge oxydé, ambulance CMIA camouflage vert olive/forêt/kaki vieilli, tour d’exercice, jardinières, bacs de serre, bassin. Commit ffe3398272b03ecec96fdec815b5ef4275b88561 ; captures appariées : https://github.com/foenix2018/pink-war/actions/runs/46654290879 ; 12 PNG récupérés (1280×720), artefact 15490404761, présentés au joueur. Camouflage vert visible, corrosion CCRM perceptible mais à accentuer ; tour et serre sombres. Deux mesures CCRM (avant/après) indiquent 1 appel/2 triangles, compteur de post-traitement non représentatif du rendu visible. Livrée limitée à M01 à ce stade, marquages/vitrages préservés, volumes existants conservés. Voiture civile reportée au lot 5. Tests de syntaxe, couverture de corrosion et positions des caméras réalisés ; rendu, collisions et performances non validés.
+- Lot 5 : signalement joueur « le ventilateur sur le niveau 1 est à l’envers ». Ventilateur axial du groupe électrogène reconstruit (grille vers couloir +X, moteur à l’arrière, 7 pales inclinées, rotation inversée, panneau évidé), ventilateurs de toiture du mode visite historique orientés vers le dessous. Voiture civile avec passages de roues découpés, bancs à lattes, vitrine vitrée. Commit e67857fb16a5a5d399700559f15b6533788261b2 ; 8 captures demandées : https://github.com/foenix2018/pink-war/actions/runs/46655060948. Position caméras vérifiée, syntaxe JS vérifiée ; identification exacte du ventilateur signalé et vérification visuelle encore nécessaires. Ventilateurs éventuellement inclus dans le maillage Blender non vérifiés. Lot 4 état : terminé avec succès, artefact 15490404761 ; images présentées, appréciation joueur attendue.
+- Aucun des lots objets M01 n'a été publié sur main/Vercel. Collisions existantes conservées ; précision des collisions, performances sur iPhone et conformité visuelle complète non vérifiées.
+
+## Reprise
+1. Vérifier HEAD de la branche de travail et de main. Lire les éventuels commits plus récents et ce journal.
+2. Lot 3 : ZIP et comparatifs récupérés, présentés au joueur. Attendre son appréciation visuelle ; conserver les défauts relevés pour correction. Artefact 15489486651 ; run 46647942714.
+3. Lot 4 : ZIP récupéré, six paires présentées ; contrôler la corrosion du CCRM avec le joueur. Conserver les livrées rouillées/camouflage demandées. Corriger les défauts avant publication.
+4. Lot 5 créé : récupérer les comparatifs du lot 5, inspecter spécialement le ventilateur et les livrées. Corriger défauts résiduels, audit couverture/collisions/performances. Avant publication, intégrer les deux commits indépendants du refuge AEGIS présents sur main, sans force ni écrasement, et vérifier les tests. Après validation, déployer sur Vercel et vérifier.
+5. Poursuivre la passe objets des niveaux 2 à 20, avec le même protocole. Les passes matériaux/audio antérieures ne constituent pas une certification AAA.
+
+## Outils et fichiers
+- dist/m01-extension-art.js : objets de la station AEGIS 07 et des archives.
+- dist/station-equipment-detail.js : ARI et tuyaux.
+- dist/m01-extension-layout.js : positions et volumes de collision.
+- tools/m01-object-captures.mjs : captures réelles via CDP Page.captureScreenshot ; conserver la procédure validée.
+- .github/workflows/m01-object-captures.yml : comparaison entre deux commits ; mettre à jour le SHA de référence, vues et nom de l'artefact pour chaque lot.
+- docs/m01-object-pass*.md : détails des lots et limites.
+
+## Contrôle pré-intégration
+Comparaison au HEAD main 28765b7d2dfbab1d18bab07488cc45e97d6b981e : 10 commits de travail, 2 commits main indépendants ; listes de fichiers modifiés disjointes. Tests de régression ajoutés pour le rotor et les livrées, ancienne assertion de révision équipement V2 actualisée à V3 sans assouplir les budgets géométriques. Le lot 4 est terminé ; lot 5 46655060948 toujours en cours au dernier contrôle. Aucune fusion ni publication avant examen des captures.
+
+PR brouillon #67 : https://github.com/foenix2018/pink-war/pull/67 ; GitHub indique mergeable=true et état clean au dernier contrôle, pas de fusion. Commit de tests 83e5ecf475a0dced42d15ed138bf5782d866926d. Le premier HEAD [skip ci] n'a pas lancé les checks PR ; ce commit journal sans skip déclenche la suite PR, sans relancer l'extraction. Les valeurs de contrôle des pixels ont été vérifiées séparément ; aucun résultat complet de tests encore reçu.
+
+## Correctif de finition CCRM
+Corrosion renforcée après examen des captures du lot 4 : seuil abaissé de .53 à .485, palette d'oxydation plus contrastée ; couverture de texture de 34,47 % à 45.05 % sur la génération de test 128×128. Camouflage ambulance conservé. Nouvelle validation visuelle nécessaire. Le contrôle d'architecture du PR 67 a bloqué sur la revue globale non effectuée (niveaux 1–20 et planque, zones 14/pink, 16/access, 20/sector-7). Ne pas modifier artificiellement les statuts de validation. Les tests unitaires et les captures lot 5 étaient encore en cours.
+
+## Régression ciblée avant livraison
+Suite générale PR67 run 46656045068 : échec (notamment armures, sprint, projectiles, stand, chemins de déplacement). Attribution à la refonte M01 non établie. Nouvelle CI ciblée comparant les mêmes tests d'extension, accessoires, matériaux et mobilier au HEAD main 28765b7 et à la branche active ; test additionnel rotor/livrées sur la branche candidate. Aucun assouplissement des assertions ni du verrou d'architecture. Captures lot 5 run 46655060948 et finition CCRM run 46656526858 encore en cours au dernier contrôle. Reprendre par récupération des trois résultats (deux ZIP captures et rapport de comparaison tests), corriger les régressions propres à M01 avant fusion.
+
+## Captures lot 5 reçues
+Run 46655060948 terminé succès ; artefact 15492229594, huit PNG 1280×720 inspectés. Présentés au joueur. Ventilateur : grille devant les pales visible, sens de rotation non vérifiable sur image fixe. Voiture : arches améliorées, vitrages/carrosserie encore trop sommaires. Banc : détail visible mais sombre ; vitrine : structure vitrée nettement améliorée. Les mesures 1 appel/2 triangles de certains PNG restent non représentatives du rendu visible. CI comparative ciblée : https://github.com/foenix2018/pink-war/actions/runs/46656833662, statut in_progress / non terminé. Finition corrosion CCRM : run 46656526858, statut in_progress / non terminé. Attendre appréciation des comparatifs ; corriger défauts résiduels, ne pas fusionner avant contrôles.

@@ -1,0 +1,2 @@
+# M01 object pass — AEGIS 07 technical equipment
+Four asset types replaced in the existing game renderer: diesel tank, day tank, generator enclosure, electrical cabinet. Existing gameplay interaction anchors, fan animation, and collision hulls retained; no claim of per-component collision. Existing PBR materials reused. QA workflow uses identical camera coordinates and actual Vesper game before and after. No screenshot claim until CI artifacts are available. Other object families not yet audited. Lot 1/5.

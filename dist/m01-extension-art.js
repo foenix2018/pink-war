@@ -368,7 +368,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     // Keep exactly the authored visual centre and collider envelope. The cab
     // faces the bay opening in its original world orientation.
     const g=createRescueVehicle(T,{
-      kind,length:L,width:W,low,M,
+      kind,length:L,width:W,low,M,livery:'aegis-worn',
       signTexture:(id)=>signTex([id,'AEGIS · VESPER'],{bg:null,fg:kind==='vsav'?'#a3241c':'#e9e3d7',w:512,h:128})
     });
     g.position.set(o.x,0,o.z);
@@ -382,13 +382,57 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
-    if(furnishings.dress(o)||stationGear.dress(o))return;
+    if(!['rack','cabinet','lockers','radio-table','map-table','display','bench'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
-      case 'drill-tower':
-        box(M.concrete, x1, x2, 0, h, z1, z2);
-        for (let y = 3; y < h; y += 3) { piece(M.black, x2 + .01, y - 1.6, o.z, .02, 1.3, 1.2); piece(M.steel, x2 + .5, y - .1, o.z, 1, .08, 1.8); piece(M.steel, x2 + 1, y - .1, o.z, .05, 1, 1.8); }
-        sign(signTex('07', { bg: '#a3241c', w: 256, h: 256 }), x2 + .02, h - 1.4, o.z, Math.PI / 2, 1.4, 1.4); break;
-      case 'fuel-tank': { const c = cylinder(M.paintedMetal, o.x, 1.2, o.z, .85, d, { axis: 'z', segments: 20 }); piece(M.dark, o.x, 0, o.z - .8, w, .4, .3); piece(M.dark, o.x, 0, o.z + .8, w, .4, .3); sign(signTex(['GAZOLE', 'CUVE 07'], { bg: '#d8a91f', fg: '#16181a', w: 256, h: 128 }), o.x + .87, 1.3, o.z, Math.PI / 2, .9, .45); c.name = 'cuve'; break; }
+      case 'drill-tower': {
+        // Non-traversable training tower: actual facade openings with shallow dark recesses,
+        // continuous collision core retained; rail assemblies stay inside the footprint.
+        const inset=.22,core=x2-inset;
+        box(M.concrete,x1,core,0,h,z1,z2);
+        const opening=1.15,baseZ=o.z-opening/2;
+        for(let level=0;level<4;level++){
+          const floor=level*3,lo=floor+.75,hi=floor+2.20;
+          box(M.concrete,core,x2,floor,lo,z1,z2);
+          box(M.concrete,core,x2,hi,floor+3,z1,z2);
+          box(M.concrete,core,x2,lo,hi,z1,baseZ);
+          box(M.concrete,core,x2,lo,hi,baseZ+opening,z2);
+          piece(M.black,core+.014,lo,o.z,.022,hi-lo,opening);
+          for(const zz of [baseZ+.035,baseZ+opening-.035])piece(M.steel,x2-.04,lo,zz,.07,hi-lo,.06);
+          piece(M.steel,x2-.05,lo,o.z,.14,.075,opening);
+          piece(M.stone,x2-.06,hi-.05,o.z,.13,.085,opening+.16);
+          for(let k=0;k<3;k++)piece(M.steel,x2-.035,lo+.09,o.z-.43+k*.43,.035,.66,.025);
+          piece(M.steel,x2-.03,lo+.75,o.z,.035,.045,opening);
+          if(level>0){piece(M.plate,x2-.10,floor+.12,o.z,.16,.12,1.66);piece(M.dark,x2-.05,floor+.20,o.z,.06,.05,1.66);}
+        }
+        for(const xx of [x1+.13,x2-.13])for(const zz of [z1+.13,z2-.13])piece(M.steel,xx,h-.66,zz,.055,.66,.055);
+        for(const zz of [z1+.13,z2-.13])piece(M.steel,o.x,h-.055,zz,w-.20,.055,.055);
+        for(const xx of [x1+.13,x2-.13])piece(M.steel,xx,h-.055,o.z,.055,.055,d-.20);
+        sign(signTex('07',{bg:'#a3241c',w:256,h:256}),x2+.012,h-.47,o.z,Math.PI/2,.64,.64);
+        break;
+      }
+      case 'fuel-tank': {
+        // Horizontal diesel tank with dished ends, two saddles and a service manifold.
+        const r=Math.min(o.hx-.11,.78),cy=r+.37,span=d-.28;
+        cylinder(M.paintedMetal,o.x,cy,o.z,r,span-.44,{axis:'z',segments:low?14:24});
+        for(const s of [-1,1]){
+          const cap=new T.Mesh(new T.SphereGeometry(r,low?12:20,low?8:12),M.paintedMetal);
+          cap.scale.z=.22/r;cap.position.set(o.x,cy,o.z+s*(span-.44)/2);add(cap);
+          piece(M.dark,o.x,.035,o.z+s*d*.30,w-.09,.12,.43);
+          piece(M.steel,o.x,.12,o.z+s*d*.30,w-.33,.26,.23);
+          const band=new T.Mesh(new T.TorusGeometry(r+.015,.035,6,low?16:28),M.dark);band.position.set(o.x,cy,o.z+s*d*.24);add(band);
+        }
+        cylinder(M.steel,o.x,cy+r+.045,o.z-.65,.085,.09,{segments:12});
+        cylinder(M.dark,o.x,cy+r+.11,o.z-.65,.11,.06,{segments:12});
+        cylinder(M.steel,o.x+.34,cy+r-.04,o.z+.65,.035,.28,{axis:'x',segments:10});
+        cylinder(M.steel,o.x+.46,cy+r+.06,o.z+.65,.035,.19,{segments:10});
+        const vent=new T.Mesh(new T.CylinderGeometry(.065,.065,.045,12),M.dark);vent.position.set(o.x+.46,cy+r+.17,o.z+.65);add(vent);
+        const portZ=o.z+.95;
+        cylinder(M.steel,o.x+r-.02,.53,portZ,.055,.26,{axis:'x',segments:10});
+        const valve=new T.Mesh(new T.TorusGeometry(.105,.022,6,14),M.red);valve.rotation.y=Math.PI/2;valve.position.set(o.x+r+.07,.66,portZ);add(valve);
+        for(const i of [0,1,2]){const spoke=new T.Mesh(new T.BoxGeometry(.02,.17,.018),M.red);spoke.rotation.x=i*Math.PI/3;spoke.position.copy(valve.position);add(spoke);}
+        sign(signTex(['GAZOLE','CUVE 07'],{bg:'#d8a91f',fg:'#16181a',w:256,h:128}),o.x+r+.026,cy,o.z-.13,Math.PI/2,.83,.37);
+        break;
+      }
       case 'car': {
         const along=w>d;
         const vehicle=createCivilCar(T,{length:Math.max(w,d),width:Math.min(w,d),low,M});
@@ -397,41 +441,230 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
         add(vehicle);break;
       }
       case 'generator': {
-        box(M.rust, x1, x2, .2, h, z1, z2); piece(M.dark, o.x, 0, o.z, w + .2, .2, d + .2);
-        for (let k = 0; k < 9; k++) piece(M.black, x1 + .3 + k * (w - .6) / 8, .6, z2 + .01, .06, h - 1, .02);
-        const ex = cylinder(M.steel, x1 + .5, h + .6, o.z, .14, 1.2); ex.name = 'échappement';
-        const fan = new T.Group(); fan.position.set(x2 + .02, h * .55, o.z); for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.BoxGeometry(.02, .9, .14), M.steel); b.rotation.x = k / 4 * Math.PI; fan.add(b); } add(fan); rotors.push(fan);
-        sign(signTex(['GROUPE ÉLECTROGÈNE', '125 kVA · STATION 07'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 128 }), o.x, 1.5, z1 - .01, Math.PI, 1.6, .4); break;
+        // Acoustic enclosure with skid, separate access leaves, radiator grille and silencer.
+        const base=.19,top=h-.15,front=z2-.075;
+        piece(M.dark,o.x,0,o.z,w-.04,.15,d-.04);
+        for(const z of [z1+.13,z2-.13])piece(M.steel,o.x,.025,z,w-.12,.17,.15);
+        const face=x2-.012,fanY=h*.53,fanR=.43,well=x2-.22;
+        // Recess the end wall. A fan must not be drawn over an opaque panel.
+        box(M.rust,x1+.055,well,base,top,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,base,fanY-fanR,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,fanY+fanR,top,z1+.075,z2-.075);
+        box(M.rust,well,x2-.052,fanY-fanR,fanY+fanR,z1+.075,o.z-fanR);
+        box(M.rust,well,x2-.052,fanY-fanR,fanY+fanR,o.z+fanR,z2-.075);
+        piece(M.plate,o.x,top,o.z,w-.02,.12,d-.02);
+        const bay=(w-.28)/3;
+        for(let i=0;i<3;i++){
+          const xx=x1+.14+(i+.5)*bay;
+          piece(M.dark,xx,.27,front+.011,bay-.036,top-.32,.026);
+          piece(M.paintedMetal,xx,.31,front+.033,bay-.09,top-.40,.029);
+          for(const y of [.48,top-.22])piece(M.steel,xx-bay*.39,y,front+.054,.065,.10,.018);
+          piece(M.dark,xx+bay*.29,.94,front+.066,.15,.035,.026);
+          if(i!==1){
+            for(let k=0;k<(low?7:13);k++)piece(M.dark,xx, .44+k*(top-.78)/(low?6:12),front+.053,bay*.60,.036,.014);
+          }else{
+            piece(M.dark,xx,1.21,front+.056,.43,.32,.034);
+            piece(M.screenOff,xx-.04,1.37,front+.078,.22,.11,.008);
+            for(const j of [-1,0,1])piece(j===1?M.redGlow:M.green,xx+j*.10,1.27,front+.083,.035,.035,.011);
+          }
+        }
+        // AXIAL EXTRACTION: intake/motor at -X; guard and discharge at +X (accessible aisle).
+        // Everything including the protective grille remains inside the existing end-wall envelope.
+        cylinder(M.dark,well+.015,fanY,o.z,fanR-.025,.030,{axis:'x',segments:low?20:32});
+        cylinder(M.steel,well+.052,fanY,o.z,.115,.075,{axis:'x',segments:16});
+        const fan=new T.Group();fan.name='AEGIS07 / ventilateur axial - face couloir +X';
+        fan.position.set(face-.105,fanY,o.z);
+        const hub=new T.Mesh(new T.CylinderGeometry(.10,.10,.065,16),M.steel);
+        hub.rotation.z=-Math.PI/2;fan.add(hub);
+        // Seven discrete swept, pitched blades. Local rotor axis +X.
+        const bladeMat=M.plate.clone();bladeMat.side=T.DoubleSide;
+        const bladeGeo=new T.BufferGeometry(),pts=[[-.024,.095,-.026],[.020,.19,-.058],[.037,.39,-.108],[.007,.395,-.023],[-.019,.22,.036],[-.027,.10,.037]];
+        bladeGeo.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));bladeGeo.setIndex([0,1,5,1,4,5,1,2,4,2,3,4]);bladeGeo.computeVertexNormals();
+        for(let k=0;k<7;k++){const b=new T.Mesh(bladeGeo,bladeMat);b.rotation.x=k*2*Math.PI/7;fan.add(b);}
+        add(fan);rotors.push(fan);
+        const cap=new T.Mesh(new T.SphereGeometry(.070,12,8),M.steel);cap.scale.x=.40;cap.position.set(face-.065,fanY,o.z);add(cap);
+        for(const rr of [.18,.31,.42]){const guard=new T.Mesh(new T.TorusGeometry(rr,.012,6,low?18:32),M.steel);guard.rotation.y=Math.PI/2;guard.position.set(face,fanY,o.z);add(guard);}
+        for(let k=0;k<8;k++){const t=k*Math.PI/4,bar=new T.Mesh(new T.BoxGeometry(.013,.39,.018),M.steel);bar.position.set(face,fanY+Math.cos(t)*.205,o.z+Math.sin(t)*.205);bar.rotation.x=t;add(bar);}
+        for(const sy of [-1,1])for(const sz of [-1,1])cylinder(M.steel,face-.008,fanY+sy*.40,o.z+sz*.40,.018,.018,{axis:'x',segments:8});
+        cylinder(M.steel,x1+.48,h-.10,o.z,.11,.36,{segments:14});
+        cylinder(M.dark,x1+.48,h+.09,o.z,.17,.18,{segments:14});
+        sign(signTex(['GROUPE ÉLECTROGÈNE','125 kVA · STATION 07'],{bg:'#d8a91f',fg:'#16181a',w:512,h:128}),o.x,1.47,z1-.003,Math.PI,1.52,.38);
+        break;
       }
-      case 'day-tank': box(M.paintedMetal, x1, x2, 0, h, z1, z2); cylinder(M.steel, o.x + .4, 1.4, o.z, .04, 1.4, { axis: 'x' }); break;
-      case 'switchboard': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = -1; k <= 1; k++) piece(k ? M.amber : M.redGlow, x2 + .01, h * .8, o.z + k * .4, .02, .05, .05); break;
+      case 'day-tank': {
+        // Bunded day tank with a real fill neck, level indicator, drain and support feet.
+        piece(M.dark,o.x,0,o.z,w-.03,.15,d-.03);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.18),.13,o.z+sz*(o.hz-.18),.17,.23,.17);
+        const shell=new T.Mesh(new T.CapsuleGeometry(.36,.44,low?5:8,low?10:16),M.paintedMetal);
+        shell.scale.set((w-.16)/.72,(h-.44)/1.16,(d-.18)/.72);shell.position.set(o.x,(h-.44)/2+.35,o.z);add(shell);
+        cylinder(M.steel,o.x,h-.13,o.z-.35,.06,.22,{segments:12});
+        cylinder(M.dark,o.x,h-.025,o.z-.35,.085,.055,{segments:12});
+        piece(M.steel,x2-.034,.45,o.z+.31,.055,.77,.13);
+        piece(M.screenOff,x2+.002,.51,o.z+.31,.012,.65,.064);
+        piece(M.amber,x2+.013,.53,o.z+.31,.013,.32,.030);
+        for(let k=0;k<5;k++)piece(M.white,x2+.014,.55+k*.135,o.z+.36,.014,.014,.025);
+        cylinder(M.steel,o.x+.25,.32,z2-.14,.036,.23,{axis:'z',segments:10});
+        break;
+      }
+      case 'switchboard': {
+        // Separate electrical enclosures, door seam, hinges, breaker handles, pilot lamps.
+        box(M.plate,x1+.025,x2-.055,.10,h-.06,z1+.03,z2-.03);
+        piece(M.dark,o.x,0,o.z,w-.08,.10,d-.08);
+        const bz=(d-.13)/2;
+        for(let i=0;i<2;i++){
+          const zz=z1+.065+(i+.5)*bz;
+          piece(M.dark,x2-.036,.18,zz,.032,h-.28,bz-.023);
+          piece(M.paintedMetal,x2-.010,.22,zz,.025,h-.36,bz-.055);
+          for(const y of [.36,h-.36])piece(M.steel,x2+.006,y,zz-bz*.38,.026,.13,.046);
+          piece(M.dark,x2+.018,.93,zz+bz*.30,.036,.19,.042);
+          piece(M.black,x2+.014,1.41,zz,.026,.34,.45);
+          for(let k=0;k<3;k++){
+            piece(k===0?M.redGlow:M.green,x2+.034,1.64,zz+(k-1)*.12,.025,.048,.048);
+            piece(M.steel,x2+.029,1.46,zz+(k-1)*.12,.025,.095,.064);
+            piece(M.dark,x2+.046,1.49,zz+(k-1)*.12,.035,.047,.049);
+          }
+          sign(signTex(['AEGIS 07',i===0?'ARRIVÉE BT':'DÉPARTS'],{bg:'#d8a91f',fg:'#16181a',w:256,h:128}),x2+.024,1.91,zz,Math.PI/2,.49,.21);
+        }
+        break;
+      }
       case 'console': {
-        box(M.white, x1, x2, 0, h - .05, z1, z2); piece(M.dark, o.x, h - .05, o.z, w, .05, d);
-        for (let k = -1; k <= 1; k++) details.computer({x: x1 + .55, y: h, z: o.z + k * 1.8, yaw: Math.PI / 2, scale: .82, power: 'caserne'});
+        // Dispatch workstation along west wall: leg clearance, integrated cable tray and displays.
+        piece(M.plate,o.x,h-.075,o.z,w,.075,d);
+        for(const z of [z1+.13,o.z,z2-.13])for(const x of [x1+.12,x2-.12])piece(M.steel,x,.03,z,.075,h-.105,.075);
+        piece(M.dark,x1+.095,.23,o.z,.10,.46,d-.15);
+        for(let k=-1;k<=1;k++){
+          const zz=o.z+k*2.15;
+          details.computer({x:x1+.55,y:h,z:zz,yaw:Math.PI/2,scale:.82,power:'caserne'});
+          piece(M.dark,x2-.34,h+.012,zz,.28,.022,.47);
+          for(let ix=0;ix<4;ix++)for(let iz=0;iz<9;iz++)piece(M.steel,x2-.44+ix*.06,h+.035,zz-.19+iz*.047,.042,.008,.036);
+          piece(M.dark,x2-.32,h+.015,zz+.36,.18,.018,.14);
+          const mouse=new T.Mesh(new T.SphereGeometry(.062,10,6),M.black);mouse.scale.set(1,.44,.78);mouse.position.set(x2-.32,h+.035,zz+.36);add(mouse);
+        }
         break;
       }
-      case 'radio-table': piece(M.steel, o.x, h - .05, o.z, w, .05, d); for (const sx of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z, .05, h - .05, d - .1); piece(M.dark, o.x - .5, h, o.z, .7, .35, .4); piece(M.amber, o.x - .3, h + .2, o.z - .21, .1, .04, .01); break;
-      case 'map-table': box(M.wood, x1, x2, 0, h, z1, z2); { const mp = new T.Mesh(new T.PlaneGeometry(w - .2, d - .2), new T.MeshStandardMaterial({ map: mapTex, roughness: .9 })); mp.rotation.x = -Math.PI / 2; mp.position.set(o.x, h + .005, o.z); add(mp); } break;
+      case 'radio-table': {
+        piece(M.wood,o.x,h-.07,o.z,w,.07,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),.03,o.z+sz*(o.hz-.10),.07,h-.10,.07);
+        const rx=o.x-.64,rz=o.z+.10;
+        piece(M.dark,rx,h,rz,.67,.26,.38);
+        piece(M.plate,rx,h+.035,rz-.198,.64,.20,.025);
+        piece(M.screenOff,rx-.11,h+.15,rz-.213,.25,.07,.012);
+        piece(M.amber,rx-.11,h+.174,rz-.222,.16,.022,.008);
+        for(const dx of [.16,.26])cylinder(M.dark,rx+dx,h+.14,rz-.22,.039,.037,{axis:'z',segments:12});
+        for(let k=0;k<6;k++)piece(M.black,rx-.23+k*.082,h+.057,rz-.214,.043,.026,.008);
+        cylinder(M.steel,rx+.25,h+.49,rz+.11,.012,.48,{segments:8});
+        piece(M.dark,o.x+.40,h+.012,o.z-.12,.16,.04,.22);
+        cylinder(M.black,o.x+.40,h+.112,o.z-.12,.039,.15,{segments:10});
+        cylinder(M.steel,o.x+.40,h+.192,o.z-.12,.051,.035,{segments:12});
+        break;
+      }
+      case 'map-table': {
+        piece(M.wood,o.x,h-.075,o.z,w,.075,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),.03,o.z+sz*(o.hz-.12),.075,h-.105,.075);
+        piece(M.steel,o.x,.16,o.z,w-.17,.04,d-.16);
+        const mp=new T.Mesh(new T.PlaneGeometry(w-.23,d-.23),new T.MeshStandardMaterial({map:mapTex,roughness:.91}));mp.rotation.x=-Math.PI/2;mp.position.set(o.x,h+.008,o.z);add(mp);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.dark,o.x+sx*(o.hx-.18),h+.013,o.z+sz*(o.hz-.18),.10,.025,.10);
+        cylinder(M.red,o.x+.44,h+.025,o.z+.34,.009,.19,{axis:'x',segments:8});
+        break;
+      }
       case 'lockers': {
-        box(M.paintedMetal, x1, x2, 0, h, z1, z2); const n = Math.round(Math.max(w, d) / .6), face = along ? (o.z > 70 ? z1 - .01 : z2 + .01) : (o.x < -90 ? x2 + .01 : x1 - .01);
-        for (let k = 0; k < n; k++) { const t = -Math.max(o.hx, o.hz) + (k + .5) * Math.max(w, d) / n; along ? piece(M.dark, o.x + t, .2, face, .02, h - .4, .01) : piece(M.dark, face, .2, o.z + t, .01, h - .4, .02); along ? piece(M.dark, o.x + t, h - .35, face, .3, .03, .01) : piece(M.dark, face, h - .35, o.z + t, .01, .03, .3); }
+        // Room-facing doors on correct axes, with structural side walls and an individual name holder.
+        const span=along?w:d,depth=along?d:w,n=Math.round(span/.6),bay=span/n;
+        const world=(u,v)=>along?[o.x+u,o.z-v]:[o.x+v,o.z+u];
+        const panel=(m,u,y,v,su,sy,sv)=>{const [xx,zz]=world(u,v);piece(m,xx,y,zz,along?su:sv,sy,along?sv:su);};
+        panel(M.plate,0,.065,-depth/2+.03,span-.04,h-.11,.05);
+        panel(M.dark,0,0,0,span-.04,.085,depth-.04);
+        panel(M.plate,0,h-.065,0,span-.025,.065,depth-.025);
+        for(let i=0;i<=n;i++)panel(M.steel,-span/2+.025+i*(span-.05)/n,.08,0,.045,h-.15,depth-.07);
+        for(let i=0;i<n;i++){
+          const u=-span/2+(i+.5)*bay,v=depth/2-.025;
+          panel(M.dark,u,.11,v-.02,bay-.038,h-.20,.027);
+          panel(M.paintedMetal,u,.13,v,bay-.065,h-.24,.028);
+          for(let k=0;k<5;k++)panel(M.dark,u,h-.36-k*.036,v+.018,bay*.55,.012,.011);
+          panel(M.dark,u+bay*.29,.94,v+.025,.045,.16,.04);
+          panel(M.steel,u,h-.20,v+.021,.16,.064,.012);
+          panel(M.paper,u,h-.19,v+.029,.13,.042,.006);
+          for(const y of [.35,h-.30])panel(M.steel,u-bay*.44,y,v+.018,.025,.10,.025);
+        }
         break;
       }
-      case 'bench': piece(o.surface === 'wood' ? M.wood : M.steel, o.x, h - .06, o.z, w, .06, d); for (const s of [-1, 1]) along ? piece(M.dark, o.x + s * (o.hx - .2), 0, o.z, .06, h - .06, d - .05) : piece(M.dark, o.x, 0, o.z + s * (o.hz - .2), w - .05, h - .06, .06); break;
+      case 'bench': {
+        const span=along?w:d,depth=along?d:w;
+        for(let k=0;k<4;k++){
+          const pos=(k-1.5)*depth/4;
+          piece(M.wood,o.x+(along?0:pos),h-.065,o.z+(along?pos:0),along?span-.06:depth/4-.018,.065,along?depth/4-.018:span-.06);
+        }
+        for(const u of [-span*.36,span*.36])for(const v of [-depth*.33,depth*.33]){
+          const xx=o.x+(along?u:v),zz=o.z+(along?v:u);
+          piece(M.steel,xx,.025,zz,.055,h-.09,.055);
+          piece(M.black,xx,0,zz,.085,.025,.085);
+        }
+        for(const v of [-depth*.33,depth*.33])piece(M.steel,o.x+(along?0:v),.15,o.z+(along?v:0),along?span*.74:.04,.04,along?.04:span*.74);
+        break;
+      }
       case 'vsav': case 'fpt': vehicle(o, o.kind); break;
       case 'ari-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 6; k++) for (const y of [.35, 1.15]) cylinder(M.yellow, o.x + .1, y + .35, z1 + .35 + k * (d - .7) / 5, .1, .6); break;
       case 'hose-rack': box(M.steel, x1, x2, 0, h, z1, z2, { skip: ['bottom', '+x'] }); for (let k = 0; k < 4; k++) for (const y of [.5, 1.3]) { const c = cylinder(M.white, o.x + .15, y, z1 + .5 + k * (d - 1) / 3, .28, .12, { axis: 'x', segments: 14 }); c.material = M.white; } break;
       case 'workbench': {
-        box(M.wood,x1,x2,h-.06,h,z1,z2);
-        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.1),0,o.z+sz*(o.hz-.1),.07,h-.06,.07);
-        piece(M.steel,o.x,.18,z2-.1,w-.12,.06,.06);
-        piece(M.paintedMetal,o.x,h+.16,z2-.025,w-.12,.72,.04);
-        for(let col=0;col<24;col++)for(let row=0;row<4;row++)piece(M.dark,x1+.15+col*(w-.3)/23,h+.24+row*.15,z2-.048,.022,.022,.004);
+        // Steel bench with separate legs, braces, drawer bank, perforated toolboard and tools.
+        piece(M.wood,o.x,h-.07,o.z,w,.07,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.095),.025,o.z+sz*(o.hz-.09),.075,h-.095,.075);
+        piece(M.steel,o.x,.18,z2-.08,w-.12,.06,.06);
+        for(const side of [-1,1])piece(M.steel,o.x+side*(o.hx-.10),.18,o.z,.06,.06,d-.15);
+        const drawerX=x2-.49,front=z1+.025;
+        piece(M.plate,drawerX,.16,o.z,.82,h-.24,d-.13);
+        for(let i=0;i<3;i++){const y=.20+i*.22;piece(M.dark,drawerX,y,front,.77,.193,.026);piece(M.steel,drawerX,y+.136,front-.022,.33,.027,.035);}
+        piece(M.paintedMetal,o.x,h+.10,z2-.04,w-.12,.69,.045);
+        for(let col=0;col<(low?16:24);col++)for(let row=0;row<4;row++)piece(M.dark,x1+.15+col*(w-.3)/(low?15:23),h+.17+row*.16,z2-.07,.023,.023,.005);
+        for(let k=0;k<5;k++){
+          const xx=x1+.35+k*.40,yy=h+.31+(k%2)*.12,zz=z2-.12;
+          const shaft=new T.Mesh(new T.CylinderGeometry(.013,.013,.21,8),M.steel);shaft.position.set(xx,yy,zz);add(shaft);
+          if(k%2===0){const jaw=new T.Mesh(new T.TorusGeometry(.045,.013,6,12,Math.PI*1.55),M.steel);jaw.position.set(xx,yy+.12,zz);add(jaw);}
+          else cylinder(M.red,xx,yy-.10,zz,.029,.10,{segments:8});
+        }
+        // Bench vice: fixed jaw, slide, moving jaw and screw handle.
+        const vx=x1+.42,vz=o.z-.22;piece(M.dark,vx,h,vz,.32,.045,.30);
+        piece(M.red,vx,h+.044,vz,.20,.13,.26);
+        for(const s of [-1,1])piece(M.steel,vx+s*.10,h+.174,vz,.055,.085,.19);
+        cylinder(M.steel,vx+.20,h+.112,vz,.025,.32,{axis:'x',segments:10});
+        cylinder(M.dark,vx+.34,h+.112,vz,.014,.20,{axis:'z',segments:8});
         break;
       }
-      case 'planter': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .2, .06, d - .2); details.planting(o, low ? 4 : 7); break;
+      case 'planter': {
+        // Recessed soil bed, separate masonry courses and capstones.
+        const t=.17,b=.13;
+        box(M.stone,x1,x2,0,b,z1,z2);
+        for(const [a,c] of [[x1,x1+t],[x2-t,x2]])box(M.stone,a,c,b,h-.10,z1,z2);
+        for(const [a,c] of [[z1,z1+t],[z2-t,z2]])box(M.stone,x1+t,x2-t,b,h-.10,a,c);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),h-.11,o.z,t+.04,.11,d-.03);
+          piece(M.stone,o.x,h-.11,o.z+side*(o.hz-t/2),w-2*t,.11,t+.04);
+          for(let k=0;k<3;k++)piece(M.dark,o.x+side*(o.hx-.005),.18,o.z-d*.25+k*d*.25,.015,.055,.065);
+        }
+        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.20},low?4:7);
+        break;
+      }
       case 'reception': box(M.wood, x1, x2, 0, h, z1, z2); piece(M.woodDark, o.x, h, o.z, w + .1, .05, d + .1); break;
-      case 'display': piece(M.woodDark, o.x, 0, o.z, w, .8, d); piece(M.glass, o.x, .8, o.z, w, h - .8, d);  break;
+      case 'display': {
+        const plinth=.61;
+        piece(M.woodDark,o.x,.07,o.z,w-.05,plinth-.10,d-.05);
+        piece(M.dark,o.x,0,o.z,w-.12,.07,d-.12);
+        piece(M.wood,o.x,plinth-.03,o.z,w,.06,d);
+        for(const sx of [-1,1])for(const sz of [-1,1])piece(M.steel,o.x+sx*(o.hx-.035),plinth+.03,o.z+sz*(o.hz-.035),.05,h-plinth-.08,.05);
+        for(const yy of [plinth+.05,h-.05]){
+          for(const sz of [-1,1])piece(M.steel,o.x,yy,o.z+sz*(o.hz-.04),w-.07,.04,.04);
+          for(const sx of [-1,1])piece(M.steel,o.x+sx*(o.hx-.04),yy,o.z,.04,.04,d-.07);
+        }
+        for(const sx of [-1,1])piece(M.glass,o.x+sx*(o.hx-.04),plinth+.09,o.z,.010,h-plinth-.16,d-.12);
+        for(const sz of [-1,1])piece(M.glass,o.x,plinth+.09,o.z+sz*(o.hz-.04),w-.12,h-plinth-.16,.010);
+        piece(M.glass,o.x,h-.044,o.z,w-.12,.012,d-.12);
+        // Archived field log resting on an individual inclined support.
+        piece(M.woodDark,o.x-.24,plinth+.06,o.z,.34,.06,.26);
+        const book=new T.Mesh(new T.BoxGeometry(.32,.038,.24),M.paper);book.rotation.x=-.18;book.position.set(o.x-.24,plinth+.16,o.z);add(book);
+        piece(M.plate,o.x+.24,plinth+.06,o.z,.22,.045,.14);
+        piece(M.paper,o.x+.24,plinth+.107,o.z,.19,.008,.11);
+        break;
+      }
       case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
       case 'shelves': {
         // Open bays: books sit on real shelves, visible in front of a thin back.
@@ -444,9 +677,74 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
           }
         }break;
       }
-      case 'stove': cylinder(M.dark, o.x, .25, o.z, .22, .5); piece(M.amber, o.x, .5, o.z, .2, .02, .2); break;
-      case 'rack': box(M.black, x1, x2, 0, h, z1, z2); for (let k = 0; k < 10; k++) piece(k % 4 ? M.cyan : M.helix, o.x - o.hx + .1 + (k % 5) * .2, .5 + Math.floor(k / 5) * .8, z1 - .01, .05, .03, .01); break;
-      case 'stack': box(M.plate, x1, x2, 0, h, z1, z2); for (let y = .3; y < h - .2; y += .55) for (let k = 0; k < 12; k++) for (const s of [-1, 1]) piece(M.cardboard, o.x + s * (o.hx + .01), y, z1 + .4 + k * (d - .8) / 11, .02, .38, .3); break;
+      case 'stove': {
+        // Compact field heater: foot ring, combustion enclosure, service door and flue stub.
+        cylinder(M.dark,o.x,.055,o.z,.255,.11,{segments:low?12:20});
+        cylinder(M.paintedMetal,o.x,.275,o.z,.225,.33,{segments:low?12:20});
+        cylinder(M.steel,o.x,.45,o.z,.242,.045,{segments:16});
+        piece(M.black,o.x,.175,z2-.055,.26,.18,.022);
+        piece(M.plate,o.x,.194,z2-.036,.22,.132,.02);
+        piece(M.dark,o.x+.092,.24,z2-.015,.035,.025,.045);
+        for(let i=0;i<4;i++)piece(M.dark,o.x-.066+i*.045,.19,z2-.021,.022,.047,.006);
+        cylinder(M.steel,o.x,.48,o.z-.085,.06,.04,{segments:10});
+        break;
+      }
+      case 'rack': {
+        // Room-facing server rack, with U-rails, independent chassis, grills and patch leads.
+        // In the copy room the rear wall is +Z, therefore the equipment faces -Z.
+        const face=z1+.045;
+        piece(M.dark,o.x,0,o.z,w-.04,.10,d-.04);
+        piece(M.plate,o.x,h-.065,o.z,w-.02,.065,d-.02);
+        piece(M.plate,o.x,.10,z2-.034,w-.04,h-.19,.05);
+        for(const sx of [-1,1])for(const zz of [z1+.055,z2-.055])piece(M.steel,o.x+sx*(o.hx-.055),.10,zz,.064,h-.18,.064);
+        for(const sx of [-1,1])piece(M.plate,o.x+sx*(o.hx-.026),.15,o.z,.033,h-.25,d-.15);
+        for(let k=0;k<7;k++){
+          const y=.18+k*(h-.32)/7,hh=(h-.32)/7-.028;
+          piece(M.dark,o.x,y,o.z,w-.22,hh,d-.18);
+          piece(M.plate,o.x,y+.018,face,w-.16,hh-.04,.045);
+          for(let l=0;l<(low?5:9);l++)piece(M.black,x1+.19+l*(w-.38)/(low?4:8),y+.07,face-.027,.035,hh*.31,.008);
+          for(const sx of [-1,1])piece(M.steel,o.x+sx*(o.hx-.12),y+.035,face-.035,.027,hh-.07,.025);
+          piece(M.screenOff,x2-.22,y+hh*.57,face-.028,.09,.04,.013);
+          piece(k%3?M.cyan:M.amber,x2-.27,y+hh*.66,face-.036,.018,.018,.012);
+        }
+        // Distinct patch panel and short cable loops at upper rail.
+        for(let i=0;i<5;i++){
+          const xx=x1+.24+i*(w-.48)/4;
+          const cable=new T.Mesh(new T.TorusGeometry(.060,.009,5,12,Math.PI),i%2?M.red:M.dark);cable.rotation.z=Math.PI;cable.position.set(xx,h-.21,face-.037);add(cable);
+        }
+        sign(signTex(['ARCHIVES','COPIE LOCALE'],{bg:'#243139',w:256,h:128}),o.x,h-.115,z1-.002,Math.PI,.72,.16);
+        break;
+      }
+      case 'stack': {
+        // Mobile double-sided archival shelving: no solid metal block behind the folders.
+        const bayN=4,bay=d/bayN,levels=5;
+        piece(M.steel,o.x,.035,o.z,w-.03,.11,d-.04);
+        for(let i=0;i<=bayN;i++)for(const sx of [-1,1])piece(M.plate,o.x+sx*(o.hx-.033),.14,z1+.035+i*(d-.07)/bayN,.054,h-.20,.065);
+        piece(M.plate,o.x,h-.048,o.z,w-.02,.048,d-.02);
+        piece(M.woodDark,o.x,.16,o.z,.04,h-.26,d-.10);
+        for(let l=0;l<levels;l++){
+          const y=.16+l*(h-.30)/levels;
+          piece(M.steel,o.x,y,o.z,w-.06,.04,d-.05);
+          for(let b=0;b<bayN;b++){
+            const bz=z1+(b+.5)*bay;
+            for(const sx of [-1,1]){
+              const n=low?5:8;
+              for(let k=0;k<n;k++){
+                if((k+b+l)%7===0)continue;
+                const zz=bz-bay*.43+(k+.5)*bay*.86/n,fw=bay*.86/n-.024,bh=.26+.055*((k+l)%3);
+                piece(k%4===0?M.woodDark:k%3===0?M.fabric:M.cardboard,o.x+sx*.17,y+.042,zz,.26,bh,fw);
+                piece(M.paper,o.x+sx*.306,y+.085,zz,.011,.09,fw*.63);
+              }
+            }
+          }
+        }
+        for(const zz of [z1+.09,z2-.09]){
+          piece(M.plate,o.x,.15,zz,w-.04,h-.22,.048);
+          const wheel=new T.Mesh(new T.TorusGeometry(.105,.014,5,14),M.steel);wheel.position.set(o.x,1.10,zz+(zz<o.z?-.034:.034));add(wheel);
+          cylinder(M.dark,o.x,1.10,zz,.026,.13,{axis:'z',segments:10});
+        }
+        break;
+      }
       case 'terminal-desk':
         box(M.steel, x1, x2, 0, h, z1, z2);
         piece(M.dark, o.x, h, o.z, w + .02, .035, d + .02);
@@ -455,12 +753,54 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
           piece(M.steel, o.x + side * w * .35, h * .46, z2 + .03, w * .12, .025, .015);
         }
         break;
-      case 'cabinet': box(M.woodDark, x1, x2, 0, h, z1, z2); for (let y = .2; y < h - .1; y += .3) for (let k = 0; k < 13; k++) for (const s of [-1, 1]) piece(M.amber, x1 + .3 + k * (w - .6) / 12, y + .12, o.z + s * (o.hz + .005), .12, .02, .01); break;
-      case 'bed': box(M.stone, x1, x2, 0, h, z1, z2); piece(M.soil, o.x, h - .05, o.z, w - .3, .06, d - .3); details.planting(o, low ? 7 : 12); break;
+      case 'cabinet': {
+        // Herbarium flat files: shallow independent drawers with label holders, not full-height lockers.
+        const cols=5,rows=7,bay=(w-.13)/cols,rh=(h-.22)/rows;
+        piece(M.woodDark,o.x,0,o.z,w-.035,.12,d-.035);
+        piece(M.wood,o.x,h-.055,o.z,w-.016,.055,d-.02);
+        piece(M.woodDark,o.x,.12,o.z,w-.05,h-.23,.065);
+        for(let i=0;i<=cols;i++)piece(M.woodDark,x1+.065+i*bay,.11,o.z,.05,h-.18,d-.05);
+        for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+          const xx=x1+.065+(i+.5)*bay,y=.14+j*rh;
+          for(const side of [-1,1]){
+            const zz=o.z+side*(o.hz-.055);
+            piece(M.wood,xx,y,zz,bay-.065,rh-.027,.065);
+            piece(M.dark,xx,y+rh*.50,zz+side*.039,.19,.026,.036);
+            piece(M.steel,xx,y+rh*.19,zz+side*.037,.13,.061,.012);
+            piece(M.paper,xx,y+rh*.20,zz+side*.046,.106,.039,.006);
+          }
+        }
+        break;
+      }
+      case 'bed': {
+        const t=.20,b=.13;
+        box(M.stone,x1,x2,0,b,z1,z2);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),b,o.z,t,h-b-.08,d);
+          piece(M.stone,o.x,b,o.z+side*(o.hz-t/2),w-2*t,h-b-.08,t);
+          piece(M.plate,o.x+side*(o.hx-t/2),h-.08,o.z,t+.03,.08,d-.04);
+          piece(M.plate,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.03);
+        }
+        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.18},low?7:12);
+        for(const side of [-1,1])cylinder(M.dark,o.x+side*(o.hx-.45),h-.10,o.z,.018,d-.65,{axis:'z',segments:8});
+        break;
+      }
       case 'basin': {
+        const t=.19;
         box(M.stone,x1,x2,0,.14,z1,z2);
-        for(const [a,b,c,e] of [[x1,x1+.16,z1,z2],[x2-.16,x2,z1,z2],[x1+.16,x2-.16,z1,z1+.16],[x1+.16,x2-.16,z2-.16,z2]])box(M.stone,a,b,.14,h,c,e);
-        piece(M.dark,o.x,.14,o.z,w-.32,.014,d-.32);break;
+        for(const [a,b,c,e] of [[x1,x1+t,z1,z2],[x2-t,x2,z1,z2],[x1+t,x2-t,z1,z1+t],[x1+t,x2-t,z2-t,z2]])box(M.stone,a,b,.14,h-.08,c,e);
+        for(const side of [-1,1]){
+          piece(M.stone,o.x+side*(o.hx-t/2),h-.08,o.z,t+.035,.08,d-.02);
+          piece(M.stone,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.035);
+        }
+        piece(M.dirtyTile,o.x,.14,o.z,w-2*t,.02,d-2*t);
+        cylinder(M.dark,o.x,.169,o.z,.16,.018,{segments:16});
+        cylinder(M.steel,o.x,.183,o.z,.14,.012,{segments:16});
+        for(let k=-3;k<=3;k++)piece(M.black,o.x+k*.032,.19,o.z,.013,.008,.18);
+        cylinder(M.steel,x1+.25,.32,o.z,.044,.36,{axis:'x',segments:12});
+        cylinder(M.steel,x1+.42,.41,o.z,.044,.18,{segments:12});
+        const nozzle=new T.Mesh(new T.TorusGeometry(.06,.014,5,12),M.dark);nozzle.rotation.x=Math.PI/2;nozzle.position.set(x1+.42,.51,o.z);add(nozzle);
+        break;
       }
       case 'trunk': details.tree(o); break;
       default: break;
@@ -638,7 +978,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, we
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power);
-      for (const r of rotors) r.rotation.x += (power.caserne ? 14 : 0) * dt;
+      for (const r of rotors) r.rotation.x -= (power.caserne ? 14 : 0) * dt;
       for (const f of animated) f(t, dt, eye);
     },
     // Scale the sun and sky light after the atmosphere has set them for the frame.

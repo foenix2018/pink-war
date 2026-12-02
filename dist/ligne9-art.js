@@ -18,6 +18,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt, midChapterSpaces } from './ligne9-layout.js';
 
 import {createFunctionalProp} from './functional-props.js';
+import {createFareBarrier} from './m05-turnstiles.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 const TAU = Math.PI * 2;
@@ -498,9 +499,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         sign(signTex('GUICHET', { bg: '#0d3b5e' }), x2 + .02, h - .45, o.z, Math.PI / 2, 2.6, .5); piece(M.wood, o.x - .6, 0, o.z + 1, .5, .55, .5);
         break;
       }
-      case 'turnstiles':
-        for (let x = x1 + .25; x < x2 - .1; x += 1) { piece(M.steel, x, y, o.z, .3, h, .9); piece(M.red, x, y + h, o.z + .3, .08, .02, .08); if (x + .5 < x2) piece(M.glass, x + .5, y + .35, o.z, .6, .55, .04); }
-        break;
+      case 'turnstiles': add(createFareBarrier(T,o,M,low)); break;
       case 'ticket-machine':
         box(M.steel, x1, x2, 0, h, z1, z2);
         piece(M.dark, x2 + .006, .92, o.z, .035, .72, .82);

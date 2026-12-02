@@ -2,7 +2,7 @@
 // details instead of 3 intersecting giant cuboids. Static, collisionless dressing
 // within the authored gameplay car proxy; this is NOT an additional hitbox.
 import {Assembly,bevelBox,matrix} from './geo.js';
-export const CIVIL_CAR_REVISION='VESPER-RLH-V750-ADAPTATION-2026-11';
+export const CIVIL_CAR_REVISION='VESPER-RLH-V750-ARCHES-V2-2026-12';
 export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
  if(!(length>3&&width>1))throw Error('invalid compact car dimensions');
  const g=new T.Group();g.name='VESPER / voiture civile cabossée · carrosserie profilée';
@@ -26,16 +26,25 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
   break:{L:4.70,body:[[-2.35,.30],[-2.32,.66],[-1.72,.76],[-1.00,.80],[-.28,1.38],[1.55,1.42],[2.20,1.28],[2.34,.80],[2.36,.38],[2.24,.30]],glass:[[-.26,1.32],[1.50,1.36],[2.10,1.22],[-.94,.88]]}
  };
  const family=length<4.05?'citadine':length>4.65?'break':'berline';
- const spec=RLH_PROFILES[family],sideShape=(points)=>{
+ const spec=RLH_PROFILES[family],sideShape=(points,arches=false)=>{
   const s=new T.Shape(),gain=length/spec.L;
-  points.forEach(([px,py],i)=>{const x=-px*gain; if(i===0)s.moveTo(x,py);else s.lineTo(x,py);});s.closePath();return s;
+  points.forEach(([px,py],i)=>{const x=-px*gain; if(i===0)s.moveTo(x,py);else s.lineTo(x,py);});
+  if(arches){
+   // Open notches cut from the lower body contour, not painted-on black discs.
+   const bottom=.30,cy=.425,r=.485,theta=Math.asin((cy-bottom)/r);
+   for(const axle of [-L+1.02,L-1.00]){
+    const n=low?12:24;
+    for(let j=0;j<=n;j++){const t=Math.PI+theta-(Math.PI+2*theta)*j/n;s.lineTo(axle+Math.cos(t)*r,cy+Math.sin(t)*r);}
+   }
+  }
+  s.closePath();return s;
  };
- const shell=new T.ExtrudeGeometry(sideShape(spec.body),{depth:width*.87,steps:1,bevelEnabled:true,bevelThickness:.025,bevelSize:.024,bevelSegments:low?1:2,curveSegments:3});
+ const shell=new T.ExtrudeGeometry(sideShape(spec.body,true),{depth:width*.87,steps:1,bevelEnabled:true,bevelThickness:.025,bevelSize:.024,bevelSegments:low?1:2,curveSegments:3});
  a.add(shell,M.red,matrix([0,0,-width*.435]),!low);shell.dispose();
  const windows=new T.ExtrudeGeometry(sideShape(spec.glass),{depth:width*.908,steps:1,bevelEnabled:true,bevelThickness:.006,bevelSize:.007,bevelSegments:1,curveSegments:2});
  a.add(windows,M.glass,matrix([0,0,-width*.454]),false);windows.dispose();
  g.userData.vehicle.source='RLH civil-car-v750';g.userData.vehicle.bodyVariant=family;
- box(M.dark,[length-.26,.21,width-.22],[0,.62,0],[],.045);
+ box(M.dark,[length-.26,.17,width*.47],[0,.62,0],[],.035);
  // Side doors have independent, readable panel edges and handles.
  for(const s of [-1,1]){
   const z=s*width*.445;
@@ -63,6 +72,8 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
  }
  for(const x of [L-1.00,-L+1.02])for(const s of [-1,1]){
   const z=s*(width*.47-.105);
+  const arch=new T.TorusGeometry(.494,.025,low?4:6,low?12:24,Math.PI+2*Math.asin(.125/.485));
+  a.add(arch,M.dark,matrix([x,.425,s*width*.447],[0,0,-Math.asin(.125/.485)]),!low);arch.dispose();
   circle(M.black,[x,.425,z],.40,.20,[Math.PI/2,0,0]);
   circle(M.dark,[x,.425,z+s*.116],.29,.020,[Math.PI/2,0,0]);
   circle(M.steel,[x,.425,z+s*.126],.20,.023,[Math.PI/2,0,0]);

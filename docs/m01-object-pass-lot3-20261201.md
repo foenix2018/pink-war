@@ -1,0 +1,2 @@
+# M01 lot 3
+ARI bottles, harnesses and hoses; flat rolled hose coil with claw couplings; room-facing locker doors, dispatch workstation, radio table, map table. Local furniture overrides; shared station equipment module updated. Existing collision envelopes unchanged; no full geometry collision QA or mobile runtime QA. Paired actual game captures requested, identical flashlight and camera positions. Lot 3/5.
