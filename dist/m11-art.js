@@ -2,7 +2,7 @@ import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js';
 import {createM11Materials} from './m11-materials.js';
-import {createM11Neon} from './m11-lighting.js';
+import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js';
@@ -126,6 +126,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   rod([x,y+4.62,z],[x,y+4.86,z+.64],.055);
   box([x,y+4.83,z+.82],[.37,.15,.60],'edge');
   box([x,y+4.74,z+.82],[.24,.033,.39],'warm');
+  neon.addSource(m11TaskLamp(x,z,y,i>=5));
  }
  const plants=[[-111.8,37.3],[-113,68.5],[-92,14.5],[-92.7,25],[-84,23],
   [-56,30],[-51,32],[-70.0,-24.5],[-39.5,-49],[-21,-52],[121,-78],[119,-58]];

@@ -15,6 +15,6 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M01–M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
 - **M08–M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
 - **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
-- **M11 :** actif. Consoles, ciel WebGPU, sols et commandes vérifiés dans le navigateur ; revue visuelle sectorielle à poursuivre. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
+- **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
 - **M12–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
 - **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrale et tests physiques reportés. Voir les journaux liés dans le dossier.

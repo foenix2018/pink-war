@@ -1,3 +1,6 @@
+import {ArenaGame} from '../dist/game-logic.js';
+import {m11TaskLamp} from '../dist/m11-lighting.js';
+import {START} from '../dist/m11-layout.js';
 import {walkingSurface} from '../dist/surface-steps.js';
 import {existsSync} from 'node:fs';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from '../dist/m11-floor-spec.js';
@@ -61,4 +64,26 @@ test('M11 footsteps match the actual material underfoot',()=>{
  for(const [x,z,surface] of [[-67,22,'tarmac'],[-79.2,39.4,'metal'],[15,-41,'concrete'],[105.2,-64.7,'concrete']]){
   assert.equal(walkingSurface({player:{x,z,elevation:t.height(x,z)},surfacesAt:t.surfaces,time:0}),surface);
  }
+});
+
+test('a standard M11 player can walk the entire authored route under real collision physics',()=>{
+ const game=new ArenaGame(obs,()=>.5,t);
+ game.nextWave=-1;game.configureWeaponAccess({mode:'campaign',level:11});
+ Object.assign(game.player,{x:START.x,z:START.z,elevation:START.y,grounded:true,verticalSpeed:0});
+ for(const [x,y,z] of ROUTE.slice(1)){
+  let reached=false;
+  for(let f=0;f<1200;f++){
+   const dx=x-game.player.x,dz=z-game.player.z,dist=Math.hypot(dx,dz);
+   if(dist<.24&&Math.abs(game.player.elevation-y)<.24){reached=true;break;}
+   const yaw=Math.atan2(-dx,-dz);
+   game.step(1/60,{x:0,z:-Math.min(1,dist*2.7),yaw,moveYaw:yaw});
+  }
+  assert.ok(reached,'waypoint '+[x,y,z].join(','));
+ }
+});
+test('M11 warm civic light and neutral task light stay attached to their physical lamps',()=>{
+ const civic=m11TaskLamp(-65,7,8,false),dam=m11TaskLamp(25,-53,25,true);
+ assert.deepEqual(civic.position,[-65,12.43,7.82]);
+ assert.notEqual(civic.colour,dam.colour);
+ assert.ok(dam.range<12&&civic.range<12);
 });
