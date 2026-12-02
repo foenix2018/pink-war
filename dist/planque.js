@@ -33,7 +33,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
-document.body.classList.add('hideout-page');document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');
+document.body.classList.add('hideout-page');document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
 let savedQuality='auto';try{const q=JSON.parse(localStorage.getItem('rosee-settings')||'{}').quality;if(['auto','low','balanced','high','performance'].includes(q))savedQuality=q;}catch{}
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
@@ -195,6 +195,7 @@ function openStation(id){
    const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(chosen));b.append(element('strong',w.name),element('small',owned?(chosen?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
    b.onclick=()=>{if(chooseDorsalWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
   }content.append(list);
+  content.append(primary('VISEURS ET CELLULES · ATELIER NANO',()=>{closePanel();chooseStation('workshop');}));
  }else if(id==='workshop'){
   content.append(element('p',(lylu?'Cara · CAR-14':'Gaby · GAB-1')+' réassemble ton équipement avec les nanoparticules récupérées en mission.'));
   nanoPanel=createNanoForgePanel({parent:content,getGame:()=>game,onRefresh:()=>{const changed=armorLevel!==game.nano.profile.equippedSuit;armorLevel=game.nano.profile.equippedSuit;rig?.model.setLevel(armorLevel);saveCurrent();rig?.model.setWeapon(game.weaponIndex);if(changed)void nanoChambers.inject(characterId,armorLevel);}});
@@ -348,10 +349,14 @@ function refreshRefugeHud(){
  if(near&&actionLabel.textContent!==near.action)actionLabel.textContent=near.action;
  const jump=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'SAUT ×2':'SAUT';
  if(jump.textContent!==jumpLabel)jump.textContent=jumpLabel;
- const status=[Math.ceil(game.player.hp),Math.ceil(game.player.shield),game.nano.profile.balance].join(':');
+ const status=[Math.ceil(game.player.hp),Math.ceil(game.player.shield),game.shieldCapacity,game.nano.profile.balance].join(':');
  if(status!==lastStatus){
   lastStatus=status;
-  $('vitals').textContent=Math.ceil(game.player.hp)+' PV · '+Math.ceil(game.player.shield)+' BOUCLIER';
+  const hp=Math.ceil(game.player.hp),shield=Math.ceil(game.player.shield);
+  $('refuge-hp').textContent=hp;$('refuge-shield').textContent=shield;
+  $('refuge-hp-bar').style.setProperty('--fill',clamp(game.player.hp,0,100)+'%');
+  $('refuge-shield-bar').style.setProperty('--fill',(clamp(game.player.shield/(game.shieldCapacity||1),0,1)*100)+'%');
+  $('vitals').setAttribute('aria-label',hp+' points de vie, '+shield+' points de bouclier');
   $('nanites').textContent=game.nano.profile.balance+' NP';
  }
  if(interactive){

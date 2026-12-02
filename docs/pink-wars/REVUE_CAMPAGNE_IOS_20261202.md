@@ -32,7 +32,7 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M18 :** revue logicielle terminée. Sols de HELIX, puits modélisé et état d’isolation, 21 objectifs, quatre archives et reprise sur profil iPhone émulé. Voir [journal M18](M18_PRIX_LIBERTE_REVUE_20261202.md).
 - **M19 :** revue logicielle terminée. Sols, trois relais, visage sculpté, 21 objectifs, quatre archives et reprise sur profil iPhone émulé. Voir [journal M19](M19_DEBRANCHER_UN_DIEU_REVUE_20261202.md).
 - **M20 :** revue logicielle terminée. Neuf secteurs, cabine de télémétrie et quatre portes, 22 objectifs, quatre archives et épilogue vérifiés. Voir [journal M20](M20_DERNIERE_VEILLE_REVUE_20261202.md).
-- **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrale et tests physiques reportés. Voir les journaux liés dans le dossier.
+- **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrée terminée côté logiciel ; tests physiques et approbation de production reportés. Voir les journaux liés dans le dossier.
 
 - **Planque, deuxième lot :** quai logistique modélisé et sol dégagé ; pause, restitution de tenue et navigation éprouvées en iPhone émulé.
 - **Stand, deuxième lot :** plaques fixes sur les commandes de cibles, activation tactile contrôlée.
@@ -41,3 +41,5 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **Stand :** boucle jouable vérifiée sur iPhone émulé paysage, dont une cible touchée (160 points), pause/reprise et nouvelle partie à zéro. Validation sur appareil physique non réalisée.
 
 - **Arsenal, deuxième lot :** silhouettes et supports de montage du NEXUS et du THORN vérifiés en WebGL ; viseurs et cellules remplacent les pièces d’origine.
+
+- **Planque / Stand, vérification intégrée :** HUD harmonisé, bibliothèque, récupération, retour au sas et sauvegarde vérifiés en iPhone émulé. Accès à l’atelier depuis l’armurerie et persistance Prisme/Impulsion vérifiés sur un profil isolé. Voir [journal HUD et atelier](PLANQUE_HUD_ET_ATELIER_2026-12-02.md).

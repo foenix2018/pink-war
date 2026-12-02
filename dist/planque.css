@@ -69,13 +69,27 @@ body[data-view=drone] #stick{display:block}
  pointer-events:none;
 }
 #vitals {
- padding:7px 10px; border:1px solid #a6b9d338; border-radius:8px;
- background:#101a28df; color:#d5e0ed; font-size:11px; font-weight:650;
- white-space:nowrap; font-variant-numeric:tabular-nums;
+ padding:7px 10px 8px; width:133px; min-height:58px; border-radius:16px;
+ display:grid; gap:4px; color:#f7faff; white-space:nowrap;
+ font:600 11px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-variant-numeric:tabular-nums;
 }
+.refuge-id,.refuge-values,.refuge-values>span {display:flex;align-items:center;gap:4px;}
+.refuge-id {justify-content:space-between;letter-spacing:.13em;font-size:9px;}
+.refuge-id small {color:#c4d8e7;font-size:8px;}
+.refuge-values {justify-content:space-between;}
+.refuge-values b {font-size:16px;letter-spacing:-.055em;}
+.refuge-values small {font-size:8px;}
+.refuge-values svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;}
+.refuge-health {color:var(--accent);}
+.refuge-shield {color:#d2efff;}
+.refuge-vital-bars {display:grid;gap:3px;}
+.refuge-vital-bars i {height:2px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--fill,100%),#ffffff26 0);}
+#refuge-hp-bar {color:var(--accent);}
+#refuge-shield-bar {color:#b9e0f4;}
 #refuge-menu-toggle {
  pointer-events:auto; display:flex; align-items:center; gap:9px; min-height:44px;
- padding:7px 13px; border-color:var(--accent); background:#172235f2; font-weight:700; font-size:13px;
+ padding:7px 13px;border-radius:16px;border-color:var(--accent);font-weight:700;font-size:13px;
 }
 #refuge-menu-toggle::before {
  content:''; width:15px; height:12px; border-block:1.5px solid currentColor;
