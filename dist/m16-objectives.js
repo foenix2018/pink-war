@@ -5,7 +5,7 @@ const distBetween=(x,z,a,b)=>{
  const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));
  return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);
 };
-export function planStations({interactions,guides,trails,obstacles,ground}){
+export function planStations({interactions,guides,trails,obstacles,ground,chapter=16}){
  const segments=[...guides,...trails.map(r=>r.points.map(([x,z])=>({x,z})))].flatMap(p=>p.slice(1).map((b,i)=>[p[i],b]));
  const stations=[],solids=[];
  const safe=(x,y,z,ring)=>![...obstacles,...solids].some(c=>c.y<y+1.85&&c.y+c.height>y+.10&&Math.hypot(Math.max(0,Math.abs(c.x-x)-c.hx),Math.max(0,Math.abs(c.z-z)-c.hz))<ring);
@@ -17,9 +17,9 @@ export function planStations({interactions,guides,trails,obstacles,ground}){
    return {x,z,y,yaw,face:{x:x+dx*1.22,z:z+dz*1.22}};
   }));
   const c=tests.find(({x,z,y,face})=>Math.abs(it.y-y)<.15&&Math.abs(ground(face.x,face.z)-y)<.12&&safe(x,y,z,.54)&&safe(face.x,y,face.z,.53)&&segments.every(([a,b])=>distBetween(x,z,a,b)>1.18));
-  if(!c)throw new Error('Station M16 sans emplacement : '+it.id);
+  if(!c)throw new Error('Station M'+chapter+' sans emplacement : '+it.id);
   stations.push({...it,...c});
-  solids.push({id:'m16-console-'+it.id,kind:'console de mission',x:c.x,z:c.z,y:c.y,hx:.31,hz:.34,height:1.75,navPad:.10});
+  solids.push({id:'m'+chapter+'-console-'+it.id,kind:'console de mission',x:c.x,z:c.z,y:c.y,hx:.31,hz:.34,height:1.75,navPad:.10});
  }
  return {stations,solids};
 }
