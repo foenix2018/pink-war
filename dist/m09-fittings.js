@@ -143,6 +143,33 @@ export function gardenEquipment(T, root, asset, materials) {
     for(const [k,dx] of [-.18,.20].entries()){fittingPose.position.set(p.x+dx,p.y+.45,p.z-.035);fittingPose.updateMatrix();ferrules.setMatrixAt(i*2+k,fittingPose.matrix);}
   });
   for(const m of [fittingsMesh,ferrules]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;root.add(m);}
+  // Removable service rails and a drain tray clip onto the Blender irrigation assemblies.
+  // Bake one kit, then instance by material at the five existing mounts.
+  const serviceKit=new Assembly(), scratch=new T.Group();
+  function svc(mat,size,xyz,r){
+    const g=bevelBox(...size,r,1);serviceKit.add(g,mat,matrix(xyz),false);g.dispose();
+  }
+  for(const x of [-.61,.61]){
+    svc(hoseMat,[.094,.88,.064],[x,.64,.117],.018);
+    svc(ferruleMat,[.061,.70,.070],[x,.65,.150],.012);
+    for(const y of [.29,1.00])svc(ferruleMat,[.15,.095,.105],[x,y,.126],.021);
+  }
+  svc(hoseMat,[1.34,.09,.16],[0,.204,.106],.026);
+  svc(ferruleMat,[1.27,.032,.066],[0,.258,.174],.009);
+  for(let k=0;k<8;k++)svc(ferruleMat,[.047,.015,.087],[(k-3.5)*.136,.247,.131],.005);
+  svc(hoseMat,[.35,.067,.089],[.29,.50,.133],.012);
+  svc(ferruleMat,[.23,.019,.027],[.29,.512,.181],.005);
+  const serviceMeshes=[];
+  for(const source of serviceKit.build(scratch)){
+    const mesh=new T.InstancedMesh(source.geometry,source.material,mounts.length);
+    mesh.name='Serres · glissières et bac de service';
+    mounts.forEach((p,i)=>{
+      fittingPose.position.set(p.x,p.y,p.z);fittingPose.rotation.y=p.rotation;fittingPose.updateMatrix();
+      mesh.setMatrixAt(i,fittingPose.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;root.add(mesh);serviceMeshes.push(mesh);
+  }
+  for(const item of serviceKit.items)item.geometry.dispose();
   const signal = new T.MeshBasicMaterial({color:pink,toneMapped:false});
   const stamp = new T.Object3D(), meshes = [];
   for (const p of asset.primitives) {
@@ -164,10 +191,10 @@ export function gardenEquipment(T, root, asset, materials) {
   }
   return {
     setPowered(power) { signal.color.setHex(power ? pink : 0x88d4a7); },
-    stats: () => ({irrigation:mounts.length,janus:units.length,triangles:asset.triangles,feedHoses:mounts.length}),
+    stats: () => ({irrigation:mounts.length,janus:units.length,triangles:asset.triangles,feedHoses:mounts.length,serviceKits:mounts.length}),
     dispose() {
       for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
-      for(const mesh of [fittingsMesh,ferrules]){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}hoseMat.dispose();ferruleMat.dispose();
+      for(const mesh of [fittingsMesh,ferrules,...serviceMeshes]){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}hoseMat.dispose();ferruleMat.dispose();
       signal.dispose();
     },
   };

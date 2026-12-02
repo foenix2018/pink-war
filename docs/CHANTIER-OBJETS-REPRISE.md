@@ -110,3 +110,6 @@ Branche `work/m09-jardins-suspendus-20261202` depuis `acd09cd`, avec les lots M0
 
 ### Sas ORDRE et borne AEGIS
 Les jambages Blender accueillent deux coffrets de service ventilés. Leur voyant suit l’état de la porte et les fixations restent hors du débattement des vantaux. Le cristal flottant et son halo de point de contrôle deviennent une borne métallique à double face sur M09 ; la position, les couleurs des héros, les sauvegardes et les autres niveaux restent inchangés. Comparatif face au sas à (-105, 124, 10), GHJU FPS, WebGL bas, 1140 × 705, aucune erreur JavaScript. Les tests ajoutés vérifient la borne et le comportement par défaut des autres chapitres.
+
+### Serres de recherche et pavillon
+Cinq postes hydroponiques Blender munis de rails de protection et d’un bac de service, géométrie instanciée par matériau. Conduites, collisions et progression inchangées. Comparatif dans la serre de recherche à (-81,4, 70, 14), GHJU FPS, WebGL bas, 960 × 594, sans erreur JavaScript. 19 tests ciblés réussis, notamment l’ouverture du sas, les objectifs, les passages et la persistance des sauvegardes. Prochains secteurs : la passerelle et les terrasses de réunion.
