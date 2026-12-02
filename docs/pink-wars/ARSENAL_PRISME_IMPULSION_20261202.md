@@ -10,3 +10,10 @@ Cette tranche améliore le VORTEX AR-7 et l’atelier nanométrique existant dan
 - Aucun changement des formats de sauvegarde. Les anciens montages restent reconnus, les nouveaux sont propres à chaque personnage et à chaque arme. En campagne, le montage reste réservé à la planque. L’animation de recharge suit l’accessoire installé et le retrait restaure les pièces d’origine.
 
 Vérifications automatisées : anciens profils sauvegardés, plans requis, séparation GHJU/LYLU, changement de capacité, rechargement réel dans la simulation, géométrie finie et animation des cellules. Aucun changement de production.
+
+## Deuxième passe — NEXUS V9 et THORN V8
+
+- NEXUS : joues extérieures facettées à insert cyan, pour un profil compact immédiatement lisible. THORN : deux arcs de coque ocre, au-dessus des lignes bleues existantes, pour un profil de module lourd. Ces éléments sont purement visuels, groupés avec les matériaux existants.
+- Sur NEXUS, les cellules amovibles s’alignent désormais sur le siège visible, pas sur l’origine de la géométrie animée. Sur THORN, la cellule d’origine n’est plus fusionnée à la coque : elle se retire réellement à l’installation d’une cellule compatible. Les recharges suivent les animations de jeu existantes.
+- Sur les deux modèles, le viseur d’origine se masque lorsqu’un autre viseur est installé. Chaque module retrouve sa propre ligne de visée dans le moteur, sans superposition du réticule d’origine. Retour au montage d’origine possible, sans changement des repères de tenue ni des statistiques de base. Les pièces démontables restent regroupées en quelques lots de rendu.
+- Contrôles : 36 tests ciblés passent (persistance, assemblage, siège correct, rechargement et visée). L’assertion de budget de rendu ARES du test historique 341 échoue aussi sur `main` ; ARES n’est pas modifié dans ce lot. Comparaison WebGL à cadrage comparable à partir des modèles réellement installés par le moteur. Aucun déploiement.

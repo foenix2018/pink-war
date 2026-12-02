@@ -91,7 +91,7 @@ export function weaponOptic(spec){
   if(!base||!part?.magnification)return base;
   const key=spec.id+':'+spec.optic;
   if(!accessoryOptics.has(key))accessoryOptics.set(key,{
-    ...base,y:base.y+.046,z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:part.eyeRelief??.26
+    ...base,y:base.y+({bloom:-.028,thorn:.015}[spec.id]??.046),z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:part.eyeRelief??.26
   });
   return accessoryOptics.get(key);
 }
@@ -400,15 +400,13 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     if(own.ownReticle)optic.glassMaterial.opacity=0;
   };
   optics.forEach((optic,index)=>syncOptic(index));
-  const installed=new Map(),cellPose=new T.Vector3(),cellRotation=new T.Quaternion(),modelRotation=new T.Quaternion();
+  const installed=new Map(),cellPose=new T.Vector3();
   const syncCell=(record,y=0,z=0)=>{
     const {cell,mag,model}=record||{};if(!cell||record.y===y&&record.z===z)return;
     record.y=y;record.z=z;
     if(!mag){cell.position.copy(record.bind);cell.position.y+=y;cell.position.z+=z;return;}
-    mag.updateWorldMatrix(true,false);mag.getWorldPosition(cellPose);mag.getWorldQuaternion(cellRotation);
-    model.worldToLocal(cellPose);model.getWorldQuaternion(modelRotation).invert();
+    const socket=record.socket||mag;socket.getWorldPosition(cellPose);model.worldToLocal(cellPose);
     cell.position.copy(cellPose);cell.position.y-=.03;
-    cell.quaternion.copy(modelRotation.multiply(cellRotation));
   };
   g.userData.setWeaponParts=(index,spec)=>{
     if(!spec||!models[index])return;
@@ -417,6 +415,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     const model=models[index],optic=optics[index],existingMagazine=model.getObjectByName('Reload magazine');
     before?.sight?.removeFromParent();before?.cell?.removeFromParent();
     let sight=null,cell=null;
+    const stockOptic=model.getObjectByName('Stock optic');if(stockOptic)stockOptic.visible=!spec.optic;
     if(optic){
       Object.assign(optic.cfg,OPTICS[WEAPON_FRAME[index].id]);
       syncOptic(index);
@@ -435,7 +434,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       }else cell.position.set(0,-.058,WEAPON_FRAME[index].muzzle[2]*.42);
       model.add(cell);
     }
-    model.userData.nanoCell=cell;const record={key,sight,cell,model,mag:existingMagazine,bind:cell?.position.clone()};installed.set(index,record);syncCell(record);
+    model.userData.nanoCell=cell;const record={key,sight,cell,model,mag:existingMagazine,bind:cell?.position.clone(),socket:existingMagazine?.getObjectByName('Nano magazine socket')};installed.set(index,record);syncCell(record);
     g.userData.partsRevision=(g.userData.partsRevision||0)+1;
   };
   g.userData.setSight=(active,camera)=>{
