@@ -339,19 +339,51 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         }
         break;}
       case 'assembly': {
-        // Roller conveyor, service legs, cross braces and drive motors; within original hull.
-        for(const z of [z1+.16,z2-.16]){
+        // Roller line with grounded portals, drive on the service side and physically linked stops.
+        const endGap=.30, sideGap=.16;
+        for(const z of [z1+sideGap,z2-sideGap]){
           piece(M.graphite,o.x,.68,z,w,.22,.24);
-          for(let x=x1+.5;x<x2;x+=3.0){piece(M.steel,x,.06,z,.14,.62,.14);piece(M.plate,x,0,z,.38,.06,.34);}
-          for(let x=x1+1.5;x<x2-.8;x+=3.0)piece(M.plate,x,.28,z,.18,.13,Math.min(.27,d));
+          piece(M.steel,o.x,.90,z,w-.08,.058,.17);
+          for(let x=x1+.55;x<x2;x+=3.0){
+            piece(M.steel,x,.09,z,.14,.59,.14);
+            piece(M.plate,x,0,z,.38,.085,.34);
+            piece(M.graphite,x,.08,z,.27,.12,.20);
+            for(const q of [-1,1])piece(M.steel,x+q*.135,.077,z,.048,.045,.045);
+          }
+          for(let x=x1+.6;x<x2-.8;x+=3.0)piece(M.plate,x,.29,z,.085,.10,.15);
+        }
+        for(let x=x1+.55;x<x2;x+=3.0){
+          piece(M.graphite,x,.27,o.z,.11,.14,d-.28);
+          piece(M.plate,x,.41,o.z,.18,.035,d-.32);
         }
         for(let x=x1+.35;x<x2-.2;x+=low?.48:.32)cylinder(M.steel,x,.94,o.z,.105,d-.39,{segments:low?8:12,axis:'z'});
         for(let x=x1+2;x<x2-1;x+=8){
           cylinder(M.graphite,x,.46,z1+.49,.28,.66,{segments:12,axis:'z'});
           for(let k=0;k<4;k++)piece(M.steel,x-.19+k*.12,.43,z1+.36,.055,.12,.34);
           piece(M.yellow,x,.72,z1+.17,.52,.16,.12);
+          piece(M.dark,x,.59,z1+.16,.93,.055,.105);
+          piece(M.graphite,x+.60,.78,z1+.20,.31,.16,.22);
+          cylinder(M.ledRed,x+.60,.951,z1+.20,.072,.07,{segments:low?8:12});
         }
-        for(let x=x1+3;x<x2-2;x+=6){piece(M.plate,x,1.045,o.z,1.6,.08,1.25);for(const q of [-1,1])piece(M.graphite,x+q*.55,1.125,o.z,.20,.075,1.1);}
+        for(const sign of [-1,1]){
+          const x=o.x+sign*(w/2-endGap);
+          piece(M.graphite,x,.78,o.z,.41,.19,d-.26);
+          piece(M.yellow,x,1.015,o.z,.23,.09,d-.33);
+          piece(M.steel,x,.70,o.z,.17,.13,d-.40);
+        }
+        for(let x=x1+3;x<x2-2;x+=6){
+          piece(M.plate,x,1.045,o.z,1.6,.08,1.25);
+          for(const q of [-1,1])piece(M.graphite,x+q*.55,1.125,o.z,.20,.075,1.1);
+        }
+        // Flush routing stripes indicate the two faces for inspection; not interaction markers.
+        for(const side of [-1,1]){
+          const z=o.z+side*(d/2+.24);
+          piece(M.yellow,o.x,.007,z,w-1.10,.004,.052);
+          for(const sign of [-1,1]){
+            const x=o.x+sign*(w/2-.63);
+            for(let k=0;k<4;k++)piece(M.yellow,x+sign*k*.19,.007,z+side*.20,.115,.004,.33,-sign*side*.54);
+          }
+        }
         break;}
       case 'parts': {
         const p=createFunctionalProp(T,'rack',{w:d,d:w,h,low,M});p.rotation.y=Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;
@@ -528,6 +560,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       signs.mounted(['QUAI '+String(i+2).padStart(2,'0')], {color:'#ffc890',w:1.55,h:.26,x,y:5.27,z:94.71,yaw:Math.PI});
     }
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
+    signs.mounted(['ASSEMBLAGE JANUS','LIGNE A · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:19.97,yaw:Math.PI});
+    signs.mounted(['ASSEMBLAGE JANUS','LIGNE B · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:55.97,yaw:Math.PI});
   }
   // ---------- Light pool ----------
   const sources = [

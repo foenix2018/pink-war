@@ -69,3 +69,9 @@ Prochain lot M08 : quai de livraison, cohérence des postes de contrôle et des 
 Base : `26deb3e`. Guérite de contrôle avec soubassement, ossature, vitrage, guichet, interphone et porte de service. Sept axes de chargement structurés avec rideaux à lames, portiques, butoirs et luminaires. Les sources lumineuses restent dans le pool existant. Les positions des interactions de badge et du manifeste, ainsi que tous les colliders, sont conservés.
 
 Deux comparatifs réels WebGL bas, GHJU/FPS, 1140 × 705 : guérite (18, 54) et chargement (31, 83), sans erreur JavaScript. Appels de rendu capturés : 221 → 234 à la guérite, 112 → 126 au quai. Ne pas extrapoler ces chiffres à un iPhone ou à Quest. Aucun déploiement de ce lot en production.
+
+### M08 — Ateliers JANUS
+
+Base : `5a2ac40` (quai). Les deux convoyeurs ont des longerons, pieds ancrés, traverses, blocs moteurs, arrêts de ligne, butées et marquages affleurants côté maintenance. Les panneaux A/B désignent des machines physiques et ne remplacent pas une interaction. Les volumes, les objectifs, les passages et les armes n’ont pas été modifiés.
+
+Captures appariées dans le moteur WebGL de la mission (GHJU/FPS, qualité basse, 1140 × 705), aucune erreur JavaScript. Les 40 tests M08, acoustique et collisions passent. Aucune mesure sur matériel physique ni mise en production. Prochain secteur : centre d’interconnexion.
