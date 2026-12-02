@@ -243,6 +243,20 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     if (BLENDER[o.kind]) {
       deferred.push(o);
+      if(o.kind==='dish'){
+        // Screen-visible inspection panels around the existing Blender pedestal.
+        const y=o.y||0;
+        for(const [side,q] of [[1,-1],[-1,1]]){
+          const z=o.z+side*2.035;
+          piece(M.graphite,o.x+q*.50,y+.09,z,1.25,.27,.15);
+          piece(M.steel,o.x+q*.50,y+.352,z,1.30,.055,.20);
+          for(let i=0;i<4;i++)piece(M.steel,o.x+q*.5+(i-1.5)*.24,y+.19,z+side*.082,.13,.024,.021);
+        }
+        for(const x of [o.x-1.06,o.x+1.06]){
+          piece(M.steel,x,y+.002,o.z,.079,.011,d);
+          piece(M.yellow,x,y+.008,o.z+1.81,.20,.012,.29);
+        }
+      }
       if(o.kind==='rack'&&o.look==='archive'){
         // Keep the authored Blender cabinet. Mark the service ends with frame-mounted plates.
         for(const side of [-1,1]){
@@ -508,7 +522,23 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         }
         break;}
       case 'helix-building': helixBuilding(o); break;
-      case 'lift-shaft': box(M.dark, x1, x2, o.y || 0, (o.y || 0) + Math.min(h, 22), z1, z2); break;
+      case 'lift-shaft': {
+        // Retain every shaft segment and doorway; split the skin into steel panels with flush joints.
+        const y=o.y||0,H=Math.min(h,22),axis=w>=d;
+        box(M.graphite,x1,x2,y,y+H,z1,z2);
+        const length=axis?w:d, depth=axis?d:w;
+        const skin=(m,at,level,span,height,offset,thick)=>{
+          piece(m,o.x+(axis?at:offset),y+level,o.z+(axis?offset:at),
+            axis?span:thick,height,axis?thick:span);
+        };
+        for(const face of [-1,1]){
+          const outer=face*(depth*.5-.035);
+          for(let k=.22;k<H-.1;k+=1.75)skin(M.panel,0,k,length-.06,Math.min(1.63,H-k),outer,.07);
+          for(const k of [.105,Math.min(3.62,H-.18)])skin(M.steel,0,k,length,.11,outer,.07);
+          for(const q of [-1,1])skin(M.graphite,q*(length*.5-.044),.16,.088,H-.16,outer,.07);
+        }
+        break;}
+
       case 'pillar': piece(M.dark, o.x, 0, o.z, w, h, d); break;
       case 'rail': piece(M.steel, o.x, o.y || 0, o.z, w, h, d); break;
       default: break;
@@ -647,6 +677,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
     signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
+    signs.mounted(['SERVICE','ASCENSEUR D’EXFILTRATION'], {color:'#ffc890',color2:'#e5e9f2',w:2.55,h:.29,x:LIFT.x,y:4.37,z:LIFT.z-LIFT.hz-.54,yaw:Math.PI});
+    signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
     for(let i=0;i<6;i++)for(const [row,z] of [['A',-63.89],['B',-81.89]]){
       const x=-90+i*8;
       signs.mounted(['HELIX · '+row+String(i+1).padStart(2,'0')], {color:'#6fd8ff',w:1.55,h:.23,x,y:2.86,z,yaw:0});

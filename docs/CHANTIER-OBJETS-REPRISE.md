@@ -97,3 +97,9 @@ Baies Blender conservées. En-têtes et plaques numérotées A01–A06, B01–B0
 ### M08 — Chambre de supervision
 
 Conservation du modèle Blender. Les écrans de la console centrale ont un cadre, un pied, une façade ventilée et un repère de poste d’observation. Aucun changement de scénario, de collision ou d’interaction. Comparatif WebGL bas, GHJU/FPS, 960 × 594, caméra (55, -64) sans erreur JavaScript.
+
+### M08 — Antenne AEGIS et ascenseur de service
+
+Panneaux et identification ajoutés au socle de l’antenne Blender. Gaine d’ascenseur habillée de panneaux acier et signalétique d’exfiltration fixée au-dessus de la porte, sans déplacement des commandes, de l’ouverture ni des colliders. Comparatif WebGL bas, GHJU/FPS, 960 × 594, prises (94, -79, hauteur 6 m) et (88, -7, sol) sans erreur JavaScript.
+
+Bilan de cette passe M08 : les quatre lots (surveillance, archives, supervision, sortie) ont des captures prises dans le vrai moteur. Les 40 tests M08, acoustique et collisions passent ; ils comprennent la mission jusqu’à l’exfiltration. Aucun test sur appareils physiques, aucune certification complète du chapitre et aucune modification en production.
