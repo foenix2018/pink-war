@@ -1,3 +1,4 @@
+import {M04_BASE_PANELS,finishM04Floors} from './m04-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -75,6 +76,12 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     ledBlue: glow(0x4aa8ff), ledCyan: glow(0x5fe0f0), ledYellow: glow(0xffc23a), ledMagenta: glow(0xff3fb4), ledRed: glow(0xff3328), ledWhite: glow(0xe8f2ff), screen: glow(0x2a7fd0)
   };
 
+  M.platform=tiled(CC('concrete_floor'),0xb7bdc1,.87,.02,3.2);
+  M.heavy=tiled(CC('concrete_floor'),0x68747a,.94,.06,2.4);
+  M.resin=tiled(CC('concrete_floor'),0xafcdd6,.92,.035,3.4);
+  M.trench=std(0x263039,.93,.33);
+  M.safetyGrip=tiled(L9('anti_skid_tiles'),0xbe9c51,.94,.035,.94);
+
   const neons=createLevelNeons(T,root,{low,floorHeights:[0,...FLOORS.map(f=>f.height).filter(Number.isFinite)],metal:M.steel,back:M.dark,materials:Object.entries(M).filter(([name])=>name.startsWith('led')).map(([,m])=>m)});
 
   // ---------- Merged geometry with world UVs ----------
@@ -113,14 +120,15 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
   // ---------- Grounds, roofs ----------
-  const FLOOR = { quai: M.antiSkid, sas: M.panel, cour: M.slab, hangar: M.slab, atelier: M.raised, 'relais-est': M.grid, maintenance: M.grid, anneau: M.plate, portique: M.plate };
+  const FLOOR = { quai: M.antiSkid, sas: M.panel, cour: M.slab, hangar: M.slab, atelier: M.raised, 'relais-est': M.grid, maintenance: M.grid, anneau: M.plate, portique: M.heavy };
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:280,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
-    for (const a of AREAS) { if (a.id === 'portique') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006); if (a.roof) { ceilRect(a.id === 'hangar' ? M.corrugated : M.panel, a.x1, a.x2, a.z1, a.z2, a.roof); floorRect(M.concrete, a.x1 - .2, a.x2 + .2, a.z1 - .2, a.z2 + .2, a.roof + .3); } }
-    // Yellow maintenance markings, the lane through the court, hazard hatching at the breach.
+    for(const a of M04_BASE_PANELS)floorRect(FLOOR[a.id]||M.slab,a.x1,a.x2,a.z1,a.z2,.006);
+    for(const a of AREAS)if(a.roof){ceilRect(a.id==='hangar'?M.corrugated:M.panel,a.x1,a.x2,a.z1,a.z2,a.roof);floorRect(M.concrete,a.x1-.2,a.x2+.2,a.z1-.2,a.z2+.2,a.roof+.3);}
+    stats.floorFinish=finishM04Floors({M,floorRect,piece,low});
+    // Yellow maintenance markings frame the reactor service lane.
     for (let z = -26; z < 60; z += 4) piece(M.yellow, -6, .008, z, .14, .004, 2);
     for (let z = -26; z < 60; z += 4) piece(M.yellow, 6, .008, z, .14, .004, 2);
-    for (let a = 0; a < 40; a++) { const ang = a / 40 * TAU; piece(a % 2 ? M.yellow : M.black, Math.cos(ang) * 9.5, .009, -64 + Math.sin(ang) * 9.5, 1.4, .004, .6, -ang); }
     for (const x of [-39.6, 39.6]) piece(M.ledBlue, x, .02, 16, .08, .03, 90);
     piece(M.ledYellow, 0, .02, 95.4, 46, .03, .1);
     // Hangar skylights.
