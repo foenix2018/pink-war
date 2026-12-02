@@ -1,6 +1,6 @@
 import {footprintContains,bodyOverlapsHeight} from '../dist/world-collision.js';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ROUTE,INTERACTIONS,buildCollisions,createTraversal,STAGES,ENCOUNTERS} from '../dist/m11-layout.js';
+import {ROUTE,INTERACTIONS,OBJECTIVE_STATIONS,buildCollisions,createTraversal,STAGES,ENCOUNTERS} from '../dist/m11-layout.js';
 import {buildM11Roads} from '../dist/m11-structures.js';
 const t=createTraversal(),obs=buildCollisions();
 const blocked=(x,y,z)=>obs.some(o=>!o.walkableSurface&&bodyOverlapsHeight({x,z,elevation:y,bodyHeight:1.65},o)&&footprintContains(o,x,z,.3));
@@ -15,5 +15,20 @@ test('decorative ramps face upwards and keep the authored level at every visible
   const nx=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
   assert.ok(nx>0,'the deck is visible from above on a one-sided material');
   for(const [x,y,z] of [a,b,c,d])assert.ok(t.surfaces(x,z).some(p=>Math.abs(p.height-y)<.04),'each vertex matches traversal');
+ }
+});
+
+test('M11 physical console faces are in reach and their actual footprint blocks movement',()=>{
+ assert.equal(OBJECTIVE_STATIONS.length,10);
+ assert.deepEqual(OBJECTIVE_STATIONS.map(s=>s.id),INTERACTIONS.map(i=>i.id));
+ assert.deepEqual(new Set(OBJECTIVE_STATIONS.map(s=>s.kind)), new Set(['liaison','data','isolation','hydraulic']));
+ for(const station of OBJECTIVE_STATIONS){
+  const access=INTERACTIONS.find(i=>i.id===station.id);
+  const x=station.x+Math.sin(station.yaw)*.92,z=station.z+Math.cos(station.yaw)*.92;
+  assert.equal(t.height(station.x,station.z,0,station.y+.01),station.y,station.id+' base');
+  assert.equal(t.height(x,z,0,station.y+.01),station.y,station.id+' approach');
+  assert.equal(blocked(station.x,station.y,station.z),true,station.id+' cabinet');
+  assert.equal(blocked(x,station.y,z),false,station.id+' approach');
+  assert.ok(Math.hypot(x-access.x,z-access.z)<access.radius,station.id+' service side is reachable');
  }
 });

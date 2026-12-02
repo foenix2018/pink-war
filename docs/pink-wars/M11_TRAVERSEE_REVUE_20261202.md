@@ -1,0 +1,18 @@
+# M11 · La Traversée · revue ouverte le 2 décembre 2026
+
+## Lot 1 — Consoles de mission
+
+Les dix anneaux de mission horizontaux ont été retirés de la scène. Les zones de déclenchement, l’ordre des objectifs, les situations de combat, les temporisations et les coordonnées de sauvegarde sont conservés. Une console fonctionnelle sur l’accotement matérialise chacun des dix points. Le bouton contextuel du jeu conserve la même action et le même rayon.
+
+- Sortie HELIX, civils et extraction : radios AEGIS avec antenne, haut-parleur et combiné.
+- Surveillance, accès crête et défense : pupitres de données avec affichage, touches et plaque.
+- Relais A, B et C : sectionneurs avec poignée et gaine vers le relais. Les indicateurs des relais existants sont conservés.
+- Vannes : commande hydraulique avec volant à branches, distincte des actionneurs déjà animés.
+
+Les pièces fixes sont regroupées par cellule et matériau dans le moteur, avec matériaux adaptés à la qualité basse. Le voyant change d’état avec la mission. Les boîtiers sont hors de l’axe principal et ont chacun leur volume solide ; les dix faces avant restent accessibles à pied dans les rayons originaux. Le marquage de l’hélisurface ne sert pas au déclenchement et reste en place.
+
+## Vérification et suite
+
+Les tests de structure, de collisions et d’acoustique ciblés M11 passent (18 tests). Les prises avant/après utilisent la scène jouable, WebGL basse qualité, à caméra identique. Le parcours WebGL contrôlé avec les outils de test du jeu valide les dix étapes, jusqu’à l’extraction. Ce lot n’est pas une clôture du niveau.
+
+À revoir secteur par secteur : départ HELIX et première rampe, poste civil et secours, surveillance, accès au barrage, crête et déversoirs, contre-attaque, sortie et navette. Contrôler aussi les sauvegardes, le rendu des transitions avec les effets d’eau, les vues FPS et troisième personne, les contrôles tactiles et l’audio spatial. Sur appareils physiques, tester Safari iPhone et Quest/WebXR lorsque disponibles. Rien de ce lot n’est destiné à la production avant la revue.

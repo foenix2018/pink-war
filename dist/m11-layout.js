@@ -84,6 +84,24 @@ const defs=[
  ['extraction',109,-64,32,'Rejoindre AEGIS','Suis la dernière rampe vers la navette.']
 ];
 export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>({id,x,z,y,label,hint,radius:2.5,number:i+1}));
+// Operator panels are on the shoulder; the established checkpoints and trigger centres stay clear.
+const stationDetails={
+ access:[-1.6,0,Math.PI/2,'LIAISON HELIX','liaison','aegis'],
+ civils:[1.6,0,-Math.PI/2,'SECOURS CIVILS','liaison','aegis'],
+ surveillance:[-1.6,0,Math.PI/2,'SURVEILLANCE','data','ordre'],
+ barrage:[0,1.7,Math.PI,'ACCÈS CRÊTE','data','ordre'],
+ 'relais-a':[0,-1.7,0,'RELAIS A','isolation','ordre'],
+ 'relais-b':[0,-1.7,0,'RELAIS B','isolation','ordre'],
+ 'relais-c':[0,-1.7,0,'RELAIS C','isolation','ordre'],
+ vannes:[0,1.7,Math.PI,'VANNES','hydraulic','ordre'],
+ 'contre-attaque':[0,1.7,Math.PI,'DÉFENSE CRÊTE','data','aegis'],
+ extraction:[1.6,0,-Math.PI/2,'EXTRACTION','liaison','aegis'],
+};
+export const OBJECTIVE_STATIONS=INTERACTIONS.map(({id,x,y,z})=>{
+ const [dx,dz,yaw,label,kind,faction]=stationDetails[id];
+ return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction});
+});
+const objectiveStationCollisions=OBJECTIVE_STATIONS.map(({x,y,z})=>box('objective-station',x,z,y,.84,.84,1.56));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Le corridor de Vesper est libéré',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'relais-a':8,'relais-b':8,'relais-c':8,vannes:15,'contre-attaque':18,extraction:12};
 export const SUPPLIES=[{kind:'heal',x:-91,z:49,y:2},{kind:'cell',x:-65,z:23,y:8},{kind:'heal',x:-52,z:-8,y:12},{kind:'cell',x:-31,z:-43,y:25},{kind:'heal',x:18,z:-46,y:25},{kind:'cell',x:54,z:-41,y:25},{kind:'heal',x:96,z:-43,y:25}];
@@ -94,4 +112,4 @@ export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return 
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:11,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["helix","control","HELIX / POSTE DE SORTIE"],["civils","medical","AEGIS / SECOURS CIVILS"],["controle","server","ORDRE / SURVEILLANCE"],["barrage","control","ORDRE / POSTE DE DÉFENSE"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...objectiveStationCollisions];}

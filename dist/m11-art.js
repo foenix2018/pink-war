@@ -3,7 +3,7 @@ import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js';
 import {createM11Materials} from './m11-materials.js';
 import {createM11Neon} from './m11-lighting.js';
-import {addTriageEquipment, buildDamValves, buildRelayHardware} from './m11-hardware.js';
+import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -209,17 +209,15 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  trimSign('EXTRACTION AEGIS','HÉLISURFACE MÉDICALE',[109,31.08,-55.95],0,6.15,1.04,'aegis');
  buildM11Aircraft(T,kit,low);
- kit.finish();
- const markerGeometry=new T.TorusGeometry(.43,.026,6,24);
- for(const it of L.INTERACTIONS){
-  const r=mesh(markerGeometry,M.blue.clone(),[it.x,it.y+.052,it.z],'Repère de mission · '+it.id,true);
-  r.rotation.x=-Math.PI/2;
-  markers.set(it.id,{r,done:false,active:false});
+ for(const station of L.OBJECTIVE_STATIONS){
+  const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
+  markers.set(station.id,{panel,done:false,active:false});
  }
+ kit.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
   const marker=markers.get(id);
-  if(marker){marker.done=value;marker.r.material.color.setHex(value?0x7bbb9a:marker.active?0x78d8e7:0x778680);}
+  if(marker){marker.done=value;marker.panel.setState(value,marker.active);}
   relays.get(id)?.setState(value,marker?.active);
  }
  return {
@@ -234,14 +232,14 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
   },
-  stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,secondHero:partner.hero,partner:partner.stats(),
+  stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
    waterfalls:falls.length,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
    if(scene.background===skyMap)scene.background=null;skyMap?.dispose();
    partner.dispose();
-   neon.dispose();hydraulics.dispose();for(const relay of relays.values())relay.dispose();
+   neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
    kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
