@@ -12,7 +12,8 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 
 ## Registre de suivi
 
-- **M01–M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
+- **M01 :** revue logicielle du premier chapitre rebâti autour de la Caserne 07 et des Archives. Revêtements, acoustique des pas, reprise au hangar, contrôles et sauvegarde vérifiés. Voir [journal M01](M01_DERNIER_SIGNAL_REVUE_20261202.md).
+- **M02–M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
 - **M08–M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
 - **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
 - **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).

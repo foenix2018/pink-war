@@ -1,3 +1,4 @@
+import {m01GroundSound} from './m01-floor-spec.js';
 import {createM01Acoustics,m01Acoustics} from './m01-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -367,7 +368,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     const active=game.state==='playing';
     const acoustic=m01Acoustics(p,-s.yaw,false);const covered=game.obstacles.some(b=>b.y>p.elevation+1.9&&b.y<p.elevation+12&&b.height<1.6&&Math.abs(p.x-b.x)<b.hx&&Math.abs(p.z-b.z)<b.hz);
     const audioActive=active&&sound&&ambientEnabled;
-    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:Math.max(acoustic.shelter,covered?.82:0),stationPowered:extension.stationPowered});
+    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),stationPowered:extension.stationPowered});
     localAcoustics?.update(dt,{active:audioActive,player:p,yaw:-s.yaw,powered:extension.done.includes('groupe')||extension.prologueDone,obstacles:game.obstacles,trace:segmentBox});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
@@ -494,7 +495,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       catch(error){onFailure(error);}
     },
     // QA hooks (?debug=1): move the player, clear machines, advance the mission clock.
-    debug:params.has('debug')?{game,teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
+    debug:params.has('debug')?{game,surface:()=>walkingSurface(game,{ground:m01GroundSound}),teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
       face(heading){onHeading(heading);},
       async captureCar(){
         if(extArt.stats().cc0Car!=='loaded')throw Error('CC0 car not loaded');

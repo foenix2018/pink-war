@@ -1,3 +1,4 @@
+import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createLightShafts} from './light-shafts.js';
@@ -55,6 +56,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     });
     return m;
   };
+  const localScan=(dir,name)=>({diff:`./assets/${dir}/${name}_diff_512.jpg`,nor:`./assets/${dir}/${name}_nor_512.jpg`,rough:`./assets/${dir}/${name}_rough_512.jpg`});
   const L9 = name => ({ diff: `./assets/ligne9/l9-${name}_diff_512.jpg`, nor: `./assets/ligne9/l9-${name}_nor_512.jpg`, rough: `./assets/ligne9/l9-${name}_rough_512.jpg` });
   const CC = (name, nor = 'normal') => { const size=!low&&['concrete_floor','asphalt_03'].includes(name)?'1k':'512';return {diff:`./assets/cc0/${name}_diff_${size}.jpg`,nor:`./assets/cc0/${name}_${nor}_${size}.jpg`,rough:`./assets/cc0/${name}_rough_${size}.jpg`};};
   const flat = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -67,6 +69,16 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     tile: pbr(L9('long_white_tiles'), { tile: 1.6, color: 0xe3e0d6, label: 'faïence' }),
     dirtyTile: pbr(L9('dirty_tiles'), { tile: 1.4, color: 0xbab2a4, label: 'carrelage sale' }),
     floorTile: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xaea89e, roughness: .9, label: 'dallage' }),
+    corridorFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xa4a69d, roughness: .95, label: 'Dalle de circulation AEGIS' }),
+    machineFloor: pbr(L9('anti_skid_tiles'), { tile: 1.65, color: 0x909c94, roughness: .98, label: 'Dalle antidérapante du local technique' }),
+    officeFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xb5aa91, roughness: .91, label: 'Sol de veille' }),
+    lockerFloor: pbr(L9('dirty_tiles'), { tile: 1.4, color: 0xc6c0ac, roughness: .92, label: 'Carrelage des vestiaires' }),
+    bayFloor: pbr(CC('concrete_floor'), { tile: 2.55, color: 0x7d888d, roughness: .91, label: 'Béton de la remise des véhicules' }),
+    archivePaving: pbr(localScan('cc0-m17','pavement_05'), { tile: 3.4, color: 0xb7ada0, roughness: .97, label: 'Pavés du parvis et de la serre' }),
+    hallFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xd0c0a7, roughness: .89, label: 'Dallage du hall des archives' }),
+    serverDeck: pbr(L9('metal_plate'), { tile: 1.75, color: 0x95a3a9, roughness: .83, metalness: .4, label: 'Plancher du local des copies' }),
+    archiveFloor: pbr(CC('concrete_floor'), { tile: 2.55, color: 0xa09385, roughness: .94, label: 'Béton des registres' }),
+    gardenGravel: pbr(localScan('cc0-m15','forest_ground_04'), { tile: 3.15, color: 0xc2b1a0, roughness: .98, label: 'Gravier de la serre' }),
     slab: pbr(CC('concrete_floor'), { tile: 3, color: 0x9a9890, label: 'dalle béton' }),
     asphalt: pbr(CC('asphalt_03'), { tile: 3, color: 0x8a8a86, label: 'enrobé' }),
     plate: pbr(L9('metal_plate'), { tile: 2, color: 0x9aa0a4, metalness: .55, roughness: .8, label: 'tôle' }),
@@ -224,6 +236,11 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const [x, z] of [[-91, 79], [-85, 79], [-91, 89], [-85, 89]]) fixture('highbay', x, 6.9, z, { intensity: 40, range: 20 });
     fixture('tube', -86, 2.01, 95.48, { color: 0xffe3bd, intensity: 16, range: 7, backup: .55 });
     for (const [x, z] of [[-81.6, 45], [-81.6, 73], [-79.6, 92]]) fixture('emergency', x, 2.6, z, { zone: 'battery', color: 0x3dff8a, intensity: 2.5, range: 6 });
+    // Battery-backed wall lights keep controls and thresholds readable during the blackout.
+    for(const [x,y,z,energy] of [[-96.77,1.38,50.7,16],[-84.23,1.22,70.30,15],[-80.26,1.38,79.2,19],[-80.26,1.38,91.55,19]]){
+      fixture('emergency',x,y,z,{zone:'battery',color:0xffdaaa,intensity:energy,range:8.6,axis:'z'});
+      piece(M.dark,x,y,z,.15,.20,.41);
+    }
     // Archives: skylight shafts in the hall, a daylight slit in the gallery, the greenhouse is sunlit.
     for (const z of [-71, -77]) fixture('skylight', 6, 5.95, z, { zone: 'day', color: 0xfff1df, intensity: 34, range: 16 });
     for (const x of [-26, -16, -6]) fixture('slit', x, 3.3, -78, { zone: 'day', color: 0xfff1df, intensity: 16, range: 11 });
@@ -276,10 +293,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
-  const FLOOR = { yard: M.asphalt, corridor: M.floorTile, technical: M.slab, office: M.floorTile, lockers: M.floorTile, garage: M.slab, forecourt: M.slab, hall: M.floorTile, gallery: M.floorTile, server: M.slab, archive: M.slab, greenhouse: M.slab, lift: M.grid };
   function buildRooms() {
     for (const r of ROOMS) {
-      floorRect(FLOOR[r.look] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
+      floorRect(M[M01_FLOORS[r.id]?.mat] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
       if (!roofed(r) || r.look === 'greenhouse') continue;
       ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
@@ -287,6 +303,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
+    for(const f of M01_PATHS)floorRect(M[f.mat],f.x1,f.x2,f.z1,f.z2,.010);
+    const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
+    for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
+    for(const q of [-1,1])floorRect(M.dark,-85.76+q*.15-.018,-85.76+q*.15+.018,76.15,93.85,.011);
     // Skylights over the hall (glass with a frame), and the yard's painted drill-ground markings.
     for (const z of [-71, -77]) { piece(M.frame, 6, 6.28, z, 3.2, .06, 3.2); piece(M.glass, 6, 6.3, z, 3, .02, 3); }
     for (let x = -95; x <= -82; x += 4.3) piece(M.yellow, x, .006, 36, .12, .004, 14);

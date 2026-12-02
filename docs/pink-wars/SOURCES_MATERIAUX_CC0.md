@@ -8,8 +8,8 @@ Préférer une carte PBR de texture à une répétition de géométrie lorsqu’
 | Dalles industrielles et barrage | [Poly Haven · Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Utilisée dans M11 |
 | Sol en béton de service | [Poly Haven · Concrete Floor](https://polyhaven.com/a/concrete_floor) | Utilisée dans M11 |
 | Terrain rocheux montagnard | [Poly Haven · Rocky Terrain](https://polyhaven.com/a/rocky_terrain) | Utilisée pour le massif M13, à l’échelle du scan |
-| Couvert forestier / contreforts | [Poly Haven · Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Utilisée pour les quatre sentiers de M15 et de M16 ; carte locale à 3,15 m |
-| Places piétonnes de Vesper | [Poly Haven · Pavement 05](https://polyhaven.com/a/pavement_05) | Utilisée dans M17 sur les places AEGIS et de la résistance, à 3,40 m |
+| Couvert forestier / contreforts | [Poly Haven · Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Utilisée pour les sentiers de M15/M16 et gravier de la serre M01 ; carte locale à 3,15 m |
+| Places piétonnes de Vesper | [Poly Haven · Pavement 05](https://polyhaven.com/a/pavement_05) | Utilisée dans M17 sur les places AEGIS et de la résistance, et dans M01 aux archives, à 3,40 m |
 | Atelier avec voies peintes | [3DAssets.dev · Concrete floor tile with walkway lines](https://3dassets.dev/assets/machine-shop-and-factory-hall-machine-shop-and-factory-912b65d7) | Module 3D candidat, pas un scan |
 | Accès technique réparé | [3DAssets.dev · Reclamation Yard: Patched compound road](https://3dassets.dev/assets/reclamation-yard-patched-compound-road) | Module 3D candidat |
 
