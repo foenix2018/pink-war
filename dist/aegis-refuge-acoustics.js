@@ -1,3 +1,4 @@
+import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js';
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
@@ -45,7 +46,7 @@ export function refugeRoom(p){
 export function refugeSurface(p){
  const room=refugeRoom(p);
  if(room==='salon'&&Math.abs(p.x)<2.7&&p.z>=-.95&&p.z<=2.95)return 'carpet';
- if(room==='dortoir'||room==='bibliotheque'||room==='lounge')return 'wood';
+ const floor=apartmentFloorType(room)??refugeFloorType(room);if(floor)return floor;
  return room==='stairs'||room==='circulation'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
 export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
