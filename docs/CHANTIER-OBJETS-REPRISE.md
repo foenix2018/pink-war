@@ -75,3 +75,11 @@ Deux comparatifs réels WebGL bas, GHJU/FPS, 1140 × 705 : guérite (18, 54) et 
 Base : `5a2ac40` (quai). Les deux convoyeurs ont des longerons, pieds ancrés, traverses, blocs moteurs, arrêts de ligne, butées et marquages affleurants côté maintenance. Les panneaux A/B désignent des machines physiques et ne remplacent pas une interaction. Les volumes, les objectifs, les passages et les armes n’ont pas été modifiés.
 
 Captures appariées dans le moteur WebGL de la mission (GHJU/FPS, qualité basse, 1140 × 705), aucune erreur JavaScript. Les 40 tests M08, acoustique et collisions passent. Aucune mesure sur matériel physique ni mise en production. Prochain secteur : centre d’interconnexion.
+
+### M08 — Centre d’interconnexion
+
+Base : `6666bfe` (ateliers). Huit baies autour du noyau : faces de service tournées vers les allées, châssis, modules, connecteurs, voyants, écrans et passages de câbles affleurants. La largeur et la profondeur après rotation restent dans les enveloppes d’origine ; le noyau, les interactions et les passages sont inchangés.
+
+Deux angles capturés dans la mission, GHJU/FPS, WebGL bas, 1140 × 705 : baie est (38, 3,8) et baie nord (13,5, -17). Les 40 tests M08, acoustique et collisions passent. Aucune mise en production ni validation sur un iPhone ou un Quest physique.
+
+Suite : salle de surveillance, puis archives HELIX. Continuer par lots et livrer les comparatifs dès qu’ils sont vérifiés dans le moteur.

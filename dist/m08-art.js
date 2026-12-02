@@ -396,7 +396,39 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const rings = []; for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(o.hx + .4 + k * .6, .06, 6, 64), additive(k === 1 ? 0x6fd8ff : 0xff4fb4, .8)); r.position.set(o.x, 3 + k * 4, o.z); r.rotation.x = Math.PI / 2; add(r); rings.push(r); }
         const light = new T.PointLight(0xff4fb4, 120, 30, 1.4); light.position.set(o.x, 6, o.z); add(light); effects.core = { rings, light }; break;
       }
-      case 'cabinet': { const prop = createFunctionalProp(T, 'cabinet', { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
+      case 'cabinet': {
+        // Network distribution bays: the service face points toward the walking aisle, not the core.
+        const yaw=Math.atan2(o.x-20,o.z), c=Math.cos(yaw), sn=Math.sin(yaw);
+        const fit=1/(Math.abs(c)+Math.abs(sn));
+        const part=(m,x,y,z,sx,sy,sz)=>piece(m,o.x+(c*x+sn*z)*fit,y,o.z+(-sn*x+c*z)*fit,sx*fit,sy,sz*fit,yaw);
+        part(M.graphite,0,.06,0,w,.17,d);
+        part(M.steel,0,h-.12,0,w,.12,d);
+        part(M.panel,0,.21,-d*.33,w-.11,h-.33,.14);
+        for(const q of [-1,1]){
+          part(M.steel,q*w*.43,.21,0,.13,h-.33,d-.14);
+          part(M.graphite,q*w*.29,0,d*.27,.26,.07,.29);
+          part(M.graphite,q*w*.29,0,-d*.27,.26,.07,.29);
+          part(M.steel,q*w*.38,.36,d*.38,.075,h-.54,.09);
+        }
+        part(M.graphite,0,.24,d*.25,w*.72,h-.49,.13);
+        const modules=low?4:6;
+        for(let i=0;i<modules;i++){
+          const y=.42+i*(h-1.10)/modules;
+          part(M.panel,0,y,d*.39,w*.72,.16,.18);
+          part(M.dark,-w*.16,y+.045,d*.467,w*.32,.055,.034);
+          part(M.ledBlue,w*.25,y+.064,d*.477,.044,.024,.024);
+          for(let k=0;k<4;k++)part(M.steel,-w*.25+k*w*.078,y+.051,d*.482,.038,.038,.024);
+        }
+        part(M.dark,0,h-.55,d*.407,w*.62,.25,.115);
+        part(M.screen,0,h-.493,d*.470,w*.44,.119,.022);
+        part(M.steel,w*.28,h-.50,d*.468,.055,.18,.029);
+        // Flush cable-tray plates along the radial service runs; no new collider.
+        for(let i=0;i<5;i++){
+          const z=-d*.56-i*.61;
+          part(M.graphite,0,.007,z,.38,.012,.57);
+          for(const q of [-1,1])part(M.steel,q*.156,.020,z,.048,.009,.54);
+        }
+        break;}
       case 'console-row': {
         const count=Math.max(1,Math.round(w/2.4)),span=w/count;
         for(let k=0;k<count;k++){
