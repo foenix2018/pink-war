@@ -1,7 +1,7 @@
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js';
+import {AEGIS_FREIGHT_BAY,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -247,10 +247,64 @@ export function createRefugeArt(T,materials,{low=false}={}){
   if(a.kind==='wall')wall(a);else if(a.kind==='rail')railing(a);
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
-  else if(a.kind==='armory-backboard')continue;
+  else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;
   else if(a.kind==='pallet'){for(let i=0;i<5;i++)box(wood,a.x,a.y+.055,a.z+(i-2)*.25,a.w,.11,.21);crate(a.x,a.y+.13,a.z,a.w*.92,.57,a.d*.81);crate(a.x-.22,a.y+.70,a.z+.19,a.w*.46,.46,.66);}
   else if(a.kind!=='planter')table(a);
  }
+ // The lower landing used to lead into an unlabelled blank wall. Park a
+ // low electric logistics tug against the existing service-room wall, outside the return aisle.
+ const bay=AEGIS_FREIGHT_BAY,tx=bay.x,tz=bay.z,ty=bay.y;
+ const graphite=mat(0x263344,.82,.22),panel=mat(0x687a80,.76,.35),hazard=mat(0xc58a44,.86,.04);
+ const charge=mat(0x8fe6bd,.44,.05,{emissive:0x5ef3a2,emissiveIntensity:1.6});
+ // Narrow, flush parking edge paint and a wheel stop under the parked load.
+ for(const side of [-1,1]){
+  const xx=tx+side*.90;
+  slab(hazard,xx,ty+.006,tz,.045,.009,3.15);
+  for(const end of [-1,1])slab(hazard,tx+side*.64,ty+.006,tz+end*1.57,.48,.009,.045);
+ }
+ box(rubber,tx,ty+.074,tz-1.22,1.42,.144,.23);
+ box(graphite,tx,ty+.37,tz,1.39,.36,2.38);
+ box(panel,tx,ty+.586,tz-.13,1.31,.16,2.08);
+ box(steel,tx,ty+.676,tz-.42,1.28,.074,1.02);
+ box(graphite,tx,ty+.438,tz+1.23,1.49,.22,.33);
+ box(rubber,tx,ty+.377,tz-1.24,1.48,.21,.23);
+ for(const side of [-1,1]){
+  for(const dz of [-.79,.79]){
+   const xx=tx+side*.65;
+   put(roundG,rubber,xx,ty+.245,tz+dz,.245,.21,.245,[0,0,Math.PI/2]);
+   put(roundG,steel,xx+side*.111,ty+.245,tz+dz,.132,.026,.132,[0,0,Math.PI/2]);
+   put(roundG,graphite,xx+side*.128,ty+.245,tz+dz,.065,.014,.065,[0,0,Math.PI/2]);
+  }
+  box(steel,tx+side*.66,ty+.44,tz+.19,.10,.25,.83);
+  // Feet and end returns support the rack rails, with no floating detail.
+  for(const dz of [-.72,.10])beam(metal,[tx+side*.60,ty+.66,tz+dz],[tx+side*.60,ty+.77,tz+dz],.023);
+  beam(metal,[tx+side*.60,ty+.77,tz-.76],[tx+side*.60,ty+.77,tz+.14],.025);
+  box(safety,tx+side*.49,ty+.465,tz+1.398,.19,.072,.020);
+ }
+ box(dark,tx,ty+.66,tz+.72,.81,.28,.86);
+ box(panel,tx,ty+.798,tz+.69,.88,.091,.65);
+ beam(steel,[tx-.30,ty+.79,tz+.89],[tx-.21,ty+1.21,tz+1.17],.030);
+ beam(steel,[tx+.30,ty+.79,tz+.89],[tx+.21,ty+1.21,tz+1.17],.030);
+ beam(rubber,[tx-.22,ty+1.21,tz+1.17],[tx+.22,ty+1.21,tz+1.17],.037);
+ box(charge,tx+.27,ty+.821,tz+.58,.14,.030,.102);
+ for(let i=0;i<5;i++)box(dark,tx+(i-2)*.120,ty+.58,tz+1.395,.079,.050,.014);
+ // Wall-mounted charging cabinet with split cover, fan slots and cable.
+ const cx=bay.chargerX,cz=bay.chargerZ;
+ box(steel,cx,ty+.911,cz,.65,1.25,.28);
+ for(const side of [-1,1]){
+  const bx=cx+side*.24;
+  box(steel,bx,ty+.023,cz,.117,.046,.23);
+  beam(metal,[bx,ty+.043,cz],[bx,ty+.34,cz],.046);
+  for(const dz of [-.069,.069])disc(graphite,bx,ty+.051,cz+dz,.017,.016);
+ }
+ box(graphite,cx,ty+1.05,cz+.155,.57,.74,.046);
+ box(dark,cx+.07,ty+1.24,cz+.185,.33,.20,.023);
+ box(charge,cx+.07,ty+1.24,cz+.202,.23,.052,.018);
+ for(let i=0;i<5;i++)box(dark,cx,ty+.63+i*.041,cz+.165,.39,.015,.024);
+ beam(steel,[cx,ty+.58,cz-.12],[cx,ty+.58,bay.wallZ],.056);
+ const cable=[[cx+.21,ty+.56,cz+.14],[cx+.24,ty+.19,cz+.41],[tx+.39,ty+.28,tz-1.10],[tx+.39,ty+.49,tz-1.06]];
+ for(let i=1;i<cable.length;i++)beam(rubber,cable[i-1],cable[i],.030);
+ sign('QUAI TECHNIQUE','CHARIOT · POSTE DE CHARGE',cx,ty+2.35,bay.wallZ+.18,{w:2.36,h:.48});
  for(const a of REFUGE_DINING_CHAIRS)chair(a.x,a.y,a.z,a.side);
  // The armory exhibits the same weapon meshes used by the game.
  const stock=[createVX9Orbital,createNexusV9,createVortexAR7];
@@ -428,8 +482,9 @@ export function createRefugeArt(T,materials,{low=false}={}){
   put(rockGeos[i%5],i%4?shale:fossil,x,-2+random()*4.7,z,2.9+random()*3.7,2+random()*3.4,4+random()*2.2,[0,random()*2,random()*.2]);
  }
  for(let i=0;i<46;i++){
-  const x=(random()-.5)*57,z=25+random()*16;
-  put(rockGeos[i%5],i%3?fossil:shale,x,-14.5+random()*1.7,z,2.3+random()*3.7,2.3+random()*2.0,2.6+random()*3.1,[.19,random()*1.7,0]);
+  const x=(random()-.5)*57,z=25+random()*16,y=-14.5+random()*1.7;
+  const sx=2.3+random()*3.7,sy=2.3+random()*2.0,sz=2.6+random()*3.1,yaw=random()*1.7;
+  put(rockGeos[i%5],i%3?fossil:shale,x,lowBedRockCenterY(y,sx,sy,sz),z,sx,sy,sz,[.19,yaw,0]);
  }
  // An octagonal raised planting bed with a flowering tree, fertiliser bed,
  // root flare and separate branches/petals. The branch and foliage loads batch.
@@ -588,7 +643,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:6,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
