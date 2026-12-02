@@ -6,3 +6,10 @@
 @media(max-height:540px){.pw-nano-notice{top:calc(env(safe-area-inset-top) + 64px);width:330px;padding:8px 12px}.pw-nano-notice small{display:none}}
 
 .pw-nano-outfit-roadmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:12px 0}.pw-nano-outfit-roadmap>div{padding:9px;border:1px solid #58728355;border-radius:8px;background:#112232}.pw-nano-outfit-roadmap strong,.pw-nano-outfit-roadmap small{display:block}.pw-nano-outfit-roadmap small{font-size:10px;color:#abc0cf;margin-top:5px}.pw-nano-outfit-roadmap [data-equipped=true]{border-color:#8adce8;background:#204450}
+.pw-nano-parts fieldset{margin:12px 0;padding:8px;min-width:0;border:1px solid #58728380;border-radius:8px}
+.pw-nano-parts legend{padding:0 6px;font-size:12px;color:#c6e2eb}
+.pw-nano-parts fieldset>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(103px,100%),1fr));gap:7px}
+.pw-nano-forge .pw-nano-parts button{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:44px;padding:7px;border:1px solid #63859688;border-radius:6px;color:#edf9ff;background:#172832;text-align:center}
+.pw-nano-forge .pw-nano-parts button[aria-pressed=true]{border-color:#a6f2e0;background:#234b49}
+.pw-nano-parts button strong{font:650 11px/1.3 system-ui}.pw-nano-parts button small{font-size:10px;color:#a6c4ce}
+.pw-nano-parts img{width:100%;height:auto;max-width:112px;aspect-ratio:3/2;object-fit:contain}

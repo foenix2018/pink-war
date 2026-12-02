@@ -5,7 +5,7 @@ import {createXRPauseMenu,createXRJournal} from './xr-pause-menu.js';
 import {createMagnifiedSight} from './magnified-sight.js';
 import {hapticPlan,buzz} from './haptics.js';
 import {recoilPose} from './weapon-feel.js';
-import {OPTICS} from './weapons.js';
+import {weaponOptic} from './weapons.js';
 import {sightPoint,eyeAlignedSight,trackedBarrelRay} from './sight-line.js';
 
 export async function immersiveRendererPreferred(){
@@ -90,7 +90,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
    }
    return{origin,direction};
   },
-  gun(hand='right'){return entries.find(e=>e.source?.handedness===hand)?.gun;},
+  gun(hand='right'){return entries.find(e=>e.source?.handedness===hand&&e.tracked)?.gun;},
   showJournal(entry,close){const w=getWorld();reading?.dispose();closeReading=close;reading=createXRJournal(w.T,w.scene,entry,()=>api.closeJournal());blocked=true;},
   closeJournal(){reading?.dispose();reading=null;const close=closeReading;closeReading=null;close?.();blocked=true;},
   update(dt,feel={},flash=0){
@@ -100,13 +100,13 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     const level=g.suitStage||g.hideoutArmorLevel||g.equipment?.level||1;
     if(e.gloveStage!==level){gun.userData.setLevel?.(level);e.bare.userData.setLevel?.(level);e.gloveStage=level;}
     if(gun.userData.index!==g.weaponIndex)gun.userData.setVariant?.(g.weaponIndex);
-    gun.userData.setCombatState?.({time:g.time,ammo:g.ammo[g.weaponIndex],capacity:g.weapon.capacity,dualState:g.weapon.dual?{...g.dual,shotAt:{right:g.dual.shotAt[hand],left:-Infinity}}:g.dual,reloading:g.reloadRemaining>0,reloadProgress:reload,charge:g.charge,heat:feel.heat||0,kick:feel.kick||0,bladeHeld:!blocked&&trigger>.15});
+    gun.userData.setCombatState?.({weaponSpec:g.weapon,nanoReload:g.nanoReloading,time:g.time,ammo:g.ammo[g.weaponIndex],capacity:g.weapon.capacity,dualState:g.weapon.dual?{...g.dual,shotAt:{right:g.dual.shotAt[hand],left:-Infinity}}:g.dual,reloading:g.reloadRemaining>0,reloadProgress:reload,charge:g.charge,heat:feel.heat||0,kick:feel.kick||0,bladeHeld:!blocked&&trigger>.15});
     const pose=recoilPose(g.weapon.id,feel,{tracked:true,dual:!!g.weapon.dual,aiming:Number(!!controls?.aim)});
-    gun.rotation.set(pose.pitch+reload*Math.PI/2-(g.weapon.melee?.55:0),pose.yaw,pose.roll);gun.position.set(pose.x,pose.y,.024+pose.z);
+    gun.rotation.set(pose.pitch+(g.nanoReloading?0:reload)*Math.PI/2-(g.weapon.melee?.55:0),pose.yaw,pose.roll);gun.position.set(pose.x,pose.y,.024+pose.z);
     if(gun.userData.palm)gun.position.sub(gun.userData.palm.clone().applyEuler(gun.rotation)).add(new w.T.Vector3(.015,-.014,0));
     // Optic raised (left grip): the sight's centre comes onto the right eye's axis, as in the Arena.
     const eye=main&&!reload&&raised(hand)&&eyeCamera();
-    if(eye){const sight=eyeAlignedSight(w.T,eye.matrixWorld,gun.userData.optics?.[g.weaponIndex]?.cfg||OPTICS[g.weapon.id],adsScratch);gun.parent.updateWorldMatrix(true,false);gun.position.copy(gun.parent.worldToLocal(sight.position.clone()));gun.quaternion.copy(gun.parent.getWorldQuaternion(new w.T.Quaternion()).invert().multiply(sight.quaternion));}
+    if(eye){const sight=eyeAlignedSight(w.T,eye.matrixWorld,gun.userData.optics?.[g.weaponIndex]?.cfg||weaponOptic(g.weapon),adsScratch);gun.parent.updateWorldMatrix(true,false);gun.position.copy(gun.parent.worldToLocal(sight.position.clone()));gun.quaternion.copy(gun.parent.getWorldQuaternion(new w.T.Quaternion()).invert().multiply(sight.quaternion));}
     gun.userData.hand?.userData.animate?.({grip:.96,trigger,reload:0},dt,hand==='left'?-1:1);e.bare.userData.animate?.({grip,trigger,reload:0},dt,hand==='left'?-1:1);gun.userData.setFlash?.(!isPaused()&&flash>0,g.time);gun.userData.setSight?.(!!controls?.aim&&!g.reloadRemaining,eyeCamera()||w.camera);
    }
    if(hud){const key=Math.ceil(g.player.hp)+'|'+g.ammo[g.weaponIndex]+'|'+g.weapon.melee;hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px sans-serif';c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px sans-serif';c.fillText(String(Math.ceil(g.player.hp)),22,83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,83);hud.texture.needsUpdate=true;}}

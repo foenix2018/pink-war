@@ -26,7 +26,7 @@ import {createEnemyFactory} from './enemies.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
-import {OPTICS,buildGun,createWeaponModels} from './weapons.js';
+import {weaponOptic,buildGun,createWeaponModels} from './weapons.js';
 import {magnifiedFov,flatSightPose} from './optics.js';
 import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playLaserImpact,playWeaponAction,setLaserAudioEnabled} from './laser-sound.js';
 import {createSaberSound} from './saber-sound.js';
@@ -247,18 +247,18 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     if(xr?.active){xr.syncPose();return;}
     ads+=(Number(s.aiming)-ads)*(1-Math.exp(-dt*14));
     game.precisionAiming=ads>.55;
-    camera.fov=magnifiedFov(64,1+((OPTICS[game.weapon.id]?.magnification||1)-1)*ads);if(!xr?.active)camera.fov=firingView(camera.fov,game.weapon.melee?0:Math.min(1,feel.state.flash*4),ads).fov;camera.updateProjectionMatrix();
+    camera.fov=magnifiedFov(64,1+((weaponOptic(game.weapon)?.magnification||1)-1)*ads);if(!xr?.active)camera.fov=firingView(camera.fov,game.weapon.melee?0:Math.min(1,feel.state.flash*4),ads).fov;camera.updateProjectionMatrix();
     if(effectiveView()==='third'){
       const p=thirdPersonPosition(game.player,-s.yaw,s.pitch,obstacles,characterId==='lylu'?1.71:1.61);camera.position.set(p.x,p.y,p.z);
     }else camera.position.set(s.position.x,s.position.y-(s.crouching?.42:0),s.position.z);
-    const kickPose=recoilPose(game.weapon.id,feel.state,{aiming:ads,dual:!!game.weapon.dual,magnification:OPTICS[game.weapon.id]?.magnification||1});
+    const kickPose=recoilPose(game.weapon.id,feel.state,{aiming:ads,dual:!!game.weapon.dual,magnification:weaponOptic(game.weapon)?.magnification||1});
     camera.rotation.set(s.pitch+kickPose.cameraPitch,-s.yaw+kickPose.cameraYaw,0,'YXZ');
     if(gun){
-      const pose=flatSightPose(OPTICS[game.weapon.id],ads);
+      const pose=flatSightPose(weaponOptic(game.weapon),ads);
       gun.position.set(pose.x+kickPose.x,pose.y+kickPose.y,pose.z+kickPose.z);gun.rotation.set(kickPose.pitch,kickPose.yaw+pose.yaw,kickPose.roll+pose.roll);
       const strike=game.weapon.melee?0:meleeKick(game);if(strike){MELEE_POSE.apply(gun,game);}
       gun.visible=!s.free&&effectiveView()==='fps';gun.userData.setSight?.(ads>.55,camera);
-      gun.userData.setCombatState?.({time:game.time,dualState:game.dual,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,reloading:game.reloadRemaining>0,
+      gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,time:game.time,dualState:game.dual,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,reloading:game.reloadRemaining>0,
         reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge,kick:feel.state.kick,heat:feel.state.heat,bladeHeld:game.weapon.melee&&held});
       if(gun.userData.index!==game.weaponIndex)gun.userData.setVariant(game.weaponIndex);
       gun.userData.animateHands?.(Number(held),.5,game.reloadRemaining>0?.8:0,dt);
@@ -272,8 +272,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     model.root.position.set(p.x,p.elevation||0,p.z);model.root.rotation.y=p.yaw;
     if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
-    model.gun.userData.setCombatState?.({time:game.time,dualState:game.dual,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,reloading:game.reloadRemaining>0,charge:game.charge});
-    const reload=game.reloadRemaining>0?Math.sin((1-game.reloadRemaining/game.weapon.reload)*Math.PI):0;
+    model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,time:game.time,dualState:game.dual,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,reloading:game.reloadRemaining>0,charge:game.charge});
+    const reload=!game.nanoReloading&&game.reloadRemaining>0?Math.sin((1-game.reloadRemaining/game.weapon.reload)*Math.PI):0;
     model.animate(game.time,Math.hypot(game.playerVelocity.x,game.playerVelocity.z)>.1,feel.state.pitch,reload,Number(held),dt,{
       velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,
       crouched:p.crouched,...heroFlightFlags({...p,sliding:!!s.sliding||p.sliding}),sprint:!!s.sprint,aim:!!s.aiming,firing:held
@@ -340,7 +340,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       if(event.type==='enemy-shot'&&sound&&audio)playEnemyShot(audio,{form:event.form,source:event,listener:p,yaw:-s.yaw,occluded:game.blocked(event,{x:p.x,y:p.elevation+1.5,z:p.z})});
       if(event.type==='shot'){feel.fire(event.weapon,event.power,(xr?.active?!!xr.controls?.aim:ads>.5)||p.crouched);xr?.haptic('shot',event.weapon,event.hand);if(sound&&audio)playLaserShot(audio,event.weapon,event.power);}
       if(event.type==='impact'&&sound&&audio)playLaserImpact(audio,{surface:event.surface,distance:Math.hypot(event.x-p.x,event.z-p.z),power:event.power});
-      if(event.type==='reload'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-out');
+      if(event.type==='reload'&&!event.nanites&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-out');
       if(event.type==='reloaded'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-ready');
       if(event.type==='over'){
         held=false;fireInput.reset();doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
@@ -360,7 +360,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     objectiveMarker.textContent=behind?(objectiveAngle<0?'‹':'›'):Math.abs(altitude)>.6?(altitude>0?'↑':'↓'):'';
     objectiveMarker.style.background=objectiveMarker.textContent?'transparent':'#d8c6a0';
     objectiveMarker.style.font='18px/7px system-ui';
-    companion.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:!s.free&&game.player.hp>0,tracked:!!xr?.active});
+    companion.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:!s.free&&game.player.hp>0,reloadGun:!s.free&&!s.menuPaused&&!journalOpen?(xr?.active?xr.gun('right'):effectiveView()==='third'?rig?.model.gun:gun):null,tracked:!!xr?.active});
     effects.update(game,dt,camera);armorFx.update(game,dt);
     skills.update(dt,{game});skillMenu.refresh();
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);

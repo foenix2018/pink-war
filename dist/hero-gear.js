@@ -65,6 +65,14 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     }
   }
   const hips = model.actor.bone('Hips'), chest = model.body;
+  const rack=anchor(chest,'harnais de mission');
+  const stow=createBackRack(T,rack);
+  let fixedRifle=null;
+  function setStowed(slots,held,all=false,parts=null){
+    if(fixedRifle)fixedRifle.visible=!slots;
+    if(slots)stow.update(model.gun,slots,all?null:held,parts);
+    else stow.update(model.gun,[],null);
+  }
   const ready = (async () => {
     const cloak = await texture('cloak_' + (blue ? 'lylu' : 'ghju') + '.png'), fabric = await texture('fabric.png'), fabricNor = await texture('fabric_nor.jpg', { srgb: false });
     if (disposed) return;
@@ -96,11 +104,34 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
       if (disposed) return;
       place(anchor(hips, 'protections de hanche'), hipsGuard, aoHips);
     }
-    place(anchor(chest, 'fusil porté dans le dos', new T.Matrix4().compose(new T.Vector3(...RIFLE_MOUNT.position), new T.Quaternion().setFromEuler(new T.Euler(0, 0, RIFLE_MOUNT.roll)), new T.Vector3(1, 1, 1))), rifle, aoRifle);
+    fixedRifle=anchor(chest, 'fusil porté dans le dos', new T.Matrix4().compose(new T.Vector3(...RIFLE_MOUNT.position), new T.Quaternion().setFromEuler(new T.Euler(0, 0, RIFLE_MOUNT.roll)), new T.Vector3(1, 1, 1)));fixedRifle.visible=!stow.active;place(fixedRifle, rifle, aoRifle);
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {
-    ready, anchors,
+    ready, anchors,setStowed,
     dispose() { disposed = true; for (const g of anchors) g.removeFromParent(); for (const m of owned) m.dispose(); for (const g of geometries) g.dispose(); }
   };
+}
+
+export function createBackRack(T,anchor){
+ let signature='',active=false;
+ return {
+  get active(){return active;},
+  update(gun,slots,held,parts){
+   active=slots.length>0;
+   const spare=slots.filter(i=>i!==held);
+   for(const index of spare)if(parts)gun?.userData.setWeaponParts?.(index,parts[index]||{});
+   const key=spare.join(',')+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
+   if(signature===key)return;
+   signature=key;anchor.clear();
+   for(const [i,index] of spare.entries()){
+    const item=gun?.userData.createStowed?.(index);if(!item)continue;
+    const centered=i===2,x=centered?0:spare.length===1?.06:(i===0?-.19:.19);
+    item.position.set(x,centered?1.14:1.10,centered?.42:.31);
+    item.rotation.set(1.48,0,centered?.48:i===0?-.24:.24);
+    item.scale.multiplyScalar(index===5?.72:.90);
+    anchor.add(item);
+   }
+  }
+ };
 }

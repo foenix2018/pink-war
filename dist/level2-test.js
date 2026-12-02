@@ -37,7 +37,7 @@ import {createGamepadAid} from './ios-gamepad.js';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
 import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
-import {OPTICS} from './weapons.js';
+import {weaponOptic} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
@@ -627,7 +627,7 @@ function interact(){
 }
 function snapCamera(){
  if(xr?.active){xr.syncPose();return;}
- const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=OPTICS[game.weapon.id],normal=view==='fps'?72:64;
+ const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);
  if(!xr?.active)camera.fov=firingView(camera.fov,game.weapon.melee?0:Math.min(1,weaponFeel.state.flash*4),aimBlend).fov;
  const kickPose=recoilPose(game.weapon.id,weaponFeel.state,{aiming:aimBlend,dual:!!game.weapon.dual,magnification:optic?.magnification||1});
@@ -668,7 +668,7 @@ function updateOriginalSoldier(dt,moving,sprint,firing){
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const stage=game.suitStage||game.hideoutArmorLevel||game.equipment?.level||1;
   if(model.equipmentLevel!==stage)model.setLevel(stage);
-  model.gun.userData.setCombatState?.({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,
+  model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,
     reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge});
   model.animate(game.time,moving,weaponFeel.state.pitch,0,Number(firing),dt,{
     airborne:!game.player.grounded,verticalSpeed:game.player.verticalSpeed,crouched:game.player.crouched,...heroFlightFlags(game.player),
@@ -751,7 +751,7 @@ function gameTick(dt){
  if(skillMenu?.isOpen){localAcoustics?.mute();return;}
  if(combatHud?.isOpen){localAcoustics?.mute();heldFire=false;firePressQueued=false;keys.clear();fireInput.reset();touchControls?.reset();combatHud.update(game);return;}
  const touch=touchControls?.state||{x:0,z:0,lookX:0,lookY:0,fire:false,aim:false};
- const sensitivity=aimSensitivity(OPTICS[game.weapon.id]?.magnification,aimBlend);
+ const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(controls.lookX*1.8+touch.lookX*1.8)*sensitivity*dt;
  pitch=clamp(pitch-(controls.lookY+touch.lookY)*1.35*sensitivity*dt,-.85,.7);
  // Right-half mobile swipe is delta-based (same semantics as the mouse).
@@ -760,7 +760,7 @@ function gameTick(dt){
  pitch=clamp(pitch-(touch.lookDY||0)*.004*sensitivity,-.85,.7);
  touch.lookDX=touch.lookDY=0;
  const x=controls.moveX+touch.x,z=controls.moveZ+touch.z;
- const aiming=!!OPTICS[game.weapon.id]&&game.reloadRemaining<=0&&aimRelease.read(mouseAim||touch.aim||controls.aim);
+ const aiming=!!weaponOptic(game.weapon)&&game.reloadRemaining<=0&&aimRelease.read(mouseAim||touch.aim||controls.aim);
  exitAim.hidden=!aiming&&aimBlend<.05;
  aimBlend+=(Number(aiming)-aimBlend)*(1-Math.exp(-dt*14));
  game.precisionAiming=aimBlend>.55;
@@ -827,7 +827,7 @@ function gameTick(dt){
   if(e.type==='shot'&&!e.companion)cameraFeel.shake(.045);
   if(e.type==='land')cameraFeel.shake(.05);
   if(e.type==='weapon')weaponFeel.reset();
-  if(e.type==='reload'&&enableAudio&&audioCtx)try{playWeaponAction(audioCtx,game.weapon.id,'reload-out');}catch{}
+  if(e.type==='reload'&&!e.nanites&&enableAudio&&audioCtx)try{playWeaponAction(audioCtx,game.weapon.id,'reload-out');}catch{}
   if(e.type==='reloaded'&&enableAudio&&audioCtx)try{playWeaponAction(audioCtx,game.weapon.id,'reload-ready');}catch{}
   if(e.type==='impact'&&enableAudio&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='kill'){notice('CIBLE NEUTRALISÉE');}
@@ -835,19 +835,19 @@ function gameTick(dt){
    const save=readM02Checkpoint(characterId);resumeButton.hidden=!save;if(save)resumeButton.textContent='RECOMMENCER DEPUIS LE DÉBUT →';}
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,assistance:true,tracked:!!xr?.active});
+ companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
  const ambienceActive=running&&enableAudio&&!journalOpen&&!document.hidden;
  environmentAudio?.update(dt,{active:ambienceActive,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:m02Shelter(game.player,game.obstacles)});
  localAcoustics?.update(dt,{active:ambienceActive,player:game.player,yaw,enclave:extension?.done.includes('batterie'),obstacles:game.obstacles,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
- const ads=flatSightPose(OPTICS[game.weapon.id],aimBlend);
+ const ads=flatSightPose(weaponOptic(game.weapon),aimBlend);
  const kickPose=recoilPose(game.weapon.id,weaponFeel.state,{aiming:aimBlend,dual:!!game.weapon.dual});
  weapon.position.set(ads.x+kickPose.x,ads.y+kickPose.y,ads.z+kickPose.z);
  weapon.rotation.set(kickPose.pitch,kickPose.yaw+ads.yaw,kickPose.roll+ads.roll);
  const strike=game.weapon.melee?0:meleeKick(game);if(strike){MELEE_POSE.apply(weapon,game);}
  weapon.userData.setSight?.(aimBlend>.55,camera);
- weapon.userData.setCombatState?.({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,
+ weapon.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,
   charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,
   heat:weaponFeel.state.heat,kick:weaponFeel.state.kick,impulse:weaponFeel.state.impulse});
  const shotFlash=running&&!game.weapon.melee&&(game.weapon.dual||weaponFeel.state.flash>0);
@@ -1125,7 +1125,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCheckp
 window.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault();});
 window.addEventListener('mousemove',e=>{
  if(!running||document.pointerLockElement!==canvas)return;
- const sensitivity=aimSensitivity(OPTICS[game.weapon.id]?.magnification,aimBlend);
+ const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=e.movementX*.004*sensitivity;
  pitch=clamp(pitch-e.movementY*.004*sensitivity,-.85,.7);
 });
@@ -1141,7 +1141,7 @@ window.addEventListener('pointerdown',e=>{
 });
 window.addEventListener('pointermove',e=>{
  if(!running||e.pointerId!==dragPointer||document.pointerLockElement===canvas)return;
- const sensitivity=aimSensitivity(OPTICS[game.weapon.id]?.magnification,aimBlend);
+ const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(e.clientX-dragX)*.004*sensitivity;pitch=clamp(pitch-(e.clientY-dragY)*.004*sensitivity,-.85,.7);
  dragX=e.clientX;dragY=e.clientY;
 });

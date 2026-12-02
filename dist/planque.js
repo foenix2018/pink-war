@@ -2,7 +2,7 @@ import {createAmbience} from './ambience.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js';
 import {createRefugeReverb} from './aegis-refuge-reverb.js';
-import {readNanoProfile,equipNanoSuit,nanoRecipes} from './nano-forge.js';
+import {readNanoProfile,equipNanoSuit,nanoRecipes,nanoMagazineCapacity} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
@@ -10,7 +10,7 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {frameDelta} from './frame-timing.js';
 import {loadHideoutArt} from './hideout-art.js';
 import {createHideoutNavigation} from './hideout-navigation.js';
-import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES} from './hideout-state.js';
+import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,MISSION_WEAPON_LIMIT} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
@@ -58,7 +58,7 @@ const keys=new Set(),touch={x:0,z:0,jump:false},pads=createPinkWarsInput(),ray=n
 function message(text,seconds=4){$('notice').textContent=text;$('notice').hidden=false;messageUntil=performance.now()+seconds*1000;vrMessage={text,until:messageUntil};}
 function progress(value,text){$('loading').querySelector('progress').value=value;$('loading').querySelector('p').textContent=text;}
 function saveCurrent(){
- if(!game)return;const fresh=readHideoutProfile(characterId);Object.assign(fresh,{owned:[...game.ownedWeapons],selectedWeapon:game.weaponIndex,armorLevel,health:game.player.hp,shield:game.player.shield||0,charges:game.charges});profile=fresh;saveHideoutProfile(characterId,profile);
+ if(!game)return;const fresh=readHideoutProfile(characterId);Object.assign(fresh,{owned:[...new Set([...fresh.owned,...game.ownedWeapons])],selectedWeapon:game.weaponIndex,missionWeapons:[...game.hideoutLoadout],armorLevel,health:game.player.hp,shield:game.player.shield||0,charges:game.charges});profile=fresh;saveHideoutProfile(characterId,profile);
 }
 function environment(){
  scene.background=new T.Color(0x10121d);
@@ -82,6 +82,9 @@ async function boot(){
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
   for(const i of profile.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i))game.ownedWeapons.add(i);
   if(profile.selectedWeapon!==null&&game.ownedWeapons.has(profile.selectedWeapon)&&game.isWeaponAvailable(profile.selectedWeapon)&&game.nanoWeaponAllowed(profile.selectedWeapon))game.weaponIndex=profile.selectedWeapon;
+  game.hideoutLoadout=missionWeaponSlots(profile.missionWeapons,i=>armoryWeaponAvailable(game,i));
+  if(!game.hideoutLoadout.length)game.hideoutLoadout=[game.weaponIndex];
+  game.player.carriedWeapons=game.hideoutLoadout;
   const fromRange=params.get('entrance')==='range',spawn=fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   progress(.9,'Chargement de '+characterId.toUpperCase());resize(graphics);bindWorld();
@@ -115,6 +118,21 @@ function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id)
 function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
 function closePanel(){if(healing)return;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;keys.clear();touch.x=touch.z=0;$('panel').close();document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;}
+function toggleMissionWeapon(index){
+ if(!armoryWeaponAvailable(game,index))return false;
+ const slots=game.hideoutLoadout,position=slots.indexOf(index);
+ const issue=position<0&&slots.length===MISSION_WEAPON_LIMIT?'Les trois emplacements sont occupés. Retire une arme pour en ajouter une autre.':position===0&&slots.length===1?'Garde au moins une arme pour partir.':'';
+ if(issue){
+  const status=$('panel').open&&$('panel-content').querySelector('[data-loadout-status]');
+  if(status)status.textContent=issue;else message(issue);
+  return false;
+ }
+ if(position<0)slots.push(index);else slots.splice(position,1);
+ if(!slots.includes(game.weaponIndex))game.selectWeapon(slots[0]);
+ rig?.model.shadowUnit?.gear.setStowed(slots,game.weaponIndex,true);
+ saveCurrent();
+ return true;
+}
 function openStation(id){
  if(!ready||paused||leaving)return;if(training)stopTraining();const s=art.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(!s)return;if(!navigation.inRoom(game.player,s.room)||(s.y!==undefined&&Math.hypot(game.player.x-s.x,game.player.z-s.z)>=s.radius)){navigate(s,s);return;}path=[];destination=null;
  if(id==='cour')return;
@@ -125,11 +143,12 @@ function openStation(id){
  if(id.startsWith('fitness-')){const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];if(!p)return;const fresh=readHideoutProfile(characterId);content.append(element('p',p.reps+' répétitions · '+FITNESS_LABELS[p.stat]+' '+fresh.fitness[p.stat]+'/100 · +1 par série terminée.'));content.append(element('p','Approche de l’appareil, lance la série et observe ton personnage utiliser le matériel. F ou Arrêter pour interrompre.'));content.append(primary('COMMENCER LA SÉRIE',()=>{closePanel();startTraining(equipment);}));return;
  }
  if(action==='weapons'){
-  content.append(element('p','Prépare une arme de ton inventaire pour la prochaine mission. Les nouveaux modèles s’assemblent à l’atelier nano.'));
+  content.append(element('p',game.hideoutLoadout.length+' / '+MISSION_WEAPON_LIMIT+' armes · Clique sur une arme pour l’ajouter ou la retirer.'));
+  const status=element('small');status.dataset.loadoutStatus='';status.setAttribute('role','status');content.append(status);
   const list=element('div','','hub-list');for(const [i,w]of WEAPONS.entries()){
    const owned=game.ownedWeapons.has(i)&&game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i);if(!game.nanoWeaponAllowed(i))continue;
-   const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(i===game.weaponIndex));b.append(element('strong',w.name),element('small',owned?(i===game.weaponIndex?'ARME PRÉPARÉE':'Préparer cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
-   b.onclick=()=>{if(i!==game.weaponIndex)game.selectWeapon(i);saveCurrent();rig?.model.setWeapon(i);openStation(id);message(w.name+' préparé pour '+characterId.toUpperCase());};list.append(b);
+   const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(game.hideoutLoadout.includes(i)));b.append(element('strong',w.name),element('small',owned?(game.hideoutLoadout.includes(i)?'EMPORTÉE · Retirer':'Ajouter au paquetage'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
+   b.onclick=()=>{if(toggleMissionWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
   }content.append(list);
  }else if(id==='workshop'){
   content.append(element('p',(lylu?'Cara · CAR-14':'Gaby · GAB-1')+' réassemble ton équipement avec les nanoparticules récupérées en mission.'));
@@ -202,6 +221,7 @@ function openStation(id){
   }};nanoUI.refresh();
   for(const hero of [characterId,otherHero]){const stage=hero===characterId?armorLevel:otherProfile.equippedSuit,state=nanoChambers.phase(hero);if(!wearing(hero)&&(state?.phase==='idle'||state?.phase==='preview'&&state.tier!==stage))void nanoChambers.preview(hero,stage).catch(error=>message('Aperçu indisponible : '+error.message,6));}
  }else if(id==='mission'){
+  content.append(element('p','Paquetage · '+game.hideoutLoadout.map(i=>WEAPONS[i].name).join(' · ')));
   const next=nextHideoutChapter(profile);content.append(element('p',next?'Prépare ton équipement, puis rejoins le chapitre suivant. Tu peux aussi repartir librement dans un chapitre disponible.':'Les vingt chapitres sont archivés. Tu peux retourner dans Vesper et rejouer les missions.'));
   if(next)content.append(primary('PARTIR · '+HIDEOUT_HISTORY.find(c=>c.level===next).title,()=>depart(next)));
   const list=element('div','','hub-list');for(const c of HIDEOUT_HISTORY){const b=element('button');b.dataset.hubMission=String(c.level);b.append(element('strong',String(c.level).padStart(2,'0')+' · '+c.title),element('small',profile.completed.includes(c.level)?'REJOUER CE CHAPITRE':'REJOINDRE CE CHAPITRE'));b.onclick=()=>depart(c.level);list.append(b);}content.append(list);
@@ -370,7 +390,7 @@ function update(dt){
  if(!opened&&control.interact){if(training)stopTraining();else if(near)openStation(near.id);}
  if(!opened&&!training&&!leaving&&['visit','third'].includes(view)){if(control.next)refugeHudAction('next');if(control.reload)refugeHudAction('reload');}
  if(healing){const h=healing;h.age+=dt;const u=Math.min(1,h.age/h.life);h.progress.value=u;if(h.rest)game.player.hp=h.startHP+(100-h.startHP)*u;game.player.shield=h.startShield+(game.shieldCapacity-h.startShield)*u;
-  if(u>=1){if(h.rest)profile.rested=true;else{profile.recharged=true;game.ammo=WEAPONS.map(w=>w.capacity);game.dual.ammo={left:12,right:12};game.charges=4;}game.player.shield=game.shieldCapacity;saveCurrent();profile.rested=profile.rested||h.rest;profile.recharged=profile.recharged||!h.rest;saveHideoutProfile(characterId,profile);h.button.textContent=h.rest?'RÉGÉNÉRATION TERMINÉE':'ÉQUIPEMENT RECHARGÉ';$('close').disabled=false;healing=null;}
+  if(u>=1){if(h.rest)profile.rested=true;else{profile.recharged=true;game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}game.player.shield=game.shieldCapacity;saveCurrent();profile.rested=profile.rested||h.rest;profile.recharged=profile.recharged||!h.rest;saveHideoutProfile(characterId,profile);h.button.textContent=h.rest?'RÉGÉNÉRATION TERMINÉE':'ÉQUIPEMENT RECHARGÉ';$('close').disabled=false;healing=null;}
  }
  let x=control.moveX+touch.x,z=control.moveZ+touch.z,yaw=(view==='visit'||view==='third')?cameraYaw:0;
  if(training&&Math.hypot(x,z)>.12)stopTraining();
@@ -385,11 +405,15 @@ function update(dt){
  const p=game.player;
  if(rig){
   const m=rig.model;
+  for(const i of game.hideoutLoadout)m.gun.userData.setWeaponParts?.(i,{id:WEAPONS[i].id,...game.nano.profile.weaponParts[i]});
+  m.shadowUnit?.gear.setStowed(game.hideoutLoadout,game.weaponIndex,true);
+  m.gun.visible=false;m.freeHand.visible=false;
   m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;
   visibleHero();
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
-  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:civilMode});
+  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
+ if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout);
  if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
@@ -419,7 +443,7 @@ function frame(now){
  (async()=>{await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}await paintOutfitPreview();})().then(()=>pending=false).catch(error=>{pending=false;console.error(error);message('Le rendu a été interrompu. Recharge la planque.',8);});
 }
 
-window.__PINK_HIDEOUT={snapshot:()=>({vr:!!vr?.active,vrMenu:vr?.menu?.open?vrMenuId:null,vrHint:vr?.active?stationHint(near):'',vrTracked:vr?.active?vr.entries.map(e=>[e.source?.handedness||null,e.tracked]):null,vrHover:vr?.menu?.open?vr.menu.hover:null,vrPanel:vr?.menu?.open?{x:vr.menu.mesh.position.x,y:vr.menu.mesh.position.y,z:vr.menu.mesh.position.z,yaw:vr.yaw,matrix:vr.menu.mesh.matrixWorld.toArray()}:null,ready,version:GAME_VERSION,characterId,view,refugeHUD:!!refugeHud&&!refugeHud.root.hidden,acoustics:refugeAcoustics?.stats()||null,reverb:refugeReverb?.stats()||null,station:opened,pathLength:path.length,routeTarget:destination?.id,nextPoint:path[0]&&{x:path[0].x,z:path[0].z},simulationTime:game?.time,position:game&&{x:game.player.x,z:game.player.z,elevation:game.player.elevation},leaving,health:game?.player.hp,shield:game?.player.shield,weapon:game?.weapon.id,weaponIndex:game?.weaponIndex,owned:game&&[...game.ownedWeapons],armorLevel,nano:game?.nano.profile.balance,history:historyForHero(profile),completed:[...profile.completed],next:nextHideoutChapter(profile),source:art?.source,triangles:art?.triangles,batches:art?.batches,downloadBytes:art?.downloadBytes,surfaces:art?.surfaces,showcase:art?.showcase(),enhancements:art?.enhancements?.(),nanoChambers:nanoChambers?.snapshot(),doors:art?.doors(),city:art?.city(),backend:rendererBackend(renderer),renderBudget:renderer?.frameBudget?.stats(),heroReady:lylu?!!civil:!!rig,paused,civilMode,civilLoading,civil:civil?.snapshot()||null,healing:!!healing,training:training?{...training}:null,fitness:readHideoutProfile(characterId).fitness,fitnessProps:fitnessProps?.snapshot()}),debug:params.has('debug')?{get game(){return game;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get art(){return art;},get nanoChambers(){return nanoChambers;},get civil(){return civil;},startTraining,stopTraining,advanceTraining(seconds){if(!training)return;for(let t=0;t<seconds&&training;t+=.05){advanceFitness(training,.05);if(training.complete)stopTraining(true);}return training;},get time(){return clock;},openDoor:id=>art.openDoor(id),go:chooseStation,open:openStation,close:closePanel,teleport(x,z,elevation=0){if(navigation.free(x,z,elevation)){clearMotion();Object.assign(game.player,{x,z,elevation,grounded:true,verticalSpeed:0});return true;}return false;},look(yaw,pitch=-.12){cameraYaw=yaw;cameraPitch=pitch;game.player.yaw=yaw;},async captureFrame(){renderer.setAnimationLoop(null);const deadline=performance.now()+90000;while(pending){if(performance.now()>deadline)throw Error('Pending frame did not finish');await new Promise(r=>setTimeout(r,25));}update(.016);await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);},navigation:()=>navigation,complete(level){profile.completed.push(level);profile.lastChapter=level;saveHideoutProfile(characterId,profile);}}:null};
+window.__PINK_HIDEOUT={snapshot:()=>({vr:!!vr?.active,vrMenu:vr?.menu?.open?vrMenuId:null,vrHint:vr?.active?stationHint(near):'',vrTracked:vr?.active?vr.entries.map(e=>[e.source?.handedness||null,e.tracked]):null,vrHover:vr?.menu?.open?vr.menu.hover:null,vrPanel:vr?.menu?.open?{x:vr.menu.mesh.position.x,y:vr.menu.mesh.position.y,z:vr.menu.mesh.position.z,yaw:vr.yaw,matrix:vr.menu.mesh.matrixWorld.toArray()}:null,ready,version:GAME_VERSION,characterId,view,refugeHUD:!!refugeHud&&!refugeHud.root.hidden,acoustics:refugeAcoustics?.stats()||null,reverb:refugeReverb?.stats()||null,station:opened,pathLength:path.length,routeTarget:destination?.id,nextPoint:path[0]&&{x:path[0].x,z:path[0].z},simulationTime:game?.time,position:game&&{x:game.player.x,z:game.player.z,elevation:game.player.elevation},leaving,health:game?.player.hp,shield:game?.player.shield,weapon:game?.weapon.id,weaponIndex:game?.weaponIndex,owned:game&&[...game.ownedWeapons],loadout:game?.hideoutLoadout,armorLevel,nano:game?.nano.profile.balance,history:historyForHero(profile),completed:[...profile.completed],next:nextHideoutChapter(profile),source:art?.source,triangles:art?.triangles,batches:art?.batches,downloadBytes:art?.downloadBytes,surfaces:art?.surfaces,showcase:art?.showcase(),enhancements:art?.enhancements?.(),nanoChambers:nanoChambers?.snapshot(),doors:art?.doors(),city:art?.city(),backend:rendererBackend(renderer),renderBudget:renderer?.frameBudget?.stats(),heroReady:lylu?!!civil:!!rig,paused,civilMode,civilLoading,civil:civil?.snapshot()||null,healing:!!healing,training:training?{...training}:null,fitness:readHideoutProfile(characterId).fitness,fitnessProps:fitnessProps?.snapshot()}),debug:params.has('debug')?{get game(){return game;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get art(){return art;},get nanoChambers(){return nanoChambers;},get civil(){return civil;},startTraining,stopTraining,advanceTraining(seconds){if(!training)return;for(let t=0;t<seconds&&training;t+=.05){advanceFitness(training,.05);if(training.complete)stopTraining(true);}return training;},get time(){return clock;},openDoor:id=>art.openDoor(id),go:chooseStation,open:openStation,close:closePanel,teleport(x,z,elevation=0){if(navigation.free(x,z,elevation)){clearMotion();Object.assign(game.player,{x,z,elevation,grounded:true,verticalSpeed:0});return true;}return false;},look(yaw,pitch=-.12){cameraYaw=yaw;cameraPitch=pitch;game.player.yaw=yaw;},async captureFrame(){renderer.setAnimationLoop(null);const deadline=performance.now()+90000;while(pending){if(performance.now()>deadline)throw Error('Pending frame did not finish');await new Promise(r=>setTimeout(r,25));}update(.016);await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);},navigation:()=>navigation,complete(level){profile.completed.push(level);profile.lastChapter=level;saveHideoutProfile(characterId,profile);}}:null};
 // ─── VR : même monde, mêmes stations, menus 3D à la place des panneaux HTML ───
 function vrMakeHand(){
  if(rig)return createGlove(rig.kit.gloves,{sleeve:false});
@@ -446,10 +470,10 @@ async function setupVR(graphics){
 function vrContext(){
  return{game,weapons:WEAPONS,profile,tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes:nanoRecipes(game),chapters:HIDEOUT_HISTORY,next:nextHideoutChapter(profile),history:historyForHero(profile),
   actions:{
-   selectWeapon:i=>{if(i!==game.weaponIndex)game.selectWeapon(i);saveCurrent();rig?.model.setWeapon(i);message(WEAPONS[i].name+' préparé pour '+characterId.toUpperCase());vrRefresh();},
+   selectWeapon:i=>{if(toggleMissionWeapon(i))vrRefresh();},
    equipTier:tier=>{const level=NANO_ARMOR_TIERS[tier-1].gameLevel;if(level>game.nano.profile.suitStage)return;if(level!==game.nano.profile.equippedSuit&&!equipNanoSuit(game,level)){message('Cette tenue ne peut pas être équipée.',5);return;}vrSuitChanged();message('Tenue '+tier+' équipée');vrRefresh();},
    fabricateTier:tier=>{if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}vrSuitChanged();message('Tenue '+tier+' fabriquée et équipée');vrRefresh();},
-   heal:rest=>{game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map(w=>w.capacity);game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},
+   heal:rest=>{game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},
    depart:level=>depart(level),enterRange:()=>enterRange(),
    readArchive:entry=>vr.menu.show(archiveEntryMenu(entry,()=>openVRStation(vrMenuId||'archive')))
   }};

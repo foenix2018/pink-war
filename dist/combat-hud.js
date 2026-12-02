@@ -1,4 +1,4 @@
-import {nanoRecipes,nanoSnapshot} from './nano-forge.js';
+import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 // Shared combat HUD for M01, M02, the Arena and the Range (book §11: health and ammunition always on screen,
 // everything else contextual). One DOM, one stylesheet: each engine mounts it and feeds it its game state.
@@ -31,8 +31,8 @@ const BULLET='<svg class="pw-hud-bullet" viewBox="0 0 8 20" aria-hidden="true"><
 export function combatEquipmentState(game,hero='ghju'){
  const owned=game?.ownedWeapons instanceof Set?game.ownedWeapons:new Set();
  return {hero:hero==='lylu'?'lylu':'ghju',weaponIndex:game?.weaponIndex??-1,charges:Math.max(0,Number(game?.charges)||0),
-  weapons:weaponCycleOrder(owned,game?.characterId||hero).filter(index=>game?.isWeaponAvailable?.(index)!==false).map(index=>({index,name:WEAPONS[index].name,
-   ammo:game?.ammo?.[index]??0,capacity:WEAPONS[index].capacity,melee:!!WEAPONS[index].melee}))};
+  weapons:(game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero)).filter(index=>game?.isWeaponAvailable?.(index)!==false).map(index=>({index,name:WEAPONS[index].name,
+   ammo:game?.ammo?.[index]??0,capacity:game?.nanoWeapons?nanoMagazineCapacity(game,index):WEAPONS[index].capacity,melee:!!WEAPONS[index].melee}))};
 }
 
 

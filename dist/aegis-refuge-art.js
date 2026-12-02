@@ -196,15 +196,40 @@ export function createRefugeArt(T,materials,{low=false}={}){
     for(let j=0;j<4;j++)box(j%3===0?pink:cyan,xx,y+h+.049,z+(j-1.5)*.11,.22,.006,.019);
    }
   }else if(kind==='armory'){
-   for(const j of [-1,1])box(steel,x,y+.47,z+j*d*.42,w*.92,.66,d*.14);
-   for(const j of [-1,1])box(steel,x+j*w*.37,y+h+.15,z,w*.11,.30,d*.82);
-   for(let i=0;i<6;i++)crate(x+(i-2.5)*w*.15,y+.18,z,w*.10,.29,d*.51);
+   // The worktop has three rubber-lined inspection bays with a common service duct.
+   box(dark,x,y+.18,z,w*.91,.22,d*.88);
+   for(let i=0;i<3;i++){
+    const xx=x+(i-1)*w*.31;
+    box(metal,xx,y+.52,z,w*.28,.69,d*.78);
+    for(let row=0;row<3;row++){
+     const yy=y+.29+row*.19;
+     box(steel,xx,yy,z+d*.409,w*.256,.156,.036);
+     beam(rubber,[xx-.14,yy,z+d*.445],[xx+.14,yy,z+d*.445],.018);
+     for(const side of [-1,1])box(metal,xx+side*.145,yy,z+d*.427,.027,.025,.048);
+    }
+    box(rubber,xx,y+h+.012,z,w*.267,.027,d*.69);
+    for(const side of [-1,1])box(steel,xx+side*w*.11,y+h+.037,z,.055,.022,d*.64);
+    for(let line=0;line<5;line++)box(steel,xx+w*.11-.06,y+h+.030,z+(line-2)*.10,.049,.004,.006);
+   }
+   for(const side of [-1,1])box(steel,x+side*w*.473,y+.52,z,.054,.78,d*.88);
   }else if(kind==='counter'){
    box(wine,x,y+.47,z,w*.94,.81,d*.75);
    for(let i=0;i<Math.floor(w/1.1);i++)box(steel,x-w*.44+i*1.03,y+.59,z+d*.42,.63,.055,.047);
   }else if(kind==='console'){
-   box(dark,x,y+.82,z,w*.83,.70,.14);box(cyan,x,y+.85,z+.08,w*.64,.28,.033);
-   for(let i=0;i<6;i++)box(i%3?steel:safety,x+(i-2.5)*.08,y+.64,z+.15,.05,.024,.05);
+   // An upright chassis with protected cable channels and a recessed display.
+   box(steel,x,y+.104,z,w*.76,.20,d*.77);
+   box(dark,x,y+.60,z-.04,w*.72,1.02,d*.63);
+   for(const side of [-1,1]){
+    const xx=x+side*w*.394;
+    beam(steel,[xx,y+.16,z-.15],[xx,y+.91,z-.15],.046);
+    beam(steel,[xx,y+.91,z-.15],[xx,y+1.14,z+.02],.046);
+   }
+   const display=createMapInfoPanel(T,{title:'DÉPART MISSION',subtitle:'PAQUETAGE / CONTRÔLE',sector:'AEGIS',width:.69,height:.33,style:'physical',wear:.18,low});
+   display.rotation.x=-.24;display.position.set(x,y+1.06,z+.136);root.add(display);signs.push(display);
+   box(rubber,x,y+.78,z+.21,w*.61,.056,.127);
+   for(let i=0;i<6;i++)box(i===5?safety:steel,x+(i-2.5)*.08,y+.817,z+.205,.047,.015,.052);
+   box(steel,x,y+.48,z+.229,w*.61,.31,.033);
+   for(let i=0;i<5;i++)box(dark,x,y+.388+i*.040,z+.247,w*.48,.014,.017);
   }else{
    for(let i=0;i<3;i++)box(bookColors[i],x+w*(.23-.05*i),y+h+.026+i*.046,z-.12,.33,.041,.22,i*.11);
    cup(x-w*.27,y+h,z+d*.19);
@@ -226,6 +251,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   if(a.kind==='wall')wall(a);else if(a.kind==='rail')railing(a);
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
+  else if(a.kind==='armory-backboard')continue;
   else if(a.kind==='pallet'){for(let i=0;i<5;i++)box(wood,a.x,a.y+.055,a.z+(i-2)*.25,a.w,.11,.21);crate(a.x,a.y+.13,a.z,a.w*.92,.57,a.d*.81);crate(a.x-.22,a.y+.70,a.z+.19,a.w*.46,.46,.66);}
   else if(a.kind!=='planter')table(a);
  }
@@ -235,10 +261,32 @@ export function createRefugeArt(T,materials,{low=false}={}){
  for(let i=0;i<stock.length;i++){
   const model=stock[i](),x=-10.15+i*2.7;
   model.position.set(x,service+1.79,22.03);model.rotation.y=Math.PI/2;
-  box(steel,x,service+1.55,21.88,1.66,.08,.28);
-  for(const side of [-1,1])box(rubber,x+side*.22,service+1.65,22.03,.095,.15,.13);
+  box(metal,x,service+1.47,21.32,2.31,2.35,.17);
+  box(dark,x,service+1.57,21.42,2.10,1.86,.075);
+  for(const side of [-1,1]){
+   const edge=x+side*1.12;
+   box(steel,edge,service+1.52,21.49,.082,2.24,.22);
+   for(const y of [.46,1.26,2.28])disc(steel,edge,service+y,21.61,.034,.023);
+  }
+  for(const y of [1.32,1.86,2.38]){
+   box(steel,x,service+y,21.55,2.06,.051,.23);
+   for(let notch=0;notch<14;notch++)box(dark,x+(notch-6.5)*.136,service+y+.027,21.60,.064,.010,.047);
+  }
+  for(const side of [-1,1]){
+   const jaw=x+side*.21;
+   beam(steel,[jaw,service+1.32,21.55],[jaw,service+1.64,21.99],.041);
+   box(rubber,jaw,service+1.68,22.01,.082,.14,.12);
+   box(metal,jaw,service+1.72,22.03,.085,.035,.11);
+  }
+  box(metal,x,service+.56,21.64,1.95,.49,.59);
+  box(steel,x,service+.56,21.949,1.86,.39,.046);
+  beam(rubber,[x-.15,service+.57,21.996],[x+.15,service+.57,21.996],.021);
+  fixture(x,service+2.53,21.69,1.60,0xffdac0,warm,true);
+  beam(rubber,[x-1.11,service+2.53,21.52],[x-1.11,service+2.71,21.52],.018);
+  beam(steel,[x-1.11,service+2.71,21.52],[x,service+2.71,21.52],.018);
   root.add(model);
  }
+ fixture(-7.4,service+3.45,25.25,4.80,0xe3ebec,warm,true);
  // Behind the range door, the acoustic vestibule has a service console and
  // perforated absorbers. The shooting lanes remain in the training world.
  for(let j=0;j<7;j++){

@@ -2,8 +2,8 @@ import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} fr
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,collisionNormal,colliderBaseAt,exposedImpact} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
-import {applyHideoutPreparation} from './hideout-state.js';
-import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration} from './nano-forge.js';
+import {applyHideoutPreparation,missionWeaponSlots,MISSION_WEAPON_LIMIT,persistMissionWeapons} from './hideout-state.js';
+import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
 import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js';
@@ -340,6 +340,7 @@ export class ArenaGame {
     this.characterId=characterId==='lylu'?'lylu':'ghju';
     this.weaponIndex = starterWeaponIndex(this.characterId); this.ammo = WEAPONS.map(w => w.capacity);
     this.dual={ammo:{left:12,right:12},readyAt:{left:0,right:0},shotAt:{left:-Infinity,right:-Infinity},held:{left:false,right:false},next:'right',flatAt:0};
+    this.carriedWeapons=null;
     this.ownedWeapons = new Set(starterWeaponOrder(this.characterId)); this.weaponOffers = []; // Primary + VORTEX AR-7 as second weapon; preserve the VX-9.
     this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.aimingPrecision=false;
@@ -429,6 +430,7 @@ export class ArenaGame {
   }
   get weapon() { return nanoWeapon(this,WEAPONS[this.weaponIndex]); }
   fabricateNano(id){return fabricateNano(this,id);}
+  setNanoWeaponPart(index,kind,id){return setNanoWeaponPart(this,index,kind,id);}
   setNanoConfiguration(mode){return setNanoConfiguration(this,mode);}
   get nextDualHand(){if(grappleAttached(this.grapple))return 'right';const hand=this.dual.next,other=hand==='right'?'left':'right';return this.dual.ammo[hand]>0&&this.time>=this.dual.readyAt[hand]?hand:this.dual.ammo[other]>0&&this.time>=this.dual.readyAt[other]?other:hand;}
   refillWeapon(){this.ammo[this.weaponIndex]=this.weapon.capacity;if(this.weapon.dual)this.dual.ammo={left:12,right:12};}
@@ -437,7 +439,16 @@ export class ArenaGame {
     const valid=['left','right'].every(hand=>Number.isInteger(saved?.[hand])&&saved[hand]>=0&&saved[hand]<=12)&&saved.left+saved.right===total;
     this.dual.ammo=valid?{...saved}:{left:Math.floor(total/2),right:Math.ceil(total/2)};
   }
-  get unlockedWeapons() { return WEAPONS.filter((w,i) => this.ownedWeapons.has(i)&&weaponAllowedForCharacter(i,this.characterId)&&this.isWeaponAvailable(i)); }
+  canEquipWeapon(index){
+    return this.ownedWeapons.has(index)&&weaponAllowedForCharacter(index,this.characterId)
+      &&this.isWeaponAvailable(index)&&(!this.carriedWeapons||this.carriedWeapons.includes(index));
+  }
+  setCarriedWeapons(slots){
+    this.carriedWeapons=missionWeaponSlots(slots);
+    this.player.carriedWeapons=this.carriedWeapons;
+    this.player.weaponParts=this.nano?.profile.weaponParts;
+  }
+  get unlockedWeapons() { return WEAPONS.filter((_,i)=>this.canEquipWeapon(i)); }
   event(type, data = {}) { this.events.push({ type, ...data }); }
   emitNoise(kind,radius,position={x:this.player.x,y:this.player.elevation+1,z:this.player.z}) {
     const heard=propagateNoise(this.enemies,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
@@ -462,14 +473,15 @@ export class ArenaGame {
     return this.obstacles.some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   selectWeapon(index) {
-    if (this.state !== 'playing' || !this.isWeaponAvailable(index) || !weaponAllowedForCharacter(index,this.characterId) || !this.ownedWeapons.has(index) || index === this.weaponIndex) return false;
+    if (this.state !== 'playing' || !this.canEquipWeapon(index) || index === this.weaponIndex) return false;
     this.weaponIndex = index; this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.dual.held={left:false,right:false};
     this.bladePrevious=null;this.bladeHitTimes.clear();this.bladeSlashAt=-99;this.bladeSpeed=0;this.bladeGuard=false;
+    if(this.carriedWeapons)persistMissionWeapons(this);
     this.cooldown = Math.max(this.cooldown, .25); this.event('weapon', { index, name: this.weapon.name }); return true;
   }
   cycleWeapon(direction = 1) {
-    const slots=weaponCycleOrder(this.ownedWeapons,this.characterId).filter(i=>this.isWeaponAvailable(i));
+    const slots=this.carriedWeapons||weaponCycleOrder(this.ownedWeapons,this.characterId).filter(i=>this.isWeaponAvailable(i));
     if(slots.length<2)return false;
     const at=slots.indexOf(this.weaponIndex),offset=direction<0?-1:1;
     return this.selectWeapon(slots[(Math.max(0,at)+offset+slots.length)%slots.length]);
@@ -506,16 +518,23 @@ export class ArenaGame {
     const offer=this.nearbyWeapon();if(!offer)return false;
     this.weaponOffers.splice(this.weaponOffers.indexOf(offer),1);
     this.ownedWeapons.add(offer.index);
+    if(this.carriedWeapons&&!this.carriedWeapons.includes(offer.index)){
+      const slots=[...this.carriedWeapons];
+      if(slots.length===MISSION_WEAPON_LIMIT)slots.splice(Math.max(0,slots.indexOf(this.weaponIndex)),1,offer.index);
+      else slots.push(offer.index);
+      this.setCarriedWeapons(slots);
+    }
     this.event('unlock',{index:offer.index,name:WEAPONS[offer.index].name});
     this.selectWeapon(offer.index);
     return true;
   }
+  get nanoReloading(){return this.reloadRemaining>0&&!this.weapon.melee&&!this.nanoEmitterUnavailable;}
   reload() {
     if(this.weapon.melee)return false;
     if (this.state !== 'playing' || this.reloadRemaining > 0 || this.ammo[this.weaponIndex] >= this.weapon.capacity) return false;
     this.reloadRemaining = this.weapon.reload; this.charge = 0;this.semiPending=false;
     this.emitNoise('reload',NOISE_RADIUS.reload);
-    this.event('reload', { duration: this.reloadRemaining }); return true;
+    this.event('reload', { duration: this.reloadRemaining,nanites:this.nanoReloading }); return true;
   }
   autoReload(){
     if(this.weapon.melee||this.state!=='playing'||this.reloadRemaining>0)return false;
@@ -528,7 +547,7 @@ export class ArenaGame {
     this.spawnTimer = 0; this.nextWave = -1;
     this.activePortals=chooseWavePortals(this.obstacles,this.random,this.wave,this.player,this.time);
     this.event('portals',{count:this.activePortals.length,sites:this.activePortals.map(p=>({...p}))});
-    this.ammo = WEAPONS.map(w => w.capacity); this.reloadRemaining = 0; this.charge = 0;
+    this.ammo = WEAPONS.map((w,i) => this.nanoWeapons?nanoMagazineCapacity(this,i):w.capacity); this.reloadRemaining = 0; this.charge = 0;
     this.dual.ammo={left:12,right:12};
     // IEM access follows the campaign chapter; arena/range grant it directly.
     // An encounter wave inside an earlier chapter must not create a pickup.

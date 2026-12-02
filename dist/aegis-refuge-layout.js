@@ -110,7 +110,7 @@ prop('archives-lecture',15.0,21.8,upper,3,1.05,.82,'desk');
 prop('archives-index',23.0,21.25,upper,2.8,1.05,.9,'desk');
 prop('range-checkin',-24.65,34.55,service,2.4,.85,.98,'desk');
 prop('armes-comptoir',-7.4,26.65,service,5.35,1.33,1.04,'armory');
-prop('armes-etagere',-7.4,21.5,service,7.3,.57,2.68,'locker');
+prop('armes-etagere',-7.4,21.57,service,7.45,.95,2.68,'armory-backboard');
 prop('tenues-comptoir',4.2,26.65,service,4.9,1.16,.94,'counter');
 for(const [i,x] of [1.25,4.2,7.15].entries())prop('tenues-casier-'+i,x,21.65,service,1.8,.73,2.65,'locker');
 for(const [i,x] of [11.3,14.9,18.55].entries())prop('racks-'+i,x,21.8,service,1.7,1.35,2.7,'tools');

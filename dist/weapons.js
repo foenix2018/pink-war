@@ -1,3 +1,5 @@
+import {WEAPON_PARTS} from './weapon-attachments.js';
+import {makeWeaponAttachment} from './weapon-attachment-models.js';
 import {createIEMWeapon,IEM_FRAME,IEM_HOLD} from './voltis-iem.js';
 import {createFPSMotion,reloadPose} from './fps-motion.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -83,6 +85,16 @@ export const OPTICS = Object.freeze({
   m12:Object.freeze({y:.177,z:-.165,radius:.018,magnification:1.15,eyeRelief:.62,xrEyeRelief:.30,iron:true,hip:Object.freeze({x:.03,y:-.05,yaw:-.13,roll:.08})}),
   groza40:Object.freeze({y:.249,z:-.028,radius:.025,magnification:1.35,eyeRelief:.29,xrEyeRelief:.27})
 });
+const accessoryOptics=new Map();
+export function weaponOptic(spec){
+  const base=OPTICS[spec?.id],part=WEAPON_PARTS.optic[spec?.optic];
+  if(!base||!part?.magnification)return base;
+  const key=spec.id+':'+spec.optic;
+  if(!accessoryOptics.has(key))accessoryOptics.set(key,{
+    ...base,y:base.y+.046,z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:spec.optic==='survey'?.30:.26
+  });
+  return accessoryOptics.get(key);
+}
 // NOVA's compact reflex sight, mounted on its flat receiver top (y ≈ .086 from z +.04 to -.16).
 export function createNovaSight(mats){
   const sight=new T.Group(),c=OPTICS.nova,box=(w,h,d,x,y,z,m)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);sight.add(mesh);return mesh;};
@@ -388,11 +400,40 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     if(own.ownReticle)optic.glassMaterial.opacity=0;
   };
   optics.forEach((optic,index)=>syncOptic(index));
+  const installed=new Map();
+  g.userData.setWeaponParts=(index,spec)=>{
+    if(!spec||!models[index])return;
+    const key=(spec.optic||'')+':'+(spec.magazine||'');
+    const before=installed.get(index);if((before?.key||':')===key)return;
+    const model=models[index],optic=optics[index],existingMagazine=model.getObjectByName('Reload magazine');
+    before?.sight?.removeFromParent();before?.cell?.removeFromParent();
+    let sight=null,cell=null;
+    if(optic){
+      Object.assign(optic.cfg,OPTICS[WEAPON_FRAME[index].id]);
+      syncOptic(index);
+      if(spec.optic){
+        Object.assign(optic.cfg,weaponOptic({...spec,id:WEAPON_FRAME[index].id}));optic.glassMaterial.opacity=0;
+        for(const node of optic.reticle.children)node.visible=true;
+        sight=makeWeaponAttachment(spec.optic);sight.position.set(0,optic.cfg.y,optic.cfg.z);model.add(sight);
+      }
+    }
+    if(existingMagazine)existingMagazine.visible=!spec.magazine;
+    if(spec.magazine){
+      cell=makeWeaponAttachment(spec.magazine);
+      if(existingMagazine){
+        model.updateWorldMatrix(true,true);
+        existingMagazine.getWorldPosition(cell.position);model.worldToLocal(cell.position);cell.position.y-=.03;
+      }else cell.position.set(0,-.058,WEAPON_FRAME[index].muzzle[2]*.42);
+      model.add(cell);
+    }
+    model.userData.nanoCell=cell;installed.set(index,{key,sight,cell});
+    g.userData.partsRevision=(g.userData.partsRevision||0)+1;
+  };
   g.userData.setSight=(active,camera)=>{
     for(const optic of optics)if(optic)optic.reticle.visible=false;
     const optic=optics[g.userData.index];g.userData.aiming=!!active&&!!optic;
     const loaded=g.userData.kenneyAssets?.loadedByIndex?.[g.userData.index];
-    if(!g.userData.aiming||!camera||loaded&&!models[g.userData.index].userData.authoredOptic)return;
+    if(!g.userData.aiming||!camera||loaded&&!models[g.userData.index].userData.authoredOptic&&!installed.get(g.userData.index)?.sight)return;
     // In the model's own frame: a slimmed Kenney blaster is narrower than the weapon frame.
     const model=models[g.userData.index];g.updateWorldMatrix(true,true);camera.getWorldPosition(eye);model.worldToLocal(eye);
     optic.eyeDistance=eye.z-optic.cfg.z;
@@ -438,9 +479,34 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   const magazines=models.map(model=>model.getObjectByName('Reload magazine'));
   const magazineBind=magazines.map(o=>o?{position:o.position.clone(),rotation:o.rotation.clone()}:null);
   const magDelta=new T.Vector3();
-  g.userData.setCombatState = ({ ammo = 0, capacity = 1, charge = 0, reloadProgress = 0, reloading = false, time = 0,heat=0,kick=0,impulse=0,bladeHeld=false,dualState=null } = {}) => {
+  g.userData.reloadPort=point=>{
+    const i=g.userData.index,model=models[i],mag=magazines[i];
+    if(!model||i===5)return false;
+    const port=model.userData.nanoCell||mag;
+    if(port)port.localToWorld(point.set(0,0,0));
+    else model.localToWorld(point.set(.031,.035,WEAPON_FRAME[i].muzzle[2]*.36));
+    return true;
+  };
+  g.userData.createStowed=index=>{
+    const source=models[index];if(!source)return null;
+    const result=new T.Group();result.name='Arme emportée / '+WEAPON_FRAME[index].id;result.scale.copy(source.scale);
+    const optic=optics[index],stack=new T.Matrix4(),inverse=new T.Matrix4();
+    source.updateWorldMatrix(true,true);inverse.copy(source.matrixWorld).invert();
+    source.traverse(part=>{
+      if(!part.isMesh||part===optic?.glass||part.isInstancedMesh)return;
+      for(let node=part;node!==source;node=node.parent){
+        if(!node.visible||node===optic?.reticle||node===dualLeft||node===hand||node===support||node===flash||node===leftFlash)return;
+      }
+      const mesh=new T.Mesh(part.geometry,part.material);
+      stack.multiplyMatrices(inverse,part.matrixWorld);stack.decompose(mesh.position,mesh.quaternion,mesh.scale);
+      mesh.castShadow=false;result.add(mesh);
+    });
+    return result;
+  };
+  g.userData.setCombatState = ({ ammo = 0, capacity = 1, charge = 0, reloadProgress = 0, reloading = false, nanoReload=false, weaponSpec=null, time = 0,heat=0,kick=0,impulse=0,bladeHeld=false,dualState=null } = {}) => {
+    g.userData.setWeaponParts(g.userData.index,weaponSpec?.id===WEAPON_FRAME[g.userData.index]?.id?weaponSpec:null);
     if(g.userData.leftArmBusy)support.visible=false;
-    activeReload=!!reloading;action=reloadPose(reloading?reloadProgress:0,{pistol:g.userData.index===0||g.userData.index===7,heavy:[2,3,4,6].includes(g.userData.index)});
+    activeReload=!!reloading&&!nanoReload;action=reloadPose(activeReload?reloadProgress:0,{pistol:g.userData.index===0||g.userData.index===7,heavy:[2,3,4,6].includes(g.userData.index)});
     const move=movement.state,tracked=!!g.userData.recoilTracked;
     actionRoot.position.set(move.x+(tracked?0:action.x),move.y+(tracked?0:action.y),move.z+(tracked?0:action.z));
     actionRoot.rotation.set(move.pitch+(tracked?0:action.pitch),move.yaw+(tracked?0:action.yaw),move.roll+(tracked?0:action.roll));
@@ -484,6 +550,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     rail.instanceColor.needsUpdate = true;
   };
   g.userData.animateHands = (trigger = 0, grip = .18, reload = 0, dt = .016) => {
+    if(!activeReload)reload=0;
     hand.userData.animate?.({ trigger, grip, reload: 0 }, dt);
     if(g.userData.index===6&&support.visible){const p=M12_FRAME.support;support.userData.setBasePosition?.([p[0],p[1],p[2]+(models[6].userData.pumpOffset||0)]);}
     // The free hand has no trigger: its index closes round the foregrip with the other fingers.

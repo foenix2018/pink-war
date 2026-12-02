@@ -1,4 +1,4 @@
-import {readNanoProfile} from './nano-forge.js';
+import {readNanoProfile,nanoMagazineCapacity} from './nano-forge.js';
 // Shared campaign travel and preparation. No renderer, DOM, network or combat imports.
 export const HIDEOUT_KEY='pink-wars-hideout-v1-';
 export const CHAPTER_ROUTES=Object.freeze({1:'vesper-level1-v7.html',2:'level2-test.html',3:'niveau3.html',4:'niveau4.html',5:'ligne9.html',6:'niveau6.html',7:'foret.html',8:'niveau8.html',9:'niveau9.html',10:'niveau10.html',11:'niveau11.html',12:'niveau12.html',13:'niveau13.html',14:'niveau14.html',15:'niveau15.html',16:'niveau16.html',17:'niveau17.html',18:'niveau18.html',19:'niveau19.html',20:'niveau20.html'});
@@ -32,12 +32,24 @@ export const HIDEOUT_HISTORY=Object.freeze([
 const heroOf=id=>id==='lylu'?'lylu':'ghju';
 const chapter=n=>Number.isInteger(Number(n))&&CHAPTER_ROUTES[Number(n)]?Number(n):1;
 const validIndex=i=>Number.isInteger(i)&&i>=0&&i<=10;
+export const MISSION_WEAPON_LIMIT=3;
+export function missionWeaponSlots(value,allows=validIndex){
+ return [...new Set((Array.isArray(value)?value:[]).filter(i=>validIndex(i)&&allows(i)))].slice(0,MISSION_WEAPON_LIMIT);
+}
+export function armoryWeaponAvailable(game,index){
+ return game.ownedWeapons.has(index)&&game.isWeaponAvailable(index)&&game.nanoWeaponAllowed?.(index)!==false;
+}
 const storageOrNull=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
-export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,choice:null,preparedAt:0,pendingLevel:null,fitness:{strength:0,dexterity:0,endurance:0}};}
+export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,choice:null,preparedAt:0,pendingLevel:null,fitness:{strength:0,dexterity:0,endurance:0}};}
 export function readHideoutProfile(hero,storage=storageOrNull()){
  try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
   p.owned=[...new Set((Array.isArray(s.owned)?s.owned:[]).filter(validIndex))];p.selectedWeapon=validIndex(s.selectedWeapon)?s.selectedWeapon:null;
+  p.missionWeapons=missionWeaponSlots(s.missionWeapons);
+  if(CHAPTER_ROUTES[s.activeLoadout?.level]){
+   const slots=missionWeaponSlots(s.activeLoadout.slots);
+   if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
+  }
   p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(210,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
   p.rested=s.rested===true;p.recharged=s.recharged===true;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;for(const key of Object.keys(p.fitness))p.fitness[key]=Math.max(0,Math.min(100,Math.floor(Number(s.fitness?.[key])||0)));return p;
  }catch{return freshHideoutProfile();}
@@ -73,18 +85,49 @@ export function chapterURL(level,{characterId='ghju',renderer=null,resume=false}
 export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés.':''):e.text}));}
 export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storageOrNull(),now=Date.now()}={}){
  if(!CHAPTER_ROUTES[level]||!game?.player||game.player.hp<=0)return false;
- const p=readHideoutProfile(game.characterId,storage);p.owned=[...game.ownedWeapons].filter(i=>validIndex(i)&&game.isWeaponAvailable(i)&&game.nanoWeaponAllowed?.(i)!==false);p.selectedWeapon=game.weaponIndex;p.armorLevel=game.nano?.profile.equippedSuit||1;
+ const p=readHideoutProfile(game.characterId,storage);p.owned=[...new Set([...p.owned,...game.ownedWeapons])].filter(validIndex);
+ const {missionLevel}=game;
+ try{
+  game.missionLevel=Number(level);
+  const allowed=i=>armoryWeaponAvailable(game,i);
+  const slots=missionWeaponSlots(game.hideoutLoadout??p.missionWeapons,allowed);
+  if(!slots.length)slots.push(allowed(game.weaponIndex)?game.weaponIndex:[...game.ownedWeapons].find(allowed));
+  if(!validIndex(slots[0]))return false;
+  p.selectedWeapon=slots.includes(game.weaponIndex)?game.weaponIndex:slots[0];
+  p.activeLoadout={level:Number(level),slots,selected:p.selectedWeapon};
+ }finally{game.missionLevel=missionLevel;}
+ p.missionWeapons=missionWeaponSlots(game.hideoutLoadout??p.missionWeapons);p.armorLevel=game.nano?.profile.equippedSuit||1;
  p.health=game.player.hp;p.shield=game.player.shield||0;p.charges=game.charges||0;p.pendingLevel=Number(level);p.preparedAt=now;
  return saveHideoutProfile(game.characterId,p,storage);
 }
 export function applyHideoutPreparation(game,{storage=storageOrNull()}={}){
  if(game.inHideout||game.mode!=='campaign'||game.hideoutPreparationChecked||!game.nanoWeapons)return false;
  const p=readHideoutProfile(game.characterId,storage),level=game.missionLevel??game.campaign?.level??1;
- if(p.pendingLevel!==level||!p.preparedAt){game.hideoutPreparationChecked=true;return false;}
+ const prepared=p.pendingLevel===level&&!!p.preparedAt,loadout=p.activeLoadout?.level===level?p.activeLoadout:null;
+ game.hideoutPreparationChecked=true;
+ if(!prepared&&!loadout)return false;
  for(const i of p.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed?.(i)!==false)game.ownedWeapons.add(i);
- if(p.selectedWeapon!==null&&game.ownedWeapons.has(p.selectedWeapon)&&game.isWeaponAvailable(p.selectedWeapon)&&game.nanoWeaponAllowed?.(p.selectedWeapon)!==false){game.weaponIndex=p.selectedWeapon;game.reloadRemaining=0;game.triggerHeld=false;}
+ if(loadout){
+  const slots=missionWeaponSlots(loadout.slots,i=>armoryWeaponAvailable(game,i));
+  if(slots.length){
+   game.setCarriedWeapons?.(slots);
+   game.weaponIndex=slots.includes(loadout.selected)?loadout.selected:slots[0];
+   game.reloadRemaining=0;game.triggerHeld=false;
+  }
+ }else if(p.selectedWeapon!==null&&armoryWeaponAvailable(game,p.selectedWeapon)){
+  game.weaponIndex=p.selectedWeapon;game.reloadRemaining=0;game.triggerHeld=false;
+ }
+ if(!prepared)return !!loadout;
  game.hideoutArmorLevel=game.nano?.profile.equippedSuit||1;
  if(p.rested){game.player.hp=100;game.player.shield=game.shieldCapacity||0;}
- if(p.recharged){game.player.shield=game.shieldCapacity||0;game.charges=Math.max(game.charges||0,p.charges);game.ammo=game.ammo.map((_,i)=>game.nanoWeapons[i].capacity);game.dual.ammo={left:12,right:12};}
+ if(p.recharged){game.player.shield=game.shieldCapacity||0;game.charges=Math.max(game.charges||0,p.charges);game.ammo=game.ammo.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};}
  game.hideoutPreparationChecked=true;p.pendingLevel=null;saveHideoutProfile(game.characterId,p,storage);game.event?.('hideout-prepared',{weaponIndex:game.weaponIndex,armorLevel:p.armorLevel,rested:p.rested,recharged:p.recharged});return true;
+}
+
+export function persistMissionWeapons(game,storage=storageOrNull()){
+ const p=readHideoutProfile(game.characterId,storage);
+ if(p.activeLoadout?.level!==game.missionLevel)return false;
+ p.activeLoadout={level:game.missionLevel,slots:missionWeaponSlots(game.carriedWeapons),selected:game.weaponIndex};
+ p.owned=[...new Set([...p.owned,...game.ownedWeapons])].filter(validIndex);
+ return saveHideoutProfile(game.characterId,p,storage);
 }

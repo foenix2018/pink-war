@@ -4,7 +4,7 @@ import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
 import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS } from './desktop-input.js';
 import { syncTrackedHands } from './xr-hands.js';
-import { WEAPON_FRAME, OPTICS } from './weapons.js';
+import { WEAPON_FRAME, weaponOptic } from './weapons.js';
 import { eyeAlignedSight, trackedBarrelRay } from './sight-line.js';
 import { createMagnifiedSight } from './magnified-sight.js';
 import { hapticPlan, buzz } from './haptics.js';
@@ -222,7 +222,7 @@ export class VRController {
     const reloadProgress = reloading ? clamp(1 - game.reloadRemaining / game.weapon.reload, 0, 1) : 0;
     const charge = game.weapon.chargeTime ? game.charge : 0;
     const dualState=game.weapon.dual&&hand?{...game.dual,shotAt:{right:game.dual.shotAt[hand],left:-Infinity}}:game.dual;
-    gun.userData.setCombatState?.({ ammo, capacity, charge, reloadProgress, reloading, time: game.time,dualState,heat:feel?.heat||0,kick:feel?.kick||0,impulse:feel?.impulse||0,bladeHeld:!!game.weapon.melee&&!!game.triggerHeld });
+    gun.userData.setCombatState?.({ ammo, capacity, charge, reloadProgress, reloading,weaponSpec:game.weapon,nanoReload:game.nanoReloading,time: game.time,dualState,heat:feel?.heat||0,kick:feel?.kick||0,impulse:feel?.impulse||0,bladeHeld:!!game.weapon.melee&&!!game.triggerHeld });
   }
   cancelTrigger() {
     const game = this.hooks.game(); game.charge = 0; game.triggerHeld = false;game.semiPending=false; this.triggerBlocked = true;
@@ -642,7 +642,7 @@ export class VRController {
           const world=this.hooks.world(),T=world.T,eyeCamera=this.sightEye();
           const scratch=this.adsScratch||=( {parentQ:new T.Quaternion()} );
           // The optic's own axis (or the M12's iron sights) sits on the eye axis.
-          const optic=c.gun.userData.optics?.[game.weaponIndex]?.cfg||OPTICS[game.weapon.id];
+          const optic=c.gun.userData.optics?.[game.weaponIndex]?.cfg||weaponOptic(game.weapon);
           const sight=eyeAlignedSight(T,eyeCamera.matrixWorld,optic,scratch);
           c.gun.parent.updateWorldMatrix(true,false);
           const local=(scratch.local||=new T.Vector3()).copy(sight.position);
