@@ -24,6 +24,8 @@ import { createSectorMeshes, neonSpots, sectorObstacles } from './m03-sector.js'
 import { createCyberCity } from './m03-city.js';
 import { createLightShafts } from './light-shafts.js';
 import { createSectorGrounds } from './m03-grounds.js';
+import {buildM03FloorFinish} from './m03-floor-finish.js';
+import {createM03LoadingRamp} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
 import { createSignage, BLADES } from './signage.js';
@@ -266,8 +268,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         stripe.position.set(x,3.12,-94.43);add(stripe);
       }
     }
-    // Loading ramp for Inès' vehicle remains aligned with original choreography.
-    box(M.galva,80,0,-92.6,4,.4,2.2);
+    // Hinged service plate keeps the loading choreography and now supports player feet.
+    createM03LoadingRamp(T,root,M,{low});
+    // Two work lights fixed to the coach face illuminate the ramp, not the whole platform.
+    const rampLights=[77.45,82.55].map(x=>({position:[x,3.54,-94.22],size:[.39,.31,.38],rotation:[-.22,0,0],color:0xe9f1fb}));
+    createIndustrialLightBatch(T,root,rampLights,{kind:'highbay',low});
+    for(const f of rampLights){const [x,y,z]=f.position;sources.push({x,y:.16+y,z:z+.14,color:new T.Color(f.color),intensity:44,range:11.5});}
+    stats.loadingFixtures=rampLights.length;
   }
   function containers() {
     for (const [x, z, w, d, k] of [[67, -80, 2.6, 6, 0], [92, -82, 6, 2.6, 1], [68, -88, 2.6, 4.8, 2]]) {
@@ -443,6 +450,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   const neons=createLevelNeons(T,root,{low,metal:M.galva,back:M.dark,materials:[M.neonCyan,M.neonPink,M.neonAmber,M.neonRed,M.neonWhite]});
   function build() {
     buildCity(); buildEast();
+    stats.floorFinish=buildM03FloorFinish(T,root,{low:low||compact,rich});
     stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});

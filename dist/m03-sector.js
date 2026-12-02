@@ -1,3 +1,4 @@
+import {M03_LOADING_FLOORS} from './m03-loading-ramp.js';
 import {createM03Fracture} from './m03-fracture.js';
 import {sectorPropOffset,AREAS,isDepotHull} from './m03-layout.js';
 import {retiredDecoration,serviceRampHeight} from './m03-coherence.js';
@@ -40,7 +41,7 @@ export function sectorObstacles(meta, extra = []) {
 // Height of the walkable surfaces: the stairway rises towards −z, the decks are reached from the stairway.
 export function sectorTraversal(meta, extraFloors = []) {
   const stairs = meta.stairs.map((s, k) => ({ id: 'escalier-' + k, ...s })), decks = meta.decks.map((d, k) => ({ id: 'pont-' + k, x1: d.x1, x2: d.x2, z1: d.z1, z2: d.z2, height: d.h }));
-  const floors = [...decks, ...(meta.physicalFloors || []).filter(f=>!createM03Cleanup(meta).retiredFloor(f)), ...extraFloors];
+  const floors = [...decks, ...(meta.physicalFloors || []).filter(f=>!createM03Cleanup(meta).retiredFloor(f)), ...extraFloors, ...M03_LOADING_FLOORS];
   const onStair = (s, x, z) => x >= s.x1 && x <= s.x2 && z <= s.zStart && z >= s.zEnd;
   const stairHeight = (s, z) => s.height * Math.min(1, Math.max(0, (s.zStart - z) / (s.zStart - s.zEnd)));
   const onFloor = (f, x, z) => x >= f.x1 && x <= f.x2 && z >= f.z1 && z <= f.z2;
@@ -48,7 +49,7 @@ export function sectorTraversal(meta, extraFloors = []) {
   return {
     maxMoveStep: .12,
     routes: stairs.map(s => ({ id: s.id, x: (s.x1 + s.x2) / 2, halfWidth: (s.x2 - s.x1) / 2, bottomZ: s.zStart, topZ: s.zEnd, height: s.height, base: 0 })), lifts: [],
-    surfaces(x, z) { const h=serviceRampHeight(x,z);return [...floors.filter(f => onFloor(f, x, z)).map(f => ({ id: f.id, height: rampHeight(f, x, z) })), ...stairs.filter(s => onStair(s, x, z)).map(s => ({ id: s.id, height: stairHeight(s, z) })),...(h===null?[]:[{id:'bretelle-est',height:h}])]; },
+    surfaces(x, z) { const h=serviceRampHeight(x,z);return [...floors.filter(f => onFloor(f, x, z)).map(f => ({ id: f.id, height: rampHeight(f, x, z), ...(f.surface?{surface:f.surface}:{}) })), ...stairs.filter(s => onStair(s, x, z)).map(s => ({ id: s.id, height: stairHeight(s, z) })),...(h===null?[]:[{id:'bretelle-est',height:h}])]; },
     height(x, z, time = 0, max = Infinity) {
       let h = 0;
       for (const f of floors) if (onFloor(f, x, z)) { const v = rampHeight(f, x, z); if (v <= max + .01) h = Math.max(h, v); }
