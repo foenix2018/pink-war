@@ -368,6 +368,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
 
   // ---------- Props ----------
   const equipment = createM01Equipment(T, root, { M, low, sign, signTex, computer: details.computer });
+  const rotors = [];
   function vehicle(o, kind) {
     const along=o.hx>o.hz,L=(along?o.hx:o.hz)*2,W=(along?o.hz:o.hx)*2;
     // Keep exactly the authored visual centre and collider envelope. The cab

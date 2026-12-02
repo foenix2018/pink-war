@@ -6,7 +6,7 @@ export const STATION_GEAR_REVISION='AEGIS-07-EQUIPMENT-V3';
 export function createStationEquipment(T,root,{low=false,M}={}){
  const a=new Assembly(),stats={ari:0,hoses:0,groups:0,triangles:0};
  const B=(m,d,p,r=[0,0,0],v=.009)=>{
-  const g=bevelBox(...d,Math.min(v,...d.map(n=>n*.2)),low?1:2);a.add(g,m,matrix(p,r),!low);g.dispose();
+  const g=low&&Math.min(...d)<.043?new T.BoxGeometry(...d):bevelBox(...d,Math.min(v,...d.map(n=>n*.2)),low?1:2);a.add(g,m,matrix(p,r),!low);g.dispose();
  };
  const CY=(m,center,r,height,rot=[0,0,0],seg=low?8:14)=>{
   const g=new T.CylinderGeometry(r,r,height,seg);a.add(g,m,matrix(center,rot),!low);g.dispose();

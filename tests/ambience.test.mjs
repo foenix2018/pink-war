@@ -66,7 +66,7 @@ test('M01 recordings follow station power, room acoustics and ambience pause', a
   const inRoom={x:-93,z:48},atCopy={x:-18.4,z:-83.4};
   assert.equal(ambience.print(atCopy,0),false,'the gesture-unlocked ambience graph has not started');
   move(inRoom.x,inRoom.z,false);
-  assert.equal(calls.starts,3,'there is no electrical sound before the cabinet is powered');
+  assert.ok(!nodes.some(node=>node.buffer===cabinet),'there is no electrical sound before the cabinet is powered');
   move(inRoom.x,inRoom.z,true);
   const hum=nodes.find(node=>node.buffer===cabinet);
   assert.ok(hum?.loop);

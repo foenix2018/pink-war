@@ -9,7 +9,7 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
  g.userData.vehicle={kind:'car',revision:CIVIL_CAR_REVISION};
  const a=new Assembly();
  const box=(m,s,p,r=[0,0,0],radius=.011)=>{
-  const geo=bevelBox(...s,Math.min(radius,...s.map(x=>x*.17)),low?1:2);a.add(geo,m,matrix(p,r),!low);geo.dispose();
+  const geo=low&&Math.min(...s)<.026?new T.BoxGeometry(...s):bevelBox(...s,Math.min(radius,...s.map(x=>x*.17)),low?1:2);a.add(geo,m,matrix(p,r),!low);geo.dispose();
  };
  const circle=(m,p,r,h,rot=[0,0,0])=>{
   const geo=new T.CylinderGeometry(r,r,h,low?10:18);a.add(geo,m,matrix(p,rot),!low);geo.dispose();
@@ -55,8 +55,8 @@ export function createCivilCar(T,{length=4.4,width=2,low=false,M}={}){
   // The actual RLH glazing has replaced the old flat window rectangles.
   box(M.dark,[.024,.52,.025],[.12,1.16,z+s*.018],[],.004);
   box(M.black,[length*.56,.022,.024],[0,.88,z+s*.017],[],.002);
-  box(M.steel,[.12,.022,.08],[L-.58,1.23,s*(W+.028)],[],.003);
-  box(M.dark,[.18,.13,.15],[L-.49,1.22,s*(W+.055)],[],.018);
+  box(M.steel,[.12,.022,.08],[L-.58,1.23,s*(W+(low?.008:.028))],[],.003);
+  box(M.dark,[.18,.13,.15],[L-.49,1.22,s*(W+(low?.012:.055))],[],.018);
   box(M.black,[.026,.20,.023],[.10,1.28,z+s*.024],[],.002);
   box(M.black,[.16,.13,.15],[L-.65,1.21,s*(W-.070)],[],.018);
  }
