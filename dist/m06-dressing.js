@@ -6,15 +6,26 @@
 // barrels, tyres and steam are their own instanced meshes. No dynamic light is added (the pooled lights stay in charge).
 import { DRESSING, AREAS } from './m06-layout.js?v=foundry-v2';
 import { loadBlenderModels } from './blender-models.js';
+import {createCargoContainer} from './m03-industrial-models.js';
+import {fitStaticProp} from './static-prop-fit.js';
 
 const TAU = Math.PI * 2;
+
+export function createFoundryContainerStack(T,o,M,low=false){
+ const root=new T.Group();root.name='M06 / pile de conteneurs ISO';
+ for(let i=0;i<2;i++){
+   const h=o.height/2,model=createCargoContainer(T,{length:o.hx*2,width:o.hz*2,height:h,M:{...M,galva:M.steel},body:i?M.graphite:M.rust,low});
+   root.add(fitStaticProp(T,model,{x:o.x,y:i*h,z:o.z,w:o.hx*2,d:o.hz*2,h},'M06 / conteneur verrouillé'));
+ }
+ return root;
+}
 
 export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
   let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const cyl = new Map(); // material → [x, y, z, radius, height]
   const addCyl = (m, x, y, z, r, h) => { if (!cyl.has(m)) cyl.set(m, []); cyl.get(m).push([x, y, z, r, h]); };
-  const deferred = [];
+  const deferred = [], tireInstances = [];
   const m4 = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), up = new T.Vector3(0, 1, 0);
 
   for (const o of DRESSING) {
@@ -32,7 +43,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
         piece(M.glass, x - .15, 2.1, z, hx * .8, .35, hz * 1.5, .08); piece(M.dark, x + hx * .9, .25, z + hz * .8, .5, .5, .1);
         break;
       }
-      case 'tires': for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + rnd(), px = x + Math.cos(a) * .6, pz = z + Math.sin(a) * .6; for (let k = 0; k < 4; k++) addCyl(M.black, px, k * .32, pz, .52, .32); } break;
+      case 'tires': for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + rnd(), px = x + Math.cos(a) * .6, pz = z + Math.sin(a) * .6; for (let k = 0; k < 4; k++) tireInstances.push([px,k*.32+.16,pz]); } break;
       case 'mast':
         piece(M.dark, x, 0, z, 1.1, .4, 1.1); piece(M.steel, x, .4, z, .28, 11.4, .28); piece(M.dark, x, 11.5, z, 3.2, .35, .5, .5); piece(M.steel, x, 11, z, .5, .5, .5);
         for (let i = 0; i < 4; i++) piece(M.ledWhite, x + (i - 1.5) * .7 * Math.cos(.5), 11.85, z + (i - 1.5) * .7 * Math.sin(.5), .5, .45, .12, .5);
@@ -45,9 +56,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
       case 'cabinet-row':
         for (let i = 0; i < 3; i++) { const cx = x + (i - 1) * (hx * 2 / 3); piece(M.graphite, cx, 0, z, hx * 2 / 3 - .06, 2.2, hz * 2); piece(M.dark, cx, .6, z + hz + .01, hx * 2 / 3 - .3, 1.3, .03); for (let k = 0; k < 4; k++) piece(k % 2 ? M.ledBlue : M.ledYellow, cx - .35 + k * .22, 1.9, z + hz + .02, .08, .08, .03); }
         break;
-      case 'container-stack':
-        for (let k = 0; k < 2; k++) { const m = k ? pick([M.graphite, M.rust]) : pick([M.rust, M.corrugated]); box(m, x - hx, x + hx, k * 2.7, k * 2.7 + 2.7, z - hz, z + hz); for (let r = 0; r < 9; r++) piece(M.dark, x - hx + .3 + r * (hx * 2 - .6) / 8, k * 2.7 + .1, z + hz + .01, .05, 2.5, .02); }
-        break;
+      case 'container-stack': rnd();rnd();add(createFoundryContainerStack(T,o,M,low)); break;
       case 'server': { // coordination monoliths of the N-08: dark slabs ribbed with LED columns
         const along = hx >= hz, w = along ? hx * 2 : hz * 2, d = along ? hz * 2 : hx * 2, ry = along ? 0 : Math.PI / 2, h = o.height;
         piece(M.black, x, 0, z, along ? w : d, .3, along ? d : w); piece(M.graphite, x, .3, z, along ? w - .1 : d - .1, h - .5, along ? d - .1 : w - .1); piece(M.dark, x, h - .2, z, along ? w + .1 : d + .1, .25, along ? d + .1 : w + .1);
@@ -133,6 +142,15 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
     const mesh = new T.InstancedMesh(geo, m, list.length);
     list.forEach(([x, y, z, r, h], i) => mesh.setMatrixAt(i, m4.compose(p.set(x, y + h / 2, z), q.identity(), s.set(r, h, r))));
     mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh); stats.instances += list.length;
+  }
+
+  // Hollow tyre carcasses, shared mesh; no solid black cylinders.
+  if(tireInstances.length){
+    const geometry=new T.TorusGeometry(.36,.16,low?6:10,low?12:24);
+    geometry.rotateX(-Math.PI/2);
+    const mesh=new T.InstancedMesh(geometry,M.black,tireInstances.length);
+    tireInstances.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,m4.makeTranslation(x,y,z)));
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;add(mesh);stats.instances+=tireInstances.length;
   }
 
   // ---------- Steam leaking from the pipe runs ----------
