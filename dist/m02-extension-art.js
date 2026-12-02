@@ -24,6 +24,7 @@ import {createFunctionalProp} from './functional-props.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m02-extension-layout.js';
+import {finishM02Floors} from './m02-floor-finish.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 
 const TAU = Math.PI * 2;
@@ -102,6 +103,16 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   M.clinicFloor=pbr(L9('worn_tile_floor'),{tile:2.35,color:0xc6cec5,roughness:.94,label:'dallage sanitaire mat'});
   M.vaultFloor=pbr(L9('anti_skid_tiles'),{tile:1.6,color:0x929a9e,roughness:.92,label:'dalles antidérapantes du coffre'});
   M.dockFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
+  const pavement={diff:'./assets/cc0-m17/pavement_05_diff_512.jpg',nor:'./assets/cc0-m17/pavement_05_nor_512.jpg',rough:'./assets/cc0-m17/pavement_05_rough_512.jpg'};
+  M.forecourt=pbr(pavement,{tile:2.6,color:0xb8c1c3,roughness:.91,label:'pavés de basalte du parvis',phys:{clearcoat:.22,clearcoatRoughness:.65}});
+  M.aggregate=pbr({diff:'./assets/cc0/gravel_embedded_concrete_diff_512.jpg'},{tile:1.55,color:0xa9a89a,roughness:.97,label:'béton de reprise du marché'});
+  M.clinicEdge=flat(0x35636a,.84,.03,{name:'soudure du revêtement sanitaire'});
+  M.clinicVinyl=pbr(CC('concrete_floor'),{tile:3.2,color:0xaed1c3,roughness:.96,label:'vinyle sanitaire mat'});
+  M.helixFloor=pbr(L9('worn_tile_floor'),{tile:1.65,color:0xbbc5c6,roughness:.87,label:'céramique du contrôle HELIX',phys:{clearcoat:.38,clearcoatRoughness:.52}});
+  M.servicePlate=pbr(L9('metal_plate'),{tile:.86,color:0x9ca7a9,roughness:.79,metalness:.48,label:'plaque de visite vissée'});
+  M.trenchFrame=flat(0x20272a,.96,.29,{name:'fonte du caniveau'});
+  M.trackConcrete=pbr(CC('concrete_floor'),{tile:2.1,color:0x4e5655,roughness:.98,label:'béton marqué par les convois'});
+  M.dockSafety=flat(0x9f742f,.97,.04,{name:'peinture passée du quai'});
   // Shared physical surface channels for close-up furniture and equipment.
   for (const [keys,kind] of [
     [['wood','woodDark'],'wood'],[['fabric','blanket','sheet','tarp','tarpAmber'],'fabric'],
@@ -275,7 +286,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   function buildRooms() {
     for (const r of ROOMS) {
       // Street rooms lie over the street's own ground and asphalt (y ≤ .007).
-      floorRect(FLOOR[r.look] || M.slab, r.x1, r.x2, r.z1, r.z2, r.look === 'street' ? .02 : .004);
+      floorRect((r.id==='parvis'?M.forecourt:FLOOR[r.look]) || M.slab, r.x1, r.x2, r.z1, r.z2, r.look === 'street' ? .02 : .004);
       if (!roofed(r)) continue;
       if (r.look === 'market') {
         // Covered market: a steel roof on trusses, a long skylight the HELIX scouts come through.
@@ -288,9 +299,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
-    // Runoff on the threshold and the forecourt: dark wet patches and a gutter.
-    for (const [x, z, w, d] of [[-4, 76, 5, 2.2], [6, 78.4, 3, 1.4], [-6, -78, 4, 2.4], [5, -80, 3.4, 1.2]]) piece(M.water, x, .021, z, w, .004, d, rng());
-    piece(M.grid, -1, .022, 79.4, 20, .006, .4); piece(M.grid, -1, .022, -76, 20, .006, .4);
+    // Low, irregular wet edges; not rectangular props across the walkable route.
+    for(const [x,z,w,d] of [[-4,76,3.5,1.1],[6,78.4,2.4,.85],[-6,-78,2.6,1.1],[5,-80,2.05,.8]]){
+      const shape=new T.Shape(), wetSeed=seeded(Math.floor(rng()*0xffffffff));
+      for(let i=0;i<11;i++){const a=i/11*TAU,r=.74+wetSeed()*.26,u=Math.cos(a)*w*.5*r,v=Math.sin(a)*d*.5*r;i?shape.lineTo(u,v):shape.moveTo(u,v);}
+      shape.closePath();const mesh=new T.Mesh(new T.ShapeGeometry(shape),M.water);
+      mesh.position.set(x,.023,z);mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;add(mesh);
+    }
+    stats.floorFinish=finishM02Floors({M,floorRect,piece,low});
     // Upper floors of the transit tower above the lobby, so the street sees a tower.
     box(M.helixBlack, -14, 14, 8.3, 30, -94, -82.2, { skip: ['bottom'] });
     for (let y = 10; y < 30; y += 3) piece(M.helix, 0, y, -82.15, 27.6, .06, .04);
@@ -432,7 +448,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         piece(M.glass,x1-.01,.15,o.z,.02,h-.24,d-.12);break;
       }
       case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
-      case 'radio-rack': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 8; k++) piece(k % 3 ? M.amber : M.green, x1 - .01, .5 + k * .2, o.z + (k % 2 ? .4 : -.4), .01, .04, .12); break;
+      case 'radio-rack': cabinet(o,w,d,'radio'); break;
       case 'console': {
         box(M.plate, x1, x2, 0, h - .05, z1, z2); piece(M.dark, o.x, h - .05, o.z, w, .05, d);
         for (const k of [-1, 1]) details.computer({x: o.x + k * .9, y: h, z: o.z, scale: .82, kind: 'radio', power: 'enclave'});
@@ -450,11 +466,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       case 'security-desk': box(M.helixWhite, x1, x2, 0, h, z1, z2); piece(M.helixBlack, o.x, h, o.z, w + .1, .05, d + .1); piece(M.helix, o.x, h * .5, z2 + .01, w - .4, .06, .01);
         sign(helixLogo('#0b0d10'), o.x, h * .5 + .25, z2 + .02, 0, 1.2, .6); details.computer({x: o.x, y: h + .05, z: o.z, scale: .9, kind: 'helix', power: 'tower'}); break;
       case 'planter': box(M.helixWhite, x1, x2, 0, h, z1, z2); details.planting(o); break;
-      case 'servers': {
-        box(M.helixBlack, x1, x2, 0, h, z1, z2);
-        for (const face of [x1 - .01, x2 + .01]) for (let k = 0; k < 14; k++) piece(k % 5 ? M.cyan : M.helix, face, .3 + (k % 7) * .32, o.z - o.hz + .5 + Math.floor(k / 7) * (d - 1), .01, .03, .5);
-        break;
-      }
+      case 'servers': cabinet(o,w,d,'helix'); break;
       case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['MANIFESTE · CONVOI 02', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
       case 'truck': vehicle(o); break;
       case 'crates': for (let k = 0; k < 4; k++) {
@@ -466,6 +478,32 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         }
         sign(signTex(['ARCHIVES 2189', 'FRAGILE · HELIX'], { bg: '#e9ecee', fg: '#0b0d10', w: 256, h: 128 }), o.x, h * .5, z2 + .02, 0, .8, .4); break;
       default: break;
+    }
+  }
+
+  // Bolted electrical cabinets: inset rails, removable faces, distinct rack fronts
+  // and a free air gap below. The cabinet stays inside its existing collision envelope.
+  function cabinet(o,W,D,kind){
+    const isRadio=kind==='radio', bays=isRadio?3:Math.max(3,Math.floor(D/.92));
+    const {x,z,height:h}=o,side=isRadio?-1:1;
+    const frame=isRadio?M.paintedMetal:M.helixBlack;
+    const front=x+side*(W*.5-.035), inner=x+side*(W*.5-.082);
+    const far=x-side*(W*.5-.026);
+    piece(M.dark,x,.045,z,W*.90,.18,D*.91);
+    piece(frame,x,h-.115,z,W,.108,D);
+    piece(frame,far,.175,z,.046,h-.35,D-.04);
+    piece(M.black,x,.2,z,W*.64,h-.48,D-.10);
+    for(const end of [-1,1])piece(frame,x,.159,z+end*(D*.5-.043),W-.025,h-.28,.086);
+    for(let i=0;i<bays;i++){
+      const dz=D/bays,zz=z-D/2+dz*(i+.5);
+      if(i)piece(M.steel,front,.14,zz-dz*.5,.034,h-.27,.026);
+      for(let j=0;j<(isRadio?4:5);j++){
+        const bottom=.34+j*(h-.55)/(isRadio?4:5), face=j%2?M.plate:M.dark;
+        piece(face,inner,bottom,zz,.062,isRadio?.29:.31,dz-.11);
+        piece(M.steel,front,bottom+.056,zz-dz*.32,.052,.025,Math.min(.10,dz*.17));
+        piece(isRadio?M.amber:(i+j)%5?M.cyan:M.helix,front,bottom+.18,zz+dz*.30,.024,.021,.036);
+        for(let vent=0;vent<(low?2:4);vent++)piece(M.black,front,bottom+.08+vent*.034,zz,.019,.013,dz*.41);
+       }
     }
   }
 
