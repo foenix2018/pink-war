@@ -429,13 +429,31 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
           for(const q of [-1,1])part(M.steel,q*.156,.020,z,.048,.009,.54);
         }
         break;}
-      case 'console-row': {
-        const count=Math.max(1,Math.round(w/2.4)),span=w/count;
+      case 'console-row': case 'desk': {
+        // Video-surveillance workstations face open aisles. All structural pieces stay inside the given hull.
+        const count=o.kind==='desk'?3:Math.max(1,Math.round(w/2.4)),span=w/count;
         for(let k=0;k<count;k++){
-          const p=createFunctionalProp(T,'console',{w:span*.94,d:d*.94,h,low,M});
-          p.position.set(x1+(k+.5)*span,0,o.z);add(p);
-        }break;}
-      case 'desk': {const p=createFunctionalProp(T,'console',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
+          const x=x1+(k+.5)*span,wide=span*.90;
+          for(const side of [-1,1]){
+            piece(M.steel,x+side*wide*.39,.04,o.z,.095,h*.68,d*.63);
+            piece(M.graphite,x+side*wide*.39,0,o.z,.24,.055,d*.73);
+          }
+          piece(M.graphite,x,h*.23,o.z-d*.34,wide*.81,h*.50,.16);
+          piece(M.panel,x,h*.68,o.z,wide,h*.067,d*.87);
+          piece(M.steel,x,h*.70,o.z+d*.42,wide,.045,.086);
+          piece(M.graphite,x,h*.745,o.z+d*.20,wide*.54,.043,d*.23);
+          for(let i=0;i<5;i++)piece(M.steel,x+(i-2)*wide*.082,h*.781,o.z+d*.22,wide*.043,.013,.047);
+          for(const side of [-1,1]){
+            const sx=x+side*wide*.235;
+            piece(M.steel,sx,h*.746,o.z-d*.17,.08,h*.08,.14);
+            piece(M.dark,sx,h*.82,o.z-d*.19,wide*.44,h*.166,.086);
+            piece(M.screen,sx,h*.849,o.z-d*.145,wide*.379,h*.109,.014);
+            piece(M.ledBlue,sx+wide*.157,h*.823,o.z-d*.143,.028,.012,.014);
+          }
+          piece(M.dark,x-wide*.35,h*.23,o.z+d*.22,wide*.25,h*.40,d*.31);
+          for(let i=0;i<(low?3:6);i++)piece(M.plate,x-wide*.35,h*.40+i*.042,o.z+d*.383,wide*.17,.014,.026);
+        }
+        break;}
       case 'drone-rack': {
         // Frames and articulated quadrotor silhouettes instead of solid boxes.
         for(const dx of [-w*.43,w*.43])for(const dz of [-d*.46,d*.46])piece(M.steel,o.x+dx,0,o.z+dz,.09,h,.09);
@@ -592,6 +610,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       signs.mounted(['QUAI '+String(i+2).padStart(2,'0')], {color:'#ffc890',w:1.55,h:.26,x,y:5.27,z:94.71,yaw:Math.PI});
     }
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
+    signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
     signs.mounted(['ASSEMBLAGE JANUS','LIGNE A · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:19.97,yaw:Math.PI});
     signs.mounted(['ASSEMBLAGE JANUS','LIGNE B · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:55.97,yaw:Math.PI});
   }

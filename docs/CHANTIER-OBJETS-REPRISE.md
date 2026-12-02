@@ -83,3 +83,9 @@ Base : `6666bfe` (ateliers). Huit baies autour du noyau : faces de service tourn
 Deux angles capturés dans la mission, GHJU/FPS, WebGL bas, 1140 × 705 : baie est (38, 3,8) et baie nord (13,5, -17). Les 40 tests M08, acoustique et collisions passent. Aucune mise en production ni validation sur un iPhone ou un Quest physique.
 
 Suite : salle de surveillance, puis archives HELIX. Continuer par lots et livrer les comparatifs dès qu’ils sont vérifiés dans le moteur.
+
+### M08 — Salle de surveillance JANUS
+
+Base : `f781235`. Deux rangées de consoles et bureau du chef de salle rééquipés : châssis ouverts, écrans individuels sur supports, claviers, caissons ventilés. Les faces de travail donnent sur les allées. L’interrupteur de surveillance et son état, les colliders et les accès ne changent pas.
+
+Vérification : salle chargée dans la mission WebGL en qualité basse, angle des rangées depuis (-76, -21), GHJU FPS. Les 40 tests M08, acoustique et collisions passent. Aucune mise en production.
