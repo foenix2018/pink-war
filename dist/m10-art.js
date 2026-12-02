@@ -110,7 +110,23 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   panel.position.set(0,d.height*.17,.168);leaves[0].leaf.add(panel);physicalDoorSigns.push(panel);
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});}
+ // Reuse the actual room hardware instead of putting a second pedestal in front of it.
+ const integratedKinds={laboratoires:'terminal laboratoire',archives:'terminal archives',confinement:'terminal confinement',extraction:'terminal extraction'};
+ const integratedLamps=[];
+ for(const it of L.INTERACTIONS){
+  if(it.id==='security')continue; // original reception desk, setConsole('securite') controls its lamp.
+  const fixture=L.FIXTURES.find(f=>f.kind===integratedKinds[it.id]);
+  if(fixture){
+   const parts=new Assembly(),x=fixture.x-.28,y=fixture.y+1.052,z=fixture.z+.219;
+   const body=bevelBox(.21,.105,.052,.016,1);
+   parts.add(body,seal,matrix([x,y,z]),false);body.dispose();finishDoor(parts,root);
+   const material=glow.clone();material.color.setHex(0x526275);
+   const geo=bevelBox(.137,.042,.022,.009,1);doorGeometry.add(geo);
+   const lamp=mesh(geo,material,[x,y,z+.03]);lamp.name='Voyant intégré / '+it.id;lamp.userData.keepDynamic=true;
+   integratedLamps.push(material);markers.set(it.id,{ring:lamp,done:false,available:false});continue;
+  }
+  const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});
+ }
  // The bureau screen has a native WGSL scan mask, rather than an unlit solid rectangle.
  let holo=null;
  if(webgpu){const{uv,sin,color,mix}=T.TSL,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});const scan=sin(uv().y.mul(250).sub(clock.mul(5))).mul(.5).add(.5);m.colorNode=mix(color(0x032334),color(0x56b9d6),scan);m.opacityNode=scan.mul(.10).add(.07);holo=mesh(new T.PlaneGeometry(9.2,4.6),m,[0,15.1,-56.57]);holo.name='HELIX / écran de liaison WebGPU';}
@@ -177,6 +193,6 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
   stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
-  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

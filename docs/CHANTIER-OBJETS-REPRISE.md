@@ -146,3 +146,10 @@ Consigne d’Antony : un niveau à fond avant de passer au suivant ; WebGPU en p
 
 ### Contrôle clavier M10
 Espace ne déclenche plus de tir. Avant/après dans le jeu au même point de l’héliport : 23 munitions après un saut avant le correctif, 24 après. En tenue 1, saut simple ; avec la tenue 2 activée pour le banc d’essai, double saut fonctionnel sans consommation de munitions. Le clic de tir et les règles de déverrouillage d’armure sont conservés.
+
+### Terminaux intégrés et revue des huit secteurs
+Le poste de sécurité utilise la console d’accueil existante. Aux laboratoires, aux archives, au confinement et à l’extraction, le voyant d’objectif est intégré au terminal du décor. Retrait des bornes d’objectif redondantes à ces cinq endroits, sans déplacer les volumes de collision ni les zones d’interaction. Le test M10 atteint chaque console par son côté de service et valide la progression.
+
+Revue visuelle du rendu WebGPU natif (adaptateur logiciel de Chromium) : héliport et accès, esplanade, sécurité, laboratoires, liaison Kessler, archives, confinement, quai d’extraction. Le balisage circulaire conservé sur le quai est un marquage de l’aire de pose, pas un déclencheur d’objectif. Les captures WebGL avant/après sont prises en jeu au poste de sécurité et aux archives avec les mêmes caméras.
+
+Tests : 19 réussis sur les suites M10, géométrie/bornes M09 et audio d’ambiance. Parcours des huit objectifs contrôlé avec les outils de test du jeu sur navigateur de bureau WebGPU et WebGL, et sur profil tactile émulé WebGL. Saut clavier et tactile contrôlés, sans décompte de munitions. Cette revue logicielle ne mesure pas les performances sur appareils physiques. Safari iPhone et Quest/WebXR ne sont pas certifiés ; aucune publication en production.
