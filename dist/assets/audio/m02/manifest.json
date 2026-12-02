@@ -1,0 +1,21 @@
+[
+  {
+    "id": "m02-water-filter-01",
+    "title": "Bubbles",
+    "author": "brunoboselli",
+    "source": "https://freesound.org/people/brunoboselli/sounds/782992/",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-11-30",
+    "archiveRevision": "ff06314c6f7aa9364350bbc32ab00d6a41a06544",
+    "original": "bubbling.ogg",
+    "originalSha256": "cea5bd3775488959b7bb6b8bca21541ebe663381be826f4e0d62c48b2fafe911",
+    "changes": "Copie intermédiaire ScarKy0. Filtrage 150–2700 Hz, +5 dB, fondu 180 ms, AAC mono 24 kHz à 48 kbit/s.",
+    "file": "dist/assets/audio/m02/filter-water.m4a",
+    "sha256": "676fc685cc300f2fc948c0799f10948248e1416f155c26ca90e93d87a3a6f843",
+    "category": "ambiance locale",
+    "variants": [],
+    "status": "Décodage, panoramique et arrêt à la sortie vérifiés sous Chromium. Écoute sur les appareils cibles à compléter.",
+    "redistribution": "CC0 1.0 autorise la redistribution de la source et de ses adaptations."
+  }
+]

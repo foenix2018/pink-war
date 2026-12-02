@@ -48,7 +48,9 @@ export function createFPSChapter(T,parent,{chapter,obstacles=[],areas=[],low=fal
  const box=(s,p,m=M.paint)=>part(bevelBox(...s,Math.min(.025,...s.map(v=>v*.15)),1),m,p);
  // These exact volumes also exist in every authoritative collision rebuild.
  for(const o of obstacles.filter(o=>o.kind==='fps-cover')){const model=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,compact:true,M});model.position.set(o.x,o.y||0,o.z);model.updateMatrixWorld(true);model.traverse(p=>{if(p.isMesh){a.add(p.geometry,p.material,p.matrixWorld,false);p.geometry.dispose();}});stat.coverModels++;}
- const stations=[],walls=obstacles.filter(o=>!o.door&&!o.gate&&!o.walkableSurface&&o.height>2.6&&Math.min(o.hx,o.hz)<1.8&&Math.max(o.hx,o.hz)>2);
+ const stations=[],walls=obstacles.filter(o=>
+  (chapter!=='m02' || !o.extension || o.kind==='wall') && !o.door && !o.gate && !o.walkableSurface &&
+  o.height>2.6 && Math.min(o.hx,o.hz)<1.8 && Math.max(o.hx,o.hz)>2);
  for(const region of areas){if(stations.length>=32)break;const cx=(region.x1+region.x2)/2,cz=(region.z1+region.z2)/2,floor=region.floor??region.height??0;
   const near=walls.map(o=>{const thinX=o.hx<o.hz,nx=thinX?Math.sign(cx-o.x):0,nz=thinX?0:Math.sign(cz-o.z),x=thinX?o.x+nx*(o.hx+.055):Math.max(o.x-o.hx+1.4,Math.min(o.x+o.hx-1.4,cx)),z=thinX?Math.max(o.z-o.hz+1.4,Math.min(o.z+o.hz-1.4,cz)):o.z+nz*(o.hz+.055);return {o,x,z,nx,nz,d:Math.hypot(x-cx,z-cz)};}).filter(p=>p.x>=region.x1-.4&&p.x<=region.x2+.4&&p.z>=region.z1-.4&&p.z<=region.z2+.4&&Math.abs((p.o.y||0)-floor)<.3).sort((a,b)=>a.d-b.d);
   let count=0;for(const p of near){if(count>=2)break;if(stations.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<4))continue;const y=floor+Math.min(3.6,(region.ceiling||region.roof||p.o.height)-.45);if(y<floor+2)continue;const index=stations.length;

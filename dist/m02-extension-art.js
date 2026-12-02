@@ -6,6 +6,7 @@ import {createLightShafts} from './light-shafts.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createEnclaveLife} from './m02-enclave-life.js';
+import {createM02EnclaveEquipment,isTreatmentTable} from './m02-enclave-equipment.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
@@ -83,6 +84,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     grid: pbr(L9('rusty_metal_grid'), { tile: 1.5, color: 0x9d8f80, metalness: .5, label: 'caillebotis' }),
     shutter: pbr(L9('rusted_shutter'), { tile: 3, color: 0xbfc9cc, metalness: .3, label: 'rideau métallique' }),
     rust: pbr(L9('green_metal_rust'), { tile: 2.5, color: 0x8aa59a, metalness: .45, label: 'acier vert' }),
+    filterPaint: pbr(L9('green_metal_rust'), { tile: .82, color: 0xb7c7ab, roughness: .89, metalness: .32, label: 'émail industriel de l’enclave' }),
     corrugated: pbr(CC('corrugated_iron'), { tile: 2, color: 0x8e979a, metalness: .5, label: 'bac acier', phys: { clearcoat: .15, clearcoatRoughness: .55 } }),
     paintedMetal: pbr(CC('rusty_painted_metal'), { tile: 2, color: 0xb9c2c0, metalness: .4, label: 'métal peint', phys: { clearcoat: .35, clearcoatRoughness: .4 } }),
     // HELIX Security: black, industrial white, safety red.
@@ -97,6 +99,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
 
   // Separate concrete treatments using the existing local Poly Haven scans.
   // The vault is dry and cool; the dock has worn, darker concrete. Shared texture cache, separate materials.
+  M.clinicFloor=pbr(L9('worn_tile_floor'),{tile:2.35,color:0xc6cec5,roughness:.94,label:'dallage sanitaire mat'});
   M.vaultFloor=pbr(L9('anti_skid_tiles'),{tile:1.6,color:0x929a9e,roughness:.92,label:'dalles antidérapantes du coffre'});
   M.dockFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
   // Shared physical surface channels for close-up furniture and equipment.
@@ -268,7 +271,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
-  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.tile, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.vaultFloor, dock: M.dockFloor };
+  const FLOOR = { street: M.asphalt, market: M.floorTile, clinic: M.clinicFloor, corridor: M.dirtyTile, radio: M.slab, lift: M.grid, lobby: M.antiSkid, vault: M.vaultFloor, dock: M.dockFloor };
   function buildRooms() {
     for (const r of ROOMS) {
       // Street rooms lie over the street's own ground and asphalt (y ≤ .007).
@@ -356,6 +359,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     }
   }
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
+  const equipment=createM02EnclaveEquipment(T,root,{M,low:low||compact,sign,signTex});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
   function dress(o) {
     if(o.kind==='fps-cover')return;
@@ -364,7 +368,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     // Reuse physically distinct functional props across the whole game.
     // The obstacle/layout object remains the authority for physics and objectives.
     const replacements={bed:'bed',desk:'desk','radio-rack':'rack',
-      console:'console',batteries:'batteries','security-desk':'security-desk',
+      console:'console','security-desk':'security-desk',
       servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate-stack',school:'desk',barricade:'security-barricade'};
     const type=replacements[o.kind];
     if(type){
@@ -417,12 +421,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         bedding.position.set(0,0,-d*.1);tent.add(bedding);break;
       }
       case 'kitchen': box(M.steel, x1, x2, 0, h, z1, z2); for (const k of [-1, 0, 1]) { cylinder(M.dark, o.x + k * 1.6, h + .22, o.z, .32, .44, { segments: 14 }); } piece(M.amber, o.x - 1.6, h - .02, z1 - .01, .5, .06, .01); break;
-      case 'tank': {
-        // The purifier the sibling repaired: tank, filter column, a new copper pipe from the Ligne 9 pumps.
-        cylinder(M.paintedMetal, o.x, h / 2, o.z, o.hx, h, { segments: 20 }); cylinder(M.steel, o.x - o.hx - .3, 1.1, o.z + .4, .18, 2.2);
-        cylinder(flat(0xb86b3c, .35, .9), o.x - o.hx - .1, 1.6, o.z - .5, .05, 2, { axis: 'x' });
-        sign(signTex(['EAU POTABLE', 'FILTRE RÉPARÉ · 07'], { bg: '#0f5a6a', fg: '#e8fbff', w: 256, h: 128 }), o.x - o.hx - .02, 1.5, o.z, -Math.PI / 2, .8, .4); break;
-      }
       case 'barricade': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = 0; k < 4; k++) piece(M.helixRed, x1 + .3 + k * (w - .6) / 3, h * .4, z2 + .01, .5, .12, .01); break;
       case 'school': box(M.wood, x1, x2, 0, h, z1, z2); for (let k = 0; k < 3; k++) piece(k % 2 ? M.rose : M.cyan, o.x, h, z1 + .3 + k * .9, .2, .04, .05); break;
       case 'bed': box(M.steel, x1, x2, .3, h - .2, z1, z2); piece(M.sheet, o.x, h - .2, o.z, w - .1, .2, d - .1); for (const sx of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z, .05, .3, d); piece(M.steel, x1 + .1, 0, z1 - .2, .04, 1.8, .04); break;
@@ -440,7 +438,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         for (const k of [-1, 1]) details.computer({x: o.x + k * .9, y: h, z: o.z, scale: .82, kind: 'radio', power: 'enclave'});
         break;
       }
-      case 'batteries': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 4; k++) piece(M.helixRed, x1 + .2 + k * (w - .4) / 3, h, o.z, .14, .08, .14); break;
       case 'scanner': {
         // Keep the animated HELIX scanner curtain and only replace the physical frame.
         const portal=createFunctionalProp(T,'scanner',{w,d,h,low,M});
@@ -460,12 +457,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       }
       case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['MANIFESTE · CONVOI 02', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
       case 'truck': vehicle(o); break;
-      case 'container': {
-        box(M.rust, x1, x2, 0, h, z1, z2); for (let k = 0; k < 12; k++) piece(M.dark, x1 - .01, .1, z1 + .2 + k * (d - .4) / 11, .02, h - .2, .04);
-        sign(signTex(['C-3', 'CONVOI 03'], { bg: '#e9ecee', fg: '#c1121f', w: 256, h: 128 }), x1 - .02, 2, o.z, -Math.PI / 2, 1.2, .6);
-        // Hands knocking from inside: a faint warm light through the air vents.
-        for (const z of [o.z - 1, o.z + 1]) piece(M.amber, x1 - .02, h - .4, z, .01, .1, .4); break;
-      }
       case 'crates': for (let k = 0; k < 4; k++) {
           const cx = o.x + (k % 2 - .5) * o.hx, base = Math.floor(k / 2) * h / 2, cw = o.hx * .95, ch = h / 2 - .02;
           piece(k % 2 ? M.helixWhite : M.plate, cx, base, o.z, cw, ch, d - .1);
@@ -474,13 +465,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
           piece(M.plate, cx, base + ch * .18, z2 - .025, cw * .25, .025, .025);
         }
         sign(signTex(['ARCHIVES 2189', 'FRAGILE · HELIX'], { bg: '#e9ecee', fg: '#0b0d10', w: 256, h: 128 }), o.x, h * .5, z2 + .02, 0, .8, .4); break;
-      case 'control-post':
-        box(M.helixBlack, x1, x2, 0, h, z1, z2);
-        piece(M.steel, o.x, h - .08, o.z, w + .03, .08, d + .03);
-        piece(M.screenOff, o.x, h + .002, o.z, w * .78, .025, d * .72);
-        piece(M.helix, o.x, h + .028, o.z - d * .12, w * .55, .01, d * .18);
-        for (const sx of [-1, 1]) piece(M.helixWhite, o.x + sx * w * .35, .16, z2 + .01, .035, h * .55, .02);
-        break;
       default: break;
     }
   }
@@ -525,7 +509,12 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   function buildDevices(obstacles) {
     let seed = 23;
     for (const it of INTERACTIONS) {
-      const at = nearestFace(obstacles, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group(); g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
+      const at = nearestFace(obstacles, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 };
+      if (it.id === 'commande-quai' && equipment.dockControl) {
+        devices.set(it.id, { it, control: equipment.dockControl, done: false, available: false, turn: 0 });
+        continue;
+      }
+      const g = new T.Group(); g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
       const part = (m, sx, sy, sz, px, py, pz) => { const mesh = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); mesh.position.set(px, py, pz); g.add(mesh); stats.meshes++; return mesh; };
       const lamp = new T.Mesh(new T.BoxGeometry(.07, .07, .04), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); g.add(lamp);
       const table = at.o && ['desk', 'console', 'security-desk', 'terminal', 'kitchen', 'school', 'crates', 'batteries'].includes(at.o.kind);
@@ -533,11 +522,11 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       if (it.id === 'manivelle') { part(M.plate, .4, .5, .2, 0, 1.2, .1); const wheel = new T.Mesh(new T.TorusGeometry(.26, .03, 6, 20), M.helixRed); wheel.position.set(0, 1.2, .3); g.add(wheel); moving = wheel; part(M.steel, .04, .04, .3, .2, 1.2, .35); lamp.position.set(.25, 1.6, .22); }
       else if (it.id === 'doc-dessins') { const b = new T.Mesh(new T.PlaneGeometry(.9, .68), new T.MeshStandardMaterial({ map: drawingTex, roughness: .9 })); b.position.set(0, 1.2, .02); g.add(b); lamp.position.set(.5, .9, .03); }
       else if (it.id === 'badge') { part(M.helixWhite, .1, .02, .15, 0, at.top + .01, -.2); part(M.helix, .1, .021, .03, 0, at.top + .012, -.25); lamp.position.set(.2, at.top + .03, -.2); lamp.scale.setScalar(.5); }
-      else if (it.id === 'lecteur' || it.id === 'commande-quai') { control=createModernSwitch(T,g,{y:1.4,z:.06,scale:.7,variant:switchVariant(it.id),id:it.id,label:it.id==='lecteur'?'IDENTIFICATION':'COMMANDE DU QUAI',onLabel:it.id==='lecteur'?'ACCÈS VALIDÉ':'QUAI OUVERT',low});lamp.visible=false; }
+      else if (it.id === 'lecteur') { control=createModernSwitch(T,g,{y:1.4,z:.06,scale:.7,variant:switchVariant(it.id),id:it.id,label:'IDENTIFICATION',onLabel:'ACCÈS VALIDÉ',low});lamp.visible=false; }
       else if (it.id === 'radio') { part(M.dark, .7, .4, .4, 0, at.top + .2, -.2); part(M.amber, .3, .07, .01, -.1, at.top + .28, .005); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, 1, 4), M.steel); ant.position.set(.25, at.top + .9, -.25); g.add(ant); lamp.position.set(.25, at.top + .35, .01); }
-      else if (it.id === 'batterie') { const cable = new T.Mesh(new T.CylinderGeometry(.025, .025, 1.2, 6), M.helixRed); cable.rotation.z = Math.PI / 2; cable.position.set(0, at.top + .1, -.3); g.add(cable); moving = cable; lamp.position.set(.3, at.top + .1, -.3);
-        // Modern electrical control, while keeping the existing physical cable and mission interaction.
-        control=createModernSwitch(T,g,{x:.52,y:1.42,z:.08,scale:.58,variant:'breaker',id:it.id,label:'BANC DE BATTERIES',onLabel:'RACCORDÉ',offLabel:'HORS CIRCUIT',low});lamp.visible=false;
+      else if (it.id === 'batterie') {
+        control=createModernSwitch(T,g,{y:.905,z:.024,scale:.38,variant:'breaker',id:it.id,label:'BANC DE BATTERIES',onLabel:'RACCORDÉ',offLabel:'HORS CIRCUIT',low});
+        lamp.visible=false;
       }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|REGARDER|CONSULTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
@@ -556,9 +545,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     const blink = .5 + .5 * Math.sin(t * 5);
     for (const v of devices.values()) {
       v.control?.setState(v.done,{available:v.available,dt});
-      v.lamp.material.color.set(v.done ? 0x3dff8a : v.it.log ? (blink > .3 ? 0xfff2c8 : 0x6a6250) : v.available ? (blink > .5 ? 0xffb35c : 0x5a3a14) : 0x2a1a10);
+      v.lamp?.material.color.set(v.done ? 0x3dff8a : v.it.log ? (blink > .3 ? 0xfff2c8 : 0x6a6250) : v.available ? (blink > .5 ? 0xffb35c : 0x5a3a14) : 0x2a1a10);
       if (v.it.id === 'manivelle' && crank) v.moving.rotation.z -= dt * 4;
-      else if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id === 'manivelle') v.moving.rotation.z = -v.turn * TAU; else if (v.it.id === 'batterie') v.moving.position.y -= dt * .05; else v.moving.material = M.green; }
+      else if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id === 'manivelle') v.moving.rotation.z = -v.turn * TAU; else v.moving.material = M.green; }
     }
   }
 
@@ -635,10 +624,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     build(obstacles) {
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
       placeFixtures(); buildRooms(); buildWalls(obstacles);
-      for (const o of obstacles) if (o.extension) { dress(o); details.accessories(o); }
+      for (const o of obstacles) if (o.extension && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); livedIn.build(obstacles); life.build();clinic.finish();
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); equipment.finish(); livedIn.build(obstacles.filter(o=>!isTreatmentTable(o))); life.build();clinic.finish();
       cc0Interior=installInteriorAssets(T,root,{low:low||compact});
       fpsChapter=createFPSChapter(T,root,{chapter:'m02',obstacles:obstacles,areas:ROOMS,low,webgpu,worldFx});
     },
@@ -671,9 +660,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     },
     setDoor(id, state) { const d = doors.get(id); if (!d) return; d.state = state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; },
     syncDoors(opened=[]){const set=new Set(opened);for(const [id,door] of doors){const state=door.d.open?'auto':set.has(id)?'open':'closed';if(door.state!==state){door.state=state;if(state==='closed')door.open=0;}}},
-    setPower(zone, on) { power[zone] = !!on; },
+    setPower(zone, on) {
+      const active=!!on;
+      if (power[zone] === active) return;
+      power[zone]=active;
+      if (zone === 'enclave') equipment.setPower(active);
+    },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

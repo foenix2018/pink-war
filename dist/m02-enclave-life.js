@@ -92,7 +92,7 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     for (const [x, z, w] of [[-28, 96.9, 1.2], [-20, 97.1, 1.3], [-12, 96.9, 1.2]]) { box(M.blueTarp, [w, .04, 1.4], [x, 2.35, z - .2], [.5, 0, 0]); }
     notice(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], -14, 3.2, 97.84, Math.PI, 1.6, 1, { bg: '#06161b', fg: '#ff9bcf', w: 512, h: 320 });
     notice(['EAU', 'RATION · 1 / JOUR'], -29.84, 1.7, 90, Math.PI / 2, .9, .56);
-    notice(['SOINS →', 'DISPENSAIRE'], 11.84, 2.4, 87.6, -Math.PI / 2, .9, .56, { fg: '#8dffd2' });
+    notice(['SOINS →', 'DISPENSAIRE'], 11.82, 2.3, 83.10, -Math.PI / 2, .9, .56, { fg: '#8dffd2' });
     notice(['TOUR ↗', 'COUVRE-FEU 22 H'], -29.84, 2.5, 84.4, Math.PI / 2, .9, .56, { fg: '#ff7b8a' });
   }
   function sleeper(x, z, yaw, blanket, headRoom = .1, y = .42, clinical = false) {
