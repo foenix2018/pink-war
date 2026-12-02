@@ -241,7 +241,29 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function dress(o) {
     if (o.kind === 'fps-cover') return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
-    if (BLENDER[o.kind]) { deferred.push(o); return; }
+    if (BLENDER[o.kind]) {
+      deferred.push(o);
+      if(o.kind==='rack'&&o.look==='archive'){
+        // Keep the authored Blender cabinet. Mark the service ends with frame-mounted plates.
+        for(const side of [-1,1]){
+          const z=o.z+side*(o.hz-.07);
+          piece(M.graphite,o.x,h-.31,z,w*.89,.21,.17);
+          piece(M.steel,o.x,h-.095,z,w*.92,.065,.19);
+          piece(M.ledBlue,o.x,h-.267,z+side*.085,w*.48,.055,.033);
+          for(const q of [-1,1]){
+            piece(M.steel,o.x+q*w*.41,.05,z,.11,h-.22,.13);
+            piece(M.graphite,o.x+q*w*.40,0,z,.24,.055,.20);
+          }
+        }
+        // Floor flush: this guide follows the full rack edge and never blocks the aisle.
+        for(const side of [-1,1]){
+          const x=o.x+side*(o.hx+.28);
+          piece(M.steel,x,.010,o.z,.077,.009,d-.15);
+          for(const q of [-1,1])piece(M.yellow,x,.010,o.z+q*(o.hz-.20),.153,.010,.31);
+        }
+      }
+      return;
+    }
     switch (o.kind) {
       case 'guardhouse': {
         // Four separately framed facade elevations; the original collision envelope remains unchanged.
@@ -611,6 +633,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
+    for(let i=0;i<6;i++)for(const [row,z] of [['A',-63.89],['B',-81.89]]){
+      const x=-90+i*8;
+      signs.mounted(['HELIX · '+row+String(i+1).padStart(2,'0')], {color:'#6fd8ff',w:1.55,h:.23,x,y:2.86,z,yaw:0});
+    }
     signs.mounted(['ASSEMBLAGE JANUS','LIGNE A · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:19.97,yaw:Math.PI});
     signs.mounted(['ASSEMBLAGE JANUS','LIGNE B · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:55.97,yaw:Math.PI});
   }

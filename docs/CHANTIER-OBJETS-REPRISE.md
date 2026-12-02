@@ -89,3 +89,7 @@ Suite : salle de surveillance, puis archives HELIX. Continuer par lots et livrer
 Base : `f781235`. Deux rangées de consoles et bureau du chef de salle rééquipés : châssis ouverts, écrans individuels sur supports, claviers, caissons ventilés. Les faces de travail donnent sur les allées. L’interrupteur de surveillance et son état, les colliders et les accès ne changent pas.
 
 Vérification : salle chargée dans la mission WebGL en qualité basse, angle des rangées depuis (-76, -21), GHJU FPS. Les 40 tests M08, acoustique et collisions passent. Aucune mise en production.
+
+### M08 — Archives HELIX
+
+Baies Blender conservées. En-têtes et plaques numérotées A01–A06, B01–B06, repères affleurants en pied de rangée. Aucun accès, collider, serveur ou objectif déplacé. Comparatif WebGL bas, GHJU/FPS, 1140 × 705, caméra (-78, -59) sans erreur JavaScript.
