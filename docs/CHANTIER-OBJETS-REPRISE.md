@@ -119,3 +119,6 @@ Des feux bas sont fixés sur les poteaux de garde-corps préexistants, alignés 
 
 ### Terrasse de réunion
 La bordure de l’estrade Blender comporte des panneaux et des inserts lumineux fixés. Les trois anneaux magenta décoratifs au sol sont retirés dans les deux réglages de détail, sans modifier la conduite lumineuse linéaire ni les terminaux. L’événement GHJU/LYLU et les collisions ne changent pas. Comparatif WebGL bas, GHJU/FPS, depuis (0, -9, hauteur 34 m). Le test vérifie la suppression des 4 800 triangles visés dans les deux exports.
+
+### Extraction AEGIS
+Les 24 feux de bordure Blender ont des socles, carters et protections. L’anneau magenta intérieur est supprimé dans les deux réglages, soit exactement 2 000 triangles par export. Les deux marquages périphériques aéronautiques et la zone de pose restent inchangés. Comparatif WebGL bas, GHJU/FPS, depuis (104, 98,5, hauteur 22 m), sans erreur JavaScript. Les 20 tests ciblés passent jusqu’à l’extraction. Cette passe ne constitue ni une validation sur matériel physique ni une mise en production.

@@ -93,6 +93,24 @@ export function createGardenFittings(T, parent, door, low) {
     }
     finish(deckKit,root);
   }
+  // The extraction pad's Blender lamps are retained. Fit housings around them, not additional path markers.
+  const extraction=DATA.platforms.find(p=>p.id==='extraction');
+  if(extraction){
+    const deckKit=new Assembly();
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI*2/24,nx=Math.cos(a),nz=Math.sin(a),yaw=Math.atan2(nx,nz);
+      const x=extraction.x+nx*23,z=extraction.z+nz*23,y=extraction.y;
+      box(deckKit,seal,[.53,.10,.55],[x,y+.051,z],.05,yaw);
+      for(const side of [-1,1]){
+        const xx=x+nz*side*.208,zz=z-nx*side*.208;
+        box(deckKit,metal,[.085,.28,.33],[xx,y+.187,zz],.023,yaw);
+        box(deckKit,seal,[.097,.045,.36],[xx,y+.329,zz],.019,yaw);
+      }
+      box(deckKit,metal,[.29,.115,.08],[x+nx*.203,y+.12,z+nz*.203],.025,yaw);
+      box(deckKit,walkLens,[.166,.021,.029],[x+nx*.248,y+.125,z+nz*.248],.006,yaw);
+    }
+    finish(deckKit,root);
+  }
   finish(casing, root);
   const leaves = [-1,1].map(side => {
     const group = new T.Group(), parts = new Assembly();

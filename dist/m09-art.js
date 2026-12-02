@@ -8,7 +8,7 @@ import {parsePWM} from './blender-models.js';
 import {createWorldRadiance} from './world-material-response.js';
 import {createGardenFittings,gardenEquipment} from './m09-fittings.js';
 import {createGardenControlDisplays} from './m09-control-displays.js';
-import {gardenGeometrySectors,stripMeetingFloorLoops} from './m09-geometry.js';
+import {gardenGeometrySectors,stripMeetingFloorLoops,stripExtractionFloorLoop} from './m09-geometry.js';
 import {gardenAqueduct,gardenBasinMap} from './m09-water.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {DATA,INTERACTIONS,DOORS,STAGE_INDEX,midChapterSpaces} from './m09-layout.js';
@@ -155,9 +155,9 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   }));
   const steel=materials.get('steel');
   fittings.paint.map=steel.map;fittings.paint.roughnessMap=steel.roughnessMap;fittings.paint.normalMap=steel.normalMap;fittings.paint.normalScale.set(.27,.27);fittings.paint.needsUpdate=true;
-  const meeting=DATA.platforms.find(p=>p.id==='meeting');
+  const meeting=DATA.platforms.find(p=>p.id==='meeting'),extraction=DATA.platforms.find(p=>p.id==='extraction');
   for(const p of compiled.primitives){
-   if(p.material==='rose')stripMeetingFloorLoops(T,p.geometry,meeting);
+   if(p.material==='rose'){stripMeetingFloorLoops(T,p.geometry,meeting);stripExtractionFloorLoop(T,p.geometry,extraction);}
    const material=materials.get(p.material),smallStems=low&&p.material==='stem';
    const sectors=material.transparent?[p.geometry]:gardenGeometrySectors(T,p.geometry,smallStems?66:undefined);
    for(const geometry of sectors){
