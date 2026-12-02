@@ -1,3 +1,4 @@
+import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -377,21 +378,30 @@ export function scatter(seed = 42) {
   return { trees, ferns, grass, rocks };
 }
 
-function terrainMesh(quality) {
+function terrainMesh(quality,micro) {
   const seg = quality === 'low' ? 140 : 220, g = new T.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position;
   const c = new Float32Array(p.count * 3), moss = new T.Color(0x47612f), grassC = new T.Color(0x5d7a36), mud = new T.Color(0x5b4a35), stone = new T.Color(0x77736a), dirt = new T.Color(0x806a4b), k = new T.Color();
+  const kind=new Uint8Array(p.count);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = terrainHeight(x, z); p.setY(i, h);
     const slope = Math.min(1, (Math.abs(terrainHeight(x + 1, z) - h) + Math.abs(terrainHeight(x, z + 1) - h)) * .55);
     k.copy(grassC).lerp(moss, fbm(x * .07, z * .07));
     const rd = riverInfo(x, z).d; if (rd < 6.5) k.lerp(mud, 1 - smooth(3.5, 6.5, rd));
-    if (inRect(CENTRE, x, z, 1) || inRect(COURT, x, z, 1) || segDistance(ROAD, x, z) < 4) k.lerp(stone, .55);
+    const built=inRect(CENTRE,x,z,1)||inRect(COURT,x,z,1),road=segDistance(ROAD,x,z)<4;
+    if(built||road)k.lerp(stone,.55);
     k.lerp(stone, smooth(.35, .8, slope));
     const pd = pathDistance(x, z); if (pd < 2.2 && z > CLIFF_Z) k.lerp(dirt, (1 - pd / 2.2) * .85);
+    kind[i]=m07TerrainKind({slope,river:rd,path:road?0:pd,built,cliff:z<CLIFF_Z&&slope>.29});
     c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
-  const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, map: groundDetail(), roughness: .95 })); m.receiveShadow = true; m.name = 'terrain'; return m;
+  const {mats,info}=installM07TerrainScans(T,{low:quality==='low',fallback:groundDetail(),micro});
+  const {order,groups}=divideTerrainIndices(g.index.array,kind);
+  g.setIndex(new T.BufferAttribute(order,1));g.clearGroups();
+  for(const q of groups)if(q.count){
+    g.addGroup(q.start,q.count,q.materialIndex);info.groups++;info.triangles[M07_TERRAIN_KINDS[q.materialIndex]]=q.count/3;
+  }
+  const m=new T.Mesh(g,mats);m.receiveShadow=true;m.name='terrain / forêt, sentier, roche et dalle';m.userData.groundMaterials=info;return m;
 }
 function riverMesh({webgpu=false,low=false}={}) {
   // Ribbon below the waterfall, a channel on the plateau; uv.y runs along the flow.
@@ -536,6 +546,26 @@ function medicalCentre(scene, colliders, quality='balanced') {
     if (solid) colliders.push({ x, z, hx: w / 2 + .35, hz: d / 2 + .35, ry, top: y + h }); return m;
   };
   const Y = CENTRE.y, YC = COURT.y;
+  const exteriorFloor=new T.MeshStandardMaterial({name:'dalle lavée du Centre',color:0xc1bba9,roughness:.88});
+  const courtFloor=new T.MeshStandardMaterial({name:'béton fatigué du quai d’extraction',color:0x9b9b91,roughness:.96});
+  const drainage=new T.MeshStandardMaterial({name:'caillebotis de drainage',color:0x8a9393,roughness:.85,metalness:.42});
+  scan(exteriorFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
+  scan(courtFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
+  scan(drainage,'./assets/ligne9/l9-rusty_metal_grid_diff_512.jpg');
+  function skin(mat,x1,x2,z1,z2,y,tile=2.6){
+    const w=x2-x1,d=z2-z1,g=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile+x1/tile,uv.getY(i)*d/tile+z1/tile);
+    const m=new T.Mesh(g,mat);m.position.set((x1+x2)/2,y,(z1+z2)/2);m.receiveShadow=true;parts.push(m);
+  }
+  skin(exteriorFloor,43.7,66.7,-19.58,-6.4,Y+.014);
+  skin(exteriorFloor,65.85,67.74,-40.5,-8.3,Y+.015);
+  for(const x of [45.2,49.2,53.2,57.2,61.2,65.2])skin(dark,x,x+.028,-19.46,-6.56,Y+.017);
+  skin(drainage,44.3,66.1,-8.46,-7.9,Y+.019,1.0);
+  skin(courtFloor,30.76,79.26,-5.18,31.28,YC+.012,3.1);
+  for(const x of [37,44,51,58,65,72])skin(dark,x,x+.028,-5.03,31.1,YC+.017);
+  for(const z of [2,8,14,20,26])skin(dark,31.05,79.05,z,z+.027,YC+.017);
+  skin(drainage,31.36,78.25,29.53,30.08,YC+.019,1.0);
+
   // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
   const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null } = {}) => {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
@@ -641,7 +671,10 @@ function medicalCentre(scene, colliders, quality='balanced') {
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
   const wall = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1); slab(L, 1.3, .6, (x1 + x2) / 2, (z1 + z2) / 2, YC - .3, concrete, -Math.atan2(z2 - z1, x2 - x1)); };
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
-  const pad = new T.Mesh(new T.RingGeometry(6.2, 6.8, 48).rotateX(-Math.PI / 2), yellow); pad.position.set(55, YC + .03, 12); scene.add(pad);
+  for(const [x,z,dx,dz] of [[48.2,5.2,1,1],[61.8,5.2,-1,1],[48.2,18.8,1,-1],[61.8,18.8,-1,-1]]){
+    const mark=(w,d,px,pz)=>{const m=new T.Mesh(new T.BoxGeometry(w,.016,d),yellow);m.position.set(px,YC+.028,pz);scene.add(m);};
+    mark(1.95,.22,x+dx*.94,z);mark(.22,1.95,x,z+dz*.94);
+  }
   for (const [w, d, x, z] of [[1, 6, 52.5, 12], [1, 6, 57.5, 12], [4, 1, 55, 12]]) { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), yellow); m.position.set(x, YC + .03, z); scene.add(m); }
   // VEILLE evacuation freight: reinforced cases with separate corner posts, rails,
   // panel ribs, handles and skids. Keep every authored footprint and cover height.
@@ -700,7 +733,16 @@ function cave(scene) {
     for (let i = 0; i < q.count; i++) { w.fromBufferAttribute(q, i); const n = fbm(w.x * .5 + 3, w.z * .5 + w.y), k = .06 + n * .11; q.setXYZ(i, w.x * (1 + (n - .5) * .25), Math.max(-1.2, w.y * .62 + (n - .5) * .6), w.z * (1 + (n - .5) * .25)); cc[i * 3] = k; cc[i * 3 + 1] = k * .98; cc[i * 3 + 2] = k * .95; }
     g.setAttribute('color', new T.BufferAttribute(cc, 3)); g.computeVertexNormals();
     const vault = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.BackSide, roughness: .85 })); vault.position.set(CHAMBER.x, CAVE_FLOOR + 1.2, CHAMBER.z); scene.add(vault);
-    const pool = new T.Mesh(new T.CircleGeometry(2.2, 32).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x0a3442, emissive: 0x1a8fb0, emissiveIntensity: .9, roughness: .05, metalness: .3 })); pool.position.set(CHAMBER.x - 2.2, CAVE_FLOOR + .03, CHAMBER.z + 2); scene.add(pool);
+    const poolEdge=new T.Shape();
+    for(let i=0;i<18;i++){
+      const a=i*TAU/18,r=1.44+.21*Math.sin(3*a+.6)+.13*Math.cos(5*a-.37);
+      const x=Math.cos(a)*r*1.43,z=Math.sin(a)*r*.82;i?poolEdge.lineTo(x,z):poolEdge.moveTo(x,z);
+    }
+    poolEdge.closePath();
+    const pool=new T.Mesh(new T.ShapeGeometry(poolEdge).rotateX(-Math.PI/2),new T.MeshStandardMaterial({
+      name:'eau de suintement, éclairée par le relais',color:0x17323b,emissive:0x10333b,emissiveIntensity:.14,roughness:.09,metalness:.18
+    }));
+    pool.position.set(CHAMBER.x-2.2,CAVE_FLOOR+.028,CHAMBER.z+2);scene.add(pool);
     const rack=createFunctionalProp(T,'servers',{w:1.8,d:.8,h:2.4,low:true,M:{steel:new T.MeshStandardMaterial({color:0x69787f,metalness:.7,roughness:.6}),paintedMetal:new T.MeshStandardMaterial({color:0x283238,metalness:.45,roughness:.75}),dark:new T.MeshStandardMaterial({color:0x11191d}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});rack.position.set(CHAMBER.x+2.4,CAVE_FLOOR,CHAMBER.z-2.6);scene.add(rack);
     for (let k = 0; k < 6; k++) { const led = new T.Mesh(new T.BoxGeometry(1.2, .06, .02), new T.MeshBasicMaterial({ color: k % 2 ? 0x3fd0ff : 0x9ff0ff })); led.position.set(CHAMBER.x + 2.4, CAVE_FLOOR + .5 + k * .3, CHAMBER.z - 2.19); scene.add(led); }
     for (let k = 0; k < 4; k++) { const cable = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(CHAMBER.x + 2 + k * .2, CAVE_FLOOR + 2.3, CHAMBER.z - 2.4), new T.Vector3(CHAMBER.x + k, CAVE_FLOOR + 4.4, CHAMBER.z - 1), new T.Vector3(CHAMBER.x - 3 + k, CAVE_FLOOR + 3.6, CHAMBER.z + 3)), 12, .05, 5), new T.MeshStandardMaterial({ color: 0x111316 })); scene.add(cable); } }
@@ -955,7 +997,7 @@ function skirt(scene, terrain, impostorGeometry, impostorMaterial, quality) {
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
   const normal=geometry.attributes.normal;
   border.forEach((b,i)=>normal.setXYZ(i,src.normal.getX(b),src.normal.getY(b),src.normal.getZ(b)));
-  const ground=new T.Mesh(geometry,terrain.material);
+  const ground=new T.Mesh(geometry,Array.isArray(terrain.material)?terrain.material[0]:terrain.material);
   ground.name='Forêt · vallon continu';scene.add(ground);
   const r = rng(404), count = quality === 'low' ? 900 : 2200, trees = new T.InstancedMesh(impostorGeometry, impostorMaterial, count), m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), pos = new T.Vector3(); let n = 0;
   for (let i = 0; i < count * 4 && n < count; i++) { const x = (r() - .5) * 560, z = (r() - .5) * 560; if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 4) continue; if (z > 160 && Math.abs(x) < 200) continue;
@@ -1033,7 +1075,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const hemi = new T.HemisphereLight(0xb79ac4, 0x4a3a2a, 1.7); scene.add(hemi);
   const sun = new T.DirectionalLight(0xffa765, 3.1); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); sun.shadow.bias = -.0006; }
-  const micro=microSurfaceMaps(T),terrain=terrainMesh(quality);terrain.material.normalMap=micro.normal;terrain.material.normalScale=new T.Vector2(.16,.16);scene.add(terrain);
+  const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal);scene.add(terrain);
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
@@ -1055,13 +1097,13 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const oakMid = createM07SourceTreeGeometry(T, 'oak', 'mid');
   const spruceNear = quality === 'low' ? spruceMid : createM07SourceTreeGeometry(T, 'spruce', 'near');
   const oakNear = quality === 'low' ? oakMid : createM07SourceTreeGeometry(T, 'oak', 'near');
-  const treeNear = quality === 'low' ? 16 : 20, treeMid = quality === 'low' ? 38 : 46;
+  const treeNear=quality==='low'?14:20,treeMid=quality==='low'?32:46;
   const kinds = [
     vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
     vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
     vegetation(scene, 'fougères', world.ferns, [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'herbes', world.grass, [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
-    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3, 3), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), instanced(rock(3, 1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
+    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), instanced(rock(3, 1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   skirt(scene, terrain, impostor(6, 10.5), imp('imp-conifer'), quality);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).

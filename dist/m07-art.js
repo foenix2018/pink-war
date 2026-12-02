@@ -2,8 +2,8 @@ import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
-// combat page needs: interaction markers, ORDRE portals, the ring on the spot the SY-05 has learnt. Same API as m06-art.js.
-import { buildForestWorld, SUN_DIR } from './foret.js';
+// combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
+import { buildForestWorld, SUN_DIR } from './foret.js?v=m07-sols-v2';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
@@ -11,8 +11,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
   const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
-  const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
-  const additive = (color, opacity = .6) => new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
@@ -27,9 +25,9 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
     const effect = createElectricPortal(T, { height: 3.6, low, webgpu }), group = effect.group; group.position.set(x, y, z); root.add(group);
     const p = { effect, group, age: 0, charge, hold, closing: false }; portals.push(p); return p;
   }
-  // ---------- The spot the SY-05 has learnt ----------
-  const learnt = { ring: new T.Mesh(new T.RingGeometry(6.4, 7, 64), additive(0xff3b4e, 0)), level: 0 };
-  learnt.ring.rotation.x = -Math.PI / 2; learnt.ring.visible = false; root.add(learnt.ring);
+  // The SY-05's warning is tied to existing VEILLE indicators and the
+  // mission HUD, never to a floating or painted floor ring.
+  const learnt={level:0},lights=world.centre.lights.map(m=>[m,m.scale.clone()]);
 
   const aspect = () => (globalThis.innerWidth || 16) / (globalThis.innerHeight || 9);
   return {
@@ -50,12 +48,13 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
         p.effect.update(t, { age: p.age, closingAge });
         if (closingAge !== null && closingAge >= PORTAL_CLOSE_SECONDS) { p.effect.dispose(); portals.splice(i, 1); }
       }
-      learnt.level = Math.max(0, learnt.level - dt * .12); learnt.ring.material.opacity = .15 + .6 * learnt.level * (.6 + .4 * Math.sin(t * 8)); learnt.ring.visible = learnt.level > .01;
+      learnt.level=Math.max(0,learnt.level-dt*.24);
+      for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
     },
     setDoor() {}, setLine() {},
-    adapt(spot) { learnt.ring.position.set(spot.x, (spot.y ?? 0) + .08, spot.z); learnt.level = 1; },
+    adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serviceRooms, portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return { serviceRooms, grounds:{...world.terrain.userData.groundMaterials}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }
