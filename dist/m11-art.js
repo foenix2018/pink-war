@@ -18,11 +18,21 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const sun=new T.DirectionalLight(0xffcca9,2.18);
  sun.position.set(-94,68,-129);
  const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
- let disposed=false,skyMap=null;
+ let disposed=false,skyMap=null,skyDome=null;
  const skyReady=new T.TextureLoader().loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href).then(texture=>{
   if(disposed){texture.dispose();return;}
-  skyMap=texture;texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
-  scene.background=texture;scene.backgroundIntensity=1;scene.backgroundRotation.y=-.58;
+  skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
+  if(webgpu){
+   // Sampling the authored panorama as a surface avoids the black WebGPU scene background.
+   const geometry=new T.SphereGeometry(1600,32,16),uv=geometry.getAttribute('uv');
+   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+   const material=new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+   skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / panorama de crépuscule WebGPU';
+   skyDome.rotation.y=-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
+  }else{
+   texture.mapping=T.EquirectangularReflectionMapping;
+   scene.background=texture;scene.backgroundIntensity=1;scene.backgroundRotation.y=-.58;
+  }
  }).catch(error=>console.warn('M11 / ciel crépusculaire',error));
 
  const materials=createM11Materials(T,scene,{low}),M=materials.materials;
@@ -228,16 +238,19 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    for(const [id,p] of markers){p.active=active.has(id);markDone(id,p.done);}
   },
   update(t,dt,camera){
+   if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
    kit.update(camera?.position);cascade.update(t);effects.update(t,camera?.position);
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
    waterfalls:falls.length,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
-   duskSky:!!skyMap,neon:neon.stats()}),
+   duskSky:!!skyMap,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
-   if(scene.background===skyMap)scene.background=null;skyMap?.dispose();
+   if(scene.background===skyMap)scene.background=null;
+   if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}
+   skyMap?.dispose();
    partner.dispose();
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
    kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();

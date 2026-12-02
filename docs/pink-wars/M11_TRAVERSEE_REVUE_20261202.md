@@ -16,3 +16,7 @@ Les pièces fixes sont regroupées par cellule et matériau dans le moteur, avec
 Les tests de structure, de collisions et d’acoustique ciblés M11 passent (18 tests). Les prises avant/après utilisent la scène jouable, WebGL basse qualité, à caméra identique. Le parcours WebGL contrôlé avec les outils de test du jeu valide les dix étapes, jusqu’à l’extraction. Ce lot n’est pas une clôture du niveau.
 
 À revoir secteur par secteur : départ HELIX et première rampe, poste civil et secours, surveillance, accès au barrage, crête et déversoirs, contre-attaque, sortie et navette. Contrôler aussi les sauvegardes, le rendu des transitions avec les effets d’eau, les vues FPS et troisième personne, les contrôles tactiles et l’audio spatial. Sur appareils physiques, tester Safari iPhone et Quest/WebXR lorsque disponibles. Rien de ce lot n’est destiné à la production avant la revue.
+
+## Lot 2 — Crépuscule WebGPU
+
+Le parcours des dix consoles est aussi passé dans le jeu en WebGPU logiciel. Ce contrôle a révélé le ciel presque noir avec le fond équirectangulaire d’origine dans ce rendu. En WebGPU, le même panorama de Vesper est désormais porté par une sphère intérieure centrée sur la caméra, sans écriture de profondeur ni ombre. Le WebGL conserve son arrière-plan d’origine et la scène garde une couleur de secours si la texture ne charge pas. Comparatif WebGPU à caméra identique depuis (-86,6 ; 47 ; 2), sans erreur JavaScript. Le contrôle n’atteste pas les performances sur appareils physiques.
