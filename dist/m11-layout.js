@@ -1,3 +1,4 @@
+import {FLOOR_BY_AREA,FLOOR_SURFACES,rampSurface} from './m11-floor-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // Vesper West — V2 FPS metric layout, coordinates from the prototype.
@@ -66,8 +67,8 @@ const decks=[
 ];
 const baseBuildCollisions=()=>[...decks,...BRIDGE_RAILS.map(([a,b])=>railCollision(a,b,1.12)),...CREST_RAILS.map(([a,b])=>railCollision(a,b,1.16)),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
 export function walkSurfaces(x,z){
- const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
- for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=2.9)out.push({id:'route-'+i,height:y+(h-y)*t});}
+ const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height,surface:FLOOR_SURFACES[FLOOR_BY_AREA[f.id]].sound}));
+ for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=2.9)out.push({id:'route-'+i,height:y+(h-y)*t,surface:FLOOR_SURFACES[rampSurface(i+1)].sound});}
  return out;
 }
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,s)=>s.height<=max+.011?Math.max(a,s.height):a,-65);return{routes:[],lifts:[],bounds:{min:-165,max:165},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-164,size:165,surface:height}};}

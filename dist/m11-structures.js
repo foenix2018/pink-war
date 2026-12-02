@@ -1,5 +1,6 @@
 import {bevelBox,loft} from './geo.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS} from './m11-layout.js';
+import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from './m11-floor-spec.js';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE} from './m11-layout.js';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;
@@ -8,9 +9,12 @@ export function buildM11Roads(k){
   for(let i=0;i<pieces;i++){
    const w=f.w/pieces,x=f.x1+w*(i+.5),y=f.height,z=f.z;
    sector(f.id+' / dalle '+i);
-   box([x,y-.69,z],[w,1.38,f.d],f.id==='barrage'?'deck':'road');
+   box([x,y-.69,z],[w,1.38,f.d],FLOOR_BY_AREA[f.id]);
    // Expansion strips under the pavement edge, where the slab bears on the piers.
    for(const side of [-1,1])box([x,y-.43,z+side*f.d*.5],[w-.055,.24,.09],'concrete');
+   // Sealed expansion joints follow concrete pouring bays, not the texture repeat.
+   if(f.id!=='civils')for(let xx=x-w*.5+4.4;xx<x+w*.5-.3;xx+=f.id==='barrage'?6.4:5.4)
+    box([xx,y+.002,z],[.026,.004,f.d-.36],'rubber');
    const lane=f.id==='barrage'?-43:z;
    for(let xx=x-w*.5+2;xx<x+w*.5-1;xx+=4.6)
     box([xx,y+.011,lane+(f.id==='barrage'?2.4:-.055)],[1.63,.012,.10],'line');
@@ -22,10 +26,15 @@ export function buildM11Roads(k){
  }
  // The geometry uses exactly the same exposed sections as the collision slabs.
  let lastIndex=-1;
- const raise=p=>[p[0],p[1]+.008,p[2]];
+ const raise=p=>[p[0],p[1]+.008,p[2]],traveled=[0];
+ for(let i=1;i<ROUTE.length;i++)traveled[i]=traveled[i-1]+Math.hypot(...ROUTE[i].map((v,j)=>v-ROUTE[i-1][j]));
  for(const {index,lanes} of ROAD_SPANS){
   if(index!==lastIndex){sector(index<4?'Passerelle civile':index<11?'Montée au barrage':'Rampe AEGIS');lastIndex=index;}
-  for(const [a,laterA,b,laterB] of lanes)quad(raise(laterA),raise(a),raise(b),raise(laterB),'deck');
+  const surface=rampSurface(index);
+  for(const [a,laterA,b,laterB] of lanes){
+   const points=[laterA,a,b,laterB].map(raise);
+   quad(...points,surface,metricRampUV(points,ROUTE[index-1],ROUTE[index],traveled[index-1],FLOOR_SURFACES[surface].tile));
+  }
  }
  sector('Garde-corps des rampes');
  for(const [f,t] of BRIDGE_RAILS){

@@ -208,7 +208,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const hydraulics=buildDamValves(T,root,kit,M,{low});
  trimSign('VANNES','COMMANDE LOCALE  ·  BARRAGE 04',[50,27.25,-45.74],0,3.65,.74,'ordre');
  sector('Hélisurface AEGIS');
- cylinder([109,32.025,-70],10.9,.047,'dark');
+ kit.add(new T.CylinderGeometry(10.9,10.9,.047,low?48:72),'landingConcrete',[109,32.025,-70]);
  ring([109,32.065,-70],9.43,.051,'gold');
  for(const s of [-1,1])box([109+s*1.26,32.073,-70],[.31,.024,3.5],'line');
  box([109,32.073,-70],[2.6,.024,.28],'line');

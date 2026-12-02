@@ -1,3 +1,7 @@
+import {walkingSurface} from '../dist/surface-steps.js';
+import {existsSync} from 'node:fs';
+import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from '../dist/m11-floor-spec.js';
+import {FLOORS} from '../dist/m11-layout.js';
 import {footprintContains,bodyOverlapsHeight} from '../dist/world-collision.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ROUTE,INTERACTIONS,OBJECTIVE_STATIONS,buildCollisions,createTraversal,STAGES,ENCOUNTERS} from '../dist/m11-layout.js';
@@ -30,5 +34,31 @@ test('M11 physical console faces are in reach and their actual footprint blocks 
   assert.equal(blocked(station.x,station.y,station.z),true,station.id+' cabinet');
   assert.equal(blocked(x,station.y,z),false,station.id+' approach');
   assert.ok(Math.hypot(x-access.x,z-access.z)<access.radius,station.id+' service side is reachable');
+ }
+});
+
+test('M11 every floor has a physically selected, complete local scan set',()=>{
+ assert.deepEqual(FLOORS.map(f=>FLOOR_BY_AREA[f.id]),['yardConcrete','yardAsphalt','yardConcrete','hydraulicConcrete','hydraulicConcrete','landingConcrete']);
+ assert.equal(rampSurface(2),'rampSteel');assert.equal(rampSurface(8),'hydraulicConcrete');assert.equal(rampSurface(18),'rampSteel');
+ for(const {files,tile} of Object.values(FLOOR_SURFACES)){
+  assert.equal(files.length,3);assert.ok(tile>1&&tile<4);
+  for(const name of files)assert.ok(existsSync(new URL('../dist/assets/'+name,import.meta.url)),name);
+ }
+});
+test('M11 ramp UVs follow real slope length and do not reset across strips',()=>{
+ const from=[0,0,0],to=[0,3,4],repeat=2.5,offset=5;
+ const [startU,startV,endU,endV,sideU,sideV]=metricRampUV([from,to,[1,1.5,2]],from,to,offset,repeat);
+ assert.deepEqual([startU,startV,endU,endV,sideU,sideV],[0,2,0,4,.4,3]);
+ const quads=[],noop=()=>{};
+ buildM11Roads({box:noop,rod:noop,sector:noop,quad:(...args)=>quads.push(args)});
+ assert.ok(quads.length>200);
+ for(const [, , , ,material,uv] of quads){
+  assert.ok(FLOOR_SURFACES[material]);assert.equal(uv.length,8);assert.ok(uv.every(Number.isFinite));
+ }
+});
+
+test('M11 footsteps match the actual material underfoot',()=>{
+ for(const [x,z,surface] of [[-67,22,'tarmac'],[-79.2,39.4,'metal'],[15,-41,'concrete'],[105.2,-64.7,'concrete']]){
+  assert.equal(walkingSurface({player:{x,z,elevation:t.height(x,z)},surfacesAt:t.surfaces,time:0}),surface);
  }
 });

@@ -1,3 +1,4 @@
+import {FLOOR_SURFACES} from './m11-floor-spec.js';
 import {createVesperSurfaces} from './vesper-surfaces.js';
 import {createPhotoResponse,createWorldRadiance} from './world-material-response.js';
 
@@ -22,8 +23,6 @@ export function createM11Materials(T,scene,{low=false}={}){
  scanned('brick',0x9b7760,.96,.02,'./assets/cc0/m01-brick-diff_512.jpg',2.5);
  scanned('rock',0x797678,1,0,scan('concrete_wall_006'),5.4);
  scanned('wetRock',0x545955,.77,.04,scan('concrete_wall_006'),3.2);
- scanned('road',0x8b8982,.95,.015,cc('asphalt_03'),4.2);
- scanned('deck',0xa9aaa2,.88,.04,scan('anti_skid_tiles'),2.2);
  scanned('steel',0x8e9798,.67,.54,scan('metal_plate'),1.9);
  scanned('paint',0x7f8983,.77,.39,cc('rusty_painted_metal'),2.0);
  scanned('gate',0x94948e,.78,.50,scan('rusted_shutter'),2.0);
@@ -47,8 +46,32 @@ export function createM11Materials(T,scene,{low=false}={}){
  solid('line',0xb5a084,.92,.02);
  for(const [name,color] of [['red',0xe66e53],['warm',0xffd6a0],['blue',0x72bfc9],['green',0x78d6a1],['pink',0xf652a1]])
   materials[name]=new T.MeshBasicMaterial({name:'M11 · '+name,color,toneMapped:false});
+ // Base colour, relief and roughness share one metric UV mapping on each surface.
+ const floorCache=new Map();
+ let floorLoaded=0,floorFailed=0;
+ function floorMap(path,srgb){
+  if(!floorCache.has(path)){
+   floorCache.set(path,new Promise(resolve=>loader.load(new URL('./assets/'+path,import.meta.url).href,tex=>{
+    tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    tex.anisotropy=low?2:6;floorLoaded++;resolve(tex);
+   },undefined,()=>{floorFailed++;resolve(null);})));
+  }
+  return floorCache.get(path);
+ }
+ const floorTasks=[];
+ let floorMaterialsDisposed=false;
+ for(const [name,spec] of Object.entries(FLOOR_SURFACES)){
+  const material=new T.MeshStandardMaterial({name:'M11 · sol · '+name,color:spec.tint,roughness:spec.roughness,metalness:spec.metalness??0});
+  materials[name]=material;material.userData.tile=spec.tile;
+  material.normalScale.set(spec.normal,spec.normal);
+  const mapSlots=['map','normalMap','roughnessMap'];
+  spec.files.forEach((path,i)=>{
+   if(low&&i===1)return;
+   floorTasks.push(floorMap(path,i===0).then(tex=>{if(tex&&!floorMaterialsDisposed){material[mapSlots[i]]=tex;material.needsUpdate=true;}}));
+  });
+ }
  const light=createWorldRadiance(T,{cool:0x9ca4d2,warm:0xf4a1ba,low});
  scene.environment=light;scene.environmentIntensity=.64;
- return {materials,ready:photo.ready,stats:photo.stats,dispose(){photo.dispose();finish.dispose();for(const map of maps.values())map.dispose();
+ return {materials,ready:Promise.all([photo.ready,...floorTasks]),stats:()=>({...photo.stats(),floorTextures:floorLoaded,floorTextureFailures:floorFailed}),dispose(){floorMaterialsDisposed=true;for(const promise of floorCache.values())void promise.then(tex=>tex?.dispose());photo.dispose();finish.dispose();for(const map of maps.values())map.dispose();
   if(scene.environment===light)scene.environment=null;light.dispose();for(const m of Object.values(materials))m.dispose();}};
 }

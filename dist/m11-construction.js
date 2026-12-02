@@ -57,7 +57,7 @@ export function createM11Construction(T,root,M,{low=false}={}){
   // Compact hardware shares a material draw with its neighbours. Very long
   // spans retain their own batch so they can leave the view independently.
   const id=radius>25?sector:'Cellule '+cell(center.x,center.z);
-  if(material.userData.tile)metricUV(geo,material.userData.tile);
+  if(material.userData.tile&&!geo.userData.keepMetricUV)metricUV(geo,material.userData.tile);
   batch(id).add(geo,material,null,false);
   geo.dispose();
  }
@@ -81,9 +81,9 @@ export function createM11Construction(T,root,M,{low=false}={}){
   add(new T.TorusGeometry(radius,tube,low?4:6,low?16:26),mat,at,rotation);
  }
  function cylinder(at,r,h,mat='edge',rot=[0,0,0]){stamp('cylinder',mat,at,[r,h,r],rot);}
- function quad(a,b,c,d,mat){
+ function quad(a,b,c,d,mat,metricUVs=null){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));
-  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+  g.setAttribute('uv',new T.Float32BufferAttribute(metricUVs??[0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();g.userData.keepMetricUV=!!metricUVs;
   add(g,mat);
  }
  function trimSign(text,subtitle,at,yaw,w=4.8,h=1.08,style='civic'){

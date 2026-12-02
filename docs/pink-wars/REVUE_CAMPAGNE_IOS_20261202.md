@@ -1,0 +1,20 @@
+# Pink Wars : revue de la campagne et de l’expérience iOS
+
+La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le périmètre. La liberté créative n’enlève pas l’identité existante du jeu ni les garanties de jouabilité. La revue détaillée du niveau courant précède celle du niveau suivant. La planque et le stand sont des parcours séparés.
+
+## Définition d’une zone vérifiée
+
+1. **Lieu crédible.** Silhouettes lisibles, volumes modélisés, détails et éclairages justifiés par les équipements. Pas de forme primitive de substitution, ni de cercle d’objectif au sol. Un marquage fonctionnel (piste, signalétique de sécurité, cible physique) n’est pas un déclencheur.
+2. **Sol cohérent.** Surface identifiée par son usage, matériau à échelle réelle, joint et raccord motivés, relief et rugosité assortis. Vérifier les grandes surfaces à hauteur d’œil et au ras du sol. Pas de changement de collision pour une simple texture.
+3. **Ambiance.** Chaque secteur a des sources, une lumière et une acoustique cohérentes. Clarté de la progression et du HUD, sans lecture brouillée par le spectacle visuel.
+4. **iOS d’abord.** Entrée réelle, HUD lisible dans les zones sûres, gestuelle tactile, caméra, collisions, objectifs, pause, reprise et chargements. WebGPU si disponible et repli WebGL. Un navigateur émulé ne simule ni les performances du GPU d’iPhone ni tous les comportements de Safari ; un appareil physique doit être identifié pour attester du résultat.
+5. **Preuve et livraison.** Avant/après de la vraie scène, cadrage et qualité constants, plus tests ciblés. Noter le commit et les limites. Aucun passage public si le contrôle de production échoue ; vérifier l’aperçu Vercel sur le bon projet si disponible.
+
+## Registre de suivi
+
+- **M01–M07 :** travail antérieur dans le dépôt ; à contrôler selon les critères iOS et de sols.
+- **M08–M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
+- **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
+- **M11 :** actif. Consoles physiques et ciel WebGPU vérifiés ; travaux de sols et revue des secteurs en cours. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
+- **M12–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
+- **Planque / stand de tir :** vérifier chacun par son parcours réel, sans effacer les dernières fonctions existantes.
