@@ -1,3 +1,4 @@
+import {LAB_FLOOR_BY_AREA,M13_FLOOR_MATERIALS,baseM13Material} from './m13-floor-spec.js';
 import {slabCollision,rampCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M13 — metres, shared geometry / physics data. Prototype outside campaign.
@@ -78,7 +79,7 @@ const deckAndRoofCollisions=[
  ...ROOMS.map(r=>slabCollision(r.x,r.z,Y+r.h+.7,(r.w+.7)/2,(r.d+.7)/2,.7,{kind:'toiture',surface:'metal'})),
 ];
 const baseBuildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...RAILS.map(([x,z,a,b])=>({kind:'rail',x:(x+a)/2,z:(z+b)/2,y:Y,hx:Math.max(.12,Math.abs(x-a)/2),hz:Math.max(.12,Math.abs(z-b)/2),height:1.3,navPad:.12})),...UPPER_RAILS.map(r=>({kind:'rail-upper',x:(r.x+r.b)/2,z:(r.z+r.d)/2,y:r.y0,hx:Math.max(.12,Math.abs(r.x-r.b)/2),hz:Math.max(.12,Math.abs(r.z-r.d)/2),height:1.3,navPad:.12})),...SLOPE_RAILS.flatMap(r=>{const n=Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/1.5);return Array.from({length:n},(_,i)=>{const t=(i+.5)/n,y=r.y0+(r.y1-r.y0)*t;return {kind:'rail-slope',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:y-.35,hx:Math.max(.13,Math.abs(r.b-r.x)/n/2),hz:Math.max(.13,Math.abs(r.d-r.z)/n/2),height:1.8,navPad:.12};});})];
-export function walkSurfaces(x,z){const out=baseInside(x,z)?[{id:areaAt(x,z),height:Y}]:[];for(const f of ANNEXES)if(inRect(f,x,z))out.push({id:f.id,height:f.height});for(const r of RAMPS)if(inRect(r,x,z))out.push({id:r.id,height:rampHeight(r,x,z)});return out;}
+export function walkSurfaces(x,z){const k=baseM13Material(FLOORS,BRIDGES,x,z),out=k?[{id:areaAt(x,z),height:Y,surface:M13_FLOOR_MATERIALS[k].sound}]:[];for(const f of ANNEXES)if(inRect(f,x,z))out.push({id:f.id,height:f.height,surface:M13_FLOOR_MATERIALS[LAB_FLOOR_BY_AREA[f.id]].sound});for(const r of RAMPS)if(inRect(r,x,z))out.push({id:r.id,height:rampHeight(r,x,z),surface:'metal'});return out;}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,f)=>f.height<=max+.011?Math.max(a,f.height):a,-65);return{routes:[],lifts:[],bounds:{min:-175,max:175},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-174,size:175,surface:height}};}
 const defs=[
  ['access',-100,58,'Franchir le contrôle ORDRE','Éliminer la patrouille.'],
@@ -105,6 +106,12 @@ const defs=[
  ['evacuation',128,-46,'Évacuer le complexe','Sécuriser le point d’extraction.']
 ];
 export const INTERACTIONS=defs.map(([id,x,z,label,hint],i)=>({id,x,z,y:createTraversal().height(x,z),label,hint,radius:3.2,number:i+1}));
+const diagonalConsole=new Set(['access','security','security-data','bridge','research','quarantine','quarantine-data','regulation']);
+export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const [dx,dz]=it.id==='shutdown'?[-1.43,.59]:diagonalConsole.has(it.id)?[1.1,1.1]:[1.55,0];
+ return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
+});
+const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m13-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Complexe évacué',hint:'Fin de la préversion.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={security:18,'security-data':12,bio:12,'bio-scan':20,research:15,'research-data':22,archives:12,'archive-backup':25,'archive-exit':10,stase:12,'stase-power':20,quarantine:15,'quarantine-data':25,verite:28,'truth-data':15,noyau:12,regulation:20,'regulation-b':18,shutdown:35,evacuation:25};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
@@ -114,7 +121,7 @@ export const REINFORCEMENTS={security:[u('probe',-143,63),u('synth',-153,65)],re
 export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 // Guidance waypoints follow connected corridors, including all altitude changes.
 const routes=[
- [[-100,58]], [[-100,64],[-116,64],[-132,64],[-148,64]], [[-156,64]], [[-132,64],[-116,64],[-100,64],[-100,51],[-18,51]], [[40,51],[40,39]], [[40,28]], [[40,34],[62,34],[67,35],[87,35],[100,35]], [[108,35]], [[87,35],[67,35],[62,34],[40,34],[40,12],[-40,12],[-40,17]], [[-40,5]], [[-40,20]], [[-40,12],[-79,12],[-79,-27]], [[-79,-38]], [[-79,-34],[-100,-34],[-122,-34],[-138,-34]], [[-146,-34]], [[-122,-34],[-100,-34],[-79,-34],[-5,-34],[-5,-42]], [[-5,-36],[3,-36],[3,-39]], [[3,-36],[-5,-36],[-5,-44],[70,-44],[70,-46]], [[70,-50],[60,-50],[60,-66],[70,-68],[70,-72],[70,-94],[70,-108]], [[79,-108]], [[70,-108],[70,-94],[70,-72],[70,-68],[60,-66],[60,-50],[70,-46]], [[70,-50],[128,-50],[128,-46]]
+ [[-100,58]], [[-100,64],[-116,64],[-132,64],[-148,64]], [[-156,64]], [[-132,64],[-116,64],[-100,64],[-100,50],[-18,50]], [[40,51],[40,39]], [[40,28]], [[40,34],[62,34],[67,35],[87,35],[100,35]], [[108,35]], [[87,35],[67,35],[62,34],[40,34],[40,12],[-40,12],[-40,17]], [[-40,5]], [[-40,20]], [[-40,12],[-79,12],[-79,-27]], [[-79,-38]], [[-79,-34],[-100,-34],[-122,-34],[-138,-34]], [[-146,-34]], [[-122,-34],[-100,-34],[-79,-34],[-5,-34],[-5,-42]], [[-5,-36],[3,-36],[3,-39]], [[3,-36],[-5,-36],[-5,-44],[70,-44],[70,-46]], [[70,-50],[60,-50],[60,-66],[70,-68],[70,-72],[70,-94],[70,-108]], [[79,-108]], [[70,-108],[70,-94],[70,-72],[70,-68],[60,-66],[60,-50],[70,-46]], [[70,-51],[128,-51],[128,-46]]
 ];
 export const GUIDES=routes.map((r,i)=>[i?INTERACTIONS[i-1]:START,...r.map(([x,z])=>({x,z,y:createTraversal().height(x,z)}))]);
 export function guideTarget(stage,p){const nodes=GUIDES[stage];if(!nodes)return null;let nearest=0,best=Infinity;nodes.forEach((n,i)=>{const d=Math.hypot(p.x-n.x,p.z-n.z,(p.elevation-n.y)*2);if(d<best){best=d;nearest=i;}});return nodes[Math.min(nearest+1,nodes.length-1)];}
@@ -122,4 +129,4 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:13,sectorProfiles:{verite:{wanted:2,theme:{type:'archive',labels:['PINK / PIÈCES À CONVICTION','PINK / REGISTRES CONFIDENTIELS']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},noyau:{wanted:2,theme:{type:'server',labels:['JANUS / DISTRIBUTION','JANUS / MAINTENANCE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},archives:{wanted:2,theme:{type:'archive',labels:['ARCHIVES / CONSULTATION','ARCHIVES / CONSERVATION']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],positions:[.98,.86,.72,.56,.40,.25,.10]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationColliders];}

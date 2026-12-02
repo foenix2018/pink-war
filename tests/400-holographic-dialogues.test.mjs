@@ -38,3 +38,10 @@ test('standalone dialogue trial features GHJU/GAB-1 and LYLU/CAR-14',()=>{
  const html=read('dialogue-essai.html');assert.match(html,/TROIS SIGNATURES EN APPROCHE/);
  assert.match(html,/CAR-14/);assert.match(html,/REJOUER/);
 });
+test('the holographic portraits reference shipped hero artwork, not a companion-only folder',()=>{
+ const js=read('hologram-comms.js');
+ for(const hero of ['ghju','lylu']){
+  const path=js.match(new RegExp("art/updates/[^'\"]+/game-"+hero+"\\.webp"))?.[0];
+  assert.ok(path,hero);assert.ok(readFileSync(new URL('../dist/'+path,import.meta.url)).length>0,path);
+ }
+});

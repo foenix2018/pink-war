@@ -4,6 +4,8 @@ import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame,WEAPONS} from '../dist/game-logic.js';
 import {configureNanoForge,discoverNanoBlueprint,readNanoProfile} from '../dist/nano-forge.js';
 import {makeWeaponAttachment} from '../dist/weapon-attachment-models.js';
+import {createNexusV9} from '../dist/nexus-v9.js';
+import {createThornV8} from '../dist/thorn-v8.js';
 import {createCharacterKit} from '../dist/soldier.js';
 import {weaponOptic,buildGun} from '../dist/weapons.js';
 const fresh=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
@@ -65,11 +67,20 @@ test('fictional assemblies are distinct finite 3D geometry with reusable templat
 test('installed energy cells follow the existing game reload, and the original mount remains removable',()=>{
  const solid=c=>new T.MeshStandardMaterial({color:c}),neon=c=>new T.MeshBasicMaterial({color:c});
  const gun=buildGun({mats:{dark:solid(1),steel:solid(2),armor:solid(3),armorLight:solid(4),rose:neon(5),pale:neon(6),violet:neon(7),cyan:neon(8)},gloves:createCharacterKit(new T.Texture()).gloves,makeFlash:p=>{const f=new T.Object3D();p.add(f);return f;}});
- for(const index of [1,8]){
+ for(const index of [1,3,8]){
   gun.userData.setVariant(index);
   const model=gun.userData.weaponModels[index],weaponSpec={...WEAPONS[index],optic:'prism',magazine:'pulse'};
   gun.userData.setCombatState({weaponSpec});
-  const cell=model.getObjectByName('pulse'),rest=cell.position.clone();
+  const cell=model.getObjectByName('pulse'),rest=cell.position.clone(),original=model.getObjectByName('Reload magazine');
+  if(original){
+   assert.equal(original.visible,false);
+   const socket=original.getObjectByName('Nano magazine socket');
+   assert.ok(socket);
+   const seat=socket.getWorldPosition(new T.Vector3());
+   model.worldToLocal(seat);
+   assert.ok(Math.abs(rest.y-seat.y+.03)<1e-6&&Math.abs(rest.z-seat.z)<1e-6);
+  }
+  const stockOptic=model.getObjectByName('Stock optic');if(stockOptic)assert.equal(stockOptic.visible,false);
   assert.ok(model.getObjectByName('prism'));
   gun.userData.setCombatState({weaponSpec,reloading:true,reloadProgress:.43});
   assert.ok(cell.position.distanceTo(rest)>.01);
@@ -78,5 +89,20 @@ test('installed energy cells follow the existing game reload, and the original m
   gun.userData.setCombatState({weaponSpec:WEAPONS[index]});
   assert.equal(model.getObjectByName('pulse'),undefined);
   assert.equal(model.getObjectByName('prism'),undefined);
+  if(original)assert.equal(original.visible,true);
+  if(stockOptic)assert.equal(stockOptic.visible,true);
+ }
+});
+
+test('NEXUS and THORN retain their authored aim anchors and mobile draw budgets',()=>{
+ const nexus=createNexusV9(),thorn=createThornV8();
+ assert.deepEqual(nexus.userData.muzzle,[0,.108,-.600]);
+ assert.deepEqual(thorn.userData.muzzle,[0,.12,-.85]);
+ assert.ok(nexus.userData.optimizedDrawCalls<=28);
+ assert.ok(thorn.userData.optimizedDrawCalls<=8,'removable cell and sight are grouped by material');
+ for(const model of [nexus,thorn]){
+  assert.ok(model.userData.authoredOptic&&model.userData.ownReticle);
+  const c=model.getObjectByName('Nano magazine socket');
+  assert.ok(Math.abs(c.getWorldPosition(new T.Vector3()).x)<1e-6);
  }
 });

@@ -5,7 +5,7 @@ let prototype;
 function build(){
 const color=(n,a=1)=>[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,a];
 const mat={armor:color(0x59636e),steel:color(0x46515d),dark:color(0x303943),black:color(0x111820),poly:color(0x222a33),edge:color(0x72808b),light:color(0x59dfff),paper:color(0xa7b9c8),cyan:color(0x31b6d5),glass:[.25,.72,.85,.14],lens:[.04,.2,.27,.31],chrome:color(0x9aa8b4),mid:color(0x52616e),shade:color(0x232c35),etch:color(0x8a98a2)};
-const objects={static:[],glass:[],led:[],reticle:[],shot:[]};
+const objects={static:[],glass:[],led:[],reticle:[],shot:[],cell:[],cellLed:[],opticalBody:[],opticalLed:[]};
 function mesh(name){return objects[name]}
 function tri(dst,a,b,c,col,norm=null,glow=0){
  if(!norm){const u=sub(b,a),v=sub(c,a);norm=normal(cross(u,v));}
@@ -114,6 +114,14 @@ line([-2.43,.12,0],[-1.20,.12,0],.026,mat.light,mesh('led'));
 plate([[-2.54,.27],[-2.40,.34],[-2.31,.26],[-2.31,-.12],[-2.42,-.21],[-2.55,-.11]],0,.54,mat.black,mat.mid);
 cylinderX(-2.62,-2.48,.105,0,.145,mat.black);cylinderRingX(-2.63,.105,0,.147,.082,.09,mat.chrome);
 cylinderX(-2.635,-2.632,.105,0,.070,mat.light,mesh('led'),24);
+// THORN's paired ochre arc guards frame the emitter without crossing its axis.
+const ochre=color(0xbd8a54),copper=color(0xf6b670),linen=color(0xdac6a0);
+for(const side of [-1,1]){
+ const z=side*.342;
+ plate([[-2.40,.17],[-2.35,.55],[-2.21,.755],[-2.00,.76],[-1.83,.61],[-1.69,.55],[-1.75,.42],[-2.00,.46],[-2.14,.36],[-2.25,.13]],z,.088,mat.dark,ochre);
+ plate([[-2.30,.33],[-2.30,.52],[-2.18,.68],[-2.03,.69],[-1.89,.59],[-1.98,.54],[-2.09,.55],[-2.23,.43]],z+side*.052,.022,ochre,linen);
+ line([-2.28,.478,z+side*.066],[-2.15,.625,z+side*.066],.014,copper,mesh('led'));
+}
 // Upper segmented Picatinny-inspired fictional rail.
 box(-.77,.565,0,3.45,.075,.38,mat.black);
 for(let i=0;i<24;i++)box(-2.43+i*.14,.61,0,.08,.026,.40,i%3?mat.edge:mat.chrome);
@@ -170,9 +178,13 @@ line([.08,-.57,0],[-.37,-.57,0],.028,mat.chrome);
 line([-.37,-.57,0],[-.43,-.29,0],.028,mat.chrome);
 line([-.12,-.27,0],[-.08,-.41,0],.017,mat.black);
 // Small rectangular energy magazine.
-box(-.38,-.52,0,.31,.52,.28,mat.black);
-box(-.38,-.54,.151,.08,.24,.009,mat.light,mesh('led'));
-box(-.38,-.54,-.151,.08,.24,.009,mat.light,mesh('led'));
+box(-.38,-.52,0,.31,.52,.28,mat.black,mesh('cell'));
+box(-.38,-.54,.151,.08,.24,.009,mat.light,mesh('cellLed'));
+box(-.38,-.54,-.151,.08,.24,.009,mat.light,mesh('cellLed'));
+// The stock optic is batched separately from the receiver so a module genuinely replaces it.
+const stockStart=()=>[objects.static.length,objects.led.length];
+const stockEnd=([a,b])=>{objects.opticalBody.push(...objects.static.splice(a));objects.opticalLed.push(...objects.led.splice(b));};
+let stockSection=stockStart();
 // 3D transparent reflex sight, glass perpendicular to barrel, reticle in sight line.
 box(.13,.64,0,.42,.10,.31,mat.black);
 for(let z of [-.17,.17]){
@@ -189,6 +201,7 @@ line([.062,.83,.052],[.062,.83,.112],.005,mat.light,mesh('reticle'));
 line([.062,.76,0],[.062,.79,0],.005,mat.light,mesh('reticle'));
 line([.062,.87,0],[.062,.92,0],.005,mat.light,mesh('reticle'));
 
+stockEnd(stockSection);
 // V6 — additional high-fidelity, concept-matched mechanical construction.
 // The side silhouette follows the supplied reference: long exposed rail emitter,
 // inset receiver panels, open stock, underbarrel grip and holographic sight.
@@ -259,6 +272,7 @@ for(const z of [-.205,.205]){
 }
 box(1.43,.07,0,.09,.63,.54,mat.black);
 box(1.485,.07,0,.055,.61,.56,armorMid);
+stockSection=stockStart();
 // Sight details: transparent window, robust top shell and protected side buttons.
 box(.12,1.005,0,.34,.05,.39,mat.black);
 for(const z of [-.215,.215]){
@@ -267,6 +281,7 @@ for(const z of [-.215,.215]){
 }
 // Accurate visual crosshair through the YZ glass, no solid plate obscuring the optic.
 line([.058,.83,-.024],[.058,.83,.024],.003,mat.light,mesh('reticle'));
+stockEnd(stockSection);
 // Upper receiver lettering represented as engraved bars to avoid external fonts.
 for(let i=0;i<5;i++){
  const x=-.46+i*.045;
@@ -313,6 +328,9 @@ for(let i=0;i<22;i++){
  // Source model: muzzle -X, palm at x~.35 y~-.55. Rotate X axis onto forward -Z.
  anchor.rotation.y=-Math.PI/2;anchor.scale.setScalar(.26);
  const body=new THREE.Group();body.position.set(-.27,.56,0);anchor.add(body);
+ const reload=new THREE.Group();reload.name='Reload magazine';body.add(reload);
+ const stockOptic=new THREE.Group();stockOptic.name='Stock optic';body.add(stockOptic);
+ const socket=new THREE.Object3D();socket.name='Nano magazine socket';socket.position.set(-.38,-.285,0);reload.add(socket);
  const materials={
  static:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.82,roughness:.27,side:THREE.DoubleSide}),
  glass:new THREE.MeshPhysicalMaterial({vertexColors:true,transparent:true,opacity:.20,metalness:.1,roughness:.08,side:THREE.DoubleSide,depthWrite:false}),
@@ -320,13 +338,13 @@ for(let i=0;i<22;i++){
  reticle:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,depthTest:false,toneMapped:false})
  };
  let count=0;
- for(const name of ['static','glass','led','reticle']){
+ for(const name of ['static','glass','led','reticle','cell','cellLed','opticalBody','opticalLed']){
   const data=objects[name];if(!data.length)continue;
   const n=data.length/11,positions=new Float32Array(n*3),normals=new Float32Array(n*3),colors=new Float32Array(n*3);
   const rgb=new THREE.Color();
   for(let i=0;i<n;i++){const j=i*11,k=i*3;positions[k]=data[j];positions[k+1]=data[j+1];positions[k+2]=data[j+2];normals[k]=data[j+3];normals[k+1]=data[j+4];normals[k+2]=data[j+5];rgb.setRGB(data[j+6],data[j+7],data[j+8],THREE.SRGBColorSpace);colors[k]=rgb.r;colors[k+1]=rgb.g;colors[k+2]=rgb.b;}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeBoundingSphere();
-  const mesh=new THREE.Mesh(geometry,materials[name]);mesh.name='THORN V8 / '+name;mesh.renderOrder=name==='reticle'?7:name==='glass'?5:name==='led'?4:0;mesh.castShadow=false;body.add(mesh);count++;
+  const mesh=new THREE.Mesh(geometry,materials[name==='cell'||name==='opticalBody'?'static':name==='cellLed'||name==='opticalLed'?'led':name]);mesh.name='THORN V8 / '+name;mesh.renderOrder=name==='reticle'?7:name==='glass'?5:name==='led'?4:0;mesh.castShadow=false;(name.startsWith('cell')?reload:name==='glass'||name==='reticle'||name.startsWith('optical')?stockOptic:body).add(mesh);count++;
  }
  root.updateMatrixWorld(true);const sight=body.localToWorld(new THREE.Vector3(.065,.83,0));
  Object.assign(root.userData,{authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.125*.26).toFixed(4)},modelName:'THORN V8',sourceVersion:'V8 METAL INDUSTRIEL',optimizedDrawCalls:count,muzzle:[0,.12,-.85]});
