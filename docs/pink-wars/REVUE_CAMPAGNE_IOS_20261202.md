@@ -24,7 +24,7 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M17 :** revue logicielle terminée. Neuf quartiers, pavés, postes modélisés, 21 objectifs, quatre archives et reprise sur profil iPhone émulé. Voir [journal M17](M17_SOULEVEMENT_REVUE_20261202.md).
 - **M18 :** revue logicielle terminée. Sols de HELIX, puits modélisé et état d’isolation, 21 objectifs, quatre archives et reprise sur profil iPhone émulé. Voir [journal M18](M18_PRIX_LIBERTE_REVUE_20261202.md).
 - **M19 :** revue logicielle terminée. Sols, trois relais, visage sculpté, 21 objectifs, quatre archives et reprise sur profil iPhone émulé. Voir [journal M19](M19_DEBRANCHER_UN_DIEU_REVUE_20261202.md).
-- **M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
+- **M20 :** revue logicielle terminée. Neuf secteurs, cabine de télémétrie et quatre portes, 22 objectifs, quatre archives et épilogue vérifiés. Voir [journal M20](M20_DERNIERE_VEILLE_REVUE_20261202.md).
 - **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrale et tests physiques reportés. Voir les journaux liés dans le dossier.
 
 - **Planque, deuxième lot :** quai logistique modélisé et sol dégagé ; pause, restitution de tenue et navigation éprouvées en iPhone émulé.
