@@ -10,5 +10,10 @@ Adoptée le 29 novembre 2026 à la demande du créateur. Applicable à toute la 
 - Conserver les références des deux commits, indiquer les niveaux, objets concernés et les dimensions. Pour un test de secours, nommer explicitement la condition d'échec simulée; ne pas le présenter comme la scène normale.
 - Livrer une prévisualisation HTML interactive ou des captures réellement rendues. Distinguer test de géométrie, rendu navigateur, test de gameplay et performance mesurée.
 - Validation explicite avant fusion en production, sauf instruction contraire explicite. Ne jamais déclarer l'ensemble des cubes corrigés sans revue visuelle exhaustive.
+## Un niveau à la fois, de bout en bout
+Instruction d’Antony du 2 décembre 2026. Finir et vérifier le niveau en cours avant de passer au suivant, même si plusieurs comparatifs intermédiaires ont déjà été livrés.
+- Parcourir chaque secteur jouable, de l’arrivée à la sortie. Vérifier la lisibilité et la fonction des décors, les proportions, les matériaux, les éclairages, les collisions, les interactions, la navigation, la progression, les sauvegardes et la cohérence sonore.
+- Privilégier la modélisation intégrée au moteur et validée en WebGPU. Employer Blender pour les formes complexes, les ensembles difficiles à réaliser en géométrie native et les éléments qui exigent un modèle éditable. Garder la compatibilité basse qualité là où elle est nécessaire.
+- Conserver les comparatifs issus du moteur et noter ce qui a réellement été vérifié en WebGPU, en WebGL et sur des appareils physiques. Un lot réussi n’est pas un niveau fini. Signaler à Antony la fin du niveau après revue complète ; si un contrôle important manque, le signaler comme restant, pas comme réussi.
 ## Suivi
 Le comparateur de modèles de secours V4 est disponible dans dist/comparateur-formes.html. Il présente les anciens volumes de repli de M06/M08 et leurs remplaçants issus de la bibliothèque réelle du jeu. Référence avant : 25f4b04f9c548bfde421dee4f7f18405b1bf6f80.
