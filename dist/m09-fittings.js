@@ -1,6 +1,6 @@
 import {Assembly, bevelBox, matrix, limb} from './geo.js';
 import {createNeonFixtures} from './neon-fixtures.js';
-import {DATA,linkEnds,linkPoint} from './m09-layout.js';
+import {DATA,linkEnds,linkPoint} from './m09-layout.js?v=m09-sols-v1';
 
 const pink = 0xf85ca4;
 

@@ -2,6 +2,7 @@ import {rampCollision,slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // The same metric plan builds the Blender model, physics and mission route.
 import {DATA} from './m09-data.js';
+import {GARDEN_FLOORS} from './m09-floor-finishes.js';
 export {DATA};
 export const LEVEL_ID='m09-jardins-suspendus';
 export const PLAN=DATA.plan;
@@ -18,22 +19,22 @@ export function linkPoint(link,t){
 }
 export function walkSurfaces(x,z,padding=0){
  const found=[];
- for(const p of DATA.platforms)if(Math.hypot(x-p.x,z-p.z)<=p.r+padding)found.push({id:p.id,height:p.y});
+ for(const p of DATA.platforms)if(Math.hypot(x-p.x,z-p.z)<=p.r+padding)found.push({id:p.id,height:p.y,surface:GARDEN_FLOORS[p.id].surface});
  for(const l of DATA.links){
   const [a,b]=linkEnds(l),dx=b.x-a.x,dz=b.z-a.z,t=((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz);
   if(t<0||t>1)continue;const p=linkPoint(l,t);
-  if(Math.hypot(x-p.x,z-p.z)<=l.width/2+padding)found.push({id:l.id,height:p.height});
+  if(Math.hypot(x-p.x,z-p.z)<=l.width/2+padding)found.push({id:l.id,height:p.height,surface:'metal'});
  }
  return found;
 }
 export function createTraversal(){
  const height=(x,z,time=0,max=Infinity)=>walkSurfaces(x,z).reduce((v,s)=>s.height<=max+.01?Math.max(v,s.height):v,-65);
- return{surfaces:walkSurfaces,height,routes:[],lifts:[],maxMoveStep:.075,routeForSurface:()=>null,
+ return{surfaces:(x,z)=>walkSurfaces(x,z),height,routes:[],lifts:[],maxMoveStep:.075,routeForSurface:()=>null,
   navigation:{edge:-164,size:165,surface:height},bounds:{min:-162,max:162}};
 }
 export const DOORS=Object.freeze([{id:'access',x:-105,z:115,y:10,width:8,height:8.5}]);
 // Thicknesses and widths follow the Blender terrace and walkway meshes.
-const terraceDecks=DATA.platforms.map(p=>slabCollision(p.x,p.z,p.y,p.r+.1,p.r+.1,4.4,{shape:'disc'}));
+const terraceDecks=DATA.platforms.map(p=>slabCollision(p.x,p.z,p.y,p.r+.1,p.r+.1,4.4,{shape:'disc',surface:GARDEN_FLOORS[p.id].surface}));
 const bridgeDecks=DATA.links.flatMap(link=>{
  const [a,b]=linkEnds(link);
  const count=Math.max(8,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.33),Math.ceil(Math.abs(a.y-b.y)/.17)*2);

@@ -1,5 +1,5 @@
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DATA} from './m09-layout.js';
+import {DATA} from './m09-layout.js?v=m09-sols-v1';
 
 // The bays in the existing facade share an atlas and display the actual campus plan.
 export function createGardenControlDisplays(T,root,{low=false}={}){
