@@ -143,3 +143,6 @@ Bilan : 18 tests ciblés couvrent le parcours M10, l’orientation du HUD, le sa
 
 ### Revue complète requise avant la fin de M10
 Consigne d’Antony : un niveau à fond avant de passer au suivant ; WebGPU en priorité, Blender pour les modèles complexes ; signalement distinct uniquement à la fin du niveau. Les quatre avant/après M10 sont des lots, pas une certification du chapitre. Faire la revue des huit étapes : accès, esplanade, sécurité, laboratoires, Kessler, archives, confinement et quai AEGIS. Compléter l’examen visuel, la jouabilité, les collisions, la sauvegarde, l’acoustique et les contrôles de rendu ; consigner les limites sur appareils physiques. Ne pas avancer en M11 avant cette revue.
+
+### Contrôle clavier M10
+Espace ne déclenche plus de tir. Avant/après dans le jeu au même point de l’héliport : 23 munitions après un saut avant le correctif, 24 après. En tenue 1, saut simple ; avec la tenue 2 activée pour le banc d’essai, double saut fonctionnel sans consommation de munitions. Le clic de tir et les règles de déverrouillage d’armure sont conservés.
