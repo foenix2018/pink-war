@@ -1,8 +1,8 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,rendererBackend} from './renderer-policy.js';
-import {createM10Art} from './m10-art.js';
-import {PLAN,INTERACTIONS,buildCollisions} from './m10-layout.js';
+import {createM10Art} from './m10-art.js?v=m10-sols-v1';
+import {PLAN,INTERACTIONS,buildCollisions} from './m10-layout.js?v=m10-sols-v1';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),canvas=$('scene'),viewport=$('viewport');
 const hero=params.get('character')==='lylu'?'lylu':'ghju';$('play').href='./niveau10.html?autostart=1&character='+hero+(params.get('renderer')==='webgl'?'&renderer=webgl':'');
 let renderer,scene,art,ready=false,selected=null,theta=.38,phi=.96,span=230,target=new T.Vector3(4,12,-2),goal=target.clone(),goalSpan=230,last=0,time=0,pending=false,paused=false;

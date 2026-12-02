@@ -21,7 +21,7 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M07 :** revue logicielle terminée. Quatre familles de sols, Centre et cour matérialisés, gué franchi, documents et évacuation contrôlés en iPhone émulé. Voir [journal M07](M07_MEMOIRES_LOCALES_REVUE_20261202.md).
 - **M08 :** revue logicielle terminée. Onze sols, alarme sur pupitres et rambarde de toit dégagée ; deux rampes, reprise en supervision et fin contrôlées sur iPhone émulé. Voir [journal M08](M08_ORDRES_JANUS_REVUE_20261202.md).
 - **M09 :** revue logicielle terminée. Dix terrasses, six finitions, bords de ravin et titre de pause corrigés ; dix liaisons et neuf objectifs jusqu’à l’évacuation vérifiés sur iPhone émulé. Voir [journal M09](M09_JARDINS_SUSPENDUS_REVUE_20261202.md).
-- **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
+- **M10 :** revue logicielle terminée. Dix sols, raccord AEGIS corrigé, huit objectifs et les 43 jalons du trajet jusqu’au quai vérifiés sur iPhone émulé. Voir [journal M10](M10_COURONNE_HELIX_REVUE_20261202.md).
 - **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
 - **M12 :** revue logicielle terminée. Dix secteurs, douze objectifs, reprise et marche réelle vérifiés ; rendu du dôme vérifié en WebGPU logiciel. Contrôles sur appareils physiques en attente.
 - **M13 :** revue logicielle terminée. Onze zones, 22 objectifs, 91 passages et architecture rendue contrôlés. Appareils physiques en attente.

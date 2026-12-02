@@ -1,17 +1,21 @@
+import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {createCouronneArt} from './couronne-art.js';
+import {createCouronneArt} from './couronne-art.js?v=m10-sols-v1';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createHelixAccents} from './m10-atmosphere.js';
-import * as L from './m10-layout.js';
+import * as L from './m10-layout.js?v=m10-sols-v1';
 
 // Existing HELIX courtyard + genuinely authored Blender laboratories and east deck.
 export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onPortalClose=()=>{}}={}){
- const low=quality==='low',base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10}),root=base.root;
+ const low=quality==='low',floors=createHelixFloorMaterials(T,{low});
+ const base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10,floorFinishes:{get:floors.get,crownPatches:f=>helixCrownPatches(f,L.ROOMS),parvisPatches:helixParvisPatches}}),root=base.root;
+ const deckGeometries=[];
+ let culledDeckFaces=0,removedPadFaces=0;
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low,materials:base.M});
  const accents=createHelixAccents(T,root,base.M,{low});
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-4,y:12,z:-49,yaw:.3}});
@@ -131,7 +135,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  let holo=null;
  if(webgpu){const{uv,sin,color,mix}=T.TSL,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});const scan=sin(uv().y.mul(250).sub(clock.mul(5))).mul(.5).add(.5);m.colorNode=mix(color(0x032334),color(0x56b9d6),scan);m.opacityNode=scan.mul(.10).add(.07);holo=mesh(new T.PlaneGeometry(9.2,4.6),m,[0,15.1,-56.57]);holo.name='HELIX / écran de liaison WebGPU';}
  const ready=(async()=>{
-  await base.ready;
+  await Promise.all([base.ready,floors.ready]);
   const assetBase=new URL('./assets/m10/',import.meta.url),[r,defs]=await Promise.all([fetch(new URL('helix.pwm.gz',assetBase)),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);if(!r.ok)throw Error('Modèles HELIX indisponibles');const packed=await r.arrayBuffer();downloadBytes=packed.byteLength;
   let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
   compiled=parsePWM(T,bytes);const loader=new T.TextureLoader(),cache=new Map();
@@ -149,7 +153,24 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   }));
   // Share the scanned steel response with the existing door hardware, not new collision volumes.
   const steelScan=materials.get('steel');if(steelScan){steel.map=steelScan.map;steel.normalMap=steelScan.normalMap;steel.roughnessMap=steelScan.roughnessMap;steel.normalScale.set(.27,.27);steel.needsUpdate=true;}
-  for(const p of compiled.primitives){const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  for(const p of compiled.primitives){if(p.material==='paving')culledDeckFaces+=stripHelixDeckTops(T,p.geometry);removedPadFaces+=stripHelixPadRings(T,p.geometry,p.material);const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  // Model the connecting surfaces without coplanar tops in the bridge/dock overlap.
+  for(const f of helixDeckPatches(...L.FLOORS.slice(-2))){
+   const material=floors.get(f.id),tile=material.userData.tile,w=f.x2-f.x1,d=f.z2-f.z1;
+   const g=new T.PlaneGeometry(w,d),uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(f.x1+uv.getX(i)*w)/tile,(f.z1+uv.getY(i)*d)/tile);
+   deckGeometries.push(g);const o=mesh(g,material,[(f.x1+f.x2)/2,f.height,(f.z1+f.z2)/2]);
+   o.rotation.x=-Math.PI/2;o.name='Platelage HELIX / '+f.id;o.receiveShadow=true;
+  }
+  const padCorners=new Assembly();
+  const enamel=new T.MeshStandardMaterial({color:0xd3ae66,roughness:.82,metalness:0});materials.set('padCornerEnamel',enamel);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const x=58+sx*10.8,z=-64+sz*11.1;
+   for(const [w,d,px,pz] of [[1.75,.18,x-sx*.78,z],[.18,1.75,x,z-sz*.78]]){
+    const g=new T.BoxGeometry(w,.006,d);padCorners.add(g,enamel,matrix([px,12.008,pz]),false);g.dispose();
+   }
+  }
+  finishDoor(padCorners,root);
   // Glazed labs: metal base channels, top channels and individual vertical frames.
   // The existing door openings remain separate and unaltered.
   const labTrim=new Assembly();
@@ -192,7 +213,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
-  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
+  dispose(){if(disposed)return;disposed=true;floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

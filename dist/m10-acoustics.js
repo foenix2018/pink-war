@@ -1,4 +1,4 @@
-import {AREAS,areaAt,ROOMS} from './m10-layout.js';
+import {AREAS,areaAt,ROOMS} from './m10-layout.js?v=m10-sols-v1';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 // Cooling and filtration at the actual laboratory and archive levels, not a city noise bed.
 export const SOURCES=Object.freeze([
