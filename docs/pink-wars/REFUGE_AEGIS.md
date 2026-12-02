@@ -22,6 +22,8 @@ Espace ou J au clavier, A à la manette et le bouton SAUT à l’écran déclenc
 
 Le comparatif du squelette compare la pose de `4f9ad52` à la pose corrigée, à la même position et sous le même angle pour chacune des quatre phases. Les images du moteur ont été prises en WebGL Performance à 830 × 620, puis recadrées autour du corps pour la planche. [Comparatif du squelette](REFUGE_LYLU_RIG_AVANT_APRES.jpg)
 
+La marche et la course civiles utilisent la cadence de campagne. La semelle garde son point de contact pendant l’appui, puis le pied reprend la foulée à mesure que le contact se relâche. Les chaînes de jambe gardent leur longueur et les mains suivent le balancement des bras en restant à l’extérieur du torse. Le comparatif est pris sur la passerelle du refuge, aux mêmes positions et angles. [Comparatif marche et course](REFUGE_LYLU_MARCHE_COURSE.jpg)
+
 Les contrôles ont été réalisés dans Chromium en WebGPU logiciel et en WebGL. Le saut tactile a été déclenché sur une émulation iPhone 14 Pro. Les essais sur appareils physiques et la mesure de fluidité restent à faire.
 
 ## Vérification

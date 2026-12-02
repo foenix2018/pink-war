@@ -1,5 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
+import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=20261126legs';
 // LYLU only, planque only. The game simulation and mission equipment are not altered.
@@ -15,7 +16,7 @@ export async function createLyluCivil(scene,{load}={}){
  const gltf=await (load?load():import('./vendor/s19-gltf-loader.js?v=20261124b').then(({GLTFLoader})=>new GLTFLoader().loadAsync(LYLU_CIVIL_ASSET)));
  const root=new T.Group();root.name='LYLU Civil V5 / planque';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
- const bones=new Map(),morphs=[],soles=[];let draws=0,triangles=0;
+ const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
  visual.traverse(o=>{
    if(o.isBone){bones.set(o.name,{bone:o,rest:o.quaternion.clone(),worldInv:o.getWorldQuaternion(new T.Quaternion()).invert(),pos:o.position.clone()});}
    if(o.isMesh){
@@ -29,7 +30,7 @@ export async function createLyluCivil(scene,{load}={}){
          const key=Math.floor(p.getX(i)/.045)+','+Math.floor(p.getZ(i)/.05),old=cells.get(key);
          if(old===undefined||p.getY(i)<p.getY(old))cells.set(key,i);
        }
-       soles.push({mesh:o,indices:[...cells.values()]});
+       for(const index of cells.values())soles[p.getX(index)>0?0:1].push({mesh:o,index});
      }
    }
  });
@@ -48,6 +49,7 @@ export async function createLyluCivil(scene,{load}={}){
  if(requiredClips.some(n=>!actions.has(n)))throw new Error('LYLU V5: animation library incomplete');
  const state={Blink:0,Smile:0,Focus:0,Surprise:0};
  const joint=n=>bones.get(n).bone,stationary=createStationaryFootLock({root,hips:joint('Pelvis'),legs:['L','R'].map(s=>joint('Thigh_'+s)),knees:['L','R'].map(s=>joint('Shin_'+s)),feet:['L','R'].map(s=>joint('Foot_'+s))});
+ const gait=createCivilGait(root,joint,soles);
  let current=null,motion='idle',clipName='idle',actionAge=99,actionKind=null,override=null,alive=true,sourceWeight=0,sourcePhase=0,preview=null;
  // Furniture poses (set by the refuge): seated at the workshop chair, lying on the dormitory bed.
  let spots={},spotBlend=0,lastSpot=null;
@@ -73,7 +75,7 @@ export async function createLyluCivil(scene,{load}={}){
    if(Math.abs(lx)>Math.abs(lz))return family+(lx<0?'Left':'Right');
    if(lz>.05)return family+'Back';return family==='crouch'?'crouchWalk':family;
  }
- function update(time,dt,{position,yaw=0,speed=0,velocity,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true}={}){
+ function update(time,dt,{position,yaw=0,speed=0,velocity,ground,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true}={}){
    if(!alive)return;root.visible=visible;if(position)root.position.set(position.x,position.elevation||0,position.z);root.rotation.set(0,yaw,0);
    const step=clamp(dt,0,.08);actionAge+=step;
    const interact=actionAge<1.05;
@@ -103,14 +105,17 @@ export async function createLyluCivil(scene,{load}={}){
      let lift=0;
      if(position.grounded){
        root.updateMatrixWorld(true);
-       for(const {mesh,indices} of soles)for(const i of indices){
-         mesh.getVertexPosition(i,scratch).applyMatrix4(mesh.matrixWorld);
+       for(const sole of soles)for(const {mesh,index} of sole){
+         mesh.getVertexPosition(index,scratch).applyMatrix4(mesh.matrixWorld);
          lift=Math.max(lift,position.elevation-scratch.y);
        }
      }
      soleLift=Math.max(Math.min(lift,.085),soleLift*Math.exp(-step*(position.grounded?35:9)));
      root.position.y+=soleLift*campaignBlend;
    }else soleLift=0;
+   if(useCampaign&&visible&&position?.grounded&&source.jumpPose?.phase==='grounded'&&campaignBlend===1){
+     gait.update(step,source.locomotion,ground,position.elevation,speed);
+   }else gait.reset();
    stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
    tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit';
    if(tablet.visible){root.updateMatrixWorld(true);const l=bones.get('Hand_L').bone.getWorldPosition(scratch).clone(),r=bones.get('Hand_R').bone.getWorldPosition(scratch);

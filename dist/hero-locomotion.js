@@ -33,7 +33,7 @@ function orient(bone,child,target){
  const q=new T.Quaternion().setFromUnitVectors(a.normalize(),b.normalize()).multiply(bone.getWorldQuaternion(new T.Quaternion()));
  bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));bone.updateWorldMatrix(false,true);
 }
-function terrainIK(upper,lower,foot,target,pole,fallback){
+export function solveTwoBoneIK(upper,lower,foot,target,pole,fallback){
  const p=upper.getWorldPosition(new T.Vector3()),k=lower.getWorldPosition(new T.Vector3()),f=foot.getWorldPosition(new T.Vector3()),a=p.distanceTo(k),b=k.distanceTo(f),direction=target.clone().sub(p);
  const length=clamp(direction.length(),Math.abs(a-b)+.0001,a+b-.0005);direction.normalize();
  const normal=pole.clone().sub(p);normal.addScaledVector(direction,-normal.dot(direction));
@@ -79,7 +79,7 @@ export function createStationaryFootLock({root,hips,legs,knees,feet}){
   }
   for(let i=0;i<2;i++){
    const target=anchors[i],fallback=root.localToWorld(new T.Vector3(i===0?-.2:.2,.5,-.6));
-   if(feet[i].getWorldPosition(v()).distanceToSquared(target.p)>1e-12)terrainIK(legs[i],knees[i],feet[i],target.p,poles[i],fallback);
+   if(feet[i].getWorldPosition(v()).distanceToSquared(target.p)>1e-12)solveTwoBoneIK(legs[i],knees[i],feet[i],target.p,poles[i],fallback);
    feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(q()).invert().multiply(target.q));
    feet[i].updateWorldMatrix(false,true);
   }
@@ -186,14 +186,16 @@ export function createHeroLocomotion(model){
   drop=clamp(needed/scale,0,.22);hips.position.y-=drop;gait.pelvisDrop=drop;root.updateMatrixWorld(true);
   for(let i=0;i<2;i++){
    const p=poses[i];p.pole.y-=drop*scale;
-   if(p.target.distanceTo(feet[i].getWorldPosition(new T.Vector3()))>.00005)terrainIK(legs[i],knees[i],feet[i],p.target,p.pole,root.localToWorld(new T.Vector3(i===0?-.2:.2,.5,-.6)));
+   if(p.target.distanceTo(feet[i].getWorldPosition(new T.Vector3()))>.00005)solveTwoBoneIK(legs[i],knees[i],feet[i],p.target,p.pole,root.localToWorld(new T.Vector3(i===0?-.2:.2,.5,-.6)));
    feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(p.q));
    state.planted[i]=p.weight>.95;state.supportWeight[i]=p.weight;gait.contacts[i]={point:p.target.clone(),planted:state.planted[i]};
   }
  }
  function plant(dt,flight){
   plantGround(dt,flight);
-  const locked=stationary.update(dt,actualSpeed<=.025&&!flight.airborne&&!flight.slide&&!flight.preview,gait.motion);
+  // An idle lock can only retain two valid contacts. At a ledge the
+  // unreachable foot must stay free even after the player comes to a stop.
+  const locked=stationary.update(dt,actualSpeed<=.025&&!flight.airborne&&!flight.slide&&!flight.preview&&state.planted.every(Boolean),gait.motion);
   if(locked)for(let i=0;i<2;i++){state.planted[i]=true;state.supportWeight[i]=1;gait.contacts[i]={point:feet[i].getWorldPosition(new T.Vector3()),planted:true};}
  }
  return {state,sample,advanceGait,pose(){},plant,groundCorrection,groundTarget,setSoles,footFloor,groundOffset:()=> (ground??0)+drop};

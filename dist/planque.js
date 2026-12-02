@@ -21,7 +21,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createLyluCivil} from './lylu-civil-hideout.js?v=campaign-motion-4';
+import {createLyluCivil} from './lylu-civil-hideout.js?v=campaign-motion-5';
 import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
@@ -349,6 +349,7 @@ function fitnessStations(){return civilMode&&fitnessProps?(art?.layout.fitnessEq
 function startTraining(id){const p=FITNESS_PROGRAMS[id],s=fitnessStations().find(s=>s.id==='fitness-'+id);if(!p||!s||!ready||paused||opened||!civilMode||!navigation.inRoom(game.player,'gym')||Math.hypot(game.player.x-s.x,game.player.z-s.z)>s.radius)return false;clearMotion();Object.assign(game.player,{x:s.x,z:s.z,yaw:p.anchor.yaw});cameraYaw=p.anchor.yaw+(id==='squat'?Math.PI-.6:-.65);cameraPitch=-.12;setView('third');training=createFitnessSession(id);civil.playFitness(id);$('fitness-hud').hidden=false;refreshTrainingHUD();return true;}
 function refreshTrainingHUD(){if(!training)return;const p=FITNESS_PROGRAMS[training.id];$('fitness-title').textContent=p.label.toUpperCase();$('fitness-reps').textContent=training.reps+' / '+training.goal+' répétitions';$('fitness-progress').value=training.reps/training.goal;$('fitness-stat').textContent=FITNESS_LABELS[p.stat]+' · '+readHideoutProfile(characterId).fitness[p.stat]+'/100';}
 function stopTraining(completed=false){if(!training)return;const p=FITNESS_PROGRAMS[training.id];if(completed){const fresh=readHideoutProfile(characterId),gain=claimFitness(training,fresh);const saved=saveHideoutProfile(characterId,fresh);if(saved)profile=fresh;message(saved?'Série terminée · '+FITNESS_LABELS[p.stat]+' +'+gain:'Série terminée, sauvegarde indisponible',5);}else message('Série interrompue',3);training=null;civil?.playFitness(null);fitnessProps?.update(null,null);$('fitness-hud').hidden=true;}
+function refugeFootGround(x,z,y){return game.footGroundHeight(x,z,y);}
 function update(dt){
  const control=pads.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
  const sprint=control.sprint||touchAnalogSprint(touch.x,touch.z);
@@ -387,9 +388,9 @@ function update(dt){
   m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;
   visibleHero();
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
-  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:civilMode});
+  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:civilMode});
  }
- if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,station:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
+ if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
  if(training){advanceFitness(training,dt);fitnessProps?.update(training.id,civil.fitnessPose());refreshTrainingHUD();if(training.complete)stopTraining(true);}else fitnessProps?.update(null,null);
