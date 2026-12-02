@@ -93,3 +93,7 @@ Vérification : salle chargée dans la mission WebGL en qualité basse, angle de
 ### M08 — Archives HELIX
 
 Baies Blender conservées. En-têtes et plaques numérotées A01–A06, B01–B06, repères affleurants en pied de rangée. Aucun accès, collider, serveur ou objectif déplacé. Comparatif WebGL bas, GHJU/FPS, 1140 × 705, caméra (-78, -59) sans erreur JavaScript.
+
+### M08 — Chambre de supervision
+
+Conservation du modèle Blender. Les écrans de la console centrale ont un cadre, un pied, une façade ventilée et un repère de poste d’observation. Aucun changement de scénario, de collision ou d’interaction. Comparatif WebGL bas, GHJU/FPS, 960 × 594, caméra (55, -64) sans erreur JavaScript.

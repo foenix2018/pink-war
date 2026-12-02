@@ -494,6 +494,19 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
             const lens=new T.Mesh(new T.SphereGeometry(.055,8,6),M.ledRed);lens.position.set(.22,0,0);g.add(lens);
           }
         }break;}
+      case 'console-ring': {
+        // Keep the Blender console. Add a faceplate and support assembly for each existing screen.
+        for(let i=0;i<12;i++){
+          const t=TAU*i/12, nx=Math.cos(t), nz=Math.sin(t), yaw=Math.atan2(nx,nz);
+          const pane=(m,r,y,w,h,d)=>piece(m,o.x+r*nx,y,o.z+r*nz,w,h,d,yaw);
+          pane(M.graphite,4.21,.17,1.12,.84,.09);
+          pane(M.steel,4.30,1.23,.29,.12,.25);
+          pane(M.graphite,4.19,1.30,1.19,.73,.079);
+          pane(M.screen,4.245,1.385,1.033,.55,.024);
+          pane(M.steel,4.28,1.345,1.10,.026,.072);
+          for(let k=0;k<4;k++)pane(M.plate,4.266,.30+k*.105,.60,.028,.023);
+        }
+        break;}
       case 'helix-building': helixBuilding(o); break;
       case 'lift-shaft': box(M.dark, x1, x2, o.y || 0, (o.y || 0) + Math.min(h, 22), z1, z2); break;
       case 'pillar': piece(M.dark, o.x, 0, o.z, w, h, d); break;
@@ -633,6 +646,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
+    signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
     for(let i=0;i<6;i++)for(const [row,z] of [['A',-63.89],['B',-81.89]]){
       const x=-90+i*8;
       signs.mounted(['HELIX · '+row+String(i+1).padStart(2,'0')], {color:'#6fd8ff',w:1.55,h:.23,x,y:2.86,z,yaw:0});
