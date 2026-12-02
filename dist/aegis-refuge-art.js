@@ -24,6 +24,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const bark=mat(0x4e2f21,.88,.04),barkLight=mat(0x62402e,.93),wood=mat(0x664332,.72,.035,{map:floor.map});
  const tan=mat(0x867367,.92),ivory=mat(0xbbb2a1,.42,.04),olive=mat(0x66644b,.65,.18),wine=mat(0x84334f,.78,.08);
  const warm=mat(0xffdb9e,.4,.06,{emissive:0xffc478,emissiveIntensity:2});
+ const neutralWork=mat(0xccedff,.42,.04,{emissive:0xb6daf2,emissiveIntensity:1.75});
  const glazing=mat(0x77939b,.24,.21,{transparent:true,opacity:.23,depthWrite:false});
  const trim=mat(0x5b4743,.53,.2),green=mat(0x486541,.89),skin=[0x9d6754,0x714b3e,0xb78064].map(c=>mat(c,.75));
  const blooms=[0xc34c80,0xe4729e,0xffa5ba,0xf5bdcb,0xa93469].map(c=>mat(c,.86,.02,{side:T.DoubleSide,emissive:c,emissiveIntensity:.23}));
@@ -61,11 +62,6 @@ export function createRefugeArt(T,materials,{low=false}={}){
  for(const deck of REFUGE_DECKS.slice(1)){
   const {x1,x2,z1,z2,y}=deck,w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
   slab(concrete,x,y-.25,z,w,.45,d);
-  const pitch=2.1,nx=Math.ceil(w/pitch),nz=Math.ceil(d/pitch);
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-   const ww=w/nx,dd=d/nz;
-   slab((i+2*j)%9===0?steel:floor,x1+(i+.5)*ww,y-.026,z1+(j+.5)*dd,ww-.024,.053,dd-.024);
-  }
   box(metal,x,y-.30,z2,w,.13,.20);
   for(let t=x1+1;t<x2-.45;t+=2.8)box(dark,t,y-.27,z2+.13,.34,.41,.42);
  }
@@ -286,7 +282,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   beam(steel,[x-1.11,service+2.71,21.52],[x,service+2.71,21.52],.018);
   root.add(model);
  }
- fixture(-7.4,service+3.45,25.25,4.80,0xe3ebec,warm,true);
+ fixture(-7.4,service+3.45,25.25,4.80,0xe3ebec,neutralWork,true);
  // Behind the range door, the acoustic vestibule has a service console and
  // perforated absorbers. The shooting lanes remain in the training world.
  for(let j=0;j<7;j++){
@@ -303,6 +299,9 @@ export function createRefugeArt(T,materials,{low=false}={}){
    box(metal,x,d.y+1.30,d.z,.148,2.60,.37);box(dark,x,d.y+1.26,d.z+.212,.088,2.20,.081);
    for(const yy of [.20,1.41,2.38])disc(steel,x,d.y+yy,d.z+.252,.029,.028);
   }
+  // Flush door sill and grip insert: no change to the moving door or collision.
+  box(metal,d.x,d.y+.002,d.z,Math.max(1,d.width-.10),.004,.27);
+  box(rubber,d.x,d.y+.004,d.z+.065,Math.max(1,d.width-.20),.005,.074);
   box(dark,d.x,d.y+2.68,d.z,d.width+.33,.19,.38);fixture(d.x,d.y+2.57,d.z+.24,d.width*.83,0xa6c9df,d.manual?cyan:warm);
   if(d.manual){
    const x=d.x+d.width*.50+.34;box(dark,x,d.y+1.29,d.z+.204,.24,.31,.11);
@@ -340,11 +339,12 @@ export function createRefugeArt(T,materials,{low=false}={}){
    slab(steel,x,y+3.73,zz,w-.08,.20,.20,true);
    for(const side of [-1,1])slab(metal,x+side*(w/2-.16),y+3.69,zz,.28,.26,.38,true);
   }
-  for(const u of [-1,1])fixture(x+w*.24*u,y+3.58,z,Math.min(w*.33,3.7),0xffcf9a,warm,true);
+  const cool=y===service;
+  for(const u of [-1,1])fixture(x+w*.24*u,y+3.58,z,Math.min(w*.33,3.7),cool?0xc0e4ff:0xffd0a6,cool?neutralWork:warm,true);
  }
  for(const x of [-23,-14,-5,4,13,22]){
   fixture(x,3.04,13.4,2.1,0xffd6a0,warm,true);
-  fixture(x,service+3.49,39.7,2.7,0xa9d9ff,warm,true);
+  fixture(x,service+3.49,39.7,2.7,0xa9d9ff,neutralWork,true);
  }
  for(const [x,z,height] of [[-24,-14,8],[-18,-17,10],[-4,-15,6],[12,-17,8],[21,-16,11]]){
   const heel=2.2,top=heel+height;
@@ -588,7 +588,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:5,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:6,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

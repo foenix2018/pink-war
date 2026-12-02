@@ -90,7 +90,7 @@ function hazardStripes(T,repeat){
 export function createShootingRangeArt(T,scene,options={}){
   const root=new T.Group();root.name='PINK WAR / champ de tir';root.visible=false;scene.add(root);
   const textures=[
-    rangeSurface(T,'floor',8,30),rangeSurface(T,'wall',20,3),
+    rangeSurface(T,'floor',1,1),rangeSurface(T,'wall',20,3),
     rangeSurface(T,'metal',2,2),rangeSurface(T,'padding',3,2),
     rangeSurface(T,'canopy',8,30)
   ];
@@ -102,7 +102,9 @@ export function createShootingRangeArt(T,scene,options={}){
     color,map,bumpMap:map,bumpScale,roughness,metalness
   });
   const mats={
-    floor:textured(0x727d8a,floorMap,.37,.48,.017),
+    floor:textured(0x818996,floorMap,.94,0,.009),
+    floorWalk:textured(0x9ca5ab,floorMap,.87,0,.009),
+    floorBay:textured(0x5d686b,floorMap,.96,0,.009),
     wall:textured(0x68707d,wallMap,.93,.025,.024),
     metal:textured(0x8994a4,metalMap,.48,.38,.004),
     trim:textured(0x414958,metalMap,.65,.28,.006),
@@ -129,13 +131,13 @@ export function createShootingRangeArt(T,scene,options={}){
   const pbr=createRangeMaterials(T,mats,textures,options);
   const surfaces=createCombatSurfaceTextures(T,{low:!!options.low});
   for(const [name,style] of [['metal','steel'],['trim','steel'],['partition','steel'],['canopy','corrugated']])surfaces.bind(mats[name],style);
-  const indoorFill=new T.HemisphereLight(0xb9d9ff,0x4c3350,1.55);
+  const indoorFill=new T.HemisphereLight(0xd0e2f5,0x54495b,1.48);
   indoorFill.name='Eclairage diffus du stand';
   indoorFill.userData.indoorFill=true;
   root.add(indoorFill);
   root.add(new T.AmbientLight(0xa2bddb,.43));
   // Cool task lighting and a restrained rose fill establish the arsenal palette.
-  const key=new T.DirectionalLight(0xa6dfff,.75);key.position.set(-5,4.5,23);key.target.position.set(0,0,10);root.add(key,key.target);
+  const key=new T.DirectionalLight(0xc7e4ff,.64);key.position.set(-5,4.5,23);key.target.position.set(0,0,10);root.add(key,key.target);
   const fill=new T.DirectionalLight(0xee81bd,.31);fill.position.set(9,4,-44);fill.target.position.set(0,0,-12);root.add(fill,fill.target);
   const shadowLights=[];
   for(const z of [25,4,-20,-44]){
@@ -151,6 +153,10 @@ export function createShootingRangeArt(T,scene,options={}){
     }
     const geometry=new T.BoxGeometry(w,h,d);
     if([mats.metal,mats.trim,mats.partition,mats.canopy].includes(mat))metricSurfaceUV(geometry,2);
+    if([mats.floor,mats.floorWalk,mats.floorBay].includes(mat)){
+      const p=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
+      for(let i=0;i<uv.count;i++)uv.setXY(i,(p.getX(i)+x)/2.8,(p.getZ(i)+z)/2.8);
+    }
     const mesh=new T.Mesh(geometry,mat);
     mesh.name=name;mesh.position.set(x,y,z);mesh.receiveShadow=true;root.add(mesh);return mesh;
   };
@@ -219,7 +225,27 @@ export function createShootingRangeArt(T,scene,options={}){
     }
   }
   // Protected shooting lanes with a real stop wall behind the 60-m targets.
-  box('Plateforme de tir',0,-.115,-13,27,.22,103,mats.floor);
+  const floorZones=[
+    ['Dalle du couloir d’entraînement',-64.5,20.2,mats.floor],
+    ['Béton protégé / postes',20.2,27,mats.floorBay],
+    ['Dalle claire / accès et armurerie',27,38.5,mats.floorWalk],
+  ];
+  for(const [name,start,end,mat] of floorZones)box(name,0,-.115,(start+end)/2,27,.22,end-start,mat);
+  // Flush expansion joints and gutter covers share three mesh draws; none is a collider.
+  const expansion=Array.from({length:15},(_,i)=>[0,-.003,-61+i*7,26.8,.004,.019]);
+  const drainage=[],housings=[];
+  for(const side of [-1,1]){
+    for(let z=-62;z<=36;z+=2.4)drainage.push([side*11.85,-.002,z,.13,.004,2.25]);
+    for(let z=31;z>=-59;z-=8)for(const x of [3.8,8.6])housings.push([side*x,4.545,z,.25,.13,.31]);
+  }
+  function accessoryBatch(name,parts,material){
+    const geometry=new T.BoxGeometry(1,1,1),mesh=new T.InstancedMesh(geometry,material,parts.length),dummy=new T.Object3D();
+    for(const [i,[x,y,z,w,h,d]] of parts.entries()){dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
+    mesh.name=name;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);
+  }
+  accessoryBatch('Joints de dilatation / béton',expansion,mats.padding);
+  accessoryBatch('Caniveaux périphériques affleurants',drainage,mats.trim);
+  accessoryBatch('Colliers de fixation des luminaires',housings,mats.trim);
   solid('Mur arrêt-tirs',0,3,-64,27,6,.48,mats.wall);
   // Impact wall: overlapping armored plates, staggered ribs and angled
   // ballistic shields break up the old flat infinite corridor.
@@ -390,7 +416,7 @@ export function createShootingRangeArt(T,scene,options={}){
   }
   const siege=createRangeSiegeArt(T,root,{low:!!options.low,metalMap,obstacles,surfaces,neons});
   neons.build();
-  for(const name of ['floor','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name==='floor'?.48:.38;}
+  for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}
   const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,low:!!options.low});
   // Floor stays a walkable surface, never an X/Z blocking collider.
   const targetGroups=new Map();
