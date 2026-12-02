@@ -132,3 +132,6 @@ Les piliers des lecteurs existants ont des faces mécaniques, évents et voyants
 
 ### Archives HELIX
 Les cinq baies Blender gardent leurs faces, vitrages et modules. Ajout de trappes basses, rails de poignée, voyants montés et plaques numérotées. Aucun obstacle ni interaction déplacés. Comparatif WebGL bas, GHJU/FPS, depuis (21,5, -70, hauteur 12 m), sans erreur JavaScript.
+
+### Interface de pause
+Le menu M10 reprend désormais le titre « 10 · La Couronne HELIX » au lieu de celui du chapitre 3. Ouverture du menu et reprise contrôlées dans le jeu sur les deux versions ; captures appariées.
