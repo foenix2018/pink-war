@@ -40,6 +40,21 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  framePart([6.24,.13,.31],[0,3.77,60.16],.04,seal);
  framePart([2.08,.27,.23],[0,4.04,60.365],.046,dark);
  for(const x of [-3.65,-2.45,2.45,3.65])framePart([.13,.18,.076],[x,3.98,60.348],.024,seal);
+ const accessSignal=glow.clone();
+ // Faces bolted onto the existing reader pillars, outside the sliding leaves' envelope.
+ for(const x of [-3.6,3.6]){
+  framePart([.61,2.52,.092],[x,1.58,60.698],.032,seal);
+  framePart([.54,.48,.116],[x,1.73,60.765],.036,dark);
+  framePart([.425,.335,.045],[x,1.76,60.84],.019,seal);
+  framePart([.314,.091,.022],[x,1.80,60.868],.013,accessSignal);
+  framePart([.275,.033,.020],[x,1.706,60.868],.008,steel);
+  for(const u of [-.244,.244]){
+   framePart([.074,2.32,.119],[x+u,1.60,60.741],.017,steel);
+   for(const y of [.48,2.69])framePart([.064,.082,.043],[x+u,y,60.812],.01,dark);
+  }
+  for(let i=0;i<5;i++)framePart([.37,.030,.026],[x,.67+i*.11,60.797],.006,steel);
+  framePart([.63,.18,.148],[x,2.93,60.734],.027,steel);
+ }
  finishDoor(frameParts,arrivalFrame);
  for(const d of L.DOORS){
   const group=new T.Group();group.name='Sas HELIX / '+d.id;group.position.set(d.x,d.y,d.z);if(d.axis==='z')group.rotation.y=-Math.PI/2;root.add(group);group.userData.keepDynamic=true;
@@ -115,10 +130,10 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  return{root,sun,ready,partner,
   build(collisions){base.build(collisions.filter(c=>!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
   update(t,dt,camera){clock.value=t;base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
-  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
+  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
   stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
-  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

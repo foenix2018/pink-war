@@ -122,3 +122,10 @@ La bordure de l’estrade Blender comporte des panneaux et des inserts lumineux 
 
 ### Extraction AEGIS
 Les 24 feux de bordure Blender ont des socles, carters et protections. L’anneau magenta intérieur est supprimé dans les deux réglages, soit exactement 2 000 triangles par export. Les deux marquages périphériques aéronautiques et la zone de pose restent inchangés. Comparatif WebGL bas, GHJU/FPS, depuis (104, 98,5, hauteur 22 m), sans erreur JavaScript. Les 20 tests ciblés passent jusqu’à l’extraction. Cette passe ne constitue ni une validation sur matériel physique ni une mise en production.
+
+## 2 décembre 2026 — M10 « La Couronne HELIX »
+
+Branche `work/m10-couronne-helix-20261202` depuis `e2fc067` ; les lots M08 et M09 sont conservés. Aucun déploiement en production.
+
+### Accès HELIX
+Les piliers des lecteurs existants ont des faces mécaniques, évents et voyants reliés à l’état du sas. Le portique et son débattement restent inchangés. M10 adopte aussi la borne physique de M09 à la place du cristal et de son halo. La sauvegarde reste au même emplacement et aucune interaction ni collision ne change. Comparatif WebGL bas, GHJU/FPS, depuis (0, 80) et (0, 67), sans erreur JavaScript.
