@@ -113,3 +113,6 @@ Les jambages Blender accueillent deux coffrets de service ventilés. Leur voyant
 
 ### Serres de recherche et pavillon
 Cinq postes hydroponiques Blender munis de rails de protection et d’un bac de service, géométrie instanciée par matériau. Conduites, collisions et progression inchangées. Comparatif dans la serre de recherche à (-81,4, 70, 14), GHJU FPS, WebGL bas, 960 × 594, sans erreur JavaScript. 19 tests ciblés réussis, notamment l’ouverture du sas, les objectifs, les passages et la persistance des sauvegardes. Prochains secteurs : la passerelle et les terrasses de réunion.
+
+### Passerelle centrale
+Des feux bas sont fixés sur les poteaux de garde-corps préexistants, alignés sur les stations de la géométrie Blender de trois liaisons. Enveloppes des garde-corps, largeur libre et marches inchangées. Comparatif WebGL qualité basse, GHJU/FPS, 960 × 594, depuis (-2,2, 7, hauteur 29,56 m), sans erreur JavaScript.

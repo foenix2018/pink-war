@@ -1,6 +1,6 @@
 import {Assembly, bevelBox, matrix, limb} from './geo.js';
 import {createNeonFixtures} from './neon-fixtures.js';
-import {DATA} from './m09-layout.js';
+import {DATA,linkEnds,linkPoint} from './m09-layout.js';
 
 const pink = 0xf85ca4;
 
@@ -14,9 +14,9 @@ export function createGardenFittings(T, parent, door, low) {
   const glass = new T.MeshStandardMaterial({color: 0x274454, roughness: .30, metalness: .35});
   const lens = new T.MeshBasicMaterial({color: pink, toneMapped: false});
   const geometries = new Set();
-  function box(parts, mat, size, position, radius = .046) {
+  function box(parts, mat, size, position, radius = .046, yaw = 0) {
     const g = bevelBox(...size, radius, 1);
-    parts.add(g, mat, matrix(position), false);
+    parts.add(g, mat, matrix(position,[0,yaw,0]), false);
     g.dispose();
   }
   function finish(parts, group) {
@@ -54,6 +54,25 @@ export function createGardenFittings(T, parent, door, low) {
     box(casing, seal, [.34,.28,.19], [door.x+x,door.y+8.13,door.z+.70], .048);
     box(casing, metal, [.10,.135,.079], [door.x+x,door.y+8.13,door.z+.827], .018);
   }
+  // The railing posts remain the authored collision boundary. Install low-profile step lights on their exact stations.
+  const railKit=new Assembly(), walkLens=new T.MeshBasicMaterial({color:0xb9eddd,toneMapped:false});
+  for(const link of DATA.links.filter(l=>['pavilion-bridge','bridge-meeting','meeting-core'].includes(l.id))){
+    const [a,b]=linkEnds(link),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
+    const nx=-dz/len,nz=dx/len,n=Math.ceil(len/4);
+    for(let i=1;i<n;i++){
+      const along=i*len/n;
+      if(along<link.startRadius+1.15||along>len-link.endRadius-1.15)continue;
+      const p=linkPoint(link,i/n);
+      for(const side of [-1,1]){
+        const edge=side*(link.width*.5-.10),x=p.x+nx*edge,z=p.z+nz*edge;
+        box(railKit,metal,[.25,.085,.29],[x,p.height+.048,z],.022,yaw);
+        box(railKit,seal,[.18,.34,.26],[x,p.height+.49,z],.044,yaw);
+        box(railKit,metal,[.206,.062,.28],[x,p.height+.66,z],.029,yaw);
+        box(railKit,walkLens,[.087,.079,.185],[x-nx*side*.081,p.height+.488,z-nz*side*.081],.017,yaw);
+      }
+    }
+  }
+  finish(railKit,root);
   finish(casing, root);
   const leaves = [-1,1].map(side => {
     const group = new T.Group(), parts = new Assembly();
@@ -116,7 +135,7 @@ export function createGardenFittings(T, parent, door, low) {
     dispose() {
       root.removeFromParent(); accent.removeFromParent(); lights.dispose();
       for (const g of geometries) g.dispose();
-      for (const m of [paint,metal,seal,glass,lens]) m.dispose();
+      for (const m of [paint,metal,seal,glass,lens,walkLens]) m.dispose();
     },
   };
 }
