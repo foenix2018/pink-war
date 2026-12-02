@@ -56,6 +56,28 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   framePart([.63,.18,.148],[x,2.93,60.734],.027,steel);
  }
  finishDoor(frameParts,arrivalFrame);
+ const walkway=new T.Group();walkway.name='AEGIS / éclairage et fixations des garde-corps';root.add(walkway);
+ const bridgeParts=new Assembly();
+ function railPart(mat,size,xyz,r=.018,yaw=0){
+  const g=bevelBox(...size,r,1);bridgeParts.add(g,mat,matrix(xyz,[0,yaw,0]),false);g.dispose();
+ }
+ for(const o of L.buildCollisions({open:L.DOORS.map(d=>d.id)}).filter(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS')){
+  const along=o.hx>o.hz, half=along?o.hx:o.hz,yaw=along?0:Math.PI/2;
+  for(let u=-half+2;u<half-.8;u+=4){
+   const x=o.x+(along?u:0),z=o.z+(along?0:u),y=o.y;
+   railPart(steel,[.24,.058,.195],[x,y+.035,z],.017,yaw);
+   railPart(frost,[.205,.39,.194],[x,y+.807,z],.028,yaw);
+   railPart(seal,[.218,.059,.203],[x,y+1.02,z],.015,yaw);
+   railPart(steel,[.231,.051,.209],[x,y+.598,z],.013,yaw);
+   for(const side of [-1,1]){
+    const face=.108*side,x1=x+(along?0:face),z1=z+(along?face:0);
+    railPart(seal,[.155,.175,.032],[x1,y+.807,z1],.017,yaw);
+    const lens=.126*side;
+    railPart(glow,[.102,.106,.022],[x+(along?0:lens),y+.817,z+(along?lens:0)],.008,yaw);
+   }
+  }
+ }
+ finishDoor(bridgeParts,walkway);
  for(const d of L.DOORS){
   const group=new T.Group();group.name='Sas HELIX / '+d.id;group.position.set(d.x,d.y,d.z);if(d.axis==='z')group.rotation.y=-Math.PI/2;root.add(group);group.userData.keepDynamic=true;
   const indicator=glow.clone();

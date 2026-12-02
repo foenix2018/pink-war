@@ -135,3 +135,8 @@ Les cinq baies Blender gardent leurs faces, vitrages et modules. Ajout de trappe
 
 ### Interface de pause
 Le menu M10 reprend désormais le titre « 10 · La Couronne HELIX » au lieu de celui du chapitre 3. Ouverture du menu et reprise contrôlées dans le jeu sur les deux versions ; captures appariées.
+
+### Liaison et quai AEGIS
+Balises en boîtiers métalliques sur les poteaux de garde-corps préexistants, orientées vers le parcours des deux côtés. Les rubans lumineux Blender, la limite de collision et la navette sont conservés. Comparatifs WebGL bas, GHJU/FPS, depuis (39, -54, 12) et (53, -75, 12), sans erreur JavaScript.
+
+Bilan : 18 tests ciblés couvrent le parcours M10, l’orientation du HUD, le sas, les collisions, les sauvegardes et l’acoustique. Aucun test sur appareils physiques et aucune mise en production.
