@@ -91,7 +91,7 @@ export function weaponOptic(spec){
   if(!base||!part?.magnification)return base;
   const key=spec.id+':'+spec.optic;
   if(!accessoryOptics.has(key))accessoryOptics.set(key,{
-    ...base,y:base.y+.046,z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:spec.optic==='survey'?.30:.26
+    ...base,y:base.y+.046,z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:part.eyeRelief??.26
   });
   return accessoryOptics.get(key);
 }
@@ -400,7 +400,16 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     if(own.ownReticle)optic.glassMaterial.opacity=0;
   };
   optics.forEach((optic,index)=>syncOptic(index));
-  const installed=new Map();
+  const installed=new Map(),cellPose=new T.Vector3(),cellRotation=new T.Quaternion(),modelRotation=new T.Quaternion();
+  const syncCell=(record,y=0,z=0)=>{
+    const {cell,mag,model}=record||{};if(!cell||record.y===y&&record.z===z)return;
+    record.y=y;record.z=z;
+    if(!mag){cell.position.copy(record.bind);cell.position.y+=y;cell.position.z+=z;return;}
+    mag.updateWorldMatrix(true,false);mag.getWorldPosition(cellPose);mag.getWorldQuaternion(cellRotation);
+    model.worldToLocal(cellPose);model.getWorldQuaternion(modelRotation).invert();
+    cell.position.copy(cellPose);cell.position.y-=.03;
+    cell.quaternion.copy(modelRotation.multiply(cellRotation));
+  };
   g.userData.setWeaponParts=(index,spec)=>{
     if(!spec||!models[index])return;
     const key=(spec.optic||'')+':'+(spec.magazine||'');
@@ -426,7 +435,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       }else cell.position.set(0,-.058,WEAPON_FRAME[index].muzzle[2]*.42);
       model.add(cell);
     }
-    model.userData.nanoCell=cell;installed.set(index,{key,sight,cell});
+    model.userData.nanoCell=cell;const record={key,sight,cell,model,mag:existingMagazine,bind:cell?.position.clone()};installed.set(index,record);syncCell(record);
     g.userData.partsRevision=(g.userData.partsRevision||0)+1;
   };
   g.userData.setSight=(active,camera)=>{
@@ -512,6 +521,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     actionRoot.rotation.set(move.pitch+(tracked?0:action.pitch),move.yaw+(tracked?0:action.yaw),move.roll+(tracked?0:action.roll));
     const mag=magazines[g.userData.index],bind=magazineBind[g.userData.index];
     if(mag){mag.parent.updateWorldMatrix(true,false);g.updateWorldMatrix(true,false);const inverse=mag.parent.matrixWorld.clone().invert(),linear=new T.Matrix3().setFromMatrix4(inverse.multiply(g.matrixWorld));magDelta.set(0,action.magazineY,action.magazineZ).applyMatrix3(linear);mag.position.copy(bind.position).add(magDelta);mag.rotation.copy(bind.rotation);}
+    syncCell(installed.get(g.userData.index),action.magazineY,action.magazineZ);
     if(g.userData.index===9)models[9].userData.updatePulse(Math.max(impulse,heat*.3));
     if(g.userData.index===8)updateVortexAmmo(models[8],ammo,capacity);
     if(dualState)g.userData.dualState=dualState;
