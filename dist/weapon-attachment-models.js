@@ -1,5 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
-import {bevelBox,turned} from './geo.js';
+import {bevelBox,turned,limb,loft} from './geo.js';
 
 let finishes;
 function materials(){
@@ -20,7 +20,32 @@ export function makeWeaponAttachment(id){
  const block=(mat,w,h,d,x,y,z,r=.003)=>put(bevelBox(w,h,d,r,1),mat,x,y,z);
  const bolt=(x,y,z)=>{const screw=put(new T.CylinderGeometry(.003,.003,.003,6), 'nickel',x,y,z);screw.rotation.z=Math.PI/2;};
  const collar=(mat,r,depth,z)=>put(turned([[r-.004,z-depth/2],[r,z-depth/2+.002],[r,z+depth/2-.002],[r-.004,z+depth/2],[r-.007,z+depth/2],[r-.007,z-depth/2],[r-.004,z-depth/2]],18),mat);
- if(id==='extended'){
+ if(id==='pulse'){
+  // A sealed sci-fi energy capsule: tapered elliptical shell and twin glowing channels.
+  const body=put(loft([[-.05,.021,.022],[-.038,.033,.031],[.025,.032,.030],[.043,.021,.022]],10),'graphite',0,-.013,0);
+  body.rotation.y=Math.PI/2;
+  for(const sign of [-1,1]){
+   const fin=put(limb([sign*.024,-.042,-.030],[sign*.029,.013,.030],.012,.008,6),'alloy');fin.rotation.z=sign*.05;
+   put(limb([sign*.028,-.039,-.026],[sign*.034,.007,.024],.0035,.0035,6),'signal');
+  }
+  block('alloy',.057,.011,.058,0,-.049,0,.005);
+  block('rubber',.042,.016,.050,0,.019,.004,.006);
+ }else if(id==='prism'){
+  const outline=new T.Shape(),opening=new T.Path();
+  for(let i=0;i<6;i++){
+   const a=Math.PI/3*i;outline[i?'lineTo':'moveTo'](Math.cos(a)*.045,Math.sin(a)*.034);
+   const v=-a;opening[i?'lineTo':'moveTo'](Math.cos(v)*.034,Math.sin(v)*.026);
+  }
+  outline.closePath();opening.closePath();outline.holes.push(opening);
+  const frame=()=>new T.ExtrudeGeometry(outline,{depth:.006,bevelEnabled:false});
+  put(frame(),'alloy',0,0,-.022);put(frame(),'graphite',0,0,.019);
+  for(const x of [-.043,.043]){
+   put(limb([x,0,-.021],[x,0,.022],.005,.004,5),'alloy');
+   put(limb([x*.68,-.026,-.019],[x*.68,-.026,.018],.004,.003,5),'signal');
+  }
+  block('graphite',.066,.013,.052,0,-.039,0,.006);
+  const pane=new T.CircleGeometry(.024,6);pane.scale(1.38,1,1);put(pane,'glass',0,0,.019);
+ }else if(id==='extended'){
   block('graphite',.057,.115,.116,0,-.035,0,.009);
   block('alloy',.067,.024,.126,0,-.082,0,.006);
   block('nickel',.047,.012,.059,0,.026,-.010);

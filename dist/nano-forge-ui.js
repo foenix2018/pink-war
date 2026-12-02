@@ -22,21 +22,22 @@ export function createNanoForgePanel({parent,getGame,onRefresh=()=>{}}){
   for(const b of configuration.querySelectorAll('button'))b.setAttribute('aria-pressed',String((n.profile.configurations[g.weaponIndex]||'impact')===b.dataset.nanoConfig));
   const parts=root.querySelector('.pw-nano-parts'),index=g.weaponIndex,canSwap=g.inHideout||!n.campaign;
   parts.replaceChildren();parts.hidden=!canSwap;
-  for(const [kind,label,plan] of [['optic','Viseur interchangeable','stabilisateur'],['magazine','Chargeur','matrice']]){
+  for(const [kind,label] of [['optic','Viseur interchangeable'],['magazine','Cellule de munitions']]){
    if(!canSwap||!weaponSupportsPart(index,kind))continue;
    const field=doc.createElement('fieldset'),legend=doc.createElement('legend'),options=doc.createElement('div');
    legend.textContent=label;field.append(legend,options);parts.append(field);
-   const unlocked=n.profile.discovered.includes(plan);
    for(const [id,part] of Object.entries(WEAPON_PARTS[kind])){
+    const blueprint=NANO_BLUEPRINTS.find(bp=>bp.id===part.blueprint),unlocked=!blueprint||n.profile.discovered.includes(blueprint.id);
     const button=doc.createElement('button');button.type='button';button.dataset.weaponPart=id;
     button.setAttribute('aria-pressed',String((n.profile.weaponParts[index]?.[kind]||'standard')===id));
     button.disabled=id!=='standard'&&!unlocked;
     const title=doc.createElement('strong');title.textContent=part.label;
-    if(id!=='standard'){
-     const img=doc.createElement('img');img.src='./assets/weapon-parts/'+id+'.webp';img.alt='';img.width=192;img.height=128;img.loading='lazy';button.append(img);
+    if(part.thumbnail){
+     const img=doc.createElement('img');img.src='./assets/weapon-parts/'+part.thumbnail;img.alt='';img.width=192;img.height=128;img.loading='lazy';button.append(img);
     }
     button.append(title);
-    if(part.detail){const detail=doc.createElement('small');detail.textContent=unlocked?part.detail:NANO_BLUEPRINTS.find(bp=>bp.id===plan).name;button.append(detail);}
+    if(part.detail){const detail=doc.createElement('small');detail.textContent=part.detail;button.append(detail);}
+    if(!unlocked){const lock=doc.createElement('small');lock.className='pw-nano-part-lock';lock.textContent='Plan niveau '+blueprint.level+' · '+blueprint.name;button.append(lock);}
     button.onclick=()=>{g.setNanoWeaponPart(index,kind,id);signature='';refresh();onRefresh();parts.querySelector('[data-weapon-part="'+id+'"][aria-pressed="true"]')?.focus();};
     options.append(button);
    }

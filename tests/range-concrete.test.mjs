@@ -22,3 +22,15 @@ test('stand pavement is flush, non-blocking and carries continuous metric UVs be
  assert.ok(!art.obstacles.some(o=>o.hx===13.5&&o.height===.22));
  art.dispose();
 });
+
+test('the five target switch instruction plaques are visual props fixed to their respective controls',()=>{
+ const art=createShootingRangeArt(T,new T.Scene(),{low:true});
+ const plaques=art.root.children.filter(o=>o.name==='Plaque émaillée · cibles / marche-arrêt');
+ assert.equal(plaques.length,5);
+ for(const plaque of plaques){
+  const {x,z}=plaque.position;
+  assert.ok(art.obstacles.some(o=>Math.abs(o.x-x)<.001&&Math.abs(o.z-(z-.10))<.001&&o.hx===.1));
+ }
+ assert.equal(art.root.children.filter(o=>o.name==='Vis de plaque').length,10);
+ art.dispose();
+});

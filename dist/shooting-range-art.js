@@ -10,7 +10,7 @@ import {WEAPONS} from './game-logic.js';
 import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
 import {createRangeSiegeArt} from './range-siege-art.js';
-import {createMapInfoPanel} from './world-info-panel.js';
+import {createMapInfoPanel,paintPhysicalSign} from './world-info-panel.js';
 
 import {createRangeShadows} from './range-shadows.js';
 import {applyWorldShadows} from './world-shadows.js';
@@ -189,9 +189,28 @@ export function createShootingRangeArt(T,scene,options={}){
   for(const c of RANGE_CONTROLS){
     pipe('Pied de commande',[c.x,0,c.z],[c.x,c.y-.13,c.z],.045,mats.metal);
     const control=createModernSwitch(T,root,{x:c.x,y:c.y,z:c.z,scale:.40,variant:'touch',label:'CIBLES / STAND',onLabel:'EXERCICE ACTIF',offLabel:'PRÊT AU TIR',low:!!options.low});
-    sign('CIBLES','F / ACTION',c.x,c.y+.30,c.z+.10,.45,.14,'#d9cdb2');
+    controlPlaque(c);
     controlGroups.push(control);
     collision(c.x,c.z,.20,.20,0,1.45);
+  }
+  // A real enamel face with a chamfered back plate and two mounting screws.
+  // Readable over the button on a narrow phone, without changing its hit box.
+  function controlPlaque(c){
+    const y=c.y+.37,z=c.z+.10;
+    const plate=new T.Mesh(bevelBox(.68,.27,.055,.018,1),mats.trim);
+    plate.name='Plaque émaillée · cibles / marche-arrêt';plate.position.set(c.x,y,z);root.add(plate);
+    for(const offset of [-.31,.31]){
+      const screw=new T.Mesh(cylinderGeo,mats.metal);screw.name='Vis de plaque';screw.position.set(c.x+offset,y,z+.03);
+      screw.rotation.x=Math.PI/2;screw.scale.set(.012,.008,.012);root.add(screw);
+    }
+    if(typeof document==='undefined')return;
+    const canvas=document.createElement('canvas');canvas.width=384;canvas.height=144;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    paintPhysicalSign(ctx,384,144,{title:'CIBLES',subtitle:'MARCHE / ARRÊT',sector:'F / ACTION',family:'aegis',wear:.10});
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const material=new T.MeshBasicMaterial({map:texture,toneMapped:false});
+    const panel=new T.Mesh(new T.PlaneGeometry(.58,.235),material);
+    panel.name='Émail imprimé · commande des cibles';panel.position.set(c.x,y,z+.029);root.add(panel);signs.push({panel,material,texture});
   }
   // Replacement of the actual 3D signs, not an overlay on the player's HUD.
   function sign(label,sub,x,y,z,w=2.15,h=.48,color='#ff4fac'){

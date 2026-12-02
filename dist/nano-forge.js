@@ -135,13 +135,14 @@ export function applyNanoLoadout(game){
 }
 export function nanoMagazineCapacity(game,index){
  const base=game.nanoWeapons[index],parts=game.nano?.profile.weaponParts?.[index];
- return parts?.magazine?Math.ceil(base.capacity*1.25):base.capacity;
+ const scale=WEAPON_PARTS.magazine[parts?.magazine]?.capacityScale??1;
+ return base.capacity===0?0:Math.max(1,scale<1?Math.round(base.capacity*scale):Math.ceil(base.capacity*scale));
 }
 export function nanoWeapon(game,base){
  const n=game.nano;if(!n)return base;const key=game.weaponIndex+':'+n.profile.revision;if(n.weaponCache?.key===key)return n.weaponCache.value;
  const u=n.profile.upgrades,i=game.weaponIndex,parts=n.profile.weaponParts?.[i],precision=n.profile.configurations[i]==='precision';
  if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!parts?.optic&&!parts?.magazine)return base;
- const value={...base,capacity:nanoMagazineCapacity(game,i),optic:parts?.optic,magazine:parts?.magazine,damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1),reload:base.reload*(1-.08*(u['reload:'+i]||0)),spread:base.spread*(precision?.6:1)};
+ const value={...base,capacity:nanoMagazineCapacity(game,i),optic:parts?.optic,magazine:parts?.magazine,damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1),reload:base.reload*(1-.08*(u['reload:'+i]||0))*(WEAPON_PARTS.magazine[parts?.magazine]?.reloadScale??1),spread:base.spread*(precision?.6:1)};
  n.weaponCache={key,value};return value;
 }
 export function dropNanoSalvage(game,enemy){

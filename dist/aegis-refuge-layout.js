@@ -116,6 +116,15 @@ for(const [i,x] of [1.25,4.2,7.15].entries())prop('tenues-casier-'+i,x,21.65,ser
 for(const [i,x] of [11.3,14.9,18.55].entries())prop('racks-'+i,x,21.8,service,1.7,1.35,2.7,'tools');
 prop('palette-evac',17.6,30.4,service,1.12,1.53,1.24,'pallet');
 prop('sortie-pupitre',25.5,23.75,service,.92,.78,1.22,'console');
+// A parking recess in the existing lower service aisle, not a new destination.
+export const AEGIS_FREIGHT_BAY=Object.freeze({
+ x:17.65,z:35.20,y:service,w:1.55,d:2.79,h:1.25,
+ chargerX:17.65,chargerZ:33.02,wallZ:32.80
+});
+// Respect the service deck despite the low rock mesh's deformation and tilt.
+export const lowBedRockCenterY=(center,sx,sy,sz)=>Math.min(center,service-.31-Math.hypot(sy*Math.cos(.19),Math.max(sx,sz)*Math.sin(.19))*1.26);
+part('aegis-freight-tug',AEGIS_FREIGHT_BAY.x,AEGIS_FREIGHT_BAY.z,service,AEGIS_FREIGHT_BAY.w,AEGIS_FREIGHT_BAY.d,AEGIS_FREIGHT_BAY.h,'freight-tug');
+part('aegis-freight-charger',AEGIS_FREIGHT_BAY.chargerX,AEGIS_FREIGHT_BAY.chargerZ,service,.65,.29,1.55,'freight-charger');
 export const REFUGE_STRUCTURE=Object.freeze(structures);
 // The four chairs around each dining table are visible separate bodies.
 // Keep this shared placement data independent of the furniture renderer.

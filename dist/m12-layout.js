@@ -1,3 +1,4 @@
+import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // M12 — La nuit d'ORDRE. Metres. AEGIS refuge: 10 sectors, 12 actions.
@@ -16,6 +17,7 @@ export const FLOORS=[
  ['civils-extraction',93,30,4,50,32,'09 · Embarquement'],
  ['evacuation',118,49,4,33,25,'10 · Évacuation finale']
 ].map(([id,x,z,height,w,d,label])=>({id,x,z,height,w,d,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2}));
+export const DOME_EMITTERS=[[.7,-47.6],[9.3,-47.6],[.7,-41.7],[9.3,-41.7]];
 export const AREAS=FLOORS;export const areaAt=(x,z)=>AREAS.find(a=>x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2)?.id||'passerelle';
 export const BUILDINGS=[[-112,53,4,5,14,8],[-87,29,4,9,7,6],[-66,43,4,10,7,5],[-55,34,4,6,9,7],[-98,4,4,6,7,6],[-78,-32,10,10,9,9],[-104,-32,10,8,8,8],[-35,-44,0,8,4,6],[33,-51,16,10,7,5],[52,-50,16,9,7,7],[95,-35,12,6,5,7],[70,30,4,6,8,6],[102,25,4,7,6,6],[121,41,4,8,6,5]];
 export const TOWERS=[[-113,69,4,8],[-94,70,4,8],[-101,30,4,7],[-111,-25,10,8],[-74,-18,10,7],[24,-58,16,9],[55,-52,16,9],[96,-21,12,8],[105,39,4,6],[129,42,4,7]];
@@ -69,7 +71,7 @@ const physicalTerrain=[
 ];
 const baseBuildCollisions=()=>[...physicalTerrain,...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
 export function walkSurfaces(x,z){
- const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height}));
+ const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height,surface:M12_FLOOR_METRIC[M12_FLOOR_BY_AREA[f.id]].sound}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=3.2)out.push({id:'route-'+i,height:y+(h-y)*t});}return out;
 }
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,s)=>s.height<=max+.011?Math.max(a,s.height):a,-65);return{routes:[],lifts:[],bounds:{min:-170,max:170},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-169,size:170,surface:height}};}
@@ -88,6 +90,14 @@ const defs=[
  ['evacuation',128,49,4,'Évacuation finale','Départ du refuge.']
 ];
 export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>({id,x,z,y,label,hint,radius:2.8,number:i+1}));
+const stationOffset={
+ access:[-1.6,0],civils:[0,-1.7],'gen-a':[0,-1.7],'gen-b':[0,-1.7],'gen-c':[-1.6,0],
+ breche:[0,-1.7],noyau:[0,1.7],resonance:[-1.6,0],assaut:[0,1.7],relais:[0,-1.7],extraction:[-1.6,0],evacuation:[0,1.7],
+};
+export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const [dx,dz]=stationOffset[it.id];return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
+});
+const stationColliders=OBJECTIVE_STATIONS.map(s=>box('console de mission',s.x,s.z,s.y,.68,.68,1.75));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'AEGIS a évacué les survivants',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'gen-a':5,'gen-b':5,'gen-c':6,breche:12,noyau:6,resonance:9,assaut:15,relais:8,extraction:10,evacuation:10};
 export const SUPPLIES=[{kind:'heal',x:-100,z:52,y:4},{kind:'cell',x:-79,z:35,y:4},{kind:'heal',x:-93,z:13,y:4},{kind:'cell',x:-82,z:-25,y:10},{kind:'heal',x:-45,z:-36,y:0},{kind:'cell',x:10,z:-42,y:16},{kind:'heal',x:39,z:-44,y:16},{kind:'cell',x:86,z:-26,y:12},{kind:'heal',x:82,z:34,y:4}];
@@ -97,5 +107,5 @@ export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return null;let nearest=0,best=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-p.x,z-p.z,(y-p.elevation)*2);if(d<best){best=d;nearest=i;}}let target=0,dist=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-it.x,z-it.z,(y-it.y)*2);if(d<dist){dist=d;target=i;}}if(Math.abs(target-nearest)<=1&&Math.abs(p.elevation-it.y)<.5)return it;const [x,y,z]=ROUTE[nearest+Math.sign(target-nearest)];return{x,y,z};}
 
 let midSpacesCache=null;
-export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:12,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["civils","medical","AEGIS / INFIRMERIE"],["generateurs","bench","AEGIS / MAINTENANCE"],["assaut","control","AEGIS / POSTE DE DÉFENSE"],["civils-extraction","control","AEGIS / EMBARQUEMENT"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:12,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["civils","medical","AEGIS / INFIRMERIE"],["generateurs","bench","AEGIS / MAINTENANCE",{offsets:[[1,-1],[-1,-1]],compactSizes:[[3.9,3.8],[3.6,3.5],[3.4,3.2]],positions:[.97,.91,.80,.71,.56,.45,.26,.12]}],["assaut","control","AEGIS / POSTE DE DÉFENSE"],["civils-extraction","control","AEGIS / EMBARQUEMENT"]],routes});}return midSpacesCache;}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...stationColliders,...DOME_EMITTERS.map(([x,z])=>box('émetteur de résonance',x,z,16,.84,.84,.52))];}

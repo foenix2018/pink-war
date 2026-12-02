@@ -253,6 +253,15 @@ for(let z of [-.175,.175]){
  rod([1.52,-.396,z],[1.60,-.392,z],.010,steel);
 }
 
+// Paired ceramic field vanes are unique to this fictional VORTEX body.
+// Keep them off the cheek display, sight axis, grip and muzzle reference.
+for(const side of [-1,1]){
+ const z=side*.303;
+ panel([[-2.15,.22],[-2.09,.42],[-1.85,.56],[-1.52,.62],[-1.40,.56],[-1.63,.43],[-1.89,.33]],z,.074,dark,steel);
+ panel([[-2.07,.38],[-1.86,.51],[-1.61,.56],[-1.55,.53],[-1.84,.43],[-1.96,.34]],z+side*.046,.016,olive,trim);
+ rod([-1.98,.389,z+side*.057],[-1.79,.477,z+side*.057],.011,pink,geom('glow'),5);
+}
+
 // Visual-only muzzle flash: dynamic opacity and geometry.
 for(let i=0;i<14;i++){const t=i*2*Math.PI/14;rod([-2.54,.015,0],[-2.82,.015+Math.sin(t)*.25,Math.cos(t)*.25],.013,C(0xffd284),geom('shot'),6)}
 rod([-2.54,.015,0],[-3.75,.015,0],.016,C(0xffe7b6),geom('shot'),8);
