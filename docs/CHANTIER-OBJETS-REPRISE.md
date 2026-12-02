@@ -140,3 +140,6 @@ Le menu M10 reprend désormais le titre « 10 · La Couronne HELIX » au lieu de
 Balises en boîtiers métalliques sur les poteaux de garde-corps préexistants, orientées vers le parcours des deux côtés. Les rubans lumineux Blender, la limite de collision et la navette sont conservés. Comparatifs WebGL bas, GHJU/FPS, depuis (39, -54, 12) et (53, -75, 12), sans erreur JavaScript.
 
 Bilan : 18 tests ciblés couvrent le parcours M10, l’orientation du HUD, le sas, les collisions, les sauvegardes et l’acoustique. Aucun test sur appareils physiques et aucune mise en production.
+
+### Revue complète requise avant la fin de M10
+Consigne d’Antony : un niveau à fond avant de passer au suivant ; WebGPU en priorité, Blender pour les modèles complexes ; signalement distinct uniquement à la fin du niveau. Les quatre avant/après M10 sont des lots, pas une certification du chapitre. Faire la revue des huit étapes : accès, esplanade, sécurité, laboratoires, Kessler, archives, confinement et quai AEGIS. Compléter l’examen visuel, la jouabilité, les collisions, la sauvegarde, l’acoustique et les contrôles de rendu ; consigner les limites sur appareils physiques. Ne pas avancer en M11 avant cette revue.
