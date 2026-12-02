@@ -129,3 +129,6 @@ Branche `work/m10-couronne-helix-20261202` depuis `e2fc067` ; les lots M08 et M0
 
 ### Accès HELIX
 Les piliers des lecteurs existants ont des faces mécaniques, évents et voyants reliés à l’état du sas. Le portique et son débattement restent inchangés. M10 adopte aussi la borne physique de M09 à la place du cristal et de son halo. La sauvegarde reste au même emplacement et aucune interaction ni collision ne change. Comparatif WebGL bas, GHJU/FPS, depuis (0, 80) et (0, 67), sans erreur JavaScript.
+
+### Archives HELIX
+Les cinq baies Blender gardent leurs faces, vitrages et modules. Ajout de trappes basses, rails de poignée, voyants montés et plaques numérotées. Aucun obstacle ni interaction déplacés. Comparatif WebGL bas, GHJU/FPS, depuis (21,5, -70, hauteur 12 m), sans erreur JavaScript.
