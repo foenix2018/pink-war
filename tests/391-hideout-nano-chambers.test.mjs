@@ -58,6 +58,7 @@ test('each suit return is reachable from the aisle in front of its own cylinder'
 
 test('native suit stays fixed above the deck and leaves the capsule after equipment transfer',async()=>{
  const scene=new T.Scene();let animations=0,installedModel=null;
+ let failPreparation=false;
  const installSoldier=async(T,into)=>{
   const root=new T.Group(),feet=[];
   for(const side of [-1,1]){
@@ -70,7 +71,7 @@ test('native suit stays fixed above the deck and leaves the capsule after equipm
   const cape=new T.Mesh(new T.PlaneGeometry(.55,.9),new T.MeshStandardMaterial());
   cape.name='Shadow / cape dorsale tissée';cape.position.y=1.25;root.add(cape);
   into.add(root);
-  const model={root,feet,shadowUnit:{gear:{ready:Promise.resolve(true)}},setLevel(){},
+  const model={root,feet,shadowUnit:{gear:{ready:Promise.resolve(true)}},setLevel(){if(failPreparation)throw new Error('test : tenue indisponible');},
    animate(){animations++;},dispose(){}};
   installedModel=model;
   return{model,dispose(){root.removeFromParent();}};
@@ -107,6 +108,15 @@ test('native suit stays fixed above the deck and leaves the capsule after equipm
  assert.equal(forge.phase('ghju').visible,true);
  assert.equal(forge.phase('ghju').doorOpen,false);
  assert.equal(forge.recover('ghju'),true,'the same suit is ready to wear again');
- assert.equal(await forge.inject('ghju',4),true,'the capsule can manufacture again');
+ let charges=0;
+ failPreparation=true;
+ assert.equal(await forge.inject('ghju',4,{commit:()=>++charges>0}),false);
+ assert.equal(forge.phase('ghju').phase,'error');
+ assert.equal(charges,0,'a failed model preparation cannot start the purchase');
+ failPreparation=false;
+ assert.equal(await forge.inject('ghju',4,{commit:()=>false}),false);
+ assert.equal(forge.phase('ghju').phase,'preview');
+ assert.equal(await forge.inject('ghju',4,{commit:()=>++charges>0}),true,'a fresh request can retry the failed preparation');
+ assert.equal(charges,1);
  forge.dispose();
 });

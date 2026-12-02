@@ -1,4 +1,4 @@
-import {ARMOR_STAGES,suitStage} from './armor-progression.js';
+import {ARMOR_STAGES,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
 import {WEAPON_PARTS,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
 
@@ -190,12 +190,22 @@ export function nanoSnapshot(game){
  const n=game?.nano;return n?{hero:n.hero,companion:nanoCompanion(n.hero),campaign:n.campaign,saveOK:n.saveOK,balance:n.profile.balance,totalCollected:n.profile.totalCollected,discovered:[...n.profile.discovered],crafted:[...n.profile.crafted],suitStage:n.profile.suitStage,equippedSuit:n.profile.equippedSuit,upgrades:{...n.profile.upgrades},configurations:{...n.profile.configurations},plans:n.plans.map(p=>({...p,blueprints:[...p.blueprints]})),drops:n.drops.map(d=>({...d})),stats:{...game.nanoStats}}:null;
 }
 
+function applySuitMobility(game){
+ const activeStage=game.inHideout&&game.refugeSuitWorn===false?1:game.suitStage;
+ const {doubleJump,jetpack}=suitCapabilities(activeStage);
+ Object.assign(game.player,{doubleJumpEnabled:doubleJump,jetpackEnabled:jetpack});
+ if(!jetpack){game.player.jetpackArmed=false;game.player.jetpackActive=false;}
+}
+export function setRefugeSuitWorn(game,worn){
+ game.refugeSuitWorn=worn;
+ applySuitMobility(game);
+}
+
 // This profile, not the selected mission or an old cosmetic choice, owns campaign abilities.
 export function applySuitLoadout(game){
- const n=game.nano;if(!n)return;const stage=n.campaign?suitStage(n.profile.equippedSuit):suitStage(n.profile.equippedSuit||5),spec=ARMOR_STAGES[stage-1];
+ const n=game.nano;if(!n)return;const stage=Math.min(suitStage(n.profile.equippedSuit),suitStage(n.profile.suitStage)),spec=ARMOR_STAGES[stage-1];
  game.suitStage=stage;game.hideoutArmorLevel=stage;game.suitStats=spec;
- Object.assign(game.player,{doubleJumpEnabled:stage>=2,jetpackEnabled:stage>=3});
- if(stage<3){game.player.jetpackArmed=false;game.player.jetpackActive=false;}
+ applySuitMobility(game);
  game.grappleEnabled=stage>=4&&!game.inHideout;
  if(!game.grappleEnabled&&game.grapple?.phase!=='idle'){game.releaseGrapple?.();game.grapple.phase='idle';}
  game.baseShieldCapacity=spec.shield;game.shieldCapacity=spec.shield+(spec.shield?(game.nanoStats?.shieldBonus||0):0);

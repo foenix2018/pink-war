@@ -1,7 +1,7 @@
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js';
 import {createRefugeReverb} from './aegis-refuge-reverb.js';
-import {readNanoProfile,equipNanoSuit,nanoRecipes,nanoMagazineCapacity} from './nano-forge.js';
+import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,nanoRecipes,nanoMagazineCapacity} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
@@ -14,7 +14,7 @@ import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-return-2';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-preparation-3';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -38,11 +38,11 @@ for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pr
 let savedQuality='auto';try{const q=JSON.parse(localStorage.getItem('rosee-settings')||'{}').quality;if(['auto','low','balanced','high','performance'].includes(q))savedQuality=q;}catch{}
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
-let outfitPreview=null,outfitTarget=null,outfitCamera=null,training=null,fitnessProps=null;
+let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,training=null,fitnessProps=null;
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
-function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
+function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
 function setView(next){view=next;if(next==='visit'||next==='third')lastPlayView=next;camera=next==='overview'?overview:next==='drone'?drone:next==='portrait'?portrait:next==='third'?third:visit;document.body.dataset.view=next;art.setInterior(next==='visit'||next==='third'||next==='portrait');visibleHero();$('view').textContent=next==='visit'?'Passer en 3P':'Passer en FPS';$('view').setAttribute('aria-pressed',String(next==='visit'));$('overview-view').setAttribute('aria-pressed',String(next==='overview'));$('drone-view').setAttribute('aria-pressed',String(next==='drone'));$('drone-controls').hidden=next!=='drone';$('civil-portrait').setAttribute('aria-pressed',String(next==='portrait'));pauseViewControl?.refresh();optionsViewControl?.refresh();}
 function frameDrone(){drone.position.set(20,19,78);drone.lookAt(0,-2.4,18);drone.rotation.reorder('YXZ');}
 function enterDrone(){if(!ready||paused||opened||leaving)return;clearMotion();frameDrone();setView(view==='drone'?'overview':'drone');}
@@ -69,7 +69,7 @@ function syncEquippedArmor(){
 function equipCapsuleSuit(tier){
  const level=NANO_ARMOR_TIERS[tier-1].gameLevel;
  if(!rig||level>game.nano.profile.suitStage||!nanoChambers.recover(characterId,{allowPreview:true}))return;
- if(level!==game.nano.profile.equippedSuit&&!equipNanoSuit(game,level))return;
+ if(level!==game.nano.profile.equippedSuit&&!equipNanoSuit(game,level)){nanoChambers.close(characterId);message('La tenue n’a pas pu être sauvegardée.',6);return;}
  syncEquippedArmor();setCivilMode(false);nanoChambers.equip(characterId);
  message('Tenue '+tier+' équipée pour '+characterId.toUpperCase()+'.',5);
 }
@@ -100,7 +100,7 @@ function environment(){
 async function boot(){
  try{
   const quality=params.get('quality')||savedQuality,graphics=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
-  graphics.orthographicBudget=true;
+  graphics.orthographicBudget=true;outfitPreviewWidth=graphics.phone?256:384;
   const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:graphics});renderer=compatible.renderer;canvas=compatible.canvas;
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   renderer.shadowMap.enabled=!graphics.phone&&graphics.shadows&&!['low','performance'].includes(graphics.artQuality);renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -211,7 +211,11 @@ function openStation(id){
   const forgeProfile=()=>forgeHero===characterId?game.nano.profile:otherProfile;
   const wearing=hero=>!!civil&&hero===characterId&&!civilMode;
   const busy=armorTransferBusy;
-  const previewSelection=()=>{if(!busy(forgeHero)&&!wearing(forgeHero))void nanoChambers.preview(forgeHero,forgeTier).catch(error=>message('Aperçu indisponible : '+error.message,6));};
+  const previewSelection=()=>{
+   const state=nanoChambers.phase(forgeHero);
+   if(busy(forgeHero)||wearing(forgeHero)||state?.tier===forgeTier&&['ready','open','preview'].includes(state.phase))return;
+   void nanoChambers.preview(forgeHero,forgeTier).catch(error=>message('Aperçu indisponible : '+error.message,6));
+  };
   for(const id of ['ghju','lylu']){
    const b=element('button',id.toUpperCase());b.type='button';b.dataset.forgeHero=id;
    b.onclick=()=>{forgeHero=id;forgeTier=busy(id)?nanoChambers.phase(id).tier:forgeProfile().equippedSuit;previewSelection();nanoUI?.refresh();};heroes.append(b);heroButtons[id]=b;
@@ -222,15 +226,22 @@ function openStation(id){
    b.onclick=()=>{forgeTier=t.tier;previewSelection();nanoUI?.refresh();};tiers.append(b);tierButtons[t.tier]=b;
   }
   const material=element('p','','hub-nano-material'),capabilities=element('p','','hub-nano-capabilities'),status=element('p','','hub-nano-state');status.setAttribute('role','status');capabilities.dataset.forgeCapabilities='';
-  const modelView=element('div','','hub-nano-preview'),modelCanvas=element('canvas'),modelHint=element('small','Glisse pour tourner la tenue');modelCanvas.width=384;modelCanvas.height=288;modelCanvas.dataset.forgeModel='';modelCanvas.setAttribute('aria-label','Aperçu 3D de la tenue sélectionnée · glisser pour tourner');modelView.append(modelCanvas,modelHint);outfitPreview={canvas:modelCanvas,hero:forgeHero,tier:forgeTier,angle:0,painted:''};
+  const modelView=element('div','','hub-nano-preview'),modelCanvas=element('canvas'),modelHint=element('small','Glisse pour tourner la tenue');modelCanvas.width=outfitPreviewWidth;modelCanvas.height=outfitPreviewWidth*3/4;modelCanvas.dataset.forgeModel='';modelCanvas.setAttribute('aria-label','Aperçu 3D de la tenue sélectionnée · glisser pour tourner');modelView.append(modelCanvas,modelHint);outfitPreview={canvas:modelCanvas,hero:forgeHero,tier:forgeTier,angle:0,painted:''};
   let orbitPointer=null;modelCanvas.addEventListener('pointerdown',e=>{e.preventDefault();orbitPointer={id:e.pointerId,x:e.clientX};modelCanvas.setPointerCapture(e.pointerId);});modelCanvas.addEventListener('pointermove',e=>{if(orbitPointer?.id!==e.pointerId||outfitPreview?.canvas!==modelCanvas)return;outfitPreview.angle-=(e.clientX-orbitPointer.x)*.012;orbitPointer.x=e.clientX;});for(const ev of['pointerup','pointercancel','lostpointercapture'])modelCanvas.addEventListener(ev,()=>orbitPointer=null);
   const meter=element('progress','','hub-progress');meter.max=1;meter.value=0;
   const inject=primary('INJECTER & FABRIQUER',async()=>{
-   inject.disabled=true;status.textContent='Initialisation des modèles officiels…';
    const hero=forgeHero,tier=forgeTier;
-   if(hero===characterId&&tier>game.nano.profile.suitStage){if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);nanoUI?.refresh();return;}armorLevel=game.nano.profile.equippedSuit;rig?.model.setLevel(armorLevel);saveCurrent();}
-   if(!await nanoChambers.inject(hero,tier))message('Modèle Shadow Unit indisponible. Réessaie.',6);
-   nanoUI?.refresh();
+   if(busy(hero)||wearing(hero))return;
+   inject.disabled=true;status.textContent='Initialisation des modèles officiels…';
+   const purchase=hero===characterId&&tier>game.nano.profile.suitStage;
+   try{
+    if(hero!==characterId){await nanoChambers.preview(hero,tier);return;}
+    const commit=purchase?()=>game.fabricateNano('suit:'+tier):undefined;
+    if(await nanoChambers.inject(hero,tier,{commit})){
+     if(purchase)syncEquippedArmor();
+    }else message('La préparation de la tenue a échoué. Réessaie.',6);
+   }catch(error){console.warn('Planque / préparation de la tenue',error);message('La préparation de la tenue a échoué. Réessaie.',6);}
+   finally{nanoUI?.refresh();}
   });
   const recover=primary('OUVRIR LE SAS & ÉQUIPER',()=>{
    if(forgeHero!==characterId||armorTransferBusy())return;
@@ -238,9 +249,15 @@ function openStation(id){
    if(actual?.tier===forgeTier)equipCapsuleSuit(forgeTier);
   });
   inject.dataset.nanoChamberInject='';recover.dataset.nanoChamberRecover='';controls.append(heroes,tiers,modelView,material,capabilities,meter,status,inject,recover);content.append(controls);
+  let outfitControlsKey='';
   nanoUI={refresh(){
-   const state=nanoChambers?.phase(forgeHero),selected=NANO_ARMOR_TIERS[forgeTier-1],phase=state?.phase||'idle';
-   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,384,288);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
+   const state=nanoChambers.phase(forgeHero),selected=NANO_ARMOR_TIERS[forgeTier-1],phase=state?.phase||'idle';
+   const key=[forgeHero,forgeTier,phase,state?.tier,state?.doorOpen,Math.round((state?.progress||0)*100),civilMode,returningArmor,
+    game.nano.profile.revision,game.weaponIndex,outfitPreviewUnavailable].join(':');
+   if(outfitControlsKey===key)return;
+   outfitControlsKey=key;
+   modelCanvas.hidden=outfitPreviewUnavailable;
+   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
    for(const [id,b]of Object.entries(heroButtons))b.setAttribute('aria-pressed',String(id===forgeHero));
    const selectedProfile=forgeProfile();for(const [id,b]of Object.entries(tierButtons)){const stage=Number(id),spec=ARMOR_STAGES[stage-1];b.setAttribute('aria-pressed',String(stage===forgeTier));b.disabled=busy(forgeHero);b.querySelector('[data-forge-badge]').textContent=stage===selectedProfile.equippedSuit?(forgeHero===characterId&&civilMode?'EN CAPSULE':'ÉQUIPÉE'):stage<=selectedProfile.suitStage?'FABRIQUÉE':'PLAN NIVEAU '+spec.chapter;}
    const recipe=nanoRecipes(game).find(r=>r.id==='suit:'+forgeTier),owned=forgeTier<=selectedProfile.suitStage;
@@ -262,7 +279,7 @@ function openStation(id){
    recover.disabled=forgeHero!==characterId||busy(forgeHero)||!owned||!['ready','open','preview'].includes(phase)||state?.tier!==forgeTier||!rig;
    recover.textContent=phase==='equipped'?'TENUE TRANSFÉRÉE':phase==='preview'&&owned?'ÉQUIPER CETTE TENUE':state?.doorOpen?'SAS OUVERT · ÉQUIPER':'OUVRIR LE SAS & ÉQUIPER';
   }};nanoUI.refresh();
-  for(const hero of [characterId,otherHero]){const stage=hero===characterId?armorLevel:otherProfile.equippedSuit,state=nanoChambers.phase(hero);if(!wearing(hero)&&(state?.phase==='idle'||state?.phase==='preview'&&state.tier!==stage))void nanoChambers.preview(hero,stage).catch(error=>message('Aperçu indisponible : '+error.message,6));}
+  previewSelection();
  }else if(id==='mission'){
   content.append(element('p','Paquetage · '+game.hideoutLoadout.map(i=>WEAPONS[i].name).join(' · ')));
   const next=nextHideoutChapter(profile);content.append(element('p',next?'Prépare ton équipement, puis rejoins le chapitre suivant. Tu peux aussi repartir librement dans un chapitre disponible.':'Les vingt chapitres sont archivés. Tu peux retourner dans Vesper et rejouer les missions.'));
@@ -500,17 +517,57 @@ function update(dt){
  if(performance.now()>messageUntil)$('notice').hidden=true;
 }
 async function paintOutfitPreview(){
- const p=outfitPreview;if(!p||opened!=='outfits')return;const state=nanoChambers.phase(p.hero);if(!state?.loaded||state.tier!==p.tier||state.phase==='loading')return;
- const angle=p.angle,key=[p.hero,p.tier,angle.toFixed(3),state.phase,Math.floor(state.progress*20)].join(':');if(p.painted===key)return;
- outfitTarget??=renderer.isWebGLRenderer?new WebGLRenderTarget(384,288):new T.RenderTarget(384,288);outfitTarget.texture.colorSpace=T.SRGBColorSpace;outfitCamera??=new T.PerspectiveCamera(34,4/3,.05,80);if(!nanoChambers.framePreview(p.hero,outfitCamera,angle))return;
- const previousTarget=renderer.getRenderTarget?.()||null;let bytes;
- try{renderer.setRenderTarget(outfitTarget);if(renderer.renderAsync)await renderer.renderAsync(scene,outfitCamera);else renderer.render(scene,outfitCamera);if(renderer.isWebGLRenderer){bytes=new Uint8Array(384*288*4);renderer.readRenderTargetPixels(outfitTarget,0,0,384,288,bytes);}else bytes=await renderer.readRenderTargetPixelsAsync(outfitTarget,0,0,384,288);}
- finally{renderer.setRenderTarget(previousTarget);}
- if(outfitPreview!==p||p.hero!==state.hero||p.tier!==state.tier)return;const pixels=new Uint8ClampedArray(384*288*4),stride=bytes.length/(288);for(let row=0;row<288;row++){const y=renderer.isWebGLRenderer?287-row:row;pixels.set(bytes.subarray(y*stride,y*stride+1536),row*1536);}p.canvas.getContext('2d').putImageData(new ImageData(pixels,384,288),0,0);p.canvas.dataset.modelStage=String(state.tier);p.canvas.dataset.modelHero=state.hero;p.canvas.dataset.modelAngle=String(angle);p.painted=key;
+ const p=outfitPreview;
+ if(!p||opened!=='outfits'||outfitReading||outfitPreviewUnavailable)return;
+ const state=nanoChambers.phase(p.hero);
+ if(!state?.loaded||state.tier!==p.tier||!state.visible)return;
+ const angle=p.angle,key=[p.hero,p.tier,angle.toFixed(3),state.phase,Math.floor(state.progress*10)].join(':');
+ if(p.painted===key)return;
+ const {width,height}=p.canvas,webgl=renderer.isWebGLRenderer;
+ outfitReading=true;
+ let deadline;
+ try{
+  outfitTarget??=webgl?new WebGLRenderTarget(width,height):new T.RenderTarget(width,height);
+  outfitTarget.texture.colorSpace=T.SRGBColorSpace;
+  outfitCamera??=new T.PerspectiveCamera(34,width/height,.05,80);
+  if(!nanoChambers.framePreview(p.hero,outfitCamera,angle))return;
+  const previousTarget=renderer.getRenderTarget(),shadows=renderer.shadowMap.enabled;
+  try{
+   renderer.shadowMap.enabled=false;
+   renderer.setRenderTarget(outfitTarget);
+   renderer.render(scene,outfitCamera);
+  }finally{
+   renderer.setRenderTarget(previousTarget);
+   renderer.shadowMap.enabled=shadows;
+  }
+  let bytes;
+  if(webgl){
+   bytes=new Uint8Array(width*height*4);
+   renderer.readRenderTargetPixels(outfitTarget,0,0,width,height,bytes);
+  }else{
+   // The optional thumbnail must never make the refuge loop wait for GPU readback.
+   const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('Lecture GPU de l’aperçu interrompue')),5000);});
+   bytes=await Promise.race([renderer.readRenderTargetPixelsAsync(outfitTarget,0,0,width,height),timeout]);
+  }
+  if(outfitPreview!==p||p.hero!==state.hero||p.tier!==state.tier)return;
+  const rowBytes=width*4,stride=bytes?.length/height;
+  if(!Number.isInteger(stride)||stride<rowBytes)throw new Error('Données de l’aperçu incomplètes');
+  const pixels=new Uint8ClampedArray(rowBytes*height);
+  for(let row=0;row<height;row++){
+   const y=webgl?height-1-row:row;
+   pixels.set(bytes.subarray(y*stride,y*stride+rowBytes),row*rowBytes);
+  }
+  p.canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
+  p.canvas.dataset.modelStage=String(state.tier);p.canvas.dataset.modelHero=state.hero;p.canvas.dataset.modelAngle=String(angle);p.painted=key;
+ }catch(error){
+  outfitPreviewUnavailable=true;
+  console.warn('Planque / aperçu de la tenue',error);
+  nanoUI?.refresh();
+ }finally{clearTimeout(deadline);outfitReading=false;}
 }
 function frame(now){
  if(pending||!game)return;const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;update(dt);refreshRefugeHud();updateRefugeAudio(dt,!paused&&!document.hidden&&view!=='drone',cameraYaw,!opened&&!refugeMenuOpen()&&moving);pending=true;
- (async()=>{await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}await paintOutfitPreview();})().then(()=>pending=false).catch(error=>{pending=false;console.error(error);message('Le rendu a été interrompu. Recharge la planque.',8);});
+ (async()=>{await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}void paintOutfitPreview();})().then(()=>pending=false).catch(error=>{pending=false;console.error(error);message('Le rendu a été interrompu. Recharge la planque.',8);});
 }
 
 window.__PINK_HIDEOUT={snapshot:()=>({vr:!!vr?.active,vrMenu:vr?.menu?.open?vrMenuId:null,vrHint:vr?.active?stationHint(near):'',vrTracked:vr?.active?vr.entries.map(e=>[e.source?.handedness||null,e.tracked]):null,vrHover:vr?.menu?.open?vr.menu.hover:null,vrPanel:vr?.menu?.open?{x:vr.menu.mesh.position.x,y:vr.menu.mesh.position.y,z:vr.menu.mesh.position.z,yaw:vr.yaw,matrix:vr.menu.mesh.matrixWorld.toArray()}:null,ready,version:GAME_VERSION,characterId,view,refugeHUD:!$('refuge-hud').hidden,refugeMenu:refugeMenuOpen(),acoustics:refugeAcoustics?.stats()||null,reverb:refugeReverb?.stats()||null,station:opened,pathLength:path.length,routeTarget:destination?.id,nextPoint:path[0]&&{x:path[0].x,z:path[0].z},simulationTime:game?.time,position:game&&{x:game.player.x,z:game.player.z,elevation:game.player.elevation},leaving,health:game?.player.hp,shield:game?.player.shield,weapon:game?.weapon.id,weaponIndex:game?.weaponIndex,owned:game&&[...game.ownedWeapons],loadout:game?.hideoutLoadout,armorLevel,nano:game?.nano.profile.balance,history:historyForHero(profile),completed:[...profile.completed],next:nextHideoutChapter(profile),source:art?.source,triangles:art?.triangles,batches:art?.batches,downloadBytes:art?.downloadBytes,surfaces:art?.surfaces,showcase:art?.showcase(),enhancements:art?.enhancements?.(),nanoChambers:nanoChambers?.snapshot(),doors:art?.doors(),city:art?.city(),backend:rendererBackend(renderer),renderBudget:renderer?.frameBudget?.stats(),heroReady:!!(civil||rig),paused,civilMode,civilLoading,civil:civil?.snapshot()||null,healing:!!healing,training:training?{...training}:null,fitness:readHideoutProfile(characterId).fitness,fitnessProps:fitnessProps?.snapshot()}),debug:params.has('debug')?{get game(){return game;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get art(){return art;},get nanoChambers(){return nanoChambers;},get civil(){return civil;},startTraining,stopTraining,advanceTraining(seconds){if(!training)return;for(let t=0;t<seconds&&training;t+=.05){advanceFitness(training,.05);if(training.complete)stopTraining(true);}return training;},get time(){return clock;},openDoor:id=>art.openDoor(id),go:chooseStation,open:openStation,close:closePanel,teleport(x,z,elevation=0){if(navigation.free(x,z,elevation)){clearMotion();Object.assign(game.player,{x,z,elevation,grounded:true,verticalSpeed:0});return true;}return false;},look(yaw,pitch=-.12){cameraYaw=yaw;cameraPitch=pitch;game.player.yaw=yaw;},async captureFrame(){renderer.setAnimationLoop(null);const deadline=performance.now()+90000;while(pending){if(performance.now()>deadline)throw Error('Pending frame did not finish');await new Promise(r=>setTimeout(r,25));}update(.016);await art.renderExterior(renderer,camera,clock);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);},navigation:()=>navigation,complete(level){profile.completed.push(level);profile.lastChapter=level;saveHideoutProfile(characterId,profile);}}:null};

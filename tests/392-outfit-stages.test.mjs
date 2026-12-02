@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 import {ARMOR_STAGES} from '../dist/armor-progression.js';
-import {configureNanoForge,discoverNanoBlueprint,fabricateNano,equipNanoSuit,normaliseNanoProfile,readNanoProfile,updateNanoForge} from '../dist/nano-forge.js';
+import {applyNanoLoadout,setRefugeSuitWorn,configureNanoForge,discoverNanoBlueprint,fabricateNano,equipNanoSuit,normaliseNanoProfile,readNanoProfile,updateNanoForge} from '../dist/nano-forge.js';
 import {tryJump,updateJetpack} from '../dist/locomotion.js';
 const storage=()=>{const m=new Map();return{getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 function fixture({hero='ghju',level=15,store=storage(),mode='campaign'}={}){const g=new ArenaGame([],()=>.5,{height:()=>0,surfaces:()=>[],routes:[],lifts:[]},hero);g.configureWeaponAccess({mode,level});g.nano=null;configureNanoForge(g,{storage:store});g.enableArmorShield();g.enableProjectedShields();g.nextWave=Infinity;g.toSpawn=0;return{g,store};}
@@ -14,6 +14,33 @@ for(const hero of ['ghju','lylu'])for(let stage=1;stage<=5;stage++)test(hero+' o
  Object.assign(p,{grounded:true,crouched:false,lastGroundedAt:0});assert.equal(tryJump(p,[],1),'ground');assert.equal(tryJump(p,[],1.1),stage>=2?'double':null);assert.equal(updateJetpack(p,.1,true),stage>=3);
  p.shield=g.shieldCapacity;assert.equal(g.toggleProjectedShield(),stage>=2);
 });
+for(const hero of ['ghju','lylu'])test(hero+' can only double jump with the manufactured suit actually worn in AEGIS',()=>{
+ const {g,store}=fixture({hero});craft(g,2);g.inHideout=true;
+ const p=g.player;
+ const jumpTwice=()=>{
+  Object.assign(p,{grounded:true,crouched:false,airJumps:0});
+  assert.equal(tryJump(p,[],1),'ground');
+  return tryJump(p,[],1.1);
+ };
+ setRefugeSuitWorn(g,false);
+ assert.equal(jumpTwice(),null,'a suit in the cylinder supplies no impulse');
+ g.nano.profile.revision++;applyNanoLoadout(g);
+ assert.equal(jumpTwice(),null,'reapplying a saved outfit cannot activate its module in civilian clothes');
+ assert.equal(readNanoProfile(hero,store).equippedSuit,2,'returning the suit preserves its saved selection');
+ setRefugeSuitWorn(g,true);
+ assert.equal(jumpTwice(),'double');
+ assert.ok(equipNanoSuit(g,1));
+ assert.equal(jumpTwice(),null,'a worn first-stage suit has no impulse module');
+});
+
+test('missing movement flags and unmanufactured stages cannot provide a second impulse',()=>{
+ assert.equal(tryJump({grounded:false},[],1),null);
+ const {g}=fixture();
+ g.nano.profile.equippedSuit=2;g.nano.profile.revision++;
+ applyNanoLoadout(g);
+ assert.equal(g.player.doubleJumpEnabled,false);
+});
+
 test('missions never unlock or auto-manufacture an outfit and fabricating requires a plan, predecessor, wallet and hideout',()=>{
  const{g}=fixture();g.nano.profile.balance=5900;assert.equal(g.suitStage,1);assert.equal(fabricateNano(g,'suit:2'),false);discoverNanoBlueprint(g,'tenue-2');assert.equal(fabricateNano(g,'suit:2'),false);g.inHideout=true;g.nano.profile.balance=199;assert.equal(fabricateNano(g,'suit:2'),false);g.nano.profile.balance=5900;discoverNanoBlueprint(g,'tenue-5');assert.equal(fabricateNano(g,'suit:5'),false);assert.ok(fabricateNano(g,'suit:2'));assert.equal(g.nano.profile.balance,5700);assert.equal(fabricateNano(g,'suit:2'),false);assert.equal(g.nano.profile.balance,5700);
 });

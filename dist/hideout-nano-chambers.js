@@ -146,13 +146,13 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
    }
   });
  }
- function collectArmor(cell){
-  // Restore earlier scene visibility before a level change, but don't reveal
-  // material layers that the canonical game itself has marked hidden.
+ function restoreArmorParts(cell){
   for(const r of [...cell.records,...cell.cape]){
    r.mesh.visible=r.wasVisible;
-   if(r.mesh.geometry&&r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);
+   if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);
   }
+ }
+ function collectArmor(cell){
   cell.records=[];cell.cape=[];
   const all=[];cell.rig.model.root.traverse(o=>{if(o.isMesh&&o.visible)all.push(o);});
   cell.rig.model.root.updateWorldMatrix(true,true);
@@ -189,14 +189,14 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
     // not flash into the room partway through the formation animation.
     await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready]);
     if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./rlh-firefighter.js');c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);}
-    rig.model.setLevel(NANO_ARMOR_TIERS[c.tier-1].gameLevel);
-    rig.model.animate(0,false,0,0,0,0,{ground:()=>0,airborne:false,crouched:false});c.pose?.();rig.model.root.traverse(o=>o.layers.enable(hero==='ghju'?28:29));
-    alignModelOnDeck(c);
-    applyMaterialProgression(c);
-    collectArmor(c);
-    c.phase='idle';onStatus();
+    rig.model.animate(0,false,0,0,0,0,{ground:()=>0,airborne:false,crouched:false});
+    rig.model.root.traverse(o=>o.layers.enable(hero==='ghju'?28:29));
     return c;
-   })().catch(e=>{c.loading=null;console.warn('Planque / armure nano',hero,e);throw e;});
+   })().catch(error=>{
+    for(const glove of c.gloves||[])glove.userData.dispose();
+    c.rig?.dispose();c.rig=null;c.gloves=null;c.pose=null;
+    throw error;
+   }).finally(()=>{c.loading=null;});
   }
   return c.loading;
  }
@@ -206,30 +206,37 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
   tier=Math.max(1,Math.min(5,Math.floor(Number(tier)||1)));const request=(c.request||0)+1;c.request=request;
   c.tier=tier;c.age=0;c.phase='loading';c.targetDoor=0;
   onStatus();
-  try{await ensure(hero);}catch{if(request===c.request){c.phase='error';onStatus();}return false;}if(request!==c.request)return false;
-  // Material stage and actual equipment use the same five-step canonical progression.
-  c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);c.pose?.();
-  alignModelOnDeck(c);
-  applyMaterialProgression(c);
-  collectArmor(c);c.rig.model.root.visible=false;c.phase='idle';onStatus();return true;
+  try{
+   await ensure(hero);
+   if(request!==c.request)return false;
+   // Restore the old parts before applying the new stage's visibility.
+   restoreArmorParts(c);
+   c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);c.pose?.();
+   alignModelOnDeck(c);applyMaterialProgression(c);collectArmor(c);
+   c.rig.model.root.visible=false;c.phase='idle';
+   return true;
+  }catch(error){
+   if(request===c.request){c.phase='error';onStatus();}
+   console.warn('Planque / armure nano',hero,error);
+   return false;
+  }
  }
 
- async function inject(hero,tier){
+ async function inject(hero,tier,{commit}={}){
   if(!await prepare(hero,tier))return false;
-  const c=cells.get(hero);c.phase='injecting';c.age=0;c.targetDoor=0;
+  const c=cells.get(hero);
+  if(commit&&!commit()){
+   showStoredArmor(c);c.phase='preview';onStatus();return false;
+  }
+  c.phase='injecting';c.age=0;c.targetDoor=0;
   c.rig.model.root.visible=true;onStatus();return true;
  }
  async function preview(hero,tier){
   if(!await prepare(hero,tier))return false;
-  const c=cells.get(hero);for(const r of [...c.records,...c.cape]){r.mesh.visible=r.wasVisible;if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);}
-  c.rig.model.root.visible=true;c.phase='preview';c.age=0;onStatus();return true;
+  const c=cells.get(hero);showStoredArmor(c);c.phase='preview';c.age=0;onStatus();return true;
  }
  function showStoredArmor(c){
-  for(const r of [...c.records,...c.cape]){
-   r.mesh.visible=r.wasVisible;
-   if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);
-  }
-  c.rig.model.root.visible=true;
+  restoreArmorParts(c);c.rig.model.root.visible=true;
  }
  // Physical return of an owned suit, using the articulated door when the player drops it off.
  async function store(hero,tier,{animate=false}={}){
@@ -248,9 +255,9 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
   c.phase='retrieving';c.targetDoor=1;onStatus();return true;
  }
  function close(hero){const c=cells.get(hero);if(!c)return;c.targetDoor=0;if(c.phase==='open')c.phase='ready';onStatus();}
- function phase(hero){const c=cells.get(hero);return c?{
+ function phase(hero,{details=false}={}){const c=cells.get(hero);return c?{
   hero,phase:c.phase,tier:c.tier,progress:c.phase==='injecting'?clamp01(c.age/14):['ready','open','retrieving'].includes(c.phase)?1:0,
-  loaded:!!c.rig,visible:!!c.rig?.model.root.visible,outfit:c.rig?.model.shadowUnit?.outfits?.snapshot()||null,doorOpen:c.door>.95
+  loaded:!!c.rig,visible:!!c.rig?.model.root.visible,outfit:details?c.rig?.model.shadowUnit?.outfits?.snapshot()||null:null,doorOpen:c.door>.95
  }:null;}
 
  function renderParticles(c,time){
@@ -399,7 +406,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
 
  function framePreview(hero,camera,angle=0){const c=cells.get(hero);if(!c?.rig)return false;camera.layers.set(hero==='ghju'?28:29);camera.position.set(c.base.position.x+Math.sin(angle)*3.8,1.42,c.base.position.z+Math.cos(angle)*3.8);camera.lookAt(c.base.position.x,1.25,c.base.position.z);camera.updateMatrixWorld();return true;}
  return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,
-  snapshot:()=>Object.fromEntries([...cells.keys()].map(id=>[id,phase(id)])),
+  snapshot:()=>Object.fromEntries([...cells.keys()].map(id=>[id,phase(id,{details:true})])),
   dispose(){root.removeFromParent();previewLights.removeFromParent();for(const c of cells.values()){for(const g of c.gloves||[])g.userData.dispose();c.rig?.dispose();}
    for(const geometry of [particleShape,ringGeo,tubeShape,doorShape])geometry.dispose();
    for(const material of [black,metal,glass,tankGlass])material.dispose();

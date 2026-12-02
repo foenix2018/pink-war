@@ -324,7 +324,7 @@ export class ArenaGame {
     this.companionAmplifyUntil=0;this.companionHazards=[];this.companionWard=null;
     this.searchFields=new Map();
     this.navigation.refreshAt = -1; this.navigation.goal = -1;
-    this.player = { x: 0, z: 22, elevation: 0, hp: 100, yaw: 0, verticalSpeed: 0, grounded: true, jumpHeld: false, crouched:false,sliding:false,slideTime:0,slideCooldown:0,airJumps:0,jumpImpulseX:0,jumpImpulseZ:0,lastGroundedAt:0,jetpackArmed:false,jetpackActive:false,jetpackElapsed:0 };
+    this.player = { x: 0, z: 22, elevation: 0, hp: 100, yaw: 0, verticalSpeed: 0, grounded: true, jumpHeld: false, crouched:false,sliding:false,slideTime:0,slideCooldown:0,airJumps:0,jumpImpulseX:0,jumpImpulseZ:0,lastGroundedAt:0,doubleJumpEnabled:this.mode!=='campaign',jetpackEnabled:this.mode!=='campaign',jetpackArmed:false,jetpackActive:false,jetpackElapsed:0 };
     if(this.traversal?.bounds)this.player.worldBounds=this.traversal.bounds;
     this.playerVelocity={x:0,y:0,z:0};this.planarVelocity={x:0,z:0};
     this.grappleEnabled=true;this.grapple=createGrappleState();this.grappleAim=null;this.grappleCollider=null;this.grappleLastPosition=null;
