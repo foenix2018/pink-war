@@ -36,3 +36,7 @@ Les 59 tests ciblés passent. Le mode drone a été essayé au clavier et avec l
 | Échangeur | 492 → 533 | 728 478 → 722 668 |
 
 Ces compteurs sont issus des captures à caméra fixe. Le dépôt et l’échangeur dépassent encore le budget d’appels visé sur mobile. La revue rapprochée de chaque élément hérité, des combats et des appareils réels reste ouverte. [Comparatif du rendu](M03_CONVOI_AVANT_APRES.jpg)
+
+## Vitrages
+
+Les vitres adoptent un gris neutre et les pièces éclairées des blancs doux, avec des variations de luminosité. Les néons et les enseignes portent les accents colorés de Vesper. Le contrôle dans Chromium couvre les textures des fenêtres proches et lointaines, les teintes des surfaces issues du décor d’origine et la couleur des néons. Les 19 tests ciblés passent. [Comparatif des vitrages](M03_VITRAGES_AVANT_APRES.jpg)

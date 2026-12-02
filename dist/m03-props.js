@@ -181,7 +181,7 @@ export function createSectorProps(T, root, props, { low = false, rich = false,we
     sandbag: mat('sacs de sable', { color: 0x8a7756, roughness: 1, metalness: 0, ...nor(l9('concrete_wall_006', 'nor'), .6) }, { sheen: .5, sheenRoughness: .9, sheenColor: 0xc8b48a }),
     bark: mat('écorce', { color: 0x4b3b2d, roughness: .96, metalness: 0, ...nor(l9('concrete_wall_006', 'nor'), 1.4) }),
     leaves: mat('feuillage', { vertexColors: true, roughness: .78, metalness: 0 }, { sheen: .6, sheenRoughness: .5, sheenColor: 0x9fd08a }),
-    glass: mat('verre', { color: 0x0e161d, roughness: .05, metalness: .2, transparent: true, opacity: .5 }, { clearcoat: 1, clearcoatRoughness: .02 }),
+    glass: mat('verre', { color: 0x242424, roughness: .05, metalness: .2, transparent: true, opacity: .5 }, { clearcoat: 1, clearcoatRoughness: .02 }),
     cabinA: mat('module blanc', { map: tex(cc('corrugated_iron_diff_512.jpg')), color: 0xd9dee0, roughness: .5, metalness: .2, ...nor(cc('corrugated_iron_normal_512.jpg'), 1) }, { clearcoat: .3, clearcoatRoughness: .35 }),
     cabinB: mat('module bleu', { map: tex(cc('corrugated_iron_diff_512.jpg')), color: 0x4f86a8, roughness: .5, metalness: .2, ...nor(cc('corrugated_iron_normal_512.jpg'), 1) }, { clearcoat: .3, clearcoatRoughness: .35 }),
     cabinC: mat('module orange', { map: tex(cc('corrugated_iron_diff_512.jpg')), color: 0xc7743a, roughness: .5, metalness: .2, ...nor(cc('corrugated_iron_normal_512.jpg'), 1) }, { clearcoat: .3, clearcoatRoughness: .35 }),

@@ -20,10 +20,10 @@ function canvasTexture(T, w, h, paint, { srgb = true } = {}) {
 }
 
 // 4 × 4 window bays: wall panel, spandrel, recessed window with frame and mullions; the emissive sheet lights about
-// half of them with different interiors (warm, cold, pink, teal), blinds, furniture shadows, a few shop strips.
+// half of them with neutral interior light, blinds, furniture shadows and a few shop strips.
 export function cityWindowAtlas(T, size = 1024) {
   const r = seeded(90317), cell = size / CELLS;
-  const lit = [], kinds = ['#ffd7a0', '#ffe9c8', '#bfe6ff', '#ff86bd', '#63f2d6', '#c9a2ff', '#fff3d6'];
+  const lit = [], kinds = ['#f3efe7', '#f1f0ed', '#edf0f2', '#f5f2ec', '#e9e9e7', '#f3f5f6', '#f5f1e9'];
   for (let i = 0; i < CELLS * CELLS; i++) lit.push(r() < .56 ? { c: kinds[Math.floor(r() * kinds.length)], level: .45 + r() * .55, blinds: r() < .4, split: r() < .5, shadow: r() < .6, strip: r() < .16 } : null);
   const win = (x, y) => ({ x: x * cell + cell * .13, y: y * cell + cell * .17, w: cell * .74, h: cell * .62 });
   const color = canvasTexture(T, size, size, (c) => {
@@ -34,7 +34,7 @@ export function cityWindowAtlas(T, size = 1024) {
       c.fillStyle = '#0d1117'; c.fillRect(ox, oy + cell * .86, cell, cell * .14);                     // spandrel
       c.fillStyle = '#232c37'; c.fillRect(ox, oy + cell * .855, cell, cell * .012); c.fillRect(ox, oy, cell * .014, cell); // joints
       c.fillStyle = '#2b3542'; c.fillRect(w.x - cell * .025, w.y - cell * .025, w.w + cell * .05, w.h + cell * .05);       // frame
-      c.fillStyle = '#06080b'; c.fillRect(w.x, w.y, w.w, w.h);                                                        // glass
+      c.fillStyle = '#0a0a0a'; c.fillRect(w.x, w.y, w.w, w.h);                                                        // glass
       c.fillStyle = '#1b2530'; c.fillRect(w.x, w.y + w.h, w.w, cell * .03);                                             // sill
       c.fillStyle = '#2b3542'; c.fillRect(w.x + w.w * .5 - cell * .008, w.y, cell * .016, w.h); c.fillRect(w.x, w.y + w.h * .3, w.w, cell * .012);
       if (r() < .3) { c.fillStyle = '#1d242d'; c.fillRect(ox + cell * .62, oy + cell * .89, cell * .26, cell * .08); c.fillStyle = '#0a0d11'; for (let k = 0; k < 5; k++) c.fillRect(ox + cell * .635, oy + cell * (.9 + k * .014), cell * .23, cell * .006); } // unit
@@ -45,7 +45,7 @@ export function cityWindowAtlas(T, size = 1024) {
     c.fillStyle = '#000'; c.fillRect(0, 0, size, size);
     for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) {
       const l = lit[y * CELLS + x]; if (!l) continue; const w = win(x, y);
-      c.globalAlpha = l.level; const g = c.createLinearGradient(0, w.y, 0, w.y + w.h); g.addColorStop(0, l.c); g.addColorStop(1, '#3a2a1c'); c.fillStyle = g;
+      c.globalAlpha = l.level; const g = c.createLinearGradient(0, w.y, 0, w.y + w.h); g.addColorStop(0, l.c); g.addColorStop(1, '#333231'); c.fillStyle = g;
       c.fillRect(w.x, w.y, l.split ? w.w * .5 : w.w, w.h); c.globalAlpha = 1;
       c.fillStyle = '#000';
       if (l.shadow) { c.globalAlpha = .7; c.fillRect(w.x + w.w * .1, w.y + w.h * .55, w.w * .22, w.h * .45); c.fillRect(w.x + w.w * .6, w.y + w.h * .7, w.w * .3, w.h * .3); c.globalAlpha = 1; }
@@ -109,7 +109,7 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
   // Far towers: unlit, no fog (the haze is baked in their colour), so their windows still read through the night.
   const farMat = new T.MeshBasicMaterial({ map: canvasTexture(T, low ? 256 : 512, low ? 256 : 512, (c, w, h) => {
     c.fillStyle = '#0a0f17'; c.fillRect(0, 0, w, h); const r = seeded(771), n = 16, s = w / n;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = r(); if (v < .58) continue; c.globalAlpha = .35 + r() * .65; c.fillStyle = v > .95 ? '#ff6fb4' : v > .9 ? '#7fe7ff' : v > .8 ? '#ffc890' : '#f4e6c8'; c.fillRect(x * s + s * .2, y * s + s * .25, s * .6, s * .5); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = r(); if (v < .58) continue; c.globalAlpha = .35 + r() * .65; c.fillStyle = v > .8 ? '#ebeae6' : '#f1f1ef'; c.fillRect(x * s + s * .2, y * s + s * .25, s * .6, s * .5); }
     c.globalAlpha = 1;
   }), vertexColors: true, fog: false });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -121,7 +121,7 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
   // ---------- A detailed tower: tiers with setbacks, ledges, pilasters, light lines, crown ----------
   function tower(x1, x2, z1, z2, base, top, tiers = 3, { accent = NEON[Math.floor(rng() * NEON.length)], detail = true } = {}) {
     stats.towers++;
-    const tint = mix([.78, .82, .9], [1, .94, .86], rng()), a = hex(accent);
+    const tint = mix([.78, .78, .78], [.96, .96, .96], rng()), a = hex(accent);
     const layers=[];let y = base, ax1 = x1, ax2 = x2, az1 = z1, az2 = z2;
     for (let t = 0; t < tiers; t++) {
       const frac = (tiers >= 3 ? [.5, .3, .2] : tiers === 2 ? [.62, .38] : [1])[t] || .2, y2 = t === tiers - 1 ? top : y + (top - base) * frac;
@@ -165,11 +165,11 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
     stats.farTowers++;
     // Towers of the first ring stand right behind the perimeter wall: they get the detailed window bays, a plinth
     // and floor ledges like the towers of the avenue; only the rings in the haze use the flat far texture.
-    if (haze < .2) { const tint = mix([.74, .8, .9], [1, .93, .85], rng()), a = hex(NEON[Math.floor(rng() * NEON.length)]);
+    if (haze < .2) { const tint = mix([.76, .76, .76], [.95, .95, .95], rng()), a = hex(NEON[Math.floor(rng() * NEON.length)]);
       facade.box(x1, 4, z1, x2, h, z2, tint, { facade: true, seed: stats.farTowers }); trim.box(x1 - .3, 0, z1 - .3, x2 + .3, 4, z2 + .3, DARK); glow.box(x1 - .32, 4, z1 - .32, x2 + .32, 4.12, z2 + .32, a, { top: false });
       for (let ly = 4 + FLOOR * 4; ly < h - 2; ly += FLOOR * 4) { trim.box(x1 - .25, ly - .15, z2, x2 + .25, ly + .15, z2 + .25, DARK); trim.box(x1 - .25, ly - .15, z1 - .25, x2 + .25, ly + .15, z1, DARK); trim.box(x2, ly - .15, z1, x2 + .25, ly + .15, z2, DARK); trim.box(x1 - .25, ly - .15, z1, x1, ly + .15, z2, DARK); }
       trim.box(x1 - .4, h, z1 - .4, x2 + .4, h + .5, z2 + .4, STEEL); glow.box(x1, h + .5, z1, x2, h + .62, z2, a, { top: false }); if (rng() < .6) beacons.push([(x1 + x2) / 2, h + 2, (z1 + z2) / 2]); return; }
-    const body = mix([.62, .68, .8], FOG, haze), w = x2 - x1, d = z2 - z1;
+    const body = mix([.69, .69, .69], FOG, haze), w = x2 - x1, d = z2 - z1;
     const face = (a, b, c, e, nx, nz, len) => { const u = Math.floor(rng() * 16) / 16; far.quad(a, b, c, e, nx, 0, nz, body, u, 0, u + len / 56, h / 56); };
     face([x1, 0, z2], [x2, 0, z2], [x2, h, z2], [x1, h, z2], 0, 1, w); face([x2, 0, z1], [x1, 0, z1], [x1, h, z1], [x2, h, z1], 0, -1, w);
     face([x2, 0, z2], [x2, 0, z1], [x2, h, z1], [x2, h, z2], 1, 0, d); face([x1, 0, z1], [x1, 0, z2], [x1, h, z2], [x1, h, z1], -1, 0, d);
@@ -302,7 +302,7 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
   const railcar=new Assembly();
   const railSteel=new T.MeshStandardMaterial({color:0xb2c5cf,metalness:.57,roughness:.48});
   const railDark=new T.MeshStandardMaterial({color:0x151d27,metalness:.5,roughness:.57});
-  const railLight=new T.MeshBasicMaterial({color:0xa5ccde,toneMapped:false});
+  const railLight=new T.MeshBasicMaterial({color:0xd9d8d4,toneMapped:false});
   function carriagePart(m,size,p,radius) {
     const g=bevelBox(...size,radius,1); railcar.add(g.translate(...p),m,null,false);g.dispose();
   }

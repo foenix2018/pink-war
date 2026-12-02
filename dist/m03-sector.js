@@ -67,7 +67,7 @@ function canvasTexture(T, w, h, paint) {
 }
 // The visitor page's sign atlas (16 slots), redrawn in the shared Vesper signage style (signage.js).
 function signAtlas(T, labels) { return canvasTexture(T, 1024, 1024, g => drawSignAtlas(g, labels)); }
-// Lit windows at night: a grid of panes, a share of them warm or cold, some flickering in the material via emissive.
+// Lit windows at night retain their brightness variation with neutral white interiors.
 // Window bays of the baked facades: the detailed city atlas (frames, mullions, blinds, lit interiors).
 function windowTextures(T, low = false) { return cityWindowAtlas(T, low ? 512 : 1024); }
 
@@ -106,7 +106,7 @@ export function createSectorMeshes(T, sector, { quality = 'normal', tile = {}, w
     [MAT.SIGN]: { m: new T.MeshBasicMaterial({ map: signs, toneMapped: false }), tile: 1, lift: 1, signs: true }
   };
   const neon = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const indoorGlass=new T.MeshStandardMaterial({color:0x304858,vertexColors:true,metalness:.15,roughness:.28});
+  const indoorGlass=new T.MeshStandardMaterial({color:0x585858,vertexColors:true,metalness:.15,roughness:.28});
   const interiorPanel=q=>{const p=sector.world.pos,b=q*12,x=(p[b]+p[b+3]+p[b+6]+p[b+9])*sector.meta.scale/4,z=(p[b+2]+p[b+5]+p[b+8]+p[b+11])*sector.meta.scale/4,y=(p[b+1]+p[b+4]+p[b+7]+p[b+10])*sector.meta.scale/4;return AREAS.some(a=>a.roof&&x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2&&y<a.roof);};
   const stats = { quads: 0, meshes: 0, emissiveQuads: 0 };
   const signUv = new Map((sector.meta.signs || []).map(([i, u0, v0, u1, v1]) => [i, [u0, v0, u1, v1]]));
@@ -134,7 +134,10 @@ export function createSectorMeshes(T, sector, { quality = 'normal', tile = {}, w
       const p = src.pos, b = q * 12;
       const ax = p[b], ay = p[b + 1], az = p[b + 2], ux = p[b + 3] - ax, uy = p[b + 4] - ay, uz = p[b + 5] - az, vx = p[b + 6] - ax, vy = p[b + 7] - ay, vz = p[b + 8] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
-      const cr = src.col[q * 3] / 255 * lift, cg = src.col[q * 3 + 1] / 255 * lift, cb = src.col[q * 3 + 2] / 255 * lift;
+      let cr = src.col[q * 3] / 255 * lift, cg = src.col[q * 3 + 1] / 255 * lift, cb = src.col[q * 3 + 2] / 255 * lift;
+      // The visitor map supplies coloured panes. Preserve their brightness and
+      // leave the original vertex colours on neon fixtures and signage.
+      if (src.mat[q] === MAT.WINDOW) cr = cg = cb = .2126 * cr + .7152 * cg + .0722 * cb;
       const off = src===sector.world?sectorFaceOffset(src,q,s):{x:0,z:0};
       for (let v = 0; v < 4; v++) {
         const x = p[b + v * 3] * s + off.x, y = p[b + v * 3 + 1] * s, z = p[b + v * 3 + 2] * s + off.z, o = k * 12 + v * 3;

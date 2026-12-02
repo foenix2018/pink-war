@@ -89,7 +89,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     concrete: std(0x9a9a96, .9, .02, { map: tex('./assets/cc0/vesper-concrete_diff_512.jpg', true, 2) }),
     galva: std(0xaeb8bf, .38, .75, { ...coat(.3, .3), map: tex('./assets/cc0/vesper-steel_diff_512.jpg', true, 2) }),
     paint: std(0xd9d9d2, .55, .2, { ...coat(.45, .3), map: tex('./assets/cc0/vesper-paint_diff_512.jpg', true, 2) }),
-    dark: std(0x1a2028, .5, .6, coat(.25, .4)), black: std(0x0b0d10, .6, .3), rubber: std(0x111214, .9, 0), glass: std(0x6f8f9c, .05, .6, { transparent: true, opacity: .35 }),
+    dark: std(0x1a2028, .5, .6, coat(.25, .4)), black: std(0x0b0d10, .6, .3), rubber: std(0x111214, .9, 0), glass: std(0x989898, .05, .6, { transparent: true, opacity: .35 }),
     white: std(0xe8ebee, .35, .25, coat(.6, .15)), red: std(0xb5161e, .4, .3, coat(.6, .15)), yellow: std(0xd9b021, .5, .2, coat(.5, .2)), rust: std(0x7a4a32, .8, .4), container: [0x5a8fae, 0xc0573f, 0x6f9f5f].map(c => std(c, .5, .18, { ...coat(.35, .35), map: tex('./assets/cc0/corrugated_iron_diff_512.jpg', true, 1), ...(low ? {} : { normalMap: tex('./assets/cc0/corrugated_iron_normal_512.jpg', false, 1), roughnessMap: tex('./assets/cc0/corrugated_iron_rough_512.jpg', false, 1) }) })),
     neonCyan: glow(0x5fe0f0), neonPink: glow(0xff4fa1), neonAmber: glow(0xffb35c), neonRed: glow(0xff2f45), neonWhite: glow(0xe8f6ff)
   };
