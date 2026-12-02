@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=20261126legs';
 // LYLU only, planque only. The game simulation and mission equipment are not altered.
@@ -29,6 +30,9 @@ export async function createLyluCivil(scene,{load}={}){
  const civilClips=buildCivilMotion(T,visual,bones,gltf.animations);
  visual.rotation.y=Math.PI;visual.position.y=.015;
  scene.add(root);
+ const retarget=createCivilRetarget(T,root,bones);
+ let source=null,applySource=null,campaignBlend=0;
+ function setMotionSource(model){source=model;applySource=model?retarget.bind(model):null;campaignBlend=model?1:0;}
  // All 30 tracks are retargeted from the actual armored actor. The mixer owns bone poses.
  const mixer=new T.AnimationMixer(visual),actions=new Map([...gltf.animations,...civilClips].map(c=>[c.name,mixer.clipAction(c)]));
  const requiredClips=['idle','rifle','walk','walkRifle','run','walkLeft','walkRight','walkBack','runLeft','runRight','runBack','crouchIdle','crouchWalk','crouchLeft','crouchRight','crouchBack','jump','doubleJump','wallJump','jetpack','slide','crouchTransition','aim','fireRifle','reloadRifle','firePistol','reloadPistol','meleeBlade','fireDual','reloadDual'];
@@ -60,7 +64,7 @@ export async function createLyluCivil(scene,{load}={}){
    if(Math.abs(lx)>Math.abs(lz))return family+(lx<0?'Left':'Right');
    if(lz>.05)return family+'Back';return family==='crouch'?'crouchWalk':family;
  }
- function update(time,dt,{position,yaw=0,speed=0,velocity,moving=false,sprint=false,crouched=false,station=null,visible=true}={}){
+ function update(time,dt,{position,yaw=0,speed=0,velocity,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true}={}){
    if(!alive)return;root.visible=visible;if(position)root.position.set(position.x,position.elevation||0,position.z);root.rotation.set(0,yaw,0);
    const step=clamp(dt,0,.08);actionAge+=step;
    const interact=actionAge<1.05;
@@ -77,13 +81,26 @@ export async function createLyluCivil(scene,{load}={}){
      targetP.set(sp.x,sp.y||0,sp.z);targetQ.setFromAxisAngle(yAxis,sp.yaw||0);if(sp.kind==='lie')targetQ.multiply(lieQ);
      root.position.lerpVectors(standP,targetP,e);root.quaternion.slerpQuaternions(standQ,targetQ,e);
    }
-   mixer.update(step);stationary.update(step,visible&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
+   const useCampaign=!!source&&!preview&&!spot&&followCampaign;
+   if(preview)campaignBlend=0;
+   else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*16));
+   if(campaignBlend<.001)campaignBlend=0;
+   if(campaignBlend>.999)campaignBlend=1;
+   mixer.update(step);
+   if(visible&&campaignBlend)applySource(campaignBlend);
+   stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
    tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit';
    if(tablet.visible){root.updateMatrixWorld(true);const l=bones.get('Hand_L').bone.getWorldPosition(scratch).clone(),r=bones.get('Hand_R').bone.getWorldPosition(scratch);
      tablet.position.copy(l.add(r).multiplyScalar(.5));tablet.position.y+=.025;tablet.quaternion.copy(root.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.55));}sourcePhase=(current?.time||0)/(current?.getClip().duration||1);
+   if(useCampaign){
+     const phase=source.jumpPose?.phase||'grounded';
+     if(!interact)motion=position?.grounded===false?'jump':phase==='landing'?'land':source.nativeMotion||motion;
+     sourcePhase=source.locomotion?.gait?.phase||0;
+     sourceWeight=campaignBlend;
+   }
    const targetFace=lyluExpressionState(time,{moving,station});if(override)Object.assign(targetFace,override);
    for(const key of LYLU_EXPRESSIONS){const k=key==='Blink'?1-Math.exp(-step*45):1-Math.exp(-step*8);state[key]+=(targetFace[key]-state[key])*k;}
    for(const o of morphs)for(const key of LYLU_EXPRESSIONS){const i=o.morphTargetDictionary[key];if(i!==undefined)o.morphTargetInfluences[i]=state[key];}
  }
- return {root,update,tablet,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');preview=name;},playFitness(id=null){stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;if(preview){play(preview);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){stationary.reset();if(!actions.has(name))throw Error('Unknown clip');preview=name;play(name);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);},snapshot:()=>({ready:alive,visible:root.visible,triangles,draws,bones:bones.size,motion,clip:clipName,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
+ return {root,update,tablet,setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');preview=name;},playFitness(id=null){stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;if(preview){play(preview);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){stationary.reset();if(!actions.has(name))throw Error('Unknown clip');preview=name;play(name);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);},snapshot:()=>({ready:alive,visible:root.visible,triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
 }

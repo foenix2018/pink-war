@@ -14,6 +14,16 @@ Le stand charge le mode de qualification par son entrée habituelle et conserve 
 
 `planque.html?drone=1` ouvre la caméra d’inspection dans le vrai refuge. ZQSD ou WASD déplace le drone, le glisser oriente la caméra, Espace monte, Ctrl descend, Maj accélère. La molette ou le curseur règlent la vitesse. Les boutons de montée, de descente et le joystick tactile servent sur écran tactile. Le bouton Capture enregistre l’image du moteur.
 
+## Mouvements de LYLU
+
+En armure, LYLU utilise le squelette animé de la campagne. En civil, ses 17 articulations reprennent en direct les poses de ce squelette et les adaptent aux proportions de la tenue. Les déplacements, l’accroupissement, le saut et la réception suivent le même contrôleur. Les poses assises, allongées et les exercices de la salle de sport gardent leurs propres animations.
+
+Espace ou J au clavier, A à la manette et le bouton SAUT à l’écran déclenchent le saut. En VR, le bouton B de la manette droite sert au saut et la poignée droite à la course. Le double saut et le jetpack dépendent du stade d’armure équipé.
+
+Le comparatif montre le même appui sur Espace, à la même position et sous le même angle, en WebGL Performance à 950 × 600. Avant la modification, LYLU restait au sol. Après, sa hauteur de jeu a augmenté d’environ un mètre au bout de 11 pas de simulation à 60 Hz. [Avant](REFUGE_LYLU_SAUT_AVANT.jpg) · [Après](REFUGE_LYLU_SAUT_APRES.jpg)
+
+Les contrôles ont été réalisés dans Chromium en WebGPU logiciel et en WebGL. Le saut tactile a été déclenché sur une émulation iPhone 14 Pro. Les essais sur appareils physiques et la mesure de fluidité restent à faire.
+
 ## Vérification
 
 - 43 tests ciblés passent. Ils couvrent les stations existantes, les deux escaliers dans les deux sens, les portes et les collisions, les sauvegardes, le choix du chapitre, l’équipement, la salle de sport et les commandes VR simulées.

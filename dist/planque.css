@@ -87,3 +87,6 @@ body.refuge-hud-active .pw-hud[data-refuge=safe] .pw-hud-melee-direct:disabled,b
  body.refuge-hud-active.refuge-destinations-open .hub-nav{max-width:72vw;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 75px)}
  body.refuge-hud-active #notice{top:calc(max(10px,env(safe-area-inset-top)) + 90px)}
 }
+
+#refuge-jump{display:none;position:fixed;z-index:19;right:max(16px,env(safe-area-inset-right));bottom:max(116px,calc(env(safe-area-inset-bottom) + 108px));min-width:55px;min-height:44px;touch-action:none;border-color:var(--accent);font-size:11px}
+@media(pointer:coarse){body.refuge-hud-active:not(.refuge-destinations-open) #refuge-jump{display:block}}

@@ -61,7 +61,8 @@ export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},o
       menu.update({camera:w.camera,ray:null,trigger:false});
       yaw=turnStep({value:rp?.axes?.[2],yaw,dt,snap:settings.snapTurn,state:turnState});setYaw(yaw);api.syncPose();
       const forward=new T.Vector3();w.camera.getWorldDirection(forward);const moveYaw=Math.atan2(-forward.x,-forward.z);
-      return controls={x:stickAxis(lp?.axes?.[2]),z:stickAxis(lp?.axes?.[3]),moveYaw,yaw,interact:interactPressed,pause,menuOpen:false};
+      const jump=!!right?.tracked&&down(rp?.buttons[5]);
+      return controls={x:stickAxis(lp?.axes?.[2]),z:stickAxis(lp?.axes?.[3]),moveYaw,yaw,interact:interactPressed,pause,menuOpen:false,jump,jumpPressed:edge('jump',jump),sprint:!!right?.tracked&&down(rp?.buttons[1])};
     },
     // Texte court dans le champ de vision : aide de la station proche ou dernier message de la planque.
     say(text){

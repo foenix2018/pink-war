@@ -16,11 +16,12 @@ import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS} from './hideout-nano-chambers.js';
-import {createPinkWarsInput} from './level2-input.js';
+import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
+import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createLyluCivil} from './lylu-civil-hideout.js?v=20261126legs';
+import {createLyluCivil} from './lylu-civil-hideout.js?v=campaign-motion';
 import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
@@ -47,13 +48,13 @@ function setView(next){view=next;if(next==='visit'||next==='third')lastPlayView=
 function frameDrone(){drone.position.set(20,19,78);drone.lookAt(0,-2.4,18);drone.rotation.reorder('YXZ');}
 function enterDrone(){if(!ready||paused||opened||leaving)return;clearMotion();frameDrone();setView(view==='drone'?'overview':'drone');}
 function selectPlayView(value){const next=value==='fps'?'visit':'third';savePreferredView(value);setView(next);}
-function clearMotion(){keys.clear();touch.x=touch.z=0;refugeCrouch=false;path=[];destination=null;const knob=$('stick')?.querySelector('i');if(knob)knob.style.transform='';}
-function pauseHideout(){if(!ready||paused||opened)return;$('pause-character').textContent=characterId.toUpperCase()+' / LA PLANQUE';paused=true;clearMotion();document.exitPointerLock?.();setScreenMusic('paused');$('pause-dialog').showModal();pauseViewControl?.refresh();}
+function clearMotion(){keys.clear();touch.x=touch.z=0;touch.jump=false;refugeJump=false;refugeCrouch=false;path=[];destination=null;const knob=$('stick')?.querySelector('i');if(knob)knob.style.transform='';}
+function pauseHideout(){if(!ready||paused||opened)return;$('pause-character').textContent=characterId.toUpperCase()+' / LA PLANQUE';paused=true;clearMotion();heroAudio.stop();document.exitPointerLock?.();setScreenMusic('paused');$('pause-dialog').showModal();pauseViewControl?.refresh();}
 function resumeHideout(){if(!paused)return;for(const id of ['pause-dialog','hideout-settings'])if($(id).open)$(id).close();paused=false;clearMotion();setScreenMusic('menu',1,undefined,{mode:'planque'});}
 function pauseStation(id){resumeHideout();chooseStation(id);}
 async function returnArmor(){if(!lylu||civilMode||returningArmor||!civil||!rig)return false;returningArmor=true;try{if(!await nanoChambers.store(characterId,armorLevel)){message('La capsule est indisponible. Réessaie.',6);return false;}setCivilMode(true);civil?.triggerAction('armor-return');message('Armure reposée dans la capsule de LYLU.',5);return true;}finally{returningArmor=false;nanoUI?.refresh();}}
 let path=[],destination=null,near=null,opened=null,healing=null,clock=0,previous=0,pending=false,messageUntil=0,lastStatus='',moving=false,leaving=false;
-const keys=new Set(),touch={x:0,z:0},pads=createPinkWarsInput(),ray=new T.Raycaster(),mouse=new T.Vector2(),floor=new T.Plane(new T.Vector3(0,1,0),0),floorPoint=new T.Vector3();
+const keys=new Set(),touch={x:0,z:0,jump:false},pads=createPinkWarsInput(),ray=new T.Raycaster(),mouse=new T.Vector2(),floor=new T.Plane(new T.Vector3(0,1,0),0),floorPoint=new T.Vector3();
 function message(text,seconds=4){$('notice').textContent=text;$('notice').hidden=false;messageUntil=performance.now()+seconds*1000;vrMessage={text,until:messageUntil};}
 function progress(value,text){$('loading').querySelector('progress').value=value;$('loading').querySelector('p').textContent=text;}
 function saveCurrent(){
@@ -101,7 +102,7 @@ function civilSpots(){
 async function loadHero(){
  if(lylu){civilLoading=true;try{civil=await createLyluCivil(scene);civil.setSpots(civilSpots());setCivilMode(true);}catch(error){throw new Error('Tenue civile de LYLU indisponible : '+(error?.message||error));}finally{civilLoading=false;}}
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.65,metalness:.4}),glow=c=>new T.MeshBasicMaterial({color:c});
- try{rig=await installPinkWarsSoldier(T,scene,characterId,{monster:mat(0x394653),monsterFace:mat(0x09121d),cyan:glow(0x6dcfff),rose:glow(0xff639f),violet:glow(0x9d72ff),pale:glow(0xd8efff)});rig.model.setWeapon(game.weaponIndex);rig.model.setLevel(armorLevel);visibleHero();}catch(error){if(!lylu)throw error;console.warn('Armure LYLU indisponible',error);}
+ try{rig=await installPinkWarsSoldier(T,scene,characterId,{monster:mat(0x394653),monsterFace:mat(0x09121d),cyan:glow(0x6dcfff),rose:glow(0xff639f),violet:glow(0x9d72ff),pale:glow(0xd8efff)});rig.model.setWeapon(game.weaponIndex);rig.model.setLevel(armorLevel);civil?.setMotionSource(rig.model);visibleHero();}catch(error){if(!lylu)throw error;console.warn('Armure LYLU indisponible',error);}
  if(lylu){$('civil-outfit').disabled=!rig;$('civil-portrait').disabled=false;}
 }
 function resize(graphics){if(!renderer)return;const aspect=innerWidth/innerHeight,span=Math.max(38,77/aspect);overview.left=-span*aspect/2;overview.right=span*aspect/2;overview.top=span/2;overview.bottom=-span/2;overview.updateProjectionMatrix();for(const viewCamera of [visit,portrait,third,drone]){viewCamera.aspect=aspect;viewCamera.updateProjectionMatrix();}renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight);}
@@ -232,13 +233,14 @@ function depart(level){
  saveCurrent();if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
  return travel('aegis-mission',url,'Ouverture du sas de surface…');
 }
-let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeHud=null,refugeHudOpen=false,refugeCrouch=false,lastHudWeapon=null;
+let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeHud=null,refugeHudOpen=false,refugeCrouch=false,refugeJump=false,lastHudWeapon=null;
+const heroAudio=createHeroCapabilityAudio(()=>refugeContext?.state==='running'?refugeContext:null);
 function refugeHudAction(kind){
  if(!ready||paused||opened||training||leaving||!['visit','third'].includes(view))return;
  if(kind==='interact'&&near)openStation(near.id);
  else if(kind==='reload')game.reload();
  else if(kind==='next'){game.cycleWeapon();saveCurrent();}
- else if(kind==='crouch'&&!civilMode)refugeCrouch=true;
+ else if(kind==='crouch')refugeCrouch=true;
  // The refuge is a safe hub. Live fire, melee and charges belong to the actual range.
 }
 function refreshRefugeHud(){
@@ -259,7 +261,8 @@ function refreshRefugeHud(){
  for(const button of refugeHud.root.querySelectorAll('.pw-hud-melee-direct,.pw-hud-grenade-direct,.pw-hud-gear-grenade')){
   button.disabled=true;button.title='Utilisable au stand de tir';
  }
- const crouch=refugeHud.root.querySelector('.pw-hud-crouch-direct');if(crouch)crouch.disabled=!!civilMode;
+ const jumpButton=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'SAUT ×2':'SAUT';
+ if(jumpButton.textContent!==jumpLabel)jumpButton.textContent=jumpLabel;
  if(lastHudWeapon!==game.weaponIndex){if(lastHudWeapon!==null)saveCurrent();lastHudWeapon=game.weaponIndex;}
  if(armorLevel!==game.nano.profile.equippedSuit)vrSuitChanged();
 }
@@ -284,7 +287,7 @@ function unlockRefugeAudio(){
 }
 function bindWorld(){
  window.addEventListener('pointerdown',unlockRefugeAudio,{passive:true});window.addEventListener('keydown',unlockRefugeAudio);
- window.addEventListener('pagehide',()=>{refugeAudio?.dispose();refugeAcoustics?.dispose();refugeReverb?.dispose();refugeHud?.dispose();refugeAudio=null;refugeAcoustics=null;refugeReverb=null;});
+ window.addEventListener('pagehide',()=>{heroAudio.stop();refugeAudio?.dispose();refugeAcoustics?.dispose();refugeReverb?.dispose();refugeHud?.dispose();refugeAudio=null;refugeAcoustics=null;refugeReverb=null;});
  const destinations=$('refuge-destinations');if(destinations)destinations.onclick=()=>{const active=document.body.classList.toggle('refuge-destinations-open');destinations.setAttribute('aria-expanded',String(active));};
  for(const b of document.querySelectorAll('[data-station]'))b.onclick=()=>{document.body.classList.remove('refuge-destinations-open');$('refuge-destinations')?.setAttribute('aria-expanded','false');chooseStation(b.dataset.station);};
  $('drone-view').onclick=enterDrone;$('drone-frame').onclick=frameDrone;
@@ -320,10 +323,14 @@ function bindWorld(){
  canvas.addEventListener('pointerup',e=>{const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(!p||p.moved||opened||paused||refugeHud?.isOpen||view==='portrait'||view==='drone')return;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(art.root,true).find(({object})=>{for(let node=object;node;node=node.parent)if(!node.visible)return false;return true;});if(hit){const s=art.layout.stations.filter(s=>Math.abs((s.y||0)-hit.point.y)<2.7).map(s=>({s,d:Math.hypot(s.x-hit.point.x,s.z-hit.point.z)})).sort((a,b)=>a.d-b.d)[0];if(s?.d<3){chooseStation(s.s.id);return;}navigate(hit.point);return;}floor.constant=-(game.player.elevation||0);if(ray.ray.intersectPlane(floor,floorPoint))navigate(floorPoint);});
  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>pointers.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{if(opened||paused)return;if(view==='drone'){e.preventDefault();droneSpeed=clamp(droneSpeed*Math.exp(-e.deltaY*.002),2,30);$('drone-speed').value=String(droneSpeed);return;}if(view==='overview'){e.preventDefault();overview.zoom=clamp(overview.zoom*Math.exp(-e.deltaY*.001),.7,2.5);overview.updateProjectionMatrix();}},{passive:false});
- window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){e.preventDefault();if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeHud?.isOpen)return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){if(training)stopTraining();else if(near)openStation(near.id);}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touch.x=touch.z=0;});
+ window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){e.preventDefault();if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeHud?.isOpen)return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){if(training)stopTraining();else if(near)openStation(near.id);}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
  const stick=$('stick'),knob=stick.querySelector('i');let stickPointer=null;
  const steer=e=>{const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2,max=r.width*.34,n=Math.max(1,Math.hypot(dx,dz)/max);touch.x=dx/(n*max);touch.z=dz/(n*max);knob.style.transform='translate('+touch.x*max+'px,'+touch.z*max+'px)';};
  stick.onpointerdown=e=>{if(opened||paused||refugeHud?.isOpen)return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);steer(e);};stick.onpointermove=e=>{if(!paused&&!opened&&!refugeHud?.isOpen&&e.pointerId===stickPointer)steer(e);};for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer){stickPointer=null;touch.x=touch.z=0;knob.style.transform='';}});
+ const jumpButton=$('refuge-jump');
+ jumpButton.onpointerdown=e=>{if(opened||paused||training||refugeHud?.isOpen||leaving||!['visit','third'].includes(view))return;jumpButton.setPointerCapture(e.pointerId);touch.jump=true;refugeJump=true;};
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])jumpButton.addEventListener(name,()=>{touch.jump=false;});
+ jumpButton.onclick=e=>{if(e.detail===0)refugeJump=true;};
  $('action').onclick=()=>training?stopTraining():near&&openStation(near.id);$('fitness-stop').onclick=()=>stopTraining();
  window.addEventListener('resize',()=>resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},params.get('quality')||savedQuality)));
 }
@@ -344,6 +351,7 @@ function refreshTrainingHUD(){if(!training)return;const p=FITNESS_PROGRAMS[train
 function stopTraining(completed=false){if(!training)return;const p=FITNESS_PROGRAMS[training.id];if(completed){const fresh=readHideoutProfile(characterId),gain=claimFitness(training,fresh);const saved=saveHideoutProfile(characterId,fresh);if(saved)profile=fresh;message(saved?'Série terminée · '+FITNESS_LABELS[p.stat]+' +'+gain:'Série terminée, sauvegarde indisponible',5);}else message('Série interrompue',3);training=null;civil?.playFitness(null);fitnessProps?.update(null,null);$('fitness-hud').hidden=true;}
 function update(dt){
  const control=pads.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
+ const sprint=control.sprint||touchAnalogSprint(touch.x,touch.z);
  if(view==='drone'&&!paused){
   const yaw=drone.rotation.y,dx=clamp(control.moveX+touch.x,-1,1),dz=clamp(control.moveZ+touch.z,-1,1),speed=dt*droneSpeed*(control.sprint?2.6:1);
   const lift=Number(keys.has('Space'))-Number(keys.has('ControlLeft')||keys.has('ControlRight'))+droneLift;
@@ -354,7 +362,7 @@ function update(dt){
   $('action').hidden=true;art.updateEnhancements?.(clock,null);return;
  }
  if(paused){updatePlayerCamera();if(control.pause)resumeHideout();return;}
- if(refugeHud?.isOpen){if(!refugeHudOpen){clearMotion();refugeHudOpen=true;}moving=false;updatePlayerCamera();return;}
+ if(refugeHud?.isOpen){if(!refugeHudOpen){clearMotion();heroAudio.stop();refugeHudOpen=true;}moving=false;updatePlayerCamera();return;}
  refugeHudOpen=false;
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}
  if(!opened&&(view==='visit'||view==='third')){cameraYaw-=control.lookX*dt;cameraPitch=clamp(cameraPitch-control.lookY*dt,-.65,.3);}
@@ -369,11 +377,21 @@ function update(dt){
  else if(Math.hypot(x,z)>.12){path=[];destination=null;}
  else if(path.length){const goal=path[0],dx=goal.x-game.player.x,dz=goal.z-game.player.z,d=Math.hypot(dx,dz);if(d<.18){path.shift();if(!path.length&&destination){const target=destination;destination=null;if(Math.hypot(game.player.x-target.x,game.player.z-target.z)<target.radius)openStation(target.id);}}else{yaw=-Math.atan2(dx,-dz);x=0;z=-Math.min(1,d/.4);}}
  art.updateDoors(dt,game.player,{moving:!opened&&Math.hypot(x,z)>.03});
- if(!opened&&!training&&!leaving&&view!=='portrait')game.step(dt,{x,z,yaw,moveYaw:yaw,sprint:control.sprint,crouchToggle:!civilMode&&(refugeCrouch||control.crouchToggle),gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
- refugeCrouch=false;
- moving=view!=='portrait'&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
- if(rig){const m=rig.model,p=game.player;m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;m.root.visible=(view==='overview'||view==='third')&&(!lylu||!civilMode);if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);if(!lylu||!civilMode)m.animate(game.time,moving,0,0,0,opened?0:dt,{velocity:game.playerVelocity,ground:(x,z)=>game.footGroundHeight(x,z),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,sprint:!!control.sprint,aim:false,firing:false});}
- if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:game.player,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:game.player.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving:!opened&&moving,sprint:!!control.sprint,velocity:game.playerVelocity,station:opened,visible:civilMode&&view!=='visit'});
+ const free=!opened&&!training&&!leaving&&view!=='portrait';
+ if(free)game.step(dt,{x,z,yaw,moveYaw:yaw,sprint,jump:control.jump||touch.jump,jumpPressed:control.jumpPressed||refugeJump,crouchToggle:refugeCrouch||control.crouchToggle,gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
+ refugeCrouch=false;refugeJump=false;
+ moving=free&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.1;
+ const p=game.player;
+ if(rig){
+  const m=rig.model;
+  m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;
+  visibleHero();
+  if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
+  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false});
+ }
+ if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,station:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
+ heroAudio.update(game,free&&!!refugeContext);
+
  if(training){advanceFitness(training,dt);fitnessProps?.update(training.id,civil.fitnessPose());refreshTrainingHUD();if(training.complete)stopTraining(true);}else fitnessProps?.update(null,null);
  if(view==='portrait'){
   const p=game.player,angle=p.yaw;portrait.position.set(p.x-Math.sin(angle)*.83,p.elevation+1.64,p.z-Math.cos(angle)*.83);portrait.lookAt(p.x,p.elevation+1.65,p.z);
@@ -412,7 +430,7 @@ async function setupVR(graphics){
  vr=createHideoutVR({
   getWorld:()=>({T,scene,camera,renderer,game,accent:lylu?'#80baff':'#ef91b4',createHand:vrMakeHand,onHidden:()=>{if(vr?.menu&&!vr.menu.open)openVRPause();}}),
   onFrame:vrFrame,getYaw:()=>cameraYaw,setYaw:v=>{cameraYaw=v;},
-  onEnter:()=>{previous=0;pending=false;vrMessage=null;message('Marche au stick gauche, tourne au stick droit. A pour utiliser une station, X pour la pause.',8);},
+  onEnter:()=>{previous=0;pending=false;vrMessage=null;message('Marche au stick gauche, tourne au stick droit. A pour utiliser une station, B pour sauter, prise droite pour courir, X pour la pause.',8);},
   onExit:()=>{setView(vrView==='visit'?'visit':'third');resize(vrGraphics);clearMotion();previous=0;pending=false;renderer.setAnimationLoop(frame);},
   onClosePanel:()=>{vrMenuId=null;}
  });
@@ -457,7 +475,11 @@ function vrFrame(now,xrFrame){
  else if(c.interact&&!vr.menu.open&&near&&!leaving)openVRStation(near.id);
  const free=!vr.menu.open&&!leaving,sx=free?c.x:0,sz=free?c.z:0;
  art.updateDoors(dt,game.player,{moving:Math.hypot(sx,sz)>.03});
- if(free)game.step(dt,{x:sx,z:sz,yaw:c.yaw,moveYaw:c.moveYaw,sprint:false,gamepadMoving:true,touchMoving:false});
+ if(free){
+  game.step(dt,{x:sx,z:sz,yaw:c.yaw,moveYaw:c.moveYaw,sprint:c.sprint,jump:c.jump,jumpPressed:c.jumpPressed,gamepadMoving:true,touchMoving:false});
+  vr.syncPose();
+ }
+ heroAudio.update(game,free&&!!refugeContext);
  moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
  near=free?nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room)):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
