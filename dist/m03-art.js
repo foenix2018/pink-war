@@ -1,3 +1,5 @@
+import {Assembly,bevelBox,limb,matrix} from './geo.js';
+import {createM03Streets,createM03RoadBarrier,createM03SoundWalls,createM03Puddles} from './m03-streets.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
@@ -148,15 +150,17 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     // Lane markings: white/red (W03), the van lane x 78…82 kept clear.
     for (let z = -96; z < -32; z += 4) box(M.white, 78, .012, z, .14, .005, 2);
     for (let x = 64; x < 96; x += 3) box(M.red, x, .012, -72, 1.4, .005, .3);
-    // Noise walls with an LED strip, the south wall of the interchange.
-    box(M.concrete, 97, 0, -64, 1, 5, 68); box(M.concrete, 79.5, 0, -30.1, 35, 5, 1);
-    const strip = box(M.neonCyan, 96.45, 3.8, -64, .05, .08, 66); strip.material = M.neonCyan;
+    const east = extraObstacles();
+    createM03SoundWalls(T,root,east.filter(o=>o.look==='noise'),M);
     const infrastructure=createServiceInfrastructure(T,root,M,{low});animated.push(t=>infrastructure.update(t));
-    for(const x of[89.25,92.75]){box(M.concrete,x,.18,-34.2,3.5,1.42,.7);box(M.red,x,1.15,-33.84,3.3,.18,.025);}
+
     // Wrecks: a car, a crashed truck, an AEGIS van from two days ago (the one ORDRE stopped), concrete barriers.
     car(68, -42, 0); car(90, -44, Math.PI / 2, M.rust);
     truck(70, -66, 0, M.paint, 'TRANSPORTS VESPER'); aegisVan(92, -66, Math.PI / 2, true);
-    for (const [x, z] of [[66, -52], [73, -55], [88, -48], [93, -58]]) { box(M.concrete, x, 0, z, 2.2, 1.1, .7); box(M.red, x, .75, z, 2.22, .12, .72); }
+    for (const o of east.filter(o=>o.kind==='barrier')) {
+      const model=createM03RoadBarrier(T,M,o.hx*2,o.height,o.hz*2,low);
+      model.position.set(o.x,o.y,o.z);add(model);
+    }
     winchPost(70, -46);
     // Freight station: tracks, the medical train, platform edge, containers, booth, gantry.
     for (const z of [-96.6, -95.4]) box(M.galva, 80, 0, z, 34, .14, .12);
@@ -290,13 +294,32 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   const barrierPosts = [];
   function buildBarrier() {
     const b = MOVABLE.barriere;
-    for (const s of [-1, 1]) barrierPosts.push(box(M.dark, s * 9.6, 0, b.z, .7, 1.6, .7), box(M.neonRed, s * 9.6, 1.6, b.z, .3, .3, .3));
-    const pivot = new T.Group(); pivot.position.set(-9.6, 1.2, b.z); add(pivot);
-    const boom = new T.Mesh(new T.BoxGeometry(18.6, .28, .22), M.white); boom.position.x = 9.3; pivot.add(boom);
-    for (let k = 0; k < 9; k++) { const s = new T.Mesh(new T.BoxGeometry(1, .29, .23), M.red); s.position.x = 1 + k * 2; pivot.add(s); }
-    const holo = new T.Mesh(new T.PlaneGeometry(6, 1.4), additive(0xffffff, .55, signTex(['BARRAGE 03 · DIRECTOIRE', 'VÉHICULES NON AUTORISÉS'], { bg: 'rgba(40,0,8,.35)', fg: '#ff4d5e', w: 512, h: 120, border: '#ff2f45' }))); holo.position.set(0, 3.2, b.z); add(holo);
-    movable.set('barriere', { open: 0, target: 0, apply: v => { pivot.rotation.z = v * 1.35; holo.material.opacity = .55 * (1 - v); } });
-    animated.push(t => { holo.material.opacity *= Math.sin(t * 17) > .95 ? .3 : 1; });
+    for (const side of [-1,1]) {
+      const head=createFunctionalProp(T,'cabinet',{w:.68,d:.69,h:1.55,low,compact:true,M:{...M,paintedMetal:M.galva}});
+      head.position.set(side*9.6,0,b.z);barrierPosts.push(add(head));
+      const lamp=new T.Mesh(new T.SphereGeometry(.089,low?8:14,8,0,TAU,0,Math.PI*.5),M.neonRed);
+      lamp.position.set(side*9.6,1.53,b.z);barrierPosts.push(add(lamp));
+    }
+    const pivot = new T.Group(); pivot.position.set(-9.6,1.2,b.z);add(pivot);
+    pivot.name='M03 / bras de contrôle du Directoire';
+    const g=new Assembly();
+    const part=(material,size,at,edge=.005)=>{const mesh=bevelBox(...size,edge,1);g.add(mesh,material,matrix(at),false);mesh.dispose();};
+    for (const y of [-.125,.125]) part(M.galva,[18.6,.062,.19],[9.3,y,0],.014);
+    for (let x=.6;x<18.5;x+=1.08) {
+      part(M.red,[.086,.20,.18],[x,0,0]);
+      const brace=limb([x,-.095,0],[Math.min(18.57,x+.98),.095,0],.018,.018,6);
+      g.add(brace,M.dark,null,false);brace.dispose();
+      part(M.white,[.24,.054,.03],[x+.28,.02,.114],.005);
+    }
+    for (const x of [.15,18.42]) part(M.dark,[.31,.29,.26],[x,0,0],.022);
+    for (const z of [-.102,.102]) {
+      part(M.galva,[1.58,.11,.023],[9.7,.215,z],.005);
+      for (const x of [9.07,10.33]) part(M.dark,[.051,.20,.034],[x,.16,z],.004);
+    }
+    g.build(pivot);g.items.forEach(part=>part.geometry.dispose());
+    const board = sign(['BARRAGE 03','DIRECTOIRE'],9.7,.222,.12,0,1.5,.18,{},false);
+    pivot.add(board);
+    movable.set('barriere', { open: 0, target: 0, apply: v => { pivot.rotation.z = v * 1.35; } });
   }
   function buildTrailer() {
     const o = MOVABLE.remorque, g = new T.Group(); g.position.set(o.x, 0, o.z);g.name='remorque de fret'; add(g);
@@ -427,9 +450,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
     for(const o of COMBAT_STATIONS){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);}
     const contacts=createGroundOcclusion(T,root,sectorObstacles(sector.meta,extraObstacles()),{compact:low,floor:.025});stats.contactOcclusion=contacts.stats();
-    const wet=worldFx.water({color:0x182c39,puddle:true,refraction:false,opacity:.68}),puddles=new T.InstancedMesh(new T.CircleGeometry(1,low?16:24),wet,5),pose=new T.Object3D();
-    for(const [i,p]of [[-28,29,2.2,4.2],[27,28,2,3],[0,42,2.8,5.3],[2,-26,2.5,4],[78,-76,2.2,4]].entries()){pose.position.set(p[0],.034,p[1]);pose.rotation.x=-Math.PI/2;pose.scale.set(p[2],p[3],1);pose.updateMatrix();puddles.setMatrixAt(i,pose.matrix);}root.add(puddles);
-    const taskLights=[{position:[-29,7.7,31],size:[.8,.55,.8],color:0xa6dfff},{position:[29,6.5,27],size:[.8,.55,.8],color:0xffb47b}];
+    const streets=createM03Streets(T,root,M,{low:low||compact,sign});
+    stats.streets={equipment:streets.equipment.length,zones:streets.coverage};
+    root.add(createM03Puddles(T,worldFx.water({color:0x182c39,puddle:true,refraction:false,opacity:.62}),low));
+
+    const taskLights=[{position:[-29,7.7,31],size:[.8,.55,.8],color:0xa6dfff},{position:[29,6.5,27],size:[.8,.55,.8],color:0xffb47b},
+      {position:[-39,7.7,27],size:[.64,.38,.55],color:0xd9e7ed},{position:[39,6.5,31],size:[.64,.38,.55],color:0xffc798}];
+    for (const fixture of taskLights) {const [x,y,z]=fixture.position;sources.push({x,y:y-.2,z,color:new T.Color(fixture.color),intensity:20,range:15});}
     createIndustrialLightBatch(T,root,taskLights,{kind:'highbay',low});
     for(const fixture of taskLights){const [x,y,z]=fixture.position,cable=new T.Mesh(new T.CylinderGeometry(.012,.012,.7,6),M.dark);cable.position.set(x,y+.4,z);root.add(cable);if(!low){const source=new T.SpotLight(fixture.color,48,13,.55,.7,1.7);source.position.set(x,y-.15,z);source.target.position.set(x,0,z);root.add(source,source.target);}}
     stats.taskLights=low?0:taskLights.length;

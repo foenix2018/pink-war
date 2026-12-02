@@ -56,12 +56,11 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   const r = seeded(77031), loader = new T.TextureLoader(), Mat = rich ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
   const tex = (url, srgb = true) => { const t = loader.load(url, () => {}, undefined, () => {}); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 8; return t; };
   const cc = n => './assets/cc0/' + n, phys = (c, cr) => rich ? { clearcoat: c, clearcoatRoughness: cr } : {};
-  const floorTex = canvasTexture(T, 512, 512, (c, w, h) => { c.fillStyle = '#6a7076'; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.globalAlpha = .04 + r() * .06; c.fillStyle = r() < .5 ? '#474c52' : '#8b9299'; c.fillRect(r() * w, r() * h, 3 + r() * 14, 2 + r() * 6); } c.globalAlpha = 1; c.fillStyle = '#3b4046'; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); });
   const boxTex = canvasTexture(T, 256, 256, (c, w, h) => { c.fillStyle = '#a98558'; c.fillRect(0, 0, w, h); c.fillStyle = '#8d6c44'; c.fillRect(0, h * .46, w, h * .08); c.strokeStyle = '#6f5333'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4); c.fillStyle = '#2a2018'; c.font = '700 22px system-ui,sans-serif'; c.fillText('DIRECTOIRE', 18, 60); c.font = '600 15px system-ui,sans-serif'; c.fillText('ANNEAU LOGISTIQUE · LOT 02', 18, 86); c.fillRect(170, 160, 60, 60); c.fillStyle = '#a98558'; for (let i = 0; i < 6; i++) c.fillRect(174 + i * 9, 164, 4, 52); });
   const M = {
     clad: new Mat({ map: tex(cc('corrugated_iron_diff_512.jpg')), color: 0x8f9aa3, roughness: .5, metalness: .35, ...(low ? {} : { normalMap: tex(cc('corrugated_iron_normal_512.jpg'), false) }), ...phys(.25, .4) }),
     inner: new Mat({ map: tex(cc('corrugated_iron_diff_512.jpg')), color: 0xc9d0d4, roughness: .6, metalness: .2, ...(low ? {} : { normalMap: tex(cc('corrugated_iron_normal_512.jpg'), false) }) }),
-    floor: new Mat({ map: floorTex, roughness: .32, metalness: .08, ...phys(.6, .18) }),
+    floor: new Mat({ map: tex(cc('concrete_floor_diff_512.jpg')), color:0xb5b7b6, roughness:.74,metalness:.035, ...(low?{}:{normalMap:tex(cc('concrete_floor_normal_512.jpg'),false),roughnessMap:tex(cc('concrete_floor_rough_512.jpg'),false)}), ...phys(.22,.37) }),
     concrete: new Mat({ map: tex(cc('vesper-concrete_diff_512.jpg')), color: 0xb9b6ae, roughness: .9 }),
     rackBlue: new Mat({ color: 0x2f5f9a, roughness: .45, metalness: .3, ...phys(.4, .3) }), rackOrange: new Mat({ color: 0xd9701e, roughness: .45, metalness: .3, ...phys(.4, .3) }),
     steel: new Mat({ map: tex(cc('vesper-steel_diff_512.jpg')), color: 0x69737d, roughness: .4, metalness: .75 }), dark: new T.MeshStandardMaterial({ color: 0x191d22, roughness: .8, metalness: .1 }),
@@ -160,8 +159,8 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     for (const x of [x1, (x1 + x2) / 2, x2]) for (const z of [z1, z2]) solid(M.rackOrange, x - .04, x + .04, 0, o.height, z - .04, z + .04);
     for (const y of [.1, 1.3, 2.5]) { solid(M.steel, x1, x2, y, y + .05, z1, z2); for (let x = x1 + .2; x < x2 - .5; x += .8) if (r() < .8) solid(r() < .5 ? M.trafo : M.dark, x, x + .5 + r() * .2, y + .05, y + .35 + r() * .4, z1 + .1, z2 - .1); } }
   const pu = obstacles.find(o => o.look === 'factory-pulpit');
-  solid(M.steel, pu.x - pu.hx, pu.x + pu.hx, 0, 1, pu.z - pu.hz, pu.z + pu.hz); solid(M.dark, pu.x - pu.hx - .1, pu.x + pu.hx, 1, 1.25, pu.z - pu.hz, pu.z + pu.hz);
-  for (let k = 0; k < 3; k++) solid([M.cell, M.amber, M.alarm][k], pu.x - pu.hx - .11, pu.x - pu.hx - .1, 1.05, 1.2, pu.z - .9 + k * .6, pu.z - .5 + k * .6);
+  const pulpit = createFunctionalProp(T,'console',{w:pu.hz*2,d:pu.hx*2,h:pu.height,low,M:{...M,paintedMetal:M.trafo,cyan:M.cell,glass:M.dark}});
+  pulpit.position.set(pu.x,0,pu.z);pulpit.rotation.y=-Math.PI/2;group.add(pulpit);
   for (let x = F.x1 + 3; x < F.x2 - 1; x += 6) solid(M.steel, x - .12, x + .12, F.height - 2, F.height - 1.6, F.z1 + .6, F.z2 - .6);
   for (const x of [-52, -44, -36, -28]) for (const z of [-82, -70]) { solid(M.dark, x - .32, x + .32, F.height - 7.4, F.height - 7.1, z - .32, z + .32); solid(M.lamp, x - .26, x + .26, F.height - 7.43, F.height - 7.4, z - .26, z + .26);
     solid(M.dark, x - .02, x + .02, F.height - 7.1, F.height - .5, z - .02, z + .02); lights.push({ x, y: F.height - 7.6, z, color: 0xfff1d8, intensity: 30, range: 18 }); lamps.push({ x, y: F.height - 7.45, z, color: 0xfff1d8, radius: 2.6 }); stats.lamps++; }
@@ -170,8 +169,6 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   // ---------- Substation under the viaduct ----------
   const tr = INTERACTIONS.find(i => i.id === 'transfo'), tx = tr.x, tz = tr.z;
   solid(M.concrete, tx - 4.6, tx + 2.2, -.04, .12, tz - 4.4, tz - .9, 3);
-  for (const k of [0, 1]) { const x = tx - 3.6 + k * 3; solid(M.trafo, x, x + 2.2, .12, 2.3, tz - 3.9, tz - 1.9); for (let f = 0; f < 7; f++) solid(M.steel, x + .1 + f * .3, x + .2 + f * .3, .3, 2.1, tz - 1.9, tz - 1.7);
-    for (const i of [.4, 1.1, 1.8]) { solid(M.white, x + i - .08, x + i + .08, 2.3, 2.95, tz - 3 - .08, tz - 3 + .08); solid(M.steel, x + i - .12, x + i + .12, 2.95, 3.02, tz - 3 - .12, tz - 3 + .12); } }
   solid(M.dark, tx + .9, tx + 1.9, .12, 2.1, tz - 3.6, tz - 2.9); solid(M.amber, tx + 1.1, tx + 1.2, 1.6, 1.7, tz - 2.9, tz - 2.88); solid(M.alarm, tx + 1.5, tx + 1.6, 1.6, 1.7, tz - 2.9, tz - 2.88);
   for (let x = tx - 4.6; x <= tx + 2.21; x += 1.7) solid(M.steel, x - .03, x + .03, 0, 2.2, tz - .93, tz - .87);   // fence posts, open on the device side
   for (const y of [.5, 1.3, 2.1]) solid(M.steel, tx - 4.6, tx - 1.2, y, y + .03, tz - .92, tz - .88);
@@ -189,8 +186,6 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     lights.push({ x: cx, y: 3.4, z: zf + 2, color: i ? 0xff6a5a : 0xfff1d8, intensity: 14, range: 12 });
   });
   into = buckets;
-  const cu = INTERACTIONS.find(i => i.id === 'cellule'); // guard post beside the lock
-  solid(M.module, cu.x + 3, cu.x + 5.2, .1, 2.5, cu.z - 1, cu.z + 1.2, 2.4); solid(M.dark, cu.x + 3, cu.x + 3.04, 1, 1.9, cu.z - .6, cu.z + .8); solid(M.steel, cu.x + 2.9, cu.x + 5.3, 2.5, 2.6, cu.z - 1.1, cu.z + 1.3);
   for (const [x, z] of [[45.5, 45.5], [75, 45.5], [45.5, 69.5], [75, 69.5]]) { solid(M.steel, x - .08, x + .08, 0, 7, z - .08, z + .08); solid(M.dark, x - .5, x + .5, 7, 7.2, z - .3, z + .3); solid(M.lamp, x - .44, x + .44, 6.97, 7, z - .24, z + .24); lamps.push({ x, y: 6.95, z, color: 0xdfeaff, radius: 3 }); lights.push({ x, y: 6.6, z, color: 0xdfeaff, intensity: 18, range: 16 }); }
 
   const fallback = new T.Group(); fallback.name = 'M03 / chaîne et modules (repli)'; group.add(fallback);

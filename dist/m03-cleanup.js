@@ -32,7 +32,13 @@ export function createM03Cleanup(meta){
  ].some(([x,z])=>Math.hypot((c.x1+c.x2)/2-x,(c.z1+c.z2)/2-z)<.05));
  const wrecks=meta.colliders.filter(c=>c.label==='épave');
  const signs=Array.from({length:7},(_,j)=>{const x=j%2===0?16.65:-16.65,z=55-j*13.5;return{x1:x-.34,x2:x+.34,y1:2.05,y2:5.16,z1:z-.70,z2:z+.70};});
- const volumes=[...signs,...fieldKits.map(c=>({x1:c.x1-.65,x2:c.x2+.65,y1:0,y2:c.y2+.8,z1:c.z1-.65,z2:c.z2+.65})),
+ // Three decorative metal blocks from the visitor bake hung above the yard floor with no supporting object.
+ const looseCrates=[
+  {x1:47.81,x2:49.45,y1:.35,y2:.87,z1:44.33,z2:45.77},
+  {x1:-47.12,x2:-45.53,y1:.12,y2:.68,z1:53.51,z2:54.50},
+  {x1:52.89,x2:54.58,y1:.19,y2:.78,z1:62.63,z2:63.77},
+ ];
+ const volumes=[...signs,...looseCrates,...fieldKits.map(c=>({x1:c.x1-.65,x2:c.x2+.65,y1:0,y2:c.y2+.8,z1:c.z1-.65,z2:c.z2+.65})),
   ...dummies.map(c=>({x1:c.x1-.7,x2:c.x2+.7,y1:0,y2:3.65,z1:c.z1-.55,z2:c.z2+.55})),
   ...sculptures.map(c=>({...c,y1:0})),...wrecks.map(c=>({...c,x1:c.x1-.6,x2:c.x2+.6,y1:.065,y2:3.8,z1:c.z1-.6,z2:c.z2+.6}))];
  const cells=new Map(),empty=[];
@@ -55,6 +61,6 @@ export function createM03Cleanup(meta){
   return !!roomOf(c)||owns(c)||looseGround(c);
  }
  const result={retiredFace,retiredSolid,retiredFloor:f=>retiredSolid({x1:f.x1,x2:f.x2,z1:f.z1,z2:f.z2,y1:f.height,y2:f.height}),
-  stats:()=>({fieldKits:fieldKits.length,dummies:dummies.length,sculptures:sculptures.length,unsupportedSigns:signs.length,rebuiltWrecks:wrecks.length,resetRooms:M03_ROOM_RESETS.map(r=>r.id)})};
+  stats:()=>({looseCrates:looseCrates.length,fieldKits:fieldKits.length,dummies:dummies.length,sculptures:sculptures.length,unsupportedSigns:signs.length,rebuiltWrecks:wrecks.length,resetRooms:M03_ROOM_RESETS.map(r=>r.id)})};
  cache.set(meta,result);return result;
 }

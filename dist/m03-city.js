@@ -1,10 +1,11 @@
+import {bevelBox, Assembly} from './geo.js';
 // MISSION 03 — the city around and above the sector. The baked sector is an open avenue between six low buildings
 // with a far skyline; this module turns it into a cyberpunk canyon without touching a single collision box:
 //  · megatowers rising from the roofs of the existing buildings (setbacks, floor ledges, pilasters with light lines,
 //    crowns with masts and warning lights), skybridges over the avenue with lit undersides;
 //  · a ring of towers just outside the playable bounds and a second, taller ring in the haze;
 //  · detailed window bays (frames, mullions, blinds, lit interiors) instead of flat blocks;
-//  · vertical neon blades, giant holographic adverts, a hologram ring, searchlights;
+//  · vertical neon blades, giant holographic adverts, aerials and searchlights;
 //  · flying traffic on four lanes, a maglev line with a passing train;
 //  · street level: light pools and neon reflections on the wet road, lantern garlands over the avenue, steam.
 // Everything static is merged into a handful of batches; what moves is instanced.
@@ -172,6 +173,9 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
     const face = (a, b, c, e, nx, nz, len) => { const u = Math.floor(rng() * 16) / 16; far.quad(a, b, c, e, nx, 0, nz, body, u, 0, u + len / 56, h / 56); };
     face([x1, 0, z2], [x2, 0, z2], [x2, h, z2], [x1, h, z2], 0, 1, w); face([x2, 0, z1], [x1, 0, z1], [x1, h, z1], [x2, h, z1], 0, -1, w);
     face([x2, 0, z2], [x2, 0, z1], [x2, h, z1], [x2, h, z2], 1, 0, d); face([x1, 0, z1], [x1, 0, z2], [x1, h, z2], [x1, h, z1], -1, 0, d);
+    const margin=Math.min(w,d)*.23, crown=4+((stats.farTowers*7)%11);
+    trim.box(x1+margin,h,z1+margin,x2-margin,h+crown,z2-margin,mix(STEEL,FOG,haze));
+    if(stats.farTowers%4===0)trim.box(x1+w*.52,h+crown,z1+d*.5,x1+w*.52+.32,h+crown+7,z1+d*.5+.32,mix(STEEL,FOG,haze));
     far.quad([x1, h, z2], [x2, h, z2], [x2, h, z1], [x1, h, z1], 0, 1, 0, mix([.03, .04, .06], FOG, haze), 0, 0, .001, .001);
     // A light line up one edge and a crown strip.
     const c = mix(hex(NEON[Math.floor(rng() * NEON.length)]), FOG, haze * .6);
@@ -294,11 +298,37 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
     craft.instanceMatrix.needsUpdate = true;
   });
 
-  // Maglev train: six lit cars passing along the western beam.
-  const cars = new T.InstancedMesh(new T.BoxGeometry(2.2, 2.4, 9), new T.MeshBasicMaterial({ map: farMat.map, color: 0xbfd8ff, toneMapped: false }), 6); cars.frustumCulled = false; cars.userData.webgpuShape = 'fx'; group.add(cars);
-  animated.push(t => { const cycle = (t * .055) % 1, head = 140 - cycle * 420; for (let i = 0; i < 6; i++) { dummy.position.set(railX,railY+1.2,head+i*9.4); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(dummy.position.z>=-123&&dummy.position.z<=73?1:0); dummy.updateMatrix(); cars.setMatrixAt(i, dummy.matrix); } cars.instanceMatrix.needsUpdate = true; });
+  // Distant trains use one shared rounded hull and distinct windows, seams and undercarriage.
+  const railcar=new Assembly();
+  const railSteel=new T.MeshStandardMaterial({color:0xb2c5cf,metalness:.57,roughness:.48});
+  const railDark=new T.MeshStandardMaterial({color:0x151d27,metalness:.5,roughness:.57});
+  const railLight=new T.MeshBasicMaterial({color:0xa5ccde,toneMapped:false});
+  function carriagePart(m,size,p,radius) {
+    const g=bevelBox(...size,radius,1); railcar.add(g.translate(...p),m,null,false);g.dispose();
+  }
+  carriagePart(railSteel,[2.13,1.95,8.94],[0,.21,0],.25);
+  carriagePart(railDark,[1.76,.49,8.67],[0,-.94,0],.16);
+  for(const s of [-1,1]){
+    for(let k=0;k<6;k++)carriagePart(railLight,[.036,.57,.88],[s*1.067,.46,(k-2.5)*1.25],.017);
+    for(const z of [-3.88,3.88])carriagePart(railDark,[.042,1.31,.66],[s*1.065,.16,z],.007);
+  }
+  const trainPrototype=new T.Group();
+  const cars=railcar.build(trainPrototype).map(mesh=>{
+    const batch=new T.InstancedMesh(mesh.geometry,mesh.material,6);
+    batch.frustumCulled=false;batch.userData.webgpuShape='fx';group.add(batch);return batch;
+  });
+  railcar.items.forEach(part=>part.geometry.dispose());
+  animated.push(t => {
+    const head=140-(t*.055%1)*420;
+    for(let i=0;i<6;i++){
+      dummy.position.set(railX,railY+1.2,head+i*9.4);dummy.rotation.set(0,0,0);
+      dummy.scale.setScalar(dummy.position.z>=-123&&dummy.position.z<=73?1:0);dummy.updateMatrix();
+      cars.forEach(car=>car.setMatrixAt(i,dummy.matrix));
+    }
+    cars.forEach(car=>{car.instanceMatrix.needsUpdate=true;});
+  });
 
-  // Searchlights from three crowns and the hologram ring above the tallest tower.
+  // Searchlights attached to three occupied rooftops.
   if (!low) {
     const beamMat = new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .055, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false });
     [[built[1], 0], [built[2], 2.1], [built[3], 4.2]].forEach(([b, phase]) => {
@@ -306,10 +336,7 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
       const beam = new T.Mesh(new T.CylinderGeometry(9, .6, 150, 20, 1, true), beamMat); beam.position.y = 75; beam.userData.webgpuShape = 'fx'; pivot.add(beam);
       animated.push(t => { pivot.rotation.set(.55 + Math.sin(t * .13 + phase) * .25, t * .11 + phase, 0); });
     });
-    const tall = built[2], ringMat = new T.MeshBasicMaterial({ color: 0xff4fa1, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
-    const halo = new T.Group(); halo.position.set((tall.x1 + tall.x2) / 2, tall.top + 24, (tall.z1 + tall.z2) / 2); group.add(halo);
-    for (const [r, tube, tilt] of [[13, .22, 0], [10, .16, .9], [7, .12, -.7]]) { const ring = new T.Mesh(new T.TorusGeometry(r, tube, 8, 72), ringMat); ring.rotation.x = Math.PI / 2 + tilt; ring.userData.webgpuShape = 'fx'; halo.add(ring); }
-    animated.push(t => { halo.rotation.y = t * .25; halo.children[1].rotation.z = t * .4; halo.children[2].rotation.z = -t * .55; ringMat.opacity = .6 + .15 * Math.sin(t * 2.3); });
+
   }
 
   // Steam from the gutters of the avenue.

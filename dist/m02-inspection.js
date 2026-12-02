@@ -8,11 +8,11 @@ const sectors = [
   ['Pupitre du quai', [41.4,1.78,-85.35], [44.55,1.02,-84.6]],
 ];
 
-export function mountM02Inspection({view, renderer}) {
+export function mountM02Inspection({view, renderer, chapter=2, waypoints=sectors}) {
   const canvas = renderer.domElement;
   const panel = document.createElement('aside');
   panel.id = 'm02-inspection';
-  panel.setAttribute('aria-label', 'Inspection du niveau 2');
+  panel.setAttribute('aria-label', `Inspection du niveau ${chapter}`);
   panel.innerHTML = `
     <style>
       #m02-inspection {color:#ebedf1;font:14px system-ui;isolation:isolate;position:fixed;inset:0;pointer-events:none;z-index:100}
@@ -26,7 +26,7 @@ export function mountM02Inspection({view, renderer}) {
       @media (pointer:coarse) {#m02-inspection .m02-drone-mobile{display:flex}}
     </style>
     <header>
-      <select aria-label="Secteur du niveau 2"></select>
+      <select aria-label="Secteur du niveau ${chapter}"></select>
       <label>Vitesse <input type="range" min="2" max="28" step="2" value="6"></label>
       <button type="button" class="m02-drone-capture">Capture</button>
       <a>Jouer</a>
@@ -47,14 +47,14 @@ export function mountM02Inspection({view, renderer}) {
   let yaw = 0, pitch = 0, drag = null, capture = false;
 
   function pose(index) {
-    const [,eye,look] = sectors[index];
+    const [,eye,look] = waypoints[index];
     view.rotation.order = 'YXZ';
     view.position.set(...eye);
     view.lookAt(...look);
     yaw = view.rotation.y;
     pitch = view.rotation.x;
   }
-  sectors.forEach(([label],index) => sector.add(new Option(label,index)));
+  waypoints.forEach(([label],index) => sector.add(new Option(label,index)));
   sector.value = '0';
   sector.onchange = () => pose(Number(sector.value));
   pose(0);
@@ -122,7 +122,7 @@ export function mountM02Inspection({view, renderer}) {
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = 'pink-wars-m02.png';
+          link.download = 'pink-wars-m'+String(chapter).padStart(2,'0')+'.png';
           link.click();
           setTimeout(()=>URL.revokeObjectURL(url),2000);
           state.textContent='Capture enregistrée';

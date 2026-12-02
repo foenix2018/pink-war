@@ -1,3 +1,4 @@
+import {createM03Fracture} from './m03-fracture.js';
 import {sectorPropOffset,AREAS,isDepotHull} from './m03-layout.js';
 import {retiredDecoration,serviceRampHeight} from './m03-coherence.js';
 import {cityWindowAtlas} from './m03-city.js';
@@ -157,17 +158,16 @@ export function createSectorMeshes(T, sector, { quality = 'normal', tile = {}, w
   const panels=build(sector.world,(m,q)=>m===MAT.WINDOW&&interiorPanel(q),indoorGlass,{lift:1.4});if(panels)panels.name='vitres et écrans éteints des intérieurs';
   // Neon tubes, signs and holograms: unlit, slightly brightened so they read as light sources.
   const neonMesh = build(sector.world, x => EMISSIVE.has(x), neon, { lift: 1.45, emissive: true });
-  const portal = new T.Group(); portal.position.set(sector.meta.portal.x, sector.meta.portal.y, sector.meta.portal.z); group.add(portal);
-  const portalWorld = { ...sector.portal };
+  const fracture=createM03Fracture(T,low),portal=fracture.root;
+  portal.position.set(sector.meta.portal.x,sector.meta.portal.y,sector.meta.portal.z);group.add(portal);
   const rebuildInto = (parent, src) => { const before = group.children.length; build(src, x => !EMISSIVE.has(x), FAMILY[MAT.METAL].m, { lift: 1.6 }); build(src, x => EMISSIVE.has(x), neon, { lift: 1.6, emissive: true });
     for (const child of group.children.slice(before)) { group.remove(child); parent.add(child); } };
-  rebuildInto(portal, portalWorld);
   // Drones of the visitor page circle over the avenue.
   const droneTemplate = new T.Group(); rebuildInto(droneTemplate, sector.drone);
   const drones = (sector.meta.drones || []).slice(0, low ? 4 : 7).map(d => { const o = droneTemplate.clone(); group.add(o); return { o, ...d }; });
   return { group, stats, neonMesh, portal, drones, FAMILY,
     update(t) {
-      portal.rotation.y = t * sector.meta.portal.spin;
+      fracture.update(t);
       for (const d of drones) d.o.position.set(d.x + Math.sin(t * .65 + d.phase) * d.r, d.y + Math.sin(t * 2 + d.phase) * .35, d.z + Math.cos(t * .65 + d.phase) * d.r);
     } };
 }
