@@ -31,7 +31,7 @@ export function createCivilRetarget(T, root, bones) {
     function bindMatrix(bone) { return bindMatrices[actor.bones.indexOf(bone)]; }
     const joints = reference.map(entry => {
       const source=actor.bone(entry.sourceName), child=entry.sourceChild ? actor.bone(entry.sourceChild) : null;
-      if (!source || (entry.sourceChild&&!child)) throw new Error('Squelette de campagne LYLU incomplet');
+      if (!source || (entry.sourceChild&&!child)) throw new Error('Squelette de campagne incomplet');
       const invRest = new T.Quaternion().setFromRotationMatrix(bindMatrix(source)).invert();
       return {...entry,source,child,invRest};
     });

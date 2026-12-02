@@ -1,12 +1,15 @@
-// Original civil animations, authored on LYLU's existing skeleton. No third-party motion files.
+// Original civil animations, fitted to the seated or moving civilian rig. No third-party motion files.
 export const FITNESS_CLIPS=Object.freeze({squat:'fitnessSquat',dumbbells:'fitnessCurl',rower:'fitnessRow'});
 // Seated work: pelvis joint height above the floor for the workshop chair (seat ≈ 0,48 m).
 export const SIT=Object.freeze({pelvis:.57});
-export function buildCivilMotion(T,visual,bones,original){
+export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false}={}){
  const names=[...bones.keys()],V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
  const bone=n=>bones.get(n).bone,base=new Map(names.map(n=>[n,{q:bone(n).quaternion.clone(),p:bone(n).position.clone()}]));
  const reset=()=>{for(const n of names){bone(n).quaternion.copy(base.get(n).q);bone(n).position.copy(base.get(n).p);}visual.updateMatrixWorld(true);};
  const pos=n=>bone(n).getWorldPosition(V()),wq=n=>bone(n).getWorldQuaternion(Q());
+ const limbLength=(a,b,c)=>pos(a).distanceTo(pos(b))+pos(b).distanceTo(pos(c));
+ const armScale=fitDimensions?limbLength('UpperArm_L','ForeArm_L','Hand_L')/.53:1;
+ const legLength=fitDimensions?limbLength('Thigh_L','Shin_L','Foot_L'):.84;
  // Coordinates here are in the model's +Z-forward frame before its game-facing rotation.
  const direction=(n,child,d)=>{const b=bone(n),current=pos(child).sub(pos(n)).normalize(),target=d.clone().normalize();if(target.lengthSq()<.5)return;const world=Q().setFromUnitVectors(current,target).multiply(wq(n));b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(world));visual.updateMatrixWorld(true);};
  const solve=(a,b,c,target,pole)=>{const start=pos(a),end=target.clone().sub(start),l1=pos(b).distanceTo(start),l2=pos(c).distanceTo(pos(b)),d=Math.min(l1+l2-.0001,Math.max(Math.abs(l1-l2)+.0001,end.length())),u=end.normalize(),p=pole.clone().sub(start);p.addScaledVector(u,-p.dot(u));if(p.lengthSq()<1e-6)p.set(0,0,1).addScaledVector(u,-u.z);p.normalize();const x=(l1*l1+d*d-l2*l2)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));const mid=start.clone().addScaledVector(u,x).addScaledVector(p,h);direction(a,b,mid.clone().sub(start));direction(b,c,start.clone().addScaledVector(u,d).sub(pos(b)));};
@@ -16,7 +19,7 @@ export function buildCivilMotion(T,visual,bones,original){
  const hipRest={L:pos('Thigh_L'),R:pos('Thigh_R')},stanceX=Math.abs(hipRest.L.x-hipRest.R.x)/2+.012;
  const footRest={L:V(stanceX,(sourceFeet.L.y+sourceFeet.R.y)/2,.01),R:V(-stanceX,(sourceFeet.L.y+sourceFeet.R.y)/2,.01)};
  const TOE_OUT=.14,neutralFoot={};
- for(const k of ['L','R']){const f=V(0,1,0).applyQuaternion(footRot[k]),yaw0=Math.atan2(f.x,f.z);neutralFoot[k]=Q().setFromAxisAngle(V(0,1,0),(k==='L'?1:-1)*TOE_OUT-yaw0).multiply(footRot[k]);}
+ for(const k of ['L','R']){const f=bones.has('Toe_'+k)?pos('Toe_'+k).sub(sourceFeet[k]):V(0,1,0).applyQuaternion(footRot[k]),yaw0=Math.atan2(f.x,f.z);neutralFoot[k]=Q().setFromAxisAngle(V(0,1,0),(k==='L'?1:-1)*TOE_OUT-yaw0).multiply(footRot[k]);}
  const pelvisRest=pos('Pelvis');
  const setPelvis=(dx,dy,dz)=>{const b=bone('Pelvis');b.position.copy(b.parent.worldToLocal(pelvisRest.clone().add(V(dx,dy,dz))));visual.updateMatrixWorld(true);};
  // pitch (rad, about the lateral axis): + toe down at toe-off, − toe up at heel strike.
@@ -30,12 +33,12 @@ export function buildCivilMotion(T,visual,bones,original){
   // Arms hang from the shoulder (reach .52 m): hand beside the thigh, elbow slightly bent and pointing back.
   // `swing` (metres, forward +) is derived from the legs by the gait: the arm goes back when the same-side leg goes forward.
   const run=mode.startsWith('run'),crouch=mode.startsWith('crouch'),w=swing[s]||0;
-  target=sh.clone().add(V(side*.028,run?-.45:crouch?-.47:-.502,.03+w+(run?.05:0)));pole=sh.clone().add(V(side*.04,-.22,run?-.34:-.26));
+  target=sh.clone().add(V(side*.028,run?-.45:crouch?-.47:-.502,.03+w+(run?.05:0)).multiplyScalar(armScale));pole=sh.clone().add(V(side*.04,-.22,run?-.34:-.26));
  }
  solve('UpperArm_'+s,'ForeArm_'+s,'Hand_'+s,target,pole);
  }};
  const clips=[];
- const smooth=t=>.5-.5*Math.cos(Math.PI*t),LEG=.84;
+ const smooth=t=>.5-.5*Math.cos(Math.PI*t);
  const GAITS={ // A: half stride (m), speed = 2A / (stance · T): walk 1.6 m/s, run 4.2 m/s, crouch 1.2 m/s (nominal speeds of the refuge animator)
   walk:{A:.34,T:.85,stance:.5,lift:.075,sway:.014,arm:.14,crouch:0,bounce:0},
   run:{A:.45,T:.66,stance:.33,lift:.17,sway:.012,arm:.26,crouch:.04,bounce:.05},
@@ -54,13 +57,13 @@ export function buildCivilMotion(T,visual,bones,original){
   const sx=cfg.sway*Math.sin(2*Math.PI*phase),widen=cfg.stanceX||0;let hipY=Infinity,need=0;
   for(const k of ['L','R']){
    const side=k==='L'?1:-1,fx=footRest[k].x+side*widen,t=footRest[k].clone();t.x=fx;t.z=footRest[k].z+z[k];t.y=footRest[k].y+y[k];targets[k]=t;
-   const hd=Math.hypot(t.x-(hipRest[k].x+sx),t.z-hipRest[k].z),req=t.y+Math.sqrt(Math.max(0,LEG*LEG-hd*hd));need=Math.max(need,req);
+   const hd=Math.hypot(t.x-(hipRest[k].x+sx),t.z-hipRest[k].z),req=t.y+Math.sqrt(Math.max(0,legLength*legLength-hd*hd));need=Math.max(need,req);
   }
   const bob=(cfg.bounce||0)*(.5+.5*Math.cos(4*Math.PI*(phase-cfg.stance/2)));
   hipY=Math.min(hipRest.L.y-cfg.crouch-bob,need);
   return {targets,pitch,z,pelvis:[sx,hipY-hipRest.L.y,0]};
  };
- const upperTracks=(source,times,i)=>{for(const tr of source.tracks){const [id,prop]=tr.name.split('.');if(!bones.has(id)||!/^(Spine|Chest|Neck|Head)/.test(id))continue;const a=tr.createInterpolant().evaluate(times[i]);if(prop==='quaternion')bone(id).quaternion.fromArray(a);}visual.updateMatrixWorld(true);};
+ const upperTracks=(source,times,i)=>{for(const tr of source?.tracks||[]){const [id,prop]=tr.name.split('.');if(!bones.has(id)||!/^(Spine|Chest|Neck|Head)/.test(id))continue;const a=tr.createInterpolant().evaluate(times[i]);if(prop==='quaternion')bone(id).quaternion.fromArray(a);}visual.updateMatrixWorld(true);};
  const record=(name,duration,n,frame)=>{
   const times=Array.from({length:n},(_,i)=>i*duration/(n-1)),values=Object.fromEntries(names.map(k=>[k,[]])),hip=[];
   for(let i=0;i<n;i++){reset();frame(i,times);for(const k of names){const q=bone(k).quaternion,a=values[k];if(a.length&&q.dot(Q().fromArray(a,a.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);a.push(...q.toArray());}hip.push(...bone('Pelvis').position.toArray());}
@@ -74,12 +77,12 @@ export function buildCivilMotion(T,visual,bones,original){
   const targets={};for(const s of ['L','R']){const lead=(s==='L')===(sign>0),p=(phase+(lead?0:.5))%1,swing=p<.5,f=swing?-.5+.5*(1-Math.cos(p*2*Math.PI)):.5-((p-.5)*2);targets[s]=footRest[s].clone().add(V(sign*stride*f,swing?(fast?.095:crouch?.04:.06)*Math.sin(p*2*Math.PI):0,0));}
   feet(targets);arms(name,u,{L:.025*Math.sin(u*Math.PI*2),R:-.025*Math.sin(u*Math.PI*2)});};
  for(const name of ['idle','walk','run','walkBack','runBack','crouchIdle','crouchWalk','crouchBack','walkLeft','walkRight','runLeft','runRight','crouchLeft','crouchRight']){
-  const source=original.find(c=>c.name===name);if(!source)continue;
+  const source=original.find(c=>c.name===name);
   if(lateral.test(name)){const duration=name.startsWith('run')?.62:name.startsWith('crouch')?1.2:1.02;record('civil_'+name,duration,Math.ceil(duration*30)+1,(i)=>{sideStep(name,i/(Math.ceil(duration*30)),name.startsWith('crouch'));});continue;}
   const family=name.startsWith('run')?'run':name.startsWith('crouch')?'crouch':'walk',still=/Idle$|^idle$/.test(name),dir=/Back$/.test(name)?-1:1;
   if(still){
    // Standing / crouching still: breathing and weight shift stay in the source upper body; legs are a symmetric relaxed stance.
-   const duration=Math.max(.1,source.duration),n=Math.max(3,Math.ceil(duration*30)+1),crouch=name==='crouchIdle';
+   const duration=Math.max(.1,source?.duration??2.4),n=Math.max(3,Math.ceil(duration*30)+1),crouch=name==='crouchIdle';
    record('civil_'+name,duration,n,(i,times)=>{upperTracks(source,times,i);setPelvis(0,crouch?-.30:0,0);if(crouch)bone('Pelvis').rotateX(.16);visual.updateMatrixWorld(true);feet(crouch?{L:footRest.L.clone().add(V(.04,0,.12)),R:footRest.R.clone().add(V(-.04,0,-.06))}:footRest);arms(name,0);});
    continue;
   }

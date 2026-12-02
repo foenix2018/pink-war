@@ -121,7 +121,7 @@ const mountMaterial=new T.MeshStandardMaterial({color:0x252930,roughness:.72,met
 const rearSaddle=bevelBox(.15,.16,.065,.021,2);
 const holsterShell=bevelBox(.13,.13,.115,.018,2);
 export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
- const sidearm=missionSidearm(hero),dual=sidearm===7;
+ const sidearm=missionSidearm(hero),dual=sidearm===7,ghjuCivil=civil&&hero==='ghju';
  const bounds=new T.Box3(),center=new T.Vector3();
  let signature='',source;
  function fit(item,x,y,z,scale,pitch,roll){
@@ -141,12 +141,12 @@ export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
    if(carried){
     const rifle=gun?.userData.createStowed?.(dorsal);
     if(rifle){
-     const depth=civil?.19:.25;
+     const depth=ghjuCivil?.22:civil?.19:.25,height=ghjuCivil?1.20:1.33;
      // Weapon models point down local -Z. Put the muzzle below the stock,
      // with the stock over the right shoulder and the receiver on the saddle.
-     fit(rifle,.02,1.33,depth,dorsal===5?.78:.90,-Math.PI/2,-.53);
+     fit(rifle,.02,height,depth,dorsal===5?.78:.90,-Math.PI/2,-.53);
      const saddle=new T.Mesh(rearSaddle,mountMaterial);
-     saddle.position.set(.008,1.33,depth-.037);saddle.rotation.z=-.53;
+     saddle.position.set(.008,height,depth-.037);saddle.rotation.z=-.53;
      anchor.add(saddle,rifle);
     }
    }
@@ -154,7 +154,7 @@ export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
     for(const side of dual?[-1,1]:[1]){
      const pistol=gun?.userData.createStowed?.(0);if(!pistol)continue;
      pistol.name='Pistolet en étui / '+(side<0?'gauche':'droite');
-     const x=side*(civil?.20:.232),y=civil?.89:.91;
+     const x=side*(civil?.20:.232),y=ghjuCivil?.78:civil?.89:.91;
      fit(pistol,x,y,.052,.78,-Math.PI/2,side*.12);
      const shell=new T.Mesh(holsterShell,mountMaterial);
      shell.position.set(x-side*.019,y-.045,.062);shell.rotation.z=side*.12;
