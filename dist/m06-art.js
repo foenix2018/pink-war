@@ -19,13 +19,13 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v3';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v4';
 import { createSignage } from './signage.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js';
-import { buildDressing } from './m06-dressing.js?v=foundry-sols-v3';
+import { buildDressing } from './m06-dressing.js?v=foundry-sols-v4';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -238,7 +238,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   fenceTex.wrapS = fenceTex.wrapT = T.RepeatWrapping;
 
   // ---------- Props ----------
-  const line = { running: true, chassis: [], arms: [] }, forge = {}, learnt = { ring: null, level: 0 };
+  const line = { running: true, chassis: [], arms: [] }, forge = {}, learnt = { level: 0 };
   // Rounded volumes (soft-pieces.js) for the vehicles and machines, so nothing reads as a raw cube.
   const soft = (m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = !low; parent.add(o); stats.meshes++; return o; };
   const tube = (m, a, b, r, parent = root, segs = 10) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), len = A.distanceTo(B), o = new T.Mesh(new T.CylinderGeometry(r, r, len, segs), m); o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); parent.add(o); stats.meshes++; return o; };
@@ -414,7 +414,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       default: break;
     }
   }
-  // Forge sparks, the line moving, the N-08 core breathing, the ring on the spot the N-08 has learnt.
+  // Forge sparks, the line moving, the N-08 core breathing, the warning pulse on the N-08 column.
   function buildEffects() {
     const smokeTex=canvasTexture(T,128,128,(c,w,h)=>{const g=c.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(155,133,123,.52)');g.addColorStop(.48,'rgba(126,120,128,.25)');g.addColorStop(1,'rgba(90,87,96,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
     const plume=[];for(let i=0;i<(low?7:14);i++){const m=new T.SpriteMaterial({map:smokeTex,color:0x9c9398,transparent:true,opacity:.3,depthWrite:false});const o=new T.Sprite(m);add(o);plume.push(o);}forge.plume=plume;
@@ -422,7 +422,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
     const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .14, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
     Object.assign(forge, { sparks, seeds, pos });
-    const ring = new T.Mesh(new T.RingGeometry(6.4, 7, 64), additive(0xff3b4e, 0)); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; add(ring); learnt.ring = ring;
   }
   function updateEffects(t, dt) {
     const f = forge;
@@ -430,11 +429,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if(f.hotTex)f.hotTex.offset.y=-(t*.75)%1;
     if(f.plume)f.plume.forEach((o,i)=>{const phase=(t*.12+i/f.plume.length)%1;o.position.set(-12+Math.sin(i*1.8+t*.14)*phase*2.4,4+phase*8,10+phase*5);o.scale.setScalar(2.3+phase*6);o.material.opacity=.35*Math.sin(phase*Math.PI);});
     if (f.sparks) { f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
-    if (f.eye) { f.eye.scale.setScalar(1 + .08 * Math.sin(t * 4)); f.rings.forEach((r, k) => { r.rotation.z += dt * (.5 + k * .3) * (k % 2 ? -1 : 1); }); }
+    learnt.level=Math.max(0,learnt.level-dt*.24);
+    if(f.eye){
+      f.eye.scale.setScalar(1+.08*Math.sin(t*4)+learnt.level*(.17+.12*Math.sin(t*9)));
+      f.rings.forEach((r,k)=>{r.rotation.z+=dt*(.5+k*.3)*(k%2?-1:1);r.material.opacity=.55+learnt.level*.25;});
+    }
     const speed = line.running ? 1 : 0;
     for (const c of line.chassis) { c.g.position.z += dt * .35 * speed; if (c.g.position.z > 52) c.g.position.z = -8; }
     for (const a of line.arms) { a.a1.rotation.y = Math.sin(t * .9 * speed + a.phase) * .8; a.a2.rotation.x = Math.sin(t * 1.7 * speed + a.phase) * .4; a.tip.visible = line.running && Math.sin(t * 13 + a.phase) > .2; }
-    if (learnt.ring) { learnt.level = Math.max(0, learnt.level - dt * .12); learnt.ring.material.opacity = .15 + .6 * learnt.level * (.6 + .4 * Math.sin(t * 8)); learnt.ring.visible = learnt.level > .01; }
   }
 
   // ---------- Doors ----------
@@ -565,9 +567,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? (d.d.open ? 'auto' : 'open') : 'closed'; },
     setLine(on) { line.running = !!on; },
     dressLine,
-    adapt(spot) { if (!learnt.ring) return; learnt.ring.position.set(spot.x, .05, spot.z); learnt.level = 1; },
+    adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-foundry-v2',...stats, photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, line: line.running, chassis: line.chassis.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-foundry-v2',...stats, photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

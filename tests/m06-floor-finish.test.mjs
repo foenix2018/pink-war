@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {AREAS,HEIGHTS,areaAt,createTraversal} from '../dist/m06-layout.js';
 import {FLOOR_FOLEY,M06_INLAYS,finishM06Floors,m06GroundSurface} from '../dist/m06-floor-finish.js';
 import {walkingSurface} from '../dist/surface-steps.js';
@@ -33,4 +34,13 @@ test('M06 footsteps match ballast, cast slabs and actual machine supports',()=>{
  }
  const t=createTraversal(),g={player:{x:-24,z:49,elevation:4.5},surfacesAt:(...a)=>t.surfaces(...a)};
  assert.equal(walkingSurface(g,{ground:m06GroundSurface}),'metal');
+});
+
+test('M06 adaptation feedback appears on the physical column, not as circles on the floor',()=>{
+ const art=readFileSync(new URL('../dist/m06-art.js',import.meta.url),'utf8');
+ const dressing=readFileSync(new URL('../dist/m06-dressing.js',import.meta.url),'utf8');
+ const mission=readFileSync(new URL('../dist/m06-mission.js',import.meta.url),'utf8');
+ assert.doesNotMatch(art+dressing,/RingGeometry/);
+ assert.match(art,/adaptationSignal:'column'/);
+ assert.match(mission,/CHANGE DE POSITION/);
 });
