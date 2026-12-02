@@ -53,3 +53,13 @@ Suite générale PR67 run 46656045068 : échec (notamment armures, sprint, proje
 
 ## Captures lot 5 reçues
 Run 46655060948 terminé succès ; artefact 15492229594, huit PNG 1280×720 inspectés. Présentés au joueur. Ventilateur : grille devant les pales visible, sens de rotation non vérifiable sur image fixe. Voiture : arches améliorées, vitrages/carrosserie encore trop sommaires. Banc : détail visible mais sombre ; vitrine : structure vitrée nettement améliorée. Les mesures 1 appel/2 triangles de certains PNG restent non représentatives du rendu visible. CI comparative ciblée : https://github.com/foenix2018/pink-war/actions/runs/46656833662, statut in_progress / non terminé. Finition corrosion CCRM : run 46656526858, statut in_progress / non terminé. Attendre appréciation des comparatifs ; corriger défauts résiduels, ne pas fusionner avant contrôles.
+
+## 2 décembre 2026 — M08 « Les ordres de JANUS », entrée de service
+
+Base inspectée : main `b13c639`. Les fichiers publics `index.html`, `foret.js`, `game.js`, `planque.js` et `aegis-refuge-art.js` étaient identiques octet pour octet à ceux de cette révision. Cette comparaison ne certifie pas l’association de l’alias dans l’administration Vercel.
+
+Lot candidat `work/m08-entree-janus-20261202` : la clôture ouest de l’entrée de service se compose désormais d’un grillage galvanisé à mailles resserrées, de trois lisses, de colliers, de têtes de poteau et de socles. La densité du grillage est calculée en mètres via les UV, indépendamment de la longueur d’un tronçon. Pas de nouveau matériau par poteau, pas de modification des colliders, du trajet de mission, des interactions ni du HUD.
+
+Validation : 40 tests ciblés M08, acoustique et collisions passent. Captures Chromium WebGL de la vraie mission : GHJU, FPS, qualité basse, 1140 × 705, point (-39, 86), orientation π/2, lampe allumée, aucune erreur JavaScript. Compteurs de scène au même cadrage : 160 appels avant et après, +718 triangles. Suite générale sur le dépôt de départ : 1 628 réussites, 73 échecs préexistants. Pas de test sur iPhone/Quest physiques ni de mise en production de ce lot.
+
+Prochain lot M08 : quai de livraison, cohérence des postes de contrôle et des accès, puis validation sur profil mobile.

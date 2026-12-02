@@ -157,12 +157,33 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if (o.kind !== 'wall') continue; if (o.look === 'chamber') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
       if (o.look === 'fence') {
-        // Chain-link fence: posts and a see-through mesh, barbed wire on top.
-        const len = Math.max(o.hx, o.hz) * 2, along = o.hx > o.hz;
-        for (let k = 0; k <= len; k += 3) piece(M.steel, along ? x1 + k : o.x, 0, along ? o.z : z1 + k, .1, o.height, .1);
-        const net = new T.Mesh(new T.PlaneGeometry(len, o.height - .4), new T.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: .4, side: T.DoubleSide, roughness: .6, metalness: .6 }));
-        net.position.set(o.x, (o.height - .4) / 2, o.z); if (!along) net.rotation.y = Math.PI / 2; fenceTex.repeat.set(len / 2, (o.height - .4) / 2); add(net);
-        piece(M.rust, o.x, o.height - .3, o.z, along ? len : .05, .05, along ? .05 : len); continue;
+        // Security perimeter: galvanized mesh in a real frame, anchored inside the collision envelope.
+        const len = Math.max(o.hx, o.hz) * 2, along = o.hx > o.hz, h = o.height;
+        const bays = Math.ceil(len / 3), span = len / bays, railHalf = .055;
+        const alongFence = (m, at, y, width, height, depth) =>
+          piece(m, o.x + (along ? at : 0), y, o.z + (along ? 0 : at),
+            along ? width : depth, height, along ? depth : width);
+        for (const y of [.15, h * .49, h - .39]) {
+          alongFence(M.steel, 0, y, len, .085, .11);
+        }
+        for (let k = 0; k <= bays; k++) {
+          const at = Math.max(-len / 2 + .17, Math.min(len / 2 - .17, -len / 2 + k * span));
+          alongFence(M.concreteDark, at, 0, .34, .13, .32);
+          alongFence(M.steel, at, .13, .13, h - .19, .13);
+          alongFence(M.graphite, at, h - .06, .16, .06, .16);
+          for (const y of [.17, h*.49, h - .39]) alongFence(M.graphite, at, y - .025, .17, .135, .17);
+        }
+        const bottom = .15, top = h - .30, netHeight = top - bottom;
+        const geometry = new T.PlaneGeometry(len - 2*railHalf, netHeight);
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (len - 2*railHalf) / .64, uv.getY(i) * netHeight / .64);
+        const net = new T.Mesh(geometry, fenceMaterial);
+        net.name = 'JANUS · grillage galvanisé de l’entrée';
+        net.position.set(o.x, (bottom + top) / 2, o.z);
+        if (!along) net.rotation.y = Math.PI / 2;
+        add(net);
+        for (const y of [h - .22, h - .06]) alongFence(M.rust, 0, y, len, .022, .022);
+        continue;
       }
       box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
       box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
@@ -180,8 +201,20 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }
     }
   }
-  const fenceTex = canvasTexture(T, 64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(150,140,130,.95)'; c.lineWidth = 2.2; for (let k = -64; k < 128; k += 16) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 64, 64); c.stroke(); c.beginPath(); c.moveTo(k + 64, 0); c.lineTo(k, 64); c.stroke(); } });
+  const fenceTex = canvasTexture(T, 64, 64, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    for (const [stroke, width, offset] of [['#556170', 3.2, 0], ['#b2bac2', 1.15, -.7]]) {
+      c.strokeStyle = stroke; c.lineWidth = width;
+      c.beginPath();
+      for (let k = -64; k < 128; k += 16) {
+        c.moveTo(k + offset, 0); c.lineTo(k + 64 + offset, 64);
+        c.moveTo(k + 64 + offset, 0); c.lineTo(k + offset, 64);
+      }
+      c.stroke();
+    }
+  });
   fenceTex.wrapS = fenceTex.wrapT = T.RepeatWrapping;
+  const fenceMaterial = new T.MeshStandardMaterial({map:fenceTex,alphaTest:.30,side:T.DoubleSide,roughness:.72,metalness:.50});
 
 
   // ---------- Props ----------
