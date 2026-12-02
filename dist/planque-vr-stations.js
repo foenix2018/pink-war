@@ -22,12 +22,12 @@ export function weaponsMenu(ctx){
 export function outfitsMenu(ctx){
   const {game,tiers,stages,recipes}=ctx,p=game.nano.profile,buttons=[];
   for(const t of tiers){
-    const owned=t.tier<=p.suitStage,worn=p.equippedSuit===t.gameLevel,recipe=recipes.find(r=>r.id==='suit:'+t.tier);
+    const owned=t.tier<=p.suitStage,worn=!ctx.civilMode&&p.equippedSuit===t.gameLevel,recipe=recipes.find(r=>r.id==='suit:'+t.tier);
     let sub,disabled=false;
     if(worn)sub='TENUE PORTÉE';
-    else if(owned)sub='Fabriquée · équiper';
+    else if(owned)sub=p.equippedSuit===t.gameLevel?'Dans le cylindre · équiper':'Fabriquée · équiper';
     else{sub=recipe?.enabled?'Fabriquer · '+t.cost+' NP':(recipe?.reason||'Plan et nanoparticules requis');disabled=!recipe?.enabled;}
-    buttons.push({label:String(t.tier).padStart(2,'0')+' · '+t.name,sub,disabled:disabled||worn,active:worn,
+    buttons.push({label:String(t.tier).padStart(2,'0')+' · '+t.name,sub,disabled:ctx.outfitsBusy||disabled||worn,active:worn,
       onSelect:()=>owned?ctx.actions.equipTier(t.tier):ctx.actions.fabricateTier(t.tier)});
   }
   const worn=tiers.find(t=>t.gameLevel===p.equippedSuit);

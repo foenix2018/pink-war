@@ -38,6 +38,17 @@ const ctxFor=(over={})=>{
     actions:{selectWeapon:rec('weapon'),equipTier:rec('equip'),fabricateTier:rec('fabricate'),heal:rec('heal'),depart:rec('depart'),readArchive:rec('read')},...over};
 };
 
+test('en VR, la tenue rendue au cylindre peut être équipée de nouveau',()=>{
+ const c=ctxFor({civilMode:true});
+ const stored=stationMenu('outfits',c).buttons[1];
+ assert.equal(stored.active,false);
+ assert.equal(stored.disabled,false);
+ assert.match(stored.sub,/cylindre/);
+ stored.onSelect();
+ assert.deepEqual(c.calls,[['equip',2]]);
+ assert.ok(stationMenu('outfits',{...c,outfitsBusy:true}).buttons.every(button=>button.disabled));
+});
+
 test('stations VR : armes, tenues, missions, archives et repos suivent les règles des panneaux HTML',()=>{
   let c=ctxFor(),w=stationMenu('weapons',c);
   assert.ok(w.buttons.length>=2&&w.buttons.length<=4,'seules les armes autorisées par la forge');

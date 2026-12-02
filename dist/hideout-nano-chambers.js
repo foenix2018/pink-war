@@ -8,6 +8,14 @@ const clamp01=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x);};
 const hash=n=>{let x=Math.sin(n*127.1+31.7)*43758.5453;return x-Math.floor(x);};
 
+export function outfitReturnStation(layout,hero){
+ const cylinder=layout.showcase.outfits.find(location=>location.hero===hero);
+ const room=layout.stations.find(station=>station.id==='outfits')?.room;
+ if(!cylinder||!room)return null;
+ // The cylinder door opens towards +Z. Approach from the aisle in front.
+ return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+1.85,y:0,room,radius:.9};
+}
+
 export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=()=>{},installSoldier=null}){
  const root=new T.Group();root.name='Planque / nano-forges GHJU et LYLU';scene.add(root);scene.traverse(o=>{if(o.isLight){o.layers.enable(28);o.layers.enable(29);}});
  const previewLights=new T.Group();previewLights.name='Éclairage de sélection des tenues';scene.add(previewLights);
@@ -216,11 +224,20 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
   const c=cells.get(hero);for(const r of [...c.records,...c.cape]){r.mesh.visible=r.wasVisible;if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);}
   c.rig.model.root.visible=true;c.phase='preview';c.age=0;onStatus();return true;
  }
- // Physical return of an already-owned suit: no nanoparticle charge or crafting.
- async function store(hero,tier){
+ function showStoredArmor(c){
+  for(const r of [...c.records,...c.cape]){
+   r.mesh.visible=r.wasVisible;
+   if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);
+  }
+  c.rig.model.root.visible=true;
+ }
+ // Physical return of an owned suit, using the articulated door when the player drops it off.
+ async function store(hero,tier,{animate=false}={}){
   const c=cells.get(hero);if(!c||!await prepare(hero,tier))return false;
-  for(const r of [...c.records,...c.cape]){r.mesh.visible=r.wasVisible;if(r.drawCount!==undefined)r.mesh.geometry.setDrawRange(0,r.drawCount);}
-  c.rig.model.root.visible=true;c.age=0;c.targetDoor=0;c.phase='ready';onStatus();return true;
+  c.phase=animate?'storing':'ready';
+  c.targetDoor=animate?1:0;c.age=0;
+  if(!animate)showStoredArmor(c);
+  onStatus();return true;
  }
  function recover(hero,{allowPreview=false}={}){
   const c=cells.get(hero);if(!c||!(['ready','open'].includes(c.phase)||allowPreview&&c.phase==='preview'))return false;
@@ -347,6 +364,11 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
     // The successful transfer removes the physical suit from the chamber.
     // Its equipment level is already saved on the player's canonical rig.
     c.rig.model.root.visible=false;c.phase='equipped';c.age=0;onStatus();
+   }
+   if(c.phase==='storing'&&c.door>=.85){
+    if(c.age===0)showStoredArmor(c);
+    c.age+=dt;
+    if(c.age>=.28){c.phase='ready';c.targetDoor=0;}
    }
    if(c.phase==='injecting'){
     c.age=Math.min(14,c.age+dt);

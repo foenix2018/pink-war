@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS} from '../dist/hideout-nano-chambers.js';
+import {readFileSync} from 'node:fs';
+import {createHideoutNavigation} from '../dist/hideout-navigation.js';
+import {extendAegisLayout} from '../dist/hideout-aegis.js';
+import {extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from '../dist/hideout-nano-chambers.js';
 
 test('five material tiers match the crafted stages and chapter plan gates',()=>{
  assert.deepEqual(NANO_ARMOR_TIERS.map(t=>t.gameLevel),[1,2,3,4,5]);
@@ -34,6 +38,22 @@ test('both chambers start empty and have a separate bottom injection and articul
  }
  forge.dispose();
  assert.equal(scene.children.includes(forge.root),false);
+});
+
+test('each suit return is reachable from the aisle in front of its own cylinder',()=>{
+ const layout=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
+ extendAegisLayout(layout);extendRefugeLayout(layout);
+ const navigation=createHideoutNavigation(layout);
+ const stations=layout.showcase.outfits.map(cylinder=>{
+  const station=outfitReturnStation(layout,cylinder.hero);
+  assert.equal(station.x,cylinder.x);
+  assert.ok(station.z>cylinder.z);
+  assert.ok(navigation.inRoom(station,station.room));
+  assert.ok(navigation.free(station.x,station.z,station.y));
+  assert.ok(navigation.path(layout.spawn,station)?.length);
+  return station;
+ });
+ assert.ok(Math.hypot(stations[0].x-stations[1].x,stations[0].z-stations[1].z)>stations[0].radius+stations[1].radius);
 });
 
 test('native suit stays fixed above the deck and leaves the capsule after equipment transfer',async()=>{
@@ -76,6 +96,17 @@ test('native suit stays fixed above the deck and leaves the capsule after equipm
  assert.equal(forge.phase('ghju').phase,'equipped');
  assert.equal(modelRoot.visible,false,'the suit disappears once equipped');
  assert.equal(animations,1,'combat breathing animation only runs once to establish bind pose');
- assert.equal(await forge.inject('ghju',4),true,'the empty capsule can manufacture again');
+ forge.close('ghju');forge.update(.5,15);
+ assert.ok(await forge.store('ghju',5,{animate:true}));
+ assert.equal(forge.phase('ghju').phase,'storing');
+ assert.equal(forge.phase('ghju').visible,false);
+ assert.equal(forge.recover('ghju'),false);
+ for(let i=0;i<120;i++)forge.update(1/60,15+i/60);
+ assert.equal(forge.phase('ghju').phase,'ready');
+ assert.equal(forge.phase('ghju').tier,5);
+ assert.equal(forge.phase('ghju').visible,true);
+ assert.equal(forge.phase('ghju').doorOpen,false);
+ assert.equal(forge.recover('ghju'),true,'the same suit is ready to wear again');
+ assert.equal(await forge.inject('ghju',4),true,'the capsule can manufacture again');
  forge.dispose();
 });
