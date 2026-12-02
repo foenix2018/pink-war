@@ -19,7 +19,8 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M05 :** revue logicielle terminée. Vingt espaces traités, accès P9 dégagé, descente, reprise, vidanges et extraction vérifiées en iPhone émulé. Voir [journal M05](M05_LIGNE_NOYEE_REVUE_20261202.md).
 - **M06 :** revue logicielle terminée. Sept sols refaits, palier du pont corrigé, reprise, deux rampes et parcours jusqu’au départ AEGIS vérifiés sur iPhone émulé. Voir [journal M06](M06_COEUR_ACIER_REVUE_20261202.md).
 - **M07 :** revue logicielle terminée. Quatre familles de sols, Centre et cour matérialisés, gué franchi, documents et évacuation contrôlés en iPhone émulé. Voir [journal M07](M07_MEMOIRES_LOCALES_REVUE_20261202.md).
-- **M08–M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
+- **M08 :** revue logicielle terminée. Onze sols, alarme sur pupitres et rambarde de toit dégagée ; deux rampes, reprise en supervision et fin contrôlées sur iPhone émulé. Voir [journal M08](M08_ORDRES_JANUS_REVUE_20261202.md).
+- **M09 :** révisions d’objets enregistrées. Reprendre le contrôle systématique des sols.
 - **M10 :** revue logicielle du parcours terminée, aperçu intégré à la planque récente ; compléter la revue des sols et la validation matérielle.
 - **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
 - **M12 :** revue logicielle terminée. Dix secteurs, douze objectifs, reprise et marche réelle vérifiés ; rendu du dôme vérifié en WebGPU logiciel. Contrôles sur appareils physiques en attente.

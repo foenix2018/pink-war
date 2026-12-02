@@ -102,7 +102,11 @@ function walls() {
     box('lift-shaft', LIFT.x - LIFT.hx - 1, LIFT.x - 2, LIFT.z - LIFT.hz - .5, LIFT.z - LIFT.hz, 0, 40, { surface: 'metal' }),
     box('lift-shaft', LIFT.x + 2, LIFT.x + LIFT.hx + 1, LIFT.z - LIFT.hz - .5, LIFT.z - LIFT.hz, 0, 40, { surface: 'metal' }));
   // Railings of the raised decks (on the decks only).
-  out.push(box('rail', -80, -24, 35.8, 36, HEIGHTS.passerelle, 1.1, { surface: 'metal' }), box('rail', 80, 97, -73.9, -73.7, HEIGHTS.toit, 1.1, { surface: 'metal' }));
+  out.push(box('rail',-80,-24,35.8,36,HEIGHTS.passerelle,1.1,{surface:'metal'}));
+  // The six-metre approach is a real opening in the roof's edge rail.
+  const ramp=FLOORS.find(f=>f.id==='rampe-toit'),roof=FLOORS.find(f=>f.id==='toit');
+  for(const [a,b] of [[roof.x1,ramp.x1],[ramp.x2,roof.x2]])
+    out.push(box('rail',a,b,roof.z2-.18,roof.z2+.02,HEIGHTS.toit,1.10,{surface:'metal',look:'roof-rail'}));
   return out;
 }
 function supports() {
