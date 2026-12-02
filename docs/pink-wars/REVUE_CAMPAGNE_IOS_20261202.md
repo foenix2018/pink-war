@@ -20,7 +20,8 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M13 :** revue logicielle terminée. Onze zones, 22 objectifs, 91 passages et architecture rendue contrôlés. Appareils physiques en attente.
 - **M14 :** revue logicielle terminée. Sols, accès PINK, 138 parois, 22 objectifs, 61 passages et reprise à l’ascenseur contrôlés. Appareils physiques en attente.
 - **M15 :** revue logicielle terminée. Sols et quatre sentiers, 23 objectifs, 76 points du trajet, 206 parois et reprise contrôlés. Voir [journal M15](M15_QUATRE_ENFANTS_REVUE_20261202.md).
-- **M16–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
+- **M16 :** revue logicielle terminée. Sols, refuge et vrai sas PINK, 22 objectifs, quatre archives secondaires et reprise vérifiés. Voir [journal M16](M16_CE_QUI_RESTE_REVUE_20261202.md).
+- **M17–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
 - **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrale et tests physiques reportés. Voir les journaux liés dans le dossier.
 
 - **Planque, deuxième lot :** quai logistique modélisé et sol dégagé ; pause, restitution de tenue et navigation éprouvées en iPhone émulé.
