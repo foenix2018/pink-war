@@ -29,6 +29,31 @@ export function createGardenFittings(T, parent, door, low) {
   for (const x of [-3.75,-2,2,3.75]) {
     box(casing, paint, [.52,.35,.25], [door.x+x,door.y+8.19,door.z+.66]);
   }
+  // Exterior service pylons: bolt the two housings to the Blender jambs, outside the 8 m opening.
+  // Front skin is intentionally recessed in places; the components read as covers and vents, not solid proxies.
+  const jambFront=(DATA.platforms.find(p=>p.id==='access')?.z??door.z-3)+4.99;
+  for (const side of [-1,1]) {
+    const x=door.x+side*5.87, y=door.y, z=jambFront;
+    box(casing, seal, [1.71,2.52,.22], [x,y+1.50,z+.05], .084);
+    box(casing, paint, [1.56,2.33,.16], [x,y+1.50,z+.171], .071);
+    for(const dx of [-.66,.66]){
+      box(casing, metal, [.098,2.20,.080], [x+dx,y+1.50,z+.254], .018);
+      for(const sy of [.49,2.51])box(casing, seal, [.085,.085,.044], [x+dx,y+sy,z+.303], .023);
+    }
+    box(casing, metal, [1.42,.22,.21], [x,y+.39,z+.198], .032);
+    box(casing, seal, [1.19,.70,.105], [x,y+1.01,z+.269], .030);
+    for(let i=0;i<(low?5:8);i++)box(casing, metal, [1.02,.035,.060], [x,y+.736+i*(low?.127:.079),z+.337], .010);
+    box(casing, seal, [.59,.43,.115], [x,y+2.18,z+.277], .035);
+    box(casing, glass, [.43,.25,.056], [x,y+2.18,z+.349], .022);
+    box(casing, lens, [.35,.106,.039], [x,y+2.18,z+.386], .016);
+    for(const dx of [-.35,.35])box(casing, metal, [.090,.16,.098], [x+dx,y+2.18,z+.303], .015);
+    box(casing, paint, [.94,.12,.19], [x,y+2.56,z+.28], .033);
+  }
+  // Mechanical rail mounts follow the top housing without entering the leaves’ travel.
+  for(const x of [-4.02,-2.62,2.62,4.02]){
+    box(casing, seal, [.34,.28,.19], [door.x+x,door.y+8.13,door.z+.70], .048);
+    box(casing, metal, [.10,.135,.079], [door.x+x,door.y+8.13,door.z+.827], .018);
+  }
   finish(casing, root);
   const leaves = [-1,1].map(side => {
     const group = new T.Group(), parts = new Assembly();

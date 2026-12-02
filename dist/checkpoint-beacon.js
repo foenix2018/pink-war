@@ -11,7 +11,42 @@ export function checkpointPlacement(cp,game){
  }
  return null;
 }
-export function createCheckpointBeacon(T,{scene,renderer}={}){
+function createCheckpointTerminal(T,scene){
+ const root=new T.Group();root.name='Point de contrôle / borne AEGIS';root.visible=false;scene.add(root);
+ const dark=new T.MeshStandardMaterial({color:0x263244,roughness:.72,metalness:.51});
+ const steel=new T.MeshStandardMaterial({color:0x72838e,roughness:.50,metalness:.68});
+ const gasket=new T.MeshStandardMaterial({color:0x111823,roughness:.92,metalness:.14});
+ const panel=new T.MeshBasicMaterial({color:0xff4da6,toneMapped:false});
+ const geos=new Set();
+ const box=(size,xyz,m)=>{const g=new T.BoxGeometry(...size),mesh=new T.Mesh(g,m);geos.add(g);mesh.position.set(...xyz);root.add(mesh);};
+ const foot=new T.CylinderGeometry(.30,.36,.10,12),mount=new T.Mesh(foot,dark);geos.add(foot);mount.position.y=.05;root.add(mount);
+ for(const x of [-.19,.19]){
+  box([.105,.96,.157],[x,.56,0],steel);
+  box([.155,.10,.245],[x,.135,0],dark);
+ }
+ box([.46,.30,.24],[0,1.065,0],dark);
+ box([.50,.065,.30],[0,1.233,0],steel);
+ for(const side of [-1,1]){
+  box([.385,.191,.033],[0,1.078,side*.123],gasket);
+  box([.16,.038,.020],[-.077,1.123,side*.145],panel);
+  box([.276,.025,.018],[0,1.053,side*.144],steel);
+  box([.221,.015,.018],[-.027,1.009,side*.144],steel);
+  box([.033,.033,.023],[.136,1.123,side*.146],panel);
+ }
+ let current='',lastTime=-Infinity,lastObstacles=null,lastPlayer=null;
+ return{root,update(game){
+  const cp=game?.checkpointPosition;
+  if(!cp||!['playing','paused'].includes(game.state)){root.visible=false;current='';return;}
+  const t=game.time||0,key=[cp.id,cp.x,cp.z,cp.elevation??cp.y,game.characterId].join(':');
+  if(key!==current||t<lastTime||game.obstacles!==lastObstacles||game.player!==lastPlayer){
+   const p=checkpointPlacement(cp,game);if(!p){root.visible=false;current='';return;}
+   root.position.set(p.x,p.y,p.z);current=key;lastObstacles=game.obstacles;lastPlayer=game.player;root.userData.checkpoint={...cp};
+  }
+  root.visible=true;lastTime=t;panel.color.setHex(game.characterId==='lylu'?0x47bdff:0xff4da6);
+ },dispose(){root.removeFromParent();for(const g of geos)g.dispose();for(const m of [dark,steel,gasket,panel])m.dispose();}};
+}
+export function createCheckpointBeacon(T,{scene,renderer,style}={}){
+ if(style==='terminal')return createCheckpointTerminal(T,scene);
  const root=new T.Group();root.name='Point de contrôle / balise AEGIS';root.visible=false;scene.add(root);
  const owned=new Set(),geos=new Set(),mat=p=>{const m=new T.MeshStandardMaterial(p);owned.add(m);return m;};
  const steel=mat({color:0x66798b,metalness:.78,roughness:.36}),dark=mat({color:0x142534,metalness:.62,roughness:.65});

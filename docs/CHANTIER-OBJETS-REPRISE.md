@@ -103,3 +103,10 @@ Conservation du modèle Blender. Les écrans de la console centrale ont un cadre
 Panneaux et identification ajoutés au socle de l’antenne Blender. Gaine d’ascenseur habillée de panneaux acier et signalétique d’exfiltration fixée au-dessus de la porte, sans déplacement des commandes, de l’ouverture ni des colliders. Comparatif WebGL bas, GHJU/FPS, 960 × 594, prises (94, -79, hauteur 6 m) et (88, -7, sol) sans erreur JavaScript.
 
 Bilan de cette passe M08 : les quatre lots (surveillance, archives, supervision, sortie) ont des captures prises dans le vrai moteur. Les 40 tests M08, acoustique et collisions passent ; ils comprennent la mission jusqu’à l’exfiltration. Aucun test sur appareils physiques, aucune certification complète du chapitre et aucune modification en production.
+
+## 2 décembre 2026 — M09 « Les Jardins suspendus »
+
+Branche `work/m09-jardins-suspendus-20261202` depuis `acd09cd`, avec les lots M08 conservés. Aucun déploiement en production.
+
+### Sas ORDRE et borne AEGIS
+Les jambages Blender accueillent deux coffrets de service ventilés. Leur voyant suit l’état de la porte et les fixations restent hors du débattement des vantaux. Le cristal flottant et son halo de point de contrôle deviennent une borne métallique à double face sur M09 ; la position, les couleurs des héros, les sauvegardes et les autres niveaux restent inchangés. Comparatif face au sas à (-105, 124, 10), GHJU FPS, WebGL bas, 1140 × 705, aucune erreur JavaScript. Les tests ajoutés vérifient la borne et le comportement par défaut des autres chapitres.
