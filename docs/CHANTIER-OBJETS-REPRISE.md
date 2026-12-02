@@ -116,3 +116,6 @@ Cinq postes hydroponiques Blender munis de rails de protection et d’un bac de 
 
 ### Passerelle centrale
 Des feux bas sont fixés sur les poteaux de garde-corps préexistants, alignés sur les stations de la géométrie Blender de trois liaisons. Enveloppes des garde-corps, largeur libre et marches inchangées. Comparatif WebGL qualité basse, GHJU/FPS, 960 × 594, depuis (-2,2, 7, hauteur 29,56 m), sans erreur JavaScript.
+
+### Terrasse de réunion
+La bordure de l’estrade Blender comporte des panneaux et des inserts lumineux fixés. Les trois anneaux magenta décoratifs au sol sont retirés dans les deux réglages de détail, sans modifier la conduite lumineuse linéaire ni les terminaux. L’événement GHJU/LYLU et les collisions ne changent pas. Comparatif WebGL bas, GHJU/FPS, depuis (0, -9, hauteur 34 m). Le test vérifie la suppression des 4 800 triangles visés dans les deux exports.

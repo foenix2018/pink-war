@@ -44,3 +44,26 @@ export function gardenGeometrySectors(T, geometry, cell = 105) {
   geometry.setIndex(null);
   return result;
 }
+
+// Replace only the authored magenta floor loops on the reunion terrace.
+// Leave the central travel inlay, console illumination and every other material untouched.
+export function stripMeetingFloorLoops(T,geometry,meeting){
+  if(!meeting||!geometry.index)return 0;
+  const source=geometry.index.array,xyz=geometry.attributes.position.array;
+  const kept=new source.constructor(source.length), radii=[6,11,17];let used=0;
+  for(let offset=0;offset<source.length;offset+=3){
+    let ring=0;
+    for(let k=0;k<3;k++){
+      const i=source[offset+k]*3,dy=xyz[i+1]-meeting.y;
+      if(dy < -.15 || dy > .20){ring=0;break;}
+      const r2=(xyz[i]-meeting.x)**2+(xyz[i+2]-meeting.z)**2;
+      const row=radii.find(r=>r2>(r-.142)**2&&r2<(r+.142)**2);
+      if(!row||(ring&&row!==ring)){ring=0;break;}
+      ring=row;
+    }
+    if(!ring){kept[used++]=source[offset];kept[used++]=source[offset+1];kept[used++]=source[offset+2];}
+  }
+  if(used===source.length)return 0;
+  geometry.setIndex(new T.BufferAttribute(kept.slice(0,used),1));
+  return (source.length-used)/3;
+}

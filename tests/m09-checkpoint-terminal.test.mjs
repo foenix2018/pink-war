@@ -24,3 +24,20 @@ test('M09 checkpoint keeps the established valid placement and other chapters ke
  assert.equal(checkpointPlacement({x:0,z:0,elevation:10},{surfaceHeight:()=>0}),null);
  classic.dispose();assert.equal(scene.children.length,0);
 });
+
+test('both garden meshes remove exactly the 4,800 triangles of the three decorative reunion loops',async()=>{
+ const [{readFileSync},{gunzipSync},{parsePWM},{stripMeetingFloorLoops},{DATA}]=await Promise.all([
+  import('node:fs'),import('node:zlib'),import('../dist/blender-models.js'),import('../dist/m09-geometry.js'),import('../dist/m09-layout.js')
+ ]);
+ const terrace=DATA.platforms.find(p=>p.id==='meeting');
+ for(const name of ['gardens','gardens-low']){
+  const buf=gunzipSync(readFileSync(new URL('../dist/assets/m09/'+name+'.pwm.gz',import.meta.url)));
+  const asset=parsePWM(T,buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength));
+  const rose=asset.primitives.find(p=>p.material==='rose').geometry, before=rose.index.count, vertexData=rose.attributes.position;
+  assert.equal(stripMeetingFloorLoops(T,rose,terrace),4800);
+  assert.equal(rose.index.count,before-4800*3);
+  assert.equal(rose.attributes.position,vertexData);
+  assert.equal(stripMeetingFloorLoops(T,rose,terrace),0);
+  for(const p of asset.primitives)p.geometry.dispose();
+ }
+});

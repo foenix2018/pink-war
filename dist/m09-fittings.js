@@ -73,6 +73,26 @@ export function createGardenFittings(T, parent, door, low) {
     }
   }
   finish(railKit,root);
+  // The hero reunion takes place on the existing Blender dais. Add fascia, with maintenance seams and warm inlays.
+  const meeting=DATA.platforms.find(p=>p.id==='meeting');
+  if(meeting){
+    const deckKit=new Assembly(), count=24;
+    for(let i=0;i<count;i++){
+      const a=i*Math.PI*2/count,nx=Math.cos(a),nz=Math.sin(a),yaw=Math.atan2(nx,nz);
+      const put=(mat,r,dy,size,round)=>box(deckKit,mat,size,[meeting.x+r*nx,meeting.y+dy,meeting.z+r*nz],round,yaw);
+      put(seal,5.46,.049,[1.34,.080,.103],.015);
+      put(metal,5.462,.097,[1.31,.026,.072],.008);
+      if(i%2===0)put(walkLens,5.513,.060,[.54,.038,.018],.006);
+    }
+    const console=DATA.plan.objectives.find(p=>p.id==='meeting');
+    if(console){
+      const x=console.x+(console.consoleOffset??2.6),z=console.z;
+      box(deckKit,seal,[.40,.28,.071],[x,meeting.y+.38,z-.103],.031);
+      box(deckKit,metal,[.31,.086,.036],[x,meeting.y+.42,z-.056],.016);
+      box(deckKit,walkLens,[.19,.023,.023],[x,meeting.y+.425,z-.027],.007);
+    }
+    finish(deckKit,root);
+  }
   finish(casing, root);
   const leaves = [-1,1].map(side => {
     const group = new T.Group(), parts = new Assembly();
