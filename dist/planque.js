@@ -21,7 +21,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createLyluCivil} from './lylu-civil-hideout.js?v=campaign-motion';
+import {createLyluCivil} from './lylu-civil-hideout.js?v=campaign-motion-4';
 import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
@@ -387,7 +387,7 @@ function update(dt){
   m.root.position.set(p.x,p.elevation,p.z);m.root.rotation.y=p.yaw;
   visibleHero();
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
-  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false});
+  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:civilMode});
  }
  if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,station:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);

@@ -1,6 +1,5 @@
 import json,struct,pathlib,math,numpy as np
 from scipy.spatial.transform import Rotation as R,Slerp
-from scipy.spatial import cKDTree
 P=pathlib.Path
 b=P('dist/assets/heroes/lylu-civil-v4.glb').read_bytes()
 n=struct.unpack_from('<I',b,12)[0];g=json.loads(b[20:20+n]);data=bytearray(b[28+n:])
@@ -10,6 +9,21 @@ def arr(i):
  return np.frombuffer(data,dtype=types[a['componentType']],count=a['count']*sizes[a['type']],offset=v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,sizes[a['type']])
 def smooth(a,b,x):
  t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
+def fit_jersey(positions,normals):
+ # Compress the chest relief while keeping the front and back of the fabric
+ # separate. The old projection put both layers at the exact same depth.
+ def depth(x,y,z):
+  blend=.79*smooth(1.035,1.105,y)*(1-smooth(1.38,1.46,y))*(1-smooth(.135,.22,abs(x)))*smooth(.05,.10,z)
+  return z+blend*(.150-.95*x*x-z)
+ x,y,z=positions.astype(float).T
+ h=1e-4
+ dzdx=(depth(x+h,y,z)-depth(x-h,y,z))/(2*h)
+ dzdy=(depth(x,y+h,z)-depth(x,y-h,z))/(2*h)
+ dzdz=(depth(x,y,z+h)-depth(x,y,z-h))/(2*h)
+ nz=normals[:,2]/dzdz
+ n=np.column_stack([normals[:,0]-dzdx*nz,normals[:,1]-dzdy*nz,nz])
+ normals[:]=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-10)
+ positions[:,2]=depth(x,y,z)
 nodes=g['nodes'];joints=g['skins'][0]['joints'];names={nodes[i]['name']:i for i in joints}
 assert [nodes[i]['name'] for i in joints]==['Pelvis','Spine','Chest','Neck','Head','UpperArm_L','ForeArm_L','Hand_L','UpperArm_R','ForeArm_R','Hand_R','Thigh_L','Shin_L','Foot_L','Thigh_R','Shin_R','Foot_R']
 for m in g['meshes']:
@@ -37,13 +51,7 @@ for m in g['meshes']:
   inds=np.argsort(-w,axis=1)[:,:4];v=np.take_along_axis(w,inds,axis=1);v/=np.maximum(v.sum(1,keepdims=True),1e-8)
   assert np.allclose(v.sum(1),1,atol=1e-5)
   arr(at['JOINTS_0'])[:]=inds;arr(at['WEIGHTS_0'])[:]=v
-  if mat==0:
-   alpha=smooth(1.035,1.105,y)*(1-smooth(1.38,1.46,y))*(1-smooth(.135,.21,ax))*smooth(.05,.10,z)
-   ix=np.where(alpha>1e-4)[0];allix=np.where((y>1.015)&(y<1.49)&(z>.04))[0]
-   if len(ix):
-    tree=cKDTree(p[allix,:2].copy());dd,nn=tree.query(p[ix,:2],k=min(90,len(allix)));ww=np.exp(-.5*(dd/.022)**2);zz=(ww*p[allix[nn],2]).sum(1)/ww.sum(1);p[ix,2]=p[ix,2]*(1-alpha[ix])+zz*alpha[ix]
-    target=.154-2.05*x[ix]**2;p[ix,2]=p[ix,2]*(1-alpha[ix])+target*alpha[ix]
-    old=arr(at['NORMAL']);new=np.column_stack([4.1*x,np.zeros(len(x)),np.ones(len(x))]);new/=np.linalg.norm(new,axis=1,keepdims=True);blend=alpha[:,None];old[:]=old*(1-blend)+new*blend;old[:]/=np.maximum(np.linalg.norm(old,axis=1,keepdims=True),1e-10)
+  if mat==0:fit_jersey(p,arr(at['NORMAL']))
   a=g['accessors'][at['POSITION']];a['min']=p.min(0).tolist();a['max']=p.max(0).tolist()
 g['materials'][11]['pbrMetallicRoughness']['baseColorFactor']=[.58,.32,.22,1];g['materials'][11]['pbrMetallicRoughness']['roughnessFactor']=.72
 # The exact animation source exported from the armored controller, including runtime actions.

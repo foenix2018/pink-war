@@ -16,11 +16,11 @@ Le stand charge le mode de qualification par son entrée habituelle et conserve 
 
 ## Mouvements de LYLU
 
-En armure, LYLU utilise le squelette animé de la campagne. En civil, ses 17 articulations reprennent en direct les poses de ce squelette et les adaptent aux proportions de la tenue. Les déplacements, l’accroupissement, le saut et la réception suivent le même contrôleur. Les poses assises, allongées et les exercices de la salle de sport gardent leurs propres animations.
+En armure, LYLU utilise le squelette animé de la campagne. En civil, ses 17 articulations reprennent en direct les poses de ce squelette et les adaptent aux proportions de la tenue. Le transfert s’appuie sur la pose de référence complète de la peau, indépendamment de l’ordre des os. La version civile utilise le mouvement calculé avant le placement des mains sur l’arme, limite la rotation des poignets et ajuste le contact de ses propres semelles. Les déplacements, l’accroupissement, le saut et la réception suivent le même contrôleur. Les poses assises, allongées et les exercices de la salle de sport gardent leurs propres animations.
 
 Espace ou J au clavier, A à la manette et le bouton SAUT à l’écran déclenchent le saut. En VR, le bouton B de la manette droite sert au saut et la poignée droite à la course. Le double saut et le jetpack dépendent du stade d’armure équipé.
 
-Le comparatif montre le même appui sur Espace, à la même position et sous le même angle, en WebGL Performance à 950 × 600. Avant la modification, LYLU restait au sol. Après, sa hauteur de jeu a augmenté d’environ un mètre au bout de 11 pas de simulation à 60 Hz. [Avant](REFUGE_LYLU_SAUT_AVANT.jpg) · [Après](REFUGE_LYLU_SAUT_APRES.jpg)
+Le comparatif du squelette compare la pose de `4f9ad52` à la pose corrigée, à la même position et sous le même angle pour chacune des quatre phases. Les images du moteur ont été prises en WebGL Performance à 830 × 620, puis recadrées autour du corps pour la planche. [Comparatif du squelette](REFUGE_LYLU_RIG_AVANT_APRES.jpg)
 
 Les contrôles ont été réalisés dans Chromium en WebGPU logiciel et en WebGL. Le saut tactile a été déclenché sur une émulation iPhone 14 Pro. Les essais sur appareils physiques et la mesure de fluidité restent à faire.
 

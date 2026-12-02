@@ -228,7 +228,7 @@ export function createRLHSoldier(kit,createGun,profile){
   const soleMeshes=[...new Set(soleSamples.map(sample=>sample.mesh))];
   actor.gaitReference=heroGaitReference(data,soleSamples);
   const locomotion=createHeroLocomotion({root,actor,hips,spine,body,legs,knees,feet});
-  const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,freeArm:arms[0].upper},solveLegChain,locomotion.footFloor);
+  const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},solveLegChain,locomotion.footFloor);
    const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine}); // low on the back, on the lumbar bone: clear of the shoulder-slung rifle
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
@@ -295,8 +295,11 @@ export function createRLHSoldier(kit,createGun,profile){
       locomotion.pose(dt,flight);locomotion.plant(dt,flight);
       slideAmount+=(Number(!!flight.slide)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
       if(slideAmount>.01)applySlidePose(slideAmount);
-      poseFreeArm(dt,gaitCycle,flight);
+      if(!flight.unarmed)poseFreeArm(dt,gaitCycle,flight);
       jump.pose(flight,motionState,!supported());
+      // Civilian LYLU uses the motion before the weapon pulls both hands
+      // towards the rifle. The hidden source rig is only a pose provider.
+      if(flight.unarmed){actor.skeleton.update();return;}
       flight.upperBodyPose?.(actor);
       root.updateMatrixWorld(true);
       const chest=root.worldToLocal(body.getWorldPosition(new T.Vector3())),delta=chest.clone().sub(chestRest);

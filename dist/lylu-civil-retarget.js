@@ -17,18 +17,17 @@ export function createCivilRetarget(T, root, bones) {
   const reference = rigMap.map(([name, sourceName, child, sourceChild]) => {
     const target = bones.get(name).bone;
     return {target,sourceName,sourceChild, rest:targetInverse.clone().multiply(target.getWorldQuaternion(new T.Quaternion())),
-      axis:child ? bones.get(child).bone.position.clone().normalize() : null};
+      axis:child ? bones.get(child).bone.position.clone().normalize() : null,
+      wristRest:name.startsWith('Hand_') ? target.quaternion.clone() : null};
   });
   const pelvis = bones.get('Pelvis').bone;
   const restPelvis = root.worldToLocal(pelvis.getWorldPosition(new T.Vector3()));
 
   function bind(model) {
     const {actor,root:sourceRoot} = model;
-    const bindMatrices = actor.data.bones.map(b => new T.Matrix4().compose(
-      new T.Vector3().fromArray(b.p),new T.Quaternion().fromArray(b.q),new T.Vector3(1,1,1)));
-    for (const [i,b] of actor.data.bones.entries()) {
-      if (b.parent >= 0) bindMatrices[i].premultiply(bindMatrices[b.parent]);
-    }
+    // Skin joints are stored in bind-matrix order, so a parent can follow
+    // its children in the array. Use the complete bind pose from the skin.
+    const bindMatrices = actor.data.bones.map(b => new T.Matrix4().fromArray(b.inverse).invert());
     function bindMatrix(bone) { return bindMatrices[actor.bones.indexOf(bone)]; }
     const joints = reference.map(entry => {
       const source=actor.bone(entry.sourceName), child=entry.sourceChild ? actor.bone(entry.sourceChild) : null;
@@ -50,7 +49,7 @@ export function createCivilRetarget(T, root, bones) {
       sourceRoot.worldToLocal(delta).sub(sourceRest).multiplyScalar(scale).add(restPelvis);
       root.localToWorld(delta);
       pelvis.position.lerp(pelvis.parent.worldToLocal(delta),weight);
-      for (const {target,source,child,invRest,rest,axis:bindAxis} of joints) {
+      for (const {target,source,child,invRest,rest,axis:bindAxis,wristRest} of joints) {
         source.getWorldQuaternion(q).premultiply(sourceInverse).multiply(invRest).multiply(rest);
         if (child) {
           child.getWorldPosition(dir).sub(source.getWorldPosition(pos)).applyQuaternion(sourceInverse).normalize();
@@ -59,6 +58,12 @@ export function createCivilRetarget(T, root, bones) {
         }
         target.parent.getWorldQuaternion(parentInverse).invert();
         q.premultiply(rootOrientation).premultiply(parentInverse).normalize();
+        // The soft civilian hands have different bind axes than the gloves.
+        // Keep the transferred wrist rotation within the mesh's safe range.
+        if(wristRest){
+          const angle=q.angleTo(wristRest);
+          if(angle>.62)q.slerp(wristRest,1-.62/angle);
+        }
         target.quaternion.slerp(q,weight);
         target.updateWorldMatrix(false,false);
       }

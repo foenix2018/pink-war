@@ -5,7 +5,7 @@ const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
 // A flight layer on the original RLH bones. Physics owns the root trajectory;
 // this layer only poses the body, with the same leg IK and boot contact frame.
 export function createHeroJump(model,solveChain,footFloor){
- const {root,actor,hips,spine,body,legs,knees,feet,freeArm}=model;
+ const {root,actor,hips,spine,body,legs,knees,feet,arms}=model;
  root.updateMatrixWorld(true);
  const inverseRoot=root.getWorldQuaternion(new T.Quaternion()).invert();
  const neutral=feet.map(f=>inverseRoot.clone().multiply(f.getWorldQuaternion(new T.Quaternion())));
@@ -94,7 +94,13 @@ export function createHeroJump(model,solveChain,footFloor){
    hips.position.y-=Math.max(0,lower)/scale;
    rotate(spine,-.14*state.compression);rotate(body,.035*state.compression);
   }
-  if(freeLeft&&freeArm)rotate(freeArm,-.20*state.tuck+.10*state.compression,-.14*state.weight-.05*state.compression);
+  if(flight.unarmed){
+   const push=airborne&&launched?1-smooth(age,.065,.17):0;
+   for(const [i,arm] of arms.entries()){
+    const side=i===0?-1:1,leadSwing=i===lead?.08:-.08;
+    rotate(arm,(.55*push+(.31+leadSwing)*state.tuck+.15)*state.weight+.25*state.compression,side*(.13*state.weight+.10*state.tuck));
+   }
+  }else if(freeLeft&&arms[0])rotate(arms[0],-.20*state.tuck+.10*state.compression,-.14*state.weight-.05*state.compression);
   root.updateMatrixWorld(true);
   articulated.forEach((b,i)=>b.quaternion.copy(captured[i]));root.updateMatrixWorld(true);
   for(let i=0;i<2;i++){

@@ -3,7 +3,7 @@ import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=20261126legs';
 // LYLU only, planque only. The game simulation and mission equipment are not altered.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v5.glb?v=20261124v5',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v5.glb?v=rig-4',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),pulse=(t,start,duration)=>{const x=(t-start)/duration;return x>0&&x<1?Math.sin(Math.PI*x)**2:0;};
 export function lyluExpressionState(time,{moving=false,station=null}={}){
@@ -15,13 +15,22 @@ export async function createLyluCivil(scene,{load}={}){
  const gltf=await (load?load():import('./vendor/s19-gltf-loader.js?v=20261124b').then(({GLTFLoader})=>new GLTFLoader().loadAsync(LYLU_CIVIL_ASSET)));
  const root=new T.Group();root.name='LYLU Civil V5 / planque';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
- const bones=new Map(),morphs=[];let draws=0,triangles=0;
+ const bones=new Map(),morphs=[],soles=[];let draws=0,triangles=0;
  visual.traverse(o=>{
    if(o.isBone){bones.set(o.name,{bone:o,rest:o.quaternion.clone(),worldInv:o.getWorldQuaternion(new T.Quaternion()).invert(),pos:o.position.clone()});}
    if(o.isMesh){
      o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;
      draws+=Math.max(1,o.geometry.groups.length);triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;
      if(o.morphTargetDictionary&&o.morphTargetInfluences)morphs.push(o);
+     if(o.isSkinnedMesh&&['Sneaker off-white mesh','Outsole graphite','Moulded rubber'].includes(o.material.name)){
+       const p=o.geometry.attributes.position,cells=new Map();
+       for(let i=0;i<p.count;i++){
+         if(p.getY(i)>.075)continue;
+         const key=Math.floor(p.getX(i)/.045)+','+Math.floor(p.getZ(i)/.05),old=cells.get(key);
+         if(old===undefined||p.getY(i)<p.getY(old))cells.set(key,i);
+       }
+       soles.push({mesh:o,indices:[...cells.values()]});
+     }
    }
  });
  const required=['Pelvis','Spine','Chest','Neck','Head',...['L','R'].flatMap(s=>['UpperArm','ForeArm','Hand','Thigh','Shin','Foot'].map(n=>n+'_'+s))];
@@ -31,9 +40,9 @@ export async function createLyluCivil(scene,{load}={}){
  visual.rotation.y=Math.PI;visual.position.y=.015;
  scene.add(root);
  const retarget=createCivilRetarget(T,root,bones);
- let source=null,applySource=null,campaignBlend=0;
+ let source=null,applySource=null,campaignBlend=0,soleLift=0;
  function setMotionSource(model){source=model;applySource=model?retarget.bind(model):null;campaignBlend=model?1:0;}
- // All 30 tracks are retargeted from the actual armored actor. The mixer owns bone poses.
+ // The mixer preserves furniture, portrait and exercise poses along with the animation gallery.
  const mixer=new T.AnimationMixer(visual),actions=new Map([...gltf.animations,...civilClips].map(c=>[c.name,mixer.clipAction(c)]));
  const requiredClips=['idle','rifle','walk','walkRifle','run','walkLeft','walkRight','walkBack','runLeft','runRight','runBack','crouchIdle','crouchWalk','crouchLeft','crouchRight','crouchBack','jump','doubleJump','wallJump','jetpack','slide','crouchTransition','aim','fireRifle','reloadRifle','firePistol','reloadPistol','meleeBlade','fireDual','reloadDual'];
  if(requiredClips.some(n=>!actions.has(n)))throw new Error('LYLU V5: animation library incomplete');
@@ -88,6 +97,20 @@ export async function createLyluCivil(scene,{load}={}){
    if(campaignBlend>.999)campaignBlend=1;
    mixer.update(step);
    if(visible&&campaignBlend)applySource(campaignBlend);
+   if(useCampaign&&visible&&position){
+     // Campaign soles belong to armoured boots. Correct the civil shoes'
+     // own contact points without moving the physics body or its collisions.
+     let lift=0;
+     if(position.grounded){
+       root.updateMatrixWorld(true);
+       for(const {mesh,indices} of soles)for(const i of indices){
+         mesh.getVertexPosition(i,scratch).applyMatrix4(mesh.matrixWorld);
+         lift=Math.max(lift,position.elevation-scratch.y);
+       }
+     }
+     soleLift=Math.max(Math.min(lift,.085),soleLift*Math.exp(-step*(position.grounded?35:9)));
+     root.position.y+=soleLift*campaignBlend;
+   }else soleLift=0;
    stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
    tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit';
    if(tablet.visible){root.updateMatrixWorld(true);const l=bones.get('Hand_L').bone.getWorldPosition(scratch).clone(),r=bones.get('Hand_R').bone.getWorldPosition(scratch);
