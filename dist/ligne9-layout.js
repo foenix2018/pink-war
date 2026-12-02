@@ -297,8 +297,8 @@ export function createTraversal() {
   return {
     routes, lifts: [],
     surfaces(x, z) {
-      return [...FLOORS.filter(f => onFloor(f, x, z)).map(f => ({ id: f.id, height: f.height })),
-        ...STAIRS.filter(s => onStair(s, x, z)).map(s => ({ id: s.id, height: stairHeight(s, z) }))];
+      return [...FLOORS.filter(f => onFloor(f, x, z)).map(f => ({ id: f.id, height: f.height,surface: z>-85.29&&z<-84.86&&Math.abs(x)<3?"metal":z>-96.8&&z<-84.2&&Math.abs(x)>5.45&&Math.abs(x)<6.58?"concrete":"tarmac" })),
+        ...STAIRS.filter(s => onStair(s, x, z)).map(s => ({ id: s.id, height: stairHeight(s, z),surface:"concrete" }))];
     },
     height(x, z, time = 0, max = Infinity) {
       let h = 0;
@@ -328,5 +328,11 @@ export function keepPressure(game, ids, { range = PRESSURE_RANGE, spread = 2.5 }
 }
 
 let midSpacesCache=null;
-export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:5,areas:ROOMS,base:baseBuildCollisions({open:DOORS.map(d=>d.id),drained:[]}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:[],stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hall","control","GUICHETS / RÉGULATION"],["halles","archive","HALLES / RÉSERVES"],["quai","control","QUAI 9 / EXPLOITATION"]],reserved});}return midSpacesCache;}
+// The occupied platform must never pinch the principal approach to the 4 m
+// P9 tunnel. This is placement clearance, not a new game collider.
+export const P9_ACCESS_CLEARANCE=Object.freeze({x:60,z:36,hx:30,hz:2.05,y:0,height:3.2});
+// The south bank is beyond a permanent flooded track and is not a suitable
+// place for a service room the player should be able to visit.
+const P9_OPPOSITE_BANK=Object.freeze({x:62,z:54,hx:32,hz:10,y:0,height:3.2});
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=[...FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10})),P9_ACCESS_CLEARANCE,P9_OPPOSITE_BANK];midSpacesCache=planMidChapter({chapter:5,areas:ROOMS,base:baseBuildCollisions({open:DOORS.map(d=>d.id),drained:[]}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:[],stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hall","control","GUICHETS / RÉGULATION"],["halles","archive","HALLES / RÉSERVES"],["quai","control","QUAI 9 / EXPLOITATION"]],reserved});}return midSpacesCache;}
 export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}

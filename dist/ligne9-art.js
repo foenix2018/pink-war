@@ -1,3 +1,4 @@
+import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -365,15 +366,29 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
 
   // ---------- Rooms: floors, ceilings ----------
   const pits = WATER.filter(w => !w.drainable);
-  function subtractRect(area, hole) {
-    if (hole.x2 <= area.x1 || hole.x1 >= area.x2 || hole.z2 <= area.z1 || hole.z1 >= area.z2) return [area];
-    const h = { x1: Math.max(area.x1, hole.x1), x2: Math.min(area.x2, hole.x2), z1: Math.max(area.z1, hole.z1), z2: Math.min(area.z2, hole.z2) }, out = [];
-    if (h.z1 > area.z1) out.push({ ...area, z2: h.z1 });
-    if (h.z2 < area.z2) out.push({ ...area, z1: h.z2 });
-    if (h.x1 > area.x1) out.push({ x1: area.x1, x2: h.x1, z1: h.z1, z2: h.z2 });
-    if (h.x2 < area.x2) out.push({ x1: h.x2, x2: area.x2, z1: h.z1, z2: h.z2 });
-    return out;
-  }
+  M.floorConcrete=pbr('concrete_wall_006',{tile:2.5,color:0x9ca6a6,roughness:.94,label:'béton de service'});
+  M.marketFloor=pbr('worn_tile_floor',{tile:1.55,color:0xb8a897,roughness:.93,label:'carreaux réparés des Halles'});
+  M.walkTile=pbr('dirty_tiles',{tile:1.6,color:0x9caaa8,roughness:.95,label:'dalles de correspondance'});
+  M.aidFloor=pbr('worn_tile_floor',{tile:2.0,color:0x93aaad,roughness:.96,label:'sol mat du poste AEGIS'});
+  M.quayFloor=pbr('anti_skid_tiles',{tile:1.9,color:0x9aaab0,roughness:.86,label:'dalles du quai'});
+  const salvagedBoards=canvasTexture(T,256,256,(c,w,h)=>{
+    const rand=seeded(500981);
+    for(let i=0;i<8;i++){
+      const y=i*32,c0=97+Math.round(rand()*35),x=Math.round(rand()*220);
+      c.fillStyle=`rgb(${c0},${c0-23},${c0-41})`;c.fillRect(0,y,w,32);
+      for(let j=0;j<20;j++){c.fillStyle=j%3?'#3f2a19':'#a97b54';c.globalAlpha=.12+rand()*.16;c.fillRect(rand()*w,y+rand()*30,22+rand()*120,.4+rand()*.8);}
+      c.globalAlpha=1;c.fillStyle='#322822';c.fillRect(0,y,w,1.4);c.fillRect(x,y,1.5,31);
+      c.fillStyle='#bb9a75';c.fillRect(0,y+1.6,w,.65);
+      for(const q of [-1,1]){c.fillStyle='#40352b';c.beginPath();c.arc(x+q*7,y+16,1.3,0,TAU);c.fill();}
+    }
+  },{repeat:true});
+  M.shelterFloor=flat(0xd0b699,.96,.01,{map:salvagedBoards,name:'planches de récupération'});
+  M.shelterFloor.userData.tile=2.3;
+  const ballastMap=loader.load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
+  ballastMap.wrapS=ballastMap.wrapT=T.RepeatWrapping;ballastMap.colorSpace=T.SRGBColorSpace;
+  M.floorBallast=flat(0x70665b,.99,0,{map:ballastMap,name:'ballast compact des rails'});M.floorBallast.userData.tile=2.4;
+  M.floorJoint=flat(0x283034,.96,.20);
+
   const FLOOR = { street: M.asphalt, stairwell: M.floorTile, hall: M.floorTile, technical: M.plate, corridor: M.floorTile, aid: M.floorTile, market: M.floorTile, shelter: M.concrete,
     platform: M.floorTile, service: M.concrete, pumps: M.concrete, lock: M.plate, lowtrack: M.trackbed, anchor: M.plate, control: M.floorTile, lift: M.grid };
   const CEIL = { hall: M.ceiling, corridor: M.whiteTile, platform: M.whiteTile, lift: M.plate };
@@ -401,6 +416,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const p of subtractRect({ x1: -8, x2: 8, z1: -97, z2: -84 }, { x1: s.x - s.halfWidth - .3, x2: s.x + s.halfWidth + .3, z1: s.topZ - LANDING, z2: s.topZ })) floorRect(M.asphalt, p.x1, p.x2, p.z1, p.z2, HEIGHTS.rue);
     for (const side of [-1, 1]) box(M.concrete, side < 0 ? -8 : 6.6, side < 0 ? -6.6 : 8, HEIGHTS.rue, HEIGHTS.rue + .16, -97, -84, { skip: ['bottom'] });
     floorRect(M.floorTile, s.x - s.halfWidth, s.x + s.halfWidth, s.topZ - LANDING, s.topZ, HEIGHTS.rue);
+    stats.floorFinish=finishM05Floors({M,floorRect,low});
   }
 
   // ---------- Walls from the colliders, lintels over the doorways ----------
@@ -850,7 +866,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const leaflet = new T.MeshStandardMaterial({ map: paperTex('ÉVACUATION', 999), roughness: .95, side: T.DoubleSide });
     const leaves = new T.InstancedMesh(new T.PlaneGeometry(.21, .29), leaflet, low ? 60 : 140), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1);
     let n = 0;
-    const scatter = (x1, x2, z1, z2, count) => { for (let k = 0; k < count && n < leaves.count; k++) leaves.setMatrixAt(n++, m.compose(p.set(x1 + rng() * (x2 - x1), .006 + rng() * .004, z1 + rng() * (z2 - z1)), q.setFromEuler(e.set(-Math.PI / 2, 0, rng() * TAU)), s)); };
+    const scatter = (x1, x2, z1, z2, count) => { for (let k = 0; k < count && n < leaves.count; k++) leaves.setMatrixAt(n++, m.compose(p.set(x1 + rng() * (x2 - x1),.019 + rng() * .004, z1 + rng() * (z2 - z1)), q.setFromEuler(e.set(-Math.PI / 2, 0, rng() * TAU)), s)); };
     scatter(-14, 14, -70, -50, 50); scatter(-1.6, 1.6, -46, -20, 20); scatter(4, 38, -21.6, -18.4, 25); scatter(42, 90, -44, 0, 45);
     leaves.count = n; leaves.instanceMatrix.needsUpdate = true; leaves.computeBoundingSphere(); add(leaves);
     for (const [x, z, c] of [[-14.6, -58, M.canvasBlue], [-14.2, -57.2, M.orange], [14.6, -70.6, M.canvasRed], [1.4, -27, M.canvasBlue], [38.6, -18.6, M.wood], [91, 19.3, M.canvasBlue], [95.3, 11, M.canvasRed]])
@@ -862,7 +878,14 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Puddles on the floors near the water.
     const puddle = new T.MeshStandardMaterial({ color: 0x0b1114, roughness: .03, metalness: .2, transparent: true, opacity: .72, depthWrite: false });
     for (const [x, z, sx, sz] of [[0, -26, 2.6, 4], [24, -20, 5, 2.4], [54, -14, 4, 3], [80, -26, 3, 5], [84, 20, 2.4, 3.2], [60, 40, 6, 2], [-8, 36, 6, 2.6], [-66, 42, 4, 4], [-76, 60, 2.4, 3], [-50, 72, 6, 4]]) {
-      const pd = new T.Mesh(new T.CircleGeometry(.5, 20), puddle); pd.scale.set(sx, sz, 1); pd.rotation.x = -Math.PI / 2; pd.position.set(x, .008, z); add(pd);
+      const outline=new T.Shape(),phase=(x+z)*.27;
+      for(let i=0;i<18;i++){
+        const a=i/18*TAU,r=.48+.08*Math.sin(3*a+phase)+.055*Math.cos(5*a-phase);
+        const u=Math.cos(a)*r*sx,v=Math.sin(a)*r*sz;
+        if(i)outline.lineTo(u,v);else outline.moveTo(u,v);
+      }
+      outline.closePath();const pd=new T.Mesh(new T.ShapeGeometry(outline),puddle);
+      pd.rotation.x=-Math.PI/2;pd.position.set(x,.023,z);add(pd);
     }
     // Cable trays and pipes along the service tunnel, cables hanging under the market vault.
     for (const z of [34.25, 37.75]) { piece(M.dark, -15, 2.5, z, 90, .08, .3); piece(M.rust, -15, 2.95, z, 90, .16, .16); }

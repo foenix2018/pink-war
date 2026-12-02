@@ -14,6 +14,7 @@ import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {walkingSurface} from './surface-steps.js';
+import {m05GroundSurface} from './m05-floor-finish.js';
 // PINK WARS — « LIGNE 9 · LA LIGNE NOYÉE », campaign chapter 05 (Tome II M05, Acte II « Sous la ville »).
 // Same production simulation as the missions (ArenaGame + armour layer), weapons, gloves, Shadow Unit rig,
 // controls, HUD and WebXR as M02 and the Couronne HELIX; new world (ligne9-layout.js / ligne9-art.js), a full
@@ -44,7 +45,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=hard-surface-20261129';
+import {createLigne9Art} from './ligne9-art.js?v=m05-sols-20261202';
 import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 
@@ -435,7 +436,7 @@ function gameTick(dt){
  if(running)mission.update();
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
- ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:acousticMix(game.player).shelter});
+ ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m05GroundSurface}),shelter:acousticMix(game.player).shelter});
  localAcoustics?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:acousticFlags(mission),obstacles:collisions,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
@@ -616,14 +617,14 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_LIGNE9=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,aaaRevision:'m05-recorded-v1',acoustics:localAcoustics?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:L.STAGES[mission?.stage??0]?.id,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,aaaRevision:'m05-sols-v2',acoustics:localAcoustics?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:L.STAGES[mission?.stage??0]?.id,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   room:game&&L.roomAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,drained:mission?.drained,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,escape:mission?.escape,pending:mission?.pending,groups:mission?.groups(),reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),render:renderer?.info?.render}),
  // QA hooks: move the player, look, clear an encounter, fast-forward the mission clock.
- debug:params.has('debug')?{game:()=>game,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();},look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;},
+ debug:params.has('debug')?{game:()=>game,aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m05GroundSurface}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();},look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update();},god:()=>{game.invulnerable=1e9;},
   portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),emerge:(x,z)=>art.emerge(x,z),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
 });
