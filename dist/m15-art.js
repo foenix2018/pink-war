@@ -1,3 +1,4 @@
+import {M15_DRIVEWAYS,M15_GRAVEL_TILE,M15_ROOM_FLOORS,m15TrailSamples} from './m15-floor-spec.js';
 import {auditRenderedArchitecture} from './campaign-architecture-audit.js';
 import {spacePlan,renderM15Spaces} from './m15-spaces.js';
 import {galleryPlan,renderGallery} from './m15-gallery.js';
@@ -54,6 +55,8 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const concrete=surface('concrete'),steel=surface('steel'),asphalt=surface('road'),rock=surface('rock'),grate=surface('grate');
  function mat(n,c,r=.75,m=.1,t=null){return mats[n]=new T.MeshStandardMaterial({color:c,roughness:t?1:r,metalness:m,...(t||{}),normalScale:new T.Vector2(m>.45?.42:n==='rock'?.72:.58,m>.45?.42:n==='rock'?.72:.58)});}
  mat('concrete',0xb1b8c4,.83,.04,concrete);mat('rock',0x66717e,.98,.02,rock);mat('rockDark',0x46525b,.98,.02,rock);mat('steel',0xaab9ca,.42,.67,steel);mat('dark',0x536272,.66,.3,steel);mat('road',0xadb3be,.58,.025,asphalt);mat('grate',0x99a9ba,.65,.65,grate);mat('rust',0x835542,.84,.2,steel);mat('gold',0xc49a4e,.49,.45);mat('white',0xd2d9e1,.64);mat('paint',0xb1c6d2,.62,.05);mat('fabric',0xaaa99c,.9);mat('leaf',0x2c493e,.94);mat('leaf2',0x203e34,.95);mat('rubber',0x191c23,.9);mat('glass',0x33687e,.18,.025);mat('water',0x265575,.22,.015);mat('ceramic',0xd4e3e7,.66,0);mat('redPaint',0x7d2539,.54,.48,steel);mat('yellowPaint',0xd7a23e,.52,.30,steel);mat('copper',0x89694a,.38,.78,steel);mat('polymer',0x293d4b,.75,.07);mat('snow',0xd8e3ec,.93,0);mat('ice',0x8fb6d0,.24,.12);mat('puddle',0x435365,.18,.015);
+ mat('labFloor',0xadc2d0,.86,.025,concrete);mat('archiveFloor',0xb6aaa0,.95,.01,concrete);
+ mat('stasisFloor',0x6f879c,.9,.025,concrete);mat('reactorFloor',0x8795a1,.87,.2,steel);
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=coniferGeometry(T,{compact});geo.snowBough=coniferGeometry(T,{compact,snow:true});geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/64)+'|'+Math.floor(tmp.position.z/64)+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
@@ -87,7 +90,12 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const ring=(x,y,z,r,t,m='steel',n=64)=>{const o=mesh(new T.TorusGeometry(r,t,6,n),mats[m],x,y,z);o.rotation.x=Math.PI/2;return o;};
  // All exterior walking surfaces are the mountain heightfield itself. No platform meshes.
  // Thin, flush interior floors only, with physical walls, equipment and overhead architecture.
- for(const r of L.ROOMS){const g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/3,uv.getY(i)*r.d/3);const o=mesh(g,mats.concrete,r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';}
+ for(const r of L.ROOMS){
+  const k=M15_ROOM_FLOORS[r.id],g=new T.PlaneGeometry(r.w,r.d),uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*r.w/k.tile,uv.getY(i)*r.d/k.tile);
+  const o=mesh(g,mats[k.material],r.x,r.height+.018,r.z);o.rotation.x=-Math.PI/2;o.name=r.id+' / dalle intérieure affleurante';
+ }
+
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  for(const r of L.ROOMS){const y=r.height;if(r.id!=='pods')box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');if(r.id!=='pods')for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');for(const q of [-1,1]){tube([r.x-r.w/2+1,y+r.h-.65,r.z+q*(r.d/2-1)],[r.x+r.w/2-1,y+r.h-.65,r.z+q*(r.d/2-1)],r.id==='lab'?'blue':'warm');}const name={lab:'BLOC B2 / BIO-RECHERCHE',archives:'ARCHIVES PINK',pods:'PHASE ENFANTS',data:'CENTRE DE DONNÉES',destruct:'RÉACTEUR / CONTRÔLE'}[r.id];const sw=Math.min(r.w-3,16);for(const q of [-1,1]){box(r.x+q*sw*.40,y+r.h+.82,r.z+r.d/2+.08,.18,1.56,.21,'steel');box(r.x+q*sw*.40,y+r.h+.38,r.z+r.d/2-.24,.28,.16,.80,'dark');}box(r.x,y+r.h+.9,r.z+r.d/2+.16,sw,.20,.18,'steel');sign(name,r.x,y+r.h+.9,r.z+r.d/2+.30,sw,1.6,'#9ee9ff',{faction:'ordre',sub:r.id==='pods'?'ACCÈS SOUS AUTORISATION':'SITE DE RECHERCHE PINK'});}
  // Opaque structural walls match the original full-height collision volumes.
@@ -266,17 +274,37 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Snow accumulation responds to height and slope; paths remain darker and readable.
  for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),mount=distantRelief(x,z);
   const slope=Math.hypot(L.groundSample(x+1,z)-L.groundSample(x-1,z),L.groundSample(x,z+1)-L.groundSample(x,z-1))*.5;
-  verts.push(x,y+mount,z);uvs.push(x/8,z/8);colors.push(...mountainTint(x,z,y+mount,L.inside(x,z),slope));}
+  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);colors.push(...mountainTint(x,z,y+mount,L.inside(x,z),slope));}
 
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
  // Winding road markings and compacted gravel follow the actual terrain triangles.
- function trail(points,width,mat){const p=[],u=[],ix=[];let count=0,dist=0;for(let k=1;k<points.length;k++){const a=points[k-1],b=points[k],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),n=Math.ceil(len/.75);for(let j=0;j<=n;j++){const t=j/n,x=a[0]+dx*t,z=a[1]+dz*t;for(const q of [-1,1]){const xx=x+q*width*.5*dz/len,zz=z-q*width*.5*dx/len;p.push(xx,L.groundSample(xx,zz)+.045,zz);u.push((q+1)/2,(dist+t*len)/5);}if(j>0){const v=count*2;ix.push(v-2,v-1,v,v-1,v+1,v);}count++;}dist+=len;}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const m=mat.clone();m.side=T.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-1;const o=mesh(g,m,0,0,0);o.name='Chemin / sol compacté';}
+ function trail(points,width,mat,tile){
+  const pos=[],uv=[],idx=[],ribbon=m15TrailSamples(points,L.groundSample);
+  for(const [i,r] of ribbon.entries()){
+   for(const q of [-1,1]){
+    const x=r.x+q*width*.5*r.nx,z=r.z+q*width*.5*r.nz;
+    pos.push(x,L.groundSample(x,z)+.045,z);uv.push(q*width*.5/tile,r.along/tile);
+   }
+   if(i){const v=i*2;idx.push(v-2,v-1,v,v-1,v+1,v);}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  mat.side=T.DoubleSide;mat.polygonOffset=true;mat.polygonOffsetFactor=-1;
+  const o=mesh(g,mat,0,0,0);o.name='Chemin / sol compacté';
+ }
+
  const routeMat=mats.road.clone();routeMat.color.setHex(0xb4bdc4);routeMat.roughness=.92;routeMat.normalScale.set(.36,.36);
- const scanMaterials=loadM15Scans(T,{concrete:[mats.concrete],road:[mats.road,routeMat],rust:[mats.rust],steel:[mats.steel,mats.dark],grate:[mats.grate],ceramic:[mats.ceramic],paint:[mats.paint,mats.redPaint,mats.yellowPaint]},{compact});
- for(const r of L.EXPLORATION)trail(r.points,2.7,routeMat);
- trail([[-110,131],[-110,92],[-110,69],[-110,47],[-110,25],[-110,-1],[-110,-22]],5.5,routeMat);
- trail([[125,-25],[125,-1],[125,54],[125,79]],5,routeMat);
+ const trailMat=mats.rock.clone();trailMat.color.setHex(0xb4a79a);trailMat.roughness=.96;
+ const scanMaterials=loadM15Scans(T,{
+  concrete:[mats.concrete,mats.archiveFloor],road:[mats.road,routeMat],rust:[mats.rust],
+  steel:[mats.steel,mats.dark,mats.reactorFloor],grate:[mats.grate],
+  ceramic:[mats.ceramic,mats.labFloor,mats.stasisFloor],paint:[mats.paint,mats.redPaint,mats.yellowPaint],
+  mountain:[groundMat],gravel:[trailMat]
+ },{compact});
+ for(const r of L.EXPLORATION)trail(r.points,2.7,trailMat,M15_GRAVEL_TILE);
+ for(const d of M15_DRIVEWAYS)trail(d.points,d.width,routeMat,2.8);
+
  // Rock vault over the four-child hall: faceted geological shell, open at the front and at side passages.
  const caveR=30,caveX=-25,caveY=26,caveZ=-111;const caveP=[],caveUV=[],caveI=[],rings=10,sides=28;
  for(let j=0;j<=rings;j++){const z=caveZ-18+j*3.9;for(let i=0;i<=sides;i++){const a=.36+(Math.PI-.72)*i/sides,rough=1+.06*Math.sin(i*2.7+j*1.8)+.035*Math.cos(i*5.1-j*.8),x=caveX+caveR*Math.cos(a)*rough,y=caveY+1+25*Math.sin(a)*rough;caveP.push(x,y,z);caveUV.push(i*.3,j*.5);}}
@@ -328,7 +356,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it.station?{...it,...it.station}:it,{chapter:15,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.OBJECTIVE_STATIONS){const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:15,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0;
@@ -341,5 +369,5 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
   v.podLight.intensity=v.open?2+rf.pulse*9:16+rf.pulse*7;
  }
- reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({revision:'m15-art-v8-reactor-furnishing',rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({revision:'m15-art-v8-reactor-furnishing',rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

@@ -1,3 +1,4 @@
+import {m15GroundSound} from './m15-floor-spec.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 // M15 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m15-pink',PLAN={chapter:15,title:'Les quatre enfants'},Y=8,START={x:-110,z:128,y:8,yaw:0};
@@ -35,7 +36,7 @@ export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
 function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
-export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z)}]:[];}
+export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)}]:[];}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const s=walkSurfaces(x,z)[0];return s?s.height:-65;};return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
@@ -81,6 +82,13 @@ const defs=[
 const investigationSide={'lab-scan':-1,'archive-copy':-1,'archive-decode':1,upload:1};
 export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
 export const RESEARCH_STATIONS=INTERACTIONS.filter(p=>p.station).map(p=>({id:p.id+'-station',kind:'research-station',x:p.station.x,z:p.station.z,y:p.station.y,hx:.34,hz:.34,height:1.55,navPad:.08}));
+const fieldShoulder={archives:[1.34,1.34],pods:[1.34,1.34],data:[1.34,1.34],arena:[-1.52,.63],extract:[1.52,.63]};
+export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ if(it.station)return {...it,...it.station};
+ const [dx,dz]=fieldShoulder[it.id]??[1.65,0],x=it.x+dx,z=it.z+dz;
+ return {...it,x,z,y:groundSample(x,z),yaw:Math.atan2(-dx,-dz)};
+});
+export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station).map(s=>({id:'m15-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Laboratoire évacué',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:35,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
 export const EXPLORATION_LOGS=[
