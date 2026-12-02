@@ -18,7 +18,8 @@ La campagne 01–20, la Planque AEGIS et le stand de tir sont tous dans le péri
 - **M11 :** revue logicielle terminée. Consoles, ciel, sols, ambiances et parcours inspectés ; contrôle sur iPhone/Quest physiques reste à faire. Voir [journal M11](M11_TRAVERSEE_REVUE_20261202.md).
 - **M12 :** revue logicielle terminée. Dix secteurs, douze objectifs, reprise et marche réelle vérifiés ; rendu du dôme vérifié en WebGPU logiciel. Contrôles sur appareils physiques en attente.
 - **M13 :** revue logicielle terminée. Onze zones, 22 objectifs, 91 passages et architecture rendue contrôlés. Appareils physiques en attente.
-- **M14–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
+- **M14 :** revue logicielle terminée. Sols, accès PINK, 138 parois, 22 objectifs, 61 passages et reprise à l’ascenseur contrôlés. Appareils physiques en attente.
+- **M15–M20 :** en attente de revue complète, même quand un passage de modélisation antérieur existe.
 - **Planque :** premier lot de sols, éclairage et gestes tactiles vérifié dans le jeu. **Stand de tir :** premier lot de dalle, éclairage et HUD paysage vérifié dans le jeu. Revue intégrale et tests physiques reportés. Voir les journaux liés dans le dossier.
 
 - **Planque, deuxième lot :** quai logistique modélisé et sol dégagé ; pause, restitution de tenue et navigation éprouvées en iPhone émulé.
