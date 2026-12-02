@@ -272,8 +272,72 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'barrier': {const p=createFunctionalProp(T,'security-barricade',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
       case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
-      case 'booth': {const p=createFunctionalProp(T,'booth',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
-      case 'bay-dock': box(M.concreteDark, x1, x2, 0, h, z1, z2); piece(M.yellow, o.x, h, z1 + .1, w, .02, .2); for (let x = x1 + 4; x < x2; x += 8) { piece(M.dark, x, h, z2 - .3, 3, 4, .2); piece(M.ledWhite, x, h + 4.2, z2 - .4, 2, .08, .2); } break;
+      case 'booth': {
+        // Badge inspection cabin: glass at eye level, a transaction hatch facing the badge station.
+        const sill=1.02, header=2.28, jamb=.12, roof=h-.22;
+        piece(M.concreteDark,o.x,0,o.z,w,.13,d);
+        piece(M.concreteDark,o.x,.13,o.z,w-.16,.13,d-.16);
+        for(const x of [x1+jamb,x2-jamb])for(const z of [z1+jamb,z2-jamb]){
+          piece(M.steel,x,.13,z,2*jamb,roof-.13,2*jamb);
+          piece(M.graphite,x,.13,z,.30,.15,.29);
+        }
+        for(const z of [z1+.1,z2-.1]){
+          piece(M.panel,o.x,.26,z,w-.25,sill-.26,.14);
+          piece(M.graphite,o.x,header,z,w-.24,roof-header,.30);
+          piece(M.steel,o.x,sill-.04,z,w-.18,.12,.32);
+          piece(M.steel,o.x,header-.07,z,w-.18,.11,.17);
+          const north=z<o.z;
+          for(const k of [-1,0,1]){
+            const x=o.x+k*1.50;
+            const bottom=north&&k===0?1.50:sill+.08;
+            piece(M.glass,x,bottom,z,1.42,header-.07-bottom,.035);
+          }
+          for(const x of [o.x-.75,o.x+.75])piece(M.steel,x,sill,z,.075,header-sill,.18);
+        }
+        for(const x of [x1+.1,x2-.1]){
+          piece(M.panel,x,.26,o.z,.16,roof-.26,d-.24);
+          piece(M.graphite,x,sill+.13,o.z,.17,.76,1.74);
+          piece(M.glass,x,sill+.20,o.z,.19,.61,1.60);
+        }
+        // Side access door, counter hatch, speaker grille, gutters and weatherproof fixture.
+        piece(M.graphite,x2-.015,.23,o.z+1.10,.035,2.06,1.04);
+        piece(M.steel,x2-.023,1.01,o.z+.80,.065,.09,.16);
+        piece(M.steel,o.x,sill-.02,z1+.18,1.57,.12,.36);
+        piece(M.graphite,o.x+.96,1.24,z1+.023,.20,.23,.09);
+        for(let i=0;i<5;i++)piece(M.steel,o.x+.96,1.265+i*.032,z1+.015,.13,.012,.08);
+        piece(M.dark,o.x,roof,o.z,w,.20,d);
+        for(const z of [z1+.08,z2-.08])piece(M.steel,o.x,h-.12,z,w,.09,.16);
+        piece(M.graphite,o.x,header+.01,z1+.19,1.60,.14,.32);
+        piece(M.ledWhite,o.x,header-.02,z1+.19,1.43,.04,.16);
+        break;}
+      case 'bay-dock': {
+        // Receiving apron with articulated loading gates and bumpers, not freestanding slabs.
+        box(M.concreteDark,x1,x2,0,h,z1,z2);
+        piece(M.yellow,o.x,h-.025,z1+.10,w,.027,.20);
+        const bays=Math.floor(w/8), span=w/bays, back=z2-.28, front=z1+.20;
+        for(let i=0;i<bays;i++){
+          const x=x1+(i+.5)*span, opening=3.45;
+          piece(M.plate,x,h,back,opening,3.54,.14);
+          for(let slat=0;slat<(low?7:13);slat++){
+            const rowH=3.54/(low?7:13);
+            piece(M.steel,x,h+slat*rowH+rowH*.20,back-.08,opening-.08,.035,.075);
+          }
+          for(const sign of [-1,1]){
+            const side=x+sign*(opening/2+.18);
+            piece(M.graphite,side,h-.10,back,.31,3.96,.29);
+            piece(M.steel,side,h+.02,front,.20,3.76,.24);
+            piece(M.graphite,side,h-.02,front,.38,.16,.40);
+            piece(M.dark,x+sign*1.28,h-.61,z1+.04,.29,.55,.13);
+            piece(M.yellow,side,h+.25,front,.23,.59,.27);
+          }
+          piece(M.graphite,x,h+3.68,o.z,opening+.66,.29,d-.24);
+          piece(M.panel,x,h+3.97,o.z,opening+.70,.12,d-.19);
+          piece(M.steel,x,h+3.75,front,opening+.56,.16,.23);
+          piece(M.ledWhite,x,h+3.70,front+.18,1.44,.055,.16);
+          piece(M.dark,x,h-.025,z1+.67,2.96,.026,1.20);
+          for(const sign of [-1,1])piece(M.yellow,x+sign*1.55,h-.020,z1+.61,.075,.025,1.02);
+        }
+        break;}
       case 'assembly': {
         // Roller conveyor, service legs, cross braces and drive motors; within original hull.
         for(const z of [z1+.16,z2-.16]){
@@ -459,15 +523,23 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.wayfinding('ATELIERS JANUS', { sub: 'ASSEMBLAGE · MAINTENANCE', jp: '工房', picto: 'bolt', arrow: 0, color: '#ffc23a', w: 3.4, h: .8, x: -5.3, y: 6, z: 60, yaw: Math.PI / 2 });
     signs.wayfinding('ASCENSEUR DE SERVICE', { sub: 'SORTIE DU COMPLEXE', jp: '昇降機', picto: 'arrow', arrow: Math.PI, color: '#ff8ad0', w: 3.4, h: .8, x: 76.3, y: 5, z: -30, yaw: Math.PI / 2 });
     signs.hazard('ZONE CONTRÔLÉE', { sub: 'BADGE OBLIGATOIRE', picto: 'eye', w: 1.6, h: .8, x: 12, y: 2.6, z: 66.1, yaw: 0 });
+    signs.mounted(['CONTRÔLE JANUS','BADGES · MANIFESTE'], {color:'#ffc890',color2:'#f3f5f9',w:2.55,h:.37,x:12,y:2.60,z:61.96,yaw:Math.PI});
+    for(const [i,x] of [30-60*2/7,30-60/7,30,30+60/7,30+60*2/7].entries()){
+      signs.mounted(['QUAI '+String(i+2).padStart(2,'0')], {color:'#ffc890',w:1.55,h:.26,x,y:5.27,z:94.71,yaw:Math.PI});
+    }
     signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
   }
   // ---------- Light pool ----------
-  const sources = [];
+  const sources = [
+    {x:12,y:2.55,z:61.94,color:new T.Color(0xffdfb8),intensity:19,range:9,fixture:false},
+    ...Array.from({length:7},(_,i)=>({x:(i+.5)*60/7,y:5.21,z:94.83,color:new T.Color(0xffd5a5),intensity:24,range:10,fixture:false}))
+  ];
   for (const a of AREAS) if (a.roof) for (let x = a.x1 + 6; x < a.x2; x += 12) for (let z = a.z1 + 6; z < a.z2; z += 12) sources.push({ indoor: true, x, y: a.roof - .4, z, color: new T.Color(a.id === 'archives' || a.id === 'centre' ? 0x9fd0ff : a.id === 'securite' ? 0xff8a9a : 0xffd8c0), intensity: 26, range: 22 });
   for (const [x, z] of [[-35, 92], [-15, 76], [10, 92], [30, 56], [56, 92], [80, 66], [92, 50], [84, -50], [94, -62], [-12, 50]]) sources.push({ x, y: 9, z, color: new T.Color(0xffb070), intensity: 30, range: 26 });
   function buildFixtures() {
     const indoor=[],outdoor=[];
     for(const s of sources){
+      if(s.fixture===false)continue;
       if(!s.indoor){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
       (s.indoor?indoor:outdoor).push({position:[s.x,s.y+.10,s.z],size:s.indoor?[1,.25,1]:[1.3,.24,.55],color:s.color});
     }

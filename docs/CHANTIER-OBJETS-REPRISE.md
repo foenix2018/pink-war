@@ -63,3 +63,9 @@ Lot candidat `work/m08-entree-janus-20261202` : la clôture ouest de l’entrée
 Validation : 40 tests ciblés M08, acoustique et collisions passent. Captures Chromium WebGL de la vraie mission : GHJU, FPS, qualité basse, 1140 × 705, point (-39, 86), orientation π/2, lampe allumée, aucune erreur JavaScript. Compteurs de scène au même cadrage : 160 appels avant et après, +718 triangles. Suite générale sur le dépôt de départ : 1 628 réussites, 73 échecs préexistants. Pas de test sur iPhone/Quest physiques ni de mise en production de ce lot.
 
 Prochain lot M08 : quai de livraison, cohérence des postes de contrôle et des accès, puis validation sur profil mobile.
+
+### M08 — Quai de livraison
+
+Base : `26deb3e`. Guérite de contrôle avec soubassement, ossature, vitrage, guichet, interphone et porte de service. Sept axes de chargement structurés avec rideaux à lames, portiques, butoirs et luminaires. Les sources lumineuses restent dans le pool existant. Les positions des interactions de badge et du manifeste, ainsi que tous les colliders, sont conservés.
+
+Deux comparatifs réels WebGL bas, GHJU/FPS, 1140 × 705 : guérite (18, 54) et chargement (31, 83), sans erreur JavaScript. Appels de rendu capturés : 221 → 234 à la guérite, 112 → 126 au quai. Ne pas extrapoler ces chiffres à un iPhone ou à Quest. Aucun déploiement de ce lot en production.
