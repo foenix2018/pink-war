@@ -1,3 +1,4 @@
+import {renderLiftAtrium} from './m14-lift-atrium.js';
 import {M14_FLOORS,m14FloorRect,m14Surface} from './m14-floor-spec.js';
 import {loadM15Scans} from './m15-scan-materials.js';
 import {auditRenderedArchitecture} from './campaign-architecture-audit.js';
@@ -167,8 +168,9 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const rings=[];for(const [yy,rr] of [[28,17],[73,22],[117,29],[151,41],[160,62]]){ring(sx,yy,sz,rr,.32,'steel');const g=ring(sx,yy+.42,sz,rr,.14,'pink');rings.push(g);for(let j=0;j<24;j++){const a=j*Math.PI/12;box(sx+rr*Math.cos(a),yy,sz+rr*Math.sin(a),.45,.55,.45,'steel');}}
  sign('ORDRE',sx,64,sz+13.3,18,7,'#ff347f',{faction:'ordre',sub:'TOUR DE CONVERGENCE'});
  // Central lift cabin: two open landings and an animated cage between them.
- const lift=new T.Group();lift.name='Ascenseur central / cage';lift.position.set(35,44,-125);root.add(lift);
- for(const q of [-1,1])for(const k of [-1,1]){box(35+q*12,56,-125+k*10,.7,31,.7,'steel');const o=new T.Mesh(geo.box,mats.steel);o.position.set(q*4,2.5,k*4);o.scale.set(.12,5,.12);lift.add(o);}
+ const lift=new T.Group();lift.name='Ascenseur central / cage';lift.position.set(35,44,-125);lift.rotation.y=Math.PI/2;root.add(lift);
+ const atrium=renderLiftAtrium(T,{root,mats,geo,inst,box,cyl,beam,sign,light,compact});
+ for(const q of [-1,1])for(const k of [-1,1]){const o=new T.Mesh(geo.box,mats.steel);o.position.set(q*4,2.5,k*4);o.scale.set(.12,5,.12);lift.add(o);}
  // Moving cabin hardware remains on the original 8m deck. Leave both access
  // faces clear; rails and mechanisms follow the original animation.
  const cabinGroups=new Map();
@@ -178,12 +180,12 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
   parts.forEach((p,i)=>{pose.position.set(p.x,p.y,p.z);pose.scale.set(p.w,p.h,p.d);pose.updateMatrix();o.setMatrixAt(i,pose.matrix);});
   o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;lift.add(o);
  }
- // Fixed guide rails with mounting brackets; no additional collider.
+ // Fixed guide rails sit outside the west/east walking lane.
  for(const q of [-1,1]){
-  box(35+q*4.22,57,-125,.14,30,.19,'steel');
-  for(let y=44;y<=70;y+=4)box(35+q*4.36,y,-125,.36,.15,.36,'dark');
+  box(35,57,-125+q*4.22,.19,30,.14,'steel');
+  for(let y=44;y<=70;y+=4)box(35,y,-125+q*4.36,.36,.15,.36,'dark');
  }
- const lp=new T.Mesh(new T.BoxGeometry(8,.3,8),mats.grate);lp.position.y=-.15;lift.add(lp);const lc=new T.Mesh(new T.BoxGeometry(8,.22,8),mats.dark);lc.position.y=5;lift.add(lc);sign('ASCENSEUR CENTRAL',35,49,-135,9,1.3,'#90deff',{faction:'ordre'});sign('PALIER 05',35,73,-135,9,1.3,'#90deff',{faction:'ordre'});
+ const lp=new T.Mesh(new T.BoxGeometry(8,.3,8),mats.grate);lp.position.y=-.15;lift.add(lp);const lc=new T.Mesh(new T.BoxGeometry(8,.22,8),mats.dark);lc.position.y=5;lift.add(lc);
  // Brain chamber / holographic core, segmented gantry and cooling circuits.
  const bx=105,bz=-134,by=68;box(bx,by+.4,bz,11,.8,8,'dark');ring(bx,by+1.1,bz,3.3,.25,'steel');
  const brain=new T.Group();brain.position.set(bx,by+4.8,bz);root.add(brain);const bm=new T.MeshBasicMaterial({color:0xff49a9,wireframe:true,toneMapped:false});for(const q of [-1,1]){let o=new T.Mesh(new T.IcosahedronGeometry(2.0,2),bm);o.position.x=q*1.05;o.scale.set(.82,1,1.18);brain.add(o);}for(let j=0;j<4;j++){const a=j*Math.PI/4,o=new T.Mesh(new T.TorusGeometry(3.1,.05,6,48),mats.pink);o.rotation.set(a,a*.6,0);brain.add(o);}
@@ -214,5 +216,5 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:8,z:107}});let liftTarget=44;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='lift')liftTarget=val?68:44;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);brain.rotation.y=t*.28;lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-art-spaces-v1',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){scanMaterials.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);brain.rotation.y=t*.28;lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-atrium-v1',atrium,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){scanMaterials.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

@@ -62,3 +62,15 @@ test('M14 material surfaces do not double cover the metre of bridge overlapping 
   assert.ok(x<=0||z<=0,a.id+' '+b.id);
  }
 });
+
+test('both glass-sided landings have open approaches and physical edge bays',()=>{
+ const obs=L.buildCollisions();
+ const sides=obs.filter(c=>c.kind==='verrière de la cage');
+ assert.equal(sides.length,2);
+ assert.equal(obs.filter(c=>c.kind==='glissière de cabine').length,2);
+ assert.equal(obs.filter(c=>c.kind==='pied moulé').length,8);
+ for(const y of [44,68])for(const x of [25.7,30,35,40,44.3]){
+  assert.ok(sides.every(c=>y>=c.y&&y<c.y+c.height&&Math.abs(x-c.x)<=c.hx));
+  assert.ok(sides.every(c=>Math.abs(-125-c.z)>c.hz+4.5));
+ }
+});

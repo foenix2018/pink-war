@@ -11,3 +11,5 @@ La jonction entre la passerelle supérieure et PINK avait un mètre de chevauche
 Le local PINK de supervision est accessible à pied au niveau 68 m. Son rack conserve le volume existant et reçoit une façade d’état et une lumière locale : comparatif à la porte avec la même caméra. Les 138 parois opaques attendues et les pièces équipées sont présentes dans le rendu ; les deux paliers réservés à l’ascenseur restent volontairement libres.
 
 Les 61 points du déplacement guidé passent avec la physique du moteur, hors transfert vertical intentionnel. En jeu sur profil iPhone émulé paysage, les 22 objectifs passent, dont transfert de 44 à 68 m et reprise sauvegardée au palier supérieur. Rotation et saut sans tir vérifiés. Treize vues de secteurs et contrôle ciblé de l’accès PINK. Aucun test sur appareils physiques ni approbation automatique du contrôle de publication.
+
+Refonte suivante : [l’atrium de l’ascenseur](M14_ATRIUM_ASCENSEUR_2026-12-03.md).
