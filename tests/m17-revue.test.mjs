@@ -1,3 +1,4 @@
+import {footprintContains} from '../dist/world-collision.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../dist/m17-layout.js';
@@ -45,4 +46,13 @@ test('M17 material classification and trail mesh follow actual surface',()=>{
   const n=trailSamples(r.points,L.groundSample);
   assert.ok(n.every((s,i)=>s.y===L.groundSample(s.x,s.z)&&(!i||s.along>n[i-1].along)));
  }
+});
+
+test('the wagon body is solid and runs alongside, rather than across, the ravine route',async()=>{
+ const {FREIGHT_CAR}=await import('../dist/m17-freight-yard.js');
+ const o=cols.find(o=>o.kind==='wagon de fret');
+ assert.ok(o&&o.x===FREIGHT_CAR.x&&o.z===FREIGHT_CAR.z&&o.height>4);
+ assert.equal(footprintContains(o,o.x,o.z),true);
+ for(let z=-134;z<=-113;z+=.2)assert.equal(footprintContains(o,10,z,.39),false);
+ assert.equal(footprintContains(o,10,-115,.39),false);
 });

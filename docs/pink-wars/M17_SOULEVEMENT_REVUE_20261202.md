@@ -11,3 +11,5 @@ Les postes AEGIS et HELIX ont des structures à montants, nervures obliques et c
 - Dix vues de secteurs en jeu en WebGL, 108 parois opaques présentes et pas de mobilier attendu manquant. Dix jeux de cartes PBR, 30 fichiers chargés sans erreur. Mode drone vérifié avec la télémétrie, le sélecteur de secteurs et l'affichage des collisions.
 - La place AEGIS a aussi été rendue en WebGPU logiciel sans erreur, avec la même vérification de parois et de matériaux.
 - Comparaison aux mêmes caméras en jeu, qualité basse. Appareils physiques non testés et contrôle de publication inchangé.
+
+Refonte suivante : [la gare de fret](M17_GARE_FRET_2026-12-03.md).
