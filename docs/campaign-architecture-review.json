@@ -151,7 +151,9 @@
       "state": "zone-audit-pending",
       "evidence": [
         "docs/pink-wars/M12_NUIT_ORDRE_SEUILS_ET_NOYAU_2026-12-03.md",
-        "tests/m12-refuge-plates.test.mjs"
+        "tests/m12-refuge-plates.test.mjs",
+        "docs/pink-wars/M12_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m12-refuge-depth.test.mjs"
       ],
       "reviewer": null
     },

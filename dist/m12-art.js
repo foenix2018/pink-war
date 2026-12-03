@@ -1,3 +1,4 @@
+import {SNOW_FIELD_SKY,refugeRidgeGeometry,paintRefugeDepth} from './m12-refuge-depth.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {RESONANCE_HEADER,REFUGE_GATE_PLATES,refugeFacadePlates,refugeCoreCeiling} from './m12-refuge-plates.js';
 import {renderResonanceBays} from './m12-resonance-bays.js';
@@ -11,6 +12,21 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const low=quality==='low',compact=low||mobile,root=new T.Group();root.name='M12 — Refuge AEGIS';scene.add(root);
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
  scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0035);
+ let photoSky=false, skyMap=null, skyDome=null, disposed=false;
+ const skyTask=new T.TextureLoader().loadAsync(new URL(SNOW_FIELD_SKY,import.meta.url).href).then(tex=>{
+  if(disposed){tex.dispose();return;}
+  photoSky=true;skyMap=tex;tex.colorSpace=T.SRGBColorSpace;
+  if(webgpu){
+   const g=new T.SphereGeometry(1600,32,16), uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+   skyDome=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
+   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.52;scene.add(skyDome);
+  }else{
+   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.52;
+  }
+ }).catch(()=>{});
+ const ridge=new T.Mesh(refugeRidgeGeometry(T,{low:compact}),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false}));
+ ridge.name='AEGIS / deux crêtes de l’arrière-pays';ridge.userData.noWorldShadow=true;root.add(ridge);
  const sun=new T.DirectionalLight(0x8caef8,1.65);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0xa3c7ff,0x4f3b3c,1.15));
  let seed=212;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
@@ -276,18 +292,19 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [x,z,y,w,d,h] of L.BUILDINGS){for(let j=0;j<Math.ceil(w/2.5);j++){const xx=x-w/2+.7+j*2.5;if(xx>=x+w/2-.35)continue;box(xx,y+.32,z+d/2+.13,.07,.45,.09,'steel');box(xx,y+h-.24,z+d/2+.14,.14,.18,.13,'steel');}for(let j=0;j<Math.floor(h/2.5);j++){box(x,y+1.9+j*2.5,z+d/2+.08,w-.1,.065,.1,'dark');}for(let j=0;j<4;j++)box(x+w*.28,y+h+.9+j*.08,z,1.3,.035,1.7,'dark');}
  for(const p of refugeFacadePlates(L.BUILDINGS))fixed(p);
  const foam=[];for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){for(let j=0;j<(compact?3:6);j++){const o=new T.Sprite(new T.SpriteMaterial({map:smokeTex,color:0xc0e0e8,transparent:true,opacity:.55,depthWrite:false}));o.position.set(x+(rnd()-.5)*w,-24,z+4+rnd()*2);o.scale.set(w*.8,3,1);root.add(o);foam.push({o,x,z,w,phase:rnd()*6});}}
+ const refugeDepth=paintRefugeDepth({box,inst,beam},{compact});
  let batchCount=0,total=0;for(const [key,list] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],list.length);list.forEach((matrix,i)=>o.setMatrixAt(i,matrix));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.castShadow=!low&&g!=='leaf'&&g!=='needles';o.receiveShadow=true;root.add(o);batchCount++;total+=list.length;}
  // Rain uses one instanced batch, can be omitted on low quality.
  let rain=null;if(!low){const count=compact?180:360,geom=new T.BoxGeometry(.013, .48,.013),mat=new T.MeshBasicMaterial({color:0xb0cfff,transparent:true,opacity:.20,depthWrite:false});rain=new T.InstancedMesh(geom,mat,count);rain.frustumCulled=false;root.add(rain);}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:4,z:75}});
- const ready=Promise.all([partner.ready,...scanReadiness]).then(()=>({batchCount,total}));
+ const ready=Promise.all([partner.ready,skyTask,...scanReadiness]).then(()=>({batchCount,total}));
  let resonance=false;function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.station.setState(val,p.active);}if(gens.has(id))gens.get(id).material.color.setHex(val?0x50cfff:0x214b60);if(id==='relais'&&radio)radio.material.color.setHex(val?0x252b38:0xff278c);}
  function setResonance(active){resonance=!!active;resonanceBays.setActive(resonance);shieldDome.visible=orbA.visible=orbB.visible=resonance;
   domeLensMat.color.setHex(resonance?0x9bdcff:0x416579);projectionLight.intensity=resonance?32:0;
  }
- return {root,sun,ready,partner,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance,setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){wt.offset.y=-t*.55;updateLights(t,player);for(const f of foam){let q=(Math.sin(t*1.4+f.phase)+1)*.5;f.o.position.y=-24+q*1.8;f.o.material.opacity=.25+q*.23;f.o.scale.set(f.w*(.7+q*.3),2.3+q*1.6,1);}for(let i=0;i<beacons.length;i++)beacons[i].visible=Math.sin(t*4+i*.5)>.05;for(let i=0;i<fires.length;i++){const f=fires[i];f.l.intensity=42+Math.sin(t*13+i)*16;f.group.children.forEach((o,j)=>{o.scale.y=.8+.3*Math.sin(t*9+j*1.9);o.rotation.z=.12*Math.sin(t*6+j);});f.smoke.forEach((o,j)=>{let q=(t*.8+j*.8)%7;o.position.set(f.x+q*.22,f.y+2+q,f.z+q*.14);o.scale.set(3+q*.7,3+q*.7,1);o.material.opacity=.5*(1-q/7);});}
+ return {root,sun,ready,partner,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance,setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(skyDome&&camera)camera.getWorldPosition(skyDome.position);wt.offset.y=-t*.55;updateLights(t,player);for(const f of foam){let q=(Math.sin(t*1.4+f.phase)+1)*.5;f.o.position.y=-24+q*1.8;f.o.material.opacity=.25+q*.23;f.o.scale.set(f.w*(.7+q*.3),2.3+q*1.6,1);}for(let i=0;i<beacons.length;i++)beacons[i].visible=Math.sin(t*4+i*.5)>.05;for(let i=0;i<fires.length;i++){const f=fires[i];f.l.intensity=42+Math.sin(t*13+i)*16;f.group.children.forEach((o,j)=>{o.scale.y=.8+.3*Math.sin(t*9+j*1.9);o.rotation.z=.12*Math.sin(t*6+j);});f.smoke.forEach((o,j)=>{let q=(t*.8+j*.8)%7;o.position.set(f.x+q*.22,f.y+2+q,f.z+q*.14);o.scale.set(3+q*.7,3+q*.7,1);o.material.opacity=.5*(1-q/7);});}
  if(resonance){let active=L.INTERACTIONS.find(i=>markers.get(i.id)?.active),x=active?.id==='assaut'&&player?player.x:5,z=active?.id==='assaut'&&player?player.z:-44,y=active?.id==='assaut'&&player?player.elevation:16;shieldDome.position.set(x,y,z);shieldDome.material.opacity=.12+.05*Math.sin(t*3);orbA.position.set(x+Math.cos(t*1.8)*1.6,y+2.25,z+Math.sin(t*1.8)*1.6);orbB.position.set(x-Math.cos(t*1.8)*1.6,y+2.25,z-Math.sin(t*1.8)*1.6);civil.forEach((o,i)=>o.position.set(x-1.8+i*1.5,y,z-2.5));}
  if(rain&&player){for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);tmp.scale.set(1,1,1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
  partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({revision:'m12-art-v5',resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:gens.size,waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance}),dispose(){partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ },stats:()=>({revision:'m12-art-v5',photoSky,skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:gens.size,waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance}),dispose(){if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }
