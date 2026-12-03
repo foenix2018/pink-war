@@ -55,6 +55,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serviceRooms, grounds:{...world.terrain.userData.groundMaterials}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return { serviceRooms, grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

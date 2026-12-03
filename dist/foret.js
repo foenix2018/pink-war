@@ -3,6 +3,8 @@ import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {M07_CENTRE_PLATES,M07_LISIERE,M07_AEGIS_PLATES} from './m07-route-plates.js';
+import {caveRockBand,caveRoofRelief,m07RelayCableSpans} from './m07-cave-finish.js';
+import {m07ArchProfile,m07ArchWedge,m07ExitPlate,M07_WALK_FINISH,m07PlantInPaving} from './m07-masonry.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -470,7 +472,7 @@ function waterfall(scene, quality, webgpu) {
     }
   };
 }
-function ruins(scene, colliders) {
+function ruins(scene, colliders,quality) {
   const tex = stoneTexture(); tex.wrapS = tex.wrapT = T.RepeatWrapping;
   const stone = new T.MeshStandardMaterial({ map: tex, color: 0xb9b3a2, roughness: .92 }), moss = new T.MeshStandardMaterial({ color: 0x4d6a30, roughness: 1 });
   const group = new T.Group(); group.name = 'ruines'; scene.add(group);
@@ -513,12 +515,23 @@ function ruins(scene, colliders) {
       const g = terrainHeight(x, z); block(1.6, top - g + 1, 2.2, x, z, g - .6, ry);
       if (i < a.piers && i !== a.gap - 1) {
         const cx = x + ux * span / 2, cz = z + uz * span / 2;
-        const arch = new T.Mesh(new T.TorusGeometry(3.45, .55, 6, 14, Math.PI), stone); arch.position.set(cx, top - .4, cz); arch.rotation.y = ry; arch.scale.set(span / 8.5, .85, 2); arch.castShadow = true; group.add(arch);
+        // The keys abut the underside of the deck; extrados never rises above its crown.
+        const p=m07ArchProfile(span,top),n=11;
+        for(let k=0;k<n;k++){
+          const points=m07ArchWedge(p,k,n), shape=new T.Shape();
+          points.forEach(([x,y],j)=>j?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+          const g=new T.ExtrudeGeometry(shape,{depth:p.depth,bevelEnabled:false,curveSegments:2});g.translate(0,0,-p.depth/2);
+          const m=new T.Mesh(g,stone);m.position.set(cx,p.base,cz);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;group.add(m);
+        }
         block(span, 1.3, 2.4, cx, cz, top, ry);
       }
     }
     if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [ox, oz, s] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]]) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox,stone,true); b.rotation.z = .4; } }
   }
+  const way=m07ExitPlate(AQUEDUCTS[1]);
+  const sign=createMapInfoPanel(T,{title:'EXTRACTION',subtitle:'ACCÈS RIVIÈRE',sector:'FORÊT DES SOURCES',arrow:way.arrow,
+    width:way.w,height:way.h,accent:'#ecd49b',style:'physical',wear:.70,low:quality==='low'});
+  sign.position.set(way.x,terrainHeight(way.x,way.z)+1.62,way.z);sign.rotation.y=way.yaw;scene.add(sign);
   // Moss caps.
   for (const m of [...group.children]) if (m.geometry?.type === 'BoxGeometry' && m.scale.y > 0) { const cap = new T.Mesh(new T.BoxGeometry(m.geometry.parameters.width + .1, .12, m.geometry.parameters.depth + .1), moss); cap.position.copy(m.position); cap.position.y += m.geometry.parameters.height / 2; cap.rotation.copy(m.rotation); group.add(cap); }
   // One draw call per material instead of one per stone.
@@ -553,19 +566,28 @@ function medicalCentre(scene, colliders, quality='balanced') {
   scan(exteriorFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
   scan(courtFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
   scan(drainage,'./assets/ligne9/l9-rusty_metal_grid_diff_512.jpg');
-  function skin(mat,x1,x2,z1,z2,y,tile=2.6){
-    const w=x2-x1,d=z2-z1,g=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),uv=g.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile+x1/tile,uv.getY(i)*d/tile+z1/tile);
-    const m=new T.Mesh(g,mat);m.position.set((x1+x2)/2,y,(z1+z2)/2);m.receiveShadow=true;parts.push(m);
+  // Every surface is a finish on the authored grade, not a floating platform.
+  function skin(mat,x1,x2,z1,z2,lift,tile=2.6){
+    const w=x2-x1,d=z2-z1,g=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/1.1)),Math.max(1,Math.ceil(d/1.1))).rotateX(-Math.PI/2);
+    const uv=g.attributes.uv, pos=g.attributes.position;
+    for(let i=0;i<uv.count;i++){
+      const x=x1+w*uv.getX(i),z=z2-d*uv.getY(i);
+      pos.setY(i,terrainHeight(x,z)+lift);uv.setXY(i,x/tile,z/tile);
+    }
+    g.computeVertexNormals();
+    const m=new T.Mesh(g,mat);m.position.set((x1+x2)/2,0,(z1+z2)/2);m.receiveShadow=true;parts.push(m);return m;
   }
-  skin(exteriorFloor,43.7,66.7,-19.58,-6.4,Y+.014);
-  skin(exteriorFloor,65.85,67.74,-40.5,-8.3,Y+.015);
-  for(const x of [45.2,49.2,53.2,57.2,61.2,65.2])skin(dark,x,x+.028,-19.46,-6.56,Y+.017);
-  skin(drainage,44.3,66.1,-8.46,-7.9,Y+.019,1.0);
-  skin(courtFloor,30.76,79.26,-5.18,31.28,YC+.012,3.1);
-  for(const x of [37,44,51,58,65,72])skin(dark,x,x+.028,-5.03,31.1,YC+.017);
-  for(const z of [2,8,14,20,26])skin(dark,31.05,79.05,z,z+.027,YC+.017);
-  skin(drainage,31.36,78.25,29.53,30.08,YC+.019,1.0);
+  skin(exteriorFloor,43.7,66.7,-19.58,-6.4,.022);
+  skin(exteriorFloor,65.85,67.74,-40.5,-8.3,.023);
+  for(const x of [45.2,49.2,53.2,57.2,61.2,65.2])skin(dark,x,x+.028,-19.46,-6.56,.027);
+  skin(drainage,44.3,66.1,-8.46,-7.9,.029,1.0);
+  skin(courtFloor,30.76,79.26,-5.18,31.28,.022,3.1);
+  // A continuous pedestrian strip links the forecourt to the lower landing area.
+  const path=M07_WALK_FINISH;
+  skin(exteriorFloor,path.x1,path.x2,path.z1,path.z2,.034).name='Centre · raccord de la cour';
+  for(const x of [37,44,51,58,65,72])skin(dark,x,x+.028,-5.03,31.1,.027);
+  for(const z of [2,8,14,20,26])skin(dark,31.05,79.05,z,z+.027,.027);
+  skin(drainage,31.36,78.25,29.53,30.08,.029,1.0);
 
   // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
   const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null } = {}) => {
@@ -724,22 +746,52 @@ function medicalCentre(scene, colliders, quality='balanced') {
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights, pink, cyan };
 }
-function cave(scene) {
-  const pts = CAVE.map(([x, z], i) => new T.Vector3(x, CAVE_FLOOR + 1.9 - i * .15, z));
-  const curve = new T.CatmullRomCurve3(pts), geo = new T.TubeGeometry(curve, 48, 2.3, 12, false);
-  const p = geo.attributes.position, c = new Float32Array(p.count * 3), v = new T.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i); const n = fbm(v.x * .6, v.z * .6 + v.y), k = .07 + n * .12, wet = v.y < CAVE_FLOOR + .4 ? .08 : 0;
-    p.setXYZ(i, v.x + (n - .5) * .7, v.y + (n - .5) * .4, v.z + (noise(v.y, v.x) - .5) * .6); c[i * 3] = k; c[i * 3 + 1] = k * .97 + wet; c[i * 3 + 2] = k * .92 + wet * 1.5;
+function cave(scene,quality='balanced') {
+  const low=quality==='low',stats={profile:0,grains:0,cableSupports:0,loaded:0,failed:0};
+  const source='./assets/cc0-m13/rocky_terrain_', loader=new T.TextureLoader();
+  const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});
+  function scan(channel,assign,srgb=false){
+    loader.load(source+channel+'_512.jpg',tex=>{
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;tex.anisotropy=low?2:4;
+      assign(tex);stats.loaded++;rock.needsUpdate=true;
+    },undefined,()=>stats.failed++);
   }
-  geo.setAttribute('color', new T.BufferAttribute(c, 3)); geo.computeVertexNormals();
-  const tube = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, side: T.BackSide, roughness: .85 })); tube.name = 'grotte'; scene.add(tube);
-  // Mouth: a rough rock arch, and the independent relay glowing at the far end.
-  // The relay chamber at the end of the tunnel: a vault of wet rock, a glowing pool, the VEILLE relay on its rack.
-  { const g = new T.SphereGeometry(CHAMBER.r + 1.2, 28, 18), q = g.attributes.position, cc = new Float32Array(q.count * 3), w = new T.Vector3();
-    for (let i = 0; i < q.count; i++) { w.fromBufferAttribute(q, i); const n = fbm(w.x * .5 + 3, w.z * .5 + w.y), k = .06 + n * .11; q.setXYZ(i, w.x * (1 + (n - .5) * .25), Math.max(-1.2, w.y * .62 + (n - .5) * .6), w.z * (1 + (n - .5) * .25)); cc[i * 3] = k; cc[i * 3 + 1] = k * .98; cc[i * 3 + 2] = k * .95; }
-    g.setAttribute('color', new T.BufferAttribute(cc, 3)); g.computeVertexNormals();
-    const vault = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.BackSide, roughness: .85 })); vault.position.set(CHAMBER.x, CAVE_FLOOR + 1.2, CHAMBER.z); scene.add(vault);
+  scan('diff',tex=>rock.map=tex,true);
+  if(!low)scan('nor',tex=>{rock.normalMap=tex;rock.normalScale.set(.56,.56);});
+  const mapRock=(g,scaleU,scaleV,relative)=>{
+    const p=g.attributes.position,uv=g.attributes.uv,c=new Float32Array(p.count*3);
+    for(let i=0;i<p.count;i++){
+      const [x,y,z]=relative(p.getX(i),p.getY(i),p.getZ(i)),f=fbm(x*.66,z*.54+y*.44);
+      const {r,g,b}=caveRockBand(x,y,z,f);
+      c[3*i]=r;c[3*i+1]=g;c[3*i+2]=b;uv.setXY(i,uv.getX(i)*scaleU,uv.getY(i)*scaleV);
+    }
+    g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();stats.grains+=p.count;
+  };
+  const pts=CAVE.map(([x,z],i)=>new T.Vector3(x,CAVE_FLOOR+1.9-i*.15,z));
+  const curve=new T.CatmullRomCurve3(pts),segments=low?48:64,sides=low?12:16;
+  const geo=new T.TubeGeometry(curve,segments,2.3,sides,false);
+  const p=geo.attributes.position,v=new T.Vector3();
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);
+    const n=fbm(v.x*.60,v.z*.60+v.y);
+    const relief=caveRoofRelief(v.y-CAVE_FLOOR,(i%(sides+1))/sides*TAU,v.x,v.z,n);
+    if(relief>0)stats.profile++;
+    p.setXYZ(i,v.x+(n-.5)*.54,v.y+(n-.5)*.26+relief,v.z+(noise(v.y,v.x)-.5)*.47);
+  }
+  mapRock(geo,16,5,(x,y,z)=>[x,y-CAVE_FLOOR,z]);
+  const tube=new T.Mesh(geo,rock);tube.name='grotte · galerie stratifiée';scene.add(tube);
+  // Relay chamber: irregular stone vault, damp darker skirt and the existing water dish.
+  {
+    const g=new T.SphereGeometry(CHAMBER.r+1.2,low?28:40,low?18:24),q=g.attributes.position,w=new T.Vector3();
+    for(let i=0;i<q.count;i++){
+      w.fromBufferAttribute(q,i);const n=fbm(w.x*.5+3,w.z*.5+w.y);
+      const y=Math.max(-1.2,w.y*.62+(n-.5)*.64);
+      const relief=caveRoofRelief(y+1.2,Math.atan2(w.z,w.x),w.x+CHAMBER.x,w.z+CHAMBER.z,n);
+      if(relief>0)stats.profile++;
+      q.setXYZ(i,w.x*(1+(n-.5)*.23),y+relief,w.z*(1+(n-.5)*.23));
+    }
+    mapRock(g,13,6,(x,y,z)=>[x+CHAMBER.x,y+1.2,z+CHAMBER.z]);
+    const vault=new T.Mesh(g,rock);vault.name='grotte · voûte humide';vault.position.set(CHAMBER.x,CAVE_FLOOR+1.2,CHAMBER.z);scene.add(vault);
     const poolEdge=new T.Shape();
     for(let i=0;i<18;i++){
       const a=i*TAU/18,r=1.44+.21*Math.sin(3*a+.6)+.13*Math.cos(5*a-.37);
@@ -752,12 +804,27 @@ function cave(scene) {
     pool.position.set(CHAMBER.x-2.2,CAVE_FLOOR+.028,CHAMBER.z+2);scene.add(pool);
     const rack=createFunctionalProp(T,'servers',{w:1.8,d:.8,h:2.4,low:true,M:{steel:new T.MeshStandardMaterial({color:0x69787f,metalness:.7,roughness:.6}),paintedMetal:new T.MeshStandardMaterial({color:0x283238,metalness:.45,roughness:.75}),dark:new T.MeshStandardMaterial({color:0x11191d}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});rack.position.set(CHAMBER.x+2.4,CAVE_FLOOR,CHAMBER.z-2.6);scene.add(rack);
     for (let k = 0; k < 6; k++) { const led = new T.Mesh(new T.BoxGeometry(1.2, .06, .02), new T.MeshBasicMaterial({ color: k % 2 ? 0x3fd0ff : 0x9ff0ff })); led.position.set(CHAMBER.x + 2.4, CAVE_FLOOR + .5 + k * .3, CHAMBER.z - 2.19); scene.add(led); }
-    for (let k = 0; k < 4; k++) { const cable = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(CHAMBER.x + 2 + k * .2, CAVE_FLOOR + 2.3, CHAMBER.z - 2.4), new T.Vector3(CHAMBER.x + k, CAVE_FLOOR + 4.4, CHAMBER.z - 1), new T.Vector3(CHAMBER.x - 3 + k, CAVE_FLOOR + 3.6, CHAMBER.z + 3)), 12, .05, 5), new T.MeshStandardMaterial({ color: 0x111316 })); scene.add(cable); } }
+    const spans=m07RelayCableSpans(CHAMBER),metal=new T.MeshStandardMaterial({color:0x505150,roughness:.68,metalness:.65}),
+      rubber=new T.MeshStandardMaterial({color:0x1e262b,roughness:.63,metalness:.15});
+    const addSpan=(a,b,r,material)=>{
+      const A=new T.Vector3(a[0],CAVE_FLOOR+a[1],a[2]),B=new T.Vector3(b[0],CAVE_FLOOR+b[1],b[2]),v=B.clone().sub(A);
+      const m=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),low?6:10),material);
+      m.position.copy(A).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());scene.add(m);stats.cableSupports++;
+    };
+    for(const s of spans)for(const dz of [-.065,.065]){
+      addSpan([s.from[0],s.from[1],s.from[2]+dz],[s.to[0],s.to[1],s.to[2]+dz],.035,rubber);
+    }
+    for(const [x,y,z] of [[2.35,2.52,-2.58],[2.35,3.10,-2.58],[3.16,3.10,-2.58],[4.18,3.10,-2.58],[4.82,2.94,-2.74],[5.25,2.58,-2.94]]){
+      const shoe=new T.Mesh(new T.BoxGeometry(.12,.10,.26),metal);shoe.position.set(CHAMBER.x+x,CAVE_FLOOR+y,CHAMBER.z+z);scene.add(shoe);stats.cableSupports++;
+    }
+    addSpan([CHAMBER.x+2.35,2.54,CHAMBER.z-2.58],[CHAMBER.x+2.35,3.12,CHAMBER.z-2.58],.026,metal);
+    addSpan([CHAMBER.x+4.18,3.11,CHAMBER.z-2.58],[CHAMBER.x+4.18,4.07,CHAMBER.z-2.58],.025,metal);
+  }
   const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;relay.add(relayModel);
   const end = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 }; relay.position.set(end.x, CAVE_FLOOR + .8, end.z); scene.add(relay);
   const glow = new T.PointLight(0x58d8ff, 60, 18, 1.4); glow.position.set(end.x, CAVE_FLOOR + 1.6, end.z + 1); scene.add(glow);
   const fill = new T.PointLight(0x3a8cff, 30, 16, 1.4); fill.position.set(CHAMBER.x - 2, CAVE_FLOOR + 2.4, CHAMBER.z + 2); scene.add(fill);
-  return { relay, glow };
+  return { relay, glow, stats };
 }
 // Sunset: the sun sits low in the west-north-west, behind the cliff; the light is long, orange and warm.
 export const SUN_DIR = new T.Vector3(-.78, .16, -.6).normalize();
@@ -1102,7 +1169,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene); sunbeams(scene);
+  ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene,quality); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.
@@ -1124,8 +1191,8 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const kinds = [
     vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
     vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
-    vegetation(scene, 'fougères', world.ferns, [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
-    vegetation(scene, 'herbes', world.grass, [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
+    vegetation(scene, 'fougères', world.ferns.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
+    vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), instanced(rock(3, 1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   skirt(scene, terrain, impostor(6, 10.5), imp('imp-conifer'), quality);
