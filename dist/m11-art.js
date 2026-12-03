@@ -1,4 +1,5 @@
 import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
+import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js?v=gantries-1';
@@ -105,9 +106,8 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  for(const [i,t] of L.TOWERS.entries()){sector('Poste de guet '+Math.floor(i/2));watchTower(kit,...t);}
  sector('Signalétique du district');
- trimSign('HELIX','SORTIE TECHNIQUE · OUEST',[-104,5.25,65.38],0,6.75,1.22,'ordre');
- trimSign('VESPER · DISTRICT OUEST','SECTEUR CIVIL  /  ACCÈS LIMITÉ',[-87,13,16.85],0,7,1.08);
- trimSign('ORDRE','POINT DE CONTRÔLE · ZONE BARRÉE',[-64,17.8,-7.31],0,5.8,1.05,'ordre');
+ const districtSigns=vesperDistrictSigns(L.BUILDINGS);
+ for(const p of districtSigns)trimSign(p.title,p.sub,p.at,p.yaw,p.w,p.h,p.style);
 
  for(const [i,[x,z,y]] of L.COVER.entries()){
   sector('Équipement de rue '+Math.floor(i/3));
@@ -198,8 +198,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   sector('Garde-corps de crête '+i%4);railM11(kit,a,b);
  }
  sector('Plaques du barrage');
- trimSign('ORDRE','COMPLEXE HYDRAULIQUE OUEST',[-9,20.5,-37.96],0,6.9,1.24,'ordre');
- trimSign('BARRAGE 04','DÉVERSOIRS AUTOMATISÉS',[98,20.5,-37.96],0,6.1,1.13,'ordre');
+ for(const p of VESPER_EDGE_SIGNS)trimSign(p.title,p.sub,p.at,0,p.w,p.h,p.style);
  for(const [i,x] of L.RELAYS.entries()){
   sector('Relais '+(i+1));
   const relay=buildRelayHardware(T,root,kit,x,i,{low});
@@ -211,7 +210,6 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [i,{x}] of DAM_CREST_GANTRIES.entries())
   neon.addSource({position:[x,29.76,-43.1],colour:i===2?0xf66caa:0xffc28f,intensity:i===2?65:52,range:10.4});
  const hydraulics=buildDamValves(T,root,kit,M,{low});
- trimSign('VANNES','COMMANDE LOCALE  ·  BARRAGE 04',[50,27.25,-45.74],0,3.65,.74,'ordre');
  sector('Hélisurface AEGIS');
  kit.add(new T.CylinderGeometry(10.9,10.9,.047,low?48:72),'landingConcrete',[109,32.025,-70]);
  ring([109,32.065,-70],9.43,.051,'gold');
@@ -222,7 +220,6 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   cylinder([x,32.105,z],.14,.17,'edge');
   cylinder([x,32.22,z],.074,.082,i===1||i===7?'pink':'warm');
  }
- trimSign('EXTRACTION AEGIS','HÉLISURFACE MÉDICALE',[109,31.08,-55.95],0,6.15,1.04,'aegis');
  buildM11Aircraft(T,kit,low);
  for(const station of L.OBJECTIVE_STATIONS){
   const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
@@ -249,7 +246,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
+   waterfalls:falls.length,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
@@ -264,3 +261,4 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   },
  };
 }
+

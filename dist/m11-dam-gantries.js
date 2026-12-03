@@ -68,8 +68,13 @@ export function buildM11DamGantries(kit,{low=false}={}){
    box([x,beam-.235,z+n*1.72],[.36,.10,.46],'edge');
   }
   box([x,beam+.75,z],[.195,.31,1.58],'steel');
-  trimSign(code,purpose,[x-.56,beam+.58,z],-Math.PI/2,2.0,.48,i===4?'aegis':'ordre');
-  trimSign(code,purpose,[x+.56,beam+.58,z],Math.PI/2,2.0,.48,i===4?'aegis':'ordre');
+  for(const side of [-1,1]){
+   const yLabel=beam+.30;
+   box([x+side*.506,yLabel,z],[.16,.52,2.13],'steel');
+   for(const dz of [-.865,.865])
+    box([x+side*.46,yLabel,z+dz],[.25,.42,.16],'edge');
+   trimSign(code,purpose,[x+side*.625,yLabel,z],side*Math.PI/2,1.81,.34,i===4?'aegis':'ordre');
+  }
  }
  return {portiques:DAM_CREST_GANTRIES.length,clearance:beam-.47-y};
 }

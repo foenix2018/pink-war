@@ -118,7 +118,10 @@
     {
       "chapter": 11,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M11_TRAVERSEE_PANNEAUX_ABRIS_2026-12-03.md",
+        "tests/m11-wayfinding.test.mjs"
+      ],
       "reviewer": null
     },
     {

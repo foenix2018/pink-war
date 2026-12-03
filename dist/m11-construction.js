@@ -1,3 +1,4 @@
+import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';
 
@@ -263,9 +264,22 @@ export function evacuationTent(T,k,x,y,z,tag){
   quad([x+side*w,y+.37,z-l],[x+side*w,y+.31,z+l],[x+side*w,shoulder-.04,z+l],[x+side*w,shoulder-.04,z-l],'clothShadow');
   rod([x+side*w,shoulder-.06,z+l],[x+side*w*1.15,y+.11,z+l+.42],.019,'gold');
  }
- rod([x-w,shoulder-.10,z+l],[x+w,shoulder-.10,z+l],.042);
- for(const part of [-.88,.88])rod([x+part,shoulder-.09,z+l],[x+part,shoulder-.34,z+l],.03);
- trimSign(tag,'DISPOSITIF CIVIL  ·  AEGIS', [x,shoulder-.18,z+l+.042],0,2.6,.53,'aegis');
+ // The gable, ribs and ridge meet the original cloth profile; nothing hangs in the entry.
+ for(const dz of [-l+.085,-1.03,1.03,l-.028]){
+  for(const u of [-1,-.5,0,.5])
+   rod([x+u*w,twice(u)-.022,z+dz],[x+(u+.5)*w,twice(u+.5)-.022,z+dz],.034,'edge');
+ }
+ rod([x,top-.045,z-l+.08],[x,top-.045,z+l-.08],.045,'edge');
+ const face=VESPER_TRIAGE_PLATE,front=z+l,ySign=y+face.mountY;
+ box([x,ySign,front],[face.span,.30,.083],'edge');
+ for(const u of [-.65,.65])
+   rod([x+u,ySign-.18,front],[x+u,twice(u/w)-.027,front-.035],.023,'edge');
+ trimSign(tag,'AEGIS · SECOURS',[x,ySign,front+face.front],0,face.w,face.h,'aegis');
+ for(const dz of [-.82,.82]){
+   box([x,top-.194,z+dz],[.34,.16,.53],'clothShadow');
+   box([x,top-.271,z+dz],[.24,.037,.39],'warm');
+   rod([x,top-.046,z+dz],[x,top-.118,z+dz],.033,'edge');
+ }
  // Triage cots stay behind the edge of the tent, away from the route.
  for(const side of [-1,1]){
   const px=x+side*1.17;
