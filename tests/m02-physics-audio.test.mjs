@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ArenaGame,moveInArena,segmentBox} from '../dist/game-logic.js';
 import {stairBody,M02_BOUNDARY,muzzleBeforeCover} from '../dist/m02-physical-layout.js';
-import {CEILINGS,ROOMS,extensionObstacles,DOORS} from '../dist/m02-extension-layout.js';
+import {CEILINGS,ROOMS,extensionObstacles,DOORS,MARKET_SKYLIGHT,marketRoofPanels} from '../dist/m02-extension-layout.js';
 import {createDoorAudioController,loadDoorSamples,playDoorMotion} from '../dist/door-audio.js';
 import {loadCombatSamples,loadRealLaserSample,playLaserShot,disposeLaserAudio} from '../dist/laser-sound.js';
 import {audioMock} from './audio-mock.mjs';
@@ -36,12 +36,20 @@ test('authored district boundary stops players and shots on four sides, preservi
  const p={x:45,z:-90,elevation:0};moveInArena(p,15,0,.55,M02_BOUNDARY);assert.ok(p.x>48&&p.x<58,'convoy gate opens into a modeled service recess');
 });
 test('all covered story rooms stop upward shots and rising bodies without blocking ground doorways',()=>{
- assert.equal(CEILINGS.length,ROOMS.filter(r=>r.ceiling>0).length);
+ assert.equal(new Set(CEILINGS.map(c=>c.room)).size,ROOMS.filter(r=>r.ceiling>0).length);
  for(const b of CEILINGS){const start={x:b.x,y:1.8,z:b.z},end={...start,y:b.y+2};assert.notEqual(segmentBox(start,end,b),null);}
  const obstacles=extensionObstacles({open:DOORS.map(d=>d.id)});
  assert.ok(obstacles.filter(b=>b.kind.startsWith('ceiling-')).every(b=>b.y>=3&&b.walkableSurface));
  const g=new ArenaGame(CEILINGS,()=>.5,{surfaces:()=>[],height:()=>0,routes:[],lifts:[]});g.reset();
  Object.assign(g.player,{x:43,z:92,elevation:1.1,grounded:false,verticalSpeed:8});g.settle(g.player,.05,true);assert.ok(g.player.elevation<=1.2+.001,'head cannot rise through the lift roof');
+});
+test('the market skylight shares the roof plan and uses glass, not a second concrete cap',()=>{
+ const q=MARKET_SKYLIGHT,r=ROOMS.find(r=>r.id==='marche'),area=c=>(c.x2-c.x1)*(c.z2-c.z1);
+ const bands=marketRoofPanels(),x=(q.x1+q.x2)*.5,z=(q.z1+q.z2)*.5;
+ assert.equal(bands.reduce((a,b)=>a+area(b),0)+area(q),area(r));
+ const cover=CEILINGS.filter(c=>c.room==='marche'&&Math.abs(c.x-x)<c.hx&&Math.abs(c.z-z)<c.hz);
+ assert.equal(cover.length,1);assert.equal(cover[0].surface,'glass');assert.equal(cover[0].y,q.glassY);
+ for(const a of [-.02,.02])for(const b of [-.02,.02])assert.ok(CEILINGS.some(c=>c.room==='marche'&&Math.abs(c.x-q.x1-a)<c.hx&&Math.abs(c.z-q.z1-b)<c.hz));
 });
 test('door motion audio fires once per direction, cancels on reversal and mute, and stays spatial',async()=>{
  const calls=[],stops=[];let enabled=true;

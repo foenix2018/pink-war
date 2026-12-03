@@ -1,5 +1,5 @@
 import {DATA} from './m09-data.js';
-import {areaAt} from './m09-layout.js';
+import {areaAt} from './m09-layout.js?v=m09-sols-v1';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 // Source locations derived from actual cascade geometry. The nearest two audible emitters are mixed.
 export const SOURCES=Object.freeze([

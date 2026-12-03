@@ -1,0 +1,111 @@
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js';
+
+// Physical floor finish and the recorded footstep family are defined together.
+const finishes=Object.freeze({
+ catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
+});
+const roomFinish=Object.freeze({
+ bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
+ 'stand-access':'rubber',arsenal:'steel',equipement:'steel',logistique:'steel',depart:'steel'
+});
+const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete',services:'steel','palier-bas':'catwalk'});
+const apartmentFinishes=[
+ ['dortoir','oak',-10.74,-11.34,-4.55,-5.02],['salon','oak',-2.94,-4.98,2.94,3.18],
+ ['bain','tile',4.55,-11.34,10.74,-5.02],['gym','rubber',4.56,3.23,10.74,11.36],
+].map(([id,finish,x1,z1,x2,z2])=>({id,finish,x1,z1,x2,z2,y:.022}));
+export function apartmentFloorType(room){return finishes[apartmentFinishes.find(r=>r.id===room)?.finish];}
+export function refugeFloorType(room){return finishes[roomFinish[room]];}
+
+// Partition each walkable slab on room boundaries. A material transition never
+// stacks coplanar faces or affects the navigation mesh.
+export function refugeFloorCells(){
+ const cells=[];
+ for(const d of REFUGE_DECKS.slice(1)){
+  const r=REFUGE_ROOMS.filter(r=>r.y===d.y&&r.bounds[0]<d.x2&&r.bounds[2]>d.x1&&r.bounds[1]<d.z2&&r.bounds[3]>d.z1);
+  const x=[...new Set([d.x1,d.x2,...r.flatMap(r=>[r.bounds[0],r.bounds[2]]).filter(x=>x>d.x1&&x<d.x2)])].sort((a,b)=>a-b);
+  const z=[...new Set([d.z1,d.z2,...r.flatMap(r=>[r.bounds[1],r.bounds[3]]).filter(z=>z>d.z1&&z<d.z2)])].sort((a,b)=>a-b);
+  for(let i=1;i<x.length;i++)for(let j=1;j<z.length;j++){
+   const mx=(x[i-1]+x[i])/2,mz=(z[j-1]+z[j])/2;
+   const area=r.find(({bounds:[a,b,c,e]})=>mx>a&&mx<c&&mz>b&&mz<e);
+   // The briefing and courtyard bounds overlap slightly. The forum retains
+   // precedence, matching refugeRoom rather than painting two faces there.
+   cells.push({id:d.id,y:d.y,x1:x[i-1],z1:z[j-1],x2:x[i],z2:z[j],finish:roomFinish[area?.id]??deckFinish[d.id]});
+  }
+ }
+ return cells;
+}
+export function floorMetricUV(x,z,metresU,metresV){return [x/metresU,-z/metresV];}
+
+function woodMap(T){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+ const c=canvas.getContext('2d'),img=c.createImageData(256,256);
+ const hash=(a,b)=>{const n=Math.sin(a*121.17+b*317.33)*43758.5453;return n-Math.floor(n);};
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  const row=y>>5,ry=y%32,sx=(x+64*(row%4))%256,board=sx>>7,bx=sx%128;
+  const seam=ry===0||bx===0,edge=ry===1||bx===1;
+  const base=(hash(row,board)-.5)*43;
+  const grain=4.5*Math.sin(ry*2.6+Math.sin(bx*.045+row)*1.3)+6*Math.sin(ry*.78+bx*.045)+3*Math.sin(ry*5.7+bx*.095);
+  const n=base+grain+(hash(x,y)-.5)*6+(seam?-27:edge?-12:0),i=(y*256+x)*4;
+  img.data[i]=140+n;img.data[i+1]=101+n*.83;img.data[i+2]=72+n*.69;img.data[i+3]=255;
+ }
+ c.putImageData(img,0,0);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
+}
+function rubberMap(T){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const c=canvas.getContext('2d'),img=c.createImageData(128,128);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const i=(y*128+x)*4,n=(((x*13+y*71)^(x*y*17))&63),seam=x===0||y===0;
+  const speck=n>59?18:n>53?9:0,v=seam?24:48+((n%7)-3)+speck;
+  img.data[i]=v;img.data[i+1]=v+3;img.data[i+2]=v+7;img.data[i+3]=255;
+ }
+ c.putImageData(img,0,0);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=2;return map;
+}
+export async function makeRefugeFloors(T,materials,{low=false}={}){
+ const root=new T.Group(),apartment=new T.Group();root.name='AEGIS / surfaces adaptées par pièce';apartment.name='Appartement / parquet et sols spécialisés';
+ const tex=[],loader=new T.TextureLoader();
+ const scans=async(stem,defaults)=>{
+  const fetchMap=async(kind,color)=>{
+   const t=await loader.loadAsync(new URL('./assets/'+stem.replace('{map}',kind),import.meta.url).href).catch(()=>null);
+   if(!t)return null;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:4;tex.push(t);return t;
+  };
+  const [map,normalMap,roughnessMap]=await Promise.all([fetchMap('diff',true),low?null:fetchMap('nor',false),fetchMap('rough',false)]);
+  return {...defaults,map:map||defaults.map,normalMap:normalMap||defaults.normalMap,roughnessMap:roughnessMap||defaults.roughnessMap};
+ };
+ const existing=(name,{normal=true}={})=>{const m=materials.get(name);return {map:m?.map,normalMap:normal?m?.normalMap:null,roughnessMap:m?.roughnessMap};};
+ const concrete=existing('Béton sombre',{normal:!low}),deck=existing('Sol graphite');
+ const [pavers,tile]=await Promise.all([
+  scans('ligne9/l9-worn_tile_floor_{map}_512.jpg',concrete),
+  scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
+ ]);
+ const oak=woodMap(T),rubber=rubberMap(T);tex.push(oak,rubber);
+ const mk=(name,color,roughness,metalness,maps,u,v)=>({u,v,material:new T.MeshStandardMaterial({name:'AEGIS / '+name,color,roughness,metalness,...maps,normalScale:new T.Vector2(.43,.43)})});
+ const styles={
+  catwalk:mk('platelage galvanisé',0xa2abb7,.75,.32,deck,2.7,2.7),
+  pavers:mk('dalles minérales de cour',0xaab3b7,.91,0,pavers,2.4,2.4),
+  concrete:mk('chape de circulation',0xa7a4aa,.96,0,concrete,3,3),
+  tile:mk('carrelage sanitaire antidérapant',0xb7b5af,.82,0,tile,1.8,1.8),
+  oak:mk('parquet chêne huilé',0xffe6ce,.81,0,{map:oak},2.52,1.68),
+  rubber:mk('dalles caoutchouc',0xaab0b9,.98,0,{map:rubber},.6,.6),
+  steel:mk('platelage acier de service',0x85909e,.84,.27,deck,2.25,2.25)
+ };
+ const geometry=[],cells=refugeFloorCells();
+ function append(parent,rows){
+  const groups=new Map();
+  for(const r of rows){
+   const key=r.y+'/'+r.finish;if(!groups.has(key))groups.set(key,{positions:[],uv:[],indices:[],finish:r.finish});
+   const g=groups.get(key),i=g.positions.length/3,style=styles[r.finish];
+   for(const [x,z] of [[r.x1,r.z1],[r.x1,r.z2],[r.x2,r.z2],[r.x2,r.z1]]){
+    g.positions.push(x,r.y,z);g.uv.push(...floorMetricUV(x,z,style.u,style.v));
+   }
+   g.indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  for(const g of groups.values()){
+   const geo=new T.BufferGeometry();geo.setIndex(g.indices);geo.setAttribute('position',new T.Float32BufferAttribute(g.positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();geometry.push(geo);
+   const mesh=new T.Mesh(geo,styles[g.finish].material);mesh.name=styles[g.finish].material.name;mesh.receiveShadow=!low;parent.add(mesh);
+  }
+ }
+ append(root,cells);append(apartment,apartmentFinishes);
+ return {root,apartment,stats:()=>({finishes:Object.keys(styles).length,textures:tex.length,draws:root.children.length+apartment.children.length,triangles:(cells.length+apartmentFinishes.length)*2}),dispose(){root.removeFromParent();apartment.removeFromParent();for(const g of geometry)g.dispose();for(const {material} of Object.values(styles))material.dispose();for(const t of tex)t.dispose();}};
+}

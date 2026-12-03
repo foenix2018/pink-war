@@ -27,22 +27,51 @@ function buildRocks(){
 export function m15WorldCollisions(options){
  const rocks=m15RockPlan().filter(r=>r.size>=1.30);
  // Both quality profiles render every collidable rock; only small gravel can disappear.
- return [...L.buildCollisions(options),...L.RESEARCH_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
+ return [...L.buildCollisions(options),...L.RESEARCH_STATIONS,...L.FIELD_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
+const clamp01=v=>Math.min(1,Math.max(0,v));
+const eased=v=>{const t=clamp01(v);return t*t*(3-2*t);};
 export function mountainTint(x,z,y,walk,slope){
  const v=hash(x,z,2),strata=.5+.5*Math.sin(y*.58+x*.033-z*.012);
- if(walk)return [.52+v*.035,.54+v*.035,.55+v*.035];
- const snow=Math.max(0,Math.min(1,(y+5)/32))*(1-Math.min(1,slope*.45));
- const moss=Math.max(0,1-Math.abs(y-4)/28)*(1-Math.min(1,slope*.7))*(1-snow)*(.18+.30*v);
- const stone=.30+strata*.065+v*.055;
- return [stone*(1-snow)+snow*.87-moss*.05,stone*(1-snow)+snow*.91+moss*.035,stone*(1-snow)+snow*.95-moss*.015];
+ if(walk)return [.52+v*.035,.54+v*.035,.57+v*.035];
+ const creases=.5+.5*Math.sin(x*.31+z*.44+Math.sin(z*.072)*2.1);
+ const distant=Math.max(Math.abs(x),Math.abs(z))>190;
+ const altitude=eased((y-(distant?28:10))/34);
+ const shade=clamp01(1-slope*(distant?.20:.56));
+ const permanent=eased((y-77)/56)*(distant?.82:.48);
+ const snow=Math.max(permanent*(.57+.43*creases),altitude*clamp01(shade*.82+creases*.48));
+ const stone=.42+strata*.105+v*.055;
+ // Vertex weights are linear. Snow boosts the dark shared rock scan while keeping its strata.
+ const ice=2.39+v*.32+(distant?1.46:0);
+ return [stone*(1-snow)+snow*ice*.94,stone*(1-snow)*1.04+snow*ice*.99,stone*(1-snow)*1.12+snow*ice*1.05];
 }
-// Fine natural strata only outside the gameplay grid: no visible/physical terrain mismatch inside it.
+// A horseshoe of staggered glacial shoulders, arêtes and couloirs beyond the physical 380 m grid.
+const MASSIF=[
+ [-164,-288,62,47,193,-.54],[-21,-314,64,61,243,.34],[125,-294,62,44,190,.58],
+ [-285,-105,68,61,170,.35],[301,-97,50,73,170,-.52],
+ [-313,132,52,81,120,.5],[268,158,65,57,127,-.38],[-30,295,115,49,116,.38],
+];
 export function distantRelief(x,z){
  const edge=Math.max(Math.abs(x),Math.abs(z))-190;
  if(edge<=0)return 0;
- const t=Math.min(1,edge/65),r=.56+.25*Math.sin(x*.022+z*.035)+.19*Math.sin(x*.065-z*.031);
- return t*t*(3-2*t)*(23+Math.max(0,edge)*.40)*r;
+ let core=0,secondary=0;
+ for(const [cx,cz,rx,rz,h,angle] of MASSIF){
+   const dx=x-cx,dz=z-cz,c=Math.cos(angle),s=Math.sin(angle);
+   const u=(dx*c+dz*s)/rx,w=(-dx*s+dz*c)/rz;
+   const stone=Math.exp(-.60*(u*u+w*w))*Math.max(0,1-.28*Math.abs(.84*u+.43*w)-.17*Math.abs(w));
+   const shards=.70+.22*Math.abs(Math.sin(u*2.9+w*1.5))+.08*Math.sin(z*.21+x*.29);
+   const e=h*stone*shards;
+   if(e>core){secondary=core;core=e;}else secondary=Math.max(secondary,e);
+ }
+ const churn=(.5+.5*Math.sin((x+z)*.042+Math.sin(z*.027)*2.3))*15;
+ return eased(edge/52)*(core+secondary*.10+12+churn);
+}
+export function m15AlpineSnow(x,z,y,slope){
+ const edge=Math.max(Math.abs(x),Math.abs(z))-190;
+ if(edge<=0)return 0;
+ const wind=.5+.5*Math.sin(x*.087+z*.153+Math.sin(x*.032-z*.059)*2.12);
+ const gully=Math.pow(.5+.5*Math.cos(x*.212-z*.087+Math.sin(z*.091)*1.5),4);
+ return eased(edge/29)*eased((y-39)/76)*clamp01(.95-slope*.14+.22*wind-.48*gully);
 }
 export function m15Surface(x,z){
  const a=L.areaAt(x,z);

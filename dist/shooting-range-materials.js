@@ -6,19 +6,23 @@ export function createRangeMaterials(T,mats,textures,{low=false}={}){
   function enable(){
     if(enabled||disposed||typeof document==='undefined')return ready;enabled=true;
     const loader=new T.TextureLoader();
-    for(const [name,asset,repeat] of [['floor','concrete_floor',[8,30]],['wall','concrete_floor',[20,2]],['rust','rusty_painted_metal',[2,2]],['target','vesper-steel',[1,1]]]){
-      const mat=mats[name];
+    for(const [name,asset,repeat] of [['floor','concrete_floor',[1,1]],['wall','concrete_floor',[20,2]],['rust','rusty_painted_metal',[2,2]],['target','vesper-steel',[1,1]]]){
+      const recipients=name==='floor'?[mats.floor,mats.floorBay,mats.floorWalk].filter(Boolean):[mats[name]];
       for(const [channel,slot] of name==='target'?[['diff','map']]:[['diff','map'],['rough','roughnessMap'],...(low?[]:[['normal','normalMap']])]){
         pending.push(new Promise(resolve=>{
-          const photo=asset==='concrete_floor'&&channel==='diff'?'vesper-concrete':asset;
+          const photo=name==='wall'&&channel==='diff'?'vesper-concrete':asset;
           loader.load(`./assets/cc0/${photo}_${channel}_512.jpg`,texture=>{
             if(disposed){texture.dispose();resolve();return;}
             texture.colorSpace=channel==='diff'?T.SRGBColorSpace:T.NoColorSpace;
-            texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(...repeat);texture.anisotropy=4;
-            textures.push(texture);mat[slot]=texture;
-            if(name==='target')mat.bumpMap=null;
-            if(channel==='normal'){mat.normalScale.set(.38,.38);mat.bumpMap=null;}
-            mat.needsUpdate=true;loaded++;resolve();
+            texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(...repeat);texture.anisotropy=low?2:4;
+            textures.push(texture);
+            for(const mat of recipients){
+              mat[slot]=texture;
+              if(name==='target'||(name==='floor'&&channel==='diff'))mat.bumpMap=null;
+              if(channel==='normal'){mat.normalScale.set(.38,.38);mat.bumpMap=null;}
+              mat.needsUpdate=true;
+            }
+            loaded++;resolve();
           },undefined,()=>{failed++;resolve();});
         }));
       }

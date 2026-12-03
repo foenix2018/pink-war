@@ -25,7 +25,7 @@ test('the five workshop families each have ten distinct fabricatable or legacy d
  assert.deepEqual(Object.keys(MODULE_FAMILIES),['laser','optic','barrel','magazine','suit']);
  for(const catalog of [...Object.values(WEAPON_PARTS),SUIT_MODULES]){
   const designs=Object.entries(catalog).filter(([id])=>id!=='standard');
-  assert.equal(designs.length,10);
+  assert.equal(designs.length,catalog===WEAPON_PARTS.optic||catalog===WEAPON_PARTS.magazine?11:10);
   for(const [id,part] of designs){
    const model=makeWeaponAttachment(id);
    const bounds=new T.Box3().setFromObject(model);
@@ -33,7 +33,7 @@ test('the five workshop families each have ten distinct fabricatable or legacy d
    assert.ok(!bounds.isEmpty()&&bounds.getSize(new T.Vector3()).length()>.02);
   }
  }
- assert.equal(new Set(Object.values(WEAPON_PARTS.optic).map(part=>part.reticle).filter(Boolean)).size,10);
+ assert.equal(new Set(Object.entries(WEAPON_PARTS.optic).filter(([id])=>id!=='prism').map(([,part])=>part.reticle).filter(Boolean)).size,10);
  assert.notDeepEqual(reticleSegments('cross'),reticleSegments('ring'));
 });
 

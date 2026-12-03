@@ -65,3 +65,18 @@ test('the live HUD waypoints guide the player around the fountain, reception des
  }
  assert.ok(m.completed);
 });
+
+test('the integrated HELIX terminals are reachable and advance the actual mission from their service sides',()=>{
+ const {g,m}=fixture();
+ const kinds={laboratoires:'terminal laboratoire',archives:'terminal archives',confinement:'terminal confinement',extraction:'terminal extraction'};
+ const reception={x:0,z:-29.4,hz:.4,y:6};
+ for(const it of L.INTERACTIONS){
+  const desk=it.id==='security'?reception:L.FIXTURES.find(f=>f.kind===kinds[it.id]);
+  if(!desk){use(g,m,it);continue;}
+  const point={x:desk.x,z:desk.z+desk.hz+.62,y:desk.y};
+  assert.ok(Math.hypot(point.x-it.x,point.z-it.z)<it.radius,it.id);
+  assert.deepEqual(g.obstacles.filter(b=>overlaps(point,b)),[],it.id+' service side is open');
+  use(g,m,{...it,...point});
+ }
+ assert.ok(m.completed);
+});

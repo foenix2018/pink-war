@@ -100,7 +100,7 @@ export const SKYBRIDGES = Object.freeze([
   { z: -12, x1: -32, x2: 25, y: 26, glow: 0x5fe0f0 }, { z: -78, x1: -25, x2: 24, y: 33, glow: 0xff4fa1 }, { z: 30, x1: -16, x2: 20, y: 19, glow: 0xffb35c }
 ]);
 
-export function createCyberCity(T, root, { low = false, rich = false, advert = null, bounds = { minX: -77, maxX: 77, minZ: -123, maxZ: 71 } } = {}) {
+export function createCyberCity(T, root, { low = false, rich = false, advert = null, interchangeGap=null, bounds = { minX: -77, maxX: 77, minZ: -123, maxZ: 71 } } = {}) {
   const rng = seeded(20261112), group = new T.Group(); group.name = 'M03 / ville : tours, passerelles, trafic'; root.add(group);
   const atlas = cityWindowAtlas(T, low ? 512 : 1024), animated = [], stats = { towers: 0, farTowers: 0, quads: 0, vehicles: 0, signs: 0, bridges: 0 };
   const Standard = rich ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
@@ -182,10 +182,20 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
     glowDistant.box(x1 - .3, h * .15, z2 - .3, x1 + .5, h, z2 + .5, c, { top: false }); glowDistant.box(x1, h - .8, z1, x2, h, z2, c, { top: false });
     if (rng() < .6) beacons.push([(x1 + x2) / 2, h + 2, (z1 + z2) / 2]);
   }
-  function row(axis, fixed, from, to, depth, hMin, hMax, haze, outward) {
+  function row(axis, fixed, from, to, depth, hMin, hMax, haze, outward, viewCorridor=null) {
     for (let p = from; p < to;) {
       const len = 14 + rng() * 16, d = depth * (.7 + rng() * .5), h = hMin + rng() * (hMax - hMin), a = fixed, b = fixed + outward * d;
-      if (axis === 'z') farTower(Math.min(a, b), Math.max(a, b), p, Math.min(to, p + len), h, haze); else farTower(p, Math.min(to, p + len), Math.min(a, b), Math.max(a, b), h, haze);
+      const end=Math.min(to,p+len);
+      // A setback in the silhouette leaves the authored interchange visible
+      // from inside the sector instead of drawing a procedural tower over it.
+      let intervals=[[p,end]];
+      if(viewCorridor && p<viewCorridor[1] && end>viewCorridor[0]){
+        intervals=[[p,Math.min(end,viewCorridor[0])],[Math.max(p,viewCorridor[1]),end]].filter(([u,v])=>v-u>=7);
+      }
+      for(const [u,v] of intervals){
+        if (axis === 'z') farTower(Math.min(a,b),Math.max(a,b),u,v,h,haze);
+        else farTower(u,v,Math.min(a,b),Math.max(a,b),h,haze);
+      }
       p += len + 2 + rng() * 6;
     }
   }
@@ -233,7 +243,7 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
   }
   // Rings of towers outside the playable bounds (near ring detailed enough to read, far ring in the haze).
   const B = bounds;
-  row('z', B.minX - 5, -124, 78, 24, 46, 120, .18, -1); row('z', B.maxX + 6, -24, 78, 22, 40, 110, .18, 1); row('z', 103, -128, -30, 26, 60, 130, .25, 1);
+  row('z', B.minX - 5, -124, 78, 24, 46, 120, .18, -1); row('z', B.maxX + 6, -24, 78, 22, 40, 110, .18, 1); row('z', 103, -128, -30, 26, 60, 130, .25, 1, interchangeGap);
   row('x', B.maxZ + 6, -110, 110, 22, 44, 120, .18, 1);
   if (!low) { row('z', B.minX - 40, -160, 110, 34, 110, 230, .55, -1); row('z', 138, -160, 110, 34, 110, 240, .55, 1); row('x', B.maxZ + 40, -150, 150, 30, 100, 220, .55, 1); row('x', -236, -170, 170, 36, 150, 290, .62, -1); }
 

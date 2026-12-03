@@ -1,12 +1,13 @@
 import {BREACH_GROUND_SURFACES} from './breach-layout.js';
 const allowed=new Set(['metal','concrete','tarmac','wood','carpet','gravel']);
-export function walkingSurface(game){
+export function walkingSurface(game,{ground=null}={}){
  const p=game.player,h=p.elevation||0;
  // The top actually supporting the feet takes priority over the ground below it.
  for(const b of game.obstacles||[]){if(Math.abs((b.y||0)+b.height-h)<.17&&Math.abs(p.x-b.x)<=b.hx&&Math.abs(p.z-b.z)<=b.hz){if(allowed.has(b.surface))return b.surface;}}
  const support=(game.surfacesAt?.(p.x,p.z,game.time)||[]).find(s=>Math.abs(s.height-h)<.17&&allowed.has(s.surface||s.material));
  if(support)return support.surface||support.material;
  if((game.surfacesAt?.(p.x,p.z,game.time)||[]).some(s=>s.height>.15&&Math.abs(s.height-h)<.17))return 'metal';
+ const native=ground?.(p);if(allowed.has(native))return native;
  if(game.campaign?.id==='breche-violette-01')return BREACH_GROUND_SURFACES.find(s=>p.z>=s.minZ&&p.z<s.maxZ)?.surface||'concrete';
  return game.mode==='training'?'concrete':'tarmac';
 }

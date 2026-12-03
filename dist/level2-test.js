@@ -1,3 +1,4 @@
+import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -24,6 +25,7 @@ import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {assistedAim,firingView} from './aim-assist.js';
 import {sightPoint} from './sight-line.js';
 import {walkingSurface} from './surface-steps.js';
+import {m02GroundSurface} from './m02-floor-finish.js';
 import {createVesperProps} from './vesper-props.js';
 import {createWorldShadows,createGroundOcclusion} from './world-shadows.js';
 // PINK WARS / M02 "SOUS LES NÉONS" — isolated vertical-slice test.
@@ -79,7 +81,7 @@ import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
 import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
-import {createM02ExtensionArt} from './m02-extension-art.js?v=m02-equipment-20261202';
+import {createM02ExtensionArt} from './m02-extension-art.js?v=m02-surfaces-20261202';
 import {createSubtitles} from './story-subtitles.js';
 import {showMissionJournal} from './m01-narrative.js';
 
@@ -252,9 +254,15 @@ function street(){
  asphaltSkin.name='M02 / wet asphalt continuous UV surface';
  asphaltSkin.rotation.x=-Math.PI/2;asphaltSkin.position.set(0,.007,0);
  asphaltSkin.receiveShadow=true;root.add(asphaltSkin);
+ // The photogrammetry is shared between both sidewalks via world-scale UVs.
+ const sidewalk=mat(0xb5b9b1,.92,.035);
+ const photo=new T.TextureLoader().load('./assets/cc0-m17/pavement_05_diff_512.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.7/2.5,158/2.5);t.anisotropy=low()?2:4;t.needsUpdate=true;});
+ sidewalk.map=photo;
  // Inset pavement, drainage and regularly spaced utility grates.
  for(const side of [-1,1]){
   solid(side*10,0,0,2.7,.12,158,materials.concrete,false);
+  const slabs=new T.Mesh(new T.PlaneGeometry(2.7,158),sidewalk);
+  slabs.name='M02 / pavés des trottoirs';slabs.rotation.x=-Math.PI/2;slabs.position.set(side*10,.062,0);slabs.receiveShadow=true;root.add(slabs);
   solid(side*8.55,.11,0,.2,.24,158,materials.iron,false);
   for(let z=-73;z<=71;z+=9){
    solid(side*8.9,.14,z,.72,.045,1.4,materials.black,false);
@@ -278,8 +286,22 @@ function blockBuildings(){
   const x=(rng()-.5)*145,z=(rng()-.5)*185;
   const h=22+rng()*65,w=5+rng()*9;
   if(!beyondDistrict(x,z,w/2+12))continue;
-  solid(x,h/2-.3,z,w,h,w,materials.black,false,false);
-  if(rng()>.48)solid(x,h-.4,z,w*.6,.2,w*.6,materials.dark,false,false);
+  const addCrown=rng()>.48; // Preserve the original RNG sequence for the next street props.
+  if(i%2===1){
+   solid(x,h/2-.3,z,w,h,w,materials.black,false,false);
+   if(addCrown)solid(x,h-.4,z,w*.6,.2,w*.6,materials.dark,false,false);
+  }else{
+   const detail=m02SkylineTier(x,z,w,h,i);
+   for(const [key,p] of Object.entries(detail))if(key!=='stacks'){
+    solid(p.x,p.y,p.z,p.w,p.h,p.d,key==='trunk'?materials.dark:key==='rail'?materials.iron:materials.wall,false,false);
+   }
+   for(const p of detail.stacks)solid(p.x,p.y,p.z,p.w,p.h,p.d,materials.iron,false,false);
+   const side=x>0?-1:1;
+   for(let k=0;k<(low()?2:4);k++){
+    const y=h*(.37+k*.11), zc=z+(k%2?-.12:.12)*w;
+    solid(x+side*(w*.5+.054),y,zc,.105,.23,w*.51,k===0?materials.glass:materials.iron,false,false);
+   }
+  }
  }
  // Telephone booths, wiring, carts, ducts, vending, awnings, scattered props.
  for(let z=60;z>-68;z-=17){
@@ -440,6 +462,13 @@ function createEnvironment(profile){
  scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);
  root=new T.Group();root.name='M02 / W02 LES BAS-NIVEAUX';scene.add(root);
  root.userData.horizon=createChapterHorizon(T,scene,{chapter:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend}).stats();
+ const nightPhoto=new T.TextureLoader().load('./assets/cc0-m02-env/bas-niveaux-kloppenheim.webp',t=>{
+  t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;
+  scene.background=t;scene.backgroundRotation.y=.54;scene.backgroundBlurriness=.025;scene.backgroundIntensity=.74;
+  root.userData.m02PhotoSky=true;
+ });
+ nightPhoto.name='Bas-Niveaux / ciel photographique CC0';
+
  districtSigns=createDistrictSignage(T,{performance:low()});
  architecture=createDistrictArchitecture({T,root,materials,solid,beam,sign,collisions,floors,low:low(),rng});
  // Metals need reflected sky radiance, not brighter emissive colour. A tiny
@@ -838,7 +867,7 @@ function gameTick(dt){
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
  const ambienceActive=running&&enableAudio&&!journalOpen&&!document.hidden;
- environmentAudio?.update(dt,{active:ambienceActive,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:m02Shelter(game.player,game.obstacles)});
+ environmentAudio?.update(dt,{active:ambienceActive,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m02GroundSurface}),shelter:m02Shelter(game.player,game.obstacles)});
  localAcoustics?.update(dt,{active:ambienceActive,player:game.player,yaw,enclave:extension?.done.includes('batterie'),obstacles:game.obstacles,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend);
@@ -1152,11 +1181,11 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 window.addEventListener('pagehide',e=>{saveCheckpoint();if(e.persisted)localAcoustics?.mute();else{localAcoustics?.dispose();environmentAudio?.dispose();}});
 window.addEventListener('orientationchange',()=>{cancelAim();keys.clear();});
 window.addEventListener('pointerdown',e=>reconcileAimModifiers(keys,e),{capture:true});
-window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'m02-enclave-quai-v2',localAcoustics:localAcoustics?.stats(),fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
+window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'m02-environnement-v4',photoSky:!!root?.userData?.m02PhotoSky,localAcoustics:localAcoustics?.stats(),fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
  weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],capacity:game?.weapon.capacity,enemies:game?.enemies.length,
  shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,cc0Assets:cc0Assets?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
  effects:combatEffects?.stats(),projectedShields:armorFx?.shieldStats(),armor:game&&{shieldDeployed:!!game.player.shieldDeployed,shield:game.player.shield,shieldCapacity:game.shieldCapacity,shieldCharging:game.shieldCharging,charges:game.charges,thrown:game.thrownCharges.length,meleeAt:game.meleeAt}}),
  // QA hooks (?debug=1): world data, teleport, look, clear machines, advance the clock.
- debug:new URLSearchParams(location.search).has('debug')?{get game(){return game;},collisions,floors,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});if(game.state==='playing'){game.step(1/60,{});extension?.update();}},look:(y,p)=>{yaw=y;pitch=p;},clear:()=>{game.enemies.length=0;extension?.update();},skip:s=>{game.time+=s;extension?.update();},god:()=>{game.invulnerable=1e9;},interact:()=>interact(),
+ debug:new URLSearchParams(location.search).has('debug')?{get game(){return game;},collisions,floors,aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m02GroundSurface}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});if(game.state==='playing'){game.step(1/60,{});extension?.update();}},look:(y,p)=>{yaw=y;pitch=p;},clear:()=>{game.enemies.length=0;extension?.update();},skip:s=>{game.time+=s;extension?.update();},god:()=>{game.invulnerable=1e9;},interact:()=>interact(),
   use:id=>{const it=M02X_INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:0,grounded:true,verticalSpeed:0});interact();},endScene:()=>{running=false;startEndScene();},cine:()=>endCine,street:n=>{streetMission.start({stage:n});stage=n;lastMinimalHudStage=-1;},closeJournal:()=>{const d=document.getElementById('m01-journal');if(d){d.close();d.dispatchEvent(new Event('close'));}},extension:()=>extension}:null});
 if(autoMission){startButton.disabled=true;void boot();}

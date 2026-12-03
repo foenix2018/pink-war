@@ -92,7 +92,7 @@ export function weaponOptic(spec){
   if(!base||!part?.magnification)return base;
   const key=spec.id+':'+spec.optic;
   if(!accessoryOptics.has(key))accessoryOptics.set(key,{
-    ...base,y:base.y+.046,z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:part.magnification>=2?.30:.26
+    ...base,y:base.y+({bloom:-.028,thorn:.015}[spec.id]??.046),z:base.z-.019,radius:part.radius,magnification:part.magnification,eyeRelief:part.eyeRelief??(part.magnification>=2?.30:.26)
   });
   return accessoryOptics.get(key);
 }
@@ -418,7 +418,14 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     if(own.ownReticle)optic.glassMaterial.opacity=0;
   };
   optics.forEach((optic,index)=>syncOptic(index));
-  const installed=new Map();
+  const installed=new Map(),cellPose=new T.Vector3();
+  const syncCell=(record,y=0,z=0)=>{
+    const {cell,mag,model}=record||{};if(!cell||record.y===y&&record.z===z)return;
+    record.y=y;record.z=z;
+    if(!mag){cell.position.copy(record.bind);cell.position.y+=y;cell.position.z+=z;return;}
+    const socket=record.socket||mag;socket.getWorldPosition(cellPose);model.worldToLocal(cellPose);
+    cell.position.copy(cellPose);cell.position.y-=.03;
+  };
   g.userData.setWeaponParts=(index,spec,force=false)=>{
     if(!spec||!models[index])return;
     const key=['optic','magazine','laser','barrel'].map(slot=>spec[slot]||'').join(':');
@@ -427,6 +434,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     for(const node of before?.nodes||[])node.removeFromParent();
     const nodes=[];
     let sight=null,cell=null,beam=null;
+    const stockOptic=model.getObjectByName('Stock optic');if(stockOptic)stockOptic.visible=!spec.optic;
     if(optic){
       Object.assign(optic.cfg,OPTICS[WEAPON_FRAME[index].id]);
       optic.glass.position.set(0,optic.cfg.y,optic.cfg.z);optic.glass.scale.setScalar(optic.cfg.radius);
@@ -437,16 +445,16 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
         Object.assign(optic.cfg,weaponOptic({...spec,id:WEAPON_FRAME[index].id}));optic.glassMaterial.opacity=0;
         for(const node of optic.reticle.children)node.visible=false;
         const custom=makeNanoReticle(spec.optic);optic.reticle.add(custom);nodes.push(custom);
-        sight=makeWeaponAttachment(spec.optic);sight.position.set(0,optic.cfg.y,optic.cfg.z);model.add(sight);nodes.push(sight);
+        sight=makeWeaponAttachment(spec.optic);sight.name=spec.optic;sight.position.set(0,optic.cfg.y,optic.cfg.z);model.add(sight);nodes.push(sight);
       }
     }
     const hasMagazine=!!WEAPON_PARTS.magazine[spec.magazine]?.capacity;
     if(existingMagazine)existingMagazine.visible=!hasMagazine;
     if(hasMagazine){
-      cell=makeWeaponAttachment(spec.magazine);
+      cell=makeWeaponAttachment(spec.magazine);cell.name=spec.magazine;
       if(existingMagazine){
         model.updateWorldMatrix(true,true);
-        existingMagazine.getWorldPosition(cell.position);model.worldToLocal(cell.position);cell.position.y-=.03;
+        (existingMagazine.getObjectByName('Nano magazine socket')||existingMagazine).getWorldPosition(cell.position);model.worldToLocal(cell.position);cell.position.y-=.03;
       }else cell.position.set(0,-.058,WEAPON_FRAME[index].muzzle[2]*.42);
       model.add(cell);nodes.push(cell);
     }
@@ -467,7 +475,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       beam=laser.getObjectByName('Guide laser');
     }
     model.userData.nanoCell=cell;
-    installed.set(index,{key,spec:{...spec},sight,beam,nodes,extension:barrel?.length||0});
+    const record={key,spec:{...spec},sight,beam,nodes,cell,model,mag:existingMagazine,bind:cell?.position.clone(),socket:existingMagazine?.getObjectByName('Nano magazine socket'),extension:barrel?.length||0};installed.set(index,record);syncCell(record);
     if(g.userData.index===index)refreshMuzzle(index);
     g.userData.partsRevision=(g.userData.partsRevision||0)+1;
   };
@@ -573,6 +581,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     actionRoot.rotation.set(move.pitch+(tracked?0:action.pitch),move.yaw+(tracked?0:action.yaw),move.roll+(tracked?0:action.roll));
     const mag=magazines[g.userData.index],bind=magazineBind[g.userData.index];
     if(mag){mag.parent.updateWorldMatrix(true,false);g.updateWorldMatrix(true,false);const inverse=mag.parent.matrixWorld.clone().invert(),linear=new T.Matrix3().setFromMatrix4(inverse.multiply(g.matrixWorld));magDelta.set(0,action.magazineY,action.magazineZ).applyMatrix3(linear);mag.position.copy(bind.position).add(magDelta);mag.rotation.copy(bind.rotation);}
+    syncCell(installed.get(g.userData.index),action.magazineY,action.magazineZ);
     if(g.userData.index===9)models[9].userData.updatePulse(Math.max(impulse,heat*.3));
     if(g.userData.index===8)updateVortexAmmo(models[8],ammo,capacity);
     if(dualState)g.userData.dualState=dualState;

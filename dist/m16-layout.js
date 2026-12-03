@@ -1,3 +1,7 @@
+import {memoryGalleryColliders} from './m16-memory-gallery.js';
+import {GATE,gatePanel,gatePiers,planStations} from './m16-objectives.js';
+export {GATE};
+import {floorSound} from './m16-floor-spec.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planSignature} from './m16-signature.js';
 import {planM16Density,m16DensityCollisions} from './m16-density.js';
@@ -20,6 +24,7 @@ export const BRIDGES=[F('entry-a',-150,70,12,26,12,'Route du sas'),F('entry-b',-
 export const GROUNDED=FLOORS.map(f=>f.id),TERRACES=[F('archive-service',-105,105,28,20,12,'Cour des archives'),F('medical-service',-10,70,24,28,12,'Maintenance médicale'),F('evac-service',135,150,44,22,12,'Logistique AEGIS')];
 export const DECKS=[...FLOORS,...BRIDGES,...TERRACES],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.filter(f=>['archives','medical','memory','maintenance','security','tunnel'].includes(f.id)).map(f=>({...f,w:f.w-8,d:f.d-8,h:f.id==='memory'?10:6}));
 export const RAMPS=[];
+const SURFACE_APRONS=[...FLOORS,...TERRACES];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.
 export const rampHeight=(r,x,z)=>r.y0+(r.y1-r.y0)*(z-r.from)/(r.to-r.from);
 const insideRect=(f,x,z)=>x>=f.x1-.0001&&x<=f.x2+.0001&&z>=f.z1-.0001&&z<=f.z2+.0001;
@@ -36,8 +41,8 @@ export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
 function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
-export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z)}]:[];}
-export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const s=walkSurfaces(x,z)[0];return s?s.height:-65;};return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
+export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:floorSound(x,z,ROOMS,SURFACE_APRONS)}]:[];}
+export function createTraversal(){const height=(x,z)=>x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});
@@ -65,7 +70,7 @@ export const terminalPosition=p=>({x:p.x+(p.dx||0),z:p.z+(p.dz||0)});
 const deckAndRoofCollisions=[
  ...ROOMS.filter(r=>r.id!=='memory').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...memoryGalleryColliders(),...solid,...gatePiers(),...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-150,100,'Rejoindre le refuge temporaire'],
  ['gate',-150,84,'Rétablir le sas PINK'],
@@ -120,4 +125,8 @@ let densityCache=null;
 export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();densityCache=planM16Density({FLOORS,TERRACES,BRIDGES,EXPLORATION,EXPLORATION_LOGS,INTERACTIONS,GUIDES,SUPPLIES,ENCOUNTERS,REINFORCEMENTS,createTraversal},[...baseBuildCollisions(),...chapterSpaceCollisions(spaces)],spaces);}return densityCache;}
 let signatureCache=null;
 export function signaturePlan(){if(!signatureCache)signatureCache=planSignature({FLOORS,BRIDGES,GUIDES,EXPLORATION},[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())]);return signatureCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan()),...signaturePlan().solids];}
+let fixedCache=null;
+function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
+let stationCache=null;
+export function objectiveStations(){if(!stationCache)stationCache=planStations({interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:[...fixedCollisions(),gatePanel()],ground:groundSample});return stationCache.stations;}
+export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...(gateOpen?[]:[gatePanel()])];}

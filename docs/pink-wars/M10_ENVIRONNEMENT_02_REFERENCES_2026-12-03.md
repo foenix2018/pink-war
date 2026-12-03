@@ -1,0 +1,11 @@
+# M10 · La Couronne HELIX · direction avant construction
+
+1. **Ville haute et lignes de vue.** [Journal de développement de Mirror’s Edge Catalyst, DICE/EA](https://www.ea.com/amp/news/mirrors-edge-catalyst-dev-diary-city-and-narrative) : la fonction et le statut des quartiers s’expriment par l’architecture. Contraster la pierre humide du toit et les tours techniques de Vesper, sans reprendre les bâtiments de Glass.
+2. **Couronne et structure.** [Kingdom Centre, Arup](https://www.arup.com/en-us/projects/kingdom-centre/) : les volumes s’affinent vers la couronne ; les masses en haut s’allègent et les appuis du pont restent lisibles. Rendre la passerelle située vers AEGIS et ses ancrages crédibles, avec jambes inclinées et platines sous le platelage.
+3. **Ciel et profondeur.** [Guerrilla, Burning Shores](https://blog.fr.playstation.com/2023/03/29/guerrilla-repousse-les-limites-des-nuages-haute-definition-dans-horizon-forbidden-west-burning-shores/) : les nuages soutiennent la lecture de la hauteur. Prendre [Qwantani Dusk 2 Pure Sky](https://polyhaven.com/a/qwantani_dusk_2_puresky) (Greg Zaal et Jarod Guest, [CC0](https://polyhaven.com/license)), sans ajouter de rendu volumétrique plein écran. Préserver les tons mauves de Vesper.
+4. **Construction et contrôles.** Garde-corps, lettres, portes et collisions intacts. Couper les grandes parois en travées et les toits proches en silhouettes distinctes ; reprendre les caniveaux avec des grilles affleurantes. Vérifier la montée depuis l’esplanade, la reprise aux archives et l’évacuation.
+
+## Réalisation
+- 31 travées sur le filtre et le hall, avec parois doublées, aération et joints ancrés à la structure existante, 23 caniveaux en affleurement et huit appuis sous le quai AEGIS. Les joints de passerelle et les contrôles d’accès ne changent pas.
+- Six tours d'appui hors zone de jeu, toitures biseautées et vitrages continus, ciel photographique WebP local (~5,4 Ko). Au profil bas, 942 éléments dans six groupes de géométrie, 13 288 triangles. Pas de nouvelle lumière dynamique.
+- 25 tests ciblés couvrent les deux héroïnes/héros, les parcours réels à 15 et 60 Hz en simulation, les check-points, niveaux de sols et garde-corps. La validation sur appareil physique est distincte.

@@ -43,9 +43,9 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=m13-art-v4.3';
+import {createM13Art} from './m13-art.js?v=m13-residences-v1';
 import {createM13Mission} from './m13-mission.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=m13-civic-v1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -469,7 +469,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player,{done:mission?.done});}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
@@ -570,7 +570,6 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyC')crouchQueued=true;
  if(e.code==='KeyV')changeView();
  if(e.code==='KeyL')toggleLamp();
- if(e.code==='Space')firePressQueued=true;
  if(/^Digit[1-8]$/.test(e.code))game.selectWeapon(Number(e.code.slice(-1))-1);
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -601,7 +600,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M13=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m13-campaign-v43',aaaRevision:'m13-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m13-containment',aaaRevision:'m13-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

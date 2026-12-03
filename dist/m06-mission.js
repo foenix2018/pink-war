@@ -5,7 +5,7 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m06-layout.js?v=foundry-v2';
+import * as L from './m06-layout.js?v=foundry-sols-v4';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () => {};
@@ -59,7 +59,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
     pending.length = 0; groups.clear(); hold = null; pressureAt = 0; adapt = null; nextAdapt = Infinity; reinforced = false; h.clear(); supplies();
   }
-  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); h.setLine(breakersDone() < 3); }
+  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); h.setLine(breakersDone() < 3); h.setCircuit?.(BREAKERS.filter(b=>done.has(b))); }
   // The SY-05 takes ADAPTED of the damage while the player stays near the spot it learnt.
   function adaptation() {
     const n = n08(); if (!n) return;
@@ -142,7 +142,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
           const name = hold.name; hold = null; done.add(name); h.cue('stage');
           if (name === 'commande') { openDoor('portail'); say('portailOk'); setStage(S.coulee); deploy('coulee', { alert: true }); say('coulee'); h.cue('alarm'); }
           if (BREAKERS.includes(name)) {
-            const n = breakersDone(); say('disj' + (BREAKERS.indexOf(name) + 1)); h.notice('CHAÎNE · DISJONCTEUR ' + n + ' / 3'); game.grantCharges(1);
+            const n = breakersDone(); h.setCircuit?.(BREAKERS.filter(b=>done.has(b))); say('disj' + (BREAKERS.indexOf(name) + 1)); h.notice('CHAÎNE · DISJONCTEUR ' + n + ' / 3'); game.grantCharges(1);
             if (n === 3) { h.setLine(false); say('chaineOk'); setStage(S.pont); deploy('pont', { alert: true }); say('pont'); }
           }
           if (name === 'evac') { completed = true; say('fin'); setStage(S.fin); h.finish(); return; }

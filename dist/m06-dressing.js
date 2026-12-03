@@ -112,16 +112,13 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
     mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); add(mesh);
   });
 
-  // ---------- The core: cables to the column, data rings on the floor, a holographic band, wall screens ----------
+  // ---------- The core: cables to the column, a high holographic band and wall screens ----------
   {
     const C = { x: 0, z: -70, top: 14 }, cableMat = M.black;
     for (const [ex, ey, ez] of [[-59.4, 12, -82], [-59.4, 9, -56], [59.4, 12, -84], [59.4, 9, -52], [-30, 15.7, -94], [30, 15.7, -94], [-22, 15.7, -30], [24, 15.7, -30], [0, 15.7, -95], [-45, 15.7, -70], [45, 15.7, -66]]) {
       const a = new T.Vector3(C.x + Math.sign(ex || 1) * 1.4, C.top - 1, C.z + Math.sign(ez - C.z) * 1.2), b = new T.Vector3(ex, ey, ez), mid = a.clone().lerp(b, .5); mid.y = Math.min(a.y, b.y) - 4 - Math.abs(ex) * .04;
       const tube = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, mid, b), low ? 14 : 28, .22 + rnd() * .16, low ? 5 : 8, false), cableMat); add(tube);
     }
-    const ringMat = new T.MeshBasicMaterial({ color: 0xff3b4e, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
-    const rings = [[11.5, 11.8], [15, 15.15], [19, 19.1]].map(([r1, r2]) => { const r = new T.Mesh(new T.RingGeometry(r1, r2, 96), ringMat.clone()); r.rotation.x = -Math.PI / 2; r.position.set(C.x, .03, C.z); add(r); return r; });
-    for (let k = 0; k < 16; k++) { const ang = k / 16 * TAU; piece(M.ledRed, C.x + Math.cos(ang) * 15.3, .02, C.z + Math.sin(ang) * 15.3, .08, .01, 3.4, -ang); }   // radial spokes
     const holo = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 1024, 128);
       g.font = 'bold 30px monospace'; g.fillStyle = 'rgba(255,80,90,.95)'; for (let i = 0; i < 4; i++) g.fillText('SY-05 · MODÈLE ' + (17 + i) + ' · ADAPTATION ' + (62 + i * 9) + ' %', 20 + i * 256 - (i ? 0 : 0), 44 + (i % 2) * 40);
       g.fillStyle = 'rgba(255,170,90,.8)'; for (let i = 0; i < 96; i++) { const h = 6 + rnd() * 34; g.fillRect(8 + i * 10.6, 124 - h, 6, h); }
@@ -133,7 +130,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
       g.fillStyle = '#ff6a70'; g.font = 'bold 22px monospace'; g.fillText('ANALYSE DES COMBATS · VESPER', 16, 30); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
     const screenMat = new T.MeshBasicMaterial({ map: screenTex, toneMapped: false });
     for (const [x, z, ry] of [[-59.55, -84, Math.PI / 2], [-59.55, -40, Math.PI / 2], [59.55, -78, -Math.PI / 2], [59.55, -36, -Math.PI / 2]]) { const sc = new T.Mesh(new T.PlaneGeometry(7, 3.9), screenMat); sc.position.set(x, 6.5, z); sc.rotation.y = ry; add(sc); piece(M.dark, x, 4.4, z, ry > 0 ? .2 : .2, 4.2, 7.4); }
-    animated.push(t => { band.rotation.y = t * .18; holo.offset.x = (t * .03) % 1; rings.forEach((r, i) => { r.material.opacity = .28 + .22 * Math.sin(t * 2 - i * .9); }); });
+    animated.push(t => { band.rotation.y = t * .18; holo.offset.x = (t * .03) % 1; });
   }
 
   // ---------- Instanced cylinders (barrels, tyres) ----------

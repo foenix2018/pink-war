@@ -1,3 +1,6 @@
+import {chamberPiers} from './m14-core-chamber.js';
+import {atriumColliders} from './m14-lift-atrium.js';
+import {M14_FLOORS,m14Surface} from './m14-floor-spec.js';
 import {slabCollision,rampCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M14 — Convergence. All dimensions in metres; shared layout for render, physics and mission.
@@ -27,7 +30,7 @@ export const rampHeight=(r,x,z)=>r.y0+(r.y1-r.y0)*(z-r.from)/(r.to-r.from);
 const insideRect=(f,x,z)=>x>=f.x1-.0001&&x<=f.x2+.0001&&z>=f.z1-.0001&&z<=f.z2+.0001;
 export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 export const inside=(x,z)=>baseInside(x,z)||RAMPS.some(r=>insideRect(r,x,z));
-export function walkSurfaces(x,z,t=0){return [...DECKS.filter(f=>insideRect(f,x,z)).map(f=>({id:f.id,height:f.height})),...RAMPS.filter(r=>insideRect(r,x,z)).map(r=>({id:r.id,height:rampHeight(r,x,z)}))];}
+export function walkSurfaces(x,z,t=0){return [...DECKS.filter(f=>insideRect(f,x,z)).map(f=>({id:f.id,height:f.height,surface:M14_FLOORS[m14Surface(f.id)].sound})),...RAMPS.filter(r=>insideRect(r,x,z)).map(r=>({id:r.id,height:rampHeight(r,x,z),surface:'metal'}))];}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z,t).reduce((a,f)=>f.height<=max+.011?Math.max(a,f.height):a,-65);return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>FLOORS.find(f=>insideRect(f,x,z))?.id||'passerelle';
 // Each rail is generated from the perimeter, minus ramp or bridge openings at matching height.
@@ -47,7 +50,7 @@ const deckAndRoofCollisions=[
  ...RAMPS.map(r=>rampCollision([(r.x1+r.x2)/2,r.y0,r.from],[(r.x1+r.x2)/2,r.y1,r.to],(r.x2-r.x1)/2,.8)),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...atriumColliders(),...chamberPiers(),...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-100,88,8,'Infiltrer le sas ORDRE'],['scan',-100,69,8,'Détourner le contrôle d’accès'],
  ['admin',-100,14,20,'Sécuriser l’administration'],['badge',-92,14,20,'Collecter les habilitations'],['admin-exit',-100,2,20,'Ouvrir le passage de recherche'],
@@ -57,6 +60,12 @@ const defs=[
  ['arena',105,-50,56,'Résister à la contre-offensive'],['wave-b',105,-40,56,'Repousser les unités lourdes'],['transfer',105,25,44,'Rejoindre la baie de transmission'],['upload',105,35,44,'Transférer les données vers AEGIS'],['evac',105,111,8,'Sécuriser l’héliport'],['extract',105,120,8,'Embarquer et évacuer']
 ];
 export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1}));
+const shoulder={admin:[-1.52,.63],'lock-a':[.63,1.52],'lock-c':[.63,1.52],arrival:[.63,1.52]};
+export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const [dx,dz]=shoulder[it.id]??[1.65,0];
+ return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
+});
+const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m14-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Tour évacuée',checkpoint:INTERACTIONS.at(-1)}];STAGES[13].checkpoint={...INTERACTIONS[13],yaw:0};
 export const HOLDS={scan:18,badge:16,'admin-exit':10,'lab-scan':22,'data-copy':25,'lock-a':15,'lock-b':15,'lock-c':15,lift:12,pink:28,disrupt:32,arena:40,'wave-b':35,upload:30,extract:22};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0&&i!==12).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
@@ -73,4 +82,4 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:14,sectorProfiles:{pink:{wanted:1,theme:{type:'server',labels:['CONVERGENCE / SUPERVISION OPTIQUE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.4,4.2],[4.0,3.8]],positions:[.96,.82,.67,.50,.30,.15],offsets:[[-1,1],[1,1],[-1,-1],[1,-1]]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:["lift","core"]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces())];}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationColliders];}

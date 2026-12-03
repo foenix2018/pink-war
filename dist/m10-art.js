@@ -1,27 +1,38 @@
+import {buildHelixLabPods} from './m10-crown-icon.js';
+import {createKesslerScene,stripLegacyKessler} from './m10-kessler-scene.js';
+import {buildCrownDepth} from './m10-crown-depth.js';
+import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {createCouronneArt} from './couronne-art.js';
+import {helixFixedThresholds,helixRoomOverhead} from './m10-fixed-thresholds.js';
+import {createCouronneArt} from './couronne-art.js?v=m10-couronne-v2';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createHelixAccents} from './m10-atmosphere.js';
-import * as L from './m10-layout.js';
+import * as L from './m10-layout.js?v=m10-sols-v1';
 
 // Existing HELIX courtyard + genuinely authored Blender laboratories and east deck.
 export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onPortalClose=()=>{}}={}){
- const low=quality==='low',base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10}),root=base.root;
+ const low=quality==='low',floors=createHelixFloorMaterials(T,{low});
+ const base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10,floorFinishes:{get:floors.get,crownPatches:f=>helixCrownPatches(f,L.ROOMS),parvisPatches:helixParvisPatches}}),root=base.root;
+ const deckGeometries=[];
+ let culledDeckFaces=0,removedPadFaces=0,legacyFeedFaces=0;
+ const kessler=createKesslerScene(T,root,{low});
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low,materials:base.M});
  const accents=createHelixAccents(T,root,base.M,{low});
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-4,y:12,z:-49,yaw:.3}});
  const sun=scene.children.find(o=>o.isDirectionalLight);if(sun)sun.castShadow=false;
- const clock=T.TSL.uniform(0),doors=new Map(),markers=new Map(),materials=new Map();let compiled=null,downloadBytes=0,disposed=false,batching=null;
- const physicalDoorSigns=[],doorGeometry=new Set();
+ const doors=new Map(),markers=new Map(),materials=new Map();let compiled=null,downloadBytes=0,disposed=false,batching=null;
+ const physicalDoorSigns=[],archiveSigns=[],doorGeometry=new Set();
  const dark=new T.MeshStandardMaterial({color:0x26333e,metalness:.62,roughness:.48});
  const steel=new T.MeshStandardMaterial({color:0x97a2ad,metalness:.75,roughness:.44});
  const seal=new T.MeshStandardMaterial({color:0x171d27,roughness:.86});
  const frost=new T.MeshStandardMaterial({color:0x93a9b9,metalness:.26,roughness:.49});
+ const labPods=buildHelixLabPods(T,root,base.M,{low});
+ const crownDepth=buildCrownDepth(T,root,{low,stone:base.M.white,steel,seal,frost});
  const glow=new T.MeshBasicMaterial({color:0x80d9ef,toneMapped:false});
  function mesh(g,m,p,parent=root){const o=new T.Mesh(g,m);o.position.set(...p);parent.add(o);return o;}
  function finishDoor(parts,parent){
@@ -40,7 +51,44 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  framePart([6.24,.13,.31],[0,3.77,60.16],.04,seal);
  framePart([2.08,.27,.23],[0,4.04,60.365],.046,dark);
  for(const x of [-3.65,-2.45,2.45,3.65])framePart([.13,.18,.076],[x,3.98,60.348],.024,seal);
+ const accessSignal=glow.clone();
+ // Faces bolted onto the existing reader pillars, outside the sliding leaves' envelope.
+ for(const x of [-3.6,3.6]){
+  framePart([.61,2.52,.092],[x,1.58,60.698],.032,seal);
+  framePart([.54,.48,.116],[x,1.73,60.765],.036,dark);
+  framePart([.425,.335,.045],[x,1.76,60.84],.019,seal);
+  framePart([.314,.091,.022],[x,1.80,60.868],.013,accessSignal);
+  framePart([.275,.033,.020],[x,1.706,60.868],.008,steel);
+  for(const u of [-.244,.244]){
+   framePart([.074,2.32,.119],[x+u,1.60,60.741],.017,steel);
+   for(const y of [.48,2.69])framePart([.064,.082,.043],[x+u,y,60.812],.01,dark);
+  }
+  for(let i=0;i<5;i++)framePart([.37,.030,.026],[x,.67+i*.11,60.797],.006,steel);
+  framePart([.63,.18,.148],[x,2.93,60.734],.027,steel);
+ }
  finishDoor(frameParts,arrivalFrame);
+ const walkway=new T.Group();walkway.name='AEGIS / éclairage et fixations des garde-corps';root.add(walkway);
+ const bridgeParts=new Assembly();
+ function railPart(mat,size,xyz,r=.018,yaw=0){
+  const g=bevelBox(...size,r,1);bridgeParts.add(g,mat,matrix(xyz,[0,yaw,0]),false);g.dispose();
+ }
+ for(const o of L.buildCollisions({open:L.DOORS.map(d=>d.id)}).filter(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS')){
+  const along=o.hx>o.hz, half=along?o.hx:o.hz,yaw=along?0:Math.PI/2;
+  for(let u=-half+2;u<half-.8;u+=4){
+   const x=o.x+(along?u:0),z=o.z+(along?0:u),y=o.y;
+   railPart(steel,[.24,.058,.195],[x,y+.035,z],.017,yaw);
+   railPart(frost,[.205,.39,.194],[x,y+.807,z],.028,yaw);
+   railPart(seal,[.218,.059,.203],[x,y+1.02,z],.015,yaw);
+   railPart(steel,[.231,.051,.209],[x,y+.598,z],.013,yaw);
+   for(const side of [-1,1]){
+    const face=.108*side,x1=x+(along?0:face),z1=z+(along?face:0);
+    railPart(seal,[.155,.175,.032],[x1,y+.807,z1],.017,yaw);
+    const lens=.126*side;
+    railPart(glow,[.102,.106,.022],[x+(along?0:lens),y+.817,z+(along?lens:0)],.008,yaw);
+   }
+  }
+ }
+ finishDoor(bridgeParts,walkway);
  for(const d of L.DOORS){
   const group=new T.Group();group.name='Sas HELIX / '+d.id;group.position.set(d.x,d.y,d.z);if(d.axis==='z')group.rotation.y=-Math.PI/2;root.add(group);group.userData.keepDynamic=true;
   const indicator=glow.clone();
@@ -67,18 +115,45 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    finishDoor(parts,leaf);
    leaf.position.x=side*d.width/4;return{leaf,side};
   });
-  const names={access:['HELIX','ACCÈS PRINCIPAL'],laboratoires:['LABORATOIRES','RECHERCHE · PERSONNEL AUTORISÉ'],archives:['ARCHIVES','DONNÉES CLASSIFIÉES'],evacuation:['QUAI EST','LIAISON AEGIS']};
-  const [title,subtitle]=names[d.id]||['HELIX','ACCÈS RÉSERVÉ'];
-  const panel=createMapInfoPanel(T,{title,subtitle,sector:d.id==='evacuation'?'AEGIS / TRANSIT':'HELIX / SITE CENTRAL',width:Math.min(1.55,d.width*.42),height:.43,low,style:'physical'});
-  panel.position.set(0,d.height*.17,.168);leaves[0].leaf.add(panel);physicalDoorSigns.push(panel);
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
- for(const it of L.INTERACTIONS){const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});}
- // The bureau screen has a native WGSL scan mask, rather than an unlit solid rectangle.
- let holo=null;
- if(webgpu){const{uv,sin,color,mix}=T.TSL,m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});const scan=sin(uv().y.mul(250).sub(clock.mul(5))).mul(.5).add(.5);m.colorNode=mix(color(0x032334),color(0x56b9d6),scan);m.opacityNode=scan.mul(.10).add(.07);holo=mesh(new T.PlaneGeometry(9.2,4.6),m,[0,15.1,-56.57]);holo.name='HELIX / écran de liaison WebGPU';}
+ for(const p of helixFixedThresholds(L.DOORS)){
+  const panel=createMapInfoPanel(T,{title:p.title,subtitle:p.subtitle,sector:p.id==='evacuation'?'AEGIS / TRANSIT':'HELIX / CIRCULATION',
+   width:p.w,height:p.h,low,style:'physical'});
+  panel.position.set(p.x,p.y,p.z);panel.rotation.y=p.yaw;root.add(panel);physicalDoorSigns.push(panel);
+ }
+ const ceilings=new Assembly(),overhead={};
+ const materialByRole={steel,seal,dark,frost,glow};
+ for(const room of L.ROOMS){
+  const plan=helixRoomOverhead(room);overhead[room.id]=plan.length;
+  for(const p of plan){
+   const g=bevelBox(...p.size,.014,1);ceilings.add(g,materialByRole[p.role],matrix(p.at),false);g.dispose();
+  }
+  // Existing Blender lettering stays legible against a physical backing.
+  const backing=bevelBox(3.35,.20,.034,.014,1);
+  ceilings.add(backing,dark,matrix([room.doorX,room.y+4.007,room.z2+.255]),false);backing.dispose();
+ }
+ finishDoor(ceilings,root);
+ // Reuse the actual room hardware instead of putting a second pedestal in front of it.
+ const integratedKinds={laboratoires:'terminal laboratoire',archives:'terminal archives',confinement:'terminal confinement',extraction:'terminal extraction'};
+ const integratedLamps=[];
+ for(const it of L.INTERACTIONS){
+  if(it.id==='security')continue; // original reception desk, setConsole('securite') controls its lamp.
+  const fixture=L.FIXTURES.find(f=>f.kind===integratedKinds[it.id]);
+  if(fixture){
+   const parts=new Assembly(),x=fixture.x-.28,y=fixture.y+1.052,z=fixture.z+.219;
+   const body=bevelBox(.21,.105,.052,.016,1);
+   parts.add(body,seal,matrix([x,y,z]),false);body.dispose();finishDoor(parts,root);
+   const material=glow.clone();material.color.setHex(0x526275);
+   const geo=bevelBox(.137,.042,.022,.009,1);doorGeometry.add(geo);
+   const lamp=mesh(geo,material,[x,y,z+.03]);lamp.name='Voyant intégré / '+it.id;lamp.userData.keepDynamic=true;
+   integratedLamps.push(material);markers.set(it.id,{ring:lamp,done:false,available:false});continue;
+  }
+  const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});
+ }
+ // The old baked feed is replaced by the two actual transmission receivers.
  const ready=(async()=>{
-  await base.ready;
+  await Promise.all([base.ready,floors.ready]);
   const assetBase=new URL('./assets/m10/',import.meta.url),[r,defs]=await Promise.all([fetch(new URL('helix.pwm.gz',assetBase)),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);if(!r.ok)throw Error('Modèles HELIX indisponibles');const packed=await r.arrayBuffer();downloadBytes=packed.byteLength;
   let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
   compiled=parsePWM(T,bytes);const loader=new T.TextureLoader(),cache=new Map();
@@ -96,7 +171,24 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   }));
   // Share the scanned steel response with the existing door hardware, not new collision volumes.
   const steelScan=materials.get('steel');if(steelScan){steel.map=steelScan.map;steel.normalMap=steelScan.normalMap;steel.roughnessMap=steelScan.roughnessMap;steel.normalScale.set(.27,.27);steel.needsUpdate=true;}
-  for(const p of compiled.primitives){const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  for(const p of compiled.primitives){if(p.material==='paving')culledDeckFaces+=stripHelixDeckTops(T,p.geometry);removedPadFaces+=stripHelixPadRings(T,p.geometry,p.material);legacyFeedFaces+=stripLegacyKessler(T,p.geometry,p.material);const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  // Model the connecting surfaces without coplanar tops in the bridge/dock overlap.
+  for(const f of helixDeckPatches(...L.FLOORS.slice(-2))){
+   const material=floors.get(f.id),tile=material.userData.tile,w=f.x2-f.x1,d=f.z2-f.z1;
+   const g=new T.PlaneGeometry(w,d),uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(f.x1+uv.getX(i)*w)/tile,(f.z1+uv.getY(i)*d)/tile);
+   deckGeometries.push(g);const o=mesh(g,material,[(f.x1+f.x2)/2,f.height,(f.z1+f.z2)/2]);
+   o.rotation.x=-Math.PI/2;o.name='Platelage HELIX / '+f.id;o.receiveShadow=true;
+  }
+  const padCorners=new Assembly();
+  const enamel=new T.MeshStandardMaterial({color:0xd3ae66,roughness:.82,metalness:0});materials.set('padCornerEnamel',enamel);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const x=58+sx*10.8,z=-64+sz*11.1;
+   for(const [w,d,px,pz] of [[1.75,.18,x-sx*.78,z],[.18,1.75,x,z-sz*.78]]){
+    const g=new T.BoxGeometry(w,.006,d);padCorners.add(g,enamel,matrix([px,12.008,pz]),false);g.dispose();
+   }
+  }
+  finishDoor(padCorners,root);
   // Glazed labs: metal base channels, top channels and individual vertical frames.
   // The existing door openings remain separate and unaltered.
   const labTrim=new Assembly();
@@ -108,17 +200,39 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
     for(let i=0;i<=count;i++)put(-len/2+.045+(len-.09)*i/count,o.y+o.height/2,.075,o.height-.20,.24);
   }
   finishDoor(labTrim,root);
-  await partner.ready;
+  // The authored archive faces stay visible. Add maintenance hardware to the rack fronts at their existing envelopes.
+  const archiveTrim=new Assembly();
+  function archivePart(m,size,p,r=.018){
+   const g=bevelBox(...size,r,1);archiveTrim.add(g,m,matrix(p),false);g.dispose();
+  }
+  for(const [bay,z] of [-76.7,-74.3,-71.9,-69.5,-67.1].entries()){
+   archivePart(seal,[.106,.29,1.63],[24.944,12.37,z]);
+   archivePart(steel,[.091,.055,1.52],[24.895,12.496,z]);
+   archivePart(frost,[.072,.081,.98],[24.852,12.443,z]);
+   const card=createMapInfoPanel(T,{title:'BAIE '+String(bay+1).padStart(2,'0'),subtitle:'SUPERVISION / HELIX',width:.75,height:.24,low,style:'physical'});
+   card.position.set(24.842,14.585,z-.32);card.rotation.y=-Math.PI/2;root.add(card);archiveSigns.push(card);
+   for(const dz of [-.67,.67]){
+    archivePart(steel,[.078,.174,.075],[24.913,12.353,z+dz]);
+    archivePart(dark,[.028,.105,.052],[24.863,12.356,z+dz],.011);
+   }
+   for(let j=0;j<(low?6:9);j++)archivePart(steel,[.026,.018,.074],[24.879,12.352,z+(j-(low?2.5:4))*.127],.006);
+   archivePart(dark,[.10,.23,.27],[24.923,14.61,z+.61]);
+   archivePart(glow,[.019,.046,.16],[24.861,14.635,z+.61],.007);
+   archivePart(steel,[.022,.028,.11],[24.86,14.569,z+.61],.006);
+  }
+  finishDoor(archiveTrim,root);
+  await Promise.all([partner.ready,kessler.ready]);
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
  return{root,sun,ready,partner,
   build(collisions){base.build(collisions.filter(c=>!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
-  update(t,dt,camera){clock.value=t;base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
-  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
+  update(t,dt,camera,player,playback){kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
+  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
+  callKessler:(name,t)=>kessler.call(name,t),resetKessler:()=>kessler.reset(),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
-  dispose(){if(disposed)return;disposed=true;accents.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,overhead,batching,legacyFeedFaces,reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),confrontation:kessler.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats(),labPods:labPods.stats()}),
+  dispose(){if(disposed)return;disposed=true;floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();labPods.dispose();crownDepth.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();kessler.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

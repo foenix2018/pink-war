@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {REFUGE_DECKS} from '../dist/aegis-refuge-layout.js';
+import {floorMetricUV,refugeFloorCells} from '../dist/aegis-refuge-floors.js';
+import {refugeSurface} from '../dist/aegis-refuge-acoustics.js';
+
+test('new finish cells exactly cover each existing traversable deck without overlap',()=>{
+ const cells=refugeFloorCells();
+ for(const deck of REFUGE_DECKS.slice(1)){
+  const matches=cells.filter(c=>c.id===deck.id);
+  assert.ok(matches.length);
+  assert.ok(Math.abs(matches.reduce((sum,c)=>sum+(c.x2-c.x1)*(c.z2-c.z1),0)-(deck.x2-deck.x1)*(deck.z2-deck.z1))<1e-8);
+  for(const [i,c] of matches.entries()){
+   assert.equal(c.y,deck.y);assert.ok(c.x1>=deck.x1&&c.x2<=deck.x2&&c.z1>=deck.z1&&c.z2<=deck.z2);
+   for(const b of matches.slice(i+1))assert.ok(c.x2<=b.x1||b.x2<=c.x1||c.z2<=b.z1||b.z2<=c.z1);
+  }
+ }
+ assert.ok(cells.length<200);
+ assert.equal(new Set(cells.map(c=>c.y+'/'+c.finish)).size,9);
+});
+test('the metric UV origin and the actual recorded footstep families follow the finish',()=>{
+ assert.deepEqual(floorMetricUV(5,3,2,1.5),[2.5,-2]);
+ assert.equal(refugeSurface({x:18.5,z:20,elevation:0}),'wood');
+ assert.equal(refugeSurface({x:5.5,z:7,elevation:0}),'carpet');
+ assert.equal(refugeSurface({x:.1,z:2,elevation:0}),'carpet');
+ assert.equal(refugeSurface({x:.1,z:-2,elevation:0}),'wood');
+ assert.equal(refugeSurface({x:17,z:22,elevation:-4.6}),'concrete');
+ assert.equal(refugeSurface({x:-19.8,z:35,elevation:-9.2}),'carpet');
+ assert.equal(refugeSurface({x:-7.45,z:30.2,elevation:-9.2}),'metal');
+});

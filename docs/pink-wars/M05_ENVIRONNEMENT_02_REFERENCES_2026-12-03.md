@@ -1,0 +1,7 @@
+# M05 · La Ligne noyée — références avant construction
+
+- [Naughty Dog, GDC, exemple du décor urbain inondé](https://media.gdcvault.com/GDC%2B2021/33713_GDC-2021-MatthewTJohns-ND.pdf#page=24) : les marques d'eau, zones végétales et ruines suivent la topographie. La ligne ne doit pas devenir uniformément verte ou mouillée.
+- [Inspecteur général du MTA, protections de l'infrastructure souterraine](https://mtaig.ny.gov/Reports/2022-04.pdf#page=5) : les vraies zones d'intrusion passent par entrées, ventilation et accès de dépôt. Distinguer visuellement ventilation, ligne de vidange et installations P9.
+- [Concrete Moss, Poly Haven](https://polyhaven.com/a/concrete_moss) [CC0](https://polyhaven.com/license) : texture locale à budget compact, réservée aux bas de murs exposés à l'eau. Réemploi de l'actif local [Overcast Soil](https://polyhaven.com/a/overcast_soil_puresky) pour le seul palier extérieur.
+- Approche par zone : lire d'abord la rue et l'escalier, puis les vingt espaces. Distinguer hall (ancien public), halles (réhabité), abri (réparé), eau et pompes (humides, traces physiques), chambre et Orme (zones de service distinctes). N'ajouter aucune géométrie au milieu des voies de circulation ni modifier les deux séquences de vidange.
+- Les objets de décor répétés s'intègrent par lots de matière ; les systèmes d'eau et de collisions restent les références du parcours. Caméras réellement appariées avant/après, parcours complet sur appareil émulé.

@@ -1,3 +1,4 @@
+import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m18-layout.js';
@@ -23,11 +24,11 @@ export function createM18Mission({game,characterId='ghju',hooks={},storage=globa
  start({resume=false}={}){done.clear();reads.clear();stage=0;completed=false;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>=0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);for(const id of p.reads||[])if(L.EXPLORATION_LOGS.some(i=>i.log===id))reads.add(id);}}catch{}fresh(L.STAGES[stage].checkpoint);setStage(stage);h.say('intro');},
  restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
  available(id){return !completed&&!hold&&id===L.STAGES[stage].id&&!done.has(id)&&alive(id)===0;},
- nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>!reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(i.x,i.z))<1.5&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius):null)||null;},
+ nearInteraction(){const p=game.player;return L.objectiveStations().find(i=>api.available(i.id)&&usesStation(p,i))||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>{const s=L.terminalPosition(i);return !reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(s.x,s.z))<1.5&&Math.hypot(p.x-s.x,p.z-s.z)<2.05;}):null)||null;},
  interact(){if(game.state!=='playing')return null;const it=api.nearInteraction();if(!it)return null;if(it.log){reads.add(it.log);save();h.notice('ARCHIVE SECONDAIRE RÉCUPÉRÉE');return it;}begin(it);return it;},
  update(){if(completed||game.state!=='playing')return;
   // Canonical spontaneous synchronisation at the dome; no button is required.
-  if(!hold&&api.stageId==='truth'){const it=api.nearInteraction();if(it?.id==='truth')begin(it);}
+  if(!hold&&api.stageId==='truth'&&api.available('truth')){const it=L.INTERACTIONS[stage],p=game.player;if(Math.abs(p.elevation-it.y)<1.2&&Math.hypot(p.x-it.x,p.z-it.z)<it.radius)begin(it);}
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
   if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id),battle=!!L.REINFORCEMENTS[hold.id];
    if(battle&&!hold.reinforced&&game.time>=hold.until-L.HOLDS[hold.id]*.60){hold.reinforced=true;deploy(hold.id,L.REINFORCEMENTS[hold.id],true);h.notice('RENFORTS ORDRE EN APPROCHE');}

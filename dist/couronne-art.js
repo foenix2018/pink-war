@@ -1,3 +1,4 @@
+import {buildHelixCrownIcon,buildHelixLobbyCanopy} from './m10-crown-icon.js';
 import {createVesperAltitude} from './vesper-altitude.js';
 import {createHelixPlanting} from './helix-botanical.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -6,6 +7,8 @@ import {createStairHardware} from './stair-hardware.js';
 import {createModernSwitch} from './modern-switch.js';
 import {createLevelNeons} from './level-neons.js';
 import {createHelixAtmosphere} from './m10-atmosphere.js';
+import {createMapInfoPanel} from './world-info-panel.js';
+import {HELIX_LOBBY_SUPPORT} from './m10-fixed-thresholds.js';
 // COURONNE HELIX — dressing of the standalone level (couronne-layout.js holds the playable geometry).
 // Dusk on the heights of Vesper (Tome II §34): a white ceramic HELIX crown (§22 materials: clean ceramic and
 // polymer, grey glass, HELIX red used only on its marks) above a rain-washed neon city, with the phase anchor
@@ -32,7 +35,7 @@ function tiledPlane(T, w, h, tile) {
   return g;
 }
 
-export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0 } = {}) {
+export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null } = {}) {
   const low = quality === 'low', helixCampaign = chapter === 10, rng = seeded(9091);
   const root = new T.Group(); root.name = 'COURONNE HELIX'; scene.add(root);
   let fpsChapter=null;
@@ -176,7 +179,11 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
 
   // ---------- The Crown: slab, podiums, stairs ----------
   // Ground slab (plaza + heliport) and its thick edge seen from the terraces.
-  floorPlane(-40, 40, 4, 60, 0); floorPlane(-16, 16, 60, 84, 0);
+  function finishedFloor(id,x1,x2,z1,z2,y){
+    const material=floorFinishes?.get(id)||M.floor;
+    return floorPlane(x1,x2,z1,z2,y,material,material.userData.tile||8);
+  }
+  finishedFloor('esplanade',-40,40,4,60,0);finishedFloor('arrivee',-16,16,60,84,0);
   for (const [x1, z1, x2, z2] of [[-40, 4, -40, 60], [40, 60, 40, 4], [40, 4, 36, 4], [-36, 4, -40, 4], [-40, 60, -16, 60], [16, 60, 40, 60], [-16, 60, -16, 84], [16, 84, 16, 60], [-16, 84, 16, 84]])
     wall(x1, z1, x2, z2, -7, 0, M.ceramic, 6);
   // The keel under the Crown, fading into the haze: a ceramic mast and struts down to the city.
@@ -187,7 +194,8 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   }
   // Podiums: ceramic sides with lit slits, tiled tops.
   for (const f of FLOORS) {
-    floorPlane(f.x1, f.x2, f.z1, f.z2, f.height);
+    const patches=!floorFinishes?[f]:f.id==='ancrage'?floorFinishes.crownPatches(f):f.id==='parvis'?floorFinishes.parvisPatches(f):[f];
+    for(const p of patches)finishedFloor(p.id,p.x1,p.x2,p.z1,p.z2,f.height);
     // The east terrace stands on the slab; the parvis and the anchor terrace are blocks of their own.
     const bottom = f.id === 'terrasse-est' ? 0 : -7;
     for (const [x1, z1, x2, z2] of [[f.x1, f.z2, f.x2, f.z2], [f.x2, f.z2, f.x2, f.z1], [f.x2, f.z1, f.x1, f.z1], [f.x1, f.z1, f.x1, f.z2]]) wall(x1, z1, x2, z2, bottom, f.height, M.ceramic, 6);
@@ -200,8 +208,9 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
       queue(M.white, s.x, s.base, z, s.halfWidth * 2, top - s.base, run + .01);
       if (!low || i % 2 === 0) queue(M.ice, s.x, top - .02, z + run / 2 - .03, s.halfWidth * 2 - .2, .03, .05);
     }
-    createStairHardware(T,root,s,{low,steps:count,railInset:.13,wall:true,materials:{steel:M.metal,dark:M.dark,tread:M.white}});
+    createStairHardware(T,root,s,{low,steps:count,railInset:.13,wall:true,materials:{steel:M.metal,dark:M.dark,tread:floorFinishes?.get('stair')||M.white}});
     queue(M.white, s.x, s.base, s.topZ - LANDING / 2, s.halfWidth * 2, s.height - s.base, LANDING);
+    if(floorFinishes)finishedFloor('stair',s.x-s.halfWidth+.025,s.x+s.halfWidth-.025,s.topZ-LANDING+.02,s.topZ-.015,s.height+.007);
     for (const side of [-1, 1]) for (let k = 0; k < SIDE_STEPS; k++) {
       const z2 = s.bottomZ - k * length / SIDE_STEPS, z1 = s.bottomZ - (k + 1) * length / SIDE_STEPS, top = stairHeight(s, z1) + 1.05;
       queue(M.white, s.x + side * (s.halfWidth + .15), 0, (z1 + z2) / 2, .3, top, z2 - z1);
@@ -310,24 +319,49 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     const halo = new T.Mesh(new T.PlaneGeometry(9, 9), M.additive(0x7fdcff, .22, glowDisc)); halo.rotation.x = -Math.PI / 2; halo.position.y = .05; holo.add(halo);
     holo.userData.keepDynamic=true;animated.push(t => { holo.rotation.y = t * .35; }); add(holo);
   }
-  // Heliport marking: ring and HELIX glyph painted on the pad.
+  // Heliport markings: real edge cues in campaign; keep the legacy standalone stamp.
   {
     const pad = canvasTexture(T, 512, 512, (c, w, h) => {
-      c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(235,240,245,.85)'; c.lineWidth = 14; c.beginPath(); c.arc(w / 2, h / 2, w * .43, 0, TAU); c.stroke();
-      c.lineWidth = 5; c.beginPath(); c.arc(w / 2, h / 2, w * .36, 0, TAU); c.stroke();
+      c.clearRect(0,0,w,h);c.strokeStyle='rgba(235,240,245,.85)';c.lineWidth=12;
+      if(floorFinishes){
+        for(const i of [-1,1])for(const j of [-1,1]){
+          const x=w/2+i*196,y=h/2+j*196;c.beginPath();c.moveTo(x-i*51,y);c.lineTo(x,y);c.lineTo(x,y-j*51);c.stroke();
+        }
+      }else{c.beginPath();c.arc(w/2,h/2,w*.43,0,TAU);c.stroke();c.lineWidth=5;c.beginPath();c.arc(w/2,h/2,w*.36,0,TAU);c.stroke();}
       c.fillStyle = 'rgba(235,240,245,.55)'; c.font = '800 54px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HELIX', w / 2, h / 2);
       c.fillStyle = 'rgba(255,58,76,.85)'; c.fillRect(w / 2 - 70, h / 2 + 36, 140, 7);
     });
     const mark = new T.Mesh(new T.PlaneGeometry(18, 18), new T.MeshStandardMaterial({ map: pad, transparent: true, roughness: .4, depthWrite: false }));
     mark.rotation.x = -Math.PI / 2; mark.position.set(2, .012, 72); add(mark);
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; queue(M.ice, 2 + Math.cos(a) * 8.6, 0, 72 + Math.sin(a) * 8.6, .25, .06, .25); }
+    if(floorFinishes){
+      for(const x of [-5.15,9.15])for(const z of [64.86,79.14]){
+        queue(M.dark,x,.004,z,.38,.09,.28);queue(M.ice,x,.091,z,.20,.024,.12);
+      }
+    }else for(let i=0;i<16;i++){const a=i/16*TAU;queue(M.ice,2+Math.cos(a)*8.6,0,72+Math.sin(a)*8.6,.25,.06,.25);}
   }
   // West colonnade roof with downlights.
   queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40); for (const z of [16, 22, 28, 34, 40, 46, 52]) queue(M.ice, -35.5, 5.55, z, 1.4, .05, 1.4);
   // HELIX lobby: roof, canopy, warm interior, its sign.
-  queue(M.white, 0, 15, -25, 40.4, .6, 18.4); queue(M.white, 0, 13.6, -13.6, 14, .4, 5); queue(M.warm, 0, 13.55, -13.6, 12, .05, 4.2);
-  floorPlane(-19.6, 19.6, -33.6, -16.2, HEIGHTS.parvis + .01, std({ color: 0x3a3f47, roughness: .08, metalness: .4 }));
-  {
+  queue(M.white, 0, 15, -25, 40.4, .6, 18.4);
+  const featureCanopy=helixCampaign&&floorFinishes?buildHelixLobbyCanopy(T,root,M,{low}):null;
+  if(!featureCanopy)queue(M.white, 0, 13.6, -13.6, 14, .4, 5);
+  if(chapter===10&&floorFinishes){
+    // Closed housings overlap the canopy skin; no new light casts and no change to doorway clearance.
+    for(const z of [-14.79,-12.41])for(const x of [-4.25,0,4.25]){
+      queue(M.metal,x,13.47,z,2.88,.15,.46);
+      queue(M.dark,x,13.435,z,2.72,.05,.38);
+      queue(M.warm,x,13.410,z,2.42,.03,.19);
+      for(const u of [-1.22,1.22])queue(M.white,x+u,13.41,z,.13,.06,.36);
+    }
+  }else queue(M.warm, 0, 13.55, -13.6, 12, .05, 4.2);
+  if(!floorFinishes)floorPlane(-19.6,19.6,-33.6,-16.2,HEIGHTS.parvis+.01,std({color:0x3a3f47,roughness:.08,metalness:.4}));
+  let lobbyPlate=null;
+  if(chapter===10&&floorFinishes){
+    const p=HELIX_LOBBY_SUPPORT;
+    lobbyPlate=createMapInfoPanel(T,{title:p.title,subtitle:p.subtitle,sector:'COURONNE / HALL',
+     width:p.w,height:p.h,low,style:'physical'});
+    lobbyPlate.position.set(p.x,p.y,p.z);lobbyPlate.rotation.y=p.yaw;add(lobbyPlate);
+  }else{
     const helixSign = new T.Mesh(new T.PlaneGeometry(10, 2.4), new T.MeshBasicMaterial({ map: sign('HELIX', chapter===10?'LA COURONNE':'L’ANCRAGE VOUS RELIE', '#f4f7fb', 512, 128), transparent: true, depthWrite: false, toneMapped: false }));
     helixSign.position.set(0, 12.2, -15.9); add(helixSign);
     const dot = new T.Mesh(new T.CircleGeometry(.35, 20), M.helix); dot.position.set(4.6, 12.7, -15.88); add(dot);
@@ -349,18 +383,23 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
 
   // ---------- The phase anchor ----------
   const anchor = new T.Group(); anchor.position.set(0, HEIGHTS.ancrage, -64); root.add(anchor);anchor.userData.keepDynamic=true;
+  const crownIcon=helixCampaign?buildHelixCrownIcon(T,anchor,{M,low}):null;
   {
+    if(!crownIcon){
     const plinth = new T.Mesh(new T.CylinderGeometry(7.58, 7.58, 4, 8), M.dark); plinth.rotation.y = Math.PI / 8; plinth.position.y = 2; plinth.receiveShadow = true; anchor.add(plinth);
     const lip = new T.Mesh(new T.TorusGeometry(7.2, .08, 6, 48), M.phase); lip.rotation.x = Math.PI / 2; lip.position.y = 4.02; anchor.add(lip);
+    }
     const seam = phaseSeam.clone(); seam.needsUpdate = true; seam.repeat.set(8, 6);
-    const core = new T.Mesh(new T.CylinderGeometry(2.4, 4.4, 170, 8, 1, true), std({ color: 0x1d2129, roughness: .35, metalness: .7, emissiveMap: seam, emissive: new T.Color(1, .3, .75), emissiveIntensity: 1.4 }));
-    core.position.y = 4 + 85; core.castShadow = !low; anchor.add(core);
+    const shaftStart=crownIcon?24.4:4,shaftHeight=174-shaftStart;
+    const core = new T.Mesh(new T.CylinderGeometry(2.4, 4.4, shaftHeight, 8, 1, true), std({ color: 0x1d2129, roughness: .35, metalness: .7, emissiveMap: seam, emissive: new T.Color(1, .3, .75), emissiveIntensity: 1.4 }));
+    core.position.y = shaftStart + shaftHeight * .5; core.castShadow = !low; anchor.add(core);
     // Four tapered fins and light collars along the core.
-    const finGeometry = new T.BoxGeometry(.5, 120, 4.4, 1, 12, 1), fp = finGeometry.attributes.position;
-    for (let i = 0; i < fp.count; i++) { const t = (fp.getY(i) + 60) / 120; fp.setZ(i, fp.getZ(i) * (1 - .64 * t) - 1.7 * t); }
+    const finStart=crownIcon?26:4,finHeight=124-finStart;
+    const finGeometry = new T.BoxGeometry(.5, finHeight, 4.4, 1, 12, 1), fp = finGeometry.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const t = (fp.getY(i) + finHeight*.5) / finHeight; fp.setZ(i, fp.getZ(i) * (1 - .64 * t) - 1.7 * t); }
     finGeometry.computeVertexNormals();
-    for (let i = 0; i < 4; i++) { const fin = new T.Mesh(finGeometry, M.white); const a = i / 4 * TAU + Math.PI / 4; fin.position.set(Math.cos(a) * 5.4, 4 + 60, Math.sin(a) * 5.4); fin.rotation.y = -a + Math.PI / 2; fin.castShadow = !low; anchor.add(fin); }
-    for (const h of [18, 34, 70, 104, 140]) { const r = 4.4 - 2 * h / 170 + .35; const collar = new T.Mesh(new T.CylinderGeometry(r, r, .5, 8), M.white); collar.position.y = 4 + h; collar.rotation.y = Math.PI / 8; anchor.add(collar);
+    for (let i = 0; i < 4; i++) { const fin = new T.Mesh(finGeometry, M.white); const a = i / 4 * TAU + Math.PI / 4; fin.position.set(Math.cos(a) * 5.4, finStart + finHeight*.5, Math.sin(a) * 5.4); fin.rotation.y = -a + Math.PI / 2; fin.castShadow = !low; anchor.add(fin); }
+    for (const h of (crownIcon?[34,70,104,140]:[18,34,70,104,140])) { const r = 4.4 - 2 * h / 170 + .35; const collar = new T.Mesh(new T.CylinderGeometry(r, r, .5, 8), M.white); collar.position.y = 4 + h; collar.rotation.y = Math.PI / 8; anchor.add(collar);
       const glowBand = new T.Mesh(new T.CylinderGeometry(r + .02, r + .02, .08, 8, 1, true), M.ice); glowBand.position.y = 4 + h - .3; glowBand.rotation.y = Math.PI / 8; anchor.add(glowBand); }
     const heart = new T.Mesh(new T.CapsuleGeometry(2.2, 9, 6, 16), M.phase); heart.position.y = 52; anchor.add(heart);
     const heartHalo = new T.Mesh(new T.PlaneGeometry(26, 26), M.additive(0xff4fbf, .55, glowDisc)); heartHalo.position.y = 52; anchor.add(heartHalo);
@@ -379,6 +418,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   animated.push((t, dt, cam) => {
     anchorPower += (anchorTarget - anchorPower) * Math.min(1, dt * 1.4);
     const { core, heart, heartHalo, rings, beam, seam } = anchor.userData;
+    crownIcon?.update(t,anchorPower);
     seam.offset.y = -t * .35 * anchorPower;
     for (const r of rings) r.rotation.y += r.userData.speed * dt * (.15 + anchorPower);
     core.material.emissiveIntensity = .2 + 1.3 * anchorPower; heart.visible = anchorPower > .05; heart.scale.setScalar(.6 + .4 * anchorPower);
@@ -475,7 +515,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { atmosphere?.dispose(); altitude.dispose(); },
-    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), gatesOpen }; }
+    dispose() { crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
+    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(), gatesOpen }; }
   };
 }

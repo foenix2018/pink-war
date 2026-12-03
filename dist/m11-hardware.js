@@ -231,3 +231,48 @@ export function addTriageEquipment(T, kit, x, y, z, kind) {
       [right + .012, y + .514, z + .17], [right + .012, y + .49, z - .60], 'cloth');
   }
 }
+
+// Panel designs share an anchorage but the signalling, isolation and hydraulic faces are distinct.
+export function buildM11ObjectiveStation(T, root, kit, station, {low=false}={}) {
+ const {x,y,z,yaw,id,label,kind,faction}=station;
+ const {rod,cylinder,trimSign}=kit;
+ const c=Math.cos(yaw),s=Math.sin(yaw);
+ const at=(u,h,v)=>[x+u*c+v*s,y+h,z-u*s+v*c];
+ const part=(w,h,d,u,dy,v,r,material)=>kit.add(bevelBox(w,h,d,r,1),material,at(u,dy,v),[0,yaw,0]);
+ const field=faction==='aegis'?'paint':'edge';
+ rounded(kit,[.71,.12,.65],at(0,.06,0),.078,'concrete',[0,yaw,0]);
+ for(const u of [-.25,.25])for(const v of [-.21,.21])cylinder(at(u,.142,v),.028,.047,'white');
+ for(const u of [-.174,.174]){
+  rod(at(u,.13,-.11),at(u,1.05,-.055),.039,'steel');
+  rod(at(u,.14,.12),at(u,.77,-.085),.028,'edge');
+ }
+ part(.52,.56,.27,0,1.105,0,.074,field);
+ part(.455,.414,.060,0,1.11,.142,.028,'dark');
+ trimSign(label,kind==='liaison'?'RADIO AEGIS':kind==='isolation'?'ISOLEMENT À DISTANCE':kind==='hydraulic'?'COMMANDE HYDRAULIQUE':'POSTE D’OPÉRATIONS',at(0,1.43,.123),yaw,.61,.155,faction);
+ for(const u of [-.17,.17])for(const dy of [.947,1.235])cylinder(at(u,dy,.185),.017,.026,'white',[Math.PI/2,0,-yaw]);
+ if(kind==='liaison'){
+  part(.31,.09,.04,-.015,1.189,.183,.015,'steel');
+  for(let i=0;i<5;i++)part(.018,.056,.020,-.115+i*.043,1.189,.212,.004,'dark');
+  rod(at(.205,1.25,-.11),at(.245,1.56,-.11),.014,'rubber');
+  part(.075,.132,.063,-.119,1.033,.202,.023,'rubber');
+ }else if(kind==='isolation'){
+  part(.26,.14,.054,0,1.12,.185,.021,'steel');
+  rod(at(0,1.15,.202),at(0,1.02,.261),.045,'rubber');
+  part(.13,.05,.06,0,1.013,.253,.017,'gold');
+  // Armoured conduit links the shoulder isolator to the corresponding relay base.
+  rod(at(0,.119,-.24),at(0,.045,-.36),.033,'rubber');
+  rod(at(0,.045,-.36),[x,y+.045,-48.11],.033,'rubber');
+ }else if(kind==='hydraulic'){
+  kit.add(new T.TorusGeometry(.105,.015,low?5:7,low?13:24),'paintRed',at(0,1.1,.235),[0,yaw,0]);
+  for(let i=0;i<3;i++){const a=i*Math.PI/3,u=Math.cos(a)*.1,h=Math.sin(a)*.1;rod(at(-u,1.1-h,.235),at(u,1.1+h,.235),.013,'steel');}
+ }else{
+  part(.32,.132,.036,0,1.144,.184,.023,'steel');
+  part(.253,.087,.024,0,1.149,.209,.013,'blue');
+  for(const u of [-.115,0,.115])part(.058,.034,.031,u,1.009,.193,.008,'edge');
+ }
+ const status=new T.MeshBasicMaterial({color:0x55616a,toneMapped:false});
+ const lamp=new T.Mesh(bevelBox(.158,.033,.027,.009,1),status);
+ lamp.name='Voyant intégré Vesper / '+id;lamp.rotation.y=yaw;lamp.position.set(...at(.038,1.278,.189));
+ lamp.userData.noWorldShadow=true;root.add(lamp);
+ return {setState(done,active){status.color.setHex(done?SAFE_GREEN:active?0xffbe55:0x55616a);},dispose(){lamp.removeFromParent();lamp.geometry.dispose();status.dispose();}};
+}

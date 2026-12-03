@@ -1,4 +1,4 @@
-import {AREAS,areaAt,CHAMBER} from './m08-layout.js';
+import {AREAS,areaAt,CHAMBER} from './m08-layout.js?v=m08-sols-v1';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 export const SOURCES=Object.freeze([
  {id:'workshop-air',room:'ateliers',kind:'vent',x:-60,z:22,y:3.1,r:30,gain:.085},

@@ -53,3 +53,105 @@ Suite générale PR67 run 46656045068 : échec (notamment armures, sprint, proje
 
 ## Captures lot 5 reçues
 Run 46655060948 terminé succès ; artefact 15492229594, huit PNG 1280×720 inspectés. Présentés au joueur. Ventilateur : grille devant les pales visible, sens de rotation non vérifiable sur image fixe. Voiture : arches améliorées, vitrages/carrosserie encore trop sommaires. Banc : détail visible mais sombre ; vitrine : structure vitrée nettement améliorée. Les mesures 1 appel/2 triangles de certains PNG restent non représentatives du rendu visible. CI comparative ciblée : https://github.com/foenix2018/pink-war/actions/runs/46656833662, statut in_progress / non terminé. Finition corrosion CCRM : run 46656526858, statut in_progress / non terminé. Attendre appréciation des comparatifs ; corriger défauts résiduels, ne pas fusionner avant contrôles.
+
+## 2 décembre 2026 — M08 « Les ordres de JANUS », entrée de service
+
+Base inspectée : main `b13c639`. Les fichiers publics `index.html`, `foret.js`, `game.js`, `planque.js` et `aegis-refuge-art.js` étaient identiques octet pour octet à ceux de cette révision. Cette comparaison ne certifie pas l’association de l’alias dans l’administration Vercel.
+
+Lot candidat `work/m08-entree-janus-20261202` : la clôture ouest de l’entrée de service se compose désormais d’un grillage galvanisé à mailles resserrées, de trois lisses, de colliers, de têtes de poteau et de socles. La densité du grillage est calculée en mètres via les UV, indépendamment de la longueur d’un tronçon. Pas de nouveau matériau par poteau, pas de modification des colliders, du trajet de mission, des interactions ni du HUD.
+
+Validation : 40 tests ciblés M08, acoustique et collisions passent. Captures Chromium WebGL de la vraie mission : GHJU, FPS, qualité basse, 1140 × 705, point (-39, 86), orientation π/2, lampe allumée, aucune erreur JavaScript. Compteurs de scène au même cadrage : 160 appels avant et après, +718 triangles. Suite générale sur le dépôt de départ : 1 628 réussites, 73 échecs préexistants. Pas de test sur iPhone/Quest physiques ni de mise en production de ce lot.
+
+Prochain lot M08 : quai de livraison, cohérence des postes de contrôle et des accès, puis validation sur profil mobile.
+
+### M08 — Quai de livraison
+
+Base : `26deb3e`. Guérite de contrôle avec soubassement, ossature, vitrage, guichet, interphone et porte de service. Sept axes de chargement structurés avec rideaux à lames, portiques, butoirs et luminaires. Les sources lumineuses restent dans le pool existant. Les positions des interactions de badge et du manifeste, ainsi que tous les colliders, sont conservés.
+
+Deux comparatifs réels WebGL bas, GHJU/FPS, 1140 × 705 : guérite (18, 54) et chargement (31, 83), sans erreur JavaScript. Appels de rendu capturés : 221 → 234 à la guérite, 112 → 126 au quai. Ne pas extrapoler ces chiffres à un iPhone ou à Quest. Aucun déploiement de ce lot en production.
+
+### M08 — Ateliers JANUS
+
+Base : `5a2ac40` (quai). Les deux convoyeurs ont des longerons, pieds ancrés, traverses, blocs moteurs, arrêts de ligne, butées et marquages affleurants côté maintenance. Les panneaux A/B désignent des machines physiques et ne remplacent pas une interaction. Les volumes, les objectifs, les passages et les armes n’ont pas été modifiés.
+
+Captures appariées dans le moteur WebGL de la mission (GHJU/FPS, qualité basse, 1140 × 705), aucune erreur JavaScript. Les 40 tests M08, acoustique et collisions passent. Aucune mesure sur matériel physique ni mise en production. Prochain secteur : centre d’interconnexion.
+
+### M08 — Centre d’interconnexion
+
+Base : `6666bfe` (ateliers). Huit baies autour du noyau : faces de service tournées vers les allées, châssis, modules, connecteurs, voyants, écrans et passages de câbles affleurants. La largeur et la profondeur après rotation restent dans les enveloppes d’origine ; le noyau, les interactions et les passages sont inchangés.
+
+Deux angles capturés dans la mission, GHJU/FPS, WebGL bas, 1140 × 705 : baie est (38, 3,8) et baie nord (13,5, -17). Les 40 tests M08, acoustique et collisions passent. Aucune mise en production ni validation sur un iPhone ou un Quest physique.
+
+Suite : salle de surveillance, puis archives HELIX. Continuer par lots et livrer les comparatifs dès qu’ils sont vérifiés dans le moteur.
+
+### M08 — Salle de surveillance JANUS
+
+Base : `f781235`. Deux rangées de consoles et bureau du chef de salle rééquipés : châssis ouverts, écrans individuels sur supports, claviers, caissons ventilés. Les faces de travail donnent sur les allées. L’interrupteur de surveillance et son état, les colliders et les accès ne changent pas.
+
+Vérification : salle chargée dans la mission WebGL en qualité basse, angle des rangées depuis (-76, -21), GHJU FPS. Les 40 tests M08, acoustique et collisions passent. Aucune mise en production.
+
+### M08 — Archives HELIX
+
+Baies Blender conservées. En-têtes et plaques numérotées A01–A06, B01–B06, repères affleurants en pied de rangée. Aucun accès, collider, serveur ou objectif déplacé. Comparatif WebGL bas, GHJU/FPS, 1140 × 705, caméra (-78, -59) sans erreur JavaScript.
+
+### M08 — Chambre de supervision
+
+Conservation du modèle Blender. Les écrans de la console centrale ont un cadre, un pied, une façade ventilée et un repère de poste d’observation. Aucun changement de scénario, de collision ou d’interaction. Comparatif WebGL bas, GHJU/FPS, 960 × 594, caméra (55, -64) sans erreur JavaScript.
+
+### M08 — Antenne AEGIS et ascenseur de service
+
+Panneaux et identification ajoutés au socle de l’antenne Blender. Gaine d’ascenseur habillée de panneaux acier et signalétique d’exfiltration fixée au-dessus de la porte, sans déplacement des commandes, de l’ouverture ni des colliders. Comparatif WebGL bas, GHJU/FPS, 960 × 594, prises (94, -79, hauteur 6 m) et (88, -7, sol) sans erreur JavaScript.
+
+Bilan de cette passe M08 : les quatre lots (surveillance, archives, supervision, sortie) ont des captures prises dans le vrai moteur. Les 40 tests M08, acoustique et collisions passent ; ils comprennent la mission jusqu’à l’exfiltration. Aucun test sur appareils physiques, aucune certification complète du chapitre et aucune modification en production.
+
+## 2 décembre 2026 — M09 « Les Jardins suspendus »
+
+Branche `work/m09-jardins-suspendus-20261202` depuis `acd09cd`, avec les lots M08 conservés. Aucun déploiement en production.
+
+### Sas ORDRE et borne AEGIS
+Les jambages Blender accueillent deux coffrets de service ventilés. Leur voyant suit l’état de la porte et les fixations restent hors du débattement des vantaux. Le cristal flottant et son halo de point de contrôle deviennent une borne métallique à double face sur M09 ; la position, les couleurs des héros, les sauvegardes et les autres niveaux restent inchangés. Comparatif face au sas à (-105, 124, 10), GHJU FPS, WebGL bas, 1140 × 705, aucune erreur JavaScript. Les tests ajoutés vérifient la borne et le comportement par défaut des autres chapitres.
+
+### Serres de recherche et pavillon
+Cinq postes hydroponiques Blender munis de rails de protection et d’un bac de service, géométrie instanciée par matériau. Conduites, collisions et progression inchangées. Comparatif dans la serre de recherche à (-81,4, 70, 14), GHJU FPS, WebGL bas, 960 × 594, sans erreur JavaScript. 19 tests ciblés réussis, notamment l’ouverture du sas, les objectifs, les passages et la persistance des sauvegardes. Prochains secteurs : la passerelle et les terrasses de réunion.
+
+### Passerelle centrale
+Des feux bas sont fixés sur les poteaux de garde-corps préexistants, alignés sur les stations de la géométrie Blender de trois liaisons. Enveloppes des garde-corps, largeur libre et marches inchangées. Comparatif WebGL qualité basse, GHJU/FPS, 960 × 594, depuis (-2,2, 7, hauteur 29,56 m), sans erreur JavaScript.
+
+### Terrasse de réunion
+La bordure de l’estrade Blender comporte des panneaux et des inserts lumineux fixés. Les trois anneaux magenta décoratifs au sol sont retirés dans les deux réglages de détail, sans modifier la conduite lumineuse linéaire ni les terminaux. L’événement GHJU/LYLU et les collisions ne changent pas. Comparatif WebGL bas, GHJU/FPS, depuis (0, -9, hauteur 34 m). Le test vérifie la suppression des 4 800 triangles visés dans les deux exports.
+
+### Extraction AEGIS
+Les 24 feux de bordure Blender ont des socles, carters et protections. L’anneau magenta intérieur est supprimé dans les deux réglages, soit exactement 2 000 triangles par export. Les deux marquages périphériques aéronautiques et la zone de pose restent inchangés. Comparatif WebGL bas, GHJU/FPS, depuis (104, 98,5, hauteur 22 m), sans erreur JavaScript. Les 20 tests ciblés passent jusqu’à l’extraction. Cette passe ne constitue ni une validation sur matériel physique ni une mise en production.
+
+## 2 décembre 2026 — M10 « La Couronne HELIX »
+
+Branche `work/m10-couronne-helix-20261202` depuis `e2fc067` ; les lots M08 et M09 sont conservés. Aucun déploiement en production.
+
+### Accès HELIX
+Les piliers des lecteurs existants ont des faces mécaniques, évents et voyants reliés à l’état du sas. Le portique et son débattement restent inchangés. M10 adopte aussi la borne physique de M09 à la place du cristal et de son halo. La sauvegarde reste au même emplacement et aucune interaction ni collision ne change. Comparatif WebGL bas, GHJU/FPS, depuis (0, 80) et (0, 67), sans erreur JavaScript.
+
+### Archives HELIX
+Les cinq baies Blender gardent leurs faces, vitrages et modules. Ajout de trappes basses, rails de poignée, voyants montés et plaques numérotées. Aucun obstacle ni interaction déplacés. Comparatif WebGL bas, GHJU/FPS, depuis (21,5, -70, hauteur 12 m), sans erreur JavaScript.
+
+### Interface de pause
+Le menu M10 reprend désormais le titre « 10 · La Couronne HELIX » au lieu de celui du chapitre 3. Ouverture du menu et reprise contrôlées dans le jeu sur les deux versions ; captures appariées.
+
+### Liaison et quai AEGIS
+Balises en boîtiers métalliques sur les poteaux de garde-corps préexistants, orientées vers le parcours des deux côtés. Les rubans lumineux Blender, la limite de collision et la navette sont conservés. Comparatifs WebGL bas, GHJU/FPS, depuis (39, -54, 12) et (53, -75, 12), sans erreur JavaScript.
+
+Bilan : 18 tests ciblés couvrent le parcours M10, l’orientation du HUD, le sas, les collisions, les sauvegardes et l’acoustique. Aucun test sur appareils physiques et aucune mise en production.
+
+### Revue complète requise avant la fin de M10
+Consigne d’Antony : un niveau à fond avant de passer au suivant ; WebGPU en priorité, Blender pour les modèles complexes ; signalement distinct uniquement à la fin du niveau. Les quatre avant/après M10 sont des lots, pas une certification du chapitre. Faire la revue des huit étapes : accès, esplanade, sécurité, laboratoires, Kessler, archives, confinement et quai AEGIS. Compléter l’examen visuel, la jouabilité, les collisions, la sauvegarde, l’acoustique et les contrôles de rendu ; consigner les limites sur appareils physiques. Ne pas avancer en M11 avant cette revue.
+
+### Contrôle clavier M10
+Espace ne déclenche plus de tir. Avant/après dans le jeu au même point de l’héliport : 23 munitions après un saut avant le correctif, 24 après. En tenue 1, saut simple ; avec la tenue 2 activée pour le banc d’essai, double saut fonctionnel sans consommation de munitions. Le clic de tir et les règles de déverrouillage d’armure sont conservés.
+
+### Terminaux intégrés et revue des huit secteurs
+Le poste de sécurité utilise la console d’accueil existante. Aux laboratoires, aux archives, au confinement et à l’extraction, le voyant d’objectif est intégré au terminal du décor. Retrait des bornes d’objectif redondantes à ces cinq endroits, sans déplacer les volumes de collision ni les zones d’interaction. Le test M10 atteint chaque console par son côté de service et valide la progression.
+
+Revue visuelle du rendu WebGPU natif (adaptateur logiciel de Chromium) : héliport et accès, esplanade, sécurité, laboratoires, liaison Kessler, archives, confinement, quai d’extraction. Le balisage circulaire conservé sur le quai est un marquage de l’aire de pose, pas un déclencheur d’objectif. Les captures WebGL avant/après sont prises en jeu au poste de sécurité et aux archives avec les mêmes caméras.
+
+Tests : 19 réussis sur les suites M10, géométrie/bornes M09 et audio d’ambiance. Parcours des huit objectifs contrôlé avec les outils de test du jeu sur navigateur de bureau WebGPU et WebGL, et sur profil tactile émulé WebGL. Saut clavier et tactile contrôlés, sans décompte de munitions. Cette revue logicielle ne mesure pas les performances sur appareils physiques. Safari iPhone et Quest/WebXR ne sont pas certifiés ; aucune publication en production.
+
+Dernière vérification dans le jeu WebGL avec les terminaux intégrés : vue FPS → troisième personne → FPS au clavier ; rechargement du niveau après la liaison Kessler et reprise aux archives ; progression de l’accès jusqu’à l’extraction, sans erreur JavaScript.

@@ -175,11 +175,12 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
       puff.instanceMatrix.needsUpdate = true; });
   }
 
+  const weather=new T.Group();weather.name='M06 / météo de repli';group.add(weather);
   // ---------- Sun, glow and cloud bands ----------
   {
     const dir = new T.Vector3(...sun).normalize(), at = dir.clone().multiplyScalar(1800);
-    const glow = new T.Sprite(own(new T.SpriteMaterial({ map: glowTexture(), color: 0xffa860, blending: T.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: .9 }))); glow.scale.set(1500, 1500, 1); glow.position.copy(at); glow.renderOrder = -6; group.add(glow);
-    const disc = new T.Mesh(own(new T.CircleGeometry(70, 32)), basic(0xfff0cf, { fog: false })); disc.position.copy(at.clone().multiplyScalar(.99)); disc.lookAt(0, 0, 0); disc.renderOrder = -5; group.add(disc);
+    const glow = new T.Sprite(own(new T.SpriteMaterial({ map: glowTexture(), color: 0xffa860, blending: T.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: .9 }))); glow.scale.set(1500, 1500, 1); glow.position.copy(at); glow.renderOrder = -6; weather.add(glow);
+    const disc = new T.Mesh(own(new T.CircleGeometry(70, 32)), basic(0xfff0cf, { fog: false })); disc.position.copy(at.clone().multiplyScalar(.99)); disc.lookAt(0, 0, 0); disc.renderOrder = -5; weather.add(disc);
     // Clouds: fbm noise shaped into flat-bottomed cumulus banks, lit warm on top (low sun), shadowed underneath.
     const cloudTex = v => { const W = 512, H = 160, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), nz = makeNoise(900 + v * 37);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -194,12 +195,13 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
     const tints = [0xffd2b0, 0xffc0a0, 0xe8b0b0, 0xd8b8c0];
     for (let i = 0; i < (low ? 9 : 16); i++) {
       const a = rng() * TAU, el = .05 + rng() * .22, rad = 1700, m = new T.Sprite(own(new T.SpriteMaterial({ map: clouds[i % 3], color: tints[i % 4], depthWrite: false, fog: false, transparent: true, opacity: .55 + rng() * .3 })));
-      m.position.set(Math.cos(a) * rad * Math.cos(el), rad * Math.sin(el), Math.sin(a) * rad * Math.cos(el)); m.scale.set(1000 + rng() * 900, 260 + rng() * 160, 1); m.renderOrder = -7; group.add(m);
+      m.position.set(Math.cos(a) * rad * Math.cos(el), rad * Math.sin(el), Math.sin(a) * rad * Math.cos(el)); m.scale.set(1000 + rng() * 900, 260 + rng() * 160, 1); m.renderOrder = -7; weather.add(m);
     }
   }
 
   return {
     group, height, terrain,
+    usePhotographicSky(){weather.visible=false;},
     update(t, eye) { for (const f of animated) f(t, eye); const on = Math.sin(t * 2.2) > .2; for (const l of lights) l.visible = on; },
     dispose() { scene.remove(group); for (const o of disposables) o.dispose?.(); }
   };

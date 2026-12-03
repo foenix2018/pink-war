@@ -25,7 +25,22 @@ export const ROOMS = Object.freeze([
   room('coffre', -40, -14, -96, -82, 5, 'vault', 'Coffre de données du Directoire'),
   room('quai', 14, 46, -96, -82, 10, 'dock', 'Quai de chargement · convoi du Directoire')
 ]);
-export const CEILINGS=Object.freeze(ROOMS.filter(r=>r.ceiling>0).map(r=>Object.freeze({kind:'ceiling-'+r.id,x:(r.x1+r.x2)/2,z:(r.z1+r.z2)/2,hx:(r.x2-r.x1)/2+.15,hz:(r.z2-r.z1)/2+.15,y:r.ceiling,height:.3,walkableSurface:true,extensionCeiling:true,extension:true,surface:'concrete'})));
+export const MARKET_SKYLIGHT=Object.freeze({x1:-11,x2:-5,z1:86,z2:94,glassY:9.245,glassThickness:.055});
+export function marketRoofPanels(pad=0){
+ const r=ROOMS.find(r=>r.id==='marche'),s=MARKET_SKYLIGHT,y=r.ceiling;
+ return [
+  {x1:r.x1-pad,x2:s.x1,z1:r.z1-pad,z2:r.z2+pad,y},
+  {x1:s.x2,x2:r.x2+pad,z1:r.z1-pad,z2:r.z2+pad,y},
+  {x1:s.x1,x2:s.x2,z1:r.z1-pad,z2:s.z1,y},
+  {x1:s.x1,x2:s.x2,z1:s.z2,z2:r.z2+pad,y}
+ ];
+}
+const ceilingBox=(r,c,surface='concrete',height=.3,tag='')=>Object.freeze({kind:'ceiling-'+r.id+tag,room:r.id,
+ x:(c.x1+c.x2)/2,z:(c.z1+c.z2)/2,hx:(c.x2-c.x1)/2,hz:(c.z2-c.z1)/2,y:c.y,height,
+ walkableSurface:true,extensionCeiling:true,extension:true,surface});
+export const CEILINGS=Object.freeze(ROOMS.filter(r=>r.ceiling>0).flatMap(r=>r.id==='marche'
+ ? [...marketRoofPanels(.15).map(c=>ceilingBox(r,c)),ceilingBox(r,{...MARKET_SKYLIGHT,y:MARKET_SKYLIGHT.glassY},'glass',MARKET_SKYLIGHT.glassThickness,'-vitrage')]
+ : [ceilingBox(r,{x1:r.x1-.15,x2:r.x2+.15,z1:r.z1-.15,z2:r.z2+.15,y:r.ceiling})]));
 export const roomAt = (x, z) => ROOMS.find(r => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2)?.id || null;
 export const ZONE = Object.freeze(Object.fromEntries(ROOMS.map(r => [r.id, r.z1 > 0 ? 'enclave' : 'tour'])));
 

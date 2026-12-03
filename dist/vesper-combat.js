@@ -1,3 +1,4 @@
+import {m01GroundSound} from './m01-floor-spec.js';
 import {createM01Acoustics,m01Acoustics} from './m01-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -50,8 +51,8 @@ import {playFieldCue} from './m01-field-audio.js';
 import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './portal-laser-audio.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js';
-import {createM01ExtensionArt} from './m01-extension-art.js';
+import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=veille4-v2';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -136,7 +137,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 prologue and Archives végétales epilogue around the original quarter.
-  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,onDoorMotion:(d,progress)=>doorAudio.update(d,progress)});
+  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>doorAudio.update(d,progress)});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
@@ -323,7 +324,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     subtitles.update(dt,{xr:!!xr?.active,hidden:journalOpen});
     extArt.setPower(extension.stationPowered);extArt.syncPickups(game.pickups,game.time,characterId==='lylu'?0x6fb8ff:0xff6fb4);
     extArt.setAvailable(EXTENSION_INTERACTIONS.filter(i=>!i.log&&!i.core&&extension.available(i.id)).map(i=>i.id));
-    const hold=extension.hold;holdBar.hidden=!hold;
+    const hold=extension.hold;extArt.setSignal(hold,extension.copyRestored);holdBar.hidden=!hold;
     if(hold){holdBar.querySelector('.pw-hold-label').textContent=(hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE')+' · '+Math.ceil(hold.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
     for(const e of visibleCampaignEnemies(game)){
       if(!enemyModels.has(e.id)){const model=enemyFactory.create(e.elite,e.ranged,e.form);model.traverse(o=>{if(o.isMesh){o.castShadow=profile.shadows;o.receiveShadow=true;}});enemyModels.set(e.id,model);scene.add(model);}
@@ -367,7 +368,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     const active=game.state==='playing';
     const acoustic=m01Acoustics(p,-s.yaw,false);const covered=game.obstacles.some(b=>b.y>p.elevation+1.9&&b.y<p.elevation+12&&b.height<1.6&&Math.abs(p.x-b.x)<b.hx&&Math.abs(p.z-b.z)<b.hz);
     const audioActive=active&&sound&&ambientEnabled;
-    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:s.grounded,elevation:p.elevation,crouched:s.crouching,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:Math.max(acoustic.shelter,covered?.82:0),stationPowered:extension.stationPowered});
+    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),stationPowered:extension.stationPowered});
     localAcoustics?.update(dt,{active:audioActive,player:p,yaw:-s.yaw,powered:extension.done.includes('groupe')||extension.prologueDone,obstacles:game.obstacles,trace:segmentBox});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
@@ -410,6 +411,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       else if(kind==='engine'){tone('sawtooth',30,62,2.6,0,.8);tone('square',45,90,2.4,.3,.35);}
       else if(kind==='hold'){tone('sine',110,220,1.8,0,.6);tone('sine',55,110,2.2,.1,.6);}
       // Portal effects are handled by the dedicated laser generator.
+      else if(kind==='signal-start'){tone('triangle',74,97,.58,0,.24);tone('sine',180,190,.33,.32,.32);}
+      else if(kind==='registry-printer'){tone('triangle',152,103,.42,0,.23);tone('triangle',930,748,.12,.31,.16);}
       else if(kind==='read'){tone('triangle',1200,900,.06,0,.25);tone('triangle',900,700,.08,.07,.2);}
       else if(kind==='stage'){tone('triangle',440,660,.25);tone('triangle',660,880,.3,.22);}
     }catch{}
@@ -494,7 +497,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       catch(error){onFailure(error);}
     },
     // QA hooks (?debug=1): move the player, clear machines, advance the mission clock.
-    debug:params.has('debug')?{game,teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
+    debug:params.has('debug')?{game,surface:()=>walkingSurface(game,{ground:m01GroundSound}),teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
       face(heading){onHeading(heading);},
       async captureCar(){
         if(extArt.stats().cc0Car!=='loaded')throw Error('CC0 car not loaded');

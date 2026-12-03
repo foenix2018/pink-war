@@ -1,3 +1,4 @@
+import {HELIX_PHOTO} from './m10-crown-depth.js';
 import {createNeonFixtures} from './neon-fixtures.js';
 import {createWorldRadiance} from './world-material-response.js';
 
@@ -8,19 +9,21 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
   const loader = new T.TextureLoader();
   const maps = new Map();
   const radiance = createWorldRadiance(T, {cool: 0x9da9d9, warm: 0xf7b0c4, low});
-  let disposed = false, sky;
+  let disposed = false, sky, photoSky=false;
   scene.background = new T.Color(0x624566);
   scene.fog = new T.Fog(0x80647f, 135, 820);
   scene.environment = radiance;
   scene.environmentIntensity = .79;
 
-  const skyReady = loader.loadAsync(asset('helix-crepuscule.webp')).then(texture => {
+  const skyReady = loader.loadAsync(new URL(HELIX_PHOTO,import.meta.url).href)
+    .then(tex=>{photoSky=true;return tex;},()=>loader.loadAsync(asset('helix-crepuscule.webp')))
+    .then(texture => {
     if (disposed) { texture.dispose(); return; }
     sky = texture;
     sky.colorSpace = T.SRGBColorSpace;
     sky.mapping = T.EquirectangularReflectionMapping;
     scene.background = sky;
-    scene.backgroundRotation.y = -.71;
+    scene.backgroundRotation.y = photoSky ? .90 : -.71;
   }).catch(error => console.warn('M10 / ciel crépusculaire', error));
 
   const paving = [
@@ -47,7 +50,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
     ready: Promise.all([skyReady, pavingReady]),
     skyline: {mist: 0x75647e, horizon: 0x896b87},
     texture: path => maps.get(path),
-    stats: () => ({duskSky: Boolean(sky), pavingMaps: maps.size}),
+    stats: () => ({duskSky: Boolean(sky), photoSky, pavingMaps: maps.size}),
     dispose() {
       disposed = true;
       if (scene.background === sky) scene.background = null;

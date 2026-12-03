@@ -54,10 +54,13 @@ export function showStoryPrologue({characterId='ghju',sound=true,music=true,repl
  view.className='pw-prologue';view.setAttribute('role','dialog');view.setAttribute('aria-modal','true');view.setAttribute('aria-labelledby','prologue-title');view.tabIndex=-1;
  view.innerHTML='<div class="pp-pictures" aria-hidden="true"><img alt=""><img alt=""></div><div class="pp-shade"></div><header><span>PINK WARS <small>PROLOGUE</small></span><button class="pp-skip" type="button"></button></header><article><p class="pp-date"></p><h1 id="prologue-title"></h1><p class="pp-text"></p><p class="pp-radio"></p></article><footer><nav aria-label="Tableaux du prologue"></nav><div class="pp-controls"><button class="pp-back" type="button" aria-label="Tableau précédent">←</button><button class="pp-pause" type="button">PAUSE</button><span class="pp-count" aria-live="polite"></span><button class="pp-next" type="button">SUIVANT →</button></div></footer>';
  const q=s=>view.querySelector(s),pictures=[...view.querySelectorAll('img')],audio=soundtrack(sound,music),dots=[];
- let index=-1,layer=0,paused=false,hiddenPause=document.hidden,remaining=0,last=performance.now(),raf=0,closed=false,loaded=0;
+ let index=-1,layer=0,paused=false,hiddenPause=document.hidden,remaining=0,last=performance.now(),raf=0,closed=false,loaded=0,vesper=null;
  const inert=[...document.body.children].filter(el=>!['SCRIPT','STYLE','LINK'].includes(el.tagName)).map(el=>[el,el.inert]);
  for(const [el]of inert)el.inert=true;document.body.append(view);document.documentElement.classList.add('prologue-open');
- function close(skipped=false){if(closed)return;closed=true;cancelAnimationFrame(raf);audio.stop();setScreenMusic('menu');document.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);
+ if(new URLSearchParams(location.search).get('prologue3d')!=='0'){
+  import('./m00-vesper-renderer.js').then(({initPrologueRenderer})=>{if(!closed)vesper=initPrologueRenderer(q('.pp-pictures'));}).catch(()=>{});
+ }
+ function close(skipped=false){if(closed)return;closed=true;cancelAnimationFrame(raf);audio.stop();vesper?.dispose();setScreenMusic('menu');document.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);
   view.remove();document.documentElement.classList.remove('prologue-open');for(const [el,value]of inert)el.inert=value;
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});delete window.__PINKWAR_PROLOGUE;onComplete({skipped});
  }
@@ -92,9 +95,9 @@ export function showStoryPrologue({characterId='ghju',sound=true,music=true,repl
  function frame(now){if(closed)return;const dt=Math.min(250,now-last);last=now;
   if(!paused&&!hiddenPause){remaining=Math.max(0,remaining-dt);dots[index].style.setProperty('--progress',`${100*(1-remaining/(slides[index].seconds*1000))}%`);
    if(remaining<=0){if(index<slides.length-1)display(index+1);else if(!replay){close();return;}}
-  }raf=requestAnimationFrame(frame);
+  }vesper?.draw(index,(slides[index].seconds*1000-remaining)/1000,paused||hiddenPause);raf=requestAnimationFrame(frame);
  }
  display(0);view.focus({preventScroll:true});raf=requestAnimationFrame(frame);
- window.__PINKWAR_PROLOGUE=Object.freeze({snapshot:()=>({index,id:slides[index].id,paused,remaining,replay,characterId})});
+ window.__PINKWAR_PROLOGUE=Object.freeze({snapshot:()=>({index,id:slides[index].id,paused,remaining,replay,characterId,world:vesper?.stats()||null})});
  return {close};
 }

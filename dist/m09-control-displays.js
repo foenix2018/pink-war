@@ -1,5 +1,6 @@
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DATA} from './m09-layout.js';
+import {DATA} from './m09-layout.js?v=m09-sols-v1';
+import {GARDEN_CONTROL_INSET as INSET} from './m09-sign-placements.js';
 
 // The bays in the existing facade share an atlas and display the actual campus plan.
 export function createGardenControlDisplays(T,root,{low=false}={}){
@@ -66,15 +67,16 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
  const glass=new T.MeshBasicMaterial({color:0xc1ced3,map});
  const mount=new T.MeshStandardMaterial({color:0x243945,metalness:.54,roughness:.55});
  const frame=new Assembly(),pos=[],uv=[],indices=[];
- const lip=bevelBox(3.54,.12,.22,.04,1),rail=bevelBox(.12,7.86,.18,.033,1);
+ const lip=bevelBox(INSET.frameWidth,.10,.21,.038,1),rail=bevelBox(.10,INSET.frameHeight-.10,.18,.031,1);
  for(let i=0;i<labels.length;i++){
-  const px=x-14+i*4.5,py=y+8,pz=z+4.985;
+  const px=x-14+i*4.5,py=y+INSET.centerY,pz=z+INSET.face;
+  const hw=INSET.clearWidth/2,hh=INSET.clearHeight/2;
   for(const sign of [-1,1]){
-   frame.add(lip,mount,matrix([px,py+sign*3.99,pz-.023]),false);
-   frame.add(rail,mount,matrix([px+sign*1.71,py,pz-.026]),false);
+   frame.add(lip,mount,matrix([px,py+sign*(INSET.frameHeight/2-.055),pz-.025]),false);
+   frame.add(rail,mount,matrix([px+sign*(INSET.frameWidth/2-.05),py,pz-.028]),false);
   }
   const left=(i*128+4)/1024,right=(i*128+124)/1024,a=pos.length/3;
-  pos.push(px-1.64,py-3.93,pz,px+1.64,py-3.93,pz,px+1.64,py+3.93,pz,px-1.64,py+3.93,pz);
+  pos.push(px-hw,py-hh,pz,px+hw,py-hh,pz,px+hw,py+hh,pz,px-hw,py+hh,pz);
   uv.push(left,4/256,right,4/256,right,252/256,left,252/256);
   indices.push(a,a+1,a+2,a,a+2,a+3);
  }

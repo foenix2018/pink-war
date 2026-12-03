@@ -1,0 +1,6 @@
+# AEGIS — Un refuge qui vit
+Référence d’ambiance : [London Transport Museum, vie quotidienne sous terre](https://library.ltmuseum.co.uk/portal/Default/en-GB/RecordView/Index/32629), pour le mélange d’hébergement, coin repas, repos et petits objets familiers, sans reprendre de photos ni d’actions historiques. Conserver la géographie cyberpunk et les systèmes actuels : appartements séparés des ailes publiques, TV, atelier des robots, bibliothèque, salle de sport et stand.
+Le réfectoire, le salon, le forum et la cour sont ponctués de tâches et conversations silencieusement animées. L’ambiance dépend des chapitres terminés : quotidien, accueil après la Résonance, réparation après le soulèvement, puis veille après la campagne. Les bulletins dans le monde et à la TV évoluent sans révéler un chapitre non joué. Aucun changement de collision ou de sauvegarde.
+
+## Comportement
+Six postes fixes retrouvent des personnages originaux articulés ; des habitants supplémentaires occupent les vraies chaises, les canapés ou les bords de la cour. Le forum et le journal télévisé utilisent la liste des chapitres terminés, pas le niveau choisi ni le temps écoulé. Une branche très légère de décor représente l’accueil et la réparation. La modélisation du mobilier ajouté utilise les plans de travail et murs déjà présents, sans réduire la largeur des passages existants.

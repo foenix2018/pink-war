@@ -1,3 +1,4 @@
+import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
 // AEGIS extension: the original Blender apartment and its stations are retained.
@@ -13,11 +14,19 @@ function solid(layout,kind,x,z,w,d,h=H,y=0){layout.colliders.push({kind,x,z,hx:w
 function architecture(layout,add){
  const wall=(x,z,w,d,h=H,y=0,kind='AEGIS / cloison')=>{solid(layout,kind,x,z,w,d,h,y);add?.('Béton sombre',x,y+h/2,z,w,h,d);};
  for(const side of [-1,1]){
-  const x=side*10.9,a=gate.z-gate.half,b=gate.z+gate.half;
-  wall(x,(-11.7+a)/2,.3,a+11.7);wall(x,(11.7+b)/2,.3,11.7-b);
-  wall(x,gate.z,.3,gate.half*2,H-gate.height,gate.height);
+  const x=side*10.9;
+  if(side<0){
+   // A service passage connects two PUBLIC wings, not the apartment.
+   const a=gate.z-gate.half,b=gate.z+gate.half;
+   wall(x,(-11.7+a)/2,.30,a+11.7);wall(x,(11.7+b)/2,.30,11.7-b);
+   wall(x,gate.z,.30,gate.half*2,H-gate.height,gate.height);
+  }else wall(x,0,.30,23.4);
   wall(side*27,0,.3,23.4);
-  for(const z of [-11.55,11.55])wall(side*19,z,16.2,.3);
+  wall(side*19,-11.55,16.2,.3);
+  const door=side<0?DISTRICT_ENTRIES.command:DISTRICT_ENTRIES.clinic;
+  const limits=side<0?[-27.1,-10.9]:[10.9,27.1];
+  for(const [a,b] of wallAroundOpenings(...limits,[door]))wall((a+b)/2,11.55,b-a,.3);
+  wall(door.x,11.55,door.width,.3,H-2.65,2.65);
   for(const z of [-2.25,2.25]){
    // Central 3 m doorway in each sector divider.
    wall(side*14.1,z,5.8,.24);wall(side*23.55,z,7.1,.24);
@@ -31,10 +40,10 @@ function equipment(layout,add){
  obj('AEGIS / table tactique','Acier patiné',-19,-7.5,4.8,2.15,1.03);
  for(const x of [-24.5,-21.7,-18.9,-16.1,-13.3])obj('AEGIS / pupitre','Cadres anthracite',x,-10.55,2.25,.85,1.05);
  for(const x of [-24.7,-13.2])for(const z of [4.7,6.7,8.7,10.25])obj('AEGIS / baie réseau','Cadres anthracite',x,z,.85,.95,2.35);
- obj('AEGIS / console transmissions','Acier patiné',-19,9.8,4.6,1.1,1);
+ obj('AEGIS / console transmissions','Acier patiné',-19,8.48,4.6,1.1,1);
  for(const x of [14.2,18.5,22.8])obj('AEGIS / lit médical','Peinture médicale',x,-8.8,1.15,2.4,.72);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
- for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,10.15,3.1,1.15,.98);
+ for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
  for(const z of [5.1,8.0])obj('AEGIS / cellule technique','Cadres anthracite',25.4,z,1.4,1.4,2.45);
 }
 export function extendAegisLayout(layout){
@@ -104,8 +113,7 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
    add(white,side*19,3.32,z,11,.035,.09,true);
   }
   for(const z of [-1.9,1.9]){add(frame,side*19,.026,z,15.6,.028,.15);add(side<0?pink:blue,side*19,.047,z,15.4,.02,.045);}
-  for(const z of [gate.z-gate.half,gate.z+gate.half]){add(metal,side*10.9,1.32,z,.65,2.65,.16);add(side<0?pink:blue,side*10.55,1.32,z,.03,2.55,.05);}
-  add(steel,side*10.9,2.73,gate.z,.65,.16,2.85);
+
   for(const z of [-2.25,2.25]){
    for(const x of [17,20])add(metal,side*x,1.32,z,.15,2.65,.48);
    add(steel,side*18.5,2.73,z,3.15,.16,.48);

@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 import {extendAegisLayout} from '../dist/hideout-aegis.js';
 import {extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
+import {normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
+import {replaceHideoutBathroom} from '../dist/hideout-bathroom-renovation.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from '../dist/hideout-nano-chambers.js';
 
 test('six material tiers match the crafted stages and chapter plan gates',()=>{
@@ -43,7 +45,8 @@ test('both chambers start empty and have a separate bottom injection and articul
 
 test('each suit return is reachable from the aisle in front of its own cylinder',()=>{
  const layout=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
- extendAegisLayout(layout);extendRefugeLayout(layout);
+ // Match loadHideoutArt: remove the walls retired in the district before planning.
+ replaceHideoutBathroom([],layout);extendAegisLayout(layout);extendRefugeLayout(layout);normalizeDistrictPlan(layout);
  const navigation=createHideoutNavigation(layout);
  const stations=layout.showcase.outfits.map(cylinder=>{
   const station=outfitReturnStation(layout,cylinder.hero);

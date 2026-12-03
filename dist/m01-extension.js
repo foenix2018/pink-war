@@ -178,7 +178,7 @@ export function installM01Extension(game, hooks = {}) {
     else if (id === 'demarreur') { done.add('demarreur'); say('groupe'); startHold('groupe'); h.notice('GROUPE ÉLECTROGÈNE · MONTÉE EN CHARGE'); h.cue('engine'); }
     else if (id === 'porte-remise') { openDoor('portail'); deploy('rue'); say('portail'); setStage('x-sortie'); h.notice('PORTE DU HANGAR · OUVERTURE'); game.grantCharges(1); }
     else if (id === 'deverrouillage') { openDoor('accueil'); deploy('galerie', { alert: false }); deploy('serre', { alert: false }); setStage('x-bivouac'); h.notice('DÉVERROUILLAGE MANUEL · PORTES LIBÉRÉES'); }
-    else if (id === 'copie') { say('copie'); startHold('copie'); h.notice('COPIE DU REGISTRE · NE PAS INTERROMPRE'); }
+    else if (id === 'copie') { say('copie'); startHold('copie'); h.cue('signal-start'); h.notice('COPIE DU REGISTRE · NE PAS INTERROMPRE'); }
     else if (id === 'monte-charge') { openDoor('monte-charge'); setStage('x-fin'); h.notice('MONTE-CHARGE · PORTES OUVERTES'); }
     else return false;
     done.add(id); return true;
@@ -255,6 +255,7 @@ export function installM01Extension(game, hooks = {}) {
   const api = {
     get stage() { return game.stage; }, get extension() { return isExtension(game.stage); }, get prologueDone() { return prologueDone; },
     get stationPowered() { return done.has('groupe') || prologueDone; },
+    get copyRestored() { return reads.has('registre'); },
     get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: X.HOLDS[hold.name] }; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },

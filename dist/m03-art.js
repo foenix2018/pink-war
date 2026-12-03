@@ -1,3 +1,6 @@
+import {createM03WeatherStation} from './m03-weather-stations.js';
+import {createInterchangeArt} from './m03-interchange-art.js';
+import {installM03EnvironmentDepth} from './m03-environment-depth.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createM03Streets,createM03RoadBarrier,createM03SoundWalls,createM03Puddles} from './m03-streets.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -24,6 +27,9 @@ import { createSectorMeshes, neonSpots, sectorObstacles } from './m03-sector.js'
 import { createCyberCity } from './m03-city.js';
 import { createLightShafts } from './light-shafts.js';
 import { createSectorGrounds } from './m03-grounds.js';
+import {buildM03FloorFinish} from './m03-floor-finish.js';
+import {M03_GUIDE_PLATES,createM03InteriorFinishes} from './m03-immersion.js';
+import {createM03LoadingRamp} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
 import { createSignage, BLADES } from './signage.js';
@@ -41,7 +47,7 @@ function canvasTexture(T, w, h, paint) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-export function createM03Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, sector, accent = 0xff6fb4 } = {}) {
+export function createM03Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, sector, characterId='ghju', accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(303);
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
   const root = new T.Group(); root.name = 'M03 / Le Convoi des Oubliés'; scene.add(root);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
@@ -100,6 +106,9 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   // Reuse the locally documented scans for painted equipment and oxidized steel.
   M.paint.map=tex('./assets/cc0/rusty_painted_metal_diff_512.jpg',true,1);photo.bind(M.paint,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
   M.rust.map=tex('./assets/ligne9/l9-green_metal_rust_diff_512.jpg',true,1);photo.bind(M.rust,'./assets/ligne9/l9-green_metal_rust_diff_512.jpg');
+  const collapse=createInterchangeArt(T,scene,{low:low||compact,M,characterId});
+  const collapseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const environmentDepth=installM03EnvironmentDepth(T,scene,root,M,{low:low||compact});
   let cc0=null;
   // Thick boxes get rounded edges (soft-pieces.js); thin strips stay plain.
   const box = (m, x, y, z, w, h, d, parent = root, ry = 0) => { const o = new T.Mesh(softEnough(w, h, d) ? softCube(T).clone().scale(w, h, d) : new T.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.rotation.y = ry; o.castShadow = false; o.receiveShadow = true; return add(o, parent); };
@@ -136,12 +145,17 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     signs.advert('helix', { w: 9, h: .8, x: 30, y: 8.1, z: -52.1, yaw: 0, holo: false });
     signs.advert('koi', { w: 5, h: 2.4, x: -29.92, y: 7.6, z: -6, yaw: Math.PI / 2 });
     signs.advert('aegis', { w: 4, h: 1.8, x: -11.4, y: 6.8, z: 38, yaw: Math.PI / 2, holo: false });
-    signs.wayfinding('01 · ANNEXE MÉDICALE', { sub: 'DISPENSAIRE DU SECTEUR 03', jp: '医療棟', picto: 'medic', arrow: Math.PI / 2, color: '#ff6fb4', w: 3, h: .8, x: 11.6, y: 3.2, z: 47, yaw: 0 });
-    signs.wayfinding('02 · ATELIER TECHNIQUE', { sub: 'PIÈCES · VÉRINS · POMPES', jp: '整備工場', picto: 'bolt', arrow: -Math.PI / 2, color: '#ffb35c', w: 3, h: .8, x: -11.6, y: 3.2, z: 32, yaw: 0 });
-    signs.wayfinding('03 · RELAIS A3', { sub: 'TERRASSE · ESCALIER', jp: '記録 · 中継', picto: 'lift', arrow: 0, color: '#5fe0f0', w: 3, h: .8, x: -6.4, y: 3.2, z: -5, yaw: 0 });
-    signs.wayfinding('GARE DE FRET 03', { sub: 'VOIE DE SERVICE SOUS LA ROUTE HAUTE', jp: '貨物駅', picto: 'train', arrow: -Math.PI / 2, color: '#ffc890', w: 3.4, h: .8, x: 11.6, y: 3.2, z: -42, yaw: 0 });
-    signs.wayfinding('BROUILLAGE ORDRE', {sub:'COMMANDE À DROITE DU BARRAGE · RELAIS A3 REQUIS',picto:'bolt',arrow:-Math.PI/2,color:'#5fe0f0',w:3.4,h:.8,x:8.8,y:2.8,z:-29.5,yaw:0});
-    signs.wayfinding('PÉRIMÈTRE PINK', { sub: 'ACCÈS INTERDIT · ORDRE', jp: '立入禁止', picto: 'warn', arrow: null, color: '#ff3b4e', bg: '#160307', w: 3.4, h: .8, x: -8, y: 3, z: -78, yaw: 0 });
+    for(const p of M03_GUIDE_PLATES){
+      const o=createMapInfoPanel(T,{title:p.title,subtitle:p.sub,arrow:p.arrow,picto:p.picto,sector:'VESPER · 03',width:p.w,height:p.h,accent:p.color,style:'physical',wear:.42,low});
+      o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;
+      for(const face of o.children)if(face.material?.map){
+        face.material.emissive.setHex(0xffffff);face.material.emissiveMap=face.material.map;face.material.emissiveIntensity=.33;
+      }
+      add(o);
+      // The A3 plate uses a small return off the actual handrail.
+      if(p.id==='a3')box(M.galva,p.x,.92,p.z-.079,.094,.29,.145);
+    }
+    // Perimeter warning on the beacon's service mast instead of across the street.
   }
 
   // ---------- East zone: ground, interchange, freight station ----------
@@ -172,11 +186,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     arrimagePost(72, -86);
     // Lamp posts along the service lane and the interchange (each one is also a source of the light pool).
     for (const [x, z, k] of [[20, -33.4, 0], [34, -33.4, 1], [48, -33.4, 0], [62, -33.4, 1], [74, -32, 0], [86, -32, 1], [64.4, -50, 0], [64.4, -66, 1], [95.6, -60, 0], [95.6, -72, 1], [64.4, -90, 0]]) lampPost(x, z, k);
-    signs.neon(['GARE DE FRET 03', 'LIGNE DE L’ANNEAU LOGISTIQUE · 貨物駅'], { color: '#ffc890', color2: '#5fe0f0', kanji: '駅', w: 9, h: 2, x: 79.5, y: 4.1, z: -30.65, yaw: Math.PI });
-    signs.wayfinding('ANNEAU LOGISTIQUE', { sub: 'QUAI B · CENTRE DE STABILISATION', jp: '環状物流 · B番線', picto: 'train', arrow: Math.PI / 2, color: '#ff4d5e', w: 7, h: 1.5, x: 96.45, y: 4.4, z: -80, yaw: -Math.PI / 2 });
-    signs.wayfinding('BRETELLE FERMÉE', { sub: 'ORDRE · CONTRÔLE DU TRAFIC', jp: '通行止め', picto: 'warn', arrow: null, color: '#ff3b4e', bg: '#160307', w: 6, h: 1.4, x: 96.45, y: 4.4, z: -48, yaw: -Math.PI / 2 });
-    signs.hazard('TREUIL', { sub: 'CÂBLE SOUS TENSION · S’ÉCARTER', w: 1, h: .66, x: 70, y: 1.95, z: -45.54, yaw: 0 });
-    signs.hazard('ARRIMAGE', { sub: 'NE PAS STATIONNER SOUS LE PORTIQUE', w: 1, h: .66, x: 72, y: 1.95, z: -85.54, yaw: 0 });
+
     signs.hazard('CHARGE LOURDE', { sub: 'DIRECTOIRE · FRET SÉCURISÉ', picto: 'warn', w: 1.4, h: .7, x: 92, y: 2.3, z: -80.68, yaw: 0 });
     signs.advert('vesperTransit', { w: 8, h: 3.2, x: 96.4, y: 8.5, z: -66, yaw: -Math.PI / 2 });
     signs.blade('貨物', { color: '#ffc890', sub: 'FRET', x: 65.2, y: 5.2, z: -74.4, yaw: Math.PI / 2 });
@@ -233,6 +243,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const drum=new T.Mesh(new T.CylinderGeometry(.30,.30,.53,low?12:22),M.galva);
     drum.rotation.z=Math.PI/2;drum.position.set(x,1.02,z+.56);add(drum);
     devicesExtra.treuil=drum;
+    signs.hazard('TREUIL',{sub:'CÂBLE SOUS TENSION',w:.66,h:.24,x,y:.51,z:z+.424,yaw:0});
   }
   function lampPost(x, z, k) {
     const pole = new T.Mesh(new T.CylinderGeometry(.09, .12, 7, 8), M.galva); pole.position.set(x, 3.5, z); add(pole);
@@ -250,6 +261,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       box(M.yellow,x+side*.23,.87,z,.24,.07,.24);
     }
     const cleat=new T.Mesh(new T.CylinderGeometry(.075,.075,.75,low?10:18),M.galva);cleat.rotation.z=Math.PI/2;cleat.position.set(x,1.03,z);add(cleat);
+    box(M.galva,x,.507,z+.095,.70,.236,.065);
+    signs.hazard('ARRIMAGE',{sub:'DÉGAGER LE PORTIQUE',w:.64,h:.214,x,y:.625,z:z+.15,yaw:0});
   }
   function train() {
     const cars=[[67,'LOCO'],[76,'SANITAIRE 7'],[85,'SANITAIRE 7'],[93.5,'FRET']];
@@ -266,8 +279,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         stripe.position.set(x,3.12,-94.43);add(stripe);
       }
     }
-    // Loading ramp for Inès' vehicle remains aligned with original choreography.
-    box(M.galva,80,0,-92.6,4,.4,2.2);
+    // Hinged service plate keeps the loading choreography and now supports player feet.
+    createM03LoadingRamp(T,root,M,{low});
+    // Two work lights fixed to the coach face illuminate the ramp, not the whole platform.
+    const rampLights=[77.45,82.55].map(x=>({position:[x,3.54,-94.22],size:[.39,.31,.38],rotation:[-.22,0,0],color:0xe9f1fb}));
+    createIndustrialLightBatch(T,root,rampLights,{kind:'highbay',low});
+    for(const f of rampLights){const [x,y,z]=f.position;sources.push({x,y:.16+y,z:z+.14,color:new T.Color(f.color),intensity:44,range:11.5});}
+    stats.loadingFixtures=rampLights.length;
   }
   function containers() {
     for (const [x, z, w, d, k] of [[67, -80, 2.6, 6, 0], [92, -82, 6, 2.6, 1], [68, -88, 2.6, 4.8, 2]]) {
@@ -281,12 +299,25 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       ...M,paintedMetal:M.galva,steel:M.galva,glass:M.glass,dark:M.dark
     }});
     office.position.set(93,0,-75);add(office);
-    // Surveillance window and identification sign remain on the active station face.
-    const glassPane=new T.Mesh(new T.PlaneGeometry(2.8,1.34),M.glass);
-    glassPane.position.set(89.98,1.93,-75);glassPane.rotation.y=Math.PI/2;add(glassPane);
-    signs.neon(['RÉGULATION','GARE DE FRET 03'],
-      {color:'#ffc890',kanji:'管制',w:2.8,h:.8,x:89.94,y:3.4,z:-75,yaw:-Math.PI/2});
-    box(M.neonAmber,89.95,1,-75,.02,.5,1.2);
+    // A real framed west wall carries the weather station instead of floating it in the open shelter.
+    const cladding=M.galva.clone();
+    cladding.color.setHex(0x687476);cladding.emissive.setHex(0x4d5651);cladding.emissiveIntensity=.24;
+    for(const z of [-75.57,-74.43]){
+      box(cladding,90.078,.04,z,.156,3.06,.112);
+      box(M.dark,90.078,.0,z,.152,.075,.216);
+    }
+    box(cladding,90.044,.76,-75,.148,1.04,1.14);
+    box(M.galva,90.061,1.80,-75,.142,.077,1.18);
+    box(M.galva,90.061,2.77,-75,.142,.077,1.18);
+    const glassPane=new T.Mesh(new T.PlaneGeometry(1.02,.92),M.glass);
+    glassPane.position.set(90.04,2.313,-75);glassPane.rotation.y=-Math.PI/2;add(glassPane);
+    // Two-part bracket is bolted to the booth's west-facing corner post.
+    box(M.galva,90.172,1.48,-72.42,.082,.32,.71);
+    const plaque=sign(['RÉGULATION','GARE DE FRET 03'],90.103,1.64,-72.42,-Math.PI/2,.67,.29,{},false);
+    for(const f of plaque.children)if(f.material?.map){
+      f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.24;
+    }
+    box(M.neonAmber,89.993,2.76,-75,.014,.028,.76);
   }
 
   // ---------- The avenue: ORDRE barrier, tracking beacon at the fracture ----------
@@ -313,7 +344,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     }
     for (const x of [.15,18.42]) part(M.dark,[.31,.29,.26],[x,0,0],.022);
     for (const z of [-.102,.102]) {
-      part(M.galva,[1.58,.11,.023],[9.7,.215,z],.005);
+      part(M.galva,[1.58,.20,.023],[9.7,.222,z],.005);
       for (const x of [9.07,10.33]) part(M.dark,[.051,.20,.034],[x,.16,z],.004);
     }
     g.build(pivot);g.items.forEach(part=>part.geometry.dispose());
@@ -335,6 +366,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const g = new T.Group(); g.position.set(0, 0, -93.6); add(g);
     box(M.galva,0,0,0,.85,.16,.85,g);
     const mast = new T.Mesh(new T.CylinderGeometry(.18, .3, 4.2, 10), M.dark); mast.position.y = 2.1; g.add(mast);
+    box(M.dark,0,1.26,.205,.71,.29,.12,g);
+    const warning=sign(['PÉRIMÈTRE PINK','ACCÈS INTERDIT'],0,1.405,.284,0,.65,.25,{},false);g.add(warning);
     const head=new T.Group();head.name='Balise ORDRE / antennes et capteur rotatif';head.position.y=4.5;g.add(head);
     const hub=new T.Mesh(new T.CylinderGeometry(.32,.38,.58,low?10:18),M.galva);head.add(hub);
     for(const side of [-1,1]){
@@ -354,16 +387,28 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const it of INTERACTIONS) {
       const g = new T.Group();g.name='borne mission / '+it.id; g.position.set(it.x, (it.y || 0), it.z); add(g);
       const gem = new T.Mesh(new T.CylinderGeometry(.055,.055,.035,12), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); gem.rotation.x=Math.PI/2;gem.position.set(.17,1.2,.0475);g.add(gem);
-      if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
+      const sheltered=createM03WeatherStation(T,it,{M,signTex});
+      if(sheltered) {
+        g.add(sheltered.unit);
+        sheltered.unit.add(gem);
+        gem.scale.setScalar(.32);
+        gem.position.set(...sheltered.led);
+      } else if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage"].includes(it.id)){
         const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
+        if(it.id==='balise'){
+          const plaque=createMapInfoPanel(T,{title:'BROUILLAGE ORDRE',subtitle:'ACCÈS DEPUIS LE RELAIS A3',sector:'VESPER · 03',width:.69,height:.208,style:'physical',wear:.38,low});
+          plaque.position.set(0,1.64,.144);mount.add(plaque);
+          box(M.dark,0,1.54,.097,.46,.24,.082,mount);
+        }
+
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
-      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
+      devices.set(it.id, { it, g, gem, control, station, sheltered, done: false, available: false });
     }
   }
   function updateDevices(t, eye, dt) {
@@ -374,7 +419,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       d.gem.material.color.set(color);
       const show = d.available || (doc && !d.done) || d.done;
       d.gem.visible=show&&!d.control&&!d.station; d.station?.setState(d.done,d.available);
-      d.gem.position.y=d.it.log?1.2:1.34;
+      if(!d.sheltered)d.gem.position.y=d.it.log?1.2:1.34;
      
       if (eye && Math.hypot(eye.x - d.it.x, eye.z - d.it.z) > 60) d.g.visible = false; else d.g.visible = true;
     }
@@ -443,9 +488,11 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   const neons=createLevelNeons(T,root,{low,metal:M.galva,back:M.dark,materials:[M.neonCyan,M.neonPink,M.neonAmber,M.neonRed,M.neonWhite]});
   function build() {
     buildCity(); buildEast();
+    stats.floorFinish=buildM03FloorFinish(T,root,{low:low||compact,rich});
     stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});
+    stats.interiorFinishes=createM03InteriorFinishes(T,root,M).pieces;
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
     for(const o of COMBAT_STATIONS){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);}
@@ -475,12 +522,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     let places = null; try { places = createAddedPlaces(T, root, { low, rich }); stats.places = places.stats(); for (const l of places.lights) sources.push({ ...l, color: new T.Color(l.color) }); places.onBarrier = () => { for (const o of barrierPosts) o.visible = false; }; } catch (error) { console.warn('M03 / lieux ajoutés désactivés', error); }
     // Volumetric light and dust under the avenue lamps and the lamps of the added places.
     try { shafts = createLightShafts(T, root, [...(places?.lamps || []), ...lamps.map(l => ({ x: l.x * .82, y: l.y - .1, z: l.z, color: l.color.getHex() }))], { low, max: low ? 12 : 40 }); } catch (error) { console.warn('M03 / faisceaux désactivés', error); }
-    try { city = createCyberCity(T, root, { low, rich, advert: (name, o) => signs.advert(name, o), bounds: sector.meta.bounds }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
+    try { city = createCyberCity(T, root, { low, rich, advert: (name, o) => signs.advert(name, o), bounds: sector.meta.bounds,interchangeGap:[-76.8,-52.25] }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
   }
 
   return {
-    root, M, build, openPortal,
-    update(t, dt, eye, player, { van = null, beaconOff = false, crank = false } = {}) {
+    root, M, build, openPortal, collapse,
+    update(t, dt, eye, player, { van = null, beaconOff = false, crank = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
+      collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
@@ -504,6 +552,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats,collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }

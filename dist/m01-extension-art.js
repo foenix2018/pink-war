@@ -1,3 +1,5 @@
+import {createLastSignal} from './m01-last-signal.js';
+import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createLightShafts} from './light-shafts.js';
@@ -18,7 +20,7 @@ import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {installM01WreckedCar} from './m01-wrecked-car.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
-import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m01-extension-layout.js';
+import { ROOMS, DOORS, INTERACTIONS, roomAt, ARCHIVES_SKYLIGHTS, archivesHallRoof } from './m01-extension-layout.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 
 const TAU = Math.PI * 2;
@@ -33,7 +35,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
   const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false, onDoorMotion=()=>{} } = {}) {
+export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false, characterId='ghju', onDoorMotion=()=>{} } = {}) {
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
@@ -55,6 +57,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     });
     return m;
   };
+  const localScan=(dir,name)=>({diff:`./assets/${dir}/${name}_diff_512.jpg`,nor:`./assets/${dir}/${name}_nor_512.jpg`,rough:`./assets/${dir}/${name}_rough_512.jpg`});
   const L9 = name => ({ diff: `./assets/ligne9/l9-${name}_diff_512.jpg`, nor: `./assets/ligne9/l9-${name}_nor_512.jpg`, rough: `./assets/ligne9/l9-${name}_rough_512.jpg` });
   const CC = (name, nor = 'normal') => { const size=!low&&['concrete_floor','asphalt_03'].includes(name)?'1k':'512';return {diff:`./assets/cc0/${name}_diff_${size}.jpg`,nor:`./assets/cc0/${name}_${nor}_${size}.jpg`,rough:`./assets/cc0/${name}_rough_${size}.jpg`};};
   const flat = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -67,6 +70,16 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     tile: pbr(L9('long_white_tiles'), { tile: 1.6, color: 0xe3e0d6, label: 'faïence' }),
     dirtyTile: pbr(L9('dirty_tiles'), { tile: 1.4, color: 0xbab2a4, label: 'carrelage sale' }),
     floorTile: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xaea89e, roughness: .9, label: 'dallage' }),
+    corridorFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xa4a69d, roughness: .95, label: 'Dalle de circulation AEGIS' }),
+    machineFloor: pbr(L9('anti_skid_tiles'), { tile: 1.65, color: 0x909c94, roughness: .98, label: 'Dalle antidérapante du local technique' }),
+    officeFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xb5aa91, roughness: .91, label: 'Sol de veille' }),
+    lockerFloor: pbr(L9('dirty_tiles'), { tile: 1.4, color: 0xc6c0ac, roughness: .92, label: 'Carrelage des vestiaires' }),
+    bayFloor: pbr(CC('concrete_floor'), { tile: 2.55, color: 0x7d888d, roughness: .91, label: 'Béton de la remise des véhicules' }),
+    archivePaving: pbr(localScan('cc0-m17','pavement_05'), { tile: 3.4, color: 0xb7ada0, roughness: .97, label: 'Pavés du parvis et de la serre' }),
+    hallFloor: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0xd0c0a7, roughness: .89, label: 'Dallage du hall des archives' }),
+    serverDeck: pbr(L9('metal_plate'), { tile: 1.75, color: 0x95a3a9, roughness: .83, metalness: .4, label: 'Plancher du local des copies' }),
+    archiveFloor: pbr(CC('concrete_floor'), { tile: 2.55, color: 0xa09385, roughness: .94, label: 'Béton des registres' }),
+    gardenGravel: pbr(localScan('cc0-m15','forest_ground_04'), { tile: 3.15, color: 0xc2b1a0, roughness: .98, label: 'Gravier de la serre' }),
     slab: pbr(CC('concrete_floor'), { tile: 3, color: 0x9a9890, label: 'dalle béton' }),
     asphalt: pbr(CC('asphalt_03'), { tile: 3, color: 0x8a8a86, label: 'enrobé' }),
     plate: pbr(L9('metal_plate'), { tile: 2, color: 0x9aa0a4, metalness: .55, roughness: .8, label: 'tôle' }),
@@ -178,8 +191,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     rows.forEach((row, k) => { c.font = `${k ? 700 : 900} ${Math.round(H * (k ? .2 : .42) / Math.max(1, rows.length * .7))}px ${FONT}`; c.fillText(row, W / 2, H * (rows.length === 1 ? .52 : (k + .8) / (rows.length + .6)), W * .92); });
   });
-  function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false } = {}) {
-    const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, transparent: see, alphaTest: see ? .05 : 0 });
+  function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false, backlight = 0 } = {}) {
+    const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, ...(backlight ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: backlight } : {}), transparent: see, alphaTest: see ? .05 : 0 });
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow=!lit;
     // Shared instanced backing plates are recessed behind the sign face.
     // Translucent graffiti, lettering and holograms must stay flat.
@@ -216,7 +229,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   let shafts;
   const fixtures = [], power = { caserne: false };
   const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0, backup = 0 } = {}) => {
-    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
+    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: zone === 'guide' ? 0 : rng() * 100 }; fixtures.push(f); return f;
   };
   function placeFixtures() {
     for (let z = 47; z <= 71; z += 4) fixture('tube', -82, 2.95, z, { axis: 'z', flicker: z === 63 ? .5 : .05 });
@@ -224,6 +237,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const [x, z] of [[-91, 79], [-85, 79], [-91, 89], [-85, 89]]) fixture('highbay', x, 6.9, z, { intensity: 40, range: 20 });
     fixture('tube', -86, 2.01, 95.48, { color: 0xffe3bd, intensity: 16, range: 7, backup: .55 });
     for (const [x, z] of [[-81.6, 45], [-81.6, 73], [-79.6, 92]]) fixture('emergency', x, 2.6, z, { zone: 'battery', color: 0x3dff8a, intensity: 2.5, range: 6 });
+    // Battery-backed wall lights keep controls and thresholds readable during the blackout.
+    for(const [x,y,z,energy] of [[-96.77,1.38,50.7,16],[-84.23,1.22,70.30,15],[-80.26,1.38,79.2,19],[-80.26,1.38,91.55,19]]){
+      fixture('emergency',x,y,z,{zone:'battery',color:0xffdaaa,intensity:energy,range:8.6,axis:'z'});
+      piece(M.dark,x,y,z,.15,.20,.41);
+    }
+    // On the station’s backup circuit, indicator lamps mark the
+    // thresholds. Emissive lenses leave the direct-light pool untouched.
+    const guidancePositions=[['x',-84.08,1.98,43.76],['z',-80.24,2.1,49.70],['z',-80.24,2.1,59.70],['z',-80.24,2.1,69.70],['x',-84.08,1.98,73.75]];
+    for (const [axis,x,y,z] of guidancePositions) {
+      fixture('emergency',x,y,z,{zone:'guide',axis,color:0xffe6bc,intensity:0,range:0});
+      const alongZ=axis==='z';
+      piece(M.dark,x+(alongZ?.041:0),y,z+(alongZ?0:.041),alongZ?.13:.40,.22,alongZ?.40:.13);
+      piece(M.steel,x,y+.095,z,alongZ?.143:.44,.042,alongZ?.44:.143);
+    }
     // Archives: skylight shafts in the hall, a daylight slit in the gallery, the greenhouse is sunlit.
     for (const z of [-71, -77]) fixture('skylight', 6, 5.95, z, { zone: 'day', color: 0xfff1df, intensity: 34, range: 16 });
     for (const x of [-26, -16, -6]) fixture('slit', x, 3.3, -78, { zone: 'day', color: 0xfff1df, intensity: 16, range: 11 });
@@ -235,6 +262,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const fixtureLevel = (f, t) => {
     if (f.zone === 'day') return 1;
     if (f.zone === 'battery') return power.caserne ? .3 : 1;
+    if (f.zone === 'guide') return power.caserne ? .46 : .66;
     if (f.zone === 'camp') return .9 + .1 * Math.sin(t * 9 + f.phase);
     if (f.zone === 'lift') return liftLit ? 1 : 0;
     return power.caserne ? .85 : f.backup;
@@ -243,8 +271,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   let liftLit = false;
   const fixtureMeshes = [];
   function buildFixtureMeshes() {
-    const shapes = { tube: [1.2, .05, .14], highbay: [.7, .2, .7], emergency: [.3, .12, .1], skylight: [3, .04, 3], slit: [.4, .04, 2.4], lamp: [.12, .2, .12] };
-    const byKind = new Map(); for (const f of fixtures) { if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
+    const shapes = { tube: [1.2, .05, .14], highbay: [.7, .2, .7], emergency: [.3, .12, .1], slit: [.4, .04, 2.4], lamp: [.12, .2, .12] };
+    // A daylight anchor feeds the light pool and shaft, not an opaque panel across the opening.
+    const byKind = new Map(); for (const f of fixtures) { if (f.kind === 'skylight') continue; if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
     const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3();
     for (const [kind, list] of byKind) {
       const mesh = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ toneMapped: false }), list.length); mesh.name = 'M01x / luminaires ' + kind;
@@ -267,7 +296,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const { mesh, list } of fixtureMeshes) { list.forEach((f, i) => { tmp.copy(f.color).multiplyScalar(Math.max(.05, f.level)); mesh.setColorAt(i, tmp); }); mesh.instanceColor.needsUpdate = true; }
     const here = roomAt(eye.x, eye.z);
     // Outdoors the sun lights the scene: the pool only serves rooms (and the doorway the eye stands in).
-    const scored = here && roofed(ROOM[here]) || here === 'serre' ? fixtures.filter(f => f.level > .02 && (f.room === here || Math.hypot(f.x - eye.x, f.z - eye.z) < 10))
+    const scored = here && roofed(ROOM[here]) || here === 'serre' ? fixtures.filter(f => f.intensity > 0 && f.level > .02 && (f.room === here || Math.hypot(f.x - eye.x, f.z - eye.z) < 10))
       .map(f => ({ f, d: Math.hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) * (f.room === here ? 1 : 1.8) / Math.sqrt(f.intensity / 12) })).sort((a, b) => a.d - b.d).slice(0, POOL).map(s => s.f) : [];
     const wanted = new Set(scored);
     for (const slot of pool) { if (slot.fixture && !wanted.has(slot.fixture)) slot.level = Math.max(0, slot.level - dt * 10); else if (slot.fixture) slot.level = Math.min(1, slot.level + dt * 8); if (slot.level <= 0) slot.fixture = null; }
@@ -276,19 +305,43 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
-  const FLOOR = { yard: M.asphalt, corridor: M.floorTile, technical: M.slab, office: M.floorTile, lockers: M.floorTile, garage: M.slab, forecourt: M.slab, hall: M.floorTile, gallery: M.floorTile, server: M.slab, archive: M.slab, greenhouse: M.slab, lift: M.grid };
   function buildRooms() {
     for (const r of ROOMS) {
-      floorRect(FLOOR[r.look] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
+      floorRect(M[M01_FLOORS[r.id]?.mat] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
       if (!roofed(r) || r.look === 'greenhouse') continue;
-      ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
-      floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+      if(r.id==='hall'){
+        for(const p of archivesHallRoof())ceilRect(M.plaster,p.x1,p.x2,p.z1,p.z2,p.y);
+        for(const p of archivesHallRoof(.15))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,p.y+.3);
+      }else{
+        ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+        floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+      }
       // Roof edges seen from the quarter and the relay terrace.
       for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
-    // Skylights over the hall (glass with a frame), and the yard's painted drill-ground markings.
-    for (const z of [-71, -77]) { piece(M.frame, 6, 6.28, z, 3.2, .06, 3.2); piece(M.glass, 6, 6.3, z, 3, .02, 3); }
+    for(const f of M01_PATHS)floorRect(M[f.mat],f.x1,f.x2,f.z1,f.z2,.010);
+    const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
+    for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
+    for(const q of [-1,1])floorRect(M.dark,-85.76+q*.15-.018,-85.76+q*.15+.018,76.15,93.85,.011);
+    // Skylight reveals, four curbs and glazing rails connect the cut to the exterior.
+    for(const {x,z,w,d,bottom} of ARCHIVES_SKYLIGHTS){
+      for(const q of [-1,1]){
+        piece(M.concrete,x+q*w/2,6,z,.055,.32,d+.06);
+        piece(M.concrete,x,6,z+q*d/2,w,.32,.055);
+        piece(M.frame,x+q*w/2,6.20,z,.13,.18,d+.24);
+        piece(M.frame,x,6.20,z+q*d/2,w+.24,.18,.13);
+        piece(M.plate,x+q*.53,6.294,z,.064,.08,d-.10);
+      }
+      piece(M.glass,x,bottom,z,w-.08,.038,d-.08);
+      piece(M.plate,x,6.318,z,w-.10,.043,.073);
+    }
+    // Durable wall lining only against continuous faces, around (not across) the passages.
+    for(let i=0;i<8;i++){
+      const x=-1.05+i*2.00;
+      piece(M.stone,x,.09,-79.82,1.94,.76,.045);
+      piece(M.frame,x,.92,-79.788,1.94,.046,.048);
+    }
     for (let x = -95; x <= -82; x += 4.3) piece(M.yellow, x, .006, 36, .12, .004, 14);
     // Closed storeroom behind the hall: roofed over.
     floorRect(M.concrete, -2, 14, -97, -80, 6.4);
@@ -841,7 +894,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
 
   // ---------- Interaction devices and documents ----------
-  const devices = new Map();
+  const devices = new Map();let lastSignal=null,signalProgress={};
   function nearestFace(obstacles, x, z) {
     let best = null;
     for (const o of obstacles) {
@@ -867,7 +920,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       else if (it.id === 'doc-radio') { part(M.dark, .6, .35, .35, 0, at.top + .175, -.15); part(M.amber, .25, .06, .01, -.1, at.top + .25, .03); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, .9, 4), M.steel); ant.position.set(.22, at.top + .8, -.2); g.add(ant); lamp.position.set(.2, at.top + .3, .03); }
       else if (it.id === 'casier') { const doorLeaf = part(M.paintedMetal, .55, 1.7, .03, .3, 1.05, .32); doorLeaf.rotation.y = -1.1; const photo = new T.Mesh(new T.PlaneGeometry(.18, .13), M.paper); photo.position.set(.05, 1.4, .3); g.add(photo); lamp.position.set(-.3, 1.9, .05); }
       else if (it.id === 'gazole') { const pipe = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.4, 10), M.steel); pipe.position.set(0, 1.2, .25); g.add(pipe); const wheel = new T.Mesh(new T.TorusGeometry(.18, .025, 6, 18), M.redGlow); wheel.position.set(0, 1.1, .4); wheel.material = new T.MeshStandardMaterial({ color: 0xa3241c }); g.add(wheel); moving = wheel; lamp.position.set(.25, 1.5, .3); }
-      else if (it.id === 'copie') { part(M.black, .9, .6, .08, 0, at.top + .5, -.2); const s = new T.Mesh(new T.PlaneGeometry(.8, .5), new T.MeshBasicMaterial({ map: signTex(['REGISTRE DES DISPARUS', 'COPIE HORS RÉSEAU'], { bg: '#04161c', fg: '#7fe7ff', w: 512, h: 300 }), toneMapped: false })); s.position.set(0, at.top + .5, -.155); g.add(s); lamp.position.set(.4, at.top + .2, -.1); }
+      else if (it.id === 'copie') { lastSignal=createLastSignal(T,g,{top:at.top,M,low,characterId});lamp.visible=false; }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|OUVRIR|EXAMINER|ÉCOUTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
         if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
@@ -890,18 +943,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
 
   // ---------- Signs, posters, belongings ----------
   function buildSigns() {
-    sign(signTex(['AEGIS · STATION 07', 'QUARTIER DES SECOURS · VESPER'], { bg: '#e8e6df', fg: '#a3241c', w: 1024, h: 192, border: '#a3241c' }), -79.83, 5.6, 86, Math.PI / 2, 6, 1.1);
-    sign(signTex('SORTIE DE SECOURS · NE PAS STATIONNER', { bg: '#a3241c', fg: '#fff', w: 1024, h: 96 }), -79.7, 4.75, 86, Math.PI / 2, 5, .4);
+    sign(signTex(['AEGIS · STATION 07', 'QUARTIER DES SECOURS · VESPER'], { bg: '#e8e6df', fg: '#a3241c', w: 1024, h: 192, border: '#a3241c' }), -79.80, 5.25, 86, Math.PI / 2, 3.8, .67);
+    sign(signTex('SORTIE DE SECOURS · NE PAS STATIONNER', { bg: '#a3241c', fg: '#fff', w: 1024, h: 96 }), -79.76, 4.72, 86, Math.PI / 2, 2.8, .24);
     sign(graffitiTex('07 · ON REVIENT', '#e8e2d0'), -79.83, 1.8, 62, Math.PI / 2, 3.4, 1.05, { see: true });
-    sign(signTex(['SALLE DE VEILLE', 'RADIO · CANAL 07'], { bg: '#0d3b5e', w: 512, h: 160 }), -84.17, 2.75, 58, Math.PI / 2, 1.5, .45, { lit: false });
-    sign(signTex('VESTIAIRES', { bg: '#0d3b5e', w: 512, h: 128 }), -84.17, 2.75, 68, Math.PI / 2, 1.3, .32);
-    sign(signTex(['LOCAL TECHNIQUE', 'GROUPE ÉLECTROGÈNE'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -84.17, 2.75, 48, Math.PI / 2, 1.5, .45);
-    sign(signTex('HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -82, 2.85, 73.83, Math.PI, 1.3, .32);
+    sign(signTex('ENTRÉE DE SERVICE', { bg: '#0d3b5e', w: 512, h: 128 }), -84.08, 1.67, 43.827, Math.PI, .92, .23, { backlight: .35 });
+    sign(signTex('01 · GROUPE', { bg: '#d8a91f', fg:'#16181a', w: 512, h: 128 }), -83.827, 1.66, 50.12, Math.PI/2, .88, .22, { backlight: .35 });
+    sign(signTex('02 · VEILLE', { bg: '#0d3b5e', w: 512, h: 128 }), -83.827, 1.28, 60.12, Math.PI/2, .88, .22, { backlight: .35 });
+    sign(signTex('03 · VESTIAIRES', { bg: '#0d3b5e', w: 512, h: 128 }), -83.827, 1.66, 70.12, Math.PI/2, .92, .23, { backlight: .35 });
+    sign(signTex('04 · HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -84.08, 1.66, 73.827, Math.PI, .88, .22, { backlight: .35 });
     sign(signTex(['RESPIRATEURS · CONTRÔLE AVANT DÉPART', 'PRESSION > 280 BAR'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -96.82, 2.4, 77.5, Math.PI / 2, 1.6, .5);
-    sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.7, -67.82, Math.PI, 7, 1.3);
+    sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.42, -67.76, 0, 4.4, .76);
     sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2189'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);
     sign(signTex('HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -8, 3.3, -79.83, 0, 1.4, .35);
-    sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.83, 3.8, -74, -Math.PI / 2, 1.6, .4);
+    sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.79, 1.68, -71.20, -Math.PI / 2, 1.20, .30);
+    sign(signTex('GALERIE DES HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -1.79, 1.68, -75.15, Math.PI / 2, 1.37, .30);
     sign(signTex(['MONTE-CHARGE', 'BAS-NIVEAUX ↓'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 41.82, 3.1, -80, -Math.PI / 2, 1.6, .5);
     sign(graffitiTex('PAS LE RÉSEAU PRINCIPAL', '#8fd0ff'), -29.82, 1.6, -78, Math.PI / 2, 3.2, 1, { see: true });
     // Belongings left in 2189, and the bivouac of three days ago.
@@ -985,7 +1040,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);
-      updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt);
+      updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power);
@@ -1016,9 +1071,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     setDoor(id, state) { const d = doors.get(id); if (!d) return; d.state = state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; if (id === 'monte-charge' && state) liftLit = true; },
     setPower(on) { power.caserne = !!on; },
+    setSignal(hold,restored) { signalProgress={hold,restored}; },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

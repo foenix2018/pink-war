@@ -144,11 +144,12 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     if(!game.selectWeapon(index))return false;
     setGearOpen(false);refreshEquipment();return true;
   }
+  let companionAvailable=true;
   const canLaunch=()=>currentGame?.weapon?.id==='groza40'?(Number(currentGame?.time)||0)>=(Number(currentGame?.grenade40ReadyAt)||0):(Number(currentGame?.charges)||0)>0;
   function refreshEquipment(){
     if(!gearOpen)return;
     nanoPanel.refresh();
-    const s=equipmentState(),game=currentGame,unlocked=doc.querySelector('.pw-companion')?.dataset.unlocked==='true';
+    const s=equipmentState(),game=currentGame,unlocked=companionAvailable&&doc.querySelector('.pw-companion')?.dataset.unlocked==='true';
     const signature=JSON.stringify([s.hero,s.weaponIndex,s.charges,game?.weapon?.id==='groza40'?Math.max(0,Math.ceil((game.grenade40ReadyAt||0)-(game.time||0))):null,s.weapons.map(w=>[w.index,w.ammo]),unlocked]);
     if(signature===gearSignature)return;gearSignature=signature;
     gearList.replaceChildren();
@@ -162,7 +163,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       b.append(glyph,name,amount,check);b.onclick=()=>chooseWeapon(w.index);gearList.append(b);
     }
     $('.pw-hud-gear-charges').textContent=game?.weapon?.id==='groza40'?Math.max(0,Math.ceil((game.grenade40ReadyAt||0)-(game.time||0)))+' S':String(s.charges);gearGrenade.disabled=!canLaunch()||game?.state!=='playing';
-    gearSkills.hidden=!unlocked;$('.pw-hud-gear-locked').hidden=unlocked;
+    gearSkills.hidden=!unlocked;$('.pw-hud-gear-locked').hidden=unlocked||!companionAvailable;
   }
   const gearTabs=[...root.querySelectorAll('[data-gear-tab]')];
   function showGearTab(name){root.classList.toggle('pw-nano-open',name==='nano');for(const t of gearTabs)t.setAttribute('aria-selected',String(t.dataset.gearTab===name));for(const pane of root.querySelectorAll('[data-gear-pane]'))pane.hidden=pane.dataset.gearPane!==name;}
@@ -227,6 +228,16 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     setCharacter(id){const hero=id==='lylu'?'lylu':'ghju';root.dataset.hero=hero;doc.body.dataset.pwHero=hero;text('tag',HEROES[hero]);
       if(portraitHero!==hero){portraitHero=hero;paintCompanionPortrait(portrait.querySelector('canvas').getContext('2d'),hero,128);
         const label=hero==='lylu'?'CAR-14':'GAB-1';$('.pw-hud-companion-name').textContent=label;portrait.setAttribute('aria-label','Ouvrir les armes et grenades de '+label);gearSignature='';}
+    },
+    setCompanionAvailable(available){
+      available=!!available;if(available===companionAvailable)return;
+      companionAvailable=available;gearSignature='';
+      const canvas=portrait.querySelector('canvas'),name=$('.pw-hud-companion-name');
+      canvas.style.display=available?'':'none';
+      name.textContent=available?(portraitHero==='lylu'?'CAR-14':'GAB-1'):'SAC';
+      portrait.setAttribute('aria-label',available?'Ouvrir les armes et grenades de '+name.textContent:'Ouvrir l’équipement');
+      portrait.dataset.companionAbsent=String(!available);
+      refreshEquipment();
     },
     setObjective({label='',detail='',guided=false,guidance=null}={}){setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=label;objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',label+' : afficher l’objectif');objective.hidden=true;mission.setAttribute('aria-expanded','false');},
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},

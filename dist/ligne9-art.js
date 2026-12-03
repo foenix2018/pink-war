@@ -1,3 +1,9 @@
+import {createFloodSetpiece} from './m05-flood-setpiece.js';
+import {createLigne9Depth} from './m05-flooded-depth.js';
+import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
+import {LIGNE9_VAULTS,ligne9VaultY,buildLigne9Vault,buildLigne9PumpGalleries} from './m05-vaults.js';
+import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
+import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js';
@@ -229,7 +235,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // zone: 'station' (emergency regime after the switchboard), 'tunnel' (cut by ORDRE), 'battery' (always on,
   // weak), 'street', 'helix' (the anchor chamber has its own supply), 'spark' (live water), 'alarm' (escape).
   const fixtures = [], power = { station: 'off', tunnel: 'secours' };
-  let liveWater = true, flooding = false, floodStart = 0;
+  let liveWater = true, flooding = false, floodStart = 0, floodCuts=null, floodProgress=0;
+  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   const fixture = (kind, x, y, z, { zone = 'station', color = 0xfff1d8, intensity = 9, range = 15, len = 1.2, axis = 'x', flicker = 0, room = roomAt(x, z) } = {}) => {
     const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, room, level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
   };
@@ -248,7 +255,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const z of [-38, -26, -14, -2]) for (const x of [48, 60, 72, 84]) fixture('hanging', x, 6.4, z, { room: 'halles', intensity: 46, range: 26, color: 0xffe2b8, flicker: (x + z) % 24 === 0 ? .45 : .04 });
     tubeLine('couloirE', 'z', 84, 5, 24, 4, 3.33, { axis: 'z', flicker: .3 });
     fixture('bulb', 91, 2.8, 15, { room: 'abri', zone: 'battery', color: 0xffc27a, intensity: 11, range: 11 });
-    tubeLine('quai', 'x', 36, 34, 92, 6, 7.9, { intensity: 42, range: 24 }); tubeLine('quai', 'x', 58, 36, 90, 9, 7.9, { intensity: 34, range: 22, flicker: .2 });
+    tubeLine('quai', 'x', 36, 34, 92, 6, ligne9VaultY(ROOM.quai,36)-.48, { intensity: 42, range: 24 }); tubeLine('quai', 'x', 58, 36, 90, 9, ligne9VaultY(ROOM.quai,58)-.48, { intensity: 34, range: 22, flicker: .2 });
     for (let x = 26; x >= -58; x -= 7) fixture('cage', x, 2.7, 34.35, { zone: 'tunnel', room: 'tunnel', color: 0xffd9a0, intensity: 14, range: 12, flicker: x < -30 ? .25 : .05 });
     fixture('tube', -18, 3.92, 42, { room: 'ventilation', axis: 'x', flicker: .4 });
     for (const x of [-86, -72]) for (const z of [26, 36, 46]) fixture('highbay', x, 13.2, z, { room: 'pompes', intensity: 90, range: 32, color: 0xfff0d6 });
@@ -260,10 +267,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     fixture('tube', 47, 2.95, 86, { room: 'cabine', axis: 'z', color: 0xe8f2ff });
     // Battery emergency lamps (red) and live-water sparks.
     for (const [x, y, z] of [[0, 5.6, -71.6], [-15.6, 5.6, -60], [15.6, 5.6, -52], [0, 3.1, -30], [20, 3.1, -21.6], [40.4, 8, -20], [91.6, 8, -20], [84, 3.1, 4], [84, 7.4, 26.4],
-      [31, 7.4, 30], [-59.6, 13, 36], [-93.6, 13, 30], [-76, 3.1, 58], [-61.6, 8.5, 66], [-41, 5.5, 72], [19.6, 10, 66], [32, 3.3, 77]])
+      [31, 7.4, 30], [-59.6, 13, 36], [-93.6, 13, 30], [-76, 3.1, 58], [-61.6, 8.5, 66], [-41, 5.20, 72], [19.6, 10, 66], [32, 3.3, 77]])
       fixture('emergency', x, y, z, { zone: 'battery', color: 0xff3322, intensity: 3.2, range: 9 });
     for (const x of [-34, -24, -12, -4]) fixture('spark', x, 1.45, 36, { zone: 'spark', room: 'tunnel', color: 0x9fd8ff, intensity: 12, range: 9, flicker: 1 });
-    for (const [x, z] of [[-60, 72], [-20, 62], [0, 94], [18, 74], [-78, 66]]) fixture('beacon', x, x === -78 ? 9 : z === 72 ? 5.6 : 11.3, z, { zone: 'alarm', color: 0xff2a1a, intensity: 18, range: 18 });
+    for (const [x, z] of [[-60, 72], [-20, 62], [0, 94], [18, 74], [-78, 66]]) fixture('beacon', x, x === -78 ? 9 : z === 72 ? 5.25 : 11.3, z, { zone: 'alarm', color: 0xff2a1a, intensity: 18, range: 18 });
     stats.fixtures = fixtures.length;
   }
   // Is a fixture lit, and how strongly (before flicker)?
@@ -350,6 +357,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     x1:streetStair.x-streetStair.halfWidth-.32,x2:streetStair.x+streetStair.halfWidth+.32,
     z1:streetStair.topZ-.15,z2:streetStair.bottomZ+.18,
   }});
+  const depthPass=createLigne9Depth(T);
   scene.fog = new T.Fog(0x07090b, 4, 60);
   let ambient = .2, fogFar = 60;
   function updateAmbient(dt, eye) {
@@ -365,34 +373,52 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
 
   // ---------- Rooms: floors, ceilings ----------
   const pits = WATER.filter(w => !w.drainable);
-  function subtractRect(area, hole) {
-    if (hole.x2 <= area.x1 || hole.x1 >= area.x2 || hole.z2 <= area.z1 || hole.z1 >= area.z2) return [area];
-    const h = { x1: Math.max(area.x1, hole.x1), x2: Math.min(area.x2, hole.x2), z1: Math.max(area.z1, hole.z1), z2: Math.min(area.z2, hole.z2) }, out = [];
-    if (h.z1 > area.z1) out.push({ ...area, z2: h.z1 });
-    if (h.z2 < area.z2) out.push({ ...area, z1: h.z2 });
-    if (h.x1 > area.x1) out.push({ x1: area.x1, x2: h.x1, z1: h.z1, z2: h.z2 });
-    if (h.x2 < area.x2) out.push({ x1: h.x2, x2: area.x2, z1: h.z1, z2: h.z2 });
-    return out;
-  }
+  M.floorConcrete=pbr('concrete_wall_006',{tile:2.5,color:0x9ca6a6,roughness:.94,label:'béton de service'});
+  M.marketFloor=pbr('worn_tile_floor',{tile:1.55,color:0xb8a897,roughness:.93,label:'carreaux réparés des Halles'});
+  M.walkTile=pbr('dirty_tiles',{tile:1.6,color:0x9caaa8,roughness:.95,label:'dalles de correspondance'});
+  M.aidFloor=pbr('worn_tile_floor',{tile:2.0,color:0x93aaad,roughness:.96,label:'sol mat du poste AEGIS'});
+  M.quayFloor=pbr('anti_skid_tiles',{tile:1.9,color:0x9aaab0,roughness:.86,label:'dalles du quai'});
+  const salvagedBoards=canvasTexture(T,256,256,(c,w,h)=>{
+    const rand=seeded(500981);
+    for(let i=0;i<8;i++){
+      const y=i*32,c0=97+Math.round(rand()*35),x=Math.round(rand()*220);
+      c.fillStyle=`rgb(${c0},${c0-23},${c0-41})`;c.fillRect(0,y,w,32);
+      for(let j=0;j<20;j++){c.fillStyle=j%3?'#3f2a19':'#a97b54';c.globalAlpha=.12+rand()*.16;c.fillRect(rand()*w,y+rand()*30,22+rand()*120,.4+rand()*.8);}
+      c.globalAlpha=1;c.fillStyle='#322822';c.fillRect(0,y,w,1.4);c.fillRect(x,y,1.5,31);
+      c.fillStyle='#bb9a75';c.fillRect(0,y+1.6,w,.65);
+      for(const q of [-1,1]){c.fillStyle='#40352b';c.beginPath();c.arc(x+q*7,y+16,1.3,0,TAU);c.fill();}
+    }
+  },{repeat:true});
+  M.shelterFloor=flat(0xd0b699,.96,.01,{map:salvagedBoards,name:'planches de récupération'});
+  M.shelterFloor.userData.tile=2.3;
+  const ballastMap=loader.load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
+  ballastMap.wrapS=ballastMap.wrapT=T.RepeatWrapping;ballastMap.colorSpace=T.SRGBColorSpace;
+  M.floorBallast=flat(0x70665b,.99,0,{map:ballastMap,name:'ballast compact des rails'});M.floorBallast.userData.tile=2.4;
+  M.floorJoint=flat(0x283034,.96,.20);
+
   const FLOOR = { street: M.asphalt, stairwell: M.floorTile, hall: M.floorTile, technical: M.plate, corridor: M.floorTile, aid: M.floorTile, market: M.floorTile, shelter: M.concrete,
     platform: M.floorTile, service: M.concrete, pumps: M.concrete, lock: M.plate, lowtrack: M.trackbed, anchor: M.plate, control: M.floorTile, lift: M.grid };
   const CEIL = { hall: M.ceiling, corridor: M.whiteTile, platform: M.whiteTile, lift: M.plate };
   function buildRooms() {
+    stats.vaults={};
     for (const r of ROOMS) {
       if (r.id === 'rue') continue;
       let parts = [{ x1: r.x1, x2: r.x2, z1: r.z1, z2: r.z2 }];
       if (r.id === 'escalier') parts = [{ x1: r.x1, x2: r.x2, z1: STAIRS[0].bottomZ, z2: r.z2 }];
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
-      ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
+      else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       // Architectural expansion joints and suspended metal channels sit against the ceiling.
-      if(r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
+      if(!LIGNE9_VAULTS[r.id]&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
         const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
         for(const x of [r.x1+.22,r.x2-.22])piece(M.dark,x,y,(r.z1+r.z2)/2,.11,.08,d-.44);
         for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);
         if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
       }
     }
+    stats.pumpGalleries=buildLigne9PumpGalleries(M,quad,piece);
+    stats.upperSpaces=renderLigne9UpperSpaces(M,piece,{low});
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
     floorRect(M.skid, 30, 94, 52, 52.9, .004);
@@ -401,6 +427,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const p of subtractRect({ x1: -8, x2: 8, z1: -97, z2: -84 }, { x1: s.x - s.halfWidth - .3, x2: s.x + s.halfWidth + .3, z1: s.topZ - LANDING, z2: s.topZ })) floorRect(M.asphalt, p.x1, p.x2, p.z1, p.z2, HEIGHTS.rue);
     for (const side of [-1, 1]) box(M.concrete, side < 0 ? -8 : 6.6, side < 0 ? -6.6 : 8, HEIGHTS.rue, HEIGHTS.rue + .16, -97, -84, { skip: ['bottom'] });
     floorRect(M.floorTile, s.x - s.halfWidth, s.x + s.halfWidth, s.topZ - LANDING, s.topZ, HEIGHTS.rue);
+    stats.floorFinish=finishM05Floors({M,floorRect,low});
   }
 
   // ---------- Walls from the colliders, lintels over the doorways ----------
@@ -540,7 +567,23 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       }
       case 'kiosk': box(M.dark, x1, x2, 0, h, z1, z2); box(M.shutter, x1 - .02, x2 + .02, .1, h - .5, z1 - .02, z1, { skip: ['bottom', 'top'] }); piece(M.dark, o.x, h, o.z, w + .4, .12, d + .4); break;
       case 'pillar':
-        if (o.surface === 'tile') { box(M.whiteTile, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] }); sign(signTex('HALLES-BASSES', { bg: '#0d3b5e' }), o.x, 2.4, z2 + .01, 0, 2.2, .45); sign(signTex('HALLES-BASSES', { bg: '#0d3b5e' }), o.x, 2.4, z1 - .01, Math.PI, 2.2, .45); }
+        if (o.surface === 'tile') {
+          const top=roomAt(o.x,o.z)==='quai'?ligne9VaultY(ROOM.quai,o.z):h;
+          box(M.dirtyTile,x1,x2,0,.62,z1,z2,{skip:['bottom','top']});
+          box(M.whiteTile,x1+.055,x2-.055,.63,top-.58,z1+.055,z2-.055,{skip:['bottom','top']});
+          box(M.rust,x1+.020,x2-.020,.58,.69,z1+.020,z2-.020);
+          // Flared capital reaches the real curved intrados without protruding beyond the column.
+          const k=.055,r=top-.60,f=.60;
+          quad(M.concrete,[x2-k,r,z2-k],[0,0,-(d-2*k)],[k,f,0]);
+          quad(M.concrete,[x1+k,r,z1+k],[0,0,d-2*k],[-k,f,0]);
+          quad(M.concrete,[x1+k,r,z2-k],[w-2*k,0,0],[0,f,k]);
+          quad(M.concrete,[x2-k,r,z1+k],[-(w-2*k),0,0],[0,f,-k]);
+          box(M.concrete,x1,x2,top-.004,h+.02,z1,z2);
+          for(const [z,yaw] of [[z2-.039,0],[z1+.039,Math.PI]]){
+            piece(M.dark,o.x,2.38,z,.84,.30,.035);
+            sign(signTex('QUAI 9',{bg:'#0d3b5e',w:256,h:96}),o.x,2.528,z+Math.sign(z-o.z)*.021,yaw,.80,.24);
+          }
+        }
         else box(M.concrete, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] });
         break;
       case 'bench': piece(M.steel, o.x, h - .08, o.z, w, .06, d); for (const sx of [-1, 1]) piece(M.dark, o.x + sx * (o.hx - .15), 0, o.z, .08, h - .08, d - .1); piece(M.steel, o.x, h, o.z - o.hz + .03, w, .45, .05); break;
@@ -581,7 +624,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         cylinder(M.rust,o.x,4.57,o.z,.09,.24,{segments:low?8:16});
         for(const side of [-1,1])piece(M.dark,o.x+side*.82,3.63,o.z,.12,.22,.16);
         const fanCap = new T.Group(); fanCap.position.set(o.x, 4.5, o.z); for (let k = 0; k < 6; k++) { const b = new T.Mesh(new T.BoxGeometry(1.4, .04, .16), M.steel); b.rotation.y = k / 6 * Math.PI; fanCap.add(b); } add(fanCap);
-        pumpRotors.push({ cap: fanCap, motor, speed: 0 }); sign(signTex('POMPE ' + (pumpRotors.length), { bg: '#1d2a22', fg: '#e5dfb4', w: 256, h: 96 }), o.x + 1.97, 2.2, o.z, Math.PI / 2, 1.4, .5);
+        const panel=new T.Group();panel.position.set(o.x+2.04,2.14,o.z+.54);panel.rotation.y=Math.PI/2;add(panel);
+        const plate=new T.Mesh(new T.BoxGeometry(.74,.37,.11),M.dark);panel.add(plate);
+        const rail=new T.Mesh(new T.BoxGeometry(.54,.054,.03),M.steel);rail.position.set(0,-.045,.066);panel.add(rail);
+        const indicator=new T.Mesh(new T.BoxGeometry(.21,.045,.02),new T.MeshBasicMaterial({color:0xbe7b5d,toneMapped:false}));
+        indicator.position.set(-.15,-.044,.092);panel.add(indicator);
+        pumpRotors.push({cap:fanCap,motor,indicator});
+        sign(signTex('P9 · GROUPE '+(pumpRotors.length),{bg:'#22312b',fg:'#e5dfb4',w:256,h:96}),o.x+2.108,2.228,o.z+.54,Math.PI/2,.61,.16);
         break;
       }
       case 'desk': box(M.steel, x1, x2, 0, h - .1, z1, z2); piece(M.dark, o.x, h - .1, o.z, w, .1, d); break;
@@ -718,13 +767,20 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       const r = ROOM[id], mat = worldFx.water({color:0x1b373d,shallowColor:0x668079,skyColor:0x6a888d,
         opacity:.88,flow:1.44,normalMap:waterNormal});
       const mesh = new T.Mesh(new T.PlaneGeometry(r.x2-r.x1,r.z2-r.z1,worldFx.native?Math.min(24,Math.ceil((r.x2-r.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((r.z2-r.z1)/2)):1), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((r.x1 + r.x2) / 2, -.05, (r.z1 + r.z2) / 2); mesh.visible = false; add(mesh);
-      floodPlanes.push(mesh);
+      mesh.userData.floodRoom=id;floodPlanes.push(mesh);
     }
   }
-  animated.push(t => {
-    const rise = flooding ? Math.min(.55, .02 + (t - floodStart) * .0035) : 0;
-    for (const p of floodPlanes) { p.visible = flooding; p.position.y = rise; }
-  });
+  function updateFlood(t,escape) {
+    if(!flooding)floodProgress=0;
+    else if(Number.isFinite(escape?.left)&&escape.total>0)floodProgress=Math.max(0,Math.min(1,1-escape.left/escape.total));
+    else if(!escape)floodProgress=Math.max(0,Math.min(1,(t-floodStart)/150));
+    floodCuts?.update(t,flooding,floodProgress,reducedMotion);
+    const phases=floodCuts?.stats().stages;
+    for(const p of floodPlanes){
+      const phase=phases?.[p.userData.floodRoom];
+      p.visible=!!phase?.visible;p.position.y=phase?.y??0;
+    }
+  }
 
   // ---------- Interaction devices and documents ----------
   const devices = new Map();
@@ -805,44 +861,43 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const blue = (lines, w = 1024, h = 160) => signTex(lines, { bg: '#0d3b5e', fg: '#f2f4f2', w, h });
     const exit = signTex(['⇠ SORTIE'], { bg: '#0f7a3e', fg: '#f4fff6', w: 256, h: 96 });
     // Street entrance: metro frieze and totem, ORDRE closure barrier.
-    sign(signTex(['MÉTRO · LIGNE 9', 'HALLES-BASSES'], { bg: '#0d3b5e', w: 1024, h: 256 }), 0, 8.1, -86.25, Math.PI, 6.4, 1.6, { lit: true });
-    sign(signTex('ZONE FERMÉE · ARRÊTÉ ORDRE 17/11/2189', { bg: '#c9a227', fg: '#16181a', w: 1024, h: 96 }), 0, 7.05, -86.22, Math.PI, 5.4, .3);
+    // The station marker sits on a steel lintel between the two stair walls.
+    piece(M.steel,0,6.53,-85.91,6.64,.155,.238);
+    piece(M.dark,0,6.60,-86.072,2.96,.586,.17);
+    sign(signTex(['MÉTRO · LIGNE 9','HALLES-BASSES'],{bg:'#0d3b5e',w:768,h:160}),0,6.89,-86.19,Math.PI,2.83,.47);
+    sign(signTex(['ZONE FERMÉE','ARRÊTÉ ORDRE 17/11/2189'],{bg:'#c9a227',fg:'#16181a',w:512,h:144}),-7.80,5.83,-87.65,Math.PI/2,1.31,.36);
     // The ORDRE closure barrier, pushed aside against the facade.
     piece(hazard, -6.2, HEIGHTS.rue + .8, -88.5, 2.6, .14, .06, .5); for (const x of [-7.3, -5.1]) piece(M.dark, x, HEIGHTS.rue, -88.5 + (x + 6.2) * -.5, .1, 1, .1);
     sign(signTex(['PHARMACIE', 'ÉPARS · OUVERT LA NUIT'], { bg: '#0a1f14', fg: '#3dff8a', w: 512, h: 192 }), -7.83, HEIGHTS.rue + 3.8, -92, Math.PI / 2, 3, 1.1, { lit: true });
     sign(signTex(['SOMNIA', 'DORMEZ CERTIFIÉ'], { bg: '#120c24', fg: '#9f8cff', w: 512, h: 192 }), 7.83, HEIGHTS.rue + 5.2, -94, -Math.PI / 2, 3.4, 1.3, { lit: true });
     sign(graffitiTex('ILS ONT NOYÉ LA 9', '#e8e2d0'), 7.82, HEIGHTS.rue + 1.7, -89, -Math.PI / 2, 3.2, 1, { see: true });
+    for(const p of [...M05_DIRECTION_PLATES,...M05_EXIT_PLATES]){
+      const bg=p.id==='secours'?'#f4f2ee':p.id==='p9'?'#1d2a22':p.id==='local'||p.id==='tunnel'?'#c9a227':'#0d3b5e';
+      const fg=p.id==='secours'?'#9b1c1c':p.id==='local'||p.id==='tunnel'?'#16181a':'#f2f4f2';
+      const tex=signTex(p.lines,{bg,fg,w:512,h:144});
+      const o=createMapInfoPanel(T,{...tex.userData.pwInfo,width:p.w,height:p.h,style:'physical',wear:.52,low,sector:'LIGNE 9'});
+      o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;
+      for(const f of o.children)if(f.material?.map){f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.24;}
+      add(o);signs.push(o);
+      tex.dispose();
+    }
     // Ticket hall.
-    sign(blue(['HALLES-BASSES']), 0, 5, -48.17, Math.PI, 8, 1.25); sign(blue(['HALLES-BASSES']), -15.82, 4.2, -60, Math.PI / 2, 8, 1.25);
-    sign(blue(['↓ CORRESPONDANCE · QUAI 9 · DIRECTION ORME'], 1024, 96), 0, 4, -48.18, Math.PI, 5, .48, { lit: true });
+    sign(blue(['HALLES-BASSES','SALLE DES BILLETS'],512,144), -15.80, 2.45, -60, Math.PI / 2, 2.9, .51);
     sign(lineMap, 15.82, 2.1, -52, -Math.PI / 2, 4, 1);
     sign(signTex(['↑ SORTIE', 'RUE DES TANNEURS'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 0, 5.4, -71.8, 0, 3, .9, { lit: true });
     sign(posterTex('HELIX', 'JANUS VOUS RELIE', '#e8ebee', '#1a1d22', '#ff3a4c'), -15.82, 1.8, -67, Math.PI / 2, 1.2, 1.8);
     sign(posterTex('ORDRE', 'LA SÉCURITÉ EST UN DEVOIR', '#1a1d22', '#e7c45a', null), 15.82, 1.8, -68, -Math.PI / 2, 1.2, 1.8);
-    sign(signTex(['LOCAL TECHNIQUE', 'ACCÈS RÉSERVÉ'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 15.82, 3.1, -62, -Math.PI / 2, 1.6, .5);
-    sign(signTex(['PORTE DE SERVICE', 'OUVERTURE ÉLECTRIQUE'], { bg: '#7a1d1d', fg: '#f4f2ee', w: 512, h: 160 }), 0, 3.4, -48.19, Math.PI, 1.6, .5);
     // Corridors and the aid post.
-    sign(blue(['→ HALLES-BASSES · QUAI 9'], 1024, 96), -1.82, 2.5, -30, Math.PI / 2, 4, .38, { lit: true });
-    sign(signTex(['POSTE DE SECOURS AEGIS', 'ÉVACUATION 17/11/2189'], { bg: '#f4f2ee', fg: '#9b1c1c', w: 512, h: 160, border: '#9b1c1c' }), 1.82, 3, -36, -Math.PI / 2, 1.8, .55);
     sign(graffitiTex('LES ANCIENS RELAIS →', '#8fd0ff'), 20, 1.6, -21.82, 0, 3, .95, { see: true });
-    sign(blue(['MARCHÉ DES HALLES-BASSES'], 1024, 128), 40.18, 4.4, -20, Math.PI / 2, 6, .75, { lit: true });
     // Market and its collapse.
     sign(signTex(['DANGER', 'EFFONDREMENT · NE PAS FRANCHIR'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 66, 1.2, -11.38, 0, 1.6, .5);
-    sign(signTex(['QUAI 9 ↑', 'RIDEAU · COMMANDE PAR RELAIS'], { bg: '#0d3b5e', fg: '#f2f4f2', w: 512, h: 160 }), 84, 4.2, 1.82, Math.PI, 2.4, .75, { lit: true });
     sign(graffitiTex('ABRI ÉPARS →', '#ffd27a'), 85.82, 1.8, 10, -Math.PI / 2, 2.4, .75, { see: true });
     // Platform.
-    sign(blue(['HALLES-BASSES']), 62, 4.8, 63.82, Math.PI, 12, 1.9); sign(blue(['DIRECTION ORME · BAS-NIVEAUX'], 1024, 96), 62, 3.4, 63.82, Math.PI, 7, .6);
+    sign(blue(['HALLES-BASSES · QUAI 9','DIRECTION ORME · BAS-NIVEAUX'],768,156), 62, 2.55, 63.80, Math.PI, 4.25, .66);
     for (const x of [44, 80]) sign(signTex(['DANGER', 'EAU SOUS TENSION'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), x, 1.4, 26.18, 0, 1.4, .45);
     sign(posterTex('SOMNIA', 'DORMEZ CERTIFIÉ', '#120c24', '#9f8cff', null), 56, 2.2, 26.18, 0, 1.4, 2.1); sign(posterTex('AEGIS', 'RECRUTE · VESPER 2189', '#0d2233', '#e8f6ff', '#7fe7ff'), 70, 2.2, 26.18, 0, 1.4, 2.1);
-    sign(signTex(['TUNNEL TECHNIQUE', 'P9 · PERSONNEL SEUL'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 30.18, 3.6, 36, Math.PI / 2, 2.2, .7);
     // Pump hall, lock and chamber.
-    sign(signTex(['SALLE DES POMPES P9', 'RÉGIE DES EAUX DE VESPER · 2121'], { bg: '#1d2a22', fg: '#e5dfb4', w: 1024, h: 192 }), -60.18, 6, 36, -Math.PI / 2, 6, 1.1);
-    sign(signTex(['GALERIE DE L’ÉCLUSE', '↑'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -76, 4.2, 51.82, Math.PI, 2.2, .7);
-    sign(signTex(['ÉCLUSE P9', 'DANGER · PORTE LOURDE'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -62.18, 7, 72, -Math.PI / 2, 3, 1);
-    sign(signTex(['ORDRE · ZONE DE MAINTENANCE', 'ACCÈS INTERDIT · TIR AUTORISÉ'], { bg: '#1a1d22', fg: '#e7c45a', w: 1024, h: 192 }), -39.82, 8, 72, Math.PI / 2, 6, 1.1);
-    sign(signTex(['POSTE ORME', 'SIGNALISATION · 2098'], { bg: '#0d3b5e', fg: '#f2f4f2', w: 512, h: 160 }), 19.82, 4, 88, -Math.PI / 2, 2, .62, { lit: true });
     sign(lineMap, 32, 2.5, 95.82, Math.PI, 5, 1.25);
-    sign(signTex(['MONTE-CHARGE', 'BAS-NIVEAUX ↑'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 43.82, 3.1, 86, -Math.PI / 2, 1.6, .5, { lit: true });
     // Exit signs over doorways.
     for (const [x, y, z, yaw] of [[0, 3.3, -47.8, 0], [15.8, 2.9, -62, -Math.PI / 2], [2.2, 2.8, -36, Math.PI / 2], [40.2, 3.5, -20, Math.PI / 2], [84, 3.6, 2.2, 0], [84, 3.5, 25.8, Math.PI],
       [29.8, 3.2, 36, -Math.PI / 2], [-59.8, 3.7, 36, Math.PI / 2], [-76, 3.5, 52.2, 0], [20.2, 3.2, 88, Math.PI / 2], [43.8, 2.8, 86, -Math.PI / 2]]) sign(exit, x, y, z, yaw, .6, .22, { lit: true });
@@ -850,7 +905,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const leaflet = new T.MeshStandardMaterial({ map: paperTex('ÉVACUATION', 999), roughness: .95, side: T.DoubleSide });
     const leaves = new T.InstancedMesh(new T.PlaneGeometry(.21, .29), leaflet, low ? 60 : 140), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1);
     let n = 0;
-    const scatter = (x1, x2, z1, z2, count) => { for (let k = 0; k < count && n < leaves.count; k++) leaves.setMatrixAt(n++, m.compose(p.set(x1 + rng() * (x2 - x1), .006 + rng() * .004, z1 + rng() * (z2 - z1)), q.setFromEuler(e.set(-Math.PI / 2, 0, rng() * TAU)), s)); };
+    const scatter = (x1, x2, z1, z2, count) => { for (let k = 0; k < count && n < leaves.count; k++) leaves.setMatrixAt(n++, m.compose(p.set(x1 + rng() * (x2 - x1),.019 + rng() * .004, z1 + rng() * (z2 - z1)), q.setFromEuler(e.set(-Math.PI / 2, 0, rng() * TAU)), s)); };
     scatter(-14, 14, -70, -50, 50); scatter(-1.6, 1.6, -46, -20, 20); scatter(4, 38, -21.6, -18.4, 25); scatter(42, 90, -44, 0, 45);
     leaves.count = n; leaves.instanceMatrix.needsUpdate = true; leaves.computeBoundingSphere(); add(leaves);
     for (const [x, z, c] of [[-14.6, -58, M.canvasBlue], [-14.2, -57.2, M.orange], [14.6, -70.6, M.canvasRed], [1.4, -27, M.canvasBlue], [38.6, -18.6, M.wood], [91, 19.3, M.canvasBlue], [95.3, 11, M.canvasRed]])
@@ -862,7 +917,14 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Puddles on the floors near the water.
     const puddle = new T.MeshStandardMaterial({ color: 0x0b1114, roughness: .03, metalness: .2, transparent: true, opacity: .72, depthWrite: false });
     for (const [x, z, sx, sz] of [[0, -26, 2.6, 4], [24, -20, 5, 2.4], [54, -14, 4, 3], [80, -26, 3, 5], [84, 20, 2.4, 3.2], [60, 40, 6, 2], [-8, 36, 6, 2.6], [-66, 42, 4, 4], [-76, 60, 2.4, 3], [-50, 72, 6, 4]]) {
-      const pd = new T.Mesh(new T.CircleGeometry(.5, 20), puddle); pd.scale.set(sx, sz, 1); pd.rotation.x = -Math.PI / 2; pd.position.set(x, .008, z); add(pd);
+      const outline=new T.Shape(),phase=(x+z)*.27;
+      for(let i=0;i<18;i++){
+        const a=i/18*TAU,r=.48+.08*Math.sin(3*a+phase)+.055*Math.cos(5*a-phase);
+        const u=Math.cos(a)*r*sx,v=Math.sin(a)*r*sz;
+        if(i)outline.lineTo(u,v);else outline.moveTo(u,v);
+      }
+      outline.closePath();const pd=new T.Mesh(new T.ShapeGeometry(outline),puddle);
+      pd.rotation.x=-Math.PI/2;pd.position.set(x,.023,z);add(pd);
     }
     // Cable trays and pipes along the service tunnel, cables hanging under the market vault.
     for (const z of [34.25, 37.75]) { piece(M.dark, -15, 2.5, z, 90, .08, .3); piece(M.rust, -15, 2.95, z, 90, .16, .16); }
@@ -959,7 +1021,14 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const fanSpeed = power.tunnel === 'secours' || power.station === 'secours' ? 6 : .6;
     for (const f of fans) f.rotation.z += fanSpeed * dt;
     pumpsSpeed += (pumpsTarget - pumpsSpeed) * Math.min(1, dt * .25);
-    for (const p of pumpRotors) { p.cap.rotation.y += pumpsSpeed * 14 * dt; p.motor.position.x = p.motor.userData.x ??= p.motor.position.x; p.motor.position.x = p.motor.userData.x + Math.sin(t * 80) * .006 * pumpsSpeed; }
+    for(const p of pumpRotors){
+      if(!reducedMotion)p.cap.rotation.y+=pumpsSpeed*14*dt;
+      p.motor.position.x=p.motor.userData.x??=p.motor.position.x;
+      if(!reducedMotion)p.motor.position.x+=Math.sin(t*46)*.006*pumpsSpeed;
+      p.indicator.scale.x=.44+pumpsSpeed*1.83;
+      p.indicator.position.x=-.205+.09*pumpsSpeed;
+      p.indicator.material.color.setHex(pumpsSpeed>.56?0x7adac0:pumpsSpeed>.16?0xf9bd68:0xbe7b5d);
+    }
     if (racks.length && Math.floor(t * 4) % 3 === 0) for (const r of racks) { r.setColorAt(Math.floor(rng() * r.count), new T.Color(rng() < .8 ? 0x7fe7ff : 0xff3a4c)); r.instanceColor.needsUpdate = true; }
   }
 
@@ -969,19 +1038,20 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       collisions=collisions.filter(o=>!o.id?.startsWith('s5-'));
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
-      placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
+      placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
-      buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
+      buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
     },
-    update(t, dt, eye = camera, player = eye.position) {
-      horizon.setOutside(roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue);
+    update(t, dt, eye = camera, player = eye.position, escape) {
+      const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
+      horizon.setOutside(outside);depthPass.sky(scene,outside);
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
 
       updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updateDevices(t, dt);
-      updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);
+      updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);updateFlood(t,escape);
       for (const f of animated) f(t, dt, eye);
       let distance=Infinity,height=0;for(const v of waters.values()){const mesh=v.mesh;if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}}for(const mesh of floodPlanes)if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}worldFx.setReflectionHeight(height);
     },
@@ -1001,6 +1071,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }

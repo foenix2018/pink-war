@@ -1,3 +1,4 @@
+import {helixStepType} from './m10-floor-finishes.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // Chapter 10 metric plan. The HELIX shell is shared with the old standalone
 // courtyard; laboratories, physical doors and the east evacuation deck are new.
@@ -42,9 +43,12 @@ function baseBuildCollisions({open=[]}={}){
 export function stairHeight(s,z){const n=Math.round((s.bottomZ-s.topZ)/.32),u=Math.max(0,Math.min(1,(s.bottomZ-z)/(s.bottomZ-s.topZ)));return s.base+(s.height-s.base)*Math.ceil(u*n-1e-7)/n;}
 export function walkSurfaces(x,z){
  const out=[];
- if(x>=-40&&x<=40&&z>=4&&z<=60||x>=-16&&x<=16&&z>=60&&z<=84)out.push({id:'esplanade',height:0});
- for(const f of FLOORS)if(x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2)out.push({id:f.id,height:f.height});
- for(const s of STAIRS)if(Math.abs(x-s.x)<=s.halfWidth&&z<=s.bottomZ&&z>=s.topZ-B.LANDING)out.push({id:s.id,height:stairHeight(s,z)});
+ if(x>=-40&&x<=40&&z>=4&&z<=60||x>=-16&&x<=16&&z>=60&&z<=84)out.push({id:z>=60?'arrivee':'esplanade',height:0,surface:helixStepType(z>=60?'arrivee':'esplanade')});
+ for(const f of FLOORS)if(x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2){
+  const room=f.id==='ancrage'?ROOMS.find(r=>x>=r.x1&&x<=r.x2&&z>=r.z1&&z<=r.z2):null;
+  out.push({id:f.id,height:f.height,surface:helixStepType(room?.id||f.id)});
+ }
+ for(const s of STAIRS)if(Math.abs(x-s.x)<=s.halfWidth&&z<=s.bottomZ&&z>=s.topZ-B.LANDING)out.push({id:s.id,height:stairHeight(s,z),surface:helixStepType(s.id)});
  return out;
 }
 export function createTraversal(){const base=B.createTraversal(),height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((h,s)=>s.height<=max+.01?Math.max(h,s.height):h,-165);return{...base,surfaces:walkSurfaces,height,maxMoveStep:.065,navigation:{edge:-98,size:99,surface:height}};}

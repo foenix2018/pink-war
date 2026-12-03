@@ -43,7 +43,7 @@ export function createTraversal() {
   const h = (f, x, z) => f.ramp ? f.from + (f.to - f.from) * Math.min(1, Math.max(0, f.ramp === 'x' ? (x - f.x1) / (f.x2 - f.x1) : (z - f.z1) / (f.z2 - f.z1))) : f.height;
   return {
     routes: [], lifts: [],
-    surfaces(x, z) { return FLOORS.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z) })); },
+    surfaces(x, z) { return FLOORS.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z),surface:'metal' })); },
     height(x, z, time = 0, max = Infinity) { let v = 0; for (const f of FLOORS) if (on(f, x, z)) { const k = h(f, x, z); if (k <= max + .01) v = Math.max(v, k); } return v; },
     routeForSurface() { return null; }
   };

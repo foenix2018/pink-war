@@ -1,9 +1,14 @@
+import {exposedRampCaps} from './m11-walkway-seams.js';
+import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js';
+import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js';
+import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
+import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m11-layout.js';
+import * as L from './m11-layout.js?v=gorge-1';
 import {createM11Materials} from './m11-materials.js';
-import {createM11Neon} from './m11-lighting.js';
-import {addTriageEquipment, buildDamValves, buildRelayHardware} from './m11-hardware.js';
+import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
+import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -13,16 +18,30 @@ import {createVesperBuildings} from './vesper-altitude.js';
 export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId='ghju'}={}){
  const low=quality==='low',root=new T.Group();root.name='Vesper · La Traversée';scene.add(root);
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
- scene.background=new T.Color(0x79506b);
- scene.fog=new T.FogExp2(0x85607d,.0038);
+ scene.background=new T.Color(0x423958);
+ scene.fog=new T.FogExp2(0x6a587b,.0043);
  const sun=new T.DirectionalLight(0xffcca9,2.18);
  sun.position.set(-94,68,-129);
  const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
- let disposed=false,skyMap=null;
- const skyReady=new T.TextureLoader().loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href).then(texture=>{
+ const gorgeBounce=new T.DirectionalLight(0xb5c9e6,.76);gorgeBounce.position.set(45,28,98);scene.add(gorgeBounce);
+ let disposed=false,skyMap=null,skyDome=null,photoSky=false;
+ const loader=new T.TextureLoader();
+ const skyReady=loader.loadAsync(new URL(VESPER_CLEARING_SKY,import.meta.url).href)
+ .then(tex=>{photoSky=true;return tex;},()=>loader.loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href))
+ .then(texture=>{
   if(disposed){texture.dispose();return;}
-  skyMap=texture;texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
-  scene.background=texture;scene.backgroundIntensity=1;scene.backgroundRotation.y=-.58;
+  skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
+  if(webgpu){
+   // Sampling the authored panorama as a surface avoids the black WebGPU scene background.
+   const geometry=new T.SphereGeometry(1600,32,16),uv=geometry.getAttribute('uv');
+   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+   const material=new T.MeshBasicMaterial({map:texture,color:new T.Color().setScalar(.70),side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+   skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / panorama de crépuscule WebGPU';
+   skyDome.rotation.y=photoSky?1.12:-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
+  }else{
+   texture.mapping=T.EquirectangularReflectionMapping;
+   scene.background=texture;scene.backgroundIntensity=.70;scene.backgroundRotation.y=photoSky?1.12:-.58;
+  }
  }).catch(error=>console.warn('M11 / ciel crépusculaire',error));
 
  const materials=createM11Materials(T,scene,{low}),M=materials.materials;
@@ -42,15 +61,15 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  function cliff(x,z,y,w,d,index){
   sector('Gorge / falaise '+index);
-  const n=8,top=[],under=[],middle=[],bottom=[];
+  const n=12,top=[],under=[],middle=[],bottom=[];
   for(let i=0;i<n;i++){
    const a=(i+.49)*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a),f=.87+rnd()*.13;
-   top.push([x+c*w*.54*f,y-(i%3)*1.9,z+s*d*.55*f]);
-   under.push([x+c*w*.62*f,y-11-(i%4)*2.8,z+s*d*.64*f]);
-   middle.push([x+c*w*.57*f,y-29-(i%3)*2.3,z+s*d*.59*f]);
+   top.push([x+c*w*.49*f,y+3.1*Math.cos(a*2+index*.8)-(i%4)*2.1,z+s*d*.50*f]);
+   under.push([x+c*w*.66*f,y-10-(i%4)*3.9,z+s*d*.67*f]);
+   middle.push([x+c*w*.75*f,y-28-(i%3)*3.0,z+s*d*.77*f]);
    bottom.push([x+c*w*.64*f,y-59,z+s*d*.65*f]);
   }
-  const centre=[x,y-.7,z];
+  const centre=[x+w*.093,y+5.4,z-d*.06];
   for(let i=0;i<n;i++){
    const j=(i+1)%n;
    quad(under[j],under[i],top[i],top[j],i%3?'rock':'wetRock');
@@ -62,7 +81,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    stamp('pebble','olive',[px,py+1.3,pz],[s,1+s*.24,s*.86],[0,i*.52,.22]);
   }
  }
- const shelves=[[-137,62,0,48,61],[-131,-12,6,59,53],[-102,-66,16,44,52],[158,-63,25,46,58],[151,21,8,48,70],[-131,-124,22,78,58],[9,-158,30,113,60],[123,-153,33,86,65],[-90,109,-4,73,32],[88,97,-5,62,51]];
+ const shelves=[[-137,62,0,48,61],[-131,-12,6,59,53],[-102,-66,16,44,52],[158,-63,25,46,58],[151,21,8,48,70],[-130,-126,22,104,75],[9,-155,36,149,91],[122,-145,33,117,99],[-90,109,-4,73,32],[88,97,-5,62,51]];
  shelves.forEach((p,i)=>cliff(...p,i));
  const skylineRoot=new T.Group();root.add(skylineRoot);
  const towers=[];
@@ -78,6 +97,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   facades:[0x8a7d89,0x748091,0x9a7e87],roofs:[0x605967,0x655768,0x705968]},webgpu);
 
  const rampSubdivisions=buildM11Roads(kit);
+ const walkwayCaps=exposedRampCaps(L.ROUTE,L.FLOORS).length;
  for(const f of L.FLOORS.filter(f=>f.id!=='barrage')){
   sector(f.id+' / assises');
   const count=low?2:3;
@@ -88,15 +108,15 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    rod([x-2,f.height-8.4,z],[x,f.height-2.1,z],.22,'edge');
   }
  }
+ let recessedWindows=0;
  for(const [i,b] of L.BUILDINGS.entries()){
   const variant=i<2?'helix':i<7?'civic':'ordre';sector('Bâti / '+variant+' '+i);
-  districtBuilding(T,kit,b,variant,low);
+  recessedWindows+=districtBuilding(T,kit,b,variant,low);
  }
  for(const [i,t] of L.TOWERS.entries()){sector('Poste de guet '+Math.floor(i/2));watchTower(kit,...t);}
  sector('Signalétique du district');
- trimSign('HELIX','SORTIE TECHNIQUE · OUEST',[-104,5.25,65.38],0,6.75,1.22,'ordre');
- trimSign('VESPER · DISTRICT OUEST','SECTEUR CIVIL  /  ACCÈS LIMITÉ',[-87,13,16.85],0,7,1.08);
- trimSign('ORDRE','POINT DE CONTRÔLE · ZONE BARRÉE',[-64,17.8,-7.31],0,5.8,1.05,'ordre');
+ const districtSigns=vesperDistrictSigns(L.BUILDINGS);
+ for(const p of districtSigns)trimSign(p.title,p.sub,p.at,p.yaw,p.w,p.h,p.style);
 
  for(const [i,[x,z,y]] of L.COVER.entries()){
   sector('Équipement de rue '+Math.floor(i/3));
@@ -116,6 +136,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   rod([x,y+4.62,z],[x,y+4.86,z+.64],.055);
   box([x,y+4.83,z+.82],[.37,.15,.60],'edge');
   box([x,y+4.74,z+.82],[.24,.033,.39],'warm');
+  neon.addSource(m11TaskLamp(x,z,y,i>=5));
  }
  const plants=[[-111.8,37.3],[-113,68.5],[-92,14.5],[-92.7,25],[-84,23],
   [-56,30],[-51,32],[-70.0,-24.5],[-39.5,-49],[-21,-52],[121,-78],[119,-58]];
@@ -133,15 +154,12 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  // Thick structural portals around three spillways. The moving water
  // covers one contoured surface, with no second transparent sheet.
- const bottom=-20.21;
- for(let i=0;i<4;i++){
-  const x=-22+32*(i+.5);
-  sector('Structure du barrage '+i);
-  box([x,3.38,-46],[32,41.8,14],'concrete');
-  box([x,22.98,-38.85],[31.8,.53,.77],'steel');
-  box([x,19.64,-38.69],[31.72,.25,.84],'wetRock');
- }
+ const bottom=M11_DAM_BOTTOM;
+ const gorgeStructure=buildM11GorgeStructure(T,kit,{low});
+ const bridgePiers=buildM11BridgePiers(kit,{low});
+ const riverRocks=buildM11RiverRocks(kit);
  const inlet=[14,46,78];
+ const spillMist=createM11SpillMist(T,root,inlet,{low});
  const impactPoints=[];
  for(const x of inlet){
   sector('Déversoir '+x);
@@ -176,18 +194,11 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    opacity:.94,refraction:false,flow:.92,foam});
   mesh(plane,material,[centre,bottom+.012,0],'Gorge / eau et écume du déversoir '+i);
  }
- for(const [i,x] of [-20,3,26,49,72,95,104].entries()){
-  if(inlet.some(c=>Math.abs(x-c)<6.2))continue;
-  sector('Contreforts '+Math.floor(i/2));
-  box([x,3.43,-37.71],[2.8,40.95,1.9],'wetRock');
-  box([x,22.79,-36.71],[2.92,.56,1.89],'concrete');
- }
  for(const [i,[a,b]] of L.CREST_RAILS.entries()){
   sector('Garde-corps de crête '+i%4);railM11(kit,a,b);
  }
  sector('Plaques du barrage');
- trimSign('ORDRE','COMPLEXE HYDRAULIQUE OUEST',[-9,20.5,-37.96],0,6.9,1.24,'ordre');
- trimSign('BARRAGE 04','DÉVERSOIRS AUTOMATISÉS',[98,20.5,-37.96],0,6.1,1.13,'ordre');
+ for(const p of VESPER_EDGE_SIGNS)trimSign(p.title,p.sub,p.at,0,p.w,p.h,p.style);
  for(const [i,x] of L.RELAYS.entries()){
   sector('Relais '+(i+1));
   const relay=buildRelayHardware(T,root,kit,x,i,{low});
@@ -195,10 +206,12 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   neon.addSource(relay.light);
  }
  sector('Vannes de crête');
+ const crest=buildM11DamGantries(kit,{low});
+ for(const [i,{x}] of DAM_CREST_GANTRIES.entries())
+  neon.addSource({position:[x,29.76,-43.1],colour:i===2?0xf66caa:0xffc28f,intensity:i===2?65:52,range:10.4});
  const hydraulics=buildDamValves(T,root,kit,M,{low});
- trimSign('VANNES','COMMANDE LOCALE  ·  BARRAGE 04',[50,27.25,-45.74],0,3.65,.74,'ordre');
  sector('Hélisurface AEGIS');
- cylinder([109,32.025,-70],10.9,.047,'dark');
+ kit.add(new T.CylinderGeometry(10.9,10.9,.047,low?48:72),'landingConcrete',[109,32.025,-70]);
  ring([109,32.065,-70],9.43,.051,'gold');
  for(const s of [-1,1])box([109+s*1.26,32.073,-70],[.31,.024,3.5],'line');
  box([109,32.073,-70],[2.6,.024,.28],'line');
@@ -207,19 +220,17 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   cylinder([x,32.105,z],.14,.17,'edge');
   cylinder([x,32.22,z],.074,.082,i===1||i===7?'pink':'warm');
  }
- trimSign('EXTRACTION AEGIS','HÉLISURFACE MÉDICALE',[109,31.08,-55.95],0,6.15,1.04,'aegis');
  buildM11Aircraft(T,kit,low);
- kit.finish();
- const markerGeometry=new T.TorusGeometry(.43,.026,6,24);
- for(const it of L.INTERACTIONS){
-  const r=mesh(markerGeometry,M.blue.clone(),[it.x,it.y+.052,it.z],'Repère de mission · '+it.id,true);
-  r.rotation.x=-Math.PI/2;
-  markers.set(it.id,{r,done:false,active:false});
+ for(const station of L.OBJECTIVE_STATIONS){
+  const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
+  markers.set(station.id,{panel,done:false,active:false});
  }
+ const crossingDepth=paintCrossingDepth(kit,{low});
+ kit.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
   const marker=markers.get(id);
-  if(marker){marker.done=value;marker.r.material.color.setHex(value?0x7bbb9a:marker.active?0x78d8e7:0x778680);}
+  if(marker){marker.done=value;marker.panel.setState(value,marker.active);}
   relays.get(id)?.setState(value,marker?.active);
  }
  return {
@@ -230,21 +241,25 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    for(const [id,p] of markers){p.active=active.has(id);markDone(id,p.done);}
   },
   update(t,dt,camera){
-   kit.update(camera?.position);cascade.update(t);effects.update(t,camera?.position);
+   if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
+   kit.update(camera?.position);cascade.update(t);spillMist.update(t);effects.update(t,camera?.position);
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
   },
-  stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
-   duskSky:!!skyMap,neon:neon.stats()}),
+  stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
+   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
+   duskSky:!!skyMap,photoSky,crossingDepth,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
-   if(scene.background===skyMap)scene.background=null;skyMap?.dispose();
+   if(scene.background===skyMap)scene.background=null;
+   if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}
+   skyMap?.dispose();
    partner.dispose();
-   neon.dispose();hydraulics.dispose();for(const relay of relays.values())relay.dispose();
+   neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
    kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
-   root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
+   spillMist.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },
  };
 }
+

@@ -100,6 +100,13 @@ for(const side of [-1,1]){
  for(let k=0;k<7;k++)screw(-1.80+k*.20,.127,z+side*.049,.010);
  for(let k=0;k<4;k++)screw(-1.79+k*.40,-.276,z+side*.048,.012);
 }
+// Two swept ceramic facets give NEXUS a compact, unmistakable teal profile.
+for(const side of [-1,1]){
+ const z=side*.238-.024;
+ outlinePanel(fore,'NEXUS / joues céramiques',[[-1.88,.18],[-1.83,.43],[-1.56,.60],[-1.26,.55],[-.99,.43],[-1.19,.33],[-1.48,.31],[-1.75,.15]],z,.048,mat.alloy,.013);
+ outlinePanel(fore,'NEXUS / insert de champ',[[-1.81,.27],[-1.74,.44],[-1.55,.535],[-1.38,.503],[-1.20,.421],[-1.38,.384],[-1.56,.386],[-1.71,.265]],z+side*.034,.017,mat.cyanDim,.008);
+ segment(fore,'NEXUS / fil luminescent',[-1.75,.355,side*.294],[-1.55,.500,side*.294],.028,.018,mat.cyan);
+}
 // Arête avant amincie (évite l'apparence d'une boîte simple).
 outlinePanel(fore,'Capot avant renforcé',[[-1.88,.36],[-1.77,.43],[-1.76,-.26],[-1.87,-.29]],-.21,.42,mat.armor,.014);
 // Rail supérieur et ses dents, rails sous garde-main.
@@ -257,34 +264,37 @@ addScrews();
   const other=[];
   root.traverse(o=>{
     if(o===root)return;
+    let inSight=false;for(let p=o;p;p=p.parent)if(p===sight){inSight=true;break;}
     if(o.isInstancedMesh){const copy=o.clone();copy.geometry=o.geometry.clone();other.push(copy);return;}
     if(o.isMesh){
       const baked=o.geometry.clone();baked.applyMatrix4(o.matrixWorld);
       if(o.material.transparent || o.material.isMeshBasicMaterial){
         const copy=new THREE.Mesh(baked,o.material);copy.name=o.name;
         copy.renderOrder=o.material.depthTest===false?8:0;
-        copy.userData.magazinePart=o.parent===magazine;transparent.push(copy);
+        copy.userData.magazinePart=o.parent===magazine;copy.userData.stockOpticPart=inSight;transparent.push(copy);
       }else{
-        const moving=o.parent===magazine;const key=o.material.uuid+(moving?'-mag':'');
-        if(!grouped.has(key))grouped.set(key,{material:o.material,geometries:[],moving});
+        const moving=o.parent===magazine;const key=o.material.uuid+(moving?'-mag':inSight?'-optic':'');
+        if(!grouped.has(key))grouped.set(key,{material:o.material,geometries:[],moving,inSight});
         grouped.get(key).geometries.push(baked);
       }
     }else if(o.isLineSegments){
       const copy=o.clone();copy.geometry=o.geometry.clone();copy.geometry.applyMatrix4(o.matrixWorld);
-      copy.renderOrder=9;other.push(copy);
+      copy.renderOrder=9;copy.userData.stockOpticPart=inSight;other.push(copy);
     }
   });
   const result=new THREE.Group();result.name='NEXUS V9 / mitraillette automatique';
   const oriented=new THREE.Group();oriented.rotation.y=-Math.PI/2;oriented.scale.setScalar(.185);result.add(oriented);
   const centered=new THREE.Group();centered.position.set(-.83,.50,0);oriented.add(centered);
   const actionMag=new THREE.Group();actionMag.name='Reload magazine';centered.add(actionMag);
-  for(const {material,geometries,moving} of grouped.values()){
+  const socket=new THREE.Object3D();socket.name='Nano magazine socket';socket.position.set(-.36,-.56,0);actionMag.add(socket);
+  const stockOptic=new THREE.Group();stockOptic.name='Stock optic';centered.add(stockOptic);
+  for(const {material,geometries,moving,inSight} of grouped.values()){
     const m=new THREE.Mesh(merge(geometries),material);m.castShadow=false;
-    m.receiveShadow=false;(moving?actionMag:centered).add(m);
+    m.receiveShadow=false;(moving?actionMag:inSight?stockOptic:centered).add(m);
     for(const geo of geometries)geo.dispose();
   }
-  for(const o of transparent)(o.userData.magazinePart?actionMag:centered).add(o);
-  for(const o of other)centered.add(o);
+  for(const o of transparent)(o.userData.magazinePart?actionMag:o.userData.stockOpticPart?stockOptic:centered).add(o);
+  for(const o of other)(o.userData.stockOpticPart?stockOptic:centered).add(o);
   root.traverse(o=>{if((o.isMesh||o.isLineSegments)&&!o.isInstancedMesh)o.geometry.dispose();});
   result.updateMatrixWorld(true);centered.localToWorld(sightCentre);
   Object.assign(result.userData,{

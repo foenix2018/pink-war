@@ -4,13 +4,13 @@ export function planMidChapter({chapter,areas,base,interactions,encounters,suppl
  const all={walls:[],doors:[],furniture:[],rooms:[],shelters:[],coverage:[],omitted:[]};
  const units=[...interactions,...supplies,...stages.map(s=>s.checkpoint),...Object.values(encounters).flatMap(e=>Array.isArray(e)?e:[...(e.units||[]),...(e.portal?[e.portal]:[])]),...doors.map(d=>({x:d.axis==='x'?d.centre:d.fixed,z:d.axis==='x'?d.fixed:d.centre,y:d.y||0}))].filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z));
  const blocked=[...base,...reserved].map(p=>{const c=Math.abs(Math.cos(p.yaw||0)),s=Math.abs(Math.sin(p.yaw||0));return {...p,hx:c*p.hx+s*p.hz,hz:s*p.hx+c*p.hz};});
- for(const [id,type,label] of specs){
+ for(const [id,type,label,profile={}] of specs){
   const area=areas.find(a=>a.id===id);if(!area)throw Error('Missing authored area '+id);
   const x=(area.x1+area.x2)/2,z=(area.z1+area.z2)/2,y=area.height??area.floor??0,w=area.x2-area.x1,d=area.z2-area.z1;
   const f={id,x,z,w,d,height:y,label};
   const u=units.filter(p=>Math.abs(p.x-x)<w/2+3&&Math.abs(p.z-z)<d/2+3&&Math.abs((p.y??y)-y)<2);
   const route=[[x-w/2,y,z],[x+w/2,y,z],[x,y,z],[x,y,z-d/2],[x,y,z+d/2]];for(const p of routes)if(Math.abs(p[0]-x)<w/2+6&&Math.abs(p[2]-z)<d/2+6&&Math.abs(p[1]-y)<2)u.push({x:p[0],y:p[1],z:p[2]});
-  const plan=planChapterSpaces({chapter,floors:[f],rooms:[],base:blocked,route,interactions:u.map(p=>({...p,y:p.y??y})),heightAt,sectorProfiles:{[id]:{wanted:1,theme:{type,labels:[label]},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],positions:[.95,.82,.65,.48,.30,.15]}}});
+  const plan=planChapterSpaces({chapter,floors:[f],rooms:[],base:blocked,route,interactions:u.map(p=>({...p,y:p.y??y})),heightAt,sectorProfiles:{[id]:{wanted:1,theme:{type,labels:[label]},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],positions:[.95,.82,.65,.48,.30,.15],...profile}}});
   for(const key of Object.keys(all))all[key].push(...plan[key]);
   blocked.push(...chapterSpaceCollisions(plan));
  }

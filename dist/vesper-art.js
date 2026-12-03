@@ -51,18 +51,20 @@ export function createVesperAtmosphere(T,scene,renderer,profile,{extraLights=[]}
   sun.castShadow=profile.shadows;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.025;
   sun.shadow.bias=-.00012;sun.shadow.radius=2.4;
   Object.assign(sun.shadow.camera,{left:-50,right:50,top:64,bottom:-64,near:4,far:235});
-  let reflection=null;
-  const sky=new T.TextureLoader().load('./assets/cc0/vesper-morning-sky.webp',texture=>{
+  let reflection=null,sky=null,disposed=false;
+  const loader=new T.TextureLoader(),install=texture=>{
+    if(disposed){texture.dispose();return;}
     texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
-    scene.background=texture;scene.backgroundBlurriness=.025;scene.backgroundIntensity=.68;
-    // Background resolution must not dictate the reflection convolution cost.
-    // Downsample the same photograph before PMREM: 32px faces on mobile,
-    // 64px desktop, instead of a 256px cube generated from the full panorama.
+    scene.background=texture;scene.backgroundBlurriness=.012;scene.backgroundIntensity=.82;
+    // Keep the reflection convolution independent of the photographic background.
     const canvas=document.createElement('canvas');canvas.width=profile.phone?128:256;canvas.height=canvas.width/2;
     canvas.getContext('2d').drawImage(texture.image,0,0,canvas.width,canvas.height);
-    reflection=new T.CanvasTexture(canvas);reflection.mapping=T.EquirectangularReflectionMapping;reflection.colorSpace=T.SRGBColorSpace;
+    reflection?.dispose();reflection=new T.CanvasTexture(canvas);reflection.mapping=T.EquirectangularReflectionMapping;reflection.colorSpace=T.SRGBColorSpace;
     scene.environment=reflection;scene.environmentIntensity=VESPER_LIGHT.skyIntensity;
-    scene.backgroundRotation.y=scene.environmentRotation.y=-.55;
+    scene.backgroundRotation.y=scene.environmentRotation.y=.86;
+  };
+  sky=loader.load('./assets/cc0-m01-env/vesper-wasteland-dawn.webp',install,undefined,()=>{
+    if(!disposed){sky?.dispose();sky=loader.load('./assets/cc0/vesper-morning-sky.webp',install);}
   });
   const worldShadows=createWorldShadows(T,{scene,renderer,light:sun,profile,direction:VESPER_SUN,extraLights});
   function update(time,camera,{shadows=true,day=.43,focus=camera.position,entities=[],heightAt}={}){
@@ -70,7 +72,7 @@ export function createVesperAtmosphere(T,scene,renderer,profile,{extraLights=[]}
     ambient.intensity=.51+Math.max(0,Math.min(1,day))*.26;
     worldShadows.update(time,focus,{enabled:shadows,entities,heightAt});
   }
-  return {sun,ambient,update,shadows:worldShadows,dispose(){worldShadows.dispose();sky.dispose();reflection?.dispose();sun.shadow.dispose();}};
+  return {sun,ambient,update,shadows:worldShadows,dispose(){disposed=true;worldShadows.dispose();sky?.dispose();reflection?.dispose();sun.shadow.dispose();}};
 }
 
 export function createVesperArt(T,scene,{collide=[],ranges=[],performance=false}={}){

@@ -6,10 +6,17 @@ import {extendAegisLayout} from '../dist/hideout-aegis.js';
 import {createHideoutDoorState} from '../dist/hideout-doors.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 import {APARTMENT_DOOR,REFUGE_ARRIVAL,REFUGE_STATIONS,createRefugeTraversal,extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
+import {replaceHideoutBathroom} from '../dist/hideout-bathroom-renovation.js';
+import {normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
 import {hideoutRangeURL,hideoutURL,isRefugeRange} from '../dist/hideout-state.js';
 
 const original=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
-const layout=()=>extendRefugeLayout(extendAegisLayout(structuredClone(original)));
+const layout=()=>{
+ const world=structuredClone(original);
+ replaceHideoutBathroom([],world);
+ extendAegisLayout(world);extendRefugeLayout(world);normalizeDistrictPlan(world);
+ return world;
+};
 
 test('The real player can go from the apartment to each refuge station and return on both stairs',()=>{
  const world=layout(),nav=createHideoutNavigation(world),doors=createHideoutDoorState(world);

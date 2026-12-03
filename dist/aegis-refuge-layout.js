@@ -1,3 +1,4 @@
+import {DISTRICT_ENTRIES,INNER_PUBLIC_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
@@ -34,6 +35,8 @@ export const REFUGE_STATIONS=Object.freeze([
  station('briefing','Forum AEGIS','Consulter le briefing',-16.5,20.5,social,'briefing'),
  station('canteen','Réfectoire','Consulter le réfectoire',18.1,25.7,social,'canteen'),
  station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
+ station('lounge-tv','Télévision du refuge','Utiliser la télévision',-22.85,30.25,social,'lounge',1.50),
+ station('robots','Atelier des robots','Appeler les compagnons',8.94,.75,upper,'atelier',1.25),
  station('hub-archive','Bibliothèque','Relire les événements vécus',18.6,20.25,upper,'bibliotheque'),
  station('range','Stand de tir','Ouvrir le sas du stand',-19.8,34.45,service,'stand-access',1.8),
  station('hub-weapons','Armurerie AEGIS','Préparer les armes',-7.45,30.2,service,'arsenal'),
@@ -74,7 +77,13 @@ function enclose(id,y,[left,near,right,far],entrance,{front=false,backDoor=null}
  wallZ(id+'-near',y,near,left,right,{door:front?entrance:backDoor});
  wallZ(id+'-far',y,far,left,right,{door:front?null:entrance});
 }
-wallZ('appartement-front',upper,APARTMENT_DOOR.z,-11.3,11.3,{door:APARTMENT_DOOR,h:2.92});
+const boulevardDoors=[APARTMENT_DOOR,...INNER_PUBLIC_ENTRIES];
+for(const [i,[a,b]] of wallAroundOpenings(-11.3,11.3,boulevardDoors).entries())wallZ('boulevard-façade-'+i,upper,APARTMENT_DOOR.z,a,b,{h:3.30});
+for(const [i,d] of boulevardDoors.entries())part('boulevard-traverse-'+i,d.x,APARTMENT_DOOR.z,2.65,d.width,.28,.65);
+for(const side of [-1,1])wallX('séparation-appartement-'+side,upper,side*4.55,-4.99,11.88,3.55);
+for(const [i,[a,b]] of wallAroundOpenings(-10.75,-4.55,[DISTRICT_ENTRIES.outfit]).entries())wallZ('vestiaire-armurerie-'+i,upper,3.2,a,b,{h:3.55});
+// Left and right work rooms join their own public aisle, not the apartment.
+for(const [i,[a,b]] of wallAroundOpenings(4.55,10.75,[DISTRICT_ENTRIES.gym]).entries())wallZ('gym-atelier-'+i,upper,3.2,a,b,{h:3.55});
 enclose('archives',upper,[10.5,17,26.75,24.85],door('aegis-library'),{front:true});
 enclose('salon',social,[-25.8,28.5,-11,36.3],door('aegis-rest'),{front:true});
 enclose('cantine',social,[10.8,16.3,25.9,28.3],door('aegis-canteen'));
@@ -116,6 +125,15 @@ for(const [i,x] of [1.25,4.2,7.15].entries())prop('tenues-casier-'+i,x,21.65,ser
 for(const [i,x] of [11.3,14.9,18.55].entries())prop('racks-'+i,x,21.8,service,1.7,1.35,2.7,'tools');
 prop('palette-evac',17.6,30.4,service,1.12,1.53,1.24,'pallet');
 prop('sortie-pupitre',25.5,23.75,service,.92,.78,1.22,'console');
+// A parking recess in the existing lower service aisle, not a new destination.
+export const AEGIS_FREIGHT_BAY=Object.freeze({
+ x:17.65,z:35.20,y:service,w:1.55,d:2.79,h:1.25,
+ chargerX:17.65,chargerZ:33.02,wallZ:32.80
+});
+// Respect the service deck despite the low rock mesh's deformation and tilt.
+export const lowBedRockCenterY=(center,sx,sy,sz)=>Math.min(center,service-.31-Math.hypot(sy*Math.cos(.19),Math.max(sx,sz)*Math.sin(.19))*1.26);
+part('aegis-freight-tug',AEGIS_FREIGHT_BAY.x,AEGIS_FREIGHT_BAY.z,service,AEGIS_FREIGHT_BAY.w,AEGIS_FREIGHT_BAY.d,AEGIS_FREIGHT_BAY.h,'freight-tug');
+part('aegis-freight-charger',AEGIS_FREIGHT_BAY.chargerX,AEGIS_FREIGHT_BAY.chargerZ,service,.65,.29,1.55,'freight-charger');
 export const REFUGE_STRUCTURE=Object.freeze(structures);
 // The four chairs around each dining table are visible separate bodies.
 // Keep this shared placement data independent of the furniture renderer.
@@ -126,7 +144,9 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'briefing-officer',x:-20.8,y:social,z:21.4,yaw:-Math.PI/2},
  {id:'canteen-operator-a',x:16.2,y:social,z:18.55,yaw:0},
  {id:'canteen-operator-b',x:22,y:social,z:18.55,yaw:.1},
- {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25}
+ {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25},
+ {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
+ {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43}
 ]);
 export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
@@ -147,6 +167,7 @@ export function extendRefugeLayout(layout){
  layout.stations=layout.stations.filter(s=>s.id!=='mission').concat(REFUGE_STATIONS);
  layout.doors.push(...REFUGE_DOORS);
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
+ layout.colliders.push({id:'lounge-tv-assembly',kind:'lounge-media',x:-22.85,z:28.81,y:-3.91,hx:.92,hz:.165,height:1.50});
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_PLANTERS)layout.colliders.push({...a,kind:'refuge-planter'});

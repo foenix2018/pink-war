@@ -1,3 +1,4 @@
+import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCargoContainer} from './m03-industrial-models.js';
@@ -82,6 +83,16 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     q([x1, y2, z2, x2, y2, z2, x2, y2, z1, x1, y2, z1], [0, 1, 0], t); q([x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2], [0, -1, 0], t);
   };
   const lights = [], lamps = [];
+  const braces=new Assembly();
+  function rod(mat,a,b,r=.04){braces.limb(mat,a,b,r,r);}
+  function tag(title,subtitle,x,y,z,yaw,w=.98,h=.27,accent='#f6ca92'){
+    const p=createMapInfoPanel(T,{title,subtitle,width:w,height:h,accent,style:'physical',wear:.54,low,sector:'VESPER · 03'});
+    p.position.set(x,y,z);p.rotation.y=yaw;
+    for(const f of p.children)if(f.material?.map){
+      f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.20;
+    }
+    group.add(p);
+  }
 
   // ---------- Depot ----------
   const D = DEPOT, obstacles = extraObstacles();
@@ -98,12 +109,18 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   for (const z of [dz1 - .25, dz2]) { solid(M.yellow, D.x1 - .08, D.x1 + .68, 0, D.door.height, z, z + .25); }
   solid(M.steel, D.x1 - .2, D.x1 + .8, D.door.height, D.door.height + .7, dz1 - .25, dz2 + .25); solid(M.steel, D.x1 - .6, D.x1 + 1.2, -.02, .02, dz1, dz2);
   solid(M.alarm, D.x1 - .22, D.x1 - .2, D.door.height + .2, D.door.height + .5, dz1 + 2.6, dz2 - 2.6);
+  tag('DÉPÔT LOGISTIQUE', 'QUAI DE RÉCEPTION',D.x1-.046,1.66,dz2+1.58,-Math.PI/2,1.36,.355);
   // Aisle markings: yellow lanes along the cross aisle and the three rack aisles.
   for (const z of [dz1 - .4, dz2 + .3]) solid(M.yellow, D.x1 + 1, D.x2 - 2, .012, .016, z, z + .1);
   for (const x of [26.5, 33.5, 40.5]) for (const [a, b] of [[D.z1 + 1.2, dz1 - .6], [dz2 + .6, D.z2 - 1.2]]) { solid(M.yellow, x - .05, x + .05, .012, .016, a, b); }
   // Roof structure: trusses every 6 m, purlins, high-bay lamps over the aisles.
   for (let x = D.x1 + 3; x < D.x2 - 1; x += 6) { solid(M.steel, x - .12, x + .12, D.height - 1.5, D.height - 1.2, D.z1 + .6, D.z2 - .6); solid(M.steel, x - .1, x + .1, D.height - .9, D.height - .5, D.z1 + .6, D.z2 - .6);
-    for (let z = D.z1 + 2; z < D.z2 - 1; z += 4) solid(M.steel, x - .06, x + .06, D.height - 1.2, D.height - .9, z - .06, z + .06); }
+    for (let z = D.z1 + 2; z < D.z2 - 1; z += 4) {
+      solid(M.steel, x - .06, x + .06, D.height - 1.2, D.height - .9, z - .06, z + .06);
+      rod(M.steel,[x,D.height-1.24,z],[x,D.height-.62,Math.min(D.z2-.65,z+3.9)],.041);
+    }
+    const ends=[D.z1+.6,D.z2-.6];for(const z of ends)solid(M.steel,x-.26,x+.26,D.height-1.61,D.height-.48,z-.1,z+.1);
+  }
   for (const z of [-27, -21, -15, -9, -3]) solid(M.steel, D.x1 + .6, D.x2 - .6, D.height - .55, D.height - .45, z - .08, z + .08);
   for (const x of [26.5, 33.5, 40.5, 48]) for (const z of [-24, -15, -6]) {
     solid(M.dark, x - .03, x + .03, D.height - 2.1, D.height - 1.5, z - .03, z + .03); solid(M.dark, x - .32, x + .32, D.height - 2.4, D.height - 2.1, z - .32, z + .32); solid(M.lamp, x - .26, x + .26, D.height - 2.43, D.height - 2.4, z - .26, z + .26);
@@ -120,6 +137,10 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
         for(const dx of [-.32,0,.32])solid(M.wood,(x1+x2)/2+dx*cw-cw*.085,(x1+x2)/2+dx*cw+cw*.085,y+.12,y+.20,z+.02,z+cd);
         const load=createFunctionalProp(T,'crate-stack',{w:cw,d:cd,h:hgt,low,M:{...M,wood:loadMat,paintedMetal:M.cardboard}});load.position.set((x1+x2)/2,y+.20,z+cd/2);group.add(load); } }
     solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z1 - .16, z1 - .06); solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z2 + .06, z2 + .16);
+  }
+  for(const [x,letter] of [[30,'A'],[37,'B'],[44,'C']]){
+    solid(M.steel,x-.55,x+.55,1.81,2.1,-20.56,-20.496);
+    tag('ALLÉE '+letter, 'LOTS D’ÉNERGIE',x,1.96,-20.455,0);
   }
   // Containers and crates.
   obstacles.filter(o => o.kind === 'container' && o.x > D.x1 && o.x < D.x2 && o.z > D.z1 && o.z < D.z2).forEach((o,i) => {
@@ -138,6 +159,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   solid(M.floor, F.x1 + .6, F.x2 - .6, -.04, .012, F.z1 + .6, F.z2 - .6, 6); solid(M.clad, F.x1, F.x2, F.height - .5, F.height, F.z1, F.z2, 3);
   for (const x of [F.door.x1 - .25, F.door.x2]) solid(M.yellow, x, x + .25, 0, F.door.height, F.z2 - .68, F.z2 + .08);
   solid(M.steel, F.door.x1 - .25, F.door.x2 + .25, F.door.height, F.door.height + .7, F.z2 - .8, F.z2 + .2); solid(M.alarm, F.door.x1 + 2.6, F.door.x2 - 2.6, F.door.height + .2, F.door.height + .5, F.z2 + .2, F.z2 + .22);
+  tag('RECONDITIONNEMENT','ACCÈS TECHNIQUE',F.door.x2+1.45,1.67,F.z2+.046,0,1.36,.33,'#f5c589');
   // Assembly line: steel frame, rubber belt, rollers, gantries with welding heads, robot frames being rebuilt.
   into = spare;
   const L = F.line;
@@ -161,7 +183,20 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   const pu = obstacles.find(o => o.look === 'factory-pulpit');
   const pulpit = createFunctionalProp(T,'console',{w:pu.hz*2,d:pu.hx*2,h:pu.height,low,M:{...M,paintedMetal:M.trafo,cyan:M.cell,glass:M.dark}});
   pulpit.position.set(pu.x,0,pu.z);pulpit.rotation.y=-Math.PI/2;group.add(pulpit);
-  for (let x = F.x1 + 3; x < F.x2 - 1; x += 6) solid(M.steel, x - .12, x + .12, F.height - 2, F.height - 1.6, F.z1 + .6, F.z2 - .6);
+  for (let x = F.x1 + 3; x < F.x2 - 1; x += 6){
+    const y=F.height-1.83;
+    solid(M.steel,x-.14,x+.14,y-.17,y+.12,F.z1+.6,F.z2-.6);
+    solid(M.steel,x-.17,x+.17,F.height-.57,F.height-.44,F.z1+.6,F.z2-.6);
+    for(let j=0;j<6;j++){
+      const z=F.z1+.6+j*(F.z2-F.z1-1.2)/6;
+      const zz=F.z1+.6+(j+1)*(F.z2-F.z1-1.2)/6;
+      rod(M.steel,[x,j%2?F.height-.53:y,z],[x,j%2?y:F.height-.53,zz],.065);
+    }
+  }
+  for(const z of [-82,-68])for(const x of [-50,-40,-30]){
+    solid(M.steel,x-.57,x+.57,3.8,4.03,z-.53,z+.53);
+    for(const side of [-1,1])solid(M.dark,x+side*.451-.028,x+side*.451+.028,1.2,3.83,z-.32,z+.32);
+  }
   for (const x of [-52, -44, -36, -28]) for (const z of [-82, -70]) { solid(M.dark, x - .32, x + .32, F.height - 7.4, F.height - 7.1, z - .32, z + .32); solid(M.lamp, x - .26, x + .26, F.height - 7.43, F.height - 7.4, z - .26, z + .26);
     solid(M.dark, x - .02, x + .02, F.height - 7.1, F.height - .5, z - .02, z + .02); lights.push({ x, y: F.height - 7.6, z, color: 0xfff1d8, intensity: 30, range: 18 }); lamps.push({ x, y: F.height - 7.45, z, color: 0xfff1d8, radius: 2.6 }); stats.lamps++; }
   for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z - 2.4, L.z - 2.3); for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z + 2.3, L.z + 2.4);
@@ -173,6 +208,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   for (let x = tx - 4.6; x <= tx + 2.21; x += 1.7) solid(M.steel, x - .03, x + .03, 0, 2.2, tz - .93, tz - .87);   // fence posts, open on the device side
   for (const y of [.5, 1.3, 2.1]) solid(M.steel, tx - 4.6, tx - 1.2, y, y + .03, tz - .92, tz - .88);
   solid(M.yellow, tx - 4.6, tx + 2.2, .12, .13, tz - .9, tz - .78); solid(M.dark, tx + 2.2, tx + 30, -.02, .02, tz - 2.6, tz - 2.2);          // cable trench cover toward the avenue
+  tag('POSTE DU VIADUC','DÉPART BARRAGE',tx+1.4,1.57,tz-2.855,0,.82,.29);
   lights.push({ x: tx - 1, y: 2.6, z: tz - 1.4, color: 0xffb35c, intensity: 10, range: 9 });
 
   // ---------- Holding yard ----------
@@ -183,11 +219,13 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     solid(M.dark, cx - .55, cx + .55, .2, 2.3, zf, zf + .05); solid(M.red, cx - .6, cx + .6, 2.3, 2.42, zf, zf + .06); solid(M.alarm, cx + .32, cx + .42, 1.2, 1.3, zf + .05, zf + .07);
     for (const sx of [-2.4, 2.4]) { solid(M.dark, cx + sx - .6, cx + sx + .6, 1.4, 2.1, zf, zf + .03); for (let b = 0; b < 6; b++) solid(M.steel, cx + sx - .5 + b * .2, cx + sx - .46 + b * .2, 1.4, 2.1, zf + .03, zf + .06); }
     solid(M.white, m.x1 + .3, m.x1 + 1.5, 2.3, 2.7, zf, zf + .02); solid(M.dark, m.x2 - .5, m.x2 - .2, 3, 3.5, m.z1 + .3, m.z1 + .6); solid(M.lamp, m.x2 - .55, m.x2 - .15, 3.5, 3.56, m.z1 + .2, m.z1 + .7);
+    tag('MODULE '+(i?'02':'01'),'CONTRÔLE DE RÉTENTION',cx+1.43,1.67,zf+.065,0,1.05,.29,'#f9a4a0');
     lights.push({ x: cx, y: 3.4, z: zf + 2, color: i ? 0xff6a5a : 0xfff1d8, intensity: 14, range: 12 });
   });
   into = buckets;
   for (const [x, z] of [[45.5, 45.5], [75, 45.5], [45.5, 69.5], [75, 69.5]]) { solid(M.steel, x - .08, x + .08, 0, 7, z - .08, z + .08); solid(M.dark, x - .5, x + .5, 7, 7.2, z - .3, z + .3); solid(M.lamp, x - .44, x + .44, 6.97, 7, z - .24, z + .24); lamps.push({ x, y: 6.95, z, color: 0xdfeaff, radius: 3 }); lights.push({ x, y: 6.6, z, color: 0xdfeaff, intensity: 18, range: 16 }); }
 
+  braces.build(group,{name:'M03 / reprises de charge du dépôt et de l’usine'});
   const fallback = new T.Group(); fallback.name = 'M03 / chaîne et modules (repli)'; group.add(fallback);
   for (const [material, b] of [...buckets, ...[...spare].map(([m, v]) => [m, v, fallback])]) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(b.P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(b.N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(b.U), 2));

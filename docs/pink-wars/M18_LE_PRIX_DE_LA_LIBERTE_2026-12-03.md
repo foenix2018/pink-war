@@ -1,0 +1,7 @@
+# Niveau 18 · Le prix de la liberté
+
+Dans le véritable objectif « Écouter son témoignage », Kessler est présent et articulé. Il désigne la baie pendant qu’il explique ce qui arriverait à l’eau, à l’énergie et aux soins si le cœur d’ORDRE était simplement arrêté. GHJU et LYLU choisissent de séparer les services et de reprendre la main, conformément au chapitre 18 de la Bible. Le joueur garde ses commandes pendant la scène. Les sous-titres suivent les 22 secondes du véritable objectif, sans nouveau bouton, sans doublage ajouté ni révélation du sacrifice.
+
+Le modèle de Kessler est un original Blender de 146 844 octets, avec lunettes, cheveux grisonnants, badge et manteau HELIX. Le synoptique et les trois baies ont leurs pieds, châssis, témoins, aérations et luminaires physiques. Le regroupement des maillages statiques conserve peu de lots. Le synoptique est fictif : son animation illustre les conséquences humaines, sans opération technique applicable. Pour l’échelle et la répétition des baies : [Oak Ridge National Laboratory](https://www.ornl.gov/news/super-construction-super-scale-how-ornl-built-new-home-frontier), sans emblème ni plan repris.
+
+Les pieds, écrans et armoires ont des collisions hors de l’axe médian. Les routes principales et auxiliaires et les 21 stations restent utilisables. Caméras identiques pour les vues poste et couloir du comparatif. Le contrôle navigateur en iPhone émulé et le rendu WebGPU logiciel ne remplacent pas une mesure sur iPhone physique. Aucune publication publique ne fait partie de ce lot.

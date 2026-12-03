@@ -66,7 +66,7 @@ export const MELEE_POSE = Object.freeze({ x: -.07, y: .03, z: -.2, pitch: -.45,
     weapon.rotation.x += pose.pitch; weapon.rotation.y += pose.yaw; weapon.rotation.z += pose.roll; return true;
   } });
 
-export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGame=()=>null,getModel=()=>null,getWeapon=()=>null,getLeftController=()=>null,canControl=()=>true,low=false, audio = () => null, haptic = () => {}, listener = () => null, accent = 0xffffff } = {}) {
+export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGame=()=>null,getModel=()=>null,getWeapon=()=>null,getLeftController=()=>null,canControl=()=>true,low=false,checkpointStyle, audio = () => null, haptic = () => {}, listener = () => null, accent = 0xffffff } = {}) {
   let projected=null,checkpoint=null,contacts=null,contactChecked=false;
   const nano=createNanoForgeFX(T,{scene,camera,getWeapon});
   const grapple=camera?createGrappleFX(T,{scene,camera,renderer,getGame,getModel,getWeapon,getLeftController,canControl,audio,haptic}):null;
@@ -197,7 +197,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       projectedFor(game)?.update(game,dt);
       grapple?.update(game,dt);
       const held=getWeapon?.();held?.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw:game.player?.yaw||0,pitch:camera?.rotation.x||0,grounded:game.player?.grounded,verticalSpeed:game.player?.verticalSpeed||0,crouched:game.player?.crouched,aiming:Number(held.userData.aiming||game.aimingPrecision||game.precisionAiming),sprinting:!!game.movement?.sprint,tracked:!!renderer?.xr?.isPresenting});
-      if(game?.checkpointPosition&&!checkpoint)checkpoint=createCheckpointBeacon(T,{scene,renderer});
+      if(game?.checkpointPosition&&!checkpoint)checkpoint=createCheckpointBeacon(T,{scene,renderer,style:checkpointStyle});
       checkpoint?.update(game,dt);
       if(!contactChecked&&(game.enemies?.length||0)>0){contactChecked=true;if(!scene.getObjectByName('Ombres de contact mobiles')&&!scene.getObjectByName('Ombres de contact douces'))contacts=createContactShadows(T,scene,48);}
       if(contacts){const bodies=(game.enemies||[]).filter(e=>e.form!=='probe').map(e=>{const p=contactShadowPose(e,(x,z,t,max)=>game.surfaceHeight(x,z,t,max),game.time),s=(e.elite?1.3:1)*(e.form==='brute'||e.form==='bulwark'?1.5:1);return{...p,y:p.y+.012,w:1.15*s*p.scale,d:.85*s*p.scale,yaw:e.yaw};});contacts.update(bodies);}

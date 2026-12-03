@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {ROBOT_WORKSHOP_LOCATION,createHideoutRobotWorkshop} from '../dist/hideout-robot-workshop.js';
+
+function setup(low=true){
+ const scene=new T.Scene(),notices=[];
+ const workshop=createHideoutRobotWorkshop(T,{scene,low,onStatus:e=>notices.push(e)});
+ const step=(seconds)=>{for(let i=0;i<Math.round(seconds*60);i++)workshop.update(1/60);};
+ return {workshop,scene,notices,step};
+}
+test('tabletop station places the authentic four/six-petal phase shells without adding an aisle obstacle',()=>{
+ const {workshop,scene}=setup();
+ assert.equal(workshop.root.parent,scene);
+ assert.deepEqual(workshop.root.position.toArray(),[ROBOT_WORKSHOP_LOCATION.x,ROBOT_WORKSHOP_LOCATION.y,ROBOT_WORKSHOP_LOCATION.z]);
+ for(const [id,count] of [['GAB-1',4],['CAR-14',6]]){
+  const node=workshop.root.getObjectByName(id+' / trajectoire');
+  let bones=0;node.traverse(o=>{if(o.isBone)bones++;});
+  assert.equal(bones,count);
+ }
+ scene.updateMatrixWorld(true);
+ const bounds=new T.Box3().setFromObject(workshop.root);
+ assert.ok(bounds.min.x>=4.60&&bounds.max.x<=10.10);
+ assert.ok(bounds.min.z>=-1.855&&bounds.max.z<=-.38);
+ assert.ok(bounds.min.y>=.949&&bounds.max.y<1.90);
+ workshop.dispose();
+ assert.equal(workshop.root.parent,null);
+ assert.equal(workshop.request('gab-1'),false);
+ workshop.dispose();
+});
+test('only one companion may use the socket, and either can return to standby',()=>{
+ const {workshop,notices,step}=setup();
+ assert.deepEqual(workshop.status().map(u=>u.phase),['standby','standby']);
+ assert.equal(workshop.request('invalid'),false);
+ assert.equal(workshop.status('invalid'),null);
+ assert.equal(workshop.request('gab-1'),true);
+ assert.equal(workshop.request('car-14'),false);
+ step(1.55);
+ assert.equal(workshop.status('gab-1').phase,'docked');
+ assert.equal(workshop.recall('gab-1'),true);
+ assert.equal(workshop.request('car-14'),false);
+ step(1.4);
+ assert.equal(workshop.request('car-14'),true);
+ step(1.55);
+ const active=workshop.root.getObjectByName('CAR-14 / trajectoire');
+ assert.ok(Math.abs(active.position.x-.06)<1e-8&&Math.abs(active.position.z-.225)<1e-8);
+ assert.deepEqual(notices.map(e=>e.id+':'+e.phase),['gab-1:arriving','gab-1:docked','gab-1:returning','gab-1:standby','car-14:arriving','car-14:docked']);
+ workshop.dispose();
+});
+test('recalling an approaching robot smoothly reverses instead of teleporting or mutating reported status',()=>{
+ const {workshop,notices,step}=setup();
+ workshop.request('car-14');step(.75);
+ const robot=workshop.root.getObjectByName('CAR-14 / trajectoire'),at=robot.position.clone();
+ assert.equal(workshop.recall('car-14'),true);
+ assert.equal(robot.position.distanceTo(at),0);
+ step(1/60);
+ assert.ok(robot.position.distanceTo(at)>0&&robot.position.distanceTo(at)<.03);
+ step(.8);
+ assert.equal(workshop.status('car-14').phase,'standby');
+ assert.deepEqual(notices.map(e=>e.phase),['arriving','returning','standby']);
+ const data=workshop.status('car-14');
+ data.phase='docked';assert.equal(workshop.status('car-14').phase,'standby');
+ workshop.dispose();
+});

@@ -1,0 +1,166 @@
+import {Assembly,matrix} from './geo.js';
+import {solveChain} from './rlh-firefighter.js';
+import {ease} from './m20-post-credits-rules.js';
+import {DAWN_PHOTO} from './m20-dawn-cradle.js';
+import {installPinkWarsSoldier} from './level2-player.js';
+export const MORNING_DURATION=45.4;
+export const MORNING_CREDITS_END=54.8;
+export const MORNING_LINES=Object.freeze([
+ {at:6,to:9.4,who:'LYLU',text:'Tu crois qu’elles ont eu peur ?'},
+ {at:10.15,to:12.4,who:'GHJU',text:'Oui.'},
+ {at:13.05,to:16.5,who:'LYLU',text:'Alors pourquoi elles l’ont fait ?'},
+ {at:17.1,to:22.45,who:'GHJU',text:'Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.'},
+ {at:30.55,to:35.5,who:'LYLU',text:'J’aurais juste voulu leur dire merci une dernière fois.'},
+ {at:36.55,to:40.6,who:'GHJU',text:'Peut-être qu’elles nous ont entendus.'}
+]);
+const rand=i=>{const f=Math.sin(i*12.463+2.831)*56754.984;return f-Math.floor(f);};
+export function morningAt(t){
+ const city=t<MORNING_DURATION,credit=t>=MORNING_DURATION,up=ease(37.8,MORNING_DURATION,t);
+ return {city,credit,signal:city&&t>3.9&&t<12,dialogue:MORNING_LINES.find(l=>t>=l.at&&t<l.to)||null,
+  black:Math.max(1-ease(.50,2.4,t),ease(42.4,MORNING_DURATION,t)),title:credit&&t>=46.3&&t<53.8,done:t>=MORNING_CREDITS_END,
+  retract:up};
+}
+export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDispose=()=>{}}={}){
+ const scene=new T.Scene();scene.background=new T.Color(0xdcafae);scene.fog=new T.FogExp2(0xc9a7ad,.006);
+ const out=new T.Group();scene.add(out);out.name='Vesper / la ville blessée mais vivante';
+ const mats=[],geo=[],tex=[],a=new Assembly(),unit=new T.BoxGeometry(1,1,1);geo.push(unit);
+ const std=(color,roughness=.74,metalness=.13)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});mats.push(m);return m;};
+ const basic=(color,other={})=>{const m=new T.MeshBasicMaterial({color,toneMapped:false,...other});mats.push(m);return m;};
+ const tier=[0x495061,0x645e69,0x677381,0x5b6573,0x848286,0x7d7776,0x546c74].map(c=>std(c)), concrete=std(0x67727b), steel=std(0x849194,.58,.45), plank=std(0x7d6654), asphalt=std(0x414953), grass=std(0x5d745b), glaz=std(0x26374d,.39,.43), shade=std(0x3f4a54);
+ const bright=basic(0xddbb8c), glimmer=basic(0xd0a6a0), coral=basic(0xd69b9c), silver=std(0xb3ada2), palette=[bright,glimmer,coral];
+ const box=(m,x,y,z,w,h,d,r=0)=>a.add(unit,m,matrix([x,y,z],[0,r,0],[w,h,d]),false);
+ // Rooftop, parapet and mended handrail: the camera never reuses the N20 battlefield.
+ box(concrete,0,-.31,1.30,11.8,.61,10.8);box(shade,0,-.755,1.30,12.2,.30,11.2);box(tier[0],0,-18,1.30,11.26,34.8,10.2);
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++)box((j*7+i)%9===2?shade:concrete,-4.88+i*1.63,.023,-3.15+j*1.52,1.59,.05,1.48);
+ box(concrete,0,.24,-3.78,11.8,.44,.47);box(steel,0,.92,-3.79,11.8,.053,.074);
+ for(let i=0;i<9;i++){box(steel,-5.7+i*1.425,.65,-3.79,.041,.59,.050);if(i%2===0)box(steel,-5.7+i*1.425,.36,-3.57,.156,.085,.084);}
+ for(const q of [-1,1]){
+  box(concrete,q*5.74,.22,1.52,.40,.43,10.9);box(steel,q*5.73,.92,1.53,.062,.047,10.62);
+  for(const z of [-2.5,-.4,1.7,3.8,5.9])box(steel,q*5.74,.68,z,.06,.52,.06);
+  box(steel,q*4.65,.52,-1.58,.48,.89,.48);box(plank,q*4.65,.985,-1.58,.55,.10,.55);
+  for(let i=0;i<5;i++)box(shade,q*4.66,.35+i*.10,-1.33,.36,.025,.023);
+ }
+ // Facades step towards the foreground and dense windows only near the visible axis.
+ box(asphalt,0,-37,-149,526,.30,319);box(concrete,0,-36.79,-30,391,.18,12.0);
+ for(let j=0;j<11;j++)box(tier[0],-208+j*41,-36.62,-129,7,.16,220);
+ for(let ix=0;ix<15;ix++)for(let iz=0;iz<(compact?9:11);iz++){
+  const i=iz*15+ix,x=(ix-7)*24+(rand(i+9)-.5)*7,z=-20-iz*24-(rand(i+17)*4);
+  const h=7+rand(i+730)*38+Math.max(0,iz-2)*1.4,w=7+rand(i+9)*9,d=8+rand(i+13)*7,top=-36.8+h;
+  if(ix===7&&iz<2)continue;
+  const wall=tier[i%tier.length],baseY=-36.8+h*.5;
+  box(wall,x,baseY,z,w,h,d);
+  if(i%3!==0){box(tier[(i+2)%tier.length],x+w*.1,top+2.15,z-d*.08,w*.62,4.2,d*.58);box(concrete,x,top+.15,z,w+.45,.33,d+.45);}
+  if(i%4===0){box(steel,x+w*.31,top+3,z-d*.27,.17,6.0,.17);box(steel,x+w*.31,top+4.2,z-d*.27,1.9,.12,.20);}
+  if(iz<6)for(let k=0;k<Math.min(compact?6:9,Math.floor(h/3.3));k++){
+   const y=top-1.6-k*3.35;
+   box(glaz,x,y,z+d*.5+.03,w*.86,.74,.056);
+   for(let c=0;c<5;c++)if(rand(2+i*70+k*5+c)>.46){
+    box(palette[(i+k+c)%3],x+(c-2)*w*.159,y+.025,z+d*.5+.066,w*.104,.32,.022);
+   }
+   if(k%2===0){box(wall,x-w*.49,y-.44,z+d*.5,w*.10,.27,.25);box(wall,x+w*.49,y-.44,z+d*.5,w*.10,.27,.25);}
+  }
+ }
+ // Interrupted rooflines and works on two adjacent blocks give the skyline a human scale.
+ const copper=std(0x7b6954,.73,.32),warm=std(0x9b8064,.80,.24),mesh=std(0x526a66,.67,.26);
+ const braces=[[-28,8,-52],[16,5.6,-71],[-56,7.2,-90]];
+ for(const [j,[x,y,z]] of braces.entries()){
+  const span=7+j*1.35;
+  for(const side of [-1,1]){
+   box(copper,x+side*span*.42,y-1.6,z,.11,3.8,.14);
+   box(copper,x+side*span*.42,y-1.6,z+1.6,.11,3.8,.14);
+  }
+  for(const yy of [-3.35,-1.7,-.06]){
+   box(plank,x,y+yy,z+.92,span,.16,2.1);
+   box(warm,x,y+yy+.52,z+1.97,span,.055,.047);
+   for(let k=0;k<6;k++)box(copper,x+(k-2.5)*span/6,y+yy+.30,z+2,.039,.64,.04);
+  }
+  for(let k=0;k<6;k++){const a0=(k-2.5)*span/6;box(mesh,x+a0,y-1.32,z+2.03,span/6-.10,2.62,.028);}
+ }
+ const beam=(m,a0,b0,r)=>a.limb(m,a0,b0,r,r,false);
+ for(const [x,z,height,boom] of [[-22,-86,16,24],[37,-145,24,34]]){
+  const feet=-13,y=feet+height;
+  for(const q of [-1,1]){
+   const xx=x+q*.42;beam(warm,[xx,feet,z],[xx,y,z],.085);
+   beam(warm,[xx,feet,z+.84],[xx,y,z+.84],.085);
+  }
+  for(let k=0;k<height/2;k++){
+   const h=feet+k*2;
+   beam(copper,[x-.41,h,z+.86],[x+.43,h+1.91,z+.86],.043);
+   beam(copper,[x-.42,h,z],[x+.43,h,z],.042);
+  }
+  beam(warm,[x-4,y+.1,z+.41],[x+boom,y+.1,z+.41],.095);
+  beam(warm,[x,y+3.1,z+.41],[x+boom*.88,y+.12,z+.41],.045);
+  beam(warm,[x,y+3.1,z+.41],[x-3.85,y+.1,z+.41],.053);
+  beam(steel,[x+boom*.61,y,z+.41],[x+boom*.61,y-5.8,z+.41],.021);
+  box(shade,x-3.8,y+.23,z+.41,1.30,.64,.79);
+ }
+ // The front service terrace shows ordinary work and a small lit pedestrian path.
+ box(concrete,6.85,-5.22,-16.55,9.5,.44,6.0);box(tier[2],6.85,-21.38,-16.55,9.18,32.1,5.8);
+ box(grass,8.52,-4.99,-17.4,2.72,.05,2.72);box(plank,4.48,-4.96,-17.4,1.14,.074,2.70);
+ box(steel,6.85,-4.52,-19.49,9.55,.09,.078);
+ for(let i=0;i<6;i++)box(steel,2.15+i*1.89,-4.74,-19.49,.045,.47,.050);
+ a.build(out);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
+ const rim=new T.HemisphereLight(0xffe6d4,0x9aa9be,1.80);scene.add(rim);
+ const sun=new T.DirectionalLight(0xffd4ae,2.61);sun.position.set(-11,6,-17);scene.add(sun);
+ const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;scene.add(sky);
+ let disposed=false,photo=false,players=[],t=0,st=morningAt(0);
+ const photoReady=new T.TextureLoader().loadAsync(new URL(DAWN_PHOTO,import.meta.url).href).then(photoMap=>{
+  if(disposed){photoMap.dispose();return;}
+  photoMap.colorSpace=T.SRGBColorSpace;photoMap.repeat.x=-1;photoMap.offset.x=1;photoMap.updateMatrix();tex.push(photoMap);
+  sky.material.map=photoMap;sky.material.needsUpdate=true;sky.rotation.y=1.44;sky.visible=true;photo=true;
+ }).catch(()=>{});
+ const actors=Promise.all(['ghju','lylu'].map(async id=>{
+  const g=await installPinkWarsSoldier(T,scene,id);
+  await Promise.all([g.model.shadowUnit.gear.ready,g.model.shadowUnit.suit.ready]);
+  if(disposed){g.dispose();return null;}
+  g.model.setLevel(gear[id]||1);g.model.gun.visible=false;
+  g.model.root.visible=true;g.model.root.name='Vesper / '+id.toUpperCase();return g;
+ })).then(xs=>players=xs.filter(Boolean)).catch(()=>{});
+ const vehicles=Array.from({length:5},(_,i)=>{
+  const root=new T.Group();scene.add(root);
+  const body=new T.Mesh(unit,i%2?silver:steel);body.scale.set(2.7,.48,.85);root.add(body);
+  const canopy=new T.Mesh(unit,glaz);canopy.position.set(.13,.25,0);canopy.scale.set(1.13,.32,.58);root.add(canopy);
+  for(const z of [-.56,.56]){const n=new T.Mesh(unit,shade);n.position.set(0,-.025,z);n.scale.set(1.55,.29,.26);root.add(n);}
+  const rear=new T.Mesh(unit,coral);rear.scale.set(.045,.07,.55);rear.position.x=-1.38;root.add(rear);
+  return{root,i};
+ });
+ const childGeo=new T.CapsuleGeometry(.14,.40,3,7),headGeo=new T.SphereGeometry(.103,10,7);geo.push(childGeo,headGeo);
+ const children=[0,1,2].map((i)=>{
+  const root=new T.Group();out.add(root);const body=new T.Mesh(childGeo,tier[i+2]);body.position.y=.43;root.add(body);
+  const head=new T.Mesh(headGeo,plank);head.position.y=.83;root.add(head);
+  const legs=[-1,1].map(q=>{const g=new T.Group();const l=new T.Mesh(unit,shade);g.position.set(.08*q,.34,0);l.scale.set(.07,.24,.082);l.position.y=-.12;g.add(l);root.add(g);return g;});
+  return {root,legs,i};
+ });
+ function tick(dt,camera){
+  t=Math.min(MORNING_CREDITS_END,t+Math.max(0,dt||0));st=morningAt(t);
+  const close=ease(4,17,t),wide=reduced?0:st.retract, angle=reduced?.28:.58-close*1.43+.75*ease(32.4,36,t)+wide*.38;
+  const eye=[Math.sin(angle)*(3.76-close*.83)+5.2*wide,1.62+wide*4.4,2.52-close*.92+wide*6.92];
+  if(camera){camera.position.fromArray(eye);camera.fov=45+wide*6;camera.lookAt(wide*.75,1.38-wide*1.35,-1.80-wide*6.2);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
+  const contact=ease(35.4,37.4,t)*(1-ease(40.9,42.4,t)),regard=ease(7.5,14,t)*(1-ease(21.3,25.9,t));
+  for(const [i,p] of players.entries()){
+   const m=p.model,s=i?1:-1;const root=m.root;
+   root.visible=st.city;root.position.set(s*(.55-contact*.095),.071,-1.68+i*.034);root.rotation.y=-s*.29*regard;
+   m.animate(t,false,0,0,0,Math.max(dt,.017),{unarmed:true});m.gun.visible=false;if(m.freeHand)m.freeHand.visible=false;
+   m.actor?.bone('Head')?.rotateY(s*(.26*regard-.12*contact));
+   m.actor?.bone('Head')?.rotateX(.10*ease(25,31,t));
+   if(i===0&&contact>.003&&m.arms?.[1]){
+    const arm=m.arms[1];root.updateMatrixWorld(true);
+    const wrist=arm.hand.getWorldPosition(new T.Vector3()).lerp(new T.Vector3(.276,1.44,-1.521),contact);
+    solveChain(arm.upper,arm.fore,arm.hand,wrist,new T.Vector3(-.14,1.48,-1.33));root.updateMatrixWorld(true);
+   }
+   m.actor?.skeleton?.update();
+  }
+  for(const {root,i} of vehicles){
+   const f=((t*(4.4+i*.62)+i*49.97)%238)-119;
+   root.position.set(i%2?-f:f,3.4+i*3.8,-60-i*15.3);root.rotation.y=i%2?Math.PI:0;
+  }
+  for(const {root,legs,i} of children){
+   const p=(t*.52+i*.48)%6.2,jog=Math.sin(t*7.3+i);
+   root.position.set(4.05+p,-4.99+.04*Math.max(0,jog),-16.5+i*.40);root.rotation.y=Math.PI*.5;legs[0].rotation.x=.55*jog;legs[1].rotation.x=-.55*jog;
+  }
+  return st;
+ }
+ return {scene,ready:Promise.all([actors,photoReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,city:st.city,credits:st.credit,done:st.done}),dispose(){
+  disposed=true;players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ }};
+}

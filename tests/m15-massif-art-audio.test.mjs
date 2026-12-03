@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs';
 import * as L from '../dist/m15-layout.js';
 import {m15RockPlan,m15WorldCollisions,distantRelief,m15Surface,m15Shelter} from '../dist/m15-environment.js';
 import {m15Mix,M15_SOUND_SOURCES,M15_AUDIO_FILES,createM15Soundscape} from '../dist/m15-soundscape.js';
-import {M15_SCAN_SETS,loadM15Scans} from '../dist/m15-scan-materials.js';
+import {M15_SCAN_SETS,loadM15Scans,m15ScanPath} from '../dist/m15-scan-materials.js';
 test('Every major rock is present in both profiles and clear of all guide points',()=>{
  const normal=m15RockPlan(),compact=m15RockPlan({compact:true}),extra=m15WorldCollisions().filter(c=>c.kind==='rock');
  assert.ok(normal.length>compact.length&&extra.length>20);
@@ -31,11 +31,11 @@ test('Three local audio loops maximum; no duplicate sources; disposal',async()=>
  let starts=0,stops=0;const param=()=>({value:0,setTargetAtTime(v){this.value=v;}});const node=()=>({connect(){},disconnect(){},gain:param(),pan:param(),frequency:param()});
  const ctx={state:'running',currentTime:0,destination:{},decodeAudioData:async()=>({duration:12,length:0,sampleRate:44100}),createGain:node,createBiquadFilter:node,createStereoPanner:node,createBufferSource(){return {...node(),start(){starts++},stop(){stops++}}}};
  const n=createM15Soundscape(ctx,{fetchFile:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)})});await n.ready;
- for(let i=0;i<20;i++)n.update(.016,{active:true,player:{x:-25,z:-114,elevation:26}});
+ for(let i=0;i<20;i++)n.update(.016,{active:true,player:{x:-160,z:-25,elevation:14}});
  assert.equal(n.stats().files,Object.keys(M15_AUDIO_FILES).length);assert.equal(n.stats().loops,3);assert.equal(starts,3);n.dispose();assert.equal(stops,3);
 });
-test('All nine PBR files exist and a missing map does not replace one channel alone',async()=>{
- for(const a of Object.values(M15_SCAN_SETS))for(const c of ['diff','normal','rough'])assert.ok(existsSync(new URL('../dist/assets/cc0/'+a+'_'+c+'_512.jpg',import.meta.url)));
+test('Packaged PBR scans exist and a missing map does not replace one channel alone',async()=>{
+ for(const a of Object.values(M15_SCAN_SETS))for(const c of ['diff','normal','rough'])assert.ok(existsSync(new URL('../dist/'+m15ScanPath(a,c,{compact:true}).replace(/^\.\//,''),import.meta.url)));
  const T={TextureLoader:class{async loadAsync(path){if(path.includes('asphalt_03_normal'))throw Error('missing');return {path,dispose(){}};}},RepeatWrapping:1,SRGBColorSpace:'srgb',NoColorSpace:'linear'};
  const material=()=>({normalScale:{set(){}},map:{path:'fallback'}});
  const mats={concrete:[material()],road:[material()],rust:[material()]};const s=loadM15Scans(T,mats);await s.ready;

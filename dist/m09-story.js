@@ -6,7 +6,6 @@ const script={
  research:[['cara','Les données PINK sont copiées. Le pavillon de culture contrôle les capteurs des passerelles.']],
  pavilion:[['voss','Surveillance désactivée. Rejoignez la zone haute par la passerelle centrale.']],
  bridge:[['gaby','L’autre signal est tout près. Sur la terrasse, au-dessus de nous.']],
- meeting:[['ghju','LYLU… On a suivi les mêmes traces.'],['lylu','Alors on termine ce chemin ensemble. JANUS est sous le grand dôme.'],['cara','Tu m’as encore retrouvée.'],['gaby','Comme toujours.']],
  core:[['cara','Programme JANUS interrompu. Il reste à isoler son nœud de contrôle et à libérer les Jardins.']],
  control:[['voss','Le canal est ouvert. Tenez la position pendant l’envoi de l’attaque de données.']],
  liberation:[['gaby','Les défenses tombent. Le chemin vers AEGIS est dégagé.']],

@@ -13,6 +13,11 @@ const FIXTURES = [
   { size: [1.59, .15, .071], position: [78, 19.65, -38.164], normal: 1 },
 ];
 
+// Lamps are registered from their authored fixtures, sharing the existing one-light budget.
+export function m11TaskLamp(x,z,y,cold){
+ return {position:[x,y+4.43,z+.82],colour:cold?0xffefe0:0xffc28f,intensity:cold?39:45,range:cold?10.4:11.2};
+}
+
 export function createM11Neon(T, root, materials, { low = false } = {}) {
   const fixtures = createNeonFixtures(T, root, {
     low, metal: materials.edge, back: materials.dark, distantThreshold: 180,
@@ -63,7 +68,7 @@ export function createM11Neon(T, root, materials, { low = false } = {}) {
   return {
     addSource(source) { sources.push(source); },
     update,
-    stats() { return { ...fixtures.stats(), lights: 1 }; },
+    stats() { return { ...fixtures.stats(), lights: 1, sources:sources.length }; },
     dispose() { fixtures.dispose(); point.removeFromParent(); },
   };
 }

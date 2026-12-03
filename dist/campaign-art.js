@@ -1,3 +1,4 @@
+import {createM01EnvironmentPass} from './m01-environment-pass.js';
 import { extendPaving } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -16,7 +17,7 @@ import {inflateSync} from './vendor/fflate.module.js';
 import {createBoundaryFence} from './boundary-fence.js';
 import {liftHeightAt} from './world-layout.js';
 import {bevelBox} from './geo.js';
-import {LEVEL1_STORY,createLevel1Story} from './level1-story.js';
+import {LEVEL1_STORY,createLevel1Story,storyMount} from './level1-story.js';
 import {installPhotographicSurfaces} from './photographic-surfaces.js';
 import {createM01StreetFixtures} from './m01-street-fixtures.js';
 import {createM01Dressing} from './m01-dressing.js';
@@ -106,7 +107,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   // Diegetic signage: actual enamel, notices and industrial plates. Only
   // the moving gameplay objective keeps its distinct navigational display.
   if(!equipment && title!=='OBJECTIF'){
-   const isOrder=/ORDRE|BALISE/.test(title), isCivic=/VESPER \/ SECOURS|RUE DES|RELAIS DES/.test(title);
+   const isOrder=/ORDRE|BALISE/.test(title), isCivic=/VESPER \/ SECOURS|RUE DES|RELAIS DES|RELAIS A3|ESCALIER DE SERVICE|ASCENSEUR DE SERVICE/.test(title);
    const isTechnical=/ALIMENTATION|ATELIER/.test(title);
    const family=isOrder?'occupation':isCivic?'civic':isTechnical?'technical':'resistance';
    const palettes={
@@ -196,17 +197,26 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  const street=createM01StreetFixtures(T,root,maps,{low:quality==='low'});
  const workshop=createWorkshopArt(T,root,maps,{quality,equipment:computers.materials});
  for(const beat of LEVEL1_STORY.beats){
-  const sign=panel(beat.title,beat.x,beat.id==='occupation'?3.05:2.65,beat.z+.16,2.4,1.25,768,320);sign.paint(beat.lines);
+  const {x,y,z,w,h,yaw}=storyMount(beat.id);
+  const title=({secours:'SECOURS 07',evacuation:'ÉVACUATION SUSPENDUE',resistance:'RESTER HORS LIGNE',occupation:'CONTRÔLE ORDRE'})[beat.id];
+  const plaque=createMapInfoPanel(T,{title,subtitle:beat.lines[0],sector:'VESPER 07',width:w-.02,height:h-.02,style:'physical',wear:.46,low:quality==='low'});
+  plaque.position.set(x+Math.sin(yaw)*.026,y,z+Math.cos(yaw)*.026);plaque.rotation.y=yaw;root.add(plaque);mountedInfoPanels.push(plaque);
  }
  const investigation=terminal(-21,0,19.45,'investigation'),sabotage=terminal(5,0,-8.55,'sabotage');
  panel('ATELIER / MÉMOIRE LOCALE',-21,2.8,19.60,3.1,.55).paint(['ARCHIVES HUMAINES · RÉSEAU ISOLÉ']);
  panel('ORDRE / BALISE DE SURVEILLANCE',5,2.8,-8.4,3.1,.55).paint(['COUPURE MANUELLE · CIRCUIT HAUTE TENSION']);
  panel('VESPER / SECOURS 07',0,4.9,70.31,6,.72).paint(['ANNEXE DES ARCHIVES · ACCÈS MANUEL']);
  panel('RUE DES ÉVACUATIONS',9,3.3,22,5,.8).paint(['RELAIS NORD ↑ · ORDRE CONTRÔLE LA RUE']);
- panel('RELAIS DES ARCHIVES',18,7.1,-49.8,5,.8).paint(['ESCALIER / ASCENSEUR DE SERVICE']);
+ // The choice of route is signed at ground level, not after climbing.
+ // Plate mounts sit against the existing staircase rail and lift pier.
+ panel('ESCALIER DE SERVICE',20.68,1.02,-17.963,1.04,.34).paint(['↑  RELAIS A3']);
+ panel('ASCENSEUR DE SERVICE',26,1.52,-40.792,1.08,.35).paint(['→  RELAIS A3']);
+ panel('RELAIS A3',18,5.63,-49.905,1.32,.37).paint(['ARCHIVES VÉGÉTALES']);
  // Route studs are physically fixed to the ground; no additional permanent HUD.
  const routeMat=ownM(new T.MeshBasicMaterial({color:0xdab66b,toneMapped:false}));
  for(let i=1;i<LEVEL1_MAP.route.length;i++){const a=LEVEL1_MAP.route[i-1],b=LEVEL1_MAP.route[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2.6);for(let k=0;k<n;k++){const t=k/n,o=box(routeMat,a[0]+(b[0]-a[0])*t,a[2]+(b[2]-a[2])*t+.025,a[1]+(b[1]-a[1])*t,.10,.02,.26);routes.push({o,archive:a[1]<=63&&b[1]>=47,north:b[1]<=47});}}
+ const environmentPass=createM01EnvironmentPass(T,root,maps,LEVEL1_MAP,obstacles,{low:quality==='low'});
+ obstacles.push(...environmentPass.colliders);
  const contactOcclusion=createGroundOcclusion(T,root,obstacles,{compact:quality==='low'});
  const marker=new T.Mesh(ownG(new T.OctahedronGeometry(.10)),routeMat);root.add(marker);
  const objective=panel('OBJECTIF',0,2.6,55,2.5,.58,768,160);
@@ -230,8 +240,8 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   marker.visible=false; // existing physical terminals and switches are the mission affordance
  }
  function setVisible(enabled){root.visible=!!enabled;lastState='';if(enabled)pbr.start();}
- function stats(){return{fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),street:street.stats,rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
- function dispose(){if(disposed)return;disposed=true;rainWater.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();street.dispose();dressing?.dispose();boundary.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
+ function stats(){return{environmentPass:environmentPass.stats(),fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),street:street.stats,rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
+ function dispose(){if(disposed)return;disposed=true;rainWater.dispose();environmentPass.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();street.dispose();dressing?.dispose();boundary.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
 
  return{root,obstacles,update,setVisible,stats,dispose,updateLift,ready,materials:maps,dressing};
 }

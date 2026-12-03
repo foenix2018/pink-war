@@ -88,6 +88,22 @@ export const SUIT_MODULES=Object.freeze(entries([
  detail:stat==='shieldBonus'?`+${value} ${unit}`:pct(value,unit)
 })));
 
+// Existing saves keep their original, plan-gated variants. The five workshop
+// families retain their ten new or inherited designs alongside these two options.
+const legacyPrism=Object.freeze({
+ label:'Prisme AEGIS',detail:'Équilibre champ / détail · ×1,8',plan:'recycleur',blueprint:'recycleur',
+ cost:0,magnification:1.8,radius:.027,eyeRelief:.28,color:0x9fe0ff,reticle:'diamond',thumbnail:'prism.svg'
+});
+const legacyPulse=Object.freeze({
+ label:'Cellule Impulsion',detail:'Capacité −20 % · recharge −26 %',plan:'capaciteur',blueprint:'capaciteur',
+ cost:0,capacity:.8,reload:.74,capacityScale:.8,reloadScale:.74,color:0x68d8f6,thumbnail:'pulse.svg'
+});
+for(const [id,p] of Object.entries(optic))optic[id]=Object.freeze({...p,eyeRelief:p.magnification>=2?.30:.26,
+ ...(id==='reflex'||id==='survey'?{blueprint:'stabilisateur',thumbnail:id+'.webp'}:{})});
+for(const [id,p] of Object.entries(magazine))magazine[id]=Object.freeze({...p,capacityScale:p.capacity,reloadScale:p.reload,
+ ...(id==='extended'?{blueprint:'matrice',thumbnail:'extended.webp',reload:1.12,reloadScale:1.12,detail:'Capacité +25 % · recharge +12 %'}:{})});
+optic.prism=legacyPrism;magazine.pulse=legacyPulse;
+
 const withStandard=(kind,parts)=>Object.freeze({standard:Object.freeze({label:MODULE_FAMILIES[kind].standard}),...parts});
 export const WEAPON_PARTS=Object.freeze({laser:withStandard('laser',laser),optic:withStandard('optic',optic),barrel:withStandard('barrel',barrel),magazine:withStandard('magazine',magazine)});
 const opticWeapons=new Set([0,1,2,3,4,8,10]);
@@ -97,7 +113,7 @@ export function weaponSupportsPart(index,kind){
  if(!Number.isInteger(index)||index<0||index>10||index===5)return false;
  return kind==='optic'?opticWeapons.has(index):kind==='magazine'?magazineWeapons.has(index):kind==='laser'||kind==='barrel';
 }
-export function normalizeWeaponParts(index,parts,discovered,fabricatedModules=[]){
+export function normalizeWeaponParts(index,parts,discovered=[],fabricatedModules=[]){
  const result={};
  for(const [kind,catalog] of Object.entries(WEAPON_PARTS)){
   const id=parts?.[kind],part=Object.hasOwn(catalog,id)?catalog[id]:null;

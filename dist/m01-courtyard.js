@@ -15,21 +15,26 @@ export function createCourtyardArt(T,parent,maps,{quality='auto',labels=true}={}
  const ceramic=new T.MeshStandardMaterial({color:0xb2b4a4,map:maps.plaster.map,roughness:.85,metalness:.04});owned.push(ceramic);
  const red=new T.MeshStandardMaterial({color:0x713b30,roughness:.86,metalness:.14});owned.push(red);
  const box=(m,s,p,r=[0,0,0],b=.014)=>assembly.add(bevelBox(...s,b,1),m,matrix(p,r)),rod=(m,a,b,r=.02)=>assembly.limb(m,a,b,r,r*.9);
- function sign(x,y,z,lines,width=2.5){
-   box(maps.steel,[width,.92,.09],[x,y,z]);
-   for(const side of [-1,1])rod(maps.rust,[x+side*(width*.4),0,z],[x+side*(width*.4),y+.4,z],.024);
-   colliders.push({x,z,y:y-.46,hx:width/2,hz:.05,height:.92,surface:'metal',campaign:true,courtyardPart:'access-sign'});
+ function sign(x,z,title,subtitle,{width=1.38,y=1.44,yaw=0}={}){
+   const h=.34,depth=.044;
+   box(maps.dark,[width,h,depth],[x,y,z],[0,yaw,0],.011);
+   for(const u of [-.40,.40]){
+     const px=x+Math.cos(yaw)*width*u, pz=z-Math.sin(yaw)*width*u;
+     rod(maps.steel,[px,.08,pz],[px,y+.11,pz],.024);
+     box(maps.steel,[.13,.027,.13],[px,.017,pz]);
+     colliders.push({x:px,z:pz,y:0,hx:.032,hz:.032,height:y+.11,surface:'metal',campaign:true,courtyardPart:'access-sign-post'});
+   }
+   colliders.push({x,z,y:y-h/2,hx:Math.abs(Math.cos(yaw))*width/2+Math.abs(Math.sin(yaw))*depth/2,hz:Math.abs(Math.sin(yaw))*width/2+Math.abs(Math.cos(yaw))*depth/2,height:h,surface:'metal',campaign:true,courtyardPart:'access-sign'});
    if(!labels)return;
-   const panel=createMapInfoPanel(T,{
-     title:lines[0],subtitle:lines.slice(1).join(' · '),
-     sector:'SECOURS 07 / ACCÈS',width,height:.83,
-     accent:'#60e5ff',low:quality==='low'
-   });
-   panel.position.set(x,y,z+.09);root.add(panel);infoPanels.push(panel);
+   const panel=createMapInfoPanel(T,{title,subtitle,sector:'SECOURS 07',width,height:h,
+     accent:'#60e5ff',style:'physical',wear:.31,low:quality==='low'});
+   panel.rotation.y=yaw;
+   panel.position.set(x+Math.sin(yaw)*.029,y,z+Math.cos(yaw)*.029);root.add(panel);infoPanels.push(panel);
  }
- sign(-45,1.9,89,['SECOURS 07 / ANNEXE','CONVOI  →','AILE TECHNIQUE  ↑'],3.2);
- sign(-35.5,2.1,62,['TRIAGE / ACCÈS TECHNIQUE','CIRCUIT ISOLÉ · ENTRÉE EST'],3.3);
- sign(5,2.1,76,['ANNEXE DES ARCHIVES','POSTE DE SECOURS / HORS RÉSEAU'],3.4);
+ // À la bifurcation, le convoi est à l’est et l’aile technique à l’ouest.
+ sign(-45,89,'CONVOI →','← AILE TECHNIQUE',{width:1.55,y:1.43,yaw:-.58});
+ sign(-35.5,62,'TRIAGE ↑','ENTRÉE EST',{width:1.06,y:1.41,yaw:-Math.PI/2});
+ sign(5,76,'ANNEXE','ARCHIVES / ACCÈS',{width:1.13,y:1.41});
  for(const c of LEVEL1_MAP.courtyard.controls){
   switches.push(createCircuitSwitch(T,root,{x:c.x,y:.86,z:c.z-.20,variant:'touch',label:'SECOURS / ISOLEMENT',onLabel:'CIRCUIT ISOLÉ',offLabel:'SOUS TENSION',batch:assembly,materials:{paint:finishes.paint,metal:finishes.steel,rubber:finishes.rubber,dark:maps.dark}}));
   const points=[[c.x-.36,.15,c.z-.48],[c.x-.55,.055,c.z-.48],[c.x-1.1,.055,c.z-.98],[c.x-1.1,.055,c.z-1.98]];

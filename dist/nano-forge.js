@@ -199,7 +199,8 @@ export function applyNanoLoadout(game){
 }
 export function nanoMagazineCapacity(game,index){
  const base=game.nanoWeapons[index],parts=game.nano?.profile.weaponParts?.[index];
- return Math.ceil(base.capacity*(WEAPON_PARTS.magazine[parts?.magazine]?.capacity||1));
+ const scale=WEAPON_PARTS.magazine[parts?.magazine]?.capacity??1;
+ return base.capacity===0?0:Math.max(1,scale<1?Math.round(base.capacity*scale):Math.ceil(base.capacity*scale));
 }
 export function nanoWeapon(game,base){
  const n=game.nano;if(!n)return base;const key=game.weaponIndex+':'+n.profile.revision;if(n.weaponCache?.key===key)return n.weaponCache.value;

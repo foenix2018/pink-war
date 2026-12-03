@@ -1,0 +1,12 @@
+# Niveau 11 · La Traversée : silhouette et finition du parcours
+
+Le fond d’écran officiel `dist/art/chapters/chapter-11.webp` sert de cible, pas de décor projeté. Les éléments retenus sont les roches de la gorge, la crête industrielle rythmée par des lumières chaudes et magenta, les chutes dans le brouillard, les passerelles portées et les parties urbaines à hauteur de joueur. La référence de structure extérieure est l’[ouvrage Daniel-Johnson décrit par Hydro-Québec](https://www.hydroquebec.com/facility-tours/tours-general-public/daniel-johnson-manic-5-cote-nord.html), pour le rythme de ses voûtes et contreforts, sans en reproduire les dimensions.
+
+- Les sections de béton cubiques sous la crête cèdent la place à cinq voûtes courbes et six contreforts à la base évasée. Trois chutes conservent leurs axes, avec brume mobile et des affleurements rocheux sous la cote jouable. La roche réutilise la texture Rocky Terrain déjà présente dans le jeu; les traces d’eau sont conformées au nouveau parement. L’éclairage des nervures est intégré au volume.
+- Onze bâtiments de Vesper ont des façades construites autour d’ouvertures. Les vitrages restent fermés et se trouvent derrière l’embrasure, avec retours latéraux et cadres. Arcs civils, bandes HELIX et linteaux asymétriques d’ORDRE sont distincts. Aucun nouvel intérieur n’est promis.
+- Six paliers tournants couvrent les zones où le moteur avait déjà un support mais où le maillage de la passerelle ne suivait pas. Les garde-corps et leur collision sont générés depuis le même bord. Les volées inclinées ont de vraies marches centrales, des paliers raccordés et des bandes antidérapantes, tout en conservant la pente de collision continue et les rampes latérales.
+- L’écran fixe du chapitre appelait par erreur `chapter-10.webp` : il pointe sur le fond du chapitre 11.
+
+La route de progression, les commandes, les interactions et les sauvegardes ne sont pas déplacées. Les comparatifs utilisent les mêmes caméras en jeu, sans HUD ni mains pour permettre la lecture des volumes. Les tests logiciels ne valent pas une mesure de fluidité sur iPhone, Mac ou Quest physiques.
+
+Les trois abris de secours du quartier civil ont des toiles à sections courbes, des nervures, des pieds et des attaches latérales. Les silhouettes varient entre le triage à voûte haute, le poste B asymétrique et le poste C à auvent bas. Les brancards et les accès restent à leur place.

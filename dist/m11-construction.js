@@ -1,3 +1,5 @@
+import {districtFacadeShell} from './m11-facades.js';
+import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';
 
@@ -57,7 +59,7 @@ export function createM11Construction(T,root,M,{low=false}={}){
   // Compact hardware shares a material draw with its neighbours. Very long
   // spans retain their own batch so they can leave the view independently.
   const id=radius>25?sector:'Cellule '+cell(center.x,center.z);
-  if(material.userData.tile)metricUV(geo,material.userData.tile);
+  if(material.userData.tile&&!geo.userData.keepMetricUV)metricUV(geo,material.userData.tile);
   batch(id).add(geo,material,null,false);
   geo.dispose();
  }
@@ -81,9 +83,9 @@ export function createM11Construction(T,root,M,{low=false}={}){
   add(new T.TorusGeometry(radius,tube,low?4:6,low?16:26),mat,at,rotation);
  }
  function cylinder(at,r,h,mat='edge',rot=[0,0,0]){stamp('cylinder',mat,at,[r,h,r],rot);}
- function quad(a,b,c,d,mat){
+ function quad(a,b,c,d,mat,metricUVs=null){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));
-  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+  g.setAttribute('uv',new T.Float32BufferAttribute(metricUVs??[0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();g.userData.keepMetricUV=!!metricUVs;
   add(g,mat);
  }
  function trimSign(text,subtitle,at,yaw,w=4.8,h=1.08,style='civic'){
@@ -158,50 +160,7 @@ export function railM11(kit,a,b,{noPosts=false}={}){
 
 export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
  const {box,rod,quad,cylinder}=k;
- const m=variant==='helix'?'concrete':variant==='civic'?'brick':'paint';
- const wall=(axis,normal,u,yy,dep,ww,hh,dd,mat)=>{
-  const f=axis==='x'?x:z,span=axis==='x'?w:d;
-  const out=f+normal*(span*.5+dep);
-  if(axis==='x')box([out,y+yy,z+u],[dd,hh,ww],mat);
-  else box([x+u,y+yy,out],[ww,hh,dd],mat);
- };
- box([x,y+h/2,z],[w,h,d],m);
- box([x,y+.23,z],[w+.13,.43,d+.13],'wetRock');
- box([x,y+h+.15,z],[w+.34,.28,d+.34],'concrete');
- for(const side of [-1,1]){
-  box([x,y+h+.41,z+side*d*.49],[w+.48,.24,.18],'edge');
-  box([x+side*w*.5,y+h+.41,z],[.18,.24,d-.08],'edge');
- }
- for(const axis of ['z','x'])for(const n of [-1,1]){
-  const span=axis==='x'?d:w;
-  const count=Math.max(1,Math.floor(span/(variant==='helix'?3.55:3.2))),bay=span/count;
-  for(let i=0;i<count;i++){
-   const u=(i+.5-count*.5)*bay;
-   wall(axis,n,u,h*.5,.094,.11,h-.45,.18,'edge');
-   for(let yy=1.78;yy<h-.78;yy+=3.15){
-    const width=Math.min(2.38,bay*.68),t=variant==='helix'?1.38:1.21;
-    const glass=(i+Math.floor(yy)*7+Math.round(x))%6===0?'warmglass':variant==='ordre'?'coldglass':'glass';
-    // A step in depth between the gasket, pane and the sill creates a real inset under the sun.
-    wall(axis,n,u,yy,.052,width+.19,t+.16,.10,'dark');
-    wall(axis,n,u,yy,.111,width,t,.036,glass);
-    for(const s of [-1,1]){
-     wall(axis,n,u+s*width*.5,yy,.16,.060,t+.13,.17,'edge');
-     wall(axis,n,u,yy+s*t*.5,.15,width+.055,.060,.18,'edge');
-    }
-    wall(axis,n,u,yy-t*.5-.11,.215,width+.25,.104,.32,'white');
-    if(variant==='helix')wall(axis,n,u,yy,.165,width,.042,.10,'edge');
-    if(!low&&variant==='civic'&&i%3===0){
-     wall(axis,n,u,yy-.39,.186,width*.79,.12,.11,'gold');
-     for(let j=0;j<4;j++)wall(axis,n,u+(j-1.5)*width*.20,yy-.31,.193,.031,.29,.10,'edge');
-    }
-   }
-  }
-  if(n===1)for(const side of [-1,1]){
-   const u=side*(span*.5-.36);
-   wall(axis,n,u,h*.55,.26,.11,h*.88,.11,'edge');
-   for(const yy of [.68,3.3,6.6].filter(yy=>yy<h))wall(axis,n,u,yy,.18,.23,.085,.23,'dark');
-  }
- }
+ const windows=districtFacadeShell(k,[x,z,y,w,d,h],variant,low);
  box([x,y+1.18,z+d/2+.08],[Math.min(w*.6,2.55),2.36,.11],'gate');
  box([x,y+2.55,z+d/2+.46],[3.03,.16,.91],variant==='ordre'?'steel':'paint');
  for(const dx of [-1.32,1.32]){
@@ -212,6 +171,7 @@ export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
  box([x+w*.22,y+h+.56,z-d*.15],[1.65,.68,1.30],'paint');
  for(let i=0;i<4;i++)box([x+w*.22+(i-1.5)*.26,y+h+.58,z-d*.15+.67],[.065,.42,.04],'edge');
  if(variant!=='civic')cylinder([x-w*.28,y+h+.75,z+d*.25],.23,1.39,'edge');
+ return windows;
 }
 
 export function watchTower(k,x,z,y,h){
@@ -240,32 +200,57 @@ export function watchTower(k,x,z,y,h){
 
 export function evacuationTent(T,k,x,y,z,tag){
  const {box,rod,quad,trimSign}=k;
- const w=2.03,l=2.12,shoulder=y+2.22,top=y+2.83;
+ const w=2.03,l=2.12,shoulder=y+2.18;
+ const triage=tag==='TRIAGE',profile=triage?0:tag==='POSTE B'?1:2;
+ const top=shoulder+[.95,.76,.61][profile];
+ const fore=profile===2?.22:0;
+ const arc=(u)=>Math.sqrt(Math.max(0,1-u*u));
+ const twice=(u)=>shoulder+(top-shoulder)*arc(u)+[0,.13,-.08][profile]*u*arc(u);
+ const point=(u,v)=>[x+u*w,twice(u)-(.061+(profile===1?.06:0))*Math.sin(v*Math.PI)**2*arc(u),
+                      z-l+(2*l+fore)*v-(fore*.9)*Math.abs(u)];
+ const us=[-1,-.9239,-.7071,-.3827,0,.3827,.7071,.9239,1];
  for(const side of [-1,1]){
-  for(const end of [-1,1]){
-   rod([x+side*w,y+.045,z+end*l],[x+side*w,shoulder,z+end*l],.043);
-   box([x+side*w,y+.045,z+end*l],[.22,.074,.20],'edge');
+  for(const end of [-1,0,1]){
+   const [px,py,pz]=point(side,(end+1)/2);
+   rod([px,y+.057,pz],[px,py,pz],.046);
+   box([px,y+.048,pz],[.25,.076,.22],'edge');
   }
-  rod([x+side*w,shoulder,z-l],[x+side*w,shoulder,z+l],.053);
+  rod(point(side,0),point(side,1),.033,'edge');
  }
- // A cloth roof assembled from sewn curved panels. Alternating faded cloth,
- // seams and ridge stops give it the silhouette of a pitched tent.
- const twice=(u)=>top-(top-shoulder)*Math.abs(u)-.14*Math.sin(Math.abs(u)*Math.PI);
- for(let row=0;row<6;row++){
-  const za=z-l+row*l/3,zb=z-l+(row+1)*l/3;
-  for(let col=0;col<4;col++){
-   const a=col*.5-1,b=a+.5,m=(row+col)%5?'cloth':'clothShadow';
-   quad([x+a*w,twice(a),za],[x+a*w,twice(a),zb],[x+b*w,twice(b),zb],[x+b*w,twice(b),za],m);
-   rod([x+a*w,twice(a)+.009,za],[x+b*w,twice(b)+.009,za],.012,'gold');
-  }
+ for(let row=0;row<5;row++)for(let col=0;col<us.length-1;col++){
+  const a=us[col],b=us[col+1],v=row/5,u=(row+1)/5;
+  quad(point(a,v),point(a,u),point(b,u),point(b,v),(row+col+profile)%5?'cloth':'clothShadow');
+  if(row%2===0)rod(point(a,v),point(b,v),.014,'gold');
  }
  for(const side of [-1,1]){
-  quad([x+side*w,y+.37,z-l],[x+side*w,y+.31,z+l],[x+side*w,shoulder-.04,z+l],[x+side*w,shoulder-.04,z-l],'clothShadow');
-  rod([x+side*w,shoulder-.06,z+l],[x+side*w*1.15,y+.11,z+l+.42],.019,'gold');
+  for(const [a,b] of [[0,.5],[.5,1]]){
+   const f=point(side,a),g=point(side,b);
+   quad([f[0],y+.35,f[2]],[g[0],y+.31,g[2]],g,f,profile===1?'clothShadow':'cloth');
+  }
+  // The anchors point into the sides, leaving both front aisles open.
+  rod(point(side,.82),[x+side*w*1.12,y+.06,z+1.15],.018,'gold');
+  box([x+side*w*1.12,y+.048,z+1.15],[.17,.064,.21],'edge');
  }
- rod([x-w,shoulder-.10,z+l],[x+w,shoulder-.10,z+l],.042);
- for(const part of [-.88,.88])rod([x+part,shoulder-.09,z+l],[x+part,shoulder-.34,z+l],.03);
- trimSign(tag,'DISPOSITIF CIVIL  ·  AEGIS', [x,shoulder-.18,z+l+.042],0,2.6,.53,'aegis');
+ for(const v of [.025,.33,.67,.975])for(let i=1;i<us.length;i++){
+  const a=point(us[i-1],v),b=point(us[i],v);a[1]-=.028;b[1]-=.028;rod(a,b,.032,'edge');
+ }
+ rod([x,top-.084,z-l+.08],[x,top-.084,z+l-.08],.034,'edge');
+ // Open rain eyebrow and folded apron, not an identical triangular gable.
+ if(profile===2){
+  const u=point(0,1);
+  quad([x-.94,u[1]-.12,u[2]-.03],[x+.94,u[1]-.12,u[2]-.03],
+       [x+.80,u[1]-.24,u[2]+.20],[x-.80,u[1]-.24,u[2]+.20],'clothShadow');
+ }
+ const face=VESPER_TRIAGE_PLATE,front=z+l,ySign=y+face.mountY;
+ box([x,ySign,front],[face.span,.30,.083],'edge');
+ for(const u of [-.65,.65])
+   rod([x+u,ySign-.18,front],[x+u,twice(u/w)-.027,front-.035],.023,'edge');
+ trimSign(tag,'AEGIS · SECOURS',[x,ySign,front+face.front],0,face.w,face.h,'aegis');
+ for(const dz of [-.82,.82]){
+   box([x,top-.194,z+dz],[.34,.16,.53],'clothShadow');
+   box([x,top-.271,z+dz],[.24,.037,.39],'warm');
+   rod([x,top-.046,z+dz],[x,top-.118,z+dz],.033,'edge');
+ }
  // Triage cots stay behind the edge of the tent, away from the route.
  for(const side of [-1,1]){
   const px=x+side*1.17;
