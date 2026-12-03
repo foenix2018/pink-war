@@ -186,7 +186,9 @@
         "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",
         "tests/m15-fixed-plaques.test.mjs",
         "docs/pink-wars/M15_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m15-mountain-trail-depth.test.mjs"
+        "tests/m15-mountain-trail-depth.test.mjs",
+        "docs/pink-wars/M15_QUATRE_ENFANTS_MOMENT_FORT_2026-12-03.md",
+        "tests/m15-family-memory.test.mjs"
       ],
       "reviewer": null
     },

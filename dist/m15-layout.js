@@ -1,3 +1,4 @@
+import {FAMILY_CONSOLE} from './m15-family-memory.js';
 import {trailStopCollisions} from './m15-trail-shelters.js';
 import {m15GroundSound} from './m15-floor-spec.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
@@ -68,7 +69,7 @@ export const terminalPosition=p=>({x:p.x+(p.log==='ravine'?0:2.2),z:p.z+(p.log==
 const deckAndRoofCollisions=[
  ...ROOMS.filter(r=>r.id!=='pods').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-export function buildCollisions({open=[]}={}){const solid=SOLIDS.map(p=>({id:p.id,kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));const d=ACCESS_DOOR;const door=open.includes(d.id)?[]:[{id:d.id,kind:'door',x:d.centre,z:d.fixed,y:d.y,hx:d.width/2,hz:.05,height:d.height,navPad:.12}];return [...deckAndRoofCollisions,...trailStopCollisions(groundSample),...solid,...door,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+export function buildCollisions({open=[]}={}){const solid=SOLIDS.map(p=>({id:p.id,kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));const d=ACCESS_DOOR;const door=open.includes(d.id)?[]:[{id:d.id,kind:'door',x:d.centre,z:d.fixed,y:d.y,hx:d.width/2,hz:.05,height:d.height,navPad:.12}];return [FAMILY_CONSOLE,...deckAndRoofCollisions,...trailStopCollisions(groundSample),...solid,...door,...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-110,116,8,'Atteindre le laboratoire PINK'],['gate',-110,96,8,'Déverrouiller le sas'],
  ['security',-110,47,8,'Sécuriser le périmètre'],['security-scan',-110,32,8,'Neutraliser le contrôle ORDRE'],
@@ -83,7 +84,7 @@ const defs=[
 const investigationSide={'lab-scan':-1,'archive-copy':-1,'archive-decode':1,upload:1};
 export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
 export const RESEARCH_STATIONS=INTERACTIONS.filter(p=>p.station).map(p=>({id:p.id+'-station',kind:'research-station',x:p.station.x,z:p.station.z,y:p.station.y,hx:.34,hz:.34,height:1.55,navPad:.08}));
-const fieldShoulder={archives:[1.34,1.34],pods:[1.34,1.34],data:[1.34,1.34],arena:[-1.52,.63],extract:[1.52,.63]};
+const fieldShoulder={truth:[-1.42,-1.92],archives:[1.34,1.34],pods:[1.34,1.34],data:[1.34,1.34],arena:[-1.52,.63],extract:[1.52,.63]};
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  if(it.station)return {...it,...it.station};
  const [dx,dz]=fieldShoulder[it.id]??[1.65,0],x=it.x+dx,z=it.z+dz;
