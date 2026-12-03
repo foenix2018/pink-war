@@ -30,6 +30,21 @@ export const ROOMS = Object.freeze([
   room('serre', 14, 42, -97, -68, 10, 'greenhouse', 'Grande serre'),
   room('monte-charge', 42, 48, -84, -76, 3, 'lift', 'Monte-charge des Bas-Niveaux')
 ]);
+// True roof openings. Their plan is shared by the roof renderer and collision world.
+export const ARCHIVES_SKYLIGHTS=Object.freeze([-77,-71].map(z=>Object.freeze({x:6,z,w:3.18,d:3.18,bottom:6.32})));
+export function archivesHallRoof(pad=0){
+ const hall=ROOMS.find(r=>r.id==='hall'),w=ARCHIVES_SKYLIGHTS[0].w/2;
+ const a=ARCHIVES_SKYLIGHTS[0].x-w,b=ARCHIVES_SKYLIGHTS[0].x+w,y=hall.ceiling;
+ const left={x1:hall.x1-pad,x2:a,z1:hall.z1-pad,z2:hall.z2+pad,y};
+ const right={x1:b,x2:hall.x2+pad,z1:hall.z1-pad,z2:hall.z2+pad,y};
+ const spans=[];let z1=hall.z1-pad;
+ for(const sky of ARCHIVES_SKYLIGHTS){
+  spans.push({x1:a,x2:b,z1,z2:sky.z-sky.d/2,y});
+  z1=sky.z+sky.d/2;
+ }
+ spans.push({x1:a,x2:b,z1,z2:hall.z2+pad,y});
+ return [left,right,...spans];
+}
 export const roomAt = (x, z) => ROOMS.find(r => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2)?.id || null;
 export const ZONE = Object.freeze(Object.fromEntries(ROOMS.map(r => [r.id, r.z1 > 0 ? 'caserne' : 'archives'])));
 
@@ -214,5 +229,7 @@ export const HOLD_WAVES = Object.freeze({ groupe: [[3, 'nid'], [16, 'nid2']], co
 // Collision world for an extension state: open doors are left out.
 export function extensionObstacles({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m01'), ...walls(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const skylightGlass=ARCHIVES_SKYLIGHTS.map(p=>box('skylight-glazing',p.x-p.w/2,p.x+p.w/2,p.z-p.d/2,p.z+p.d/2,p.bottom,.038,{surface:'metal'}));
+  const hallRoof=archivesHallRoof(.15).map(p=>box('hall-roof',p.x1,p.x2,p.z1,p.z2,p.y,.3,{surface:'concrete'}));
+  return [...chapterCovers('m01'), ...walls(), ...props(),...hallRoof,...skylightGlass, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
 }

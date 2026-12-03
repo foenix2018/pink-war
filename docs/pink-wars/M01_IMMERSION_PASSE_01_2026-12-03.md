@@ -17,3 +17,5 @@ Objectif de la passe : lire le quartier depuis les yeux du joueur, sans que la s
 | Registres, herbiers, grande serre, monte-charge | Séquence de sortie conservée | Refaire le test d’ambiance et de lecture du trajet dans chaque salle |
 
 Les rendus utilisent les matériaux déjà emballés avec le projet. Aucun nouvel actif externe ni nouveau téléchargement. Les contrôles automatisés de trajet et les vues en jeu ne sont pas un benchmark matériel. Les captures sont prises aux mêmes positions et angles ; le contrôle de production n’est pas modifié.
+
+Lot 2 : [hall des Archives végétales et lanterneaux](M01_HALL_ARCHIVES_LANTERNEAUX_2026-12-03.md).

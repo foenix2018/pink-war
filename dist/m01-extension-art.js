@@ -19,7 +19,7 @@ import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {installM01WreckedCar} from './m01-wrecked-car.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
-import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m01-extension-layout.js';
+import { ROOMS, DOORS, INTERACTIONS, roomAt, ARCHIVES_SKYLIGHTS, archivesHallRoof } from './m01-extension-layout.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 
 const TAU = Math.PI * 2;
@@ -260,8 +260,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   let liftLit = false;
   const fixtureMeshes = [];
   function buildFixtureMeshes() {
-    const shapes = { tube: [1.2, .05, .14], highbay: [.7, .2, .7], emergency: [.3, .12, .1], skylight: [3, .04, 3], slit: [.4, .04, 2.4], lamp: [.12, .2, .12] };
-    const byKind = new Map(); for (const f of fixtures) { if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
+    const shapes = { tube: [1.2, .05, .14], highbay: [.7, .2, .7], emergency: [.3, .12, .1], slit: [.4, .04, 2.4], lamp: [.12, .2, .12] };
+    // A daylight anchor feeds the light pool and shaft, not an opaque panel across the opening.
+    const byKind = new Map(); for (const f of fixtures) { if (f.kind === 'skylight') continue; if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
     const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3();
     for (const [kind, list] of byKind) {
       const mesh = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ toneMapped: false }), list.length); mesh.name = 'M01x / luminaires ' + kind;
@@ -297,8 +298,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const r of ROOMS) {
       floorRect(M[M01_FLOORS[r.id]?.mat] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
       if (!roofed(r) || r.look === 'greenhouse') continue;
-      ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
-      floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+      if(r.id==='hall'){
+        for(const p of archivesHallRoof())ceilRect(M.plaster,p.x1,p.x2,p.z1,p.z2,p.y);
+        for(const p of archivesHallRoof(.15))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,p.y+.3);
+      }else{
+        ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+        floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+      }
       // Roof edges seen from the quarter and the relay terrace.
       for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
@@ -307,8 +313,24 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
     for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
     for(const q of [-1,1])floorRect(M.dark,-85.76+q*.15-.018,-85.76+q*.15+.018,76.15,93.85,.011);
-    // Skylights over the hall (glass with a frame), and the yard's painted drill-ground markings.
-    for (const z of [-71, -77]) { piece(M.frame, 6, 6.28, z, 3.2, .06, 3.2); piece(M.glass, 6, 6.3, z, 3, .02, 3); }
+    // Skylight reveals, four curbs and glazing rails connect the cut to the exterior.
+    for(const {x,z,w,d,bottom} of ARCHIVES_SKYLIGHTS){
+      for(const q of [-1,1]){
+        piece(M.concrete,x+q*w/2,6,z,.055,.32,d+.06);
+        piece(M.concrete,x,6,z+q*d/2,w,.32,.055);
+        piece(M.frame,x+q*w/2,6.20,z,.13,.18,d+.24);
+        piece(M.frame,x,6.20,z+q*d/2,w+.24,.18,.13);
+        piece(M.plate,x+q*.53,6.294,z,.064,.08,d-.10);
+      }
+      piece(M.glass,x,bottom,z,w-.08,.038,d-.08);
+      piece(M.plate,x,6.318,z,w-.10,.043,.073);
+    }
+    // Durable wall lining only against continuous faces, around (not across) the passages.
+    for(let i=0;i<8;i++){
+      const x=-1.05+i*2.00;
+      piece(M.stone,x,.09,-79.82,1.94,.76,.045);
+      piece(M.frame,x,.92,-79.788,1.94,.046,.048);
+    }
     for (let x = -95; x <= -82; x += 4.3) piece(M.yellow, x, .006, 36, .12, .004, 14);
     // Closed storeroom behind the hall: roofed over.
     floorRect(M.concrete, -2, 14, -97, -80, 6.4);
@@ -921,7 +943,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.42, -67.76, 0, 4.4, .76);
     sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2189'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);
     sign(signTex('HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -8, 3.3, -79.83, 0, 1.4, .35);
-    sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.83, 3.8, -74, -Math.PI / 2, 1.6, .4);
+    sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.79, 1.68, -71.20, -Math.PI / 2, 1.20, .30);
+    sign(signTex('GALERIE DES HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -1.79, 1.68, -75.15, Math.PI / 2, 1.37, .30);
     sign(signTex(['MONTE-CHARGE', 'BAS-NIVEAUX ↓'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 41.82, 3.1, -80, -Math.PI / 2, 1.6, .5);
     sign(graffitiTex('PAS LE RÉSEAU PRINCIPAL', '#8fd0ff'), -29.82, 1.6, -78, Math.PI / 2, 3.2, 1, { see: true });
     // Belongings left in 2189, and the bivouac of three days ago.

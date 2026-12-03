@@ -25,3 +25,16 @@ test('M01 workshop and triage share no new real light draw calls or headroom cha
  assert.equal(ceil.root.children.some(o=>o.isLight),false);
  ceil.dispose();assert.equal(root.children.length,0);material.dispose();
 });
+
+test('two skylights are real openings with glass at the exterior plane, not backed by a ceiling',async()=>{
+ const {ARCHIVES_SKYLIGHTS,archivesHallRoof,extensionObstacles,ROOMS}=await import('../dist/m01-extension-layout.js');
+ const roof=archivesHallRoof(), r=ROOMS.find(a=>a.id==='hall'), holes=ARCHIVES_SKYLIGHTS, obs=extensionObstacles();
+ const hits=(o,x,z)=>x>o.x1&&x<o.x2&&z>o.z1&&z<o.z2;
+ assert.equal(holes.length,2);
+ assert.ok(Math.abs(roof.reduce((n,p)=>n+(p.x2-p.x1)*(p.z2-p.z1),0)+holes.reduce((n,p)=>n+p.w*p.d,0)-(r.x2-r.x1)*(r.z2-r.z1))<.00001);
+ for(const p of holes){
+  assert.ok(!roof.some(c=>hits(c,p.x,p.z)));
+  assert.ok(obs.some(c=>c.kind==='skylight-glazing'&&c.x===p.x&&c.z===p.z&&c.y>=r.ceiling+.3));
+  assert.ok(!obs.some(c=>c.kind==='hall-roof'&&Math.abs(c.x-p.x)<c.hx&&Math.abs(c.z-p.z)<c.hz));
+ }
+});
