@@ -239,7 +239,9 @@
       "state": "structure-updated-visual-review-pending",
       "evidence": [
         "docs/pink-wars/M20_DERNIERE_VEILLE_SIGNALETIQUE_ET_AUBE_2026-12-03.md",
-        "tests/m20-finale-fixtures.test.mjs"
+        "tests/m20-finale-fixtures.test.mjs",
+        "docs/pink-wars/M20_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m20-final-landscape.test.mjs"
       ],
       "reviewer": null
     },
