@@ -75,14 +75,25 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 </div>
 <div id="doc" hidden><article><small id="doc-stamp"></small><h2 id="doc-title"></h2><div id="doc-body"></div><button id="doc-close" type="button">REPOSER LE DOCUMENT (F)</button></article></div>
 <button id="pwMission" class="pw-minimal-action" aria-label="Afficher l’objectif" title="Objectif" onclick="document.body.classList.toggle('pw-objective-open');document.body.classList.remove('pw-graphics-open')">◎</button><button id="pwSettings" class="pw-minimal-action" aria-label="Afficher les réglages" title="Réglages" onclick="document.body.classList.toggle('pw-graphics-open');document.body.classList.remove('pw-objective-open')">⚙</button><select id="quality" aria-label="Qualité graphique"><option value="normal">QUALITÉ NORMALE</option><option value="low">PERFORMANCE</option></select>
-<button id="epilogue-close" hidden style="position:fixed;right:18px;top:18px;z-index:9999;background:#14273b;color:#fff;border:1px solid #ef83bc;border-radius:9px;padding:12px 18px">RETOUR AU BILAN</button><div id="shade"><div class="panel">
+<style>
+#m20-film{position:fixed;inset:0;pointer-events:none;z-index:185;color:#fff;font-family:system-ui,sans-serif}
+body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibility:hidden!important}
+#m20-film[hidden],#m20-film [hidden]{display:none!important}
+#m20-film [data-fade]{position:absolute;inset:0;background:#000;opacity:1}
+#m20-film [data-caption]{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));left:10%;width:80%;text-align:center;white-space:pre-line;text-shadow:0 2px 6px #000;background:rgba(6,9,15,.70);padding:.55em .75em;font-size:clamp(14px,2.1vw,22px);border-radius:.5em}
+#m20-film [data-title],#m20-film [data-loading]{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center}
+#m20-film [data-title] strong{display:block;letter-spacing:.16em;font-size:clamp(25px,7vw,72px);color:#eab4cd}
+#m20-film [data-title] small,#m20-film [data-loading]{font-size:clamp(11px,1.65vw,18px);letter-spacing:.22em;color:#d4ced7}
+</style>
+<div id="m20-film" hidden><div data-fade aria-hidden="true"></div><p data-caption hidden aria-live="polite"></p><div data-title hidden><strong>PINK WARS</strong><small>LES HÉRITIERS DU SILENCE</small></div><div data-loading role="status">PRÉPARATION DE L’ÉPILOGUE…</div></div>
+<button id="epilogue-close" hidden style="position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:9999;background:#14273b;color:#fff;border:1px solid #ef83bc;border-radius:9px;padding:12px 18px">RETOUR AU BILAN</button><div id="shade"><div class="panel">
   <div class="kicker">PINK WARS / ACTE V · LA DERNIÈRE VEILLE · CHAPITRE 20</div>
   <h1 id="panel-title">20 — LA DERNIÈRE VEILLE</h1>
   <p id="panel-text">Le canal est instable. GAB-1 et CAR-14 savent ce qu’il leur reste à faire.</p>
   <p class="small" id="panel-small">AEGIS · 22 objectifs · commandes physiques, sas sécurisés et quatre itinéraires secondaires. Durée cible : 30 minutes.</p>
   <div class="chars"><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a></div>
   <button id="start" class="primary">COMMENCER</button>
-  <button id="epilogue" class="primary" hidden>VOIR L’ÉPILOGUE 3D</button>
+  <button id="epilogue" class="primary" hidden>VOIR LE PREMIER MATIN</button>
   <button id="home" class="primary" hidden onclick="location.assign('./planque.html')">RETOUR À LA PLANQUE →</button>
   <a href="./niveau20.html?renderer=webgl" id="compat" style="display:inline-block;color:#c9a6ff;font-size:13px;margin-bottom:12px">Mode compatibilité WebGL (si écran noir)</a>
   <a href="./index.html" style="color:#ff8cbe;font-size:13px">RETOUR AU MENU</a><div id="status" class="small">Clavier / souris, manette, tactile ou casque WebXR · rendu WebGPU avec repli WebGL</div>
@@ -94,7 +105,7 @@ decorateShade(document.getElementById('shade'),{mission:20,characterId:new URLSe
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau20.html?character=lylu&renderer=webgl';
-import('./niveau20.js?v=m20-convergence-v2').catch(error=>{
+import('./niveau20.js?v=m20-premier-matin-v1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

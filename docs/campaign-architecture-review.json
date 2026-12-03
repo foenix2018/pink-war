@@ -247,7 +247,9 @@
         "docs/pink-wars/EPILOGUE_ENVIRONNEMENT_MOMENT_CLE_2026-12-03.md",
         "tests/m20-epilogue-weather.test.mjs",
         "docs/pink-wars/M20_SACRIFICE_MODELE_ET_SILENCE_2026-12-03.md",
-        "tests/m20-farewell.test.mjs"
+        "tests/m20-farewell.test.mjs",
+        "docs/pink-wars/M20_PREMIER_MATIN_ET_DEUX_PIXELS_2026-12-03.md",
+        "tests/m20-premier-matin.test.mjs"
       ],
       "reviewer": null
     },

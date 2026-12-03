@@ -1,5 +1,5 @@
 import {FAREWELL_LINES,QUIET_RELAYS,farewellCamera} from './m20-farewell-rules.js';
-import {dawnShot} from './m20-dawn-cradle.js';
+import {readNanoProfile} from './nano-forge.js';
 import {createAcoustics,mix as acousticMix} from './m20-acoustics.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -256,7 +256,29 @@ function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
  for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
-let epilogue=false;
+let epilogue=false,film=null,filmToken=0,filmMusic=false;const retiredFilms=[];
+function closeEpilogue(){
+ filmToken++;if(film){if(framePending)retiredFilms.push(film);else film.close();}film=null;epilogue=false;filmMusic=false;
+ document.body.classList.remove('m20-film-open');
+ setScreenMusic('paused',20);$('m20-film').hidden=true;$('epilogue-close').hidden=true;
+ if(completed())shade.style.display='grid';
+ snapCamera();
+}
+async function openEpilogue(){
+ if(!completed()||xr?.active||epilogue)return;
+ epilogue=true;const token=++filmToken;shade.style.display='none';hud.hidden=true;
+ document.body.classList.add('m20-film-open');
+ touchControls?.root?.setAttribute('hidden','');$('epilogue-close').hidden=false;
+ $('m20-film').hidden=false;
+ audioReady();setScreenMusic('paused',20);ambience?.pause?.();cityBed?.mute();comms.clear();
+ try{
+  const {createM20Film}=await import('./m20-film-controller.js');
+  if(token!==filmToken)return;
+  film=createM20Film(T,{compact:low()||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+   gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},
+   getContext:()=>enableAudio?audioCtx:null});
+ }catch(error){console.warn('Pink Wars / épilogue',error);closeEpilogue();status.textContent='Impossible de préparer l’épilogue. Tu peux réessayer.';}
+}
 function finishMission(){
  $('epilogue').hidden=!!xr?.active;if(companion?.root)companion.root.visible=false;art.markDone('s7-2',true);art.markDone('extract',true);
  cityBed?.mute();running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
@@ -494,7 +516,7 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
- if(started)setScreenMusic(running&&!mission?.inSilence&&!mission?.farewell.active&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',20,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
+ if(started)setScreenMusic((filmMusic||running&&!mission?.inSilence&&!mission?.farewell.active&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing')?'gameplay':'paused',20,undefined,{game,dialogue:!!subtitle,finale:filmMusic||['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
@@ -521,12 +543,23 @@ function animation(t,frame){
   camera.position.fromArray(shot.eye);camera.lookAt(...shot.look);
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   if(weapon)weapon.visible=false;
- }else if(epilogue){const p=L.MACHINES[1],f=dawnShot(art.epilogueState?.().time||0);camera.fov=f.fov;camera.position.set(p.x+f.x,p.y+f.y,p.z+f.z);camera.lookAt(p.x,p.y+f.target,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
+ }
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
+  // Shared overlays are updated only by the active film; retire GPU resources after its last frame.
+  for(const old of retiredFilms.splice(0))old.close(!film&&!epilogue);
+  if(epilogue){
+   if(!film)return;
+   const f=film.tick(dt,innerWidth/innerHeight);filmMusic=f.music;
+   if(f.ended){closeEpilogue();return;}
+   try{const r=renderer.renderAsync?renderer.renderAsync(f.scene,f.camera):renderer.render(f.scene,f.camera);
+    if(r&&typeof r.then==='function'){framePending=true;r.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
+   catch(err){onRenderFailure(err);}
+   return;
+  }
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
@@ -594,7 +627,7 @@ async function boot(){
  }
 }
 function begin(){
- epilogue=false;presentationHidden=false;combatHud?.setVisible(true);$('epilogue-close').hidden=true;$('epilogue').hidden=true;hud.hidden=false;art.stopEpilogue?.();touchControls?.root?.removeAttribute('hidden');
+ if(epilogue)closeEpilogue();epilogue=false;presentationHidden=false;combatHud?.setVisible(true);$('epilogue-close').hidden=true;$('epilogue').hidden=true;hud.hidden=false;art.stopEpilogue?.();touchControls?.root?.removeAttribute('hidden');
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
@@ -607,15 +640,15 @@ startButton.addEventListener('click',()=>{
  if(completed()){startMission();}
  begin();
 });
-$('epilogue').addEventListener('click',()=>{if(!completed()||xr?.active)return;epilogue=true;shade.style.display='none';hud.hidden=true;touchControls?.root?.setAttribute('hidden','');$('epilogue-close').hidden=false;art.playEpilogue?.();if(weapon)weapon.visible=false;if(playerRig?.model)playerRig.model.root.visible=false;});
-$('epilogue-close').addEventListener('click',()=>{epilogue=false;art.stopEpilogue?.();$('epilogue-close').hidden=true;shade.style.display='grid';snapCamera();});
+$('epilogue').addEventListener('click',openEpilogue);
+$('epilogue-close').addEventListener('click',closeEpilogue);
 $('doc-close').addEventListener('click',()=>closeDocument());
 quality.addEventListener('change',()=>{if(!started)return;const url=new URL(location.href);url.searchParams.set('quality',quality.value);location.assign(url.href);});
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
- if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
+ if(e.code==='Escape'){e.preventDefault();if(epilogue){closeEpilogue();return;}if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
@@ -658,7 +691,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M20=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-convergence-v2',aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-premier-matin-v1',film:film?.stats(),aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
@@ -675,4 +708,4 @@ window.__PINK_M20=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){film?.close();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
