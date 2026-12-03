@@ -1,3 +1,4 @@
+import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
 import {createM06Assembly,assemblyMotion} from './m06-assembly.js';
 import {createM06FoundryDepth} from './m06-foundry-depth.js';
 import {finishM06Floors} from './m06-floor-finish.js';
@@ -366,32 +367,45 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'press': {const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
-        box(M.refractory,x1,x2,0,.65,z1,z2);
-        cylinder(M.oxidised,x,3.2,z,4.72,5.1,{segments:low?24:48,r2:4.7});
-        cylinder(M.plate,x,6.55,z,4.7,1.6,{segments:32,r2:3.65});
-        cylinder(M.oxidised,x,8.28,z,3.65,1.85,{segments:32,r2:3.3});
-        cylinder(M.dark,x,9.55,z,3.4,.58,{segments:32});
-        for(const [y,r] of [[.75,4.74],[2.4,4.76],[4.95,4.75],[5.78,4.72],[7.26,3.75],[9.16,3.38]]){const ring=new T.Mesh(new T.TorusGeometry(r,.13,6,low?32:56),M.steel);ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);add(ring);}
-        for(let k=0;k<16;k++){const q=k*TAU/16,c=Math.cos(q),s=Math.sin(q);piece(M.dark,x+c*4.55,.75,z+s*4.55,.21,4.8,.21,-q);for(const y of [1.0,2.45,4.9,5.65])piece(M.steel,x+c*4.73,y,z+s*4.73,.20,.18,.20);if(k%4===0){piece(M.dark,x+c*4.64,3.0,z+s*4.64,.34,1.8,.34);piece(M.ledMagenta,x+c*4.76,3.15,z+s*4.76,.09,1.5,.09);}}
-        for(const q of [-1,1]){const pts=[[x+q*3.5,9.0,z],[x+q*3.5,11.5,z],[x+q*5.0,11.5,z],[x+q*5.0,12.6,z-3.8]];for(let i=1;i<pts.length;i++){tube(M.steel,pts[i-1],pts[i],.53);joint(M.oxidised,pts[i],.54);const A=new T.Vector3(...pts[i-1]),B=new T.Vector3(...pts[i]),D=B.clone().sub(A).normalize();for(const t of [.2,.8]){const p=A.clone().lerp(B,t);tube(M.dark,p.clone().addScaledVector(D,-.12).toArray(),p.clone().addScaledVector(D,.12).toArray(),.64);}}}
-        // Refractory tap opening and the curved cascade. Everything below waist height lies in the trough collider.
-        box(M.dark,x-1.62,x+1.62,2.7,4.55,z+3.75,z+4.9);
-        const mouth=new T.Mesh(new T.PlaneGeometry(2.25,1.18),M.moltenHot);mouth.position.set(x,3.67,z+4.915);add(mouth);
-        for(const q of [-1,1])piece(M.plate,x+q*1.35,2.75,z+4.75,.33,1.7,.31);piece(M.refractory,x,4.4,z+4.75,3.1,.34,.43);
+        box(M.refractory,x1+.18,x2-.18,0,.42,z1+.18,z2-.18);
+        stats.castingShell=buildM06CastingShell(T,o,{M,add,box,piece,brace,low});
+        // Lined mouth and cast refractory runner: the visible liquid starts inside
+        // the opening and meets the channel below its lip.
+        const mouth=new T.Mesh(new T.PlaneGeometry(2.15,1.05),M.hotFlow);mouth.position.set(x,3.54,z+3.46);add(mouth);
+        for(const q of [-1,1]){
+          const A=[x+q*.80,3.30,z+3.52],B=[x+q*.94,3.47,z+4.74];
+          brace(M.refractory,A,B,.19,.24);
+          brace(M.oxidised,[x+q*.76,3.12,z+3.71],[x+q*.82,3.22,z+4.9],.19,.17);
+          brace(M.steel,[x+q*1.35,2.52,z+4.84],[x+q*1.04,3.10,z+4.59],.19,.19);
+        }
+        quad(M.moltenHot,[x-.75,3.587,z+4.681],[1.50,0,0],[0,-.045,-1.16]);
         const positions=[],uvs=[],indices=[],rows=24,cols=12;
-        for(let i=0;i<=rows;i++){const t=i/rows;for(let k=0;k<=cols;k++){const u=k/cols-.5;positions.push(x+u*(1.25+.8*t),3.45-2.9*t*t,z+4.92+1.1*t+.45*t*t);uvs.push(k/cols,t*1.8);}}
+        for(let i=0;i<=rows;i++){const t=i/rows;for(let k=0;k<=cols;k++){const [u,y,v]=m06HotMetalVertex(t,k/cols*2-1);positions.push(x+u,y,z+v);uvs.push(k/cols,t*1.8);}}
         for(let i=0;i<rows;i++)for(let k=0;k<cols;k++){const b=i*(cols+1)+k;indices.push(b,b+cols+1,b+1,b+1,b+cols+1,b+cols+2);}
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();const cascade=new T.Mesh(g,M.hotFlow);add(cascade);
-        const glowPlane=new T.Mesh(new T.PlaneGeometry(5,5),additive(0xff6a16,.28));glowPlane.position.set(x,2.3,z+4.97);add(glowPlane);
+        const glowPlane=new T.Mesh(new T.PlaneGeometry(4.6,4.1),additive(0xff6a16,.28,hotTex));glowPlane.position.set(x,2.17,z+5.25);add(glowPlane);
         const light=new T.PointLight(0xff781e,160,32,1.5);light.position.set(x,2.8,z+6);add(light);
         Object.assign(forge,{mouth,glowPlane,light,cascade,hotTex});break;
       }
       case 'molten-trough': {
-        box(M.refractory,x1,x2,0,.44,z1,z2);
-        for(const q of [-1,1]){piece(M.oxidised,o.x+q*(o.hx-.22),.44,o.z,.36,.64,d);for(let z=z1+.6;z<z2;z+=2){piece(M.steel,o.x+q*(o.hx-.20),.75,z,.39,.29,.28);}}
-        const channel=new T.Mesh(new T.PlaneGeometry(w-.78,d-.1),M.hotFlow);channel.rotation.x=-Math.PI/2;channel.position.set(o.x,.49,o.z);add(channel);
-        piece(M.refractory,o.x,.44,z2-.14,w,.61,.28);
-        for(const q of [-1,1]){const xx=o.x+q*(o.hx-.06);for(let z=z1+.3;z<z2;z+=2.5)piece(M.dark,xx,.83,z,.08,.29,.08);piece(M.steel,xx,1.07,o.z,.08,.08,d); }
+        box(M.refractory,x1+.07,x2-.07,0,.44,z1,z2);
+        for(const q of [-1,1]){
+          const xx=o.x+q*(o.hx-.115),zi=q>0?z2:z1,len=q>0?-d:d;
+          const xi=o.x+q*(o.hx-.29);
+          quad(M.refractory,[xx,1.00,zi],[0,0,len],[xi-xx,-.56,0]);
+          quad(M.oxidised,[xx,.19,zi],[0,0,len],[0,.81,0]);
+          piece(M.steel,xx,.981,o.z,.16,.09,d-.1);
+          for(let zz=z1+.52;zz<z2-.12;zz+=1.55){
+            const sx=o.x+q*(o.hx-.03);
+            brace(M.plate,[sx,.12,zz],[xx,.92,zz-.19],.13,.14);
+          }
+          // Visitor side rail is at collider height and physically bolted to the cap.
+          for(let zz=z1+.9;zz<z2-.45;zz+=2.8)piece(M.dark,xx,1.01,zz,.07,.45,.07);
+          piece(M.yellow,xx,1.416,(z1+z2)/2,.072,.062,d-1.6);
+        }
+        const channel=new T.Mesh(new T.PlaneGeometry(w-.60,d-.05),M.hotFlow);channel.rotation.x=-Math.PI/2;channel.position.set(o.x,.485,o.z);add(channel);
+        box(M.refractory,x1+.08,x2-.08,.37,1.07,z2-.34,z2);
+        piece(M.plate,o.x,.99,z2-.15,w-.19,.092,.23);
         forge.channel=channel;break;
       }
       case 'ladle': cylinder(M.soot, o.x, h / 2, o.z, o.hx, h, { r2: o.hx * 1.15 }); { const top = new T.Mesh(new T.CircleGeometry(o.hx * 1.05, 24), M.molten); top.rotation.x = -Math.PI / 2; top.position.set(o.x, h + .01, o.z); add(top); } for(let k=0;k<10;k++){const t=k*TAU/10;piece(M.oxidised,o.x+Math.cos(t)*o.hx*.93,.25,o.z+Math.sin(t)*o.hx*.93,.19,h-.45,.19);}for(const yy of [.28,h-.18]){const r=new T.Mesh(new T.TorusGeometry(o.hx*(yy>.5?1.13:1),.10,6,32),M.steel);r.rotation.x=Math.PI/2;r.position.set(o.x,yy,o.z);add(r);}piece(M.steel, o.x, h, o.z, w + .2, .3, .3); break;
@@ -509,8 +523,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const back=new T.Mesh(new T.BoxGeometry(sx,sy,sz),material);
       back.position.set(x,y,z);add(back);
     };
-    mountBack(2.42,.66,.28,-12,5.25,8.70);
-    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{w:2.22,h:.55,x:-12,y:5.25,z:8.854,yaw:0,familySector:'VESPER NORD / FOUR'});
+    mountBack(2.42,.66,.28,-12,5.32,8.89);
+    for(const x of [-12.92,-11.08])piece(M.steel,x,5.08,8.69,.13,.41,.42);
+    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{w:2.22,h:.55,x:-12,y:5.32,z:9.045,yaw:0,familySector:'VESPER NORD / FOUR'});
     signs.hazard('MÉTAL EN FUSION',{sub:'CHENAL · NE PAS FRANCHIR',picto:'phase',w:1.55,h:.36,x:-12,y:.72,z:19.008,yaw:0});
     signs.mounted(['PONT ROULANT','ACCÈS PAR LA RAMPE'],{w:1.84,h:.49,x:95.75,y:1.82,z:-8.5,yaw:-Math.PI/2,familySector:'CHAÎNE / PASSERELLE'});
     signs.advert('helix',{w:3.3,h:1.21,x:95.775,y:7.8,z:20,yaw:-Math.PI/2,holo:false});
@@ -587,6 +602,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-foundry-v2',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-casting-shell-v3',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
