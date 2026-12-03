@@ -2,7 +2,7 @@
 // No external viewer, iframe, downloaded GLB or surrogate armour: the meshes
 // are the same Shadow Unit soldiers installed by level2-player.js.
 import {ARMOR_STAGES} from './armor-progression.js';
-export const NANO_ARMOR_TIERS=Object.freeze(ARMOR_STAGES.map(s=>Object.freeze({tier:s.level,gameLevel:s.level,name:s.name,material:s.level===5?'Carbonatium + Kevlar + céramique':s.name,planLevel:s.chapter,cost:s.cost})));
+export const NANO_ARMOR_TIERS=Object.freeze(ARMOR_STAGES.map(s=>Object.freeze({tier:s.level,gameLevel:s.level,name:s.name,material:s.level===6?'Carbone ultime segmenté + Kevlar + céramique':s.level===5?'Carbonatium + Kevlar + céramique':s.name,planLevel:s.chapter,cost:s.cost})));
 
 const clamp01=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x);};
@@ -187,7 +187,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
     rig.model.root.visible=false;
     // Await the actual Blender cloak, tactical belt and slung rifle: they must
     // not flash into the room partway through the formation animation.
-    await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready]);
+    await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready,rig.model.shadowUnit?.helmet?.ready]);
     if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./rlh-firefighter.js');c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);}
     rig.model.animate(0,false,0,0,0,0,{ground:()=>0,airborne:false,crouched:false});
     rig.model.root.traverse(o=>o.layers.enable(hero==='ghju'?28:29));
@@ -203,7 +203,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
 
  async function prepare(hero,tier){
   const c=cells.get(hero);if(!c)return false;
-  tier=Math.max(1,Math.min(5,Math.floor(Number(tier)||1)));const request=(c.request||0)+1;c.request=request;
+  tier=Math.max(1,Math.min(NANO_ARMOR_TIERS.length,Math.floor(Number(tier)||1)));const request=(c.request||0)+1;c.request=request;
   c.tier=tier;c.age=0;c.phase='loading';c.targetDoor=0;
   onStatus();
   try{
@@ -211,7 +211,10 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
    if(request!==c.request)return false;
    // Restore the old parts before applying the new stage's visibility.
    restoreArmorParts(c);
-   c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);c.pose?.();
+   c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
+   // Tenue 6 : the carbon plates are downloaded on demand; the formation needs them in place before collecting the parts.
+   if(tier>=6){await c.rig.model.shadowUnit?.ultimate?.ready;if(request!==c.request)return false;}
+   c.pose?.();
    alignModelOnDeck(c);applyMaterialProgression(c);collectArmor(c);
    c.rig.model.root.visible=false;c.phase='idle';
    return true;

@@ -315,7 +315,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
 function showOutfitLevel(level) {
   previewLevel=level;const equipment=equipmentForCharacter(level,character.id),current=game.equipment.level;
   $('outfit-title').textContent=equipment.name+'.';$('outfit-description').textContent=equipment.description;
-  $('outfit-count').textContent=`${String(level).padStart(2,'0')} / 5`;
+  $('outfit-count').textContent=`${String(level).padStart(2,'0')} / ${EQUIPMENT.length}`;
   $('outfit-status').textContent=level===current?'TENUE ACTUELLE':level>(game.nano?.profile.suitStage||1)?`PLAN NIVEAU ${equipment.chapter} · ${equipment.cost} NP`:'TENUE FABRIQUÉE';
   for(const button of $('outfit-levels').children){const selected=Number(button.dataset.level)===level;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));}
 }

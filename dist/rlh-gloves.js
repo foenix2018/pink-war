@@ -296,7 +296,7 @@ function armorShell(S,{y0,y1,t0,t1,off=.006,depth=.004,nt=4,ny=3,chamfer=.35,sx=
  const uv=[];for(let i=0;i<pos.length;i+=3)uv.push(pos[i]*40,pos[i+1]*40);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  g.computeVertexNormals();return g;
 }
-// Outfit tiers carried by a glove part: visible from `min` to `max` (outfit stages 1–5).
+// Outfit tiers carried by a glove part: visible from `min` to `max` (outfit stages 1–6).
 const tier=(mesh,min=1,max=10)=>{mesh.userData.minLevel=min;mesh.userData.maxLevel=max;return mesh;};
 
 /* =======================================================================
@@ -722,7 +722,9 @@ export const GLOVE_FINISHES=Object.freeze([
   {plate:0xe6e7e9,edge:0x333b46,metalness:.14,roughness:.52,accent:1},
   {plate:0x929ca8,edge:0x414a56,metalness:.82,roughness:.29,accent:.82},
   {plate:0x343d48,edge:0x222832,metalness:.58,roughness:.38,accent:.54},
-  {plate:0xdadde2,edge:0x262c35,metalness:.20,roughness:.44,accent:1.2}
+  {plate:0xdadde2,edge:0x262c35,metalness:.20,roughness:.44,accent:1.2},
+  // Ultimate Carbon (tenue 6) : carbone sergé sombre et usé de l'illustration Shadow Unit, liserés vifs.
+  {plate:0x30343b,edge:0x0e1014,metalness:.52,roughness:.32,accent:1.15}
 ].map(Object.freeze));
 const STAGE_KEYS=['hardPlate','hardEdge','hardAccent','ceramique','reflect','matelasse','carbone','hiVis','metal'];
 function applyStageFinish(M,stage,identity){
@@ -730,14 +732,14 @@ function applyStageFinish(M,stage,identity){
   for(const key of ['hardPlate','ceramique','reflect','matelasse']){
     const m=M[key];m.color.setHex(f.plate);m.metalness=f.metalness;m.roughness=f.roughness;
   }
-  const micro=sourceTextures().armorMicro[stage===4?2:stage===3?1:0];
-  Object.assign(M.hardPlate,micro);M.hardPlate.normalScale.setScalar(stage===4?.65:stage===5?.48:.38);M.hardPlate.needsUpdate=true;
+  const micro=sourceTextures().armorMicro[stage===4||stage===6?2:stage===3?1:0];
+  Object.assign(M.hardPlate,micro);M.hardPlate.normalScale.setScalar(stage===4?.65:stage===6?.8:stage===5?.48:.38);M.hardPlate.needsUpdate=true;
   for(const key of ['hardEdge','carbone','metal'])M[key].color.setHex(f.edge);
   M.metal.color.setHex(stage<=3?0x717984:0x56606c);M.metal.roughness=.42;
   for(const key of ['hardAccent','hiVis']){M[key].color.copy(accent);M[key].emissive.copy(accent).multiplyScalar(.10);}
 }
 function stageMaterials(set,gloves,level){
-  const stage=Math.max(1,Math.min(5,level));
+  const stage=Math.max(1,Math.min(GLOVE_FINISHES.length,level));
   if(!set.stages.has(stage)){
     const M={...set.materials};
     for(const key of STAGE_KEYS)M[key]=M[key].clone();
@@ -823,7 +825,7 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
   const rig=controlRig(root);let disposed=false,level=1,side=mirror?'G':'D',appliedLevel=0;
   Object.assign(group.userData,{source:'RLH V40',armor:'AEGIS-II',arm:sleeve&&arm,skeleton,rig,parts:meshes,materials:set.materials,
     setSide(next){if(next===side||!set.labels[next])return;side=next;for(const {mesh,part} of meshes)if(part.key==='label')mesh.material=set.labels[side];},
-    get finishStage(){return Math.min(5,level);},
+    get finishStage(){return Math.min(GLOVE_FINISHES.length,level);},
     setLevel(n){level=Math.max(1,Math.min(10,Math.floor(n||1)));if(appliedLevel===level)return;appliedLevel=level;
       const finish=stageMaterials(set,gloves,level);group.userData.materials=finish;
       for(const {mesh,part} of meshes){mesh.visible=part.level<=level&&level<=(part.max||10);if(part.key!=='label')mesh.material=finish[part.key];}

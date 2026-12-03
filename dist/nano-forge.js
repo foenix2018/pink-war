@@ -1,10 +1,10 @@
-import {ARMOR_STAGES,suitStage,suitCapabilities} from './armor-progression.js';
+import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
 import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
 
 export const NANO_STORAGE_PREFIX='pink-wars-nanoforge-v1-';
 export const NANO_BLUEPRINTS=Object.freeze([
- ...ARMOR_STAGES.slice(1).map(s=>({id:'tenue-'+s.level,level:s.chapter,name:'Plan de tenue · '+s.name,source:({2:'Dispensaire · maintenance',3:'Ligne 9 · atelier',4:'Jardins · archives Biotech',5:'Chapitre 15 · laboratoire de blindage'})[s.level],suit:s.level,cost:s.cost,story:s.addition})),
+ ...ARMOR_STAGES.slice(1).map(s=>({id:'tenue-'+s.level,level:s.chapter,name:'Plan de tenue · '+s.name,source:({2:'Dispensaire · maintenance',3:'Ligne 9 · atelier',4:'Jardins · archives Biotech',5:'Chapitre 15 · laboratoire de blindage',6:'Chapitre 17 · forge Shadow Unit'})[s.level],suit:s.level,cost:s.cost,story:s.addition})),
  {id:'matrice',level:1,name:'Matrice de manipulation nanométrique',source:'Archives du laboratoire',story:'Les nanites d’ORDRE peuvent réassembler notre matériel. Récupère-les sur les machines détruites.'},
  {id:'nexus',level:1,name:'Plan NEXUS V9',source:'Atelier de maintenance',weapon:1,cost:90},
  {id:'capaciteur',level:2,name:'Condensateur de bouclier',source:'Dispensaire · maintenance',story:'Une matrice médicale pour densifier le bouclier sans alourdir l’armure.'},
@@ -44,7 +44,7 @@ export const nanoCompanion=hero=>hero==='lylu'?'Cara · CAR-14':'Gaby · GAB-1';
 export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},fabricatedModules:[],suitModules:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
 export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
- let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,5)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
+ let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,MAX_SUIT_STAGE)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
  p.balance=integer(value.balance);p.totalCollected=integer(value.totalCollected);p.revision=integer(value.revision);
  p.discovered=NANO_BLUEPRINTS.filter(b=>value.discovered?.includes(b.id)).map(b=>b.id);
  p.crafted=NANO_BLUEPRINTS.filter(b=>Number.isInteger(b.weapon)&&value.crafted?.includes(b.weapon)&&p.discovered.includes(b.id)).map(b=>b.weapon);
@@ -102,7 +102,7 @@ export function discoverNanoBlueprint(game,id){
 }
 export function nanoRecipes(game){
  const n=game.nano;if(!n)return[];const p=n.profile,w=game.weaponIndex,alive=game.state==='playing'&&game.player.hp>0;
- const outfits=ARMOR_STAGES.slice(1).map(s=>{const known=p.discovered.includes('tenue-'+s.level),owned=p.suitStage>=s.level;const reason=owned?'Tenue fabriquée':!known?'Plan à découvrir · niveau '+s.chapter:p.suitStage!==s.level-1?'Fabriquer d’abord le stade '+(s.level-1):!game.inHideout?'Assemblage à l’atelier de la planque':p.balance<s.cost?'Nanoparticules insuffisantes':'';return{id:'suit:'+s.level,blueprint:'tenue-'+s.level,name:'Tenue '+s.level+' / 5 · '+s.name,detail:s.addition,level:s.chapter,cost:s.cost,known,rank:owned?1:0,max:1,reason,enabled:alive&&known&&!owned&&p.suitStage===s.level-1&&!!game.inHideout&&p.balance>=s.cost};});
+ const outfits=ARMOR_STAGES.slice(1).map(s=>{const known=p.discovered.includes('tenue-'+s.level),owned=p.suitStage>=s.level;const reason=owned?'Tenue fabriquée':!known?'Plan à découvrir · niveau '+s.chapter:p.suitStage!==s.level-1?'Fabriquer d’abord le stade '+(s.level-1):!game.inHideout?'Assemblage à l’atelier de la planque':p.balance<s.cost?'Nanoparticules insuffisantes':'';return{id:'suit:'+s.level,blueprint:'tenue-'+s.level,name:'Tenue '+s.level+' / '+ARMOR_STAGES.length+' · '+s.name,detail:s.addition,level:s.chapter,cost:s.cost,known,rank:owned?1:0,max:1,reason,enabled:alive&&known&&!owned&&p.suitStage===s.level-1&&!!game.inHideout&&p.balance>=s.cost};});
  const weapons=NANO_BLUEPRINTS.filter(b=>Number.isInteger(b.weapon)).map(b=>{
   const owned=game.ownedWeapons.has(b.weapon),known=p.discovered.includes(b.id),allowed=game.isWeaponAvailable(b.weapon);
   return{id:'create:'+b.id,name:'Fabriquer '+(game.nanoWeapons?.[b.weapon]?.name||b.name.replace('Plan ','')),detail:'Assemblage par '+nanoCompanion(n.hero)+'. Arme ajoutée à l’inventaire.',blueprint:b.id,known,level:b.level,cost:b.cost,rank:owned?1:0,max:1,reason:!known?'Plan à découvrir · niveau '+b.level:!allowed?'Disponible au niveau '+b.level:owned?'Déjà dans l’inventaire':p.balance<b.cost?'Nanoparticules insuffisantes':'',enabled:alive&&known&&allowed&&!owned&&p.balance>=b.cost};
@@ -261,7 +261,7 @@ export function nanoSnapshot(game){
 function applySuitMobility(game){
  const activeStage=game.inHideout&&game.refugeSuitWorn===false?1:game.suitStage;
  const {doubleJump,jetpack}=suitCapabilities(activeStage);
- Object.assign(game.player,{doubleJumpEnabled:doubleJump,jetpackEnabled:jetpack});
+ Object.assign(game.player,{doubleJumpEnabled:doubleJump,jetpackEnabled:jetpack,jetpackDuration:ARMOR_STAGES[suitStage(activeStage)-1]?.jetpackDuration||0});
  if(!jetpack){game.player.jetpackArmed=false;game.player.jetpackActive=false;}
 }
 export function setRefugeSuitWorn(game,worn){

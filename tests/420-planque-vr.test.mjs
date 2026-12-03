@@ -55,11 +55,11 @@ test('stations VR : armes, tenues, missions, archives et repos suivent les règl
   assert.equal(w.buttons[0].active,true);assert.equal(w.buttons[0].disabled,false);assert.equal(w.buttons[1].disabled,true,'hors inventaire');
   assert.ok(w.buttons.every(button=>!button.label.startsWith('VX-9')));
   w.buttons[0].onSelect();assert.deepEqual(c.calls,[['weapon',1]]);
-  c=ctxFor();const o=stationMenu('outfits',c);assert.equal(o.buttons.length,5);
+  c=ctxFor();const o=stationMenu('outfits',c);assert.equal(o.buttons.length,6,'six tenues, dont Ultimate Carbon');
   assert.equal(o.buttons[1].active,true,'tenue 2 portée');assert.equal(o.buttons[1].disabled,true);assert.match(o.buttons[1].sub,/PORTÉE/);
   assert.equal(o.buttons[0].disabled,false);o.buttons[0].onSelect();assert.deepEqual(c.calls.pop(),['equip',1],'tenue possédée : équiper');
   assert.equal(o.buttons[2].disabled,false);assert.match(o.buttons[2].sub,/Fabriquer · /);o.buttons[2].onSelect();assert.deepEqual(c.calls.pop(),['fabricate',3]);
-  assert.equal(o.buttons[3].disabled,true);assert.match(o.buttons[3].sub,/stade 3/);assert.equal(o.buttons[4].disabled,true);assert.match(o.buttons[4].sub,/Plan/);
+  assert.equal(o.buttons[3].disabled,true);assert.match(o.buttons[3].sub,/stade 3/);assert.equal(o.buttons[4].disabled,true);assert.match(o.buttons[4].sub,/Plan/);assert.equal(o.buttons[5].disabled,true);assert.match(o.buttons[5].label+' '+o.buttons[5].sub,/Ultimate Carbon[\s\S]*Plan/);
   assert.equal(stationMenu('workshop',ctxFor()).title,'Tenues');
   c=ctxFor();const m=stationMenu('mission',c);
   assert.match(m.buttons[0].label,/PARTIR · Trois/);assert.equal(m.buttons.length,4,'le suivant puis les autres chapitres');

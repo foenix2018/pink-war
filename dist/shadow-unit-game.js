@@ -7,6 +7,7 @@ import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js';
+import {attachUltimateCarbon} from './hero-ultimate-carbon.js';
 
 export function applyShadowMaterials(kit,profile){
   // Keep both teams' glow/accent colors while replacing the pale AÉGIS shell
@@ -23,7 +24,7 @@ export function applyShadowMaterials(kit,profile){
   }
 }
 
-export function installShadowUnit(model,profile){
+export function installShadowUnit(model,profile,{ultimateLoad}={}){
   if(model.shadowUnit)return model.shadowUnit;
   const armour=attachShadowConcept(model,profile);
   const cape=addCapeToOriginalSoldier(model,profile);
@@ -37,7 +38,10 @@ export function installShadowUnit(model,profile){
   const outfits=installOutfitStages(model,profile,{armour,gear});
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
   const helmet=attachHeroHelmet(model,profile,{armour,outfits});
-  const stageLevel=model.setLevel;model.setLevel=n=>{stageLevel(n);helmet.sync(n);};
+  // Tenue 6 : plaques Ultimate Carbon (Blender), visibles seulement quand elles sont chargées et la tenue portée.
+  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),onReady:()=>outfits.refreshUltimate()});
+  outfits.setUltimateOverride(()=>ultimate.visible);
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);if(was!==ultimate.visible)outfits.refreshUltimate();};
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.
@@ -58,10 +62,10 @@ export function installShadowUnit(model,profile){
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    helmet.dispose();outfits.dispose();armour.dispose();
+    ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,armour,cape,tabard,gear,figure,suit,profile:profile.id};
+  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,profile:profile.id};
   return model.shadowUnit;
 }

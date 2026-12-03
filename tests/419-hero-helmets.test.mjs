@@ -16,8 +16,8 @@ const createHero=profile=>{
   return createSoldier(kit,()=>buildGun({mats,gloves:kit.gloves,sleeve:false,makeFlash:parent=>{const o=new T.Object3D();parent.add(o);return o;}}),profile);
 };
 
-test('the two supplied helmets are the outfit 4 and 5 helmets, prepared for the game',()=>{
-  assert.deepEqual([...HELMET_STAGES],[4,5]);
+test('the two supplied helmets are the outfit 4, 5 and 6 helmets, prepared for the game',()=>{
+  assert.deepEqual([...HELMET_STAGES],[4,5,6],'stade 6 : même casque, finition Ultimate Carbon');
   assert.deepEqual([1,2,3,4,5,6,10].map(helmetForStage),[false,false,false,true,true,true,true]);
   const ghju=parseHelmetGLB(buffer(HERO_HELMETS.ghju.file)),lylu=parseHelmetGLB(buffer(HERO_HELMETS.lylu.file));
   for(const h of [ghju,lylu]){
@@ -33,7 +33,7 @@ test('the two supplied helmets are the outfit 4 and 5 helmets, prepared for the 
 });
 
 for(const profile of CHARACTERS){
-  test(profile.id+' wears the supplied helmet on outfits 4 and 5 only, in place of the Shadow helmet',async()=>{
+  test(profile.id+' wears the supplied helmet from outfit 4, in place of the Shadow helmet',async()=>{
     const previous=globalThis.fetch;
     globalThis.fetch=async url=>{const name=new URL(url).pathname.split('/dist/').pop();return {ok:true,arrayBuffer:async()=>buffer(name)};};
     try{
@@ -49,6 +49,8 @@ for(const profile of CHARACTERS){
       model.setLevel(3);assert.equal(helmet.visible,false);assert.equal(shadowTriangles(),base,'the Shadow helmet is back on lower outfits');assert.equal(visibleHelmet(),true);
       // The helmet encloses the head of the rig.
       model.setLevel(4);model.root.updateMatrixWorld(true);
+      // Le casque seul : la queue de cheval de GHJU (tenue 6, masquée ici) n'entre pas dans ses proportions.
+      const tail=helmet.ponytail,tailParent=tail?.parent;tail?.removeFromParent();
       const box=new T.Box3().setFromObject(helmet.anchor),head=model.actor.bone('Head').getWorldPosition(new T.Vector3());
       assert.ok(box.containsPoint(head.clone().add(new T.Vector3(0,.08,0))),'head inside the helmet');
       // Proportions : mêmes dimensions que le casque Shadow remplacé, posé sur le col, pas au-dessus des épaules.
@@ -56,6 +58,7 @@ for(const profile of CHARACTERS){
       assert.ok(Math.abs((box.max.y-box.min.y)-(old.max.y-old.min.y))<.03,'same height as the former helmet');
       assert.ok(box.min.y>=old.min.y-.03&&box.min.y<=old.min.y+.03&&box.max.y<=old.max.y+.05,'base on the collar, top within 5 cm of the former top');
       const ratio=(box.max.x-box.min.x)/shoulders;assert.ok(ratio>.75&&ratio<.9,'helmet width / shoulder span '+ratio.toFixed(2));
+      if(tail)tailParent.add(tail);
       if(profile.id==='lylu'){assert.ok(helmet.visor(true));helmet.update(.6);assert.ok(helmet.visor(false));}
       model.dispose();
     }finally{globalThis.fetch=previous;}

@@ -7,11 +7,13 @@ export const JUMP_RULES=Object.freeze({ground:7.25,air:6.65,wall:7.0,wallPush:6.
 // Hold the second press to hover for up to two seconds; releasing stops the thrusters at once and they do not recharge in the air.
 export const JETPACK_RULES=Object.freeze({maxDuration:2,boostWindow:.16,brake:14,settleSpeed:.08,lowFuel:.2});
 // Fuel left, from 1 (full) to 0 (empty): drives the gauge on the pack and the sputter of the thrusters.
-export const jetpackFuel=player=>player?.jetpackArmed?Math.max(0,Math.min(1,1-(player.jetpackElapsed||0)/JETPACK_RULES.maxDuration)):0;
+// Autonomy of the worn suit (Ultimate Carbon: 3 s), 2 s by default.
+export const jetpackDuration=player=>player?.jetpackDuration>0?player.jetpackDuration:JETPACK_RULES.maxDuration;
+export const jetpackFuel=player=>player?.jetpackArmed?Math.max(0,Math.min(1,1-(player.jetpackElapsed||0)/jetpackDuration(player))):0;
 export function updateJetpack(player,dt,held){
   if(player.jetpackEnabled!==true||player.grounded||!held||!player.jetpackArmed){player.jetpackArmed=false;player.jetpackActive=false;return false;}
   player.jetpackElapsed=(player.jetpackElapsed||0)+Math.max(0,dt);
-  if(player.jetpackElapsed>=JETPACK_RULES.maxDuration){player.jetpackArmed=false;player.jetpackActive=false;return false;}
+  if(player.jetpackElapsed>=jetpackDuration(player)){player.jetpackArmed=false;player.jetpackActive=false;return false;}
   player.jetpackActive=true;
   if(player.jetpackElapsed>JETPACK_RULES.boostWindow){
     const alpha=1-Math.exp(-JETPACK_RULES.brake*dt);

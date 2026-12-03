@@ -18,6 +18,7 @@ import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire}
 import {individualCombatOrder} from './enemy-brain.js';
 import {specialistCombatOrder,specialistVisualRelay} from './enemy-specialists.js';
 import { equipmentForLevel } from './equipment.js';
+import { waveSuitStage } from './armor-progression.js';
 import { PLATFORMS, STAIRS, LIFTS, BRIDGES, BRIDGE_APPROACHES, insideSurface, traversalSurfaces, liftHeightAt } from './world-layout.js';
 import { PROBE, updateProbe } from './aerial-probes.js';
 import {PROBE_ROTORS,probeRotorAt,probeRotorIndex,probeRotorMaxHp,damageProbeRotor} from './probe-damage.js';
@@ -408,7 +409,7 @@ export class ArenaGame {
     entity.onLift=null;
     if(entity.grounded)for(const l of this.lifts)if(insideSurface(entity.x,entity.z,l) && Math.abs(entity.elevation-liftHeightAt(l,this.time))<.025){entity.onLift=l.id;break;}
   }
-  get equipment() { const e=equipmentForLevel(this.suitStage||this.hideoutArmorLevel||this.wave);if(this.nano)e.unlocked=equipmentForLevel(this.nano.profile.suitStage).unlocked;return e; }
+  get equipment() { const e=equipmentForLevel(this.suitStage||this.hideoutArmorLevel||waveSuitStage(this.wave));if(this.nano)e.unlocked=equipmentForLevel(this.nano.profile.suitStage).unlocked;return e; }
   toggleGrapple(aim){return toggleGrapple(this,aim);}
   releaseGrapple(options){return releaseGrapple(this,options);}
   isWeaponAvailable(index){
