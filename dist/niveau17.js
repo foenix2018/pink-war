@@ -43,6 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js';
+import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=m17-fret-v1';
 import {createM17Mission} from './m17-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
@@ -123,7 +124,18 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+let uprisingLine=null;
+function say(id){if(id==='s2-2'){subtitles.length=0;subtitle=null;comms.clear();return;}for(const line of linesFor(id,characterId))subtitles.push(line);}
+function renderUprisingSubtitle(){
+ const line=uprisingAt({hold:mission?.hold}).beat;
+ if(line===uprisingLine)return;
+ uprisingLine=line;comms.clear();subtitle=null;
+ if(line){
+  const who={'GAB-1':'gaby','CAR-14':'cara','VOSS':'voss'}[line.who],color=who==='gaby'?'#ff8fc1':who==='cara'?'#84d1ff':'#e9edd6';
+  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:line.who,color}};
+  drawSubtitle(subtitle);
+ }
+}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
@@ -464,12 +476,12 @@ function animation(t,frame){
   console.error('M17 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
- if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
+ if(started){renderUprisingSubtitle();updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M17 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,paused?0:dt,eye,game?.player,{stageId:mission?.stageId,hold:mission?.hold,time:game?.time});}catch(error){console.warn('M17 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
