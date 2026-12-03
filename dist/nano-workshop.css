@@ -1,0 +1,108 @@
+#panel.workshop-panel {
+ inset:0; width:100%; height:100%; max-width:none; max-height:none; padding:0;
+ overflow:hidden; border:0; border-radius:0; background:transparent; box-shadow:none;
+ --workshop-edge:clamp(12px,2.4vw,34px);
+}
+#panel.workshop-panel::backdrop{background:#01051038}
+#panel.workshop-panel>header{
+ position:absolute; inset:0 0 auto; margin:0; padding:max(10px,env(safe-area-inset-top)) var(--workshop-edge) 14px;
+ background:linear-gradient(#09111ce8,#09111c00); align-items:center;
+}
+#panel.workshop-panel #panel-title{margin:1px 0 0;font-size:clamp(19px,2.5vw,30px)}
+#panel.workshop-panel #panel-content{height:100%}
+body:has(#panel.workshop-panel[open]) :is(#refuge-hud,#notice,#control-hint){visibility:hidden}
+.nano-workshop {
+ height:100%; padding:calc(max(10px,env(safe-area-inset-top)) + 60px) var(--workshop-edge) max(12px,env(safe-area-inset-bottom));
+ display:grid; grid-template-rows:auto minmax(0,1fr); gap:12px;
+}
+.nano-toolbar{
+ display:flex; align-items:center; gap:12px; width:max-content; max-width:100%; min-height:48px;
+ padding:5px 9px; border:1px solid #7395ac70; border-radius:8px; background:#0c1724ed;
+}
+.nano-modes{display:flex; gap:3px}
+.nano-modes button{padding:6px 11px; min-height:40px; font-size:12px}
+.nano-modes [aria-pressed=true]{color:#fff1f8; border-color:var(--accent); background:#47263e}
+.nano-target{display:grid;gap:3px;min-width:0}
+.nano-target span,.nano-console-head span{display:block;color:#bed3dd;font-size:10px}
+.nano-target select{
+ width:100%; min-width:0; min-height:26px; padding:2px 5px; border:1px solid #7998b170;
+ border-radius:5px; color:#f1f8ff; background:#172b3b; font-size:13px;
+}
+.nano-console-head{display:flex; align-items:center; gap:6px; flex:none}
+.nano-console-head output{display:block;color:#9eeddf;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.nano-reserve{
+ position:relative; flex:none; width:16px; height:29px; overflow:hidden;
+ border:1px solid #8cc4d5; border-block-width:3px; border-radius:4px;
+ background:repeating-linear-gradient(0deg,#a3d8f529 0 1px,transparent 1px 5px),#102a3c;
+}
+.nano-reserve i{
+ position:absolute; inset:auto 2px 1px; height:calc(var(--nano-amount,0) * 100%); max-height:calc(100% - 2px);
+ background:linear-gradient(180deg,#a0f9e5,#286b8d); box-shadow:0 0 9px #67d9f9a0; transition:height .25s ease;
+}
+.nano-workshop-layout{display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,29vw); min-height:0; gap:12px}
+.nano-stage{position:relative;min-height:0;min-width:0}
+.nano-pin-layer{position:absolute;inset:0}
+.nano-stage:not([data-projected]) .nano-pin-layer{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap}
+.nano-stage[data-projected] .nano-pin{position:absolute;width:0;height:0;color:#a5d0df}
+.nano-pin button{
+ min-height:44px; padding:4px 12px; font-size:12px; font-weight:750;
+ background:#0c1926ee; border-color:#9cc9d2a3; box-shadow:0 2px 12px #06091188;
+}
+.nano-stage[data-projected] .nano-pin button{position:absolute;left:var(--pin-x);top:var(--pin-y);transform:translate(-50%,-50%)}
+.nano-pin:has([aria-pressed=true]){color:var(--accent);z-index:1}
+.nano-pin [aria-pressed=true]{border-color:var(--accent);background:#4c203bea;color:#fff4fb}
+.nano-stage[data-projected] :is(.nano-pin-point,.nano-pin-leader){position:absolute;background:currentColor;pointer-events:none}
+.nano-pin-point{width:9px;height:9px;left:-4px;top:-4px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.nano-pin-leader{top:0;left:0;height:1px;width:var(--pin-length);transform-origin:left center;transform:rotate(var(--pin-angle))}
+#panel .nano-stage-note{
+ position:absolute; inset:auto 8px 6px; margin:0; color:#fff2fa;
+ text-align:center; text-shadow:0 2px 6px #000; pointer-events:none;
+}
+.nano-drawer{
+ min-height:0; min-width:0; display:flex; flex-direction:column; gap:7px; overflow:auto; padding:12px;
+ background:linear-gradient(155deg,#172c3bef,#091421f7); border:1px solid #7ab7c77a; border-radius:12px;
+ box-shadow:0 8px 45px #03081670;
+}
+.nano-drawer h3{font-size:18px;margin:0;color:#e8f3ff}
+.nano-blueprint{overflow:hidden;flex:none;border:1px solid #67bbcf55;border-radius:7px;background:#0b1c2a}
+.nano-blueprint canvas{display:block;width:100%;aspect-ratio:11 / 5;max-height:138px;object-fit:contain;background:#0a2234}
+.nano-blueprint-copy{padding:5px 8px 6px}
+.nano-blueprint-copy strong{display:block;margin-block-end:3px;color:#e8f3ff;font-size:12px}
+#panel .nano-blueprint p,#panel .nano-result{margin:0;font-size:11px;line-height:1.4}
+#panel [data-nano-plan]{color:#9de0e7}
+.nano-fit{min-height:44px;flex:none;background:linear-gradient(110deg,#69405f,#254357);border-color:var(--accent);font-weight:750;font-size:12px}
+#panel .nano-result{color:#a6e2ce}
+.nano-result:empty{display:none}
+.nano-inventory{min-height:0;flex:1 0 60px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#54758a #101b28}
+.nano-options{display:grid;gap:4px;align-content:start}
+.nano-options button{
+ display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:4px 7px;text-align:left;
+ background:#172738;border-color:#6b95ad70;
+}
+.nano-options [aria-pressed=true]{background:#352940;border-color:var(--accent)}
+.nano-options i{display:grid;place-items:center;flex:none;width:26px;height:26px;color:#92bece;background:#0a1726;border-radius:4px;font:16px system-ui}
+.nano-options strong,.nano-options small{display:block;font-size:12px}
+.nano-options small{font-size:10px;color:#b5ccda}
+.nano-recipes-extra summary{min-height:44px;padding:12px 0;font-size:13px;cursor:pointer;color:#c5d6e4}
+@media (max-width:650px) and (orientation:portrait){
+ .nano-workshop{gap:6px}
+ .nano-toolbar{width:100%;gap:6px;padding:3px 6px}
+ .nano-modes button{padding-inline:8px}
+ .nano-target{flex:1}
+ .nano-target select{font-size:16px}
+ .nano-workshop-layout{grid-template-columns:1fr;grid-template-rows:minmax(145px,36dvh) minmax(0,1fr);gap:5px}
+ .nano-drawer{padding:8px;gap:5px}
+ .nano-drawer h3{font-size:15px}
+ .nano-blueprint{display:flex;align-items:center}
+ .nano-blueprint canvas{width:40%;max-height:76px}
+ .nano-blueprint-copy{flex:1}
+ .nano-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-height:480px) and (orientation:landscape){
+ .nano-workshop{padding-top:58px;gap:4px}
+ .nano-toolbar{min-height:40px;padding-block:2px}
+ .nano-drawer{padding:7px;gap:4px}
+ .nano-blueprint{display:flex;align-items:center}
+ .nano-blueprint canvas{width:37%;max-height:62px}
+}
+@media(prefers-reduced-motion:reduce){.nano-reserve i{transition:none}}

@@ -10,6 +10,7 @@ import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=quartier-1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=quartier-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js';
+import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
  const [meshResponse,materialResponse,layoutResponse]=await Promise.all(['planque.pwm.gz','materials.json','layout.json'].map(f=>fetch(new URL('./assets/hideout/'+f,import.meta.url))));
@@ -50,23 +51,24 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const bathroom=createHideoutBathroom(T,materials,{low});root.add(bathroom.root);
  const district=createHideoutDistrictArt(T,{low,facadeZ:11.9});root.add(district.root);
  const street=createStreetDressing(T,{low});root.add(street.root);
+ const workshop=createNanoWorkshopArt(T,{low});root.add(workshop.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
  const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js'),import('./hideout-city.js'),import('./hideout-doors.js')]);
  const [showcase,city]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),createHideoutCity(materials,{low})]);root.add(showcase.root,city.backdrop);
  const doors=createHideoutDoors(layout,materials);root.add(doors.root);materials.get('Panorama Vesper').map=city.texture;materials.get('Panorama Vesper').needsUpdate=true;
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
- const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,bathroom.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
+ const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,workshop.root,bathroom.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
  let interior=false,showApartment=true;
  function syncVisibility(){
   for(const mesh of apartment)mesh.visible=showApartment&&(!mesh.userData.interior||interior);
   for(const group of upstairs)group.visible=showApartment;
  }
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,triangles:parsed.triangles,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   city.backdrop.visible=!player;
-  if(!player||player.z<14)extras?.update(t);domestic.update(player);bathroom.update(player);district.update(t,player);street.update(player);refuge.update(t,player);
- },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,apartment:domestic.snapshot(),aegis:{...aegis.snapshot(),removedSideFaces},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{...bathroom.snapshot(),replacement:bathroomReplacement},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,doorColliders:doors.colliders,updateDoors:doors.update,doors:doors.snapshot,openDoor:doors.open,city:city.snapshot,exteriorSky:city.exteriorSky,renderExterior(renderer,camera,t){if(camera.position.z<22&&camera.position.y>-1)return city.render(renderer,camera,t);},windowTarget:city.target,surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){root.removeFromParent();city.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();bathroom.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+  if(!player||player.z<14)extras?.update(t);if(!player||player.x>4&&player.z<5&&player.z>-7)workshop.update(t);domestic.update(player);bathroom.update(player);district.update(t,player);street.update(player);refuge.update(t,player);
+ },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,apartment:domestic.snapshot(),aegis:{...aegis.snapshot(),removedSideFaces},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{...bathroom.snapshot(),replacement:bathroomReplacement},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,doors:doors.snapshot,openDoor:doors.open,city:city.snapshot,exteriorSky:city.exteriorSky,renderExterior(renderer,camera,t){if(camera.position.z<22&&camera.position.y>-1)return city.render(renderer,camera,t);},windowTarget:city.target,surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){root.removeFromParent();city.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();workshop.dispose();bathroom.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where

@@ -1,6 +1,6 @@
 import {ARMOR_STAGES,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
-import {WEAPON_PARTS,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
+import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
 
 export const NANO_STORAGE_PREFIX='pink-wars-nanoforge-v1-';
 export const NANO_BLUEPRINTS=Object.freeze([
@@ -17,7 +17,12 @@ export const NANO_BLUEPRINTS=Object.freeze([
  {id:'nova',level:5,name:'Plan NOVA',source:'Ligne 9 · relais des Halles',weapon:4,cost:360},
  {id:'blindage',level:6,name:'Tissage d’armure nanocomposite',source:'Fonderie · commande de coulée',story:'Les nanites renforcent les joints de l’armure pour réduire les dégâts à la santé.'},
  {id:'spectral',level:7,name:'Filtre de récupération spectral',source:'Forêt · relais oublié',story:'Un protocole de séparation qui extrait davantage de nanites des carcasses.'},
- {id:'iem',level:10,name:'Plan VOLTIS IEM',source:'Archives électromagnétiques',weapon:9,cost:420}
+ {id:'iem',level:10,name:'Plan VOLTIS IEM',source:'Archives électromagnétiques',weapon:9,cost:420},
+ {id:'emetteurs',level:1,name:'Plans des émetteurs',source:'Atelier de maintenance de Vesper'},
+ {id:'canons',level:2,name:'Plans des chambres de flux',source:'Dispensaire · maintenance'},
+ {id:'modules-tenue',level:2,name:'Plans biomécaniques AEGIS',source:'Dispensaire · maintenance'},
+ {id:'usinage-nano',level:6,name:'Plans d’usinage composite',source:'Fonderie · commande de coulée'},
+ {id:'assemblage-fin',level:10,name:'Plans d’assemblage de précision',source:'Archives électromagnétiques'}
 ].map(b=>Object.freeze(b)));
 export const NANO_RECIPES=Object.freeze([
  {id:'impact',blueprint:'matrice',name:'Densification de l’arme',detail:'+10 % de dégâts par rang, sur l’arme choisie.',weapon:true,max:3,cost:60},
@@ -36,7 +41,7 @@ const SITE={
 };
 const integer=(v,max=1e8)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
 export const nanoCompanion=hero=>hero==='lylu'?'Cara · CAR-14':'Gaby · GAB-1';
-export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
+export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},fabricatedModules:[],suitModules:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
 export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
  let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,5)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
@@ -45,9 +50,24 @@ export function normaliseNanoProfile(value){
  p.crafted=NANO_BLUEPRINTS.filter(b=>Number.isInteger(b.weapon)&&value.crafted?.includes(b.weapon)&&p.discovered.includes(b.id)).map(b=>b.weapon);
  for(const r of NANO_RECIPES)for(const index of r.weapon?Array.from({length:11},(_,i)=>i):[null]){const key=upgradeKey(r,index),rank=integer(value.upgrades?.[key],r.max);if(rank&&p.discovered.includes(r.blueprint))p.upgrades[key]=rank;}
  for(let i=0;i<11;i++)if(value.configurations?.[i]==='precision'&&p.upgrades['precision:'+i])p.configurations[i]='precision';
+ const savedModules=new Set(Array.isArray(value.fabricatedModules)?value.fabricatedModules:[]);
+ for(const catalog of [...Object.values(WEAPON_PARTS),SUIT_MODULES]){
+  for(const [id,part] of Object.entries(catalog)){
+   if(part.cost&&savedModules.has(id)&&p.discovered.includes(part.plan))p.fabricatedModules.push(id);
+  }
+ }
+ const mounts=new Set();
  for(let i=0;i<11;i++){
-  const parts=normalizeWeaponParts(i,value.weaponParts?.[i],p.discovered);
+  const parts=normalizeWeaponParts(i,value.weaponParts?.[i],p.discovered,p.fabricatedModules);
+  for(const [kind,id] of Object.entries(parts))if(WEAPON_PARTS[kind][id].cost){
+   if(mounts.has(id))delete parts[kind];
+   else mounts.add(id);
+  }
   if(Object.keys(parts).length)p.weaponParts[i]=parts;
+ }
+ for(let stage=1;stage<=p.suitStage;stage++){
+  const id=value.suitModules?.[stage],part=Object.hasOwn(SUIT_MODULES,id)?SUIT_MODULES[id]:null;
+  if(part&&stage>=part.minStage&&p.fabricatedModules.includes(id)&&!mounts.has(id)){p.suitModules[stage]=id;mounts.add(id);}
  }
  return p;
 }
@@ -109,40 +129,88 @@ export function setNanoConfiguration(game,mode){
  if(!persist(game)){n.profile=before;return false;}
  n.weaponCache=null;game.nanoCraftAt=game.time;game.event('nano-crafted',{name:'Configuration '+(mode==='precision'?'précision':'impact'),companion:nanoCompanion(n.hero)});return true;
 }
-export function setNanoWeaponPart(game,index,kind,id){
- const n=game.nano;
- if(!n||!(game.inHideout||!n.campaign)||game.state!=='playing'||game.player.hp<=0||!game.canEquipWeapon(index)
-    ||!weaponSupportsPart(index,kind)||!Object.hasOwn(WEAPON_PARTS[kind],id))return false;
- const parts=n.profile.weaponParts[index]||{},before=structuredClone(n.profile);
- if((parts[kind]||'standard')===id)return false;
- const next=normalizeWeaponParts(index,{...parts,[kind]:id},n.profile.discovered);
- if(id!=='standard'&&next[kind]!==id)return false;
- n.profile.weaponParts[index]=next;
- if(!persist(game)){n.profile=before;game.event('nano-error',{message:'Sauvegarde indisponible. Le montage précédent a été conservé.'});return false;}
- n.weaponCache=null;
- game.ammo[index]=Math.min(game.ammo[index],nanoMagazineCapacity(game,index));
- game.event('nano-crafted',{name:WEAPON_PARTS[kind][id].label,companion:nanoCompanion(n.hero),weaponIndex:index});
+export function nanoModuleStatus(game,kind,id,slot){
+ const p=game.nano?.profile,catalog=kind==='suit'?SUIT_MODULES:WEAPON_PARTS[kind];
+ const stock=id==='standard',part=catalog&&(stock||Object.hasOwn(catalog,id))?(stock?null:catalog[id]):null;
+ const installed=p&&(kind==='suit'?p.suitModules?.[slot]:p.weaponParts[slot]?.[kind]);
+ const built=stock||!!part&&(!part.cost||p?.fabricatedModules?.includes(id));
+ const cost=built?0:part?.cost||0;
+ let reason='';
+ if(!p||!catalog||!stock&&!part)reason='Module indisponible';
+ else if(!(game.inHideout||!game.nano.campaign)||game.state!=='playing'||game.player.hp<=0)reason='Atelier indisponible';
+ else if(kind==='suit'?(!Number.isInteger(slot)||slot<1||slot>p.suitStage):!game.canEquipWeapon(slot)||!weaponSupportsPart(slot,kind))reason='Équipement incompatible';
+ else if(kind==='suit'&&part&&slot<part.minStage)reason='Tenue de stade '+part.minStage+' requise';
+ else if(part&&!p.discovered.includes(part.plan))reason='Plan à découvrir · niveau '+NANO_BLUEPRINTS.find(b=>b.id===part.plan).level;
+ else if((installed||'standard')===id)reason='Installé';
+ else if(p.balance<cost)reason='Nanoparticules insuffisantes';
+ return{part,built,cost,installed:(installed||'standard')===id,enabled:!reason,reason};
+}
+
+export function fitNanoModule(game,kind,id,slot){
+ const spec=nanoModuleStatus(game,kind,id,slot);
+ if(!spec.enabled)return false;
+ const n=game.nano,p=n.profile,before=structuredClone(p);
+ p.fabricatedModules??=[];p.suitModules??={};
+ if(spec.cost){p.balance-=spec.cost;p.fabricatedModules.push(id);}
+ if(kind==='suit'){
+  delete p.suitModules[slot];
+  if(id!=='standard'){
+   for(const stage of Object.keys(p.suitModules))if(p.suitModules[stage]===id)delete p.suitModules[stage];
+   p.suitModules[slot]=id;
+  }
+ }else{
+  const parts=p.weaponParts[slot]??={};
+  if(id==='standard')delete parts[kind];
+  else{
+   if(spec.part.cost)for(const other of Object.values(p.weaponParts))if(other!==parts&&other[kind]===id)delete other[kind];
+   parts[kind]=id;
+  }
+ }
+ if(!persist(game)){
+  n.profile=before;game.player.weaponParts=before.weaponParts;
+  game.event('nano-error',{message:'Sauvegarde indisponible. Le montage précédent a été conservé.'});
+  return false;
+ }
+ applyNanoLoadout(game);
+ if(kind!=='suit')game.ammo[slot]=Math.min(game.ammo[slot],nanoMagazineCapacity(game,slot));
+ game.event('nano-crafted',{name:spec.part?.label||'Configuration d’origine',cost:spec.cost,companion:nanoCompanion(n.hero),weaponIndex:kind==='suit'?null:slot});
  return true;
 }
+export function setNanoWeaponPart(game,index,kind,id){return fitNanoModule(game,kind,id,index);}
+
+function applyNanoStats(game){
+ const p=game.nano.profile,u=p.upgrades;
+ const equipped=game.inHideout&&game.refugeSuitWorn===false?null:p.suitModules?.[game.suitStage];
+ const part=SUIT_MODULES[equipped],bonus=stat=>part?.stat===stat?part.value:stat==='shieldBonus'?0:1;
+ game.player.suitModule=part?equipped:null;
+ game.nanoStats={shieldBonus:10*(u.shield||0)+bonus('shieldBonus'),shieldRate:(1+.15*(u.regen||0))*bonus('shieldRate'),
+  grappleSpeed:1+.1*(u.grapple||0),armor:(1-.05*(u.armor||0))*bonus('armor'),salvage:.15*(u.salvage||0),movement:bonus('movement')};
+ game.shieldCapacity=game.baseShieldCapacity>0?game.baseShieldCapacity+game.nanoStats.shieldBonus:0;
+ game.player.shield=Math.min(game.player.shield||0,game.shieldCapacity);
+}
+
 export function applyNanoLoadout(game){
  const n=game.nano;if(!n)return;
  for(const i of n.profile.crafted)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed?.(i)!==false)game.ownedWeapons.add(i);
- if(n.revisionApplied===n.profile.revision)return;n.revisionApplied=n.profile.revision;n.weaponCache=null;
- const u=n.profile.upgrades;
+ if(n.revisionApplied===n.profile.revision)return;
+ n.revisionApplied=n.profile.revision;n.weaponCache=null;
+ game.player.weaponParts=n.profile.weaponParts;
  applySuitLoadout(game);
- game.nanoStats={shieldBonus:10*(u.shield||0),shieldRate:1+.15*(u.regen||0),grappleSpeed:1+.1*(u.grapple||0),armor:1-.05*(u.armor||0),salvage:.15*(u.salvage||0)};
- if(game.shieldCapacity>0)game.shieldCapacity=game.baseShieldCapacity+game.nanoStats.shieldBonus;
 }
 export function nanoMagazineCapacity(game,index){
  const base=game.nanoWeapons[index],parts=game.nano?.profile.weaponParts?.[index];
- const scale=WEAPON_PARTS.magazine[parts?.magazine]?.capacityScale??1;
+ const scale=WEAPON_PARTS.magazine[parts?.magazine]?.capacity??1;
  return base.capacity===0?0:Math.max(1,scale<1?Math.round(base.capacity*scale):Math.ceil(base.capacity*scale));
 }
 export function nanoWeapon(game,base){
  const n=game.nano;if(!n)return base;const key=game.weaponIndex+':'+n.profile.revision;if(n.weaponCache?.key===key)return n.weaponCache.value;
  const u=n.profile.upgrades,i=game.weaponIndex,parts=n.profile.weaponParts?.[i],precision=n.profile.configurations[i]==='precision';
- if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!parts?.optic&&!parts?.magazine)return base;
- const value={...base,capacity:nanoMagazineCapacity(game,i),optic:parts?.optic,magazine:parts?.magazine,damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1),reload:base.reload*(1-.08*(u['reload:'+i]||0))*(WEAPON_PARTS.magazine[parts?.magazine]?.reloadScale??1),spread:base.spread*(precision?.6:1)};
+ if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length)return base;
+ const laser=WEAPON_PARTS.laser[parts?.laser],barrel=WEAPON_PARTS.barrel[parts?.barrel],magazine=WEAPON_PARTS.magazine[parts?.magazine];
+ const value={...base,...parts,capacity:nanoMagazineCapacity(game,i),
+  damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1)*(barrel?.damage||1),
+  interval:base.interval*(barrel?.interval||1),reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1),
+  spread:base.spread*(precision?.6:1)*(laser?.spread||1)};
  n.weaponCache={key,value};return value;
 }
 export function dropNanoSalvage(game,enemy){
@@ -188,7 +256,7 @@ export function updateNanoForge(game,trace){
  }
 }
 export function nanoSnapshot(game){
- const n=game?.nano;return n?{hero:n.hero,companion:nanoCompanion(n.hero),campaign:n.campaign,saveOK:n.saveOK,balance:n.profile.balance,totalCollected:n.profile.totalCollected,discovered:[...n.profile.discovered],crafted:[...n.profile.crafted],suitStage:n.profile.suitStage,equippedSuit:n.profile.equippedSuit,upgrades:{...n.profile.upgrades},configurations:{...n.profile.configurations},plans:n.plans.map(p=>({...p,blueprints:[...p.blueprints]})),drops:n.drops.map(d=>({...d})),stats:{...game.nanoStats}}:null;
+ const n=game?.nano;return n?{hero:n.hero,companion:nanoCompanion(n.hero),campaign:n.campaign,saveOK:n.saveOK,balance:n.profile.balance,totalCollected:n.profile.totalCollected,discovered:[...n.profile.discovered],crafted:[...n.profile.crafted],suitStage:n.profile.suitStage,equippedSuit:n.profile.equippedSuit,fabricatedModules:[...n.profile.fabricatedModules],suitModules:{...n.profile.suitModules},upgrades:{...n.profile.upgrades},configurations:{...n.profile.configurations},plans:n.plans.map(p=>({...p,blueprints:[...p.blueprints]})),drops:n.drops.map(d=>({...d})),stats:{...game.nanoStats}}:null;
 }
 
 function applySuitMobility(game){
@@ -199,7 +267,7 @@ function applySuitMobility(game){
 }
 export function setRefugeSuitWorn(game,worn){
  game.refugeSuitWorn=worn;
- applySuitMobility(game);
+ applySuitMobility(game);applyNanoStats(game);
 }
 
 // This profile, not the selected mission or an old cosmetic choice, owns campaign abilities.
@@ -209,8 +277,8 @@ export function applySuitLoadout(game){
  applySuitMobility(game);
  game.grappleEnabled=stage>=4&&!game.inHideout;
  if(!game.grappleEnabled&&game.grapple?.phase!=='idle'){game.releaseGrapple?.();game.grapple.phase='idle';}
- game.baseShieldCapacity=spec.shield;game.shieldCapacity=spec.shield+(spec.shield?(game.nanoStats?.shieldBonus||0):0);
- game.player.shield=Math.min(game.player.shield||0,game.shieldCapacity);if(stage<2)game.player.shieldDeployed=false;
+ game.baseShieldCapacity=spec.shield;applyNanoStats(game);
+ if(stage<2)game.player.shieldDeployed=false;
 }
 export function equipNanoSuit(game,stage){
  const n=game.nano;stage=suitStage(stage);if(!n||!game.inHideout||game.state!=='playing'||game.player.hp<=0||stage>n.profile.suitStage||stage===n.profile.equippedSuit)return false;

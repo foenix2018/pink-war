@@ -66,6 +66,7 @@ export function stationMenu(id,ctx){
   if(id==='cour')return{title:'Cour centrale',body:['Les escaliers relient la coursive de l’appartement au niveau des services.'],buttons:[]};
   const action=refugeStationAction(id),c={...ctx,id:action};
   if(action==='weapons')return weaponsMenu(c);
+  if(action==='workshop'&&ctx.workshop)return ctx.workshop();
   if(action==='workshop'||action==='outfits')return outfitsMenu(c);
   if(action==='archive')return archiveMenu(c);
   if(action==='mission')return missionMenu(c);

@@ -11,6 +11,7 @@ export const HERO_CAPABILITIES=Object.freeze({
 // Flags every model.animate() call must carry (the body pose, the pack flames and its fuel gauge read them).
 export const heroFlightFlags=player=>({
   slide:!!player.sliding,jetpack:!!player.jetpackActive,jetpackFuel:player.grounded?1:jetpackFuel(player),
+  ...(player.suitModule?{suitModule:player.suitModule}:{}),
   ...(player.carriedWeapons?{carriedWeapons:player.carriedWeapons,weaponParts:player.weaponParts}:{})
 });
 // The thruster sound: one instance per level, updated every simulated frame, silenced on pause.
