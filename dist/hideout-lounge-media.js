@@ -14,7 +14,7 @@ const localDistance=11.4;
 const clampChannel=n=>((n%LOUNGE_TV_CHANNELS.length)+LOUNGE_TV_CHANNELS.length)%LOUNGE_TV_CHANNELS.length;
 const defaultCanvas=()=>document.createElement('canvas');
 
-function paintBroadcast(ctx,width,height,n,time){
+function paintBroadcast(ctx,width,height,n,time,bulletin){
  const channel=LOUNGE_TV_CHANNELS[n],acc=channel.accent,scale=width/512;
  ctx.setTransform(scale,0,0,scale,0,0);
  const w=512,h=height/scale,frame=Math.floor(time*5);
@@ -33,7 +33,7 @@ function paintBroadcast(ctx,width,height,n,time){
   }
   ctx.fillStyle='#122139c9';ctx.fillRect(22,147,468,68);
   ctx.fillStyle=acc;ctx.font='800 16px system-ui';ctx.fillText('VESPER / ÉDITION DU SOIR',35,170);
-  ctx.fillStyle='#ecf0fa';ctx.font='600 13px system-ui';ctx.fillText('Bulletin intérieur · diffusion du refuge',35,192);
+  ctx.fillStyle='#ecf0fa';ctx.font='600 13px system-ui';ctx.fillText(bulletin?.tv||'Bulletin intérieur · diffusion du refuge',35,192,450);
  }else if(n===1){
   const pts=[[60,176],[127,103],[225,143],[310,76],[382,134],[450,98]];
   line(pts,'#99f0f3ae',2.4);line([[127,103],[170,68],[310,76],[331,176],[382,134]],'#657ca5',1.5);
@@ -127,9 +127,9 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  const off=new T.MeshBasicMaterial({name:'AEGIS TV / LCD éteint',color:0x101a24, toneMapped:false});
  const on=new T.MeshBasicMaterial({name:'AEGIS TV / image LCD',map:texture,color:0xffffff,toneMapped:false});
  const screen=new T.Mesh(new T.PlaneGeometry(1.686,.948375),off);screen.name='AEGIS TV / dalle LCD';screen.position.set(0,1.668,.271);root.add(screen);
- let powered=true,index=0,updates=0,last=-Infinity,disposed=false;
+ let powered=true,index=0,updates=0,last=-Infinity,disposed=false,bulletin=null;
  function paint(time){
-  if(ctx){paintBroadcast(ctx,canvas.width,canvas.height,index,time);texture.needsUpdate=true;}
+  if(ctx){paintBroadcast(ctx,canvas.width,canvas.height,index,time,bulletin);texture.needsUpdate=true;}
   updates++;last=time;
  }
  function sync(){
@@ -137,7 +137,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
   channel.color.setHex(powered?0x76bea1:0x293941);
   channel.emissive.setHex(powered?0x3da684:0x000000);channel.emissiveIntensity=powered?1.57:0;
  }
- const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates});
+ const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates,bulletin:bulletin?.tag||null});
  function setPower(value){
   if(disposed||powered===!!value)return snapshot();
   powered=!!value;sync();if(powered)paint(Number.isFinite(last)?last:0);return snapshot();
@@ -151,6 +151,11 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  sync();paint(0);
  return {
   root,snapshot,setPower,selectChannel,
+  setBulletin(value){
+   if(disposed||bulletin?.tag===value?.tag)return;
+   bulletin=value;
+   if(powered&&index===0)paint(Number.isFinite(last)?last:0);
+  },
   togglePower:()=>setPower(!powered),
   nextChannel:()=>selectChannel(index+1),
   update(time,player){

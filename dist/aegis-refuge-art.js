@@ -1,3 +1,4 @@
+import {createRefugeLife} from './aegis-refuge-life.js';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -638,6 +639,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   return{actor,joints,head,index,x,y,z};
  }
  const people=REFUGE_STAFF.map(operator);
+ const life=createRefugeLife(T,root,{low,fallback:people});
  // Utensils and equipment stay on the corresponding work surface.
  for(let i=0;i<9;i++){
   const x=12.9+i*1.23;disc(ivory,x,social+1.13,17.46,.17,.03);if(i%2===0)cup(x+.19,social+1.12,17.52);
@@ -664,7 +666,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const lights=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffcea5,0,15,2);root.add(l);return l;});
  const cutawayLights=[{x:0,y:social+3,z:32.3,color:0xff8dad,intensity:64},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:18.5,y:2.5,z:20,color:0xffcbab,intensity:56},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
- function update(t,player){
+ function update(t,player,complete){
+  life.update(t,player,complete);
   if(t>=nextLights||cutaway!==!player){
    cutaway=!player;
    nextLights=t+.25;
@@ -686,8 +689,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
-  root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
+ return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,life:life.stats(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+  life.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
  }};
