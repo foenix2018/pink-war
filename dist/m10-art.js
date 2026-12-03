@@ -1,3 +1,4 @@
+import {buildCrownDepth} from './m10-crown-depth.js';
 import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -27,6 +28,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  const steel=new T.MeshStandardMaterial({color:0x97a2ad,metalness:.75,roughness:.44});
  const seal=new T.MeshStandardMaterial({color:0x171d27,roughness:.86});
  const frost=new T.MeshStandardMaterial({color:0x93a9b9,metalness:.26,roughness:.49});
+ const crownDepth=buildCrownDepth(T,root,{low,stone:base.M.white,steel,seal,frost});
  const glow=new T.MeshBasicMaterial({color:0x80d9ef,toneMapped:false});
  function mesh(g,m,p,parent=root){const o=new T.Mesh(g,m);o.position.set(...p);parent.add(o);return o;}
  function finishDoor(parts,parent){
@@ -227,7 +229,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,overhead,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
-  dispose(){if(disposed)return;disposed=true;floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,overhead,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats()}),
+  dispose(){if(disposed)return;disposed=true;floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();crownDepth.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

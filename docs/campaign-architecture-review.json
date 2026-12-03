@@ -129,7 +129,9 @@
       "state": "zone-audit-pending",
       "evidence": [
         "docs/pink-wars/M10_COURONNE_SEUILS_PLAFONDS_2026-12-03.md",
-        "tests/m10-fixed-thresholds.test.mjs"
+        "tests/m10-fixed-thresholds.test.mjs",
+        "docs/pink-wars/M10_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m10-crown-depth.test.mjs"
       ],
       "reviewer": null
     },
