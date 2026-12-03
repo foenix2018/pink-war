@@ -1,3 +1,4 @@
+import {M05_DIRECTION_PLATES} from './m05-direction-plates.js';
 import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -821,38 +822,42 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const blue = (lines, w = 1024, h = 160) => signTex(lines, { bg: '#0d3b5e', fg: '#f2f4f2', w, h });
     const exit = signTex(['⇠ SORTIE'], { bg: '#0f7a3e', fg: '#f4fff6', w: 256, h: 96 });
     // Street entrance: metro frieze and totem, ORDRE closure barrier.
-    sign(signTex(['MÉTRO · LIGNE 9', 'HALLES-BASSES'], { bg: '#0d3b5e', w: 1024, h: 256 }), 0, 8.1, -86.25, Math.PI, 6.4, 1.6, { lit: true });
-    sign(signTex('ZONE FERMÉE · ARRÊTÉ ORDRE 17/11/2189', { bg: '#c9a227', fg: '#16181a', w: 1024, h: 96 }), 0, 7.05, -86.22, Math.PI, 5.4, .3);
+    // The station marker sits on a steel lintel between the two stair walls.
+    piece(M.steel,0,6.53,-85.91,6.64,.155,.238);
+    piece(M.dark,0,6.60,-86.072,2.96,.586,.17);
+    sign(signTex(['MÉTRO · LIGNE 9','HALLES-BASSES'],{bg:'#0d3b5e',w:768,h:160}),0,6.89,-86.19,Math.PI,2.83,.47);
+    sign(signTex(['ZONE FERMÉE','ARRÊTÉ ORDRE 17/11/2189'],{bg:'#c9a227',fg:'#16181a',w:512,h:144}),-7.80,5.83,-87.65,Math.PI/2,1.31,.36);
     // The ORDRE closure barrier, pushed aside against the facade.
     piece(hazard, -6.2, HEIGHTS.rue + .8, -88.5, 2.6, .14, .06, .5); for (const x of [-7.3, -5.1]) piece(M.dark, x, HEIGHTS.rue, -88.5 + (x + 6.2) * -.5, .1, 1, .1);
     sign(signTex(['PHARMACIE', 'ÉPARS · OUVERT LA NUIT'], { bg: '#0a1f14', fg: '#3dff8a', w: 512, h: 192 }), -7.83, HEIGHTS.rue + 3.8, -92, Math.PI / 2, 3, 1.1, { lit: true });
     sign(signTex(['SOMNIA', 'DORMEZ CERTIFIÉ'], { bg: '#120c24', fg: '#9f8cff', w: 512, h: 192 }), 7.83, HEIGHTS.rue + 5.2, -94, -Math.PI / 2, 3.4, 1.3, { lit: true });
     sign(graffitiTex('ILS ONT NOYÉ LA 9', '#e8e2d0'), 7.82, HEIGHTS.rue + 1.7, -89, -Math.PI / 2, 3.2, 1, { see: true });
+    for(const p of M05_DIRECTION_PLATES){
+      const bg=p.id==='secours'?'#f4f2ee':p.id==='p9'?'#1d2a22':p.id==='local'||p.id==='tunnel'?'#c9a227':'#0d3b5e';
+      const fg=p.id==='secours'?'#9b1c1c':p.id==='local'||p.id==='tunnel'?'#16181a':'#f2f4f2';
+      const tex=signTex(p.lines,{bg,fg,w:512,h:144});
+      const o=createMapInfoPanel(T,{...tex.userData.pwInfo,width:p.w,height:p.h,style:'physical',wear:.52,low,sector:'LIGNE 9'});
+      o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;
+      for(const f of o.children)if(f.material?.map){f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.24;}
+      add(o);signs.push(o);
+      tex.dispose();
+    }
     // Ticket hall.
-    sign(blue(['HALLES-BASSES']), 0, 5, -48.17, Math.PI, 8, 1.25); sign(blue(['HALLES-BASSES']), -15.82, 4.2, -60, Math.PI / 2, 8, 1.25);
-    sign(blue(['↓ CORRESPONDANCE · QUAI 9 · DIRECTION ORME'], 1024, 96), 0, 4, -48.18, Math.PI, 5, .48, { lit: true });
+    sign(blue(['HALLES-BASSES','SALLE DES BILLETS'],512,144), -15.80, 2.45, -60, Math.PI / 2, 2.9, .51);
     sign(lineMap, 15.82, 2.1, -52, -Math.PI / 2, 4, 1);
     sign(signTex(['↑ SORTIE', 'RUE DES TANNEURS'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 0, 5.4, -71.8, 0, 3, .9, { lit: true });
     sign(posterTex('HELIX', 'JANUS VOUS RELIE', '#e8ebee', '#1a1d22', '#ff3a4c'), -15.82, 1.8, -67, Math.PI / 2, 1.2, 1.8);
     sign(posterTex('ORDRE', 'LA SÉCURITÉ EST UN DEVOIR', '#1a1d22', '#e7c45a', null), 15.82, 1.8, -68, -Math.PI / 2, 1.2, 1.8);
-    sign(signTex(['LOCAL TECHNIQUE', 'ACCÈS RÉSERVÉ'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 15.82, 3.1, -62, -Math.PI / 2, 1.6, .5);
-    sign(signTex(['PORTE DE SERVICE', 'OUVERTURE ÉLECTRIQUE'], { bg: '#7a1d1d', fg: '#f4f2ee', w: 512, h: 160 }), 0, 3.4, -48.19, Math.PI, 1.6, .5);
     // Corridors and the aid post.
-    sign(blue(['→ HALLES-BASSES · QUAI 9'], 1024, 96), -1.82, 2.5, -30, Math.PI / 2, 4, .38, { lit: true });
-    sign(signTex(['POSTE DE SECOURS AEGIS', 'ÉVACUATION 17/11/2189'], { bg: '#f4f2ee', fg: '#9b1c1c', w: 512, h: 160, border: '#9b1c1c' }), 1.82, 3, -36, -Math.PI / 2, 1.8, .55);
     sign(graffitiTex('LES ANCIENS RELAIS →', '#8fd0ff'), 20, 1.6, -21.82, 0, 3, .95, { see: true });
-    sign(blue(['MARCHÉ DES HALLES-BASSES'], 1024, 128), 40.18, 4.4, -20, Math.PI / 2, 6, .75, { lit: true });
     // Market and its collapse.
     sign(signTex(['DANGER', 'EFFONDREMENT · NE PAS FRANCHIR'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 66, 1.2, -11.38, 0, 1.6, .5);
-    sign(signTex(['QUAI 9 ↑', 'RIDEAU · COMMANDE PAR RELAIS'], { bg: '#0d3b5e', fg: '#f2f4f2', w: 512, h: 160 }), 84, 4.2, 1.82, Math.PI, 2.4, .75, { lit: true });
     sign(graffitiTex('ABRI ÉPARS →', '#ffd27a'), 85.82, 1.8, 10, -Math.PI / 2, 2.4, .75, { see: true });
     // Platform.
-    sign(blue(['HALLES-BASSES']), 62, 4.8, 63.82, Math.PI, 12, 1.9); sign(blue(['DIRECTION ORME · BAS-NIVEAUX'], 1024, 96), 62, 3.4, 63.82, Math.PI, 7, .6);
+    sign(blue(['HALLES-BASSES · QUAI 9','DIRECTION ORME · BAS-NIVEAUX'],768,156), 62, 2.55, 63.80, Math.PI, 4.25, .66);
     for (const x of [44, 80]) sign(signTex(['DANGER', 'EAU SOUS TENSION'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), x, 1.4, 26.18, 0, 1.4, .45);
     sign(posterTex('SOMNIA', 'DORMEZ CERTIFIÉ', '#120c24', '#9f8cff', null), 56, 2.2, 26.18, 0, 1.4, 2.1); sign(posterTex('AEGIS', 'RECRUTE · VESPER 2189', '#0d2233', '#e8f6ff', '#7fe7ff'), 70, 2.2, 26.18, 0, 1.4, 2.1);
-    sign(signTex(['TUNNEL TECHNIQUE', 'P9 · PERSONNEL SEUL'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), 30.18, 3.6, 36, Math.PI / 2, 2.2, .7);
     // Pump hall, lock and chamber.
-    sign(signTex(['SALLE DES POMPES P9', 'RÉGIE DES EAUX DE VESPER · 2121'], { bg: '#1d2a22', fg: '#e5dfb4', w: 1024, h: 192 }), -60.18, 6, 36, -Math.PI / 2, 6, 1.1);
     sign(signTex(['GALERIE DE L’ÉCLUSE', '↑'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -76, 4.2, 51.82, Math.PI, 2.2, .7);
     sign(signTex(['ÉCLUSE P9', 'DANGER · PORTE LOURDE'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -62.18, 7, 72, -Math.PI / 2, 3, 1);
     sign(signTex(['ORDRE · ZONE DE MAINTENANCE', 'ACCÈS INTERDIT · TIR AUTORISÉ'], { bg: '#1a1d22', fg: '#e7c45a', w: 1024, h: 192 }), -39.82, 8, 72, Math.PI / 2, 6, 1.1);

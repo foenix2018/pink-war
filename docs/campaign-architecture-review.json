@@ -56,7 +56,10 @@
     {
       "chapter": 5,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M05_LIGNE9_SIGNALISATION_2026-12-03.md",
+        "tests/m05-plates.test.mjs"
+      ],
       "reviewer": null
     },
     {
