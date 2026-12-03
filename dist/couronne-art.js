@@ -1,3 +1,4 @@
+import {buildHelixCrownIcon,buildHelixLobbyCanopy} from './m10-crown-icon.js';
 import {createVesperAltitude} from './vesper-altitude.js';
 import {createHelixPlanting} from './helix-botanical.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -342,7 +343,8 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40); for (const z of [16, 22, 28, 34, 40, 46, 52]) queue(M.ice, -35.5, 5.55, z, 1.4, .05, 1.4);
   // HELIX lobby: roof, canopy, warm interior, its sign.
   queue(M.white, 0, 15, -25, 40.4, .6, 18.4);
-  queue(M.white, 0, 13.6, -13.6, 14, .4, 5);
+  const featureCanopy=helixCampaign&&floorFinishes?buildHelixLobbyCanopy(T,root,M,{low}):null;
+  if(!featureCanopy)queue(M.white, 0, 13.6, -13.6, 14, .4, 5);
   if(chapter===10&&floorFinishes){
     // Closed housings overlap the canopy skin; no new light casts and no change to doorway clearance.
     for(const z of [-14.79,-12.41])for(const x of [-4.25,0,4.25]){
@@ -381,18 +383,23 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
 
   // ---------- The phase anchor ----------
   const anchor = new T.Group(); anchor.position.set(0, HEIGHTS.ancrage, -64); root.add(anchor);anchor.userData.keepDynamic=true;
+  const crownIcon=helixCampaign?buildHelixCrownIcon(T,anchor,{M,low}):null;
   {
+    if(!crownIcon){
     const plinth = new T.Mesh(new T.CylinderGeometry(7.58, 7.58, 4, 8), M.dark); plinth.rotation.y = Math.PI / 8; plinth.position.y = 2; plinth.receiveShadow = true; anchor.add(plinth);
     const lip = new T.Mesh(new T.TorusGeometry(7.2, .08, 6, 48), M.phase); lip.rotation.x = Math.PI / 2; lip.position.y = 4.02; anchor.add(lip);
+    }
     const seam = phaseSeam.clone(); seam.needsUpdate = true; seam.repeat.set(8, 6);
-    const core = new T.Mesh(new T.CylinderGeometry(2.4, 4.4, 170, 8, 1, true), std({ color: 0x1d2129, roughness: .35, metalness: .7, emissiveMap: seam, emissive: new T.Color(1, .3, .75), emissiveIntensity: 1.4 }));
-    core.position.y = 4 + 85; core.castShadow = !low; anchor.add(core);
+    const shaftStart=crownIcon?24.4:4,shaftHeight=174-shaftStart;
+    const core = new T.Mesh(new T.CylinderGeometry(2.4, 4.4, shaftHeight, 8, 1, true), std({ color: 0x1d2129, roughness: .35, metalness: .7, emissiveMap: seam, emissive: new T.Color(1, .3, .75), emissiveIntensity: 1.4 }));
+    core.position.y = shaftStart + shaftHeight * .5; core.castShadow = !low; anchor.add(core);
     // Four tapered fins and light collars along the core.
-    const finGeometry = new T.BoxGeometry(.5, 120, 4.4, 1, 12, 1), fp = finGeometry.attributes.position;
-    for (let i = 0; i < fp.count; i++) { const t = (fp.getY(i) + 60) / 120; fp.setZ(i, fp.getZ(i) * (1 - .64 * t) - 1.7 * t); }
+    const finStart=crownIcon?26:4,finHeight=124-finStart;
+    const finGeometry = new T.BoxGeometry(.5, finHeight, 4.4, 1, 12, 1), fp = finGeometry.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const t = (fp.getY(i) + finHeight*.5) / finHeight; fp.setZ(i, fp.getZ(i) * (1 - .64 * t) - 1.7 * t); }
     finGeometry.computeVertexNormals();
-    for (let i = 0; i < 4; i++) { const fin = new T.Mesh(finGeometry, M.white); const a = i / 4 * TAU + Math.PI / 4; fin.position.set(Math.cos(a) * 5.4, 4 + 60, Math.sin(a) * 5.4); fin.rotation.y = -a + Math.PI / 2; fin.castShadow = !low; anchor.add(fin); }
-    for (const h of [18, 34, 70, 104, 140]) { const r = 4.4 - 2 * h / 170 + .35; const collar = new T.Mesh(new T.CylinderGeometry(r, r, .5, 8), M.white); collar.position.y = 4 + h; collar.rotation.y = Math.PI / 8; anchor.add(collar);
+    for (let i = 0; i < 4; i++) { const fin = new T.Mesh(finGeometry, M.white); const a = i / 4 * TAU + Math.PI / 4; fin.position.set(Math.cos(a) * 5.4, finStart + finHeight*.5, Math.sin(a) * 5.4); fin.rotation.y = -a + Math.PI / 2; fin.castShadow = !low; anchor.add(fin); }
+    for (const h of (crownIcon?[34,70,104,140]:[18,34,70,104,140])) { const r = 4.4 - 2 * h / 170 + .35; const collar = new T.Mesh(new T.CylinderGeometry(r, r, .5, 8), M.white); collar.position.y = 4 + h; collar.rotation.y = Math.PI / 8; anchor.add(collar);
       const glowBand = new T.Mesh(new T.CylinderGeometry(r + .02, r + .02, .08, 8, 1, true), M.ice); glowBand.position.y = 4 + h - .3; glowBand.rotation.y = Math.PI / 8; anchor.add(glowBand); }
     const heart = new T.Mesh(new T.CapsuleGeometry(2.2, 9, 6, 16), M.phase); heart.position.y = 52; anchor.add(heart);
     const heartHalo = new T.Mesh(new T.PlaneGeometry(26, 26), M.additive(0xff4fbf, .55, glowDisc)); heartHalo.position.y = 52; anchor.add(heartHalo);
@@ -411,6 +418,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   animated.push((t, dt, cam) => {
     anchorPower += (anchorTarget - anchorPower) * Math.min(1, dt * 1.4);
     const { core, heart, heartHalo, rings, beam, seam } = anchor.userData;
+    crownIcon?.update(t,anchorPower);
     seam.offset.y = -t * .35 * anchorPower;
     for (const r of rings) r.rotation.y += r.userData.speed * dt * (.15 + anchorPower);
     core.material.emissiveIntensity = .2 + 1.3 * anchorPower; heart.visible = anchorPower > .05; heart.scale.setScalar(.6 + .4 * anchorPower);
@@ -507,7 +515,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
-    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), gatesOpen }; }
+    dispose() { crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
+    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(), gatesOpen }; }
   };
 }
