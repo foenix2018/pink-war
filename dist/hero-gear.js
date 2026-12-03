@@ -1,4 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {makeWeaponAttachment} from './weapon-attachment-models.js';
+import {SUIT_MODULES} from './weapon-attachments.js';
 import {bevelBox} from './geo.js';
 import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
 import {parsePWM} from './blender-models.js';
@@ -70,6 +72,18 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   const rack=anchor(chest,'harnais de mission');
   const holsters=anchor(hips,'étuis de hanche');
   const stow=createBackRack(T,rack,holsters,{hero:profile.id});
+  let moduleMount=null,installedModule=null;
+  function setSuitModule(id){
+    const selected=Object.hasOwn(SUIT_MODULES,id)?id:null;
+    if(selected===installedModule)return;
+    installedModule=selected;
+    moduleMount?.clear();
+    if(!selected)return;
+    moduleMount??=anchor(chest,'logement du module nano');
+    const module=makeWeaponAttachment(selected);
+    module.position.set(.13,1.31,-.168);module.rotation.y=-.19;
+    moduleMount.add(module);
+  }
   let fixedRifle=null,customLoadout=false;
   function setStowed(slots,held,all=false,parts=null){
     customLoadout=Array.isArray(slots);
@@ -111,7 +125,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {
-    ready, anchors,setStowed,
+    ready, anchors,setStowed,setSuitModule,
     dispose() { disposed = true; for (const g of anchors) g.removeFromParent(); for (const m of owned) m.dispose(); for (const g of geometries) g.dispose(); }
   };
 }

@@ -46,6 +46,7 @@ export function installShadowUnit(model,profile){
   model.animate=(time,moving,recoil,reload,trigger,dt,flight={})=>{
     armour.restoreAttachments();
     gear.setStowed(flight.carriedWeapons,model.weapon,flight.unarmed,flight.weaponParts);
+    gear.setSuitModule(flight.suitModule);
     helmet.update(dt);
     animate(time,moving,recoil,reload,trigger,dt,flight);
     const locomotion=model.locomotion||{};

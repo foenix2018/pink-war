@@ -1,0 +1,42 @@
+.nano-workshop {
+ display:grid; gap:12px; margin:4px 0 16px; padding:13px;
+ border:1px solid #6f9ab56b; border-radius:12px; background:#102232;
+}
+.nano-console-head{display:flex;align-items:center;gap:12px}
+.nano-console-head h3{margin:0 0 3px;color:#bed3dd;font-size:12px;font-weight:650}
+.nano-console-head output{color:#86e8df;font-size:20px;font-variant-numeric:tabular-nums;font-weight:750}
+.nano-reserve {
+ position:relative; flex:none; width:27px; height:45px; overflow:hidden;
+ border:1px solid #8cc4d5; border-block-width:4px; border-radius:5px;
+ background:repeating-linear-gradient(0deg,#a3d8f529 0 1px,transparent 1px 7px),#102a3c;
+}
+.nano-reserve i{
+ position:absolute; inset:auto 3px 1px; height:calc(var(--nano-amount,.04) * 100%);
+ max-height:calc(100% - 2px); background:linear-gradient(180deg,#7fe7e5,#205d86);box-shadow:0 0 9px #67d9f9a0;
+ transition:height .25s ease;
+}
+.nano-family,.nano-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.nano-family{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nano-family button,.nano-selectors select,[data-nano-fit]{min-height:44px;font-size:12px}
+.nano-family button{padding:7px 3px;white-space:nowrap}
+.nano-family [aria-pressed=true]{border-color:#82d8e6;background:#25465a;color:#ecfbff}
+.nano-selectors label{display:grid;gap:4px;min-width:0;color:#bed3dd;font-size:11px}
+.nano-selectors select {
+ width:100%; min-width:0; border:1px solid #7998b170; border-radius:6px;
+ color:#f1f8ff;background:#172b3b;padding:6px;font-size:12px;
+}
+.nano-blueprint{overflow:hidden;border:1px solid #67bbcf55;border-radius:8px;background:#0b1c2a}
+.nano-blueprint canvas{display:block;width:100%;aspect-ratio:11 / 5;object-fit:contain}
+.nano-blueprint-copy{padding:8px 10px 9px}
+.nano-blueprint strong{font-size:14px;color:#d0f0f9}
+#panel .nano-blueprint p{margin:3px 0 0;font-size:11px;line-height:1.35}
+#panel [data-nano-plan]{color:#8ed6e0}
+.nano-fit{background:linear-gradient(110deg,#305165,#284357);border-color:#87d8e3;font-weight:750}
+#panel .nano-result{margin:0;font-size:11px;color:#a6e2ce}
+.nano-result:empty{display:none}
+.nano-recipes-extra summary{min-height:44px;padding:12px 0;font-size:13px;cursor:pointer;color:#c5d6e4}
+@media (max-width:380px){
+ .nano-workshop{padding:9px;gap:9px}
+ .nano-selectors{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.nano-reserve i{transition:none}}

@@ -1,5 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
-import {bevelBox,turned} from './geo.js';
+import {bevelBox,turned,bake,merge} from './geo.js';
+import {WEAPON_PARTS,SUIT_MODULES} from './weapon-attachments.js';
 
 let finishes;
 function materials(){
@@ -15,12 +16,31 @@ function materials(){
 const templates=new Map();
 export function makeWeaponAttachment(id){
  if(templates.has(id))return templates.get(id).clone(true);
- const m=materials(),root=new T.Group();root.name=id;
+ const kind=Object.keys(WEAPON_PARTS).find(key=>id!=='standard'&&Object.hasOwn(WEAPON_PARTS[key],id));
+ const part=kind?WEAPON_PARTS[kind][id]:SUIT_MODULES[id];
+ if(!part)throw new Error('Accessoire inconnu · '+id);
+ const m={...materials(),signal:new T.MeshStandardMaterial({color:part.color,emissive:part.color,emissiveIntensity:.7,roughness:.36})},root=new T.Group();
+ root.name=part.label;root.userData.module=id;
  const put=(geo,mat,x=0,y=0,z=0)=>{const mesh=new T.Mesh(geo,m[mat]);mesh.position.set(x,y,z);root.add(mesh);return mesh;};
  const block=(mat,w,h,d,x,y,z,r=.003)=>put(bevelBox(w,h,d,r,1),mat,x,y,z);
  const bolt=(x,y,z)=>{const screw=put(new T.CylinderGeometry(.003,.003,.003,6), 'nickel',x,y,z);screw.rotation.z=Math.PI/2;};
  const collar=(mat,r,depth,z)=>put(turned([[r-.004,z-depth/2],[r,z-depth/2+.002],[r,z+depth/2-.002],[r-.004,z+depth/2],[r-.007,z+depth/2],[r-.007,z-depth/2],[r-.004,z-depth/2]],18),mat);
- if(id==='extended'){
+ if(kind==='laser'){
+  block('graphite',.055,.019,.053,-.017,0,.020);
+  block('alloy',.033,.031,.064,0,0,.008,.006);
+  collar('nickel',.013,.018,-.028);collar('rubber',.014,.012,.030);
+  put(new T.CircleGeometry(.0075,20),'signal',0,0,-.038).rotation.y=Math.PI;
+  for(const z of [-.012,.013,.028])block('rubber',.005,.015,.006,.016,0,z,.001);
+  const beam=new T.Mesh(new T.CylinderGeometry(.0006,.0011,part.beam,6),new T.MeshBasicMaterial({color:part.color,transparent:true,opacity:.38,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}));
+  beam.name='Guide laser';beam.rotation.x=Math.PI/2;beam.position.z=-.039-part.beam/2;beam.visible=false;root.add(beam);
+ }else if(kind==='barrel'){
+  const r=.024,len=part.length;
+  put(turned([[.015,0],[r-.002,-.004],[r,-.017],[r,-len+.009],[r-.003,-len],[.013,-len],[.013,-len+.010]],20),'graphite');
+  for(const z of [-.009,-len+.014])collar('alloy',r+.002,.010,z);
+  collar('signal',r+.001,.005,-len+.024);
+  for(const x of [-1,1])for(let i=0;i<Math.floor(len*52);i++)
+   block('nickel',.004,.012,.008,x*r,0,-.024-i*.011,.001);
+ }else if(kind==='magazine'){
   block('graphite',.057,.115,.116,0,-.035,0,.009);
   block('alloy',.067,.024,.126,0,-.082,0,.006);
   block('nickel',.047,.012,.059,0,.026,-.010);
@@ -30,8 +50,9 @@ export function makeWeaponAttachment(id){
    block('signal',.003,.006,.013,s*.033,-.006,.034,.001);
    bolt(s*.034,-.071,.048);bolt(s*.034,-.071,-.048);
   }
- }else{
-  const deep=id==='survey',span=deep?.112:.066,r=deep?.032:.029;
+  root.scale.y=.74+.26*part.capacity/1.25;
+ }else if(kind==='optic'){
+  const deep=part.magnification>=2,span=deep?.112:.066,r=part.radius+.005;
   block('graphite',.061,.012,span,0,-.047,0);
   block('alloy',.070,.010,span*.7,0,-.041,0);
   if(deep){
@@ -50,6 +71,25 @@ export function makeWeaponAttachment(id){
   put(new T.CircleGeometry(deep?.025:.023,24),'glass',0,0,deep?.063:.003);
   for(const s of [-1,1]){bolt(s*.035,-.042,-.015);bolt(s*.035,-.042,.016);}
   block('signal',.004,.003,.013,.035,-.031,.017,.001);
+ }else{
+  block('graphite',.080,.106,.036,0,0,0,.009);
+  block('alloy',.073,.089,.009,0,0,-.020,.006);
+  block('rubber',.085,.020,.041,0,-.035,-.002,.004);
+  for(let i=0;i<4;i++)block('signal',.030,.0035,.004,0,.026-i*.013,-.025,.001);
+  for(const x of [-.028,.028])for(const y of [-.03,.033])bolt(x,y,-.023);
+ }
+ const groups=new Map();
+ for(const child of [...root.children]){
+  if(child.name==='Guide laser')continue;
+  if(!groups.has(child.material))groups.set(child.material,[]);
+  groups.get(child.material).push(child);
+ }
+ for(const [material,parts] of groups){
+  if(parts.length<2)continue;
+  const baked=parts.map(node=>{node.updateMatrix();return bake(node.geometry,node.matrix);});
+  root.add(new T.Mesh(merge(baked),material));
+  for(const node of parts){node.removeFromParent();node.geometry.dispose();}
+  for(const geometry of baked)geometry.dispose();
  }
  templates.set(id,root);return root.clone(true);
 }

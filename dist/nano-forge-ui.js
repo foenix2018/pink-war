@@ -1,7 +1,7 @@
 import {WEAPON_PARTS,weaponSupportsPart} from './weapon-attachments.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {nanoRecipes,nanoCompanion,NANO_BLUEPRINTS} from './nano-forge.js';
-export function createNanoForgePanel({parent,getGame,onRefresh=()=>{}}){
+export function createNanoForgePanel({parent,getGame,onRefresh=()=>{},showParts=true}){
  const doc=parent.ownerDocument;
  if(!doc.querySelector('[data-nano-style]')){const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./nano-forge.css',import.meta.url).href;link.dataset.nanoStyle='';doc.head.append(link);}
  const root=doc.createElement('section');root.className='pw-nano-forge';root.setAttribute('aria-label','Atelier de manipulation des nanoparticules');
@@ -20,7 +20,7 @@ export function createNanoForgePanel({parent,getGame,onRefresh=()=>{}}){
   const options=[...g.ownedWeapons].filter(i=>g.canEquipWeapon(i)).sort((a,b)=>a-b);select.replaceChildren(...options.map(i=>{const o=doc.createElement('option');o.value=i;o.textContent=g.nanoWeapons[i].name;return o;}));select.value=String(g.weaponIndex);
   const configuration=root.querySelector('.pw-nano-config');configuration.hidden=!n.profile.upgrades['precision:'+g.weaponIndex];
   for(const b of configuration.querySelectorAll('button'))b.setAttribute('aria-pressed',String((n.profile.configurations[g.weaponIndex]||'impact')===b.dataset.nanoConfig));
-  const parts=root.querySelector('.pw-nano-parts'),index=g.weaponIndex,canSwap=g.inHideout||!n.campaign;
+  const parts=root.querySelector('.pw-nano-parts'),index=g.weaponIndex,canSwap=showParts&&(g.inHideout||!n.campaign);
   parts.replaceChildren();parts.hidden=!canSwap;
   for(const [kind,label,plan] of [['optic','Viseur interchangeable','stabilisateur'],['magazine','Chargeur','matrice']]){
    if(!canSwap||!weaponSupportsPart(index,kind))continue;
@@ -28,6 +28,7 @@ export function createNanoForgePanel({parent,getGame,onRefresh=()=>{}}){
    legend.textContent=label;field.append(legend,options);parts.append(field);
    const unlocked=n.profile.discovered.includes(plan);
    for(const [id,part] of Object.entries(WEAPON_PARTS[kind])){
+    if(part.cost)continue;
     const button=doc.createElement('button');button.type='button';button.dataset.weaponPart=id;
     button.setAttribute('aria-pressed',String((n.profile.weaponParts[index]?.[kind]||'standard')===id));
     button.disabled=id!=='standard'&&!unlocked;
