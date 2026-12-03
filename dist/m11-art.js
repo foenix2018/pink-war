@@ -1,3 +1,4 @@
+import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js';
 import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
 import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -20,8 +21,11 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const sun=new T.DirectionalLight(0xffcca9,2.18);
  sun.position.set(-94,68,-129);
  const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
- let disposed=false,skyMap=null,skyDome=null;
- const skyReady=new T.TextureLoader().loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href).then(texture=>{
+ let disposed=false,skyMap=null,skyDome=null,photoSky=false;
+ const loader=new T.TextureLoader();
+ const skyReady=loader.loadAsync(new URL(VESPER_CLEARING_SKY,import.meta.url).href)
+ .then(tex=>{photoSky=true;return tex;},()=>loader.loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href))
+ .then(texture=>{
   if(disposed){texture.dispose();return;}
   skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
   if(webgpu){
@@ -30,10 +34,10 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
    const material=new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
    skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / panorama de crépuscule WebGPU';
-   skyDome.rotation.y=-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
+   skyDome.rotation.y=photoSky?1.12:-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
   }else{
    texture.mapping=T.EquirectangularReflectionMapping;
-   scene.background=texture;scene.backgroundIntensity=1;scene.backgroundRotation.y=-.58;
+   scene.background=texture;scene.backgroundIntensity=1;scene.backgroundRotation.y=photoSky?1.12:-.58;
   }
  }).catch(error=>console.warn('M11 / ciel crépusculaire',error));
 
@@ -225,6 +229,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
   markers.set(station.id,{panel,done:false,active:false});
  }
+ const crossingDepth=paintCrossingDepth(kit,{low});
  kit.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
@@ -247,7 +252,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
    waterfalls:falls.length,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
-   duskSky:!!skyMap,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
+   duskSky:!!skyMap,photoSky,crossingDepth,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
    if(scene.background===skyMap)scene.background=null;
