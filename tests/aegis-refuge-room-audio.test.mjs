@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {REFUGE_MACHINES,refugeRoom,refugeSurface,mixRefugeActivity} from '../dist/aegis-refuge-acoustics.js';
 import {roomResponse} from '../dist/aegis-refuge-reverb.js';
 import {APARTMENT_DOOR,REFUGE_STRUCTURE} from '../dist/aegis-refuge-layout.js';
-test('Apartment door and architectural header align',()=>{assert.equal(REFUGE_STRUCTURE.find(x=>x.id==='appartement-front-header').z,APARTMENT_DOOR.z);});
+test('Apartment door and architectural header align',()=>{
+ const {x,z,y,width}=APARTMENT_DOOR;
+ const header=REFUGE_STRUCTURE.find(part=>part.kind==='wall'&&part.x===x&&part.w===width&&part.y===y+2.65);
+ assert.ok(header,'the façade has a lintel above the apartment opening');
+ assert.equal(header.z,z);
+});
 test('Domestic acoustic zones and real surface recordings',()=>{
  assert.equal(refugeRoom({x:-8,z:-8,elevation:0}),'dortoir');
  assert.equal(refugeRoom({x:8,z:-8,elevation:0}),'bain');
