@@ -43,7 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m14-layout.js';
-import {createM14Art} from './m14-art.js?v=m14-atrium-v1';
+import {createM14Art} from './m14-art.js?v=m14-convergence-chamber-v1';
 import {createM14Mission} from './m14-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m14-story.js';
 
