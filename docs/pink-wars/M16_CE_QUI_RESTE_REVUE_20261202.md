@@ -10,3 +10,5 @@ Les sols différencient archives, soins, salle des mémoires, maintenance, tunne
 - Profil iPhone 14 Pro émulé paysage : 22 étapes, quatre archives ouvertes depuis leur terminal, rideau relevé après déverrouillage, reprise au début des archives, glissement de visée et sauts sans tir.
 - WebGL et WebGPU logiciel testés séparément : 202 parois opaques présentes et pas de mobilier attendu manquant. Neuf ensembles PBR, 27 fichiers chargés sans erreur. Avant/après de la vraie scène aux mêmes cadrages. Aucun essai sur iPhone ou Quest physique. Le contrôle de publication n'est pas modifié.
 - Aperçu drone testé en mode WebGL sur profil mobile : téléportation par secteur, affichage des collisions et télémétrie (FPS, appels, triangles).
+
+Refonte suivante : [la galerie des mémoires](M16_GALERIE_MEMOIRES_2026-12-03.md).

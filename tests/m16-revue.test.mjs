@@ -69,3 +69,16 @@ test('M16 material classification and trail mesh follow actual surface',()=>{
   assert.ok(n.every((s,i)=>s.y===L.groundSample(s.x,s.z)&&(!i||s.along>n[i-1].along)));
  }
 });
+
+test('memory screens separate the two recordings and keep both console approaches free',async()=>{
+ const {MEMORY_REELS}=await import('../dist/m16-memory-gallery.js');
+ const screens=cols.filter(c=>c.kind==='écran de mémoire');
+ assert.deepEqual(MEMORY_REELS.map(r=>r.id),['gab','car']);assert.equal(screens.length,2);
+ for(const reel of MEMORY_REELS){
+  assert.ok(screens.some(c=>c.x===reel.x&&c.z===reel.z&&c.height>4.4));
+  assert.equal(L.groundSample(reel.x,reel.z),12);
+  for(const s of L.objectiveStations().filter(p=>p.id==='gab'||p.id==='car')){
+   assert.ok(screens.every(c=>Math.hypot(s.x-c.x,s.z-c.z)>4));
+  }
+ }
+});
