@@ -16,12 +16,12 @@ test('M11 ten interactions are grounded and accessible',()=>{assert.equal(INTERA
 
 test('decorative ramps face upwards and keep the authored level at every visible corner',()=>{
  const quads=[],noop=()=>{};
- const sections=buildM11Roads({box:noop,rod:noop,sector:noop,quad:(...points)=>quads.push(points.slice(0,4))});
+ const sections=buildM11Roads({box:noop,rod:noop,sector:noop,quad:(...points)=>{if(FLOOR_SURFACES[points[4]])quads.push(points.slice(0,4));}});
  assert.ok(sections>0&&sections<150);
  for(const [a,b,c,d] of quads){
   const nx=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
   assert.ok(nx>0,'the deck is visible from above on a one-sided material');
-  for(const [x,y,z] of [a,b,c,d])assert.ok(t.surfaces(x,z).some(p=>Math.abs(p.height-y)<.04),'each vertex matches traversal');
+  for(const [x,y,z] of [a,b,c,d])assert.ok(t.surfaces(x,z).some(p=>Math.abs(p.height-y)<.101),'each tread or deck vertex matches traversal or the bounded tread relief');
  }
 });
 
@@ -55,7 +55,7 @@ test('M11 ramp UVs follow real slope length and do not reset across strips',()=>
  const quads=[],noop=()=>{};
  buildM11Roads({box:noop,rod:noop,sector:noop,quad:(...args)=>quads.push(args)});
  assert.ok(quads.length>200);
- for(const [, , , ,material,uv] of quads){
+ for(const [, , , ,material,uv] of quads.filter(q=>q[5])){
   assert.ok(FLOOR_SURFACES[material]);assert.equal(uv.length,8);assert.ok(uv.every(Number.isFinite));
  }
 });

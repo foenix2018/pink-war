@@ -1,4 +1,5 @@
-import {BUILDINGS,AREAS,walkSurfaces,buildCollisions} from './m11-layout.js?v=gantries-1';
+import {m11ArchSection,M11_SPILL_BAYS,M11_DAM_BOTTOM,M11_DAM_CROWN} from './m11-gorge-structure.js';
+import {BUILDINGS,AREAS,walkSurfaces,buildCollisions} from './m11-layout.js?v=gorge-1';
 import {loft} from './geo.js';
 export const VESPER_CLEARING_SKY='./assets/cc0-m11-env/vesper-eclaircie.webp';
 export const INTAKE_SILHOUETTES=Object.freeze([
@@ -77,10 +78,18 @@ export function paintCrossingDepth(kit,{low=false}={}){
  const stains=runoffPlan();
  sector('Barrage / ruissellement ancien');
  for(const [i,p] of stains.entries()){
-  const l=.49*p.w,z=-38.988,a=[p.x-l*.48,p.y-p.h*.48,z],b=[p.x+l*.57,p.y-p.h*.53,z];
-  const c=[p.x+l*.77,p.y+p.h*.49,z],d=[p.x-l*.36,p.y+p.h*.67,z];
+  const l=.49*p.w;
+  function onArch(x,y){
+   const index=M11_SPILL_BAYS.findIndex((r,i)=>i>0&&x<=r);
+   if(index<1)return [x,y,-38.9];
+   const a=M11_SPILL_BAYS[index-1],b=M11_SPILL_BAYS[index];
+   const at=m11ArchSection(a,b,(x-a)/(b-a),(y-M11_DAM_BOTTOM)/(M11_DAM_CROWN-M11_DAM_BOTTOM));
+   at[2]+=.041;return at;
+  }
+  const a=onArch(p.x-l*.48,p.y-p.h*.48),b=onArch(p.x+l*.57,p.y-p.h*.53);
+  const c=onArch(p.x+l*.77,p.y+p.h*.49),d=onArch(p.x-l*.36,p.y+p.h*.67);
   quad(a,b,c,d,i%3===0?'rust':'wetRock',[0,0,.25,0,.25,2.3,0,2.3]);details++;
-  if(i%2===0)piece([p.x,p.y+p.h*.58,-38.947],[p.w+.27,.14,.12],'edge');
+
  }
  for(const [i,p] of INTAKE_SILHOUETTES.entries()){
   sector('Retenue / silhouettes '+i);

@@ -1,6 +1,7 @@
+import {m11TreadLane} from './m11-walkway-seams.js';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from './m11-floor-spec.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE} from './m11-layout.js';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;
@@ -31,9 +32,49 @@ export function buildM11Roads(k){
  for(const {index,lanes} of ROAD_SPANS){
   if(index!==lastIndex){sector(index<4?'Passerelle civile':index<11?'Montée au barrage':'Rampe AEGIS');lastIndex=index;}
   const surface=rampSurface(index);
+  const [ra,rb]=ROUTE.slice(index-1,index+1);
+  const length=Math.hypot(rb[0]-ra[0],rb[2]-ra[2]);
+  const sloping=Math.abs(rb[1]-ra[1])/length>.25;
+  const offset=p=>((p[0]-ra[0])*(rb[2]-ra[2])-(p[2]-ra[2])*(rb[0]-ra[0]))/length;
+  const drop=(p,h)=>[p[0],p[1]-h,p[2]];
   for(const [a,laterA,b,laterB] of lanes){
    const points=[laterA,a,b,laterB].map(raise);
-   quad(...points,surface,metricRampUV(points,ROUTE[index-1],ROUTE[index],traveled[index-1],FLOOR_SURFACES[surface].tile));
+   const middle=Math.abs(offset(a))<1.46&&Math.abs(offset(laterA))<1.46;
+   if(sloping&&middle){
+    for(const {tread,riser,close} of m11TreadLane(points)){
+     quad(...tread,surface,metricRampUV(tread,ra,rb,traveled[index-1],FLOOR_SURFACES[surface].tile));
+     const rise=riser[2][1]-riser[0][1];
+     if(Math.abs(rise)>.004)quad(...(rise>0?riser:[...riser].reverse()),'steel');
+     if(close&&Math.abs(close[2][1]-close[0][1])>.004)quad(...(close[2][1]>close[0][1]?close:[...close].reverse()),'steel');
+     if(Math.abs(rise)>=.06&&Math.max(Math.abs(offset(a)),Math.abs(offset(laterA)))>1){
+      const side=Math.abs(offset(a))>Math.abs(offset(laterA))?1:0;
+      const p=tread[side],q=tread[1-side],end=tread[side?2:3];
+      const l=p.map((v,i)=>v+(q[i]-v)*.075),r=p.map((v,i)=>v+(q[i]-v)*.22);
+      const n=end.map((v,i)=>(v-p[i])*.21);
+      const strip=[l,r,r.map((v,i)=>v+n[i]),l.map((v,i)=>v+n[i])].map(([x,y,z])=>[x,y+.006,z]);
+      const [u,v,w]=strip;
+      if((v[2]-u[2])*(w[0]-u[0])-(v[0]-u[0])*(w[2]-u[2])<0)strip.reverse();
+      quad(...strip,'gold');
+     }
+
+    }
+   }else quad(...points,surface,metricRampUV(points,ra,rb,traveled[index-1],FLOOR_SURFACES[surface].tile));
+   if(Math.abs(offset(a))>2.88)quad(a,drop(a,.27),drop(b,.27),b,'steel');
+   if(Math.abs(offset(laterA))>2.88)quad(laterB,drop(laterB,.27),drop(laterA,.27),laterA,'steel');
+  }
+ }
+ const caps=WALKWAY_CAPS;
+ for(const {index,faces} of caps){
+  sector('Passerelles / raccord de palier '+index);
+  for(const [j,[p,l,r]] of faces.entries()){
+   const a=raise(p),b=raise(l),c=raise(r);
+   quad(a,b,c,[(c[0]+a[0])/2,(c[1]+a[1])/2,(c[2]+a[2])/2],rampSurface(index));
+   quad(b,[b[0],b[1]-.27,b[2]],[c[0],c[1]-.27,c[2]],c,'steel');
+   for(const y of [.46,1.04]){
+    rod([b[0],b[1]+y,b[2]],[c[0],c[1]+y,c[2]],y>.8?.043:.027,'edge');
+   }
+   if(j%3===0)rod(b,[b[0],b[1]+1.04,b[2]],.036,'edge');
+
   }
  }
  sector('Garde-corps des rampes');

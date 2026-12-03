@@ -21,8 +21,8 @@ export function createM11Materials(T,scene,{low=false}={}){
  const scan=name=>'./assets/ligne9/l9-'+name+'_diff_512.jpg';
  scanned('concrete',0xb4ad9e,.97,.015,scan('concrete_wall_006'),3.2);
  scanned('brick',0x9b7760,.96,.02,'./assets/cc0/m01-brick-diff_512.jpg',2.5);
- scanned('rock',0x797678,1,0,scan('concrete_wall_006'),5.4);
- scanned('wetRock',0x545955,.77,.04,scan('concrete_wall_006'),3.2);
+ scanned('rock',0x85848f,.94,.02,'./assets/cc0-m13/rocky_terrain_diff_512.jpg',5.4);
+ scanned('wetRock',0x555f69,.79,.05,'./assets/cc0-m13/rocky_terrain_diff_512.jpg',3.2);
  scanned('steel',0x8e9798,.67,.54,scan('metal_plate'),1.9);
  scanned('paint',0x7f8983,.77,.39,cc('rusty_painted_metal'),2.0);
  scanned('gate',0x94948e,.78,.50,scan('rusted_shutter'),2.0);
