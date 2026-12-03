@@ -51,6 +51,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m03-layout.js';
+import {createInterchangeAudio} from './m03-interchange-audio.js';
 import {createM03Art} from './m03-art.js?v=convoi-sols-20261202';
 import {createM03Mission} from './m03-mission.js';
 import {fetchSector,sectorObstacles,sectorTraversal} from './m03-sector.js';
@@ -134,7 +135,10 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId,choice))subtitles.push(line);}
+const collapseAudio=createInterchangeAudio(()=>enableAudio?audioCtx:null);
+function say(id){
+ if(id==='treuilOk'){art.collapse.trigger(game.time);collapseAudio.play();}
+ for(const line of linesFor(id,characterId,choice))subtitles.push(line);}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
@@ -172,7 +176,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM03Art(T,scene,{compact:/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',sector,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM03Art(T,scene,{compact:/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',sector,characterId,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build();
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -215,9 +219,10 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m03-mission.js) ----------
 function startMission(){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ mission.start();art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
+ collapseAudio.stop();
  arrivalPresentation?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
@@ -506,7 +511,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil'});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
@@ -528,7 +533,7 @@ function resize(){
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},low()?'low':'auto');
  renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
-function pauseMission(){heroAudio.stop();
+function pauseMission(){collapseAudio.stop();heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
  if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
@@ -602,7 +607,7 @@ function begin(){
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
- if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
+ if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
  if(completed()){startMission();}
  begin();
 });
@@ -672,4 +677,4 @@ window.__PINK_M03=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){collapseAudio.stop();art?.collapse.dispose();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});

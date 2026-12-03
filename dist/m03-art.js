@@ -1,3 +1,4 @@
+import {createInterchangeArt} from './m03-interchange-art.js';
 import {installM03EnvironmentDepth} from './m03-environment-depth.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createM03Streets,createM03RoadBarrier,createM03SoundWalls,createM03Puddles} from './m03-streets.js';
@@ -45,7 +46,7 @@ function canvasTexture(T, w, h, paint) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-export function createM03Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, sector, accent = 0xff6fb4 } = {}) {
+export function createM03Art(T, scene, { quality = 'normal', compact=false, webgpu=false, onPortalClose=()=>{}, sector, characterId='ghju', accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(303);
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
   const root = new T.Group(); root.name = 'M03 / Le Convoi des Oubliés'; scene.add(root);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
@@ -104,6 +105,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   // Reuse the locally documented scans for painted equipment and oxidized steel.
   M.paint.map=tex('./assets/cc0/rusty_painted_metal_diff_512.jpg',true,1);photo.bind(M.paint,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
   M.rust.map=tex('./assets/ligne9/l9-green_metal_rust_diff_512.jpg',true,1);photo.bind(M.rust,'./assets/ligne9/l9-green_metal_rust_diff_512.jpg');
+  const collapse=createInterchangeArt(T,scene,{low:low||compact,M,characterId});
+  const collapseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const environmentDepth=installM03EnvironmentDepth(T,scene,root,M,{low:low||compact});
   let cc0=null;
   // Thick boxes get rounded edges (soft-pieces.js); thin strips stay plain.
@@ -503,12 +506,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     let places = null; try { places = createAddedPlaces(T, root, { low, rich }); stats.places = places.stats(); for (const l of places.lights) sources.push({ ...l, color: new T.Color(l.color) }); places.onBarrier = () => { for (const o of barrierPosts) o.visible = false; }; } catch (error) { console.warn('M03 / lieux ajoutés désactivés', error); }
     // Volumetric light and dust under the avenue lamps and the lamps of the added places.
     try { shafts = createLightShafts(T, root, [...(places?.lamps || []), ...lamps.map(l => ({ x: l.x * .82, y: l.y - .1, z: l.z, color: l.color.getHex() }))], { low, max: low ? 12 : 40 }); } catch (error) { console.warn('M03 / faisceaux désactivés', error); }
-    try { city = createCyberCity(T, root, { low, rich, advert: (name, o) => signs.advert(name, o), bounds: sector.meta.bounds }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
+    try { city = createCyberCity(T, root, { low, rich, advert: (name, o) => signs.advert(name, o), bounds: sector.meta.bounds,interchangeGap:[-76.8,-52.25] }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
   }
 
   return {
-    root, M, build, openPortal,
-    update(t, dt, eye, player, { van = null, beaconOff = false, crank = false } = {}) {
+    root, M, build, openPortal, collapse,
+    update(t, dt, eye, player, { van = null, beaconOff = false, crank = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
+      collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
@@ -532,6 +536,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats,collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }
