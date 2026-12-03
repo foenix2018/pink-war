@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {AEGIS_SKY,createVesperInfill} from './aegis-environment-depth.js';
 import {parsePWM} from './blender-models.js';
 import {bevelBox,merge,matrix} from './geo.js';
 
@@ -24,6 +25,13 @@ export async function createHideoutCity(materials,{low=false}={}){
  const camera=new T.PerspectiveCamera();camera.name='Vue décentrée de la baie';
  const target=new T.RenderTarget(low?640:1280,low?160:256,{depthBuffer:true});target.texture.colorSpace=T.SRGBColorSpace;target.texture.generateMipmaps=false;target.texture.minFilter=T.LinearFilter;
  const ownMaterials=[],ownGeometry=[],ownTextures=[];
+ const infill=createVesperInfill(T,scene,{low});
+ let photoSky=false,exteriorSky=null;
+ try{
+  const skyline=await new T.TextureLoader().loadAsync(new URL(AEGIS_SKY,import.meta.url).href);
+  skyline.colorSpace=T.SRGBColorSpace;skyline.mapping=T.EquirectangularReflectionMapping;
+  scene.background=skyline;exteriorSky=skyline;scene.backgroundRotation.y=.61;ownTextures.push(skyline);photoSky=true;
+ }catch{}
  const sky=document.createElement('canvas');sky.width=512;sky.height=256;const skyContext=sky.getContext('2d'),skyGradient=skyContext.createLinearGradient(0,0,0,256);skyGradient.addColorStop(0,'#0c1224');skyGradient.addColorStop(.53,'#52607c');skyGradient.addColorStop(.68,'#483249');skyGradient.addColorStop(1,'#131420');skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,512,256);
  for(const [x,color]of [[105,'rgba(189,55,116,.42)'],[372,'rgba(55,142,184,.38)']]){const glow=skyContext.createRadialGradient(x,146,4,x,146,80);glow.addColorStop(0,color);glow.addColorStop(1,'rgba(0,0,0,0)');skyContext.fillStyle=glow;skyContext.fillRect(x-80,66,160,160);}
  const reflection=new T.CanvasTexture(sky);reflection.colorSpace=T.SRGBColorSpace;reflection.mapping=T.EquirectangularReflectionMapping;scene.environment=reflection;scene.environmentIntensity=.65;ownTextures.push(reflection);
@@ -77,5 +85,5 @@ export async function createHideoutCity(materials,{low=false}={}){
   catch(error){restore();throw error;}
  }
  update(0);
- return{target,texture:target.texture,backdrop,render,update,snapshot:()=>({real3D:true,parallax:true,mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){backdrop.removeFromParent();target.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
+ return{target,texture:target.texture,exteriorSky,backdrop,render,update,snapshot:()=>({real3D:true,parallax:true,photoSky,depth:infill.stats(),mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){infill.dispose();backdrop.removeFromParent();target.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
 }

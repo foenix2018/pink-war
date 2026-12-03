@@ -103,6 +103,19 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  for(let i=0;i<3;i++)block(gunmetal,.31,.979,.195+i*.026,.058,.009,.014,.003);
  rod(dark,[-.17,1.134,.116],[-.17,1.061,.076],.014);
  rod(dark,[-.17,1.061,.076],[-.26,1.030,.084],.014);
+ // Dedicated soundbar fastened beneath the case; visible acoustic grille and wall brackets.
+ block(rear,0,1.016,.136,1.37,.132,.170,.043);
+ block(gunmetal,0,1.017,.226,1.29,.109,.056,.031);
+ block(dark,0,1.016,.258,1.20,.072,.022,.010);
+ for(let i=0;i<31;i++){
+  const x=-.566+i*.0377;
+  block(steel,x,1.014,.271,.011,.044,.014,.003);
+ }
+ for(const s of [-1,1]){
+  rod(gunmetal,[s*.46,1.075,.029],[s*.46,1.016,.083],.029);
+  bolt(lip,s*.646,1.016,.241,.015,.013);
+ }
+ block(channel,.548,1.045,.279,.043,.009,.009,.002);
  for(const [m,source] of staticGeo){
   const geo=merge(source);for(const g of source)g.dispose();
   const mesh=new T.Mesh(geo,m);mesh.name=m.name;mesh.receiveShadow=!low;root.add(mesh);placed.push(mesh);

@@ -129,6 +129,20 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
   bolt(c,bx,1.286+h*.5,-10.925,.060,h);bolt(bronze,bx,1.295+h,-10.925,.037,.024);
   rod(bronze,[bx,1.31+h,-10.926],[bx,1.31+h,-10.874],.012);
  }
+ // Dedicated service plate over the tiled wall; separate folded edges, controls
+ // and little shelf in the wet zone, all inside the existing shower footprint.
+ block(terracotta,5.51,1.58,-11.096,.63,1.28,.046,.017);
+ block(graphite,5.54,1.51,-11.066,.53,.49,.038,.020);
+ block(bronze,5.54,1.512,-11.039,.475,.411,.026,.016);
+ block(graphite,5.54,1.512,-11.021,.390,.334,.010);
+ block(porcelain,5.54,1.343,-10.984,.44,.036,.089,.006);
+ for(const j of [-1,1]){
+  bolt(bronze,5.54+j*.089,1.554,-11.009,.030,.021,'z');
+  bolt(graphite,5.54+j*.089,1.554,-10.994,.019,.012,'z');
+  block(privacy,5.54+j*.071,1.616,-11.010,.084,.013,.008);
+ }
+ block(graphite,5.54,1.923,-11.03,.403,.108,.054,.013);
+ for(let i=0;i<5;i++)block(terracotta,5.392+i*.074,1.924,-10.999,.050,.020,.012);
  // Vanity case, distinct drawer faces and a real smooth vessel and faucet.
  for(const x of [7.40,9.02])for(const z of [-10.91,-10.46])block(graphite,x,.134,z,.088,.24,.085);
  block(wood,8.21,.487,-10.69,1.78,.73,.63,.043);
@@ -178,7 +192,7 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
  groups.clear();
  const local=new T.PointLight(0xffddbe,0,6,2);local.name='AEGIS bain / lumière de travail';local.position.set(7.85,2.38,-9.19);root.add(local);
  let disposed=false;
- const snapshot=()=>({version:1,washbasins:1,showers:1,privacyScreens:1,floorFinishes:['ardoise sèche','mosaïque mouillée'],triangles:geo.reduce((a,g)=>a+g.attributes.position.count/3,0)});
+ const snapshot=()=>({version:1,showerServicePlate:true,washbasins:1,showers:1,privacyScreens:1,floorFinishes:['ardoise sèche','mosaïque mouillée'],triangles:geo.reduce((a,g)=>a+g.attributes.position.count/3,0)});
  function update(player){
   const y=player?.elevation??player?.y;
   const near=player&&Math.abs(y??99)<1.50&&player.x>4.35&&player.x<10.95&&player.z>-11.5&&player.z<-4.9;

@@ -48,6 +48,33 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
  }
  frame.limb(graphite,[.06,.028,.05],[.06,.045,-.30],.018,.018,false);
 
+ // Hero prop: cast mounting flange, service arms, harness and isolated bench pads.
+ // The arms stay outside the phase spheres' flight envelope and the central screen's sightline.
+ const linkage=(m,a,b,r)=>frame.limb(m,a,b,r,r,false);
+ box(graphite,[1.34,.037,.39],[.065,.024,.094],[0,0,0],.014);
+ for(const side of [-1,1]){
+  const bx=side*.838;
+  cyl(gasket,.089,.092,.043,[bx,.121,-.434]);
+  cyl(aluminum,.077,.085,.047,[bx,.160,-.434]);
+  const shoulder=[bx,.27,-.434],elbow=[bx+side*.051,.454,-.542],tip=[bx-side*.023,.625,-.520];
+  linkage(graphite,[bx,.177,-.434],shoulder,.049);
+  linkage(aluminum,shoulder,elbow,.039);
+  linkage(graphite,elbow,tip,.037);
+  linkage(yellow,[elbow[0]-side*.017,elbow[1]-.02,elbow[2]+.025],[tip[0]-side*.014,tip[1]-.035,tip[2]+.024],.010);
+  for(const [x,y,z] of [shoulder,elbow,tip]){
+   cyl(gasket,.043,.043,.059,[x,y,z+.016],[Math.PI/2,0,0]);
+   cyl(aluminum,.026,.026,.024,[x,y,z+.055],[Math.PI/2,0,0]);
+  }
+  box(aluminum,[.14,.089,.116],[tip[0]-side*.037,tip[1]-.024,tip[2]],[0,0,side*.09],.023);
+  cyl(gasket,.032,.034,.034,[tip[0]-side*.067,tip[1]-.029,tip[2]+.025],[Math.PI/2,0,0]);
+  cyl(green,.021,.022,.016,[tip[0]-side*.067,tip[1]-.029,tip[2]+.048],[Math.PI/2,0,0]);
+  for(let j=0;j<4;j++)box(yellow,[.029,.008,.072],[side*.61+j*.034-.054,.514*.10,.214],[0,.32,0],.003);
+  const sx=side*.59;
+  box(gasket,[.24,.088,.106],[sx,.10,.011]);
+  box(aluminum,[.226,.020,.10],[sx,.145,.013],[0,0,0],.004);
+  for(let j=0;j<5;j++)box(graphite,[.026,.018,.009],[sx-.080+j*.039,.109,.070],[0,0,0],.003);
+  linkage(gasket,[sx,.094,-.046],[sx,.095,-.309],.016);
+ }
  function drawDisplay(){
   if(!panelTextures.length)return;
   const {texture,ctx}=panelTextures[0];
@@ -130,5 +157,5 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
   for(const m of materials)m.dispose();
   for(const {texture}of panelTextures)texture.dispose();
  }
- return{root,update,request,recall,status,dispose};
+ return{root,update,request,recall,status,hardware:()=>({revision:'atelier-nano-v2',inspectionArms:2,draws:frame.meshes.length}),dispose};
 }
