@@ -1,3 +1,4 @@
+import {MASSIF_SKY,massifRidgeGeometry,paintMassifDepth} from './m13-massif-depth.js';
 import {roomThreshold,annexFascia,labCeilingFixtures} from './m13-mounted-signs.js';
 import {renderContainment} from './m13-containment.js';
 import {LAB_FLOOR_BY_AREA,M13_FLOOR_MATERIALS,partitionM13Floors} from './m13-floor-spec.js';
@@ -15,6 +16,21 @@ import * as L from './m13-layout.js';
 export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M13 — ORDRE BIO-LAB';scene.add(root);
  scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0042);
+ let photoSky=false, skyMap=null, skyDome=null, disposed=false;
+ const skyTask=new T.TextureLoader().loadAsync(new URL(MASSIF_SKY,import.meta.url).href).then(tex=>{
+  if(disposed){tex.dispose();return;}
+  photoSky=true;skyMap=tex;tex.colorSpace=T.SRGBColorSpace;
+  if(webgpu){
+   const g=new T.SphereGeometry(1600,32,16), uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+   skyDome=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
+   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.83;scene.add(skyDome);
+  }else{
+   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.83;
+  }
+ }).catch(()=>{});
+ const ridge=new T.Mesh(massifRidgeGeometry(T),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false}));
+ ridge.name='BIO-LAB / crêtes rocheuses intermédiaires';ridge.userData.noWorldShadow=true;root.add(ridge);
  const sun=new T.DirectionalLight(0x99b9e7,1.4);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0x9bbde5,0x38332d,1.28));
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
@@ -323,9 +339,10 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
    if(p.m==='blue'||p.m==='warm')light(p.x,p.y-.18,p.z,p.m==='warm'?0xffb56a:0x74c9ff,26,14);
   }
  }
+ const massifDepth=paintMassifDepth({box,beam,inst},{compact});
  // Reuse material/geometry for impact foam and water; stable static transforms after batching.
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((matrix,i)=>o.setMatrixAt(i,matrix));o.instanceMatrix.needsUpdate=true;o.castShadow=!compact;o.receiveShadow=true;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}const batchCount=batch.size;
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-104,y:Y,z:78}});
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='quarantine-data')containment.liberate(val);if(id==='shutdown')coreParts.forEach(o=>o.visible=!val);}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS.map(p=>({...p,y:Y})),...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,...scanReadiness]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){wt.offset.y=t*.45;flowNormal.offset.y=t*.31;ripple.offset.set(t*.007,t*.009);for(const m of mist){m.o.position.set(m.x+Math.sin(t*.12+m.phase)*2.4,m.y+Math.sin(t*.2+m.phase)*.7,m.z); }for(let i=0;i<foams.length;i++)foams[i].scale.setScalar(1+.05*Math.sin(t*1.8+i));updateLights(t,player);for(const o of rotors)o.rotation.y=t*5;for(let i=0;i<patrols.length;i++){const a=t*.19+i*Math.PI/2;patrols[i].position.set(Math.cos(a)*(85+i*8),26+i*3+Math.sin(t*.6+i)*1.3,Math.sin(a)*63-10);patrols[i].rotation.y=-a;}partner.update(t,dt,camera,{pulse:0});},stats:()=>({revision:'m13-architecture-v2',mountedSignCount,ceilingFixtureCount,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,batchCount,instances:total,deckCells:cells,originalCells,floorMaterials:floorBatches.size,objectiveStations:markers.size,scanLoaded,scanFailed,mistSprites:mist.length,foamPatches:foams.length,rails:L.RAILS.length,colliders:L.buildCollisions().length,dressProps:L.DRESS_PROPS.length,annexes:L.ANNEXES.length,ramps:L.RAMPS.length,waterfalls:water.length,pods:containment.stats().pods,containmentRows:containment.stats().rows,containment:containment.stats(),localLights:lightPool.length}),dispose(){partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS.map(p=>({...p,y:Y})),...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,skyTask,...scanReadiness]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(skyDome&&camera)camera.getWorldPosition(skyDome.position);wt.offset.y=t*.45;flowNormal.offset.y=t*.31;ripple.offset.set(t*.007,t*.009);for(const m of mist){m.o.position.set(m.x+Math.sin(t*.12+m.phase)*2.4,m.y+Math.sin(t*.2+m.phase)*.7,m.z); }for(let i=0;i<foams.length;i++)foams[i].scale.setScalar(1+.05*Math.sin(t*1.8+i));updateLights(t,player);for(const o of rotors)o.rotation.y=t*5;for(let i=0;i<patrols.length;i++){const a=t*.19+i*Math.PI/2;patrols[i].position.set(Math.cos(a)*(85+i*8),26+i*3+Math.sin(t*.6+i)*1.3,Math.sin(a)*63-10);patrols[i].rotation.y=-a;}partner.update(t,dt,camera,{pulse:0});},stats:()=>({revision:'m13-architecture-v2',photoSky,skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',massifDepth,mountedSignCount,ceilingFixtureCount,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,batchCount,instances:total,deckCells:cells,originalCells,floorMaterials:floorBatches.size,objectiveStations:markers.size,scanLoaded,scanFailed,mistSprites:mist.length,foamPatches:foams.length,rails:L.RAILS.length,colliders:L.buildCollisions().length,dressProps:L.DRESS_PROPS.length,annexes:L.ANNEXES.length,ramps:L.RAMPS.length,waterfalls:water.length,pods:containment.stats().pods,containmentRows:containment.stats().rows,containment:containment.stats(),localLights:lightPool.length}),dispose(){if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();ridge.geometry.dispose();ridge.material.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

@@ -162,7 +162,9 @@
       "state": "structure-updated-visual-review-pending",
       "evidence": [
         "docs/pink-wars/M13_VIES_LINTEAUX_ET_PLAFONDS_2026-12-03.md",
-        "tests/m13-mounted-signs.test.mjs"
+        "tests/m13-mounted-signs.test.mjs",
+        "docs/pink-wars/M13_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m13-massif-depth.test.mjs"
       ],
       "reviewer": null
     },
