@@ -143,6 +143,7 @@ export function createHeroPartnerActor(T, scene, {
     get sphereVisible(){return !!companion?.root.visible;},
     get hero() { return rig ? id : null; },
     get performer(){return rig?.model||null;},
+    get performerKit(){return rig?.kit||null;},
     get sphereName() { return companion ? id === 'ghju' ? 'Gaby' : 'Cara' : null; },
     get visible() { return !!rig?.model.root.visible; },
     stats: () => body ? {

@@ -10,6 +10,7 @@ import {ArenaGame,segmentBox,moveInArena} from '../dist/game-logic.js';
 import {sweepGrapplePlayer} from '../dist/grapple-logic.js';
 import * as L from '../dist/m09-layout.js';
 import {createM09Mission} from '../dist/m09-mission.js';
+import {REUNION_DURATION,SPHERE_EXCHANGE_DURATION} from '../dist/m09-reunion-rules.js';
 import {gardenGeometrySectors} from '../dist/m09-geometry.js';
 import {gardenAqueduct} from '../dist/m09-water.js';
 import {CHAPTER_ROUTES,chapterURL,recordHideoutArrival,readHideoutProfile,historyForHero} from '../dist/hideout-state.js';
@@ -51,7 +52,7 @@ test('all enemy squads spawn on their own visible terrace with finite original m
 });
 test('all nine mission steps are ordered, combat gated, held and completed with real chapter 9 weapon access',()=>{
  const {g,m}=fixture();assert.equal(g.missionLevel,9);assert.equal(g.isWeaponAvailable(9),false,'IEM remains gated until chapter 10');assert.equal(m.available('core'),false);
- for(const target of L.INTERACTIONS){assert.equal(m.stageId,target.id);place(g,target);if(target.id!=='access'&&target.id!=='meeting'&&g.enemies.length){assert.equal(m.interact(),null,'guards must be defeated');}g.enemies=[];assert.ok(m.interact(),target.id);if(L.HOLDS[target.id]){assert.equal(m.stageId,target.id);g.time+=L.HOLDS[target.id]+.01;m.update();}}
+ for(const target of L.INTERACTIONS){assert.equal(m.stageId,target.id);place(g,target);if(target.id!=='access'&&target.id!=='meeting'&&g.enemies.length){assert.equal(m.interact(),null,'guards must be defeated');}g.enemies=[];assert.ok(m.interact(),target.id);if(target.id==='meeting'){assert.equal(m.reunion.phase,'film');m.update(REUNION_DURATION);assert.equal(m.reunion.phase,'combat');g.enemies=[];m.update(.016);assert.equal(m.reunion.phase,'sphere');m.update(SPHERE_EXCHANGE_DURATION);}if(L.HOLDS[target.id]){assert.equal(m.stageId,target.id);g.time+=L.HOLDS[target.id]+.01;m.update();}}
  assert.ok(m.completed);assert.equal(m.stageId,'fin');assert.equal(m.done.length,9);assert.equal(m.hold,null);
 });
 test('checkpoints persist per hero, restore completed actions and reject a forged future stage',()=>{
