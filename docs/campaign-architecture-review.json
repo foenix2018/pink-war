@@ -199,7 +199,10 @@
     {
       "chapter": 20,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M20_DERNIERE_VEILLE_SIGNALETIQUE_ET_AUBE_2026-12-03.md",
+        "tests/m20-finale-fixtures.test.mjs"
+      ],
       "reviewer": null
     },
     {

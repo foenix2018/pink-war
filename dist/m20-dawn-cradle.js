@@ -70,9 +70,25 @@ export function renderDawnCradle(T,{x,y,z,geo,mats,inst,box,cyl,beam,mesh,sign,l
   beam([bx,y+1.16,bz+.29],[bx+q*.25,y+1.29,bz+.31],.053,accent,'cyl');
   light(px,y+2.95,bz+.57,col,26,10);
  }
- sign('AUBE NOUVELLE',x,y+1.47,z+2.17,3.98,.49,'#ffe0bd',{sub:'AEGIS / DERNIER SIGNAL'});
+ // The nameplate and paired diffusers are bolted to the outside of the actual plinth.
+ box(x,y+.78,z+2.03,4.04,.58,.26,'dawnGraphite');
+ sign('AUBE NOUVELLE',x,y+.78,z+2.198,3.40,.41,'#ffe0bd',{sub:'AEGIS / DERNIER SIGNAL',family:'aegis',mounted:true});
+ const fasciaSignals=[];
+ for(const q of [-1,1]){
+  box(x+q*1.89,y+.81,z+2.157,.19,.28,.085,'dawnBronze');
+  const color=q<0?DAWN_HEADING.rose:DAWN_HEADING.ice;
+  const m=new T.MeshBasicMaterial({color,toneMapped:false,transparent:true,opacity:.08});
+  fasciaSignals.push(m);
+  const lens=mesh(new T.BoxGeometry(.091,.184,.023),m,x+q*1.89,y+.81,z+2.207);
+  lens.name='Aube / témoin de façade';
+  for(let k=0;k<4;k++)box(x+q*1.85,y+.45,z+1.94+k*.024,.23,.025,.048,'dawnGraphite');
+ }
  light(x+2.1,y+4.12,z+3.37,0xffcb9e,73,17);
  return function updateCradle({active,time}){
-  for(const [i,v] of volumes.entries()){v.visible=active&&time>.27;projectorMaterials[i].opacity=.10+smooth(.4,2.5,time)*.31;}
+  for(const [i,v] of volumes.entries()){
+   v.visible=active&&time>.27;
+   projectorMaterials[i].opacity=.10+smooth(.4,2.5,time)*.31;
+   fasciaSignals[i].opacity=active ? .08+.84*smooth(.42+i*.18,1.45+i*.22,time):.04;
+  }
  };
 }
