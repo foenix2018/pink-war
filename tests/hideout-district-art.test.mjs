@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {DISTRICT_PORTALS,createHideoutDistrictArt} from '../dist/hideout-district-art.js';
 
-test('five public entrances with truthful town services, no extra collision bodies',()=>{
+test('three exterior entrances with correct directions and physical facade backing',()=>{
  const district=createHideoutDistrictArt(T,{low:true});
  const s=district.snapshot();
- assert.deepEqual(s.blocks.map(p=>[p.x,p.width]),[[-18.5,3.2],[-5.85,2.15],[0,3.3],[5.85,2.15],[18.5,3.2]]);
- assert.deepEqual(s.blocks.map(p=>p.id),['signal','equipment','apartment','workshop','clinic']);
- assert.equal(s.collision.length,0);
+ assert.deepEqual(s.blocks.map(p=>[p.x,p.width]),[[-18.5,3.2],[0,3.3],[18.5,3.2]]);
+ assert.deepEqual(s.blocks.map(p=>p.id),['signal','apartment','clinic']);
+ assert.equal(s.collision.length,6);
  assert.ok(s.communityNotices>=5);
  assert.ok(s.draws<=20,'solid backstage details should be batched in low mode');
  const {root}=district,scene=new T.Scene();scene.add(root);district.dispose();assert.equal(root.parent,null);

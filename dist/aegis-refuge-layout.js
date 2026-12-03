@@ -1,4 +1,4 @@
-import {DISTRICT_ENTRIES,INNER_PUBLIC_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js';
+import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
@@ -77,13 +77,16 @@ function enclose(id,y,[left,near,right,far],entrance,{front=false,backDoor=null}
  wallZ(id+'-near',y,near,left,right,{door:front?entrance:backDoor});
  wallZ(id+'-far',y,far,left,right,{door:front?null:entrance});
 }
-const boulevardDoors=[APARTMENT_DOOR,...INNER_PUBLIC_ENTRIES];
-for(const [i,[a,b]] of wallAroundOpenings(-11.3,11.3,boulevardDoors).entries())wallZ('boulevard-façade-'+i,upper,APARTMENT_DOOR.z,a,b,{h:3.30});
-for(const [i,d] of boulevardDoors.entries())part('boulevard-traverse-'+i,d.x,APARTMENT_DOOR.z,2.65,d.width,.28,.65);
-for(const side of [-1,1])wallX('séparation-appartement-'+side,upper,side*4.55,-4.99,11.88,3.55);
-for(const [i,[a,b]] of wallAroundOpenings(-10.75,-4.55,[DISTRICT_ENTRIES.outfit]).entries())wallZ('vestiaire-armurerie-'+i,upper,3.2,a,b,{h:3.55});
-// Left and right work rooms join their own public aisle, not the apartment.
-for(const [i,[a,b]] of wallAroundOpenings(4.55,10.75,[DISTRICT_ENTRIES.gym]).entries())wallZ('gym-atelier-'+i,upper,3.2,a,b,{h:3.55});
+wallZ('boulevard-façade',upper,APARTMENT_DOOR.z,-11.3,11.3,{door:APARTMENT_DOOR,h:3.30});
+for(const side of [-1,1]){
+ const front=side<0?'ouest':'est',x=side*4.55,h=3.55;
+ const openings=APARTMENT_WINGS.filter(d=>Math.sign(d.x)===side).map(d=>({x:d.z,width:d.width,id:d.id}));
+ for(const [i,[a,b]] of wallAroundOpenings(-4.99,11.88,openings).entries())wallX('séparation-'+front+'-'+i,upper,x,a,b,h);
+ for(const d of openings)part('linteau-'+d.id,x,d.x,upper+2.65,.28,d.width,h-2.65);
+ // The service rooms on each side still have a direct opening to one another.
+ const [a,b]=side<0?[-10.74,-4.55]:[4.55,10.74],door={x:side*5.85,width:2.15};
+ wallZ('liaison-intérieure-'+front,upper,3.2,a,b,{door,h});
+}
 enclose('archives',upper,[10.5,17,26.75,24.85],door('aegis-library'),{front:true});
 enclose('salon',social,[-25.8,28.5,-11,36.3],door('aegis-rest'),{front:true});
 enclose('cantine',social,[10.8,16.3,25.9,28.3],door('aegis-canteen'));

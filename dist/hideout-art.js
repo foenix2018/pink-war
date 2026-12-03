@@ -1,15 +1,15 @@
 import {createPrivateRoomArt,removeObsoletePrivateDetails} from './aegis-private-rooms.js';
 import {createAegisShell} from './aegis-environment-depth.js';
-import {createStreetDressing} from './hideout-district-dressing.js';
-import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js';
-import {createHideoutDistrictArt} from './hideout-district-art.js';
+import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
+import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js?v=access-v2';
+import {createHideoutDistrictArt} from './hideout-district-art.js?v=access-v2';
 import {replaceHideoutBathroom,createHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
-import {makeRefugeFloors} from './aegis-refuge-floors.js';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=access-v2';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=private-audit-v1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=quartier-1';
-import {createRefugeArt} from './aegis-refuge-art.js?v=aegis-cour-v2';
+import {createRefugeArt} from './aegis-refuge-art.js?v=access-v2';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=domestic-v2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){
@@ -68,7 +68,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   const seen=!player||player.elevation>-7.4&&player.z<35;
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   city.backdrop.visible=!player;
-  if(!player||player.z<14)extras?.update(t);if(!player||player.x>4&&player.z<5&&player.z>-7)workshop.update(t);domestic.update(player);bathroom.update(player);district.update(t,player);street.update(player);refuge.update(t,player,complete);
+  if(!player||player.z<14)extras?.update(t);if(!player||player.x>4&&player.z<5&&player.z>-7)workshop.update(t);domestic.update(player);bathroom.update(player);aegis.updateOperations(player);district.update(t,player);street.update(player);refuge.update(t,player,complete);
  },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals},aegis:{...aegis.snapshot(),removedSideFaces},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{...bathroom.snapshot(),replacement:bathroomReplacement},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,doors:doors.snapshot,openDoor:doors.open,city:city.snapshot,exteriorSky:city.exteriorSky,renderExterior(renderer,camera,t){if(camera.position.z<22&&camera.position.y>-1)return city.render(renderer,camera,t);},windowTarget:city.target,surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){root.removeFromParent();city.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();privateRooms.dispose();workshop.dispose();bathroom.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 

@@ -1,6 +1,7 @@
-import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js';
+import {DISTRICT_ENTRIES,APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
+import {createOperationsArt,CLINIC_PARTITIONS} from './aegis-operations-art.js';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -15,12 +16,12 @@ function architecture(layout,add){
  const wall=(x,z,w,d,h=H,y=0,kind='AEGIS / cloison')=>{solid(layout,kind,x,z,w,d,h,y);add?.('Béton sombre',x,y+h/2,z,w,h,d);};
  for(const side of [-1,1]){
   const x=side*10.9;
-  if(side<0){
-   // A service passage connects two PUBLIC wings, not the apartment.
+  {
+   // The adjoining wing has an interior connection at the service corridor.
    const a=gate.z-gate.half,b=gate.z+gate.half;
    wall(x,(-11.7+a)/2,.30,a+11.7);wall(x,(11.7+b)/2,.30,11.7-b);
    wall(x,gate.z,.30,gate.half*2,H-gate.height,gate.height);
-  }else wall(x,0,.30,23.4);
+  }
   wall(side*27,0,.3,23.4);
   wall(side*19,-11.55,16.2,.3);
   const door=side<0?DISTRICT_ENTRIES.command:DISTRICT_ENTRIES.clinic;
@@ -41,6 +42,7 @@ function equipment(layout,add){
  for(const x of [-24.5,-21.7,-18.9,-16.1,-13.3])obj('AEGIS / pupitre','Cadres anthracite',x,-10.55,2.25,.85,1.05);
  for(const x of [-24.7,-13.2])for(const z of [4.7,6.7,8.7,10.25])obj('AEGIS / baie réseau','Cadres anthracite',x,z,.85,.95,2.35);
  obj('AEGIS / console transmissions','Acier patiné',-19,8.48,4.6,1.1,1);
+ for(const p of CLINIC_PARTITIONS)solid(layout,p.id,p.x,p.z,p.w,p.d,p.h);
  for(const x of [14.2,18.5,22.8])obj('AEGIS / lit médical','Peinture médicale',x,-8.8,1.15,2.4,.72);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
  for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
@@ -120,14 +122,9 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
   }
  }
  // Command table: raised tactical glass, edge lighting, chairs and console screens.
- add(frame,-19,1.06,-7.5,4.95,.10,2.3);add(blue,-19,1.13,-7.5,4.65,.025,2.03);
- add(frame,-19,1.16,-7.5,4.46,.035,1.86);
+ add(frame,-19,1.06,-7.5,4.95,.10,2.3);
  // Fitted consoles supply their own worktop and screen.
  // Network racks now contain their own rails, slots, chassis and LEDs.
- for(const x of [14.2,18.5,22.8]){
-  // The functional bed already contains its mattress, chassis and side rails.
-  add(frame,x+.78,1.42,-9.65,.34,.58,.16);add(blue,x+.78,1.42,-9.55,.27,.42,.025);
- }
  for(const x of [14.5,18.5,22.5]){
   add(frame,x,1.66,10.61,2.65,1.05,.13);
   for(let dx=-1;dx<=1;dx+=.4)add(blue,x+dx,1.55,10.53,.12,.04,.025);
@@ -148,9 +145,9 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  sign('AEGIS / INTEL','RÉSEAU · SECTEUR 02',-18.5,2.98,2.09,Math.PI);
  sign('AEGIS / MEDICAL','SOINS · SECTEUR 03',18.5,2.98,-2.09,0);
  sign('AEGIS / ENGINEERING','NANO · SECTEUR 04',18.5,2.98,2.09,Math.PI);
- sign('AEGIS','POSTE DE COMMANDEMENT',-19,2.65,-11.36);
+ for(const d of APARTMENT_WINGS){const side=Math.sign(d.x);sign(d.name.toUpperCase(),'ACCÈS INTÉRIEUR',d.x-side*.164,2.98,d.z,-side*Math.PI/2,Math.min(d.width-.24,1.79),.32);}
  sign('AEGIS','TRANSMISSIONS SÉCURISÉES',-19,2.65,11.36,Math.PI);
- sign('AEGIS','UNITÉ MÉDICALE',19,2.65,-11.36);
  sign('AEGIS','INGÉNIERIE NANO',19,2.65,11.36,Math.PI);
- return{root,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:3,functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ const ops=createOperationsArt(T,materials,{low});root.add(ops.root);
+ return{root,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }
