@@ -1,3 +1,4 @@
+import {buildAlpineStation,alpineActualHeight} from './m15-alpine-station.js';
 import {Assembly,matrix} from './geo.js';
 import {createFamilyMemory} from './m15-family-memory.js';
 import {createTranscendance} from './m15-transcendance.js';
@@ -13,7 +14,7 @@ import {M15_WATER,createCascadeGeometry,poolOutline} from './m15-cascade.js';
 import {renderExtractionDetail} from './m15-extraction-detail.js';
 import {interiorPlan,renderInteriorBay,resonanceFrame} from './m15-interior.js';
 import {loadM15Scans} from './m15-scan-materials.js';
-import {m15RockPlan,mountainTint,distantRelief,coniferGeometry,m15WorldCollisions} from './m15-environment.js';
+import {m15RockPlan,mountainTint,distantRelief,m15AlpineSnow,coniferGeometry,m15WorldCollisions} from './m15-environment.js';
 import {fillWorldRadiance} from './world-material-response.js';
 import {createPatrolFleet,animatePatrolRotors} from './patrol-fleet.js';
 import {railDetail,pipeDetail,renderInfrastructure} from './infrastructure-detail.js';
@@ -29,9 +30,9 @@ import {createIndustrialDoor} from './industrial-door.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M15 — Les quatre enfants / massif PINK';scene.add(root);
- scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x334557,.0025);
+ scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x627690,.0029);
  const radiance=fillWorldRadiance(T,root,{cool:0xb0ccf4,warm:0xffac78,low:compact});
- const sun=new T.DirectionalLight(0xffc7a0,1.65);sun.position.set(-145,95,-160);scene.add(sun,new T.HemisphereLight(0x9bbde5,0x30363c,1.15));
+ const sun=new T.DirectionalLight(0xffe6d0,1.90);sun.position.set(-145,95,-160);scene.add(sun,new T.HemisphereLight(0xb9d7ff,0x3c4656,1.32));
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
  // Tileable authored surface maps: independent albedo, roughness and tangent-space normal.
@@ -144,11 +145,11 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(let i=0;i<Math.floor(len/3.5);i++){const t=-len/2+1.5+i*3.5;beam(at(t,-.46),at(t,.22),.08,'dark');}
  }
  const interiorBays=interiorPlan();for(const p of interiorBays)renderInteriorBay(p,{box,beam,sign,light,compact});
- // Roof exhaust units are assemblies, not new obstacles in the room.
+ const alpine=buildAlpineStation(T,L.ROOMS,{root,mats,box,beam,compact});
+ // Roof exhaust units stay seated on the new folded shells.
  for(const r of L.ROOMS.filter(r=>r.id!=='pods')){
-  const y=r.height+r.h+.36;
   for(const q of [-1,1]){
-   const x=r.x+q*r.w*.29,z=r.z-r.d*.25;
+   const x=r.x+q*r.w*.29,z=r.z-r.d*.25,y=alpineActualHeight(r,x,z);
    for(const dx of [-.65,.65])box(x+dx,y+.11,z,.16,.22,1.35,'dark');
    cyl(x,y+.48,z,.64,.65,'steel');cyl(x,y+.86,z,.72,.10,'dark');
    ring(x,y+.94,z,.56,.055,'steel',compact?16:28);
@@ -304,15 +305,32 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
- const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[];
+ const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[],snowWeights=[];
  // Snow accumulation responds to height and slope; paths remain darker and readable.
  const screeTint=trailScreeTintPlan({compact});
  for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),mount=distantRelief(x,z);
-  const slope=Math.hypot(L.groundSample(x+1,z)-L.groundSample(x-1,z),L.groundSample(x,z+1)-L.groundSample(x,z-1))*.5;
-  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);const walk=L.inside(x,z);colors.push(...screeTint(x,z,mountainTint(x,z,y+mount,walk,slope),walk));}
+  const relief=(u,v)=>L.groundSample(u,v)+distantRelief(u,v);
+  const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
+  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);const walk=L.inside(x,z);snowWeights.push(walk?0:Math.max(m15AlpineSnow(x,z,y+mount,slope),Math.max(0,Math.min(.46,(y-2)/30))*Math.max(0,1-slope*.78)*Math.pow(.5+.5*Math.sin(x*.15+z*.13+Math.sin(z*.09)*2.1),2)));colors.push(...screeTint(x,z,mountainTint(x,z,y+mount,walk,slope),walk));}
 
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
+ // Snow stays conformal to the distant rock. Per-vertex coverage keeps irregular edges, not white floating cards.
+ const snowPos=[],snowNorm=[],snowColor=[],snowUV=[],normal=terrain.attributes.normal;
+ for(let i=0;i<indices.length;i+=3){
+  const tri=indices.slice(i,i+3);if(!tri.some(j=>snowWeights[j]>.025))continue;
+  for(const j of tri){
+   const x=verts[j*3],y=verts[j*3+1],z=verts[j*3+2],grey=.77+.14*Math.sin(y*.28+x*.21-z*.12)**2;
+   snowPos.push(x,y+.13,z);snowNorm.push(normal.getX(j),normal.getY(j),normal.getZ(j));
+   snowUV.push(x/22,-z/22);snowColor.push(grey*.83,grey*.93,grey,snowWeights[j]);
+  }
+ }
+ const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.Float32BufferAttribute(snowPos,3));
+ snowGeo.setAttribute('normal',new T.Float32BufferAttribute(snowNorm,3));snowGeo.setAttribute('uv',new T.Float32BufferAttribute(snowUV,2));
+ snowGeo.setAttribute('color',new T.Float32BufferAttribute(snowColor,4));
+ const snowMat=new T.MeshStandardMaterial({name:'neige compacte d’altitude',color:0xe6f3ff,roughness:.89,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,normalMap:mats.rock.normalMap,normalScale:new T.Vector2(.20,.20)});
+ const snowField=mesh(snowGeo,snowMat,0,0,0);snowField.name='Massif / névés conformes à la roche';snowField.userData.noWorldShadow=true;
+
  // Winding road markings and compacted gravel follow the actual terrain triangles.
  function trail(points,width,mat,tile){
   const pos=[],uv=[],idx=[],ribbon=m15TrailSamples(points,L.groundSample);
@@ -346,7 +364,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){const a=j*(sides+1)+i,b=a+sides+1;caveI.push(a,b,a+1,a+1,b,b+1);}const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(caveP,3));cg.setAttribute('uv',new T.Float32BufferAttribute(caveUV,2));cg.setIndex(caveI);cg.computeVertexNormals();const cm=mats.rock.clone();cm.side=T.DoubleSide;mesh(cg,cm,0,0,0).name='Voûte rocheuse / chambre PINK';
  // Gallery roof arches: open walkable lanes between concrete portal jambs.
  const galleries=galleryPlan();for(const p of galleries)renderGallery(p,{box,beam,rail,pipe,sign,light,roofPanel:(x,y,z,w,h,d,m,rx)=>inst('box',m,x,y,z,w,h,d,rx),compact});
- const snowPos=[],pos=terrain.attributes.position,idx=terrain.index;for(let i=0;i<idx.count;i+=3){const ids=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)],v=ids.map(j=>new T.Vector3().fromBufferAttribute(pos,j)),m=v[0].clone().add(v[1]).add(v[2]).divideScalar(3),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();if(n.y>.76&&m.y>-28&&!L.inside(m.x,m.z)&&Math.sin(m.x*.16+Math.cos(m.z*.12)*2)+Math.cos(m.z*.19)>.15){for(const p of v)snowPos.push(p.x,p.y+.07,p.z);}}const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.Float32BufferAttribute(snowPos,3));snowGeo.computeVertexNormals();mesh(snowGeo,mats.snow,0,0,0);
+
  const outcrops=m15RockPlan({compact});
  for(const r of outcrops){inst('rock',r.tint,r.x,r.y+r.h*.35,r.z,r.size,r.h,r.size*.78,.10,r.rot,-.15);if(r.snow)inst('rock','snow',r.x,r.y+r.h*.74,r.z,r.size*.72,r.h*.30,r.size*.57,.10,r.rot,-.15);}
  for(const {x,z,y,h} of L.TREES){
@@ -407,5 +425,5 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
   v.podLight.intensity=v.open?2+rf.pulse*9:16+rf.pulse*7;
  }
- reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({transcendance:machine.stats(),familyMemory:familyMemory.stats(),photoSky,trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;machine.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({transcendance:machine.stats(),familyMemory:familyMemory.stats(),photoSky,alpine:{...alpine,snowTriangles:snowPos.length/9},trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;machine.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
