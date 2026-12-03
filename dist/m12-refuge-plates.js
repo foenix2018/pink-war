@@ -2,8 +2,8 @@ export const RESONANCE_HEADER=Object.freeze({
  x:5,y:21.96,z:-31.6,w:3.26,h:.51,backW:3.51,backH:.68,backDepth:.18,hangers:[-1.30,1.30],
 });
 export const REFUGE_GATE_PLATES=Object.freeze([
- {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12,z:73.092,yaw:0,w:4.15,h:.51},
- {id:'retour',title:'SORTIE SUD',sub:'CONTRÔLE AEGIS',x:-103,y:12,z:70.908,yaw:Math.PI,w:3.19,h:.49},
+ {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12,z:73.207,yaw:0,w:4.62,h:.63},
+ {id:'retour',title:'SORTIE SUD',sub:'CONTRÔLE AEGIS',x:-103,y:12,z:70.793,yaw:Math.PI,w:3.37,h:.51},
  {id:'poteau',title:'ACCÈS REFUGE',sub:'SAUF PERSONNEL AEGIS',x:-108.961,y:6.14,z:72,yaw:Math.PI/2,w:1.55,h:.39},
 ].map(Object.freeze));
 
