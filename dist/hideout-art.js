@@ -2,14 +2,14 @@ import {createAegisShell} from './aegis-environment-depth.js';
 import {createStreetDressing} from './hideout-district-dressing.js';
 import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js';
 import {createHideoutDistrictArt} from './hideout-district-art.js';
-import {replaceHideoutBathroom,createHideoutBathroom} from './hideout-bathroom-renovation.js';
+import {replaceHideoutBathroom,createHideoutBathroom} from './hideout-bathroom-renovation.js?v=domestic-v2';
 import {makeRefugeFloors} from './aegis-refuge-floors.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=quartier-1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=aegis-cour-v2';
-import {createApartmentDetail} from './aegis-apartment-detail.js';
+import {createApartmentDetail} from './aegis-apartment-detail.js?v=domestic-v2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
