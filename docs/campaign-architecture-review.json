@@ -145,7 +145,10 @@
     {
       "chapter": 14,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M14_TOUR_LINTEAUX_ET_HELIPORT_2026-12-03.md",
+        "tests/m14-sector-plates.test.mjs"
+      ],
       "reviewer": null
     },
     {
