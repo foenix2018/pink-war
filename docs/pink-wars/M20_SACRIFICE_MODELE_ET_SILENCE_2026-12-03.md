@@ -1,0 +1,16 @@
+# N20 — Le sacrifice : cœur de CONVERGENCE et sortie en silence
+
+## Références lues avant intégration
+- [Bible officielle : Les Héritiers du Silence](./BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md), chapitre 20. Version vérifiée à l'identique sur GitHub : dialogue, contact des paumes, décision des sphères, transfert, coupure d'ORDRE et absence de réponse. Le premier matin et les pixels d'après-générique sont deux événements ultérieurs, pas une explication à écrire dans l'écran de fin.
+- [CERN, les salles de calcul et leur infrastructure](https://home.cern/fr/powering-the-future-of-data-science-at-cern/). Supports, conduites, matériaux différents pour cuivre, structure et isolation.
+- [Santa Monica : mise en scène dans God of War](https://blog.playstation.com/archive/2018/09/28/3-key-scenes-from-god-of-war-that-helped-define-its-incredible-cinematic-style/). L'échelle du décor reste au service du geste et des deux personnages. Pas d'actif d'un autre jeu intégré.
+- Planches de concept fournies par Antony le 3 décembre : visée centrale de la chambre monumentale, deux silhouettes Shadow Unit à l'échelle du joueur, conduites rose/cyan, reflets sur le métal et contraste entre plans larges et proximité. Le cœur a été redimensionné et l'allée habillée pour se rapprocher de la composition. Les images du créateur ne sont intégrées ni au jeu, ni aux captures de validation.
+
+## Travail
+1. Le noyau est un GLB d'origine Blender (4 728 triangles, quatre matériaux PBR, environ 218 Kio), avec couronnes, entrailles, joues d'isolation, brides et ancrages. Script reproductible : `tools/m20-convergence-blender.py`. Le jeu contient un profil hors ligne si le mesh n'est pas chargé.
+2. Salle existante reconfigurée visuellement : flux suspendus, supports cuivre/acier, tôles au sol, lumière rose et bleue localisée et écran boulonné qui affiche l'état du réseau. Les lueurs s'éteignent à la coupure, sans flash blanc plein écran.
+3. GHJU et LYLU gardent leurs véritables rigs Shadow Unit ; les gants sont montés sur les os, les paumes commandent la pose des deux sphères. La trajectoire et les sous-titres évoluent sur 42 secondes. Le cadrage scripté ne prend pas le contrôle de la tête en XR. Les voix interprétées et la capture d'expressions faciales ne font pas partie de cette livraison.
+4. Retour de contrôle immédiat après la coupure : pas de nouvelle escouade, pas de musique, pas de radio ni voix des sphères, pas d'assistance ou de portrait de compagnon, HUD humain et sac disponibles. Seuls les bruits de jeu du joueur, dont ses pas, restent audibles. Deux coffrets manuels offrent 24 puis 28 secondes de procédure avec locomotion libre, plus le parcours et le passage final. Pas de cercle générique.
+5. Les anciens jalons sont conservés. Une sauvegarde de sortie retrouve le silence et les procédures déjà confirmées ; une ancienne sauvegarde de terrasse n'impose pas de retourner aux coffrets. Seulement le retour au silence est ponctué par le message de la salle ; l'écran de fin ne révèle plus les pixels.
+
+La vérification vidéo/photo navigateur ne signifie pas 60 i/s sur iPhone 14 Pro, M2 ou Quest 3 physiques. Les étapes nommées « premier matin » et « post-générique » doivent rester distinctes à la prochaine passe.

@@ -1,3 +1,4 @@
+import {quietRelayColliders} from './m20-farewell-rules.js';
 import {groundSound,roadPoints} from './m20-floor-spec.js';
 import {planStations} from './m16-objectives.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
@@ -79,4 +80,4 @@ export function objectiveStations(){
  }
  return stationCache.stations;
 }
-export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationCache.extras];}
+export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationCache.extras,...quietRelayColliders()];}

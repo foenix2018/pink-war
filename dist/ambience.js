@@ -104,7 +104,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(!ready()||voices.size>5)return;
     if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,stationPowered=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,stationPowered=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],surface=null,installations:localInstallations=installations,alarm=false,footstepsOnly=false}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();return;}
@@ -113,7 +113,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     // Control-rate updates (10 Hz) avoid creating automation events every XR frame.
     if(elapsed-lastParameterUpdate>=.1){
       lastParameterUpdate=elapsed;
-      recordings?.update(graph.master,{position,yaw,stationPowered});
+      if(!footstepsOnly)recordings?.update(graph.master,{position,yaw,stationPowered});
+      else recordings?.pause(true);
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
       gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
@@ -126,8 +127,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       // Ventilation recording, not an oscillator. Quiet diffuse bed only in
       // industrial/refuge profiles; stronger near actual installations.
       const ventGain=localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
-      nature.update({destination:graph.master,enabled:true,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
-      droneAudio.update({active:true,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,lift:liftSource,destination:graph.master});
+      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
+      droneAudio.update({active:!footstepsOnly,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),probes,lift:liftSource,destination:graph.master});
       // Fictional servo sample only on an explicitly moving authored lift.
     }
     if(position){
@@ -143,8 +144,8 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       }else stride=0;
       lastPosition={x,z};
     }else {lastPosition=null;stride=0;}
-    if(alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
-    if(elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
+    if(!footstepsOnly&&alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
+    if(!footstepsOnly&&elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
   }
   return {
     update,footstepReady,

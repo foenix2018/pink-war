@@ -1,3 +1,4 @@
+import {FAREWELL_DURATION} from '../dist/m20-farewell-rules.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../dist/m20-layout.js';
@@ -72,6 +73,11 @@ test('M20 requires deliberate consent at the console; the exit remembers the clo
   assert.equal(m.interact()?.id,id);
   assert.equal(m.resonance,true);
   g.time+=L.HOLDS[id]+1;m.update();g.enemies=[];m.update();
+  if(id==='s7-2'){
+   assert.equal(m.farewell.active,true,'a completed hold begins the authored cutscene');
+   assert.equal(doors[gate.id],false,'the exit stays shut until the goodbye is complete');
+   g.time+=FAREWELL_DURATION+.1;m.update();
+  }
   assert.ok(m.done.includes(id));
  }
  assert.equal(doors[gate.id],true);assert.ok(m.opened.includes(gate.id));assert.ok(!g.obstacles.some(isGate));

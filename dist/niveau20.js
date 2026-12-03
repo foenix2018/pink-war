@@ -1,3 +1,4 @@
+import {FAREWELL_LINES,QUIET_RELAYS,farewellCamera} from './m20-farewell-rules.js';
 import {dawnShot} from './m20-dawn-cradle.js';
 import {createAcoustics,mix as acousticMix} from './m20-acoustics.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
@@ -43,10 +44,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m20-layout.js?v=m20-v4-surfaces';
-import {createM20Art} from './m20-art.js?v=m20-aube-v1';
-import {createM20Mission} from './m20-mission.js?v=m20-v4-surfaces';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-v3';
+import * as L from './m20-layout.js?v=m20-convergence-v2';
+import {createM20Art} from './m20-art.js?v=m20-convergence-v2';
+import {createM20Mission} from './m20-mission.js?v=m20-convergence-v2';
+import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -94,7 +95,7 @@ document.addEventListener('keydown',audioReady,{once:true,capture:true});
 // Short synthesised cues for the mission beats.
 let lastPortalSource=null;
 function cue(kind,gate){
- if(kind==='portal'||!enableAudio)return;
+ if(kind==='portal'||!enableAudio||mission?.inSilence||mission?.farewell.active)return;
  if(!audioCtx||audioCtx.state!=='running')return;
  try{
   const now=audioCtx.currentTime,out=audioCtx.createGain();out.gain.value=.12;out.connect(audioCtx.destination);
@@ -116,15 +117,39 @@ function cue(kind,gate){
 // ---------- Text: notices, objective, subtitles ----------
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
+ if(s.id==='truth'||s.id==='s7-2')art?.prepareFarewell?.();
  const total=L.STAGES.length-1;
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
  if(index>0)cue('stage');
 }
-const subtitles=[];let subtitle=null;
+const subtitles=[];let subtitle=null,farewellCursor=0,presentationHidden=false;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+function say(id){if(!mission?.inSilence)for(const line of linesFor(id,characterId))subtitles.push(line);}
+function onFarewellStart(){
+ farewellCursor=0;subtitles.length=0;subtitle=null;comms.clear();ambience?.pause?.();cityBed?.mute();heroAudio.stop();
+ heldFire=firePressQueued=meleeQueued=chargeQueued=jumpQueued=false; keys.clear();
+ skillMenu?.setOpen(false);combatHud?.reset();fireInput.reset();touchControls?.reset();
+}
+function onQuietStart(){
+ subtitles.length=0;subtitle=null;comms.clear();cityBed?.mute();skillMenu?.setOpen(false);companionSkills?.reset();
+ if(companion?.root)companion.root.visible=false;
+ art?.setFarewell?.({active:false,quiet:true,elapsed:0,phase:'hors-ligne'});
+}
+function syncFarewellDialogue(state){
+ if(!state?.active)return;
+ while(farewellCursor<FAREWELL_LINES.length&&state.elapsed>=FAREWELL_LINES[farewellCursor][0]){
+  const [,who,text]=FAREWELL_LINES[farewellCursor++];
+  subtitle={...farewellLine(who,text),left:Math.min(3.55,lineSeconds(text))};drawSubtitle(subtitle);
+ }
+}
+function syncFarewellHUD(visible){
+ if(visible===presentationHidden)return;
+ presentationHidden=visible;
+ if(visible){hud.hidden=true;combatHud?.setVisible(false);touchControls?.root?.setAttribute('hidden','');}
+ else if(running&&!epilogue){hud.hidden=false;combatHud?.setVisible(true);touchControls?.root?.removeAttribute('hidden');}
+}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
@@ -179,7 +204,7 @@ function setupPlayer(){
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:20});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM20Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),farewellStart:onFarewellStart,quietStart:onQuietStart}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -187,6 +212,11 @@ function setupPlayer(){
  const gloves={fabric:mat(0x222736,.9,.08),plate:pm.armor,trim:pm.armorLight,glow:heroGlow,accent:pm.cyan,metal:pm.iron};
  fallbackGun=()=>buildGun({mats:pm,gloves,sleeve:false,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.06,8,6),heroGlow);parent.add(f);return f;}});
  fallbackHand=()=>createGlove(gloves,{sleeve:false});
+ art.mountFarewellHands?.((hero,mirror)=>{
+  const palette=hero==='lylu'?{...gloves,plate:mat(0x356fa6,.46,.64),glow:glow(0x4da8ff)}:{...gloves,plate:mat(0xb64472,.46,.64),glow:glow(0xff4fa1)};
+  const hand=createGlove(palette,{mirror,sleeve:false,arm:false});
+  hand.visible=false;return hand;
+ });
  try{weapon=buildGun({mats:pm,gloves,makeFlash:()=>{const o=new T.Mesh(new T.SphereGeometry(.07,8,6),heroGlow);o.visible=false;return o;}});weapon.userData.setVariant(game.weaponIndex);}
  catch(error){console.warn('M20 / arme simplifiée',error);weapon=new T.Group();Object.assign(weapon.userData,{index:0,setVariant(index){this.index=index;},setCombatState(){}});}
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
@@ -217,7 +247,7 @@ function clearVisuals(){
  combatEffects?.reset();companion?.reset?.();if(companion?.root)companion.root.visible=true;
 }
 function interact(){
- if(!running)return;if(reading){closeDocument();return;}
+ if(!running||mission.farewell.active)return;if(reading){closeDocument();return;}
  const it=mission.interact();if(!it)return;audioReady();if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
@@ -361,6 +391,12 @@ function gameTick(dt){
   :pinkControls.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
  // Reading a document pauses the world; any action button closes it.
  if(reading){if(controls.interact||controls.pause||controls.fire||controls.jump)closeDocument();updateHUD();return;}
+ if(mission.farewell.active){
+  if(controls.pause){pauseMission();return;}
+  game.time+=dt;missionTime+=dt;mission.update(dt);
+  if(!mission.farewell.active){snapCamera();notice('AUTORITÉ HUMAINE RESTAURÉE',4);updateHUD();}
+  return;
+ }
  if(controls.companion&&!mission.done.includes('s7-2'))skillMenu?.setOpen(!skillMenu.isOpen);
  if(skillMenu?.isOpen)return;
  if(combatHud?.isOpen){heldFire=false;firePressQueued=false;keys.clear();fireInput.reset();touchControls?.reset();combatHud.update(game);return;}
@@ -417,9 +453,9 @@ function gameTick(dt){
  }
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- game.nanoEmitterUnavailable=mission.done.includes('s7-2');
+ game.nanoEmitterUnavailable=mission.inSilence;
  if(game.nanoEmitterUnavailable){companion?.update(0,{game,active:false});companionSkills?.reset();skillMenu?.setOpen(false);}else{if(companion?.root)companion.root.visible=true;companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();}
- ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),shelter:acousticMix(game.player).shelter});
+ ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game),footstepsOnly:mission.inSilence,shelter:acousticMix(game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
@@ -433,19 +469,20 @@ function gameTick(dt){
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  updateHUD();
 }
-const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
+const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused||mission.farewell.active)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);combatHud.setCompanionAvailable(!mission.inSilence);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([mission.quietTarget||{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(area?.label||'Complexe ORDRE'),detail:mission.quietTarget?.label||stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
- const hold=mission.hold,timer=$('timer');art.setEngaged?.(hold?.name);
+ const hold=mission.hold,timer=$('timer');art.setEngaged?.(hold?.name);art.setQuietRelays?.(mission.quietIndex,mission.quietRelay?.id);
  if(hold){timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent=(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF')+' · '+Math.floor(hold.remaining/60)+':'+String(Math.floor(hold.remaining%60)).padStart(2,'0');$('timer-bar').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
+ else if(mission.quietRelay){const r=mission.quietRelay;timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent='PROCÉDURE LOCALE · '+Math.ceil(r.remaining)+' s';$('timer-bar').style.width=(100*(1-r.remaining/r.total)).toFixed(1)+'%';}
  else timer.hidden=true;
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
@@ -457,21 +494,34 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
- if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',20,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
+ if(started)setScreenMusic(running&&!mission?.inSilence&&!mission?.farewell.active&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',20,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
  if(!renderer||!scene)return;
  if(xr?.active)xr.input(frame,dt);
- skillMenu?.setVisible(started&&running&&!reading&&!mission?.done.includes('s7-2'));clock+=dt;
+ skillMenu?.setVisible(started&&running&&!reading&&!mission?.inSilence&&!mission?.farewell.active);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
   console.error('M20 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
- if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
+ const farewell=mission?.farewell;
+ if(started){
+  syncFarewellDialogue(farewell);syncFarewellHUD(!!farewell?.active);
+  updateSubtitles(running||completed()?dt:0);updateLamp(dt);
+  if(farewell)art.setFarewell?.(farewell);
+  if(farewell?.active&&playerRig?.model){
+   const ally=art.partner?.performer;
+   art.convergence?.setActors(characterId==='ghju'?playerRig.model:ally,characterId==='lylu'?playerRig.model:ally);
+  }
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
- if(epilogue){const p=L.MACHINES[1],f=dawnShot(art.epilogueState?.().time||0);camera.fov=f.fov;camera.position.set(p.x+f.x,p.y+f.y,p.z+f.z);camera.lookAt(p.x,p.y+f.target,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
+  cityBed?.update(dt,{active:running&&enableAudio&&!paused&&!mission.inSilence&&!farewell?.active,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
+ if(farewell?.active&&!xr?.active){
+  const shot=farewellCamera(farewell.elapsed);camera.fov=shot.fov;
+  camera.position.fromArray(shot.eye);camera.lookAt(...shot.look);
+  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  if(weapon)weapon.visible=false;
+ }else if(epilogue){const p=L.MACHINES[1],f=dawnShot(art.epilogueState?.().time||0);camera.fov=f.fov;camera.position.set(p.x+f.x,p.y+f.y,p.z+f.z);camera.lookAt(p.x,p.y+f.target,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
@@ -544,7 +594,7 @@ async function boot(){
  }
 }
 function begin(){
- epilogue=false;$('epilogue-close').hidden=true;$('epilogue').hidden=true;hud.hidden=false;art.stopEpilogue?.();touchControls?.root?.removeAttribute('hidden');
+ epilogue=false;presentationHidden=false;combatHud?.setVisible(true);$('epilogue-close').hidden=true;$('epilogue').hidden=true;hud.hidden=false;art.stopEpilogue?.();touchControls?.root?.removeAttribute('hidden');
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
@@ -608,17 +658,19 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M20=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-aube-v1',aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-convergence-v2',aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
+  farewell:mission?.farewell, quietRelay:mission?.quietRelay, quietIndex:mission?.quietIndex,
+  partnerSphere:art?.partner?.sphereVisible, playerSphere:companion?.root.visible, soundtrack:screenMusicSnapshot(),
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
-  use:id=>{const it=L.objectiveStations().find(i=>i.id===id);Object.assign(game.player,{x:it.face.x,z:it.face.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
+  use:id=>{const it=[...L.objectiveStations(),...QUIET_RELAYS].find(i=>i.id===id);Object.assign(game.player,{x:it.face.x,z:it.face.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
   weapon:i=>{game.ownedWeapons?.add(i);game.selectWeapon(i);return game.weaponIndex;},aimRay:()=>{const r=aimRay(),f=new T.Vector3();camera.getWorldDirection(f);return {origin:r.origin.toArray(),direction:r.direction.toArray(),eye:camera.position.toArray(),forward:f.toArray()};},game:()=>game,portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}

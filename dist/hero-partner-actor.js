@@ -13,6 +13,7 @@ export function createHeroPartnerActor(T, scene, {
   }));
   const delta = new T.Quaternion(), sampled = new T.Quaternion(), muzzlePosition = new T.Vector3();
   let disposed = false, playing = false, rig = null, companion = null, body = null;
+  let sphereEnabled = true;
   let poseTime = 0, talkTime = 0, talkWeight = 0, lastBody;
 
   const ready = (async () => {
@@ -124,7 +125,7 @@ export function createHeroPartnerActor(T, scene, {
     if (!playing && model.root.visible && dt > 0) model.animate(time, false, 0, 0, 0, dt, {preview: true});
     if (!companion) return;
     const root = companion.root, hero = model.root;
-    root.visible = hero.visible;
+    root.visible = sphereEnabled && hero.visible;
     if (!root.visible) return;
     const c = Math.cos(hero.rotation.y), s = Math.sin(hero.rotation.y);
     const lateral = id === 'ghju' ? -.74 : .74;
@@ -138,7 +139,10 @@ export function createHeroPartnerActor(T, scene, {
 
   return {
     ready, sync, step, update,
+    setCompanionVisible(visible){sphereEnabled=!!visible;if(!sphereEnabled&&companion)companion.root.visible=false;},
+    get sphereVisible(){return !!companion?.root.visible;},
     get hero() { return rig ? id : null; },
+    get performer(){return rig?.model||null;},
     get sphereName() { return companion ? id === 'ghju' ? 'Gaby' : 'Cara' : null; },
     get visible() { return !!rig?.model.root.visible; },
     stats: () => body ? {
