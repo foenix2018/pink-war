@@ -1,3 +1,4 @@
+import {createM03WeatherStation} from './m03-weather-stations.js';
 import {createInterchangeArt} from './m03-interchange-art.js';
 import {installM03EnvironmentDepth} from './m03-environment-depth.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
@@ -298,16 +299,25 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       ...M,paintedMetal:M.galva,steel:M.galva,glass:M.glass,dark:M.dark
     }});
     office.position.set(93,0,-75);add(office);
-    // Surveillance window and identification sign remain on the active station face.
-    const glassPane=new T.Mesh(new T.PlaneGeometry(2.8,1.34),M.glass);
-    glassPane.position.set(89.98,1.93,-75);glassPane.rotation.y=Math.PI/2;add(glassPane);
+    // A real framed west wall carries the weather station instead of floating it in the open shelter.
+    const cladding=M.galva.clone();
+    cladding.color.setHex(0x687476);cladding.emissive.setHex(0x4d5651);cladding.emissiveIntensity=.24;
+    for(const z of [-75.57,-74.43]){
+      box(cladding,90.078,.04,z,.156,3.06,.112);
+      box(M.dark,90.078,.0,z,.152,.075,.216);
+    }
+    box(cladding,90.044,.76,-75,.148,1.04,1.14);
+    box(M.galva,90.061,1.80,-75,.142,.077,1.18);
+    box(M.galva,90.061,2.77,-75,.142,.077,1.18);
+    const glassPane=new T.Mesh(new T.PlaneGeometry(1.02,.92),M.glass);
+    glassPane.position.set(90.04,2.313,-75);glassPane.rotation.y=-Math.PI/2;add(glassPane);
     // Two-part bracket is bolted to the booth's west-facing corner post.
     box(M.galva,90.172,1.48,-72.42,.082,.32,.71);
     const plaque=sign(['RÉGULATION','GARE DE FRET 03'],90.103,1.64,-72.42,-Math.PI/2,.67,.29,{},false);
     for(const f of plaque.children)if(f.material?.map){
       f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.24;
     }
-    box(M.neonAmber,89.95,1,-75,.02,.5,1.2);
+    box(M.neonAmber,89.993,2.76,-75,.014,.028,.76);
   }
 
   // ---------- The avenue: ORDRE barrier, tracking beacon at the fracture ----------
@@ -377,7 +387,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const it of INTERACTIONS) {
       const g = new T.Group();g.name='borne mission / '+it.id; g.position.set(it.x, (it.y || 0), it.z); add(g);
       const gem = new T.Mesh(new T.CylinderGeometry(.055,.055,.035,12), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); gem.rotation.x=Math.PI/2;gem.position.set(.17,1.2,.0475);g.add(gem);
-      if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
+      const sheltered=createM03WeatherStation(T,it,{M,signTex});
+      if(sheltered) {
+        g.add(sheltered.unit);
+        sheltered.unit.add(gem);
+        gem.scale.setScalar(.32);
+        gem.position.set(...sheltered.led);
+      } else if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage"].includes(it.id)){
@@ -392,7 +408,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
-      devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
+      devices.set(it.id, { it, g, gem, control, station, sheltered, done: false, available: false });
     }
   }
   function updateDevices(t, eye, dt) {
@@ -403,7 +419,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       d.gem.material.color.set(color);
       const show = d.available || (doc && !d.done) || d.done;
       d.gem.visible=show&&!d.control&&!d.station; d.station?.setState(d.done,d.available);
-      d.gem.position.y=d.it.log?1.2:1.34;
+      if(!d.sheltered)d.gem.position.y=d.it.log?1.2:1.34;
      
       if (eye && Math.hypot(eye.x - d.it.x, eye.z - d.it.z) > 60) d.g.visible = false; else d.g.visible = true;
     }
