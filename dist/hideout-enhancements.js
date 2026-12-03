@@ -19,7 +19,25 @@ export function diversifyHideoutScreens(T,geometry,material){
   else{for(let j=0;j<7;j++){ctx.fillStyle=accent;ctx.fillRect(18,53+j*21,5,7);ctx.fillStyle='#638398';ctx.fillRect(30,53+j*21,125+(j*31)%80,4);}}
   ctx.fillStyle=accent;ctx.font='12px monospace';ctx.fillText(k===3?'SESSION / PRET':'SYSTEME / EN LIGNE',12,239);ctx.restore();
  }
- const roots=new Map();let n=0;for(let i=0;i<uv.count;i++){const root=find(i);if(!roots.has(root))roots.set(root,n++%8);const k=roots.get(root);uv.setXY(i,((k%4)+.035+.93*uv.getX(i))/4,(1-Math.floor(k/4)+.035+.93*uv.getY(i))/2);}
+ // The original atlas cycled by mesh order, so a training timer could
+ // appear in the private archives. Assign the screen faces by position.
+ const pos=geometry.attributes.position,anchors=new Map();
+ for(let i=0;i<uv.count;i++){
+  const id=find(i),a=anchors.get(id)||{x:0,z:0,n:0};
+  a.x+=pos.getX(i);a.z+=pos.getZ(i);a.n++;anchors.set(id,a);
+ }
+ const roots=new Map();let n=0;
+ for(let i=0;i<uv.count;i++){
+  const root=find(i);
+  if(!roots.has(root)){
+   const a=anchors.get(root),x=a.x/a.n,z=a.z/a.n;
+   let k=n++%8;
+   if(Math.abs(x)<4.4&&z>-11.5&&z<-5)k=2;
+   else if(Math.abs(x)<3&&z>6.25&&z<8.05)k=x<-.35?4:x>.35?5:7;
+   roots.set(root,k);
+  }
+  const k=roots.get(root);uv.setXY(i,((k%4)+.035+.93*uv.getX(i))/4,(1-Math.floor(k/4)+.035+.93*uv.getY(i))/2);
+ }
  uv.needsUpdate=true;const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;material.map=map;material.emissiveMap=map;material.emissiveIntensity=.85;material.needsUpdate=true;return {map,count:roots.size};
 }
 export function createHideoutEnhancements(T,layout,materials,{low=false}={}){

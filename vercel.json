@@ -3527,6 +3527,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/aegis-revue-pieces-20261204": false,
       "handoff/appartement-aegis-20261204": false,
       "handoff/campagne-environnement-20261204": false,
       "work/aaa-chapters-20261201": false,

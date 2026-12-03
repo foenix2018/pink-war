@@ -16,7 +16,7 @@ const legacyFixtures=[
  // not full material groups: the rest of the apartment shares these materials.
  [5.55,6.96,-10.25,-8.56,-.01,2.38], // shower and rails
  [7.90,9.41,-10.87,-9.84,-.01,1.30], // sink and faucet
- [8.02,9.30,-11.17,-10.94,1.0,2.22], // mirror and lamp
+ [8.02,9.30,-11.17,-10.94,.974,2.22], // mirror, overlapping original frame, and lamp
  [9.58,10.44,-10.32,-9.14,-.01,1.25], // WC
  [8.03,8.58,-9.66,-9.53,.50,1.29], // loose towel/rail
 ];
