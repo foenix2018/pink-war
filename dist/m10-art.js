@@ -3,6 +3,7 @@ import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
+import {helixFixedThresholds,helixRoomOverhead} from './m10-fixed-thresholds.js';
 import {createCouronneArt} from './couronne-art.js?v=m10-sols-v1';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
@@ -108,12 +109,25 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    finishDoor(parts,leaf);
    leaf.position.x=side*d.width/4;return{leaf,side};
   });
-  const names={access:['HELIX','ACCÈS PRINCIPAL'],laboratoires:['LABORATOIRES','RECHERCHE · PERSONNEL AUTORISÉ'],archives:['ARCHIVES','DONNÉES CLASSIFIÉES'],evacuation:['QUAI EST','LIAISON AEGIS']};
-  const [title,subtitle]=names[d.id]||['HELIX','ACCÈS RÉSERVÉ'];
-  const panel=createMapInfoPanel(T,{title,subtitle,sector:d.id==='evacuation'?'AEGIS / TRANSIT':'HELIX / SITE CENTRAL',width:Math.min(1.55,d.width*.42),height:.43,low,style:'physical'});
-  panel.position.set(0,d.height*.17,.168);leaves[0].leaf.add(panel);physicalDoorSigns.push(panel);
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
+ for(const p of helixFixedThresholds(L.DOORS)){
+  const panel=createMapInfoPanel(T,{title:p.title,subtitle:p.subtitle,sector:p.id==='evacuation'?'AEGIS / TRANSIT':'HELIX / CIRCULATION',
+   width:p.w,height:p.h,low,style:'physical'});
+  panel.position.set(p.x,p.y,p.z);panel.rotation.y=p.yaw;root.add(panel);physicalDoorSigns.push(panel);
+ }
+ const ceilings=new Assembly(),overhead={};
+ const materialByRole={steel,seal,dark,frost,glow};
+ for(const room of L.ROOMS){
+  const plan=helixRoomOverhead(room);overhead[room.id]=plan.length;
+  for(const p of plan){
+   const g=bevelBox(...p.size,.014,1);ceilings.add(g,materialByRole[p.role],matrix(p.at),false);g.dispose();
+  }
+  // Existing Blender lettering stays legible against a physical backing.
+  const backing=bevelBox(3.35,.20,.034,.014,1);
+  ceilings.add(backing,dark,matrix([room.doorX,room.y+4.007,room.z2+.255]),false);backing.dispose();
+ }
+ finishDoor(ceilings,root);
  // Reuse the actual room hardware instead of putting a second pedestal in front of it.
  const integratedKinds={laboratoires:'terminal laboratoire',archives:'terminal archives',confinement:'terminal confinement',extraction:'terminal extraction'};
  const integratedLamps=[];
@@ -213,7 +227,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
+  stats:()=>({source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,overhead,batching,scanShader:holo?'TSL → WGSL':'material',reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats()}),
   dispose(){if(disposed)return;disposed=true;floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();base.dispose();for(const p of [...physicalDoorSigns,...archiveSigns])p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

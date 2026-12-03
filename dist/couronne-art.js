@@ -6,6 +6,8 @@ import {createStairHardware} from './stair-hardware.js';
 import {createModernSwitch} from './modern-switch.js';
 import {createLevelNeons} from './level-neons.js';
 import {createHelixAtmosphere} from './m10-atmosphere.js';
+import {createMapInfoPanel} from './world-info-panel.js';
+import {HELIX_LOBBY_SUPPORT} from './m10-fixed-thresholds.js';
 // COURONNE HELIX — dressing of the standalone level (couronne-layout.js holds the playable geometry).
 // Dusk on the heights of Vesper (Tome II §34): a white ceramic HELIX crown (§22 materials: clean ceramic and
 // polymer, grey glass, HELIX red used only on its marks) above a rain-washed neon city, with the phase anchor
@@ -339,9 +341,25 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   // West colonnade roof with downlights.
   queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40); for (const z of [16, 22, 28, 34, 40, 46, 52]) queue(M.ice, -35.5, 5.55, z, 1.4, .05, 1.4);
   // HELIX lobby: roof, canopy, warm interior, its sign.
-  queue(M.white, 0, 15, -25, 40.4, .6, 18.4); queue(M.white, 0, 13.6, -13.6, 14, .4, 5); queue(M.warm, 0, 13.55, -13.6, 12, .05, 4.2);
+  queue(M.white, 0, 15, -25, 40.4, .6, 18.4);
+  queue(M.white, 0, 13.6, -13.6, 14, .4, 5);
+  if(chapter===10&&floorFinishes){
+    // Closed housings overlap the canopy skin; no new light casts and no change to doorway clearance.
+    for(const z of [-14.79,-12.41])for(const x of [-4.25,0,4.25]){
+      queue(M.metal,x,13.47,z,2.88,.15,.46);
+      queue(M.dark,x,13.435,z,2.72,.05,.38);
+      queue(M.warm,x,13.410,z,2.42,.03,.19);
+      for(const u of [-1.22,1.22])queue(M.white,x+u,13.41,z,.13,.06,.36);
+    }
+  }else queue(M.warm, 0, 13.55, -13.6, 12, .05, 4.2);
   if(!floorFinishes)floorPlane(-19.6,19.6,-33.6,-16.2,HEIGHTS.parvis+.01,std({color:0x3a3f47,roughness:.08,metalness:.4}));
-  {
+  let lobbyPlate=null;
+  if(chapter===10&&floorFinishes){
+    const p=HELIX_LOBBY_SUPPORT;
+    lobbyPlate=createMapInfoPanel(T,{title:p.title,subtitle:p.subtitle,sector:'COURONNE / HALL',
+     width:p.w,height:p.h,low,style:'physical'});
+    lobbyPlate.position.set(p.x,p.y,p.z);lobbyPlate.rotation.y=p.yaw;add(lobbyPlate);
+  }else{
     const helixSign = new T.Mesh(new T.PlaneGeometry(10, 2.4), new T.MeshBasicMaterial({ map: sign('HELIX', chapter===10?'LA COURONNE':'L’ANCRAGE VOUS RELIE', '#f4f7fb', 512, 128), transparent: true, depthWrite: false, toneMapped: false }));
     helixSign.position.set(0, 12.2, -15.9); add(helixSign);
     const dot = new T.Mesh(new T.CircleGeometry(.35, 20), M.helix); dot.position.set(4.6, 12.7, -15.88); add(dot);
@@ -489,7 +507,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { atmosphere?.dispose(); altitude.dispose(); },
+    dispose() { lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
     stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), gatesOpen }; }
   };
 }
