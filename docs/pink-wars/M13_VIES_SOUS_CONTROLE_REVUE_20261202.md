@@ -15,3 +15,5 @@ Correction observée au lancement du niveau : la fenêtre de dialogue demandait 
 Les 22 consoles ont un socle réellement solide sur le côté du passage ; le point de mission et la sauvegarde restent à leurs coordonnées d’origine. La face de service permet l’action sans escalade ni collision. Le test visuel du jeu a contrôlé les onze zones (les quatre annexes comprises), les 108 parois opaques attendues et les 22 objectifs jusqu’à l’évacuation. Le profil iPhone émulé a exercé la rotation, le saut sans tir et la reprise aux archives.
 
 Le test de marche a trouvé deux dégagements insuffisants pour le vrai rayon du joueur : au pied du portique d’infiltration et près de la console du noyau sur la route d’évacuation. Le guidage a été recentré sur la portion praticable, sans diminuer les colliders. Les 91 points du parcours passent avec le déplacement réel du moteur. Le massif a été comparé depuis la même caméra de contrôle en WebGPU logiciel. Pas de test sur iPhone/Quest physiques et pas de mise en production.
+
+Refonte suivante : [BIO-LAB et unité de stase](M13_BIOLAB_STASE_2026-12-03.md).

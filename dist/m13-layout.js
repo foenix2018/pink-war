@@ -1,3 +1,4 @@
+import {CONTAINMENT_ROWS,containmentColliders} from './m13-containment.js';
 import {LAB_FLOOR_BY_AREA,M13_FLOOR_MATERIALS,baseM13Material} from './m13-floor-spec.js';
 import {slabCollision,rampCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
@@ -76,6 +77,7 @@ const deckAndRoofCollisions=[
  ...RAMPS.map(r=>{const x=(r.x1+r.x2)/2,z=(r.z1+r.z2)/2;
   return r.axis==='x'?rampCollision([r.from,r.y0,z],[r.to,r.y1,z],(r.z2-r.z1)/2,.64)
     :rampCollision([x,r.y0,r.from],[x,r.y1,r.to],(r.x2-r.x1)/2,.64);}),
+ ...containmentColliders(CONTAINMENT_ROWS),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,Y+r.h+.7,(r.w+.7)/2,(r.d+.7)/2,.7,{kind:'toiture',surface:'metal'})),
 ];
 const baseBuildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...RAILS.map(([x,z,a,b])=>({kind:'rail',x:(x+a)/2,z:(z+b)/2,y:Y,hx:Math.max(.12,Math.abs(x-a)/2),hz:Math.max(.12,Math.abs(z-b)/2),height:1.3,navPad:.12})),...UPPER_RAILS.map(r=>({kind:'rail-upper',x:(r.x+r.b)/2,z:(r.z+r.d)/2,y:r.y0,hx:Math.max(.12,Math.abs(r.x-r.b)/2),hz:Math.max(.12,Math.abs(r.z-r.d)/2),height:1.3,navPad:.12})),...SLOPE_RAILS.flatMap(r=>{const n=Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/1.5);return Array.from({length:n},(_,i)=>{const t=(i+.5)/n,y=r.y0+(r.y1-r.y0)*t;return {kind:'rail-slope',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:y-.35,hx:Math.max(.13,Math.abs(r.b-r.x)/n/2),hz:Math.max(.13,Math.abs(r.d-r.z)/n/2),height:1.8,navPad:.12};});})];

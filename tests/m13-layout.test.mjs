@@ -55,3 +55,16 @@ test('the 91 guided waypoints pass the actual moving-player collision radius',()
   assert.ok(reached,goal.id+' : '+[x,y,z].join(','));
  }
 });
+
+test('the two pod rows have a real overhead collector without moving the nine physical tank footprints',()=>{
+ const pipes=cols.filter(c=>c.kind==='collecteur suspendu');
+ assert.equal(pipes.length,2);
+ assert.equal(L.TANKS.length,9);
+ for(const tank of L.TANKS){
+  const pipe=pipes.find(c=>c.id.startsWith(tank.id.startsWith('bio')?'bio':'stase'));
+  assert.ok(Math.abs(tank.x-pipe.x)+Math.max(tank.w/2-.15,0)<=pipe.hx);
+  assert.ok(pipe.y>tank.y+tank.h);
+  assert.ok(cols.some(c=>c.kind===tank.id&&c.hx===tank.w/2&&c.hz===tank.d/2));
+  assert.equal(height(tank.x,tank.z),L.Y);
+ }
+});
