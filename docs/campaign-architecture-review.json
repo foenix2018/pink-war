@@ -93,7 +93,9 @@
         "docs/pink-wars/M07_LISIERE_CENTRE_SIGNALISATION_2026-12-03.md",
         "docs/pink-wars/M07_MEMOIRES_LOCALES_IMMERSION_01_2026-12-03.md",
         "tests/m07-route-plates.test.mjs",
-        "tests/m07-geology-structure.test.mjs"
+        "tests/m07-geology-structure.test.mjs",
+        "tests/m07-forest-depth.test.mjs",
+        "docs/pink-wars/M07_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
       ],
       "reviewer": null
     },

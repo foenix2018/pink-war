@@ -1,3 +1,4 @@
+import {createM07ForestDepth} from './m07-forest-depth.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
@@ -10,6 +11,7 @@ import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
+  const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
   const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
@@ -35,7 +37,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
     build() {},
     update(t, dt, eye, player) {
       const cam = eye?.isCamera ? eye : null;
-      if (cam && player) world.update({ time: t, dt, camera: cam, player, aspect: aspect() });
+      if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
       const blink = .5 + .5 * Math.sin(t * 5);
       for (const d of devices.values()) {
         const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
@@ -55,6 +57,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, onP
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serviceRooms, grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return { serviceRooms, forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

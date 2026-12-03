@@ -1,0 +1,6 @@
+# M07 · Mémoires locales — références avant construction
+
+- [Guerrilla, Horizon Forbidden West : An Authentic World](https://blog.playstation.com/2021/11/22/horizon-forbidden-west-an-authentic-world/) : la végétation, les objets et les ruines racontent qui occupe l'espace. On évite l'herbe uniformément couverte sur toute la vallée.
+- [USDA Forest Service, restauration des forêts riveraines](https://research.fs.usda.gov/download/treesearch/68385.pdf#page=121) : bois mort, galets et végétation basse se regroupent sur les rives. Emplacements déterminés par le relief, hors gué et lignes de progression.
+- [Mossy Forest](https://polyhaven.com/a/mossy_forest) sert de référence photographique de contraste végétal ; [Autumn Field (Pure Sky)](https://polyhaven.com/a/autumn_field_puresky) sous [CC0](https://polyhaven.com/license) est le panorama traité et intégré, distingué de la fonderie par des tons plus frais.
+- Audit : lisière et sous-bois pour les amas végétaux ; gué, moulin et cascade pour la lecture des bords ; grotte sombre sans ciel ; Centre, cour et dernier aqueduc pour des contrastes entre ouvrage et terrain. Les neuf secteurs, le gué et l’extraction doivent être vérifiés. Aucune collision, ombre dynamique supplémentaire ou lumière de traversée ajoutée.
