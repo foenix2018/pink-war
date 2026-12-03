@@ -49,15 +49,16 @@ test('M19 material classification and trail mesh follow actual surface',()=>{
 test('M19 ORDRE display uses the sculpted mask and updates the actual optical state',async()=>{
  const T=await import('../dist/vendor/three.webgpu.min.js');
  const {createOrdreProjection}=await import('../dist/m19-projection.js');
- const {root,phase}=createOrdreProjection(T,{low:true});
- assert.equal(root.children.length,3);
+ const {root,phase,update}=createOrdreProjection(T,{low:true});
+ assert.equal(root.children.length,4);
+ update(0,{level:1});
  const mask=root.children[0];
  assert.ok(mask.geometry.attributes.position.count>500);
  assert.equal(mask.geometry.attributes.color.count,mask.geometry.attributes.position.count);
  assert.ok(mask.material.opacity>.8);
- phase(true);assert.ok(mask.material.opacity<.3);
+ phase(true);update(0,{level:1});assert.ok(mask.material.opacity<.3);
  assert.ok(root.children.slice(1).every(x=>x.material.opacity<.2));
- phase(false);assert.ok(mask.material.opacity>.8);
+ phase(false);update(0,{level:1});assert.ok(mask.material.opacity>.8);
 });
 
 test('both sentinel service banks are physical and do not interrupt the chamber axis',async()=>{

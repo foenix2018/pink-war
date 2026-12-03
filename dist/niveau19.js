@@ -43,6 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m19-layout.js';
+import {ordreEncounter} from './m19-confrontation.js';
 import {createM19Art} from './m19-art.js?v=m19-bancs-sentinelles';
 import {createM19Mission} from './m19-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m19-story.js';
@@ -123,7 +124,18 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+let ordreLine=null;
+function say(id){if(id==='arena'){subtitles.length=0;subtitle=null;comms.clear();return;}for(const line of linesFor(id,characterId))subtitles.push(line);}
+function renderOrdreSubtitle(){
+ const line=ordreEncounter(mission?.hold).beat;
+ if(line===ordreLine)return;
+ ordreLine=line;comms.clear();subtitle=null;
+ if(line){
+  const who=line.speaker.toLowerCase(),color=who==='ordre'?'#ff8b89':who==='ghju'?'#ff8fc1':'#84d1ff';
+  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:line.speaker,color}};
+  drawSubtitle(subtitle);
+ }
+}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
@@ -464,12 +476,12 @@ function animation(t,frame){
   console.error('M19 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
- if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
+ if(started){renderOrdreSubtitle();updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M19 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,paused?0:dt,eye,game?.player,{hold:mission?.hold,time:game?.time});}catch(error){console.warn('M19 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
