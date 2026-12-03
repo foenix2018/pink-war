@@ -241,7 +241,9 @@
         "docs/pink-wars/M20_DERNIERE_VEILLE_SIGNALETIQUE_ET_AUBE_2026-12-03.md",
         "tests/m20-finale-fixtures.test.mjs",
         "docs/pink-wars/M20_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m20-final-landscape.test.mjs"
+        "tests/m20-final-landscape.test.mjs",
+        "docs/pink-wars/EPILOGUE_ENVIRONNEMENT_MOMENT_CLE_2026-12-03.md",
+        "tests/m20-epilogue-weather.test.mjs"
       ],
       "reviewer": null
     },

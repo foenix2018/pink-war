@@ -49,5 +49,5 @@ test('static pre-dawn photo sky is local and compatible with the original epilog
  assert.equal(readFileSync(asset).toString('ascii',8,12),'WEBP');
  const art=readFileSync(new URL('../dist/m20-art.js',import.meta.url),'utf8');
  assert.match(art,/skyTask[\s\S]+\.catch\(\(\)=>\{\}\)/);
- assert.match(art,/attachDawnWeather\(T,\{sky,scene,sun,textures,compact\}\)/);
+ assert.match(art,/attachDawnWeather\(T,\{sky,scene,sun,textures,compact,alive:/);
 });
