@@ -233,11 +233,15 @@ function onReunion(phase){
   subtitles.length=0;subtitle=null;comms.clear();heldFire=firePressQueued=mouseAim=jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;
   keys.clear();fireInput.reset();touchControls?.reset();pinkControls.reset();skillMenu?.setOpen(false);combatHud?.reset();
   if(weapon)weapon.visible=false;
+  companion?.update(0,{active:false});combatEffects?.reset();
+  if(phase==='sphere'){enemyDestructionFX?.reset();robotShutdownAudio.stop();}
+  for(const shot of shotMeshes.values())shot.visible=false;
  }else if(phase==='impact'){
   if(enableAudio)playReunionImpact(audioCtx);
   return;
  }else{
   reunionFilm?.restore();art.partner?.setCompanionVisible(true);
+  for(const shot of shotMeshes.values())shot.visible=true;
   if(phase==='combat'){lookFrom(game.checkpointPosition);art.partner?.sync(game,mission.partnerStage);notice('BRUTE · NEUTRALISER LA MACHINE',3.6);}
   if(phase==='end')snapCamera();
  }

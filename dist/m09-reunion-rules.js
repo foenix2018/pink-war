@@ -29,8 +29,8 @@ const shots=[
  {t:0,eye:[-2.85,36.1,-13.7],look:[0,36.1,-21.0],fov:64},
  {t:7.4,eye:[-2.78,35.68,-17.85],look:[-.28,35.48,-21.78],fov:49},
  {t:15.5,eye:[-.25,35.76,-18.76],look:[.01,35.48,-21.63],fov:47},
- {t:18.85,eye:[-.85,35.88,-18.45],look:[3.1,35.47,-22.9],fov:65},
- {t:22.4,eye:[-2.25,36.2,-17],look:[6.38,35.7,-23.92],fov:70}
+ {t:18.85,eye:[-.92,36.02,-20.4],look:[4.25,35.62,-23.3],fov:65},
+ {t:22.4,eye:[-2.25,36.2,-19.65],look:[6.38,35.7,-23.92],fov:70}
 ];
 export function reunionCamera(t,reduce=false){
  const next=shots.findIndex(s=>s.t>t),i=next<0?shots.length-2:Math.max(next-1,0),a=shots[i],b=shots[i+1];
