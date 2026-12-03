@@ -68,6 +68,19 @@ export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light,com
     for(const a of [-1,1])localBeam([u+a*.32,.75,-1.5],[u+a*.32,.75,.47],.043,'bayCopper','cyl');
     localInst('bayPad','white',u,.85,-1.21,.88,.25,.30,Math.PI/2);
    }
+   // Medical oxygen is represented as a non-interactive cabinet prop.
+   // The whole folded shelf is attached above the existing rear wall line,
+   // across the high backstop of the medical stretchers, outside the aisle.
+   for(const u of [-1.53,1.53]){
+    localBeam([u,1.17,-2.015],[u,1.66,-1.89],.053,'steel','cyl');
+    localBeam([u,1.45,-1.88],[u,1.45,-1.70],.042,'steel','cyl');
+    for(const n of [-.11,.11]){
+     localBeam([u+n,1.50,-1.86],[u+n,1.78,-1.86],.074,'white','cyl');
+     localBeam([u+n,1.78,-1.86],[u+n,1.84,-1.86],.031,'dark','cyl');
+     localInst('bayCoil','steel',u+n,1.54,-1.86,.132,.132,.15,Math.PI/2);
+    }
+    localBeam([u-.24,1.44,-1.75],[u+.24,1.44,-1.75],.043,'bayCopper','cyl');
+   }
    for(const u of [-1.77,1.77]){localBox(u,1.62,-1.96,.41,.19,.09,'white');localBox(u,1.62,-1.90,.12,.34,.06,'red');localBox(u,1.62,-1.865,.34,.11,.08,'red');}
   }else{
    localBox(0,.98,-1.45,3.58,.12,.96,'steel');

@@ -13,8 +13,13 @@ const script={
  relais:[['voss','Coupez leur coordination. AEGIS prépare l’extraction.']],
  extraction:[['civil','Les familles sont regroupées. Merci.']],
  evacuation:[['voss','Dernier départ. Tout le monde à bord !']],
- fin:[['gaby','Je me souviens… d’une petite chambre.'],['cara','Et d’une voix qui me chantait quelque chose quand je ne trouvais pas le sommeil.'],['ghju','Cette chanson… nos parents la chantaient à Gabrielle et Carla.'],['lylu','Comment est-ce que vous pouvez vous en souvenir ?']]
+ memory:[['gaby','Je me souviens d’une petite chambre.'],['cara','Et d’une voix qui chantait quand je n’arrivais pas à dormir.']],
+ fin:[['voss','Tous les civils sont à bord. Le refuge est évacué.']]
 };
-export const linesFor=id=>(script[id]||[]).map(([who,text])=>({who,text,speaker:speakers[who]}));
+export const linesFor=(id,character='ghju')=>{
+ const lines=(script[id]||[]).map(([who,text])=>({who,text,speaker:speakers[who]}));
+ if(id==='memory'&&character==='ghju')lines.push({who:'ghju',text:'Cette berceuse… je la connais.',speaker:{name:'GHJU · souvenir',color:'#ffe2ee'}});
+ return lines;
+};
 export const lineSeconds=text=>Math.max(3.5,text.length/17);export const logFor=()=>null;
-export const ENDING={title:'La nuit d’ORDRE',text:{ghju:'Le refuge est évacué. GAB-1 et CAR-14 ont protégé les survivants par leur première Résonance complète. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. GHJU reconnaît la chanson de leurs parents, autrefois chantée à Gabrielle et Carla.',lylu:'AEGIS a évacué les survivants. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. GHJU reconnaît la chanson que leurs parents chantaient à Gabrielle et Carla. LYLU ne peut plus ignorer leur lien avec sa famille.'},next:'Retour à la planque'};
+export const ENDING={title:'La nuit d’ORDRE',text:{ghju:'Le refuge est évacué. GAB-1 et CAR-14 ont protégé les survivants par leur première Résonance complète. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. GHJU reconnaît la berceuse. Elle garde ce souvenir pour elle.',lylu:'AEGIS a évacué les survivants. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. LYLU entend leur échange. GHJU ne dit rien.'},next:'Retour à la planque'};
