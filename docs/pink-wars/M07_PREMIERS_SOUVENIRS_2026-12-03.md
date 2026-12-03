@@ -1,0 +1,8 @@
+# Niveau 7 — Les premiers souvenirs de GAB‑1
+Références : [scanner Mallard au Science Museum Group](https://collection.sciencemuseumgroup.org.uk/objects/co135225/mallard-mri-body-scanner-aberdeen-scotland-1983) pour le rapport enveloppe/plateau, [salle d’hôpital des années 1910 chez Wellcome](https://wellcomecollection.org/works/wa6jehea) pour le rythme du mobilier. Aucun matériel clinique reproduit à l’identique, aucune image ni protocole repris.
+1. Ouvrir un véritable sas d’examen dans le bloc d’archives existant, sans modifier la voie d’extraction. Support propre, surélevé juste au niveau de la dalle, vieux poste d’examen, couchette et accessoires crédibles.
+2. Montrer la reconnaissance de GAB‑1 après le journal et l’ouverture du dossier. Fragments sensoriels de la cascade et de la toise : pas de visage, de corps, de transfert expliqué, ni identité annoncée avant N15. Variante CAR‑14 pour LYLU, déjà prévue par le texte.
+3. Captures appariées, puis traverser le sas et s’assurer que journal, dossier et extraction restent inchangés.
+
+## Comportement
+Le plateau de l’appareil, son carter annulaire, les rails, le mobilier et la signalétique servent la scène sans exposer de détails techniques réels. Trois blocs d’enveloppe ferment le bâtiment autour du renfoncement ; deux volumes de mobilier reposent dans la zone, à l’écart d’un passage continu. Les dialogues et la lecture du dossier restent à leurs points d’origine. La fermeture du journal ou du dossier déclenche les images respectives ; une reprise respecte les documents déjà lus sans rejouer leurs fragments, et les effets varient sans flash.

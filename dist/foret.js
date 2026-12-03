@@ -1,3 +1,4 @@
+import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
@@ -563,6 +564,8 @@ function medicalCentre(scene, colliders, quality='balanced') {
   const exteriorFloor=new T.MeshStandardMaterial({name:'dalle lavée du Centre',color:0xc1bba9,roughness:.88});
   const courtFloor=new T.MeshStandardMaterial({name:'béton fatigué du quai d’extraction',color:0x9b9b91,roughness:.96});
   const drainage=new T.MeshStandardMaterial({name:'caillebotis de drainage',color:0x8a9393,roughness:.85,metalness:.42});
+  const medicalFinish=new T.MeshStandardMaterial({name:'dallage clinique de l’annexe VEILLE',color:0xa6b6ac,roughness:.88});
+  scan(medicalFinish,'./assets/ligne9/l9-worn_tile_floor_diff_512.jpg');
   scan(exteriorFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
   scan(courtFloor,'./assets/cc0/concrete_floor_diff_512.jpg');
   scan(drainage,'./assets/ligne9/l9-rusty_metal_grid_diff_512.jpg');
@@ -590,12 +593,20 @@ function medicalCentre(scene, colliders, quality='balanced') {
   skin(drainage,31.36,78.25,29.53,30.08,.029,1.0);
 
   // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
-  const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null } = {}) => {
+  const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null, recess = false } = {}) => {
     const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    slab(w, h, d, cx, cz, Y - .4);
+    if(!recess)slab(w,h,d,cx,cz,Y-.4);
+    else{
+      const bay=MEDICAL_BAY;
+      for(const [a,b,c,e] of archiveSolids())slab(b-a,h,e-c,(a+b)*.5,(c+e)*.5,Y-.4);
+      slab(bay.x2-bay.x1,h-bay.top-.4,bay.z2-bay.z1,(bay.x1+bay.x2)*.5,(bay.z1+bay.z2)*.5,Y+bay.top,concrete,0,false);
+      skin(medicalFinish,bay.x1+.015,bay.x2-.015,bay.z1+.011,bay.z2+.21,.041,1.41);
+      for(const p of MEDICAL_CASES)colliders.push({x:p.x,z:p.z,hx:p.hx,hz:p.hz,ry:0,top:Y+p.h});
+    }
     for (const [fx, fz, len, ry] of [[cx, z2 + .06, w, 0], [cx, z1 - .06, w, 0], [x2 + .06, cz, d, Math.PI / 2], [x1 - .06, cz, d, Math.PI / 2]]) {
       for (let fl = 0; fl < Math.floor(h / 3.4); fl++) for (let k = 1.6; k < len - 1.2; k += 3.2) {
         const off = k - len / 2, wx = ry ? fx : fx + off, wz = ry ? fz + off : fz, lit = glow && (k * 7 + fl * 3) % 5 < 2.2;
+        if(recess&&!ry&&fz>cz&&wx>MEDICAL_BAY.x1-.9&&wx<MEDICAL_BAY.x2+.9)continue;
         const wy=Y+1.3+fl*3.4,side=ry?Math.sign(fx-cx):Math.sign(fz-cz),px=wx+(ry?side*.065:0),pz=wz+(ry?0:side*.065);
         slab(ry?.08:1.8,1.3,ry?1.8:.08,wx,wz,wy,lit?glow:dark,0,false);
         // External masonry reveals and metal frames remain against the solid building.
@@ -624,7 +635,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   };
   building(34, 66, -42, -20, 8.2, { broken: true, door: [50, -19.8] });           // main block, roof caved in at the east end
   building(68, 82, -42, -24, 6.6, { glow: pink, door: [75, -23.8] });             // servers
-  building(68, 82, -20, -8, 5.6, { glow: pink, door: [75, -7.8] });               // archives (Transcendance project)
+  building(MEDICAL_ARCHIVE.x1,MEDICAL_ARCHIVE.x2,MEDICAL_ARCHIVE.z1,MEDICAL_ARCHIVE.z2,MEDICAL_ARCHIVE.h,{glow:pink,recess:true});               // archives (Transcendance project)
   building(32, 42, -16, -8, 4.2);                                                  // store
   // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
   // Rooftop water storage: four-legged braced stands, tank end caps, flanges,
@@ -1192,7 +1203,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
     vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
     vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
     vegetation(scene, 'fougères', world.ferns.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
-    vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
+    vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantInPaving(p.x,p.z)&&!(p.x>MEDICAL_BAY.x1-.27&&p.x<MEDICAL_BAY.x2+.27&&p.z>MEDICAL_BAY.z1-.32&&p.z<MEDICAL_BAY.z2+.48)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), instanced(rock(3, 1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   skirt(scene, terrain, impostor(6, 10.5), imp('imp-conifer'), quality);

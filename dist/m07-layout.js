@@ -1,3 +1,4 @@
+import {MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // CHAPITRE 07 — « Mémoires locales » : la forêt des Sources jouée avec le moteur de combat commun (ArenaGame).
 // La géographie (relief, rivière, gué, moulin, aqueducs, cascade, grotte, Centre de la Cascade, cour d'extraction)
@@ -5,7 +6,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-sols-v2';
+import { terrainHeight, groundHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-souvenirs-v1';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });
@@ -63,7 +64,9 @@ function built() {
     for (let i = 0; i <= a.piers; i++) { if (i === a.gap) continue; const x = a.x0 + dx / L * span * i, z = a.z0 + dz / L * span * i; out.push(box('pier', x, z, 1.1, 1.1, 12, { surface: 'stone' })); }
   }
   // Medical centre: four buildings; the court wall with its two gaps.
-  for (const [x1, x2, z1, z2, h] of [[34, 66, -42, -20, 8.2], [68, 82, -42, -24, 6.6], [68, 82, -20, -8, 5.6], [32, 42, -16, -8, 4.2]]) out.push(box('building', (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2 + .2, (z2 - z1) / 2 + .2, h + CENTRE.y));
+  for (const [x1, x2, z1, z2, h] of [[34, 66, -42, -20, 8.2], [68, 82, -42, -24, 6.6], [32, 42, -16, -8, 4.2]]) out.push(box('building', (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2 + .2, (z2 - z1) / 2 + .2, h + CENTRE.y));
+  for(const [x1,x2,z1,z2] of archiveSolids())out.push(box('building',(x1+x2)*.5,(z1+z2)*.5,(x2-x1)*.5+.2,(z2-z1)*.5+.2,MEDICAL_ARCHIVE.h+CENTRE.y));
+  for(const a of MEDICAL_CASES)out.push(box('medical-prop',a.x,a.z,a.hx,a.hz,a.h+CENTRE.y,{id:a.id,surface:'metal'}));
   for (const [x1, z1, x2, z2] of [[30, -6, 30, -1], [30, 7, 30, 32], [30, 32, 66, 32], [76, 32, 80, 32], [80, 32, 80, -6]]) out.push(box('court-wall', (x1 + x2) / 2, (z1 + z2) / 2, Math.abs(x2 - x1) / 2 + .35, Math.abs(z2 - z1) / 2 + .35, 1.3 + COURT.y));
   for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) out.push(box('crates', x + (n > 1 ? .75 : 0), z + (n > 2 ? .75 : 0), n > 1 ? 1.5 : .8, n > 2 ? 1.5 : .8, 1.1 + COURT.y, { surface: 'metal', cover: true }));
   out.push(box('ambulance', 64, 26, 2.6, 1.3, 2.2 + COURT.y, { surface: 'metal', yaw: .3 }));

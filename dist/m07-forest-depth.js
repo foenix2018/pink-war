@@ -1,5 +1,5 @@
 import {merge} from './geo.js';
-import {PATH,PATH_EAST,terrainHeight,riverInfo,riverX,CENTRE,COURT,POOL,CLIFF_Z} from './foret.js?v=m07-sols-v2';
+import {PATH,PATH_EAST,terrainHeight,riverInfo,riverX,CENTRE,COURT,POOL,CLIFF_Z} from './foret.js?v=m07-souvenirs-v1';
 const rngFrom=n=>()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
 const inRect=(p,b,m)=>p.x>b.x1-m&&p.x<b.x2+m&&p.z>b.z1-m&&p.z<b.z2+m;
 export function pathClearance(x,z){
