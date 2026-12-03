@@ -21,6 +21,8 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M02_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m02-depth-pass.test.mjs",
         "docs/pink-wars/M02_BAS_NIVEAUX_REVUE_20261202.md",
         "docs/pink-wars/M02_MARCHE_VERRIERE_2026-12-03.md",
         "tests/m02-physics-audio.test.mjs",

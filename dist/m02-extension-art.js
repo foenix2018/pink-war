@@ -1,3 +1,4 @@
+import {createM02DepthPass} from './m02-depth-pass.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -44,6 +45,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const low = quality === 'low', rng = seeded(2202), worldFx=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M02 / enclave du marché et tour de transit'; scene.add(root);
   const details = createVesperProps(T, root, {low});
+  let depthPass=null;
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -705,6 +707,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     build(obstacles) {
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
       placeFixtures(); buildRooms(); buildWalls(obstacles);
+      depthPass=createM02DepthPass(T,root,ROOMS,obstacles,MARKET_SKYLIGHT,{low:low||compact});
       for (const o of obstacles) if (o.extension && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
@@ -749,6 +752,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, depthPass:depthPass?.stats(), cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

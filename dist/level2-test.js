@@ -1,3 +1,4 @@
+import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -285,8 +286,22 @@ function blockBuildings(){
   const x=(rng()-.5)*145,z=(rng()-.5)*185;
   const h=22+rng()*65,w=5+rng()*9;
   if(!beyondDistrict(x,z,w/2+12))continue;
-  solid(x,h/2-.3,z,w,h,w,materials.black,false,false);
-  if(rng()>.48)solid(x,h-.4,z,w*.6,.2,w*.6,materials.dark,false,false);
+  const addCrown=rng()>.48; // Preserve the original RNG sequence for the next street props.
+  if(i%2===1){
+   solid(x,h/2-.3,z,w,h,w,materials.black,false,false);
+   if(addCrown)solid(x,h-.4,z,w*.6,.2,w*.6,materials.dark,false,false);
+  }else{
+   const detail=m02SkylineTier(x,z,w,h,i);
+   for(const [key,p] of Object.entries(detail))if(key!=='stacks'){
+    solid(p.x,p.y,p.z,p.w,p.h,p.d,key==='trunk'?materials.dark:key==='rail'?materials.iron:materials.wall,false,false);
+   }
+   for(const p of detail.stacks)solid(p.x,p.y,p.z,p.w,p.h,p.d,materials.iron,false,false);
+   const side=x>0?-1:1;
+   for(let k=0;k<(low()?2:4);k++){
+    const y=h*(.37+k*.11), zc=z+(k%2?-.12:.12)*w;
+    solid(x+side*(w*.5+.054),y,zc,.105,.23,w*.51,k===0?materials.glass:materials.iron,false,false);
+   }
+  }
  }
  // Telephone booths, wiring, carts, ducts, vending, awnings, scattered props.
  for(let z=60;z>-68;z-=17){
@@ -447,6 +462,13 @@ function createEnvironment(profile){
  scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);
  root=new T.Group();root.name='M02 / W02 LES BAS-NIVEAUX';scene.add(root);
  root.userData.horizon=createChapterHorizon(T,scene,{chapter:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend}).stats();
+ const nightPhoto=new T.TextureLoader().load('./assets/cc0-m02-env/bas-niveaux-kloppenheim.webp',t=>{
+  t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;
+  scene.background=t;scene.backgroundRotation.y=.54;scene.backgroundBlurriness=.025;scene.backgroundIntensity=.74;
+  root.userData.m02PhotoSky=true;
+ });
+ nightPhoto.name='Bas-Niveaux / ciel photographique CC0';
+
  districtSigns=createDistrictSignage(T,{performance:low()});
  architecture=createDistrictArchitecture({T,root,materials,solid,beam,sign,collisions,floors,low:low(),rng});
  // Metals need reflected sky radiance, not brighter emissive colour. A tiny
@@ -1159,7 +1181,7 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 window.addEventListener('pagehide',e=>{saveCheckpoint();if(e.persisted)localAcoustics?.mute();else{localAcoustics?.dispose();environmentAudio?.dispose();}});
 window.addEventListener('orientationchange',()=>{cancelAim();keys.clear();});
 window.addEventListener('pointerdown',e=>reconcileAimModifiers(keys,e),{capture:true});
-window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'m02-enclave-quai-v3',localAcoustics:localAcoustics?.stats(),fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
+window.__PINK_M02=Object.freeze({snapshot:()=>({nano:nanoSnapshot(game),music:screenMusicSnapshot(),revision:'m02-environnement-v4',photoSky:!!root?.userData?.m02PhotoSky,localAcoustics:localAcoustics?.stats(),fps:fpsDistrict?.stats(),neons:root?.userData?.neons,running,paused,view:xr?.active?'fps':view,playerVisible:playerRig?.model.root.visible||false,time:game?.time,vr:xr?.active||false,menuOpen:pauseMenu.isOpen,stage,characterId,extension:extension&&{stage:extension.stage,hold:extension.hold,done:extension.done,reads:extension.reads,opened:extension.opened,groups:extension.groups(),interaction:extension.interaction()},subtitle:subtitles?.current||null,journal:journalOpen,dressing:extArt?.stats(),health:game?.player.hp,
  weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],capacity:game?.weapon.capacity,enemies:game?.enemies.length,
  shadowing:worldShadows?.stats(),backend:rendererBackend(renderer),rig:!!playerRig,webgpuFinish,skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,companion:companion?.snapshot(),pbr:pbrController?.stats,architecture:architecture?.stats,cc0Assets:cc0Assets?.stats,signage:districtSigns?.stats(),war:warZone?.stats,
  effects:combatEffects?.stats(),projectedShields:armorFx?.shieldStats(),armor:game&&{shieldDeployed:!!game.player.shieldDeployed,shield:game.player.shield,shieldCapacity:game.shieldCapacity,shieldCharging:game.shieldCharging,charges:game.charges,thrown:game.thrownCharges.length,meleeAt:game.meleeAt}}),
