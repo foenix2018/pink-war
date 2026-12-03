@@ -59,3 +59,14 @@ test('M19 ORDRE display uses the sculpted mask and updates the actual optical st
  assert.ok(root.children.slice(1).every(x=>x.material.opacity<.2));
  phase(false);assert.ok(mask.material.opacity>.8);
 });
+
+test('both sentinel service banks are physical and do not interrupt the chamber axis',async()=>{
+ const {SENTINEL_BAYS}=await import('../dist/m19-sentinel-bays.js');
+ const banks=L.buildCollisions().filter(c=>c.kind==='banc de sentinelles');
+ assert.equal(banks.length,2);
+ for(const p of SENTINEL_BAYS){
+  assert.ok(banks.some(a=>a.z===p.z&&a.height===4.56&&Math.abs(a.x-p.x)<.2));
+  assert.equal(L.groundSample(p.x,p.z),12);
+  assert.ok(banks.every(a=>Math.abs(a.x-105)>a.hx+.42));
+ }
+});

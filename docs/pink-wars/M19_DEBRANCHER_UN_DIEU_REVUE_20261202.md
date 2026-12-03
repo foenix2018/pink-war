@@ -10,3 +10,5 @@ Le visage d'ORDRE prend la forme d'un maillage sculpté (front, orbites, pommett
 - 21 étapes et quatre archives sur profil iPhone 14 Pro émulé paysage, dont reprise à Alpha, mise hors service visible aux trois relais et baisse de la projection après neutralisation du noyau. La visée tactile et les sauts n’ont pas tiré.
 - Neuf vues de secteurs WebGL ; audit de 183 parois/du mobilier, également réussi dans la scène WebGPU logicielle du visage. Neuf ensembles PBR et 27 fichiers sans erreur. Mode drone vérifié avec télémétrie et bascule de collisions.
 - Avant/après du jeu à caméra identique. Appareils physiques non testés et contrôle de publication inchangé.
+
+Refonte suivante : [la salle des sentinelles](M19_BANCS_SENTINELLES_2026-12-03.md).
