@@ -9,6 +9,9 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
  for(const p of M01_ROOF_PATCHES)box(maps[p.material],p.w,p.h,p.d,p.x,p.y,p.z,.035);
  const workLight=new T.MeshStandardMaterial({color:0xc2b59b,emissive:0xc39357,emissiveIntensity:.46,roughness:.43});
  const cleanLight=new T.MeshStandardMaterial({color:0xd9e6df,emissive:0xb1ddd1,emissiveIntensity:.42,roughness:.43});
+ const labEnamel=maps.steel.clone();
+ labEnamel.color.setHex(0x637d83);labEnamel.metalness=.22;labEnamel.roughness=.74;
+ let laboratoryPanels=0,laboratoryOutlets=0;
  for(const room of M01_CEILING_ROOMS){
   const {x,z,w,d,y,roofY}=room,nx=Math.ceil(w/2.4),nz=Math.ceil(d/2.4),sx=w/nx,sz=d/nz;
   if(room.id==='workshop'){
@@ -62,6 +65,38 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
   box(maps.steel,.45,.13,d,x+1.25,y+.18,z,.025);
   for(let j=0;j<d;j+=2.4)box(maps.dark,.48,.014,.035,x+1.25,y+.11,z-d/2+j);
  }
+ // Laboratory 07: fit the lower envelope to the existing wall planes, not
+ // across the 6.6 m south/north openings or the link to triage in the west.
+ for(let i=0;i<8;i++){
+  const zz=51.44+i*2.445;
+  box(labEnamel,.045,1.10,2.38,9.698,.65,zz,.010);
+  box(maps.dark,.060,.072,2.39,9.689,.095,zz,.009);
+  laboratoryPanels++;
+ }
+ box(maps.steel,.082,.070,19.5,9.674,1.228,60,.014);
+ for(const side of [-1,1]){
+  const face=60+side*9.693;
+  for(const x of [-7.88,-5.27,5.27,7.88]){
+   box(labEnamel,2.53,1.10,.044,x,.65,face,.010);
+   box(maps.dark,2.53,.072,.062,x,.095,face-side*.012,.008);
+   laboratoryPanels++;
+  }
+  for(const x of [-6.65,6.65]){
+   box(maps.steel,6.56,.092,.088,x,1.225,face-side*.034,.014);
+   box(maps.steel,6.57,.108,.13,x,5.05,face-side*.056,.015);
+  }
+ }
+ box(maps.steel,.13,.108,19.44,9.653,5.05,60,.015);
+ // Exterior wall has no door: use fixed service outlets to convey its role.
+ for(const z of [54.20,59.95,65.72]){
+  box(maps.dark,.076,.24,.64,9.64,1.47,z,.022);
+  for(const q of [-1,0,1]){
+   const zz=z+q*.17;
+   rod(q?maps.steel:maps.rust,[9.608,1.47,zz],[9.537,1.47,zz],.048);
+   rod(maps.dark,[9.538,1.47,zz],[9.527,1.47,zz],.024);
+  }
+  laboratoryOutlets++;
+ }
  // Existing full-height walls receive finishes on the room-side faces only.
  for(const side of [-1,1]){
   const face=-23.5+side*.203;
@@ -77,5 +112,5 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
   box(maps.steel,.049,.091,1.97,-53.805,.92,z,.008);
  }
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low';o.receiveShadow=true;}});
- return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();}};
+ return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,laboratoryPanels,laboratoryOutlets,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();labEnamel.dispose();}};
 }

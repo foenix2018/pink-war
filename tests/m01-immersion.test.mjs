@@ -21,6 +21,7 @@ test('M01 workshop and triage share no new real light draw calls or headroom cha
  const material=new T.MeshStandardMaterial(),maps=Object.fromEntries(['concrete','steel','rust','dark','plaster'].map(n=>[n,material]));
  const root=new T.Group(),ceil=createCampaignCeilings(T,root,maps,{quality:'low'});
  const c=ceil.stats();assert.equal(c.rooms,5);assert.ok(c.fixtures>=20);
+ assert.equal(c.laboratoryPanels,16);assert.equal(c.laboratoryOutlets,3);
  assert.ok(M01_CEILING_ROOMS.every(r=>r.y>3&&r.roofY>r.y));
  assert.equal(ceil.root.children.some(o=>o.isLight),false);
  ceil.dispose();assert.equal(root.children.length,0);material.dispose();

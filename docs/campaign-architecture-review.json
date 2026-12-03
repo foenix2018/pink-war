@@ -9,7 +9,9 @@
         "docs/pink-wars/M01_HALL_ARCHIVES_LANTERNEAUX_2026-12-03.md",
         "tests/m01-immersion.test.mjs",
         "docs/pink-wars/M01_CASERNE_SEUILS_2026-12-03.md",
-        "tests/m01-relay-traversal.test.mjs"
+        "tests/m01-relay-traversal.test.mjs",
+        "docs/pink-wars/M01_LABO_RELAIS_2026-12-03.md",
+        "docs/pink-wars/M01_REVUE_IMMERSION_01_2026-12-03.md"
       ],
       "reviewer": null
     },

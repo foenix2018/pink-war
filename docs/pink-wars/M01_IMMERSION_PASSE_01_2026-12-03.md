@@ -21,3 +21,6 @@ Les rendus utilisent les matériaux déjà emballés avec le projet. Aucun nouve
 Lot 2 : [hall des Archives végétales et lanterneaux](M01_HALL_ARCHIVES_LANTERNEAUX_2026-12-03.md).
 
 Lot 3 : [Caserne 07, seuils et balisage de secours](M01_CASERNE_SEUILS_2026-12-03.md).
+
+Lot 4 : [laboratoire et relais A3](M01_LABO_RELAIS_2026-12-03.md).
+Synthèse : [revue d’immersion M01, secteur par secteur](M01_REVUE_IMMERSION_01_2026-12-03.md).

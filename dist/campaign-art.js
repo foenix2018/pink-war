@@ -106,7 +106,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   // Diegetic signage: actual enamel, notices and industrial plates. Only
   // the moving gameplay objective keeps its distinct navigational display.
   if(!equipment && title!=='OBJECTIF'){
-   const isOrder=/ORDRE|BALISE/.test(title), isCivic=/VESPER \/ SECOURS|RUE DES|RELAIS DES/.test(title);
+   const isOrder=/ORDRE|BALISE/.test(title), isCivic=/VESPER \/ SECOURS|RUE DES|RELAIS DES|RELAIS A3|ESCALIER DE SERVICE|ASCENSEUR DE SERVICE/.test(title);
    const isTechnical=/ALIMENTATION|ATELIER/.test(title);
    const family=isOrder?'occupation':isCivic?'civic':isTechnical?'technical':'resistance';
    const palettes={
@@ -206,7 +206,11 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  panel('ORDRE / BALISE DE SURVEILLANCE',5,2.8,-8.4,3.1,.55).paint(['COUPURE MANUELLE · CIRCUIT HAUTE TENSION']);
  panel('VESPER / SECOURS 07',0,4.9,70.31,6,.72).paint(['ANNEXE DES ARCHIVES · ACCÈS MANUEL']);
  panel('RUE DES ÉVACUATIONS',9,3.3,22,5,.8).paint(['RELAIS NORD ↑ · ORDRE CONTRÔLE LA RUE']);
- panel('RELAIS DES ARCHIVES',18,7.1,-49.8,5,.8).paint(['ESCALIER / ASCENSEUR DE SERVICE']);
+ // The choice of route is signed at ground level, not after climbing.
+ // Plate mounts sit against the existing staircase rail and lift pier.
+ panel('ESCALIER DE SERVICE',20.68,1.02,-17.963,1.04,.34).paint(['↑  RELAIS A3']);
+ panel('ASCENSEUR DE SERVICE',26,1.52,-40.792,1.08,.35).paint(['→  RELAIS A3']);
+ panel('RELAIS A3',18,5.63,-49.905,1.32,.37).paint(['ARCHIVES VÉGÉTALES']);
  // Route studs are physically fixed to the ground; no additional permanent HUD.
  const routeMat=ownM(new T.MeshBasicMaterial({color:0xdab66b,toneMapped:false}));
  for(let i=1;i<LEVEL1_MAP.route.length;i++){const a=LEVEL1_MAP.route[i-1],b=LEVEL1_MAP.route[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2.6);for(let k=0;k<n;k++){const t=k/n,o=box(routeMat,a[0]+(b[0]-a[0])*t,a[2]+(b[2]-a[2])*t+.025,a[1]+(b[1]-a[1])*t,.10,.02,.26);routes.push({o,archive:a[1]<=63&&b[1]>=47,north:b[1]<=47});}}
