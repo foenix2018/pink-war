@@ -1,3 +1,4 @@
+import {installM03EnvironmentDepth} from './m03-environment-depth.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createM03Streets,createM03RoadBarrier,createM03SoundWalls,createM03Puddles} from './m03-streets.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -103,6 +104,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   // Reuse the locally documented scans for painted equipment and oxidized steel.
   M.paint.map=tex('./assets/cc0/rusty_painted_metal_diff_512.jpg',true,1);photo.bind(M.paint,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
   M.rust.map=tex('./assets/ligne9/l9-green_metal_rust_diff_512.jpg',true,1);photo.bind(M.rust,'./assets/ligne9/l9-green_metal_rust_diff_512.jpg');
+  const environmentDepth=installM03EnvironmentDepth(T,scene,root,M,{low:low||compact});
   let cc0=null;
   // Thick boxes get rounded edges (soft-pieces.js); thin strips stay plain.
   const box = (m, x, y, z, w, h, d, parent = root, ry = 0) => { const o = new T.Mesh(softEnough(w, h, d) ? softCube(T).clone().scale(w, h, d) : new T.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.rotation.y = ry; o.castShadow = false; o.receiveShadow = true; return add(o, parent); };
@@ -530,6 +532,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats,environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }
