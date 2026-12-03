@@ -136,7 +136,10 @@
     {
       "chapter": 13,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M13_VIES_LINTEAUX_ET_PLAFONDS_2026-12-03.md",
+        "tests/m13-mounted-signs.test.mjs"
+      ],
       "reviewer": null
     },
     {
