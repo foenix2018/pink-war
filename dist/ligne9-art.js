@@ -1,6 +1,7 @@
 import {createFloodSetpiece} from './m05-flood-setpiece.js';
 import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
+import {LIGNE9_VAULTS,ligne9VaultY,buildLigne9Vault,buildLigne9PumpGalleries} from './m05-vaults.js';
 import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
 import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -254,7 +255,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const z of [-38, -26, -14, -2]) for (const x of [48, 60, 72, 84]) fixture('hanging', x, 6.4, z, { room: 'halles', intensity: 46, range: 26, color: 0xffe2b8, flicker: (x + z) % 24 === 0 ? .45 : .04 });
     tubeLine('couloirE', 'z', 84, 5, 24, 4, 3.33, { axis: 'z', flicker: .3 });
     fixture('bulb', 91, 2.8, 15, { room: 'abri', zone: 'battery', color: 0xffc27a, intensity: 11, range: 11 });
-    tubeLine('quai', 'x', 36, 34, 92, 6, 7.9, { intensity: 42, range: 24 }); tubeLine('quai', 'x', 58, 36, 90, 9, 7.9, { intensity: 34, range: 22, flicker: .2 });
+    tubeLine('quai', 'x', 36, 34, 92, 6, ligne9VaultY(ROOM.quai,36)-.48, { intensity: 42, range: 24 }); tubeLine('quai', 'x', 58, 36, 90, 9, ligne9VaultY(ROOM.quai,58)-.48, { intensity: 34, range: 22, flicker: .2 });
     for (let x = 26; x >= -58; x -= 7) fixture('cage', x, 2.7, 34.35, { zone: 'tunnel', room: 'tunnel', color: 0xffd9a0, intensity: 14, range: 12, flicker: x < -30 ? .25 : .05 });
     fixture('tube', -18, 3.92, 42, { room: 'ventilation', axis: 'x', flicker: .4 });
     for (const x of [-86, -72]) for (const z of [26, 36, 46]) fixture('highbay', x, 13.2, z, { room: 'pompes', intensity: 90, range: 32, color: 0xfff0d6 });
@@ -266,10 +267,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     fixture('tube', 47, 2.95, 86, { room: 'cabine', axis: 'z', color: 0xe8f2ff });
     // Battery emergency lamps (red) and live-water sparks.
     for (const [x, y, z] of [[0, 5.6, -71.6], [-15.6, 5.6, -60], [15.6, 5.6, -52], [0, 3.1, -30], [20, 3.1, -21.6], [40.4, 8, -20], [91.6, 8, -20], [84, 3.1, 4], [84, 7.4, 26.4],
-      [31, 7.4, 30], [-59.6, 13, 36], [-93.6, 13, 30], [-76, 3.1, 58], [-61.6, 8.5, 66], [-41, 5.5, 72], [19.6, 10, 66], [32, 3.3, 77]])
+      [31, 7.4, 30], [-59.6, 13, 36], [-93.6, 13, 30], [-76, 3.1, 58], [-61.6, 8.5, 66], [-41, 5.20, 72], [19.6, 10, 66], [32, 3.3, 77]])
       fixture('emergency', x, y, z, { zone: 'battery', color: 0xff3322, intensity: 3.2, range: 9 });
     for (const x of [-34, -24, -12, -4]) fixture('spark', x, 1.45, 36, { zone: 'spark', room: 'tunnel', color: 0x9fd8ff, intensity: 12, range: 9, flicker: 1 });
-    for (const [x, z] of [[-60, 72], [-20, 62], [0, 94], [18, 74], [-78, 66]]) fixture('beacon', x, x === -78 ? 9 : z === 72 ? 5.6 : 11.3, z, { zone: 'alarm', color: 0xff2a1a, intensity: 18, range: 18 });
+    for (const [x, z] of [[-60, 72], [-20, 62], [0, 94], [18, 74], [-78, 66]]) fixture('beacon', x, x === -78 ? 9 : z === 72 ? 5.25 : 11.3, z, { zone: 'alarm', color: 0xff2a1a, intensity: 18, range: 18 });
     stats.fixtures = fixtures.length;
   }
   // Is a fixture lit, and how strongly (before flicker)?
@@ -399,21 +400,24 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     platform: M.floorTile, service: M.concrete, pumps: M.concrete, lock: M.plate, lowtrack: M.trackbed, anchor: M.plate, control: M.floorTile, lift: M.grid };
   const CEIL = { hall: M.ceiling, corridor: M.whiteTile, platform: M.whiteTile, lift: M.plate };
   function buildRooms() {
+    stats.vaults={};
     for (const r of ROOMS) {
       if (r.id === 'rue') continue;
       let parts = [{ x1: r.x1, x2: r.x2, z1: r.z1, z2: r.z2 }];
       if (r.id === 'escalier') parts = [{ x1: r.x1, x2: r.x2, z1: STAIRS[0].bottomZ, z2: r.z2 }];
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
-      ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
+      else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       // Architectural expansion joints and suspended metal channels sit against the ceiling.
-      if(r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
+      if(!LIGNE9_VAULTS[r.id]&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
         const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
         for(const x of [r.x1+.22,r.x2-.22])piece(M.dark,x,y,(r.z1+r.z2)/2,.11,.08,d-.44);
         for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);
         if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
       }
     }
+    stats.pumpGalleries=buildLigne9PumpGalleries(M,quad,piece);
     stats.upperSpaces=renderLigne9UpperSpaces(M,piece,{low});
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
@@ -563,7 +567,23 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       }
       case 'kiosk': box(M.dark, x1, x2, 0, h, z1, z2); box(M.shutter, x1 - .02, x2 + .02, .1, h - .5, z1 - .02, z1, { skip: ['bottom', 'top'] }); piece(M.dark, o.x, h, o.z, w + .4, .12, d + .4); break;
       case 'pillar':
-        if (o.surface === 'tile') { box(M.whiteTile, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] }); sign(signTex('HALLES-BASSES', { bg: '#0d3b5e' }), o.x, 2.4, z2 + .01, 0, 2.2, .45); sign(signTex('HALLES-BASSES', { bg: '#0d3b5e' }), o.x, 2.4, z1 - .01, Math.PI, 2.2, .45); }
+        if (o.surface === 'tile') {
+          const top=roomAt(o.x,o.z)==='quai'?ligne9VaultY(ROOM.quai,o.z):h;
+          box(M.dirtyTile,x1,x2,0,.62,z1,z2,{skip:['bottom','top']});
+          box(M.whiteTile,x1+.055,x2-.055,.63,top-.58,z1+.055,z2-.055,{skip:['bottom','top']});
+          box(M.rust,x1+.020,x2-.020,.58,.69,z1+.020,z2-.020);
+          // Flared capital reaches the real curved intrados without protruding beyond the column.
+          const k=.055,r=top-.60,f=.60;
+          quad(M.concrete,[x2-k,r,z2-k],[0,0,-(d-2*k)],[k,f,0]);
+          quad(M.concrete,[x1+k,r,z1+k],[0,0,d-2*k],[-k,f,0]);
+          quad(M.concrete,[x1+k,r,z2-k],[w-2*k,0,0],[0,f,k]);
+          quad(M.concrete,[x2-k,r,z1+k],[-(w-2*k),0,0],[0,f,-k]);
+          box(M.concrete,x1,x2,top-.004,h+.02,z1,z2);
+          for(const [z,yaw] of [[z2-.039,0],[z1+.039,Math.PI]]){
+            piece(M.dark,o.x,2.38,z,.84,.30,.035);
+            sign(signTex('QUAI 9',{bg:'#0d3b5e',w:256,h:96}),o.x,2.528,z+Math.sign(z-o.z)*.021,yaw,.80,.24);
+          }
+        }
         else box(M.concrete, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] });
         break;
       case 'bench': piece(M.steel, o.x, h - .08, o.z, w, .06, d); for (const sx of [-1, 1]) piece(M.dark, o.x + sx * (o.hx - .15), 0, o.z, .08, h - .08, d - .1); piece(M.steel, o.x, h, o.z - o.hz + .03, w, .45, .05); break;
