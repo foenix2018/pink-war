@@ -1,5 +1,5 @@
 import {merge} from './geo.js';
-import {PATH,PATH_EAST,terrainHeight,riverInfo,riverX,CENTRE,COURT,POOL,CLIFF_Z} from './foret.js?v=m07-souvenirs-v1';
+import {PATH,PATH_EAST,terrainHeight,riverInfo,riverX,CENTRE,COURT,POOL,CLIFF_Z} from './foret.js?v=m07-centre-cascade-v1';
 const rngFrom=n=>()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
 const inRect=(p,b,m)=>p.x>b.x1-m&&p.x<b.x2+m&&p.z>b.z1-m&&p.z<b.z2+m;
 export function pathClearance(x,z){
@@ -69,17 +69,7 @@ export function createM07ForestDepth(T,scene,root,world,{low=false}={}){
    }
   }
  }
- // Small, intermittent runoff spalls only between the existing window bays, behind the exit passage.
- let facadePatches=0;
- for(const [x1,x2,z,y0,levels] of [[34,66,-19.94,CENTRE.y,2],[68,82,-23.94,CENTRE.y,1],[68,82,-7.94,CENTRE.y,1]]){
-  for(let x=x1+3.26;x<x2-.84;x+=3.2){
-   if(Math.abs(x-50)<2.05||Math.abs(x-75)<2.05)continue;
-   for(let j=0;j<levels;j++){
-    const k=.48+rnd()*.55,y=y0+.84+j*3.4+rnd()*.28;
-    const g=new T.BoxGeometry(.21+rnd()*.18,k,.041).translate(x,y,z);add(g,moss);facadePatches++;
-   }
-  }
- }
+ // The new facade shell owns the runoff and moss; no stuck-on masonry patches here.
  let triangles=0,pieces=0;
  for(const [m,parts] of bins){
   const geo=merge(parts),o=new T.Mesh(geo,m);o.name='Sources / bords et ruissellement';o.userData.noWorldShadow=true;root.add(o);
@@ -91,6 +81,6 @@ export function createM07ForestDepth(T,scene,root,world,{low=false}={}){
    world.skyDome.visible=false;
    if(scene.background!==sky){scene.background=sky;scene.backgroundRotation.y=.59;scene.backgroundIntensity=.78;scene.backgroundBlurriness=.023;}
   },
-  stats:()=>({patches:plan.length,facadePatches,batches:bins.size,pieces,triangles,photoSky:!!sky}),
+  stats:()=>({patches:plan.length,batches:bins.size,pieces,triangles,photoSky:!!sky}),
  };
 }

@@ -1,3 +1,4 @@
+import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
@@ -592,51 +593,20 @@ function medicalCentre(scene, colliders, quality='balanced') {
   for(const z of [2,8,14,20,26])skin(dark,31.05,79.05,z,z+.027,.027);
   skin(drainage,31.36,78.25,29.53,30.08,.029,1.0);
 
-  // A building: walls, two floors of dark windows on every face, roof slab (optionally broken), moss on the cornice.
-  const building = (x1, x2, z1, z2, h, { glow = null, broken = false, door = null, recess = false } = {}) => {
-    const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    if(!recess)slab(w,h,d,cx,cz,Y-.4);
-    else{
-      const bay=MEDICAL_BAY;
-      for(const [a,b,c,e] of archiveSolids())slab(b-a,h,e-c,(a+b)*.5,(c+e)*.5,Y-.4);
-      slab(bay.x2-bay.x1,h-bay.top-.4,bay.z2-bay.z1,(bay.x1+bay.x2)*.5,(bay.z1+bay.z2)*.5,Y+bay.top,concrete,0,false);
-      skin(medicalFinish,bay.x1+.015,bay.x2-.015,bay.z1+.011,bay.z2+.21,.041,1.41);
-      for(const p of MEDICAL_CASES)colliders.push({x:p.x,z:p.z,hx:p.hx,hz:p.hz,ry:0,top:Y+p.h});
-    }
-    for (const [fx, fz, len, ry] of [[cx, z2 + .06, w, 0], [cx, z1 - .06, w, 0], [x2 + .06, cz, d, Math.PI / 2], [x1 - .06, cz, d, Math.PI / 2]]) {
-      for (let fl = 0; fl < Math.floor(h / 3.4); fl++) for (let k = 1.6; k < len - 1.2; k += 3.2) {
-        const off = k - len / 2, wx = ry ? fx : fx + off, wz = ry ? fz + off : fz, lit = glow && (k * 7 + fl * 3) % 5 < 2.2;
-        if(recess&&!ry&&fz>cz&&wx>MEDICAL_BAY.x1-.9&&wx<MEDICAL_BAY.x2+.9)continue;
-        const wy=Y+1.3+fl*3.4,side=ry?Math.sign(fx-cx):Math.sign(fz-cz),px=wx+(ry?side*.065:0),pz=wz+(ry?0:side*.065);
-        slab(ry?.08:1.8,1.3,ry?1.8:.08,wx,wz,wy,lit?glow:dark,0,false);
-        // External masonry reveals and metal frames remain against the solid building.
-        for(const u of [-.91,.91])slab(ry?.15:.10,1.42,ry?.10:.15,px+(ry?0:u),pz+(ry?u:0),wy-.06,metal,0,false);
-        for(const yy of [wy-.065,wy+1.30])slab(ry?.20:2.02,.085,ry?2.02:.20,px,pz,yy,metal,0,false);
-        slab(ry?.14:.065,1.25,ry?.065:.14,px,pz,wy+.025,metal,0,false);
-        slab(ry?.34:2.10,.10,ry?2.10:.34,px,pz,wy-.14,concrete,0,false);
-        if(hash(k,fl+x1)>.72){
-          const stainX=px+(ry?side*.015:-.62),stainZ=pz+(ry?-.62:side*.015);
-          slab(ry?.015:.14,.62,ry?.14:.015,stainX,stainZ,wy-.72,moss,0,false);
-        }
-        // Facade-only broken-glazing silhouettes; no changes to the opaque building collider.
-        if(broken&&hash(k+fl*3,x1+fz)>.48){
-          const geometry=new T.BufferGeometry(),verts=[];
-          const tri=(a,b,c)=>{for(const [u,v] of [a,b,c])verts.push(ry?px+side*.086:px+u,wy+v,ry?pz+u:pz+side*.086);};
-          tri([-.84,.07],[-.42,.07],[-.84,.58]);tri([-.84,1.22],[-.27,1.22],[-.84,.76]);tri([.84,.07],[.84,.65],[.25,.07]);tri([.84,1.22],[.34,1.22],[.84,.89]);
-          geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.computeVertexNormals();const shard=new T.Mesh(geometry,brokenGlass);shard.receiveShadow=true;parts.push(shard);
-        }
-        if (lit) glows.push([wx, Y + 2 + fl * 3.4, wz, glow === pink ? 0xff4fa8 : 0x5fd8ff]);
-      }
-    }
-    slab(w + .6, .5, d + .6, cx, cz, Y + h - .4, concrete, 0, false);
-    if (broken) for (let k = 0; k < 6; k++) slab(2 + hash(k, x1) * 3, .5, 1.5 + hash(x1, k) * 2, x2 - 2 - hash(k, 3) * 6, z1 + 2 + hash(4, k) * (d - 4), Y + h - .4 - hash(k, k) * 2.4, concrete, k, false);
-    for (let k = 0; k < 9; k++) slab(1.2 + hash(k, z1) * 3, .25, .5, x1 + hash(z1, k) * w, z2 + .3, Y + h - 1.2 - hash(k, 9) * 3, moss, 0, false);   // ivy runs
-    if (door) { slab(3, 3.2, .3, door[0], door[1], Y - .2, dark, 0, false); slab(3.6, .4, .5, door[0], door[1] + .1, Y + 3, concrete, 0, false); }
-  };
-  building(34, 66, -42, -20, 8.2, { broken: true, door: [50, -19.8] });           // main block, roof caved in at the east end
-  building(68, 82, -42, -24, 6.6, { glow: pink, door: [75, -23.8] });             // servers
-  building(MEDICAL_ARCHIVE.x1,MEDICAL_ARCHIVE.x2,MEDICAL_ARCHIVE.z1,MEDICAL_ARCHIVE.z2,MEDICAL_ARCHIVE.h,{glow:pink,recess:true});               // archives (Transcendance project)
-  building(32, 42, -16, -8, 4.2);                                                  // store
+  // Real wall openings and an overgrown, board-formed canopy. Collisions remain on the authored footprint.
+  const shell=(kind,x1,x2,z1,z2,h,entryX)=>buildCentreShell(T,{
+    parts,materials:{concrete,metal,dark,pink,moss,rust,brokenGlass},slab,colliders,ground:Y,low:quality==='low',
+    kind,x1,x2,z1,z2,h,entryX,solids:kind==='archive'?archiveSolids():null
+  });
+  shell('main',34,66,-42,-20,8.2,50);
+  shell('servers',68,82,-42,-24,6.6,75);
+  const a=MEDICAL_ARCHIVE, bay=MEDICAL_BAY;
+  shell('archive',a.x1,a.x2,a.z1,a.z2,a.h,bay.entrance);
+  // Finish the original walk-in exam bay without moving its interactable objects.
+  slab(bay.x2-bay.x1,a.h-bay.top-.4,bay.z2-bay.z1,(bay.x1+bay.x2)*.5,(bay.z1+bay.z2)*.5,Y+bay.top,concrete,0,false);
+  skin(medicalFinish,bay.x1+.015,bay.x2-.015,bay.z1+.011,bay.z2+.21,.041,1.41);
+  for(const p of MEDICAL_CASES)colliders.push({x:p.x,z:p.z,hx:p.hx,hz:p.hz,ry:0,top:Y+p.h});
+  shell('store',32,42,-16,-8,4.2);
   // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
   // Rooftop water storage: four-legged braced stands, tank end caps, flanges,
   // inspection hatch, supply and drain pipes. These are non-playable roof details.
@@ -1170,11 +1140,11 @@ function createStory(characterId, relay, n08 = { land: () => true, down: true })
 // the exploration prototype (boot below) and the combat chapter (niveau7.js). update() animates it and culls the vegetation.
 export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null } = {}) {
   const FOG = fog ?? (quality === 'low' ? .016 : .012);
-  if (!scene.fog) scene.fog = new T.FogExp2(0xb27a63, FOG);
+  if (!scene.fog) scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const horizon = createChapterHorizon(T,scene,{chapter:7,low:quality==='low',webgpu});
   const skyDome = sky(scene);
-  const hemi = new T.HemisphereLight(0xb79ac4, 0x4a3a2a, 1.7); scene.add(hemi);
-  const sun = new T.DirectionalLight(0xffa765, 3.1); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
+  const hemi = new T.HemisphereLight(0xc3e0de, 0x525949, 2.0); scene.add(hemi);
+  const sun = new T.DirectionalLight(0xffdeae, 2.85); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); sun.shadow.bias = -.0006; }
   const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal);scene.add(terrain);
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
@@ -1226,7 +1196,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
       grotte.glow.intensity = 52 + Math.sin(time * 3) * 10; drones.update(time); dust.update(time, camera.position);
       for (const [k, l] of [...relics.lights, ...centre.lights].entries()) l.visible = Math.sin(time * (2 + k) + k) > -.2;
       const inCave = zoneAt(player.x, player.z) === 'La grotte'; scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;
-      const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; hemi.intensity = lerp(1.7, .1, shade); sun.intensity = lerp(3.1, 0, shade);
+      const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; hemi.intensity = lerp(2.0, .1, shade); sun.intensity = lerp(2.85, 0, shade);
       if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
       return inCave;
     }
@@ -1242,7 +1212,7 @@ export async function boot() {
   renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0xb27a63, FOG);
+  const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
   const cull = new T.PerspectiveCamera(100, innerWidth / innerHeight * 1.25, .1, 650), lastView = { yaw: 0, pitch: 0, x: 0, z: 0 };
   const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG });
@@ -1345,7 +1315,7 @@ export async function boot() {
     if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
     const inCave = zoneAt(player.x, player.z) === 'La grotte'; scene.fog.density = debugView ? .0025 : inCave ? .06 : FOG; horizon.setOutside(!inCave || debugView);
     // Inside the cave the sky no longer lights the rock: only the relay does.
-    const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; hemi.intensity = lerp(1.7, .1, shade); sun.intensity = lerp(3.1, 0, shade);
+    const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; hemi.intensity = lerp(2.0, .1, shade); sun.intensity = lerp(2.85, 0, shade);
     if(audio){
       const waterfall=clamp(1-Math.hypot(player.x-fall.x,player.z-fall.z)/70,0,1),cave=zoneAt(player.x,player.z)==='La grotte',t=audio.ctx.currentTime;
       const enabled=!document.hidden;audio.gain.gain.setTargetAtTime(enabled?(.035+.17*waterfall)*(cave?.52:1):0,t,.28);

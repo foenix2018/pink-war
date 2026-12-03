@@ -2,7 +2,7 @@ import {createAcoustics,mix as acousticMix,acousticFlags} from './m07-acoustics.
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
-import {POOL,waterY} from './foret.js?v=m07-sols-v2';
+import {POOL,waterY} from './foret.js?v=m07-centre-cascade-v1';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -46,7 +46,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js';
-import {createM07Art} from './m07-art.js?v=m07-souvenirs-v1';
+import {createM07Art} from './m07-art.js?v=m07-centre-cascade-v1';
 import {createM07Mission} from './m07-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js';
 

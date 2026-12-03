@@ -1,11 +1,11 @@
 import {createMedicalMemory} from './m07-medical-memory-art.js';
-import {createM07ForestDepth} from './m07-forest-depth.js';
+import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, groundHeight, SUN_DIR } from './foret.js?v=m07-souvenirs-v1';
+import { buildForestWorld, CENTRE, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
