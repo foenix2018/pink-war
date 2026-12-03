@@ -20,6 +20,8 @@ import {createLevelNeons} from './level-neons.js';
 // of point lights moved to the nearest fixtures, the breach (beam, rings, sparks) driven by breach(v), shared signage.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js';
 import { createSignage } from './signage.js';
+import {createMapInfoPanel} from './world-info-panel.js';
+import {JANUS_PLATES} from './m04-sign-plates.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createMedicalRailcar} from './m03-industrial-models.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -323,24 +325,25 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Signage (W04: technical blue, maintenance yellow, JANUS violet) ----------
   const signs = createSignage(T, { root, low });
   function buildSigns() {
-    signs.neon(['STATION ÉNERGÉTIQUE EST', 'JANUS · SECTEUR DE CALCUL'], { color: '#9a7bff', color2: '#ff4fa1', kanji: '位相', w: 12, h: 2.4, x: 0, y: 5.6, z: 74.34, yaw: 0 });
+    function mounted(title,subtitle,x,y,z,yaw,w,h,picto='eye',arrow=''){
+      const o=createMapInfoPanel(T,{title,subtitle,width:w,height:h,picto,arrow,style:'physical',sector:'JANUS · 04',accent:'#93b9ec',wear:.36,low});
+      o.position.set(x,y,z);o.rotation.y=yaw;
+      for(const f of o.children)if(f.material?.map){f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.28;}
+      add(o);
+    }
+    mounted('STATION JANUS', 'STATION ÉNERGÉTIQUE EST', 0,4.52,74.247,0,2.88,.53);
+    for(const p of JANUS_PLATES)mounted(p.title,p.sub,p.x,p.y,p.z,p.yaw,p.w,p.h,p.picto,p.arrow);
     signs.advert('janus', { w: 9, h: 3.6, x: -23.7, y: 6.5, z: 86, yaw: Math.PI / 2 });
-    signs.wayfinding('SAS D’INSPECTION', { sub: 'BADGE JANUS OBLIGATOIRE', jp: '検査区域', picto: 'eye', arrow: 0, color: '#4aa8ff', w: 3.4, h: .8, x: 8, y: 3.4, z: 74.34, yaw: 0 });
     signs.hazard('CONTRÔLE D’IDENTITÉ', { sub: 'TOUT ACCÈS EST ENREGISTRÉ PAR ORDRE', picto: 'eye', w: 1.6, h: .8, x: -9.75, y: 2, z: 68, yaw: Math.PI / 2 });
-    signs.wayfinding('HANGAR DE DRONES', { sub: 'RELAIS OUEST · SECTEUR 3', jp: '格納庫', picto: 'bolt', arrow: Math.PI / 2, color: '#ffc23a', w: 3.4, h: .8, x: -12, y: 3.4, z: 60, yaw: Math.PI });
-    signs.wayfinding('ATELIER SERVEUR', { sub: 'RELAIS EST · SECTEUR 4', jp: '電算室', picto: 'bolt', arrow: -Math.PI / 2, color: '#4aa8ff', w: 3.4, h: .8, x: 12, y: 3.4, z: 60, yaw: Math.PI });
-    signs.wayfinding('ANNEAU DE LA COLONNE', { sub: 'PASSAGE DE MAINTENANCE · SECTEUR 5–6', jp: '位相環', picto: 'phase', arrow: 0, color: '#ff4fa1', w: 3.8, h: .8, x: 8, y: 4, z: -29.75, yaw: 0 });
     signs.hazard('ZONE DE SYNCHRONISATION', { sub: 'PERSONNEL JANUS UNIQUEMENT', picto: 'phase', w: 1.6, h: .8, x: -3.6, y: 2.2, z: -29.75, yaw: 0 });
     signs.blade('危険', { color: '#ffc23a', sub: 'DANGER', x: -38.5, y: 5, z: 50, yaw: Math.PI / 2 });
-    signs.blade('格納庫', { color: '#4aa8ff', sub: 'HANGAR', x: -40.6, y: 6.5, z: 23, yaw: 0 });
-    signs.blade('電算', { color: '#5fe0f0', sub: 'SERVEURS', x: 40.6, y: 4, z: 23.5, yaw: 0 });
     signs.blade('位相', { color: '#ff4fa1', sub: 'PHASE', x: -59.5, y: 7, z: -50, yaw: Math.PI / 2 });
-    signs.neon(['GARDIEN DE PORTIQUE', 'BS01 · ACCÈS INTERDIT'], { color: '#ff3b4e', kanji: '門', w: 7, h: 1.6, x: 0, y: 9.5, z: -95.7, yaw: 0 });
+    piece(M.steel,6,1.51,-86.267,.63,.24,.093);
+    mounted('PORTIQUE BS01','ACCÈS INTERDIT',6,1.63,-86.178,0,.59,.22,'warn');
     signs.advert('ordre', { w: 6, h: 2.4, x: 59.7, y: 6.5, z: -70, yaw: -Math.PI / 2 });
     signs.advert('helix', { w: 6, h: 2.2, x: -59.7, y: 6.5, z: -78, yaw: Math.PI / 2, holo: false });
     signs.hazard('DRONES EN CHARGE', { sub: 'NE PAS TOUCHER LES RACKS', picto: 'bolt', w: 1.4, h: .7, x: -91.75, y: 2.4, z: 16, yaw: Math.PI / 2 });
     signs.hazard('BAIE 4', { sub: 'TECHNICIENS · ACCÈS JANUS', picto: 'eye', w: 1.2, h: .6, x: 60, y: 2.4, z: 25.75, yaw: Math.PI });
-    for (const [id, x, z, yaw] of [['relais-ouest', -91.75, 24.6, Math.PI / 2], ['relais-est', 91.75, 31.4, -Math.PI / 2]]) signs.wayfinding(id === 'relais-ouest' ? 'RELAIS OUEST' : 'RELAIS EST', { sub: 'RÉSEAU DE SECOURS 400 V', jp: '中継', picto: 'bolt', arrow: null, color: '#ffc23a', w: 2.4, h: .6, x, y: 3.1, z, yaw });
   }
 
   // ---------- Light pool ----------

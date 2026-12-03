@@ -45,7 +45,10 @@
     {
       "chapter": 4,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M04_JANUS_LIRE_LES_SEUILS_2026-12-03.md",
+        "tests/m04-sign-plates.test.mjs"
+      ],
       "reviewer": null
     },
     {
