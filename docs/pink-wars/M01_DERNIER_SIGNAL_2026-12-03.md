@@ -1,0 +1,7 @@
+# Niveau 1 : Le dernier signal
+Références : [IBM 3270](https://www.ibm.com/docs/en/zos-basic-skills?topic=enhanced-introduction-3270-terminal) pour la forme écran/clavier et le contraste du tube ; [National Archives](https://www.archives.gov/preservation/storage) pour les protections en magasin et la présence de boîtes et cotes discrètes.
+Canon : le père parle à 05 h 58 le 17 novembre 2189, pas de visage révélé ; le fragment s’interrompt avant la partie chiffrée, les compagnons ne nomment pas les deux unités.
+Action : même terminal, même sauvegarde, même circuit et défense de 75 s. Faire lire l’avant (hors réseau), le milieu (reconstruction progressive), la fin (transcription restaurée puis silence de la sphère). Son original discret de démarrage et fin, pas de remplacement de la voix père. Aucune collision nouvelle ; préserve les consoles, la sortie et les journaux.
+
+## Intégration de la scène
+Le lecteur est démontable visuellement en trois parties (clavier, écran à boîtier épais, cartouche locale). Il reste sur le bureau Nord sans se superposer à l'imprimante. Le fond est plaqué à la cloison existante : plaques patinées, gaine, coffrets et une réglette qui s'allume pendant la restauration. Le matériau de l'écran n'est rafraîchi que lorsque son état change ou à une progression de 2 %. Les trois états se déduisent de la mission, sans minuteur séparé ni rejouer le fragment au chargement d'une sauvegarde.

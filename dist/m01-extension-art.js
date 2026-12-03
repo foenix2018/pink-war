@@ -1,3 +1,4 @@
+import {createLastSignal} from './m01-last-signal.js';
 import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
 import {createFPSChapter} from './fps-environments.js';
 import {upgradeLightBlocks} from './industrial-light.js';
@@ -34,7 +35,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
   const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false, onDoorMotion=()=>{} } = {}) {
+export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false, characterId='ghju', onDoorMotion=()=>{} } = {}) {
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
@@ -893,7 +894,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
 
   // ---------- Interaction devices and documents ----------
-  const devices = new Map();
+  const devices = new Map();let lastSignal=null,signalProgress={};
   function nearestFace(obstacles, x, z) {
     let best = null;
     for (const o of obstacles) {
@@ -919,7 +920,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       else if (it.id === 'doc-radio') { part(M.dark, .6, .35, .35, 0, at.top + .175, -.15); part(M.amber, .25, .06, .01, -.1, at.top + .25, .03); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, .9, 4), M.steel); ant.position.set(.22, at.top + .8, -.2); g.add(ant); lamp.position.set(.2, at.top + .3, .03); }
       else if (it.id === 'casier') { const doorLeaf = part(M.paintedMetal, .55, 1.7, .03, .3, 1.05, .32); doorLeaf.rotation.y = -1.1; const photo = new T.Mesh(new T.PlaneGeometry(.18, .13), M.paper); photo.position.set(.05, 1.4, .3); g.add(photo); lamp.position.set(-.3, 1.9, .05); }
       else if (it.id === 'gazole') { const pipe = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.4, 10), M.steel); pipe.position.set(0, 1.2, .25); g.add(pipe); const wheel = new T.Mesh(new T.TorusGeometry(.18, .025, 6, 18), M.redGlow); wheel.position.set(0, 1.1, .4); wheel.material = new T.MeshStandardMaterial({ color: 0xa3241c }); g.add(wheel); moving = wheel; lamp.position.set(.25, 1.5, .3); }
-      else if (it.id === 'copie') { part(M.black, .9, .6, .08, 0, at.top + .5, -.2); const s = new T.Mesh(new T.PlaneGeometry(.8, .5), new T.MeshBasicMaterial({ map: signTex(['REGISTRE DES DISPARUS', 'COPIE HORS RÉSEAU'], { bg: '#04161c', fg: '#7fe7ff', w: 512, h: 300 }), toneMapped: false })); s.position.set(0, at.top + .5, -.155); g.add(s); lamp.position.set(.4, at.top + .2, -.1); }
+      else if (it.id === 'copie') { lastSignal=createLastSignal(T,g,{top:at.top,M,low,characterId});lamp.visible=false; }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|OUVRIR|EXAMINER|ÉCOUTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
         if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
@@ -1039,7 +1040,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);
-      updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt);
+      updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power);
@@ -1070,9 +1071,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     setDoor(id, state) { const d = doors.get(id); if (!d) return; d.state = state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; if (id === 'monte-charge' && state) liftLit = true; },
     setPower(on) { power.caserne = !!on; },
+    setSignal(hold,restored) { signalProgress={hold,restored}; },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
