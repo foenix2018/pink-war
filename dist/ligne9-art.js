@@ -1,4 +1,5 @@
-import {M05_DIRECTION_PLATES} from './m05-direction-plates.js';
+import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
+import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
 import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -409,6 +410,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
       }
     }
+    stats.upperSpaces=renderLigne9UpperSpaces(M,piece,{low});
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
     floorRect(M.skid, 30, 94, 52, 52.9, .004);
@@ -832,7 +834,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     sign(signTex(['PHARMACIE', 'ÉPARS · OUVERT LA NUIT'], { bg: '#0a1f14', fg: '#3dff8a', w: 512, h: 192 }), -7.83, HEIGHTS.rue + 3.8, -92, Math.PI / 2, 3, 1.1, { lit: true });
     sign(signTex(['SOMNIA', 'DORMEZ CERTIFIÉ'], { bg: '#120c24', fg: '#9f8cff', w: 512, h: 192 }), 7.83, HEIGHTS.rue + 5.2, -94, -Math.PI / 2, 3.4, 1.3, { lit: true });
     sign(graffitiTex('ILS ONT NOYÉ LA 9', '#e8e2d0'), 7.82, HEIGHTS.rue + 1.7, -89, -Math.PI / 2, 3.2, 1, { see: true });
-    for(const p of M05_DIRECTION_PLATES){
+    for(const p of [...M05_DIRECTION_PLATES,...M05_EXIT_PLATES]){
       const bg=p.id==='secours'?'#f4f2ee':p.id==='p9'?'#1d2a22':p.id==='local'||p.id==='tunnel'?'#c9a227':'#0d3b5e';
       const fg=p.id==='secours'?'#9b1c1c':p.id==='local'||p.id==='tunnel'?'#16181a':'#f2f4f2';
       const tex=signTex(p.lines,{bg,fg,w:512,h:144});
@@ -858,12 +860,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const x of [44, 80]) sign(signTex(['DANGER', 'EAU SOUS TENSION'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), x, 1.4, 26.18, 0, 1.4, .45);
     sign(posterTex('SOMNIA', 'DORMEZ CERTIFIÉ', '#120c24', '#9f8cff', null), 56, 2.2, 26.18, 0, 1.4, 2.1); sign(posterTex('AEGIS', 'RECRUTE · VESPER 2189', '#0d2233', '#e8f6ff', '#7fe7ff'), 70, 2.2, 26.18, 0, 1.4, 2.1);
     // Pump hall, lock and chamber.
-    sign(signTex(['GALERIE DE L’ÉCLUSE', '↑'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -76, 4.2, 51.82, Math.PI, 2.2, .7);
-    sign(signTex(['ÉCLUSE P9', 'DANGER · PORTE LOURDE'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), -62.18, 7, 72, -Math.PI / 2, 3, 1);
-    sign(signTex(['ORDRE · ZONE DE MAINTENANCE', 'ACCÈS INTERDIT · TIR AUTORISÉ'], { bg: '#1a1d22', fg: '#e7c45a', w: 1024, h: 192 }), -39.82, 8, 72, Math.PI / 2, 6, 1.1);
-    sign(signTex(['POSTE ORME', 'SIGNALISATION · 2098'], { bg: '#0d3b5e', fg: '#f2f4f2', w: 512, h: 160 }), 19.82, 4, 88, -Math.PI / 2, 2, .62, { lit: true });
     sign(lineMap, 32, 2.5, 95.82, Math.PI, 5, 1.25);
-    sign(signTex(['MONTE-CHARGE', 'BAS-NIVEAUX ↑'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 43.82, 3.1, 86, -Math.PI / 2, 1.6, .5, { lit: true });
     // Exit signs over doorways.
     for (const [x, y, z, yaw] of [[0, 3.3, -47.8, 0], [15.8, 2.9, -62, -Math.PI / 2], [2.2, 2.8, -36, Math.PI / 2], [40.2, 3.5, -20, Math.PI / 2], [84, 3.6, 2.2, 0], [84, 3.5, 25.8, Math.PI],
       [29.8, 3.2, 36, -Math.PI / 2], [-59.8, 3.7, 36, Math.PI / 2], [-76, 3.5, 52.2, 0], [20.2, 3.2, 88, Math.PI / 2], [43.8, 2.8, 86, -Math.PI / 2]]) sign(exit, x, y, z, yaw, .6, .22, { lit: true });

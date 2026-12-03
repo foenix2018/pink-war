@@ -10,3 +10,11 @@ export const M05_DIRECTION_PLATES=Object.freeze([
  {id:'tunnel',lines:['TUNNEL TECHNIQUE','POMPES P9'],x:30.205,y:1.68,z:38.98,yaw:Math.PI/2,w:1.46,h:.39,face:'x2',approach:[33,38.5]},
  {id:'p9',lines:['SALLE DES POMPES P9','RÉGIE DES EAUX →'],x:-57.58,y:1.65,z:37.795,yaw:Math.PI,w:1.31,h:.36,face:'z1',approach:[-55,35.2]},
 ].map(p=>Object.freeze({...p,approach:Object.freeze(p.approach),lines:Object.freeze(p.lines)})));
+
+export const M05_EXIT_PLATES=Object.freeze([
+ {id:'galerie-ecluse',lines:['GALERIE DE L’ÉCLUSE','P9 · ACCÈS TECHNIQUE'],x:-73.28,y:1.75,z:51.80,yaw:Math.PI,w:1.48,h:.39,face:'z1',approach:[-75,47.9]},
+ {id:'ecluse',lines:['ÉCLUSE P9','DANGER · PORTE LOURDE'],x:-62.20,y:1.72,z:77.02,yaw:-Math.PI/2,w:1.49,h:.40,face:'x1',approach:[-66.5,73.6]},
+ {id:'chambre',lines:['NŒUD JANUS-9','ACCÈS TECHNIQUE ←'],x:-44.80,y:1.72,z:75.80,yaw:Math.PI,w:1.42,h:.39,face:'z1',approach:[-47.6,72.9]},
+ {id:'orme',lines:['POSTE ORME','TRANSMISSION'],x:19.80,y:1.73,z:90.62,yaw:-Math.PI/2,w:1.25,h:.37,face:'x1',approach:[15.8,87.7]},
+ {id:'cabine',lines:['MONTE-CHARGE','SORTIE DE SERVICE'],x:43.80,y:1.68,z:88.65,yaw:-Math.PI/2,w:1.33,h:.39,face:'x1',approach:[40.5,86.6]},
+].map(p=>Object.freeze({...p,approach:Object.freeze(p.approach),lines:Object.freeze(p.lines)})));
