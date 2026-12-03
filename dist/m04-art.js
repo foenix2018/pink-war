@@ -22,6 +22,8 @@ import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces }
 import { createSignage } from './signage.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {JANUS_PLATES} from './m04-sign-plates.js';
+import {renderM04HangarRoof} from './m04-hangar-roof.js';
+import {m04AtelierRoofPlan,renderM04ServiceCeilings} from './m04-service-ceilings.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createMedicalRailcar} from './m03-industrial-models.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -126,15 +128,25 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:280,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
     for(const a of M04_BASE_PANELS)floorRect(FLOOR[a.id]||M.slab,a.x1,a.x2,a.z1,a.z2,.006);
-    for(const a of AREAS)if(a.roof){ceilRect(a.id==='hangar'?M.corrugated:M.panel,a.x1,a.x2,a.z1,a.z2,a.roof);floorRect(M.concrete,a.x1-.2,a.x2+.2,a.z1-.2,a.z2+.2,a.roof+.3);}
+    const relay=AREAS.find(a=>a.id==='relais-est');
+    for(const a of AREAS)if(a.roof){
+      if(a.id==='hangar')stats.hangarGlazing=renderM04HangarRoof(a,M,{ceilRect,floorRect,piece});
+      else if(a.id==='atelier'){
+        for(const p of m04AtelierRoofPlan(a,relay))ceilRect(M.panel,p.x1,p.x2,p.z1,p.z2,a.roof);
+        for(const p of m04AtelierRoofPlan(a,relay,.2))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,a.roof+.3);
+      }else {
+        ceilRect(M.panel,a.x1,a.x2,a.z1,a.z2,a.roof);
+        floorRect(M.concrete,a.x1-.2,a.x2+.2,a.z1-.2,a.z2+.2,a.roof+.3);
+      }
+    }
+    stats.serviceCeilings=renderM04ServiceCeilings(M,piece);
     stats.floorFinish=finishM04Floors({M,floorRect,piece,low});
     // Yellow maintenance markings frame the reactor service lane.
     for (let z = -26; z < 60; z += 4) piece(M.yellow, -6, .008, z, .14, .004, 2);
     for (let z = -26; z < 60; z += 4) piece(M.yellow, 6, .008, z, .14, .004, 2);
     for (const x of [-39.6, 39.6]) piece(M.ledBlue, x, .02, 16, .08, .03, 90);
     piece(M.ledYellow, 0, .02, 95.4, 46, .03, .1);
-    // Hangar skylights.
-    for (let z = 8; z < 56; z += 12) { piece(M.glass, -66, 12.25, z, 30, .05, 4); piece(M.ledBlue, -66, 11.9, z, 28, .05, .12); }
+
   }
   // Catwalk, ramps and the gantry deck.
   function buildDecks() {

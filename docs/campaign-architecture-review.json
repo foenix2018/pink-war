@@ -47,7 +47,9 @@
       "state": "zone-audit-pending",
       "evidence": [
         "docs/pink-wars/M04_JANUS_LIRE_LES_SEUILS_2026-12-03.md",
-        "tests/m04-sign-plates.test.mjs"
+        "tests/m04-sign-plates.test.mjs",
+        "docs/pink-wars/M04_JANUS_VERRIERES_2026-12-03.md",
+        "tests/m04-hangar-roof.test.mjs"
       ],
       "reviewer": null
     },
