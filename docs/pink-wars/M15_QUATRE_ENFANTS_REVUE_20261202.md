@@ -10,3 +10,5 @@ Les 23 consoles sont tangibles et activables depuis leur face. Quatre pupitres d
 - Les 23 étapes ont été activées dans le jeu sur profil iPhone émulé paysage, dont ouverture physique du sas et reprise sauvegardée au secteur sécurité. Rotation tactile et saut sans tir vérifiés.
 - Treize vues WebGL de la vraie carte : 206 parois attendues visibles, aucune zone d'ameublement attendue vide, neuf ensembles PBR et 27 fichiers chargés sans erreur. Vérification complémentaire de la scène en WebGPU logiciel.
 - Avant/après de la vraie scène, mêmes caméras : massif, labo, caissons et extraction. Aucun essai sur iPhone ou Quest physique. Le contrôle de publication n'est pas modifié.
+
+Refonte suivante : [les quatre postes de montagne](M15_SENTIERS_POSTES_DE_MONTAGNE_2026-12-03.md).
