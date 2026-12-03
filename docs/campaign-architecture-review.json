@@ -98,7 +98,10 @@
     {
       "chapter": 9,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M09_JARDINS_SAS_ET_AFFICHAGES_2026-12-03.md",
+        "tests/m09-sign-placements.test.mjs"
+      ],
       "reviewer": null
     },
     {

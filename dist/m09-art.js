@@ -2,6 +2,7 @@ import {GARDEN_FLOOR_REPORT,splitGardenDeck} from './m09-floor-finishes.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
+import {gardenGatePlates} from './m09-sign-placements.js';
 import { createWorldEffects } from './webgpu-world-fx.js';
 import { cascadeGeometry, createCascadeWater } from './water-detail.js';
 import {createVesperAltitude} from './vesper-altitude.js';
@@ -79,9 +80,10 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
 
  const displays=createGardenControlDisplays(T,root,{low});
  let gateTarget=0;
- const gateSigns=fittings.leaves.map(({group,side})=>{
-  const panel=createMapInfoPanel(T,{title:side<0?'BIOTECH':'ACCÈS CONTRÔLÉ',subtitle:side<0?'JARDINS SUSPENDUS':'AUTORISATION ORDRE',sector:side<0?'VESPER / RECHERCHE VÉGÉTALE':'ORDRE / SÉCURITÉ',width:2.75,height:.72,low,style:'physical'});
-  panel.position.set(0,-1.75,.209);group.add(panel);return panel;
+ const gateSigns=gardenGatePlates(DOORS[0],DATA.platforms.find(p=>p.id==='access')).map(p=>{
+  const panel=createMapInfoPanel(T,{title:p.title,subtitle:p.subtitle,
+   sector:p.side<0?'VESPER / CULTURES':'ORDRE / CONTRÔLE',width:p.w,height:p.h,low,style:'physical'});
+  panel.position.set(p.x,p.y,p.z);panel.rotation.y=p.yaw;fittings.root.add(panel);return panel;
  });
 
  const beaconBase=new T.CylinderGeometry(.098,.12,.12,12),beaconLens=new T.CylinderGeometry(.074,.083,.105,12);
