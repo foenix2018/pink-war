@@ -11,7 +11,9 @@
         "docs/pink-wars/M01_CASERNE_SEUILS_2026-12-03.md",
         "tests/m01-relay-traversal.test.mjs",
         "docs/pink-wars/M01_LABO_RELAIS_2026-12-03.md",
-        "docs/pink-wars/M01_REVUE_IMMERSION_01_2026-12-03.md"
+        "docs/pink-wars/M01_REVUE_IMMERSION_01_2026-12-03.md",
+        "docs/pink-wars/M01_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m01-environment-pass.test.mjs"
       ],
       "reviewer": null
     },

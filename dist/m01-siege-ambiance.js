@@ -24,10 +24,10 @@ export function m01BeamEnd(origin,target,obstacles){
 }
 export function paintM01StormSky(c,w,h,photo,weight=1){
  c.clearRect(0,0,w,h);c.drawImage(photo,0,0,w,h);c.save();c.globalAlpha=weight;
- c.globalCompositeOperation='multiply';c.fillStyle='#544357';c.fillRect(0,0,w,h);
+ c.globalCompositeOperation='multiply';c.fillStyle='#92a1b4';c.fillRect(0,0,w,h);
  c.globalCompositeOperation='source-over';const g=c.createLinearGradient(0,0,0,h);
- g.addColorStop(0,'rgba(17,14,30,.40)');g.addColorStop(.43,'rgba(65,30,56,.30)');
- g.addColorStop(.56,'rgba(131,52,87,.30)');g.addColorStop(1,'rgba(25,25,39,.08)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+ g.addColorStop(0,'rgba(29,36,55,.24)');g.addColorStop(.43,'rgba(72,81,101,.15)');
+ g.addColorStop(.56,'rgba(134,117,129,.17)');g.addColorStop(1,'rgba(36,38,53,.13)');c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
 }
 
 export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}={}){
@@ -117,7 +117,7 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
  const pointLights=Array.from({length:low?1:2},()=>{const light=new T.PointLight(0xff397a,0,15,1.6);root.add(light);return light;});
  const search=new T.SpotLight(0xbad7ff,0,85,.19,.75,1.4);root.add(search,search.target);search.castShadow=false;
  const down=new T.Vector3(0,-1,0),direction=new T.Vector3(),target=new T.Vector3();
- const sunTint=new T.Color(0xffc69a),skyTint=new T.Color(0x9db6cc),groundTint=new T.Color(0x292d35),fogTint=new T.Color(0x465467);
+ const sunTint=new T.Color(0xffc69a),skyTint=new T.Color(0x9db6cc),groundTint=new T.Color(0x292d35),fogTint=new T.Color(0x6a7280);
  let lastTime=null,skySource=null,environmentSource=null,skyCanvas=null,stormSky=null,stormReflection=null,lastWeight=-1,disposed=false,covered=false,weight=1;
  function lighting(atmosphere,renderer,day,eye){
   const k=m01DuskWeight(day);weight=k;
@@ -132,13 +132,13 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   if(scene.fog?.isFog){scene.fog.color.setHex(0x747b79).lerp(fogTint,k);scene.fog.near=52-8*k;scene.fog.far=265-52*k;}
   if(!skySource&&scene.background?.isTexture&&scene.background.image&&typeof document!=='undefined'){
    skySource=scene.background;environmentSource=scene.environment;
-   skyCanvas=document.createElement('canvas');skyCanvas.width=low?1024:2048;skyCanvas.height=skyCanvas.width/2;
+   skyCanvas=document.createElement('canvas');skyCanvas.width=low?768:1024;skyCanvas.height=skyCanvas.width/2;
    stormSky=new T.CanvasTexture(skyCanvas);stormSky.mapping=T.EquirectangularReflectionMapping;stormSky.colorSpace=T.SRGBColorSpace;
    const c=document.createElement('canvas');c.width=low?128:256;c.height=c.width/2;stormReflection=new T.CanvasTexture(c);stormReflection.mapping=T.EquirectangularReflectionMapping;stormReflection.colorSpace=T.SRGBColorSpace;
   }
   if(skySource){if(Math.abs(lastWeight-k)>.025||lastWeight<0){paintM01StormSky(skyCanvas.getContext('2d'),skyCanvas.width,skyCanvas.height,skySource.image,k);stormSky.needsUpdate=true;
     const c=stormReflection.image;c.getContext('2d').drawImage(skyCanvas,0,0,c.width,c.height);stormReflection.needsUpdate=true;lastWeight=k;}
-   scene.background=stormSky;scene.environment=stormReflection;scene.backgroundIntensity=.68-.10*k;scene.environmentIntensity=.32+.08*k;
+   scene.background=stormSky;scene.environment=stormReflection;scene.backgroundIntensity=.82-.17*k;scene.environmentIntensity=.32+.08*k;
   }
  }
  function update(time,dt,camera,{atmosphere=null,renderer=null,day=.43}={}){
