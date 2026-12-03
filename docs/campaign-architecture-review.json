@@ -181,7 +181,10 @@
     {
       "chapter": 18,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M18_PRIX_LIBERTE_SIGNALETIQUE_ET_ANCRAGES_2026-12-03.md",
+        "tests/m18-helix-fixtures.test.mjs"
+      ],
       "reviewer": null
     },
     {

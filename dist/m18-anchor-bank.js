@@ -42,7 +42,9 @@ export function renderAnchorBank(T,{geo,mats,box,cyl,inst,beam,sign,light,compac
   beam([x+.63,y+3.68,z-.70],[x+.62,y+5.1,z-.53],.092,'copper','cyl');
   box(x,y+3.56,z+2.006,.78,.09,.075,'anchorSignal');
   box(x,y+3.56,z+1.91,.95,.20,.14,'anchorCarbon');
-  sign('ANCRAGE '+a.id,x,y+4.42,z+1.97,1.80,.47,'#ffe5ae',{faction:'ordre',sub:'HELIX / COMPENSATION'});
+  box(x,y+4.42,z+1.80,1.96,.57,.22,'anchorCarbon');
+  for(const q of [-1,1])beam([x+q*.80,y+4.46,z+1.40],[x+q*.79,y+4.42,z+1.80],.11,'anchorMachined');
+  sign('ANCRAGE '+a.id,x,y+4.42,z+1.948,1.76,.41,'#ffe5ae',{faction:'ordre',sub:'HELIX / COMPENSATION',family:'industrial',mounted:true});
   lightBank.push(light(x,y+3.65,z+2.55,0xffac69,62,12));
  }
  // Upper cable tray connects both assemblies above the circulation, preserving visible clearance.
