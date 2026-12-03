@@ -46,8 +46,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v4';
-import {createM06Art} from './m06-art.js?v=foundry-sols-v4';
-import {createM06Mission} from './m06-mission.js?v=foundry-sols-v4';
+import {createM06Art} from './m06-art.js?v=foundry-assembly-v1';
+import {createM06Mission} from './m06-mission.js?v=foundry-assembly-v1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js';
 
 const $=id=>document.getElementById(id);
@@ -180,7 +180,7 @@ function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:6});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM06Mission({game,characterId,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
+  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);

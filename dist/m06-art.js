@@ -1,3 +1,4 @@
+import {createM06Assembly,assemblyMotion} from './m06-assembly.js';
 import {createM06FoundryDepth} from './m06-foundry-depth.js';
 import {finishM06Floors} from './m06-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -246,7 +247,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   fenceTex.wrapS = fenceTex.wrapT = T.RepeatWrapping;
 
   // ---------- Props ----------
-  const line = { running: true, chassis: [], arms: [] }, forge = {}, learnt = { level: 0 };
+  const line = { running: true, chassis: [], cuts:new Set(), snapshot:null }, forge = {}, learnt = { level: 0 };
+  const assembly=createM06Assembly(T,root,M,{low});
+  const lessMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   // Rounded volumes (soft-pieces.js) for the vehicles and machines, so nothing reads as a raw cube.
   const soft = (m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = !low; parent.add(o); stats.meshes++; return o; };
   const tube = (m, a, b, r, parent = root, segs = 10) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), len = A.distanceTo(B), o = new T.Mesh(new T.CylinderGeometry(r, r, len, segs), m); o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); parent.add(o); stats.meshes++; return o; };
@@ -288,11 +291,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if (!factory?.create) return 0; let made = 0;
     for (const c of line.chassis) {
       if (made >= count) break;
+      if(c.stage!==2)continue;
       let model = null; try { model = factory.create(false, false, 'brute'); } catch { model = null; }
       if (!model) continue;
       model.traverse?.(o => { if (o.isMesh) { o.castShadow = !low; o.frustumCulled = true; } });
       model.scale.setScalar(.95); model.rotation.y = Math.PI; model.position.set(0, 0, 0);
-      for (const child of [...c.g.children]) child.visible = false; c.g.add(model); c.real = model; made++;
+      for (const child of [...c.g.children]) if(child!==c.cradle)child.visible = false; c.g.add(model); c.real = model; made++;
     }
     stats.realBrutes = made; return made;
   }
@@ -334,7 +338,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       mount(new T.TorusGeometry(.28,.045,6,18),M.steel,0,2.47,.58);
       mount(new T.SphereGeometry(.22,12,8),M.ledRed,0,2.47,.62);
     }
-    line.chassis.push({ g, z0: z });
+    const cradle=assembly.cradle(g);
+    line.chassis.push({g,z0:z,stage,cradle});
   }
   const deferredModels = []; let modelsReady = Promise.resolve();
   // Blender centrepieces (pump, valve, relay cabinets, pipe bundles); the code-built boxes are the fallback.
@@ -395,19 +400,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
       case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'conveyor': {
-        box(M.dark, x1, x2, 0, h - .1, z1, z2); box(M.black, x1 + .1, x2 - .1, h - .1, h, z1, z2, { skip: ['bottom'] });
+        box(M.dark, x1+.26, x2-.26, .31, h - .1, z1, z2);
+        box(M.black, x1 + .14, x2 - .14, h - .14, h, z1, z2, { skip: ['bottom'] });
+        assembly.rail(o);
         for (let z = z1; z < z2; z += 1.5) piece(M.steel, o.x, h, z, w, .02, .08);
-        for (let k = 0; k < 7; k++) chassis(o.x, z1 + 3 + k * (d - 6) / 6, k % 3);
+        for (let k = 0; k < 7; k++) chassis(o.x, z1 + 3 + k * (d - 6) / 6, k<2?0:k<4?1:2);
         break;
       }
-      case 'robot-arm': {
-        const g = new T.Group(); g.position.set(o.x, 0, o.z); add(g);
-        const base = new T.Mesh(new T.CylinderGeometry(.8, .9, .6, 14), M.yellow); base.position.y = .3; g.add(base);
-        const a1 = new T.Group(); a1.position.y = .6; g.add(a1); const s1 = new T.Mesh(new T.BoxGeometry(.4, 2, .4), M.yellow); s1.position.y = 1; a1.add(s1);
-        const a2 = new T.Group(); a2.position.y = 2; a1.add(a2); const s2 = new T.Mesh(new T.BoxGeometry(.3, .3, 2), M.yellow); s2.position.z = o.x < 68 ? 1 : -1; a2.add(s2);
-        const tip = new T.Mesh(new T.SphereGeometry(.12, 8, 6), M.moltenHot); tip.position.z = o.x < 68 ? 2 : -2; a2.add(tip);
-        line.arms.push({ a1, a2, tip, phase: rng() * TAU }); break;
-      }
+      case 'robot-arm': assembly.arm(o,((o.z+9)*.39+(o.x<68?0:1.75))%9); break;
       case 'parts': { const rack = createFunctionalProp(T, 'rack', { w: d, d: w, h, low, M }); rack.rotation.y = Math.PI / 2; rack.position.set(o.x, 0, o.z); add(rack); }
         break;
       case 'core': {
@@ -442,9 +442,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       f.eye.scale.setScalar(1+.08*Math.sin(t*4)+learnt.level*(.17+.12*Math.sin(t*9)));
       f.rings.forEach((r,k)=>{r.rotation.z+=dt*(.5+k*.3)*(k%2?-1:1);r.material.opacity=.55+learnt.level*.25;});
     }
-    const speed = line.running ? 1 : 0;
-    for (const c of line.chassis) { c.g.position.z += dt * .35 * speed; if (c.g.position.z > 52) c.g.position.z = -8; }
-    for (const a of line.arms) { a.a1.rotation.y = Math.sin(t * .9 * speed + a.phase) * .8; a.a2.rotation.x = Math.sin(t * 1.7 * speed + a.phase) * .4; a.tip.visible = line.running && Math.sin(t * 13 + a.phase) > .2; }
+    for(const c of line.chassis)c.g.position.z=assemblyMotion(c.g.position.z,dt,line.running&&!lessMotion);
+    line.snapshot=assembly.update(t,line.running,line.cuts,lessMotion);
+
   }
 
   // ---------- Doors ----------
@@ -526,6 +526,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if(!s.indoor){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
       (s.indoor?indoor:outdoor).push({position:[s.x,s.y+.10,s.z],size:s.indoor?[1,.25,1]:[1.3,.24,.55],color:s.color});
     }
+    for(const [x,y,z,range,intensity] of [[-12,3,14,17,68],[-2,2.4,22,10,26],[69.8,4.2,12,17,34],[69.8,4.2,31,17,38],[69.8,4.2,48,17,34]]) {
+      sources.push({indoor:true,x,y,z,range,intensity,color:new T.Color(x<0?0xff731c:0xff9f58)});
+    }
     createIndustrialLightBatch(T,root,indoor,{kind:'highbay',low});createIndustrialLightBatch(T,root,outdoor,{kind:'sodium',low});
   }
 
@@ -579,10 +582,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? (d.d.open ? 'auto' : 'open') : 'closed'; },
     setLine(on) { line.running = !!on; },
+    setCircuit(ids) { line.cuts=new Set(ids); },
     dressLine,
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-foundry-v2',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-foundry-v2',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

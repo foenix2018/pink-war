@@ -1,0 +1,10 @@
+# N06 — La naissance des machines
+Références : [Völklingen (UNESCO)](https://whc.unesco.org/fr/list/687/) pour la lecture verticale de l’aciérie ; [Völklinger Hütte](https://voelklinger-huette.org/en/weltkulturerbe/orte-und-schauplaetze/hochofengruppe/) pour la masse des fours ; [ABB Robotics](https://www.abb.com/global/en/areas/robotics) pour la silhouette des cellules de manutention. Architecture et animation originales, sans importer d’images ni plans.
+
+1. Lire la continuité four → fonte → refroidissement → chaîne lourde ; conserver le four, ses canalisations et son cheminement déjà modélisés, renforcer ses bassins lumineux et son effet de chaleur avec un budget fixe.
+2. Transformer les bras cubiques de la chaîne lourde en cellules articulées : pivots, coques à pans coupés, vérins visuels et berceaux. Châssis de Brute lisibles par progression : ossature, habillage, contrôle final.
+3. Reliée aux trois disjoncteurs du niveau : zones indépendantes, nouvelle lecture de l’arrêt, aucun ennemi ni objectif ajouté. Tester arrêt, reprise, pont supérieur, N-08 et sortie.
+4. Captures réelles aux mêmes caméras WebGL iPhone émulé, puis vérifier scène en WebGPU logiciel. Ces outils ne mesurent pas la fluidité sur iPhone réel.
+
+## Comportement intégré
+Trois portiques étagés, huit bras de manutention articulés, deux châssis nus suivis de deux partiellement carénés puis trois BR‑11 du jeu. Berceaux et rails restent dans l’emprise existante. Les sous-ensembles des robots sont fusionnés par matériau avant animation ; leur articulation conserve trois pivots visibles. Les portiques restent solidaires du convoyeur, sans ajouter de blocage. Trois circuits est/nord/sud utilisent les coupures déjà validées par la mission ; l’arrêt complet coupe les trois, et le retour au point de contrôle réapplique l’état de mission. La préférence système de réduction d’animations supprime le balayage et la lumière intermittente. Cinq sources de lumière viennent enrichir le groupe de lumières déjà plafonné (trois sur le profil bas, six sinon) ; ne pas présenter cette limite comme une mesure de fluidité.
