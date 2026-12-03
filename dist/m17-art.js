@@ -1,3 +1,4 @@
+import {UPRISING_SKY,paintUrbanDepth,paintRuinedRoof} from './m17-urban-depth.js';
 import {cityDoor,cityCeiling,cityTrailPlaque,streetPlaques,urbanDrainLayout} from './m17-city-fixtures.js';
 import {renderFreight} from './m17-freight-yard.js';
 import {PROFILE,INTERIOR,ROAD_WIDTH,ROAD_TILE,SERVICE_WIDTH,SERVICE_TILE,insideFootprint,trailSamples} from './m17-floor-spec.js';
@@ -216,6 +217,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
    for(const q of [-1,1])beam([x+w*.37,y+h*.24,z+q*d*.27],[x+w*.15,y+h*.79,z+q*d*.27],.34,'steel');
   }else if(kind===2)box(x-w*.2,y+h*.79,z,w*.55,.36,d*.76,'dark');
   else{cyl(x-w*.29,y+h*.84,z,.14,h*.21,'steel');box(x-w*.29,y+h*.92,z,1.8,.24,.25,'steel');}
+  paintRuinedRoof({box,beam,cyl,inst},{x,y,z,w,d,h,kind,front,compact});
  }
  for(let i=0;i<28;i++){
   const z=i%2?-205:205,x=-230+i*17,w=9+rnd()*6,d=9+rnd()*6,h=18+rnd()*33;
@@ -237,6 +239,16 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   // Mountain silhouettes and atmospheric sunset: soft haze rather than overtexturing.
  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
 
+ let photoSky=false, disposed=false;
+ const skyTask=new T.TextureLoader().loadAsync(new URL(UPRISING_SKY,import.meta.url).href).then(tex=>{
+  if(disposed){tex.dispose();return;}
+  tex.colorSpace=T.SRGBColorSpace;textures.push(tex);
+  const uv=sky.geometry.getAttribute('uv');
+  for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+  uv.needsUpdate=true;sky.material.map=tex;sky.material.toneMapped=false;sky.material.needsUpdate=true;
+  sky.rotation.y=.94;photoSky=true;
+ }).catch(()=>{});
+ sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
  const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[];
@@ -288,8 +300,9 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:17,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:17,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const freight=renderFreight(T,{geo,mats,inst,box,cyl,beam,sign,light,compact});
+ const urbanDepth={...paintUrbanDepth({box,beam,inst},{compact}),ruinedRoofs:40};
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-145,y:12,z:135}});let alert=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='arena')alert=val;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){textile.dispose();scanMaterials.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({photoSky,urbanDepth,mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
