@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame,WEAPONS} from '../dist/game-logic.js';
 import {configureNanoForge,fitNanoModule,nanoModuleStatus,readNanoProfile,setRefugeSuitWorn} from '../dist/nano-forge.js';
-import {MODULE_FAMILIES,SUIT_MODULES,WEAPON_PARTS} from '../dist/weapon-attachments.js';
+import {MODULE_FAMILIES,SUIT_MODULES,WEAPON_PARTS,weaponSupportsPart} from '../dist/weapon-attachments.js';
 import {makeWeaponAttachment} from '../dist/weapon-attachment-models.js';
 import {reticleSegments} from '../dist/nano-reticles.js';
-import {weaponOptic} from '../dist/weapons.js';
+import {buildGun,WEAPON_FRAME,weaponOptic} from '../dist/weapons.js';
+import {createCharacterKit} from '../dist/soldier.js';
+import {workshopPinLayout} from '../dist/nano-workshop-view.js';
 import {nanoWorkshopVRMenu} from '../dist/nano-workshop-panel.js';
 
 const plans=['tenue-2','matrice','stabilisateur','emetteurs','canons','modules-tenue','usinage-nano','assemblage-fin'];
@@ -100,4 +102,39 @@ test('required plans, cash and storage gate purchases, and the same controls wor
  assert.equal(game.nano.profile.weaponParts[8],undefined);
  assert.equal(fitNanoModule(game,'laser','laser-glace',8),false);
  assert.equal(game.player.weaponParts,game.nano.profile.weaponParts);
+});
+
+test('the workbench copies each weapon and its compatible native mounting points',()=>{
+ const mats=Object.fromEntries(['dark','steel','armor','armorLight','rose','pale','violet','cyan'].map(key=>[key,new T.MeshStandardMaterial()]));
+ const gun=buildGun({mats,gloves:createCharacterKit(new T.Texture()).gloves,makeFlash:parent=>{
+  const flash=new T.Object3D();parent.add(flash);return flash;
+ }});
+ const before=gun.userData.index;
+ for(const [index,frame] of WEAPON_FRAME.entries()){
+  const display=gun.userData.createWorkshopDisplay(index);
+  assert.equal(display.name,'Inspection / '+frame.id);
+  assert.ok(display.children.length>0);
+  assert.deepEqual(Object.keys(display.userData.mounts).sort(),Object.keys(WEAPON_PARTS).filter(kind=>weaponSupportsPart(index,kind)).sort());
+  assert.ok(Object.values(display.userData.mounts).every(point=>point.toArray().every(Number.isFinite)));
+  for(const mesh of display.children)if(mesh.isInstancedMesh)mesh.dispose();
+ }
+ assert.equal(gun.userData.index,before);
+ const stock=gun.userData.createWorkshopDisplay(8),anchor=stock.userData.mounts.barrel.z;
+ gun.userData.setWeaponParts(8,{barrel:'canon-iris'});
+ const fitted=gun.userData.createWorkshopDisplay(8);
+ assert.equal(fitted.userData.mounts.barrel.z,anchor-WEAPON_PARTS.barrel['canon-iris'].length);
+ assert.ok(fitted.children.length>stock.children.length);
+ for(const display of [stock,fitted])for(const mesh of display.children)if(mesh.isInstancedMesh)mesh.dispose();
+ gun.userData.disposeDynamic();
+});
+
+test('the workshop labels stay inset at the edges of a portrait frame',()=>{
+ for(const kind of ['optic','laser','barrel','magazine','blade']){
+  for(const x of [5,186,364])for(const y of [0,125,250]){
+   const label=workshopPinLayout(kind,x,y,369,252);
+   assert.ok(x+label.labelX>=54&&x+label.labelX<=315);
+   assert.ok(y+label.labelY>=25&&y+label.labelY<=225);
+   assert.equal(label.length,Math.hypot(label.labelX,label.labelY));
+  }
+ }
 });

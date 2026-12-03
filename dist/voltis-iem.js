@@ -18,7 +18,7 @@ export function createIEMWeapon(T){
  const root=prototype.clone();root.name=IEM_RULES.name;
  const glow=[];
  root.traverse(mesh=>{if(mesh.isMesh&&mesh.material.emissive?.getHex()===0x42ddff){mesh.material=mesh.material.clone();glow.push(mesh.material);}});
- Object.assign(root.userData,{frame:IEM_FRAME,muzzle:IEM_FRAME.muzzle,integratedEmitter:true,authoredOptic:true,iem:true,
+ Object.assign(root.userData,{frame:IEM_FRAME,muzzle:IEM_FRAME.muzzle,magazineMount:[.047,.044,-.14],integratedEmitter:true,authoredOptic:true,iem:true,
   updatePulse(value=0){for(const m of glow)m.emissiveIntensity=.18+Math.min(1,Math.max(0,value))*5;}});
  return root;
 }

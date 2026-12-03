@@ -329,7 +329,7 @@ for(let i=0;i<22;i++){
   const mesh=new THREE.Mesh(geometry,materials[name]);mesh.name='THORN V8 / '+name;mesh.renderOrder=name==='reticle'?7:name==='glass'?5:name==='led'?4:0;mesh.castShadow=false;body.add(mesh);count++;
  }
  root.updateMatrixWorld(true);const sight=body.localToWorld(new THREE.Vector3(.065,.83,0));
- Object.assign(root.userData,{authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.125*.26).toFixed(4)},modelName:'THORN V8',sourceVersion:'V8 METAL INDUSTRIEL',optimizedDrawCalls:count,muzzle:[0,.12,-.85]});
+ Object.assign(root.userData,{authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.125*.26).toFixed(4)},modelName:'THORN V8',sourceVersion:'V8 METAL INDUSTRIEL',optimizedDrawCalls:count,magazineMount:[.04,.01,-.169],muzzle:[0,.12,-.85]});
  return root;
 }
 export function createThornV8(){prototype ||= build();return prototype.clone(true)}

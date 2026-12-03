@@ -55,73 +55,136 @@ export function drawNanoPlan(canvas,kind,spec){
  c.restore();
 }
 
-export function createNanoWorkshopPanel({parent,getGame,initialFamily='laser',workbench,onChange=()=>{}}){
+const MOUNT_NAMES={optic:'Viseur',laser:'Laser',barrel:'Canon',magazine:'Chargeur',blade:'Lame'};
+const SIGHT_SYMBOLS={dot:'•',cross:'+',chevron:'⌃',ring:'⊙',diamond:'◇',bracket:'[·]',range:'╫',duplex:'┼',trident:'⅄',split:'⋮'};
+
+export function createNanoWorkshopPanel({parent,getGame,initialFamily='laser',workbench,view,onChange=()=>{},onBlade=()=>{}}){
  const doc=parent.ownerDocument;
  const root=doc.createElement('section');root.className='nano-workshop';
  root.innerHTML=`
- <div class="nano-console-head">
-   <div class="nano-reserve" aria-hidden="true"><i></i></div>
-   <div><h3>Réserve de nanoparticules</h3><output data-nano-wallet></output></div>
+ <div class="nano-toolbar">
+   <div class="nano-modes" role="group" aria-label="Équipement à modifier">
+     <button type="button" data-nano-mode="weapon">Armes</button>
+     <button type="button" data-nano-mode="suit">Tenues</button>
+   </div>
+   <label class="nano-target"><span>Équipement</span><select data-nano-target></select></label>
+   <div class="nano-console-head">
+     <div class="nano-reserve" aria-hidden="true"><i></i></div>
+     <div><span>Réserve nano</span><output data-nano-wallet></output></div>
+   </div>
  </div>
- <div class="nano-family" role="group" aria-label="Famille d’améliorations"></div>
- <div class="nano-selectors">
-   <label>Équipement<select data-nano-target></select></label>
-   <label>Module<select data-nano-module></select></label>
- </div>
- <button type="button" class="nano-fit" data-nano-fit></button><p class="nano-result" role="status"></p>
- <div class="nano-blueprint">
-   <div class="nano-blueprint-copy"><strong></strong><p data-nano-effect></p><p data-nano-plan></p></div>
-   <canvas width="440" height="200" role="img"></canvas>
+ <div class="nano-workshop-layout">
+   <div class="nano-stage" data-nano-stage>
+     <div class="nano-pin-layer" role="group" aria-label="Points de montage"></div>
+     <p class="nano-stage-note">Choisis une zone de l’arme</p>
+   </div>
+   <aside class="nano-drawer" aria-label="Accessoires et plans">
+     <h3 data-nano-heading></h3>
+     <div class="nano-blueprint">
+       <canvas width="440" height="200" role="img"></canvas>
+       <div class="nano-blueprint-copy"><strong data-nano-part-name></strong><p data-nano-effect></p><p data-nano-plan></p></div>
+     </div>
+     <p class="nano-empty" hidden></p>
+     <button type="button" class="nano-fit" data-nano-fit></button><p class="nano-result" role="status"></p>
+     <div class="nano-inventory">
+       <div class="nano-options" role="group" aria-label="Accessoires disponibles"></div>
+       <details class="nano-recipes-extra"><summary>Forge et progression</summary></details>
+     </div>
+   </aside>
  </div>`;
  parent.append(root);
  const $=selector=>root.querySelector(selector);
- const chooser=$('[data-nano-target]'),modules=$('[data-nano-module]'),action=$('[data-nano-fit]'),status=$('.nano-result');
- let kind=Object.hasOwn(MODULE_FAMILIES,initialFamily)?initialFamily:'laser',slot=null,id='standard';
- const buttons=Object.entries(MODULE_FAMILIES).map(([key,{name}])=>{
-  const button=doc.createElement('button');button.type='button';button.textContent=name;button.dataset.nanoFamily=key;
-  button.onclick=()=>{kind=key;slot=null;status.textContent='';refreshChoices();};return button;
- });
- $('.nano-family').append(...buttons);
+ const chooser=$('[data-nano-target]'),action=$('[data-nano-fit]'),status=$('.nano-result'),stage=$('.nano-stage');
+ const options=$('.nano-options'),canvas=$('canvas'),forge=$('.nano-recipes-extra'),empty=$('.nano-empty');
+ const buttons=[...root.querySelectorAll('[data-nano-mode]')];
+ let mode=initialFamily==='suit'?'suit':'weapon',kind=initialFamily,slot=null,id='standard';
+ const selections={weapon:null,suit:null};
  const option=(value,label)=>{const o=doc.createElement('option');o.value=value;o.textContent=label;return o;};
+ const savedPart=()=>{
+  const p=getGame().nano.profile;
+  return (kind==='suit'?p.suitModules[slot]:p.weaponParts[slot]?.[kind])||'standard';
+ };
  function refreshChoices(){
-  const game=getGame(),p=game.nano.profile,choices=workshopSlots(game,kind),catalog=workshopCatalog(kind);
-  const preferred=kind==='suit'?p.equippedSuit:game.weaponIndex;
-  if(!choices.some(([key])=>key===slot))slot=choices.find(([key])=>key===preferred)?.[0]??choices[0]?.[0]??null;
+  const game=getGame(),isSuit=mode==='suit';
+  const choices=isSuit?workshopSlots(game,'suit'):[...game.ownedWeapons].filter(i=>game.canEquipWeapon(i)).sort((a,b)=>a-b).map(i=>[i,game.nanoWeapons[i].name]);
+  const preferred=isSuit?game.nano.profile.equippedSuit:game.weaponIndex;
+  slot=choices.find(([key])=>key===selections[mode])?.[0]??choices.find(([key])=>key===preferred)?.[0]??choices[0]?.[0]??null;
   chooser.replaceChildren(...choices.map(([key,label])=>option(key,label)));
-  if(slot===null)chooser.append(option('','Aucun équipement compatible'));
+  if(slot===null)chooser.append(option('','Aucun équipement'));
   else chooser.value=String(slot);
   chooser.disabled=slot===null;
-  id=(kind==='suit'?p.suitModules[slot]:p.weaponParts[slot]?.[kind])||'standard';
-  modules.replaceChildren(option('standard',MODULE_FAMILIES[kind].standard),...Object.entries(catalog).filter(([key])=>key!=='standard').map(([key,part])=>option(key,part.label)));
-  modules.value=id;modules.disabled=slot===null;
-  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.nanoFamily===kind));
+  const mounts=slot===null||isSuit?[]:slot===5?['blade']:Object.keys(MOUNT_NAMES).filter(key=>weaponSupportsPart(slot,key));
+  kind=isSuit?'suit':mounts.includes(kind)?kind:mounts[0]||null;
+  id=savedPart();
+  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.nanoMode===mode));
+  const pins=new Map(mounts.map(key=>{
+   const node=doc.createElement('div');node.className='nano-pin';
+   node.innerHTML='<span class="nano-pin-point" aria-hidden="true"></span><span class="nano-pin-leader" aria-hidden="true"></span><button type="button"></button>';
+   const button=node.querySelector('button');button.textContent=MOUNT_NAMES[key];button.dataset.nanoFamily=key;
+   button.onclick=()=>{kind=key;id=savedPart();status.textContent='';refreshOptions();node.querySelector('button').focus({preventScroll:true});};
+   return[key,node];
+  }));
+  $('.nano-pin-layer').replaceChildren(...pins.values());
+  $('.nano-stage-note').textContent=isSuit?'Choisis un module pour cette tenue':mounts.length>1?'Choisis une zone de l’arme':'';
+  view?.setWeapon(isSuit?null:slot,stage,pins);
+  refreshOptions();
+ }
+ function refreshOptions(){
+  const game=getGame();
+  for(const button of root.querySelectorAll('[data-nano-family]'))button.setAttribute('aria-pressed',String(button.dataset.nanoFamily===kind));
+  const catalog=workshopCatalog(kind);
+  options.replaceChildren(...Object.keys(catalog||{}).map(key=>{
+   const spec=nanoModuleStatus(game,kind,key,slot);
+   const button=doc.createElement('button');button.type='button';button.dataset.nanoOption=key;
+   button.setAttribute('aria-pressed',String(key===id));
+   const symbol=doc.createElement('i');symbol.setAttribute('aria-hidden','true');
+   symbol.textContent=kind==='optic'?(SIGHT_SYMBOLS[spec.part?.reticle]||'⊙'):key==='standard'?'−':'◇';
+   if(spec.part?.color)symbol.style.color=hex(spec.part.color);
+   const copy=doc.createElement('span'),title=doc.createElement('strong'),meta=doc.createElement('small');
+   title.textContent=spec.part?.label||MODULE_FAMILIES[kind].standard;
+   meta.textContent=spec.reason||(spec.cost?spec.cost+' NP':'Prêt à monter');
+   copy.append(title,meta);button.append(symbol,copy);
+   button.onclick=()=>{id=key;status.textContent='';for(const b of options.children)b.setAttribute('aria-pressed',String(b===button));refreshDetail();};
+   return button;
+  }));
+  options.hidden=!catalog;
   refreshDetail();
  }
  function refreshDetail(){
-  const game=getGame(),p=game.nano.profile,{part,cost,built,enabled,reason}=nanoModuleStatus(game,kind,id,slot);
-  const label=part?.label||MODULE_FAMILIES[kind].standard;
-  const plan=part&&NANO_BLUEPRINTS.find(bp=>bp.id===part.plan);
-  const canvas=$('.nano-blueprint canvas');
-  drawNanoPlan(canvas,kind,part);canvas.setAttribute('aria-label','Plan technique · '+label);
+  const game=getGame(),p=game.nano.profile,catalog=workshopCatalog(kind);
   $('.nano-reserve').style.setProperty('--nano-amount',Math.min(1,p.balance/1000));
   $('[data-nano-wallet]').textContent=p.balance.toLocaleString('fr-FR')+' NP';
-  $('.nano-blueprint strong').textContent=label;
+  $('[data-nano-heading]').textContent=kind==='suit'?'Modules de tenue':MOUNT_NAMES[kind]||'Accessoires';
+  $('.nano-blueprint').hidden=!catalog;
+  empty.hidden=!!catalog;action.hidden=!catalog&&kind!=='blade';
+  if(!catalog){
+   empty.textContent=kind==='blade'?'Les réglages d’impact et de précision d’AURORA se fabriquent dans la forge.':'Aucun équipement compatible dans l’inventaire.';
+   action.disabled=false;action.textContent='Ouvrir la forge AURORA';
+   workbench?.select('laser','standard',p.balance);
+   return;
+  }
+  const {part,cost,built,enabled,reason}=nanoModuleStatus(game,kind,id,slot);
+  const label=part?.label||MODULE_FAMILIES[kind].standard;
+  const plan=part&&NANO_BLUEPRINTS.find(bp=>bp.id===part.plan);
+  drawNanoPlan(canvas,kind,part);canvas.setAttribute('aria-label','Plan technique · '+label);
+  $('[data-nano-part-name]').textContent=label;
   $('[data-nano-effect]').textContent=part?part.detail+(part.minStage?' · Tenue '+part.minStage+' ou supérieure':''):'Configuration d’origine';
   $('[data-nano-plan]').textContent=plan?plan.name+' · '+(p.discovered.includes(plan.id)?'Acquis':plan.source+' · Niveau '+plan.level):'Montage réversible';
   action.disabled=!enabled;
   action.textContent=reason||(id==='standard'?'Remettre la pièce d’origine':built?'Monter · 0 NP':'Fabriquer et monter · '+cost+' NP');
   workbench?.select(kind,id,p.balance);
  }
- chooser.onchange=()=>{slot=Number(chooser.value);status.textContent='';refreshChoices();};
- modules.onchange=()=>{id=modules.value;status.textContent='';refreshDetail();};
+ for(const button of buttons)button.onclick=()=>{mode=button.dataset.nanoMode;status.textContent='';refreshChoices();};
+ chooser.onchange=()=>{selections[mode]=Number(chooser.value);status.textContent='';refreshChoices();};
  action.onclick=()=>{
+  if(kind==='blade'){forge.open=true;onBlade();forge.scrollIntoView({block:'nearest'});return;}
   const game=getGame();
   if(!fitNanoModule(game,kind,id,slot)){refreshDetail();status.textContent='Montage indisponible. Réessaie.';return;}
-  refreshDetail();status.textContent=id==='standard'?'Pièce d’origine remontée.':'Module installé et sauvegardé.';
+  refreshOptions();status.textContent=id==='standard'?'Pièce d’origine remontée.':'Module installé et sauvegardé.';
   workbench?.pulse();onChange();
  };
  refreshChoices();
- return {refresh:refreshChoices,dispose(){root.remove();}};
+ return {forge,refresh:refreshChoices,dispose(){root.remove();}};
 }
 
 export function nanoWorkshopVRMenu({game,family,slot,onFamily,onSlot,onFit}){

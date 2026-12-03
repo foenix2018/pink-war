@@ -94,6 +94,6 @@ export function createGroza40(){
   for(const side of [-1,1])plate('green',[[1.14,-.035],[1.29,-.035],[1.29,.018],[1.14,.018]],.013,side*.322);
   a.build(root);
   Object.assign(root.userData,{authored:true,asset:'groza40-vesper',frame:GROZA40_FRAME,
-    muzzle:[...GROZA40_FRAME.muzzle],optic:{y:.249,z:-.028,radius:.025},integratedEmitter:false});
+    muzzle:[...GROZA40_FRAME.muzzle],magazineMount:p(-1.24,-1.08,.275),optic:{y:.249,z:-.028,radius:.025},integratedEmitter:false});
   return root;
 }

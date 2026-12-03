@@ -1,4 +1,4 @@
-import {WEAPON_PARTS} from './weapon-attachments.js';
+import {WEAPON_PARTS,weaponSupportsPart} from './weapon-attachments.js';
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
 import {reticleSegments} from './nano-reticles.js';
 import {createIEMWeapon,IEM_FRAME,IEM_HOLD} from './voltis-iem.js';
@@ -530,22 +530,40 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     else model.localToWorld(point.set(.031,.035,WEAPON_FRAME[i].muzzle[2]*.36));
     return true;
   };
-  g.userData.createStowed=index=>{
+  function copyWeaponDisplay(index,inspection=false){
     const source=models[index];if(!source)return null;
-    const result=new T.Group();result.name='Arme emportée / '+WEAPON_FRAME[index].id;result.scale.copy(source.scale);
+    const result=new T.Group();result.name=(inspection?'Inspection / ':'Arme emportée / ')+WEAPON_FRAME[index].id;result.scale.copy(source.scale);
     const optic=optics[index],stack=new T.Matrix4(),inverse=new T.Matrix4();
     source.updateWorldMatrix(true,true);inverse.copy(source.matrixWorld).invert();
     source.traverse(part=>{
-      if(!part.isMesh||part===optic?.glass||part.isInstancedMesh)return;
+      if(!part.isMesh||part===optic?.glass||(!inspection&&part.isInstancedMesh))return;
       for(let node=part;node!==source;node=node.parent){
-        if(!node.visible||node===optic?.reticle||node.name==='Guide laser'||node===dualLeft||node===hand||node===support||node===flash||node===leftFlash)return;
+        if((!node.visible&&!(inspection&&node===dualLeft))||node===optic?.reticle||node.name==='Guide laser'||(!inspection&&node===dualLeft)||node===hand||node===support||node===flash||node===leftFlash)return;
       }
-      const mesh=new T.Mesh(part.geometry,part.material);
+      const mesh=part.isInstancedMesh?part.clone(false):new T.Mesh(part.geometry,part.material);
+      mesh.renderOrder=part.renderOrder;
       stack.multiplyMatrices(inverse,part.matrixWorld);stack.decompose(mesh.position,mesh.quaternion,mesh.scale);
       mesh.castShadow=false;result.add(mesh);
     });
+    if(inspection){
+      const muzzle=source.userData.muzzle||WEAPON_FRAME[index].muzzle;
+      const r=emitterRadii[index],extension=installed.get(index)?.extension||0;
+      const magazine=source.userData.nanoCell||magazines[index],center=new T.Vector3();
+      if(magazine)center.copy(new T.Box3().setFromObject(magazine).getCenter(new T.Vector3())).applyMatrix4(inverse);
+      else if(source.userData.magazineMount)center.fromArray(source.userData.magazineMount);
+      else center.set(.07,.066,-.17);
+      const points={
+        optic:optic?new T.Vector3(0,optic.cfg.y,optic.cfg.z):null,
+        laser:new T.Vector3(muzzle[0]+Math.max(.024,r*.87),muzzle[1]-r*.45,muzzle[2]+.025),
+        barrel:new T.Vector3(muzzle[0],muzzle[1],muzzle[2]-extension),
+        magazine:center
+      };
+      result.userData.mounts=Object.fromEntries(Object.entries(points).filter(([kind,point])=>point&&weaponSupportsPart(index,kind)));
+    }
     return result;
-  };
+  }
+  g.userData.createStowed=index=>copyWeaponDisplay(index);
+  g.userData.createWorkshopDisplay=index=>copyWeaponDisplay(index,true);
   g.userData.setCombatState = ({ ammo = 0, capacity = 1, charge = 0, reloadProgress = 0, reloading = false, nanoReload=false, weaponSpec=null, time = 0,heat=0,kick=0,impulse=0,bladeHeld=false,dualState=null } = {}) => {
     g.userData.setWeaponParts(g.userData.index,weaponSpec?.id===WEAPON_FRAME[g.userData.index]?.id?weaponSpec:null);
     if(g.userData.leftArmBusy)support.visible=false;

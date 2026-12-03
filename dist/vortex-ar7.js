@@ -300,7 +300,7 @@ rod([-2.54,.015,0],[-3.75,.015,0],.016,C(0xffe7b6),geom('shot'),8);
  Object.assign(root.userData,{
   authored:true,authoredOptic:true,ownReticle:true,integratedEmitter:true,
   modelName:'VORTEX AR-7 V5',optic:{y:.334,z:-.249,radius:.026,magnification:1.3,eyeRelief:.26},
-  muzzle:[0,.138,-.729],sourceVersion:'VORTEX AR-7 V5',ammoCapacity:36
+  muzzle:[0,.138,-.729],magazineMount:[.099,.154,-.343],sourceVersion:'VORTEX AR-7 V5',ammoCapacity:36
  });
  return root;
 }
