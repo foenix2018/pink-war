@@ -67,6 +67,8 @@
       "evidence": [
         "docs/pink-wars/M05_LIGNE9_SIGNALISATION_2026-12-03.md",
         "docs/pink-wars/M05_LIGNE9_VOLUMES_2026-12-03.md",
+        "tests/m05-flooded-depth.test.mjs",
+        "docs/pink-wars/M05_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m05-plates.test.mjs",
         "tests/m05-ceiling-spaces.test.mjs"
       ],

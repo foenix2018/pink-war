@@ -1,3 +1,4 @@
+import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
 import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
 import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
@@ -353,6 +354,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     x1:streetStair.x-streetStair.halfWidth-.32,x2:streetStair.x+streetStair.halfWidth+.32,
     z1:streetStair.topZ-.15,z2:streetStair.bottomZ+.18,
   }});
+  const depthPass=createLigne9Depth(T);
   scene.fog = new T.Fog(0x07090b, 4, 60);
   let ambient = .2, fogFar = 60;
   function updateAmbient(dt, eye) {
@@ -994,14 +996,15 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       collisions=collisions.filter(o=>!o.id?.startsWith('s5-'));
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
-      placeFixtures(); buildRooms(); buildWalls(collisions); buildStairs();
+      placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
     },
     update(t, dt, eye = camera, player = eye.position) {
-      horizon.setOutside(roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue);
+      const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
+      horizon.setOutside(outside);depthPass.sky(scene,outside);
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
 
@@ -1026,6 +1029,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }
