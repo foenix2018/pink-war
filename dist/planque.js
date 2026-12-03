@@ -1,16 +1,17 @@
+import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createHideoutLoungeMedia} from './hideout-lounge-media.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {createAmbience} from './ambience.js';
-import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js';
-import {createRefugeReverb} from './aegis-refuge-reverb.js';
+import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=quartier-1';
+import {createRefugeReverb} from './aegis-refuge-reverb.js?v=quartier-1';
 import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,nanoRecipes,nanoMagazineCapacity} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=aegis-immersion-1';
+import {loadHideoutArt} from './hideout-art.js?v=quartier-1';
 import {createHideoutNavigation} from './hideout-navigation.js';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js';
@@ -184,6 +185,8 @@ function chooseDorsalWeapon(index){
  return true;
 }
 function roomStationModel(id){
+ const place=DISTRICT_PLACES.find(p=>p.id===id);
+ if(place)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy],buttons:[]};
  const inVR=!!vr?.active;
  const watch=spot=>{
   if(inVR){closeVRMenu();return;}
@@ -230,7 +233,7 @@ function openStation(id){
  const action=refugeStationAction(id);if(civilMode)civil?.triggerAction(id);opened=action;openedStation=id;keys.clear();touch.x=touch.z=0;
  nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
- if(id==='lounge-tv'||id==='robots'){mountImmersionPanel(id,content);return;}
+ if(id==='lounge-tv'||id==='robots'||DISTRICT_PLACES.some(p=>p.id===id)){mountImmersionPanel(id,content);return;}
  if(id.startsWith('fitness-')){const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];if(!p)return;const fresh=readHideoutProfile(characterId);content.append(element('p',p.reps+' répétitions · '+FITNESS_LABELS[p.stat]+' '+fresh.fitness[p.stat]+'/100 · +1 par série terminée.'));content.append(element('p','Approche de l’appareil, lance la série et observe ton personnage utiliser le matériel. F ou Arrêter pour interrompre.'));content.append(primary('COMMENCER LA SÉRIE',()=>{closePanel();startTraining(equipment);}));return;
  }
  if(action==='weapons'){
@@ -413,7 +416,7 @@ function refreshRefugeHud(){
 function updateRefugeAudio(dt,active,yaw,walking){
  const p=game.player;
  refugeReverb?.update(refugeRoom(p),active);
- refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:refugeRoom(p)==='cour'?.70:.97,yaw,surface:refugeSurface(p)});
+ refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:refugeRoom(p)==='district-street'?.62:refugeRoom(p)==='cour'?.70:.97,yaw,surface:refugeSurface(p)});
  refugeAcoustics?.update(dt,{active,player:p,yaw,obstacles:game.obstacles||[...art.layout.colliders,...art.doorColliders],trace:segmentBox,doors:art.doors()});
 }
 function unlockRefugeAudio(){

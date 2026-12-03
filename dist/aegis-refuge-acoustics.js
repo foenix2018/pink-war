@@ -40,6 +40,7 @@ export function refugeRoom(p){
  if(!p)return 'circulation';
  const y=p.elevation??0;
  const flight=stairAt(p.x,p.z);if(flight&&Math.abs(y-(flight.high+(flight.low-flight.high)*(p.z-flight.z0)/(flight.z1-flight.z0)))<.35)return 'stairs';
+ if(Math.abs(y)<.45&&p.z>=12.12&&p.z<=16.75&&Math.abs(p.x)<26.75)return 'district-street';
  const room=[...REFUGE_ROOMS,...wings,...domestic].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
  return room?.id||(Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
 }
@@ -47,7 +48,7 @@ export function refugeSurface(p){
  const room=refugeRoom(p);
  if(room==='salon'&&Math.abs(p.x)<2.7&&p.z>=-.95&&p.z<=2.95)return 'carpet';
  const floor=apartmentFloorType(room)??refugeFloorType(room);if(floor)return floor;
- return room==='stairs'||room==='circulation'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
+ return room==='stairs'||room==='circulation'||room==='district-street'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
 export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
  if(!p)return {shelter:1,sources:[]};
@@ -58,15 +59,16 @@ export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
   const blocked=!!trace&&obstacles.some(o=>{if(o.noCollision||o.walkableSurface||o.height<.3)return false;const hit=trace({x:p.x,y:ear,z:p.z},{x:s.x,y:s.y,z:s.z},o);return hit!==null&&hit>.02&&hit<.94;});
   return {...s,level:s.gain*Math.pow(Math.max(0,1-dist/s.r),1.6)*(blocked?.19:different?.42:1),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)+yaw)*.8)),filter:blocked?650:different?1400:6800};
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,2);
- return {shelter:room==='cour'?.70:.97,sources};
+ return {shelter:room==='district-street'?.62:room==='cour'?.70:.97,sources};
 }
 // The existing CC0 generator and motor clips remain recordings, not synthetic
 // stand-ins. Generator locations match the machines in the engineering wing.
 export const REFUGE_MACHINES=Object.freeze([5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})));
+export const REFUGE_STREET_WIND=Object.freeze([-15,0,15].map((x,i)=>({id:'passerelles-wind-'+i,kind:'wind',x,z:16.5,y:2.2,deck:upper,room:'district-street',r:15,gain:.047})));
 export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[]}={}){
  const base=mixRefuge(p,yaw,{obstacles,trace});if(!p)return base;
  const floor=p.elevation??0,ear=floor+1.55,room=refugeRoom(p);
- const sources=[...REFUGE_MACHINES,...doors.filter(d=>d.moving).map(d=>({id:'motor-'+d.id,kind:'servo',x:d.x,z:d.z,y:(d.y||0)+2.5,deck:d.y||0,room:refugeRoom({x:d.x,z:d.z,elevation:d.y||0}),r:8,gain:.085}))];
+ const sources=[...REFUGE_MACHINES,...(room==='district-street'?REFUGE_STREET_WIND:[]),...doors.filter(d=>d.moving).map(d=>({id:'motor-'+d.id,kind:'servo',x:d.x,z:d.z,y:(d.y||0)+2.5,deck:d.y||0,room:refugeRoom({x:d.x,z:d.z,elevation:d.y||0}),r:8,gain:.085}))];
  const activity=sources.map(s=>{
   if(Math.abs(floor-s.deck)>1.2)return {...s,level:0};
   const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room;
@@ -77,7 +79,7 @@ export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[]}={})
 }
 export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[]}={}){
  const previous=new Map(),doorById=new Map(doors.map(d=>[d.id,d]));
- const audio=createRecordedZoneAudio(ctx,{destination,mix:mixRefugeActivity,sourceCount:REFUGE_VENTS.length+REFUGE_MACHINES.length+doors.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',servo:'./audio/cc0-machinery/loop-servo.ogg'}});
+ const audio=createRecordedZoneAudio(ctx,{destination,mix:mixRefugeActivity,sourceCount:REFUGE_VENTS.length+REFUGE_MACHINES.length+REFUGE_STREET_WIND.length+doors.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',servo:'./audio/cc0-machinery/loop-servo.ogg',wind:'./audio/cc0-nature/amb_wind.ogg'}});
  function update(dt,options={}){
   const moving=[];
   for(const state of options.doors||[]){

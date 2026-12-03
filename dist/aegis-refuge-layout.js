@@ -1,3 +1,4 @@
+import {DISTRICT_ENTRIES,INNER_PUBLIC_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
@@ -76,7 +77,13 @@ function enclose(id,y,[left,near,right,far],entrance,{front=false,backDoor=null}
  wallZ(id+'-near',y,near,left,right,{door:front?entrance:backDoor});
  wallZ(id+'-far',y,far,left,right,{door:front?null:entrance});
 }
-wallZ('appartement-front',upper,APARTMENT_DOOR.z,-11.3,11.3,{door:APARTMENT_DOOR,h:2.92});
+const boulevardDoors=[APARTMENT_DOOR,...INNER_PUBLIC_ENTRIES];
+for(const [i,[a,b]] of wallAroundOpenings(-11.3,11.3,boulevardDoors).entries())wallZ('boulevard-façade-'+i,upper,APARTMENT_DOOR.z,a,b,{h:3.30});
+for(const [i,d] of boulevardDoors.entries())part('boulevard-traverse-'+i,d.x,APARTMENT_DOOR.z,2.65,d.width,.28,.65);
+for(const side of [-1,1])wallX('séparation-appartement-'+side,upper,side*4.55,-4.99,11.88,3.55);
+for(const [i,[a,b]] of wallAroundOpenings(-10.75,-4.55,[DISTRICT_ENTRIES.outfit]).entries())wallZ('vestiaire-armurerie-'+i,upper,3.2,a,b,{h:3.55});
+// Left and right work rooms join their own public aisle, not the apartment.
+for(const [i,[a,b]] of wallAroundOpenings(4.55,10.75,[DISTRICT_ENTRIES.gym]).entries())wallZ('gym-atelier-'+i,upper,3.2,a,b,{h:3.55});
 enclose('archives',upper,[10.5,17,26.75,24.85],door('aegis-library'),{front:true});
 enclose('salon',social,[-25.8,28.5,-11,36.3],door('aegis-rest'),{front:true});
 enclose('cantine',social,[10.8,16.3,25.9,28.3],door('aegis-canteen'));
@@ -137,7 +144,9 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'briefing-officer',x:-20.8,y:social,z:21.4,yaw:-Math.PI/2},
  {id:'canteen-operator-a',x:16.2,y:social,z:18.55,yaw:0},
  {id:'canteen-operator-b',x:22,y:social,z:18.55,yaw:.1},
- {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25}
+ {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25},
+ {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
+ {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43}
 ]);
 export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;

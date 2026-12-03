@@ -594,7 +594,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  // update in view; the four figures share the same body geometries.
  function operator({x,y,z,yaw,id},index){
   const actor=new T.Group(),joints=[];actor.position.set(x,y,z);actor.rotation.y=yaw;actor.name='AEGIS / '+id;root.add(actor);
-  const uniform=index===1?tan:index===2?olive:dark,skinMat=skin[index%3],hair=index%2?dark:bark;
+  const uniform=id==='habitant-ouest'?wine:id==='habitant-est'?olive:index===1?tan:index===2?olive:dark,skinMat=skin[index%3],hair=index%2?dark:bark;
   function piece(g,m,x,y,z,w,h,d,parent=actor){const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;}
   // Tailored torso, neck, collar, seams, belt, functional cargo pockets.
   piece(ovoidG,uniform,0,1.26,0,.218,.298,.137);
