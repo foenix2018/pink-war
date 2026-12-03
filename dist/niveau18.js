@@ -43,6 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m18-layout.js';
+import {convergenceChoiceAt} from './m18-prise-de-decision.js';
 import {createM18Art} from './m18-art.js?v=m18-ancrages-v1';
 import {createM18Mission} from './m18-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js';
@@ -123,7 +124,19 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+let testimonyLine=null;
+function say(id){if(id==='s4-1'){subtitles.length=0;subtitle=null;comms.clear();return;}for(const line of linesFor(id,characterId))subtitles.push(line);}
+function renderTestimonySubtitle(){
+ const hold=mission?.hold;
+ const line=hold?.name==='s4-1'?convergenceChoiceAt(hold.total-hold.remaining).line:null;
+ if(line===testimonyLine)return;
+ testimonyLine=line;comms.clear();subtitle=null;
+ if(line){
+  const who=line.speaker.toLowerCase(),color=who==='kessler'?'#d8cbb1':who==='ghju'?'#ff8fc1':'#84d1ff';
+  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:who==='kessler'?'ADRIAN KESSLER':line.speaker,color}};
+  drawSubtitle(subtitle);
+ }
+}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
@@ -464,12 +477,12 @@ function animation(t,frame){
   console.error('M18 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
- if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
+ if(started){renderTestimonySubtitle();updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M18 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,paused?0:dt,eye,game?.player,{stage:mission?.stageId,hold:mission?.hold,time:game?.time});}catch(error){console.warn('M18 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
