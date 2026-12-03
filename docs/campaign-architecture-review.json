@@ -34,7 +34,9 @@
         "docs/pink-wars/M03_CONVOI.md",
         "docs/pink-wars/M03_CONVOI_AVANT_APRES.jpg",
         "tests/m03-streets.test.mjs",
-        "tests/384-m03-parcours.test.mjs"
+        "tests/384-m03-parcours.test.mjs",
+        "docs/pink-wars/M03_IMMERSION_ANNEXE_ATELIER_2026-12-03.md",
+        "tests/m03-immersion.test.mjs"
       ],
       "reviewer": null
     },

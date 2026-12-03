@@ -25,6 +25,7 @@ import { createCyberCity } from './m03-city.js';
 import { createLightShafts } from './light-shafts.js';
 import { createSectorGrounds } from './m03-grounds.js';
 import {buildM03FloorFinish} from './m03-floor-finish.js';
+import {M03_GUIDE_PLATES,createM03InteriorFinishes} from './m03-immersion.js';
 import {createM03LoadingRamp} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
@@ -138,11 +139,16 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     signs.advert('helix', { w: 9, h: .8, x: 30, y: 8.1, z: -52.1, yaw: 0, holo: false });
     signs.advert('koi', { w: 5, h: 2.4, x: -29.92, y: 7.6, z: -6, yaw: Math.PI / 2 });
     signs.advert('aegis', { w: 4, h: 1.8, x: -11.4, y: 6.8, z: 38, yaw: Math.PI / 2, holo: false });
-    signs.wayfinding('01 · ANNEXE MÉDICALE', { sub: 'DISPENSAIRE DU SECTEUR 03', jp: '医療棟', picto: 'medic', arrow: Math.PI / 2, color: '#ff6fb4', w: 3, h: .8, x: 11.6, y: 3.2, z: 47, yaw: 0 });
-    signs.wayfinding('02 · ATELIER TECHNIQUE', { sub: 'PIÈCES · VÉRINS · POMPES', jp: '整備工場', picto: 'bolt', arrow: -Math.PI / 2, color: '#ffb35c', w: 3, h: .8, x: -11.6, y: 3.2, z: 32, yaw: 0 });
-    signs.wayfinding('03 · RELAIS A3', { sub: 'TERRASSE · ESCALIER', jp: '記録 · 中継', picto: 'lift', arrow: 0, color: '#5fe0f0', w: 3, h: .8, x: -6.4, y: 3.2, z: -5, yaw: 0 });
-    signs.wayfinding('GARE DE FRET 03', { sub: 'VOIE DE SERVICE SOUS LA ROUTE HAUTE', jp: '貨物駅', picto: 'train', arrow: -Math.PI / 2, color: '#ffc890', w: 3.4, h: .8, x: 11.6, y: 3.2, z: -42, yaw: 0 });
-    signs.wayfinding('BROUILLAGE ORDRE', {sub:'COMMANDE À DROITE DU BARRAGE · RELAIS A3 REQUIS',picto:'bolt',arrow:-Math.PI/2,color:'#5fe0f0',w:3.4,h:.8,x:8.8,y:2.8,z:-29.5,yaw:0});
+    for(const p of M03_GUIDE_PLATES){
+      const o=createMapInfoPanel(T,{title:p.title,subtitle:p.sub,arrow:p.arrow,picto:p.picto,sector:'VESPER · 03',width:p.w,height:p.h,accent:p.color,style:'physical',wear:.42,low});
+      o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;
+      for(const face of o.children)if(face.material?.map){
+        face.material.emissive.setHex(0xffffff);face.material.emissiveMap=face.material.map;face.material.emissiveIntensity=.33;
+      }
+      add(o);
+      // The A3 plate uses a small return off the actual handrail.
+      if(p.id==='a3')box(M.galva,p.x,.92,p.z-.079,.094,.29,.145);
+    }
     signs.wayfinding('PÉRIMÈTRE PINK', { sub: 'ACCÈS INTERDIT · ORDRE', jp: '立入禁止', picto: 'warn', arrow: null, color: '#ff3b4e', bg: '#160307', w: 3.4, h: .8, x: -8, y: 3, z: -78, yaw: 0 });
   }
 
@@ -174,9 +180,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     arrimagePost(72, -86);
     // Lamp posts along the service lane and the interchange (each one is also a source of the light pool).
     for (const [x, z, k] of [[20, -33.4, 0], [34, -33.4, 1], [48, -33.4, 0], [62, -33.4, 1], [74, -32, 0], [86, -32, 1], [64.4, -50, 0], [64.4, -66, 1], [95.6, -60, 0], [95.6, -72, 1], [64.4, -90, 0]]) lampPost(x, z, k);
-    signs.neon(['GARE DE FRET 03', 'LIGNE DE L’ANNEAU LOGISTIQUE · 貨物駅'], { color: '#ffc890', color2: '#5fe0f0', kanji: '駅', w: 9, h: 2, x: 79.5, y: 4.1, z: -30.65, yaw: Math.PI });
-    signs.wayfinding('ANNEAU LOGISTIQUE', { sub: 'QUAI B · CENTRE DE STABILISATION', jp: '環状物流 · B番線', picto: 'train', arrow: Math.PI / 2, color: '#ff4d5e', w: 7, h: 1.5, x: 96.45, y: 4.4, z: -80, yaw: -Math.PI / 2 });
-    signs.wayfinding('BRETELLE FERMÉE', { sub: 'ORDRE · CONTRÔLE DU TRAFIC', jp: '通行止め', picto: 'warn', arrow: null, color: '#ff3b4e', bg: '#160307', w: 6, h: 1.4, x: 96.45, y: 4.4, z: -48, yaw: -Math.PI / 2 });
     signs.hazard('TREUIL', { sub: 'CÂBLE SOUS TENSION · S’ÉCARTER', w: 1, h: .66, x: 70, y: 1.95, z: -45.54, yaw: 0 });
     signs.hazard('ARRIMAGE', { sub: 'NE PAS STATIONNER SOUS LE PORTIQUE', w: 1, h: .66, x: 72, y: 1.95, z: -85.54, yaw: 0 });
     signs.hazard('CHARGE LOURDE', { sub: 'DIRECTOIRE · FRET SÉCURISÉ', picto: 'warn', w: 1.4, h: .7, x: 92, y: 2.3, z: -80.68, yaw: 0 });
@@ -367,6 +370,12 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage"].includes(it.id)){
         const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
+        if(it.id==='balise'){
+          const plaque=createMapInfoPanel(T,{title:'BROUILLAGE ORDRE',subtitle:'ACCÈS DEPUIS LE RELAIS A3',sector:'VESPER · 03',width:.69,height:.208,style:'physical',wear:.38,low});
+          plaque.position.set(0,1.64,.144);mount.add(plaque);
+          box(M.dark,0,1.54,.097,.46,.24,.082,mount);
+        }
+
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
@@ -454,6 +463,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});
+    stats.interiorFinishes=createM03InteriorFinishes(T,root,M).pieces;
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
     for(const o of COMBAT_STATIONS){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);}
