@@ -36,7 +36,9 @@
         "tests/m03-streets.test.mjs",
         "tests/384-m03-parcours.test.mjs",
         "docs/pink-wars/M03_IMMERSION_ANNEXE_ATELIER_2026-12-03.md",
-        "tests/m03-immersion.test.mjs"
+        "tests/m03-immersion.test.mjs",
+        "docs/pink-wars/M03_IMMERSION_DEPOT_VIADUC_2026-12-03.md",
+        "docs/pink-wars/M03_REVUE_IMMERSION_01_2026-12-03.md"
       ],
       "reviewer": null
     },

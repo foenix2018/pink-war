@@ -21,6 +21,16 @@ test('M03 plates use wall faces or the handrail; the panel itself does not obstr
  const annex=M03_GUIDE_PLATES.find(p=>p.id==='annexe');assert.equal(annex.arrow,'→');
  const glazing=meta.physicalSolids.filter(w=>w.x1>annex.face&&w.x1<annex.x+.45&&w.y1<annex.y+annex.h/2&&w.y2>annex.y-annex.h/2);
  assert.ok(glazing.every(w=>w.z1>=annex.z+annex.w/2||w.z2<=annex.z-annex.w/2),'the plate must fit the solid pier between the window bays');
+
+ const approach={annexe:[-7,52],nord:[-21,6],atelier:[13.5,32.2],a3:[-6,-3],gare:[91,-69],bretelle:[91,-47]};
+ for(const p of M03_GUIDE_PLATES){
+  const [x,z]=approach[p.id];assert.ok((x-p.x)*Math.sin(p.yaw)+(z-p.z)*Math.cos(p.yaw)>2,p.id+' faces the incoming player');
+ }
+ for(const [id,dest] of [['annexe',[-11,13]],['gare',[96,-86]]]){
+  const p=M03_GUIDE_PLATES.find(q=>q.id===id);
+  const localRight=(dest[0]-p.x)*Math.cos(p.yaw)-(dest[1]-p.z)*Math.sin(p.yaw);
+  assert.ok(p.arrow==='→'?localRight>0:p.arrow==='←'&&localRight<0,id+' arrow must guide along the wall toward the destination');
+ }
 });
 test('M03 interior dressing is batched, with no new lights or elevated player collision',()=>{
  const material=new T.MeshStandardMaterial(),maps=Object.fromEntries(['paint','galva','dark','rust','neonAmber'].map(k=>[k,material]));

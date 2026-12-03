@@ -20,3 +20,8 @@ Le comparateur de modèles de secours V4 est disponible dans dist/comparateur-fo
 
 ## Revêtements de sol à vérifier pour chaque niveau
 Instruction d’Antony du 2 décembre 2026, applicable aux niveaux 01–20. Associer chaque sol à son usage, à sa construction et à son exposition : chaussée, dalle intérieure, passerelle, terrain naturel ou aire technique. Employer des textures réalistes à échelle métrique, avec albédo, rugosité et relief provenant du même matériau quand disponibles. Éviter la répétition visible, les raccords incohérents et les brillances uniformes. Garder les sols, obstacles et marquages réels distincts, préserver la physique et produire des avant/après du moteur. Sur qualité basse, préserver la lecture des matériaux sans imposer toutes les cartes haute définition. Intégrer la revue de chaque sol à la validation complète du niveau, sans déclarer les autres niveaux traités par propagation.
+
+### Signalétique : orientation et support, à chaque passe
+- Se placer sur le trajet d’arrivée du joueur. La face imprimée doit lui faire face ; contrôler aussi l’approche inverse si les deux sens sont jouables. Une flèche est cohérente dans le repère du lecteur, pas seulement sur le plan.
+- Mesurer la plaque complète avec son cadre et ses attaches. Elle reste dans la face pleine qui la porte, sans empiéter sur le bord du mur, le vantail, une fenêtre ou une grille. Pour une plaque sur poteau, montrer et vérifier la fixation dimensionnée.
+- Si l’une de ces vérifications échoue en jeu, corriger la pose avant de livrer. Une capture de face et une vue d’approche valent mieux qu’une validation depuis la seule caméra libre.

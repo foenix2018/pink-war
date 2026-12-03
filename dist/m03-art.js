@@ -149,7 +149,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       // The A3 plate uses a small return off the actual handrail.
       if(p.id==='a3')box(M.galva,p.x,.92,p.z-.079,.094,.29,.145);
     }
-    signs.wayfinding('PÉRIMÈTRE PINK', { sub: 'ACCÈS INTERDIT · ORDRE', jp: '立入禁止', picto: 'warn', arrow: null, color: '#ff3b4e', bg: '#160307', w: 3.4, h: .8, x: -8, y: 3, z: -78, yaw: 0 });
+    // Perimeter warning on the beacon's service mast instead of across the street.
   }
 
   // ---------- East zone: ground, interchange, freight station ----------
@@ -180,8 +180,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     arrimagePost(72, -86);
     // Lamp posts along the service lane and the interchange (each one is also a source of the light pool).
     for (const [x, z, k] of [[20, -33.4, 0], [34, -33.4, 1], [48, -33.4, 0], [62, -33.4, 1], [74, -32, 0], [86, -32, 1], [64.4, -50, 0], [64.4, -66, 1], [95.6, -60, 0], [95.6, -72, 1], [64.4, -90, 0]]) lampPost(x, z, k);
-    signs.hazard('TREUIL', { sub: 'CÂBLE SOUS TENSION · S’ÉCARTER', w: 1, h: .66, x: 70, y: 1.95, z: -45.54, yaw: 0 });
-    signs.hazard('ARRIMAGE', { sub: 'NE PAS STATIONNER SOUS LE PORTIQUE', w: 1, h: .66, x: 72, y: 1.95, z: -85.54, yaw: 0 });
+
     signs.hazard('CHARGE LOURDE', { sub: 'DIRECTOIRE · FRET SÉCURISÉ', picto: 'warn', w: 1.4, h: .7, x: 92, y: 2.3, z: -80.68, yaw: 0 });
     signs.advert('vesperTransit', { w: 8, h: 3.2, x: 96.4, y: 8.5, z: -66, yaw: -Math.PI / 2 });
     signs.blade('貨物', { color: '#ffc890', sub: 'FRET', x: 65.2, y: 5.2, z: -74.4, yaw: Math.PI / 2 });
@@ -238,6 +237,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const drum=new T.Mesh(new T.CylinderGeometry(.30,.30,.53,low?12:22),M.galva);
     drum.rotation.z=Math.PI/2;drum.position.set(x,1.02,z+.56);add(drum);
     devicesExtra.treuil=drum;
+    signs.hazard('TREUIL',{sub:'CÂBLE SOUS TENSION',w:.66,h:.24,x,y:.51,z:z+.424,yaw:0});
   }
   function lampPost(x, z, k) {
     const pole = new T.Mesh(new T.CylinderGeometry(.09, .12, 7, 8), M.galva); pole.position.set(x, 3.5, z); add(pole);
@@ -255,6 +255,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       box(M.yellow,x+side*.23,.87,z,.24,.07,.24);
     }
     const cleat=new T.Mesh(new T.CylinderGeometry(.075,.075,.75,low?10:18),M.galva);cleat.rotation.z=Math.PI/2;cleat.position.set(x,1.03,z);add(cleat);
+    box(M.galva,x,.507,z+.095,.70,.236,.065);
+    signs.hazard('ARRIMAGE',{sub:'DÉGAGER LE PORTIQUE',w:.64,h:.214,x,y:.625,z:z+.15,yaw:0});
   }
   function train() {
     const cars=[[67,'LOCO'],[76,'SANITAIRE 7'],[85,'SANITAIRE 7'],[93.5,'FRET']];
@@ -294,8 +296,12 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     // Surveillance window and identification sign remain on the active station face.
     const glassPane=new T.Mesh(new T.PlaneGeometry(2.8,1.34),M.glass);
     glassPane.position.set(89.98,1.93,-75);glassPane.rotation.y=Math.PI/2;add(glassPane);
-    signs.neon(['RÉGULATION','GARE DE FRET 03'],
-      {color:'#ffc890',kanji:'管制',w:2.8,h:.8,x:89.94,y:3.4,z:-75,yaw:-Math.PI/2});
+    // Two-part bracket is bolted to the booth's west-facing corner post.
+    box(M.galva,90.172,1.48,-72.42,.082,.32,.71);
+    const plaque=sign(['RÉGULATION','GARE DE FRET 03'],90.103,1.64,-72.42,-Math.PI/2,.67,.29,{},false);
+    for(const f of plaque.children)if(f.material?.map){
+      f.material.emissive.setHex(0xffffff);f.material.emissiveMap=f.material.map;f.material.emissiveIntensity=.24;
+    }
     box(M.neonAmber,89.95,1,-75,.02,.5,1.2);
   }
 
@@ -323,7 +329,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     }
     for (const x of [.15,18.42]) part(M.dark,[.31,.29,.26],[x,0,0],.022);
     for (const z of [-.102,.102]) {
-      part(M.galva,[1.58,.11,.023],[9.7,.215,z],.005);
+      part(M.galva,[1.58,.20,.023],[9.7,.222,z],.005);
       for (const x of [9.07,10.33]) part(M.dark,[.051,.20,.034],[x,.16,z],.004);
     }
     g.build(pivot);g.items.forEach(part=>part.geometry.dispose());
@@ -345,6 +351,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const g = new T.Group(); g.position.set(0, 0, -93.6); add(g);
     box(M.galva,0,0,0,.85,.16,.85,g);
     const mast = new T.Mesh(new T.CylinderGeometry(.18, .3, 4.2, 10), M.dark); mast.position.y = 2.1; g.add(mast);
+    box(M.dark,0,1.26,.205,.71,.29,.12,g);
+    const warning=sign(['PÉRIMÈTRE PINK','ACCÈS INTERDIT'],0,1.405,.284,0,.65,.25,{},false);g.add(warning);
     const head=new T.Group();head.name='Balise ORDRE / antennes et capteur rotatif';head.position.y=4.5;g.add(head);
     const hub=new T.Mesh(new T.CylinderGeometry(.32,.38,.58,low?10:18),M.galva);head.add(hub);
     for(const side of [-1,1]){

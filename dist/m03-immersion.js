@@ -7,7 +7,7 @@ export const M03_GUIDE_PLATES=Object.freeze([
  {id:'nord',title:'ACCÈS NORD',sub:'ANNEXE · ARCHIVES ET SOINS',arrow:'',picto:'medic',x:-21.14,y:1.68,z:10.875,yaw:Math.PI,w:1.42,h:.39,face:10.925,axis:'z',color:'#f9aabc'},
  {id:'atelier',title:'ATELIER TECHNIQUE',sub:'PIÈCES ET VÉRINS',arrow:'',picto:'bolt',x:17.85,y:1.73,z:31.95,yaw:-Math.PI/2,w:1.38,h:.39,face:17.9,axis:'x',color:'#ffc082'},
  {id:'a3',title:'RELAIS A3',sub:'ESCALIER DE SERVICE',arrow:'↑',picto:'lift',x:-7.33,y:1.08,z:-7.01,yaw:0,w:1.17,h:.34,color:'#ade4e9'},
- {id:'gare',title:'GARE DE FRET',sub:'QUAI B · TRAIN SANITAIRE',arrow:'↑',picto:'train',x:96.445,y:1.82,z:-72.1,yaw:-Math.PI/2,w:1.67,h:.44,face:96.5,axis:'x',color:'#f8c695'},
+ {id:'gare',title:'GARE DE FRET',sub:'QUAI B · TRAIN SANITAIRE',arrow:'←',picto:'train',x:96.445,y:1.82,z:-72.1,yaw:-Math.PI/2,w:1.67,h:.44,face:96.5,axis:'x',color:'#f8c695'},
  {id:'bretelle',title:'BRETELLE FERMÉE',sub:'ROUTE HAUTE · AUCUN ACCÈS',arrow:'',picto:'warn',x:96.445,y:1.82,z:-48,yaw:-Math.PI/2,w:1.51,h:.41,face:96.5,axis:'x',color:'#fc9a9a'}
 ].map(Object.freeze));
 
