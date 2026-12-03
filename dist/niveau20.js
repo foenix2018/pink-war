@@ -1,3 +1,4 @@
+import {dawnShot} from './m20-dawn-cradle.js';
 import {createAcoustics,mix as acousticMix} from './m20-acoustics.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -43,7 +44,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-v4-surfaces';
-import {createM20Art} from './m20-art.js?v=m20-v4-surfaces';
+import {createM20Art} from './m20-art.js?v=m20-aube-v1';
 import {createM20Mission} from './m20-mission.js?v=m20-v4-surfaces';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-v3';
 
@@ -470,7 +471,7 @@ function animation(t,frame){
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
- if(epilogue){const p=L.MACHINES[1];camera.fov=52;camera.position.set(p.x+7,p.y+4,p.z+9);camera.lookAt(p.x,p.y+2.5,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
+ if(epilogue){const p=L.MACHINES[1],f=dawnShot(art.epilogueState?.().time||0);camera.fov=f.fov;camera.position.set(p.x+f.x,p.y+f.y,p.z+f.z);camera.lookAt(p.x,p.y+f.target,p.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
@@ -607,7 +608,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M20=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-campaign-v4-surfaces',aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m20-aube-v1',aaaRevision:'m20-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

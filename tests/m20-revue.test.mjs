@@ -86,3 +86,10 @@ test('M20 pixel silhouette reveals strictly upward and ends with two signals, th
  e.update(6);const full=e.stats();assert.equal(full.points,full.total);assert.equal(full.signals,2);
  e.stop();assert.equal(e.stats().active,false);e.play();assert.equal(e.stats().points,0);assert.equal(e.stats().signals,0);
 });
+
+test('dawn camera starts close, widens gradually and holds the last framing',async()=>{
+ const {dawnShot}=await import('../dist/m20-dawn-cradle.js');
+ const a=dawnShot(0),b=dawnShot(3),c=dawnShot(8.5);
+ assert.ok(a.x<b.x&&b.x<c.x);assert.ok(a.y<b.y&&b.y<c.y);assert.ok(a.fov<b.fov&&b.fov<c.fov);
+ assert.deepEqual(dawnShot(-10),a);assert.deepEqual(dawnShot(20),c);
+});

@@ -89,12 +89,12 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 </div></div>
 <script type="module">
 
-import {decorateShade} from './mission-briefing.js?v=m20-campaign-v4-surfaces';
+import {decorateShade} from './mission-briefing.js?v=m20-aube-v1';
 decorateShade(document.getElementById('shade'),{mission:20,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau20.html?character=lylu&renderer=webgl';
-import('./niveau20.js?v=m20-campaign-v4-surfaces').catch(error=>{
+import('./niveau20.js?v=m20-aube-v1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

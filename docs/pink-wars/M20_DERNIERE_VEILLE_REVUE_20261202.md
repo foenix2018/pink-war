@@ -10,3 +10,5 @@ Les quatorze commandes existantes restent en place. Les huit autres interfaces r
 - Neuf secteurs et la cabine visualisés dans le jeu en WebGL. La cabine a aussi été rendue en WebGPU logiciel. Les 91 parois attendues de l'architecture contrôlée sont rendues, sans mobilier manquant, et les neuf ensembles PBR (27 fichiers) sont chargés. Le drone passe la sélection de secteur, la télémétrie et l'affichage des collisions.
 - Sur profil iPhone 14 Pro émulé paysage : parcours de validation des 22 étapes, quatre portes, quatre archives secondaires, reprise après la fermeture du canal et ouverture de l'épilogue.
 - Avant/après du vrai jeu à caméra identique, épilogue inclus. Aucun appareil physique testé. Le contrôle de publication continue de bloquer la mise en production ; son fichier d'approbation n'est pas modifié.
+
+Refonte suivante : [l’épilogue Aube nouvelle](M20_AUBE_NOUVELLE_2026-12-03.md).
