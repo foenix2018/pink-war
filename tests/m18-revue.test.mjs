@@ -46,3 +46,14 @@ test('M18 material classification and trail mesh follow actual surface',()=>{
   assert.ok(n.every((s,i)=>s.y===L.groundSample(s.x,s.z)&&(!i||s.along>n[i-1].along)));
  }
 });
+
+test('both anchors are supported and clear of the straight control aisle',async()=>{
+ const {HELIX_ANCHORS}=await import('../dist/m18-anchor-bank.js');
+ const anchors=L.buildCollisions().filter(c=>c.kind==='ancrage HELIX');
+ assert.equal(anchors.length,2);
+ for(const p of HELIX_ANCHORS){
+  assert.ok(anchors.some(a=>a.x===p.x&&a.z===p.z&&a.height===5.8));
+  assert.equal(L.groundSample(p.x,p.z),12);
+  for(const z of [27,28,29,30,31,32])assert.ok(anchors.every(a=>Math.abs(a.x-55)>a.hx+.42));
+ }
+});
