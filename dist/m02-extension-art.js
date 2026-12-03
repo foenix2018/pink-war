@@ -23,7 +23,7 @@ import {createVesperProps} from './vesper-props.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createM01SupplyCache} from './supply-cache-details.js';
 import {createFreightTruck} from './freight-truck-detail.js';
-import { ROOMS, DOORS, INTERACTIONS, roomAt } from './m02-extension-layout.js';
+import { ROOMS, DOORS, INTERACTIONS, roomAt, MARKET_SKYLIGHT, marketRoofPanels } from './m02-extension-layout.js';
 import {finishM02Floors} from './m02-floor-finish.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 
@@ -289,13 +289,30 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       floorRect((r.id==='parvis'?M.forecourt:FLOOR[r.look]) || M.slab, r.x1, r.x2, r.z1, r.z2, r.look === 'street' ? .02 : .004);
       if (!roofed(r)) continue;
       if (r.look === 'market') {
-        // Covered market: a steel roof on trusses, a long skylight the HELIX scouts come through.
-        ceilRect(M.corrugated, r.x1, -11, r.z1, r.z2, r.ceiling); ceilRect(M.corrugated, -5, r.x2, r.z1, r.z2, r.ceiling);
-        ceilRect(M.corrugated, -11, -5, r.z1, 86, r.ceiling); ceilRect(M.corrugated, -11, -5, 94, r.z2, r.ceiling);
-        piece(M.glass, -8, r.ceiling, 90, 6, .02, 8); for (let z = 86; z <= 94; z += 2) piece(M.frame || M.steel, -8, r.ceiling - .05, z, 6.2, .08, .1);
-        for (let x = -28; x <= 10; x += 6) { piece(M.steel, x, r.ceiling - .6, 89, .18, .18, 18); piece(M.steel, x, r.ceiling - 1.2, 89, .1, .5, .1); }
-      } else ceilRect(r.look === 'dock' ? M.corrugated : r.look === 'lobby' || r.look === 'vault' ? M.helixWhite : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
-      floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+        // Metal sheets and roof slab share the same opening, including in compact mode.
+        for(const c of marketRoofPanels())ceilRect(M.corrugated,c.x1,c.x2,c.z1,c.z2,c.y);
+        for(const c of marketRoofPanels(.15))floorRect(M.concrete,c.x1,c.x2,c.z1,c.z2,c.y+.3);
+        const q=MARKET_SKYLIGHT,x=(q.x1+q.x2)*.5,z=(q.z1+q.z2)*.5,w=q.x2-q.x1,d=q.z2-q.z1,base=r.ceiling;
+        const frame=M.frame || M.steel;
+        for(const u of [q.x1,q.x2]){
+          piece(M.steel,u,base,z,.103,.30,d+.12);
+          piece(frame,u,base+.24,z,.19,.16,d+.23);
+        }
+        for(const v of [q.z1,q.z2]){
+          piece(M.steel,x,base,v,w,.30,.103);
+          piece(frame,x,base+.24,v,w+.23,.16,.19);
+        }
+        piece(M.glass,x,q.glassY,z,w-.058,q.glassThickness,d-.058);
+        for(let v=q.z1+2;v<q.z2;v+=2)piece(frame,x,q.glassY-.034,v,w,.11,.11);
+        piece(M.steel,x,q.glassY-.052,z,.11,.11,d);
+        for(let xx=-28;xx<=10;xx+=6){
+          piece(M.steel,xx,base-.6,89,.18,.18,18);
+          piece(M.steel,xx,base-1.2,89,.1,.5,.1);
+        }
+      } else {
+        ceilRect(r.look === 'dock' ? M.corrugated : r.look === 'lobby' || r.look === 'vault' ? M.helixWhite : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+        floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+      }
       for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
@@ -591,7 +608,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
 
   // ---------- Signs, posters, belongings ----------
   function buildSigns() {
-    sign(signTex(['MARCHÉ COUVERT DES ÉPARS', 'ENCLAVE · EAU · SOINS · ÉCOLE'], { bg: '#06161b', fg: '#5fe0f0', w: 1024, h: 192, border: '#5fe0f0' }), 0, 5.6, 79.8, Math.PI, 8, 1.5, { lit: true });
+    // Small enamel door plate and a separate hand-painted public-service sign.
+    sign(signTex(['MARCHÉ COUVERT', 'LES ÉPARS'], { bg: '#06161b', fg: '#5fe0f0', w: 512, h: 144, border: '#5fe0f0' }), 0, 4.65, 79.815, Math.PI, 2.85, .55);
+    sign(signTex(['EAU · SOINS · ÉCOLE', 'ACCUEIL DE L’ENCLAVE'], { bg:'#ded4b0', fg:'#264747', w:512, h:152 }), -4.31, 1.62, 79.815, Math.PI, 1.42, .37);
     sign(graffitiTex('ICI ON PARTAGE L’EAU', '#ffb35c'), -10, 2, 79.82, Math.PI, 3.6, 1.1, { see: true });
     sign(graffitiTex('07 · ON REVIENT', '#8fd0ff'), 8, 2.4, 80.18, 0, 3.4, 1.05, { see: true });
     sign(signTex(['DISPENSAIRE', 'SOINS GRATUITS · ENCLAVE'], { bg: '#e8fbf4', fg: '#127a5a', w: 512, h: 160 }), 11.8, 2.9, 86, -Math.PI / 2, 1.6, .5);
