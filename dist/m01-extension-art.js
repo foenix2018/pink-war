@@ -190,8 +190,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     rows.forEach((row, k) => { c.font = `${k ? 700 : 900} ${Math.round(H * (k ? .2 : .42) / Math.max(1, rows.length * .7))}px ${FONT}`; c.fillText(row, W / 2, H * (rows.length === 1 ? .52 : (k + .8) / (rows.length + .6)), W * .92); });
   });
-  function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false } = {}) {
-    const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, transparent: see, alphaTest: see ? .05 : 0 });
+  function sign(tex, x, y, z, yaw, w, h, { lit = false, see = false, backlight = 0 } = {}) {
+    const mat = lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 }) : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, ...(backlight ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: backlight } : {}), transparent: see, alphaTest: see ? .05 : 0 });
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow=!lit;
     // Shared instanced backing plates are recessed behind the sign face.
     // Translucent graffiti, lettering and holograms must stay flat.
@@ -228,7 +228,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   let shafts;
   const fixtures = [], power = { caserne: false };
   const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0, backup = 0 } = {}) => {
-    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
+    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: zone === 'guide' ? 0 : rng() * 100 }; fixtures.push(f); return f;
   };
   function placeFixtures() {
     for (let z = 47; z <= 71; z += 4) fixture('tube', -82, 2.95, z, { axis: 'z', flicker: z === 63 ? .5 : .05 });
@@ -241,6 +241,15 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       fixture('emergency',x,y,z,{zone:'battery',color:0xffdaaa,intensity:energy,range:8.6,axis:'z'});
       piece(M.dark,x,y,z,.15,.20,.41);
     }
+    // On the station’s backup circuit, indicator lamps mark the
+    // thresholds. Emissive lenses leave the direct-light pool untouched.
+    const guidancePositions=[['x',-84.08,1.98,43.76],['z',-80.24,2.1,49.70],['z',-80.24,2.1,59.70],['z',-80.24,2.1,69.70],['x',-84.08,1.98,73.75]];
+    for (const [axis,x,y,z] of guidancePositions) {
+      fixture('emergency',x,y,z,{zone:'guide',axis,color:0xffe6bc,intensity:0,range:0});
+      const alongZ=axis==='z';
+      piece(M.dark,x+(alongZ?.041:0),y,z+(alongZ?0:.041),alongZ?.13:.40,.22,alongZ?.40:.13);
+      piece(M.steel,x,y+.095,z,alongZ?.143:.44,.042,alongZ?.44:.143);
+    }
     // Archives: skylight shafts in the hall, a daylight slit in the gallery, the greenhouse is sunlit.
     for (const z of [-71, -77]) fixture('skylight', 6, 5.95, z, { zone: 'day', color: 0xfff1df, intensity: 34, range: 16 });
     for (const x of [-26, -16, -6]) fixture('slit', x, 3.3, -78, { zone: 'day', color: 0xfff1df, intensity: 16, range: 11 });
@@ -252,6 +261,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const fixtureLevel = (f, t) => {
     if (f.zone === 'day') return 1;
     if (f.zone === 'battery') return power.caserne ? .3 : 1;
+    if (f.zone === 'guide') return power.caserne ? .46 : .66;
     if (f.zone === 'camp') return .9 + .1 * Math.sin(t * 9 + f.phase);
     if (f.zone === 'lift') return liftLit ? 1 : 0;
     return power.caserne ? .85 : f.backup;
@@ -285,7 +295,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const { mesh, list } of fixtureMeshes) { list.forEach((f, i) => { tmp.copy(f.color).multiplyScalar(Math.max(.05, f.level)); mesh.setColorAt(i, tmp); }); mesh.instanceColor.needsUpdate = true; }
     const here = roomAt(eye.x, eye.z);
     // Outdoors the sun lights the scene: the pool only serves rooms (and the doorway the eye stands in).
-    const scored = here && roofed(ROOM[here]) || here === 'serre' ? fixtures.filter(f => f.level > .02 && (f.room === here || Math.hypot(f.x - eye.x, f.z - eye.z) < 10))
+    const scored = here && roofed(ROOM[here]) || here === 'serre' ? fixtures.filter(f => f.intensity > 0 && f.level > .02 && (f.room === here || Math.hypot(f.x - eye.x, f.z - eye.z) < 10))
       .map(f => ({ f, d: Math.hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) * (f.room === here ? 1 : 1.8) / Math.sqrt(f.intensity / 12) })).sort((a, b) => a.d - b.d).slice(0, POOL).map(s => s.f) : [];
     const wanted = new Set(scored);
     for (const slot of pool) { if (slot.fixture && !wanted.has(slot.fixture)) slot.level = Math.max(0, slot.level - dt * 10); else if (slot.fixture) slot.level = Math.min(1, slot.level + dt * 8); if (slot.level <= 0) slot.fixture = null; }
@@ -935,10 +945,11 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     sign(signTex(['AEGIS · STATION 07', 'QUARTIER DES SECOURS · VESPER'], { bg: '#e8e6df', fg: '#a3241c', w: 1024, h: 192, border: '#a3241c' }), -79.80, 5.25, 86, Math.PI / 2, 3.8, .67);
     sign(signTex('SORTIE DE SECOURS · NE PAS STATIONNER', { bg: '#a3241c', fg: '#fff', w: 1024, h: 96 }), -79.76, 4.72, 86, Math.PI / 2, 2.8, .24);
     sign(graffitiTex('07 · ON REVIENT', '#e8e2d0'), -79.83, 1.8, 62, Math.PI / 2, 3.4, 1.05, { see: true });
-    sign(signTex(['SALLE DE VEILLE', 'RADIO · CANAL 07'], { bg: '#0d3b5e', w: 512, h: 160 }), -84.17, 2.75, 58, Math.PI / 2, 1.5, .45, { lit: false });
-    sign(signTex('VESTIAIRES', { bg: '#0d3b5e', w: 512, h: 128 }), -84.17, 2.75, 68, Math.PI / 2, 1.3, .32);
-    sign(signTex(['LOCAL TECHNIQUE', 'GROUPE ÉLECTROGÈNE'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -84.17, 2.75, 48, Math.PI / 2, 1.5, .45);
-    sign(signTex('HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -82, 2.85, 73.83, Math.PI, 1.3, .32);
+    sign(signTex('ENTRÉE DE SERVICE', { bg: '#0d3b5e', w: 512, h: 128 }), -84.08, 1.67, 43.827, Math.PI, .92, .23, { backlight: .35 });
+    sign(signTex('01 · GROUPE', { bg: '#d8a91f', fg:'#16181a', w: 512, h: 128 }), -83.827, 1.66, 50.12, Math.PI/2, .88, .22, { backlight: .35 });
+    sign(signTex('02 · VEILLE', { bg: '#0d3b5e', w: 512, h: 128 }), -83.827, 1.28, 60.12, Math.PI/2, .88, .22, { backlight: .35 });
+    sign(signTex('03 · VESTIAIRES', { bg: '#0d3b5e', w: 512, h: 128 }), -83.827, 1.66, 70.12, Math.PI/2, .92, .23, { backlight: .35 });
+    sign(signTex('04 · HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -84.08, 1.66, 73.827, Math.PI, .88, .22, { backlight: .35 });
     sign(signTex(['RESPIRATEURS · CONTRÔLE AVANT DÉPART', 'PRESSION > 280 BAR'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -96.82, 2.4, 77.5, Math.PI / 2, 1.6, .5);
     sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.42, -67.76, 0, 4.4, .76);
     sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2189'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);

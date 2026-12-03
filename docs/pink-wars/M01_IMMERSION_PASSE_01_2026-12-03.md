@@ -19,3 +19,5 @@ Objectif de la passe : lire le quartier depuis les yeux du joueur, sans que la s
 Les rendus utilisent les matériaux déjà emballés avec le projet. Aucun nouvel actif externe ni nouveau téléchargement. Les contrôles automatisés de trajet et les vues en jeu ne sont pas un benchmark matériel. Les captures sont prises aux mêmes positions et angles ; le contrôle de production n’est pas modifié.
 
 Lot 2 : [hall des Archives végétales et lanterneaux](M01_HALL_ARCHIVES_LANTERNEAUX_2026-12-03.md).
+
+Lot 3 : [Caserne 07, seuils et balisage de secours](M01_CASERNE_SEUILS_2026-12-03.md).

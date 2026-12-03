@@ -7,7 +7,9 @@
       "evidence": [
         "docs/pink-wars/M01_IMMERSION_PASSE_01_2026-12-03.md",
         "docs/pink-wars/M01_HALL_ARCHIVES_LANTERNEAUX_2026-12-03.md",
-        "tests/m01-immersion.test.mjs"
+        "tests/m01-immersion.test.mjs",
+        "docs/pink-wars/M01_CASERNE_SEUILS_2026-12-03.md",
+        "tests/m01-relay-traversal.test.mjs"
       ],
       "reviewer": null
     },
