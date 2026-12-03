@@ -45,7 +45,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=m05-sols-20261202';
+import {createLigne9Art} from './ligne9-art.js?v=m05-crue-v1';
 import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 
@@ -489,7 +489,7 @@ function animation(t,frame){
   underground?.update(dt,{active:running,room,power:stats.power.station==='secours',pumps:mission.done.includes('pompes')?1:mission.hold?.name==='pompes'?.5:0,flooding:stats.flooding});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('Ligne 9 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player,{left:mission?.escape,total:ESCAPE_SECONDS});}catch(error){console.warn('Ligne 9 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);

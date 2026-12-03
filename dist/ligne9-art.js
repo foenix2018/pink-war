@@ -1,3 +1,4 @@
+import {createFloodSetpiece} from './m05-flood-setpiece.js';
 import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
 import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
@@ -233,7 +234,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // zone: 'station' (emergency regime after the switchboard), 'tunnel' (cut by ORDRE), 'battery' (always on,
   // weak), 'street', 'helix' (the anchor chamber has its own supply), 'spark' (live water), 'alarm' (escape).
   const fixtures = [], power = { station: 'off', tunnel: 'secours' };
-  let liveWater = true, flooding = false, floodStart = 0;
+  let liveWater = true, flooding = false, floodStart = 0, floodCuts=null, floodProgress=0;
+  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   const fixture = (kind, x, y, z, { zone = 'station', color = 0xfff1d8, intensity = 9, range = 15, len = 1.2, axis = 'x', flicker = 0, room = roomAt(x, z) } = {}) => {
     const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, room, level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
   };
@@ -602,7 +604,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         cylinder(M.rust,o.x,4.57,o.z,.09,.24,{segments:low?8:16});
         for(const side of [-1,1])piece(M.dark,o.x+side*.82,3.63,o.z,.12,.22,.16);
         const fanCap = new T.Group(); fanCap.position.set(o.x, 4.5, o.z); for (let k = 0; k < 6; k++) { const b = new T.Mesh(new T.BoxGeometry(1.4, .04, .16), M.steel); b.rotation.y = k / 6 * Math.PI; fanCap.add(b); } add(fanCap);
-        pumpRotors.push({ cap: fanCap, motor, speed: 0 }); sign(signTex('POMPE ' + (pumpRotors.length), { bg: '#1d2a22', fg: '#e5dfb4', w: 256, h: 96 }), o.x + 1.97, 2.2, o.z, Math.PI / 2, 1.4, .5);
+        const panel=new T.Group();panel.position.set(o.x+2.04,2.14,o.z+.54);panel.rotation.y=Math.PI/2;add(panel);
+        const plate=new T.Mesh(new T.BoxGeometry(.74,.37,.11),M.dark);panel.add(plate);
+        const rail=new T.Mesh(new T.BoxGeometry(.54,.054,.03),M.steel);rail.position.set(0,-.045,.066);panel.add(rail);
+        const indicator=new T.Mesh(new T.BoxGeometry(.21,.045,.02),new T.MeshBasicMaterial({color:0xbe7b5d,toneMapped:false}));
+        indicator.position.set(-.15,-.044,.092);panel.add(indicator);
+        pumpRotors.push({cap:fanCap,motor,indicator});
+        sign(signTex('P9 · GROUPE '+(pumpRotors.length),{bg:'#22312b',fg:'#e5dfb4',w:256,h:96}),o.x+2.108,2.228,o.z+.54,Math.PI/2,.61,.16);
         break;
       }
       case 'desk': box(M.steel, x1, x2, 0, h - .1, z1, z2); piece(M.dark, o.x, h - .1, o.z, w, .1, d); break;
@@ -739,13 +747,20 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       const r = ROOM[id], mat = worldFx.water({color:0x1b373d,shallowColor:0x668079,skyColor:0x6a888d,
         opacity:.88,flow:1.44,normalMap:waterNormal});
       const mesh = new T.Mesh(new T.PlaneGeometry(r.x2-r.x1,r.z2-r.z1,worldFx.native?Math.min(24,Math.ceil((r.x2-r.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((r.z2-r.z1)/2)):1), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((r.x1 + r.x2) / 2, -.05, (r.z1 + r.z2) / 2); mesh.visible = false; add(mesh);
-      floodPlanes.push(mesh);
+      mesh.userData.floodRoom=id;floodPlanes.push(mesh);
     }
   }
-  animated.push(t => {
-    const rise = flooding ? Math.min(.55, .02 + (t - floodStart) * .0035) : 0;
-    for (const p of floodPlanes) { p.visible = flooding; p.position.y = rise; }
-  });
+  function updateFlood(t,escape) {
+    if(!flooding)floodProgress=0;
+    else if(Number.isFinite(escape?.left)&&escape.total>0)floodProgress=Math.max(0,Math.min(1,1-escape.left/escape.total));
+    else if(!escape)floodProgress=Math.max(0,Math.min(1,(t-floodStart)/150));
+    floodCuts?.update(t,flooding,floodProgress,reducedMotion);
+    const phases=floodCuts?.stats().stages;
+    for(const p of floodPlanes){
+      const phase=phases?.[p.userData.floodRoom];
+      p.visible=!!phase?.visible;p.position.y=phase?.y??0;
+    }
+  }
 
   // ---------- Interaction devices and documents ----------
   const devices = new Map();
@@ -986,7 +1001,14 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const fanSpeed = power.tunnel === 'secours' || power.station === 'secours' ? 6 : .6;
     for (const f of fans) f.rotation.z += fanSpeed * dt;
     pumpsSpeed += (pumpsTarget - pumpsSpeed) * Math.min(1, dt * .25);
-    for (const p of pumpRotors) { p.cap.rotation.y += pumpsSpeed * 14 * dt; p.motor.position.x = p.motor.userData.x ??= p.motor.position.x; p.motor.position.x = p.motor.userData.x + Math.sin(t * 80) * .006 * pumpsSpeed; }
+    for(const p of pumpRotors){
+      if(!reducedMotion)p.cap.rotation.y+=pumpsSpeed*14*dt;
+      p.motor.position.x=p.motor.userData.x??=p.motor.position.x;
+      if(!reducedMotion)p.motor.position.x+=Math.sin(t*46)*.006*pumpsSpeed;
+      p.indicator.scale.x=.44+pumpsSpeed*1.83;
+      p.indicator.position.x=-.205+.09*pumpsSpeed;
+      p.indicator.material.color.setHex(pumpsSpeed>.56?0x7adac0:pumpsSpeed>.16?0xf9bd68:0xbe7b5d);
+    }
     if (racks.length && Math.floor(t * 4) % 3 === 0) for (const r of racks) { r.setColorAt(Math.floor(rng() * r.count), new T.Color(rng() < .8 ? 0x7fe7ff : 0xff3a4c)); r.instanceColor.needsUpdate = true; }
   }
 
@@ -998,18 +1020,18 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
-      buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); buildDevices(collisions); buildSigns();
+      buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
     },
-    update(t, dt, eye = camera, player = eye.position) {
+    update(t, dt, eye = camera, player = eye.position, escape) {
       const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
       horizon.setOutside(outside);depthPass.sky(scene,outside);
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
 
       updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updateDevices(t, dt);
-      updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);
+      updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);updateFlood(t,escape);
       for (const f of animated) f(t, dt, eye);
       let distance=Infinity,height=0;for(const v of waters.values()){const mesh=v.mesh;if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}}for(const mesh of floodPlanes)if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}worldFx.setReflectionHeight(height);
     },
@@ -1029,6 +1051,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }
