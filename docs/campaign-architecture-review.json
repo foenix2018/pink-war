@@ -67,7 +67,11 @@
     {
       "chapter": 6,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M06_FONDERIE_IMMERSION_01_2026-12-03.md",
+        "tests/m06-threshold-plates.test.mjs",
+        "tests/m06-roof-spans.test.mjs"
+      ],
       "reviewer": null
     },
     {

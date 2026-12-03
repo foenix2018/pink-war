@@ -21,6 +21,8 @@ import {createLevelNeons} from './level-neons.js';
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v4';
 import { createSignage } from './signage.js';
+import { M06_THRESHOLD_PLATES } from './m06-threshold-plates.js';
+import { m06RoofSpans, renderM06RoofTrim } from './m06-roof-spans.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
@@ -124,15 +126,18 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
-      if (a.id === 'cabine') continue; floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
-      if (a.roof) {
-        // Corrugated roof with a missing strip every 12 m: the low sun cuts through.
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 9), a.roof);
-        for (let z = a.z1 + 9; z < a.z2; z += 12) { piece(M.steel, (a.x1 + a.x2) / 2, a.roof - .3, z + 1.5, a.x2 - a.x1, .3, .25); if (!low) shaft((a.x1 + a.x2) / 2, a.roof, z + 1.5, a.x2 - a.x1); }
-        // Roof trusses.
-        for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.rust, x, a.roof - 1.2, (a.z1 + a.z2) / 2, .3, .3, a.z2 - a.z1);
+      if (a.id !== 'cabine') floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
+      for(const {from,to,slot} of m06RoofSpans(a)){
+        if(a.id==='cabine')box(M.corrugated,a.x1,a.x2,a.roof,a.roof+.08,from,to,{skip:[]});
+        else ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
+        if(slot&&a.id!=='cabine'){
+          const mid=(slot[0]+slot[1])/2;
+          if (!low) shaft((a.x1+a.x2)/2,a.roof,mid,a.x2-a.x1);
+        }
       }
+      if(a.roof&&a.id!=='cabine')for(let x=a.x1+6;x<a.x2;x+=12)piece(M.rust,x,a.roof-1.2,(a.z1+a.z2)/2,.3,.3,a.z2-a.z1);
     }
+    stats.roofTrim=renderM06RoofTrim({AREAS,M,low,piece,floorRect});
     // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
     for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}
     for(const x of [-26,35])for(let z=-13;z<62;z+=7){piece(M.grease,x,.012,z,1.6,.004,2.2);piece(M.plate,x,.017,z,1.45,.008,1.8);for(const q of [-1,1])piece(M.dark,x+q*.56,.027,z,.11,.01,1.5);}
@@ -486,21 +491,26 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Signage (rust, hazard yellow, ORDRE red) ----------
   const signs = createSignage(T, { root, low });
   function buildSigns() {
-    signs.mounted(['FONDERIE DE VESPER-NORD', 'PRODUCTION CONTINUE'], { color: '#ff8a2a', color2: '#ff3b4e', kanji: '鋳造', w: 12, h: 2.4, x: 0, y: 9.4, z: 66.34, yaw: 0 });
-    signs.advert('ordre', { w: 8, h: 3.2, x: 30, y: 9, z: 66.34, yaw: 0 });
-    signs.hazard('CHANTIER INTERDIT', { sub: 'AUCUN PERSONNEL HUMAIN', picto: 'eye', w: 1.6, h: .8, x: -30.25, y: 2, z: 80, yaw: -Math.PI / 2 });
-    signs.wayfinding('HALLE DE COULÉE', { sub: 'FOUR 1 · POCHES · MOULES', jp: '鋳造場', picto: 'bolt', arrow: 0, color: '#ff8a2a', w: 3.4, h: .8, x: -8, y: 7, z: 66.34, yaw: 0 });
-    signs.wayfinding('CHAÎNE LOURDE', { sub: 'ASSEMBLAGE · BRUTES', jp: '組立', picto: 'bolt', arrow: -Math.PI / 2, color: '#ffc23a', w: 3.4, h: .8, x: 39.75, y: 7, z: 36, yaw: -Math.PI / 2 });
-    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{color:'#ffb45e',color2:'#ff40b4',w:5.8,h:1.15,x:-12,y:8.2,z:8.95,yaw:0});
-    signs.hazard('CHENAL DE COULÉE',{sub:'NE PAS FRANCHIR',picto:'phase',w:1.4,h:.65,x:-11.0,y:1.07,z:18.6,yaw:Math.PI/2});
-    signs.mounted(['PONT ROULANT','CAPACITÉ 20 T'],{color:'#e5c291',color2:'#ff40b4',w:5.1,h:1.0,x:16,y:12.5,z:24.35,yaw:0});
-    signs.hazard('MÉTAL EN FUSION', { sub: 'DISTANCE 3 M', picto: 'phase', w: 1.6, h: .8, x: -18.25, y: 2.4, z: 18, yaw: -Math.PI / 2 });
-    signs.neon(['CŒUR · COORDINATION', 'UNITÉ N-08'], { color: '#ff3b4e', kanji: '心', w: 7, h: 1.6, x: 10, y: 7.6, z: -19.66, yaw: Math.PI });
-    signs.hazard('ACCÈS AU CŒUR', { sub: 'COORDINATION ACTIVE', picto: 'eye', w: 1.6, h: .8, x: 16, y: 2.4, z: -19.75, yaw: 0 });
-    signs.wayfinding('QUAI DE CHARGEMENT', { sub: 'EXPÉDITIONS · WAGONS', jp: '出荷', picto: 'bolt', arrow: Math.PI / 2, color: '#ffc23a', w: 3.4, h: .8, x: -59.75, y: 6, z: -60, yaw: Math.PI / 2 });
-    signs.blade('鋳造', { color: '#ff8a2a', sub: 'FONDERIE', x: -30.6, y: 8, z: 60, yaw: 0 });
-    signs.blade('組立', { color: '#ffc23a', sub: 'CHAÎNE', x: 40.6, y: 8, z: 50, yaw: 0 });
-    signs.advert('helix', { w: 6, h: 2.2, x: 95.7, y: 8, z: 20, yaw: -Math.PI / 2, holo: false });
+    for(const p of M06_THRESHOLD_PLATES){
+      signs.mounted([p.label,p.sub],{x:p.x,y:p.y,z:p.z,yaw:p.yaw,w:p.w,h:p.h,familySector:'VESPER NORD / ACCÈS'});
+    }
+    // Warning fixed against the east face of the steel fence beside its gap.
+    signs.hazard('CHANTIER INTERDIT', { sub: 'PERSONNEL AUTORISÉ', picto: 'eye', w: 1.25, h: .56, x: -29.91, y: 1.8, z: 79.5, yaw: Math.PI / 2 });
+    const signBack=new T.Mesh(new T.BoxGeometry(.045,.65,1.39),M.oxidised);
+    signBack.position.set(-29.97,1.8,79.5);add(signBack);
+    for(const y of [1.57,2.03]){
+      const bracket=new T.Mesh(new T.BoxGeometry(.105,.05,3.10),M.steel);
+      bracket.position.set(-30,y,79.5);add(bracket);
+    }
+    const mountBack=(sx,sy,sz,x,y,z,material=M.oxidised)=>{
+      const back=new T.Mesh(new T.BoxGeometry(sx,sy,sz),material);
+      back.position.set(x,y,z);add(back);
+    };
+    mountBack(2.42,.66,.28,-12,5.25,8.70);
+    signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{w:2.22,h:.55,x:-12,y:5.25,z:8.854,yaw:0,familySector:'VESPER NORD / FOUR'});
+    signs.hazard('MÉTAL EN FUSION',{sub:'CHENAL · NE PAS FRANCHIR',picto:'phase',w:1.55,h:.36,x:-12,y:.72,z:19.008,yaw:0});
+    signs.mounted(['PONT ROULANT','ACCÈS PAR LA RAMPE'],{w:1.84,h:.49,x:95.75,y:1.82,z:-8.5,yaw:-Math.PI/2,familySector:'CHAÎNE / PASSERELLE'});
+    signs.advert('helix',{w:3.3,h:1.21,x:95.775,y:7.8,z:20,yaw:-Math.PI/2,holo:false});
   }
 
   // ---------- Light pool ----------

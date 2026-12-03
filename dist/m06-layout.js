@@ -1,4 +1,5 @@
 import {rampCollision,slabCollision} from './world-collision.js';
+import {m06RoofSpans} from './m06-roof-spans.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
 // CHAPITRE 06 — « Le Cœur d’Acier » (bible « Les Héritiers du Silence », Acte II, chapitre 6). La fonderie
@@ -143,10 +144,8 @@ const physicalSurfaces=[
   if(f.ramp==='z')return rampCollision([x,f.from,f.id==='rampe-pont'?-12:f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
   return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
  }),
- ...AREAS.filter(a=>a.roof).flatMap(a=>Array.from({length:Math.ceil((a.z2-a.z1)/12)},(_,i)=>{
-  const z=a.z1+i*12,end=Math.min(a.z2,z+9);
-  return slabCollision((a.x1+a.x2)/2,(z+end)/2,a.roof+.08,(a.x2-a.x1)/2,(end-z)/2,.08,{kind:'toiture',surface:'metal'});
- })),
+ ...AREAS.flatMap(a=>m06RoofSpans(a).map(({from,to})=>
+  slabCollision((a.x1+a.x2)/2,(from+to)/2,a.roof+.08,(a.x2-a.x1)/2,(to-from)/2,.08,{kind:'toiture',surface:'metal'}))),
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
