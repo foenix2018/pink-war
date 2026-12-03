@@ -1,3 +1,4 @@
+import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const CIVIC_BLOCK=Object.freeze({x1:-76,x2:5,z1:63,z2:110,y:7.8});
@@ -5,11 +6,6 @@ const STORES=Object.freeze([
  {id:'alimentation',title:'ALIMENTATION',sub:'Distribution · 07 h / 20 h',x:-61.5,w:9.1,color:'#cfb080',mat:'ochre'},
  {id:'laverie',title:'LAVERIE',sub:'Quartier résidentiel 13',x:-48.2,w:8.4,color:'#a0c9bd',mat:'verde'},
  {id:'reparation',title:'ATELIER',sub:'Réparations et objets usuels',x:-33.2,w:10.4,color:'#c8c0aa',mat:'ochre'}
-]);
-const HOMES=Object.freeze([
- {x:-60.1,w:16.5,z:94.9,d:19.2,f:6,shift:0},
- {x:-34.5,w:19.2,z:94.1,d:19.4,f:5,shift:1},
- {x:-9.0,w:14.8,z:95.7,d:18.1,f:4,shift:2}
 ]);
 export const CIVIC_POSES=Object.freeze([
  {src:'M12_NEVE',x:-22.9,z:72.4,dx:.65,dz:0,yaw:1.55,task:'queue',color:0xb28466},
@@ -132,37 +128,7 @@ export function createCivicBlock(T,parent,{low=false}={}){
   p(M.strip,x,y+2.32,front-.32,w*.82,.05,.058);
  }
  function roundFace(){return cyl;}
- for(const home of HOMES){
-  const {x,w,z,d,f,shift}=home,h=3.0+f*2.97,face=z-d*.5;
-  p(M.cream,x,y+h*.5,z,w,h,d);
-  p(M.slate,x,y+1.48,face-.31,w+.62,.74,.91);
-  p(M.slate,x,y+h-.23,z,w+.47,.52,d+.52);
-  p(M.cement,x,y+h+.42,z,w*.54,.90,d*.45);
-  for(const side of [-1,1])for(let n=0;n<f;n++){
-   const Y=y+3.15+n*2.97;
-   const zs=side<0?face-.11:z+d*.5+.11;
-   p(M.slate,x,Y+.06,zs,w+.47,.37,.45);
-   p(M.cream,x,Y+.37,zs,w+.34,.14,.43);
-   const count=low?5:7;
-   for(let b=0;b<count;b++){
-    const px=x-w*.46+(b+.5)*w*.92/count,bay=w*.88/count;
-    p(M.dark,px,Y+1.53,zs,.88*bay,2.0,.151);
-    p((b+n+shift)%4===0?M.dimWin:M.warmWin,px,Y+1.54,zs+side*.086,.78*bay,1.83,.023);
-    p(M.rail,px,Y+1.55,zs+side*.11,.081,1.85,.047);
-    p(M.cream,px,Y+2.44,zs+side*.042,.94*bay,.15,.224);
-    if((n+b+shift)%3===1&&side<0){
-     p(M.slate,px,Y+.45,zs-.54,.88*bay,.25,1.23);
-     p(M.rail,px,Y+1.13,zs-1.083,.83*bay,.08,.088);
-     for(const u of [-.40,.38])p(M.dark,px+u*bay,Y+.82,zs-.97,.060,.63,.081);
-     p(b%2?M.greenCloth:M.redCloth,px+.14,Y+.94,zs-1.103,.61,.47,.025);
-    }
-   }
-  }
-  for(const s of [-1,1]){
-   p(M.slate,x+s*(w*.49),y+h*.55,face-.14,.46,h*.90,.44);
-   p(M.rail,x+s*(w*.42),y+h*.49,face-.20,.13,h*.87,.17,cyl);
-  }
- }
+ const residences=buildResidentialDistrict(T,world,M,p,q,y,{low});
  // The civil controls are only display signals; no simulated biometric processing or collection.
  const gx=-18.3,gz=72.85;
  p(M.slate,gx,y+.17,gz,3.65,.34,4.35);
@@ -251,6 +217,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    }
   }
  }
- return{ready,update,stats:()=>({homes:HOMES.length,stores:STORES.length,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
-   dispose(){disposed=true;group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+ return{ready,update,stats:()=>({homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
+   dispose(){disposed=true;residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

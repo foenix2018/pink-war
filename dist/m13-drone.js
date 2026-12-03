@@ -1,5 +1,5 @@
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=4.3';
+import {createM13Art} from './m13-art.js?v=m13-residences-v1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}

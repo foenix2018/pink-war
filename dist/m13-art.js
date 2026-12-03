@@ -1,4 +1,4 @@
-import {createCivicBlock} from './m13-civic-block.js';
+import {createCivicBlock} from './m13-civic-block.js?v=m13-residences-v1';
 import {MASSIF_SKY,massifRidgeGeometry,paintMassifDepth} from './m13-massif-depth.js';
 import {roomThreshold,annexFascia,labCeilingFixtures} from './m13-mounted-signs.js';
 import {renderContainment} from './m13-containment.js';
