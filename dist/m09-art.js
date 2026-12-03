@@ -1,3 +1,4 @@
+import {GARDEN_PHOTO_SKY,createHangingGardens} from './m09-garden-depth.js';
 import {GARDEN_FLOOR_REPORT,splitGardenDeck} from './m09-floor-finishes.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -37,7 +38,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
  const clock=T.TSL.uniform(0),materials=new Map(),devices=new Map(),portals=[],falls=[],waters=[],mist=[],beams=[];
  const ownedGeometry=new Set(),textures=new Set(),finePlants=[];
- let compiled=null,downloadBytes=0,janus=true,disposed=false,skyMap,equipment,geometrySectors=0;
+ let compiled=null,downloadBytes=0,janus=true,disposed=false,skyMap,photoSky=false,equipment,hanging,geometrySectors=0;
  const floorTriangles={};
  const meeting={stage:STAGE_INDEX.meeting,x:2.5,y:34,z:-22};
  const partner=reunion?createHeroPartnerActor(T,scene,{characterId,low,meeting}):null;
@@ -49,10 +50,11 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const radiance=createWorldRadiance(T,{cool:0xa7aed9,warm:0xfbc2aa,low});
  scene.background=new T.Color(0x716078);scene.fog=new T.FogExp2(0x82768e,.00115);
  scene.environment=radiance;scene.environmentIntensity=.8;
- const skyReady=loader.loadAsync(new URL('jardins-crepuscule.webp',base).href).then(texture=>{
+ const skyReady=loader.loadAsync(new URL(GARDEN_PHOTO_SKY,import.meta.url).href)
+ .then(texture=>{photoSky=true;return texture;},()=>loader.loadAsync(new URL('jardins-crepuscule.webp',base).href)).then(texture=>{
   if(disposed){texture.dispose();return;}
   skyMap=texture;skyMap.colorSpace=T.SRGBColorSpace;skyMap.mapping=T.EquirectangularReflectionMapping;
-  scene.background=skyMap;scene.backgroundRotation.y=-.66;
+  scene.background=skyMap;scene.backgroundRotation.y=photoSky?1.12:-.66;
  }).catch(error=>console.warn('M09 / ciel crépusculaire',error));
  const coreLight=new T.PointLight(0xff4598,1900,67,2);coreLight.position.set(-8,59,-102);root.add(coreLight);
  if(!low){const light=new T.PointLight(0x5de7f1,700,55,2);light.position.set(92,52,-50);root.add(light);}
@@ -173,6 +175,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    if(Kind===T.MeshStandardNodeMaterial){const {positionLocal,vec3,sin}=T.TSL;material.positionNode=positionLocal.add(vec3(sin(positionLocal.z.mul(.7).add(clock)).mul(.045),0,sin(positionLocal.x.mul(.5).add(clock.mul(.7))).mul(.035)));}
    materials.set(name,material);
   }));
+  hanging=createHangingGardens(T,root,materials,{low});
   const steel=materials.get('steel');
   fittings.paint.map=steel.map;fittings.paint.roughnessMap=steel.roughnessMap;fittings.paint.normalMap=steel.normalMap;fittings.paint.normalScale.set(.27,.27);fittings.paint.needsUpdate=true;
   const meeting=DATA.platforms.find(p=>p.id==='meeting'),extraction=DATA.platforms.find(p=>p.id==='extraction');
@@ -227,11 +230,11 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   for(let i=portals.length-1;i>=0;i--){const p=portals[i];p.age+=dt;const closingAge=p.age>p.charge+p.hold?p.age-p.charge-p.hold:null;if(closingAge!==null&&!p.closing){p.closing=true;onPortalClose(p.fx.group.position);}p.fx.update(t,{age:p.age,closingAge});if(eye?.position)p.fx.group.lookAt(eye.position.x,p.fx.group.position.y,eye.position.z);if(closingAge>=PORTAL_CLOSE_SECONDS&&closingAge!==null){p.fx.dispose();portals.splice(i,1);}}
  }
  return{root,sun,ready,partner,build(){},update,openPortal,setDoor(id,open){if(id==='access')gateTarget=open?1:0;},setLine(on){janus=on;equipment?.setPowered(on);displays.setState(janus,devices.get('control').done);},adapt(){},markDone(id,done=true){const d=devices.get(id);if(d)d.done=done;if(id==='control')displays.setState(janus,done);},setAvailable(ids){const set=new Set(ids);for(const [id,d]of devices)d.available=set.has(id);},
-  stats:()=>({skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,equipment:equipment?.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved}),
+  stats:()=>({skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved}),
   dispose(){
    if(disposed)return;disposed=true;root.removeFromParent();
    for(const p of gateSigns)p.userData.dispose?.();
-   for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();fittings.dispose();services.dispose();displays.dispose();equipment?.dispose();altitude.dispose();partner?.dispose();
+   for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();fittings.dispose();services.dispose();displays.dispose();equipment?.dispose();hanging?.dispose();altitude.dispose();partner?.dispose();
    for(const p of portals)p.fx.dispose();
    for(const g of ownedGeometry)g.dispose();
    for(const m of materials.values())m.dispose();
