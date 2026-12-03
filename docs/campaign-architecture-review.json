@@ -172,7 +172,10 @@
     {
       "chapter": 17,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M17_SOULEVEMENT_PLAQUES_ET_DRAINAGE_2026-12-03.md",
+        "tests/m17-city-fixtures.test.mjs"
+      ],
       "reviewer": null
     },
     {

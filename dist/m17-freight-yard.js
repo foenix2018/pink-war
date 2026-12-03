@@ -92,8 +92,14 @@ export function renderFreight(T,kit){
    inst('cyl','freightGlass',x+u,y+3.00,side+q*.108,.17,.036,.17,Math.PI/2);
   }
  }
- sign('VESPER / FRET 07',x-4.28,y+2.36,z+1.69,3.0,.51,'#f1d49a',{sub:'LIGNE DE SERVICE / WAGON IMMOBILISÉ'});
- sign('QUAI DE FRET',x,y+5.25,z+2.6,6.17,.81,'#f6cf8e',{sub:'GARE VESPER / CHARGEMENT 07'});
+ box(x-4.28,y+2.36,z+1.62,2.65,.56,.11,'freightIron');
+ sign('VESPER / FRET 07',x-4.28,y+2.36,z+1.713,2.38,.42,'#f1d49a',{sub:'WAGON IMMOBILISÉ',family:'industrial',mounted:true});
+ box(x,y+5.25,z+2.45,4.85,.78,.28,'freightIron');
+ for(const q of [-1,1]){
+  box(x+q*1.93,y+6.07,z+2.45,.16,1.68,.22,'steel');
+  box(x+q*1.93,y+6.91,z+2.28,.34,.23,.65,'steel');
+  sign('QUAI DE FRET',x,y+5.25,z+2.45+q*.178,4.54,.59,'#f6cf8e',{yaw:q===1?0:Math.PI,sub:'GARE VESPER / CHARGEMENT 07',family:'industrial',mounted:true});
+ }
  for(const q of [-1,1]){
   box(x+q*4.9,y+5.08,z+2.4,2.9,.18,.32,'freightIron');
   beam([x+q*4.9-1.28,y+4.95,z+2.4],[x+q*4.9+1.28,y+4.95,z+2.4],.072,'warm','cyl');
