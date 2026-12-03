@@ -1,3 +1,5 @@
+import {RESONANCE_BAYS,bayPoint,bayCollisionSpec} from '../dist/m12-resonance-bays.js';
+import {SOURCES,mix} from '../dist/m12-acoustics.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from '../dist/m12-floor-spec.js';
 import {walkingSurface} from '../dist/surface-steps.js';
@@ -46,4 +48,31 @@ test('M12 is walkable from refuge to evacuation with the same ArenaGame movement
   }
   assert.ok(reached,'waypoint '+[x,y,z].join(','));
  }
+});
+
+test('resonance wings have accessible doors, real furniture collision and an intact central approach',()=>{
+ assert.deepEqual(RESONANCE_BAYS.map(b=>b.id),['triage','optique']);
+ for(const bay of RESONANCE_BAYS){
+  for(const body of bayCollisionSpec(bay)){
+   const [x,y,z]=bayPoint(bay,body.u,body.bottom,body.v);
+   assert.equal(t.height(x,z,0,16.2),16,body.id+' supported');
+   if(body.bottom===0)assert.ok(blocked(x,y,z),body.id+' solid');
+   else assert.equal(blocked(x,16,z),false,body.id+' leaves standing clearance');
+  }
+  for(const v of [3.3,2.4,1.8,1.2,.7]){
+   const [x,y,z]=bayPoint(bay,0,0,v);
+   assert.equal(blocked(x,y,z),false,bay.id+' front door');
+  }
+ }
+ for(let z=-49;z<=-40;z+=.15)for(const x of [4.4,4.7,5,5.3,5.6])assert.equal(blocked(x,16,z),false);
+});
+test('recorded dome machinery has local, stage-aware sources',()=>{
+ const triage=SOURCES.find(s=>s.id==='resonance-triage'),optics=SOURCES.find(s=>s.id==='resonance-optique');
+ assert.equal(triage.kind,'vent');assert.equal(optics.kind,'generator');
+ assert.deepEqual(optics.on,['noyau']);
+ const sourceAt=(s,done=[])=>mix({x:s.x,z:s.z,elevation:16},0,{done}).sources.find(v=>v.id===s.id);
+ assert.ok(sourceAt(triage).level>0);
+ assert.equal(sourceAt(optics),undefined);
+ assert.ok(sourceAt(optics,['noyau']).level>0);
+ assert.equal(sourceAt({...optics,z:optics.z+17},['noyau']),undefined);
 });

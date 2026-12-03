@@ -1,3 +1,4 @@
+import {renderResonanceBays} from './m12-resonance-bays.js';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -190,7 +191,15 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const dp=(i,j)=>{let a=i/segments*Math.PI*2,b=j/rings*Math.PI*.435;return[cx+R*Math.sin(b)*Math.cos(a),y0+R*Math.cos(b),cz+R*Math.sin(b)*Math.sin(a)];};
  for(let j=1;j<=rings;j++)for(let i=0;i<segments;i++){beam(dp(i,j),dp(i+1,j),.07,'steel');beam(dp(i,j),dp(i,j-1),.07,'steel');if((i+j)%2===0)beam(dp(i,j),dp(i+1,j-1),.055,'steel');}
  for(let i=0;i<segments;i++){let p=dp(i,rings);if(!nearRoute(p[0],p[2],y0,4.5))beam([p[0],p[1],p[2]],[p[0],y0+.05,p[2]],.12,'steel');if(i%4===0&&!nearRoute(p[0],p[2],y0,4.5))box(p[0],y0+.4,p[2],.35,.8,.35,'blue');}
- for(let j=0;j<segments;j++){const a=j/segments*2*Math.PI,b=(j+1)/segments*2*Math.PI;if(!nearRoute(cx+16.7*Math.cos((a+b)/2),cz+16.7*Math.sin((a+b)/2),y0,4.8))beam([cx+16.7*Math.cos(a),y0+.22,cz+16.7*Math.sin(a)],[cx+16.7*Math.cos(b),y0+.22,cz+16.7*Math.sin(b)],.28,'steel');if(j%4===0){const x=cx+15.9*Math.cos(a),z=cz+15.9*Math.sin(a);if(!nearRoute(x,z,y0,4.5)){box(x,y0+.35,z,.65,.7,.65,'dark');box(x,y0+.73,z,.28,.08,.28,'blue');}}}sign('AEGIS · RÉSONANCE',5,23,-27,12,2.1);cyl(5,16.015,-44,6,.03,'dark');
+ for(let j=0;j<segments;j++){const a=j/segments*2*Math.PI,b=(j+1)/segments*2*Math.PI;if(!nearRoute(cx+16.7*Math.cos((a+b)/2),cz+16.7*Math.sin((a+b)/2),y0,4.8))beam([cx+16.7*Math.cos(a),y0+.22,cz+16.7*Math.sin(a)],[cx+16.7*Math.cos(b),y0+.22,cz+16.7*Math.sin(b)],.28,'steel');if(j%4===0){const x=cx+15.9*Math.cos(a),z=cz+15.9*Math.sin(a);if(!nearRoute(x,z,y0,4.5)){box(x,y0+.35,z,.65,.7,.65,'dark');box(x,y0+.73,z,.28,.08,.28,'blue');}}}const signZ=-31.6,signY=22.6;
+ box(5,signY,signZ,9.12,1.58,.20,'dark');
+ for(const s of [-1,1]){
+  const x=cx+s*3.7,canopyY=y0+Math.sqrt(R*R-(x-cx)**2-(signZ-cz)**2);
+  beam([x,signY+.71,signZ],[x,canopyY,signZ],.08,'steel','cyl');
+  const face=sign('AEGIS · RÉSONANCE',cx,signY,signZ+s*.107,8.94,1.45,'#9bdefb',{yaw:s===1?0:Math.PI,sub:'06 · DÔME DE RÉSONANCE'});
+  face.material.side=T.FrontSide;
+ }
+ cyl(5,16.015,-44,6,.03,'dark');
  // Four short, anchored optical heads replace the luminous floor rings.
  const domeLensMat=new T.MeshBasicMaterial({color:0x416579,toneMapped:false});
  const domeLenses=new T.InstancedMesh(new T.CylinderGeometry(.119,.119,.052,compact?8:12),domeLensMat,L.DOME_EMITTERS.length);
@@ -205,7 +214,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const a of [0,Math.PI*.666,Math.PI*1.333])cyl(x+Math.cos(a)*.32,16.15,z+Math.sin(a)*.32,.031,.044,'gold');
  }
  domeLenses.instanceMatrix.needsUpdate=true;domeLenses.computeBoundingSphere();
- for(const x of [-5,15]){equipment(x,-49,16);light(x,19,-49,0x4cb8ff,22,13);}
+ const resonanceBays=renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light,compact});
  orbA=mesh(new T.SphereGeometry(.43,20,12),mats.pink.clone(),3.8,18.4,-44);orbB=mesh(new T.SphereGeometry(.43,20,12),mats.blue.clone(),6.2,18.4,-44);orbA.visible=orbB.visible=false;
  shieldDome=mesh(new T.SphereGeometry(6,28,14,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0x88bfff,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false,toneMapped:false}),5,16,-44);shieldDome.visible=false;
  // Three civilians are visible during the resonance/evacuation. Stylised models, not combat agents.
@@ -243,12 +252,12 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:4,z:75}});
  const ready=Promise.all([partner.ready,...scanReadiness]).then(()=>({batchCount,total}));
  let resonance=false;function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.station.setState(val,p.active);}if(gens.has(id))gens.get(id).material.color.setHex(val?0x50cfff:0x214b60);if(id==='relais'&&radio)radio.material.color.setHex(val?0x252b38:0xff278c);}
- function setResonance(active){resonance=!!active;shieldDome.visible=orbA.visible=orbB.visible=resonance;
+ function setResonance(active){resonance=!!active;resonanceBays.setActive(resonance);shieldDome.visible=orbA.visible=orbB.visible=resonance;
   domeLensMat.color.setHex(resonance?0x9bdcff:0x416579);projectionLight.intensity=resonance?32:0;
  }
  return {root,sun,ready,partner,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance,setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){wt.offset.y=-t*.55;updateLights(t,player);for(const f of foam){let q=(Math.sin(t*1.4+f.phase)+1)*.5;f.o.position.y=-24+q*1.8;f.o.material.opacity=.25+q*.23;f.o.scale.set(f.w*(.7+q*.3),2.3+q*1.6,1);}for(let i=0;i<beacons.length;i++)beacons[i].visible=Math.sin(t*4+i*.5)>.05;for(let i=0;i<fires.length;i++){const f=fires[i];f.l.intensity=42+Math.sin(t*13+i)*16;f.group.children.forEach((o,j)=>{o.scale.y=.8+.3*Math.sin(t*9+j*1.9);o.rotation.z=.12*Math.sin(t*6+j);});f.smoke.forEach((o,j)=>{let q=(t*.8+j*.8)%7;o.position.set(f.x+q*.22,f.y+2+q,f.z+q*.14);o.scale.set(3+q*.7,3+q*.7,1);o.material.opacity=.5*(1-q/7);});}
  if(resonance){let active=L.INTERACTIONS.find(i=>markers.get(i.id)?.active),x=active?.id==='assaut'&&player?player.x:5,z=active?.id==='assaut'&&player?player.z:-44,y=active?.id==='assaut'&&player?player.elevation:16;shieldDome.position.set(x,y,z);shieldDome.material.opacity=.12+.05*Math.sin(t*3);orbA.position.set(x+Math.cos(t*1.8)*1.6,y+2.25,z+Math.sin(t*1.8)*1.6);orbB.position.set(x-Math.cos(t*1.8)*1.6,y+2.25,z-Math.sin(t*1.8)*1.6);civil.forEach((o,i)=>o.position.set(x-1.8+i*1.5,y,z-2.5));}
  if(rain&&player){for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);tmp.scale.set(1,1,1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
  partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({revision:'m12-art-v3',batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:gens.size,waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance}),dispose(){partner.dispose();root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ },stats:()=>({revision:'m12-art-v4',resonanceBays:resonanceBays.count,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:gens.size,waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance}),dispose(){partner.dispose();root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }

@@ -17,3 +17,5 @@ Le vrai jeu, sous profil iPhone 14 Pro émulé en paysage, a passé le glissemen
 Les grands aplats rectangulaires brillants sur le chemin sont remplacés par des flaques irrégulières, à plat, regroupées dans une seule géométrie. Le relais est l’angle de contrôle apparié. Les dix secteurs ont été revus dans le jeu WebGL, en complément des comparatifs du noyau, du dôme, du refuge et du nouveau poste de maintenance. Le décor réel a également été rendu en WebGPU logiciel, avec la résonance active, six familles de sol, seize cartes et aucune erreur de chargement ou JavaScript. Cette dernière preuve est un rendu du décor, pas un test FPS complet sur iPhone. Les contrôles physiques et la validation de production restent ouverts.
 
 Vérification complémentaire : le vrai jeu a également terminé les douze étapes du scénario contrôlé en WebGPU logiciel, après gestion des renforts, sans erreur JavaScript.
+
+Refonte structurelle suivante : [Triage et optique sous le Dôme de Résonance](M12_DOME_RESONANCE_RESTRUCTURATION_2026-12-03.md).
