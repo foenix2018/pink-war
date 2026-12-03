@@ -1,3 +1,4 @@
+import {createM04StationDepth} from './m04-station-depth.js';
 import {M04_BASE_PANELS,finishM04Floors} from './m04-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -59,6 +60,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   const sky = new T.HemisphereLight(0x7479c4, 0x262030, 1.65); scene.add(sky);
   const moon = new T.DirectionalLight(0xb4bfe6, 1.5); moon.position.set(40, 70, 50); scene.add(moon);
   stats.horizon=createChapterHorizon(T,scene,{chapter:4,low,webgpu}).stats();
+  const stationDepth=createM04StationDepth(T,scene);
 
   // ---------- Materials ----------
   const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
@@ -409,7 +411,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },
@@ -425,6 +427,6 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     breach(v) { breach.target = Math.max(0, Math.min(1, v)); },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; if (id.startsWith('stab-')) { if (isDone) done.add(id); else done.delete(id); } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, cc0:cc0?.stats, station: station.stats, photo:photo.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), portals: portals.length, breach: +breach.level.toFixed(2), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, stationDepth:stationDepth.stats(), cc0:cc0?.stats, station: station.stats, photo:photo.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), portals: portals.length, breach: +breach.level.toFixed(2), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

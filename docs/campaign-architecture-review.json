@@ -55,7 +55,9 @@
         "docs/pink-wars/M04_JANUS_LIRE_LES_SEUILS_2026-12-03.md",
         "tests/m04-sign-plates.test.mjs",
         "docs/pink-wars/M04_JANUS_VERRIERES_2026-12-03.md",
-        "tests/m04-hangar-roof.test.mjs"
+        "tests/m04-hangar-roof.test.mjs",
+        "tests/m04-station-depth.test.mjs",
+        "docs/pink-wars/M04_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
       ],
       "reviewer": null
     },
