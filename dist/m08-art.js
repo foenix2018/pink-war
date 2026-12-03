@@ -21,6 +21,8 @@ import {createLevelNeons} from './level-neons.js';
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
 import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces } from './m08-layout.js?v=m08-sols-v1';
 import { createSignage } from './signage.js';
+import {M08_ROUTE_PLATES,JANUS_FACADE_PLATE,M08_LIFT_WAYFINDING,m08ReaderArrow} from './m08-route-plates.js';
+import {janusRoofBands,renderJanusOverhead,renderJanusWallLiners} from './m08-joint-roofs.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadBlenderModels } from './blender-models.js';
@@ -124,12 +126,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       floorRect(M[finish.material],a.x1,a.x2,a.z1,a.z2,.006);
       const joint=finish.surface==='metal'?M.deckJoint:M.grout;
       for(const [x1,x2,z1,z2] of floorSeams(a,finish))floorRect(joint,x1,x2,z1,z2,.0075);
-      if (a.roof) {
-        for (let z = a.z1; z < a.z2; z += 12) ceilRect(M.corrugated, a.x1, a.x2, z, Math.min(a.z2, z + 10), a.roof);
-        for (let x = a.x1 + 6; x < a.x2; x += 12) piece(M.dark, x, a.roof - 1, (a.z1 + a.z2) / 2, .35, .35, a.z2 - a.z1);
-        for (let z = a.z1 + 6; z < a.z2; z += 12) piece(M.ledMagenta, (a.x1 + a.x2) / 2, a.roof - .25, z, a.x2 - a.x1 - 2, .05, .08);
-      }
+      for(const {from,to} of janusRoofBands(a))ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
     }
+    stats.overhead=renderJanusOverhead({AREAS,CHAMBER,LIFT,M,piece,low});
+    stats.wallLiners=renderJanusWallLiners({M,piece,low});
     // Irregular rain pooling, paint at the dock and a flush service drain at the core.
     const openAreas=AREAS.filter(a=>!a.roof),puddlesPerArea=low?6:14;
     const water=rainWater.water({puddle:true,color:0x131325,skyColor:0x8984b0,flow:.4,opacity:.56});
@@ -692,22 +692,19 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Signage (JANUS magenta, HELIX cyan, AEGIS) ----------
   const signs = createSignage(T, { root, low });
   function buildSigns() {
-    signs.mounted(['JANUS', 'PROGRAMME INDUSTRIEL HELIX'], { color: '#ff4fb4', color2: '#ff9ad8', kanji: 'ヤヌス', w: 16, h: 4, x: 62, y: 14, z: 45.4, yaw: 0 });
-    signs.mounted(['CENTRE D’INTERCONNEXION', 'CŒUR RÉSEAU HELIX / JANUS'], { color: '#6fd8ff', color2: '#ff4fb4', kanji: '接続', w: 9, h: 2, x: 20, y: 9, z: 30.4, yaw: 0 });
-    signs.mounted(['HELIX', 'ARCHIVES INDUSTRIELLES'], { color: '#6fd8ff', color2: '#ffffff', kanji: '記録', w: 8, h: 2, x: -70, y: 6.2, z: -39.6, yaw: 0 });
-    signs.mounted(['AEGIS'], { color: '#9fd8ff', color2: '#ff4fb4', kanji: '盾', w: 5, h: 1.6, x: 88, y: 10, z: -97.6, yaw: 0 });
-    signs.neon(['SALLE DE SÉCURITÉ', 'SURVEILLANCE ACTIVE'], { color: '#ff3b4e', kanji: '警備', w: 6, h: 1.6, x: -45.3, y: 6, z: -10, yaw: Math.PI / 2 });
-    signs.advert('helix', { w: 6, h: 2.6, x: 75.6, y: 7, z: -10, yaw: -Math.PI / 2, holo: false });
-    signs.advert('ordre', { w: 8, h: 3.2, x: -20, y: 7.5, z: 70.3, yaw: 0 });
-    signs.wayfinding('QUAI DE LIVRAISON', { sub: 'CONTRÔLE DES BADGES', jp: '搬入', picto: 'bolt', arrow: Math.PI / 2, color: '#ffc890', w: 3.4, h: .8, x: -5.3, y: 5, z: 83, yaw: -Math.PI / 2 });
-    signs.wayfinding('ATELIERS JANUS', { sub: 'ASSEMBLAGE · MAINTENANCE', jp: '工房', picto: 'bolt', arrow: 0, color: '#ffc23a', w: 3.4, h: .8, x: -5.3, y: 6, z: 60, yaw: Math.PI / 2 });
-    signs.wayfinding('ASCENSEUR DE SERVICE', { sub: 'SORTIE DU COMPLEXE', jp: '昇降機', picto: 'arrow', arrow: Math.PI, color: '#ff8ad0', w: 3.4, h: .8, x: 76.3, y: 5, z: -30, yaw: Math.PI / 2 });
-    signs.hazard('ZONE CONTRÔLÉE', { sub: 'BADGE OBLIGATOIRE', picto: 'eye', w: 1.6, h: .8, x: 12, y: 2.6, z: 66.1, yaw: 0 });
+    signs.mounted(['JANUS','PROGRAMME INDUSTRIEL HELIX'],{...JANUS_FACADE_PLATE,kanji:'ヤヌス',familySector:'HELIX / PRODUCTION'});
+    for(const p of M08_ROUTE_PLATES)
+      signs.mounted([p.label,p.sub],{x:p.x,y:p.y,z:p.z,yaw:p.yaw,w:p.w,h:p.h,familySector:'JANUS / ACCÈS'});
+    const liftWay=M08_LIFT_WAYFINDING;
+    signs.mounted(['ASCENSEUR DE SERVICE','EXFILTRATION '+m08ReaderArrow(liftWay)],{...liftWay,familySector:'JANUS / SORTIE'});
+    signs.advert('helix',{w:2.65,h:.92,x:76.05,y:5.69,z:-11.25,yaw:Math.PI/2,holo:false});
+    signs.advert('ordre',{w:2.92,h:1.13,x:-23,y:3.18,z:70.286,yaw:0,holo:false});
+    signs.hazard('ZONE CONTRÔLÉE',{sub:'BADGE OBLIGATOIRE',picto:'eye',w:1.48,h:.34,x:12,y:2.55,z:66.072,yaw:0});
     signs.mounted(['CONTRÔLE JANUS','BADGES · MANIFESTE'], {color:'#ffc890',color2:'#f3f5f9',w:2.55,h:.37,x:12,y:2.60,z:61.96,yaw:Math.PI});
     for(const [i,x] of [30-60*2/7,30-60/7,30,30+60/7,30+60*2/7].entries()){
       signs.mounted(['QUAI '+String(i+2).padStart(2,'0')], {color:'#ffc890',w:1.55,h:.26,x,y:5.27,z:94.71,yaw:Math.PI});
     }
-    signs.hazard('HAUTE TENSION', { sub: 'NŒUD JANUS', picto: 'bolt', w: 1.6, h: .8, x: 20, y: 2.4, z: 9.2, yaw: 0 });
+    signs.hazard('HAUTE TENSION',{sub:'NŒUD JANUS',picto:'bolt',w:1.24,h:.52,x:44.714,y:1.75,z:9.2,yaw:-Math.PI/2});
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
     signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
     signs.mounted(['SERVICE','ASCENSEUR D’EXFILTRATION'], {color:'#ffc890',color2:'#e5e9f2',w:2.55,h:.29,x:LIFT.x,y:4.37,z:LIFT.z-LIFT.hz-.54,yaw:Math.PI});

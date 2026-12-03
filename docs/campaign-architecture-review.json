@@ -88,7 +88,11 @@
     {
       "chapter": 8,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M08_JANUS_LINTEAUX_TOITURES_2026-12-03.md",
+        "tests/m08-route-plates.test.mjs",
+        "tests/m08-joint-roofs.test.mjs"
+      ],
       "reviewer": null
     },
     {

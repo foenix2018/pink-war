@@ -1,4 +1,5 @@
 import {rampCollision,slabCollision} from './world-collision.js';
+import {janusRoofBands} from './m08-joint-roofs.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import { chapterCovers } from './fps-level-layout.js';
 // CHAPITRE 08 — « Les ordres de JANUS » (bible, Acte II, chapitre 8). Le complexe industriel JANUS / HELIX de Vesper,
@@ -166,10 +167,8 @@ const physicalSurfaces=[
   if(f.ramp==='z')return rampCollision([x,f.from,f.start??f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
   return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
  }),
- ...AREAS.filter(a=>a.roof).flatMap(a=>Array.from({length:Math.ceil((a.z2-a.z1)/12)},(_,i)=>{
-  const z=a.z1+i*12,end=Math.min(a.z2,z+10);
-  return slabCollision((a.x1+a.x2)/2,(z+end)/2,a.roof+.08,(a.x2-a.x1)/2,(end-z)/2,.08,{kind:'toiture',surface:'metal'});
- })),
+ ...AREAS.flatMap(a=>janusRoofBands(a).map(({from,to})=>
+  slabCollision((a.x1+a.x2)/2,(from+to)/2,a.roof+.08,(a.x2-a.x1)/2,(to-from)/2,.08,{kind:'toiture',surface:'metal'}))),
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
@@ -242,6 +241,25 @@ export const STAGES = Object.freeze([
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
 
+// Reserve the whole gallery approach against optional archive furniture.
+// This envelope is mapper-only; it is not passed to the game as a collider.
+export const JANUS_GALLERY_APPROACH=Object.freeze({x:-42,z:-48,hx:10,hz:2.55,y:0,height:3.3});
 let midSpacesCache=null;
-export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:8,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ateliers","bench","JANUS / INSTRUMENTATION"],["archives","archive","HELIX / CONSERVATION"],["securite","server","ORDRE / VIDÉOSURVEILLANCE"]],reserved});}return midSpacesCache;}
+export function midChapterSpaces(){
+ if(!midSpacesCache){
+  const t=createTraversal();
+  const reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({
+   x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10,
+  }));
+  reserved.push(JANUS_GALLERY_APPROACH);
+  midSpacesCache=planMidChapter({chapter:8,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),
+   interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,
+   heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[
+    ["ateliers","bench","JANUS / INSTRUMENTATION"],
+    ["archives","archive","HELIX / CONSERVATION"],
+    ["securite","server","ORDRE / VIDÉOSURVEILLANCE"],
+   ],reserved});
+ }
+ return midSpacesCache;
+}
 export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
