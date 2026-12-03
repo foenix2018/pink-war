@@ -77,7 +77,10 @@
     {
       "chapter": 7,
       "state": "zone-audit-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M07_LISIERE_CENTRE_SIGNALISATION_2026-12-03.md",
+        "tests/m07-route-plates.test.mjs"
+      ],
       "reviewer": null
     },
     {

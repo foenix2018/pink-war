@@ -2,6 +2,7 @@ import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainS
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
+import {M07_CENTRE_PLATES,M07_LISIERE,M07_AEGIS_PLATES} from './m07-route-plates.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -666,8 +667,14 @@ function medicalCentre(scene, colliders, quality='balanced') {
       roofPart(new T.BoxGeometry(.54,.025,.58),dark,x+(i-1.5)*.57,py+.065-dz*Math.sin(tilt),z+dz*Math.cos(tilt),tilt);
     }
   }
-  // The sign of the VEILLE medical antenna above the entrance.
-  const plate=createMapInfoPanel(T,{title:'CENTRE DE LA CASCADE',subtitle:'VEILLE / ANTENNE MÉDICALE',sector:'VESPER / RECHERCHE ET SOINS',width:14,height:3.5,style:'physical',family:'medical',wear:.78});plate.position.set(50,Y+6.4,-19.7);scene.add(plate);
+  // The entrance labels fit between the lintels and the upper window sills.
+  for(const p of M07_CENTRE_PLATES){
+    const t=p.backing;
+    slab(t.w,t.h,t.depth,p.x,t.z,Y+t.y,rust,0,false);
+    const plate=createMapInfoPanel(T,{title:p.title,subtitle:p.sub,sector:'VESPER / ÉQUIPE VEILLE',
+      width:p.w,height:p.h,style:'physical',family:'medical',wear:.62,low:quality==='low'});
+    plate.position.set(p.x,Y+p.y,p.z);scene.add(plate);
+  }
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
   const wall = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1); slab(L, 1.3, .6, (x1 + x2) / 2, (z1 + z2) / 2, YC - .3, concrete, -Math.atan2(z2 - z1, x2 - x1)); };
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
@@ -812,10 +819,19 @@ function remnants(scene, colliders) {
     for (let k = 0; k < 10; k++) box(3.8, .14, .14, 0x5d5a55, x + Math.sin(.9) * (k * 2.6 - 12), y + .9, z + Math.cos(.9) * (k * 2.6 - 12), .9 + Math.PI / 2, .7 * (k % 2 ? 1 : -1));
     box(9, .6, .6, 0x4f4c48, x + Math.sin(.9) * 14, y + 3, z + Math.cos(.9) * 14, .9, .35);
     colliders.push({ x, z, hx: 2.4, hz: 13.5, ry: .9 }); }
-  // The research antenna sign, half eaten by moss.
-  { const x = -80, z = 70, y = ground(x, z); box(.14, 2.2, .14, 0x4a4036, x - .8, y + 1.1, z); box(.14, 2.2, .14, 0x4a4036, x + .8, y + 1.1, z);
-    const plate=createMapInfoPanel(T,{title:'ANTENNE DE RECHERCHE',subtitle:'DES TILLEULS · ÉQUIPE VEILLE · 2,4 KM ↑',sector:'CHAPITRE 07 / MÉMOIRES LOCALES',width:2.2,height:1.1,accent:'#60e5ff',low:params.get('quality')==='low'});
-    plate.position.set(x, y + 1.7, z + .08); plate.rotation.y = .25; scene.add(plate); }
+  // The board and its two posts share the same rotated support plane.
+  {
+    const p=M07_LISIERE,rx=Math.cos(p.yaw),rz=-Math.sin(p.yaw),nx=Math.sin(p.yaw),nz=Math.cos(p.yaw);
+    const y=ground(p.x,p.z)+p.panelY;
+    for(const t of [-p.postHalf,p.postHalf]){
+      const x=p.x+rx*t,z=p.z+rz*t,bottom=ground(x,z)-.06,top=y+p.height*.48;
+      box(.125,top-bottom,.135,0x53544a,x,(top+bottom)/2,z,p.yaw);
+    }
+    for(const dy of [-.22,.22])box(1.40,.065,.09,0x656960,p.x+nx*.036,y+dy,p.z+nz*.036,p.yaw);
+    const plate=createMapInfoPanel(T,{title:'ANTENNE DES TILLEULS',subtitle:'ÉQUIPE VEILLE · 2,4 KM',
+      arrow:'↑',sector:'FORÊT DES SOURCES',width:p.width,height:p.height,accent:'#72babb',style:'physical',wear:.74,low:params.get('quality')==='low'});
+    plate.position.set(p.x+nx*p.front,y,p.z+nz*p.front);plate.rotation.y=p.yaw;scene.add(plate);
+  }
   // ORDRE's surveillance mast, dead, leaning over the river; its red eye still blinks.
   { const x = -34, z = -14, y = ground(x, z); box(.5, 14, .5, 0x3a3d42, x, y + 7, z, 0, -.18); box(1.6, .9, 1.6, 0x24272c, x + 1.3, y + 13.6, z, 0, -.18);
     glow.push([x + 1.3 + .9, y + 13.6, z, 0xff2a2a]); }
@@ -837,8 +853,15 @@ function remnants(scene, colliders) {
   for (let x = -100; x <= -58; x += 3) { if (x > -88 && x < -81) continue; box(.16, 2.6, .16, 0x3d4248, x, ground(x, 82) + 1.3, 82); for (const y of [.35, 1.3, 2.3]) box(3, .06, .06, 0x7a838b, x + 1.5, ground(x + 1.5, 82) + y, 82); for (let k = 0; k < 6; k++) box(.03, 2.1, .03, 0x6a737a, x + .25 + k * .5, ground(x + 1.5, 82) + 1.25, 82); }
   for (const x of [-88, -80.5]) { box(.4, 3.4, .4, 0x2e3237, x, ground(x, 82) + 1.7, 82); glow.push([x, ground(x, 82) + 3.5, 82.2, 0xff4fa3]); }
   box(5, 2.4, .06, 0x2f343a, -92, ground(-92, 82.5) + 1.3, 82.08, 0, 0, 0);
+  const east=M07_AEGIS_PLATES.find(p=>p.id==='est'),ey=ground(east.yX,east.yZ)+east.offsetY;
+  for(const dy of [-.23,.23])box(3.08,.075,.132,0x535c60,east.x,ey+dy,82.066);
+  box(2.03,.75,.10,0x3e4746,east.x,ey,82.062);
   for (const m of mergeStatic(parts)) { m.castShadow = true; scene.add(m); }
-  for (const [x, label] of [[-95, 'AEGIS'], [-68, 'AEGIS']]) { const plate = createMapInfoPanel(T, { title: label, subtitle: 'ZONE DE TRANSIT · ACCÈS RESTREINT', sector: 'FORÊT DES SOURCES', width: 3.6, height: 1.2, accent: '#ff4fa3', low: params.get('quality') === 'low' }); plate.position.set(x, ground(x, 82) + 1.6, 82.12); scene.add(plate); }
+  for(const p of M07_AEGIS_PLATES){
+    const plate=createMapInfoPanel(T,{title:'AEGIS',subtitle:p.id==='ouest'?'ZONE DE TRANSIT':'ACCÈS RÉSERVÉ',
+      sector:'FORÊT DES SOURCES',width:p.w,height:p.h,accent:'#ff83b7',style:'physical',wear:.62,low:params.get('quality')==='low'});
+    plate.position.set(p.x,ground(p.yX,p.yZ)+p.offsetY,p.z);scene.add(plate);
+  }
   // Emissive dots (one small mesh each) and a blink driven from the frame loop.
   const lights = glow.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.16, 8, 6), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights };
