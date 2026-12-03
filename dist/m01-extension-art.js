@@ -910,15 +910,15 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
 
   // ---------- Signs, posters, belongings ----------
   function buildSigns() {
-    sign(signTex(['AEGIS · STATION 07', 'QUARTIER DES SECOURS · VESPER'], { bg: '#e8e6df', fg: '#a3241c', w: 1024, h: 192, border: '#a3241c' }), -79.83, 5.6, 86, Math.PI / 2, 6, 1.1);
-    sign(signTex('SORTIE DE SECOURS · NE PAS STATIONNER', { bg: '#a3241c', fg: '#fff', w: 1024, h: 96 }), -79.7, 4.75, 86, Math.PI / 2, 5, .4);
+    sign(signTex(['AEGIS · STATION 07', 'QUARTIER DES SECOURS · VESPER'], { bg: '#e8e6df', fg: '#a3241c', w: 1024, h: 192, border: '#a3241c' }), -79.80, 5.25, 86, Math.PI / 2, 3.8, .67);
+    sign(signTex('SORTIE DE SECOURS · NE PAS STATIONNER', { bg: '#a3241c', fg: '#fff', w: 1024, h: 96 }), -79.76, 4.72, 86, Math.PI / 2, 2.8, .24);
     sign(graffitiTex('07 · ON REVIENT', '#e8e2d0'), -79.83, 1.8, 62, Math.PI / 2, 3.4, 1.05, { see: true });
     sign(signTex(['SALLE DE VEILLE', 'RADIO · CANAL 07'], { bg: '#0d3b5e', w: 512, h: 160 }), -84.17, 2.75, 58, Math.PI / 2, 1.5, .45, { lit: false });
     sign(signTex('VESTIAIRES', { bg: '#0d3b5e', w: 512, h: 128 }), -84.17, 2.75, 68, Math.PI / 2, 1.3, .32);
     sign(signTex(['LOCAL TECHNIQUE', 'GROUPE ÉLECTROGÈNE'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -84.17, 2.75, 48, Math.PI / 2, 1.5, .45);
     sign(signTex('HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -82, 2.85, 73.83, Math.PI, 1.3, .32);
     sign(signTex(['RESPIRATEURS · CONTRÔLE AVANT DÉPART', 'PRESSION > 280 BAR'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -96.82, 2.4, 77.5, Math.PI / 2, 1.6, .5);
-    sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.7, -67.82, Math.PI, 7, 1.3);
+    sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.42, -67.76, 0, 4.4, .76);
     sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2189'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);
     sign(signTex('HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -8, 3.3, -79.83, 0, 1.4, .35);
     sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.83, 3.8, -74, -Math.PI / 2, 1.6, .4);

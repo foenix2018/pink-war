@@ -9,19 +9,17 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
  const a=new Assembly(),owned=[],textures=[],infoPanels=[];
  const box=(m,size,p,r=[0,0,0],b=.018)=>a.add(bevelBox(...size,b,1),m,matrix(p,r));
  const rod=(m,p,q,r=.02)=>a.limb(m,p,q,r,r);
- function sign(x,y,z,w,lines){
-   box(maps.dark,[w,.72,.08],[x,y,z]);if(!labels)return;
-   const panel=createMapInfoPanel(T,{
-     title:lines[0],subtitle:lines.slice(1).join(' · '),
-     sector:'ATELIER / INFORMATIONS',width:w,height:.72,
-     accent:'#ff4fac',low:quality==='low'
-   });
-   panel.position.set(x,y,z+.085);root.add(panel);infoPanels.push(panel);
+ function sign(x,y,z,w,h,lines,yaw=0){
+   if(!labels)return;
+   const panel=createMapInfoPanel(T,{title:lines[0],subtitle:lines[1],sector:'ATELIER 07',
+     width:w,height:h,accent:'#e5b279',style:'physical',wear:.46,low:quality==='low'});
+   panel.rotation.y=yaw;panel.position.set(x,y,z);root.add(panel);infoPanels.push(panel);
  }
- sign(-62,3.25,39.20,5,['ATELIER / RÉPARATIONS CIVILES','BOUTIQUE PAR LA COUR  →']);
- sign(-47,2.95,21.20,4.5,['RÉSEAU MUNICIPAL DÉCONNECTÉ','LIAISON LOCALE  ←']);
- sign(-63,2.6,15.45,3.8,['ALIMENTATION DE LA BOUTIQUE','CIRCUIT LOCAL · PAS DE RÉSEAU']);
- sign(-44,3.18,11.20,3.8,['LIVRAISONS / SORTIE NORD','ÉVACUATION SUSPENDUE']);
+ // On fixed jambs or equipment faces, never across a doorway or above the empty lane.
+ sign(-65.9,2.0,39.184,1.30,.30,['ATELIER','RÉPARATIONS']);
+ sign(-47,1.96,21.175,1.50,.34,['RÉSEAU HORS LIGNE','LIAISON LOCALE ←']);
+ sign(-63,1.82,15.77,.92,.28,['ALIMENTATION','CIRCUIT LOCAL']);
+ sign(-39.25,2.05,11.184,1.04,.28,['LIVRAISONS','SORTIE NORD →']);
  // A manual lathe: connected rail, spindle, motor, tool carriage and handwheels.
  box(maps.rust,[3.24,.13,1.34],[-62,1.25,26]);
  for(const z of [25.65,26.35])rod(maps.steel,[-63.35,1.43,z],[-60.65,1.43,z],.055);
@@ -50,8 +48,12 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
  }
  const cable=[[-63.5,.15,15.38],[-63.8,.05,14.4],[-64,.05,11.4],[-64,3.3,11.4],[-49,3.3,11.4],[-39,3.3,11.4]].map(p=>new T.Vector3(...p));
  a.add(new T.TubeGeometry(new T.CatmullRomCurve3(cable),32,.028,6,false),maps.dark);
+ // Physical pilot lamp on the east jamb indicates the downstream route, even with no HUD.
+ const pilot=new T.MeshStandardMaterial({color:0x9d6940,emissive:0x91521e,emissiveIntensity:.42,roughness:.48});owned.push(pilot);
+ box(maps.dark,[.19,.32,.23],[-38.23,2.14,31.18],[0,0,0],.025);
+ box(pilot,[.035,.13,.14],[-38.339,2.14,31.18],[0,0,0],.009);
  const control=createCircuitSwitch(T,root,{x:-63,y:.78,z:15.78,materials:equipment,batch:a,variant:'rotary',label:'ATELIER / ÉNERGIE'});
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low'&&!o.material.isMeshBasicMaterial;o.receiveShadow=true;}});
  let powered=false;
- return {root,update(game){powered=!!game.workshopReleased;control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,powered,triangles,draws};},dispose(){control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,update(game){const next=!!game.workshopReleased;if(next!==powered){powered=next;pilot.color.setHex(powered?0x69cbb0:0x9d6940);pilot.emissive.setHex(powered?0x4ab79d:0x91521e);pilot.emissiveIntensity=powered?.80:.42;}control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,powered,triangles,draws};},dispose(){control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

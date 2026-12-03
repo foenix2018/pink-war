@@ -16,7 +16,7 @@ import {inflateSync} from './vendor/fflate.module.js';
 import {createBoundaryFence} from './boundary-fence.js';
 import {liftHeightAt} from './world-layout.js';
 import {bevelBox} from './geo.js';
-import {LEVEL1_STORY,createLevel1Story} from './level1-story.js';
+import {LEVEL1_STORY,createLevel1Story,storyMount} from './level1-story.js';
 import {installPhotographicSurfaces} from './photographic-surfaces.js';
 import {createM01StreetFixtures} from './m01-street-fixtures.js';
 import {createM01Dressing} from './m01-dressing.js';
@@ -196,7 +196,10 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  const street=createM01StreetFixtures(T,root,maps,{low:quality==='low'});
  const workshop=createWorkshopArt(T,root,maps,{quality,equipment:computers.materials});
  for(const beat of LEVEL1_STORY.beats){
-  const sign=panel(beat.title,beat.x,beat.id==='occupation'?3.05:2.65,beat.z+.16,2.4,1.25,768,320);sign.paint(beat.lines);
+  const {x,y,z,w,h,yaw}=storyMount(beat.id);
+  const title=({secours:'SECOURS 07',evacuation:'ÉVACUATION SUSPENDUE',resistance:'RESTER HORS LIGNE',occupation:'CONTRÔLE ORDRE'})[beat.id];
+  const plaque=createMapInfoPanel(T,{title,subtitle:beat.lines[0],sector:'VESPER 07',width:w-.02,height:h-.02,style:'physical',wear:.46,low:quality==='low'});
+  plaque.position.set(x+Math.sin(yaw)*.026,y,z+Math.cos(yaw)*.026);plaque.rotation.y=yaw;root.add(plaque);mountedInfoPanels.push(plaque);
  }
  const investigation=terminal(-21,0,19.45,'investigation'),sabotage=terminal(5,0,-8.55,'sabotage');
  panel('ATELIER / MÉMOIRE LOCALE',-21,2.8,19.60,3.1,.55).paint(['ARCHIVES HUMAINES · RÉSEAU ISOLÉ']);

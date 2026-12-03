@@ -18,6 +18,15 @@ export const LEVEL1_STORY=Object.freeze({
  ])
 });
 
+// Furniture-scale placards. Narrative beat coordinates and audio triggers stay untouched.
+const STORY_MOUNTS=Object.freeze({
+ secours:Object.freeze({x:-7.9,z:68.75,y:1.48,w:1.23,h:.46,yaw:.14,posts:true}),
+ evacuation:Object.freeze({x:10.15,z:40.1,y:1.49,w:1.34,h:.48,yaw:-.31,posts:true}),
+ resistance:Object.freeze({x:-25.05,z:20.55,y:1.33,w:1.20,h:.44,yaw:.10,posts:true}),
+ occupation:Object.freeze({x:5,z:-8.67,y:2.64,w:1.74,h:.40,yaw:0,posts:false}),
+});
+export function storyMount(id){return STORY_MOUNTS[id];}
+
 export function createLevel1Story(T,parent,maps,{quality='auto'}={}){
  const root=new T.Group();root.name='Vesper / traces de la Chute';parent.add(root);
  const a=new Assembly(),owned=[],geometries=[];
@@ -26,11 +35,14 @@ export function createLevel1Story(T,parent,maps,{quality='auto'}={}){
  const m={steel:maps.steel,rust:maps.rust,dark:maps.dark,cloth,red,light:maps.plaster};
  function rod(mat,p,q,r=.025,r2=r){a.limb(mat,p,q,r,r2);}
  function box(mat,size,p,rot=[0,0,0],bevel=.018){a.box(mat,size,p,rot,bevel);}
- // These are physical warning boards on salvaged frames, not floating text.
+ // These are physical warning plates on salvaged frames or the scanner head.
  for(const beat of LEVEL1_STORY.beats){
-  const yy=beat.id==='occupation'?3.05:2.65;
-  box(m.steel,[2.5,1.28,.055],[beat.x,yy,beat.z+.10]);
-  for(const side of [-1,1])rod(m.rust,[beat.x+side*1.03,.04,beat.z+.10],[beat.x+side*1.03,yy+.61,beat.z+.10],.027);
+  const {x,y,z,w,h,yaw,posts}=storyMount(beat.id);
+  box(m.steel,[w,h,.035],[x,y,z],[0,yaw,0],.012);
+  if(posts)for(const d of [-w*.40,w*.40]){
+   const px=x+d*Math.cos(yaw),pz=z-d*Math.sin(yaw);
+   rod(m.rust,[px,.04,pz],[px,y+h*.34,pz],.024);
+  }else for(const q of [-1,1])rod(m.steel,[x+q*.69,y-.185,z],[x+q*.69,2.54,-8.7],.036);
  }
  // A folded field hospital, left mid-evacuation. The central route stays open.
  const x=-6.5,z=68;
@@ -82,7 +94,7 @@ export function createLevel1Story(T,parent,maps,{quality='auto'}={}){
  const lensGeo=new T.SphereGeometry(.065,12,8);geometries.push(lensGeo);
  const lens=new T.Mesh(lensGeo,lensMat);lens.position.set(5,2.42,-8.91);root.add(lens);
  let sabotaged=false;
- return {root,colliders:[...LEVEL1_STORY.colliders.map(b=>({...b})),...LEVEL1_STORY.beats.map(b=>({x:b.x,z:b.z+.10,hx:1.25,hz:.035,y:(b.id==='occupation'?3.05:2.65)-.64,height:1.28,surface:'metal',campaign:true,story:'warning-board-'+b.id}))],
+ return {root,colliders:[...LEVEL1_STORY.colliders.map(b=>({...b})),...LEVEL1_STORY.beats.map(b=>{const {x,z,y,w,h,yaw}=storyMount(b.id),c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));return{x,z,hx:c*w/2+s*.022,hz:s*w/2+c*.022,y:y-h/2,height:h,surface:'metal',campaign:true,story:'warning-board-'+b.id};})],
   update(game){if(sabotaged!==!!game?.campaign?.sabotaged){sabotaged=!!game?.campaign?.sabotaged;lensMat.color.setHex(sabotaged?0x18282b:0xff321f);}},
   stats:()=>({revision:'3.40',beats:LEVEL1_STORY.beats.length,batches:a.meshes.length+1,pieces:a.count,sabotaged,triangles:geometries.reduce((n,g)=>n+(g.index?.count||g.attributes.position.count)/3,0)}),
   dispose(){root.removeFromParent();for(const g of geometries)g.dispose();for(const mat of owned)mat.dispose();root.clear();}
