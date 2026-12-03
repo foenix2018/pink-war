@@ -105,7 +105,9 @@
       "evidence": [
         "docs/pink-wars/M08_JANUS_LINTEAUX_TOITURES_2026-12-03.md",
         "tests/m08-route-plates.test.mjs",
-        "tests/m08-joint-roofs.test.mjs"
+        "tests/m08-joint-roofs.test.mjs",
+        "docs/pink-wars/M08_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m08-janus-depth.test.mjs"
       ],
       "reviewer": null
     },
