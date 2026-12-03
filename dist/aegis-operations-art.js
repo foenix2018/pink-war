@@ -2,6 +2,11 @@ import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 
+export const PLAN_TABLE=Object.freeze({x:-19,z:-7.5,w:3.85,d:1.75,h:.91});
+export const OFFICE_DESKS=Object.freeze([
+ ...[-24.5,-21.7,-18.9,-16.1,-13.3].map(x=>({x,z:-10.55,w:1.62,d:.72,seatZ:-9.75})),
+ ...[-20.62,-19,-17.38].map(x=>({x,z:8.48,w:1.43,d:.73,seatZ:9.26}))
+].map(Object.freeze));
 export const CLINIC_PARTITIONS=Object.freeze([
  {id:'clinique-ecran-01',x:16.35,z:-9.40,w:.10,d:1.55,h:1.79},
  {id:'clinique-ecran-02',x:20.65,z:-9.40,w:.10,d:1.55,h:1.79},
@@ -42,7 +47,8 @@ export function createOperationsArt(T,materials,{low=false}={}){
   panel.position.set(x,y,z);root.add(panel);panels.push(panel);
  }
  // The table is a scale relief of the fictional refuge map, not a glowing slab.
- const X=-19,Z=-7.5;
+ room='plan-relief';
+ const X=PLAN_TABLE.x,Z=PLAN_TABLE.z;
  box(slate,X,1.173,Z,4.27,.064,1.75);
  for(const side of [-1,1]){
   box(steel,X+side*2.08,1.213,Z,.05,.025,1.68);
@@ -63,6 +69,35 @@ export function createOperationsArt(T,materials,{low=false}={}){
   box(cyan,-17.42,1.278,z,.44,.015,.207);
   for(let i=0;i<3;i++)cylinder(steel,-17.12,1.284,z+.073-i*.073,.018,.02);
  }
+ room='commandement';
+ // Worktops use a seated 0.75 m datum, not the height of the monitors.
+ for(const d of OFFICE_DESKS){
+  const {x,z,w,seatZ}=d,dir=Math.sign(seatZ-z);
+  box(body,x,.746,z,w,.071,d.d);
+  for(const s of [-1,1]){
+   const X=x+s*(w/2-.078);
+   box(dark,X,.389,z,.078,.706,.574);
+   box(rubber,X,.054,z,.125,.043,.66);
+   rod(steel,[X,.446,z-dir*.23],[X,.705,z+dir*.192],.025);
+  }
+  box(dark,x,.655,z-dir*.275,w-.17,.073,.064);
+  box(steel,x,.806,z-dir*.247,.295,.073,.079);
+  rod(steel,[x,.838,z-dir*.268],[x,.955,z-dir*.261],.038);
+  box(dark,x,1.027,z-dir*.265,.59,.264,.063);
+  box(cyan,x,1.029,z-dir*.227,.53,.215,.014);
+  box(body,x,1.047,z-dir*.217,.467,.151,.012);
+  for(let l=0;l<3;l++)box(cyan,x-.125+l*.13,1.072-l*.022,z-dir*.209,.085,.011,.007);
+  box(dark,x,.795,z+dir*.034,.42,.028,.125);
+  for(let k=0;k<8;k++)box(steel,x-.171+k*.048,.814,z+dir*.035,.019,.009,.071);
+  box(dark,x+.339,.8,z+dir*.069,.056,.034,.086);
+  box(rubber,x,.470,seatZ,.49,.098,.50);
+  box(body,x,.705,seatZ+dir*.215,.463,.363,.075);
+  rod(steel,[x,.085,seatZ],[x,.415,seatZ],.044);
+  for(const a of [0,2.1,4.2]){
+   const px=x+.22*Math.cos(a),pz=seatZ+.22*Math.sin(a);
+   rod(steel,[x,.126,seatZ],[px,.074,pz],.024);cylinder(rubber,px,.056,pz,.030,.046);
+  }
+ }
  // Three grounded status displays above the existing row of console desks.
  plate('SITUATION DU REFUGE','PASSERELLES  /  LIAISONS  /  SECOURS',-19,2.38,-11.295,3.8,.75);
  plate('LIAISONS','RELAIS 01  ·  VEILLE',-22.14,2.25,-11.295,2.05,.51);
@@ -71,8 +106,8 @@ export function createOperationsArt(T,materials,{low=false}={}){
  for(const x of [-23.12,-20.4,-17.6,-14.89]){
   box(steel,x,1.843,-11.289,.16,.17,.061);
   lead(rubber,[[x,1.825,-11.253],[x+.014,1.64,-11.251],[x+.04,1.37,-11.24],
-   [x+.04,1.23,-11.18],[x+.091,1.054,-10.97]],.020,.046);
-  box(body,x+.09,1.055,-10.978,.088,.070,.075);
+   [x+.04,1.23,-11.18],[x+.091,.782,-10.90]],.020,.046);
+  box(body,x+.09,.782,-10.895,.088,.070,.075);
  }
  // Clinical curtains are backed by colliders using the same dimensions.
  room='clinique';
@@ -132,7 +167,9 @@ export function createOperationsArt(T,materials,{low=false}={}){
  for(const [name,map] of byRoom){
   const group=new T.Group();group.name='AEGIS / '+name;root.add(group);
   for(const [m,list] of map){
-   const g=merge(list);for(const q of list)q.dispose();parts.push(g);triangles+=g.attributes.position.count/3;batches++;
+   const g=merge(list);for(const q of list)q.dispose();
+   if(name==='plan-relief')g.translate(19,-1.13,7.5).scale(.78,1,.76).translate(-19,.97,-7.5);
+   parts.push(g);triangles+=g.attributes.position.count/3;batches++;
    const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;group.add(mesh);
   }
  }
@@ -147,6 +184,6 @@ export function createOperationsArt(T,materials,{low=false}={}){
    taskLight.color.setHex(command?0xffd5aa:0xd9f4e8);taskLight.intensity=command?17:24;
   }
  }
- return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true}),
+ return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
  dispose(){root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

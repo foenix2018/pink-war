@@ -1,3 +1,4 @@
+import {pathViaInteriorDoor} from './hideout-district-layout.js?v=coherence-v1';
 import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createHideoutLoungeMedia} from './hideout-lounge-media.js?v=vie-aegis-v1';
@@ -13,7 +14,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=access-v2';
+import {loadHideoutArt} from './hideout-art.js?v=coherence-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=access-v2';
@@ -30,7 +31,7 @@ import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=campaign-motion-6';
 import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
-import {createFitnessProps} from './hideout-fitness-props.js';
+import {createFitnessProps} from './hideout-fitness-props.js?v=coherence-v1';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
@@ -169,7 +170,7 @@ async function loadHero(){
 }
 function resize(graphics){if(!renderer)return;const aspect=innerWidth/innerHeight,span=Math.max(38,77/aspect);overview.left=-span*aspect/2;overview.right=span*aspect/2;overview.top=span/2;overview.bottom=-span/2;overview.updateProjectionMatrix();for(const viewCamera of [visit,portrait,third,drone]){viewCamera.aspect=aspect;viewCamera.updateProjectionMatrix();}renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight);}
 function navigate(point,station=null){
- if(!ready||opened||paused||leaving||refugeMenuOpen())return;if(training)stopTraining();const route=navigation.path(game.player,point);if(!route){message('Le passage est occupé. Approche par l’allée centrale.');return;}
+ if(!ready||opened||paused||leaving||refugeMenuOpen())return;if(training)stopTraining();const route=pathViaInteriorDoor(navigation,game.player,station)??navigation.path(game.player,point);if(!route){message('Le passage est occupé. Approche par l’allée centrale.');return;}
  if(view==='drone'||view==='portrait')setView(lastPlayView);
  path=route;destination=station;if(station)message('En route vers '+station.name+'.',5);for(const b of document.querySelectorAll('[data-station]'))b.setAttribute('aria-current',String(b.dataset.station===station?.id));
  if(station&&navigation.inRoom(game.player,station.room)&&Math.hypot(game.player.x-station.x,game.player.z-station.z)<station.radius){path=[];destination=null;openStation(station.id);}
@@ -587,7 +588,7 @@ function update(dt){
  updatePlayerCamera();
  near=nearbyReturnStation()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,healing&&!healing.rest?openedStation:null,training);
  if(opened==='outfits')nanoUI?.refresh();
  if(performance.now()>messageUntil)$('notice').hidden=true;
 }
@@ -738,7 +739,7 @@ function vrFrame(now,xrFrame){
  near=free?(nearbyReturnStation()||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed);tickImmersion(dt);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,healing&&!healing.rest?openedStation:null,training);tickImmersion(dt);
  $('refuge-hud').hidden=true;$('action').hidden=true;document.body.classList.add('refuge-ui-blocked');updateRefugeAudio(dt,!document.hidden,c.yaw,free&&moving);
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);

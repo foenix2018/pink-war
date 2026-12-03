@@ -9,6 +9,14 @@ export const APARTMENT_WINGS=Object.freeze([
  {id:'atelier',name:'Atelier nano et robots',axis:'x',x:4.55,z:1.25,width:2.1},
  {id:'gym',name:'Salle de sport',axis:'x',x:4.55,z:7.65,width:3.05}
 ].map(Object.freeze));
+export function pathViaInteriorDoor(navigation,from,station){
+ const door=APARTMENT_WINGS.find(d=>d.id===station?.room);
+ if(!door||Math.abs(from.elevation??0)>.55||Math.abs(from.x)>=4.31||from.z>11.25||from.z< -4.65)return null;
+ const side=Math.sign(door.x),a={x:door.x-side*.86,z:door.z,elevation:0},b={x:door.x+side*.86,z:door.z,elevation:0};
+ const first=navigation.path(from,a),last=navigation.path(b,station);
+ if(!first?.length||!last?.length||first.some(p=>Math.abs(p.x)>=4.50||p.z>=11.4)||!navigation.clear(a,b))return null;
+ return [...first,b,...last];
+}
 export const STREET_BAYS=Object.freeze([
  {x:-23.0,z:11.55,w:3.58,tint:0xd08b4d},
  {x:-14.8,z:11.55,w:4.20,tint:0x669f9b},

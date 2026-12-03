@@ -57,28 +57,16 @@ export function createPrivateRoomArt(T,materials,{low=false}={}){
  }
  const cable=(m,p,r,bellows=0)=>put(m,domesticLine(T,p,r,{low,bellows}));
  const foot=(x,z)=>cyl(rubber,x,.875,z,.030,.023);
- // Entrance: retrofit the in-place console, whose front used to be blank.
- // Leads turn away from the access path; no open cable crosses the threshold.
- box(gun,0,.54,6.855,.64,.76,.045);
- box(wood,0,.58,6.886,.586,.681,.032);
- box(dark,0,.444,6.911,.493,.390,.024);
- for(let i=0;i<5;i++){
-  const y=.32+i*.063;
-  box(gun,0,y,6.935,.432,.022,.028);
-  for(const x of [-.224,.224])cyl(dark,x,y,6.954,.010,.015,'z',6);
+ // The foyer is a clear central aisle. Timed charging controls are
+ // mounted on the dock bases rather than on a pedestal in that route.
+ for(const side of [-1,1]){
+  const x=side*1.03;
+  box(wood,x,2.77,3.35,.20,.27,.112);
+  box(gun,x,2.876,3.394,.25,.051,.051);
+  box(side<0?rose:blue,x,2.802,3.417,.092,.032,.011);
  }
- for(const s of [-1,1]){
-  const X=s*.216,light=s<0?rose:blue;
-  box(dark,X,.766,6.919,.108,.122,.040);
-  cyl(brass,X,.765,6.946,.027,.028,'z');
-  cyl(light,X,.765,6.967,.013,.012,'z');
-  box(dark,s*.292,.179,6.805,.092,.084,.093);
-  // A pair of clipped returns hidden behind the screens, off the entry side.
-  cable(rubber,[[s*.31,.18,6.832],[s*.38,.116,6.749],[s*.63,.091,6.651],[s*.91,.091,6.64],[s*1.167,.126,6.689]],.040,.054);
-  for(const x of [.48,.87])box(gun,s*x,.11,6.655,.076,.083,.111);
-  box(gun,s*1.184,.152,6.692,.087,.134,.149);cyl(brass,s*1.157,.143,6.695,.055,.043,'x');
- }
- box(amber,0,.655,6.947,.231,.016,.009);
+ box(wood,0,2.82,3.35,1.87,.13,.091);
+ box(amber,0,2.78,3.405,1.56,.022,.035);
  // Salon: battens mounted on backing rails either side of the recycler.
  room='salon';
  for(const [z,n] of [[-2.79,4],[-.50,4]]){

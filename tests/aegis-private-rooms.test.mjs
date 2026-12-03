@@ -17,7 +17,7 @@ test('five private rooms have room-batched physical details under the phone budg
  assert.deepEqual(m.rooms,Object.keys(PRIVATE_ROOM_PATCHES));
  assert.ok(m.batches<=30&&m.triangles<5600);
  const limits={
-  recharge:[-1.27,1.27,6.54,7.04],salon:[2.77,2.95,-3.02,-.26],archives:[.59,1.42,-8.40,-7.42],
+  recharge:[-1.27,1.27,3.24,3.49],salon:[2.77,2.95,-3.02,-.26],archives:[.59,1.42,-8.40,-7.42],
   dortoir:[-9.36,-6.10,-5.39,-5.08],bain:[7.20,9.20,-11.22,-10.43]};
  for(const group of a.root.children){
   const [x0,x1,z0,z1]=limits[group.name.split(' / ')[1]],b=new T.Box3().setFromObject(group);

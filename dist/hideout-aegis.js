@@ -1,7 +1,7 @@
 import {DISTRICT_ENTRIES,APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
-import {createOperationsArt,CLINIC_PARTITIONS} from './aegis-operations-art.js';
+import {createOperationsArt,CLINIC_PARTITIONS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=coherence-v1';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -38,10 +38,13 @@ function architecture(layout,add){
 function equipment(layout,add){
  const obj=(kind,m,x,z,w,d,h,y=0)=>{solid(layout,kind,x,z,w,d,h,y);add?.(m,x,y+h/2,z,w,h,d,kind);};
  // Keep all circulation paths and room entrances clear of furniture.
- obj('AEGIS / table tactique','Acier patiné',-19,-7.5,4.8,2.15,1.03);
- for(const x of [-24.5,-21.7,-18.9,-16.1,-13.3])obj('AEGIS / pupitre','Cadres anthracite',x,-10.55,2.25,.85,1.05);
+ obj('AEGIS / table tactique','Acier patiné',PLAN_TABLE.x,PLAN_TABLE.z,PLAN_TABLE.w,PLAN_TABLE.d,PLAN_TABLE.h);
+ for(const d of OFFICE_DESKS){
+  solid(layout,'AEGIS / bureau assis',d.x,d.z,d.w,d.d,1.159);
+  solid(layout,'AEGIS / chaise de bureau',d.x,d.seatZ,.49,.512,1.0);
+ }
  for(const x of [-24.7,-13.2])for(const z of [4.7,6.7,8.7,10.25])obj('AEGIS / baie réseau','Cadres anthracite',x,z,.85,.95,2.35);
- obj('AEGIS / console transmissions','Acier patiné',-19,8.48,4.6,1.1,1);
+
  for(const p of CLINIC_PARTITIONS)solid(layout,p.id,p.x,p.z,p.w,p.d,p.h);
  for(const x of [14.2,18.5,22.8])obj('AEGIS / lit médical','Peinture médicale',x,-8.8,1.15,2.4,.72);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
@@ -122,7 +125,7 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
   }
  }
  // Command table: raised tactical glass, edge lighting, chairs and console screens.
- add(frame,-19,1.06,-7.5,4.95,.10,2.3);
+ add(frame,PLAN_TABLE.x,.941,PLAN_TABLE.z,PLAN_TABLE.w+.016,.094,PLAN_TABLE.d+.016);
  // Fitted consoles supply their own worktop and screen.
  // Network racks now contain their own rails, slots, chassis and LEDs.
  for(const x of [14.5,18.5,22.5]){

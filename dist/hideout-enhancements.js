@@ -59,18 +59,20 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
   mesh(new T.BoxGeometry(.29,.045,.30),steel,g,0,-.026,0);
   mesh(new T.BoxGeometry(.22,.14,.045),black,g,0,-.105,.11);
  }
- // Two spirals, animated by time, with small instanced luminous particles.
- const effects=[],particleGeo=new T.SphereGeometry(1,6,4);geo.push(particleGeo);
- for(const [id,x,color] of [['gaby',-2.15,0xff4b9b],['cara',2.15,0x41bbff]]){
-  const g=new T.Group();g.position.set(x,.34,7.30);g.name='Vortex recharge '+id;root.add(g);
-  const light=mat({color,transparent:true,opacity:.85,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
-  const points=low?28:48;const particles=new T.InstancedMesh(particleGeo,light,points);particles.frustumCulled=false;g.add(particles);
-  const ribbons=[];
-  for(let j=0;j<2;j++){const curve=[];for(let i=0;i<=96;i++){const u=i/96,a=u*Math.PI*5+j*Math.PI,r=.62-.18*u;curve.push(new T.Vector3(Math.cos(a)*r,u*1.28,Math.sin(a)*r));}const path=new T.CatmullRomCurve3(curve),tube=new T.TubeGeometry(path,96,.010,5,false);geo.push(tube);const m=new T.Mesh(tube,light);g.add(m);ribbons.push(m);}
-  effects.push({id,g,particles,points,ribbons,light});
- }
  // Dedicated training display, original vector UI rendered to canvas.
- const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#081622';c.fillRect(0,0,512,256);c.fillStyle='#70ddff';c.font='bold 25px sans-serif';c.fillText('PINKWARS / TRAINING',24,40);c.fillStyle='#ff71ae';c.font='bold 58px monospace';c.fillText('00:00',25,115);c.font='20px sans-serif';c.fillStyle='#cfedff';c.fillText('FORCE    HABILETE    ENDURANCE',24,175);c.fillStyle='#245371';for(let i=0;i<3;i++)c.fillRect(25+i*159,195,137,10);
+ const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');
+ let screenKey='',screenState={id:null,reps:0,goal:0};
+ function redraw(training){
+  const id=training?.id??null,reps=training?.reps??0,goal=training?.goal??0,key=[id,reps,goal].join('/');
+  if(screenKey===key)return;screenKey=key;screenState={id,reps,goal};
+  const name={squat:'FORCE / SQUAT',dumbbells:'HABILETÉ / HALTÈRES',rower:'ENDURANCE / RAMEUR'};
+  c.fillStyle='#081622';c.fillRect(0,0,512,256);c.fillStyle='#84d9e8';c.font='bold 23px sans-serif';c.fillText('AEGIS  /  '+(name[id]||'ENTRAÎNEMENT'),24,41);
+  c.fillStyle='#f39dbe';c.font='bold 51px monospace';c.fillText(id?reps+' / '+goal:'PRÊT',25,115);
+  c.font='19px sans-serif';c.fillStyle='#cbe4e6';c.fillText(id?'RÉPÉTITIONS': 'FORCE  /  HABILETÉ  /  ENDURANCE',24,171);
+  c.fillStyle='#254454';c.fillRect(24,194,462,13);
+  if(goal){c.fillStyle='#7ed6cc';c.fillRect(24,194,462*Math.min(1,reps/goal),13);}
+  screenMap.needsUpdate=true;
+ }
  const screenMap=new T.CanvasTexture(cv);screenMap.colorSpace=T.SRGBColorSpace;const screenMat=mat({map:screenMap,toneMapped:false});const screen=mesh(new T.PlaneGeometry(1.25,.625),screenMat,root,10.53,1.95,4.8);screen.rotation.y=-Math.PI/2;
  const frame=mesh(new T.BoxGeometry(.08,.69,1.31),black,root,10.59,1.95,4.8);
  // Original refuge art: small printed plates and personal keepsakes, all
@@ -133,6 +135,6 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  // Closed fabric pouch and folded repair cloth on the workbench.
  mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,-1.32);
  mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,-1.32);
- const dummy=new T.Object3D();
- return{root,update(t){for(const e of effects){e.g.rotation.y=t*.7;e.light.opacity=.65+.17*Math.sin(t*2);for(let i=0;i<e.points;i++){const u=((i/e.points+t*.22)%1),a=i*2.399+t*1.8,r=.59-.14*u;dummy.position.set(Math.cos(a)*r,u*1.32,Math.sin(a)*r);dummy.scale.setScalar(.011+.008*Math.sin(i*1.4+t*3)**2);dummy.updateMatrix();e.particles.setMatrixAt(i,dummy.matrix);}e.particles.instanceMatrix.needsUpdate=true;}},snapshot(){return{speakers:speakers.length,vortices:effects.length,trainingDisplay:1,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const e of effects)e.particles.dispose();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
+ redraw(null);
+ return{root,update(_time,training){redraw(training);}, snapshot(){return{speakers:speakers.length,vortices:0,trainingDisplay:1,trainingDisplayState:screenState,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
 }
