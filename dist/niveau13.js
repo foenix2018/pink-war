@@ -43,9 +43,9 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=m13-containment-v1';
+import {createM13Art} from './m13-art.js?v=m13-civic-v1';
 import {createM13Mission} from './m13-mission.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=m13-civic-v1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -469,7 +469,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player,{done:mission?.done});}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});

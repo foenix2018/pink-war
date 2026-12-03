@@ -99,7 +99,7 @@ const defs=[
  ['stase-power',-79,-38,'Isoler les conduites de stase','Maintenir les fonctions vitales.'],
  ['quarantine',-138,-34,'Ouvrir la quarantaine','Rejoindre l’annexe en hauteur.'],
  ['quarantine-data',-146,-34,'Libérer les sujets humains','Neutraliser le contrôle local.'],
- ['verite',-5,-42,'Découvrir la vérité sur GAB-1 et CAR-14','Écouter le transfert de mémoire.'],
+ ['verite',-5,-42,'Identifier la finalité du programme PINK','Lire les traces d’essais sans ouvrir les archives scellées.'],
  ['truth-data',3,-39,'Sauvegarder les consciences','Protéger les preuves de la famille.'],
  ['noyau',70,-46,'Atteindre le noyau de contrôle','Sécuriser le réacteur.'],
  ['regulation',70,-108,'Couper les régulateurs','Monter vers la haute tension.'],
