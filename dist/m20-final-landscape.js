@@ -59,7 +59,7 @@ export function renderVeilleRoof(L,{box,beam,cyl},compact){
  for(const r of L.ROOMS){
   const sec=Number(r.id.split('-')[1]),arch=sec===3||sec===7,top=r.height+r.h+.5,body=arch?'ivory':'bunker',cap=arch?'pinkPanel':'steel';
   for(const s of [-1,1]){
-   const x=r.x+s*r.w*.39,z=r.z+s*r.d*.29,base=top+(arch?.65:.34);
+   const x=r.x+s*r.w*.39,z=r.z+s*r.d*.29,base=top+(sec===7?1.05:arch?.65:.34);
    B(x,base+.30,z,3.8,.52,3.28,'dark');
    B(x,base+1.24,z,3.25,1.52,2.38,body);
    for(const q of [-1,1]){

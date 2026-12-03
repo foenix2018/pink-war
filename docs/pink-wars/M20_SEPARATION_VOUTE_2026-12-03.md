@@ -1,0 +1,7 @@
+# M20 · La Dernière Veille : du point de séparation à l’air libre
+
+Référence de direction : fond officiel `dist/art/chapters/chapter-20.webp`, avec rythme des portiques, enfilade et matières sombres plutôt qu’une reprise littérale de son éclairage. [CMS au CERN](https://cms.cern/about/detector/) pour la lecture de structures en couches ; [Oculus du World Trade Center](https://wtcprod.panynj.gov/en/local/learn-about-wtc/oculus-transportation-hub.html) pour la façon dont les nervures cadrent une progression. Géométrie originale, matériaux de jeu réutilisés ; aucun asset de ces références importé.
+
+- Secteur 7 : la toiture en gradins est remplacée par une voûte métallique continue, avec sept nervures, fermeture supérieure des pignons et ancrage prolongé de la plaque. La salle gagne de la hauteur réelle et les consoles, accès et volumes de collision existants sont conservés.
+- Liaison 7 : le plafond plat est remplacé par un auvent cintré, épaulé par les quatre paires de poteaux existantes, s’inclinant vers la terrasse. L’éclairage mural de la salle se retire avec le silence et le balisage fixe reste distinct des compagnons.
+- Les interactions, la porte mobile, les positions des relais, le sacrifice, l’absence des sphères, l’aube et les deux pixels restent sur leurs pistes et minutages d’origine. Ce travail ne valide ni le débit d’images sur les appareils physiques, ni la mise en production.

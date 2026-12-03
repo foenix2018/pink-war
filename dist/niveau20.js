@@ -45,7 +45,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-convergence-v2';
-import {createM20Art} from './m20-art.js?v=m20-convergence-v2';
+import {createM20Art} from './m20-art.js?v=m20-separation-vault-v1';
 import {createM20Mission} from './m20-mission.js?v=m20-convergence-v2';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
