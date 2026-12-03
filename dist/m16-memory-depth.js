@@ -1,3 +1,4 @@
+import {isArchiveBay} from './m16-refuge-shell.js';
 import {WALLS,ROOMS,groundSample} from './m16-layout.js';
 export const MEMORY_SKY='./assets/cc0-m16-env/refuge-memoires.webp';
 export const MEMORY_SERVICE_OUTPOSTS=Object.freeze([
@@ -25,6 +26,12 @@ export function paintMemoryDepth({box,beam,inst},{compact=false}={}){
    const at=(along?a.z:a.x)+side*((along?a.d:a.w)*.5+t/2+o),span=centre+u;
    draw(along?a.x+span:at,base+y,along?at:a.z+span,along?w:t,h,along?t:w,m);
   };
+  if(inward&&isArchiveBay(a)){
+   // The old blind interior lining must not cover the new aperture.
+   f('walnut',0,.60,width-.17,.78,.073);
+   f('gold',0,4.62,width-.20,.045,.045,.04);
+   continue;
+  }
   if(gallery&&inward){
    f('concrete',0,2.60,width-.20,2.72,.085);
    f('dark',-width*.45,2.58,.11,2.81,.12,.028);

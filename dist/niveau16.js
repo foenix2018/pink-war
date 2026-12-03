@@ -43,7 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m16-layout.js';
-import {createM16Art} from './m16-art.js?v=m16-memoire-v1';
+import {createM16Art} from './m16-art.js?v=m16-refuge-fenetres-v1';
 import {createM16Mission} from './m16-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js';
 
