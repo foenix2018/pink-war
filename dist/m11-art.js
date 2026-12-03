@@ -1,6 +1,7 @@
+import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m11-layout.js';
+import * as L from './m11-layout.js?v=gantries-1';
 import {createM11Materials} from './m11-materials.js';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
@@ -206,6 +207,9 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   neon.addSource(relay.light);
  }
  sector('Vannes de crête');
+ const crest=buildM11DamGantries(kit,{low});
+ for(const [i,{x}] of DAM_CREST_GANTRIES.entries())
+  neon.addSource({position:[x,29.76,-43.1],colour:i===2?0xf66caa:0xffc28f,intensity:i===2?65:52,range:10.4});
  const hydraulics=buildDamValves(T,root,kit,M,{low});
  trimSign('VANNES','COMMANDE LOCALE  ·  BARRAGE 04',[50,27.25,-45.74],0,3.65,.74,'ordre');
  sector('Hélisurface AEGIS');
@@ -245,7 +249,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
+   waterfalls:falls.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;

@@ -32,3 +32,7 @@ Le même lot a passé un contrôle du rendu WebGPU logiciel au barrage : 12 cart
 ## Revue de clôture logicielle
 
 Les luminaires sur mâts éclairent désormais la rue et les ouvrages : chaud dans le civil, neutre au barrage. Les onze sources réutilisent l’unique lumière locale existante (priorité à la source pertinente près de la caméra). Comparatif dans la zone civile à caméra identique, puis revue photographique des sept secteurs. Aucune erreur JavaScript, permutation FPS → troisième personne → FPS vérifiée dans le jeu. Le test de marche a traversé les vingt segments du parcours, par pas de simulation réels à 60 Hz sans téléportation ni saut. Les dix objectifs et la reprise de partie ont déjà été testés sur le profil mobile émulé. Pas de mesure de FPS sur appareil physique ni de certification de production.
+
+## Passe suivante : l’ouvrage de crête
+
+Voir [les cinq portiques de maintenance et leur franchissement](M11_BARRAGE_RUE_TECHNIQUE_2026-12-03.md).
