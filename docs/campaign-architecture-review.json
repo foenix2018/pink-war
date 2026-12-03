@@ -80,7 +80,9 @@
       "evidence": [
         "docs/pink-wars/M06_FONDERIE_IMMERSION_01_2026-12-03.md",
         "tests/m06-threshold-plates.test.mjs",
-        "tests/m06-roof-spans.test.mjs"
+        "tests/m06-roof-spans.test.mjs",
+        "tests/m06-foundry-depth.test.mjs",
+        "docs/pink-wars/M06_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
       ],
       "reviewer": null
     },
