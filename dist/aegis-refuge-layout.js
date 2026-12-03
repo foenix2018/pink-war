@@ -34,6 +34,8 @@ export const REFUGE_STATIONS=Object.freeze([
  station('briefing','Forum AEGIS','Consulter le briefing',-16.5,20.5,social,'briefing'),
  station('canteen','Réfectoire','Consulter le réfectoire',18.1,25.7,social,'canteen'),
  station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
+ station('lounge-tv','Télévision du refuge','Utiliser la télévision',-22.85,30.25,social,'lounge',1.50),
+ station('robots','Atelier des robots','Appeler les compagnons',8.94,.75,upper,'atelier',1.25),
  station('hub-archive','Bibliothèque','Relire les événements vécus',18.6,20.25,upper,'bibliotheque'),
  station('range','Stand de tir','Ouvrir le sas du stand',-19.8,34.45,service,'stand-access',1.8),
  station('hub-weapons','Armurerie AEGIS','Préparer les armes',-7.45,30.2,service,'arsenal'),
@@ -156,6 +158,7 @@ export function extendRefugeLayout(layout){
  layout.stations=layout.stations.filter(s=>s.id!=='mission').concat(REFUGE_STATIONS);
  layout.doors.push(...REFUGE_DOORS);
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
+ layout.colliders.push({id:'lounge-tv-assembly',kind:'lounge-media',x:-22.85,z:28.81,y:-3.91,hx:.92,hz:.165,height:1.50});
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_PLANTERS)layout.colliders.push({...a,kind:'refuge-planter'});

@@ -172,3 +172,9 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
  #refuge-menu {width:min(420px,calc(100vw - 36px));}
  #refuge-menu .hub-nav {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
+
+/* Keep the physical TV and workshop readable with the controls open. */
+#panel .refuge-immersive-stations button{min-height:44px;border-radius:12px;}
+#panel .refuge-immersive-stations button strong{color:#eaf3fb;}
+#panel .refuge-immersive-stations button[data-immersion-action$="-view"]{border-style:dashed;font-weight:650;}
+#panel .refuge-immersive-feedback{border-left:2px solid var(--accent);padding-left:12px;color:#e5e6f4;}

@@ -2,8 +2,8 @@ import {makeRefugeFloors} from './aegis-refuge-floors.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js';
-import {extendRefugeLayout} from './aegis-refuge-layout.js';
-import {createRefugeArt} from './aegis-refuge-art.js';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=aegis-immersion-1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=aegis-immersion-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');

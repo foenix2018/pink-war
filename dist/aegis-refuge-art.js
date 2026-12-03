@@ -22,6 +22,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  };
  const fossil=mat(0x867169,.96,.04,{map:concrete.map,normalMap:concrete.normalMap}),shale=mat(0x514753,.96,.04,{map:concrete.map});
  const bark=mat(0x4e2f21,.88,.04),barkLight=mat(0x62402e,.93),wood=mat(0x664332,.72,.035,{map:floor.map});
+ const linen=mat(0x8c766a,.97,.014),piping=mat(0x493c34,.86),throwCloth=mat(0x794858,.96),coat=mat(0x314251,.84,.11);
  const tan=mat(0x867367,.92),ivory=mat(0xbbb2a1,.42,.04),olive=mat(0x66644b,.65,.18),wine=mat(0x84334f,.78,.08);
  const warm=mat(0xffdb9e,.4,.06,{emissive:0xffc478,emissiveIntensity:2});
  const neutralWork=mat(0xccedff,.42,.04,{emissive:0xb6daf2,emissiveIntensity:1.75});
@@ -184,6 +185,18 @@ export function createRefugeArt(T,materials,{low=false}={}){
     disc(ivory,x+i*w*.27,y+h+.008,z+j*d*.28,.123,.021);
     cup(x+i*w*.27+.20,y+h,z+j*d*.23);beam(metal,[x+i*w*.27-.19,y+h+.02,z+j*d*.26-.055],[x+i*w*.27-.19,y+h+.02,z+j*d*.26+.06],.010);
    }
+  }else if(kind==='coffee'){
+   // Personal items arranged around the reading end of the lounge table.
+   const y0=y+h;
+   for(let i=0;i<5;i++)box(wood,x+(i-2)*w*.14,y+.17,z,w*.115,.045,d*.68);
+   box(dark,x+w*.20,y0+.018,z-d*.05,.205,.035,.075,-.16);
+   box(steel,x+w*.20,y0+.039,z-d*.05,.168,.008,.057,-.16);
+   for(let i=0;i<4;i++)box(i===0?pink:dark,x+w*.20+(i-1.5)*.032,y0+.046,z-d*.05,.015,.006,.02);
+   disc(wood,x-w*.22,y0+.011,z+d*.14,.087,.020);
+   cup(x-w*.22,y0+.02,z+d*.14,wine);
+   box(olive,x-w*.04,y0+.026,z+d*.16,.285,.051,.23,-.09);
+   box(paper,x-w*.04,y0+.047,z+d*.16,.255,.014,.196,-.09);
+   beam(wine,[x+.07,y0+.056,z+.106],[x+.164,y0+.056,z+.112],.007);
   }else if(kind==='tactics'){
    box(dark,x,y+.48,z,w*.74,.70,d*.60);
    box(cyan,x,y+h+.014,z,w*.65,.025,d*.45);
@@ -233,6 +246,36 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  function seat(a){
   const {x,y,z,w,d,h,kind}=a;
+  if(kind==='sofa'){
+   for(const dx of [-.42,.42])for(const dz of [-.33,.33]){
+    beam(steel,[x+w*dx,y+.035,z+d*dz],[x+w*dx*.92,y+.26,z+d*dz*.86],.031);
+    disc(rubber,x+w*dx,y+.016,z+d*dz,.052,.030);
+   }
+   put(seatG,piping,x,y+.31,z,w*.975,.21,d*.91);
+   put(seatG,linen,x,y+.49,z+d*.018,w*.93,.24,d*.87);
+   put(seatG,coat,x,y+.765,z+d*.333,w*.95,.48,d*.245,[-.09,0,0]);
+   for(const side of [-1,1]){
+    const xx=x+side*w*.438;
+    put(seatG,coat,xx,y+.56,z,.245,.37,d*.89);
+    put(seatG,linen,xx,y+.756,z,.205,.13,d*.84);
+    beam(piping,[xx,y+.81,z-d*.30],[xx,y+.81,z+d*.31],.007);
+   }
+   const inner=w-.60;
+   for(let i=0;i<3;i++){
+    const xx=x+(i-1)*inner/3;
+    put(seatG,linen,xx,y+.595,z-d*.065,inner/3-.055,.153,d*.67);
+    put(seatG,i===1?tan:linen,xx,y+.822,z+d*.214,inner/3-.077,.405,d*.255,[-.14,0,0]);
+    beam(piping,[xx-inner*.145,y+.586,z-d*.391],[xx+inner*.145,y+.586,z-d*.391],.007);
+   }
+   const px=x-w*.29;
+   put(seatG,olive,px,y+.789,z+.081,.36,.33,.15,[-.37,.15,.13]);
+   if(a.id.endsWith('-0')){
+    put(seatG,throwCloth,x+w*.393,y+.793,z-d*.171,.27,.045,.36);
+    put(seatG,throwCloth,x+w*.429,y+.681,z-d*.354,.205,.23,.055,[.18,0,0]);
+    for(let i=0;i<5;i++)beam(piping,[x+w*.429+(i-2)*.027,y+.573,z-d*.367],[x+w*.429+(i-2)*.027,y+.533,z-d*.367],.004);
+   }
+   return;
+  }
   for(const side of [-1,1])for(const face of [-1,1])box(steel,x+side*w*.44,y+.15,z+face*d*.37,.10,.29,.12);
   box(wood,x,y+.40,z,w,.25,d);
   const n=kind==='bench'?3:4;

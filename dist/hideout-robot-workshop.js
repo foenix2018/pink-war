@@ -1,0 +1,134 @@
+// AEGIS / Atelier nano: physical dispatch bench, using the original phase-sphere models.
+import {Assembly,matrix} from './geo.js';
+import {createCompanionModel} from './companion-model.js';
+
+export const ROBOT_WORKSHOP_LOCATION=Object.freeze({x:8.93,y:.95,z:-1.24});
+export const ROBOT_WORKSHOP_UNITS=Object.freeze([
+ Object.freeze({id:'gab-1',name:'GAB-1',color:0xff65b1,display:'#ff9fd0',side:-1}),
+ Object.freeze({id:'car-14',name:'CAR-14',color:0x57baff,display:'#99d9ff',side:1})
+]);
+const phaseLabels={standby:'EN VEILLE',arriving:'APPROCHE',docked:'EN DIAGNOSTIC',returning:'RETOUR AU SOCLE'};
+const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
+
+export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
+ const root=new T.Group();root.name='AEGIS / atelier des compagnons';root.position.copy(ROBOT_WORKSHOP_LOCATION);
+ const frame=new Assembly(),materials=[],panelTextures=[],units=[],tau=Math.PI*2;
+ const std=(color,metalness=.52,roughness=.42)=>{
+  const m=new T.MeshStandardMaterial({color,metalness,roughness});materials.push(m);return m;
+ };
+ const lamp=color=>{const m=new T.MeshBasicMaterial({color,toneMapped:false});materials.push(m);return m;};
+ const graphite=std(0x26373e),gasket=std(0x121c22,.22,.73),aluminum=std(0x8c9793,.65,.38),
+       yellow=std(0xdeb064,.45,.5),green=lamp(0x64e2a4);
+ const box=(m,size,p,rot=[0,0,0],r=.009)=>frame.box(m,size,p,rot,r,false);
+ const cyl=(m,r1,r2,h,p,rot=[0,0,0])=>frame.add(new T.CylinderGeometry(r1,r2,h,low?12:20),m,matrix(p,rot),false);
+ const tor=(m,r,t,p,span=tau,roll=0)=>frame.add(new T.TorusGeometry(r,t,5,low?14:22,span),m,matrix(p,[-Math.PI/2,0,roll]),false);
+ // A bolted instrument rail holds two separate inductive seats and the service socket.
+ // It sits completely on the existing bench, leaving the hand tools and aisle untouched.
+ box(gasket,[1.70,.037,.27],[0,.02,-.40]);
+ box(aluminum,[1.72,.057,.27],[0,.062,-.40]);
+ box(graphite,[1.72,.063,.17],[0,.087,-.37]);
+ for(const x of [-.79,.79]){
+  cyl(graphite,.035,.038,.018,[x,.098,-.31]);
+  for(let i=0;i<3;i++)box(yellow,[.029,.006,.057],[x-.03+i*.028,.108,-.375],[0,-.52,0],.003);
+ }
+ // Recessed display in a sloped cast enclosure, with membrane keys and an inspection handle.
+ box(graphite,[.55,.29,.125],[0,.274,-.365],[-.26,0,0],.022);
+ box(gasket,[.53,.031,.20],[0,.123,-.34]);
+ box(aluminum,[.52,.234,.035],[0,.281,-.298],[-.26,0,0],.015);
+ for(let i=0;i<5;i++)box(i===4?green:gasket,[.036,.016,.028],[-.157+i*.079,.164,-.292],[-.26,0,0],.004);
+ for(const x of [-.27,.27])frame.limb(aluminum,[x,.178,-.322],[x,.373,-.355],.018,.018,false);
+ box(gasket,[.47,.05,.22],[.06,.025,.225]);
+ cyl(graphite,.208,.228,.045,[.06,.071,.225]);
+ cyl(aluminum,.192,.209,.029,[.06,.108,.225]);
+ cyl(gasket,.169,.173,.018,[.06,.129,.225]);
+ for(let i=0;i<3;i++)tor(green,.184,.007,[.06,.142,.225],1.34,i*tau/3);
+ for(let i=0;i<3;i++){
+  const a=i*tau/3;
+  box(aluminum,[.052,.025,.04],[.06+Math.cos(a)*.200,.146,.225+Math.sin(a)*.200],[0,-a,0],.005);
+ }
+ frame.limb(graphite,[.06,.028,.05],[.06,.045,-.30],.018,.018,false);
+
+ function drawDisplay(){
+  if(!panelTextures.length)return;
+  const {texture,ctx}=panelTextures[0];
+  ctx.fillStyle='#061419';ctx.fillRect(0,0,384,146);
+  ctx.strokeStyle='#356964';ctx.lineWidth=2;ctx.strokeRect(4,4,376,138);
+  ctx.fillStyle='#7ed6b3';ctx.font='bold 14px monospace';ctx.fillText('AEGIS  /  LIAISON COMPAGNONS',17,24);
+  ctx.fillStyle='#265857';ctx.fillRect(16,34,350,2);
+  for(const [i,u]of units.entries()){
+   const y=65+i*47;ctx.fillStyle=u.display;ctx.font='bold 27px monospace';ctx.fillText(u.name,17,y);
+   ctx.font='bold 16px monospace';ctx.fillText(phaseLabels[u.phase],152,y);
+   for(let j=0;j<9;j++){ctx.fillStyle=j<(u.phase==='docked'?9:u.phase==='standby'?3:6)?u.display:'#233d40';ctx.fillRect(152+j*22,y+8,17,4);}
+  }
+  texture.needsUpdate=true;
+ }
+ if(globalThis.document){
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=146;
+  const ctx=canvas.getContext('2d');
+  if(ctx){
+   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+   const m=new T.MeshBasicMaterial({map:texture,toneMapped:false});materials.push(m);panelTextures.push({texture,ctx});
+   const screen=new T.Mesh(new T.PlaneGeometry(.475,.184),m);
+   screen.rotation.x=-.26;screen.position.set(0,.29,-.275);screen.name='AEGIS / écran de liaison';root.add(screen);
+  }
+ }
+ for(const def of ROBOT_WORKSHOP_UNITS){
+  const x=def.side*.60,z=-.41, tint=lamp(def.color);
+  cyl(gasket,.162,.183,.068,[x,.128,z]);
+  cyl(aluminum,.145,.158,.029,[x,.174,z]);
+  for(let i=0;i<3;i++)tor(tint,.137,.007,[x,.195,z],1.44,i*tau/3);
+  const pivot=new T.Group();pivot.name=def.name+' / trajectoire';
+  const unitSphere=new T.Group();
+  // Build detached at local identity: the shared rig calculates bone bind matrices.
+  const model=createCompanionModel(T,unitSphere,def.side<0);
+  pivot.add(unitSphere);root.add(pivot);
+  units.push({...def,phase:'standby',travel:0,pivot,model});
+ }
+ frame.build(root);
+ for(const item of frame.items)item.geometry.dispose();
+ scene.add(root);
+ let disposed=false,time=0;
+ const find=id=>units.find(u=>u.id===id);
+ const data=({id,name,phase})=>({id,name,phase});
+ function status(id){const u=find(id);return id===undefined?units.map(data):u?data(u):null;}
+ function setPhase(u,phase){u.phase=phase;drawDisplay();onStatus(data(u));}
+ function request(id){
+  const u=find(id);if(disposed||!u||units.some(unit=>unit.phase!=='standby'))return false;
+  u.model.react();setPhase(u,'arriving');return true;
+ }
+ function recall(id){
+  const u=find(id);if(disposed||!u||!['arriving','docked'].includes(u.phase))return false;
+  setPhase(u,'returning');return true;
+ }
+ function place(u){
+  const t=u.travel*u.travel*(3-2*u.travel);
+  const hover=(u.phase==='standby'?.007:.014)*Math.sin(time*2.7+u.side);
+  // Begin by lifting forward, then cross to the terminal. The route clears the display behind it.
+  const slide=clamp((t-.20)/.80,0,1),p=slide*slide*(3-2*slide);
+  u.pivot.position.set(u.side*.60*(1-p)+.06*p,.377-.053*t+.28*Math.sin(t*Math.PI)+hover,-.41+.635*t);
+  u.pivot.rotation.set(.05*Math.sin(time*2+u.side)+.11*(1-t),u.side*.19*(1-t)+.13*Math.sin(time*1.6),.065*Math.sin(t*tau)*u.side);
+ }
+ for(const u of units)place(u);
+ drawDisplay();
+ function update(dt){
+  if(disposed||!Number.isFinite(dt)||dt<=0)return;
+  dt=Math.min(.10,dt);time+=dt;
+  for(const u of units){
+   let settled=null;
+   if(u.phase==='arriving'){u.travel=clamp(u.travel+dt/1.48,0,1);if(u.travel===1)settled='docked';}
+   if(u.phase==='returning'){u.travel=clamp(u.travel-dt/1.32,0,1);if(u.travel===0)settled='standby';}
+   place(u);
+   if(settled){if(settled==='docked')u.model.react();setPhase(u,settled);}
+   u.model.update(dt,{pulse:u.phase==='docked'?.33:u.phase==='standby'?0:.55});
+  }
+ }
+ function dispose(){
+  if(disposed)return;disposed=true;root.removeFromParent();
+  for(const u of units)u.model.dispose();
+  for(const mesh of frame.meshes)mesh.geometry.dispose();
+  for(const child of root.children)if(child.name==='AEGIS / écran de liaison')child.geometry.dispose();
+  for(const m of materials)m.dispose();
+  for(const {texture}of panelTextures)texture.dispose();
+ }
+ return{root,update,request,recall,status,dispose};
+}
