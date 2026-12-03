@@ -154,7 +154,10 @@
     {
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",
+        "tests/m15-fixed-plaques.test.mjs"
+      ],
       "reviewer": null
     },
     {
