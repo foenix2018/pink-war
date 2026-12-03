@@ -1,0 +1,3 @@
+# AEGIS — Le stand, une salle à part entière
+Référence de volumes et de ponts techniques : [Tate Turbine Hall](https://privateevents.tate.org.uk/wp-content/uploads/2025/03/Tate-Modern-Brochure-2024-25-1.pdf#page=2), ancienne grande halle industrielle. Référence visuelle seulement, sans modèle de stand réel.
+Donner une identité à l’espace entre sas, armurerie et travées : ponterie et équipements au plafond, maintien de la lecture des voies, tableau de l’exercice dans le monde, signal de session et bilan. Seuls les résultats déjà produits par le jeu servent à l’affichage. Aucun changement de cible, mécanique, armes, collisions, accès ou progression.

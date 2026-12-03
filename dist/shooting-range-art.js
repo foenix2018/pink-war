@@ -1,3 +1,4 @@
+import {createRangeDebrief} from './range-aegis-debrief.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
@@ -284,6 +285,7 @@ export function createShootingRangeArt(T,scene,options={}){
       box('Projecteur technique',side*11.95,3.65,z,.26,.14,.18,mats.cyan);
     }
   }
+  const debrief=createRangeDebrief(T,root,{low:!!options.low});
   // Rear access walkway is unobstructed. Each lane has a clear 4.6 m bay.
   for(let lane=-2;lane<=2;lane++){
     const x=lane*4.6;
@@ -293,7 +295,7 @@ export function createShootingRangeArt(T,scene,options={}){
     box('Plaque acier antidérapante',x,.009,22.65,3.35,.014,1.4,mats.trim);
     for(let z=7;z>=-54;z-=9)
       box('Marquage de voie',x-2.2,.011,z,.035,.013,2.6,mats.yellow);
-    sign('POSTE 0'+(lane+3),'TIR / SÉCURITÉ',x,3.82,19.25,1.84,.43);
+    sign('POSTE 0'+(lane+3),'TIR / SÉCURITÉ',x,lane===0?3.25:3.82,19.25,1.84,.43);
   }
   for(const [z,distance] of [[7,'15 M'],[-19,'40 M'],[-40,'60 M']]){
     box('Traverse horizontale',0,3.8,z,25,.11,.11,mats.metal);
@@ -475,6 +477,7 @@ export function createShootingRangeArt(T,scene,options={}){
   }
   const fpsChapter=createFPSChapter(T,root,{chapter:'range',obstacles,areas:[{id:'armurerie',label:'ARMURERIE / CONFIGURATION',x1:-16,x2:16,z1:24,z2:40},{id:'pas-de-tir',label:'STAND / LIGNES DE TIR',x1:-16,x2:16,z1:-48,z2:24}],low:!!options.low,details:false});
   function update(sim){
+    debrief.update(sim);
     fpsChapter.update(sim?.time||0,1/60,{x:sim?.player?.x||0,y:1.65,z:sim?.player?.z||0});
     siege.update(sim?.time||0,sim);
     for(const control of controlGroups)control.setState(!!sim?.trainingActive);
@@ -514,7 +517,7 @@ export function createShootingRangeArt(T,scene,options={}){
     for(const [id,item] of targetGroups)if(!existing.has(id)){releaseTarget(item);targetGroups.delete(id);}
   }
   function dispose(){
-    fpsChapter.dispose();
+    debrief.dispose();fpsChapter.dispose();
     rackFixture?.dispose();controlGroups.forEach(control=>control.dispose());neons.dispose();surfaces.dispose();siege.dispose();outlineMat.dispose();hoverGeometry.dispose();armoryHover.material.dispose();
     clearArmoryModels();displayModels.removeFromParent();shadows.dispose();pbr.dispose();for(const item of targetGroups.values())releaseTarget(item);
     targetGroups.clear();for(const sign of signs){sign.panel.removeFromParent();if(sign.glass)sign.panel.userData.dispose?.();else{sign.panel.geometry.dispose();sign.material.dispose();sign.texture.dispose();}}
@@ -522,5 +525,5 @@ export function createShootingRangeArt(T,scene,options={}){
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }
