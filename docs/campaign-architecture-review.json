@@ -163,7 +163,10 @@
     {
       "chapter": 16,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M16_MEMOIRES_PORTIQUES_ET_PLAFONDS_2026-12-03.md",
+        "tests/m16-fixed-plaques.test.mjs"
+      ],
       "reviewer": null
     },
     {
