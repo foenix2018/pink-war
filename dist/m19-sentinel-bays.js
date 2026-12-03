@@ -59,7 +59,9 @@ export function renderSentinelBays(T,{geo,mats,box,cyl,inst,beam,sign,light,comp
     B(u+q*.31,.63,.03,.35,.19,.61,'sentinelCarbon');
    }
   }
-  sign('SENTINELLES · '+a.id,...P(0,4.48,.24),5.37,.57,'#d7c8fa',{yaw:turn,faction:'ordre',sub:'BAIES DE MAINTENANCE / HORS SERVICE'});
+  B(0,4.48,.11,4.36,.71,.24,'sentinelCarbon');
+  for(const u of [-1.76,1.76])L([u,4.22,-.55],[u,4.45,.11],.135,'sentinelSteel');
+  sign('SENTINELLES · '+a.id,...P(0,4.48,.268),4.09,.51,'#d7c8fa',{yaw:turn,faction:'ordre',sub:'BAIES DE MAINTENANCE / HORS SERVICE',family:'restricted',mounted:true});
   B(0,4.07,.51,7.88,.18,.23,'sentinelCarbon');
   L([-3.8,3.94,.56],[3.8,3.94,.56],.067,'sentinelLamp','cyl');
   sources.push(light(...P(0,3.60,1.5),0xa48bff,81,13));

@@ -190,7 +190,10 @@
     {
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
-      "evidence": [],
+      "evidence": [
+        "docs/pink-wars/M19_DIEU_LINTEAUX_ET_SENTINELLES_2026-12-03.md",
+        "tests/m19-core-fixtures.test.mjs"
+      ],
       "reviewer": null
     },
     {
