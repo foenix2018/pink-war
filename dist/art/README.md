@@ -32,3 +32,15 @@ Les PNG de génération sont conservés sans modification dans `/workspace/gener
 - Chargement GHJU : `exec-dc5a2681-ea60-47ec-8ecb-e48991ac9e4d.png`.
 - Accueil LYLU : `exec-97c59e69-5000-455e-bbc5-2a15c5f34b1d.png`.
 - Chargement LYLU : `exec-19123378-1cd8-4526-9c32-9156dd2fb515.png`.
+
+
+## La planque (3 décembre 2026)
+
+| Fichier | Usage | Dimensions | Taille |
+| --- | --- | --- | --- |
+| `planque.webp` | Fond paysage de la planque (écran de chargement `planque.html`) | 1672 × 941 | 242 754 octets |
+| `planque-portrait.webp` | Même fond, recadrage portrait (`orientation: portrait`) | 941 × 1672 | 194 326 octets |
+
+- Illustration d'ambiance générée à partir de trois références : une capture du salon réel de la planque (canapés, tapis magenta, baie sur la ville), puis les accueils GHJU et LYLU pour le style et la tenue Shadow Unit. Le refuge montre l'atelier au bras robot orange, la salle de sport, l'alcôve du dortoir et le poste de commande ; GHJU (liserés roses) et LYLU (liserés bleus) regardent la ville au crépuscule. Sorties du modèle en 1376 × 768 / 768 × 1376, recadrées au rapport des fonds existants puis agrandies (Lanczos, léger renforcement) à 1672 × 941 / 941 × 1672 : un peu plus douces que les autres fonds. WebP qualité 86, méthode 6.
+- Le logo `pink-wars-wordmark.svg` et la ligne « REFUGE DES ÉPARS / LA PLANQUE » sont posés en HTML (pas dans l'image générée, pour éviter toute faute dans le texte), à la place du bloc « NIVEAU XX » des couvertures de chapitre.
+- Intégration : `planque.html` (`<picture>` dans `#loading`, version de cache `20261203`) et `planque.css` (`refuge-wallpaper-1`).
