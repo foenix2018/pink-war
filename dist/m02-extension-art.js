@@ -324,6 +324,29 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       mesh.position.set(x,.023,z);mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;add(mesh);
     }
     stats.floorFinish=finishM02Floors({M,floorRect,piece,low});
+    // Directoire lobby: removable service bays, black girder edges and a
+    // separate high cable tray. Nothing projects into the floor plan.
+    for(const x of [-11.2,-4.2,4.2,11.2]){
+      piece(M.plate,x,7.77,-88,.12,.19,11.62);
+      piece(M.helixBlack,x,7.72,-88,.32,.052,11.62);
+      piece(M.helixBlack,x,7.952,-88,.32,.043,11.62);
+      for(const z of [-92,-88,-84]){
+        piece(M.steel,x,7.73,z,.34,.19,.075);
+        piece(M.plate,x,7.74,z+.11,.39,.032,.075);
+      }
+    }
+    for(const z of [-92.72,-88.5,-84.28]){
+      piece(M.helixBlack,0,7.94,z,27.50,.028,.095);
+      for(const x of [-13.48,13.48])piece(M.plate,x,7.79,z,.47,.16,.17);
+    }
+    for(const side of [-1,1]){
+      const x=side*13.822;
+      for(const [z,d] of [[-92.20,3.3],[-83.80,3.30]]){
+        piece(M.plate,x,.13,z,.050,.65,d);
+        piece(M.helixBlack,x-side*.026,.75,z,.073,.072,d);
+        piece(M.helixBlack,x-side*.026,.13,z,.067,.08,d);
+      }
+    }
     // Upper floors of the transit tower above the lobby, so the street sees a tower.
     box(M.helixBlack, -14, 14, 8.3, 30, -94, -82.2, { skip: ['bottom'] });
     for (let y = 10; y < 30; y += 3) piece(M.helix, 0, y, -82.15, 27.6, .06, .04);
@@ -613,14 +636,15 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     sign(signTex(['EAU · SOINS · ÉCOLE', 'ACCUEIL DE L’ENCLAVE'], { bg:'#ded4b0', fg:'#264747', w:512, h:152 }), -4.31, 1.62, 79.815, Math.PI, 1.42, .37);
     sign(graffitiTex('ICI ON PARTAGE L’EAU', '#ffb35c'), -10, 2, 79.82, Math.PI, 3.6, 1.1, { see: true });
     sign(graffitiTex('07 · ON REVIENT', '#8fd0ff'), 8, 2.4, 80.18, 0, 3.4, 1.05, { see: true });
-    sign(signTex(['DISPENSAIRE', 'SOINS GRATUITS · ENCLAVE'], { bg: '#e8fbf4', fg: '#127a5a', w: 512, h: 160 }), 11.8, 2.9, 86, -Math.PI / 2, 1.6, .5);
-    sign(signTex('LOCAL RADIO', { bg: '#0d3b5e', w: 512, h: 128 }), 34, 2.7, 90.18, 0, 1.2, .3);
+    sign(signTex(['DISPENSAIRE', 'SOINS GRATUITS · LES ÉPARS'], { bg: '#e8fbf4', fg: '#127a5a', w: 512, h: 160 }), 11.82, 1.63, 88.24, -Math.PI / 2, 1.16, .32);
+    sign(signTex('LOCAL RADIO', { bg: '#0d3b5e', w: 512, h: 128 }), 36.12, 1.25, 90.18, 0, .86, .28);
     sign(signTex(['MONTE-CHARGE', 'ARCHIVES VÉGÉTALES ↑'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 39.82, 2.9, 92, -Math.PI / 2, 1.6, .5);
     sign(signTex(['ÉCOLE DU MARCHÉ', 'MATIN : LECTURE · SOIR : CALCUL'], { bg: '#2b2350', fg: '#ffd7f0', w: 512, h: 160 }), -29.82, 2.6, 82.6, Math.PI / 2, 1.8, .55);
-    sign(signTex(['TOUR DE TRANSIT', 'DIRECTOIRE · ZONE CONTRÔLÉE'], { bg: '#0b0d10', fg: '#ff2f45', w: 1024, h: 192, border: '#ff2f45' }), 0, 6.4, -81.8, 0, 8, 1.5, { lit: true });
+    sign(signTex(['TOUR DE TRANSIT', 'DIRECTOIRE'], { bg: '#0b0d10', fg: '#ff2f45', w: 512, h: 144, border: '#ff2f45' }), 0, 4.68, -81.815, 0, 2.96, .54);
+    sign(signTex(['CONTRÔLE À L’ENTRÉE', 'PRÉPAREZ VOTRE BADGE'], { bg: '#e9ecee', fg: '#962231', w: 512, h: 144 }), 4.07, 1.68, -81.815, 0, 1.42, .38);
     sign(signTex(['CONTRÔLE D’IDENTITÉ', 'SCAN OBLIGATOIRE AVANT L’EAU'], { bg: '#e9ecee', fg: '#0b0d10', w: 512, h: 160 }), 0, 3.6, -93.82, 0, 2.4, .75);
-    sign(signTex(['COFFRE DE DONNÉES', 'ACCÈS NIVEAU 3 · JANUS'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 160 }), -13.82, 3.6, -88, Math.PI / 2, 1.8, .55, { lit: true });
-    sign(signTex(['QUAI DE CHARGEMENT', 'CONVOIS → ANNEAU LOGISTIQUE'], { bg: '#e9ecee', fg: '#c1121f', w: 512, h: 160 }), 13.82, 3.9, -88, -Math.PI / 2, 2, .62);
+    sign(signTex(['COFFRE DE DONNÉES', 'ACCÈS NIVEAU 3 · JANUS'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 160 }), -13.815, 1.64, -85.55, Math.PI / 2, 1.42, .36);
+    sign(signTex(['QUAI DE CHARGEMENT', 'ANNEAU LOGISTIQUE'], { bg: '#e9ecee', fg: '#c1121f', w: 512, h: 160 }), 13.815, 1.65, -85.22, -Math.PI / 2, 1.39, .36);
     sign(signTex(['PORTE DU CONVOI', 'DÉPART 04 H 00'], { bg: '#0b0d10', fg: '#ff2f45', w: 512, h: 160 }), 45.8, 6.8, -90, -Math.PI / 2, 2.6, .8, { lit: true });
     sign(graffitiTex('ILS PROTÈGENT LES DONNÉES', '#ff9fcd'), 12.4, 2.2, -78, -Math.PI / 2, 3.2, 1, { see: true });
     sign(graffitiTex('PAS LES GENS', '#8fd0ff'), -14, 2.2, -79, Math.PI / 2, 2.4, .9, { see: true });
