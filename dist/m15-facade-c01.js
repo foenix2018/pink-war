@@ -1,12 +1,13 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
-export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:94.2});
+export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:90.72});
 const {x:X,y:Y,z:Z}=C01;
 const base=(id,dx,z,w,d,y,h)=>Object.freeze({id,x:X+dx,z,y,hx:w/2,hz:d/2,height:h,kind:'façade C-01',surface:'metal',navPad:.08});
 export const C01_WINGS=Object.freeze([-1,1].map(s=>base('aile-'+s,s*14.15,105.45,17.1,14.7,Y,7.15)));
 export const C01_TUNNEL=Object.freeze([
- ...[-1,1].map(s=>base('mur-tunnel-'+s,s*5.04,103.60,.55,18.8,Y,5.63)),
- base('toiture-tunnel',0,103.60,10.0,18.8,Y+5.68,.46)
+ ...[-1,1].map(s=>base('mur-tunnel-'+s,s*5.04,101.95,.55,22.46,Y,5.63)),
+ base('toiture-tunnel',0,101.95,10.0,22.46,Y+5.68,.46),
+ base('linteau-sas',0,90.88,9.52,.62,Y+3.84,1.84)
 ]);
 export const C01_BARRIERS=Object.freeze([-1,1].flatMap(s=>[119.2,124.4,129.6].map((z,i)=>base('glissière-'+s+'-'+i,s*(6.40+i*.33),z,.85,3.55,Y,.90))));
 export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS].map(c=>({...c,id:'c01-'+c.id}));
@@ -26,6 +27,11 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   amber:new T.MeshBasicMaterial({color:0xd19252,toneMapped:false}),
   road:grade_metal.clone()
  };
+ for(const key of ['armor','silver','rim','dark']){
+  M[key].map=grade_metal.map;
+  M[key].normalMap=grade_metal.normalMap;
+  M[key].normalScale.set(.27,.29);
+ }
  M.road.color.setHex(0x464852);M.road.roughness=.38;M.road.metalness=.22;
  const grouped=new Map(),fixed=[],transparent=[],unit=new T.BoxGeometry(1,1,1);
  const drum=new T.CylinderGeometry(1,1,1,compact?12:20),d=new T.Object3D(),up=new T.Vector3(0,1,0);
@@ -56,8 +62,13 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
    box('dark',x,Y+7.54,Z+.027,1.62,1.15,.095);
    for(let j=0;j<4;j++)box(j%3===0?'red':'amber',x-.61+j*.39,Y+7.88,Z+.093,.21,.062,.025);
   }
-  for(const z of [97.8,102.0,106.2,110.4]){
-   const inn=X+side*4.85;
+  for(const z of [93.6,97.8,102.0,106.2,110.4]){
+   const inn=X+side*4.66;
+   box('rim',X+side*4.726,Y+2.10,z-.62,.083,3.98,2.7);
+   box('armor',X+side*4.677,Y+2.88,z-.60,.069,2.43,2.45);
+   box('silver',X+side*4.64,Y+.46,z-.68,.18,.135,2.48);
+   for(let j=0;j<4;j++)box('dark',X+side*4.623,Y+3.40+j*.19,z-.58,.057,.061,1.79);
+   for(let j=0;j<3;j++)box('amber',X+side*4.586,Y+.69,z-.32-j*.28,.042,.065,.09);
    line('silver',[inn,Y+.65,z],[inn,Y+3.99,z],.081,.115);
    line('rim',[inn,Y+3.99,z],[X+side*3.18,Y+5.45,z],.105,.105);
    box('red',inn-side*.039,Y+1.79,z+.041,.055,2.4,.062);
@@ -117,7 +128,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const ring=(t,r,h)=>[X+Math.cos(t)*r,Y+h,mastZ+2+Math.sin(t)*r];
   line('rim',ring(a,18.72,24.21),ring(b,18.72,24.21),.68,.67);
   line('silver',ring(a,19.17,24.39),ring(b,19.17,24.39),.28,.21);
-  if(i%5!==4)line('red',ring(a+.016,18.79,24.02),ring(b-.009,18.79,24.02),.090,.090);
+  if(i%5!==4)line('red',ring(a+.016,18.68,23.77),ring(b-.009,18.68,23.77),.090,.090);
  }
  for(const s of [-1,1])for(const [dx,h,z] of [[6.5,26.3,103],[11.3,20,104.7],[16.4,17.8,102.1]]){
   extrusion('rim',[[s*dx-.67,11.7],[s*dx+.64,11.7],[s*dx+.28,h],[s*dx-.19,h]],1.31,z);
