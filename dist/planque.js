@@ -29,7 +29,7 @@ import {createNanoWorkshopPanel,nanoWorkshopVRMenu} from './nano-workshop-panel.
 import {createNanoWorkshopView} from './nano-workshop-view.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-preparation-3';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-single-rig-1';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -78,7 +78,7 @@ function pauseHideout(){if(!ready||paused||opened)return;setRefugeMenu(false);$(
 function resumeHideout(){if(!paused)return;for(const id of ['pause-dialog','hideout-settings'])if($(id).open)$(id).close();paused=false;clearMotion();setScreenMusic('menu',1,undefined,{mode:'planque'});}
 function pauseStation(id){resumeHideout();chooseStation(id);}
 function armorTransferBusy(hero=characterId){
- return returningArmor||['loading','injecting','retrieving','storing'].includes(nanoChambers.phase(hero)?.phase);
+ return returningArmor||['loading','injecting','retrieving','storing'].includes(nanoChambers.phase(hero)?.phase)||stagedRefuge&&['ghju','lylu'].some(id=>id!==hero&&['loading','injecting','retrieving','storing'].includes(nanoChambers.phase(id)?.phase));
 }
 function canReturnArmor(){
  return !!(civil&&rig&&!civilMode&&!armorTransferBusy());
@@ -94,20 +94,28 @@ function syncEquippedArmor(){
 }
 async function equipCapsuleSuit(tier){
  const level=NANO_ARMOR_TIERS[tier-1].gameLevel;
- if(level>game.nano.profile.suitStage)return;
- if(!rig&&!await ensurePlayerRig()){message('La tenue n’a pas pu être chargée. Réessaie.',5);return;}
+ if(level>game.nano.profile.suitStage||stagedRefuge&&!civilMode||leaving||renderStopped)return;
+ if(!stagedRefuge&&!rig&&!await ensurePlayerRig()){message('La tenue n’a pas pu être chargée. Réessaie.',5);return;}
  if(leaving||renderStopped||!nanoChambers.recover(characterId,{allowPreview:true}))return;
  if(level!==game.nano.profile.equippedSuit&&!equipNanoSuit(game,level)){nanoChambers.close(characterId);message('La tenue n’a pas pu être sauvegardée.',6);return;}
- syncEquippedArmor();setCivilMode(false);nanoChambers.equip(characterId);
+ if(stagedRefuge){
+  rig=nanoChambers.takeRig(characterId);
+  if(!rig){nanoChambers.close(characterId);message('La tenue n’a pas pu être transférée. Réessaie.',5);return;}
+  rig.model.setWeapon(game.weaponIndex);
+  civil?.setMotionSource(rig.model);
+ }else nanoChambers.equip(characterId);
+ syncEquippedArmor();setCivilMode(false);
  message('Tenue '+tier+' équipée pour '+characterId.toUpperCase()+'.',5);
 }
 async function returnArmor(){
  if(!canReturnArmor())return false;
  returningArmor=true;
  try{
-  if(!await nanoChambers.store(characterId,armorLevel,{animate:true})){
+  const stored=stagedRefuge?nanoChambers.returnRig(characterId,rig):await nanoChambers.store(characterId,armorLevel,{animate:true});
+  if(!stored){
    message('La capsule est indisponible. Réessaie.',6);return false;
   }
+  if(stagedRefuge){rig=null;civil?.setMotionSource(null);}
   setCivilMode(true);civil.triggerAction('armor-return');
   message('Tenue déposée dans le cylindre de '+characterId.toUpperCase()+'.',5);
   return true;
@@ -161,7 +169,7 @@ async function boot(){
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision)fitnessProps=createFitnessProps(T,scene,art.materials);
   if(art.layout.gymRevision){const gymLight=new T.PointLight(0xc4dfff,32,10,2);gymLight.position.set(7.65,3.1,7.65);scene.add(gymLight);}
-   nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
+   nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,singleRig:stagedRefuge,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
   returnStation=outfitReturnStation(art.layout,characterId);
   const traversal=createRefugeTraversal(),level=nextHideoutChapter(profile)||profile.lastChapter;
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
@@ -347,7 +355,7 @@ function openStation(id){
   const heroes=element('div','','hub-nano-heroes'),tiers=element('div','','hub-nano-tiers'),heroButtons={},tierButtons={};
   let forgeHero=characterId,forgeTier=armorLevel;const otherHero=characterId==='ghju'?'lylu':'ghju',otherProfile=readNanoProfile(otherHero);
   const forgeProfile=()=>forgeHero===characterId?game.nano.profile:otherProfile;
-  const wearing=hero=>!!civil&&hero===characterId&&!civilMode;
+  const wearing=hero=>!!civil&&!civilMode&&(stagedRefuge||hero===characterId);
   const busy=armorTransferBusy;
   const previewSelection=()=>{
    const state=nanoChambers.phase(forgeHero);
@@ -356,7 +364,7 @@ function openStation(id){
   };
   for(const id of ['ghju','lylu']){
    const b=element('button',id.toUpperCase());b.type='button';b.dataset.forgeHero=id;
-   b.onclick=()=>{forgeHero=id;forgeTier=busy(id)?nanoChambers.phase(id).tier:forgeProfile().equippedSuit;previewSelection();nanoUI?.refresh();};heroes.append(b);heroButtons[id]=b;
+   b.onclick=()=>{if(stagedRefuge&&busy(forgeHero))return;forgeHero=id;forgeTier=busy(id)?nanoChambers.phase(id).tier:forgeProfile().equippedSuit;previewSelection();nanoUI?.refresh();};heroes.append(b);heroButtons[id]=b;
   }
   for(const t of NANO_ARMOR_TIERS){
    const b=element('button');b.type='button';b.dataset.forgeTier=String(t.tier);
@@ -382,7 +390,7 @@ function openStation(id){
    finally{nanoUI?.refresh();}
   });
   const recover=primary('OUVRIR LE SAS & ÉQUIPER',()=>{
-   if(forgeHero!==characterId||armorTransferBusy())return;
+   if(forgeHero!==characterId||armorTransferBusy()||stagedRefuge&&!civilMode)return;
    const actual=nanoChambers.phase(characterId);
    if(actual?.tier===forgeTier)equipCapsuleSuit(forgeTier);
   });
@@ -394,9 +402,9 @@ function openStation(id){
     game.nano.profile.revision,game.weaponIndex,outfitPreviewUnavailable,!!playerRigPending,!!rig].join(':');
    if(outfitControlsKey===key)return;
    outfitControlsKey=key;
-   modelCanvas.hidden=outfitPreviewUnavailable;
-   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
-   for(const [id,b]of Object.entries(heroButtons))b.setAttribute('aria-pressed',String(id===forgeHero));
+   modelCanvas.hidden=stagedRefuge||outfitPreviewUnavailable;if(stagedRefuge)modelCanvas.style.display='none';
+   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=stagedRefuge?'Aperçu dans le cylindre. Repose la tenue avant d’en charger une autre.':outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
+   for(const [id,b]of Object.entries(heroButtons)){b.setAttribute('aria-pressed',String(id===forgeHero));b.disabled=stagedRefuge&&busy(forgeHero);}
    const selectedProfile=forgeProfile();for(const [id,b]of Object.entries(tierButtons)){const stage=Number(id),spec=ARMOR_STAGES[stage-1];b.setAttribute('aria-pressed',String(stage===forgeTier));b.disabled=busy(forgeHero);b.querySelector('[data-forge-badge]').textContent=stage===selectedProfile.equippedSuit?(forgeHero===characterId&&civilMode?'EN CAPSULE':'ÉQUIPÉE'):stage<=selectedProfile.suitStage?'FABRIQUÉE':'PLAN NIVEAU '+spec.chapter;}
    const recipe=nanoRecipes(game).find(r=>r.id==='suit:'+forgeTier),owned=forgeTier<=selectedProfile.suitStage;
    material.textContent=selected.material+(owned?' · tenue fabriquée':' · plan niveau '+selected.planLevel+' · '+selected.cost+' NP');
@@ -745,7 +753,7 @@ function update(dt){
 }
 async function paintOutfitPreview(){
  const p=outfitPreview;
- if(!p||opened!=='outfits'||outfitReading||outfitPreviewUnavailable)return;
+ if(stagedRefuge||!p||opened!=='outfits'||outfitReading||outfitPreviewUnavailable)return;
  const state=nanoChambers.phase(p.hero);
  if(!state?.loaded||state.tier!==p.tier||!state.visible)return;
  const angle=p.angle,key=[p.hero,p.tier,angle.toFixed(3),state.phase,Math.floor(state.progress*10)].join(':');
@@ -861,7 +869,7 @@ function vrContext(){
   actions:{
    selectWeapon:i=>{if(chooseDorsalWeapon(i))vrRefresh();},
    equipTier:tier=>void equipVRSuit(tier),
-   fabricateTier:tier=>{if(armorTransferBusy())return;if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}void equipVRSuit(tier);},
+   fabricateTier:tier=>{if(armorTransferBusy()||stagedRefuge&&!civilMode)return;if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}void equipVRSuit(tier);},
    heal:rest=>{if(!rest&&['charge-gaby','charge-cara'].includes(vrMenuId))vrDockPulse={id:vrMenuId,until:clock+1.8};game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},
    depart:level=>depart(level),enterRange:()=>enterRange(),
    readArchive:entry=>vr.menu.show(archiveEntryMenu(entry,()=>openVRStation(vrMenuId||'archive')))
@@ -869,7 +877,7 @@ function vrContext(){
 }
 async function equipVRSuit(tier){
  const level=NANO_ARMOR_TIERS[tier-1].gameLevel,state=nanoChambers.phase(characterId);
- if((!rig&&!stagedRefuge)||armorTransferBusy()||level>game.nano.profile.suitStage)return;
+ if((!rig&&!stagedRefuge)||armorTransferBusy()||level>game.nano.profile.suitStage||stagedRefuge&&!civilMode)return;
  if(state?.tier!==tier||!['ready','open','preview'].includes(state.phase)){
   if(!await nanoChambers.preview(characterId,tier)){message('Cette tenue ne peut pas être équipée.',5);return;}
  }

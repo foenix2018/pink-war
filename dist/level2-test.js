@@ -1,3 +1,4 @@
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m02SkylineTier} from './m02-depth-pass.js';
@@ -52,7 +53,7 @@ import {createDistrictArchitecture} from './level2-architecture.js';
 import {installM02Assets} from './m02-cc0-assets.js';
 let cc0Assets=null,m02CrateFallbacks=[];
 import {createEnvironmentFinish} from './m02-environment-finish.js';
-import {installLeanPBR} from './level2-materials.js';
+import {installLeanPBR} from './level2-materials.js?v=sols-gris-v1';
 import {createStreetAtmosphere} from './level2-atmosphere.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {showChapter2Finale} from './story-chapters.js';
@@ -83,7 +84,7 @@ import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
 import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
-import {createM02ExtensionArt} from './m02-extension-art.js?v=secours-permanent-v1';
+import {createM02ExtensionArt} from './m02-extension-art.js?v=sols-gris-v1';
 import {createSubtitles} from './story-subtitles.js';
 import {showMissionJournal} from './m01-narrative.js';
 
@@ -257,7 +258,7 @@ function street(){
  asphaltSkin.receiveShadow=true;root.add(asphaltSkin);
  // The photogrammetry is shared between both sidewalks via world-scale UVs.
  const sidewalk=mat(0xb5b9b1,.92,.035);
- const photo=new T.TextureLoader().load('./assets/cc0-m17/pavement_05_diff_512.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.7/2.5,158/2.5);t.anisotropy=low()?2:4;t.needsUpdate=true;});
+ const photo=new T.TextureLoader().load('./assets/'+URBAN_ALBEDO.paving,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.7/2.5,158/2.5);t.anisotropy=low()?2:4;t.needsUpdate=true;});
  sidewalk.map=photo;
  // Inset pavement, drainage and regularly spaced utility grates.
  for(const side of [-1,1]){
