@@ -1,3 +1,4 @@
+import {buildVesperEnvelopes} from './m01-building-envelopes.js';
 import {createLastSignal} from './m01-last-signal.js';
 import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -320,12 +321,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         for(const p of archivesHallRoof(.15))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,p.y+.3);
       }else{
         ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
-        floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+        if(r.id!=='remise')floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
       }
       // Roof edges seen from the quarter and the relay terrace.
-      for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
+      if(r.id!=='remise')for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
+    stats.buildingEnvelopes=buildVesperEnvelopes(T,ROOMS,{M,quad,box,add,low});
     for(const f of M01_PATHS)floorRect(M[f.mat],f.x1,f.x2,f.z1,f.z2,.010);
     const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
     for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
