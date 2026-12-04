@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n06-vigie-fonderie-20261204": false,
       "handoff/n10-vigie-esplanade-20261204": false,
       "handoff/n04-securite-janus-20261204": false,
       "handoff/n19-defenses-sentinelles-20261204": false,
