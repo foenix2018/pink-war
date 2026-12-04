@@ -69,7 +69,7 @@ function eastZone() {
 }
 export const COMBAT_STATIONS=Object.freeze([
  Object.freeze(at('medical-island',-32,32,1.6,.55,1.05,{surface:'metal',prop:'stretcher'})),
- Object.freeze(at('medical-island',-38,43,1.2,.65,1.8,{surface:'metal',prop:'cabinet'})),
+ Object.freeze(at('medical-island',-40,43,1.2,.65,1.8,{surface:'metal',prop:'cabinet'})),
  Object.freeze(at('workshop-island',30,30,1.6,.65,1.05,{surface:'metal',prop:'workbench'}))
 ]);
 // Movable pieces: the ORDRE barrier across the avenue and the jack-knifed trailer at the interchange.
