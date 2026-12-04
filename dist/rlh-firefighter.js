@@ -217,7 +217,9 @@ export function createRLHSoldier(kit,createGun,profile){
     void parentQ;
   }
   let level=1,weapon=0,anchor=new T.Vector3(),low=0,gait=0,recoilBody=0,carry=0,previewCarry=false;
-  const supported=()=>!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry;
+  // Canon à énergie du bras gauche (arc-logic.js) : la main gauche quitte l'arme, le fusil s'abaisse dans la main droite.
+  let arcArm=false;
+  const supported=()=>!arcArm&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
   const soleSamples=[];
   for(const mesh of actor.parts){if(mesh.name!=='RLH rubber')continue;const p=mesh.geometry.attributes.position;
     for(const sign of [-1,1]){const candidates=[];for(let i=0;i<p.count;i++)if(p.getY(i)<.07&&p.getX(i)*sign>.05)candidates.push(i);
@@ -267,6 +269,7 @@ export function createRLHSoldier(kit,createGun,profile){
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
+      arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const motionState=locomotion.sample(moving,dt,flight,this._lastRootPosition);this._lastRootPosition=root.position.clone();this.locomotion=motionState;
       this.jumpPose=jump.sample(dt,flight);
       const speed=motionState.speed,travelling=moving&&speed>.08,forward=Math.abs(motionState.travelDirection.x)<.85&&!motionState.backward;
@@ -306,8 +309,8 @@ export function createRLHSoldier(kit,createGun,profile){
       mount.position.copy(anchor).add(delta);mount.position.y-=low*.06;mount.position.z+=recoil*.08;
       if(flight?.preview){mount.position.y-=.14;mount.position.z+=.10;}
       gun.rotation.x=clamp(reload)*Math.PI/2+recoil*.17+(flight.aimPitch||0);
-      const lowerWeapon=!aiming&&!reload&&!WEAPON_FRAME[weapon].melee&&!flight?.airborne&&!flight?.crouched;
-      carry+=(Number(lowerWeapon)-carry)*(1-Math.exp(-dt*7));
+      const lowerWeapon=arcArm||!aiming&&!reload&&!WEAPON_FRAME[weapon].melee&&!flight?.airborne&&!flight?.crouched;
+      carry+=(Number(lowerWeapon)-carry)*(1-Math.exp(-dt*(arcArm?13:7)));
       if(carry>.001){
         gun.rotation.x-=carry*(moving?.48:previewCarry?1.12:.91);
         root.updateMatrixWorld(true);

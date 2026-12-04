@@ -112,7 +112,8 @@ export function createLaserFX(T,scene,palette={}) {
   function update(bullets=[],dt=0,game=null) {
     if(disposed)return;electrical.update(game);dt=Math.max(0,Math.min(.1,dt));clock+=dt;let count=0;
     for(const bullet of bullets) {
-      if(bullet.hostile||count>=capacity)continue;
+      // The arm cannon's energy ball draws itself (arc-fx.js): no laser streak behind it.
+      if(bullet.hostile||bullet.weapon==='arc'||count>=capacity)continue;
       const previous=history.get(bullet.id),origin=Number.isFinite(bullet.originX)?{x:bullet.originX,y:bullet.originY,z:bullet.originZ}:previous;
       if(origin)count=renderTrail(origin,bullet,LASER_TRAILS[bullet.weapon]||LASER_TRAILS.r9,count,1,bullet.partner?bullet.color:undefined);
       history.set(bullet.id,{x:bullet.x,y:bullet.y,z:bullet.z,at:clock,weapon:bullet.weapon});

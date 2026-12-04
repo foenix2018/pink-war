@@ -10,6 +10,6 @@ export const ARMOR_STAGES=Object.freeze([
 ].map(s=>Object.freeze(s)));
 export const MAX_SUIT_STAGE=ARMOR_STAGES.length;
 export const suitStage=n=>Math.max(1,Math.min(MAX_SUIT_STAGE,Math.floor(Number(n)||1)));
-export const suitCapabilities=n=>{const s=suitStage(n);return{doubleJump:s>=2,shield:s>=2,jetpack:s>=3,grapple:s>=4,ultimate:s>=6};};
+export const suitCapabilities=n=>{const s=suitStage(n);return{doubleJump:s>=2,shield:s>=2,jetpack:s>=3,grapple:s>=4,ultimate:s>=6,arc:s>=6};};
 // Arena waves (no forge profile): the first five stages follow the wave, Ultimate Carbon from wave 17 like the campaign.
 export const waveSuitStage=w=>{w=Math.max(1,Math.floor(Number(w)||1));return w>=ARMOR_STAGES[MAX_SUIT_STAGE-1].chapter?MAX_SUIT_STAGE:Math.min(5,w);};

@@ -44,6 +44,8 @@ export function toggleGrapple(game,aim=game.grappleAim){
  if(!game.grappleEnabled||game.state!=='playing'||game.player.hp<=0)return false;
  const g=game.grapple,p=game.player;if(grappleAttached(g))return releaseGrapple(game);
  if(g.phase==='glide'||game.time<g.readyAt)return false;
+ // The left arm is busy with the energy cannon (arc-logic.js).
+ if(game.arc?.phase==='charge'||game.arc?.phase==='recover')return false;
  const origin={x:p.x,y:(p.elevation||0)+(p.crouched?.95:1.45),z:p.z};
  const direction=aim?.direction||{x:-Math.sin(p.yaw||0),y:0,z:-Math.cos(p.yaw||0)};
  const hit=traceGrapple(origin,direction,game.obstacles);
