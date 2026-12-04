@@ -1,3 +1,4 @@
+import {M05_TECH_CHAMBERS,renderM05TechnicalChamber} from './m05-technical-chambers.js';
 import {buildM05StationEnvelope} from './m05-station-envelope.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createFloodSetpiece} from './m05-flood-setpiece.js';
@@ -412,9 +413,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
       for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
       if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
-      else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      else if(M05_TECH_CHAMBERS.includes(r.id)){
+        (stats.technicalChambers??={})[r.id]=renderM05TechnicalChamber(r,{M,quad});
+      }else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       // Architectural expansion joints and suspended metal channels sit against the ceiling.
-      if(!LIGNE9_VAULTS[r.id]&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
+      if(!LIGNE9_VAULTS[r.id]&&!M05_TECH_CHAMBERS.includes(r.id)&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
         const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
         for(const x of [r.x1+.22,r.x2-.22])piece(M.dark,x,y,(r.z1+r.z2)/2,.11,.08,d-.44);
         for(const z of [r.z1+.22,r.z2-.22])piece(M.steel,(r.x1+r.x2)/2,y,z,w-.44,.08,.11);

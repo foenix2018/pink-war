@@ -139,3 +139,20 @@ du sas. Le modèle a été rendu séparément en moteur WebGPU logiciel.
 Les comparatifs utilisent le vrai jeu, profil bas, WebGL logiciel.
 Suite : volumes techniques de la Ligne 9 (N05), hors de la zone
 du pupitre P9 et des surfaces de crue.
+
+## Ligne 9 : chambre JANUS-9 et poste Orme
+
+Dans la chambre, les épaules à pans coupés et quatre nervures
+remplacent le simple plafond plat. Le cœur JANUS-9 conserve son
+dégagement et sa lumière magenta ; les repères cyan restent en rive.
+Au poste Orme, le plafond est en retrait sur les côtés, avec
+trois traverses et des lignes blanches intégrées. Les canalisations,
+la crue, les portes et les objectifs n’ont pas changé.
+Avant : `ae19e370bb2b14a071a65e0b621393ff1910f4f7`.
+
+Comparatifs en jeu, à cadrage constant et éclairage de secours du jeu
+rétabli dans les deux versions. Aucune nouvelle source de lumière
+dynamique. Sur ces vues en profil bas, 88 à 100 triangles supplémentaires
+selon la pièce. Rendu WebGPU logiciel isolé et 13 tests ciblés sur la
+version finale ; les contrôles de crue et le parcours de Ligne 9 passent.
+Suite : volumes latéraux et annexes de la fonderie (N06).
