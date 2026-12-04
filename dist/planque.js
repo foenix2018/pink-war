@@ -1,3 +1,4 @@
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
 import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js';
@@ -29,7 +30,7 @@ import {createNanoWorkshopPanel,nanoWorkshopVRMenu} from './nano-workshop-panel.
 import {createNanoWorkshopView} from './nano-workshop-view.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-single-rig-1';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-texture-cap-1';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -144,6 +145,7 @@ async function boot(){
  try{
   const quality=savedQuality,requested=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,safeRefuge||params.get('renderer')==='webgl'||await immersiveRendererPreferred());
   const startup=refugeStartupPolicy(requested,{safe:safeRefuge}),graphics=startup.render;stagedRefuge=startup.staged;
+  const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,safeRefuge?384:512):undefined;
   graphics.orthographicBudget=true;outfitPreviewWidth=startup.previewWidth;
   const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:graphics});renderer=compatible.renderer;canvas=compatible.canvas;
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
@@ -169,7 +171,7 @@ async function boot(){
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision)fitnessProps=createFitnessProps(T,scene,art.materials);
   if(art.layout.gymRevision){const gymLight=new T.PointLight(0xc4dfff,32,10,2);gymLight.position.set(7.65,3.1,7.65);scene.add(gymLight);}
-   nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,singleRig:stagedRefuge,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
+   nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,singleRig:stagedRefuge,loadHeroTexture,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
   returnStation=outfitReturnStation(art.layout,characterId);
   const traversal=createRefugeTraversal(),level=nextHideoutChapter(profile)||profile.lastChapter;
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;

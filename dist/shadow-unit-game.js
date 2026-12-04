@@ -30,22 +30,22 @@ export function applyShadowMaterials(kit,profile){
   }
 }
 
-export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad}={}){
+export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,loadHeroTexture}={}){
   if(model.shadowUnit)return model.shadowUnit;
   const armour=attachShadowConcept(model,profile);
   const cape=addCapeToOriginalSoldier(model,profile);
   // Torn front tabard and the Blender gear of the concept art (cowl, belt, slung rifle, riveted plates).
   const tabard=addCapeToOriginalSoldier(model,profile,{front:true});
-  const gear=attachHeroGear(model,profile,{cape,tabard,armour});
+  const gear=attachHeroGear(model,profile,{cape,tabard,armour,loadHeroTexture});
   // GHJU's feminine figure: the rig itself is reshaped last, once every plate and cloth has been fitted in bind pose.
   const figure=shapeHeroFigure(model,profile);
   // The undersuit: honeycomb of small hexagonal cells (plum for GHJU, blue for LYLU) instead of a plain black.
-  const suit=applyHexSuit(model,profile);
+  const suit=applyHexSuit(model,profile,{loadHeroTexture});
   const athletic=createAthleticShape(T,model.root,{hero:profile.id,armored:true});
   athletic.set(fitnessProgress(readHideoutProfile(profile.id).fitness));
   const outfits=installOutfitStages(model,profile,{armour,gear});
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
-  const helmet=attachHeroHelmet(model,profile,{armour,outfits});
+  const helmet=attachHeroHelmet(model,profile,{armour,outfits,loadHeroTexture});
   // Tenue 6 : plaques Ultimate Carbon (Blender), visibles seulement quand elles sont chargées et la tenue portée.
   // Tenue 6 : module d'avant-bras gauche (canon à énergie + grappin, hero-arm-module.js), chargé à la première mise de la
   // tenue et visible avec elle. Il remplace sur cet avant-bras le projecteur (tenue 2) et le lanceur (tenue 4).
@@ -56,7 +56,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad}={})
   const ensureArm=n=>{if(arm||suitStage(n)<ULTIMATE_STAGE||!model.actor?.bone)return;
     arm=attachArmModule(model,profile,{...(armModuleLoad?{load:armModuleLoad}:{}),materials:ultimate.materials});syncArm();
     Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
-  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),onReady:()=>{outfits.refreshUltimate();syncArm();}});
+  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
   const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};

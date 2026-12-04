@@ -110,10 +110,14 @@ export function faceMaterials(id,accent=new T.Color(HELMET_ACCENTS[id]||HELMET_A
   for(const key of ['face_sclera','face_pupil','face_iris','face_limbal']){const c=lin(LYLU_FACE[key]);M[key]=new T.MeshStandardMaterial({name:'Visage / '+key.slice(5),color:c,emissive:c.clone().multiplyScalar(.6),roughness:key==='face_sclera'?.3:.12});}
   return M;
 }
-export async function loadHeroFace(id,{base=new URL('./assets/heroes/',import.meta.url).href,fetcher=globalThis.fetch}={}){
+export async function loadHeroFace(id,{base=new URL('./assets/heroes/',import.meta.url).href,fetcher=globalThis.fetch,loadHeroTexture}={}){
   const spec=HERO_FACES[id]||HERO_FACES.ghju;
   const buffer=await fetcher(new URL(spec.file,base).href).then(r=>{if(!r.ok)throw new Error(spec.file+': '+r.status);return r.arrayBuffer();});
-  const maps=Object.fromEntries(await Promise.all(Object.entries(spec.maps).map(([key,file])=>new Promise((resolve,reject)=>new T.TextureLoader().load(new URL(file,base).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;resolve([key,t]);},undefined,reject)))));
+  const maps=Object.fromEntries(await Promise.all(Object.entries(spec.maps).map(async ([key,file])=>{
+    const url=new URL(file,base).href;
+    if(loadHeroTexture)return [key,await loadHeroTexture(url,{repeat:false})];
+    const t=await new T.TextureLoader().loadAsync(url);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return [key,t];
+  })));
   return {pwm:parsePWM(T,buffer),maps};
 }
 // Builds the face group in the helmet frame (same parent as the helmet scene): one mesh per material.
@@ -129,7 +133,7 @@ export function buildHeroFace(id,{pwm,maps={}},accent){
 // Monte le casque sur l'os de la tête dans le repère de liaison du rig, comme
 // les autres pièces d'armure. Visible aux tenues 4, 5 et 6 (finition Ultimate Carbon au stade 6) ; tant que le
 // fichier n'est pas chargé, le casque Shadow d'origine reste en place.
-export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAsset,loadFace=typeof window==='undefined'?null:loadHeroFace}={}){
+export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAsset,loadFace=typeof window==='undefined'?null:loadHeroFace,loadHeroTexture}={}){
   const id=profile?.id==='lylu'||profile?.masculine?'lylu':'ghju';
   const head=model.actor.bone('Head'),index=model.actor.bones.indexOf(head);
   const anchor=new T.Group();anchor.name='Casque tenues 4-6 · '+id.toUpperCase();
@@ -139,11 +143,11 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
-  const base=new Map(),linings=[];let carbon=null,face=null,facePending=null;
+  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null;
   // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
   function wantFace(){
     if(facePending||!loadFace)return facePending;
-    facePending=loadFace(id).then(data=>{
+    facePending=loadFace(id,{loadHeroTexture}).then(data=>{
       if(disposed){for(const p of data.pwm.primitives)p.geometry.dispose();return false;}
       face=buildHeroFace(id,data,accent);face.traverse(o=>{o.layers.mask|=anchor.layers.mask;});fit.add(face);face.visible=anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return true;
     }).catch(error=>{if(typeof window!=='undefined')console.warn('Visage sous visière non chargé',error);return false;});
@@ -164,9 +168,11 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     }
   }
   function wantCarbon(){
-    if(carbon||typeof window==='undefined')return;
-    const load=(name,srgb)=>new Promise((resolve,reject)=>new T.TextureLoader().load(new URL('./assets/heroes/'+name,import.meta.url).href,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(2);t.anisotropy=8;resolve(t);},undefined,reject));
-    Promise.all([load('uc_carbon_diff.jpg',true),load('uc_carbon_nor.jpg',false),load('uc_carbon_rough.jpg',false)]).then(([map,normalMap,roughnessMap])=>{
+    if(carbonPending||typeof window==='undefined')return;
+    const load=(name,srgb)=>{const url=new URL('./assets/heroes/'+name,import.meta.url).href;
+      if(loadHeroTexture)return loadHeroTexture(url,{srgb,tile:2});
+      return new Promise((resolve,reject)=>new T.TextureLoader().load(url,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(2);t.anisotropy=8;resolve(t);},undefined,reject));};
+    carbonPending=Promise.all([load('uc_carbon_diff.jpg',true),load('uc_carbon_nor.jpg',false),load('uc_carbon_rough.jpg',false)]).then(([map,normalMap,roughnessMap])=>{
       if(disposed)return;carbon={map,normalMap,roughnessMap};
       for(const g of asset?.geometries||[])if(!g.attributes.uv)helmetUV(g);
       if(ultimateApplied){ultimateApplied=null;applyFinish(true);}
@@ -185,7 +191,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       if(replaced!==api.replacesShadowHelmet)outfits?.refreshHelmet?.();
     },
     visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
-    get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},
+    get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
     update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.sway(clock);},
     // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.
     settle(){mixer?.update(5);},

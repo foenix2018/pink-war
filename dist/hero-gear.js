@@ -15,7 +15,7 @@ import {parsePWM} from './blender-models.js';
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
 const files = new Map(), textures = new Map(), loader = new T.TextureLoader();
 const file = name => { if (!files.has(name)) files.set(name, fetch(BASE + name + '.pwm').then(r => { if (!r.ok) throw Error(name + ' ' + r.status); return r.arrayBuffer(); })); return files.get(name); };
-function texture(name, { srgb = true, repeat = true, channel = 0, flipY = true } = {}) {
+function textureDefault(name, { srgb = true, repeat = true, channel = 0, flipY = true } = {}) {
   const key = name + channel;
   if (!textures.has(key)) textures.set(key, new Promise((resolve, reject) => loader.load(BASE + name, t => {
     t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.channel = channel; t.flipY = flipY; t.anisotropy = 8; t.needsUpdate = true; resolve(t);
@@ -42,7 +42,8 @@ export function plateUV(geometry, tile = PLATE_TILE) {
   geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
 }
 
-export function attachHeroGear(model, profile, { cape = null, tabard = null, armour = null } = {}) {
+export function attachHeroGear(model, profile, { cape = null, tabard = null, armour = null, loadHeroTexture } = {}) {
+  const texture=loadHeroTexture?(name,options)=>loadHeroTexture(BASE+name,options):textureDefault;
   const blue = !!profile.masculine, accent = blue ? 0x51b5ff : 0xff148b, owned = [], anchors = [], geometries = [];
   let disposed = false;
   const mat = (o, Kind = T.MeshStandardMaterial) => { const m = new Kind(o); owned.push(m); return m; };

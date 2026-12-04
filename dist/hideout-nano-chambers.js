@@ -16,7 +16,7 @@ export function outfitReturnStation(layout,hero){
  return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+1.85,y:0,room,radius:1.15};
 }
 
-export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig=false,onStatus=()=>{},installSoldier=null}){
+export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig=false,loadHeroTexture,onStatus=()=>{},installSoldier=null}){
  const root=new T.Group();root.name='Planque / nano-forges GHJU et LYLU';scene.add(root);if(!singleRig)scene.traverse(o=>{if(o.isLight){o.layers.enable(28);o.layers.enable(29);}});
  const previewLights=new T.Group();previewLights.name='Éclairage de sélection des tenues';if(!singleRig)scene.add(previewLights);
  const fill=new T.HemisphereLight(0xe1ecff,0x334458,1.8),key=new T.DirectionalLight(0xffffff,3),rim=new T.DirectionalLight(0x9acbff,1.5);key.position.set(-3,5,5);rim.position.set(3,3,-4);for(const light of[fill,key,rim]){light.layers.set(28);light.layers.enable(29);previewLights.add(light);}
@@ -221,7 +221,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
     const rig=await installPinkWarsSoldier(T,root,hero,{
       monster:tint(0x394653),monsterFace:tint(0x09121d),cyan:light(0x6dcfff),
       rose:light(0xff639f),violet:light(0x9d72ff),pale:light(0xd8efff)
-    });
+    },{loadHeroTexture});
     c.rig=rig;rig.model.root.position.set(c.base.position.x,0,c.base.position.z);
     rig.model.root.rotation.y=Math.PI;
     // Absolute guarantee: no mannequin silhouette can appear while the
@@ -259,7 +259,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
    c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
    // Tenue 6 : the carbon plates are downloaded on demand; the formation needs them in place before collecting the parts.
    // Its helmet also downloads the hero's face and half mask for the translucent visor.
-   if(tier>=6){await Promise.all([c.rig.model.shadowUnit?.ultimate?.ready,c.rig.model.shadowUnit?.helmet?.faceReady]);if(request!==c.request)return false;}
+   if(tier>=6){await Promise.all([c.rig.model.shadowUnit?.ultimate?.ready,c.rig.model.shadowUnit?.helmet?.faceReady,c.rig.model.shadowUnit?.helmet?.carbonReady,c.rig.model.shadowUnit?.gear?.ultimateCloth?.ready]);if(request!==c.request)return false;}
    // No animation clock in the chamber: LYLU's visor takes its closed, worn pose at once.
    c.rig.model.shadowUnit?.helmet?.settle?.();
    c.pose?.();

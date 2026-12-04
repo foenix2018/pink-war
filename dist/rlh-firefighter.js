@@ -114,7 +114,7 @@ export function createRLHFirefighterActor(kit,{includeGloves=true,military=false
 
 // Pose a real Mixamo chain. The child's rest offset defines its anatomical axis;
 // no scaled or stretched arm/leg geometry is used to meet a target.
-export function createRLHSoldier(kit,createGun,profile){
+export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
   const actor=createRLHFirefighterActor(kit,{includeGloves:false,military:true}),{root,bone,data}=actor,targetHeight=profile?.masculine?1.8:1.7;
   // Retain the source rig/clips intact for native animation and foot samples;
   // render the new fitted soldier instead of the former rescue clothing.
@@ -166,7 +166,7 @@ export function createRLHSoldier(kit,createGun,profile){
   actor.gaitReference=heroGaitReference(data,soleSamples);
   const locomotion=createHeroLocomotion({root,actor,hips,spine,body,legs,knees,feet});
   const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},solveLegChain,locomotion.footFloor);
-   const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine}); // low on the back, on the lumbar bone: clear of the shoulder-slung rifle
+   const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine,loadHeroTexture}); // low on the back, on the lumbar bone: clear of the shoulder-slung rifle
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
   const freeArmNames=['LeftShoulder','LeftArm','LeftForeArm','LeftHand'],freeArmPose=new Map(freeArmNames.map(n=>[n,bone(n)?.quaternion.clone()])),freeArmTracks={};

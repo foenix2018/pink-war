@@ -42,10 +42,10 @@ export function boxUV(T, geometry, tile = 2) {
  * loadBlenderModels(T, { files, M, alias, base }) → Promise<{ place(key, placements, parent), has(key), stats }>
  * files: { key: fileName }; placements: [{ x, y?, z, yaw }] — a model's origin is on the floor at its anchor.
  */
-export async function loadBlenderModels(T, { files, M, alias = {}, base, low = false, fetchImpl = globalThis.fetch } = {}) {
+export async function loadBlenderModels(T, { files, M, alias = {}, base, low = false, fetchImpl = globalThis.fetch, loadTexture } = {}) {
   const ALIAS = alias;
   const loader = new T.TextureLoader(), models = new Map(), stats = { models: 0, triangles: 0, instances: 0, draws: 0 };
-  const aoTexture = name => new Promise((resolve, reject) => loader.load(base + name + '_ao.jpg', t => { t.channel = 1; t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = low ? 2 : 4; resolve(t); }, undefined, reject));
+  const aoTexture = name => loadTexture?loadTexture(base+name+'_ao.jpg',{srgb:false,repeat:false,channel:1,flipY:false}):new Promise((resolve, reject) => loader.load(base + name + '_ao.jpg', t => { t.channel = 1; t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = low ? 2 : 4; resolve(t); }, undefined, reject));
   await Promise.all(Object.entries(files).map(async ([key, file]) => {
     const res = await fetchImpl(base + file + '.pwm'); if (!res.ok) throw Error(file + ' ' + res.status);
     const model = parsePWM(T, await res.arrayBuffer()), ao = await aoTexture(file);
