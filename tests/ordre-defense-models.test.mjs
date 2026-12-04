@@ -24,3 +24,18 @@ test('each fictional prop responds to impacts and is destructible independently'
  assert.equal(lab.snapshot().camera.health,2);
  for(const p of lab.props)for(const d of p.parts)assert.equal(d.o.position.distanceTo(d.base),0);
 });
+
+test('revision R2 has distinct silhouettes, separate lenses and accessible reset after visible damage',()=>{
+ const lab=makeOrdreDefenses(T);
+ const geometries=lab.props.map(p=>{
+  const types=new Set();p.root.traverse(o=>{if(o.isMesh){types.add(o.geometry.type);assert.ok(o.geometry.attributes.position.count>0);}});
+  return types;
+ });
+ assert.ok(geometries[2].has('LatheGeometry'));
+ assert.ok(geometries[0].has('TubeGeometry')&&geometries[1].has('TubeGeometry'));
+ for(const p of lab.props){assert.ok(p.parts.length>1);assert.equal(p.interior.visible,false);
+  for(let i=0;i<p.max;i++)lab.hit(p.id,1);
+ }
+ lab.update(2);for(const p of lab.props){assert.equal(p.interior.visible,true);assert.equal(p.eye.visible,false);}
+ lab.reset();for(const p of lab.props){assert.equal(p.interior.visible,false);assert.equal(p.eye.visible,true);}
+});

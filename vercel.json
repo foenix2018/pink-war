@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/ordre-defenses-r2-20261204": false,
       "handoff/ordre-defenses-webgpu-20261204": false,
       "handoff/n11-poste-c-20261204": false,
       "handoff/n11-signal-facades-20261204": false,
