@@ -4,6 +4,10 @@ import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
+export const ARCHIVE_INDEX=Object.freeze({
+ id:'archives-index',x:23,z:21.25,w:2.8,d:1.05,h:.90,
+ approachX:23,approachZ:19.97,front:-1
+});
 export const APARTMENT_DOOR=Object.freeze({id:'aegis-apartment',name:'Appartement / refuge',x:0,z:11.9,y:upper,axis:'z',width:3.3});
 export const REFUGE_STAIRS=Object.freeze([
  {id:'escalier-cour',x:6.5,z0:17,z1:29.2,high:upper,low:social,width:3.65,steps:27},
@@ -41,7 +45,7 @@ export const REFUGE_STATIONS=Object.freeze([
  station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
  station('lounge-tv','Télévision du refuge','Utiliser la télévision',-22.85,30.25,social,'lounge',1.50),
  station('robots','Atelier des robots','Appeler les compagnons',8.94,.75,upper,'atelier',1.25),
- station('hub-archive','Bibliothèque','Relire les événements vécus',18.6,20.25,upper,'bibliotheque'),
+ station('hub-archive','Bibliothèque','Consulter le terminal d’archives',ARCHIVE_INDEX.approachX,ARCHIVE_INDEX.approachZ,upper,'bibliotheque',1.45),
  station('range','Stand de tir','Ouvrir le sas du stand',-19.8,34.45,service,'stand-access',1.8),
  station('hub-weapons','Armurerie AEGIS','Préparer les armes',-7.45,30.2,service,'arsenal'),
  station('hub-outfits','Vestiaire et équipement','Préparer les tenues',4.2,29.9,service,'equipement'),
@@ -124,7 +128,7 @@ prop(CANTEEN_COUNTER.id,CANTEEN_COUNTER.x,CANTEEN_COUNTER.z,social,CANTEEN_COUNT
 for(const [i,[x,z]] of [[13.4,21.5],[18.3,20.9],[23.25,21.5],[13.45,25.4],[23.35,25.4]].entries())prop('repas-'+i,x,z,social,2.6,.86,.81,'dining');
 for(const [i,x] of [12,14.4,17,19.65,22.3,24.8].entries())prop('archives-biblio-'+i,x,24.05,upper,1.94,.59,2.58,'bookcase');
 prop('archives-lecture',15.0,21.8,upper,3,1.05,.82,'desk');
-prop('archives-index',23.0,21.25,upper,2.8,1.05,.9,'desk');
+prop(ARCHIVE_INDEX.id,ARCHIVE_INDEX.x,ARCHIVE_INDEX.z,upper,ARCHIVE_INDEX.w,ARCHIVE_INDEX.d,ARCHIVE_INDEX.h,'desk');
 prop('range-checkin',-24.65,34.55,service,2.4,.85,.98,'desk');
 prop('armes-comptoir',-7.4,26.65,service,5.35,1.33,1.04,'armory');
 prop('armes-etagere',-7.4,21.57,service,7.45,.95,2.68,'armory-backboard');
@@ -145,6 +149,11 @@ part('aegis-freight-charger',AEGIS_FREIGHT_BAY.chargerX,AEGIS_FREIGHT_BAY.charge
 export const REFUGE_STRUCTURE=Object.freeze(structures);
 // The four chairs around each dining table are visible separate bodies.
 // Keep this shared placement data independent of the furniture renderer.
+export const ARCHIVE_CHAIRS=Object.freeze([
+ {id:'archives-reader-west',x:14.27,y:upper,z:20.81,side:-1},
+ {id:'archives-reader-east',x:15.73,y:upper,z:20.81,side:-1},
+ {id:'archives-index-seat',x:23.36,y:upper,z:22.14,side:1}
+].map(c=>Object.freeze({...c,w:.43,d:.44,h:.90})));
 export const REFUGE_DINING_CHAIRS=Object.freeze(REFUGE_STRUCTURE.filter(a=>a.kind==='dining').flatMap(a=>[-1,1].flatMap(i=>[-1,1].map(j=>Object.freeze({id:a.id+'-chair-'+i+'-'+j,table:a.id,x:a.x+i*a.w*.27,z:a.z+j*(a.d*.5+.35),y:a.y,side:j,w:.43,d:.44,h:.90})))));
 
 // Fixed staff positions are shared by character art and collision.
@@ -178,7 +187,7 @@ export function extendRefugeLayout(layout){
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
  layout.colliders.push({id:'lounge-tv-assembly',kind:'lounge-media',x:-22.85,z:28.81,y:-3.91,hx:.92,hz:.165,height:1.50});
  for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
- for(const a of REFUGE_DINING_CHAIRS)layout.colliders.push({id:a.id,kind:'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])layout.colliders.push({id:a.id,kind:a.id.startsWith('archives-')?'archive-chair':'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_PLANTERS)layout.colliders.push({...a,kind:'refuge-planter'});
  for(const a of REFUGE_STAFF)layout.colliders.push({id:a.id,kind:'refuge-staff',x:a.x,z:a.z,y:a.y,hx:.32,hz:.32,height:1.82});
  for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});

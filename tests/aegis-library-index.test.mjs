@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {ARCHIVE_INDEX,ARCHIVE_CHAIRS,REFUGE_STRUCTURE,extendRefugeLayout,refugeStationAction} from '../dist/aegis-refuge-layout.js';
+import {extendAegisLayout} from '../dist/hideout-aegis.js';
+import {normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
+import {createHideoutNavigation} from '../dist/hideout-navigation.js';
+test('archive index stands on the original desk, with a reachable approach on the reader side',()=>{
+ const l=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
+ extendAegisLayout(l);extendRefugeLayout(l);normalizeDistrictPlan(l);
+ const nav=createHideoutNavigation(l),s=l.stations.find(r=>r.id==='hub-archive'),desk=l.colliders.find(r=>r.id===ARCHIVE_INDEX.id);
+ const entrance={x:18.5,z:15.9,elevation:0};
+ assert.ok(nav.inRoom(s,'bibliotheque')&&nav.free(s.x,s.z,0));
+ assert.ok(nav.path(entrance,s)?.length&&nav.path(s,entrance)?.length);
+ assert.equal(refugeStationAction(s.id),'archive');
+ assert.equal(desk.z,ARCHIVE_INDEX.z);assert.equal(desk.x,s.x);
+ assert.ok(desk.z-desk.hz-s.z>.55);
+ assert.ok(REFUGE_STRUCTURE.filter(b=>b.kind==='bookcase').every(b=>b.z>s.z));
+ assert.equal(REFUGE_STRUCTURE.filter(b=>b.kind==='bookcase').length,6);
+ assert.equal(ARCHIVE_INDEX.front,-1);
+ assert.equal(ARCHIVE_CHAIRS.length,3);
+ for(const c of ARCHIVE_CHAIRS)assert.equal(nav.free(c.x,c.z,c.y),false);
+});

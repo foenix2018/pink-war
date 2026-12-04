@@ -5,7 +5,7 @@ import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.j
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {AEGIS_FREIGHT_BAY,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=access-v2';
+import {AEGIS_FREIGHT_BAY,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=access-v2';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -34,6 +34,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const trim=mat(0x5b4743,.53,.2),green=mat(0x486541,.89),skin=[0x9d6754,0x714b3e,0xb78064].map(c=>mat(c,.75));
 
  const bookColors=[cloth,wood,tan,olive,paper,wine,metal];
+ const archiveAsh=mat(0x655745,.82,.05,{emissive:0x413125,emissiveIntensity:.23}),archivePage=mat(0xb9a894,.92,.01,{emissive:0x705952,emissiveIntensity:.11});
+ let libraryStacks=0;
  const boxG=bevelBox(1,1,1,.047,1),cubeG=new T.BoxGeometry(1,1,1),roundG=new T.CylinderGeometry(1,1,1,low?8:12),coneG=new T.CylinderGeometry(.56,1,1,low?7:10);
  const ovoidG=new T.SphereGeometry(1,low?9:13,low?6:9),ovalG=new T.IcosahedronGeometry(1,0);
  const seatG=bevelBox(1,1,1,.09,2);
@@ -148,15 +150,27 @@ export function createRefugeArt(T,materials,{low=false}={}){
    return;
   }
   for(const s of [-1,1])box(dark,x+s*(w/2-.035),y+h/2,z,.085,h,d);
-  box(kind==='bookcase'?wood:steel,x,y+h*.54,z-d/2+.04,w-.08,h-.09,.06);
+  // The shelves face the readers and threshold on their negative-Z side.
+  const archive=kind==='bookcase',front=archive?ARCHIVE_INDEX.front:1;
+  box(archive?archiveAsh:steel,x,y+h*.54,z-front*(d/2-.04),w-.08,h-.09,.06);
+  if(archive){
+   libraryStacks++;
+   box(archiveAsh,x,y+.122,z+front*(d*.5+.013),w-.013,.147,.053);
+   box(dark,x,y+h-.112,z+front*d*.5,w-.069,.187,.055);
+   // Shared warm strip material, no separate lamp on every rack.
+   box(warm,x,y+h-.212,z+front*(d*.5-.011),w-.29,.028,.023);
+  }
   for(let j=0;j<=5;j++){
    const yy=y+.09+j*(h-.17)/5;
-   box(kind==='bookcase'?wood:metal,x,yy,z,w,.057,d);
+   box(archive?archiveAsh:metal,x,yy,z,w,.057,d);
    if(j===5)continue;
-   if(kind==='bookcase')for(let k=0;k<9;k++){
-    const bh=.17+random()*.19,bw=w*.088,px=x+((k+.65)/9-.5)*w;
-    box(bookColors[(k+j)%bookColors.length],px,yy+.03+bh/2,z+d*.08,bw,bh,d*.66,(k===3?.08:0));
-    box(paper,px,yy+bh*.68,z+d*.42,bw*.65,.015,.006);
+   if(archive)for(let k=0;k<9;k++){
+    const bh=.17+random()*.19,bw=w*(.073+.016*((j+k)%3)),px=x+((k+.65)/9-.5)*w;
+    const binding=bookColors[(k+j+libraryStacks)%bookColors.length],spineZ=z+front*(d*.062);
+    box(binding,px,yy+.03+bh/2,spineZ,bw,bh,d*.66,(k===3?.08:0));
+    box(archivePage,px,yy+.015+bh,spineZ-front*.027,bw*.79,.025,d*.59);
+    box(binding,px,yy+.03+bh/2,z+front*d*.403,bw,.98*bh,.018);
+    box(archivePage,px,yy+bh*.70,z+front*d*.424,bw*.62,.018,.009);
    }
    else if(kind!=='locker'||w<3){for(const side of [-1,1])crate(x+side*w*.24,yy+.035,z+d*.05,w*.38,.32,d*.65);}
   }
@@ -352,7 +366,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const cable=[[cx+.21,ty+.56,cz+.14],[cx+.24,ty+.19,cz+.41],[tx+.39,ty+.28,tz-1.10],[tx+.39,ty+.49,tz-1.06]];
  for(let i=1;i<cable.length;i++)beam(rubber,cable[i-1],cable[i],.030);
  sign('QUAI TECHNIQUE','CHARIOT · POSTE DE CHARGE',cx,ty+2.35,bay.wallZ+.18,{w:2.36,h:.48});
- for(const a of REFUGE_DINING_CHAIRS)chair(a.x,a.y,a.z,a.side);
+ for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])chair(a.x,a.y,a.z,a.side);
  // The armory exhibits the same weapon meshes used by the game.
  const stock=[createVX9Orbital,createNexusV9,createVortexAR7];
  for(let i=0;i<stock.length;i++){
@@ -495,6 +509,27 @@ export function createRefugeArt(T,materials,{low=false}={}){
   beam(metal,[bx,by+.43,z-.16],[bx+.23,by+.51,z],.025);
   put(coneG,dark,bx+.23,by+.47,z,.18,.13,.18);
   disc(warm,bx+.23,by+.405,z,.12,.022);
+ }
+ // The right-hand desk is the real archive station. Screen and sign face
+ // the approach from the door, not the backs of the reading tables.
+ const idx=ARCHIVE_INDEX,px=idx.x,pz=idx.z,ph=idx.h;
+ box(dark,px,ph+.036,pz-.062,.64,.075,.36);
+ box(steel,px,ph+.157,pz+.014,.16,.246,.13);
+ box(dark,px,ph+.379,pz+.014,.73,.407,.071);
+ const terminal=createMapInfoPanel(T,{title:'ARCHIVES',subtitle:'CONSULTER LE REGISTRE',sector:'AEGIS',width:.685,height:.355,style:'physical',wear:.08,low});
+ terminal.position.set(px,ph+.377,pz-.033);terminal.rotation.y=Math.PI;root.add(terminal);signs.push(terminal);
+ box(steel,px,ph+.032,pz-.344,.52,.057,.228);
+ for(let row=0;row<3;row++)for(let k=0;k<9;k++)box(dark,px+(k-4)*.044,ph+.064,pz-.41+row*.046,.031,.011,.029);
+ box(paper,px+.75,ph+.024,pz-.182,.297,.032,.221,-.13);
+ beam(rubber,[px+.282,ph+.297,pz+.062],[px+.34,ph+.076,pz+.235],.014);
+ beam(rubber,[px+.34,ph+.076,pz+.235],[px+.34,ph+.060,pz+.287],.014);
+ const labelX=22.3,labelZ=23.738;
+ box(steel,labelX,2.65,labelZ+.11,1.61,.11,.197);
+ for(const side of [-1,1])box(metal,labelX+side*.71,2.54,labelZ+.077,.052,.23,.119);
+ sign('ARCHIVES DU REFUGE','INDEX ET TÉMOIGNAGES',labelX,2.56,labelZ,{w:1.62,h:.43,yaw:Math.PI});
+ // Local task lamps are selected by the existing pooled lighting budget.
+ for(const x of [13.3,18.3,23.1]){
+  fixture(x,2.98,22.95,1.95,0xffd5a5,warm,true);
  }
  // Cable trays are anchored to the rear structural wall above head height.
  for(const deck of [social,service]){
@@ -642,7 +677,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   life.dispose();canteen.dispose();forum.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
