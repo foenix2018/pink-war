@@ -1,3 +1,4 @@
+import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import {m03WeatherStationHull} from './m03-weather-stations.js';
 import {STREET_EQUIPMENT} from './m03-streets-layout.js';
 // MISSION 03 — « Le Convoi des Absents » (Tome II M03: dispensaire → route haute → échangeur bloqué; « préparer
@@ -60,6 +61,7 @@ function eastZone() {
   out.push(at('post', 70, -46, .45, .45, 1.3, { surface: 'metal', device: 'treuil' }));
   // Gare de fret: track bed and the medical train (north edge), containers, the dispatch booth, gantry legs.
   out.push(box('train', 64, 96, -97.6, -94.4, 0, 4.2, { surface: 'metal', look: 'train' }));
+  out.push(box('stretcher-lift', LIFT.x1,LIFT.x2,LIFT.z1,LIFT.z2,LIFT.base,LIFT.hullTop-LIFT.base,{surface:'metal'}));
   for (const [x, z, w, d] of [[67, -80, 1.3, 3], [92, -82, 3, 1.3], [68, -88, 1.3, 2.4]]) out.push(at('container', x, z, w, d, x===67?5.4:2.7, { surface: 'metal' }));
   out.push(box('booth', 90, 96, -78, -72, 0, 3.2, { surface: 'metal', look: 'booth' }));
   for(const x of[FREIGHT_GANTRY.x1,FREIGHT_GANTRY.x2])out.push(at('gantry',x,FREIGHT_GANTRY.z,.6,.6,FREIGHT_GANTRY.height+1,{surface:'metal'}));

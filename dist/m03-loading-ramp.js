@@ -4,6 +4,13 @@
 const q=Object.freeze;
 export const M03_LOADING_RAMP=q({x1:78,x2:82,trainZ:-94.35,hingeZ:-93.48,footZ:-91.44,head:.42,foot:.028});
 const R=M03_LOADING_RAMP;
+// Quayside stretcher lift, parked at coach floor height. The working ramp
+// remains at platform height; the other half of the head stays walkable.
+export const M03_STRETCHER_LIFT=q({
+ coachX:76, x:78.96, x1:78.04, x2:79.88, z1:-94.5, z2:-93.16,
+ base:.42, sill:1.06, hullTop:2.08
+});
+
 export const M03_LOADING_FLOORS=q([
  q({id:'m03-ramp-platform-b',x1:R.x1,x2:R.x2,z1:R.trainZ,z2:R.hingeZ,height:R.head,surface:'metal'}),
  q({id:'m03-ramp-taper-b',x1:R.x1,x2:R.x2,z1:R.hingeZ,z2:R.footZ,ramp:'z',from:R.head,to:R.foot,surface:'metal'})

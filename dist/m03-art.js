@@ -31,7 +31,7 @@ import { createLightShafts } from './light-shafts.js';
 import { createSectorGrounds } from './m03-grounds.js';
 import {buildM03FloorFinish} from './m03-floor-finish.js';
 import {M03_GUIDE_PLATES,createM03InteriorFinishes} from './m03-immersion.js';
-import {createM03LoadingRamp} from './m03-loading-ramp.js';
+import {createM03LoadingRamp,M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
 import { createSignage } from './signage.js';
@@ -40,7 +40,7 @@ import {createFreightTruck} from './freight-truck-detail.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createFunctionalProp} from './functional-props.js';
 import { softCube, softEnough, splitPieces } from './soft-pieces.js';
-import {createCargoContainer,createFreightTrailer,createMedicalRailcar,createMedicalPartitions} from './m03-industrial-models.js';
+import {createCargoContainer,createFreightTrailer,createMedicalRailcar,createMedicalPartitions,createStretcherLift} from './m03-industrial-models.js';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -260,19 +260,20 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const cars=[[67,'LOCO'],[76,'SANITAIRE 7'],[85,'SANITAIRE 7'],[93.5,'FRET']];
     for(const [x,name] of cars){
       const L=name==='FRET'?5:8.4;
-      const wagon=createMedicalRailcar(T,{length:L,width:3,height:4,low,locomotive:name==='LOCO',freight:name==='FRET',M});
+      const wagon=createMedicalRailcar(T,{length:L,width:3,height:4,low,locomotive:name==='LOCO',freight:name==='FRET',stretcherDoor:x===LIFT.coachX?LIFT.x-x:null,M});
       wagon.position.set(x,0,-96);add(wagon);
       if(name.startsWith('SANITAIRE')){
-        const label=new T.Mesh(new T.PlaneGeometry(3.45,.45),
+        const label=new T.Mesh(new T.PlaneGeometry(x===LIFT.coachX?2.54:3.45,.45),
           new T.MeshBasicMaterial({map:signTex(['✚ '+name,'ANNEAU LOGISTIQUE'],
           {bg:'#e8ebee',fg:'#c1121f',w:512,h:128}),toneMapped:false}));
-        label.position.set(x,1.88,-94.44);add(label);
+        label.position.set(x-(x===LIFT.coachX ? .6 : 0),1.88,-94.44);add(label);
         const stripe=new T.Mesh(new T.BoxGeometry(L-.25,.12,.038),M.red);
         stripe.position.set(x,3.12,-94.43);add(stripe);
       }
     }
     // Hinged service plate keeps the loading choreography and now supports player feet.
     createM03LoadingRamp(T,root,M,{low});
+    add(createStretcherLift(T,M,{low:low||compact}));
     // Two work lights fixed to the coach face illuminate the ramp, not the whole platform.
     const rampLights=[77.45,82.55].map(x=>({position:[x,3.54,-94.22],size:[.39,.31,.38],rotation:[-.22,0,0],color:0xe9f1fb}));
     createIndustrialLightBatch(T,root,rampLights,{kind:'highbay',low});
