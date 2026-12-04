@@ -213,7 +213,10 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
    restoreArmorParts(c);
    c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
    // Tenue 6 : the carbon plates are downloaded on demand; the formation needs them in place before collecting the parts.
-   if(tier>=6){await c.rig.model.shadowUnit?.ultimate?.ready;if(request!==c.request)return false;}
+   // Its helmet also downloads the hero's face and half mask for the translucent visor.
+   if(tier>=6){await Promise.all([c.rig.model.shadowUnit?.ultimate?.ready,c.rig.model.shadowUnit?.helmet?.faceReady]);if(request!==c.request)return false;}
+   // No animation clock in the chamber: LYLU's visor takes its closed, worn pose at once.
+   c.rig.model.shadowUnit?.helmet?.settle?.();
    c.pose?.();
    alignModelOnDeck(c);applyMaterialProgression(c);collectArmor(c);
    c.rig.model.root.visible=false;c.phase='idle';

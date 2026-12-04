@@ -12,7 +12,8 @@
 #   plates_{diff,nor,rough}.jpg    texture répétable de plaques segmentées rivetées, calculée depuis un modèle très
 #                                  détaillé (relief et occlusion) : 24 cm de côté ;
 #   cloak_ghju.png, cloak_lylu.png tissu de cape déchiré (ourlet effiloché, trous, bande rose ou bleue), canal alpha ;
-#   fabric.png, fabric_nor.jpg     même tissu sans bande, pour la capuche et le pan avant ; relief de trame.
+#   fabric.png, fabric_nor.jpg     même tissu sans bande, pour la capuche et le pan avant ; relief de trame ;
+#   cloak_uc_{ghju,lylu}.png, tabard_uc.png   tenue 6 « Ultimate Carbon » : tissu net, lanières, accrocs, entailles.
 import bpy, bmesh, math, os, sys, random
 import numpy as np
 from mathutils import Vector, Matrix
@@ -234,9 +235,70 @@ def hip_guards():
         a.box('glow', (s * .208, 1.0, -.02), (.004, .005, .14))
     return a
 
+# ---------------------------------------------------------------- outfit 6 « Ultimate Carbon »: clean, heavily slashed cloth
+# Same 1.0 m × 1.3 m layout as fabric_textures (v = 0 at the hem). Clean graphite weave without grime, and a hem cut into
+# long hanging ribbons (V slits up to 0.8 m), torn holes and two diagonal slashes; crisp edges with a short thread fringe.
+def ultimate_fabric_textures():
+    from PIL import Image
+    W, H = 1024, 1332
+    yy = np.linspace(1.3, 0, H, endpoint=False)[:, None] * np.ones((1, W), np.float32)   # metres above the hem
+    xx = np.linspace(0, 1.0, W, endpoint=False)[None, :] * np.ones((H, 1), np.float32)
+    def cloth(seed, stripe, reach=1.0):
+        rng = np.random.default_rng(seed)
+        weave = ((np.add.outer(np.arange(H), np.arange(W)) % 6) < 2).astype(np.float32) * .5 + ((np.arange(W)[None, :] % 3) == 0) * .25
+        mott = fbm(W, H, 5, 4, rng, 1.3)
+        alpha = np.ones((H, W), np.float32)
+        # Ribbons: slits between them, wide at the hem and closing to a point high in the cloth.
+        cuts, x = [], rng.uniform(.02, .06)
+        while x < .98:
+            cuts.append(x); x += rng.uniform(.05, .085)
+        for k, cx in enumerate(cuts):
+            top = reach * (rng.uniform(.42, .82) if k % 2 == 0 else rng.uniform(.22, .48))
+            width = rng.uniform(.026, .052); phase = rng.uniform(0, TAU); bend = rng.uniform(-.025, .025)
+            t = np.clip(yy / top, 0, 1)
+            centre = cx + bend * t + .006 * np.sin(yy * 23 + phase)
+            half = width * .5 * (1 - t) ** 1.3
+            alpha[(np.abs(xx - centre) < half) & (yy < top)] = 0
+        # Ragged, pointed ribbon tips at the hem.
+        tips = np.interp(xx[0], [0] + cuts + [1], [0] + [rng.uniform(.0, .03) for _ in cuts] + [0])
+        lengths = np.array([rng.uniform(0, .16) for _ in range(len(cuts) + 1)])
+        seg = np.searchsorted(cuts, xx[0]); lo = np.r_[0, cuts][seg]; hi = np.r_[cuts, 1][seg]
+        tip = lengths[seg] * (np.abs((xx[0] - lo) / (hi - lo) - .5) * 2) ** 1.6 + tips
+        alpha[yy < tip[None, :] + .012] = 0
+        # Torn holes and two diagonal slashes in the lower half (the top 0.45 m stays whole under the armour).
+        rag = fbm(W, H, 40, 3, rng, 1.3)
+        for _ in range(7):
+            hx, hy = rng.uniform(.08, .92), reach * rng.uniform(.28, .78); rx, ry = rng.uniform(.012, .028), rng.uniform(.035, .09)
+            alpha[((xx - hx) / rx) ** 2 + ((yy - hy) / ry) ** 2 < .55 + 1.1 * rag] = 0
+        for _ in range(2):
+            sx, sy, ang, ln = rng.uniform(.2, .8), reach * rng.uniform(.45, .8), rng.uniform(.5, 1.1) * rng.choice([-1, 1]), rng.uniform(.12, .2)
+            u = (xx - sx) * math.cos(ang) + (yy - sy) * math.sin(ang); v = -(xx - sx) * math.sin(ang) + (yy - sy) * math.cos(ang)
+            alpha[(np.abs(u) < ln * .5) & (np.abs(v) < .007 * (1 - (2 * u / ln) ** 2))] = 0
+        # Short thread fringe along every cut edge (alpha-tested at 0.5).
+        from PIL import ImageFilter
+        soft = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
+        fringe = fbm(W, H, 160, 2, rng, 1.0)
+        alpha = (soft + (fringe - .5) * .5 * (soft * (1 - soft) * 4) > .5).astype(np.float32)
+        edge = np.clip((1 - soft) * 2.5, 0, 1) * alpha
+        base = 24 + 9 * weave + 5 * mott - 6 * edge
+        rgb = np.stack([base, base * 1.01, base * 1.07], -1)
+        if stripe is not None:
+            band = ((xx > .30) & (xx < .40)).astype(np.float32)
+            inner = (np.abs(xx - .35) < .036).astype(np.float32)
+            c = np.array(stripe, np.float32)[None, None, :]
+            tint = c * (.85 + .15 * mott[..., None]) * (.55 + .45 * inner[..., None])
+            rgb = rgb * (1 - band[..., None]) + tint * band[..., None]
+        return np.concatenate([np.clip(rgb, 0, 255), alpha[..., None] * 255], -1).astype(np.uint8)
+    # The tabard (0.84 m) stretches the same image over less cloth: shorter cuts keep it a panel rather than a fringe.
+    for name, seed, stripe, reach in (('cloak_uc_ghju', 617, (176, 30, 104), 1.0), ('cloak_uc_lylu', 617, (40, 104, 196), 1.0), ('tabard_uc', 2026, None, .62)):
+        Image.fromarray(cloth(seed, stripe, reach), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
+    print('ultimate carbon fabric textures')
+
+
 if __name__ == '__main__':
     only = os.environ.get('ONLY')
     if not only or only == 'fabric': fabric_textures()
+    if not only or only == 'uc_fabric': ultimate_fabric_textures()
     if not only or only == 'plates': plates()
     if not only or only == 'mantle': mantle()
     for fn, size in ((belt, 1024), (rifle, 1024), (hip_guards, 1024)):
