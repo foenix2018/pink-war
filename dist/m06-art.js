@@ -528,7 +528,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.mounted(['HAUT-FOURNEAU 01','COULÉE ACTIVE'],{w:2.22,h:.55,x:-12,y:5.32,z:9.045,yaw:0,familySector:'VESPER NORD / FOUR'});
     signs.hazard('MÉTAL EN FUSION',{sub:'CHENAL · NE PAS FRANCHIR',picto:'phase',w:1.55,h:.36,x:-12,y:.72,z:19.008,yaw:0});
     signs.mounted(['PONT ROULANT','ACCÈS PAR LA RAMPE'],{w:1.84,h:.49,x:95.75,y:1.82,z:-8.5,yaw:-Math.PI/2,familySector:'CHAÎNE / PASSERELLE'});
-    signs.advert('helix',{w:3.3,h:1.21,x:95.775,y:7.8,z:20,yaw:-Math.PI/2,holo:false});
   }
 
   // ---------- Light pool ----------

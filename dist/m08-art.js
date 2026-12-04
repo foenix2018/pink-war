@@ -707,8 +707,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       signs.mounted([p.label,p.sub],{x:p.x,y:p.y,z:p.z,yaw:p.yaw,w:p.w,h:p.h,familySector:'JANUS / ACCÈS'});
     const liftWay=M08_LIFT_WAYFINDING;
     signs.mounted(['ASCENSEUR DE SERVICE','EXFILTRATION '+m08ReaderArrow(liftWay)],{...liftWay,familySector:'JANUS / SORTIE'});
-    signs.advert('helix',{w:2.65,h:.92,x:76.05,y:5.69,z:-11.25,yaw:Math.PI/2,holo:false});
-    signs.advert('ordre',{w:2.92,h:1.13,x:-23,y:3.18,z:70.286,yaw:0,holo:false});
     signs.hazard('ZONE CONTRÔLÉE',{sub:'BADGE OBLIGATOIRE',picto:'eye',w:1.48,h:.34,x:12,y:2.55,z:66.072,yaw:0});
     signs.mounted(['CONTRÔLE JANUS','BADGES · MANIFESTE'], {color:'#ffc890',color2:'#f3f5f9',w:2.55,h:.37,x:12,y:2.60,z:61.96,yaw:Math.PI});
     for(const [i,x] of [30-60*2/7,30-60/7,30,30+60/7,30+60*2/7].entries()){
@@ -717,14 +715,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.hazard('HAUTE TENSION',{sub:'NŒUD JANUS',picto:'bolt',w:1.24,h:.52,x:44.714,y:1.75,z:9.2,yaw:-Math.PI/2});
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
     signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
-    signs.mounted(['SERVICE','ASCENSEUR D’EXFILTRATION'], {color:'#ffc890',color2:'#e5e9f2',w:2.55,h:.29,x:LIFT.x,y:4.37,z:LIFT.z-LIFT.hz-.54,yaw:Math.PI});
     signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
-    for(let i=0;i<6;i++)for(const [row,z] of [['A',-63.89],['B',-81.89]]){
-      const x=-90+i*8;
-      signs.mounted(['HELIX · '+row+String(i+1).padStart(2,'0')], {color:'#6fd8ff',w:1.55,h:.23,x,y:2.86,z,yaw:0});
-    }
-    signs.mounted(['ASSEMBLAGE JANUS','LIGNE A · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:19.97,yaw:Math.PI});
-    signs.mounted(['ASSEMBLAGE JANUS','LIGNE B · CÔTÉ MAINTENANCE'], {color:'#ffc890',color2:'#e5e9f2',w:2.35,h:.22,x:-56,y:.82,z:55.97,yaw:Math.PI});
   }
   // ---------- Light pool ----------
   const sources = [

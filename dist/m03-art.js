@@ -8,7 +8,7 @@ import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import {createPhotoResponse} from './world-material-response.js';
 import { createChapterHorizon } from './chapter-horizon.js';
-import {createServiceInfrastructure,WORKSHOP_EQUIPMENT,STREET_BLADES,createStreetSignSupports} from './m03-coherence.js';
+import {createServiceInfrastructure,WORKSHOP_EQUIPMENT} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createGroundOcclusion} from './world-shadows.js';
@@ -32,7 +32,7 @@ import {M03_GUIDE_PLATES,createM03InteriorFinishes} from './m03-immersion.js';
 import {createM03LoadingRamp} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
-import { createSignage, BLADES } from './signage.js';
+import { createSignage } from './signage.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
@@ -135,16 +135,8 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   const sign = (lines,x,y,z,yaw,w,h,opts={},lit=true)=>{const rows=Array.isArray(lines)?lines:[lines];const board=createMapInfoPanel(T,{title:rows[0],subtitle:rows.slice(1).join(' · '),sector:'VESPER / SECTEUR 03',width:w,height:h,low,style:'physical',wear:lit?.30:.58});board.position.set(x,y,z);board.rotation.y=yaw;root.add(board);return board;};
 
   const signs = createSignage(T, { root, low });
-  // The avenue and the city around it: shop blades, brand holograms, wayfinding towards the annex, the workshop and the freight station.
+  // Wayfinding towards the annex, the workshop and the freight station.
   function buildCity() {
-    createStreetSignSupports(T,root,M);
-    for(const[x,y,z,word,color,sub]of STREET_BLADES.slice(0,low?6:STREET_BLADES.length))signs.blade(word,{color,sub,x,y,z,yaw:0});
-    signs.advert('vesperTransit', { w: 10, h: 4, x: 22.42, y: 8.5, z: -16, yaw: -Math.PI / 2 });
-    signs.advert('kitsune', { w: 8, h: 3.4, x: -22.42, y: 9, z: -76, yaw: Math.PI / 2 });
-    signs.advert('nova', { w: 5, h: 2.2, x: 17.82, y: 5.6, z: 36, yaw: -Math.PI / 2, holo: false });
-    signs.advert('helix', { w: 9, h: .8, x: 30, y: 8.1, z: -52.1, yaw: 0, holo: false });
-    signs.advert('koi', { w: 5, h: 2.4, x: -29.92, y: 7.6, z: -6, yaw: Math.PI / 2 });
-    signs.advert('aegis', { w: 4, h: 1.8, x: -11.4, y: 6.8, z: 38, yaw: Math.PI / 2, holo: false });
     for(const p of M03_GUIDE_PLATES){
       const o=createMapInfoPanel(T,{title:p.title,subtitle:p.sub,arrow:p.arrow,picto:p.picto,sector:'VESPER · 03',width:p.w,height:p.h,accent:p.color,style:'physical',wear:.42,low});
       o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;
@@ -188,8 +180,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (const [x, z, k] of [[20, -33.4, 0], [34, -33.4, 1], [48, -33.4, 0], [62, -33.4, 1], [74, -32, 0], [86, -32, 1], [64.4, -50, 0], [64.4, -66, 1], [95.6, -60, 0], [95.6, -72, 1], [64.4, -90, 0]]) lampPost(x, z, k);
 
     signs.hazard('CHARGE LOURDE', { sub: 'DIRECTOIRE · FRET SÉCURISÉ', picto: 'warn', w: 1.4, h: .7, x: 92, y: 2.3, z: -80.68, yaw: 0 });
-    signs.advert('vesperTransit', { w: 8, h: 3.2, x: 96.4, y: 8.5, z: -66, yaw: -Math.PI / 2 });
-    signs.blade('貨物', { color: '#ffc890', sub: 'FRET', x: 65.2, y: 5.2, z: -74.4, yaw: Math.PI / 2 });
   }
   function wheelSet(g, L, W, r = .45) { for (const sx of [L / 2 - 1, -L / 2 + 1]) for (const sz of [-1, 1]) { const w = new T.Mesh(new T.CylinderGeometry(r, r, .3, 16), M.rubber); w.rotation.x = Math.PI / 2; w.position.set(sx, r, sz * (W / 2 - .05)); g.add(w); } }
   function car(x,z,yaw,body=M.paint){
@@ -522,7 +512,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     let places = null; try { places = createAddedPlaces(T, root, { low, rich }); stats.places = places.stats(); for (const l of places.lights) sources.push({ ...l, color: new T.Color(l.color) }); places.onBarrier = () => { for (const o of barrierPosts) o.visible = false; }; } catch (error) { console.warn('M03 / lieux ajoutés désactivés', error); }
     // Volumetric light and dust under the avenue lamps and the lamps of the added places.
     try { shafts = createLightShafts(T, root, [...(places?.lamps || []), ...lamps.map(l => ({ x: l.x * .82, y: l.y - .1, z: l.z, color: l.color.getHex() }))], { low, max: low ? 12 : 40 }); } catch (error) { console.warn('M03 / faisceaux désactivés', error); }
-    try { city = createCyberCity(T, root, { low, rich, advert: (name, o) => signs.advert(name, o), bounds: sector.meta.bounds,interchangeGap:[-76.8,-52.25] }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
+    try { city = createCyberCity(T, root, { low, rich, zoneOnly:true, bounds: sector.meta.bounds,interchangeGap:[-76.8,-52.25] }); stats.city = city.stats(); } catch (error) { console.warn('M03 / ville désactivée', error); city = null; }
   }
 
   return {

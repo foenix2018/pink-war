@@ -44,7 +44,8 @@ test('both district facades have physically recessed windows inside the collisio
    assert.ok(side===1?box.min.x>front:box.max.x<front,'glazing must sit behind the wall, on both sides of the street');checked++;
   });
   assert.ok(checked>20);assert.ok(arch.stats.brokenWindows>0);assert.equal(collisions[0].hx,9);
-  assert.equal(arch.signs.stats().mounted,1);
+  assert.equal(arch.signs.stats().mounted,side===-1?1:0);
+  if(side!==-1)continue;
   const notice=root.children.find(o=>o.name.includes('notice imprimée')),centre=notice.getWorldPosition(new T.Vector3()),walls=root.children.filter(o=>o.isMesh&&o.material===arch.pbrTargets.masonry);
   for(const dy of [-.6,.6])for(const dz of [-.45,.45]){
    const ray=new T.Raycaster(centre.clone().add(new T.Vector3(0,dy,dz)),new T.Vector3(side,0,0),0,.2);

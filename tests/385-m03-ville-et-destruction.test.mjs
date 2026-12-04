@@ -24,7 +24,9 @@ test('chapter 03 city: towers stand on existing roofs, bridges fly over the aven
  for(let i=0;i<far.count;i++){const x=far.getX(i),z=far.getZ(i);assert.ok(x<=B.minX-4||x>=B.maxX+5||z>=B.maxZ+5||z<=B.minZ-4,'far tower inside the play area at '+x+','+z);}
  city.update(1,.016);city.update(2,.016);
  const low=createCyberCity(T,new T.Group(),{low:true,advert:()=>{}}).stats();assert.ok(low.vehicles<s.vehicles&&low.farTowers<s.farTowers);
- assert.match(read('m03-art.js'),/createCyberCity\(T, root, \{ low, rich, advert/);assert.match(read('m03-sector.js'),/cityWindowAtlas\(T, low \? 512 : 1024\)/);
+ const zoneCity=createCyberCity(T,new T.Group(),{low:true,zoneOnly:true,advert:()=>assert.fail('no brand boards in the campaign policy')}).stats();
+ assert.equal(zoneCity.signs,0);assert.equal(zoneCity.towers,low.towers);assert.equal(zoneCity.bridges,low.bridges);
+ assert.match(read('m03-art.js'),/createCyberCity\(T, root, \{ low, rich, zoneOnly:true/);assert.match(read('m03-sector.js'),/cityWindowAtlas\(T, low \? 512 : 1024\)/);
 });
 
 test('a destroyed machine is thrown, slammed and blown up in well under a second, with debris and a scorch mark',()=>{

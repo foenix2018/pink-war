@@ -1,0 +1,9 @@
+# M19 · Monument d’ORDRE
+
+La projection de près de 9 m reprend le concept approuvé pour le chapitre « Débrancher un dieu ». La peau de verre rouge est un maillage déformable avec une coque arrière. Son atlas optique de 132 Kio est dérivé de l’illustration originale de Pink Wars générée pour ce lot. Les UV suivent les plans du visage. En cas d’indisponibilité de l’atlas, les couleurs des sommets et les optiques géométriques redistribuent la lumière sur le même volume.
+
+La salle comprend deux colonnes de projection fixées au sol et au plafond, un socle optique avec ventilation, quatre marches, des baies électroniques, une allée en caillebotis et des luminaires ambrés. Les dimensions des marches, des cloisons et des colonnes sont utilisées pour les volumes de collision. Les pas utilisent les surfaces métal et béton déjà présentes. Les projecteurs réutilisent le pool lumineux du chapitre. Les déformations de la bouche demeurent locales et le dialogue commande l’éclat de la sculpture.
+
+L’inspecteur `niveau19-drone.html` propose la vue **ORDRE · sculpture**. La référence avant est le commit `06557226`. Les captures avant et après sont prises dans le moteur, à position, focale et instant de dialogue identiques. La texture du verre incorpore les accents lumineux du concept. La géométrie, l’éclairage de la chambre et le cadrage changent avec le joueur.
+
+Les 16 tests du chapitre couvrent les 21 commandes, les voies principales et latérales et l’ascension des quatre marches par le contrôleur du jeu. Rendu vérifié sous Chromium en WebGL 2 sur les deux profils et en WebGPU logiciel. Le test du chapitre jouable a atteint la prise de parole d’ORDRE puis la neutralisation du noyau en WebGL 2. La vue drone a été chargée et contrôlée en WebGL 2. Les performances sur appareils physiques restent à mesurer.

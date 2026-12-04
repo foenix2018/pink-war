@@ -218,7 +218,6 @@ function shopInterior(side,z){
  }
  solid(side*23,1.15,z+3,2.8,2.3,1,materials.wall,true);
  plate(side*22.4,2.25,z+3,1.4,.8,materials.cyan,side*Math.PI/2);
- sign(side<0?'HELIX DATA':'MARKET',side*12.7,5.6,z-6,3.6,side<0?'#42f0f6':'#ffb875',side);
 }
 function tower(side,z,idx){
  const xx=side*(23+(idx%2)*3),height=24+(idx*7%28),w=18+(idx%3)*3,d=17;

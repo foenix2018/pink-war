@@ -347,15 +347,10 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     }
     mounted('STATION JANUS', 'STATION ÉNERGÉTIQUE EST', 0,4.52,74.247,0,2.88,.53);
     for(const p of JANUS_PLATES)mounted(p.title,p.sub,p.x,p.y,p.z,p.yaw,p.w,p.h,p.picto,p.arrow);
-    signs.advert('janus', { w: 9, h: 3.6, x: -23.7, y: 6.5, z: 86, yaw: Math.PI / 2 });
     signs.hazard('CONTRÔLE D’IDENTITÉ', { sub: 'TOUT ACCÈS EST ENREGISTRÉ PAR ORDRE', picto: 'eye', w: 1.6, h: .8, x: -9.75, y: 2, z: 68, yaw: Math.PI / 2 });
     signs.hazard('ZONE DE SYNCHRONISATION', { sub: 'PERSONNEL JANUS UNIQUEMENT', picto: 'phase', w: 1.6, h: .8, x: -3.6, y: 2.2, z: -29.75, yaw: 0 });
-    signs.blade('危険', { color: '#ffc23a', sub: 'DANGER', x: -38.5, y: 5, z: 50, yaw: Math.PI / 2 });
-    signs.blade('位相', { color: '#ff4fa1', sub: 'PHASE', x: -59.5, y: 7, z: -50, yaw: Math.PI / 2 });
     piece(M.steel,6,1.51,-86.267,.63,.24,.093);
     mounted('PORTIQUE BS01','ACCÈS INTERDIT',6,1.63,-86.178,0,.59,.22,'warn');
-    signs.advert('ordre', { w: 6, h: 2.4, x: 59.7, y: 6.5, z: -70, yaw: -Math.PI / 2 });
-    signs.advert('helix', { w: 6, h: 2.2, x: -59.7, y: 6.5, z: -78, yaw: Math.PI / 2, holo: false });
     signs.hazard('DRONES EN CHARGE', { sub: 'NE PAS TOUCHER LES RACKS', picto: 'bolt', w: 1.4, h: .7, x: -91.75, y: 2.4, z: 16, yaw: Math.PI / 2 });
     signs.hazard('BAIE 4', { sub: 'TECHNICIENS · ACCÈS JANUS', picto: 'eye', w: 1.2, h: .6, x: 60, y: 2.4, z: 25.75, yaw: Math.PI });
   }

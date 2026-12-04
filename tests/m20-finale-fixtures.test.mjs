@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EXPLORATION,ROOMS,WALLS,groundSample} from '../dist/m20-layout.js';
-import {finaleDoor,finaleCeiling,finaleWallPlaque,finaleTrailPlaque} from '../dist/m20-finale-fixtures.js';
+import {readFileSync} from 'node:fs';
+import {EXPLORATION,ROOMS,groundSample} from '../dist/m20-layout.js';
+import {finaleDoor,finaleCeiling,finaleTrailPlaque} from '../dist/m20-finale-fixtures.js';
 
 test('six finale thresholds follow the walk direction and each plate fits its lintel',()=>{
  const incoming={'sector-1':[-140,61],'sector-2':[-87,35],'sector-3':[-60,-18],'sector-4':[-8,-45],'sector-5':[20,18],'sector-7':[105,-18]};
@@ -20,21 +21,11 @@ test('six finale thresholds follow the walk direction and each plate fits its li
   assert.ok((x-a.x)*Math.sin(a.yaw)+(z-a.z)*Math.cos(a.yaw)>1,r.id);
  }
 });
-test('all wall plaques and their housings stay entirely within an opaque bay',()=>{
- let faces=0;
- for(const w of WALLS){
-  const i=Number(w.id.split('-')[1]),len=Math.max(w.w,w.d),count=Math.ceil(len/3.25),step=len/count;
-  for(let j=0;j<count;j++){
-   const glass=[3,4,7].includes(i)&&j%3!==0,s=finaleWallPlaque(i,j,step,glass);
-   if(glass)assert.equal(s,null,w.id);
-   if(!s)continue;
-   faces+=2;
-   assert.ok(s.w+.018<s.backW&&s.backW<step-.12);
-   assert.ok(s.h+.018<s.backH&&s.localY+s.backH/2<w.h-.3);
-   assert.ok(.03<s.depth-(.258+.07)&&s.depth-(.258+.07)<.041);
-  }
- }
- assert.equal(faces,96);
+test('the finale renders threshold and trail signs, not repetitive wall-bay slogans',()=>{
+ const art=readFileSync(new URL('../dist/m20-art.js',import.meta.url),'utf8');
+ assert.match(art,/finaleDoor\(r\)/);
+ assert.match(art,/finaleTrailPlaque\(r,/);
+ assert.doesNotMatch(art,/finaleWallPlaque|wallDecor|NE PAS ISOLER/);
 });
 test('lighting is held under both raised and flat roofs and the sweep stays open',()=>{
  const c=new Set(['pink','warm','blue']);

@@ -579,10 +579,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
           quad(M.concrete,[x1+k,r,z2-k],[w-2*k,0,0],[0,f,k]);
           quad(M.concrete,[x2-k,r,z1+k],[-(w-2*k),0,0],[0,f,-k]);
           box(M.concrete,x1,x2,top-.004,h+.02,z1,z2);
-          for(const [z,yaw] of [[z2-.039,0],[z1+.039,Math.PI]]){
-            piece(M.dark,o.x,2.38,z,.84,.30,.035);
-            sign(signTex('QUAI 9',{bg:'#0d3b5e',w:256,h:96}),o.x,2.528,z+Math.sign(z-o.z)*.021,yaw,.80,.24);
-          }
         }
         else box(M.concrete, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] });
         break;
@@ -859,7 +855,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   // ---------- Signage, posters, graffiti, scattered belongings ----------
   function buildSigns() {
     const blue = (lines, w = 1024, h = 160) => signTex(lines, { bg: '#0d3b5e', fg: '#f2f4f2', w, h });
-    const exit = signTex(['⇠ SORTIE'], { bg: '#0f7a3e', fg: '#f4fff6', w: 256, h: 96 });
     // Street entrance: metro frieze and totem, ORDRE closure barrier.
     // The station marker sits on a steel lintel between the two stair walls.
     piece(M.steel,0,6.53,-85.91,6.64,.155,.238);
@@ -868,8 +863,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     sign(signTex(['ZONE FERMÉE','ARRÊTÉ ORDRE 17/11/2189'],{bg:'#c9a227',fg:'#16181a',w:512,h:144}),-7.80,5.83,-87.65,Math.PI/2,1.31,.36);
     // The ORDRE closure barrier, pushed aside against the facade.
     piece(hazard, -6.2, HEIGHTS.rue + .8, -88.5, 2.6, .14, .06, .5); for (const x of [-7.3, -5.1]) piece(M.dark, x, HEIGHTS.rue, -88.5 + (x + 6.2) * -.5, .1, 1, .1);
-    sign(signTex(['PHARMACIE', 'ÉPARS · OUVERT LA NUIT'], { bg: '#0a1f14', fg: '#3dff8a', w: 512, h: 192 }), -7.83, HEIGHTS.rue + 3.8, -92, Math.PI / 2, 3, 1.1, { lit: true });
-    sign(signTex(['SOMNIA', 'DORMEZ CERTIFIÉ'], { bg: '#120c24', fg: '#9f8cff', w: 512, h: 192 }), 7.83, HEIGHTS.rue + 5.2, -94, -Math.PI / 2, 3.4, 1.3, { lit: true });
     sign(graffitiTex('ILS ONT NOYÉ LA 9', '#e8e2d0'), 7.82, HEIGHTS.rue + 1.7, -89, -Math.PI / 2, 3.2, 1, { see: true });
     for(const p of [...M05_DIRECTION_PLATES,...M05_EXIT_PLATES]){
       const bg=p.id==='secours'?'#f4f2ee':p.id==='p9'?'#1d2a22':p.id==='local'||p.id==='tunnel'?'#c9a227':'#0d3b5e';
@@ -885,7 +878,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     sign(blue(['HALLES-BASSES','SALLE DES BILLETS'],512,144), -15.80, 2.45, -60, Math.PI / 2, 2.9, .51);
     sign(lineMap, 15.82, 2.1, -52, -Math.PI / 2, 4, 1);
     sign(signTex(['↑ SORTIE', 'RUE DES TANNEURS'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 0, 5.4, -71.8, 0, 3, .9, { lit: true });
-    sign(posterTex('HELIX', 'JANUS VOUS RELIE', '#e8ebee', '#1a1d22', '#ff3a4c'), -15.82, 1.8, -67, Math.PI / 2, 1.2, 1.8);
     sign(posterTex('ORDRE', 'LA SÉCURITÉ EST UN DEVOIR', '#1a1d22', '#e7c45a', null), 15.82, 1.8, -68, -Math.PI / 2, 1.2, 1.8);
     // Corridors and the aid post.
     sign(graffitiTex('LES ANCIENS RELAIS →', '#8fd0ff'), 20, 1.6, -21.82, 0, 3, .95, { see: true });
@@ -895,12 +887,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     // Platform.
     sign(blue(['HALLES-BASSES · QUAI 9','DIRECTION ORME · BAS-NIVEAUX'],768,156), 62, 2.55, 63.80, Math.PI, 4.25, .66);
     for (const x of [44, 80]) sign(signTex(['DANGER', 'EAU SOUS TENSION'], { bg: '#c9a227', fg: '#16181a', w: 512, h: 160 }), x, 1.4, 26.18, 0, 1.4, .45);
-    sign(posterTex('SOMNIA', 'DORMEZ CERTIFIÉ', '#120c24', '#9f8cff', null), 56, 2.2, 26.18, 0, 1.4, 2.1); sign(posterTex('AEGIS', 'RECRUTE · VESPER 2189', '#0d2233', '#e8f6ff', '#7fe7ff'), 70, 2.2, 26.18, 0, 1.4, 2.1);
     // Pump hall, lock and chamber.
     sign(lineMap, 32, 2.5, 95.82, Math.PI, 5, 1.25);
-    // Exit signs over doorways.
-    for (const [x, y, z, yaw] of [[0, 3.3, -47.8, 0], [15.8, 2.9, -62, -Math.PI / 2], [2.2, 2.8, -36, Math.PI / 2], [40.2, 3.5, -20, Math.PI / 2], [84, 3.6, 2.2, 0], [84, 3.5, 25.8, Math.PI],
-      [29.8, 3.2, 36, -Math.PI / 2], [-59.8, 3.7, 36, Math.PI / 2], [-76, 3.5, 52.2, 0], [20.2, 3.2, 88, Math.PI / 2], [43.8, 2.8, 86, -Math.PI / 2]]) sign(exit, x, y, z, yaw, .6, .22, { lit: true });
     // Scattered evacuation leaflets and belongings, flat on the floor.
     const leaflet = new T.MeshStandardMaterial({ map: paperTex('ÉVACUATION', 999), roughness: .95, side: T.DoubleSide });
     const leaves = new T.InstancedMesh(new T.PlaneGeometry(.21, .29), leaflet, low ? 60 : 140), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1);

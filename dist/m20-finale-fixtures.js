@@ -32,12 +32,6 @@ export function finaleCeiling(r){
  }
  return parts;
 }
-export function finaleWallPlaque(sector,index,step,isWindow){
- const glass=sector===3||sector===4||sector===7;
- if(isWindow||index!==(glass?0:1))return null;
- const w=Math.min(1.95,step-.34);
- return w>=.7?{w,h:.34,backW:w+.16,backH:.52,localY:5.15,depth:.365}:null;
-}
 export function finaleTrailPlaque(r,ground){
  const [a,b]=r.points,dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,offset=r.width*.5+1.6;
  const u=r.id==='ridge' ? .58 : .39,x=a[0]+dx*u+nx*offset,z=a[1]+dz*u+nz*offset,y=ground(x,z)+1.98;

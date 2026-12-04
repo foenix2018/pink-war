@@ -1,0 +1,9 @@
+# Signalétique de Pink Wars : repères de zone uniquement
+
+Une pancarte est utile si elle identifie une zone réelle depuis son accès ou indique la direction à prendre à une bifurcation. Les portes, seuils et plaques d'orientation déjà correctement montés restent en place. Les dangers à l'entrée d'une zone, les libellés de machines réellement utilisables, les écrans, les repères narratifs, les indices et le HUD ne sont pas assimilés à de la publicité de décor. Le stand garde ses numéros 1 à 5.
+
+- **N02** : retrait des noms recyclés sur les immeubles résidentiels et des enseignes génériques des cellules de marché ; conservation du Marché 07, des Secours et du Transit. Une seule affiche imprimée de contexte présente à l'approche du district.
+- **N03** : retrait des panneaux commerciaux, des lames publicitaires en hauteur et de leurs supports. Les seules collisions retirées sont les onze petits mâts qui disparaissent. Les six panneaux de trajet (dont Annexe, Atelier, Relais A3, Gare et bretelle fermée) ainsi que les commandes demeurent.
+- **N04, N05, N06, N08 et N10** : retrait des publicités secondaires, des petites plaques en série et des flèches génériques de sortie du métro. Les seuils de la station et du métro, les accès de sécurité, le nom des quais, les sorties et les pupitres restent lisibles. Dans JANUS, le parcours conserve ses plaques de linteau et une flèche dédiée à l'ascenseur.
+- **N20** : les 96 plaques répétées sur les travées sont retirées ainsi que leurs supports. Le joueur garde les noms de secteurs sur les seuils et les directions des pistes. La scène de la Dernière Veille, ses repères narratifs et les commandes ne changent pas.
+- **Planque** : les seuils des pièces, l'annuaire de cour et l'identification du sas du stand restent ; les doublons d'aile, de vestibule et d'intérieur de la salle de repos disparaissent.

@@ -149,8 +149,6 @@ export function createAegisExpansion(T,layout,materials,{low=false}={}){
  sign('AEGIS / MEDICAL','SOINS · SECTEUR 03',18.5,2.98,-2.09,0);
  sign('AEGIS / ENGINEERING','NANO · SECTEUR 04',18.5,2.98,2.09,Math.PI);
  for(const d of APARTMENT_WINGS){const side=Math.sign(d.x);sign(d.name.toUpperCase(),'ACCÈS INTÉRIEUR',d.x-side*.164,2.98,d.z,-side*Math.PI/2,Math.min(d.width-.24,1.79),.32);}
- sign('AEGIS','TRANSMISSIONS SÉCURISÉES',-19,2.65,11.36,Math.PI);
- sign('AEGIS','INGÉNIERIE NANO',19,2.65,11.36,Math.PI);
  const ops=createOperationsArt(T,materials,{low});root.add(ops.root);
  return{root,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

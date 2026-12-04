@@ -536,7 +536,6 @@ export function createRefugeArt(T,materials,{low=false}={}){
   box(dark,x,service+1.55,29.3,1.45,3.10,.28);
   for(let k=0;k<8;k++)box(steel,x,service+.30+k*.34,29.455,1.36,.055,.038);
  }
- sign('QUALIFICATION / AEGIS','ACCÈS PAR LE SAS',-19.8,service+2.55,29.52,{w:3.28});
  fixture(-19.8,service+3.33,30.05,3.45,0xace2f7,cyan,true);
  for(const d of REFUGE_DOORS){
   if(d.id==='aegis-apartment')continue;
@@ -687,9 +686,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  beam(dark,[mediaX+2.01,social+.51,mediaZ+.092],[mediaX+2.01,social+2.88,mediaZ+.092],.021);
  for(const h of [.72,1.49,2.29,2.78])box(steel,mediaX+2.01,social+h,mediaZ+.092,.092,.063,.078);
  box(dark,mediaX+2.01,social+2.91,mediaZ+.099,.19,.16,.12);
- // Recovery room lettering goes over the screen, on the structure facing the room.
- box(steel,mediaX,social+2.64,mediaZ+.046,1.83,.41,.13);
- sign('SALLE DE REPOS','RÉSEAU INTÉRIEUR AEGIS',mediaX,social+2.64,mediaZ+.117,{w:1.75,h:.34});
+ // Keep the task light; the room name is on its entrance.
  beam(warm,[mediaX-.76,social+2.40,mediaZ+.12],[mediaX+.76,social+2.40,mediaZ+.12],.018);
  // Acoustic baffles are on the solid west return. The rear glazing stays open.
  const acousticX=-25.60,acousticZ=33.20;

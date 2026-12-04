@@ -7,11 +7,6 @@ export const SERVICE_RAMP=Object.freeze([
  [82,5.8,-54],[88,3.65,-48],[91,1.55,-40],[91,.18,-33]
 ].map(Object.freeze));
 export const FREIGHT_GANTRY=Object.freeze({x1:64.5,x2:95.5,z:-81,height:11.4});
-export const STREET_BLADES=Object.freeze([
- [-12.6,5.6,17,'救急','#ff4fa1','SOINS'],[-12.6,5.2,46,'薬局','#5fe0f0','PHARMA'],[17.4,5.4,22,'修理','#ffb35c','ATELIER'],[17.4,5.8,38,'電脳','#c06bff','IMPLANTS'],
- [12.6,5.6,-8,'夜市','#ff4fa1','MARCHÉ'],[12.6,5.2,-24,'酒場','#ffb35c','BAR'],[-12.6,5.6,-46,'倉庫','#5fe0f0','DÉPÔT'],[12.6,5.6,-70,'屋台','#ff4fa1','NOUILLES'],
- [-12.6,5.6,-82,'危険','#ff3b4e','ZONE ROUGE'],[-12.6,5.4,62,'市場','#ffb35c','MARCHÉ'],[12.6,5.6,50,'東','#5fe0f0','EST']
-].map(Object.freeze));
 export const WORKSHOP_EQUIPMENT=Object.freeze([
  {id:'pompe-atelier-1',prop:'pump',x:38,z:28,hx:1,hz:.75,height:1.6},
  {id:'pompe-atelier-2',prop:'generator',x:38,z:34,hx:1,hz:.75,height:1.5}
@@ -60,16 +55,6 @@ export function rampDeckHulls(){
  return out;
 }
 export function rampPillars(){return SERVICE_RAMP.slice(1,-1).map(([x,y,z])=>({x,z,hx:.6,hz:.6,y:0,height:y-.45}));}
-export function createStreetSignSupports(T,parent,M){
- const assembly=new Assembly();
- for(const[x,y,z]of STREET_BLADES){
-  const px=x+Math.sign(x)*.65,h=y+1.1;
-  assembly.limb(M.galva,[px,0,z],[px,h,z],.08,.06);
-  assembly.box(M.dark,[.38,.12,.38],[px,.06,z]);
-  for(const a of[-.8,.8])assembly.limb(M.galva,[px,y+a,z],[x,y+a,z],.04);
- }
- assembly.build(parent,{name:'mâts et attaches des enseignes'});
-}
 export function createServiceInfrastructure(T,parent,M,{low=false}={}){
  const root=new T.Group();root.name='M03 / bretelle et portique raccordés';parent.add(root);
  const assembly=new Assembly(),deck=[],indices=[],edges=RAMP_SECTIONS;

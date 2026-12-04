@@ -197,9 +197,9 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     roofSet(x,z,roof+.27,w,d);
     for(const zz of [z-6.7,z+6.7]){beam([front-side*.18,.5,zz],[front-side*.18,roof-.3,zz],.055,copper,8);}
     for(let n=0;n<7;n++)thin(front-side*.07,1.8+n*2.9,z+(n%3-1)*4.5,.025,2.3,.34,runoff);
-    advertisement(idx%3===0?'HELIX':idx%3===1?'ÉVACUATION':'AVIS DE RECHERCHE',front-side*.075,1.94,z+3.825,1.05,1.55,side);
+    // One surviving notice at the district approach, not the same poster on every block.
+    if(side===-1&&idx===0)advertisement(idx%3===0?'HELIX':idx%3===1?'ÉVACUATION':'AVIS DE RECHERCHE',front-side*.075,1.94,z+3.825,1.05,1.55,side);
     streetFront(side,front,z,idx);
-    sign(['CLINIQUE 07','TRANSIT','ARCHIVES','ATELIER','ALIMENTATION','RELAIS'][idx%6],front-side*.21,4.05,z-3.5,2.7,'#b9b7ab',side);
   }
   function materialForRoof(idx){return idx%2?dirty:ceramic;}
   function occupiedMarket(side,z){
@@ -246,7 +246,6 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     for(const dz of [-7.4,-3.2])beam([front,.1,z+dz],[front,8.7,z+dz],.065,stainless,8);
     thin(front+side*.1,6.5,z-5.3,.24,1.4,4.0,brushed);
     sign('MARCHE 07',front-side*.06,6.5,z-5.3,3.8,'#f5b466',side);
-    sign('RESEAU',side*26.45,5,z+4,2.9,'#60d5e6',side);
     for(let i=0;i<4;i++){
       const xx=side*(15.0+i*2.5),zz=z+5.2;
       solid(xx,.4,zz,1.55,.8,.66,copper,true);

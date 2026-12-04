@@ -100,7 +100,7 @@ export const SKYBRIDGES = Object.freeze([
   { z: -12, x1: -32, x2: 25, y: 26, glow: 0x5fe0f0 }, { z: -78, x1: -25, x2: 24, y: 33, glow: 0xff4fa1 }, { z: 30, x1: -16, x2: 20, y: 19, glow: 0xffb35c }
 ]);
 
-export function createCyberCity(T, root, { low = false, rich = false, advert = null, interchangeGap=null, bounds = { minX: -77, maxX: 77, minZ: -123, maxZ: 71 } } = {}) {
+export function createCyberCity(T, root, { low = false, rich = false, zoneOnly = false, advert = null, interchangeGap=null, bounds = { minX: -77, maxX: 77, minZ: -123, maxZ: 71 } } = {}) {
   const rng = seeded(20261112), group = new T.Group(); group.name = 'M03 / ville : tours, passerelles, trafic'; root.add(group);
   const atlas = cityWindowAtlas(T, low ? 512 : 1024), animated = [], stats = { towers: 0, farTowers: 0, quads: 0, vehicles: 0, signs: 0, bridges: 0 };
   const Standard = rich ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
@@ -251,11 +251,11 @@ export function createCyberCity(T, root, { low = false, rich = false, advert = n
   const attachments=[];
   const wallAt=(host,y,h)=>{const tower=built[host],layer=tower.layers.find(l=>y>=l.y1&&y<=l.y2)||tower.layers.at(-1);return {...layer,y:Math.max(layer.y1+h/2+.3,Math.min(layer.y2-h/2-.3,y)),side:host%2===0?1:-1};};
   const bladeSpecs=[[0,30,-8],[1,34,-20],[2,40,-70],[3,36,-84],[4,24,22],[5,22,28],[4,31,44],[1,47,-6],[2,57,-84],[3,53,-72]];
-  bladeSpecs.slice(0,low?5:bladeSpecs.length).forEach(([host,y,z],i)=>{
+  if(!zoneOnly)bladeSpecs.slice(0,low?5:bladeSpecs.length).forEach(([host,y,z],i)=>{
     const wall=wallAt(host,y,13),face=wall.side>0?wall.x2:wall.x1,atZ=Math.max(wall.z1+1,Math.min(wall.z2-1,z));
     blade(bladeWords[i%bladeWords.length],NEON[i%NEON.length],face+wall.side*.85,wall.y,atZ,0,2.6,13);attachments.push({kind:'blade',host,wall:face,x:face+wall.side*.85,y:wall.y,z:atZ});
   });
-  if(advert){
+  if(!zoneOnly&&advert){
     const ads=[[0,'janus',16,6,36,-12],[1,'kitsune',16,6,38,-16],[2,'vesperTransit',18,7,70,-76],[3,'koi',18,7,64,-78],[4,'nova',16,6,30,32],[5,'helix',16,6,36,29]];
     for(const[host,name,width,h,y,z]of ads.slice(0,low?4:ads.length)){
       const wall=wallAt(host,y,h),w=Math.min(width,wall.z2-wall.z1-2),atZ=Math.max(wall.z1+w/2+.5,Math.min(wall.z2-w/2-.5,z)),face=wall.side>0?wall.x2:wall.x1,x=face+wall.side*.12;
