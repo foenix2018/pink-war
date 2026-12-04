@@ -164,11 +164,11 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
       on(o,'semis et godets',[-o.hx*.62,-o.hz*.67],a=>{
         box(a,M.paint,[.45,.025,.29],[0,.014,0]);
         for(let k=0;k<6;k++){const x=(k%3-1)*.14,z=(k>2?1:-1)*.07;add(a,new T.CylinderGeometry(.055,.035,.07,8),ochre,[x,.06,z]);add(a,new T.CircleGeometry(.047,8),M.soil,[x,.096,z],[-Math.PI/2,0,0]);rod(a,M.leaf,[x,.10,z],[x+.015,.17,z],.005);}
-      });
+      },{top:o.height-.19});
       if(o.x<25&&o.z< -85)on(o,'arrosoir',[o.hx*.66,o.hz*.65],a=>{
         add(a,new T.CylinderGeometry(.115,.12,.22,12),M.paint,[0,.115,0]);ring(a,M.steel,.118,.012,[0,.23,0],[Math.PI/2,0,0]);ring(a,M.paint,.13,.018,[0,.15,-.10]);
         rod(a,M.paint,[.08,.09,0],[.28,.25,0],.025);add(a,new T.CylinderGeometry(.045,.025,.035,8),M.steel,[.29,.26,0],[0,0,-.8]);
-      });
+      },{top:o.height-.19});
     }
     if(o.kind==='stall'){
       on(o,'sac au couchage',[o.hx*.60,0],a=>bag(a,Math.abs(o.x)%3?blue:cream),{top:o.height+.20,yaw:-.22});cloth(o);

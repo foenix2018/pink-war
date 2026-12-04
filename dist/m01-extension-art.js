@@ -6,17 +6,18 @@ import {createLightShafts} from './light-shafts.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
-import {createLivedInDressing} from './vesper-lived-in.js?v=bassin-serre-20261204';
+import {createLivedInDressing} from './vesper-lived-in.js?v=bacs-serre-20261204';
 // M01 extension dressing: Caserne 07 (red-brick AEGIS rescue station of 2189: apparatus bay with the VSAV 07
 // ambulance and the FPT 07 pump engine, dispatch room, lockers, generator room, drill tower) and the Archives
 // végétales (stone archive building, galleries, registers, greenhouse). Layout in m01-extension-layout.js.
 // Daylight scene: interiors dim the sun and the sky light (eye adaptation) and are lit by a small pool of
 // point lights moved to the nearest fixtures. Textures: CC0 sets already shipped (assets/cc0, assets/ligne9).
-import {createVesperProps} from './vesper-props.js';
+import {createVesperProps} from './vesper-props.js?v=bacs-serre-20261204';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {createArchiveFurniture} from './m01-archive-furniture.js';
 import {buildGreenhouseBasin} from './m01-greenhouse-basin.js';
+import {createGreenhousePlanters} from './m01-greenhouse-planters.js';
 import {buildCaserneFuelValve,buildCaserneRadio,buildVeilleLocker,veilleLockerBay,VEILLE_LOCKER_OPEN} from './m01-caserne-controls.js';
 import {createStationEquipment} from './station-equipment-detail.js';
 import {createM01Equipment} from './m01-equipment.js';
@@ -101,6 +102,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   };
   M.foliage.name = 'feuillage';
   const furnishings=createHardSurfaceFurniture(T,root,{M,low});
+  const greenhousePlanters=createGreenhousePlanters(T,root,{M,low});
   const archiveFurniture=createArchiveFurniture(T,root,M,low);
   const stationGear=createStationEquipment(T,root,{M,low});
 
@@ -857,19 +859,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         }
         break;
       }
-      case 'bed': {
-        const t=.20,b=.13;
-        box(M.stone,x1,x2,0,b,z1,z2);
-        for(const side of [-1,1]){
-          piece(M.stone,o.x+side*(o.hx-t/2),b,o.z,t,h-b-.08,d);
-          piece(M.stone,o.x,b,o.z+side*(o.hz-t/2),w-2*t,h-b-.08,t);
-          piece(M.plate,o.x+side*(o.hx-t/2),h-.08,o.z,t+.03,.08,d-.04);
-          piece(M.plate,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.03);
-        }
-        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.18},low?7:12);
-        for(const side of [-1,1])cylinder(M.dark,o.x+side*(o.hx-.45),h-.10,o.z,.018,d-.65,{axis:'z',segments:8});
+      case 'bed':
+        greenhousePlanters.dress(o);
+        details.planting({...o,hx:o.hx-.26,hz:o.hz-.26,height:h-.24},low?7:12,{soil:false});
         break;
-      }
       case 'basin': buildGreenhouseBasin(T,root,o,{M,low}); break;
       case 'trunk': details.tree(o); break;
       default: break;
@@ -1038,7 +1031,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); greenhousePlanters.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {

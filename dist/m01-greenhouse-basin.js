@@ -27,7 +27,7 @@ export function basinPlane(T,points,y){
 
 // Ring profile rises from the plinth, crosses the coping and descends into
 // the sloped liner. Point order and UVs are shared across adjacent facets.
-function strips(T,rings,tile){
+export function profileStrips(T,rings,tile){
   const positions=[],uv=[],indices=[];
   for(let k=1;k<rings.length;k++){
     const [ya,ra]=rings[k-1], [yb,rb]=rings[k];
@@ -52,9 +52,9 @@ function strips(T,rings,tile){
 export function buildGreenhouseBasin(T,root,o,{M,low=false}){
   const p=greenhouseBasinProfile(o),h=o.height, a=new Assembly(),at=matrix([o.x,0,o.z]);
   const put=(g,m,transform=at)=>{a.add(g,m,transform,!low);g.dispose();};
-  put(strips(T,[[.012,p.sill],[.116,p.sill],[.153,p.wall],[h-.092,p.wall]],1.35),M.stone);
-  put(strips(T,[[h-.092,p.wall],[h-.063,p.lip],[h-.018,p.lip],[h,p.lip],[h,p.inner],[p.innerY,p.inner]],1.60),M.stone);
-  put(strips(T,[[p.innerY,p.inner],[p.tileY,p.bed]],.70),M.dirtyTile);
+  put(profileStrips(T,[[.012,p.sill],[.116,p.sill],[.153,p.wall],[h-.092,p.wall]],1.35),M.stone);
+  put(profileStrips(T,[[h-.092,p.wall],[h-.063,p.lip],[h-.018,p.lip],[h,p.lip],[h,p.inner],[p.innerY,p.inner]],1.60),M.stone);
+  put(profileStrips(T,[[p.innerY,p.inner],[p.tileY,p.bed]],.70),M.dirtyTile);
   put(basinPlane(T,p.bed,p.tileY),M.dirtyTile);
 
   const metal=M.steel,trim=M.rust, c=(r1,r2,length,pos,rot=[0,0,0])=>
