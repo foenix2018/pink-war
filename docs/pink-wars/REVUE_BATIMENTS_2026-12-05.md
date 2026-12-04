@@ -255,3 +255,19 @@ WebGL logiciel : mêmes obstacles, +366 à +378 triangles et au maximum un
 appel de rendu supplémentaire. Vérification WebGPU logicielle isolée.
 Suite : silhouettes des bâtiments extérieurs du refuge du N12, sans retoucher
 le dôme de Résonance ni les espaces de soins visitables.
+
+## La Nuit d’ORDRE : silhouettes des quatorze bâtiments extérieurs
+
+Six familles de toits remplacent le même assemblage de dalles, antennes et
+coffres sur les quatorze blocs du refuge. Les accès et le quai ont des pans
+plus bas ; les volumes civils et de contrôle sont lisibles à distance.
+La forme est regroupée en quatre maillages par matière, sans éclairage ou
+texture supplémentaire. Les trois abris de soins visitables, le dôme de
+Résonance et les surfaces de circulation restent en place. Avant : `a19425ad23b541573aa6aab816f6813458779c8b`.
+
+Cinquante-six tests réussis, notamment le parcours jusqu’à l’évacuation et
+la séquence de Résonance. Trois cadrages dans le jeu, profil bas, WebGL
+logiciel : mêmes obstacles, 1 008 à 1 980 triangles en moins à l’écran,
+0 à 2 appels de rendu en plus. Le lot passe le rendu WebGPU logiciel isolé.
+Suite : les abris des quatre annexes techniques du N13 (les volumes
+principaux et le quartier civil sont conservés).
