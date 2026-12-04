@@ -1,3 +1,4 @@
+import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
 import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
 import {createM06N08Archive} from './m06-n08-archive.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
@@ -147,6 +148,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if(a.roof&&a.id!=='cabine')for(let x=a.x1+6;x<a.x2;x+=12)piece(M.rust,x,a.roof-1.2,(a.z1+a.z2)/2,.3,.3,a.z2-a.z1);
     }
     stats.foundryEnvelope=renderM06FoundryEnvelope({AREAS,M,quad,box,brace,low});
+    stats.foundryAnnexes=renderM06FoundryAnnexes({areas:AREAS,M,quad,box});
     stats.roofTrim=renderM06RoofTrim({AREAS,M,low,piece,floorRect});
     // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
     for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}

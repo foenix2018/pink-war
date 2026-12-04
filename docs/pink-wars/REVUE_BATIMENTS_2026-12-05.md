@@ -156,3 +156,20 @@ dynamique. Sur ces vues en profil bas, 88 à 100 triangles supplémentaires
 selon la pièce. Rendu WebGPU logiciel isolé et 13 tests ciblés sur la
 version finale ; les contrôles de crue et le parcours de Ligne 9 passent.
 Suite : volumes latéraux et annexes de la fonderie (N06).
+
+## Fonderie : cabine de coulée et quai AEGIS
+
+La cabine de contrôle a un capot incliné en acier patiné. Les cinq
+travées du quai ont une couverture à pans arrondis dont le profil
+varie légèrement d’une travée à l’autre. Chaque tôle s’arrête au bord
+de sa dalle : les percées de lumière restent ouvertes. Les hauteurs
+de passage, les rampes et les collisions existantes restent intactes.
+Trente-cinq pans sur six travées, dans les lots de matériaux existants.
+Avant : `3f59176a8b6f9818158aae4427c7671fb039122e`.
+
+Vingt tests ciblés réussis. Comparatifs du vrai jeu en WebGL logiciel,
+profil bas ; les annexes passent également un rendu WebGPU logiciel
+isolé. Suite : cour des archives et bâtiments sur l’axe d’extraction
+du centre médical (N07).
+Les trois cadrages conservent le même nombre de colliders et d’appels
+de rendu, pour 366 triangles affichés en plus.

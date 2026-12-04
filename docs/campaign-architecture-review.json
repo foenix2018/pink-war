@@ -142,6 +142,8 @@
       "chapter": 6,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m06-foundry-annexes.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M06_ARCHIVE_N08_2026-12-04.md",
         "tests/m06-n08-archive.test.mjs",
         "docs/pink-wars/M06_FONDERIE_IMMERSION_01_2026-12-03.md",
