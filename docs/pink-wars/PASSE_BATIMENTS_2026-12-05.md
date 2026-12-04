@@ -84,7 +84,23 @@ sur la seule base des tests géométriques.
   La suite générale signale toujours son ancienne assertion de durée
   de marche, indépendante de la modélisation de toiture.
 
+## N08 · Les ordres de JANUS
+
+- Au siège industriel, deux volumes dissymétriques à pans coupés
+  surmontent les ailes nord et sud. Les ouvertures techniques en retrait,
+  les pilastres inclinés et les refroidisseurs restent lisibles.
+- La plaque JANUS et les passages côté quai et ascenseur sont libres.
+  Les fentes et toits des galeries jouables gardent leur plan.
+
+## N09 · Les Jardins suspendus
+
+- La tour du nœud de contrôle s’affine et penche au lieu de reprendre
+  un parallélépipède. Transformation du maillage existant : enveloppe,
+  enseigne et antennes s’alignent sur le même profil, sans ajout de faces.
+- La base du bâtiment, les terrasses et la verrière des retrouvailles
+  ne changent pas. Avant/après dans le moteur, à trois cadrages.
+
 ## Suite
 
-N08 : couronnements et façade du siège industriel JANUS.
+N10 : deux ailes en céramique pour le hall de la Couronne HELIX.
 Poursuivre la campagne puis revenir aux secteurs restés sans refonte.

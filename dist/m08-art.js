@@ -1,3 +1,4 @@
+import {renderM08HelixEnvelope} from './m08-helix-envelope.js';
 import {createM08SupervisionDisplays,paintM08SupervisionAtlas} from './m08-supervision-display.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildExfilShell} from './m08-exfil-shell.js';
@@ -621,6 +622,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     face(true,z1,x1,x2,-1);face(true,z2,x1,x2,1);face(false,x1,z1,z2,-1);face(false,x2,z1,z2,1);
     for(const x of [x1+.11,x2-.11])for(const z of [z1+.11,z2-.11])piece(M.steel,x,0,z,.24,h,.24);
     piece(M.ledMagenta, (x1 + x2) / 2, h, z2 + .1, x2 - x1, .1, .1); piece(M.ledMagenta, x1 - .1, h, (z1 + z2) / 2, .1, .1, z2 - z1);
+    stats.helixEnvelope=renderM08HelixEnvelope(HELIX_BUILDING,M,{quad,box,piece,low});
     for (const [x, z] of [[54, -20], [68, -20], [54, 0], [68, 0], [54, 20], [68, 20]]) deferred.push({ kind: 'cooling', x, z, y: h, yaw: 0, hx: 3, hz: 3, height: 3 });
   }
 
