@@ -40,6 +40,8 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M02_ABRI_GALERIE_2026-12-04.md",
+        "tests/m02-gallery-cover.test.mjs",
         "docs/pink-wars/M02_SECOURS_RUE_2026-12-04.md",
         "tests/m02-street-cots.test.mjs",
         "docs/pink-wars/M02_POSTE_RADIO_2026-12-04.md",

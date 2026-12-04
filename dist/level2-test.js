@@ -1,3 +1,4 @@
+import {buildGalleryCover,GALLERY_FRAMES} from './m02-gallery-cover.js';
 import {buildStreetCots,STREET_COTS} from './m02-street-cots.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
@@ -402,6 +403,8 @@ function props(){
  for(const x of [-4.35,-1.65])beam([x,0,54.8],[x,3.65,54.8],.035,materials.iron);
  // Market checkout + HELIX terminal.
  archive(-8,14,'GALERIE / HELIX','galerie');collisions.push({x:-8,z:14,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
+ buildGalleryCover(T,root,{M:materials,low:low()});
+ for(const part of GALLERY_FRAMES)collisions.push({...part});
  const cratePaint=mat(0x4c5650,.83,.28);
  for(let i=0;i<9;i++){const z=29-i*2.2,x=(i%2?1:-1)*7;
   const start=root.children.length;
