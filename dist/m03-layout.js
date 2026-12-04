@@ -1,6 +1,6 @@
 import {M03_RECOVERY} from './m03-recovery.js';
 import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
-import {m03WeatherStationHull} from './m03-weather-stations.js';
+import {m03WeatherStationHull,m03WeatherStationInteraction} from './m03-weather-stations.js';
 import {STREET_EQUIPMENT} from './m03-streets-layout.js';
 // MISSION 03 — « Le Convoi des Absents » (Tome II M03: dispensaire → route haute → échangeur bloqué; « préparer
 // transport ; protéger convoi ; réparer une barrière ; rejoindre gare » ; sondes, traqueurs, embuscade lourde ;
@@ -155,7 +155,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-atelier', 38, 24, 'LIRE LE BON DE COMMANDE DU DIRECTOIRE', { log: 'commande' }),
   it('doc-ravel', -10, -38, 'LIRE LE MESSAGE GLISSÉ SOUS LE PORTIQUE', { y: 5.06, log: 'ravel' }),
   it('doc-stabilisation', 66, -36, 'LIRE LA FICHE DE TRANSFERT', { log: 'stabilisation' })
-]);
+].map(m03WeatherStationInteraction));
 
 // AEGIS caches and ORDRE ammunition along the route.
 export const SUPPLIES = Object.freeze([['heal', -20, 30], ['cell', -32, 46], ['cell', 28, 36], ['heal', 2, -20], ['heal', -24, -36, 5.06],

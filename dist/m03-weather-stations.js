@@ -13,12 +13,27 @@ export const M03_WEATHER_STATIONS = Object.freeze({
   'doc-stabilisation': station('paper', 'FICHE DE TRANSFERT', 'ANNEAU LOGISTIQUE', Math.PI / 2),
 });
 
+// Keep the installed housing at the old authored anchor. Guidance aims at a
+// separate stance on the visible front, with room for the player capsule.
+const FRONT_CLEARANCE = .54;
+export function m03WeatherStationInteraction(it) {
+  const s=M03_WEATHER_STATIONS[it.id];
+  if(!s)return it;
+  const advance=FRONT_CLEARANCE-(s.inset-s.depth/2);
+  return Object.freeze({...it,stationAnchor:Object.freeze({x:it.x,z:it.z}),
+    x:it.x+advance*Math.sin(s.yaw),z:it.z+advance*Math.cos(s.yaw)});
+}
+function cabinetCenter(it,s) {
+  const anchor=it.stationAnchor||it;
+  return {x:anchor.x-s.inset*Math.sin(s.yaw),z:anchor.z-s.inset*Math.cos(s.yaw)};
+}
+
 export function m03WeatherStationHull(it) {
   const s = M03_WEATHER_STATIONS[it.id];
   if (!s) return null;
-  const turned = Math.abs(Math.sin(s.yaw)) > .5;
-  return { kind:'weather-station', device:it.id, extra:true, surface:'metal',
-    x:it.x-s.inset*Math.sin(s.yaw), z:it.z-s.inset*Math.cos(s.yaw),
+  const turned = Math.abs(Math.sin(s.yaw)) > .5, center=cabinetCenter(it,s);
+  return { kind:'weather-station', device:it.id, extra:true, surface:'metal', blocksInteraction:true,
+    ...center,
     hx:(turned?s.depth:s.width)/2, hz:(turned?s.width:s.depth)/2,
     y:(it.y||0)+(s.mount==='wall'?.80:0), height:s.mount==='wall'?.96:1.75 };
 }
@@ -30,7 +45,8 @@ export function createM03WeatherStation(T, it, { M, signTex }) {
   const unit=new T.Group();
   unit.name='Poste protégé / '+s.title;
   unit.rotation.y=s.yaw;
-  unit.position.set(-s.inset*Math.sin(s.yaw),0,-s.inset*Math.cos(s.yaw));
+  const center=cabinetCenter(it,s);
+  unit.position.set(center.x-it.x,0,center.z-it.z);
   const parts=new Assembly(), W=s.width,D=s.depth,y=1.30,F=D/2;
   const b=(m,w,h,d,x,Y,z,r=.003,rx=0)=>parts.add(bevelBox(w,h,d,r,1),m,matrix([x,Y,z],[rx,0,0]),false);
   const paint=(screen?M.galva:M.dark).clone();
