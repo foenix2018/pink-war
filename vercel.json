@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n09-marches-verriere-20261205": false,
       "handoff/n08-ecrans-janus-20261205": false,
       "handoff/n07-seuil-centre-20261204": false,
       "handoff/n06-archive-n08-20261204": false,
