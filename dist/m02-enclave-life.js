@@ -1,3 +1,4 @@
+import {addServiceCableTray,addServicePipes} from './m02-service-utilities.js';
 import {addMarketCrate,addMarketDrum,addMarketSack} from './m02-market-cargo.js';
 import {addRationFurniture} from './m02-ration-furniture.js';
 import {ENCLAVE_STACKS,ENCLAVE_BARRELS,ENCLAVE_SACKS,DOCK_PALLETS,RATION_BENCH_Z,RATION_TABLE_Z} from './m02-life-layout.js';
@@ -127,10 +128,9 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
   // ---------- Service corridor, dispensary, radio room ----------
   function interiors() {
     // Corridor x 12…40, z 90…94: cable tray with LEDs, pipe run, painted guide line, notices. Nothing on the floor.
-    box(M.steel, [27.4, .06, .22], [26, 2.65, 90.2]); box(M.steel, [27.4, .22, .03], [26, 2.56, 90.1]);
-    for (let x = 13; x <= 39; x += 2) { const led = [ledGreen, ledGreen, ledAmber, ledGreen, ledRed][Math.round(x / 2) % 5]; fixed.add(new T.BoxGeometry(.05, .03, .02), led, matrix([x, 2.62, 90.34]), false); }
-    for (const y of [2.15, 2.4]) fixed.limb(M.pipe, [12.2, y, 93.82], [39.8, y, 93.82], .045, .045, false);
-    for (let x = 14; x <= 38; x += 6) box(M.steel, [.1, .5, .12], [x, 2.28, 93.86]);
+    addServiceCableTray(T,fixed,M,{low,indicators:[ledGreen,ledGreen,ledAmber,ledRed]});
+    addServicePipes(T,fixed,M,{low});
+    stats.props+=6;
     for (let x = 14; x <= 38; x += 2.4) fixed.add(new T.BoxGeometry(1.1, .015, .12), glow(0xffd36e), matrix([x, .012, 92]), false);
     for (const x of [15, 24, 33]) fixed.add(new T.BoxGeometry(.5, .02, .5), glow(0xffd36e), matrix([x + 1.4, .013, 92], [0, Math.PI / 4, 0]), false);
     notice(['SERVICE', '← MONTE-CHARGE'], 41, 2.2, 90.17, 0, .8, .5, { fg: '#ffd36e' });

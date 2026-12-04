@@ -40,6 +40,8 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M02_RESEAUX_SERVICE_2026-12-04.md",
+        "tests/m02-service-utilities.test.mjs",
         "docs/pink-wars/M02_MOBILIER_FRET_2026-12-04.md",
         "tests/m02-market-cargo.test.mjs",
         "docs/pink-wars/M02_MOBILIER_RATIONS_2026-12-04.md",
