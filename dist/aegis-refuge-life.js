@@ -1,4 +1,4 @@
-import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=cantine-v1';
+import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -25,7 +25,7 @@ export const AEGIS_EXTRA_SEATS=Object.freeze([
 const isSeated=r=>r==='meal'||r==='lounge';
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
- const sitting=isSeated(role),active=role==='chat'||role==='brief'||role==='staff-briefing-officer';
+ const sitting=isSeated(role),active=role==='chat'||role==='brief'||role==='staff-briefing-officer'||role==='staff-forum-intake';
  const eat=role==='meal'&&!reduced?Math.max(0,Math.sin(t*.42+index*1.93))**4:0;
  const cook=role.startsWith('staff-canteen');
  return {sitting,drop:sitting?(role==='lounge'?.242:.402):0,body:.065+r*.026,
@@ -36,7 +36,7 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
 export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
- let phase='quotidien',rasterPhase='',disposed=false,loaded=false,count=0;
+ let phase='quotidien',disposed=false,loaded=false,count=0;
  const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
@@ -46,21 +46,6 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  assets.add(box);assets.add(cyl);
  function place(geo,mat,parent,x,y,z,w,h,d){
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;
- }
- let board;
- {
-  const x=-16.72,z=13.24,yy=floor+1.96;
-  place(box,dark,group,x,yy,z,2.95,1.19,.166);
-  for(const s of [-1,1]){
-   place(box,brass,group,x+s*1.46,yy,z+.086,.085,1.11,.073);
-   place(box,brass,group,x,yy+s*.565,z+.086,2.89,.058,.068);
-   for(const r of [-1,1])place(cyl,ivory,group,x+r*1.402,yy+s*.51,z+.128,.021,.025,.021).rotation.x=Math.PI/2;
-  }
-  const c=document.createElement('canvas');c.width=640;c.height=256;
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;assets.add(map);
-  const a=new T.MeshBasicMaterial({map,toneMapped:false});mats.add(a);
-  const g=new T.PlaneGeometry(2.78,1.012);assets.add(g);place(g,a,group,x,yy,z+.13,1,1,1);
-  board={ctx:c.getContext('2d'),map};
  }
  const repair=new T.Group(),triage=new T.Group();group.add(repair,triage);
  // Fixtures are wall-backed or sit on existing surfaces. Neither volume changes routes.
@@ -105,20 +90,8 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
   }
   loaded=rigs.length===people.length;
  }).catch(error=>console.warn('AEGIS / habitants détaillés indisponibles',error));
- function draw(){
-  if(rasterPhase===phase)return;rasterPhase=phase;
-  const data=AEGIS_LIFE[phase],c=board.ctx;
-  c.fillStyle='#101b22';c.fillRect(0,0,640,256);
-  c.strokeStyle=data.color;c.lineWidth=2;c.strokeRect(12,12,616,232);
-  c.fillStyle=data.color;c.font='700 18px system-ui';c.fillText('AEGIS / FORUM · '+data.tag,30,51);
-  c.fillStyle='#edf2e8';c.font='800 44px system-ui';c.fillText(data.headline,29,106,586);
-  c.fillStyle='#bac8c5';c.font='600 23px system-ui';c.fillText(data.line,30,162,580);
-  c.fillStyle=data.color;c.fillRect(29,190,581,2);
-  c.font='600 17px system-ui';c.fillText('VIE DU REFUGE · RÉSEAU INTERNE',29,218);
-  board.map.needsUpdate=true;
- }
  function update(t,player,complete=[]){
-  phase=refugeLifePhase(complete);draw();count=0;
+  phase=refugeLifePhase(complete);count=0;
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
    const current=!p.phases||p.phases.includes(phase);

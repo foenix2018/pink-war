@@ -1,3 +1,4 @@
+import {FORUM_WELCOME} from './aegis-forum-welcome.js';
 import {CANTEEN_COUNTER,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
@@ -33,6 +34,7 @@ export const REFUGE_ROOMS=Object.freeze([
 const station=(id,name,action,x,z,y,room,radius=1.6)=>({id,name,action,x,z,y,elevation:y,room,radius});
 export const REFUGE_STATIONS=Object.freeze([
  station('cour','Cour centrale','Rejoindre la cour',3.65,33,social,'cour'),
+ station(FORUM_WELCOME.id,FORUM_WELCOME.name,FORUM_WELCOME.action,FORUM_WELCOME.x,FORUM_WELCOME.z,social,FORUM_WELCOME.room,FORUM_WELCOME.radius),
  station('briefing','Forum AEGIS','Consulter le briefing',-16.5,20.5,social,'briefing'),
  station('canteen','Réfectoire','Consulter le réfectoire',18.1,25.7,social,'canteen'),
  station(CANTEEN_SERVICE_ID,'Comptoir du réfectoire','Prendre un repas',18.34,18.96,social,'canteen',1.31),
@@ -112,6 +114,7 @@ rail('upper-edge-east',upper,26.85,11.4,26.85,17);
 // Furniture authored at metric scale. Edge benches and consoles leave the two stair axes clear.
 const prop=(id,x,z,y,w,d,h,kind)=>part(id,x,z,y,w,d,h,kind);
 prop('arbre-bac',0,29.7,social,5.25,5.25,.62,'planter');
+for(const a of [FORUM_WELCOME.desk,FORUM_WELCOME.locker])prop(a===FORUM_WELCOME.desk?'forum-welcome-desk':'forum-welcome-stores',a.x,a.z,social,a.w,a.d,a.h,'forum-welcome');
 prop('briefing-table',-18.0,22.4,social,4.2,2.1,1.02,'tactics');
 for(const [i,z] of [18.0,19.3,24.5].entries())prop('briefing-banc-'+i,-21.5,z,social,4.6,.64,.87,'bench');
 for(const [i,x] of [-23.0,-15.0].entries())prop('salon-canape-'+i,x,34.9,social,3.8,.87,1.04,'sofa');
@@ -151,7 +154,8 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'canteen-operator-b',x:22,y:social,z:16.83,yaw:.1},
  {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25},
  {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
- {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43}
+ {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43},
+ {...FORUM_WELCOME.operator,y:social},
 ]);
 export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;

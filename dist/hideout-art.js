@@ -12,8 +12,8 @@ import {makeRefugeFloors} from './aegis-refuge-floors.js?v=access-v2';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=private-audit-v1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
-import {extendRefugeLayout} from './aegis-refuge-layout.js?v=cantine-v1';
-import {createRefugeArt} from './aegis-refuge-art.js?v=cantine-v1';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=forum-v1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=forum-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=domestic-v2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true}={}){

@@ -1,3 +1,4 @@
+import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {pathViaInteriorDoor} from './hideout-district-layout.js?v=coherence-v1';
 import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
@@ -15,10 +16,10 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=cantine-v1';
+import {loadHideoutArt} from './hideout-art.js?v=forum-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
-import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=cantine-v1';
+import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=forum-v1';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoWorkshopPanel,nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {createNanoWorkshopView} from './nano-workshop-view.js';
@@ -198,6 +199,15 @@ function chooseDorsalWeapon(index){
  return true;
 }
 function roomStationModel(id){
+ if(id===FORUM_WELCOME.id){
+  const info=AEGIS_LIFE[refugeLifePhase(profile.completed)];
+  return{title:FORUM_WELCOME.name,kicker:'AEGIS · FORUM',
+   body:[info.headline+'.',info.line+'.','Choisis un service pour rejoindre son accès.'],
+   buttons:FORUM_DESTINATIONS.map(d=>({...d,onSelect:()=>{
+    const station=art.layout.stations.find(s=>s.id===d.id);if(!station)return;
+    if(vr?.active)vrGoTo(station);else{closePanel();chooseStation(d.id);}
+   }}))};
+ }
  if(id==='outfit-lockers')return {title:'Réserve des accessoires',kicker:'AEGIS · TENUES',
   body:['Gants en paires · Casques sur support · Capes suspendues · Protections de rechange · Kits d’entretien.',
    'Les pièces équipables et les tenues déverrouillées se préparent au terminal de la salle.'],
@@ -250,7 +260,7 @@ function openStation(id){
  const action=refugeStationAction(id);if(civilMode)civil?.triggerAction(id);opened=action;openedStation=id;keys.clear();touch.x=touch.z=0;
  nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
- if(id==='lounge-tv'||id==='robots'||id==='outfit-lockers'||DISTRICT_PLACES.some(p=>p.id===id)){mountImmersionPanel(id,content);return;}
+ if(id===FORUM_WELCOME.id||id==='lounge-tv'||id==='robots'||id==='outfit-lockers'||DISTRICT_PLACES.some(p=>p.id===id)){mountImmersionPanel(id,content);return;}
  if(id.startsWith('fitness-')){const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];if(!p)return;const fresh=readHideoutProfile(characterId);content.append(element('p',p.reps+' répétitions · '+FITNESS_LABELS[p.stat]+' '+fresh.fitness[p.stat]+'/100 · +1 par série terminée.'));content.append(element('p','Approche de l’appareil, lance la série et observe ton personnage utiliser le matériel. F ou Arrêter pour interrompre.'));content.append(primary('COMMENCER LA SÉRIE',()=>{closePanel();startTraining(equipment);}));return;
  }
  if(action==='weapons'){

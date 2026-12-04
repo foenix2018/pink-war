@@ -1,0 +1,2 @@
+// Généré par tools/blender/arm_module.py : points du module d’avant-bras gauche en pose de liaison (repère du jeu).
+export const ARM_MODULE_ANCHORS=Object.freeze({"cannon":{"muzzle":[-0.40114,1.02463,-0.06514],"direction":[-0.19206,-0.94463,-0.26606]},"grapple":{"muzzle":[-0.39445,1.00557,0.01099],"direction":[-0.19567,-0.94089,-0.27648]},"shield":{"center":[-0.31064,1.15955,-0.13531],"normal":[-0.08813,0.30174,-0.94931]}});

@@ -3527,6 +3527,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/aegis-forum-20261204": false,
       "handoff/aegis-refectoire-20261204": false,
       "handoff/aegis-vortex-casiers-20261204": false,
       "handoff/aegis-docks-nano-20261204": false,

@@ -1,6 +1,7 @@
+import {createForumWelcome} from './aegis-forum-welcome.js';
 import {createCanteenArt} from './aegis-canteen-art.js';
 import {createCourTree} from './aegis-cour-tree.js';
-import {createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=cantine-v1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -290,7 +291,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  for(const a of REFUGE_STRUCTURE){
   if(a.kind==='wall')wall(a);else if(a.kind==='rail')railing(a);
-  else if(a.kind==='canteen-counter')continue;
+  else if(a.kind==='canteen-counter'||a.kind==='forum-welcome')continue;
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
   else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;
@@ -596,7 +597,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  const people=REFUGE_STAFF.map(operator);
  const life=createRefugeLife(T,root,{low,fallback:people});
- const canteen=createCanteenArt(T,materials,social,{low});root.add(canteen.root);
+ const canteen=createCanteenArt(T,materials,social,{low}),forum=createForumWelcome(T,materials,social,{low});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
   for(let k=0;k<10;k++){
@@ -619,7 +620,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const cutawayLights=[{x:0,y:social+3,z:32.3,color:0xff8dad,intensity:64},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:18.5,y:2.5,z:20,color:0xffcbab,intensity:56},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
-  life.update(t,player,complete);canteen.update(refugeLifePhase(complete));
+  life.update(t,player,complete);const phase=refugeLifePhase(complete);canteen.update(phase);forum.update(AEGIS_LIFE[phase]);
   if(t>=nextLights||cutaway!==!player){
    cutaway=!player;
    nextLights=t+.25;
@@ -641,8 +642,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
-  life.dispose();canteen.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
+ return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+  life.dispose();canteen.dispose();forum.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
  }};
