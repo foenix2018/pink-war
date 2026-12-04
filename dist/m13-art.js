@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {createCivicBlock} from './m13-civic-block.js?v=m13-residences-v1';
 import {MASSIF_SKY,massifRidgeGeometry,paintMassifDepth} from './m13-massif-depth.js';
 import {roomThreshold,annexFascia,labCeilingFixtures} from './m13-mounted-signs.js';
@@ -17,7 +18,7 @@ import * as L from './m13-layout.js';
 export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M13 — ORDRE BIO-LAB';scene.add(root);
  const civic=createCivicBlock(T,root,{low:compact});
- scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0042);
+ scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0042);applyExteriorAtmosphere(T,scene,13);
  let photoSky=false, skyMap=null, skyDome=null, disposed=false;
  const skyTask=new T.TextureLoader().loadAsync(new URL(MASSIF_SKY,import.meta.url).href).then(tex=>{
   if(disposed){tex.dispose();return;}
@@ -26,9 +27,9 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
    const g=new T.SphereGeometry(1600,32,16), uv=g.attributes.uv;
    for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
    skyDome=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
-   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.83;scene.add(skyDome);
+   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.83;scene.add(skyDome);applyExteriorAtmosphere(T,scene,13,{sky:skyDome,photo:true});
   }else{
-   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.83;
+   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.83;applyExteriorAtmosphere(T,scene,13,{photo:true});
   }
  }).catch(()=>{});
  const ridge=new T.Mesh(massifRidgeGeometry(T),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false}));
@@ -69,6 +70,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  mat('archiveFloor',0xb7a49f,.95,.01,archiveFloor);mat('isolationFloor',0x748e9c,.91,.01,isolationFloor);
  mat('serviceFloor',0x91a1ac,.85,.31,steel);mat('terrainRock',0x7d8992,.93,.01,surface('terrainRock'));
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
+ gradeExteriorRock(T,13,mats.rock,mats.rockDark,mats.wetRock);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/96)+'|'+Math.floor(tmp.position.z/96);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}

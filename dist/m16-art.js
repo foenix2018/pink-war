@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {archiveWindow,refugeGateShell,gatePlaqueMount} from './m16-refuge-shell.js';
 import {MEMORY_SKY,paintMemoryDepth} from './m16-memory-depth.js?v=m16-refuge-fenetres-v2';
 import {memoryRoomDoor,memoryCeiling,memoryTrailPlaque} from './m16-fixed-plaques.js';
@@ -22,7 +23,7 @@ import * as L from './m16-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M16 — Ce qui reste de nous';scene.add(root);
- scene.background=new T.Color(0x202b3e);scene.fog=new T.FogExp2(0x48566b,.0042);
+ scene.background=new T.Color(0x202b3e);scene.fog=new T.FogExp2(0x48566b,.0042);applyExteriorAtmosphere(T,scene,16);
  const sun=new T.DirectionalLight(0x99b9e7,1.4);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0x9bbde5,0x38332d,1.28));
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
@@ -68,6 +69,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const m of [asphaltRibbon,gravelRibbon]){m.polygonOffset=true;m.polygonOffsetFactor=-1;}
  const scanMaterials=loadM15Scans(T,{concrete:[mats.concrete,mats.archiveFloor,mats.memoryFloor,mats.securityFloor,mats.helipadFloor],road:[mats.road,asphaltRibbon],rust:[mats.rust],steel:[mats.steel,mats.dark,mats.serviceFloor],grate:[mats.grate],ceramic:[mats.ceramic,mats.medicalFloor],paint:[mats.paint,mats.redPaint,mats.yellowPaint],mountain:[groundMat],gravel:[gravelRibbon]},{compact});
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
+ gradeExteriorRock(T,16,mats.rock,mats.rockDark,mats.wetRock);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/64)+'|'+Math.floor(tmp.position.z/64)+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -235,11 +237,13 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
   uv.needsUpdate=true;sky.material.map=tex;sky.material.toneMapped=false;sky.material.needsUpdate=true;
   sky.rotation.y=.54;photoSky=true;
  }).catch(()=>{});
+ applyExteriorAtmosphere(T,scene,16,{sky,photo:true});
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
  const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[];
+ const bedding=createBeddingGrade(T,16);
  const rockTone=new T.Color(0x808b99),snowTone=new T.Color(0xe1ebf3),pathTone=new T.Color(0x8b9299);
- for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),outside=Math.max(0,Math.hypot(x/1.15,z)-235),mount=(Math.abs(x)>190||Math.abs(z)>190?Math.min(110,outside*.7):0)*(.62+.38*Math.sin(x*.027+Math.cos(z*.04)));verts.push(x,y+mount,z);uvs.push(x/90,z/90);const snowy=!L.inside(x,z)&&y>-25&&Math.sin(x*.12+Math.cos(z*.10)*2)+Math.cos(z*.13)>.0;const color=(snowy?snowTone:L.inside(x,z)?pathTone:rockTone);colors.push(color.r,color.g,color.b);}
+ for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),outside=Math.max(0,Math.hypot(x/1.15,z)-235),mount=(Math.abs(x)>190||Math.abs(z)>190?Math.min(110,outside*.7):0)*(.62+.38*Math.sin(x*.027+Math.cos(z*.04)));verts.push(x,y+mount,z);uvs.push(x/90,z/90);const snowy=!L.inside(x,z)&&y>-25&&Math.sin(x*.12+Math.cos(z*.10)*2)+Math.cos(z*.13)>.0;const color=(snowy?snowTone:L.inside(x,z)?pathTone:rockTone);const tint=bedding(color,x,y+mount,z,!snowy&&!L.inside(x,z));colors.push(tint.r,tint.g,tint.b);}
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
  // Winding road markings and compacted gravel follow the actual terrain triangles.

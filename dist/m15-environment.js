@@ -59,7 +59,8 @@ export function distantRelief(x,z){
    const dx=x-cx,dz=z-cz,c=Math.cos(angle),s=Math.sin(angle);
    const u=(dx*c+dz*s)/rx,w=(-dx*s+dz*c)/rz;
    const stone=Math.exp(-.60*(u*u+w*w))*Math.max(0,1-.28*Math.abs(.84*u+.43*w)-.17*Math.abs(w));
-   const shards=.70+.22*Math.abs(Math.sin(u*2.9+w*1.5))+.08*Math.sin(z*.21+x*.29);
+   const cleft=Math.pow(.5+.5*Math.cos(u*10.8+w*3.4+Math.sin(w*4.8)*.62),7);
+   const shards=.72+.23*Math.abs(Math.sin(u*3.7+w*1.6))+.066*Math.sin(z*.204+x*.133)-cleft*.16;
    const e=h*stone*shards;
    if(e>core){secondary=core;core=e;}else secondary=Math.max(secondary,e);
  }

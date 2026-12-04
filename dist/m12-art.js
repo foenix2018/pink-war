@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js';
 import {REFUGE_SPURS} from './m12-refuge-shell-plan.js';
 import {SNOW_FIELD_SKY,REFUGE_OUTPOSTS,refugeRidgeGeometry,paintRefugeDepth} from './m12-refuge-depth.js';
@@ -18,7 +19,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const civilians=createRefugeCivilians(T,root);
  const noMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
- scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0035);
+ scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0035);applyExteriorAtmosphere(T,scene,12);
  let photoSky=false, skyMap=null, skyDome=null, disposed=false;
  const skyTask=new T.TextureLoader().loadAsync(new URL(SNOW_FIELD_SKY,import.meta.url).href).then(tex=>{
   if(disposed){tex.dispose();return;}
@@ -27,9 +28,9 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
    const g=new T.SphereGeometry(1600,32,16), uv=g.attributes.uv;
    for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
    skyDome=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
-   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.52;scene.add(skyDome);
+   skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;skyDome.rotation.y=-.52;scene.add(skyDome);applyExteriorAtmosphere(T,scene,12,{sky:skyDome,photo:true});
   }else{
-   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.52;
+   tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;scene.backgroundRotation.y=-.52;applyExteriorAtmosphere(T,scene,12,{photo:true});
   }
  }).catch(()=>{});
  const ridge=new T.Mesh(refugeRidgeGeometry(T,{low:compact}),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false}));
@@ -66,6 +67,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  mat('serviceFloor',0x99a9b5,.79,.34,steel);
  mat('domeFloor',0x7d95a6,.91,.02,wearFloor);mat('airFloor',0x8190a0,.92,.01,wearFloor);
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshBasicMaterial({color:c,toneMapped:false});
+ gradeExteriorRock(T,12,mats.rock,mats.rockDark,mats.wetRock);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/48)+'|'+Math.floor(tmp.position.z/48);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}

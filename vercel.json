@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/campagne-roche-ciel-20261204": false,
       "handoff/m15-facade-c01-details-20261204": false,
       "handoff/m15-facade-c01-20261204": false,
       "handoff/m15-laboratoire-bleu-20261204": false,

@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {ROOMS,WATER} from './ligne9-layout.js';
 
 const profiles=Object.freeze({
@@ -55,7 +56,7 @@ export function createLigne9Depth(T){
   // The shared horizon restores the ordinary black interior when the player goes below street level.
   sky(scene,outside){
    if(outside&&sky&&scene.background!==sky){
-    scene.background=sky;scene.backgroundRotation.y=2.23;scene.backgroundIntensity=.46;scene.backgroundBlurriness=.042;
+    scene.background=sky;scene.backgroundRotation.y=2.23;applyExteriorAtmosphere(T,scene,5,{photo:true,baseIntensity:.62});scene.backgroundBlurriness=.042;
    }
   },
   build(obstacles,M,box,quad,{low=false}={}){

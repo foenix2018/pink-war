@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildM11PosteC,POSTE_C} from './m11-poste-c.js?v=poste-c-1';
 import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
 import {exposedRampCaps} from './m11-walkway-seams.js';
@@ -24,7 +25,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const low=quality==='low',root=new T.Group();root.name='Vesper · La Traversée';scene.add(root);
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
  scene.background=new T.Color(0x423958);
- scene.fog=new T.FogExp2(0x6a587b,.0043);
+ scene.fog=new T.FogExp2(0x6a587b,.0043);applyExteriorAtmosphere(T,scene,11);
  const sun=new T.DirectionalLight(0xffcca9,2.18);
  sun.position.set(-94,68,-129);
  const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
@@ -41,11 +42,11 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   const geometry=new T.SphereGeometry(1600,48,20),uv=geometry.getAttribute('uv');
   for(let i=0;i<uv.count;i++)uv.setXY(i,1-uv.getX(i),m11StormSkyV(uv.getY(i)));
   const material=new T.MeshBasicMaterial({map:texture,color:new T.Color().setScalar(.69),side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
-  skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / front orageux';
+  skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / front orageux';applyExteriorAtmosphere(T,scene,11,{sky:skyDome,photo:true});
   skyDome.rotation.y=photoSky?1.12:-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
  }).catch(error=>console.warn('M11 / ciel crépusculaire',error));
 
- const materials=createM11Materials(T,scene,{low}),M=materials.materials;
+ const materials=createM11Materials(T,scene,{low}),M=materials.materials;gradeExteriorRock(T,11,M.rock,M.wetRock);
  const kit=createM11Construction(T,root,M,{low});
  const {box,rod,ring,cylinder,quad,trimSign,stamp,sector}=kit;
  const neon=createM11Neon(T,root,M,{low});

@@ -1,3 +1,4 @@
+import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createFloodSetpiece} from './m05-flood-setpiece.js';
 import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
@@ -368,7 +369,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const red = flooding && ['chambre', 'voie', 'sas', 'orme'].includes(r.id);
     hemi.color.lerp(tmpColor.set(red ? 0xff8a7a : r.id === 'rue' ? 0x8ea4c8 : r.id === 'chambre' ? 0xc8a8d8 : 0x9fb2c4), Math.min(1, dt * 2));
     const far = r.id === 'rue' ? 80 : state === 'secours' ? 62 : 34; fogFar += (far - fogFar) * Math.min(1, dt * 1.5); scene.fog.far = fogFar;
-    scene.fog.color.lerp(tmpColor.set(r.id === 'rue' ? 0x0b1018 : red ? 0x140606 : 0x07090b), Math.min(1, dt * 2));
+    scene.fog.color.lerp(tmpColor.set(r.id === 'rue' ? CAMPAIGN_EXTERIORS[5].sky[1] : red ? 0x140606 : 0x07090b), Math.min(1, dt * 2));
   }
 
   // ---------- Rooms: floors, ceilings ----------

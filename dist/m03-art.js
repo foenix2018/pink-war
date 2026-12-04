@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM03WeatherStation} from './m03-weather-stations.js';
 import {createInterchangeArt} from './m03-interchange-art.js';
 import {installM03EnvironmentDepth} from './m03-environment-depth.js';
@@ -56,7 +57,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
   // ---------- Night: sky, fog, moon and sky light ----------
   scene.background = new T.Color(0x070c16);
-  scene.fog = new T.FogExp2(0x0b1424, low ? .011 : .0095);
+  scene.fog = new T.FogExp2(0x0b1424, low ? .011 : .0095);applyExteriorAtmosphere(T,scene,3);
   const sky = new T.HemisphereLight(0x6680b0, 0x2a2024, 1.2); scene.add(sky);
   const moon = new T.DirectionalLight(0x9db6dc, 1.15); moon.position.set(-40, 70, 30); scene.add(moon);
   // Reflected radiance for every metal and lacquer of the level (sector, objects, machines, weapons): night sky,

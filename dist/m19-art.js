@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createOrdreCitadel} from './m19-citadel.js?v=1';
 import {CORE_MOON,renderCoreDepth,coreWearPatches} from './m19-core-depth.js';
 import {coreRoomDoor,coreCeiling,coreTrailPlaque} from './m19-core-fixtures.js';
@@ -24,7 +25,7 @@ import * as L from './m19-layout.js?v=m19-citadelle-v1';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M19 — Débrancher un dieu';scene.add(root);
- scene.background=new T.Color(0x160c22);scene.fog=new T.FogExp2(0x252a3e,.00305);
+ scene.background=new T.Color(0x160c22);scene.fog=new T.FogExp2(0x252a3e,.00305);applyExteriorAtmosphere(T,scene,19);
  const sun=new T.DirectionalLight(0x99b9e7,1.4);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0xa6c2ea,0x4c4352,1.49));
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
@@ -74,6 +75,7 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
  mats.concrete.color.setHex(0x909ba8);mats.steel.color.setHex(0x9ca6b7);mats.dark.color.setHex(0x444c59);
 
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
+ gradeExteriorRock(T,19,mats.rock,mats.rockDark,mats.wetRock);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  let depthBatch=false;const tmp=new T.Object3D();function push(g,m){const {x,y,z}=tmp.position;const cell=depthBatch?(Math.abs(x)>190||Math.abs(z)>177?'depth-horizon':'depth-core'):[Math.floor(x/64),Math.floor(z/64),Math.floor(y/32)].join('|');const key=g+'|'+m+'|'+cell;if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -246,12 +248,14 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   uv.needsUpdate=true;sky.material.map=tex;sky.material.toneMapped=false;
   sky.material.needsUpdate=true;sky.rotation.y=-1.24;photoSky=true;
  }).catch(()=>{});
+ applyExteriorAtmosphere(T,scene,19,{sky,photo:true});
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
  const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[];
  const compacted=new T.Color(0x8e8880),outer=new T.Color(0x696761);
- for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),t=L.inside(x,z)?compacted:outer;verts.push(x,y,z);uvs.push(x/90,-z/90);colors.push(t.r,t.g,t.b);}
+ const bedding=createBeddingGrade(T,19);
+ for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),t=L.inside(x,z)?compacted:outer;verts.push(x,y,z);uvs.push(x/90,-z/90);const tone=bedding(t,x,y,z,!L.inside(x,z));colors.push(tone.r,tone.g,tone.b);}
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
  // Winding road markings and compacted gravel follow the actual terrain triangles.

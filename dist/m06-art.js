@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
 import {createM06Assembly,assemblyMotion} from './m06-assembly.js';
 import {createM06FoundryDepth} from './m06-foundry-depth.js';
@@ -45,7 +46,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Late afternoon: low sun through smoke, sooty haze ----------
   scene.background = new T.Color(0x252b38);
-  scene.fog = new T.FogExp2(0x4d4650, low ? .0043 : .0035); // light haze: the skyline and the ridges beyond the fence stay readable
+  scene.fog = new T.FogExp2(0x4d4650, low ? .0043 : .0035);applyExteriorAtmosphere(T,scene,6); // light haze: the skyline and the ridges beyond the fence stay readable
   const sky = new T.HemisphereLight(0xaebfdb, 0x38251d, 1.1); scene.add(sky);
   const sun = new T.DirectionalLight(0xffd2a9, 2.1); sun.position.set(-70, 45, 40); scene.add(sun);
   stats.horizon=createChapterHorizon(T,scene,{chapter:6,low,webgpu}).stats();

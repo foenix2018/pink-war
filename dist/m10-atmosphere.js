@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {HELIX_PHOTO} from './m10-crown-depth.js';
 import {createNeonFixtures} from './neon-fixtures.js';
 import {createWorldRadiance} from './world-material-response.js';
@@ -11,7 +12,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
   const radiance = createWorldRadiance(T, {cool: 0x9da9d9, warm: 0xf7b0c4, low});
   let disposed = false, sky, photoSky=false;
   scene.background = new T.Color(0x624566);
-  scene.fog = new T.Fog(0x80647f, 135, 820);
+  scene.fog = new T.Fog(0x80647f, 135, 820);applyExteriorAtmosphere(T,scene,10);
   scene.environment = radiance;
   scene.environmentIntensity = .79;
 
@@ -23,7 +24,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
     sky.colorSpace = T.SRGBColorSpace;
     sky.mapping = T.EquirectangularReflectionMapping;
     scene.background = sky;
-    scene.backgroundRotation.y = photoSky ? .90 : -.71;
+    scene.backgroundRotation.y = photoSky ? .90 : -.71;applyExteriorAtmosphere(T,scene,10,{photo:true});
   }).catch(error => console.warn('M10 / ciel crépusculaire', error));
 
   const paving = [

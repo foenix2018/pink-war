@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {Assembly,matrix} from './geo.js';
 import {solveChain} from './hero-posing.js';
 import {ease} from './m20-post-credits-rules.js';
@@ -21,7 +22,7 @@ export function morningAt(t){
   retract:up};
 }
 export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDispose=()=>{}}={}){
- const scene=new T.Scene();scene.background=new T.Color(0xdcafae);scene.fog=new T.FogExp2(0xc9a7ad,.006);
+ const scene=new T.Scene();scene.background=new T.Color(0xdcafae);scene.fog=new T.FogExp2(0xc9a7ad,.006);applyExteriorAtmosphere(T,scene,'epilogue');
  const out=new T.Group();scene.add(out);out.name='Vesper / la ville blessée mais vivante';
  const mats=[],geo=[],tex=[],a=new Assembly(),unit=new T.BoxGeometry(1,1,1);geo.push(unit);
  const std=(color,roughness=.74,metalness=.13)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});mats.push(m);return m;};
@@ -102,7 +103,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  a.build(out);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
  const rim=new T.HemisphereLight(0xffe6d4,0x9aa9be,1.80);scene.add(rim);
  const sun=new T.DirectionalLight(0xffd4ae,2.61);sun.position.set(-11,6,-17);scene.add(sun);
- const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;scene.add(sky);
+ const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;scene.add(sky);applyExteriorAtmosphere(T,scene,'epilogue',{sky,photo:true});
  let disposed=false,photo=false,players=[],t=0,st=morningAt(0);
  const photoReady=new T.TextureLoader().loadAsync(new URL(DAWN_PHOTO,import.meta.url).href).then(photoMap=>{
   if(disposed){photoMap.dispose();return;}

@@ -1,3 +1,4 @@
+import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js';
@@ -730,7 +731,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
 function cave(scene,quality='balanced') {
   const low=quality==='low',stats={profile:0,grains:0,cableSupports:0,loaded:0,failed:0};
   const source='./assets/cc0-m13/rocky_terrain_', loader=new T.TextureLoader();
-  const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});
+  const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});gradeExteriorRock(T,7,rock);
   function scan(channel,assign,srgb=false){
     loader.load(source+channel+'_512.jpg',tex=>{
       tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;tex.anisotropy=low?2:4;
@@ -1169,12 +1170,13 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const spruceNear = quality === 'low' ? spruceMid : createM07SourceTreeGeometry(T, 'spruce', 'near');
   const oakNear = quality === 'low' ? oakMid : createM07SourceTreeGeometry(T, 'oak', 'near');
   const treeNear=quality==='low'?14:20,treeMid=quality==='low'?32:46;
+  const forestRockSurface=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2)});gradeExteriorRock(T,7,forestRockSurface);
   const kinds = [
     vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
     vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
     vegetation(scene, 'fougères', world.ferns.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantInPaving(p.x,p.z)&&!(p.x>MEDICAL_BAY.x1-.27&&p.x<MEDICAL_BAY.x2+.27&&p.z>MEDICAL_BAY.z1-.32&&p.z<MEDICAL_BAY.z2+.48)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
-    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), instanced(rock(3, 1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2) }), world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
+    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   skirt(scene, terrain, impostor(6, 10.5), imp('imp-conifer'), quality);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).

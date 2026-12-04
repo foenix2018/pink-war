@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM04StationDepth} from './m04-station-depth.js';
 import {M04_BASE_PANELS,finishM04Floors} from './m04-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -56,7 +57,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
 
   // ---------- Night sky with the breach's glow, fog, moon and sky light ----------
   scene.background = new T.Color(0x07061a);
-  scene.fog = new T.FogExp2(0x120d26, low ? .010 : .0085);
+  scene.fog = new T.FogExp2(0x120d26, low ? .010 : .0085);applyExteriorAtmosphere(T,scene,4);
   const sky = new T.HemisphereLight(0x7479c4, 0x262030, 1.65); scene.add(sky);
   const moon = new T.DirectionalLight(0xb4bfe6, 1.5); moon.position.set(40, 70, 50); scene.add(moon);
   stats.horizon=createChapterHorizon(T,scene,{chapter:4,low,webgpu}).stats();

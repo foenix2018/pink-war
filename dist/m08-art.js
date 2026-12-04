@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildExfilShell} from './m08-exfil-shell.js';
 import {installJanusSky,paintJanusDepth} from './m08-janus-depth.js';
 import {JANUS_FLOORS,JANUS_FLOOR_REPORT,floorSeams,rainPoolOutline} from './m08-floor-finishes.js';
@@ -43,7 +44,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Night over Vesper: wet haze lit from below by the city, magenta and cyan ----------
   scene.background = new T.Color(0x07060d);
-  scene.fog = new T.FogExp2(0x1a1024, low ? .0105 : .0085);
+  scene.fog = new T.FogExp2(0x1a1024, low ? .0105 : .0085);applyExteriorAtmosphere(T,scene,8);
   const sky = new T.HemisphereLight(0x9caec3, 0x332a2b, 1.25); scene.add(sky); scene.add(new T.AmbientLight(0x404c60, .35));
   const sun = new T.DirectionalLight(0xc5d7fa, 1.8); sun.position.set(60, 90, -40); scene.add(sun);   // moonlight through the clouds
   stats.horizon=createChapterHorizon(T,scene,{chapter:8,low,webgpu}).stats();
@@ -51,7 +52,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Materials ----------
   const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
   const janusDepth={photoSky:false,photoError:false};
-  const skyReady=installJanusSky(T,scene,loader,janusDepth);
+  const skyReady=installJanusSky(T,scene,loader,janusDepth).then(()=>{if(janusDepth.photoSky)applyExteriorAtmosphere(T,scene,8,{photo:true,baseIntensity:scene.backgroundIntensity});});
   const tex = (url, srgb = true) => { const t = loader.load(url); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
   const L9 = n => `./assets/ligne9/l9-${n}_diff_512.jpg`, CC = n => `./assets/cc0/${n}_diff_512.jpg`;
   const std = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });

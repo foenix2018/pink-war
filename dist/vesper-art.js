@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {createWorldShadows} from './world-shadows.js';
 // W01 / Les Secours de Vesper. Original environment art, separate from the
 // authoritative traversal/collision layout and from the locked Shadow Unit rigs.
@@ -45,7 +46,7 @@ export function projectedHull(box){
 export function createVesperAtmosphere(T,scene,renderer,profile,{extraLights=[]}={}){
   renderer.toneMappingExposure=VESPER_LIGHT.exposure;
   scene.fog=new T.Fog(0x747b79,VESPER_LIGHT.fogNear,VESPER_LIGHT.fogFar);
-  scene.background=new T.Color(0x8e9694);
+  scene.background=new T.Color(0x8e9694);applyExteriorAtmosphere(T,scene,1);
   const ambient=new T.HemisphereLight(0xc2cdcf,0x34332c,VESPER_LIGHT.ambient);scene.add(ambient);
   const sun=new T.DirectionalLight(0xffe3bb,VESPER_LIGHT.sun);scene.add(sun,sun.target);
   sun.castShadow=profile.shadows;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.025;
@@ -55,7 +56,7 @@ export function createVesperAtmosphere(T,scene,renderer,profile,{extraLights=[]}
   const loader=new T.TextureLoader(),install=texture=>{
     if(disposed){texture.dispose();return;}
     texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
-    scene.background=texture;scene.backgroundBlurriness=.012;scene.backgroundIntensity=.82;
+    scene.background=texture;scene.backgroundBlurriness=.012;scene.backgroundIntensity=.82;applyExteriorAtmosphere(T,scene,1,{photo:true,baseIntensity:.82});
     // Keep the reflection convolution independent of the photographic background.
     const canvas=document.createElement('canvas');canvas.width=profile.phone?128:256;canvas.height=canvas.width/2;
     canvas.getContext('2d').drawImage(texture.image,0,0,canvas.width,canvas.height);
@@ -92,7 +93,7 @@ export function createVesperArt(T,scene,{collide=[],ranges=[],performance=false}
   const paint=new T.TextureLoader().load('./assets/cc0/vesper-paint_diff_512.jpg');
   paint.colorSpace=T.SRGBColorSpace;paint.wrapS=paint.wrapT=T.RepeatWrapping;textures.push(paint);M.paint.map=paint;
   const gravel=new T.TextureLoader().load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
-  gravel.colorSpace=T.SRGBColorSpace;gravel.wrapS=gravel.wrapT=T.RepeatWrapping;textures.push(gravel);M.aggregate.map=gravel;
+  gravel.colorSpace=T.SRGBColorSpace;gravel.wrapS=gravel.wrapT=T.RepeatWrapping;textures.push(gravel);M.aggregate.map=gravel;gradeExteriorRock(T,1,M.aggregate);
   const matrix=new T.Matrix4(),q=new T.Quaternion(),euler=new T.Euler(),pos=new T.Vector3(),scale=new T.Vector3();
   function add(geometry,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
     const geo=geometry.index?geometry.toNonIndexed():geometry.clone();

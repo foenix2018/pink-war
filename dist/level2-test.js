@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
@@ -459,12 +460,12 @@ function optimizeStaticBoxes(){
  }
 }
 function createEnvironment(profile){
- scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);
+ scene.background=new T.Color(0x1c252d);scene.fog=new T.FogExp2(0x263139,low()?.008:.009);applyExteriorAtmosphere(T,scene,2);
  root=new T.Group();root.name='M02 / W02 LES BAS-NIVEAUX';scene.add(root);
  root.userData.horizon=createChapterHorizon(T,scene,{chapter:2,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend}).stats();
  const nightPhoto=new T.TextureLoader().load('./assets/cc0-m02-env/bas-niveaux-kloppenheim.webp',t=>{
   t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;
-  scene.background=t;scene.backgroundRotation.y=.54;scene.backgroundBlurriness=.025;scene.backgroundIntensity=.74;
+  scene.background=t;scene.backgroundRotation.y=.54;scene.backgroundBlurriness=.025;applyExteriorAtmosphere(T,scene,2,{photo:true,baseIntensity:.90});
   root.userData.m02PhotoSky=true;
  });
  nightPhoto.name='Bas-Niveaux / ciel photographique CC0';

@@ -1,3 +1,4 @@
+import {CAMPAIGN_EXTERIORS,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import { radialGround } from './chapter-horizon.js';
 // CHAPITRE 06 — what lies beyond the foundry fence: relief, ridges, forest, a working industrial skyline and a late-afternoon
 // sky. The play area is flat inside ±112 m (the asphalt plane of m06-art.js); beyond it the ground rises into a quarry rim,
@@ -23,7 +24,8 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
   const group = new T.Group(); group.name = 'M06 / horizon'; scene.add(group);
   const noise = makeNoise(606), rng = seeded(61), disposables = [], animated = [];
   const own = o => { disposables.push(o); return o; };
-  const fog = new T.Color(fogColor);
+  const geology=CAMPAIGN_EXTERIORS[6],bed=createBeddingGrade(T,6);
+  const fog = new T.Color(fogColor).lerp(new T.Color(geology.fog),.56);
 
   // ---------- Terrain: flat play area, quarry rim, slag heaps, wooded hills ----------
   function height(x, z) {
@@ -40,7 +42,7 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
   }
   const rings = low ? 62 : 84, SIZE = 1550;
   const c = new T.Color(), soil = new T.Color(0x3b2d26), rust = new T.Color(0x6f4128);
-  const grass = new T.Color(0x39402a), rock = new T.Color(0x6a5f58), soot = new T.Color(0x24201e);
+  const grass = new T.Color(0x39402a), rock = new T.Color(geology.rock), soot = new T.Color(0x24201e);
   const tg = own(radialGround(T, {
     radius: SIZE, segments: low ? 148 : 224, uvMetres:14,
     radii: Array.from({length:rings}, (_,i) => ((i+1)/rings)**1.58),
@@ -49,7 +51,7 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
       const d = Math.max(Math.abs(x),Math.abs(z));
       c.copy(soil).lerp(rust,smooth(.4,.8,n)*.5).lerp(grass,smooth(.42,.62,m)*smooth(140,260,d)*(1-smooth(55,95,h)));
       c.lerp(rock,smooth(40,90,h)*.8).lerp(soot,(1-smooth(112,190,d))*.75);
-      return { y:h,color:c };
+      return { y:h,color:bed(c,x,h,z,d>PLAY_HALF+9) };
     },
   }));
   const map = new T.TextureLoader().load(textureUrl); map.wrapS = map.wrapT = T.RepeatWrapping; map.colorSpace = T.SRGBColorSpace; map.anisotropy = low ? 2 : 6; own(map);

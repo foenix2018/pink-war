@@ -1,3 +1,4 @@
+import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createVesperArchitecture} from './m00-vesper-architecture.js';
 import {createVesperTransit} from './m00-vesper-transit.js';
 import {createVesperScreens} from './m00-vesper-screen.js';
@@ -12,6 +13,7 @@ export function createVesperWorld(T,{compact=false}={}){
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
  const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
+ const exteriorTint=new T.Color(CAMPAIGN_EXTERIORS[0].dome);
  const sky1=new T.Color(0x9cb4bd),sky2=new T.Color(0x182b45),timeSky=new T.Color();
  const warm=new T.Color(0xffdfac),cool=new T.Color(0xb9c9f8);
  scene.background=sky1.clone();scene.fog=new T.FogExp2(sky1.clone(),.0052);
@@ -129,7 +131,7 @@ export function createVesperWorld(T,{compact=false}={}){
    camera.position.set(shellPos.x-.35+.27*q,2.04,-24.3-2.95*q);camera.lookAt(shellPos.x+.07,1.80,-37.4);
   }else{camera.position.set(...f.eye);camera.lookAt(...f.focus);}
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  sky.visible=!inside;sky.position.copy(camera.position);skyMat.color.setRGB(.42+.58*f.daylight,.47+.53*f.daylight,.57+.43*f.daylight);
+  sky.visible=!inside;sky.position.copy(camera.position);skyMat.color.setRGB(.42+.58*f.daylight,.47+.53*f.daylight,.57+.43*f.daylight).multiply(exteriorTint);
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
   sun.color.copy(cool).lerp(warm,f.daylight);sun.intensity=inside?.24:.38+3.0*f.daylight;
   fill.intensity=inside?.97:.60+1.50*f.daylight;landBounce.intensity=inside?.24:.12+.96*Math.max(0,f.daylight-.34);

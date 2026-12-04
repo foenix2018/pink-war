@@ -1,3 +1,4 @@
+import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade,CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createC01Facade} from './m15-facade-c01.js?v=detail-v1';
 import {createBlueLab} from './m15-blue-lab.js?v=1';
 import {buildAlpineStation,alpineActualHeight} from './m15-alpine-station.js';
@@ -32,7 +33,7 @@ import {createIndustrialDoor} from './industrial-door.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M15 — Les quatre enfants / massif PINK';scene.add(root);
- scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x627690,.0029);
+ scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x627690,.0029);applyExteriorAtmosphere(T,scene,15);
  const radiance=fillWorldRadiance(T,root,{cool:0xb0ccf4,warm:0xffac78,low:compact});
  const sun=new T.DirectionalLight(0xffe6d0,1.90);sun.position.set(-145,95,-160);scene.add(sun,new T.HemisphereLight(0xb9d7ff,0x3c4656,1.32));
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -67,6 +68,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  mat('labFloor',0xadc2d0,.86,.025,concrete);mat('archiveFloor',0xb6aaa0,.95,.01,concrete);
  mat('stasisFloor',0x6f879c,.9,.025,concrete);mat('reactorFloor',0x8795a1,.87,.2,steel);
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
+ gradeExteriorRock(T,15,mats.rock,mats.rockDark,mats.wetRock);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=coniferGeometry(T,{compact});geo.snowBough=coniferGeometry(T,{compact,snow:true});geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/64)+'|'+Math.floor(tmp.position.z/64)+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -298,7 +300,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
 
  let photoSky=false, disposed=false;
- const c01SkyTint=new T.Color(0x9f809b),clearSkyTint=new T.Color(0xffffff);
+ const c01SkyTint=new T.Color(0x9f809b),clearSkyTint=new T.Color(CAMPAIGN_EXTERIORS[15].dome);
  const skyTask=new T.TextureLoader().loadAsync(new URL(PINK_MASSIF_SKY,import.meta.url).href).then(tex=>{
   if(disposed){tex.dispose();return;}
   tex.colorSpace=T.SRGBColorSpace;textures.push(tex);
@@ -307,16 +309,17 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   uv.needsUpdate=true;sky.material.map=tex;sky.material.toneMapped=false;sky.material.needsUpdate=true;
   sky.rotation.y=-.67;photoSky=true;
  }).catch(()=>{});
+ applyExteriorAtmosphere(T,scene,15,{sky,photo:true});
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
  const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[],snowWeights=[];
  // Snow accumulation responds to height and slope; paths remain darker and readable.
- const screeTint=trailScreeTintPlan({compact});
+ const screeTint=trailScreeTintPlan({compact}),bedding=createBeddingGrade(T,15),screeColor=new T.Color();
  for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),mount=distantRelief(x,z);
   const relief=(u,v)=>L.groundSample(u,v)+distantRelief(u,v);
   const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
-  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);const walk=L.inside(x,z);snowWeights.push(walk?0:Math.max(m15AlpineSnow(x,z,y+mount,slope),Math.max(0,Math.min(.46,(y-2)/30))*Math.max(0,1-slope*.78)*Math.pow(.5+.5*Math.sin(x*.15+z*.13+Math.sin(z*.09)*2.1),2)));colors.push(...screeTint(x,z,mountainTint(x,z,y+mount,walk,slope),walk));}
+  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);const walk=L.inside(x,z);snowWeights.push(walk?0:Math.max(m15AlpineSnow(x,z,y+mount,slope),Math.max(0,Math.min(.46,(y-2)/30))*Math.max(0,1-slope*.78)*Math.pow(.5+.5*Math.sin(x*.15+z*.13+Math.sin(z*.09)*2.1),2)));const sample=screeTint(x,z,mountainTint(x,z,y+mount,walk,slope),walk);screeColor.setRGB(...sample);const exposed=!walk&&slope>.18&&snowWeights.at(-1)<.47;const c=bedding(screeColor,x,y+mount,z,exposed);colors.push(c.r,c.g,c.b);}
 
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';

@@ -1,3 +1,4 @@
+import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import { createVesperBuildings } from './vesper-altitude.js';
 
 const TAU = Math.PI * 2;
@@ -50,7 +51,7 @@ function skyTexture(T, profile, low, seed) {
         + Math.sin(u * 15 + altitude * 45 + waves[3]) * .17
         + Math.sin(u * 31 - altitude * 69 + waves[4]) * .085;
       const bank = smooth(-.04, .08, altitude) * (1 - smooth(.56, 1, altitude));
-      const opacity = smooth(.12, .62, noise) * bank * (.32 + light * .28);
+      const opacity = smooth(.08, .60, noise) * bank * (.39 + light * .29);
       const grain = (random() - .5) * 1.9;
       const i = 4 * (y * width + x);
       for (let k = 0; k < 3; k++) {
@@ -212,7 +213,9 @@ function forestRidges(T, parent, profile, low) {
 }
 
 export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = false, opening = null } = {}) {
-  const profile = CHAPTER_HORIZONS[chapter], group = new T.Group(), original = scene.background;
+  const base = CHAPTER_HORIZONS[chapter], detail=CAMPAIGN_EXTERIORS[chapter];
+  const profile={...base,sky:detail.sky,cloud:detail.cloud,ground:base.ground&&[base.ground[0],detail.sky[3]]};
+  const group = new T.Group(), original = scene.background;
   group.name = 'Horizon · ' + profile.id; group.userData.keepDynamic = true;
   if (profile.origin) group.position.set(profile.origin[0], 0, profile.origin[1]);
   scene.add(group);
