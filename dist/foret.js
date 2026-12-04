@@ -9,7 +9,7 @@ import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {M07_CENTRE_PLATES,M07_LISIERE,M07_AEGIS_PLATES} from './m07-route-plates.js';
 import {caveRockBand,caveRoofRelief,m07RelayCableSpans} from './m07-cave-finish.js';
-import {m07ArchProfile,m07ArchWedge,m07ExitPlate,M07_WALK_FINISH,m07PlantInPaving} from './m07-masonry.js';
+import {m07ArchProfile,m07ArchWedge,m07ExitPlate,M07_WALK_FINISH,M07_CENTRE_THRESHOLD,m07PlantInPaving} from './m07-masonry.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -585,6 +585,12 @@ function medicalCentre(scene, colliders, quality='balanced') {
     const m=new T.Mesh(g,mat);m.position.set((x1+x2)/2,0,(z1+z2)/2);m.receiveShadow=true;parts.push(m);return m;
   }
   skin(exteriorFloor,43.7,66.7,-19.58,-6.4,.022);
+  const threshold=M07_CENTRE_THRESHOLD;
+  // Fill the narrow strip between the existing paving and the jamb; do not
+  // stack a second full slab over the old coat on uneven terrain.
+  skin(exteriorFloor,threshold.x1,threshold.x2,threshold.z1,-19.58,.027).name='Centre · seuil dégagé de l’entrée';
+  skin(drainage,threshold.x1+.1,threshold.x2-.1,threshold.z2-.27,threshold.z2-.07,.047,1.3);
+
   skin(exteriorFloor,65.85,67.74,-40.5,-8.3,.023);
   for(const x of [45.2,49.2,53.2,57.2,61.2,65.2])skin(dark,x,x+.028,-19.46,-6.56,.027);
   skin(drainage,44.3,66.1,-8.46,-7.9,.029,1.0);

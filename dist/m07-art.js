@@ -1,3 +1,4 @@
+import {createM07CentreJournal} from './m07-centre-journal.js';
 import {createMedicalMemory} from './m07-medical-memory-art.js';
 import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -20,7 +21,15 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
   const devices = new Map();
   for (const it of INTERACTIONS) {
     const g = new T.Group(); g.position.set(it.x,it.id==='doc-dossier'||it.id==='doc-journal'?groundHeight(it.x,it.z):(it.y||0),it.z); root.add(g);
-    const station=createObjectiveStation(T,g,it,{chapter:7,low,local:true});
+    const station=it.id==='doc-journal'?createM07CentreJournal(T,root,{ground:CENTRE.y,low,makeLabel:(width,height)=>{
+      const canvas=document.createElement('canvas');canvas.width=384;canvas.height=170;
+      const c=canvas.getContext('2d');c.fillStyle='#182627';c.fillRect(0,0,384,170);
+      c.fillStyle='#b8d5d0';c.font='700 52px sans-serif';c.fillText('JOURNAL',22,66);
+      c.font='600 25px monospace';c.fillText('CENTRE DE LA CASCADE',22,111,343);
+      c.fillStyle='#709e9a';c.fillRect(22,137,156,4);
+      const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+      return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,toneMapped:false}));
+    }}):createObjectiveStation(T,g,it,{chapter:7,low,local:true});
     devices.set(it.id,{it,g,station,done:false,available:false});
   }
   // ---------- Portals of ORDRE ----------

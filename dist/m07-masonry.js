@@ -21,8 +21,9 @@ export function m07ExitPlate(a,{approach=[84.7,41.9],next=[90.2,43.9]}={}){
 }
 
 export const M07_WALK_FINISH=Object.freeze({x1:51.5,x2:55.1,z1:-8.30,z2:-4.30});
+export const M07_CENTRE_THRESHOLD=Object.freeze({x1:47.72,x2:53.4,z1:-19.98,z2:-15.17});
 export function m07PlantInPaving(x,z){
- const p=M07_WALK_FINISH;
- return (x>p.x1-.12&&x<p.x2+.12&&z>p.z1-3.1&&z<p.z2+.12) ||
+ const p=M07_WALK_FINISH,t=M07_CENTRE_THRESHOLD;
+ return (x>t.x1-.23&&x<t.x2+.23&&z>t.z1-.26&&z<t.z2+.21) || (x>p.x1-.12&&x<p.x2+.12&&z>p.z1-3.1&&z<p.z2+.12) ||
         (x>48&&x<62&&z>4.8&&z<19.2);
 }
