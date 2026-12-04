@@ -298,6 +298,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
 
  let photoSky=false, disposed=false;
+ const c01SkyTint=new T.Color(0x9f809b),clearSkyTint=new T.Color(0xffffff);
  const skyTask=new T.TextureLoader().loadAsync(new URL(PINK_MASSIF_SKY,import.meta.url).href).then(tex=>{
   if(disposed){tex.dispose();return;}
   tex.colorSpace=T.SRGBColorSpace;textures.push(tex);
@@ -422,6 +423,8 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;if(id==='truth')truthKnown=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=v.physical||!val;const status=val&&!v.physical?0x74ffb7:v.color;v.indicatorMat.color.setHex(status);v.indicatorMat.emissive.setHex(status);}}}
  return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,machine.ready,blueLab.ready,familyMemory.ready]),setFamilyProgress(value){familyElapsed=value;},build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
  familyMemory.update(dt,resonating,truthKnown,familyElapsed);c01Facade.update(player);
+ const frontWeather=player?Math.max(0,Math.min(1,(player.z-74)/27))*Math.max(0,Math.min(1,(91-Math.abs(player.x+110))/18)):0;
+ sky.material.color.copy(clearSkyTint).lerp(c01SkyTint,frontWeather);
  const rf=resonanceFrame(t,resonanceAmount);
  syncLight.intensity=rf.pulse*26;
  syncNodes.forEach((o,i)=>{const wave=Math.max(0,1-Math.abs(i/11-rf.travel)*4);o.material.emissiveIntensity=.20+rf.arch*(.9+wave*1.8);});

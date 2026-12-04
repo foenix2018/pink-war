@@ -6,12 +6,16 @@ const {x:X,y:Y,z:Z}=C01;
 const base=(id,dx,z,w,d,y,h)=>Object.freeze({id,x:X+dx,z,y,hx:w/2,hz:d/2,height:h,kind:'façade C-01',surface:'metal',navPad:.08});
 export const C01_WINGS=Object.freeze([-1,1].map(s=>base('aile-'+s,s*14.15,105.45,17.1,14.7,Y,7.15)));
 export const C01_TUNNEL=Object.freeze([
- ...[-1,1].map(s=>base('mur-tunnel-'+s,s*5.04,101.95,.55,22.46,Y,5.63)),
+ ...[-1,1].map(s=>base('mur-tunnel-'+s,s*5.04,103.60,.55,18.8,Y,5.63)),
  base('toiture-tunnel',0,101.95,10.0,22.46,Y+5.68,.46),
  base('linteau-sas',0,90.88,9.52,.62,Y+3.84,1.84)
 ]);
 export const C01_BARRIERS=Object.freeze([-1,1].flatMap(s=>[119.2,124.4,129.6].map((z,i)=>base('glissière-'+s+'-'+i,s*(6.40+i*.33),z,.85,3.55,Y,.90))));
-export const C01_FENCES=Object.freeze([-1,1].map(s=>base('grillage-'+s,s*10.48,124.60,.085,12.0,Y,2.38)));
+// Leave a 4.2 m service opening on each side so the earlier control shelters stay reachable.
+export const C01_FENCES=Object.freeze([-1,1].flatMap(s=>[
+ base('grillage-interieur-'+s,s*10.48,120.1,.085,2.2,Y,2.38),
+ base('grillage-exterieur-'+s,s*10.48,128.0,.085,5.2,Y,2.38)
+]));
 export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS,...C01_FENCES].map(c=>({...c,id:'c01-'+c.id}));
 
 export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=false}){
@@ -66,7 +70,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
    box('dark',x,Y+7.54,Z+.027,1.62,1.15,.095);
    for(let j=0;j<4;j++)box(j%3===0?'red':'amber',x-.61+j*.39,Y+7.88,Z+.093,.21,.062,.025);
   }
-  for(const z of [93.6,97.8,102.0,106.2,110.4]){
+  for(const z of [96.2,99.9,103.4,106.9,110.4]){
    const inn=X+side*4.66;
    box('rim',X+side*4.726,Y+2.10,z-.62,.083,3.98,2.7);
    box('armor',X+side*4.677,Y+2.88,z-.60,.069,2.43,2.45);
@@ -197,8 +201,9 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
  }
  for(const fence of C01_FENCES){
   const a=fence.z-fence.hz,b=fence.z+fence.hz,px=fence.x;
-  for(let i=0;i<=6;i++){
-   const pz=a+i*2;
+  const posts=Math.ceil((b-a)/2);
+  for(let i=0;i<=posts;i++){
+   const pz=a+i*(b-a)/posts;
    line('rim',[px,Y+.05,pz],[px,Y+2.41,pz],.087,.089,drum);
    box('silver',px,Y+2.30,pz,.19,.075,.14);
   }
@@ -206,7 +211,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const step=compact?.59:.31;
   for(let i=0;i<(b-a)/step;i++){
    const z=a+i*step;
-   for(const side of [-1,1])line('rim',[px,Y+.24,z],[px,Y+2.31,Math.min(b,z+.99)*(side===1?1:0)+Math.max(a,z-.99)*(side===-1?1:0)],.010,.010);
+   for(const side of [-1,1])line('rim',[px,Y+.24,z],[px,Y+2.31,side>0?Math.min(b,z+.99):Math.max(a,z-.99)],.010,.010);
   }
  }
  for(const p of C01_BARRIERS){

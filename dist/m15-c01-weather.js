@@ -43,8 +43,8 @@ export function createC01Weather(T,parent,{x,y,z,groundAt,compact}){
   const g=new T.PlaneGeometry(w,h),m=new T.MeshBasicMaterial({map:t,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide,toneMapped:false});
   const obj=new T.Mesh(g,m);obj.position.set(x,y,z);obj.rotation.x=rx;obj.userData.noWorldShadow=true;group.add(obj);buffers.push(g);mats.push(m);return obj;
  }
- quad(340,111,x+7,y+62,z-120,clouds,.80);
- quad(248,66,x-11,y+46,z-108,clouds,.47);
+ quad(360,169,x+7,y+75,z-120,clouds,.92);
+ quad(254,84,x-11,y+46,z-108,clouds,.56);
  for(const side of [-1,1])for(const offset of [2.4,6.6,11.8,16.9]){
   const px=x+side*3.55,pz=z+offset;
   quad(.96,4.42,px,groundAt(px,pz)+.065,pz,reflection,.33,-Math.PI/2);
