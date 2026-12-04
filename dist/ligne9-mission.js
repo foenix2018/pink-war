@@ -33,7 +33,7 @@ export function configureUnit(e, u, wave) {
     aimHeight: form==='se04'?3.15:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : ['seer', 'listener'].includes(form) ? 1.38 : ['brute', 'bulwark'].includes(form) ? 1.42 : 1.15,
     radius: form==='se04'?1.65:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
     hitRadius: form==='se04'?1.65:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
-    hp: enemyDurability(wave, form, elite) * (u.boss || 1), boss: u.boss ? u.name || 'ÉLITE' : undefined, tier: Math.max(1, Math.ceil(wave / 2)),
+    hp: enemyDurability(wave, form, elite, u.boss || 1), boss: u.boss ? u.name || 'ÉLITE' : undefined, tier: Math.max(1, Math.ceil(wave / 2)),
     speed: form==='se04'?1.35:probe ? Math.min(5, 3.6 + wave * .07) : Math.min(4.3, 2.4 + (wave - 1) * .055) * (form === 'bulwark' ? .7 : form === 'scuttler' ? 1.12 : 1),
     elevation: probe ? PROBE.hover : 0, homeHeight: 0, grounded: !probe, verticalSpeed: 0,
     homeX: u.x, homeZ: u.z, lastKnownX: u.x, lastKnownZ: u.z, lastKnownHeight: 0 });

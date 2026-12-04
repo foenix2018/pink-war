@@ -73,7 +73,7 @@ export class RoomGame extends ArenaGame {
     const ranged=['seer','probe','listener','bulwark','synth'].includes(form)||(this.wave>=5&&form==='brute');
     const roomScale=Math.min(1,Math.max(.6,((this.room.ceilingAt?.(point)??2.6)-point.y-.15)/((isReco1(form)?RECO1.height:probe?1.95:form==='scuttler'?1.1:2.32)*enemyScale(form,elite))));
     const e={id:this.nextId++,x:point.x,z:point.z,elevation:point.y+(probe?.85:0),groundY:point.y,form,elite,ranged,
-      hp:Math.round(enemyDurability(this.wave,form,elite)*.72),speed:(this.room.outdoor?Math.min(2.6,1.6+this.wave*.05):Math.min(.75,.32+this.wave*.021))*(form==='scuttler'?1.12:form==='bulwark'?.65:1),
+      hp:Math.round(enemyDurability(this.wave,form,elite,.72)),speed:(this.room.outdoor?Math.min(2.6,1.6+this.wave*.05):Math.min(.75,.32+this.wave*.021))*(form==='scuttler'?1.12:form==='bulwark'?.65:1),
       roomScale,radius:(probe?.38:elite?.44:.33)*roomScale,aimHeight:(isReco1(form)?1.16:probe?.55:form==='scuttler'?.85:1.88)*enemyScale(form,elite)*roomScale,tier:Math.ceil(this.wave/2),
       yaw:Math.atan2(this.head.x-point.x,this.head.z-point.z)+Math.PI,attackTimer:1.5,stunnedUntil:0,limpUntil:0,phase:this.random()*6.28,awareness:'engaged',portalId:site.id};
     this.enemies.push(e);this.toSpawn--;this.spawned++;this.event('spawn',{id:e.id,x:e.x,y:e.elevation+e.aimHeight,z:e.z});return true;
