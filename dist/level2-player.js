@@ -2,7 +2,7 @@ import {starterWeaponIndex} from './game-logic.js';
 // The same approved GHJU/LYLU Shadow Unit rig, kit and native animations
 // used by Pink Wars (dist/scene.js). Load after the playable scene starts:
 // a slow mesh decompress cannot prevent M02 from launching.
-export async function installPinkWarsSoldier(T,scene,characterId,materials){
+export async function installPinkWarsSoldier(T,scene,characterId,materials,{loadHeroTexture}={}){
  const [{createCharacterKit,createSoldier},{installShadowUnit,applyShadowMaterials},{characterForId},{buildGun}]=await Promise.all([
   import('./soldier.js'),import('./shadow-unit-game.js'),import('./characters.js'),import('./weapons.js')
  ]);
@@ -29,8 +29,8 @@ export async function installPinkWarsSoldier(T,scene,characterId,materials){
      const sprite=new T.Mesh(new T.SphereGeometry(.075,8,6),kit.materials.glow);
      sprite.visible=false;parent.add(sprite);return sprite;
    }});
- const model=createSoldier(kit,createGun,character);
- installShadowUnit(model,character);
+ const model=createSoldier(kit,createGun,character,{loadHeroTexture});
+ installShadowUnit(model,character,{loadHeroTexture});
  // Preserve the canonical character; do not substitute a generic soldier.
  model.setWeapon(starterWeaponIndex(characterId));model.setLevel(1);
  model.root.scale.setScalar(model.heightScale);

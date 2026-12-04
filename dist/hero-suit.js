@@ -10,7 +10,7 @@ import * as T from './vendor/three.webgpu.min.js';
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
 export const SUIT_TILE = .30;      // metres covered by one texture tile (10 × 17 hexagon periods → hexagons about 2 cm across)
 const loader = new T.TextureLoader(), cache = new Map();
-function texture(name, { srgb = true } = {}) {
+function textureDefault(name, { srgb = true } = {}) {
   if (!cache.has(name)) cache.set(name, new Promise((resolve, reject) => loader.load(BASE + name, t => {
     t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; resolve(t);
   }, undefined, reject)));
@@ -35,7 +35,8 @@ export function projectHexUV(geometry, tile = SUIT_TILE) {
   return g;
 }
 
-export function applyHexSuit(model, profile) {
+export function applyHexSuit(model, profile,{loadHeroTexture}={}) {
+  const texture=loadHeroTexture?(name,options)=>loadHeroTexture(BASE+name,options):textureDefault;
   const meshes = []; model.root.traverse(o => { if (o.isSkinnedMesh && o.name === 'AÉGIS IV suit' && o.geometry.attributes.skinIndex) meshes.push(o); });
   const blue = !!profile.masculine, restored = [], owned = [];
   let disposed = false;

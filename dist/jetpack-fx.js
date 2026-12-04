@@ -19,7 +19,7 @@ function flameGeometry(radius,length,hot,cool,{segments=12}={}){
   g.setAttribute('color',new T.BufferAttribute(color,4));return g;
 }
 
-export function createJetpackFX(root,anchor,{masculine=false,models=true,fetchImpl=globalThis.fetch}={}){
+export function createJetpackFX(root,anchor,{masculine=false,models=true,fetchImpl=globalThis.fetch,loadHeroTexture}={}){
   root.updateMatrixWorld(true);
   const mount=new T.Group();mount.name='AÉGIS · mini jetpack';
   mount.position.copy(anchor.worldToLocal(root.localToWorld(new T.Vector3(JETPACK_MOUNT.x,JETPACK_MOUNT.y,JETPACK_MOUNT.z))));
@@ -42,7 +42,7 @@ export function createJetpackFX(root,anchor,{masculine=false,models=true,fetchIm
   for(const s of [-1,1]){const n=new T.Mesh(collar,casing);n.position.set(s*JETPACK_NOZZLES.x,-.085,JETPACK_NOZZLES.z);fallback.add(n);}
   let modelReady=false;
   const ready=!models?Promise.resolve(false):loadBlenderModels(T,{files:{jetpack:'jetpack'},M:{casing,trim,dark,steel,label,glow:light},
-    base:new URL('./assets/heroes/',import.meta.url).href,fetchImpl}).then(lib=>{
+    base:new URL('./assets/heroes/',import.meta.url).href,fetchImpl,loadTexture:loadHeroTexture}).then(lib=>{
     if(disposed)return false;
     const group=lib.place('jetpack',[{x:0,y:0,z:0}],mount);if(!group)return false;
     fallback.visible=false;modelReady=true;return true;
