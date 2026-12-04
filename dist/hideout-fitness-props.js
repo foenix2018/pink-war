@@ -1,4 +1,5 @@
 import {createGymEquipment} from './hideout-gym-equipment.js';
+import {bevelBox,merge} from './geo.js';
 // Physical training props in the same scene as the animated LYLU rig.
 export function createFitnessProps(T,scene,materials){
  const root=new T.Group();root.name='Gym / appareils interactifs';scene.add(root);
@@ -10,7 +11,10 @@ export function createFitnessProps(T,scene,materials){
  const bar=group();bar.name='Barre olympique mobile';cylinder(bar,.014,2.20,steel);
  for(const s of [-1,1]){cylinder(bar,.025,.45,steel,s*.875);for(let i=0;i<3;i++){cylinder(bar,i===2?.18:.225,.055,rubber,s*(.79+i*.065));cylinder(bar,.045,.012,steel,s*(.82+i*.065));}cylinder(bar,.038,.035,steel,s*1.035);}
  const dumbbells=[];for(let j=0;j<2;j++){const g=group();g.name='Haltère mobile';cylinder(g,.016,.27,steel);for(const s of [-1,1]){cylinder(g,.092,.09,black,s*.10,0,0,6);cylinder(g,.033,.012,pink,s*.151,0,0,8);}dumbbells.push(g);}
- const seat=group();seat.name='Siège coulissant rameur';add(seat,new T.BoxGeometry(.31,.085,.31),rubber);add(seat,new T.BoxGeometry(.20,.055,.16),steel,0,-.055,0);
+ const seat=group();seat.name='Siège coulissant rameur';add(seat,bevelBox(.31,.085,.31,.029,2),rubber);
+ const carriage=[bevelBox(.20,.052,.171,.010,1).translate(0,-.052,0)];
+ for(const x of [-.059,.059])for(const z of [-.083,.083])carriage.push(new T.CylinderGeometry(.026,.026,.035,10).rotateX(Math.PI/2).translate(x,-.074,z));
+ const joined=merge(carriage);carriage.forEach(g=>g.dispose());add(seat,joined,steel);
  const handle=group();handle.name='Poignée rameur';cylinder(handle,.017,.38,steel);for(const s of [-1,1])cylinder(handle,.026,.115,rubber,s*.123);
  const cable=add(root,new T.CylinderGeometry(.006,.006,1,8),black);const axis=new T.Vector3(1,0,0),up=new T.Vector3(0,1,0),fixed=new T.Vector3(8.12,.62,10.14);
  function span(obj,a,b){obj.position.copy(a).add(b).multiplyScalar(.5);const d=b.clone().sub(a);if(d.lengthSq()>.000001)obj.quaternion.setFromUnitVectors(axis,d.normalize());}

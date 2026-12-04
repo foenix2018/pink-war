@@ -1,7 +1,8 @@
-import {bevelBox} from './geo.js';
+import {bevelBox,merge} from './geo.js';
+import {domesticLine} from './aegis-domestic-lines.js';
 // Existing apartment retained. Details are mounted above the physical wall
 // colliders and on the safe sides of their surfaces, not in the walking aisle.
-export const APARTMENT_DETAIL_REV=1;
+export const APARTMENT_DETAIL_REV=2;
 export const APARTMENT_FIXTURES=Object.freeze([
  {id:'ghju-reading',room:'dortoir',x:-9.0,y:2.18,z:-5.11,yaw:Math.PI,accent:'Néon rose'},
  {id:'lylu-reading',room:'dortoir',x:-6.45,y:2.18,z:-5.11,yaw:Math.PI,accent:'Néon bleu'},
@@ -13,7 +14,14 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const pink=materials.get('Tissu rose'),blue=materials.get('Tissu bleu'),neutral=materials.get('Tissu neutre'),paper=materials.get('Papier ivoire');
- const geometries=[],groups=new Map(),tmp=new T.Object3D();
+ const geometries=[],groups=new Map(),tmp=new T.Object3D(),runs=new Map();
+ const warmSignal=new T.MeshStandardMaterial({name:'AEGIS domestique / veille ambre',color:0xb77843,emissive:0xcf893b,emissiveIntensity:.42,roughness:.43});
+ const panelBlue=new T.MeshStandardMaterial({name:'AEGIS domestique / afficheur de service',color:0x5ca7ac,emissive:0x66b2b2,emissiveIntensity:.41,roughness:.67});
+ const enamel=new T.MeshStandardMaterial({name:'AEGIS domestique / émail usé',color:0xb9a98c,roughness:.78,metalness:.18});
+ const walnut=new T.MeshStandardMaterial({name:'AEGIS domestique / noyer huilé',color:0x5e3d30,roughness:.86,metalness:.045});
+ const materialsOwned=[warmSignal,panelBlue,enamel,walnut];
+ const devices=new T.Group();devices.name='AEGIS / machines domestiques montées';root.add(devices);
+ let leadCount=0;
  const box=bevelBox(1,1,1,.045,1),cylinder=new T.CylinderGeometry(1,1,1,low?8:12),torus=new T.TorusGeometry(1,.14,low?4:6,low?12:20);
  geometries.push(box,cylinder,torus);
  function put(g,m,origin,x,y,z,w,h,d,rx=0,rz=0){
@@ -26,6 +34,23 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  }
  const B=(m,o,x,y,z,w,h,d)=>put(box,m,o,x,y,z,w,h,d);
  const C=(m,o,x,y,z,r,h,rx=0,rz=0)=>put(cylinder,m,o,x,y,z,r,h,r,rx,rz);
+ const R=(m,o,x,y,z,r,w)=>put(torus,m,o,x,y,z,r,r,w);
+ const world=(o,[x,y,z])=>[o.x+Math.cos(o.yaw)*x+Math.sin(o.yaw)*z,o.y+y,o.z-Math.sin(o.yaw)*x+Math.cos(o.yaw)*z];
+ function addRun(m,o,path,r,bellows=0){
+  const g=domesticLine(T,path.map(p=>world(o,p)),r,{low,bellows});
+  if(!runs.has(m))runs.set(m,[]);runs.get(m).push(g);leadCount++;
+ }
+ function clip(o,x,y,z){
+  B(steel,o,x,y,z,.064,.043,.041);
+  B(dark,o,x,y,z+.022,.041,.016,.027);
+ }
+ function vents(o,x,y,z,n,pitch,width){
+  for(let i=0;i<n;i++){
+   const h=y+(i-(n-1)/2)*pitch;
+   B(dark,o,x,h,z,width,.014,.021);
+   B(steel,o,x,h+.011,z+.011,width-.029,.009,.019);
+  }
+ }
  for(const f of APARTMENT_FIXTURES){
   const light=materials.get(f.accent);
   B(dark,f,0,0,.033,.78,.26,.066);
@@ -36,10 +61,13 @@ export function createApartmentDetail(T,materials,{low=false}={}){
    C(steel,f,x,.04,.111,.018,.018,Math.PI/2);
    B(rubber,f,x,-.045,.11,.075,.04,.066);
   }
-  // Protected cable return and wall-mounted switch, clear of the doorway.
-  B(dark,f,.32,-.24,.025,.048,.38,.045);
-  B(body,f,.32,-.44,.038,.12,.14,.08);
-  B(light,f,.32,-.43,.083,.045,.02,.008);
+  // A continuous cable exits the fixture through a ferrule, then follows
+  // the wall through three clips into the physical switch.
+  B(steel,f,.325,-.086,.072,.062,.047,.060);
+  addRun(rubber,f,[[.325,-.089,.091],[.345,-.15,.077],[.373,-.22,.056],[.373,-.30,.052],[.373,-.37,.056]],.0105);
+  for(const yy of [-.22,-.30])clip(f,.373,yy,.031);
+  B(body,f,.373,-.44,.038,.115,.14,.077);
+  B(light,f,.373,-.43,.082,.041,.015,.007);
  }
  // Name-specific personal textile panels on the shared bedroom's solid wall.
  for(const [x,cloth] of [[-9.0,pink],[-6.45,blue]]){
@@ -65,6 +93,66 @@ export function createApartmentDetail(T,materials,{low=false}={}){
    for(const dx of [-.012,.012])C(rubber,o,q*.059+dx,0,.076,.006,.008,Math.PI/2);
   }
  }
+ // Quiet field-repaired air recycler on the salon face of the east wall.
+ // No movement collider changes: the casing remains behind the couch front.
+ const air={x:2.850,y:1.55,z:-1.64,yaw:-Math.PI/2};
+ B(steel,air,0,0,.029,1.10,.66,.073);
+ B(dark,air,0,.027,.093,1.02,.573,.118);
+ B(enamel,air,0,.039,.159,.964,.527,.072);
+ B(dark,air,-.224,.035,.205,.48,.443,.026);
+ C(dark,air,-.229,.042,.229,.203,.027,Math.PI/2);
+ R(steel,air,-.229,.042,.252,.214,.075);
+ R(rubber,air,-.229,.042,.257,.185,.054);
+ for(let i=0;i<(low?7:10);i++){
+  const yy=(i-(low?3:4.5))*(low?.051:.034),span=Math.sqrt(Math.max(.001,.175**2-yy**2))*2;
+  B(enamel,air,-.229,.042+yy,.271,span,.011,.036);
+ }
+ B(walnut,air,.257,.046,.202,.365,.442,.040);
+ B(dark,air,.241,.131,.230,.257,.114,.019);
+ B(panelBlue,air,.235,.133,.244,.190,.073,.014);
+ for(let i=0;i<5;i++)B(warmSignal,air,.17+i*.028,.124+(i%3)*.008,.253,.016,.014+(i%3)*.013,.003);
+ C(steel,air,.26,-.036,.245,.047,.047,Math.PI/2);
+ C(dark,air,.26,-.036,.272,.035,.012,Math.PI/2);
+ B(enamel,air,.261,-.027,.279,.010,.025,.006);
+ vents(air,.256,-.143,.224,3,.026,.267);
+ for(const xx of [-.465,.465])for(const yy of [-.213,.257])C(steel,air,xx,yy,.214,.015,.019,Math.PI/2);
+ // An insulated, ribbed duct runs into the same wall through a flanged collar.
+ B(body,air,-.52,.185,.062,.13,.17,.10);
+ B(steel,air,-.54,-.267,.102,.164,.147,.10);
+ C(dark,air,-.54,-.267,.164,.057,.049,Math.PI/2);
+ addRun(rubber,air,[[-.466,.190,.116],[-.60,.184,.128],[-.69,.105,.140],[-.692,-.136,.168],
+  [-.636,-.248,.180],[-.54,-.267,.171]],.038,.052);
+ // Low-voltage cable tracked and clipped back to the apartment junction.
+ B(dark,air,.58,-.365,.04,.173,.166,.081);
+ B(enamel,air,.58,-.366,.087,.124,.123,.036);
+ C(steel,air,.544,-.367,.108,.023,.036,Math.PI/2);
+ B(steel,air,.399,-.238,.151,.082,.072,.064);
+ addRun(rubber,air,[[.401,-.24,.159],[.419,-.319,.120],[.455,-.398,.076],[.498,-.435,.065],[.542,-.39,.102]],.012);
+ clip(air,.483,-.421,.044);
+ // Personal intercom / audio receiver on the bedroom's solid head wall.
+ // Wood cheeks, speaker ribs and jack cable rather than a flat dark square.
+ const radio={x:-7.68,y:1.29,z:-5.108,yaw:Math.PI};
+ B(steel,radio,0,0,.045,.69,.32,.073);
+ B(dark,radio,0,0,.113,.629,.273,.113);
+ for(const q of [-1,1])B(walnut,radio,q*.281,0,.172,.051,.23,.055);
+ B(enamel,radio,0,.006,.165,.503,.21,.043);
+ B(dark,radio,-.075,.050,.197,.297,.074,.023);
+ B(panelBlue,radio,-.071,.055,.210,.268,.044,.014);
+ for(let i=0;i<7;i++)B(enamel,radio,-.182+i*.037,.047+(i%2)*.007,.218,.019,.009,.004);
+ vents(radio,-.072,-.037,.193,3,.025,.280);
+ C(steel,radio,.17,.041,.208,.051,.067,Math.PI/2);
+ C(dark,radio,.17,.041,.249,.040,.016,Math.PI/2);
+ B(enamel,radio,.173,.057,.259,.006,.025,.006);
+ C(warmSignal,radio,.161,-.068,.211,.017,.025,Math.PI/2);
+ B(dark,radio,.485,-.171,.037,.110,.128,.077);
+ C(steel,radio,.485,-.174,.088,.024,.036,Math.PI/2);
+ addRun(rubber,radio,[[.226,-.093,.165],[.234,-.204,.127],[.279,-.273,.078],[.414,-.274,.053],[.482,-.218,.069],[.484,-.175,.107]],.011);
+ clip(radio,.393,-.271,.035);
+ let cableTriangles=0;
+ for(const [m,source] of runs){
+  const g=merge(source);source.forEach(q=>q.dispose());geometries.push(g);cableTriangles+=g.attributes.position.count/3;
+  const mesh=new T.Mesh(g,m);mesh.name='AEGIS / gaines et faisceaux continus';devices.add(mesh);
+ }
  let count=0;for(const {g,m,matrices} of groups.values()){
   const mesh=new T.InstancedMesh(g,m,matrices.length);mesh.name='AEGIS / détail domestique';
   matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=!low;root.add(mesh);count+=matrices.length;
@@ -83,5 +171,5 @@ export function createApartmentDetail(T,materials,{low=false}={}){
   }
   local.intensity=(low?8:14)*Math.max(0,1-nearest.d/5);
  }
- return {root,update,snapshot:()=>({revision:APARTMENT_DETAIL_REV,fixtures:APARTMENT_FIXTURES.length,instances:count,batches:groups.size}),dispose(){root.removeFromParent();for(const mesh of root.children)if(mesh.isInstancedMesh)mesh.dispose();for(const g of geometries)g.dispose();}};
+ return {root,update,snapshot:()=>({revision:APARTMENT_DETAIL_REV,fixtures:APARTMENT_FIXTURES.length,instances:count,batches:groups.size+runs.size,domesticMachines:2,leadCount,cableTriangles}),dispose(){root.removeFromParent();for(const mesh of root.children)if(mesh.isInstancedMesh)mesh.dispose();for(const g of geometries)g.dispose();for(const m of materialsOwned)m.dispose();}};
 }

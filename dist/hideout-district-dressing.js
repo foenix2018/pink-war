@@ -1,15 +1,7 @@
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DISTRICT_ENTRIES} from './hideout-district-layout.js';
+import {DISTRICT_ENTRIES,STREET_BAYS as BAYS} from './hideout-district-layout.js?v=access-v2';
 
 // Surface-mounted secondary architecture, deliberately kept off the public route.
-const BAYS=Object.freeze([
- {x:-23.0,z:11.55,w:3.58,tint:0xd08b4d},
- {x:-14.8,z:11.55,w:4.20,tint:0x669f9b},
- {x:-8.98,z:11.9,w:2.45,tint:0xab5482},
- {x: 8.96,z:11.9,w:2.44,tint:0x4c9f96},
- {x: 14.56,z:11.55,w:4.16,tint:0x587ca3},
- {x: 23.1,z:11.55,w:3.58,tint:0xa7a577}
-]);
 export const STREET_BAYS=BAYS;
 export function createStreetDressing(T,{low=false}={}){
  const root=new T.Group();root.name='Rue des Passerelles / devantures et lumière';
@@ -51,7 +43,7 @@ export function createStreetDressing(T,{low=false}={}){
  const lamps=[0,1].map(()=>{
   const m=new T.PointLight(0xff85be,0,6.6,2);m.layers.enableAll();root.add(m);return m;
  });
- const tint={home:0xffbc8d,outfit:0xf663b3,gym:0x68efd0,command:0xff9e4f,clinic:0x66acff};
+ const tint={home:0xffbc8d,command:0xff9e4f,clinic:0x66acff};
  const sources=Object.entries(DISTRICT_ENTRIES).map(([id,q])=>({...q,tint:tint[id]}));
  let first,second;
  function update(player){

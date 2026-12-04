@@ -3527,6 +3527,18 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/pink-wars-integral-20261204": false,
+      "handoff/aegis-sas-qualification-20261204": false,
+      "handoff/aegis-salon-commun-20261204": false,
+      "handoff/aegis-bibliotheque-20261204": false,
+      "handoff/aegis-forum-20261204": false,
+      "handoff/aegis-refectoire-20261204": false,
+      "handoff/aegis-vortex-casiers-20261204": false,
+      "handoff/aegis-docks-nano-20261204": false,
+      "handoff/aegis-coherence-20261204": false,
+      "handoff/aegis-acces-interieurs-20261204": false,
+      "handoff/aegis-revue-pieces-20261204": false,
+      "handoff/appartement-aegis-20261204": false,
       "handoff/campagne-environnement-20261204": false,
       "work/aaa-chapters-20261201": false,
       "work/aaa-chapters-04-20261201": false,

@@ -911,7 +911,7 @@ export class ArenaGame {
       }
     }
     if (this.pickups.length) this.collectPickups();
-    updateNanoForge(this,segmentBox);
+    updateNanoForge(this,segmentBox,dt);
     if (this.nextWave >= 0) { this.nextWave -= dt; if (this.nextWave <= 0) this.beginWave(); }
     if (this.toSpawn > 0 && this.enemies.length<MAX_ACTIVE_ENEMIES) { this.spawnTimer -= dt; if (this.spawnTimer <= 0) {
       const available=this.activePortals.filter(p=>p.openedAt<=this.time);

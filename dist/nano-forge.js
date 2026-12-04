@@ -213,11 +213,32 @@ export function nanoWeapon(game,base){
   spread:base.spread*(precision?.6:1)*(laser?.spread||1)};
  n.weaponCache={key,value};return value;
 }
+// Keep salvage physical, with the same authoritative surface model as the
+// player. The height ceiling selects the deck underneath, not a roof above.
+function salvageSupport(game,x,y,z){
+ return game.groundHeight(x,z,y);
+}
+const SALVAGE_GRAVITY=12, DROP_CLEARANCE=.035;
+function settleNanoSalvage(game,drop,dt){
+ if(drop.landed&&game.time<(drop.nextSupportAt??0))return true;
+ const floor=salvageSupport(game,drop.x,drop.y,drop.z);
+ if(!Number.isFinite(floor)||floor< -40)return false;
+ if(floor>=drop.y-DROP_CLEARANCE){drop.y=floor;drop.fallSpeed=0;drop.landed=true;drop.nextSupportAt=game.time+.12+.016*(drop.id%7);return true;}
+ drop.landed=false;
+ const next=drop.y-drop.fallSpeed*dt-.5*SALVAGE_GRAVITY*dt*dt;
+ drop.fallSpeed=Math.min(22,drop.fallSpeed+SALVAGE_GRAVITY*dt);
+ if(next<=floor){drop.y=floor;drop.fallSpeed=0;drop.landed=true;}
+ else drop.y=next;
+ return true;
+}
 export function dropNanoSalvage(game,enemy){
  const n=game.nano;if(!n||game.mode==='training')return;
  const value=nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage});
+ const {x,z}=enemy,y=enemy.elevation||0,floor=salvageSupport(game,x,y,z);
+ if(!Number.isFinite(floor)||floor< -40)return;
  if(n.drops.length>=64)n.drops.shift();
- const d={id:++n.serial,x:enemy.x,y:enemy.elevation||0,z:enemy.z,value,form:enemy.form,until:game.time+180};
+ const landed=floor>=y-DROP_CLEARANCE;
+ const d={id:++n.serial,x,y:landed?floor:y,z,value,form:enemy.form,until:game.time+180,landed,fallSpeed:0};
  n.drops.push(d);game.event('nano-drop',{...d});
 }
 export function placeNanoPlan(game,point){
@@ -244,12 +265,12 @@ function preparePlans(game){
   const at=placeNanoPlan(game,candidate);if(at)n.plans.push({id:groups[i].map(b=>b.id).join('+'),blueprints:groups[i].map(b=>b.id),name:groups[i].length>1?'Archive de plans récupérables':groups[i][0].name,...at});
  }
 }
-export function updateNanoForge(game,trace){
+export function updateNanoForge(game,trace,dt=0){
  const n=game.nano;if(!n)return;applyNanoLoadout(game);preparePlans(game);
  const p=game.player,eye={x:p.x,y:(p.elevation||0)+1.3,z:p.z};
  const reachable=(d,r)=>Math.hypot(p.x-d.x,p.z-d.z)<=r&&Math.abs((p.elevation||0)-d.y)<1.1&&!game.obstacles.some(b=>!b.noCollision&&!b.trigger&&trace(eye,{x:d.x,y:d.y+.4,z:d.z},b)!==null);
  let recovered=0,lastDrop=null;
- for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until){n.drops.splice(i,1);continue;}if(!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
+ for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
  if(recovered){n.profile.balance+=recovered;n.profile.totalCollected+=recovered;persist(game);game.event('nano-collected',{value:recovered,balance:n.profile.balance,x:lastDrop.x,y:lastDrop.y+.5,z:lastDrop.z});}
  for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);

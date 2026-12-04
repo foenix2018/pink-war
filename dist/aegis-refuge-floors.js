@@ -1,8 +1,8 @@
-import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js';
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=access-v2';
 
 // Physical floor finish and the recorded footstep family are defined together.
 const finishes=Object.freeze({
- catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
+ operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
@@ -11,6 +11,7 @@ const roomFinish=Object.freeze({
 const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete',services:'steel','palier-bas':'catwalk'});
 const apartmentFinishes=[
  ['dortoir','oak',-10.74,-11.34,-4.55,-5.02],['salon','oak',-2.94,-4.98,2.94,3.18],
+ ['aegis-command','operations',-26.83,-11.38,-11.08,-2.36],['aegis-medical','clinical',11.08,-11.38,26.83,-2.36],
  ['bain','tile',4.55,-11.34,10.74,-5.02],['gym','rubber',4.56,3.23,10.74,11.36],
 ].map(([id,finish,x1,z1,x2,z2])=>({id,finish,x1,z1,x2,z2,y:.022}));
 export function apartmentFloorType(room){return finishes[apartmentFinishes.find(r=>r.id===room)?.finish];}
@@ -65,25 +66,28 @@ function rubberMap(T){
 export async function makeRefugeFloors(T,materials,{low=false}={}){
  const root=new T.Group(),apartment=new T.Group();root.name='AEGIS / surfaces adaptées par pièce';apartment.name='Appartement / parquet et sols spécialisés';
  const tex=[],loader=new T.TextureLoader();
- const scans=async(stem,defaults)=>{
+ const scans=async(stem,defaults,normalFile='nor')=>{
   const fetchMap=async(kind,color)=>{
    const t=await loader.loadAsync(new URL('./assets/'+stem.replace('{map}',kind),import.meta.url).href).catch(()=>null);
    if(!t)return null;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:4;tex.push(t);return t;
   };
-  const [map,normalMap,roughnessMap]=await Promise.all([fetchMap('diff',true),low?null:fetchMap('nor',false),fetchMap('rough',false)]);
+  const [map,normalMap,roughnessMap]=await Promise.all([fetchMap('diff',true),low?null:fetchMap(normalFile,false),fetchMap('rough',false)]);
   return {...defaults,map:map||defaults.map,normalMap:normalMap||defaults.normalMap,roughnessMap:roughnessMap||defaults.roughnessMap};
  };
  const existing=(name,{normal=true}={})=>{const m=materials.get(name);return {map:m?.map,normalMap:normal?m?.normalMap:null,roughnessMap:m?.roughnessMap};};
  const concrete=existing('Béton sombre',{normal:!low}),deck=existing('Sol graphite');
- const [pavers,tile]=await Promise.all([
+ const [pavers,tile,operations]=await Promise.all([
   scans('ligne9/l9-worn_tile_floor_{map}_512.jpg',concrete),
   scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
+  scans('cc0/concrete_floor_{map}_512.jpg',concrete,'normal'),
  ]);
  const oak=woodMap(T),rubber=rubberMap(T);tex.push(oak,rubber);
  const mk=(name,color,roughness,metalness,maps,u,v)=>({u,v,material:new T.MeshStandardMaterial({name:'AEGIS / '+name,color,roughness,metalness,...maps,normalScale:new T.Vector2(.43,.43)})});
  const styles={
   catwalk:mk('platelage galvanisé',0xa2abb7,.75,.32,deck,2.7,2.7),
   pavers:mk('dalles minérales de cour',0xaab3b7,.91,0,pavers,2.4,2.4),
+  clinical:mk('sol clinique antidérapant',0x789592,.86,0,tile,1.8,1.8),
+  operations:mk('béton de commandement',0x9ca5a8,.88,.015,operations,2.1,2.1),
   concrete:mk('chape de circulation',0xa7a4aa,.96,0,concrete,3,3),
   tile:mk('carrelage sanitaire antidérapant',0xb7b5af,.82,0,tile,1.8,1.8),
   oak:mk('parquet chêne huilé',0xffe6ce,.81,0,{map:oak},2.52,1.68),

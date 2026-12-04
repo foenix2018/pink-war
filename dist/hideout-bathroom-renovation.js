@@ -1,4 +1,5 @@
 import {bevelBox,limb,merge} from './geo.js';
+import {domesticLine} from './aegis-domestic-lines.js';
 
 export const HIDEOUT_BATHROOM_BOUNDS=Object.freeze([4.55,-11.5,10.75,-5]);
 export const HIDEOUT_BATHROOM_COLLIDERS=Object.freeze([
@@ -15,7 +16,7 @@ const legacyFixtures=[
  // not full material groups: the rest of the apartment shares these materials.
  [5.55,6.96,-10.25,-8.56,-.01,2.38], // shower and rails
  [7.90,9.41,-10.87,-9.84,-.01,1.30], // sink and faucet
- [8.02,9.30,-11.17,-10.94,1.0,2.22], // mirror and lamp
+ [8.02,9.30,-11.17,-10.94,.974,2.22], // mirror, overlapping original frame, and lamp
  [9.58,10.44,-10.32,-9.14,-.01,1.25], // WC
  [8.03,8.58,-9.66,-9.53,.50,1.29], // loose towel/rail
 ];
@@ -66,13 +67,17 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
  const privacy=material('verre strié satiné',0x6a9694,.44,.30);
  const frost=material('vitrage douche',0x6bb2b8,.33,.06,{transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  const mirror=material('miroir et patine',0xdae2e2,.082,1,{envMapIntensity:1.30});
+ // Reuse the room palette for mobile rather than four new batches.
+ const brushedSeal=bronze,hotLine=terracotta,coldLine=dense;
  const light=new T.MeshBasicMaterial({name:'AEGIS bain / diffuseurs opales',color:0xffe6c6,toneMapped:false});own.push(light);
+ const tapGreen=light;
  const append=(m,g,x=0,y=0,z=0)=>{g.translate(x,y,z);if(!groups.has(m))groups.set(m,[]);groups.get(m).push(g);};
- const block=(m,x,y,z,w,h,d,r=.02)=>append(m,Math.min(w,h,d)<.036?new T.BoxGeometry(w,h,d).toNonIndexed():bevelBox(w,h,d,r,1),x,y,z);
- const bolt=(m,x,y,z,r,h,axis='y')=>{const g=new T.CylinderGeometry(r,r,h,low?10:16);if(axis==='z')g.rotateX(Math.PI/2);if(axis==='x')g.rotateZ(Math.PI/2);append(m,g,x,y,z);};
+ const block=(m,x,y,z,w,h,d,r=.02)=>append(m,Math.min(w,h,d)<(low?.060:.036)?new T.BoxGeometry(w,h,d).toNonIndexed():bevelBox(w,h,d,r,1),x,y,z);
+ const bolt=(m,x,y,z,r,h,axis='y')=>{const g=new T.CylinderGeometry(r,r,h,low?(r<.07?6:10):16);if(axis==='z')g.rotateX(Math.PI/2);if(axis==='x')g.rotateZ(Math.PI/2);append(m,g,x,y,z);};
  const rod=(m,a,b,r)=>append(m,limb(a,b,r,r,low?5:8));
+ const hose=(m,p,r,bellows=0)=>append(m,domesticLine(T,p,r,{low,bellows}));
  const curve=(m,points,r)=>{for(let i=1;i<points.length;i++)rod(m,points[i-1],points[i],r);};
- const oval=(m,x,y,z,rx,ry,rz)=>append(m,new T.SphereGeometry(1,low?16:24,low?8:12).scale(rx,ry,rz),x,y,z);
+ const oval=(m,x,y,z,rx,ry,rz)=>append(m,new T.SphereGeometry(1,low?12:24,low?7:12).scale(rx,ry,rz),x,y,z);
  // Rim and inner return form a real concave vessel, not a hollow-looking decal.
  function bowl(x,y,z,rx,rz,rim,h,outer=porcelain){
   const g=new T.BufferGeometry(),n=low?20:36,p=[],uv=[],ix=[];
@@ -121,8 +126,19 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
  bolt(graphite,x,2.318,z+.37,.165,.016);
  for(const i of [-2,-1,0,1,2])for(const j of [-2,-1,0,1,2])if(i*i+j*j<=6)bolt(bronze,x+i*.062,2.304,z+.37+j*.060,.007,.008);
  for(const dx of [-.205,.205]){bolt(bronze,x+dx,1.062,z+.026,.063,.040,'z');bolt(graphite,x+dx,1.062,z+.061,.043,.045,'z');}
- curve(graphite,[[x+.2,1.00,z],[x+.43,.75,z+.12],[x+.57,.99,z+.12],[x+.50,1.53,z+.02]],.013);
- rod(bronze,[x+.50,1.47,z+.026],[x+.46,1.72,z+.048],.034);
+ // Mixer outlet, hanging U, metal ends and a seated handheld shower head.
+ bolt(bronze,x+.205,1.019,z+.077,.037,.087);
+ bolt(graphite,x+.205,.977,z+.077,.024,.038);
+ hose(brushedSeal,[[x+.205,.96,z+.077],[x+.228,.79,z+.132],[x+.35,.61,z+.178],
+  [x+.53,.60,z+.17],[x+.66,.74,z+.136],[x+.67,1.06,z+.112],[x+.60,1.44,z+.103]],.018,.034);
+ bolt(bronze,x+.60,1.447,z+.103,.032,.064);
+ bolt(graphite,x+.60,1.47,z+.103,.026,.046);
+ rod(bronze,[x+.60,1.47,z+.103],[x+.55,1.699,z+.086],.033);
+ bolt(bronze,x+.55,1.714,z+.115,.065,.037,'z');
+ bolt(graphite,x+.55,1.715,z+.141,.048,.019,'z');
+ for(let i=0;i<6;i++)bolt(brushedSeal,x+.55+.029*Math.cos(i*Math.PI/3),1.715+.029*Math.sin(i*Math.PI/3),z+.155,.006,.014,'z');
+ block(bronze,x+.555,1.615,z+.048,.101,.105,.069,.015);
+ block(graphite,x+.555,1.614,z+.090,.077,.049,.051,.011);
  // Wall shelf contains two distinct dispenser silhouettes.
  block(graphite,6.62,1.265,-10.99,.51,.035,.28);
  for(const [bx,h,c] of [[6.50,.17,porcelain],[6.72,.22,graphite]]){
@@ -145,13 +161,46 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
  for(let i=0;i<5;i++)block(terracotta,5.392+i*.074,1.924,-10.999,.050,.020,.012);
  // Vanity case, distinct drawer faces and a real smooth vessel and faucet.
  for(const x of [7.40,9.02])for(const z of [-10.91,-10.46])block(graphite,x,.134,z,.088,.24,.085);
- block(wood,8.21,.487,-10.69,1.78,.73,.63,.043);
+ // The left bay is genuinely open under the bowl. Retain the right-hand
+ // drawers and tabletop; all service parts remain within the vanity collider.
+ block(wood,8.21,.218,-10.692,1.78,.082,.625,.020);
+ block(wood,8.21,.818,-10.692,1.78,.073,.64,.021);
+ block(graphite,8.21,.510,-10.963,1.76,.566,.054,.012);
+ for(const vx of [7.346,8.49,9.073])block(wood,vx,.519,-10.688,.056,.589,.615,.012);
+ block(wood,8.775,.500,-10.70,.537,.564,.58,.020);
  block(porcelain,8.21,.88,-10.68,1.818,.086,.67,.042);
- for(const y of [.40,.654]){
-  block(wood,8.21,y,-10.356,1.68,.22,.045,.015);
-  rod(bronze,[7.92,y+.046,-10.327],[8.50,y+.046,-10.327],.013);
+ for(const y of [.416,.663]){
+  block(wood,8.775,y,-10.361,.52,.210,.046,.017);
+  rod(bronze,[8.615,y+.045,-10.326],[8.93,y+.045,-10.326],.012);
  }
- for(let i=0;i<11;i++)block(graphite,7.45+i*.151,.518,-10.327,.009,.58,.007);
+ block(graphite,7.925,.792,-10.364,1.056,.066,.042,.012);
+ block(light,7.934,.770,-10.379,.81,.012,.014);
+ for(const vx of [7.42,8.446])for(const yy of [.27,.744])bolt(bronze,vx,yy,-10.374,.012,.017,'z');
+ // Trap and tee: pipes mate to the basin and to the rear manifold.
+ hose(graphite,[[8.15,.84,-10.64],[8.15,.66,-10.64],[8.15,.466,-10.64],[8.04,.389,-10.66],
+  [7.94,.468,-10.70],[7.94,.576,-10.76],[7.94,.576,-10.957]],.046);
+ bolt(bronze,8.15,.797,-10.64,.061,.053);
+ bolt(bronze,7.94,.576,-10.907,.064,.043,'z');
+ block(bronze,7.70,.63,-10.896,.49,.13,.078,.016);
+ for(const [j,m] of [[-1,coldLine],[1,hotLine]]){
+  const px=7.70+j*.11;
+  bolt(bronze,px,.638,-10.826,.032,.103,'z');
+  bolt(m,px,.638,-10.766,.022,.035,'z');
+  hose(m,[[px,.638,-10.755],[px,.512,-10.674],[px+.08,.442,-10.668],
+   [px+.173,.51,-10.676],[px+.237,.72,-10.686],[px+.318,.837,-10.728]],.013,.044);
+  bolt(brushedSeal,px+.318,.829,-10.728,.026,.045);
+ }
+ // Two changeable cartridges, retaining band, regulator and its status lamp.
+ block(graphite,7.625,.525,-10.756,.327,.072,.260,.016);
+ for(const [j,m] of [[-1,coldLine],[1,porcelain]]){
+  const px=7.625+j*.092;
+  bolt(m,px,.387,-10.655,.061,.231);
+  bolt(bronze,px,.507,-10.655,.069,.063);
+  bolt(graphite,px,.275,-10.655,.048,.023);
+  bolt(brushedSeal,px,.431,-10.655,.062,.025);
+ }
+ block(wood,7.626,.409,-10.559,.239,.052,.025);
+ bolt(tapGreen,7.624,.524,-10.619,.020,.013,'z');
  bowl(8.15,1.046,-10.64,.49,.269,bronze,.135);
  curve(bronze,[[8.61,.927,-10.80],[8.61,1.218,-10.80],[8.52,1.253,-10.75],[8.39,1.219,-10.69]],.024);
  for(const x of [8.65,8.79])bolt(bronze,x,.919,-10.85,.039,.037);
@@ -192,7 +241,7 @@ export function createHideoutBathroom(T,materials,{low=false}={}){
  groups.clear();
  const local=new T.PointLight(0xffddbe,0,6,2);local.name='AEGIS bain / lumière de travail';local.position.set(7.85,2.38,-9.19);root.add(local);
  let disposed=false;
- const snapshot=()=>({version:1,showerServicePlate:true,washbasins:1,showers:1,privacyScreens:1,floorFinishes:['ardoise sèche','mosaïque mouillée'],triangles:geo.reduce((a,g)=>a+g.attributes.position.count/3,0)});
+ const snapshot=()=>({version:1,showerServicePlate:true,serviceBay:true,hoseRuns:4,filterCartridges:2,washbasins:1,showers:1,privacyScreens:1,floorFinishes:['ardoise sèche','mosaïque mouillée'],triangles:geo.reduce((a,g)=>a+g.attributes.position.count/3,0)});
  function update(player){
   const y=player?.elevation??player?.y;
   const near=player&&Math.abs(y??99)<1.50&&player.x>4.35&&player.x<10.95&&player.z>-11.5&&player.z<-4.9;

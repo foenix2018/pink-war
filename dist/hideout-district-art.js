@@ -1,14 +1,12 @@
 // Rue des Passerelles: the public high street between the private AEGIS apartment and its service wings.
-// All freestanding silhouettes are overhead; the five entrance clearances and promenade stay unobstructed.
+// All freestanding silhouettes are overhead; the three entrance clearances and promenade stay unobstructed.
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DISTRICT_ENTRIES} from './hideout-district-layout.js';
+import {DISTRICT_ENTRIES,streetFrameMembers} from './hideout-district-layout.js?v=access-v2';
 
 export const DISTRICT_PORTALS=Object.freeze([
  {id:'signal',...DISTRICT_ENTRIES.command,code:'01',title:'COMMANDEMENT',sub:'TRANSMISSIONS  /  LIAISON AEGIS',color:'#f8bc74',hex:0xf8bc74},
- {id:'equipment',...DISTRICT_ENTRIES.outfit,code:'02',title:'ÉQUIPEMENT',sub:'ARMURERIE  /  VESTIAIRE',color:'#ff81b9',hex:0xff81b9},
- {id:'apartment',...DISTRICT_ENTRIES.home,code:'03',title:'APPARTEMENTS',sub:'GHJU  /  LYLU  ·  ACCÈS PRIVÉ',color:'#ffc198',hex:0xffc198},
- {id:'workshop',...DISTRICT_ENTRIES.gym,code:'04',title:'ATELIER & GYM',sub:'DIAGNOSTIC ROBOTS  /  NANO',color:'#77ded1',hex:0x77ded1},
- {id:'clinic',...DISTRICT_ENTRIES.clinic,code:'05',title:'CLINIQUE',sub:'SOINS  /  INGÉNIERIE',color:'#8fc5ff',hex:0x8fc5ff}
+ {id:'apartment',...DISTRICT_ENTRIES.home,code:'02',title:'AEGIS · ENTRÉE',sub:'APPARTEMENT  /  AILES INTÉRIEURES',color:'#ffc198',hex:0xffc198},
+ {id:'clinic',...DISTRICT_ENTRIES.clinic,code:'03',title:'CLINIQUE',sub:'SOINS  /  INGÉNIERIE',color:'#8fc5ff',hex:0x8fc5ff}
 ].map(Object.freeze));
 export const DISTRICT_WIDTH=53.7;
 
@@ -79,10 +77,15 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9}={}){
    for(let j=0;j<3;j++)box(trenchMetal,[.039,.006,.088],[x+.31+j*.11,.013,13.68],0,[0,.25,0]);
   }
  }
+ // Solid stepped returns tie both facade offsets into the structural backing.
+ for(const x of [-11.16,11.16]){
+  box(frame,[.32,3.30,.68],[x,1.65,11.74],0);
+  box(steel,[.105,3.01,.035],[x,1.54,12.095],.011);
+ }
  // The suspended metal "small businesses" read as architecture: flange bolts, sloped rain lip,
  // separate lampholders, gaskets, service cabling and a working pulse lamp per storefront.
  for(const p of DISTRICT_PORTALS){
-  const z=facadeZ,x=p.x, gap=p.width*.5;
+  const z=p.z,x=p.x, gap=p.width*.5;
   const marker=emission(p.hex,.95);pulse.push(marker);
   const enamel=standard(p.hex,.26,.56);
   for(const s of [-1,1]){
@@ -113,6 +116,21 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9}={}){
   box(insulator,[w+.038,h+.032,.087],[x,2.692,z+1.307],.009);
   solidPanel(p,x,2.697,z+1.356,w,h,plate);
   for(const s of [-1,1])box(marker,[.032,h*.66,.019],[x+s*(w*.5+.026),2.697,z+1.352],.004);
+ }
+ // The only residence entrance is a shallow folded arch, not a row of
+ // competing storefronts. The lowest flange stays above the door opening.
+ const archProfile=[[-2.44,2.76],[-2.39,3.12],[-1.78,3.74],[-.81,4.05],[0,4.12],[.81,4.05],[1.78,3.74],[2.39,3.12],[2.44,2.76]];
+ const arch=new T.Shape();
+ arch.moveTo(...archProfile[0]);for(const p of archProfile.slice(1))arch.lineTo(...p);
+ for(const [x,y] of [...archProfile].reverse())arch.lineTo(x*.939,y-(y>3?.187:.026));
+ arch.closePath();
+ batched.add(new T.ExtrudeGeometry(arch,{depth:.79,bevelEnabled:false,steps:1}),frame,matrix([0,0,12.015]),false);
+ for(const depth of [12.10,12.44,12.78]){
+  batched.add(new T.ExtrudeGeometry(arch,{depth:.045,bevelEnabled:false,steps:1}),steel,matrix([0,0,depth]),false);
+ }
+ for(let i=1;i<archProfile.length;i++){
+  const a=archProfile[i-1],b=archProfile[i];
+  limb(i===1||i===8?warmTrim:railLight,[a[0]*.98,a[1]-.042,12.829],[b[0]*.98,b[1]-.042,12.829],.018);
  }
  const boards=[
   {x:-23.5,color:'#f9b072',title:'FRÉQUENCE 19',sub:'MÉTÉO  ·  RELEVÉ DE LA VILLE',hex:0xf9b072},
@@ -159,7 +177,7 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9}={}){
   next=t+.13;
   for(let i=0;i<pulse.length;i++)pulse[i].emissiveIntensity=.85+.12*Math.sin(t*(.91+i*.044)+i*1.32);
  }
- function snapshot(){return{revision:'rue-des-passerelles-1',blocks:DISTRICT_PORTALS.map(p=>({id:p.id,x:p.x,width:p.width,title:p.title})),facadeZ,width:DISTRICT_WIDTH,walkway:[12.4,16.7],collision:[],communityNotices:boards.length,draws:root.children.length};}
+ function snapshot(){return{revision:'rue-des-passerelles-2',blocks:DISTRICT_PORTALS.map(p=>({id:p.id,x:p.x,width:p.width,title:p.title})),facadeZ,width:DISTRICT_WIDTH,walkway:[12.4,16.7],collision:streetFrameMembers(),communityNotices:boards.length,draws:root.children.length};}
  function dispose(){
   if(disposed)return;disposed=true;root.removeFromParent();
   for(const mesh of [...batched.meshes,...panels])mesh.geometry.dispose();

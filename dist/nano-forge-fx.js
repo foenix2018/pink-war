@@ -41,7 +41,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    const ids=new Set(n.plans.map(p=>p.id));for(const [id,g]of plans)if(!ids.has(id)){g.userData.dispose();g.removeFromParent();plans.delete(id);}
    for(const plan of n.plans){const g=plans.get(plan.id)||tablet(plan);g.visible=Math.hypot(plan.x-game.player.x,plan.z-game.player.z)<55;}
    shards.count=n.drops.length*3;cores.count=n.drops.length;
-   for(let i=0;i<n.drops.length;i++){const d=n.drops[i];for(let j=0;j<3;j++){const a=d.id*2.4+j*2.1;instance(shards,i*3+j,d.x+Math.sin(a)*.16,d.y+.08+j*.025,d.z+Math.cos(a)*.16,.07,.035,.11,a);}const pulse=.045+.012*Math.sin(game.time*4+i);instance(cores,i,d.x,d.y+.2,d.z,pulse,pulse,pulse);}
+   for(let i=0;i<n.drops.length;i++){const d=n.drops[i];for(let j=0;j<3;j++){const a=d.id*2.4+j*2.1;instance(shards,i*3+j,d.x+Math.sin(a)*.16,d.y+(d.landed===false?.08+j*.025:.043+j*.012),d.z+Math.cos(a)*.16,.07,.035,.11,a);}const pulse=.045+.012*Math.sin(game.time*4+i);instance(cores,i,d.x,d.y+(d.landed===false?.13:.092),d.z,pulse,pulse,pulse);}
    shards.instanceMatrix.needsUpdate=true;cores.instanceMatrix.needsUpdate=true;
    const at=craftSuit?null:getWeapon();if(at?.getWorldPosition)at.getWorldPosition(center);else center.set(game.player.x,(game.player.elevation||0)+1.1,game.player.z);
    craftUntil-=dt;swarm.count=0;

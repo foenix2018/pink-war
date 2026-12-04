@@ -1,5 +1,5 @@
-import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js';
-import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js';
+import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=access-v2';
+import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=access-v2';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.

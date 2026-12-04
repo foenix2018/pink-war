@@ -17,6 +17,11 @@ test('only original bathroom fixture faces and colliders are replaced',()=>{
  const result=replaceHideoutBathroom(parsed.primitives,layout);
  assert.equal(result.removedColliders,4);assert.ok(result.removedTriangles>1300&&result.removedTriangles<18000);
  assert.ok(layout.colliders.includes(partition));assert.equal(layout.colliders.filter(c=>c.kind==='bath-fixture').length,6);
+ // No part of the old metal frame may sit in front of the current glass.
+ const metal=parsed.primitives.find(p=>p.material==='Métal brossé').geometry,mp=metal.attributes.position,mi=metal.index;
+ const oldFrame=j=>mp.getX(j)>8.02&&mp.getX(j)<9.30&&mp.getY(j)>.974&&mp.getY(j)<2.22&&mp.getZ(j)>-11.17&&mp.getZ(j)<-10.94;
+ for(let n=0;n<mi.count;n+=3)assert.ok(![0,1,2].every(k=>oldFrame(mi.getX(n+k))));
+
  assert.deepEqual(layout.rooms.find(r=>r.id==='bain').bounds,HIDEOUT_BATHROOM_BOUNDS);
  const [x0,z0,x1,z1]=HIDEOUT_BATHROOM_BOUNDS;
  for(const {geometry,old} of positions){
