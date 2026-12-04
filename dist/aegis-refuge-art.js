@@ -531,6 +531,63 @@ export function createRefugeArt(T,materials,{low=false}={}){
  for(const x of [13.3,18.3,23.1]){
   fixture(x,2.98,22.95,1.95,0xffd5a5,warm,true);
  }
+ // Salle de repos: reclaimed timber and acoustic felt on curved frames.
+ // The television and its controls stay on their original mounting and axis.
+ const loungeFelt=mat(0x514539,.88,0,{emissive:0x49352c,emissiveIntensity:.19});
+ const loungeCopper=mat(0x9c6f4a,.56,.27,{emissive:0x634831,emissiveIntensity:.18});
+ const mediaX=-22.85,mediaZ=28.74;
+ box(dark,mediaX,social+1.69,mediaZ-.130,4.35,2.88,.113);
+ for(const side of [-1,1]){
+  const cx=mediaX+side*1.53;
+  // Tapered and curved slat profile, with a service gap for the existing LCD.
+  for(let i=0;i<13;i++){
+   const shift=(i-6)*.084,ell=Math.sqrt(1-(shift/.58)**2);
+   const bottom=.44+.16*(1-ell),top=1.77+ell*1.27;
+   box(i%3===0?loungeCopper:wood,cx+shift,social+(top+bottom)/2,mediaZ+.06,.047,top-bottom,.119);
+  }
+  for(const yy of [.42,3.04]){
+   box(steel,cx,social+yy,mediaZ+.012,1.10,.052,.11);
+   for(const dx of [-.49,.49])disc(metal,cx+dx,social+yy+.034,mediaZ+.047,.028,.017);
+  }
+  beam(steel,[cx,social+.43,mediaZ+.115],[cx,social+.43,mediaZ+.213],.025);
+  box(dark,cx,social+.43,mediaZ+.215,.18,.11,.08);
+ }
+ // Surface conduit turns behind the frame and exits at the cable tray.
+ beam(dark,[mediaX+2.01,social+.51,mediaZ+.092],[mediaX+2.01,social+2.88,mediaZ+.092],.021);
+ for(const h of [.72,1.49,2.29,2.78])box(steel,mediaX+2.01,social+h,mediaZ+.092,.092,.063,.078);
+ box(dark,mediaX+2.01,social+2.91,mediaZ+.099,.19,.16,.12);
+ // Recovery room lettering goes over the screen, on the structure facing the room.
+ box(steel,mediaX,social+2.64,mediaZ+.046,1.83,.41,.13);
+ sign('SALLE DE REPOS','RÉSEAU INTÉRIEUR AEGIS',mediaX,social+2.64,mediaZ+.117,{w:1.75,h:.34});
+ beam(warm,[mediaX-.76,social+2.40,mediaZ+.12],[mediaX+.76,social+2.40,mediaZ+.12],.018);
+ // Acoustic baffles are on the solid west return. The rear glazing stays open.
+ const acousticX=-25.60,acousticZ=33.20;
+ for(let i=-5;i<=5;i++){
+  const zz=acousticZ+i*.34,h=1.38-.032*i*i,bottom=social+1.12+.05*Math.abs(i);
+  put(seatG,loungeFelt,acousticX,bottom+h/2,zz,.326,h,.135,[i*.024,Math.PI/2,0]);
+  beam(loungeCopper,[acousticX+.074,bottom+.10,zz-.045],[acousticX+.074,bottom+h-.10,zz+i*.019],.013);
+ }
+ for(const h of [1.19,2.52]){
+  box(dark,acousticX-.024,social+h,acousticZ,.145,.081,3.83);
+  for(const z of [acousticZ-1.74,acousticZ+1.74])box(steel,acousticX,social+h,z,.11,.14,.12);
+ }
+ for(const cx of [-23,-15]){
+  // Ceiling-mounted reading lights leave the view through the windows clear.
+  for(const side of [-1,1]){
+   const xx=cx+side*1.21,zz=34.55;
+   box(dark,xx,social+3.64,zz,.198,.21,.23);
+   beam(steel,[xx,social+3.65,zz],[xx,social+3.14,zz],.034);
+   put(coneG,steel,xx,social+3.06,zz,.21,.15,.21);
+   disc(warm,xx,social+2.977,zz,.17,.028);
+  }
+  lamps.push({x:cx,y:social+2.64,z:34.90,color:0xffc48d,intensity:44});
+  // Flush inset rug. It fits under the sofa and stops before the circulation axis.
+  put(seatG,loungeFelt,cx,social+.009,34.02,4.28,.016,2.67);
+  for(const side of [-1,1]){
+   box(loungeCopper,cx+side*2.00,social+.021,34.02,.022,.006,2.45);
+   box(loungeCopper,cx,social+.021,34.02+side*1.18,3.92,.006,.026);
+  }
+ }
  // Cable trays are anchored to the rear structural wall above head height.
  for(const deck of [social,service]){
   beam(steel,[-25.5,deck+3.55,13.25],[25.5,deck+3.55,13.25],.065);
