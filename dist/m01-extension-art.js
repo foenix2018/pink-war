@@ -15,6 +15,7 @@ import {createLivedInDressing} from './vesper-lived-in.js';
 import {createVesperProps} from './vesper-props.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
+import {createArchiveFurniture} from './m01-archive-furniture.js';
 import {createStationEquipment} from './station-equipment-detail.js';
 import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
@@ -98,6 +99,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   };
   M.foliage.name = 'feuillage';
   const furnishings=createHardSurfaceFurniture(T,root,{M,low});
+  const archiveFurniture=createArchiveFurniture(T,root,M,low);
   const stationGear=createStationEquipment(T,root,{M,low});
 
   // Shared physical surface channels for close-up furniture and equipment.
@@ -442,7 +444,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     if(['terminal-desk','workbench'].includes(o.kind)&&equipment.dress(o))return;
     // Furniture gets authored, recognizable geometry instead of collision proxies.
     // Greenhouse 'bed' remains a PLANT BED, not a sleeping mattress.
-    if(!['rack','cabinet','lockers','radio-table','map-table','display','bench'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
+    if(!['rack','cabinet','lockers','radio-table','map-table','display','bench','reception','desk'].includes(o.kind)&&(furnishings.dress(o)||stationGear.dress(o)))return;
     switch (o.kind) {
       case 'drill-tower': {
         // Non-traversable training tower: actual facade openings with shallow dark recesses,
@@ -709,7 +711,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.20},low?4:7);
         break;
       }
-      case 'reception': box(M.wood, x1, x2, 0, h, z1, z2); piece(M.woodDark, o.x, h, o.z, w + .1, .05, d + .1); break;
+      case 'reception': archiveFurniture.reception(o); break;
       case 'display': {
         const plinth=.61;
         piece(M.woodDark,o.x,.07,o.z,w-.05,plinth-.10,d-.05);
@@ -730,7 +732,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         piece(M.paper,o.x+.24,plinth+.107,o.z,.19,.008,.11);
         break;
       }
-      case 'desk': box(M.wood, x1, x2, h - .06, h, z1, z2); for (const sx of [-1, 1]) piece(M.woodDark, o.x + sx * (o.hx - .1), 0, o.z, .08, h - .06, d - .1); break;
+      case 'desk': archiveFurniture.desk(o); break;
       case 'shelves': {
         // Open bays: books sit on real shelves, visible in front of a thin back.
         piece(M.woodDark,o.x,0,z2-.025,w,h,.05);
@@ -1032,10 +1034,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         dress(o);
         // New cupboard faces already include all their own locks, vents and handles;
         // avoid intersecting the legacy accessory strips behind those doors.
-        if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o);
+        if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
