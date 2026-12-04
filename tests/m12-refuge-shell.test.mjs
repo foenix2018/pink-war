@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,REFUGE_SPURS,m12ShellPoint,refugeShellColliders} from '../dist/m12-refuge-shell-plan.js';
 import {buildRefugeShell,refugeSpur} from '../dist/m12-refuge-shell.js';
+import {civilBuildingParts} from '../dist/rigid-civil-buildings.js';
 import {floorAt,ROUTE} from '../dist/m12-layout.js';
 import {footprintContains,bodyOverlapsHeight} from '../dist/world-collision.js';
 
@@ -18,7 +19,7 @@ test('faceted portal and embarkation gallery remain aligned with a wide, actuall
   const [x,y,z]=ROUTE[i].map((v,k)=>v+(b[k]-v)*j/16);
   assert.ok(!colliders.some(o=>footprintContains(o,x,z,.30)&&bodyOverlapsHeight({x,z,elevation:y,bodyHeight:1.75},o)));
  }
- assert.equal(colliders.filter(o=>o.kind==='pied d’abri').length,REFUGE_CAMP.length*4);
+ assert.equal(colliders.filter(o=>o.civilBuilding&&o.kind==='roof').length,REFUGE_CAMP.length);
  assert.notDeepEqual(m12ShellPoint(REFUGE_GALLERY[0],3,0),[REFUGE_GALLERY[0].x+3,4,REFUGE_GALLERY[0].z]);
 });
 test('baked architecture contains complete arch geometry and three different civilian shelters',()=>{
@@ -26,7 +27,7 @@ test('baked architecture contains complete arch geometry and three different civ
  const group=new T.Group();
  const s=buildRefugeShell(T,group,{box:noop,beam:noop,mesh:noop,light:noop,fixed:noop,mats},{compact:true});
  assert.equal(s.arches,5);assert.equal(s.bays,3);assert.equal(s.abris,3);assert.ok(s.batches<12);
- assert.equal(new Set(REFUGE_CAMP.map(p=>p.peak)).size,3);
+ assert.equal(new Set(REFUGE_CAMP.map(p=>civilBuildingParts(p).ceiling)).size,3);
  s.dispose();assert.equal(group.children.length,0);
 });
 test('seven gorge spurs have unequal slopes and no shared rectangular crown on the horizon',()=>{

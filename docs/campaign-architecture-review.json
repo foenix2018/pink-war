@@ -21,6 +21,7 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M02_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m02-depth-pass.test.mjs",
         "docs/pink-wars/M02_BAS_NIVEAUX_REVUE_20261202.md",
@@ -143,6 +144,7 @@
       "chapter": 11,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M11_TRAVERSEE_PANNEAUX_ABRIS_2026-12-03.md",
         "tests/m11-wayfinding.test.mjs",
         "docs/pink-wars/OMBRES_DOUCES_2026-12-04.md",
@@ -160,6 +162,7 @@
       "chapter": 12,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M12_NUIT_ORDRE_SEUILS_ET_NOYAU_2026-12-03.md",
         "tests/m12-refuge-plates.test.mjs",
         "docs/pink-wars/M12_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -193,6 +196,7 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",
         "tests/m15-fixed-plaques.test.mjs",
         "docs/pink-wars/M15_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",

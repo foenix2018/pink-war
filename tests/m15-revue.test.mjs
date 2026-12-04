@@ -43,9 +43,16 @@ test('M15 continuous trail sampler shares one corner and sound follows the groun
 test('the four new outdoor stops keep the original logs and safe access points',async()=>{
  const {TRAIL_STOPS,stopPoint}=await import('../dist/m15-trail-shelters.js');
  assert.equal(TRAIL_STOPS.length,4);
- assert.equal(opened.filter(o=>o.kind==='abri sentier').length,24);
+ assert.equal(opened.filter(o=>o.kind==='abri sentier').length,18);
+ assert.ok(opened.some(o=>o.civilBuilding==='supply'&&o.kind==='roof'));
  for(const log of L.EXPLORATION_LOGS){
   const bay=TRAIL_STOPS.find(b=>b.id===log.log),[frontX,frontZ]=stopPoint(bay,0,bay.depth/2+.11);
+  if(bay.id==='supply'){
+   assert.ok(Math.hypot(frontX-log.x,frontZ-log.z)<=log.radius+.05);
+   const p=L.terminalPosition(log);
+   assert.ok(!opened.some(o=>o.civilBuilding==='supply'&&footprintContains(o,p.x,p.z,.30)));
+   continue;
+  }
   const close=opened.filter(o=>o.kind==='abri sentier'&&o.id.startsWith(log.log));
   assert.equal(close.length,6);
   assert.ok(close.every(o=>Math.abs(o.y-L.groundSample(o.x,o.z))<.1));

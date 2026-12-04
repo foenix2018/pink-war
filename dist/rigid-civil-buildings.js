@@ -20,10 +20,14 @@ export function civilLocalToWorld(s,u,y,v){
 }
 export function civilBuildingParts(s){
  const parts=[],W=s.w/2,D=s.d/2,T=CIVIL_PORTAL.wall,opening=s.clearWidth??CIVIL_PORTAL.width,O=opening/2,H=CIVIL_PORTAL.height;
- const ceiling=s.profile==='sleep'?2.78:s.profile==='medical'?3.16:2.93;
+ const ceiling=s.ceiling??(s.profile==='sleep'?2.78:s.profile==='medical'?3.16:2.93);
  const p=(id,m,u,y,v,w,h,d,solid=false)=>parts.push({id,m,u,y,v,w,h,d,solid});
  function wallX(id,a,b,y0,y1,z,m='wall'){if(b>a&&y1>y0)p(id,m,(a+b)/2,(y0+y1)/2,z,b-a,y1-y0,T,true);}
  function wallZ(id,a,b,y0,y1,x,m='wall'){p(id,m,x,(y0+y1)/2,(a+b)/2,T,y1-y0,b-a,true);}
+ if(s.foundationDepth){
+  const h=s.foundationDepth;
+  p('anchored-plinth','plinth',0,-h/2,0,s.w,h,s.d,true);
+ }
  p('finish-floor','floor',0,.008,0,s.w-.025,.016,s.d-.025);
  for(const side of [-1,1]){
   const u=side*(W-T/2);
@@ -103,6 +107,17 @@ export function civilBuildingParts(s){
     p('pack-fastener','dark',u+side*.158,1.14,v,.036,.055,.06);
    }
   }
+ }else if(s.profile==='logistics'){
+  const rear=-D+.43;
+  p('rack-body','dark',0,.92,rear,s.w-.98,1.84,.52,true);
+  for(const yy of [.27,.94,1.60])p('rack-shelf','metal',0,yy,rear,s.w-.90,.074,.60);
+  for(const u of [-W+.52,W-.52])p('rack-stanchion','frame',u,.94,rear+.25,.075,1.86,.075);
+  for(const [u,yy] of [[-.73,.46],[.28,.47],[.84,1.13],[-.44,1.15]]) {
+   p('supply-case','edge',u,yy,rear,.48,.29,.45);
+   p('case-recess','dark',u,yy+.018,rear+.229,.15,.058,.018);
+  }
+  p('service-cabinet','metal',W-.41,.75,-D+1.3,.51,1.50,.65,true);
+  p('cabinet-indicator','lamp',W-.68,1.26,-D+1.3,.024,.08,.105);
  }else{
   const rear=-D+.47;
   p('counter','plinth',0,.46,rear,s.w-.93,.92,.59,true);

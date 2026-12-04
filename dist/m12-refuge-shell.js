@@ -1,4 +1,5 @@
-import {Assembly,limb} from './geo.js';
+import {Assembly} from './geo.js';
+import {drawCivilBuilding} from './rigid-civil-buildings.js';
 import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,m12ShellPoint} from './m12-refuge-shell-plan.js';
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -9,16 +10,14 @@ function sheet(T,vertices,reverse=false){
  g.setIndex(reverse?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();return g;
 }
 export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact=false}={}){
- const group=new T.Group();group.name='AEGIS / Portail, galerie et abris';root.add(group);
+ const group=new T.Group();group.name='AEGIS / Portail, galerie et locaux civils';root.add(group);
  const batches=new Assembly();
  const owned=[],geometries=[];
  const metal=mats.steel.clone();
  metal.color.set(0xa6a7b3);metal.emissive.set(0x696c85);metal.emissiveIntensity=.20;metal.roughness=.69;
  const pale=mats.concrete.clone();
  pale.color.set(0x8c919d);pale.emissive.set(0x4c5265);pale.emissiveIntensity=.32;
- const cloth=[0xafaa93,0x597781,0x9c8170].map((c,i)=>new T.MeshStandardMaterial({color:c,side:T.DoubleSide,roughness:.92,emissive:c,emissiveIntensity:i===0?.12:.17}));
- const clear=new T.MeshStandardMaterial({color:0x9cadbd,side:T.DoubleSide,transparent:true,opacity:.26,depthWrite:false,forceSinglePass:true,roughness:.44});
- owned.push(metal,pale,clear,...cloth);
+ owned.push(metal,pale);
  const add=(g,m)=>{batches.add(g,m,null,false);g.dispose();};
  const quad=(p,m,reverse=false)=>add(sheet(T,p,reverse),m);
  function arch(p,body,emergency=false){
@@ -95,44 +94,14 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
  }
  const heading=REFUGE_GALLERY[0],at=m12ShellPoint(heading,0,4.93,heading.depth/2+.067);
  fixed({title:'GALERIE D’EMBARQUEMENT',sub:'AEGIS · ABRI / QUAI',x:at[0],y:at[1],z:at[2],w:2.85,h:.31,yaw:heading.yaw,faction:'aegis',back:true});
- for(const [i,p] of REFUGE_CAMP.entries()){
-  const {x,y,z,peak}=p,base=2.21,width=2.73,end=3.35;
-  const roof=(u,v)=>[x+width*u,y+base+(peak-base)*Math.sqrt(Math.max(0,1-u*u))+(i===2?.26:u*.04)*u*(1-u*u)-.12*Math.sin(v*Math.PI)**2,z+(v*2-1)*end+i*.04*u];
-  const U=[-1,-.9239,-.7071,-.3827,0,.3827,.7071,.9239,1];
-  for(let j=0;j<6;j++)for(let u=1;u<U.length;u++){
-   const a=U[u-1],b=U[u];
-   quad([roof(a,j/6),roof(a,(j+1)/6),roof(b,(j+1)/6),roof(b,j/6)],cloth[i]);
-   if(j===0||j===3||j===5)beam(roof(a,j/6),roof(b,j/6),.046,'steel');
-  }
-  for(const u of [-1,1]){
-   for(const v of [0,1]){
-    const q=roof(u,v);
-    beam([q[0],y+.065,q[2]],q,.09,'steel');
-    box(q[0],y+.045,q[2],.24,.088,.22,'dark');
-   }
-   for(let row=1;row<=10;row++){
-    const a=roof(u,(row-1)/10),b=roof(u,row/10),fold=.08*Math.sin(row*1.52);
-    const ca=[a[0],y+.47,a[2]],cb=[b[0]+u*fold,y+.38,b[2]];
-    if(row===4||row===5)quad([ca,cb,b,a],clear);else quad([ca,cb,b,a],cloth[i]);
-   }
-   beam(roof(u,.04),roof(u,.96),.070,'dark');
-  }
-  const signZ=z+end+.057,signY=y+base+.42;
-  box(x,signY,signZ-.08,1.77,.35,.15,'steel');
-  for(const s of [-1,1])beam([x+s*.78,signY-.16,signZ-.07],roof(s*.28,.98),.045,'steel');
-  fixed({title:p.title,sub:'SECOURS AEGIS',x,y:signY,z:signZ,w:1.56,h:.29,faction:'medical'});
-  for(const side of [-1,1]){
-   const px=x+side*1.26;
-   beam([px,y+.71,z-1.42],[px,y+.71,z+1.27],.11,'steel');
-   box(px,y+.79,z-.18,.66,.11,2.12,'white');
-   box(px,y+.89,z-.90,.59,.16,.51,i===1?'dark':'white');
-   for(const q of [-1,1]){
-    beam([px-q*.25,y+.074,z-1.02],[px+q*.25,y+.71,z-1.02],.046,'steel');
-    beam([px-q*.25,y+.074,z+.72],[px+q*.25,y+.71,z+.72],.046,'steel');
-   }
-  }
-  box(x,y+peak-.322,z,.60,.09,1.55,'dark');box(x,y+peak-.381,z,.28,.032,1.28,'warm');
-  light(x,y+peak-.42,z+.25,0xffca8f,41,10);
+ const material={floor:'civicFloor',wall:'concrete',plinth:'dark',frame:'steel',metal:'paint',
+  roof:'steel',glass:'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
+ for(const p of REFUGE_CAMP){
+  drawCivilBuilding(p,{
+   box:(b,m)=>box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]),
+   sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.88,h:.26,faction:'medical'}),
+  });
+  light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);
  }
  for(const m of batches.build(group)){m.userData.noWorldShadow=true;m.receiveShadow=false;geometries.push(m.geometry);}
  for(const i of batches.items)i.geometry.dispose();

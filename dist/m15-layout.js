@@ -1,7 +1,7 @@
 import {c01Collisions} from './m15-facade-c01.js?v=detail-v1';
 import {BLUE_PODS,LAB_COLLISIONS,blueLabSurfaces} from './m15-blue-lab-spec.js?v=1';
 import {FAMILY_CONSOLE} from './m15-family-memory.js';
-import {trailStopCollisions} from './m15-trail-shelters.js';
+import {trailStopCollisions,trailSupplySurface} from './m15-trail-shelters.js';
 import {m15GroundSound} from './m15-floor-spec.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 // M15 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
@@ -40,7 +40,11 @@ export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
 function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
-export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)},...blueLabSurfaces(x,z)]:[];}
+export function walkSurfaces(x,z,t=0){
+ if(x<-190||x>190||z<-190||z>190)return [];
+ const supply=trailSupplySurface(x,z);
+ return [{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)},...blueLabSurfaces(x,z),...(supply?[supply]:[])];
+}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const ss=walkSurfaces(x,z);if(!ss.length)return -65;return Math.max(ss[0].height,...ss.slice(1).filter(s=>s.height<=max+.001).map(s=>s.height));};return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
@@ -67,7 +71,7 @@ export function groundSamples(){if(groundGrid)return groundGrid;const {min,step,
 export function groundSample(x,z){const {min,max,step,n}=GROUND_GRID;if(x<min||x>max||z<min||z>max)return terrainHeight(x,z);const g=groundSamples(),u=(x-min)/step,v=(z-min)/step,i=Math.min(n-2,Math.floor(u)),j=Math.min(n-2,Math.floor(v)),fx=u-i,fz=v-j,a=g[j*n+i],b=g[(j+1)*n+i],c=g[(j+1)*n+i+1],d=g[j*n+i+1];return fx+fz<=1?a+(d-a)*fx+(b-a)*fz:c+(b-c)*(1-fx)+(d-c)*(1-fz);}
 // Deterministic woodland and archive stations share scene/collision data.
 export const TREES=(()=>{let seed=781;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),out=[];for(let i=0;i<320&&out.length<110;i++){const x=(rand()-.5)*430,z=(rand()-.5)*410,h=4+rand()*6;if(inside(x,z)||inside(x+4,z)||inside(x-4,z)||inside(x,z+4)||inside(x,z-4)||groundSample(x,z)<-25||out.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;out.push({x,z,y:groundSample(x,z),h});}return out;})();
-export const terminalPosition=p=>({x:p.x+(p.log==='ravine'?0:2.2),z:p.z+(p.log==='ravine'?2.2:0)});
+export const terminalPosition=p=>p.log==='supply'?{x:p.x+1.65,z:p.z-.35}:{x:p.x+(p.log==='ravine'?0:2.2),z:p.z+(p.log==='ravine'?2.2:0)};
 const deckAndRoofCollisions=[
  ...ROOMS.filter(r=>r.id!=='pods').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];

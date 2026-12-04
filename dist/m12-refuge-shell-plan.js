@@ -1,3 +1,5 @@
+import {civilBuildingColliders} from './rigid-civil-buildings.js';
+
 export const SOUTH_PORTAL=Object.freeze({
  x:-103,y:4,z:72,yaw:0,depth:2.18,
  outside:[[-9.62,0],[-9.62,4.0],[-8.26,6.65],[-5.65,8.85],[5.65,8.85],[8.26,6.65],[9.62,4.0],[9.62,0]],
@@ -10,9 +12,9 @@ export const REFUGE_GALLERY=Object.freeze([[96.6,42.56],[102.32,44.56],[108.05,4
  inside:[[-3.97,0],[-3.97,2.88],[-3.56,3.92],[-2.58,4.6],[2.58,4.6],[3.56,3.92],[3.97,2.88],[3.97,0]],
 })));
 export const REFUGE_CAMP=Object.freeze([
- {x:-87,y:4,z:37.05,kind:'triage',title:'INFIRMERIE',peak:3.58},
- {x:-67,y:4,z:49,kind:'couchage',title:'REPOS / ACCUEIL',peak:3.12},
- {x:-57,y:4,z:20,kind:'materiel',title:'POSTE DE SOINS',peak:3.35},
+ {id:'m12-triage',x:-87,y:4,z:36.8,w:5.54,d:5.24,title:'INFIRMERIE',sub:'AEGIS / TRIAGE',profile:'medical',heading:0,clearWidth:2.18},
+ {id:'m12-rest',x:-78,y:4,z:31,w:5.00,d:4.62,title:'REPOS / ACCUEIL',sub:'AEGIS / HÉBERGEMENT',profile:'sleep',heading:0},
+ {id:'m12-care',x:-57,y:4,z:21.25,w:5.02,d:5.05,title:'MATÉRIEL DE SOINS',sub:'AEGIS / RÉSERVE',profile:'logistics',ceiling:3.05,heading:1},
 ].map(Object.freeze));
 export const REFUGE_SPURS=Object.freeze([[-143,35,-1,28,100],[-125,-72,9,45,48],[-65,-100,15,62,38],[2,-115,22,65,36],[84,-99,12,49,45],[142,-42,1,32,75],[151,42,0,30,65]].map(Object.freeze));
 export function m12ShellPoint(p,u,h,v=0){
@@ -32,9 +34,5 @@ export function refugeShellColliders(){
   out.push({kind:'linteau du refuge',x,y,z,hx:p.inside[3][0]*-1,hz:p.depth/2,
    height:p.outside[3][1]-p.inside[3][1],collisionYaw:p.yaw,navPad:0,surface:'concrete'});
  }
- // Only the structural camp feet are solid; all tarp entrances remain open.
- for(const p of REFUGE_CAMP)for(const dx of [-2.73,2.73])for(const dz of [-3.32,3.32]){
-  out.push({kind:'pied d’abri',x:p.x+dx,y:p.y,z:p.z+dz,hx:.12,hz:.12,height:2.17,navPad:.08,surface:'metal'});
- }
- return out;
+ return out.concat(civilBuildingColliders(REFUGE_CAMP));
 }

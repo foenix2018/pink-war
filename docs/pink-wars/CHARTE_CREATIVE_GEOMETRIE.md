@@ -25,3 +25,7 @@ Instruction d’Antony du 2 décembre 2026, applicable aux niveaux 01–20. Asso
 - Se placer sur le trajet d’arrivée du joueur. La face imprimée doit lui faire face ; contrôler aussi l’approche inverse si les deux sens sont jouables. Une flèche est cohérente dans le repère du lecteur, pas seulement sur le plan.
 - Mesurer la plaque complète avec son cadre et ses attaches. Elle reste dans la face pleine qui la porte, sans empiéter sur le bord du mur, le vantail, une fenêtre ou une grille. Pour une plaque sur poteau, montrer et vérifier la fixation dimensionnée.
 - Si l’une de ces vérifications échoue en jeu, corriger la pose avant de livrer. Une capture de face et une vue d’approche valent mieux qu’une validation depuis la seule caméra libre.
+
+### Abris extérieurs : architecture permanente
+- Sur toute la campagne et dans les modes hors-campagne, ne pas utiliser de tente ou de toile comme bâtiment extérieur. Construire un local adapté à son usage : structure porteuse, ancrage, toiture rigide, accès et mobilier. Dériver les collisions des murs et ouvertures visibles.
+- Les fanions, vêtements et textiles de mobilier ne sont pas concernés. Une marquise de façade rigide, un kiosque et une galerie permanente restent possibles quand ils répondent à un usage clair.
