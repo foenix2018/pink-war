@@ -304,6 +304,8 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     for(let z=38;z>-64;z-=13){
       const side=z%2?1:-1;
       for(let j=0;j<2;j++){
+        // The second duct at (-8.2, 13.5) would intersect the Gallery monitor.
+        if(z===12&&j===1)continue;
         thin(side*(7.5+j*.7),.85,z+j*1.5,1.05,1.7,1.5,j?copper:stainless);
         thin(side*(7.5+j*.7),1.75,z+j*1.5,1.08,.12,1.64,brushed);
       }
