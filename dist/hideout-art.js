@@ -1,3 +1,4 @@
+import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
 import {shadowsEnabled,watchShadows} from './shadow-options.js';
 import {extendFitnessLayout} from './hideout-fitness.js';
 import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates} from './aegis-outfit-lockers.js';
@@ -64,7 +65,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const street=createStreetDressing(T,{low});root.add(street.root);
  const workshop=createNanoWorkshopArt(T,{low});root.add(workshop.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=nano-docks-v1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=refuge-sectors-1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,windowLive=false;
  function startExterior(){
   if(city||cityPending||cityFailed||cityDisposed)return cityPending;
@@ -76,6 +77,42 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  }
  const [showcase]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),deferExterior?null:startExterior()]);root.add(showcase.root);
  const doors=createHideoutDoors(layout,materials,{low});root.add(doors.root);
+ // The original opaque furniture meshes span walls and entire rooms.
+ // Mobile submits only the sector bounds in view, using identical faces.
+ const sectors=[],sectorGroups=[];
+ if(low){
+  const dense=new Set(['Métal brossé','Cadres anthracite','Tissu rose','Acier patiné']);
+  for(const p of parsed.primitives){
+   const original=root.children.find(m=>m.isMesh&&m.geometry===p.geometry);
+   if(!original||!dense.has(p.material)||original.material.transparent)continue;
+   const chunks=sectorizeRefugeGeometry(T,p.geometry);
+   if(!chunks)continue;
+   const group=new T.Group();group.name=original.name;group.userData={...original.userData};
+   group.visible=original.visible;root.add(group);group.add(original);original.visible=true;
+   const meshes=[];
+   for(const [i,geometry] of chunks.entries()){
+    const mesh=new T.Mesh(geometry,original.material);mesh.name=original.name+' / secteur '+(i+1);
+    mesh.castShadow=original.castShadow;mesh.receiveShadow=original.receiveShadow;group.add(mesh);mesh.visible=false;meshes.push(mesh);sectors.push(geometry);
+   }
+   sectorGroups.push({original,meshes,group,total:p.geometry.index.count});
+  }
+ }
+ const viewFrustum=new T.Frustum(),viewClip=new T.Matrix4(),sphere=new T.Sphere();
+ function applySectorCamera(camera){
+  const valid=camera?.isCamera&&!camera.isArrayCamera;
+  if(valid){camera.updateMatrixWorld();viewClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);viewFrustum.setFromProjectionMatrix(viewClip,camera.coordinateSystem,camera.reversedDepth);}
+  for(const {original,meshes,group,total} of sectorGroups){
+   let visible=total;
+   if(valid&&group.visible){
+    group.updateWorldMatrix(true,false);visible=0;
+    for(const mesh of meshes)if(viewFrustum.intersectsSphere(sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(group.matrixWorld)))visible+=mesh.geometry.index.count;
+   }
+   // In a wide view, keep the original single draw when splitting would
+   // mostly add CPU draw calls rather than remove enough triangles.
+   const split=total-visible>=Math.max(24000,total*.15);
+   original.visible=!split;for(const mesh of meshes)mesh.visible=split;
+  }
+ }
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
  const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFinish.root,lockers.root,workshop.root,bathroom.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
  let interior=false,showApartment=true;
@@ -90,12 +127,12 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
   if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<5&&player.z>-7)workshop.update(t);domestic.update(player);bathroom.update(player);aegis.updateOperations(player);showcase.liftCompanions(docks.update(t,player,charging));district.update(t,player);street.update(player);refuge.update(t,player,complete);
- },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{...bathroom.snapshot(),replacement:bathroomReplacement},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},get exteriorSky(){return city?.exteriorSky??null;},async renderExterior(renderer,camera,t,{load=true,wideView=false}={}){
+ },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{...bathroom.snapshot(),replacement:bathroomReplacement},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},get exteriorSky(){return city?.exteriorSky??null;},async renderExterior(renderer,camera,t,{load=true,wideView=false}={}){
   if(load&&!city)void startExterior();
   if(!city||(!wideView&&(camera.position.z>=22||camera.position.y<=-1)))return;
   await city.render(renderer,camera,t);
   if(!windowLive){const panorama=materials.get('Panorama Vesper');panorama.map=city.texture;panorama.needsUpdate=true;windowLive=true;}
- },get windowTarget(){return city?.target??null;},surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();bathroom.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ },get windowTarget(){return city?.target??null;},surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();bathroom.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where

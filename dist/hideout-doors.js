@@ -42,11 +42,32 @@ export function createHideoutDoors(layout,materials,{low=false}={}){
  ].map(([geometry,material])=>{const mesh=new T.InstancedMesh(geometry,material,count);mesh.frustumCulled=false;mesh.castShadow=!material.isMeshBasicMaterial;mesh.receiveShadow=true;root.add(mesh);return mesh;});
  const handleFrame=merge([box([.10,.023,.025],[0,.098,0]),box([.10,.023,.025],[0,-.098,0]),box([.018,.17,.025],[-.041,0,0]),box([.018,.17,.025],[.041,0,0])]);
  const handles=[[handleFrame,materials.get('Métal brossé')],[box([.066,.17,.012],[0,0,0]),materials.get('Cuir et joints')]].map(([g,m])=>{const mesh=new T.InstancedMesh(g,m,count*2);mesh.frustumCulled=false;root.add(mesh);return mesh;});
- const transform=new T.Object3D();
- function sync(){let i=0;for(const d of state.states)for(const leaf of d.leaves){transform.position.set(leaf.x,d.y+1.29,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,1,1);transform.updateMatrix();for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
-   for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),d.y+1.16,leaf.z+(d.axis==='x'?along:depth));transform.scale.set(1,1,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);}i++;}
-  for(const mesh of [...parts,...handles])mesh.instanceMatrix.needsUpdate=true;parts[3].instanceColor.needsUpdate=true;}
+ const transform=new T.Object3D(),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Box3();
+ function sync(camera=null){
+  const limited=low&&camera?.isCamera&&!camera.isArrayCamera;
+  if(limited){camera.updateMatrixWorld();clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth);}
+  let i=0;
+  for(const d of state.states)for(const leaf of d.leaves){
+   // Covers the visible leaf, glazing and both handles in their current pose.
+   // The physics leaves and panel controls above are never removed or shortened.
+   if(limited){
+    const x=(d.axis==='x'?leaf.hx:leaf.hx+.035)+.06,z=(d.axis==='x'?leaf.hz+.035:leaf.hz)+.06;
+    bounds.min.set(leaf.x-x,d.y-.04,leaf.z-z);bounds.max.set(leaf.x+x,d.y+2.60,leaf.z+z);
+    if(!frustum.intersectsBox(bounds))continue;
+   }
+   transform.position.set(leaf.x,d.y+1.29,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,1,1);transform.updateMatrix();
+   for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
+   for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){
+    const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),d.y+1.16,leaf.z+(d.axis==='x'?along:depth));
+    transform.scale.set(1,1,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);
+   }
+   i++;
+  }
+  for(const mesh of parts){mesh.count=i;mesh.instanceMatrix.needsUpdate=true;}
+  for(const mesh of handles){mesh.count=i*2;mesh.instanceMatrix.needsUpdate=true;}
+  parts[3].instanceColor.needsUpdate=true;
+ }
  const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),update(dt,player,options){state.update(dt,player,options);sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};
 }

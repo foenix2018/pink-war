@@ -21,7 +21,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=ombres-douces-v1';
+import {loadHideoutArt} from './hideout-art.js?v=refuge-sectors-1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=archives-v1';
@@ -814,6 +814,7 @@ async function renderRefuge(){
   if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
   if(firstFrameDone||!stagedRefuge)await art.renderExterior(renderer,camera,clock,{load,wideView});
  }
+ art.applyRefugeCamera?.(renderCamera);
  if(renderer.renderAsync)await renderer.renderAsync(scene,renderCamera);
  else renderer.render(scene,renderCamera);
 }
@@ -924,6 +925,7 @@ function vrFrame(now,xrFrame){
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);
  refreshExteriorSky();const xrOn=renderer.xr.enabled;renderer.xr.enabled=false;try{art.renderExterior(renderer,vrEye,clock);}finally{renderer.xr.enabled=xrOn;}
+ art.applyRefugeCamera?.(null);
  renderer.render(scene,camera);
 }
 
