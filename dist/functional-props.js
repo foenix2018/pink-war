@@ -7,7 +7,7 @@ export const FUNCTIONAL_PROP_REV='world-functional-props-2026-11-v4';
 export const FUNCTIONAL_KINDS=Object.freeze([
  'forklift','railcar','cot','stretcher','bed','bench','desk','workbench','counter',
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
- 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer'
+ 'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer','station-rescue-cases','greenhouse-irrigation-head'
 ]);
 export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
@@ -448,7 +448,74 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    cyl(steel,[0,H*.92,0],r*.34,H*.10,[],12);
    cyl(led,[0,H*.98,0],r*.18,H*.04,[],12);
  }
- if(kind==='industrial-press')press();
+ function stationCases(){
+  // Sculpted rescue trunks ride on a common skid. The two sides have actual
+  // latches, recessed carrying bars and wear strips, not a cabinet's blind back.
+  function skin(m,rings){
+   const xy=[],idx=[];
+   const outline=(w,d,c,x)=>[[-w/2+c+x,-d/2],[w/2-c+x,-d/2],[w/2+x,-d/2+c],[w/2+x,d/2-c],[w/2-c+x,d/2],[-w/2+c+x,d/2],[-w/2+x,d/2-c],[-w/2+x,-d/2+c]];
+   for(const [y,w,d,c,x] of rings)for(const [u,v] of outline(w,d,c,x))xy.push(u,y,v);
+   for(let j=1;j<rings.length;j++)for(let i=0;i<8;i++){
+    const a=8*(j-1)+i,b=8*(j-1)+(i+1)%8;idx.push(a,a+8,b,b,a+8,b+8);
+   }
+   const a0=(rings.length-1)*8;
+   for(let j=1;j<7;j++)idx.push(a0,a0+j+1,a0+j);
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xy,3));g.setIndex(idx);g.computeVertexNormals();
+   g.setAttribute('uv',new T.Float32BufferAttribute(xy.flatMap((v,i)=>i%3===0?[v,xy[i+1]+xy[i+2]]:[]),2));
+   a.add(g,m,null,!low);g.dispose();
+  }
+  for(const z of [-D*.33,D*.33])box(shadow,[W*.98,H*.062,D*.122],[0,H*.031,z],[],0);
+  for(const x of [-W*.34,0,W*.34])box(steel,[W*.14,H*.060,D*.93],[x,H*.089,0],[],0);
+  for(const x of [-W*.253,W*.253]){
+   const w=W*.487,d=D*.980,c=Math.min(w,d)*.132;
+   skin(body,[[H*.12,w*.87,d*.86,c,x],[H*.23,w,d,c,x],[H*.80,w,d,c,x],[H*.86,w*.93,d*.93,c,x]]);
+   skin(steel,[[H*.816,w*.93,d*.93,c,x],[H*.858,w,d,c,x],[H*.91,w,d,c,x],[H,w*.86,d*.87,c,x]]);
+   for(const z of [-D*.49,D*.49]){
+    const s=Math.sign(z);
+    for(const dx of [-w*.22,w*.22]){
+     box(shadow,[w*.103,H*.22,D*.018],[x+dx,H*.732,z-s*D*.008],[],0);
+     rod(steel,[x+dx-w*.036,H*.784,z-s*D*.004],[x+dx+w*.036,H*.784,z-s*D*.004],D*.012);
+    }
+    for(const dx of [-w*.34,w*.34])box(shadow,[w*.039,H*.42,D*.018],[x+dx,H*.406,z-s*D*.01],[],0);
+    box(steel,[w*.24,H*.056,D*.014],[x,H*.44,z-s*D*.008],[],0);
+   }
+   box(shadow,[w*.43,H*.015,d*.35],[x,H*.985,0],[],0);
+  }
+ }
+ function irrigationHead(){
+  const cx=-W*.10,y=H*.49,r=Math.min(D*.35,H*.42);
+  // A rounded horizontal header tank, resting on saddles with clamps and a
+  // handwheel at the service end. Supports connect the separate pipe runs.
+  const rings=[
+   [r*.37,-W*.372],[r*.67,-W*.352],[r*.924,-W*.314],[r,-W*.275],
+   [r,W*.247],[r*.945,W*.279],[r*.66,W*.323],[r*.32,W*.339]
+  ].map(([rad,x])=>new T.Vector2(rad,x));
+  const g=new T.LatheGeometry(rings,low?12:18);
+  a.add(g,body,matrix([cx,y,0],[0,0,-Math.PI/2]),!low);g.dispose();
+  cyl(steel,[cx-W*.373,y,0],r*.40,W*.013,[0,0,Math.PI/2],low?10:16);
+  cyl(steel,[cx+W*.339,y,0],r*.35,W*.013,[0,0,Math.PI/2],low?10:16);
+  for(const z of [-D*.36,D*.36])box(shadow,[W*.98,H*.082,D*.19],[0,H*.042,z],[],0);
+  for(const x of [-W*.31,W*.07]){
+   box(steel,[W*.10,H*.075,D*.92],[x,H*.11,0],[],0);
+   for(const s of [-1,1])rod(steel,[x,H*.14,s*D*.318],[x,y-r*.28,s*r*.84],D*.040);
+   tor(steel,[x,y,0],r,D*.025,[0,Math.PI/2,0],low?14:20);
+  }
+  box(shadow,[W*.19,H*.16,D*.63],[W*.357,H*.17,0],[],0);
+  rod(steel,[W*.205,y,0],[W*.398,y,0],D*.091);
+  rod(steel,[W*.398,y,0],[W*.398,H*.875,0],D*.047);
+  cyl(steel,[W*.398,H*.820,0],D*.081,H*.053,[],12);
+  tor(steel,[W*.398,H*.899,0],W*.084,D*.016,[Math.PI/2,0,0],low?12:18);
+  for(const dz of [-1,1])rod(steel,[W*.316,H*.899,dz*D*.07],[W*.479,H*.899,-dz*D*.07],D*.012);
+  for(const s of [-1,1]){
+   rod(shadow,[cx-W*.29,H*.17,s*D*.371],[W*.379,H*.17,s*D*.371],D*.044);
+   rod(steel,[W*.38,H*.17,s*D*.371],[W*.413,y,s*D*.20],D*.044);
+  }
+  cyl(steel,[cx-W*.09,y+r+H*.033,0],D*.088,H*.068,[],12);
+  cyl(shadow,[cx-W*.09,y+r+H*.08,0],D*.070,H*.035,[],12);
+ }
+ if(kind==='station-rescue-cases')stationCases();
+ else if(kind==='greenhouse-irrigation-head')irrigationHead();
+ else if(kind==='industrial-press')press();
  else if(kind==='casting-mould')mould();
  else if(kind==='security-barricade')barricade();
  else if(kind==='signal-monolith')monolith();

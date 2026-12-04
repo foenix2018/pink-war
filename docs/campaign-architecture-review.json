@@ -5,6 +5,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_CASERNE_SERRE_FINITIONS_2026-12-04.md",
+        "tests/m01-contextual-covers.test.mjs",
         "docs/pink-wars/M01_LIAISON_LABORATOIRE_2026-12-04.md",
         "docs/pink-wars/M01_AUVENT_TRIAGE_2026-12-04.md",
         "docs/pink-wars/M01_CONVOI_RANGEMENT_2026-12-04.md",
