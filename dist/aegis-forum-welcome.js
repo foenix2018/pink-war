@@ -1,4 +1,4 @@
-import {merge,limb,loft,ball} from './geo.js';
+import {merge,limb,loft,ball,bevelBox} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
 export const FORUM_WELCOME=Object.freeze({
@@ -44,7 +44,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
   workBox(dark,x,.115,0,w-.15,.23,.70);
   workBox(enamel,x,(h-.10)/2,0,w-.027,h-.106,.89);
   const a=desk.x+x,b=desk.z;
-  add(wood,loft([[-.05,w*.48,.474],[-.029,w*.50,.50],[.022,w*.50,.50],[.041,w*.48,.472]],8).rotateY(Math.PI/8),a,h-.041,b);
+  add(wood,bevelBox(w,.084,.994,.033,1),a,h-.042,b);
   workBox(steel,x,h-.074,.441,w-.025,.052,.091);
   for(const s of [-1,1]){
    workBox(dark,x+s*(w*.5-.073),h*.49,.422,.096,h-.21,.112);
@@ -55,7 +55,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
  for(const s of [-1,1])for(const q of [-1,1])workBox(steel,s*1.59,.04,q*.351,.134,.075,.119);
  // Staff-facing register on an articulated stand. Cabling is routed down
  // through the worktop behind the public face, not across the approach lane.
- const [rx,rz]=local(.48,-.10);
+ const [rx,rz]=local(.964,-.16);
  cyl(steel,rx,1.154,rz,.102,.049);
  beam(steel,[rx,1.172,rz],[rx,1.402,rz-.033],.027);
  box(dark,rx,1.45,rz-.028,.503,.296,.073);
