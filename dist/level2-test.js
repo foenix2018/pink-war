@@ -1,3 +1,4 @@
+import {buildStreetCots,STREET_COTS} from './m02-street-cots.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
@@ -395,10 +396,8 @@ function props(){
  }
  // First enclave: believable aid station, shutters, mattresses, radio, kit.
  archive(-3,55,'POSTE DE SOINS','soins');collisions.push({x:-3,z:55,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
- for(let i=0;i<3;i++){
-  solid(-5+i*1.3,.22,58,1.1,.44,2.0,materials.plaster,true);
-  solid(-5+i*1.3,.42,58,.8,.05,1.7,materials.warning,false);
- }
+ buildStreetCots(T,root,{M:materials,low:low()});
+ for(const cot of STREET_COTS)collisions.push({...cot});
  const aid=sign('SECOURS',-3,3.15,54.9,2.5,'#a4b7ac',-1);aid.rotation.y=0;
  for(const x of [-4.35,-1.65])beam([x,0,54.8],[x,3.65,54.8],.035,materials.iron);
  // Market checkout + HELIX terminal.
