@@ -1,3 +1,4 @@
+import {buildTriageFurniture} from './m01-triage-workshop-models.js';
 import {Assembly,loft,matrix,bevelBox} from './geo.js';
 import {createCircuitSwitch} from './circuit-switch.js';
 import {createMachineFinishes} from './machine-finishes.js';
@@ -6,7 +7,7 @@ import {LEVEL1_MAP} from './level1-layout.js';
 
 // Detailed props on the Blender-built courtyard: original medical equipment,
 // physical access labels and two electrical isolators. No new dynamic light.
-export function createCourtyardArt(T,parent,maps,{quality='auto',labels=true}={}){
+export function createCourtyardArt(T,parent,maps,{quality='auto',labels=true,replacedFurniture=new Set()}={}){
  const root=new T.Group();root.name='M01 / cour et aile technique';parent.add(root);
  const assembly=new Assembly(),owned=[],textures=[],lamps=[],colliders=[],switches=[],infoPanels=[];
  const finishes=createMachineFinishes(T,{performance:quality==='low'});
@@ -56,10 +57,11 @@ export function createCourtyardArt(T,parent,maps,{quality='auto',labels=true}={}
   for(const [dx,y]of [[-.35,.3],[.35,.94],[-.35,1.61]]){box(ceramic,[.5,.26,.43],[x+dx,y,z],[0,dx*.15,0],.025);box(red,[.18,.008,.05],[x+dx,y+.135,z]);box(red,[.05,.008,.18],[x+dx,y+.135,z]);}
   colliders.push({x,z,y:0,hx:.78,hz:.31,height:1.83,surface:'metal',campaign:true,courtyardPart:'medical-rack'});
  }
+ buildTriageFurniture(T,assembly,maps,replacedFurniture);
  assembly.mount(root);assembly.setLevel(1);
  root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low'&&!o.material.isMeshBasicMaterial;o.receiveShadow=true;}});
  let last=null;
  function update(game){const isolated=!!game.circuitIsolated;last=isolated;for(const control of switches)control.setState(isolated);}
- const stats=()=>{let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{revision:'3.63.5',approaches:2,isolators:2,medicalCots:3,colliders:colliders.length,triangles,draws,circuitIsolated:!!last};};
+ const stats=()=>{let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{revision:'3.63.5',approaches:2,isolators:2,medicalCots:3,furnitureModels:[...replacedFurniture].filter(id=>id.startsWith('triage-')).length,colliders:colliders.length,triangles,draws,circuitIsolated:!!last};};
  return {root,colliders,update,stats,dispose(){for(const control of switches)control.dispose();finishes.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

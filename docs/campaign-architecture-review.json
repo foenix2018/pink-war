@@ -5,6 +5,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_TRIAGE_ATELIER_2026-12-04.md",
+        "tests/m01-triage-workshop-models.test.mjs",
         "docs/pink-wars/M01_BACS_SERRE_2026-12-04.md",
         "tests/m01-greenhouse-planters.test.mjs",
         "docs/pink-wars/M01_BASSIN_SERRE_2026-12-04.md",

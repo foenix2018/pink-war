@@ -21,6 +21,7 @@ import {installPhotographicSurfaces} from './photographic-surfaces.js';
 import {createM01StreetFixtures} from './m01-street-fixtures.js';
 import {createM01Dressing} from './m01-dressing.js';
 import {createCampaignCeilings} from './m01-ceilings.js';
+import {removeLegacyFurniture} from './m01-triage-workshop-models.js';
 import {createWorkshopArt} from './m01-workshop.js';
 import {createCourtyardArt} from './m01-courtyard.js';
 import {createArchiveTerminalFactory} from './archive-terminals.js';
@@ -82,9 +83,11 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  const ready=Promise.all([...pending,computers.ready,...(photos?[photos.done]:[])]);
  const pbr=photos?{start(){},stats:()=>({...photos.stats,source:'Local Poly Haven / CC0'}),dispose:()=>photos.dispose()}:createPolyHavenLayer(T,maps,{quality});
  const dressing=photographic?createM01Dressing(T,root,maps,{performance:quality==='low'}):null;
+ const replacedFurniture=new Set();
  for(const [name,bytes,indexBytes] of vesperMeshBlocks()){
   const decoded=inflateSync(bytes);const data=new T.InterleavedBuffer(new Float32Array(decoded.buffer,decoded.byteOffset,decoded.byteLength/4),8),g=ownG(new T.BufferGeometry());
   g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));g.setAttribute('normal',new T.InterleavedBufferAttribute(data,3,3));g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,6));if(indexBytes){const dataIndex=inflateSync(indexBytes);g.setIndex(new T.BufferAttribute(new Uint32Array(dataIndex.buffer,dataIndex.byteOffset,dataIndex.byteLength/4),1));}g.computeBoundingSphere();
+  for(const id of removeLegacyFurniture(g,name))replacedFurniture.add(id);
   cutFenceOpenings(g);
   const mesh=new T.Mesh(g,maps[name]);mesh.name='Blender / '+name;mesh.castShadow=quality!=='low'&&name!=='amber';mesh.receiveShadow=true;root.add(mesh);
  }
@@ -192,10 +195,10 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  const systems=createVesperSystems(T,root,maps,{quality,terminalMaterials:computers.materials});obstacles.push(...systems.colliders);
  const story=createLevel1Story(T,root,maps,{quality});obstacles.push(...story.colliders);
  const rlh=createRlhEnvironment(T,root,maps,{performance:quality==='low',equipment:computers.materials});obstacles.push(...rlh.colliders);
- const courtyard=createCourtyardArt(T,root,maps,{quality});obstacles.push(...courtyard.colliders);
+ const courtyard=createCourtyardArt(T,root,maps,{quality,replacedFurniture});obstacles.push(...courtyard.colliders);
  const ceilings=createCampaignCeilings(T,root,maps,{quality});
  const street=createM01StreetFixtures(T,root,maps,{low:quality==='low'});
- const workshop=createWorkshopArt(T,root,maps,{quality,equipment:computers.materials});
+ const workshop=createWorkshopArt(T,root,maps,{quality,equipment:computers.materials,replacedFurniture});
  for(const beat of LEVEL1_STORY.beats){
   const {x,y,z,w,h,yaw}=storyMount(beat.id);
   const title=({secours:'SECOURS 07',evacuation:'ÉVACUATION SUSPENDUE',resistance:'RESTER HORS LIGNE',occupation:'CONTRÔLE ORDRE'})[beat.id];
