@@ -255,8 +255,6 @@
       "chapter": 13,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
-        "tests/m13-annex-shelters.test.mjs",
-        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M13_VIES_LINTEAUX_ET_PLAFONDS_2026-12-03.md",
         "tests/m13-mounted-signs.test.mjs",
         "docs/pink-wars/M13_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -268,6 +266,8 @@
       "chapter": 14,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m14-sector-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M14_TOUR_LINTEAUX_ET_HELIPORT_2026-12-03.md",
         "tests/m14-sector-plates.test.mjs",
         "docs/pink-wars/M14_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",

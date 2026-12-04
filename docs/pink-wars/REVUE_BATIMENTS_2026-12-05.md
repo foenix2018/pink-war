@@ -272,17 +272,17 @@ logiciel : mêmes obstacles, 1 008 à 1 980 triangles en moins à l’écran,
 Suite : les abris des quatre annexes techniques du N13 (les volumes
 principaux et le quartier civil sont conservés).
 
-## Les vies sous contrôle : huit abris dans les annexes techniques
+## Tour de convergence : cinq bâtiments de secteur
 
-Les mêmes dalles plates sont remplacées par quatre familles de couvertures
-pliées, aux profils opposés par paire : surveillance, transfert, quarantaine
-et régulation. Les toits demeurent sur leurs poteaux, au-dessus des armoires
-techniques ; les anciens éclairages ont des suspentes. Les rampes, les panneaux
-et les abords ne sont pas modifiés, ni le quartier civil ou les bâtiments
-principaux. Avant : `7adfa605a690f52d0c088bd8383291ec37b13772`.
+L’administration, le laboratoire, les archives, le contrôle du réseau et la
+baie de transfert ont des volumes de toit propres à leur usage : acier plié,
+coque céramique, gradins, crêtes décalées et pan bas. Ils prennent appui sur
+les dalles existantes sans les remplacer. Accès, plafonds, cage d’ascenseur,
+passerelles et noyau inchangés. Avant : `d05c2f4e50ce8d0f33399382fe9ad39180b4f440`.
 
-Quarante tests réussis, notamment les 22 objectifs et les 91 points du parcours.
-Quatre comparatifs dans le jeu sur profil bas (WebGL logiciel) : mêmes obstacles,
-408 à 500 triangles ajoutés à l’écran, au maximum deux appels de rendu en plus.
-Le lot est aussi vérifié en WebGPU logiciel isolé. Suite : bâtiments de secteur
-autour de la Tour de convergence (N14), sans retoucher le noyau ni l’ascenseur.
+Trente-deux tests réussis, notamment les accès de l’ascenseur et les 61 points
+de progression à pied. Quatre cadrages dans le jeu sur profil bas (WebGL
+logiciel) : mêmes obstacles, +164 à +224 triangles et +2 à +5 appels de
+rendu. Les cinq toits s’affichent en WebGPU logiciel isolé. Suite : formes
+extérieures des galeries qui relient le laboratoire et ses annexes au N15,
+sans changer la scène de Gabrielle et Carla.
