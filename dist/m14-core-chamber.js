@@ -34,7 +34,7 @@ export function renderCoreChamber(T,{root,mats,box,beam,light=()=>{},compact=fal
  for(const a of [.28,1.08,2.24,2.85,4.0,5.13]){const [x,y,z]=point(a,5.88,17.4,14.18);light(x,y,z,0xffb676,74,14);}
  ribbon('shell',6.9,18.3,15.25,21.28,18.21);
  ribbon('shell',12.15,17.00,14.18,20.90,17.96);
- const crown=renderM14CoreCrown({point,quad,segments:compact?48:72});
+ const crown=renderM14CoreCrown({point,quad,segments:compact?36:72});
  for(const [h,rx,rz,m] of [[6.67,18.25,15.20,'warm'],[11.93,16.98,14.12,'pink'],[17.36,6.8,5.68,'pink']])ribbon(m,h,rx-.056,rz-.056,rx+.055,rz+.055);
  // The underside carries narrow, visible radial couplers between the roof edge and the oculus.
  for(let i=0;i<16;i++){

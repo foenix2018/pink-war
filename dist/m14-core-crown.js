@@ -23,7 +23,7 @@ export function renderM14CoreCrown({point,quad,segments}){
    quad(j===1||j===3?'bronze':'shell',p,q,s,r);
   }
   const r=CORE_CROWN_BANDS[0],R=CORE_CROWN_BANDS.at(-1),p=(f,d,y)=>point(f,y,d.rx,d.rz);
-  quad('dark',p(b,r,17.6),p(b,r,17.41),p(a,r,17.41),p(a,r,17.6));
+  quad('bronze',p(b,r,17.6),p(b,r,17.41),p(a,r,17.41),p(a,r,17.6));
   quad('shell',p(a,R,17.6),p(a,R,17.41),p(b,R,17.41),p(b,R,17.6));
   quad('shell',p(a,r,17.41),p(a,R,17.41),p(b,R,17.41),p(b,r,17.41)); // interior soffit
  }

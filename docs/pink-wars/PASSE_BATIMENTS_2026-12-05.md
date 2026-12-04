@@ -152,7 +152,29 @@ sur la seule base des tests géométriques.
   des capsules, les visages et la révélation ne sont pas modifiés.
 - Captures dans le jeu à cadrages fixes, depuis le sol et la coursive.
 
+## N16 · Ce qui reste de nous
+
+- La Salle des mémoires est couverte par une voûte sur ses murs
+  existants, avec douze panneaux vitrés. Le rocher couvre encore
+  l’arrière et a été dégagé devant le vitrage.
+- Les jambages et linteaux ferment les trous au-dessus des entrées
+  sans réduire les passages. Sept profils de collision suivent les pans ;
+  les archives et écrans narratifs restent à leur place.
+
+## N17 · Le soulèvement des hommes
+
+- Un toit courbe sur l’abri des civils, une silhouette inclinée au
+  relais des insurgés et des pans en dents de scie à la gare de fret.
+- Les dalles intérieures et accès restent inchangés. Les tests de
+  l’assemblée et des deux postes publics passent toujours.
+
+## Ajustement N14
+
+- Profil compact de Convergence ramené à 36 secteurs, avec les mêmes
+  six lobes : 2 412 triangles pour la chambre et cinq lots de matériaux.
+  Les deux traversées et le plafond répondent aux tests géométriques.
+
 ## Suite
 
-N16 : véritable couverture pour la Salle des mémoires.
+N18 : différencier les sept bâtiments du complexe HELIX.
 Poursuivre la campagne puis revenir aux secteurs restés sans refonte.
