@@ -1,7 +1,7 @@
 import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
-import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from './m11-floor-spec.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js?v=clearance-1';
+import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface,URBAN_STREETS,urbanFloorPanels} from './m11-floor-spec.js';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js?v=vesper-sols-gris-v1';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;
@@ -10,14 +10,30 @@ export function buildM11Roads(k){
   for(let i=0;i<pieces;i++){
    const w=f.w/pieces,x=f.x1+w*(i+.5),y=f.height,z=f.z;
    sector(f.id+' / dalle '+i);
-   box([x,y-.69,z],[w,1.38,f.d],FLOOR_BY_AREA[f.id]);
+   const road=URBAN_STREETS[f.id];
+   if(road){
+    const deckBottom=y-1.38;
+    box([x,(deckBottom+y-.024)/2,z],[w,1.356,f.d],'yardConcrete');
+    const lip=(a,b)=>quad([a[0],y-.026,a[1]],[b[0],y-.026,b[1]],[b[0],y,b[1]],[a[0],y,a[1]],'concrete');
+    lip([f.x1,f.z2],[f.x2,f.z2]);lip([f.x2,f.z2],[f.x2,f.z1]);
+    lip([f.x2,f.z1],[f.x1,f.z1]);lip([f.x1,f.z1],[f.x1,f.z2]);
+    for(const panel of urbanFloorPanels(f)){
+     const {x1,x2,material}=panel;
+     quad([x1,y,f.z2],[x2,y,f.z2],[x2,y,f.z1],[x1,y,f.z1],material);
+     // Restrained transverse contraction joints keep the paved strips legible.
+     if(material==='sidewalk')for(let zz=f.z1+2.6;zz<f.z2-.4;zz+=2.6)
+      box([(x1+x2)/2,y+.002,zz],[x2-x1-.012,.004,.013],'curbJoint');
+    }
+    const cx=(road[0]+road[1])/2;
+    for(let zz=f.z1+2.3;zz<f.z2-.6;zz+=4.5)box([cx,y+.006,zz],[.11,.006,1.54],'line');
+   }else box([x,y-.69,z],[w,1.38,f.d],FLOOR_BY_AREA[f.id]);
    // Expansion strips under the pavement edge, where the slab bears on the piers.
    for(const side of [-1,1])box([x,y-.43,z+side*f.d*.5],[w-.055,.24,.09],'concrete');
    // Sealed expansion joints follow concrete pouring bays, not the texture repeat.
-   if(f.id!=='civils')for(let xx=x-w*.5+4.4;xx<x+w*.5-.3;xx+=f.id==='barrage'?6.4:5.4)
+   if(!road)for(let xx=x-w*.5+4.4;xx<x+w*.5-.3;xx+=f.id==='barrage'?6.4:5.4)
     box([xx,y+.002,z],[.026,.004,f.d-.36],'rubber');
    const lane=f.id==='barrage'?-43:z;
-   for(let xx=x-w*.5+2;xx<x+w*.5-1;xx+=4.6)
+   if(!road)for(let xx=x-w*.5+2;xx<x+w*.5-1;xx+=4.6)
     box([xx,y+.011,lane+(f.id==='barrage'?2.4:-.055)],[1.63,.012,.10],'line');
    if(f.id==='barrage')for(const zz of [-54,-35.7]){
     for(let xx=x-w*.5+2;xx<x+w*.5-2;xx+=4.6)

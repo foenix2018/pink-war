@@ -50,7 +50,8 @@ export function createM11Materials(T,scene,{low=false}={}){
  solid('redleaf',0x79553d,.94,0);
  solid('olive',0x454d35,.92,0);
  for(const name of ['leaf','redleaf'])materials[name].side=T.DoubleSide;
- solid('line',0xb5a084,.92,.02);
+ solid('line',0xbcc1c5,.92,.02);
+ solid('curbJoint',0x535f69,.95,.005);
  for(const [name,color] of [['red',0xe66e53],['warm',0xffd6a0],['blue',0x72bfc9],['green',0x78d6a1],['pink',0xf652a1]])
   materials[name]=new T.MeshBasicMaterial({name:'M11 · '+name,color,toneMapped:false});
  // Base colour, relief and roughness share one metric UV mapping on each surface.

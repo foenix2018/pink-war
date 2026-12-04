@@ -45,8 +45,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m11-layout.js?v=clearance-1';
-import {createM11Art} from './m11-art.js?v=ombres-douces-v1';
+import * as L from './m11-layout.js?v=vesper-sols-gris-v1';
+import {createM11Art} from './m11-art.js?v=vesper-sols-gris-v1';
 import {createM11Mission} from './m11-mission.js?v=clearance-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js';
 
