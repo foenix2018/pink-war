@@ -52,6 +52,8 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M04_JANUS_SECURITE_2026-12-04.md",
+        "tests/m04-janus-security.test.mjs",
         "docs/pink-wars/M04_JANUS_LIRE_LES_SEUILS_2026-12-03.md",
         "tests/m04-sign-plates.test.mjs",
         "docs/pink-wars/M04_JANUS_VERRIERES_2026-12-03.md",

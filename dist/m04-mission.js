@@ -4,7 +4,7 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m04-layout.js';
+import * as L from './m04-layout.js?v=janus-securite-v1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2;
 // Share of the damage the guardian takes with 0, 1, 2 and 3 stabilisers neutralised.
