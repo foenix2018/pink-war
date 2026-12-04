@@ -1,3 +1,4 @@
+import {dawnBuildingPlan,morningTowerGeometry} from './m20-dawn-buildings.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {Assembly,matrix} from './geo.js';
 import {solveChain} from './hero-posing.js';
@@ -49,16 +50,26 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   const h=7+rand(i+730)*38+Math.max(0,iz-2)*1.4,w=7+rand(i+9)*9,d=8+rand(i+13)*7,top=-36.8+h;
   if(ix===7&&iz<2)continue;
   const wall=tier[i%tier.length],baseY=-36.8+h*.5;
-  box(wall,x,baseY,z,w,h,d);
-  if(i%3!==0){box(tier[(i+2)%tier.length],x+w*.1,top+2.15,z-d*.08,w*.62,4.2,d*.58);box(concrete,x,top+.15,z,w+.45,.33,d+.45);}
-  if(i%4===0){box(steel,x+w*.31,top+3,z-d*.27,.17,6.0,.17);box(steel,x+w*.31,top+4.2,z-d*.27,1.9,.12,.20);}
+  const authored=iz<3&&ix>1&&ix<13&&h>8,form=authored?dawnBuildingPlan(i,x,z,w,d,top):null;
+  if(form){
+   const g=morningTowerGeometry(T,form);a.add(g,wall,undefined,false);g.dispose();
+  }else box(wall,x,baseY,z,w,h,d);
+  const ledge=form?form.at(top):{x,z,w,d};
+  if(i%3!==0){
+   box(tier[(i+2)%tier.length],ledge.x+ledge.w*.1,top+2.15,ledge.z-ledge.d*.08,ledge.w*.62,4.2,ledge.d*.58);
+   box(concrete,ledge.x,top+.15,ledge.z,ledge.w+.45,.33,ledge.d+.45);
+  }
+  if(i%4===0){box(steel,ledge.x+ledge.w*.31,top+3,ledge.z-ledge.d*.27,.17,6.0,.17);box(steel,ledge.x+ledge.w*.31,top+4.2,ledge.z-ledge.d*.27,1.9,.12,.20);}
   if(iz<6)for(let k=0;k<Math.min(compact?6:9,Math.floor(h/3.3));k++){
-   const y=top-1.6-k*3.35;
-   box(glaz,x,y,z+d*.5+.03,w*.86,.74,.056);
+   const y=top-1.6-k*3.35,p=form?form.at(y):{x,z,w,d};
+   const frontAt=h=>{const f=form?form.at(h):p;return f.z+f.d*.5;};
+   const f=frontAt(y),angle=Math.atan2(frontAt(y+.37)-frontAt(y-.37),.74);
+   const band=(m,xx,yy,off,ww,hh,depth)=>a.add(unit,m,matrix([xx,yy,frontAt(yy)+off],[angle,0,0],[ww,hh,depth]),false);
+   band(glaz,p.x,y,.022,p.w*.85,.74,.056);
    for(let c=0;c<5;c++)if(rand(2+i*70+k*5+c)>.46){
-    box(palette[(i+k+c)%3],x+(c-2)*w*.159,y+.025,z+d*.5+.066,w*.104,.32,.022);
+    band(palette[(i+k+c)%3],p.x+(c-2)*p.w*.159,y+.025,.058,p.w*.104,.32,.022);
    }
-   if(k%2===0){box(wall,x-w*.49,y-.44,z+d*.5,w*.10,.27,.25);box(wall,x+w*.49,y-.44,z+d*.5,w*.10,.27,.25);}
+   if(k%2===0){box(wall,p.x-p.w*.49,y-.44,f,p.w*.10,.27,.25);box(wall,p.x+p.w*.49,y-.44,f,p.w*.10,.27,.25);}
   }
  }
  // Interrupted rooflines and works on two adjacent blocks give the skyline a human scale.

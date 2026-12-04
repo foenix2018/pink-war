@@ -174,7 +174,28 @@ sur la seule base des tests géométriques.
   six lobes : 2 412 triangles pour la chambre et cinq lots de matériaux.
   Les deux traversées et le plafond répondent aux tests géométriques.
 
-## Suite
+## N18 · Complexe HELIX
 
-N18 : différencier les sept bâtiments du complexe HELIX.
-Poursuivre la campagne puis revenir aux secteurs restés sans refonte.
+Sept bâtiments avec des toitures en retrait de hauteurs distinctes
+et vingt-quatre travées vitrées. Les équipements existants restent en place.
+
+## N19 · Citadelle d’ORDRE
+
+Huit volumes de toiture, des ailes à pans inclinés au-dessus des fondations
+et une caméra de visite rehaussée. Le passage existant conserve son tracé.
+
+## N20 · La Dernière Veille
+
+Quatre enveloppes distinctes pour le relais et les galeries. Les volumes
+du premier matin se détachent à l’horizon sans masquer les personnages.
+Le sacrifice, le silence et la scène post-générique sont inchangés.
+
+## Vérification et suite
+
+83 tests ciblés réussis. Comparatifs réalisés dans le jeu, à cadrage
+constant. Quatre nouveaux modules ont aussi été testés sur le moteur
+WebGPU logiciel ; les performances sur appareils physiques restent à mesurer.
+
+Cette première passe couvre les vingt chapitres, pas encore tous les édifices.
+La revue des secteurs secondaires reprend à Vesper : façades, ouvertures
+et volumes de quartier, puis inventaire des bâtiments restés génériques.

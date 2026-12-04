@@ -1,3 +1,4 @@
+import {citadelWingProfile} from './m19-ordre-envelopes.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createOrdreReflections} from './ordre-atmosphere.js';
 
@@ -68,7 +69,7 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
  for(const s of [-1,1]){
   for(let i=0;i<6;i++){
    const off=14.5+i*10.4,x=X+s*off,z=Z-2.55-i*.45,h=20.0+i%3*3-(i>3?5:0);
-   profile('obsidian',x,Y+3.0,z,[[-4.8,0],[4.8,0],[4.43,h*.64],[3.58,h*.84],[2.65,h],[-3.70,h],[-4.66,h*.56]],6.5,.18);
+   profile('obsidian',x,Y+3.0,z,citadelWingProfile(i,h,s),6.5,.18);
    profile('steel',x+s*2.15,Y+2.55,z+3.70,[[-1.60,0],[1.55,0],[.98,h*.60],[.37,h*.94],[-.50,h],[-1.13,h*.45]],1.35,.20);
    profile('ceramic',x-s*2.82,Y+3.00,z+3.54,[[-.55,0],[.72,0],[.35,h*.55],[.17,h*.77],[-.30,h*.69]],.66,.08);
    box('black',x,Y+3+h*.42,z+3.28,1.24,h*.77,.26);
