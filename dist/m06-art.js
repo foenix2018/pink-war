@@ -1,3 +1,4 @@
+import {createM06N08Archive} from './m06-n08-archive.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
 import {createM06Assembly,assemblyMotion} from './m06-assembly.js';
@@ -413,7 +414,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'moulds': {for(let k=0;k<3;k++){const p=createFunctionalProp(T,'casting-mould',{w:w*.27,d:d*.94,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x+(k-1)*w/3,0,o.z);add(p);}break;}
       case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
-      case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
+      case 'cabinet': case 'terminal': { if(o.archive==='n08')break;const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'conveyor': {
         box(M.dark, x1+.26, x2-.26, .31, h - .1, z1, z2);
         box(M.black, x1 + .14, x2 - .14, h - .14, h, z1, z2, { skip: ['bottom'] });
@@ -492,7 +493,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
+      const station=it.id==='noyau'?createM06N08Archive(T,root,M,{low,makeLabel:(lines,width,height,{accent})=>{
+        const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({
+          map:canvasTexture(T,384,112,(c,w,h)=>{
+            c.fillStyle='#182328';c.fillRect(0,0,w,h);c.fillStyle=accent;c.font='700 41px sans-serif';c.fillText(lines[0],14,54,352);
+            c.fillStyle='#bed2d2';c.font='600 23px monospace';c.fillText(lines[1],14,93,352);
+          }),toneMapped:false}));
+        return mesh;
+      }}):!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
