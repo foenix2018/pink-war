@@ -406,3 +406,17 @@ appels affichés. Les deux toitures sont vérifiées en WebGPU logiciel
 isolé. Suite : façades hautes des deux îlots jouables de la rue
 entre le triage et le viaduc, sans masquer les vitrages ni modifier
 les réparations de façade déjà présentes près du sol.
+
+## Troisième passe · Vesper : façades hautes des îlots jouables
+
+Vingt-huit pièces sur supports existants : bandeaux pliés en brique
+à l’atelier ouest et bandeaux de béton à l’îlot est. Les vitrages, les
+travées ouvertes, les rues et les finitions basses gardent leur
+géométrie. Avant : `5643e92700304311063984c0ba7ed906d170dd3f`.
+
+Vingt et un tests ciblés réussis. Deux prises dans le vrai jeu au
+même cadrage, profil Performance WebGL logiciel : mêmes obstacles,
++724 à +750 triangles affichés et +1 à +4 appels. Le lot rassemble
+724 triangles en quatre maillages et s’affiche en WebGPU logiciel
+isolé. Suite : couverture et façades visibles du quai de chargement
+des Bas-Niveaux au N02, en préservant le convoi.

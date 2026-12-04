@@ -28,8 +28,8 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 | N | Points de contrôle non couverts par la livraison de la deuxième passe |
 |---|---|
-| 01 | Façades de la Caserne et pignons des îlots jouables du quartier principal. Priorité aux façades hautes de l’atelier ouest et de l’îlot est. |
-| 02 | Dernières façades et sous-faces du quai à distinguer du marché couvert ; garder les dortoirs et leurs accès. |
+| 01 | Façades basses de la Caserne et autres pignons jouables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
+| 02 | Priorité suivante : couverture et façades visibles du quai de chargement, distinctes du marché couvert et sans gêner le convoi. |
 | 03 | Volumes arrière de la clinique et du dépôt ; vérifier ce qui est visible depuis le trajet du convoi. |
 | 04 | Cour et bâtiments périphériques distincts de l’atelier serveur et du relais déjà revus. |
 | 05 | Bâtiments de sortie et émergences de la Ligne 9 ; préserver les zones inondables, vidanges et pompes. |

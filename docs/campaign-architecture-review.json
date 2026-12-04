@@ -5,6 +5,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m01-original-block-survey.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "tests/m01-archive-wing-plan.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "tests/m01-caserne-roofline.test.mjs",
