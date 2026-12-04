@@ -53,7 +53,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=casier-veille-20261204';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=bassin-serre-20261204';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
