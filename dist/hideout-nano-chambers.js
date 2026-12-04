@@ -16,11 +16,12 @@ export function outfitReturnStation(layout,hero){
  return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+1.85,y:0,room,radius:1.15};
 }
 
-export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=()=>{},installSoldier=null}){
- const root=new T.Group();root.name='Planque / nano-forges GHJU et LYLU';scene.add(root);scene.traverse(o=>{if(o.isLight){o.layers.enable(28);o.layers.enable(29);}});
- const previewLights=new T.Group();previewLights.name='Éclairage de sélection des tenues';scene.add(previewLights);
+export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig=false,onStatus=()=>{},installSoldier=null}){
+ const root=new T.Group();root.name='Planque / nano-forges GHJU et LYLU';scene.add(root);if(!singleRig)scene.traverse(o=>{if(o.isLight){o.layers.enable(28);o.layers.enable(29);}});
+ const previewLights=new T.Group();previewLights.name='Éclairage de sélection des tenues';if(!singleRig)scene.add(previewLights);
  const fill=new T.HemisphereLight(0xe1ecff,0x334458,1.8),key=new T.DirectionalLight(0xffffff,3),rim=new T.DirectionalLight(0x9acbff,1.5);key.position.set(-3,5,5);rim.position.set(3,3,-4);for(const light of[fill,key,rim]){light.layers.set(28);light.layers.enable(29);previewLights.add(light);}
  const cells=new Map(),temp=new T.Object3D();
+ let worn=null;
  const particleShape=new T.IcosahedronGeometry(1,0);
  const mat=(hex,metalness=.45,roughness=.3)=>new T.MeshStandardMaterial({color:hex,metalness,roughness});
  const black=mat(0x101a27,.76,.29),metal=mat(0x5a7085,.82,.25);
@@ -169,6 +170,47 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
   cell.records.sort((a,b)=>a.order-b.order);
  }
 
+ function releaseGloves(c){
+  for(const glove of c.gloves||[]){glove.removeFromParent();glove.userData.dispose();}
+  c.gloves=null;c.pose=null;
+ }
+ function dropRig(c){
+  releaseGloves(c);c.rig?.dispose();c.rig=null;c.records=[];c.cape=[];c.finishes.clear();c.phase='idle';c.age=0;c.targetDoor=0;
+ }
+ function inspect(c){
+  const rig=c.rig;
+  if(c.adapters&&rig.model.actor&&rig.kit){
+   const {createGlove,poseUnarmedForInspection}=c.adapters;
+   c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];
+   rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);
+  }
+  rig.model.root.position.set(c.base.position.x,0,c.base.position.z);
+  rig.model.root.rotation.y=Math.PI;
+  if(!singleRig)rig.model.root.traverse(o=>o.layers.enable(c.id==='ghju'?28:29));
+ }
+ function takeRig(hero){
+  const c=cells.get(hero);if(!singleRig||worn||c?.phase!=='open'||!c.rig)return null;
+  const rig=c.rig;restoreArmorParts(c);releaseGloves(c);
+  c.rig=null;c.records=[];c.cape=[];c.finishes.clear();
+  c.phase='retrieving';c.targetDoor=1;
+  rig.model.root.visible=false;scene.add(rig.model.root);
+  worn={hero,rig};onStatus();return rig;
+ }
+ function returnRig(hero,rig){
+  const c=cells.get(hero);if(!singleRig||!c||worn?.rig!==rig||worn.hero!==hero||c.phase==='retrieving')return false;
+  const model=rig.model,body=model.root;
+  const position=body.position.clone(),quaternion=body.quaternion.clone(),visible=body.visible;
+  c.rig=rig;root.add(body);body.visible=false;
+  try{
+   inspect(c);c.pose?.();alignModelOnDeck(c);collectArmor(c);
+  }catch(error){
+   restoreArmorParts(c);releaseGloves(c);c.rig=null;c.records=[];c.cape=[];
+   scene.add(body);body.position.copy(position);body.quaternion.copy(quaternion);body.visible=visible;
+   console.warn('Planque / retour du modèle',error);return false;
+  }
+  worn=null;c.phase='storing';c.targetDoor=1;c.age=0;onStatus();return true;
+ }
+
  async function ensure(hero){
   const c=cells.get(hero);if(!c)return null;if(c.loading)return c.loading;if(c.rig)return c;
   if(!c.loading){
@@ -188,13 +230,12 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
     // Await the actual Blender cloak, tactical belt and slung rifle: they must
     // not flash into the room partway through the formation animation.
     await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready,rig.model.shadowUnit?.helmet?.ready]);
-    if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./hero-posing.js');c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);}
+    if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./hero-posing.js');c.adapters={createGlove,poseUnarmedForInspection};}
+    inspect(c);
     rig.model.animate(0,false,0,0,0,0,{ground:()=>0,airborne:false,crouched:false});
-    rig.model.root.traverse(o=>o.layers.enable(hero==='ghju'?28:29));
     return c;
    })().catch(error=>{
-    for(const glove of c.gloves||[])glove.userData.dispose();
-    c.rig?.dispose();c.rig=null;c.gloves=null;c.pose=null;
+    dropRig(c);
     throw error;
    }).finally(()=>{c.loading=null;});
   }
@@ -203,6 +244,10 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
 
  async function prepare(hero,tier){
   const c=cells.get(hero);if(!c)return false;
+  if(singleRig){
+   if(worn||[...cells.values()].some(p=>['loading','injecting','retrieving','storing'].includes(p.phase)))return false;
+   for(const other of cells.values())if(other!==c&&other.rig)dropRig(other);
+  }
   tier=Math.max(1,Math.min(NANO_ARMOR_TIERS.length,Math.floor(Number(tier)||1)));const request=(c.request||0)+1;c.request=request;
   c.tier=tier;c.age=0;c.phase='loading';c.targetDoor=0;
   onStatus();
@@ -376,7 +421,8 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
    if(c.phase==='retrieving'&&c.door>=.96){
     // The successful transfer removes the physical suit from the chamber.
     // Its equipment level is already saved on the player's canonical rig.
-    c.rig.model.root.visible=false;c.phase='equipped';c.age=0;onStatus();
+    if(c.rig)c.rig.model.root.visible=false;
+    c.phase='equipped';c.age=0;onStatus();
    }
    if(c.phase==='storing'&&c.door>=.85){
     if(c.age===0)showStoredArmor(c);
@@ -411,9 +457,9 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
  }
 
  function framePreview(hero,camera,angle=0){const c=cells.get(hero);if(!c?.rig)return false;camera.layers.set(hero==='ghju'?28:29);camera.position.set(c.base.position.x+Math.sin(angle)*3.8,1.42,c.base.position.z+Math.cos(angle)*3.8);camera.lookAt(c.base.position.x,1.25,c.base.position.z);camera.updateMatrixWorld();return true;}
- return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,
+ return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,takeRig,returnRig,
   snapshot:()=>Object.fromEntries([...cells.keys()].map(id=>[id,phase(id,{details:true})])),
-  dispose(){root.removeFromParent();previewLights.removeFromParent();for(const c of cells.values()){for(const g of c.gloves||[])g.userData.dispose();c.rig?.dispose();}
+  dispose(){root.removeFromParent();previewLights.removeFromParent();for(const c of cells.values())dropRig(c);worn?.rig.dispose();worn=null;
    for(const geometry of [particleShape,ringGeo,tubeShape,doorShape])geometry.dispose();
    for(const material of [black,metal,glass,tankGlass])material.dispose();
    for(const c of cells.values()){

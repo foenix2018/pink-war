@@ -124,3 +124,41 @@ test('native suit stays fixed above the deck and leaves the capsule after equipm
  assert.equal(charges,1);
  forge.dispose();
 });
+
+test('portable refuge keeps exactly one outfit rig through loading, equip, return and re-equip', async()=>{
+ const scene=new T.Scene();
+ let installed=0,live=0,peak=0;
+ const installSoldier=async(T,into)=>{
+  installed++;live++;peak=Math.max(peak,live);
+  await Promise.resolve();
+  const root=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.8,2,.4),new T.MeshStandardMaterial());
+  root.add(body);into.add(root);
+  return {model:{root,feet:[],animate(){},setLevel(level){this.level=level;}},dispose(){root.removeFromParent();body.geometry.dispose();body.material.dispose();live--;}};
+ };
+ const forge=createHideoutNanoChambers(T,{scene,singleRig:true,low:true,locations:[
+  {hero:'ghju',x:-8.9,z:4.45},{hero:'lylu',x:-6.4,z:4.45}
+ ],installSoldier});
+ const p=forge.preview('lylu',2);
+ assert.equal(await forge.preview('ghju',1),false,'cannot start a second concurrent load');
+ assert.equal(await p,true);
+ assert.equal(await forge.preview('ghju',6),true);
+ assert.equal(forge.phase('lylu').loaded,false);
+ assert.equal(forge.recover('ghju',{allowPreview:true}),true);
+ const rig=forge.takeRig('ghju');
+ assert.ok(rig);assert.equal(rig.model.root.parent,scene);assert.equal(rig.model.level,6);
+ assert.equal(forge.phase('ghju').loaded,false);
+ assert.equal(await forge.preview('lylu',2),false,'the worn rig owns the only slot');
+ assert.equal(forge.returnRig('ghju',rig),false,'wait for transfer');
+ forge.update(.5,1);
+ assert.equal(forge.phase('ghju').phase,'equipped');
+ assert.equal(forge.returnRig('ghju',rig),true);
+ assert.equal(rig.model.root.parent,forge.root);
+ forge.update(.5,2);
+ assert.equal(forge.phase('ghju').phase,'ready');
+ assert.equal(forge.recover('ghju'),true);
+ assert.strictEqual(forge.takeRig('ghju'),rig);
+ assert.equal(peak,1);assert.equal(installed,2,'only LYLU and GHJU, no equip/return reloads');
+ assert.equal(scene.getObjectByName('Éclairage de sélection des tenues'),undefined);
+ forge.dispose();
+ assert.equal(live,0);
+});
