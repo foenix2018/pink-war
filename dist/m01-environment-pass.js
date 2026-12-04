@@ -1,3 +1,4 @@
+import {m01StreetSpandrels,addM01StreetSpandrels} from './m01-street-spandrels.js';
 import {attachVesperMidground} from './m01-skyline-buildings.js';
 import {merge} from './geo.js';
 
@@ -82,7 +83,10 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   const d=face.side*(face.depth+t/2+.011),X=face.x+(face.axis==='z'?u:d),Z=face.z+(face.axis==='z'?d:u);
   box(m,X,y,Z,face.axis==='z'?w:t,h,face.axis==='z'?t:w);
  }
+ const facadeBands=m01StreetSpandrels(layout.buildingParts),bandSupports=new Set(facadeBands.map(b=>b.base));
+ const streetSpandrels=addM01StreetSpandrels(T,facadeBands,{face:mineral,cap:kerb,underside:old},mesh);
  for(const f of P.repairs){
+  if(bandSupports.has(f.base)&&f.axis==='x')continue;
   slab(f,mineral,0,f.y,f.length,Math.min(.62,f.base.h-.05),.035);
   slab(f,kerb,0,f.y+Math.min(.30,f.base.h/2-.025),f.length+.035,.07,.155);
   slab(f,old,-f.length*.35,f.y-.12,.105,.31,.05);
@@ -156,6 +160,6 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   parts.forEach(g=>g.dispose());
  }
  const colliders=islands.map(p=>({x:p.x,z:p.z,hx:p.w/2,hz:p.d/2,y:0,height:p.h,surface:'concrete',label:p.id,campaign:true}));
- return {colliders,stats:()=>({source:'M01 / matières CC0 et volumes étagés',parts:count,batches:bins.size,triangles,facades:P.repairs.length,interiors:P.interiors.length,ground:P.zones.length,midground:P.midground.length,islands:islands.length,loaded}),
+ return {colliders,stats:()=>({source:'M01 / matières CC0 et volumes étagés',parts:count,batches:bins.size,triangles,facades:P.repairs.length,streetSpandrels,interiors:P.interiors.length,ground:P.zones.length,midground:P.midground.length,islands:islands.length,loaded}),
  dispose(){disposed=true;for(const m of group.children)m.geometry.dispose();group.removeFromParent();own.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

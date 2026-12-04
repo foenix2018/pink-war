@@ -57,3 +57,13 @@ bâtiments en retrait déjà livrés. Les huit grandes carcasses ont des pans
 uniformes. Revoir d’abord les façades en vis-à-vis rue de la clinique
 et du laboratoire (centres de plan −24,59 et 27,63), puis les îlots
 au nord et le raccord avec les Archives. Reprendre N02 ensuite.
+
+### Rue de la clinique
+
+Les deux façades en vis-à-vis ont reçu 32 bandeaux pliés en relief :
+symétriques côté clinique, asymétriques en face. Ils sont calés
+sur les linteaux existants et interrompus devant les ouvertures.
+Les dalles, vitrages et accès ne bougent pas. 704 triangles de modelé
+répartis dans les matériaux existants, sans nouveau lot de rendu.
+Les vingt tests ciblés passent ; les nouveaux maillages s’affichent
+sur le moteur WebGPU logiciel.
