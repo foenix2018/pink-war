@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n04-sas-janus-20261204": false,
       "handoff/n03-sol-annexe-20261204": false,
       "handoff/n03-postes-acces-20261204": false,
       "handoff/n03-treuil-20261204": false,

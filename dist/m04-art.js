@@ -27,6 +27,7 @@ import {JANUS_PLATES} from './m04-sign-plates.js';
 import {renderM04HangarRoof} from './m04-hangar-roof.js';
 import {m04AtelierRoofPlan,renderM04ServiceCeilings} from './m04-service-ceilings.js';
 import {createFunctionalProp} from './functional-props.js';
+import {createM04BadgeReader,createM04InspectionGate,M04_BADGE_READER} from './m04-inspection.js';
 import {createMedicalRailcar} from './m03-industrial-models.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { createStationKit } from './m04-station.js';
@@ -193,11 +194,12 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Props ----------
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
-    if(o.kind==='fps-cover'||o.kind==='vigie-shelf')return;
+    if(o.kind==='fps-cover'||o.kind==='vigie-shelf'||o.kind==='badge-reader')return;
+    if(o.kind==='scanner'){add(createM04InspectionGate(T,o,M,{low}));return;}
     if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.
-    const shared={bench:'bench',scanner:'scanner',transformer:'transformer',
+    const shared={bench:'bench',transformer:'transformer',
       forklift:'forklift',generator:'generator',cabinet:'cabinet',
       rack:'rack',workbench:'workbench',batteries:'batteries',servers:'servers',
       terminal:'terminal',console:'console',crates:'crate-stack',piperack:'pipe-rack'};
@@ -221,7 +223,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       case 'guard-post': box(M.white, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.2, z1 - .02, z1, { skip: ['top', 'bottom'] }); piece(M.ledBlue, o.x, h, o.z, w, .1, d); break;
       case 'crates': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.yellow, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
       case 'bench': piece(M.steel, o.x, .45, o.z, w, .06, d); piece(M.dark, o.x - o.hx + .2, 0, o.z, .08, .45, d); piece(M.dark, o.x + o.hx - .2, 0, o.z, .08, .45, d); break;
-      case 'scanner': box(M.white, x1, x2, 0, h, z1, z2); piece(M.ledBlue, o.x, h - .2, o.z, w + .04, .12, d + .04); { const c = new T.Mesh(new T.PlaneGeometry(2.2, h - .3), worldFx.hologram({color:0x4aa8ff,opacity:.14,scanner:true})); c.position.set(o.x + (o.x < 0 ? 1.6 : -1.6), (h - .3) / 2, o.z); c.rotation.y = Math.PI / 2; add(c); animated.push(t => { c.material.opacity = .1 + .06 * Math.sin(t * 5 + o.x); }); } break;
+
       case 'transformer': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 6; k++) piece(M.steel, x1 + .4 + k * (w - .8) / 5, h, o.z, .22, .9, d - .4); piece(M.ledYellow, o.x, h * .6, z2 + .01, w * .6, .1, .02); break;
       case 'tank': cylinder(M.white, o.x, h / 2, o.z, o.hx, h); cylinder(M.blue, o.x, h * .75, o.z, o.hx + .03, .3); piece(M.steel, o.x - o.hx - .4, 0, o.z, .2, h + 1, .2); break;
       case 'container': box(M.blue, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 - .01, .1, z1 + .3 + k * (d - .6) / 8, .02, h - .2, .05); break;
@@ -318,7 +320,12 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
-      if(["scanner", "relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
+      if(it.id==='scanner'){
+        control=createM04BadgeReader(T,root,M,{low}).control;
+        const D=M04_BADGE_READER,plate=createMapInfoPanel(T,{title:'BADGE',subtitle:'ACCÈS JANUS',width:.385,height:.102,
+          style:'physical',sector:'NIVEAU 02',accent:'#a6dcff',wear:.31,low});
+        plate.position.set(D.x,1.355,D.z+.307);add(plate);
+      }else if(["relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
         const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
