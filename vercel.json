@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n08-ecrans-janus-20261205": false,
       "handoff/n07-seuil-centre-20261204": false,
       "handoff/n06-archive-n08-20261204": false,
       "handoff/n05-pupitre-p9-20261204": false,

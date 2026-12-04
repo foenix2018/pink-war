@@ -1,3 +1,4 @@
+import {createM08SupervisionDisplays,paintM08SupervisionAtlas} from './m08-supervision-display.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildExfilShell} from './m08-exfil-shell.js';
 import {installJanusSky,paintJanusDepth} from './m08-janus-depth.js';
@@ -250,6 +251,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Props ----------
   const effects = { core: null, drones: [], searchlights: [], rain: null }, learnt = { level: 0 };
   const supervisionAlarm=std(0x4c2430,.64,.15,{emissive:0xef2448,emissiveIntensity:0});
+  const displaySize=low?384:512;
+  const displayTexture=canvasTexture(T,displaySize,displaySize,(c,w)=>paintM08SupervisionAtlas(c,w));
+  const displayMaterial=new T.MeshBasicMaterial({map:displayTexture,toneMapped:false});
+  const displayBack=std(0x111f28,.70,.18);
+
   const soft = (m, x, y, z, sx, sy, sz, ry = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; parent.add(o); stats.meshes++; return o; };
   const deferred = []; let modelsReady = Promise.resolve();
   const BLENDER = { truck: 'truck', 'robot-arm': 'arm', rack: 'rack', cooling: 'cooling', dish: 'dish' };
@@ -547,11 +553,12 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
           pane(M.graphite,4.21,.17,1.12,.84,.09);
           pane(M.steel,4.30,1.23,.29,.12,.25);
           pane(M.graphite,4.19,1.30,1.19,.73,.079);
-          pane(M.screen,4.245,1.385,1.033,.55,.024);
+          pane(displayBack,4.245,1.385,1.033,.55,.024);
           pane(M.steel,4.28,1.345,1.10,.026,.072);
           pane(supervisionAlarm,4.316,1.31,.12,.035,.02);
           for(let k=0;k<4;k++)pane(M.plate,4.266,.30+k*.105,.60,.028,.023);
         }
+        createM08SupervisionDisplays(T,root,o,displayMaterial,'inner');
         break;}
       case 'helix-building': helixBuilding(o); break;
       case 'lift-shaft': {
@@ -649,8 +656,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Blender centrepieces ----------
   function loadModels() {
     const list = deferred.splice(0);
-    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', dish: 'dish', rack: 'server_rack', arm: 'robot_arm', truck: 'semi_truck', cooling: 'cooling_unit' }, M, base: './assets/m08/models/', low }).then(lib => {
-      lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
+    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', dish: 'dish', rack: 'server_rack', arm: 'robot_arm', truck: 'semi_truck', cooling: 'cooling_unit' }, M:{...M,screen:displayBack}, base: './assets/m08/models/', low }).then(lib => {
+      lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); const ring=lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
+      if(ring)createM08SupervisionDisplays(T,root,CHAMBER,displayMaterial,'outer');
       for (const [kind, key] of Object.entries(BLENDER)) lib.place(key, list.filter(o => o.kind === kind).map(o => ({ x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw || 0 })), root);
       stats.blender = lib.stats;
     }).catch(error => { console.warn('M08 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
@@ -715,7 +723,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     signs.hazard('HAUTE TENSION',{sub:'NŒUD JANUS',picto:'bolt',w:1.24,h:.52,x:44.714,y:1.75,z:9.2,yaw:-Math.PI/2});
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
-    signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
+    // The fascia is cylindrical; short folded brackets bridge the gap to a flat plate.
+    for(const side of [-1,1])piece(M.graphite,CHAMBER.x+side*.91,.711,CHAMBER.z+4.489,.13,.158,.245);
+    signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {w:2.34,h:.32,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.604,yaw:0});
     signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
   }
   // ---------- Light pool ----------
