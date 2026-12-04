@@ -1,3 +1,4 @@
+import {createM17RuinRoofBatch} from './m17-ruin-profile-plan.js';
 import {attachUprisingRoofs} from './m17-civic-roofs.js';
 import {createRallyHardware} from './m17-rally-hardware.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
@@ -212,6 +213,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  mounted({title:'AEGIS',sub:'ACCÈS VESPER',x:fx,y:fy+4.48,z:fz+2.244,yaw:0,w:3.58,h:.235,family:'aegis'});
  mounted({title:'AEGIS',sub:'RETOUR VESPER',x:fx,y:fy+4.65,z:fz-.258,yaw:Math.PI,w:3.44,h:.43,family:'aegis'});
  const rallyHardware=createRallyHardware(T,root,mats,feature,{compact});
+ const skylineRoofs=createM17RuinRoofBatch(T,root,mats);
  // Far urban silhouettes sit on the same terrain: staggered rooflines, open bays and braced cores.
  function ruin(x,z,w,d,h,kind){
   const y=L.groundSample(x,z),front=z>0?-1:1;
@@ -222,13 +224,27 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
    const H=y+3.4+i*h*.15;
    box(x+w*.11,H,z+front*d*.13,w*.81,.38,d*.68,'concrete');
    if(i<3||kind!==2)box(x+w*.38,H+1.6,z-front*d*.07,.45,3.28,d*.48,'dark');
-   for(const q of [-1,1])box(x+q*w*.27,H+1.15,z+front*d*.46,w*.17,.79,.07,(i+kind)%3===0?'warm':'dark');
+   // Attach exposed floors to the actual surviving spine, not to the glass.
+   const edge=z+front*d*.45,inner=x-w*.065,outer=x+w*.425;
+   if(kind===0||i===1){
+    beam([inner,H-.66,edge],[outer,H-.16,edge],.22,'steel');
+    beam([outer,H-.17,edge],[outer,H-(i>1?h*.15:1.75),edge],.19,'dark');
+   }else if(kind===1||i===2){
+    beam([inner,H-h*.15*.75,edge],[outer,H-.16,edge],.31,'rust');
+   }
+   for(const q of [-1,1]){
+    const center=x+q*w*.27;
+    if((i+kind)%3===0){
+     box(center,H+1.15,edge,w*.22,1.05,.17,'steel');
+     box(center,H+1.15,edge+front*.095,w*.17,.74,.032,'warm');
+    }else if(q===-1)box(center,H+1.15,edge,w*.17,.79,.09,'dark');
+   }
   }
   if(kind===1){
    for(const q of [-1,1])beam([x+w*.37,y+h*.24,z+q*d*.27],[x+w*.15,y+h*.79,z+q*d*.27],.34,'steel');
   }else if(kind===2)box(x-w*.2,y+h*.79,z,w*.55,.36,d*.76,'dark');
   else{cyl(x-w*.29,y+h*.84,z,.14,h*.21,'steel');box(x-w*.29,y+h*.92,z,1.8,.24,.25,'steel');}
-  paintRuinedRoof({box,beam,cyl,inst},{x,y,z,w,d,h,kind,front,compact});
+  paintRuinedRoof({box,beam,cyl,inst,roof:skylineRoofs.add},{x,y,z,w,d,h,kind,front,compact});
  }
  for(let i=0;i<28;i++){
   const z=i%2?-205:205,x=-230+i*17,w=9+rnd()*6,d=9+rnd()*6,h=18+rnd()*33;
@@ -238,6 +254,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   const x=i%2?-207:207,z=-158+i*29;
   ruin(x,z,10+rnd()*7,11+rnd()*5,18+rnd()*27,i%3);
  }
+ const skylineRoofReport=skylineRoofs.build();
  
  light(fx,fy+4,fz,0xffb76b,24,12);
  for(const r of L.ROOMS){const o=mesh(new T.SphereGeometry(.15,10,8),new T.MeshBasicMaterial({color:0x382122}),r.x,r.height+4.5,r.z+r.d/2+.1);alarmLamps.push(o);}
@@ -313,9 +330,9 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:17,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:17,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const freight=renderFreight(T,{geo,mats,inst,box,cyl,beam,sign,light,compact});
- const urbanDepth={...paintUrbanDepth({box,beam,inst},{compact}),ruinedRoofs:40};
+ const urbanDepth={...paintUrbanDepth({box,beam,inst},{compact}),ruinedRoofs:skylineRoofReport.count,skylineRoofs:skylineRoofReport};
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-145,y:12,z:135}});let alert=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='arena')alert=val;if(id==='s2-2')reportsRelayed=val;if(id==='s4-1')civicAppeal=val;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera)camera.getWorldPosition(sky.position);updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({civicRoofs:civicRoofs.stats,photoSky,rallyHardware:rallyHardware.stats(),urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;civicRoofs.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();rallyHardware.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera)camera.getWorldPosition(sky.position);updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({civicRoofs:civicRoofs.stats,photoSky,rallyHardware:rallyHardware.stats(),urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;civicRoofs.dispose();skylineRoofs.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();rallyHardware.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

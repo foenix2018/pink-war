@@ -319,3 +319,18 @@ même cadrage, profil bas WebGL logiciel : mêmes obstacles, +36 à +104
 triangles et +2 à +6 appels affichés. Rendu WebGPU logiciel isolé.
 Suite : les silhouettes lointaines du N17, sans toucher les bâtiments
 jouables déjà revus ni la séquence de rassemblement.
+
+## Le soulèvement des hommes : horizon de Vesper
+
+Les quarante bâtiments lointains n’ont plus la même dalle de toit :
+les couronnements alternent pans, arêtes brisées et gradins. Les dalles
+exposées sont reliées aux noyaux par des appuis et les fenêtres éclairées
+reçoivent leur propre encadrement. Le décor reste hors des surfaces
+jouables. Ni l’abri des civils, ni le relais, ni la gare de fret ou
+le rassemblement n’ont changé. Avant : `c116dced12ff09791f7da872d926e430105f2d84`.
+
+Vingt-neuf tests réussis, notamment les accès de la gare et la séquence
+du rassemblement. Trois vues du vrai jeu, profil bas WebGL logiciel :
+mêmes obstacles, +1 174 à +1 374 triangles et +3 à +6 appels affichés.
+Les nouveaux toits forment quatre maillages et s’affichent en WebGPU
+logiciel isolé. Suite : entrée HELIX et accès au cœur au N18.

@@ -1,3 +1,4 @@
+import {m17RuinRoofProfile} from './m17-ruin-profile-plan.js';
 import {WALLS,FLOORS,STREET,groundSample} from './m17-layout.js';
 
 export const UPRISING_SKY='./assets/cc0-m17-env/vesper-soulevement.webp';
@@ -70,13 +71,13 @@ export function paintUrbanDepth({box,beam,inst},{compact=false}={}){
  return {wallBays:bays,roadSeams:seams.length*2,sidewalkBays,pieces:count};
 }
 
-export function paintRuinedRoof({box,beam,cyl,inst},{x,y,z,w,d,h,kind,front,compact=false}){
- const top=y+h*.75,z0=z-d*.08,x0=x-w*.27,w0=w*.41,d0=d*.69;
- box(x0,top+.25,z0,w0+.12,.50,d0+.12,'dark');
+export function paintRuinedRoof({box,beam,cyl,inst,roof},{x,y,z,w,d,h,kind,front,compact=false}){
+ const profile=m17RuinRoofProfile({x,y,z,w,d,h,kind,front}),{top,z0,x0,w0,d0}=profile;
+ box(x0,top+.092,z0,w0+.12,.19,d0+.12,'dark');
+ roof?.(profile);
  const m=kind===1?'rust':'steel';
  for(const side of [-1,1]){
-  inst('box',m,x0+side*w0*.237,top+.50,z0,w0*.53,.18,d0*.95,0,0,-side*.12);
-  for(let u=-d0*.37;u<=d0*.37;u+=compact?2.45:1.75){
+  for(let u=-d0*.37;u<=d0*.37;u+=compact?3.5:2.55){
    const at=z0+u;
    box(x0+side*w0*.487,top-.40,at,.124,.74,.15,'dark');
    box(x0+side*w0*.511,top-.06,at,.143,.12,.43,m);
@@ -87,6 +88,10 @@ export function paintRuinedRoof({box,beam,cyl,inst},{x,y,z,w,d,h,kind,front,comp
   box(x0,top-.67,zz,w0*.83,.329,.19,'dark');
   for(const u of [-.29,0,.29])box(x0+w0*u,top-.63,zz+s*.096,w0*.195,.185,.054,kind===2?'glass':'paint');
  }
- cyl(x0-w0*.18,top+1.06,z0-front*d0*.22,.25,1.31,'rust');
- beam([x0-w0*.18,top+1.71,z0-front*d0*.22],[x0-w0*.18,top+2.10,z0-front*d0*.31],.14,'steel','cyl');
+ if(kind===1){
+  const at=x0-w0*.18,i=profile.section.findIndex(([x])=>x>=at),[a,b]=profile.section.slice(i-1,i+1);
+  const surface=a[1]+(b[1]-a[1])*(at-a[0])/(b[0]-a[0]);
+  cyl(at,surface+.64,z0-front*d0*.22,.25,1.31,'rust');
+  beam([at,surface+1.29,z0-front*d0*.22],[at,surface+1.68,z0-front*d0*.31],.14,'steel','cyl');
+ }
 }

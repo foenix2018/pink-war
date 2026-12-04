@@ -309,6 +309,8 @@
       "chapter": 17,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m17-ruin-profile-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M17_SOULEVEMENT_PLAQUES_ET_DRAINAGE_2026-12-03.md",
         "tests/m17-city-fixtures.test.mjs",
         "docs/pink-wars/M17_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
