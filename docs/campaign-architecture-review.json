@@ -75,6 +75,8 @@
       "chapter": 3,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/M03_CHARGEMENTS_DEPOT_2026-12-04.md",
+        "tests/m03-depot-loads.test.mjs",
         "docs/pink-wars/M03_ARMOIRE_ANNEXE_2026-12-04.md",
         "tests/m03-annex-cabinet.test.mjs",
         "docs/pink-wars/M03_CONVOI.md",

@@ -1,3 +1,4 @@
+import {addDepotLoad} from './m03-depot-loads.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFunctionalProp} from './functional-props.js';
@@ -128,14 +129,16 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   }
   // Pallet racks (collision: at('rack', …)): uprights, beams on three levels, loaded pallets.
   for (const o of obstacles.filter(o => o.look === 'depot-rack')) {
+    const cargo=new Assembly(),bay=new T.Group();bay.name='M03 / charges de la travée';group.add(bay);
     stats.racks++; const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, H = o.height;
     for (const z of [z1 + .05, (z1 + z2) / 2, z2 - .05]) for (const x of [x1 + .05, x2 - .05]) solid(M.rackBlue, x - .05, x + .05, 0, H, z - .05, z + .05);
     for (const z of [z1 + .05, (z1 + z2) / 2, z2 - .05]) for (let y = .5; y < H; y += .9) solid(M.rackBlue, x1 + .06, x2 - .06, y, y + .04, z - .02, z + .02);
     for (const y of [.12, 1.5, 2.9]) { for (const x of [x1 + .05, x2 - .05]) solid(M.rackOrange, x - .04, x + .04, y, y + .12, z1, z2);
       for (let z = z1 + .25; z < z2 - 1; z += 1.25) { if (r() < .14) continue; stats.pallets++; const hgt = .5 + r() * .7;
-        const loadMat=r()<.75?M.cardboard:M.wrap; const cw=x2-x1-.18,cd=1.02;
+        const wrapped=r()>=.75; const cw=x2-x1-.18,cd=1.02;
         for(const dx of [-.32,0,.32])solid(M.wood,(x1+x2)/2+dx*cw-cw*.085,(x1+x2)/2+dx*cw+cw*.085,y+.12,y+.20,z+.02,z+cd);
-        const load=createFunctionalProp(T,'crate-stack',{w:cw,d:cd,h:hgt,low,M:{...M,wood:loadMat,paintedMetal:M.cardboard}});load.position.set((x1+x2)/2,y+.20,z+cd/2);group.add(load); } }
+        addDepotLoad(T,cargo,M,{w:cw,d:cd,h:Math.min(hgt,H-y-.22),x:o.x,y:y+.20,z:z+cd/2,variant:wrapped?2:stats.pallets%2,low}); } }
+    cargo.build(bay);for(const item of cargo.items)item.geometry.dispose();cargo.items.length=0;
     solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z1 - .16, z1 - .06); solid(M.yellow, x1 - .1, x2 + .1, 0, .4, z2 + .06, z2 + .16);
   }
   for(const [x,letter] of [[30,'A'],[37,'B'],[44,'C']]){
@@ -146,7 +149,10 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   obstacles.filter(o => o.kind === 'container' && o.x > D.x1 && o.x < D.x2 && o.z > D.z1 && o.z < D.z2).forEach((o,i) => {
     group.add(createDepotContainer(T,o,M,low,i?M.contB:M.contA));
   });
-  for (const o of obstacles.filter(o => o.look === 'depot-crate')) { const model=createFunctionalProp(T,'crate-stack',{w:o.hx*2,d:o.hz*2,h:o.height,low,M:{...M,paintedMetal:M.cardboard}});model.position.set(o.x,0,o.z);group.add(model); }
+  const looseCargo=new Assembly(),staging=new T.Group();staging.name='M03 / charges de l’allée de préparation';group.add(staging);
+  for(const [index,o] of obstacles.filter(o=>o.look==='depot-crate').entries())
+    addDepotLoad(T,looseCargo,M,{x:o.x,y:0,z:o.z,w:o.hx*2,d:o.hz*2,h:o.height,variant:index%3,low});
+  looseCargo.build(staging);for(const item of looseCargo.items)item.geometry.dispose();looseCargo.items.length=0;
   // The convoy's energy cells behind the control: two pallets of glowing cells.
   const cell = INTERACTIONS.find(i => i.id === 'cellules');
   group.add(createEnergyCellPallets(T,cell,M,low));
