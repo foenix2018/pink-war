@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n11-mobilier-voirie-20261205": false,
       "handoff/n10-circuit-biotique-20261205": false,
       "handoff/n09-marches-verriere-20261205": false,
       "handoff/n08-ecrans-janus-20261205": false,

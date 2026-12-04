@@ -1,6 +1,7 @@
 import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {M11_RESCUE_BUILDINGS,drawCivilBuilding} from './rigid-civil-buildings.js';
+import {buildM11RoadFurniture} from './m11-road-furniture.js';
 import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js?v=clearance-2';
@@ -125,16 +126,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const districtSigns=vesperDistrictSigns(L.BUILDINGS);
  for(const p of districtSigns)trimSign(p.title,p.sub,p.at,p.yaw,p.w,p.h,p.style,{fixings:true});
 
- for(const [i,[x,z,y]] of L.COVER.entries()){
-  sector('Équipement de rue '+Math.floor(i/3));
-  box([x,y+.48,z],[2.60,.95,.80],'concrete');
-  box([x,y+.94,z],[2.55,.12,.73],'edge');
-  for(const s of [-1,1]){
-   box([x+s*.93,y+.47,z+.415],[.20,.73,.05],'paint');
-   for(const by of [.21,.72])cylinder([x+s*.93,y+by,z+.454],.029,.05,'edge',[Math.PI/2,0,0]);
-  }
-  box([x,y+.61,z+.422],[1.08,.105,.033],'gold');
- }
+ const roadFurniture=buildM11RoadFurniture(T,kit,L.COVER,{low});
  const lampAt=[[-94,43,2],[-77,42,2],[-79,19,8],[-65,7,8],[-55,-1,12],[-39,-39,25],[0,-53,25],[25,-53,25],[50,-53,25],[75,-53,25],[100,-53,25]];
  for(const [i,[x,z,y]] of lampAt.entries()){
   sector('Luminaires '+Math.floor(i/3));
@@ -259,7 +251,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
