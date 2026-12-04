@@ -1131,7 +1131,7 @@ export class ArenaGame {
         }
       }
       let shieldContact=false;
-      let nearest = 1.01, target = null, zone='torso',multiplier=1,surface='concrete',hitBox=null;
+      let nearest = 1.01, target = null, zone='torso',multiplier=1,surface='concrete',hitBox=null,missionProp=null;
       if (b.hostile) {
         const center={x:this.player.x,y:(this.player.elevation||0)+(this.player.crouched?.58:1.25),z:this.player.z};
         const hit = segmentSphere(start,end,center,this.player.crouched?.46:.62);
@@ -1146,10 +1146,14 @@ export class ArenaGame {
         const box=turretHitbox(turret),hit=segmentBox(start,end,box);
         if(hit!==null&&hit<nearest){nearest=hit;target=b.hostile?null:turret;hitBox=b.hostile?box:null;surface='metal';zone='torso';multiplier=1;}
       }
-      for (const obstacle of this.obstacles) { const t = segmentBox(start, end, obstacle); if (t !== null && t <= nearest) { nearest = t; target = null;shieldContact=false;hitBox=obstacle;surface=obstacle.surface||'concrete'; } }
+      if(this.campaignPropTarget){
+        missionProp=this.campaignPropTarget(start,end,nearest,b);
+        if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface='metal';}
+      }
+      for (const obstacle of this.obstacles) { if(obstacle.ballistic===false)continue;const t = segmentBox(start, end, obstacle); if (t !== null && t <= nearest) { nearest = t; target = null;missionProp=null;shieldContact=false;hitBox=obstacle;surface=obstacle.surface||'concrete'; } }
       const terrain=this.traversal?.traceGround;
       const soil=terrain?terrain(start,end):end.y<.06&&start.y>=.06?(start.y-.06)/(start.y-end.y):null;
-      if(soil!==null&&soil<=nearest){nearest=soil;target=null;shieldContact=false;hitBox=null;surface=terrain?'rock':'ground';}
+      if(soil!==null&&soil<=nearest){nearest=soil;target=null;missionProp=null;shieldContact=false;hitBox=null;surface=terrain?'rock':'ground';}
       if(b.hostile&&this.companionWard?.until>this.time&&this.companionWard.remaining>0){
         const shieldHit=segmentSphere(start,end,{x:this.player.x,y:this.player.elevation+(this.player.crouched?.58:1.25),z:this.player.z},1.7);
         if(shieldHit!==null&&shieldHit<nearest&&exposedImpact(this,start,end,shieldHit,{x:this.player.x,y:this.player.elevation+1.25,z:this.player.z})){this.companionWard.remaining--;this.bullets.splice(i,1);this.event('companion-assist',{name:'Gaby',kind:'ward'});continue;}
@@ -1159,7 +1163,8 @@ export class ArenaGame {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?collisionNormal(at,hitBox):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.partner?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
-        if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
+        if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
+        else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
         else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.companion?{companion:true}:{})});
         if (!b.hostile && b.splash > 0) for (const e of [...this.enemies]) {

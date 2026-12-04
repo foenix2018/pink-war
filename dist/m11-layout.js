@@ -1,3 +1,4 @@
+import {m11OrdreDefenseBases} from './m11-ordre-defense-layout.js';
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {m11GantryCollisions} from './m11-dam-gantries.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,rampSurface} from './m11-floor-spec.js';
@@ -82,7 +83,7 @@ export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfa
 const defs=[
  ['access',-88,45,2,'Quitter HELIX','Rejoins le point de regroupement AEGIS.'],
  ['civils',-68,17,8,'Sécuriser la zone civile','Repousse les patrouilles et ouvre le corridor d’évacuation.'],
- ['surveillance',-53,-10,12,'Neutraliser la surveillance','Atteins le terminal ORDRE.'],
+ ['surveillance',-53,-10,12,'Neutraliser la surveillance','Neutralise les défenses ou coupe leur réseau au terminal ORDRE.'],
  ['barrage',-27,-41,25,'Rejoindre la plateforme haute','Suis les rampes balisées.'],
  ['relais-a',-8,-43,25,'Désactiver le relais A','Neutralise les unités, puis utilise la console.'],
  ['relais-b',11,-43,25,'Désactiver le relais B','Poursuis sur la crête.'],
@@ -120,4 +121,4 @@ export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return 
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:11,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["helix","control","HELIX / POSTE DE SORTIE"],["civils","medical","AEGIS / SECOURS CIVILS"],["controle","server","ORDRE / SURVEILLANCE"],["barrage","control","ORDRE / POSTE DE DÉFENSE"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...objectiveStationCollisions];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...objectiveStationCollisions,...m11OrdreDefenseBases()];}
