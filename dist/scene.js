@@ -24,7 +24,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=aegis-session-v1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=plafond-numeros-aegis-v1';
 import {targetPosition} from './shooting-range.js';
 import { createMoon } from './moon.js';
 import { createCampaignArt } from './campaign-art.js';

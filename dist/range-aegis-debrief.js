@@ -1,6 +1,6 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
-export const RANGE_DEBRIEF=Object.freeze({x:0,y:3.98,z:18.86,w:4.15,h:.92,minY:3.50,maxY:4.44});
+export const RANGE_DEBRIEF=Object.freeze({x:0,y:3.67,z:35.63,w:4.15,h:.92,minY:3.21,maxY:4.13});
 const count=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0;
 export function rangeDebriefState(sim={}){
  const elapsed=count(sim.trainingElapsed),hits=count(sim.trainingHits),shots=count(sim.trainingShots),score=count(sim.score);
@@ -26,25 +26,20 @@ export function createRangeDebrief(T,root,{low=false}={}){
   part(m,...A.lerp(B,.5).toArray(),w,dir.length(),d,geo,new T.Quaternion().setFromUnitVectors(axis,dir.normalize()));
  }
  const S=RANGE_DEBRIEF;
- // Existing overhead volume, with bolted brackets and chamfered access cover.
+ // The functional scoreboard hangs against the rear wall, above the rack.
+ // The firing line in front is reserved for the five number plates.
  part(dark,S.x,S.y,S.z,S.w,S.h,.294);
- part(cover,S.x,S.y,S.z,S.w+.065,S.h-.067,.237,bevel,undefined);
+ part(cover,S.x,S.y,S.z,S.w+.065,S.h-.067,.237,bevel);
+ const faceZ=S.z-.155;
  for(const x of [-1.88,1.88]){
-  part(steel,x,4.52,S.z,.21,.23,.39,bevel);
-  bar(steel,[x,4.29,S.z],[x,4.55,S.z],.067,.106);
-  bar(dark,[x,4.34,S.z-.101],[x,4.56,S.z+.15],.056);
-  for(const z of [S.z+.137,S.z-.137]){
-   part(light,x,S.y,z,.070,.69,.038);
-   for(const y of [S.y-.31,S.y+.31])part(steel,x,y,z,.041,.046,.039,cyl);
-  }
+  part(steel,x,S.y,35.81,.16,.74,.18);
+  part(light,x,S.y,faceZ,.070,.69,.038);
+  for(const y of [S.y-.31,S.y+.31])part(steel,x,y,faceZ-.021,.041,.046,.039,cyl);
  }
- for(const s of [-1,1]){
-  const z=S.z+s*.155;
-  part(steel,0,S.y+.419,z,S.w-.095,.062,.032);
-  part(steel,0,S.y-.419,z,S.w-.095,.062,.032);
-  for(const x of [-2,2])part(steel,x,S.y,z,.049,.794,.037);
-  part(colored,1.50,S.y-.324,z+s*.021,.25,.029,.013);
- }
+ part(steel,0,S.y+.419,faceZ,S.w-.095,.062,.032);
+ part(steel,0,S.y-.419,faceZ,S.w-.095,.062,.032);
+ for(const x of [-2,2])part(steel,x,S.y,faceZ,.049,.794,.037);
+ part(colored,1.50,S.y-.324,faceZ-.021,.25,.029,.013);
  for(let lane=-2;lane<=2;lane++){
   const x=lane*4.6;
   // Lower parts stay above the existing signs and the entrance clearance.
@@ -70,9 +65,8 @@ export function createRangeDebrief(T,root,{low=false}={}){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;assets.add(tex);
  const material=new T.MeshBasicMaterial({map:tex,toneMapped:false});mats.add(material);
  const screen=new T.PlaneGeometry(S.w-.28,S.h-.122);assets.add(screen);
- for(const side of [-1,1]){
-  const o=new T.Mesh(screen,material);o.name='AEGIS / panneau de session';o.position.set(S.x,S.y,S.z+side*.183);o.rotation.y=side>0?0:Math.PI;group.add(o);
- }
+ const display=new T.Mesh(screen,material);display.name='AEGIS / écran de bilan au mur';
+ display.position.set(S.x,S.y,S.z-.183);display.rotation.y=Math.PI;group.add(display);
  let stamp='',state=rangeDebriefState(),draws=0;
  function update(sim){
   state=rangeDebriefState(sim||{});

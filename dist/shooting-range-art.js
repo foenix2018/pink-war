@@ -1,5 +1,5 @@
 import {batchStaticGeometry} from './static-geometry-batch.js';
-import {createRangeDebrief} from './range-aegis-debrief.js';
+import {createRangeDebrief} from './range-aegis-debrief.js?v=rear-wall-v1';
 import {createFPSChapter} from './fps-environments.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
@@ -8,11 +8,9 @@ import {createCombatSurfaceTextures,metricSurfaceUV} from './combat-surface-text
 // Self-contained covered range for desktop, mobile and WebXR.
 // Existing local CC0 photo sets stream only when this scene is selected.
 import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS } from './shooting-range.js';
-import {WEAPONS} from './game-logic.js';
 import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
 import {createRangeSiegeArt} from './range-siege-art.js';
-import {createMapInfoPanel,paintPhysicalSign} from './world-info-panel.js';
 
 import {createRangeShadows} from './range-shadows.js';
 import {applyWorldShadows} from './world-shadows.js';
@@ -187,44 +185,37 @@ export function createShootingRangeArt(T,scene,options={}){
       pipe('Suspente de ventilation',[side*10.7,4.5,z],[side*10.7,4.94,z],.018,mats.metal);
     }
   }
-  const signs=[],controlGroups=[];
+  const controlGroups=[];
   for(const c of RANGE_CONTROLS){
     pipe('Pied de commande',[c.x,0,c.z],[c.x,c.y-.13,c.z],.045,mats.metal);
     const control=createModernSwitch(T,root,{x:c.x,y:c.y,z:c.z,scale:.40,variant:'touch',label:'CIBLES / STAND',onLabel:'EXERCICE ACTIF',offLabel:'PRÊT AU TIR',low:!!options.low});
-    controlPlaque(c);
     controlGroups.push(control);
     collision(c.x,c.z,.20,.20,0,1.45);
   }
-  // A real enamel face with a chamfered back plate and two mounting screws.
-  // Readable over the button on a narrow phone, without changing its hit box.
-  function controlPlaque(c){
-    const y=c.y+.37,z=c.z+.10;
-    const plate=new T.Mesh(bevelBox(.68,.27,.055,.018,1),mats.trim);
-    plate.name='Plaque émaillée · cibles / marche-arrêt';plate.position.set(c.x,y,z);root.add(plate);
-    for(const offset of [-.31,.31]){
-      const screw=new T.Mesh(cylinderGeo,mats.metal);screw.name='Vis de plaque';screw.position.set(c.x+offset,y,z+.03);
-      screw.rotation.x=Math.PI/2;screw.scale.set(.012,.008,.012);root.add(screw);
+  // One shared texture for the five deliberately text-free lane markers.
+  // Mount each plate under the transverse frame, facing the shooter (+Z).
+  let numberTexture=null,numberInk=null;
+  if(typeof document!=='undefined'){
+    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=144;
+    const c=canvas.getContext('2d');
+    if(c){
+      c.fillStyle='#212731';c.fillRect(0,0,640,144);
+      c.fillStyle='#fff4dd';c.font='bold 110px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      for(let i=0;i<5;i++)c.fillText(String(i+1),64+i*128,76);
+      numberTexture=new T.CanvasTexture(canvas);numberTexture.colorSpace=T.SRGBColorSpace;
+      numberInk=new T.MeshBasicMaterial({map:numberTexture,toneMapped:false});
     }
-    if(typeof document==='undefined')return;
-    const canvas=document.createElement('canvas');canvas.width=384;canvas.height=144;
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    paintPhysicalSign(ctx,384,144,{title:'CIBLES',subtitle:'MARCHE / ARRÊT',sector:'F / ACTION',family:'aegis',wear:.10});
-    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-    const material=new T.MeshBasicMaterial({map:texture,toneMapped:false});
-    const panel=new T.Mesh(new T.PlaneGeometry(.58,.235),material);
-    panel.name='Émail imprimé · commande des cibles';panel.position.set(c.x,y,z+.029);root.add(panel);signs.push({panel,material,texture});
   }
-  // Replacement of the actual 3D signs, not an overlay on the player's HUD.
-  function sign(label,sub,x,y,z,w=2.15,h=.48,color='#ff4fac'){
-    if(typeof document==='undefined')return null;
-    const panel=createMapInfoPanel(T,{
-      title:label,subtitle:sub,sector:'STAND DE TIR / SÉCURITÉ',
-      width:w,height:Math.max(h,Math.min(.95,w*.30)),
-      accent:color,low:!!options.low
-    });
-    panel.position.set(x,y,z);if(z>34)panel.rotation.y=Math.PI;
-    root.add(panel);signs.push({panel,glass:true});return panel;
-
+  function laneNumber(number,x){
+    const y=3.62,z=19.25;
+    const plate=box('Pancarte '+number,x,y,z,.73,.77,.073,mats.black);
+    plate.userData.laneNumber=String(number);
+    for(const side of [-1,1])box('Patte de fixation / numéro',x+side*.24,y+.655,z,.065,.63,.11,mats.metal);
+    if(!numberInk)return;
+    const g=new T.PlaneGeometry(.655,.69),uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setX(i,((number-1)*128+3+uv.getX(i)*122)/640);
+    const face=new T.Mesh(g,numberInk);face.name='Chiffre '+number;face.position.set(0,0,.038);
+    plate.add(face);
   }
   // Professional qualification bay. Shooter stands BEHIND a continuous,
   // waist-height safety railing. The simulation also enforces the shooting
@@ -296,21 +287,23 @@ export function createShootingRangeArt(T,scene,options={}){
     box('Plaque acier antidérapante',x,.009,22.65,3.35,.014,1.4,mats.trim);
     for(let z=7;z>=-54;z-=9)
       box('Marquage de voie',x-2.2,.011,z,.035,.013,2.6,mats.yellow);
-    sign('POSTE 0'+(lane+3),'TIR / SÉCURITÉ',x,lane===0?3.25:3.82,19.25,1.84,.43);
+    laneNumber(lane+3,x);
   }
-  for(const [z,distance] of [[7,'15 M'],[-19,'40 M'],[-40,'60 M']]){
+  for(const z of [7,-19,-40]){
     box('Traverse horizontale',0,3.8,z,25,.11,.11,mats.metal);
     for(let lane=-2;lane<=2;lane++){
       const x=lane*4.6;
       box('Rail de cible',x,3.5,z,3.65,.075,.09,mats.trim);
-      // Overhead electronic distance indicator belongs to the downrange rig.
-      sign(distance,'ZONE DE CIBLES',x,3.27,z+.2,1.42,.35,'#75dfff');
     }
   }
-  // Covered acoustic enclosure, visible on every lane. All ceiling components
-  // remain above the unobstructed sight line; the safety rail is waist-height.
-  for(const side of [-1,1])box('Auvent latéral / ciel ouvert',side*10.6,5.05,-13,5.8,.22,103,mats.canopy);
-  box('Auvent de préparation arrière',0,5.05,32.5,15.4,.22,8,mats.canopy);
+  // Roof underside at 4.94 m. One opaque insulated deck meets the
+  // concrete end walls, with solid upper side returns closing the skylight gaps.
+  solid('Plafond continu / tôle acoustique',0,5.05,-14.05,27.28,.22,100.40,mats.canopy);
+  for(const side of [-1,1])
+    solid('Retombée latérale du plafond',side*13.5,3.87,-14.05,.28,2.14,100.4,mats.wall);
+  solid('Retombée arrière du plafond',0,4.72,36,27,.44,.30,mats.wall);
+  box('Traverse des cinq numéros',0,4.36,19.25,24,.13,.24,mats.metal);
+  for(const x of [-9.2,0,9.2])box('Suspente de la traverse',x,4.68,19.25,.12,.58,.13,mats.trim);
   for(let z=31;z>=-59;z-=8){
     box('Poutre du plafond',0,4.73,z,26.9,.23,.34,mats.metal);
     for(const y of [4.60,4.87])box('Semelle de poutre en I',0,y,z,26.9,.045,.49,mats.trim);
@@ -350,7 +343,6 @@ export function createShootingRangeArt(T,scene,options={}){
   }
   // Behind the rear desks there is a marked access route, not an infinite room.
   for(const x of [-11.8,11.8])box('Marquage de circulation',x,.025,31,.06,.015,9,mats.yellow);
-  sign('STAND DE TIR','ACCES REGLEMENTE  /  5 COULOIRS',0,3.38,35.73,5.5,.75,'#ff5fac');
   // Secondary bullet-trap panels behind each drill distance.
   for(const z of [-61]){
     solid('Blindage arrière des couloirs',0,2.55,z,25.6,4.45,.18,mats.wall);
@@ -375,7 +367,7 @@ export function createShootingRangeArt(T,scene,options={}){
     cabinetBox('Montant acier du rack',x,cabinet.height/2,cabinet.z,.15,cabinet.height-.16,cabinet.depth,mats.metal);
     box('Balisage latéral du rack',x*.984,1.51,34.54,.026,2.25,.025,mats.light);
   }
-  // All nine storage supports, nameplates and selection zones share one slot
+  // The storage supports and selection zones share one slot
   // layout. No independent index-based X offsets are allowed here.
   RANGE_ARMORY_SLOTS.forEach((slot,i)=>{
     const x=slot.x,index=slot.index;
@@ -386,12 +378,10 @@ export function createShootingRangeArt(T,scene,options={}){
       cabinetBox('Cloison verticale de rangement',(x+next.x)/2,1.53,35.02,.035,2.43,.28,mats.trim);
     }
     box('Repère LED d’emplacement',x,2.71,34.56,.28,.025,.035,index===8?mats.rose:mats.light);
-    sign(WEAPONS[index].name,index===7?'GHJU':index===8?'36 CELLULES':index===9?'IEM · 3 SECONDES':index===10?'40 MM · 30 S':'ÉQUIPER',x,.345,cabinet.frontZ,slot.width-.055,.20,index===8?'#ffa0cf':'#e0c48b');
     const displaySlot=new T.Group();displaySlot.position.set(x,slot.y,34.78);
     displaySlot.userData.weaponIndex=index;displaySlot.userData.bayWidth=slot.width;
     displayModels.add(displaySlot);displaySlots.set(index,displaySlot);
   });
-  sign('ARMURERIE  /  10 ARMES','VR : POINTER + GÂCHETTE  /  F : MENU',0,3.21,cabinet.frontZ,rackWidth-.28,.49,'#eadab5');
   const hoverHalfWidth=RANGE_ARMORY.slotWidth/2-.035,hoverHalfHeight=RANGE_ARMORY_SLOTS[0].height/2;
   const hoverGeometry=new T.BufferGeometry().setFromPoints([
     new T.Vector3(-hoverHalfWidth,-hoverHalfHeight,0),new T.Vector3(hoverHalfWidth,-hoverHalfHeight,0),
@@ -530,8 +520,7 @@ export function createShootingRangeArt(T,scene,options={}){
     debrief.dispose();fpsChapter.dispose();
     rackFixture?.dispose();controlGroups.forEach(control=>control.dispose());neons.dispose();surfaces.dispose();siege.dispose();outlineMat.dispose();hoverGeometry.dispose();armoryHover.material.dispose();
     clearArmoryModels();displayModels.removeFromParent();shadows.dispose();pbr.dispose();for(const item of targetGroups.values())releaseTarget(item);
-    targetGroups.clear();for(const sign of signs){sign.panel.removeFromParent();if(sign.glass)sign.panel.userData.dispose?.();else{sign.panel.geometry.dispose();sign.material.dispose();sign.texture.dispose();}}
-    signs.length=0;root.removeFromParent();
+    targetGroups.clear();numberInk?.dispose();numberTexture?.dispose();root.removeFromParent();
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }

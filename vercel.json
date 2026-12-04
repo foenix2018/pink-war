@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/stand-plafond-numeros-20261204": false,
       "handoff/n08-camera-janus-20261204": false,
       "handoff/campagne-rec04-20261204": false,
       "handoff/campagne-defenses-rec02-20261204": false,

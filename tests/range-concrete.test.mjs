@@ -23,14 +23,26 @@ test('stand pavement is flush, non-blocking and carries continuous metric UVs be
  art.dispose();
 });
 
-test('the five target switch instruction plaques are visual props fixed to their respective controls',()=>{
+test('a continuous solid roof closes above the five lanes and the back access',()=>{
  const art=createShootingRangeArt(T,new T.Scene(),{low:true});
- const plaques=art.root.children.filter(o=>o.name==='Plaque émaillée · cibles / marche-arrêt');
- assert.equal(plaques.length,5);
- for(const plaque of plaques){
-  const {x,z}=plaque.position;
-  assert.ok(art.obstacles.some(o=>Math.abs(o.x-x)<.001&&Math.abs(o.z-(z-.10))<.001&&o.hx===.1));
- }
- assert.equal(art.root.children.filter(o=>o.name==='Vis de plaque').length,10);
+ const roof=art.root.getObjectByName('Plafond continu / tôle acoustique');
+ assert.ok(roof?.isMesh&&!roof.material.transparent);
+ const box=new T.Box3().setFromObject(roof);
+ assert.ok(box.min.x<-13.5&&box.max.x>13.5&&box.min.z<-64&&box.max.z>36);
+ assert.ok(Math.abs(box.min.y-4.94)<1e-5);
+ assert.equal(art.root.children.filter(o=>o.name==='Retombée latérale du plafond').length,2);
+ assert.ok(art.root.getObjectByName('Retombée arrière du plafond'));
+ assert.ok(art.obstacles.some(o=>Math.abs(o.y-box.min.y)<1e-5&&o.hx>13.5&&o.hz>50));
+ art.dispose();
+});
+
+test('only the five individual digits label the shooting lanes; the controls stay in place',()=>{
+ const art=createShootingRangeArt(T,new T.Scene(),{low:true});
+ const signs=art.root.children.filter(o=>o.userData.laneNumber);
+ assert.deepEqual(signs.map(o=>o.userData.laneNumber),['1','2','3','4','5']);
+ assert.ok(signs.every((o,i)=>Math.abs(o.position.x-(i-2)*4.6)<1e-5&&o.position.z===19.25));
+ assert.equal(art.root.children.filter(o=>o.name==='Patte de fixation / numéro').length,10);
+ assert.equal(art.root.children.filter(o=>o.name==='Pied de commande').length,5);
+ assert.equal(art.root.children.filter(o=>o.name==='Plaque émaillée · cibles / marche-arrêt').length,0);
  art.dispose();
 });
