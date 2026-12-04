@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n01-convoi-rangement-20261204": false,
       "handoff/n01-triage-atelier-20261204": false,
       "handoff/n01-bacs-serre-20261204": false,
       "handoff/n01-bassin-serre-20261204": false,

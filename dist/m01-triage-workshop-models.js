@@ -8,8 +8,11 @@ export const LEGACY_FURNITURE=[
  ['triage-back-desk','steel',1236,-18,66.8,3.3,1.05,1.3],
  ['triage-south-cabinet','rust',13704,-29,68.8,2.4,.85,2.2],
  ['workshop-lathe','steel',1632,-62,26,3.2,1.3,1.2],
+ ['convoy-crates','rust',13868,-34,78,1.8,2,1.9],
+ ['workshop-bench','rust',14168,-44,16,4,1,1.12],
+ ['workshop-rack','steel',1676,-51,34,1.6,3,1.8],
 ];
-export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069});
+export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069,"convoy-crates":3952387693,"workshop-bench":230099197,"workshop-rack":2035005885});
 
 export function furnitureSignature(pos,index,first){
  let hash=2166136261;
@@ -62,7 +65,7 @@ function shapeTools(T,a,map,x,z){
 
 export function buildTriageFurniture(T,a,maps,replaced){
  for(const [id,, ,x,z,w,d,h] of LEGACY_FURNITURE){
-  if(id==='workshop-lathe'||!replaced.has(id))continue;
+  if(!id.startsWith('triage-')||!replaced.has(id))continue;
   const {box,rod,profile,pull}=shapeTools(T,a,maps,x,z);
   if(id==='triage-south-cabinet'){
    // Dark continuous casing with pressed door skins and a shadow at each joint.
@@ -127,4 +130,73 @@ export function buildWorkshopLathe(T,a,maps){
  rod('dark',[.38,1.46,.51],[.38,1.46,.72],.054,.05);
  add(new T.TorusGeometry(.117,.017,5,16),maps.steel,matrix([-62+.38,1.46,26.726]));
  for(const theta of [0,2.0944,4.1888])rod('steel',[.38,1.46,.726],[.38+.112*Math.cos(theta),1.46+.112*Math.sin(theta),.726],.012,.012,6);
+}
+
+export function buildConvoyCrates(T,a,maps){
+ const {box,rod,profile,pull}=shapeTools(T,a,maps,-34,78);
+ // Rescue-freight cases on a skid; lid overlap and edge channels carry the stack.
+ for(const X of [-.61,0,.61])box('dark',X,.072,0,.14,.144,1.99);
+ for(const Z of [-.64,.64])box('steel',0,.160,Z,1.79,.084,.31);
+ for(const [Y,W,D,H,C,X,Z,mat] of [
+  [.195,1.79,1.99,.96,.11,0,0,'steel'],
+  [1.155,1.67,1.80,.745,.12,.02,-.025,'dark'],
+ ]){
+  profile(mat,[[Y,W-.09,D-.085,C,X,Z],[Y+.07,W,D,C,X,Z],[Y+H-.135,W,D,C,X,Z],[Y+H-.078,W-.09,D-.095,C,X,Z]]);
+  profile('rust',[[Y+H-.093,W-.05,D-.06,C,X,Z],[Y+H-.060,W,D,C,X,Z],[Y+H-.023,W,D,C,X,Z],[Y+H,W-.10,D-.10,C,X,Z]]);
+  for(const s of [-1,1]){
+   const f=Z+s*(D/2+.001);
+   for(const dx of [-.29,.29]){
+    box('dark',X+dx,Y+H-.20,f,.13,.18,.029);
+    rod('steel',[X+dx-.05,Y+H-.193,f+s*.022],[X+dx+.05,Y+H-.193,f+s*.022],.015,.015,8);
+   }
+   for(const side of [-.39,.39])box('rust',X+side,Y+.34,f,.027,.41,.035);
+  }
+  pull('steel',X,Y+.59,Z+D/2+.012,.29);
+  for(const s of [-1,1])box('steel',X+s*(W/2-.012),Y+.31,Z,.032,.15,.38);
+ }
+}
+
+export function buildWorkshopBench(T,a,maps){
+ const {box,rod,profile,pull}=shapeTools(T,a,maps,-44,16);
+ profile('dark',[[.018,3.69,.67,.185],[.11,3.72,.73,.185],[.21,3.85,.86,.16],[1.02,3.85,.86,.16]]);
+ profile('steel',[[.987,3.91,.90,.17],[1.029,4,.99,.17],[1.087,4,.99,.17],[1.12,3.98,.96,.15]]);
+ for(const [X,w] of [[-1.23,.99],[1.22,.95]]){
+  profile('rust',[[.16,w-.065,.19,.04,X,.370],[.21,w,.24,.05,X,.366],[.96,w,.24,.05,X,.366],[.99,w-.055,.19,.04,X,.370]]);
+  for(const y of [.36,.58,.80]){
+   box('dark',X,y+.051,.485,w-.145,.031,.023);
+   pull('steel',X,y,.491,.27);
+  }
+ }
+ for(const s of [-1,1])rod('steel',[s*.49,.18,.416],[s*.64,.91,.416],.049,.030,8);
+ // Mounted vice with dovetail-like base, twin jaws and screw; never loose on top.
+ profile('dark',[[1.114,.74,.50,.07,.63,0],[1.17,.71,.46,.07,.63,0],[1.26,.55,.35,.08,.63,0]]);
+ for(const [X,W] of [[.37,.15],[.81,.20]])profile('rust',[[1.22,W+.10,.35,.038,X,0],[1.31,W+.065,.37,.036,X,0],[1.45,W,.38,.032,X,0]]);
+ rod('steel',[.45,1.32,0],[1.07,1.32,0],.052,.048,10);
+ rod('steel',[1.06,1.28,-.20],[1.06,1.34,.20],.021,.021,8);
+ for(const x of [.45,.71])box('steel',x,1.425,0,.031,.068,.37);
+ // Low slotted parts tray at the other end.
+ profile('rust',[[1.12,1.07,.42,.09,-.91,-.054],[1.148,1.10,.44,.09,-.91,-.054]]);
+ for(const z of [-.25,.14])box('dark',-.91,1.184,z,1.04,.073,.035);
+ for(const x of [-1.40,-1.05,-.76,-.412])box('dark',x,1.181,-.054,.031,.060,.366);
+}
+
+export function buildWorkshopRack(T,a,maps){
+ const {box,rod,profile,pull}=shapeTools(T,a,maps,-51,34);
+ // Wide faces are the accessible sides. Rear sheet maintains the cover proxy.
+ for(const x of [-.71,.71])for(const z of [-1.39,1.39]){
+  profile('steel',[[0,.163,.17,.036,x,z],[.065,.168,.17,.036,x,z],[.115,.102,.107,.023,x,z],[1.76,.102,.107,.023,x,z],[1.80,.078,.084,.019,x,z]]);
+ }
+ box('dark',-.60,.90,0,.064,1.70,2.77);
+ for(const y of [.13,.92,1.77])profile('steel',[[y-.060,1.45,2.92,.080],[y-.020,1.60,3,.083],[y+.021,1.57,2.98,.078]]);
+ for(const z of [-1.38,1.38])rod('rust',[.67,.20,z],[-.60,1.69,z],.036,.036,8);
+ for(const [x,z,Y,W,D,H] of [
+  [.03,-.83,.153,1.11,1.01,.50],[.07,.45,.153,1.16,1.22,.58],
+  [.09,-.91,.942,.99,.82,.39],[.11,.23,.942,1.09,.92,.44],[.12,1.02,.942,1.04,.40,.34],
+ ]){
+  profile('rust',[[Y,W-.09,D-.075,.075,x,z],[Y+.082,W,D,.078,x,z],[Y+H-.077,W,D,.078,x,z]]);
+  profile('dark',[[Y+H-.088,W-.028,D-.03,.078,x,z],[Y+H-.05,W+.031,D+.024,.08,x,z],[Y+H,W-.069,D-.067,.073,x,z]]);
+  const front=x+W/2+.015;
+  rod('steel',[front,Y+H*.66,z-.14],[front,Y+H*.66,z+.14],.016,.016,8);
+  box('steel',front,Y+H*.45,z,.022,.097,.18);
+ }
 }

@@ -7,7 +7,7 @@ import {Assembly} from '../dist/geo.js';
 import {readVesperPack} from '../dist/vesper-01-pack-reader.js';
 import {MESH_DATA,MESH_INDEX_DATA} from '../dist/levels/vesper-01-mesh.js';
 import {createLevel1Obstacles} from '../dist/level1-layout.js';
-import {LEGACY_FURNITURE,removeLegacyFurniture,buildTriageFurniture,buildWorkshopLathe} from '../dist/m01-triage-workshop-models.js';
+import {LEGACY_FURNITURE,removeLegacyFurniture,buildTriageFurniture,buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack,buildConvoyCrates} from '../dist/m01-triage-workshop-models.js';
 
 const pack=readVesperPack(readFileSync(new URL('../dist/assets/m01/vesper-01-art.pwv1',import.meta.url)));
 function decode(material,legacy=false){
@@ -15,7 +15,7 @@ function decode(material,legacy=false){
  const data=new T.InterleavedBuffer(new Float32Array(Uint8Array.from(inflateRawSync(vertices)).buffer),8),g=new T.BufferGeometry();
  return g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0)).setIndex(new T.BufferAttribute(new Uint32Array(Uint8Array.from(inflateRawSync(index)).buffer),1));
 }
-for(const legacy of [false,true])test('only the four profiled cases are removed: '+(legacy?'offline pack':'binary pack'),()=>{
+for(const legacy of [false,true])test('only the seven profiled cases are removed: '+(legacy?'offline pack':'binary pack'),()=>{
  const found=[];
  for(const material of ['rust','steel','plaster']){
   const g=decode(material,legacy),original=g.index.array,pos=g.attributes.position;
@@ -30,10 +30,10 @@ for(const legacy of [false,true])test('only the four profiled cases are removed:
 test('fingerprint mismatch leaves the changed floor or changed object intact',()=>{
  const g=decode('rust'),original=g.index.array,p=g.attributes.position,index=original[13704*3];
  p.setX(index,p.getX(index)+.05);
- assert.deepEqual(removeLegacyFurniture(g,'rust'),[]);
- assert.equal(g.index.array,original);
+ assert.deepEqual(removeLegacyFurniture(g,'rust'),['convoy-crates','workshop-bench']);
+ assert.deepEqual(g.index.array.subarray(13704*3,13748*3),original.subarray(13704*3,13748*3));
 });
-test('all four authoritative cover envelopes remain at the same metric anchors',()=>{
+test('all seven authoritative cover envelopes remain at the same metric anchors',()=>{
  const obs=createLevel1Obstacles();
  for(const [id,,,x,z,w,d,h] of LEGACY_FURNITURE){
   const found=obs.find(o=>o.courtyardPart===id);
@@ -57,4 +57,24 @@ test('four models are bounded, grounded and batched in existing materials',()=>{
   }
  }
  assert.ok(triangles>=1200&&triangles<=5200,triangles);
+});
+
+test('convoy and workshop replacements are grounded, compact and batched',()=>{
+ const maps=Object.fromEntries(['steel','dark','rust'].map(n=>[n,new T.MeshStandardMaterial()]));
+ for(const [id,build] of [['convoy-crates',buildConvoyCrates],['workshop-bench',buildWorkshopBench],['workshop-rack',buildWorkshopRack]]){
+  const [,,,cx,cz,w,d,h]=LEGACY_FURNITURE.find(s=>s[0]===id);
+  const a=new Assembly(),parent=new T.Group();build(T,a,maps);
+  assert.equal(a.build(parent).length,3);
+  let min=100,triangles=0;
+  for(const mesh of parent.children){
+   const p=mesh.geometry.attributes.position;
+   triangles+=(mesh.geometry.index?.count??p.count)/3;
+   for(let i=0;i<p.count;i++){
+    const [x,y,z]=[p.getX(i),p.getY(i),p.getZ(i)];min=Math.min(min,y);
+    assert.ok(Math.abs(x-cx)<w/2+.065&&Math.abs(z-cz)<d/2+.09&&y>-.001&&y<h+(id==='workshop-bench'?.35:.003),id+': '+[x,y,z].join(', '));
+   }
+  }
+  assert.ok(min<.020,id+' must touch ground');
+  assert.ok(triangles>=560&&triangles<=2700,id+': '+triangles);
+ }
 });

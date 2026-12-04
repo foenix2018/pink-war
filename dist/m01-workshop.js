@@ -1,4 +1,4 @@
-import {buildWorkshopLathe} from './m01-triage-workshop-models.js';
+import {buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack} from './m01-triage-workshop-models.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {createCircuitSwitch} from './circuit-switch.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -33,15 +33,21 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
   rod(maps.steel,[x-.15,1.48,26.74],[x+.15,1.48,26.74],.017);
  }
  }
+ if(replacedFurniture.has('workshop-bench'))buildWorkshopBench(T,a,maps);
+ else {
  // Repair bench, clamped robot component, labeled drawer fronts.
  box(maps.steel,[4.06,.10,1.06],[-44,1.17,16]);
  for(const x of [-45.3,-44.4,-43.5]){box(maps.dark,[.75,.27,.035],[x,.75,16.52]);rod(maps.steel,[x-.18,.78,16.56],[x+.18,.78,16.56],.017);}
  box(maps.dark,[.78,.12,.50],[-44,1.3,16]);rod(maps.steel,[-44.3,1.44,16],[-43.8,1.55,16],.12);
  for(const x of [-44.4,-43.6])box(maps.rust,[.1,.34,.38],[x,1.35,16]);
+ }
+ if(replacedFurniture.has('workshop-rack'))buildWorkshopRack(T,a,maps);
+ else {
  // Rack edge profiles, bolted shelf lips, replacement service parts.
  for(const x of [-51.79,-50.21])for(const z of [32.49,35.51])rod(maps.rust,[x,.05,z],[x,1.95,z],.035);
  for(const y of [.13,.91,1.84])box(maps.rust,[1.65,.06,3.07],[-51,y,34]);
  for(const z of [33,34,35]){box(maps.dark,[.8,.24,.55],[-51,1.99,z]);rod(maps.steel,[-51.3,2.12,z],[-50.7,2.12,z],.07);}
+ }
  // Roof edge steel, wall conduits and broken glazing stay against their solids.
  for(const z of [11,39])box(maps.rust,[31,.17,.18],[-53.5,3.63,z]);
  for(const x of [-66,-40])box(maps.steel,[.18,.24,22],[x,3.60,25]);
@@ -59,5 +65,5 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
  const control=createCircuitSwitch(T,root,{x:-63,y:.78,z:15.78,materials:equipment,batch:a,variant:'rotary',label:'ATELIER / ÉNERGIE'});
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low'&&!o.material.isMeshBasicMaterial;o.receiveShadow=true;}});
  let powered=false;
- return {root,update(game){const next=!!game.workshopReleased;if(next!==powered){powered=next;pilot.color.setHex(powered?0x69cbb0:0x9d6940);pilot.emissive.setHex(powered?0x4ab79d:0x91521e);pilot.emissiveIntensity=powered?.80:.42;}control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,latheModel:replacedFurniture.has('workshop-lathe'),powered,triangles,draws};},dispose(){control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,update(game){const next=!!game.workshopReleased;if(next!==powered){powered=next;pilot.color.setHex(powered?0x69cbb0:0x9d6940);pilot.emissive.setHex(powered?0x4ab79d:0x91521e);pilot.emissiveIntensity=powered?.80:.42;}control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,rackModel:replacedFurniture.has('workshop-rack'),benchModel:replacedFurniture.has('workshop-bench'),latheModel:replacedFurniture.has('workshop-lathe'),powered,triangles,draws};},dispose(){control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
