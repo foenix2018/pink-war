@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n14-noyau-convergence-20261205": false,
       "handoff/n13-vitrines-directoire-20261205": false,
       "handoff/n12-generateurs-aegis-20261205": false,
       "handoff/n11-mobilier-voirie-20261205": false,
