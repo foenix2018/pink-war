@@ -1,3 +1,4 @@
+import {m04HangarRoofCollisions} from './m04-hangar-roof.js';
 import {M04_BADGE_READER} from './m04-inspection.js';
 import {M04_VIGIE_SHELF} from './m04-janus-security-sites.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -141,7 +142,7 @@ const physicalSurfaces=[
   if(f.ramp==='z')return rampCollision([x,f.from,f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
   return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
  }),
- ...AREAS.filter(a=>a.roof).map(a=>slabCollision((a.x1+a.x2)/2,(a.z1+a.z2)/2,a.roof+.3,(a.x2-a.x1)/2,(a.z2-a.z1)/2,.3,{kind:'toiture'})),
+ ...AREAS.filter(a=>a.roof).flatMap(a=>a.id==='hangar'?m04HangarRoofCollisions(a):[slabCollision((a.x1+a.x2)/2,(a.z1+a.z2)/2,a.roof+.3,(a.x2-a.x1)/2,(a.z2-a.z1)/2,.3,{kind:'toiture'})]),
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);

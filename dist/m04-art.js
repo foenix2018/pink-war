@@ -24,7 +24,7 @@ import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces }
 import { createSignage } from './signage.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {JANUS_PLATES} from './m04-sign-plates.js';
-import {renderM04HangarRoof} from './m04-hangar-roof.js';
+import {renderM04HangarRoof,hangarEastClosure} from './m04-hangar-roof.js';
 import {m04AtelierRoofPlan,renderM04ServiceCeilings} from './m04-service-ceilings.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createM04BadgeReader,createM04InspectionGate,M04_BADGE_READER} from './m04-inspection.js';
@@ -84,6 +84,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     ledBlue: glow(0x4aa8ff), ledCyan: glow(0x5fe0f0), ledYellow: glow(0xffc23a), ledMagenta: glow(0xff3fb4), ledRed: glow(0xff3328), ledWhite: glow(0xe8f2ff), screen: glow(0x2a7fd0)
   };
 
+  M.roofGlass=std(0x779eb9,.11,.21,{transparent:true,opacity:.27,depthWrite:false,forceSinglePass:true});
   M.platform=tiled(CC('concrete_floor'),0xb7bdc1,.87,.02,3.2);
   M.heavy=tiled(CC('concrete_floor'),0x68747a,.94,.06,2.4);
   M.resin=tiled(CC('concrete_floor'),0xafcdd6,.92,.035,3.4);
@@ -95,11 +96,11 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Merged geometry with world UVs ----------
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
-  function quad(m, o, U, V) {
+  function quad(m, o, U, V, triangle=false) {
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
-    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (const [a, b] of (triangle?[[0,0],[1,0],[0,1]]:[[0, 0], [1, 0], [1, 1], [0, 1]])) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
+    if(triangle)g.i.push(base,base+1,base+2);else g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -134,7 +135,16 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     for(const a of M04_BASE_PANELS)floorRect(FLOOR[a.id]||M.slab,a.x1,a.x2,a.z1,a.z2,.006);
     const relay=AREAS.find(a=>a.id==='relais-est');
     for(const a of AREAS)if(a.roof){
-      if(a.id==='hangar')stats.hangarGlazing=renderM04HangarRoof(a,M,{ceilRect,floorRect,piece});
+      if(a.id==='hangar'){
+        stats.hangarGlazing=renderM04HangarRoof(a,M,{ceilRect,floorRect,piece,quad});
+        const s=hangarEastClosure(a);
+        box(M.corrugated,s.x-s.hx,s.x+s.hx,s.y,s.y+s.height,a.z1,a.z2);
+        // Faceted cover at slab height, above the entire concrete wall.
+        const x=s.x+s.hx,y=s.y;
+        quad(M.plate,[x,y,a.z2],[0,0,a.z1-a.z2],[.52,.38,0]);
+        quad(M.dark,[x+.52,y+.38,a.z2],[0,0,a.z1-a.z2],[-.52,.35,0]);
+        for(let z=a.z1+2;z<a.z2;z+=4)piece(M.steel,x+.04,8.77,z,.105,3.10,.14);
+      }
       else if(a.id==='atelier'){
         for(const p of m04AtelierRoofPlan(a,relay))ceilRect(M.panel,p.x1,p.x2,p.z1,p.z2,a.roof);
         for(const p of m04AtelierRoofPlan(a,relay,.2))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,a.roof+.3);

@@ -44,7 +44,18 @@ sur la seule base des tests géométriques.
 - Les parcours et collisions au sol ne changent pas. Neuf tests ciblés
   du décor, de l'immersion et des dégagements réussis.
 
+## N04 · La Brèche Violette
+
+- Hangar JANUS : quatre grandes verrières en relief remplacent les
+  panneaux plats. Chaque profil comprend un versant vitré, un versant
+  opaque, des tympans de fermeture et des rives continues.
+- Les dalles et les versants suivent les quatre ouvertures et leurs
+  pentes. La lacune entre le mur de la cour (8 m) et le toit (12 m)
+  est fermée par un bardage, sans toucher à la porte du hangar.
+- Vérification du passage au sas avec GHJU et LYLU, des pentes physiques
+  et des profils existants de la zone. Captures du toit et de l’intrados.
+
 ## Suite
 
-N04 : verrières du hangar JANUS et fermeture haute donnant sur la cour.
+N05 : entrée de la station et voûte de la salle des billets.
 Poursuivre les niveaux suivants et revenir aux secteurs restés sans refonte.
