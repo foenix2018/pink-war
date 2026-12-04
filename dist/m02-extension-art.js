@@ -1,3 +1,4 @@
+import {createVaultWorkstation} from './m02-vault-workstation.js';
 import {createEnclaveReceiver} from './m02-enclave-receiver.js';
 import {createMarketFitting} from './m02-market-fittings.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
@@ -424,10 +425,17 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const equipment=createM02EnclaveEquipment(T,root,{M,low:low||compact,sign,signTex});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
+  let vaultWorkstation=null;
   function dress(o) {
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
+    if(o.kind==='terminal'&&roomAt(o.x,o.z)==='coffre'){
+      const screenMaterial=new T.MeshBasicMaterial({map:signTex(['ARCHIVES HELIX','MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],{bg:'#091b20',fg:'#b6e4da',w:512,h:284}),toneMapped:false});
+      vaultWorkstation=createVaultWorkstation(T,{w,d,h,low:low||compact,M,screenMaterial});
+      vaultWorkstation.root.position.set(o.x,0,o.z);vaultWorkstation.root.rotation.y=Math.PI;
+      add(vaultWorkstation.root);stats.vaultWorkstations=(stats.vaultWorkstations??0)+1;return;
+    }
     // Reuse physically distinct functional props across the whole game.
     if(o.kind==='kitchen'||o.kind==='school'){
       const model=createMarketFitting(T,o.kind,{w,d,h,low,M});model.position.set(o.x,0,o.z);add(model);
@@ -583,6 +591,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     let seed = 23;
     for (const it of INTERACTIONS) {
       const at = nearestFace(obstacles, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 };
+      if(it.id==='manifeste'&&vaultWorkstation){
+        devices.set(it.id,{it,control:vaultWorkstation,done:false,available:false,turn:0});
+        continue;
+      }
       if (it.id === 'commande-quai' && equipment.dockControl) {
         devices.set(it.id, { it, control: equipment.dockControl, done: false, available: false, turn: 0 });
         continue;

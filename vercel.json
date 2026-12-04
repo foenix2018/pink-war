@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n02-archives-coffre-20261204": false,
       "handoff/n02-abri-galerie-20261204": false,
       "handoff/n02-secours-rue-20261204": false,
       "handoff/n02-poste-radio-20261204": false,

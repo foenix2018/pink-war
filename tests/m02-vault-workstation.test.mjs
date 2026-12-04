@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {extensionObstacles,INTERACTIONS} from '../dist/m02-extension-layout.js';
+import {createVaultWorkstation} from '../dist/m02-vault-workstation.js';
+
+const M=Object.fromEntries(['dark','paintedMetal','plate','steel','black','helixWhite','helixRed','amber','screenOff'].map(n=>[n,new T.MeshStandardMaterial()]));
+const terminal=extensionObstacles().find(o=>o.kind==='terminal');
+for(const low of [true,false])test('archive console respects the old footprint, has a player-facing screen and explicit module; low='+low,()=>{
+ const {hx,hz,height,x,z}=terminal;
+ const screenMaterial=new T.MeshBasicMaterial();
+ const v=createVaultWorkstation(T,{w:2*hx,d:2*hz,h:height,low,M,screenMaterial});
+ const bounds=new T.Box3().setFromObject(v.root);
+ assert.ok(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))<=hx+.004,JSON.stringify(bounds));
+ assert.ok(Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))<=hz+.005,JSON.stringify(bounds));
+ assert.ok(bounds.min.y>=-.001&&bounds.min.y<.004);
+ assert.ok(bounds.max.y>height+.5&&bounds.max.y<height+.68);
+ const approach=INTERACTIONS.find(i=>i.id==='manifeste');
+ assert.deepEqual([approach.x,approach.z],[-18.6,-86.4]);
+ assert.ok(approach.z<z-hz&&approach.x===x);
+ const normal=new T.Vector3(0,0,1).applyQuaternion(v.screen.quaternion).applyAxisAngle(new T.Vector3(0,1,0),Math.PI);
+ assert.ok(normal.z<-.96);
+ assert.ok(v.meshCount<=12);
+ let tris=0;v.root.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
+ assert.ok(tris>650&&tris<2200,tris);
+ assert.equal(v.cartridge.visible,true);
+ v.setState(false,{available:true});assert.equal(v.status.material,M.amber);
+ v.setState(true);assert.equal(v.cartridge.visible,false);
+ v.setState(false);assert.equal(v.cartridge.visible,true);
+});
