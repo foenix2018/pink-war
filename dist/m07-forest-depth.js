@@ -45,7 +45,7 @@ export function createM07ForestDepth(T,scene,root,world,{low=false}={}){
  const unitUp=new T.Vector3(0,1,0);
  const limb=(m,a,b,r1,r2)=>{
   const A=new T.Vector3(...a),B=new T.Vector3(...b),V=B.clone().sub(A),C=A.clone().addScaledVector(V,.5);
-  const g=new T.CylinderGeometry(r1,r2,V.length(),low?6:9).applyQuaternion(new T.Quaternion().setFromUnitVectors(unitUp,V.normalize())).translate(C.x,C.y,C.z);
+  const g=new T.CylinderGeometry(r1,r2,V.length(),low&&Math.max(r1,r2)<=.16?5:low?6:9).applyQuaternion(new T.Quaternion().setFromUnitVectors(unitUp,V.normalize())).translate(C.x,C.y,C.z);
   add(g,m);
  };
  for(const p of plan){

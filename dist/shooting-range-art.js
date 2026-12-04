@@ -1,3 +1,4 @@
+import {batchStaticGeometry} from './static-geometry-batch.js';
 import {createRangeDebrief} from './range-aegis-debrief.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -182,7 +183,7 @@ export function createShootingRangeArt(T,scene,options={}){
     pipe('Canalisation ventilation', [side*10.7,4.35,34],[side*10.7,4.35,-61],.16,mats.metal);
     pipe('Conduite électrique', [side*11.35,4.55,34],[side*11.35,4.55,-61],.045);
     for(let z=29;z>=-59;z-=16){
-      const collar=new T.Mesh(new T.TorusGeometry(.17,.022,6,16),mats.rust);collar.position.set(side*10.7,4.35,z);root.add(collar);
+      const collar=new T.Mesh(new T.TorusGeometry(.17,.022,6,16),mats.rust);collar.name='Collier de ventilation';collar.position.set(side*10.7,4.35,z);root.add(collar);
       pipe('Suspente de ventilation',[side*10.7,4.5,z],[side*10.7,4.94,z],.018,mats.metal);
     }
   }
@@ -437,6 +438,15 @@ export function createShootingRangeArt(T,scene,options={}){
   }
   const siege=createRangeSiegeArt(T,root,{low:!!options.low,metalMap,obstacles,surfaces,neons});
   neons.build();
+  // Group only known fixed architecture, by material and local sector. Keep
+  // signs, controls, targets, armory models and collision lists independent.
+  const staticNames=new Set(['Collier de ventilation','Suspente de ventilation',
+    'Raidisseur pare-balles','Caisson absorbeur balistique','Pilier de protection',
+    'Support de tablette']);
+  const architectureBatch=batchStaticGeometry(T,root,{
+    sector:28,name:'Stand / architecture groupée par travée',
+    include:o=>staticNames.has(o.name),onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
+  });
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}
   const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,low:!!options.low});
   // Floor stays a walkable surface, never an X/Z blocking collider.
@@ -525,5 +535,5 @@ export function createShootingRangeArt(T,scene,options={}){
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }

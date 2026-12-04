@@ -6,7 +6,10 @@ export function createNeonFixtures(T,parent,{low=false,metal=null,back=null,dist
  const geo=g=>(geometries.push(g),g),mat=m=>(owned.push(m),m);
  metal ||=mat(new T.MeshStandardMaterial({color:0x66727e,metalness:.65,roughness:.42}));
  back ||=mat(new T.MeshStandardMaterial({color:0x161e29,metalness:.4,roughness:.6}));
- const cylinder=geo(new T.CylinderGeometry(1,1,1,low?6:8)),sphere=geo(new T.SphereGeometry(1,low?6:8,4));
+ // Keep the same exposed capsule surface at both detail settings; do not
+ // send the four buried cylinder caps and inward sphere halves to the GPU.
+ const openCylinder=geo(new T.CylinderGeometry(1,1,1,low?6:8,1,true)),hemisphere=geo(new T.SphereGeometry(1,low?6:8,2,0,Math.PI*2,0,Math.PI/2)),flip=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI);
+ const cylinder=geo(new T.CylinderGeometry(1,1,1,low?6:8));
  const cube=geo(new T.BoxGeometry(1,1,1)),plane=geo(new T.PlaneGeometry(1,1));
  const pixels=new Uint8Array(32*128*4);
  for(let y=0;y<128;y++)for(let x=0;x<32;x++){
@@ -50,12 +53,12 @@ export function createNeonFixtures(T,parent,{low=false,metal=null,back=null,dist
     continue;
    }
    add(cube,back,at.clone().addScaledVector(normal,-radius*1.45),[radius*4.6,len+radius*5,radius*1.7],q,frame,'supports');
-   add(cylinder,p.glass,at,[radius,len,radius],q,frame,'verre');
-   add(cylinder,p.core,at,[radius*.60,len,radius*.60],q,frame,'tubes');
+   add(openCylinder,p.glass,at,[radius,len,radius],q,frame,'verre');
+   add(openCylinder,p.core,at,[radius*.60,len,radius*.60],q,frame,'tubes');
    for(const side of [-1,1]){
     const end=at.clone().addScaledVector(axis,side*len/2);
-    add(sphere,p.glass,end,[radius,radius,radius],q,frame,'verre');
-    add(sphere,p.core,end,[radius*.60,radius*.60,radius*.60],q,frame,'tubes');
+    add(hemisphere,p.glass,end,[radius,radius,radius],side<0?q.clone().multiply(flip):q,frame,'verre');
+    add(hemisphere,p.core,end,[radius*.60,radius*.60,radius*.60],side<0?q.clone().multiply(flip):q,frame,'tubes');
     add(cylinder,metal,at.clone().addScaledVector(axis,side*(len/2+radius*.7)),[radius*1.4,radius*1.9,radius*1.4],q,frame,'douilles');
     add(cube,metal,at.clone().addScaledVector(axis,side*len*.33).addScaledVector(normal,-radius*.65),[radius*3.2,radius*.7,radius*2.7],q,frame,'colliers');
    }

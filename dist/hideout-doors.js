@@ -26,10 +26,10 @@ export function createHideoutDoorState(layout){
 
 export function createHideoutDoors(layout,materials,{low=false}={}){
  const state=createHideoutDoorState(layout),root=new T.Group();root.name='Portes coulissantes en verre dépoli';
- const box=(size,position)=>bevelBox(...size,.012,2).applyMatrix4(matrix(position));
+ const box=(size,position)=>bevelBox(...size,.012,low?1:2).applyMatrix4(matrix(position));
  // A one-metre-wide leaf; instances scale to each doorway. Four shared draws
  // cover all leaves, rather than one draw for every rail, seal and glazing.
- const glass=bevelBox(.91,2.38,.042,.022,3),frame=merge([
+ const glass=bevelBox(.91,2.38,.042,.022,low?1:3),frame=merge([
   box([.045,2.52,.075],[-.4875,0,0]),box([.045,2.52,.075],[.4875,0,0]),
   box([.93,.065,.075],[0,1.23,0]),box([.93,.065,.075],[0,-1.23,0])
  ]),seal=merge([box([.018,2.4,.056],[-.46,0,0]),box([.018,2.4,.056],[.46,0,0])]),light=merge([-1,1].map(side=>new T.CylinderGeometry(.004,.004,.42,10).applyMatrix4(matrix([side*.445,.68,.047]))));

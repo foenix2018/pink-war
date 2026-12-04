@@ -3527,6 +3527,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/performance-maillages-20261204": false,
       "handoff/performance-apple-20261204": false,
       "handoff/n11-facades-civiles-20261204": false,
       "handoff/n11-palier-haut-20261204": false,
