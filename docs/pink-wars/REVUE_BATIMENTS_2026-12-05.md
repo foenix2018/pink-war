@@ -271,3 +271,18 @@ logiciel : mêmes obstacles, 1 008 à 1 980 triangles en moins à l’écran,
 0 à 2 appels de rendu en plus. Le lot passe le rendu WebGPU logiciel isolé.
 Suite : les abris des quatre annexes techniques du N13 (les volumes
 principaux et le quartier civil sont conservés).
+
+## Les vies sous contrôle : huit abris dans les annexes techniques
+
+Les mêmes dalles plates sont remplacées par quatre familles de couvertures
+pliées, aux profils opposés par paire : surveillance, transfert, quarantaine
+et régulation. Les toits demeurent sur leurs poteaux, au-dessus des armoires
+techniques ; les anciens éclairages ont des suspentes. Les rampes, les panneaux
+et les abords ne sont pas modifiés, ni le quartier civil ou les bâtiments
+principaux. Avant : `7adfa605a690f52d0c088bd8383291ec37b13772`.
+
+Quarante tests réussis, notamment les 22 objectifs et les 91 points du parcours.
+Quatre comparatifs dans le jeu sur profil bas (WebGL logiciel) : mêmes obstacles,
+408 à 500 triangles ajoutés à l’écran, au maximum deux appels de rendu en plus.
+Le lot est aussi vérifié en WebGPU logiciel isolé. Suite : bâtiments de secteur
+autour de la Tour de convergence (N14), sans retoucher le noyau ni l’ascenseur.
