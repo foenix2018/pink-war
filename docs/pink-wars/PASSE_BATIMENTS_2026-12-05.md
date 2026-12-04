@@ -73,8 +73,18 @@ sur la seule base des tests géométriques.
   Les fentes du toit et les accès de la fonderie restent inchangés.
 - Comparatifs en jeu depuis la voie, le portail et une vue haute.
 
+## N07 · Mémoires locales
+
+- Trois profils différents sur les vraies toitures : couronnement
+  asymétrique en béton pour le Centre de la Cascade, capot technique
+  plié sur l’annexe des serveurs, petit toit à pente oblique pour la réserve.
+- Les matériaux et les maillages sont regroupés dans les lots statiques
+  du décor. Le sas, la porte et l’archive visitable ne changent pas.
+- Trois cadrages contrôlés. Les tests de coque et de lecteur passent.
+  La suite générale signale toujours son ancienne assertion de durée
+  de marche, indépendante de la modélisation de toiture.
+
 ## Suite
 
-N07 : toitures différenciées du Centre de la Cascade, de l’annexe des
-serveurs et de la réserve. Poursuivre la campagne puis revenir aux
-secteurs restés sans refonte.
+N08 : couronnements et façade du siège industriel JANUS.
+Poursuivre la campagne puis revenir aux secteurs restés sans refonte.

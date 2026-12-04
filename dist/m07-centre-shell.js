@@ -1,3 +1,5 @@
+import {addCentreRoof} from './m07-centre-roof.js';
+
 // Coordinates are in the facade's local space: x along the wall, y above grade, z out.
 export function centreOpenings({width,height,kind,isFront,doorOffset=0}){
  const entry=isFront&&kind!=='store'?{x:doorOffset,w:kind==='archive'?5.64:kind==='main'?3.42:2.85,h:kind==='archive'?2.96:3.34}:null;
@@ -112,4 +114,5 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
    }
  }
  slab(w+.3,.31,d+.3,x,z,y+H,concrete,0,false);
+ addCentreRoof(T,{kind,w,d,x,y:y+H+.022,z,materials,parts,low});
 }
