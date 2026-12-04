@@ -1,0 +1,150 @@
+import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
+
+export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:94.2});
+const {x:X,y:Y,z:Z}=C01;
+const base=(id,dx,z,w,d,y,h)=>Object.freeze({id,x:X+dx,z,y,hx:w/2,hz:d/2,height:h,kind:'façade C-01',surface:'metal',navPad:.08});
+export const C01_WINGS=Object.freeze([-1,1].map(s=>base('aile-'+s,s*14.15,105.45,17.1,14.7,Y,7.15)));
+export const C01_TUNNEL=Object.freeze([
+ ...[-1,1].map(s=>base('mur-tunnel-'+s,s*5.04,103.60,.55,18.8,Y,5.63)),
+ base('toiture-tunnel',0,103.60,10.0,18.8,Y+5.68,.46)
+]);
+export const C01_BARRIERS=Object.freeze([-1,1].flatMap(s=>[119.2,124.4,129.6].map((z,i)=>base('glissière-'+s+'-'+i,s*(6.40+i*.33),z,.85,3.55,Y,.90))));
+export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS].map(c=>({...c,id:'c01-'+c.id}));
+
+export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=false}){
+ const group=new T.Group();group.name='ORDRE / laboratoire C-01';root.add(group);
+ const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const M={
+  armor:make(0x444550,.57,.60,{emissive:0x24222a,emissiveIntensity:.39}),
+  dark:make(0x242630,.73,.40,{emissive:0x151720,emissiveIntensity:.24}),
+  silver:make(0x80848c,.55,.57,{emissive:0x31343b,emissiveIntensity:.33}),
+  rim:make(0x343b46,.46,.54,{emissive:0x232b34,emissiveIntensity:.33}),
+  glass:make(0x735062,.23,.27,{opacity:.19,transparent:true,side:T.DoubleSide,depthWrite:false,emissive:0xc41c43,emissiveIntensity:.34}),
+  red:new T.MeshBasicMaterial({color:0xfd314d,toneMapped:false}),
+  white:new T.MeshBasicMaterial({color:0xe9eff0,toneMapped:false}),
+  blue:new T.MeshBasicMaterial({color:0xafddf7,toneMapped:false}),
+  amber:new T.MeshBasicMaterial({color:0xd19252,toneMapped:false}),
+  road:grade_metal.clone()
+ };
+ M.road.color.setHex(0x464852);M.road.roughness=.38;M.road.metalness=.22;
+ const grouped=new Map(),fixed=[],transparent=[],unit=new T.BoxGeometry(1,1,1);
+ const drum=new T.CylinderGeometry(1,1,1,compact?12:20),d=new T.Object3D(),up=new T.Vector3(0,1,0);
+ function emit(k,obj,x,y,z,w=1,h=1,b=1,q=null){
+  d.position.set(x,y,z);d.scale.set(w,h,b);d.quaternion.identity();if(q)d.quaternion.copy(q);d.updateMatrix();
+  const g=(obj.index?obj.toNonIndexed():obj.clone()).applyMatrix4(d.matrix);
+  if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(g);
+ }
+ const box=(k,x,y,z,w,h,b)=>emit(k,unit,x,y,z,w,h,b);
+ function line(k,a,b,w,depth=w,g=unit){
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),mm=A.lerp(B,.5);
+  emit(k,g,mm.x,mm.y,mm.z,w,v.length(),depth,new T.Quaternion().setFromUnitVectors(up,v.normalize()));
+ }
+ function extrusion(k,pts,depth,z,y=Y,hole=null){
+  const path=(p,coords)=>{coords.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p;};
+  const shape=path(new T.Shape(),pts);if(hole)shape.holes.push(path(new T.Path(),hole));
+  const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:.13,bevelThickness:.13,bevelSegments:1,steps:1});emit(k,g,X,y,z);g.dispose();
+ }
+ // Grounded wings and structural tunnel walls. Profiling starts above the solid footprint.
+ for(const p of [...C01_WINGS,...C01_TUNNEL])box('dark',p.x,p.y+p.height/2,p.z,p.hx*2,p.height,p.hz*2);
+ for(const side of [-1,1]){
+  const outline=[[5.25,4.7],[23.10,4.7],[23.10,8.75],[19.05,13.50],[13.2,14.22],[10.05,19.05],[6.68,19.08]];
+  extrusion('armor',outline.map(([x,y])=>[x*side,y]),8.7,102.2);
+  for(let i=0;i<5;i++){
+   const x=X+side*(8.1+i*3.1),top=12.4-i*.62,lean=1.5+i*.16;
+   line('rim',[x,Y+6.6,Z-.03],[x-side*lean,Y+top,Z-2.85],.89,1.1);
+   line('red',[x,Y+7.13,Z+.47],[x-side*lean*.30,Y+10.84,Z-.63],.060,.095);
+   box('dark',x,Y+7.54,Z+.027,1.62,1.15,.095);
+   for(let j=0;j<4;j++)box(j%3===0?'red':'amber',x-.61+j*.39,Y+7.88,Z+.093,.21,.062,.025);
+  }
+  for(const z of [97.8,102.0,106.2,110.4]){
+   const inn=X+side*4.85;
+   line('silver',[inn,Y+.65,z],[inn,Y+3.99,z],.081,.115);
+   line('rim',[inn,Y+3.99,z],[X+side*3.18,Y+5.45,z],.105,.105);
+   box('red',inn-side*.039,Y+1.79,z+.041,.055,2.4,.062);
+   box('white',X+side*1.93,Y+5.61,z,.72,.034,.15);
+   light(X+side*4.24,Y+4.05,z,0xec3451,10,7);
+  }
+  // Bearing towers and articulated maintenance dishes.
+  const dishX=X+side*18.15,dishZ=104.9,dy=Y+13.85;
+  emit('armor',drum,dishX,dy-1.6,dishZ,.64,3.3,.64);
+  const orient=new T.Quaternion().setFromEuler(new T.Euler(-.85,side*.26,side*.38));
+  const plate=new T.LatheGeometry([[.00,0],[.58,.052],[1.55,.29],[2.30,.72],[2.39,.76],[2.40,.69]].map(([r,y])=>new T.Vector2(r,y)),compact?16:28);
+  emit('rim',plate,dishX,dy,dishZ,1,1,1,orient);plate.dispose();
+  const transform=v=>new T.Vector3(...v).applyQuaternion(orient).add(new T.Vector3(dishX,dy,dishZ)).toArray();
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;line('silver',transform([Math.cos(a)*2.34,.73,Math.sin(a)*2.34]),transform([0,2.24,0]),.071);}
+  emit('red',drum,dishX,dy-2.9,dishZ+.41,.16,.28,.16);
+  // Thick, angled upper pillars bracket the observation window.
+  extrusion('armor',[[side*5.35,5.60],[side*8.15,5.60],[side*6.49,16.9],[side*5.04,16.9],[side*4.46,12.25]],3.06,Z-.43);
+  line('white',[X+side*7.77,Y+7.51,Z+1.50],[X+side*6.89,Y+10.40,Z+1.50],.105,.11);
+  line('red',[X+side*5.15,Y+6.43,Z+2.01],[X+side*4.87,Y+9.83,Z+2.01],.084,.11);
+ }
+ const hole=[[-4.76,-.22],[4.76,-.22],[4.76,4.42],[3.26,5.72],[-3.26,5.72],[-4.76,4.42]];
+ // The arch is a through-opening; paired extruded legs and a chamfered head do not cap its mouth.
+ for(const s of [-1,1]){
+  extrusion('silver',[[s*4.76,-.025],[s*6.12,-.025],[s*6.12,4.91],[s*4.85,5.72],[s*4.76,4.33]],1.19,Z-.10);
+ }
+ extrusion('armor',[[-6.12,4.91],[-4.21,7.11],[4.21,7.11],[6.12,4.91],[4.77,4.41],[3.26,5.72],[-3.26,5.72],[-4.77,4.41]],1.31,Z-.06);
+ for(let i=0;i<hole.length-1;i++){
+  const a=hole[i],b=hole[i+1];if(a[1]<.1&&b[1]<.1)continue;
+  line('red',[X+a[0],Y+Math.max(.15,a[1]),Z+1.30],[X+b[0],Y+Math.max(.15,b[1]),Z+1.30],.095,.06);
+ }
+ box('armor',X,Y+16.10,Z+.05,10.6,2.62,2.9);
+ const display=sign('LABORATOIRE C‑01',X,Y+16.0,Z+1.61,7.8,1.28,'#ff7786',{sub:'ORDRE',faction:'ordre',family:'occupation',mounted:true});
+ display.name='Identification unique du site C-01';
+ // The upper observation bay shows equipment only: do not disclose the two bodies before the N15 revelation.
+ const backZ=Z-2.8;
+ box('dark',X,Y+11.49,backZ,11.12,8.60,.51);
+ box('rim',X,Y+7.38,Z-.84,10.98,.31,4.12);
+ for(const side of [-1,1]){
+  const x=X+side*2.7;
+  emit('silver',drum,x,Y+11.42,backZ+.75,1.02,6.12,1.02);
+  emit('dark',drum,x,Y+12.02,backZ+1.12,.87,4.97,.87);
+  box('blue',x,Y+10.72,backZ+2.015,.15,3.67,.04);
+  line('red',[x,Y+12.66,backZ+2.01],[x,Y+14.26,backZ+2.01],.10,.09);
+ }
+ box('red',X,Y+12.27,backZ+.46,.17,6.92,.17);
+ for(let j=0;j<6;j++){const dx=(j-2.5)*1.76;box('silver',X+dx,Y+11.29,Z+1.52,.092,7.94,.118);}
+ for(const yy of [7.31,9.43,12.71,15.29])box('rim',X,Y+yy,Z+1.52,10.84,.12,.19);
+ const g=new T.PlaneGeometry(10.73,7.94),w=new T.Mesh(g,M.glass);w.position.set(X,Y+11.34,Z+1.43);group.add(w);transparent.push(g);
+ light(X,Y+12.4,Z+.39,0xf83455,24,10);
+ // A central red-lit mast and the segmented high ring are visible against the massif.
+ const mastZ=101.2;
+ extrusion('dark',[[-2.7,17.45],[2.7,17.45],[1.55,26.8],[.71,34.2],[-.71,34.2],[-1.60,26.1]],4.1,mastZ);
+ line('red',[X,Y+19.2,mastZ+4.31],[X,Y+32.34,mastZ+4.31],.32,.19);
+ const segments=compact?33:47;
+ for(let i=0;i<segments;i++){
+  const a=i/segments*2*Math.PI,b=(i+1)/segments*2*Math.PI;
+  const ring=(t,r,h)=>[X+Math.cos(t)*r,Y+h,mastZ+2+Math.sin(t)*r];
+  line('rim',ring(a,18.72,24.21),ring(b,18.72,24.21),.68,.67);
+  line('silver',ring(a,19.17,24.39),ring(b,19.17,24.39),.28,.21);
+  if(i%5!==4)line('red',ring(a+.016,18.79,24.02),ring(b-.009,18.79,24.02),.090,.090);
+ }
+ for(const s of [-1,1])for(const [dx,h,z] of [[6.5,26.3,103],[11.3,20,104.7],[16.4,17.8,102.1]]){
+  extrusion('rim',[[s*dx-.67,11.7],[s*dx+.64,11.7],[s*dx+.28,h],[s*dx-.19,h]],1.31,z);
+  line('red',[X+s*dx,Y+h-5.3,z+1.45],[X+s*dx,Y+h-.27,z+1.45],.067,.075);
+ }
+ for(const p of C01_BARRIERS){
+  box('armor',p.x,Y+p.height/2,p.z,p.hx*2,p.height,p.hz*2);
+  box('red',p.x,Y+.46,p.z+p.hz+.015,.51,.077,.049);
+ }
+ for(let z=96;z<134;z+=2.6){
+  const y=groundAt(X,z);
+  box('road',X,y+.021,z,8.78,.033,2.55);
+  box('white',X,y+.041,z+.53,.095,.013,1.08);
+  for(const q of [-1,1])box('red',X+q*3.55,y+.048,z+.44,.065,.016,1.02);
+ }
+ // Outer spot luminaires are practical fixtures, not a directional arrow.
+ for(const q of [-1,1]){
+  line('rim',[X+q*9.6,Y,119.7],[X+q*9.6,Y+4.77,119.7],.095,.08);
+  box('white',X+q*9.6,Y+4.73,119.49,.46,.11,.44);
+  light(X+q*9.6,Y+4.55,119.43,0xeaf0ff,24,9);
+ }
+ let triangles=0;
+ for(const [key,parts] of grouped){
+  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(!g)continue;
+  const o=new T.Mesh(g,M[key]);o.name='C-01 / '+key;o.userData.noWorldShadow=true;group.add(o);fixed.push(g);triangles+=g.attributes.position.count/3;
+ }
+ unit.dispose();drum.dispose();
+ return {root:group,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2}),
+ dispose(){group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
+}

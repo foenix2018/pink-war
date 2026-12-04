@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/m15-facade-c01-20261204": false,
       "handoff/m15-laboratoire-bleu-20261204": false,
       "handoff/m19-citadelle-zones-20261204": false,
       "handoff/stand-plafond-numeros-20261204": false,
