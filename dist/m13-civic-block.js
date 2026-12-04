@@ -1,3 +1,4 @@
+import {buildCivicShop} from './m13-civic-shops.js';
 import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
@@ -45,7 +46,16 @@ export function createCivicBlock(T,parent,{low=false}={}){
   strip:emissive(0xd0a47c),soft:emissive(0x91acaf),red:emissive(0xff7967),gut:create(0x4c514d,.82,.22),
   warmWin:emissive(0xb08a62),dimWin:emissive(0x465657),white:create(0xbeb9a3,.87,.09),leaf:create(0x516451,.93,.01),
   redCloth:create(0x835650,.93,0),greenCloth:create(0x57776d,.93,0),
+  shopGlass:create(0x87a5a9,.33,.13),
  };
+ M.shopGlass.transparent=true;M.shopGlass.opacity=.27;M.shopGlass.depthWrite=false;M.shopGlass.forceSinglePass=true;
+ function shopShape(mat,points){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));
+  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+  g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+  p(mat,0,0,0,1,1,1,g);g.dispose();
+ }
  function p(mat,x,y,z,w,h,d,geo=box,q=null){
   if(!batch.has(mat))batch.set(mat,[]);
   tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.quaternion.identity();if(q)tmp.quaternion.copy(q);tmp.updateMatrix();
@@ -98,36 +108,7 @@ export function createCivicBlock(T,parent,{low=false}={}){
   const gg=new T.PlaneGeometry(W,H),mesh=new T.Mesh(gg,a.material);assets.add(gg);
   mesh.position.set(x,Y,z);mesh.rotation.y=side;host.add(mesh);return mesh;
  }
- for(const shop of STORES){
-  const x=shop.x,w=shop.w,z=79.25,front=z-2.90,surface=M[shop.mat];
-  p(surface,x,y+1.63,z,w,3.26,5.4);
-  p(M.dark,x,y+1.25,front-.05,w-.35,2.38,.21);
-  p(M.rail,x,y+.126,front-.17,w-.52,.11,.15);
-  p(M.cream,x,y+3.06,front-.65,w+.57,.35,1.86,chamfer,undefined);
-  p(M.slate,x,y+2.90,front-1.42,w+.34,.096,.16);
-  p(M.strip,x,y+2.76,front-1.25,w-.56,.026,.13);
-  for(const side of [-1,1]){
-   const px=x+side*(w*.5-.24);
-   p(M.slate,px,y+1.27,front,.23,2.52,.23);
-   q(M.rail,[px,y+1.97,front],[px,y+2.86,front-1.31],.076);
-  }
-  for(const xx of [x-w*.25,x+w*.25]){
-   p(M.ochre,xx,y+.55,front-.22,w*.383,.66,.11);
-   p(M.silk,xx,y+1.56,front-.12,w*.37,1.68,.041);
-   p(M.rail,xx,y+1.03,front-.16,w*.38,.10,.08);
-   if(shop.id==='laverie')for(let k=0;k<3;k++){
-    const px=xx+(k-1)*.84;p(M.slate,px,y+.85,front-.40,.66,.82,.45);
-    p(M.dark,px,y+.82,front-.642,.219,.12,.204,roundFace(),new T.Quaternion().setFromAxisAngle(unit.set(1,0,0),Math.PI/2));
-   }else for(let k=0;k<(low?4:6);k++){
-    const px=xx+(k-2)*.50;p(k%2?M.verde:M.ochre,px,y+.81,front-.42,.32,.28,.41,chamfer);
-   }
-  }
-  p(M.rail,x,y+1.2,front-.20,.102,2.29,.138);p(M.dimWin,x,y+2.41,front-.20,w-.46,.08,.134);
-  p(M.dark,x,y+3.45,front-1.46,w*.77,.79,.24);
-  plaque(shop.id,shop.title,shop.sub,shop.color,x,y+3.45,front-1.588,w*.74,.68,Math.PI);
-  p(M.strip,x,y+2.32,front-.32,w*.82,.05,.058);
- }
- function roundFace(){return cyl;}
+ const shopFronts=STORES.map(shop=>buildCivicShop(T,shop,y,{M,p,q,plaque,shape:shopShape,round:cyl,compact:low}));
  const residences=buildResidentialDistrict(T,world,M,p,q,y,{low});
  // The civil controls are only display signals; no simulated biometric processing or collection.
  const gx=-18.3,gz=72.85;
@@ -217,6 +198,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    }
   }
  }
- return{ready,update,stats:()=>({homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
+ return{ready,update,stats:()=>({homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
    dispose(){disposed=true;residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }
