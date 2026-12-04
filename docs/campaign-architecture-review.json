@@ -38,8 +38,10 @@
     },
     {
       "chapter": 2,
-      "state": "zone-audit-pending",
+      "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "docs/pink-wars/M02_QUAI_REVUE_2026-12-04.md",
+        "tests/m02-dock-loads.test.mjs",
         "docs/pink-wars/M02_ARCHIVES_COFFRE_2026-12-04.md",
         "tests/m02-vault-workstation.test.mjs",
         "docs/pink-wars/M02_ABRI_GALERIE_2026-12-04.md",

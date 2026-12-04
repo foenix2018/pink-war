@@ -1,3 +1,4 @@
+import {addDockLoad} from './m02-dock-loads.js';
 import {addServiceCableTray,addServicePipes} from './m02-service-utilities.js';
 import {addMarketCrate,addMarketDrum,addMarketSack} from './m02-market-cargo.js';
 import {addRationFurniture} from './m02-ration-furniture.js';
@@ -154,7 +155,9 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     for (const [x, z] of [[-10, -80], [10, -80]]) { box(M.white, [2.2, .08, .5], [x, .5, z]); for (const sx of [-.9, .9]) box(M.steel, [.06, .5, .4], [x + sx, .25, z]); }
     notice(['DIRECTOIRE', 'CONTRÔLE DES ACCÈS'], 0, 3.4, -93.7, 0, 2.6, 1.2, { bg: '#0b0d10', fg: '#ff4d5e', w: 512, h: 240 });
     for (const x of [-38, -34, -30, -26, -22]) fixed.add(new T.BoxGeometry(.06, .06, .02), [ledGreen, ledRed, ledAmber][Math.abs(x) % 3], matrix([x, 3.4, -95.84]), false);
-    for (const [x, z] of DOCK_PALLETS) { box(M.plank, [1.2, .14, .96], [x, .07, z]); box(M.crate, [.9, .7, .8], [x, .49, z], [0, rng() * .5, 0]); }
+    for(const [index,[x,z]] of DOCK_PALLETS.entries()){
+      addDockLoad(T,fixed,M,{x,z,index,yaw:(rng()-.5)*.30,low});stats.props+=2;
+    }
     notice(['QUAI 3', 'CONVOI → ANNEAU'], 20, 5.4, -82.2, Math.PI, 2, .8, { bg: '#0b0d10', fg: '#ffd36e', w: 512, h: 200 });
   }
 
