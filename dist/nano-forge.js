@@ -297,6 +297,9 @@ export function applySuitLoadout(game){
  game.suitStage=stage;game.hideoutArmorLevel=stage;game.suitStats=spec;
  applySuitMobility(game);
  game.grappleEnabled=stage>=4&&!game.inHideout;
+ // Tenue 6 : canon à énergie du bras gauche (moteur arc-logic.js).
+ game.arcEnabled=stage>=6&&!game.inHideout;
+ if(!game.arcEnabled&&game.arc?.phase==='charge')game.cancelArc?.('suit');
  if(!game.grappleEnabled&&game.grapple?.phase!=='idle'){game.releaseGrapple?.();game.grapple.phase='idle';}
  game.baseShieldCapacity=spec.shield;applyNanoStats(game);
  if(stage<2)game.player.shieldDeployed=false;

@@ -13,6 +13,7 @@ import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js';
 import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
 import {suitStage} from './armor-progression.js';
+import {attachArmModule,ARM_MODULE_BONE} from './hero-arm-module.js';
 
 export function applyShadowMaterials(kit,profile){
   // Keep both teams' glow/accent colors while replacing the pale AÉGIS shell
@@ -29,7 +30,7 @@ export function applyShadowMaterials(kit,profile){
   }
 }
 
-export function installShadowUnit(model,profile,{ultimateLoad}={}){
+export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad}={}){
   if(model.shadowUnit)return model.shadowUnit;
   const armour=attachShadowConcept(model,profile);
   const cape=addCapeToOriginalSoldier(model,profile);
@@ -46,10 +47,19 @@ export function installShadowUnit(model,profile,{ultimateLoad}={}){
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
   const helmet=attachHeroHelmet(model,profile,{armour,outfits});
   // Tenue 6 : plaques Ultimate Carbon (Blender), visibles seulement quand elles sont chargées et la tenue portée.
-  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),onReady:()=>outfits.refreshUltimate()});
+  // Tenue 6 : module d'avant-bras gauche (canon à énergie + grappin, hero-arm-module.js), chargé à la première mise de la
+  // tenue et visible avec elle. Il remplace sur cet avant-bras le projecteur (tenue 2) et le lanceur (tenue 4).
+  let arm=null,armReplaces=false;
+  const syncArm=()=>{if(arm)arm.setVisible(ultimate.visible);};
+  const replaceForearm=()=>{if(armReplaces||!arm?.loaded)return;armReplaces=true;const bone=model.actor?.bone?.(ARM_MODULE_BONE);
+    for(const g of bone?.children||[])if(g.userData.outfitStage===2||g.userData.outfitStage===4)g.userData.outfitMax=5;outfits.refreshUltimate();};
+  const ensureArm=n=>{if(arm||suitStage(n)<ULTIMATE_STAGE||!model.actor?.bone)return;
+    arm=attachArmModule(model,profile,{...(armModuleLoad?{load:armModuleLoad}:{}),materials:ultimate.materials});syncArm();
+    Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
+  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),onReady:()=>{outfits.refreshUltimate();syncArm();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);if(was!==ultimate.visible)outfits.refreshUltimate();};
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
   gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);
 
   // Drive the cape with the soldier's actual animation clock. This covers
@@ -71,10 +81,10 @@ export function installShadowUnit(model,profile,{ultimateLoad}={}){
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
+    arm?.dispose();ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id};
+  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
   return model.shadowUnit;
 }

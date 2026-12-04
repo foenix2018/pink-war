@@ -352,7 +352,7 @@ export class VRController {
   }
   finishXR() {
     if (this.mode !== 'xr') return;
-    this.scope?.dispose();this.scope=null;this.opticalEye=null;this.shieldButton?.dispose();this.shieldButton=null;this.grappleButton?.dispose();this.grappleButton=null;
+    this.scope?.dispose();this.scope=null;this.opticalEye=null;this.shieldButton?.dispose();this.shieldButton=null;this.grappleButton?.dispose();this.grappleButton=null;this.arcButton?.dispose();this.arcButton=null;
     const world = this.hooks.world(); this.removeHUD(); this.removeSight();this.removePauseBoard();this.cancelTrigger();
     world.scene.add(world.camera);
     this.rig?.removeFromParent();
@@ -432,6 +432,7 @@ export class VRController {
     }
     const result = { x: 0, z: 0, turn: 0, tilt: 0, snap: 0, gamepadMoving:false, fire: false, fireHands:{left:false,right:false}, sprint: false, precision: false, aim:false, jump: false, jumpHeld:false, pickup: false, crouchToggle: false, melee: false, charge: false };
     const dual=!!this.hooks.game?.()?.weapon?.dual,rawHands={left:false,right:false},trackedHands={left:false,right:false};
+    const arcArmed=this.mode==='xr'&&!!this.hooks.game?.()?.arcArmedXR&&!!this.hooks.game?.()?.arcEnabled;
     const xr = this.mode === 'xr', cfg = settingsOf(this), mainHand = cfg.hand, sideHand = otherHand(mainHand);
     const focused=typeof document==='undefined'||(!document.hidden&&(!document.hasFocus||document.hasFocus()));
     const desktop = xr ? null : (this.desktopGamepads ||= new DesktopGamepadInput()).select(navigator.getGamepads?.() || [],{focused});
@@ -443,6 +444,11 @@ export class VRController {
       const shieldConsumed=this.shieldButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
       if(typeof document!=='undefined'&&game?.grappleEnabled&&!this.grappleButton)this.grappleButton=createXRShieldButton(world.T,world.scene,{kind:'grapple',getGame:()=>this.hooks.game(),onToggle:()=>this.hooks.game().toggleGrapple(),haptic:()=>this.haptic('weapon')});
       const grappleConsumed=this.grappleButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
+      // Tenue 6 : le bouton ARC du poignet arme la gâchette gauche sur le canon à énergie du bras gauche.
+      if(typeof document!=='undefined'&&game?.arcEnabled&&!this.arcButton)this.arcButton=createXRShieldButton(world.T,world.scene,{kind:'arc',getGame:()=>this.hooks.game(),onToggle:()=>{const g=this.hooks.game();g.arcArmedXR=!g.arcArmedXR;return true;},haptic:()=>this.haptic('weapon')});
+      const arcConsumed=this.arcButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!grappleConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
+      if(game&&!game.arcEnabled)game.arcArmedXR=false;
+      skillsConsumed ||= !!arcConsumed;
       skillsConsumed ||= !!grappleConsumed;
       skillsConsumed ||= !!shieldConsumed;
     }
@@ -491,7 +497,8 @@ export class VRController {
       // trigger of the other hand throws (dual pistols keep both triggers for firing).
       if(!xr&&main){edge('melee',DESKTOP_BUTTONS.melee);edge('charge',DESKTOP_BUTTONS.charge);}
       if(xr&&main)edge('mainStick',3,'melee');
-      if(xr&&side&&!dual)edge('sideTrigger',0,'charge');
+      if(xr&&side&&source.handedness==='left'&&arcArmed)edge('sideTrigger',0,'arc');
+      else if(xr&&side&&!dual)edge('sideTrigger',0,'charge');
       if (xr && side) {
         const game = this.hooks.game(), interaction = game?.getInteraction?.() || game?.nearbyWeapon?.();
         // Track the physical click, not its contextual action. Consuming a terminal
@@ -513,6 +520,7 @@ export class VRController {
     else if (phase === 'over' && actions.has('next') && xr) { this.cancelTrigger(); this.exit().catch(error => this.fail(error)); }
     else if (phase === 'playing'&&!skillsConsumed) {
       const game = this.hooks.game();
+      if(actions.has('arc'))game.triggerArc(game.arcAim);
       if (actions.has('next')) { if (game.cycleWeapon(1) && xr) this.cancelTrigger(); }
       else if (actions.has('reload')) { if (game.reload() && xr) this.cancelTrigger(); }
     }
@@ -530,7 +538,7 @@ export class VRController {
     result.jump = playing && actions.has('jump');result.pickup = playing && actions.has('pickup');result.crouchToggle=playing && actions.has('crouch');
     result.melee = playing && actions.has('melee'); result.charge = playing && actions.has('charge');
     result.fire = playing && mainTracked && rawFire && (!xr || !this.triggerBlocked);
-    if(xr&&dual)for(const hand of ['left','right'])result.fireHands[hand]=playing&&trackedHands[hand]&&rawHands[hand]&&!this.triggerBlocked;
+    if(xr&&dual)for(const hand of ['left','right'])result.fireHands[hand]=playing&&trackedHands[hand]&&rawHands[hand]&&!this.triggerBlocked&&!(hand==='left'&&arcArmed);
     this.precision = result.precision && playing;
     this.aiming = xr ? result.aim && playing : result.precision && playing;
     return result;

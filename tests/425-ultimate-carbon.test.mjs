@@ -15,7 +15,7 @@ test('Ultimate Carbon est la 6ᵉ tenue, au-delà de Bastion, dont le plan se tr
   assert.equal(MAX_SUIT_STAGE,6);assert.equal(uc.name,'Ultimate Carbon');assert.equal(uc.level,6);assert.equal(uc.chapter,17);
   assert.ok(uc.shield>bastion.shield&&uc.resistance<bastion.resistance&&uc.shieldResistance<bastion.shieldResistance,'plus protectrice que Bastion');
   assert.ok(uc.jetpackDuration>2,'jetpack plus endurant');assert.ok(uc.cost>bastion.cost);
-  assert.equal(suitStage(6),6);assert.equal(suitStage(10),6);assert.deepEqual(suitCapabilities(6),{doubleJump:true,shield:true,jetpack:true,grapple:true,ultimate:true});
+  assert.equal(suitStage(6),6);assert.equal(suitStage(10),6);assert.deepEqual(suitCapabilities(6),{doubleJump:true,shield:true,jetpack:true,grapple:true,ultimate:true,arc:true});
   assert.equal(suitCapabilities(5).ultimate,false);
   assert.deepEqual([1,3,5,9,16,17,20].map(waveSuitStage),[1,3,5,5,5,6,6],'vagues sans forge : stade 6 à partir de 17');
 });

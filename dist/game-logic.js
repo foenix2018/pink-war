@@ -6,6 +6,7 @@ import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
+import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from './arc-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
 import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
@@ -330,6 +331,8 @@ export class ArenaGame {
     if(this.traversal?.bounds)this.player.worldBounds=this.traversal.bounds;
     this.playerVelocity={x:0,y:0,z:0};this.planarVelocity={x:0,z:0};
     this.grappleEnabled=true;this.grapple=createGrappleState();this.grappleAim=null;this.grappleCollider=null;this.grappleLastPosition=null;
+    // Canon à énergie du bras gauche : débloqué par la tenue 6 (applySuitLoadout), visé par l'effet du bras (arcAim).
+    this.arcEnabled=false;this.arc=createArcState();this.arcAim=null;
     this.bladePrevious=null;this.bladeHitTimes=new Map();this.bladeSlashAt=-99;this.bladeSlashSide=1;this.bladeSpeed=0;this.bladeGuard=false;this.bladeHumAt=0;
     this.enemies = []; this.bullets = []; this.events = [];
     this.turrets=this.fortressArena?createArenaTurrets():[];
@@ -412,6 +415,17 @@ export class ArenaGame {
   }
   get equipment() { const e=equipmentForLevel(this.suitStage||this.hideoutArmorLevel||waveSuitStage(this.wave));if(this.nano)e.unlocked=equipmentForLevel(this.nano.profile.suitStage).unlocked;return e; }
   toggleGrapple(aim){return toggleGrapple(this,aim);}
+  triggerArc(aim){return triggerArc(this,aim);}
+  cancelArc(reason){return cancelArc(this,reason);}
+  // The energy ball is an ordinary engine projectile (weapon 'arc'): walls, robots, drones, turrets and bubbles resolve it.
+  spawnArcBall(origin,direction){
+    if(this.state!=='playing'||!origin||!direction||![origin.x,origin.y,origin.z,direction.x,direction.y,direction.z].every(Number.isFinite))return null;
+    const n=Math.hypot(direction.x,direction.y,direction.z);if(n<.001)return null;
+    origin=clipMuzzleOrigin(this.player,origin,this.obstacles);const id=this.nextId++,v=ARC.speed/n;
+    this.bullets.push({id,x:origin.x,y:origin.y,z:origin.z,vx:direction.x*v,vy:direction.y*v,vz:direction.z*v,life:ARC.range/ARC.speed,
+      originX:origin.x,originY:origin.y,originZ:origin.z,originElevation:this.player.elevation,damage:ARC.damage,splash:ARC.splash,splashDamage:ARC.splashDamage,power:1,weapon:'arc',hostile:false});
+    this.emitNoise('shot',ARC.noise,origin);return {id,origin};
+  }
   releaseGrapple(options){return releaseGrapple(this,options);}
   isWeaponAvailable(index){
     if(index===10)return this.mode!=='campaign'||(this.missionLevel??this.campaign?.level??1)>=3;
@@ -615,6 +629,8 @@ export class ArenaGame {
   }
   shoot(origin, direction, charge = 1, hand = null) {
     if(!this.isWeaponAvailable(this.weaponIndex))return false;
+    // The rifle (or blade) is lowered while the left arm charges and fires the energy ball.
+    if(arcLowersRifle(this.arc))return false;
     if(this.weapon.melee){
       if(this.state!=='playing'||this.cooldown>0)return false;
       this.cooldown=this.weapon.interval;this.bladeSlashAt=this.time;this.bladeSlashSide*=-1;
@@ -658,6 +674,7 @@ export class ArenaGame {
   }
   trigger(held, dt, origin, direction) {
     const w = this.weapon;
+    if(arcLowersRifle(this.arc)){this.charge=0;this.triggerHeld=held;return;}
     if(w.dual){
       if(held&&this.time>=this.dual.flatAt&&this.shoot(origin,direction,1,this.nextDualHand))this.dual.flatAt=this.time+w.interval/2;
       this.triggerHeld=!!held;if(held&&this.ammo[this.weaponIndex]===0)this.reload();return;
@@ -696,7 +713,7 @@ export class ArenaGame {
     if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) this.lastHit = { x: source.x, z: source.z, time: this.time };
     if (soaked.broke) {this.player.shieldDeployed=false;this.player.shieldBreakAt=this.time;this.event('shield-break');this.event('projected-shield-break',{id:'player',frame:playerShieldFrame(this.player),...at});}
     this.event('damage', { hp: this.player.hp, shield: this.player.shield, absorbed: soaked.held, from: source ? { x: source.x, z: source.z } : null });
-    if (this.player.hp <= 0) { this.grapple=createGrappleState();this.grappleCollider=null;this.player.shieldDeployed=false;this.state = 'over'; this.charge = 0; this.event('over'); }
+    if (this.player.hp <= 0) { this.grapple=createGrappleState();this.grappleCollider=null;this.arc=createArcState();this.player.arcActive=false;this.player.shieldDeployed=false;this.state = 'over'; this.charge = 0; this.event('over'); }
   }
   // Armour layer API for the engines (armor-combat.js holds the rules).
   enableArmorShield(capacity = SHIELD_MAX) { if(this.suitStats)capacity=this.suitStats.shield;this.meleeDelay = MELEE_IMPACT_DELAY;this.baseShieldCapacity=capacity; this.shieldCapacity = capacity>0?capacity+(this.nanoStats?.shieldBonus||0):0; this.player.shield = this.shieldCapacity; this.shieldCharging = false; }
@@ -766,7 +783,7 @@ export class ArenaGame {
         if(amount<=0){this.event('hit',{id:target.id,zone:'shield',damage:0,absorbed:held,shielded:true,playerSource:!source?.companion});return;}
       }
     }
-    const electromagnetic=source.weapon==='iem';
+    const electromagnetic=source.weapon==='iem',arcBall=source.weapon==='arc';
     if(electromagnetic){multiplier=1;zone='torso';}
     const armor=target.form?Math.min(.18,Math.max(0,(target.tier||1)-1)*.025):0;
     const support=source?.companion?1:(this.time<(target.companionMarkUntil||0)?1.2:1)*(this.time<(this.companionAmplifyUntil||0)?1.15:1);
@@ -780,6 +797,8 @@ export class ArenaGame {
     // External motor damage bleeds through only 20% to the main hull.
     // damageScale: a phase shield (mission bosses) lets only a share of the damage through.
     const scaled=(rotorResult?effective*.2:effective)*(target.damageScale??1);target.hp -= scaled;
+    // Energy ball of the left arm: the same electric paralysis as the IEM, shorter (1.6 s on contact, 0.9 s around it).
+    if(arcBall&&scaled>0&&target.hp>0){const until=this.time+(source.stun??ARC.stun);target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,until);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,weapon:'arc',...at});}
     if(electromagnetic&&scaled>0&&target.hp>0){target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,this.time+IEM_RULES.stunSeconds);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,...at});}
     target.lastKnownX=source.x;target.lastKnownZ=source.z;target.lastKnownHeight=source.elevation??this.player.elevation;
     target.alertedUntil=this.time+5;target.awareness='search';target.lastSeenAt=this.time;
@@ -840,7 +859,7 @@ export class ArenaGame {
       this.reloadRemaining = Math.max(0, this.reloadRemaining - dt);
       if (this.reloadRemaining === 0) { this.refillWeapon(); this.event('reloaded'); }
     }
-    rechargeShield(this, dt); updateCharges(this, dt); updateMelee(this);
+    rechargeShield(this, dt); updateCharges(this, dt); updateMelee(this); updateArc(this, dt);
     this.regenerating = this.player.hp < 100 && this.time - this.lastDamage >= REGEN_DELAY;
     if (this.regenerating) this.player.hp = Math.min(100, this.player.hp + 18 * dt);
     const yaw = input.yaw ?? this.player.yaw; this.player.yaw = yaw;
@@ -1148,7 +1167,7 @@ export class ArenaGame {
           const center = { x: e.x, y: e.elevation + e.aimHeight, z: e.z }, d = Math.hypot(e.x - at.x, e.z - at.z, center.y - at.y);
           // Cover also stops blast damage; back off the impact point from a wall.
           const blast = { x: at.x - b.vx * .0001, y: at.y - b.vy * .0001, z: at.z - b.vz * .0001 };
-          if (d < b.splash && !this.blocked(blast, center)) this.damageEnemy(e, b.damage * (1 - d / b.splash * .65), center,'torso',1,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation});
+          if (d < b.splash && !this.blocked(blast, center)) this.damageEnemy(e, (b.splashDamage??b.damage) * (1 - d / b.splash * .65), center,'torso',1,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,...(b.weapon==='arc'?{weapon:'arc',stun:ARC.splashStun}:{})});
         }
         this.bullets.splice(i, 1);
       } else {

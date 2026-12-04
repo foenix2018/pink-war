@@ -97,17 +97,20 @@ export function createArmCannonFX(T,{scene,accent=0xff1f8f,shots=3,seed=7}={}){
   // k: 0 → 1 pendant la charge (la boule grossit à la bouche) ; 0 la masque.
   setCharge(k,origin,direction){const on=k>0;charge.root.visible=on;if(!on)return;charge.root.position.copy(origin).addScaledVector(direction,.035+.03*k);charge.root.scale.setScalar(.12+.36*k);charge.setOpacity(.35+.65*k);},
   fire(origin,direction,{speed=R.speed,range=R.range}={}){
-   const shot=flying.find(s=>!s.active)||flying[0];shot.active=true;shot.position.copy(origin).addScaledVector(direction,.06);shot.direction.copy(direction).normalize();Object.assign(shot,{travelled:0,speed,range});
+   const shot=flying.find(s=>!s.active)||flying[0];shot.active=true;shot.followed=false;shot.position.copy(origin).addScaledVector(direction,.06);shot.direction.copy(direction).normalize();Object.assign(shot,{travelled:0,speed,range});
    shot.ball.root.visible=true;shot.ball.root.position.copy(shot.position);shot.ball.root.scale.setScalar(1);shot.ball.setOpacity(1);
    charge.root.visible=false;flash(tmp.copy(origin).addScaledVector(direction,.05),{life:.14,size:.55});
    for(let i=0;i<3;i++)wave(tmp.copy(origin).addScaledVector(direction,.1+i*.12),direction,{delay:i*.045,life:.24+i*.05,from:.05,to:.16+i*.09});
    return shot;},
   impact(point,normal){const b=bursts[burstIndex++%bursts.length];b.age=0;b.ball.root.visible=true;b.ball.root.position.copy(point).addScaledVector(normal,.04);flash(point,{life:.34,size:3.2});
    wave(tmp.copy(point).addScaledVector(normal,.02),normal,{life:.42,from:.12,to:1.4});wave(tmp.copy(point).addScaledVector(normal,.025),normal,{delay:.06,life:.52,from:.12,to:2.2});wave(tmp.copy(point).addScaledVector(normal,.03),normal,{delay:.13,life:.5,from:.1,to:1.1});},
+  // En jeu, le moteur porte le projectile (game.bullets) : la boule suit sa position, puis s'éteint à l'impact du moteur.
+  follow(shot,position){if(!shot?.active)return;shot.followed=true;shot.travelled+=shot.position.distanceTo(position);shot.position.copy(position);},
+  retire(shot,point=null,normal=null){if(!shot?.active)return;shot.active=false;shot.followed=false;shot.ball.root.visible=false;for(const t of shot.ball.trail)t.visible=false;if(point&&normal)api.impact(point,normal);},
   // hitTest(from,to) → {point,normal} | null : arrêt du projectile sur le premier obstacle.
   update(dt,hitTest=null){
    if(charge.root.visible)charge.update(dt);
-   for(const s of flying){if(!s.active)continue;s.ball.update(dt);const move=s.speed*dt;step.copy(s.direction).multiplyScalar(move);tmp.copy(s.position).add(step);
+   for(const s of flying){if(!s.active)continue;s.ball.update(dt);if(s.followed){s.ball.root.position.copy(s.position);s.ball.placeTrail(s.position,s.direction,s.travelled);continue;}const move=s.speed*dt;step.copy(s.direction).multiplyScalar(move);tmp.copy(s.position).add(step);
     const hit=hitTest?.(s.position,tmp)||null;
     if(hit||s.travelled+move>=s.range){s.active=false;s.ball.root.visible=false;for(const t of s.ball.trail)t.visible=false;if(hit)api.impact(hit.point,hit.normal);continue;}
     s.travelled+=move;s.position.copy(tmp);s.ball.root.position.copy(s.position);s.ball.placeTrail(s.position,s.direction,s.travelled);}

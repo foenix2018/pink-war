@@ -6,12 +6,15 @@ import {createJetpackAudio} from './jetpack-audio.js';
 export const HERO_CAPABILITIES=Object.freeze({
   jump:'saut (sol, mur)', doubleJump:'tenue 2 : seconde impulsion aérienne', jetpack:'tenue 3 : maintien du second saut, 2 s de carburant',
   slide:'glissade pieds en avant (accroupi en courant)', crouch:'accroupi', sprint:'sprint', fireAim:'tir + visée du pouce dans le cercle du bouton tir',
-  grapple:'tenue 4 : grappin du bras gauche (T, clic droit, bouton) : moteur partagé, hors chapitre 1 (contrôleur propre)'
+  grapple:'tenue 4 : grappin du bras gauche (T, clic droit, bouton) : moteur partagé, hors chapitre 1 (contrôleur propre)',
+  arc:'tenue 6 : boule d’énergie électrique du bras gauche (Y, clic molette, bouton ; casque : bouton ARC du poignet puis gâchette gauche), fusil baissé pendant le geste'
 });
 // Flags every model.animate() call must carry (the body pose, the pack flames and its fuel gauge read them).
 export const heroFlightFlags=player=>({
   slide:!!player.sliding,jetpack:!!player.jetpackActive,jetpackFuel:player.grounded?1:jetpackFuel(player),
   ...(player.suitModule?{suitModule:player.suitModule}:{}),
+  // Energy cannon of the left arm: the rifle is lowered and the left hand leaves it (arc-logic.js).
+  ...(player.arcActive?{arcArm:true}:{}),
   ...(player.carriedWeapons?{carriedWeapons:player.carriedWeapons,weaponParts:player.weaponParts}:{})
 });
 // The thruster sound: one instance per level, updated every simulated frame, silenced on pause.

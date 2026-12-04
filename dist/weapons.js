@@ -523,7 +523,8 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   const emitterRadii=[.0105,.0165,.031,.029,.062,.023,.026,.0105,.022,.018,.023];let blade=null;
   g.userData.getBladeSegment=()=>g.userData.index===5?blade?.segment():null;
   Object.defineProperty(g.userData,'blade',{get:()=>blade});
-  Object.assign(g.userData, { flash, hand, support, showSupport: true });
+  // `gloves`: the glove material set, so another first-person arm (the outfit-6 energy cannon) wears the same sleeve.
+  Object.assign(g.userData, { flash, hand, support, showSupport: true, gloves });
   g.userData.setLevel = level => { hand.userData.setLevel(level); support.userData.setLevel(level); };
   g.userData.setMovementState=state=>movement.update(state);
   g.userData.motionState=movement.state;g.userData.actionRoot=actionRoot;
