@@ -221,6 +221,8 @@
       "chapter": 11,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m11-rescue-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M11_TRAVERSEE_PANNEAUX_ABRIS_2026-12-03.md",
         "tests/m11-wayfinding.test.mjs",

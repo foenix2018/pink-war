@@ -239,3 +239,19 @@ les ouvertures et les cotes. Trois comparatifs dans le jeu sur profil bas
 rendu par cadrage. Le lot s’affiche en WebGPU logiciel isolé. Pas de mesure
 sur téléphone physique. Suite : toitures des bâtiments de secours du N11,
 sans modifier leurs accès ni la traversée du Poste C.
+
+## La Traversée : triage, accueil civil et Poste C
+
+Les trois petits bâtiments jouables du quartier de secours reçoivent chacun
+une toiture distincte : profil bombé et facetté au triage, pans décalés à
+l’accueil et pli bas au Poste C. Elles prennent appui sur les dalles en place,
+sans dépasser les façades. Les accès restent ouverts, les panneaux lisibles,
+et le raccourci traversant du Poste C est inchangé.
+Avant : `5efb4e228169ac6d4cb926ad7835d0beb919ec85`.
+
+Quarante-neuf tests réussis, dont le trajet principal, les deux portes du
+Poste C et l’escalier voisin. Trois comparatifs dans le vrai jeu, profil bas,
+WebGL logiciel : mêmes obstacles, +366 à +378 triangles et au maximum un
+appel de rendu supplémentaire. Vérification WebGPU logicielle isolée.
+Suite : silhouettes des bâtiments extérieurs du refuge du N12, sans retoucher
+le dôme de Résonance ni les espaces de soins visitables.

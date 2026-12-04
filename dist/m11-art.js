@@ -1,3 +1,4 @@
+import {addM11RescueCrowns} from './m11-rescue-crowns.js';
 import {attachDistrictRoof} from './m11-district-roofs.js';
 import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
@@ -155,6 +156,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    sign:(title,sub,at,yaw)=>kit.trimSign(title,sub,at,yaw,2.02,.25,'aegis',{fixings:true})
   });
  });
+ const rescueCrownPanels=addM11RescueCrowns(kit,{low});
  // Thick structural portals around three spillways. The moving water
  // covers one contoured surface, with no second transparent sheet.
  const bottom=M11_DAM_BOTTOM;
@@ -253,7 +255,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,rescueCrownPanels,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
