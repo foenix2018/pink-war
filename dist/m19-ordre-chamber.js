@@ -78,7 +78,7 @@ export function renderOrdreChamber(p,{box,rounded,cyl,beam,lathe,light,compact})
   B(x,11.62,z,1.18,.24,1.36,'steel');
   B(x,1.22,z+.644,.78,.26,.12,'dark');
   B(x,1.22,z+.714,.36,.064,.022,'ordreFilament');
-  L(x-q*.61,4.24,z+.96,0xff674c,26,8).chamberPriority=5;
+  L(x-q*.61,3.8,z+1.54,0xff8a66,85,11).chamberPriority=13;
   // Amber fixture, recessed plinth grille and a lintel cable chase on the actual room wall.
   const lx=q*3.23;
   R(lx,.18,3.54,.42,.34,.33,'dark');
@@ -87,7 +87,7 @@ export function renderOrdreChamber(p,{box,rounded,cyl,beam,lathe,light,compact})
   for(const y of [3.39,8.10]){
    B(q*5.56,y,-6.665,.50,.17,.13,'dark');
    B(q*5.56,y-.040,-6.59,.32,.052,.025,'warm');
-   L(q*5.56,y-.17,-6.38,0xffad6b,18,6);
+   L(q*5.56,y-.17,-6.38,0xffad6b,34,8);
   }
   B(q*5.96,5.76,-6.56,.39,11.5,.32,'concrete');
   I([x,11.44,z],[x,11.44,-6.60],.16,'dark','cyl');
@@ -100,7 +100,7 @@ export function renderOrdreChamber(p,{box,rounded,cyl,beam,lathe,light,compact})
   B(wallX+.09,.15,z,.41,.30,.62,'dark');
   R(wallX+.17,4.11,z,.13,.23,.54,'dark');
   B(wallX+.244,4.10,z,.024,.059,.33,'warm');
-  L(wallX+.39,3.98,z,0xffac72,25,8);
+  L(wallX+.39,3.98,z,0xffac72,48,9);
  }
  for(const [x,side,width,centers] of [[6.91,-1,1.16,[4.66,7.25,9.84]],[-5.15,1,.72,[-4.0,-1.44]]]){
   for(const z of centers){

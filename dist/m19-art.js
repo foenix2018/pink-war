@@ -1,9 +1,10 @@
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
-import {createOrdreCitadel} from './m19-citadel.js?v=2';
+import {createOrdreCitadel} from './m19-citadel.js?v=storm';
+import {createOrdreReflections} from './ordre-atmosphere.js';
 import {CORE_MOON,renderCoreDepth,coreWearPatches} from './m19-core-depth.js';
 import {coreRoomDoor,coreCeiling,coreTrailPlaque} from './m19-core-fixtures.js';
 import {renderSentinelBays} from './m19-sentinel-bays.js';
-import {createOrdreProjection} from './m19-projection.js?v=m19-citadelle-v2';
+import {createOrdreProjection} from './m19-projection.js?v=m19-citadelle-storm';
 import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE,ordreAisle,renderOrdreChamber} from './m19-ordre-chamber.js';
 import {createCoreShowpiece} from './m19-core-showpiece.js';
 import {ordreEncounter} from './m19-confrontation.js';
@@ -21,7 +22,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m19-layout.js?v=m19-citadelle-v2';
+import * as L from './m19-layout.js?v=m19-citadelle-storm';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M19 — Débrancher un dieu';scene.add(root);
@@ -208,9 +209,21 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   const piece=mesh(geometry,mats[m],x,y,z);piece.name='ORDRE / corps du projecteur';
  };
  const chamber=renderOrdreChamber(feature,{box,rounded,cyl,beam,lathe,light,compact});
- const sourceGlass=new T.MeshBasicMaterial({color:0xff4a4b,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending});
- const sourceRays=mesh(new T.CylinderGeometry(.59,.33,.23,18,1,true),sourceGlass,fx,fy+2.59,fz-.44);
+ const sourceGlass=new T.MeshBasicMaterial({color:0xff3857,vertexColors:true,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending});
+ const rayGeometry=new T.CylinderGeometry(1.13,.37,1.04,18,8,true);
+ const rayPositions=rayGeometry.attributes.position,rayColors=[];
+ for(let i=0;i<rayPositions.count;i++){
+  const fade=Math.max(0,1-(rayPositions.getY(i)+.52)/1.04)**2;
+  const facet=.53+(i%19%3)*.17;
+  rayColors.push(fade*facet,fade*.56,fade*.66);
+ }
+ rayGeometry.setAttribute('color',new T.Float32BufferAttribute(rayColors,3));
+ const sourceRays=mesh(rayGeometry,sourceGlass,fx,fy+2.99,fz-.44);
  sourceRays.name='ORDRE / faisceau de départ';sourceRays.renderOrder=1;
+ const chamberReflections=createOrdreReflections(T,root,[
+  {x:fx,y:fy+.064,z:fz+7.13,w:1.04,d:5.22,color:0xda2248},
+  ...[-1,1].map(side=>({x:fx+side*2.15,y:fy+.065,z:fz+6.05,w:.73,d:3.64,color:0xba632c})),
+ ]);
  const relays=new Map();
  for(const [id,step,col] of [['sector-2','s2-1','blue'],['sector-3','s3-1','green'],['sector-4','s4-1','warm']]){
   const items=L.PROPS.filter(p=>L.areaAt(p.x,p.z)===id);
@@ -293,7 +306,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  }
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
- const citadel=createOrdreCitadel(T,root,{compact,groundAt:L.groundSample});
+ const citadel=createOrdreCitadel(T,root,{compact,groundAt:L.groundSample,cladding:steel});
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
  for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:19,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:19,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
@@ -305,15 +318,16 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  if(id==='s7-2'){centralNeutralized=val;projection.phase(val);strips.emissiveIntensity=val?.12:.85;}
  const r=relays.get(id);if(r){r.done=val;for(const m of r.lamps)m.emissiveIntensity=val?.1:1.65;for(const l of r.sources)l.intensity=val?1.8:15;}
  }
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready,citadel.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
  const reduced=!!noProjectionMotion?.matches,cue=ordreEncounter(hold,reduced,centralNeutralized);
  const near=!player||Math.abs(player.x-fx)<32&&Math.abs(player.z-fz)<32;
  const yaw=reduced||!player?-.20:Math.max(-.36,Math.min(.12,Math.atan2(player.x-fx,player.z-fz)*.48));
  if(focal)focal.rotation.y=yaw;
  projection.update(time,cue,{near,reduced});
- chamber.source.intensity=centralNeutralized?2:34+(cue.speaking?12:0);
- chamber.key.intensity=centralNeutralized?4:48+(cue.speaking?16:0);
+ chamber.source.intensity=centralNeutralized?2:105+(cue.speaking?24:0);
+ chamber.key.intensity=centralNeutralized?4:90+(cue.speaking?22:0);
  sourceGlass.opacity=centralNeutralized?.05:cue.speaking?.52:.36;
+ chamberReflections.setIntensity(centralNeutralized?.10:cue.speaking?.78:.60);
  coreShowpiece.update(time,{neutralized:centralNeutralized,relays:[...relays.values()].filter(r=>r.done).length,reduced,player});
- updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){disposed=true;for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();coreShowpiece.dispose();citadel.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){disposed=true;for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();chamberReflections.dispose();coreShowpiece.dispose();citadel.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

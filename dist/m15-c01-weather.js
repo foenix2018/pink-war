@@ -1,7 +1,7 @@
 export function createC01Weather(T,parent,{x,y,z,groundAt,compact}){
  const group=new T.Group();group.name='C-01 / temps orageux et reflets';parent.add(group);
  const buffers=[],maps=[],mats=[];
- if(typeof document==='undefined')return{update(){},dispose(){group.removeFromParent();}};
+ if(typeof document==='undefined')return{update(){},useStormImage(){},dispose(){group.removeFromParent();}};
  function texture(w,h,paint){
   const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');
   paint(ctx,w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;
@@ -43,14 +43,14 @@ export function createC01Weather(T,parent,{x,y,z,groundAt,compact}){
   const g=new T.PlaneGeometry(w,h),m=new T.MeshBasicMaterial({map:t,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide,toneMapped:false});
   const obj=new T.Mesh(g,m);obj.position.set(x,y,z);obj.rotation.x=rx;obj.userData.noWorldShadow=true;group.add(obj);buffers.push(g);mats.push(m);return obj;
  }
- quad(360,169,x+7,y+75,z-120,clouds,.92);
- quad(254,84,x-11,y+46,z-108,clouds,.56);
+ const cloudBanks=[quad(360,169,x+7,y+75,z-120,clouds,.92),quad(254,84,x-11,y+46,z-108,clouds,.56)];
  for(const side of [-1,1])for(const offset of [2.4,6.6,11.8,16.9]){
   const px=x+side*3.55,pz=z+offset;
-  quad(.96,4.42,px,groundAt(px,pz)+.065,pz,reflection,.33,-Math.PI/2);
+  quad(1.48,4.42,px,groundAt(px,pz)+.088,pz,reflection,.60,-Math.PI/2);
  }
- quad(2.5,12,x,groundAt(x,z+10)+.071,z+10,reflection,.19,-Math.PI/2);
+ quad(3.1,13,x,groundAt(x,z+10)+.082,z+10,reflection,.42,-Math.PI/2);
  return {update(player){group.visible=!player||Math.abs(player.x-x)<92&&player.z>74;},
+  useStormImage(){cloudBanks.forEach(o=>{o.visible=false;});},
   dispose(){group.removeFromParent();buffers.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());maps.forEach(t=>t.dispose());}};
 }
 

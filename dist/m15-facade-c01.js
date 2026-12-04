@@ -1,4 +1,5 @@
-import {createC01Weather} from './m15-c01-weather.js?v=1';
+import {createC01Weather} from './m15-c01-weather.js?v=2';
+import {createOrdreStorm} from './ordre-atmosphere.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:90.72});
@@ -21,6 +22,7 @@ export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS,...C0
 export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=false}){
  const group=new T.Group();group.name='ORDRE / laboratoire C-01';root.add(group);
  const weather=createC01Weather(T,group,{x:X,y:Y,z:Z,groundAt,compact});
+ const storm=createOrdreStorm(T,group,{x:X,y:Y+89,z:Z-174,width:404,height:228});
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
   armor:make(0x646677,.52,.62,{emissive:0x373542,emissiveIntensity:.51}),
@@ -28,7 +30,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   silver:make(0x8f969f,.48,.57,{emissive:0x42464d,emissiveIntensity:.43}),
   rim:make(0x343b46,.46,.54,{emissive:0x232b34,emissiveIntensity:.33}),
   glass:make(0x735062,.23,.27,{opacity:.19,transparent:true,side:T.DoubleSide,depthWrite:false,emissive:0xc41c43,emissiveIntensity:.34}),
-  red:new T.MeshBasicMaterial({color:0xfd314d,toneMapped:false}),
+  red:new T.MeshBasicMaterial({color:0xff385a,toneMapped:false}),
   white:new T.MeshBasicMaterial({color:0xe9eff0,toneMapped:false}),
   blue:new T.MeshBasicMaterial({color:0xafddf7,toneMapped:false}),
   burgundy:make(0x64192c,.96,.04,{emissive:0x5c1527,emissiveIntensity:.29,side:T.DoubleSide}),
@@ -40,7 +42,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   M[key].normalMap=grade_metal.normalMap;
   M[key].normalScale.set(.27,.29);
  }
- M.road.color.setHex(0x464852);M.road.roughness=.29;M.road.metalness=.32;
+ M.road.color.setHex(0x292a34);M.road.roughness=.24;M.road.metalness=.19;
  const grouped=new Map(),fixed=[],transparent=[],unit=new T.BoxGeometry(1,1,1);
  const drum=new T.CylinderGeometry(1,1,1,compact?12:20),d=new T.Object3D(),up=new T.Vector3(0,1,0);
  function emit(k,obj,x,y,z,w=1,h=1,b=1,q=null){
@@ -122,7 +124,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
    for(let j=0;j<5;j++)box('silver',x-.67+j*.335,Y+2.03,Z+.315,.068,.51,.034);
    box('silver',x,Y+.61,Z+.28,2.75,.16,.28);
    for(const q of [-1,1])for(const h of [1.01,3.08,5.72])
-    emit('silver',drum,x+q*1.24,Y+h,Z+.312,.057,.048,.057,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2));
+    box('silver',x+q*1.24,Y+h,Z+.312,.081,.081,.048);
    box('dark',x,Y+7.82,Z+.66,3.14,1.04,.38);
    for(let j=0;j<3;j++){
     const dx=(j-1)*.92;
@@ -170,7 +172,10 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
  box('armor',X,Y+16.64,Z+.05,10.6,3.60,2.9);
  const display=sign('LABORATOIRE C‑01',X,Y+16.13,Z+1.61,8.85,1.63,'#ff7786',{sub:'ORDRE',faction:'ordre',family:'occupation',mounted:true});
  display.name='Identification unique du site C-01';
- for(const a of [-1,0,1])line('white',[X+a*.27,Y+17.36+Math.abs(a)*.13,Z+1.63],[X+a*.27,Y+18.28-Math.abs(a)*.14,Z+1.63],.100,.055);
+ for(const a of [-2,-1,0,1,2]){
+  const inset=Math.abs(a)*.29;
+  line('white',[X+a*.25,Y+17.06+inset,Z+1.63],[X+a*.25,Y+19.18-inset,Z+1.63],.12,.055);
+ }
  box('red',X,Y+15.10,Z+1.655,2.56,.075,.10);
  // The upper observation bay shows equipment only: do not disclose the two bodies before the N15 revelation.
  const backZ=Z-2.8;
@@ -191,6 +196,17 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   emit('rim',drum,tx,Y+8.43,backZ+.86,1.18,.38,1.18);
   emit('rim',drum,tx,Y+14.46,backZ+.86,1.12,.41,1.12);
   for(const q of [-1,1])line('blue',[tx+q*.51,Y+8.89,backZ+1.91],[tx+q*.51,Y+11.82,backZ+1.91],.061,.052);
+  // Service calibration targets inside the observation bay.
+  const optic=side<0?'red':'blue',front=Z+.64;
+  extrusion('rim',[[side*2.70-.49,8.31],[side*2.70+.49,8.31],[side*2.70+.62,8.70],[side*2.70+.45,9.78],
+   [side*2.70+.64,10.43],[side*2.70+.22,10.72],[side*2.70+.22,11.10],[side*2.70-.14,11.20],
+   [side*2.70-.35,10.95],[side*2.70-.25,10.67],[side*2.70-.60,10.46],[side*2.70-.49,9.75]],.12,front);
+  for(const q of [-1,1]){
+   line(optic,[tx+q*.16,Y+8.50,front+.16],[tx+q*.15,Y+9.68,front+.16],.055,.035);
+   line(optic,[tx+q*.51,Y+9.54,front+.16],[tx+q*.40,Y+10.41,front+.16],.041,.035);
+  }
+  box(optic,tx,Y+10.32,front+.17,.40,.076,.042);
+  box(optic,tx,Y+10.99,front+.17,.24,.055,.042);
   }
  for(const ww of [9.58,10.38])box('red',X,Y+7.44+(.80-10.38+ww)*.1,Z+1.655,ww,.056,.055);
 
@@ -221,7 +237,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
    box('silver',px,Y+2.30,pz,.19,.075,.14);
   }
   for(const h of [0.19,2.34])line('silver',[px,Y+h,a],[px,Y+h,b],.043,.044,drum);
-  const step=compact?.59:.31;
+  const step=compact?.78:.31;
   for(let i=0;i<(b-a)/step;i++){
    const z=a+i*step;
    for(const side of [-1,1])line('rim',[px,Y+.24,z],[px,Y+2.31,side>0?Math.min(b,z+.99):Math.max(a,z-.99)],.010,.010);
@@ -231,11 +247,11 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   box('armor',p.x,Y+p.height/2,p.z,p.hx*2,p.height,p.hz*2);
   box('red',p.x,Y+.46,p.z+p.hz+.015,.51,.077,.049);
  }
- for(let z=96;z<134;z+=2.6){
+ for(let z=96;z<137;z+=2.6){
   const y=groundAt(X,z);
-  box('road',X,y+.021,z,8.78,.033,2.55);
-  box('white',X,y+.041,z+.53,.095,.013,1.08);
-  for(const q of [-1,1])box('red',X+q*3.55,y+.048,z+.44,.065,.016,1.02);
+  box('road',X,y+.052,z,8.78,.024,2.59);
+  box('white',X,y+.067,z+.53,.095,.006,1.08);
+  for(const q of [-1,1])box('red',X+q*3.55,y+.073,z+.44,.065,.016,1.02);
  }
  // Outer spot luminaires are practical fixtures, not a directional arrow.
  for(const q of [-1,1]){
@@ -249,6 +265,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const o=new T.Mesh(g,M[key]);o.name='C-01 / '+key;o.userData.noWorldShadow=true;group.add(o);fixed.push(g);triangles+=g.attributes.position.count/3;
  }
  unit.dispose();drum.dispose();
- return {root:group,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2,facadeDetails:true,weather:true}),update:weather.update,
- dispose(){weather.dispose();group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
+ const ready=storm.ready.then(loaded=>{if(loaded)weather.useStormImage();});
+ return {root:group,ready,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2,facadeDetails:true,weather:true}),update:weather.update,
+ dispose(){storm.dispose();weather.dispose();group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
 }

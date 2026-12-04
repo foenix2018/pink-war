@@ -183,6 +183,7 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",
         "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",
         "tests/m15-fixed-plaques.test.mjs",
         "docs/pink-wars/M15_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -229,6 +230,7 @@
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",
         "docs/pink-wars/M19_ORDRE_MONUMENT.md",
         "docs/pink-wars/M19_VISAGE_ORDRE.md",
         "tests/m19-confrontation.test.mjs",

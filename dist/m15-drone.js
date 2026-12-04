@@ -1,5 +1,5 @@
 import * as L from './m15-layout.js';
-import {createM15Art} from './m15-art.js?v=m15-facade-c01-detail-v2';
+import {createM15Art} from './m15-art.js?v=m15-facade-c01-storm';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}
@@ -16,7 +16,7 @@ window.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')
 for(const [i,p] of L.INTERACTIONS.entries()){const o=document.createElement('option');o.value=i;o.textContent=(i+1)+' · '+p.label;$('sector').append(o)}const lab=document.createElement('option');lab.value='laboratoire';lab.textContent='PINK · Laboratoire Gaby et Carla';$('sector').append(lab);
 const labView=()=>pose(-13,28.17,-108.54,-13,28.86,-114);
 const facade=document.createElement('option');facade.value='facade';facade.textContent='ORDRE · Façade C-01';$('sector').append(facade);
-const facadeView=()=>pose(-110,13.2,155,-110,23.5,108);
+const facadeView=()=>pose(-110,9.73,145,-110,21.5,109);
 if(q.get('view')==='facade'){$('sector').value='facade';facadeView();}
 if(q.get('view')==='laboratoire'){$('sector').value='laboratoire';labView();}
 $('sector').onchange=()=>{if($('sector').value==='facade'){facadeView();return;}if($('sector').value==='laboratoire'){labView();return;}const p=L.INTERACTIONS[+$('sector').value];pose(p.x,p.y+2.6,p.z+2.8,p.x,p.y+1.7,p.z-6)};$('overview').onclick=overview;$('topview').onclick=()=>pose(0,310,-35,0,0,-35.01);$('orbit').onclick=()=>orbit=!orbit;$('colliders').onclick=()=>cg.visible=!cg.visible;$('nav').onclick=()=>ng.visible=!ng.visible;$('clean').onclick=()=>document.body.classList.toggle('clean');$('backend').textContent=gpu&&renderer.backend?.isWebGPUBackend?'Passer WebGL':'Essayer WebGPU';$('backend').onclick=()=>location.search=gpu?'?gpu=0':'?gpu=1';

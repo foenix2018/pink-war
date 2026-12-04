@@ -1,4 +1,5 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
+import {createOrdreReflections,createOrdreStorm} from './ordre-atmosphere.js';
 
 // Original geometric interpretation of the supplied Pink Wars concept.
 // +Z is the sentinel approach; the +Z side of the nave faces the player.
@@ -13,17 +14,23 @@ export const citadelFoundations=Object.freeze([
 export const citadelCollisions=()=>citadelFoundations.map(p=>({kind:'citadelle-soubassement',
  x:p.x,z:p.z,y:CITADEL.foundationBase,hx:p.w/2,hz:p.d/2,height:p.h,surface:'metal',navPad:.08}));
 
-export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
+export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,cladding}={}){
  const root=new T.Group();root.name='Citadelle d’ORDRE / enveloppe extérieure';parent.add(root);
+ const storm=createOrdreStorm(T,root,{x:X+14,y:Y+140,z:Z-345,width:790,height:449});
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
-  obsidian:make(0x282731,.69,.38),steel:make(0x737983,.43,.65),
-  ceramic:make(0xb7afb5,.45,.43),graphite:make(0x3c3b48,.58,.47),
+  obsidian:make(0x373741,.69,.34,{emissive:0x261d2d,emissiveIntensity:.42}),steel:make(0x90949f,.43,.47,{emissive:0x656373,emissiveIntensity:.25}),
+  ceramic:make(0xc3bbc5,.45,.29,{emissive:0x9b8c9c,emissiveIntensity:.25}),graphite:make(0x51515d,.58,.38,{emissive:0x403748,emissiveIntensity:.29}),
   black:make(0x13111c,.64,.34),
-  scarlet:make(0x69142b,.40,.25,{emissive:0xfd1747,emissiveIntensity:2.05}),
-  pink:make(0x942938,.31,.23,{emissive:0xff446e,emissiveIntensity:2.6}),
+  scarlet:make(0x69142b,.40,.25,{emissive:0xfd1747,emissiveIntensity:2.95}),
+  pink:make(0x942938,.31,.23,{emissive:0xff446e,emissiveIntensity:3.7}),
   amber:make(0x6a3640,.67,.26,{emissive:0xff9b76,emissiveIntensity:.72})
  };
+ for(const key of ['obsidian','steel','graphite']){
+  M[key].map=cladding?.map??null;
+  M[key].normalMap=cladding?.normalMap??null;
+  M[key].normalScale.set(.24,.24);
+ }
  const by=new Map(),fixed=new Set(),temp=new T.Object3D();
  const boxGeo=new T.BoxGeometry(1,1,1);const cyl=new T.CylinderGeometry(1,1,1,compact?8:12);
  function add(k,g,px,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
@@ -48,10 +55,10 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
   for(const s of [-1,1]){
    const off=s*a*.68;
    profile(s===1?'steel':'graphite',px+off,base,z+width*.24,[[-a*.37,0],[a*.43,0],[a*.32,height*.34],[a*.13,height*.55],[a*.07,height*.81],[-a*.15,height*.73],[-a*.27,height*.37]],width*.34,.13);
-   strut('ceramic',[px+s*a*.87,base+1,z+width*.49],[px+s*a*.37,base+height*.48,z+width*.40],width*.05,width*.11);
+   strut('ceramic',[px+s*a*.87,base+1,z+width*.49],[px+s*a*.37,base+height*.48,z+width*.40],width*.09,width*.11);
   }
   profile('black',px,base,z+width*.355,[[-a*.21,3],[a*.21,3],[a*.145,height*.57],[a*.052,height*.78],[-a*.065,height*.78],[-a*.14,height*.50]],.15,0);
-  strut('scarlet',[px,base+3,z+width*.36+.09],[px,base+height*.66,z+width*.36+.09],width*.061,.12);
+  strut('scarlet',[px,base+3,z+width*.36+.09],[px,base+height*.78,z+width*.36+.09],width*.092,.15);
   for(let f=.20;f<.64;f+=.105)box('graphite',px,base+height*f,z+width*.36+.16,width*.34,.27,.12);
  }
  for(const p of citadelFoundations){
@@ -114,13 +121,16 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
  box('graphite',X,Y+12.49,Z-23,20,.60,13.20);
  spire(X,Z-23,99,19,Y+12.75);
  for(const s of [-1,1]){box('graphite',X+s*11.5,Y+12.49,Z-28,8.5,.60,6.6);spire(X+s*11.5,Z-28,77,8,Y+12.75);}
+ const streaks=[];
  for(const side of [-1,1])for(let z=Z+5;z<Z+47;z+=3.5){
   const px=X+side*4.8,za=z+.27,zb=z+3.1,ya=groundAt(px,za),yb=groundAt(px,zb);
   strut('black',[px,ya+.03,za],[px,yb+.03,zb],.36,.044);
   strut('scarlet',[px,ya+.057,za+.12],[px,yb+.057,zb-.12],.086,.026);
+  if(Math.abs(ya-yb)<.08)streaks.push({x:px-side*.59,y:ya+.061,z:(za+zb)/2,w:1.55,d:2.75,color:0xbb1539});
  }
+ const reflections=createOrdreReflections(T,root,streaks);
  const glowTube=(px,z,base,dy,r)=>{add('black',cyl,px,base+dy/2,z,r*1.24,dy,r*1.24);add('pink',cyl,px,base+dy/2,z+.43,r*.66,dy,r*.66);};
- glowTube(X,Z-10,Y+28,44,.95);
+ glowTube(X,Z-10,Y+28,44,1.35);
  // Architectural crowns: paired open rings built from steel truss segments.
  // Luminous inserts leave deliberate interruptions in the rail, as in the concept.
  function crown(cx,y,cz,r,count,wide){
@@ -129,7 +139,7 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
    const at=(a,rad,dy)=>[cx+Math.cos(a)*rad,y+dy,cz+Math.sin(a)*rad];
    strut('graphite',at(t,r-wide*.43,0),at(u,r-wide*.43,0),.67,wide*.48);
    strut('steel',at(t,r+wide*.43,.49),at(u,r+wide*.43,.49),.42,wide*.39);
-   if(i%5!==4)strut('scarlet',at(t+.022,r-wide*.57,-.33),at(u-.012,r-wide*.57,-.33),.16,.33);
+   if(i%5!==4)strut('scarlet',at(t+.015,r-wide*.57,-.33),at(u-.010,r-wide*.57,-.33),.26,.39);
    if(i%2===0)strut('steel',at(t,r-wide*.52,-.30),at(u,r+wide*.50,.61),.18,.21);
   }
  }
@@ -147,7 +157,7 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
  }
  moonGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  const moonMat=new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false});
- const moon=new T.Mesh(moonGeo,moonMat);moon.name='Lune rouge / citadelle';moon.position.set(213,110,-184);root.add(moon);
+ const moon=new T.Mesh(moonGeo,moonMat);moon.name='Lune rouge / citadelle';moon.position.set(237,119,-177);root.add(moon);
  const meshStats={triangles:moonGeo.index.count/3,batches:1};
  for(const [k,parts] of by){
   const geom=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(!geom)continue;
@@ -155,6 +165,6 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
   meshStats.triangles+=geom.attributes.position.count/3;meshStats.batches++;
  }
  boxGeo.dispose();cyl.dispose();
- return {root,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
-  dispose(){root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
+ return {root,ready:storm.ready,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
+  dispose(){reflections.dispose();storm.dispose();root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
 }
