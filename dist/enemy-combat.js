@@ -15,10 +15,12 @@ export function enemySightPoint(enemy){
 // Chest durability distinguishes light frames, infantry and armoured chassis.
 // Sensor/head multipliers remain in the shared hitboxes; no minimum-hit invulnerability.
 export const ROBOT_DURABILITY=Object.freeze({probe:100,scuttler:140,stalker:180,spectre:160,seer:RECO1.health,synth:250,listener:275,brute:340,bulwark:400,se04:1200});
-export function enemyDurability(wave,form='stalker',elite=false){
- if(form==='se04')return 1200;
+export function enemyDurability(wave,form='stalker',elite=false,encounterScale=1){
  const tier=Math.max(1,Number(wave)||1),base=ROBOT_DURABILITY[form]||ROBOT_DURABILITY.stalker;
- return Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
+ const normalHp=form==='se04'?1200:Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
+ const hp=normalHp*encounterScale;
+ // Apply the REC-01 ceiling after elite and scripted encounter bonuses.
+ return isReco1(form)?Math.min(RECO1.maxHealth,hp):hp;
 }
 export function enemyVolley(wave, form='stalker') {
   if(form==='se04')return {count:4,gap:.13,damage:19+Math.floor(wave*.7)};
