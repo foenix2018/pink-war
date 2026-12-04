@@ -1,3 +1,4 @@
+import {attachVesperMidground} from './m01-skyline-buildings.js';
 import {merge} from './geo.js';
 
 // Mid-distance infrastructure outside the authored map, not phantom rooms inside it.
@@ -146,32 +147,7 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   }
  }
  for(const [i,b] of P.midground.entries()){
-  const shell=distant[b.tone],{x,z,w,d,h}=b;
-  box(roof,x,1.1,z,w+1.6,2.4,d+1.5);
-  box(shell,x,h*.43,z,w,h*.86,d);
-  box(roof,x,h*.86+.16,z,w+.45,.32,d+.34);
-  const hh=b.kind==='housing'?3.74:b.kind==='utility'?2.8:1.75;
-  box(shell,x+w*.12,h*.86+hh/2,z-d*.08,w*.66,hh,d*.65);
-  box(roof,x+w*.12,h*.86+hh,z-d*.08,w*.68,.40,d*.68);
-  const face=z>10?-1:1,fx=x>0?-1:1;
-  for(let floor=1;floor<h*.82/3.5;floor++){
-   const y=floor*3.5;
-   box(roof,x,y+.54,z+face*(d/2+.20),w*.96,.22,.46);
-   box(roof,x+fx*(w/2+.20),y+.54,z,.46,.22,d*.96);
-   const count=low?3:5;
-   for(let j=0;j<count;j++){
-    if((i+floor+j*3)%9===0)continue;
-    const xv=x+w*.68*(j/(count-1)-.5), zv=z+d*.68*(j/(count-1)-.5);
-    const ww=b.kind==='warehouse'?w*.13:1.18+(i%3)*.27,hh0=b.kind==='warehouse'?1.72:1.22;
-    box(dim,xv,y+1.41,z+face*(d/2+.03),ww,hh0,.065);
-    box(dim,x+fx*(w/2+.03),y+1.44,zv,.065,hh0,ww*.77);
-    if(!low||j%2===0)box(roof,xv,y+.74,z+face*(d/2+.13),ww+.13,.10,.26);
-   }
-  }
-  if(b.kind!=='housing'){
-   for(const q of [-1,1])box(roof,x+q*w*.245,h*.86+hh+.78,z-d*.11,1.8,1.46,2.55);
-   box(dim,x+w*.12,h*.86+hh+1.98,z-d*.29,.16,3.8,.18);
-  }
+  attachVesperMidground(T,b,i,{shell:distant[b.tone],dark:dim,metal:roof,mesh,box,low});
  }
  let count=0,triangles=0;
  for(const [m,parts] of bins){
