@@ -1,5 +1,6 @@
+import {createCanteenArt} from './aegis-canteen-art.js';
 import {createCourTree} from './aegis-cour-tree.js';
-import {createRefugeLife} from './aegis-refuge-life.js';
+import {createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=cantine-v1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -289,6 +290,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  for(const a of REFUGE_STRUCTURE){
   if(a.kind==='wall')wall(a);else if(a.kind==='rail')railing(a);
+  else if(a.kind==='canteen-counter')continue;
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
   else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;
@@ -484,15 +486,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
    }
   }
  }
- // Functional details above existing worktops: kitchen equipment, reading
- // lamps, communications desk and mission terminal cable connections.
- const kitchenY=social+1.12;
- for(const x of [14.4,21.8]){
-  box(steel,x,kitchenY+.21,17.4,.62,.42,.58);
-  box(dark,x,kitchenY+.23,17.71,.49,.28,.035);
-  box(metal,x,kitchenY+.08,17.75,.42,.045,.08);
-  for(let i=0;i<3;i++)disc(dark,x-.18+i*.16,kitchenY+.43,17.4,.04,.035);
- }
+ // Lighting and task fittings above the existing reading/service worktops.
  for(const [x,z,y,h] of [[15,21.8,upper,.82],[23,21.25,upper,.90],[-24.65,34.55,service,.98]]){
   const bx=x-.80,by=y+h;
   disc(steel,bx,by+.025,z,.13,.05);
@@ -602,11 +596,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  }
  const people=REFUGE_STAFF.map(operator);
  const life=createRefugeLife(T,root,{low,fallback:people});
- // Utensils and equipment stay on the corresponding work surface.
- for(let i=0;i<9;i++){
-  const x=12.9+i*1.23;disc(ivory,x,social+1.13,17.46,.17,.03);if(i%2===0)cup(x+.19,social+1.12,17.52);
-  if(i%3===1){const wire=17.33;beam(metal,[x,social+1.12,wire-.060],[x,social+1.12,wire+.09],.011);}
- }
+ const canteen=createCanteenArt(T,materials,social,{low});root.add(canteen.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
   for(let k=0;k<10;k++){
@@ -629,7 +619,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const cutawayLights=[{x:0,y:social+3,z:32.3,color:0xff8dad,intensity:64},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:18.5,y:2.5,z:20,color:0xffcbab,intensity:56},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
-  life.update(t,player,complete);
+  life.update(t,player,complete);canteen.update(refugeLifePhase(complete));
   if(t>=nextLights||cutaway!==!player){
    cutaway=!player;
    nextLights=t+.25;
@@ -651,8 +641,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
-  life.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
+ return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+  life.dispose();canteen.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
  }};

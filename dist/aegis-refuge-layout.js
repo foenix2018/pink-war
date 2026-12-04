@@ -1,3 +1,4 @@
+import {CANTEEN_COUNTER,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
@@ -34,6 +35,7 @@ export const REFUGE_STATIONS=Object.freeze([
  station('cour','Cour centrale','Rejoindre la cour',3.65,33,social,'cour'),
  station('briefing','Forum AEGIS','Consulter le briefing',-16.5,20.5,social,'briefing'),
  station('canteen','Réfectoire','Consulter le réfectoire',18.1,25.7,social,'canteen'),
+ station(CANTEEN_SERVICE_ID,'Comptoir du réfectoire','Prendre un repas',18.34,18.96,social,'canteen',1.31),
  station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
  station('lounge-tv','Télévision du refuge','Utiliser la télévision',-22.85,30.25,social,'lounge',1.50),
  station('robots','Atelier des robots','Appeler les compagnons',8.94,.75,upper,'atelier',1.25),
@@ -45,7 +47,7 @@ export const REFUGE_STATIONS=Object.freeze([
  station('mission','Porte de départ','Choisir la prochaine mission',23.55,24.7,service,'depart',1.85),
 ]);
 export const REFUGE_ARRIVAL=Object.freeze({x:-19.8,z:35.65,elevation:service,yaw:0});
-const stationAliases={lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest'};
+const stationAliases={lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest',[CANTEEN_SERVICE_ID]:'rest'};
 export const refugeStationAction=id=>stationAliases[id]||id;
 export const REFUGE_DOORS=Object.freeze([
  APARTMENT_DOOR,
@@ -115,7 +117,7 @@ for(const [i,z] of [18.0,19.3,24.5].entries())prop('briefing-banc-'+i,-21.5,z,so
 for(const [i,x] of [-23.0,-15.0].entries())prop('salon-canape-'+i,x,34.9,social,3.8,.87,1.04,'sofa');
 prop('salon-table',-22.8,32.7,social,2.1,.9,.51,'coffee');
 prop('salon-rangement',-11.7,34.2,social,.65,2.7,2.45,'locker-side');
-prop('cuisine-service',18.2,17.4,social,11.7,.98,1.12,'counter');
+prop(CANTEEN_COUNTER.id,CANTEEN_COUNTER.x,CANTEEN_COUNTER.z,social,CANTEEN_COUNTER.w,CANTEEN_COUNTER.d,CANTEEN_COUNTER.h,'canteen-counter');
 for(const [i,[x,z]] of [[13.4,21.5],[18.3,20.9],[23.25,21.5],[13.45,25.4],[23.35,25.4]].entries())prop('repas-'+i,x,z,social,2.6,.86,.81,'dining');
 for(const [i,x] of [12,14.4,17,19.65,22.3,24.8].entries())prop('archives-biblio-'+i,x,24.05,upper,1.94,.59,2.58,'bookcase');
 prop('archives-lecture',15.0,21.8,upper,3,1.05,.82,'desk');
@@ -145,8 +147,8 @@ export const REFUGE_DINING_CHAIRS=Object.freeze(REFUGE_STRUCTURE.filter(a=>a.kin
 // Fixed staff positions are shared by character art and collision.
 export const REFUGE_STAFF=Object.freeze([
  {id:'briefing-officer',x:-20.8,y:social,z:21.4,yaw:-Math.PI/2},
- {id:'canteen-operator-a',x:16.2,y:social,z:18.55,yaw:0},
- {id:'canteen-operator-b',x:22,y:social,z:18.55,yaw:.1},
+ {id:'canteen-operator-a',x:16.2,y:social,z:16.83,yaw:0},
+ {id:'canteen-operator-b',x:22,y:social,z:16.83,yaw:.1},
  {id:'logistics-operator',x:13.45,y:service,z:23.2,yaw:.25},
  {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
  {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43}

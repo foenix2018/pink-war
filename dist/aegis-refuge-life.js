@@ -1,4 +1,4 @@
-import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js';
+import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=cantine-v1';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -78,24 +78,6 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
   place(cyl,ivory,group,x-.16,floor+.836,z,.151,.018,.151);
   place(cyl,bottle,group,x+.215,floor+.875,z+.081,.050,.111,.050);
   place(box,paper,group,x+.375,floor+.825,z-.115,.23,.012,.16);
- }
- // Open shelves with visibly assembled cookware, bolted into the kitchen back wall.
- for(const x of [13.32,16.58,20.92,24.07]){
-  for(const yy of [floor+1.64,floor+2.35]){
-   place(box,dark,group,x,yy,16.69,2.38,.074,.56);
-   for(const a of [-1,1]){
-    place(box,brass,group,x+a*.94,yy-.12,16.54,.09,.278,.27);
-    place(box,ivory,group,x+a*.94,yy-.05,16.46,.071,.061,.16);
-   }
-  }
-  for(const dx of [-.61,0,.61]){
-   const y=floor+1.71;
-   place(cyl,brass,group,x+dx,y+.14,16.64,.183,.29,.183);
-   place(cyl,dark,group,x+dx,y+.287,16.64,.198,.087,.198);
-   place(cyl,brass,group,x+dx,y+.334,16.64,.071,.043,.071);
-   for(const a of [-1,1])place(box,dark,group,x+dx+a*.20,y+.211,16.64,.089,.057,.12);
-   place(cyl,dx===0?bottle:ivory,group,x+dx,floor+2.535,16.64,.159,.322,.159);
-  }
  }
  for(const x of [-21.38,-12.19]){
   place(box,dark,group,x,floor+1.72,13.245,1.43,.95,.141);
