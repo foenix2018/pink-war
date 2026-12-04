@@ -1,10 +1,10 @@
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
-import {createOrdreCitadel} from './m19-citadel.js?v=storm';
+import {createOrdreCitadel} from './m19-citadel.js?v=ciel';
 import {createOrdreReflections} from './ordre-atmosphere.js';
 import {CORE_MOON,renderCoreDepth,coreWearPatches} from './m19-core-depth.js';
 import {coreRoomDoor,coreCeiling,coreTrailPlaque} from './m19-core-fixtures.js';
 import {renderSentinelBays} from './m19-sentinel-bays.js';
-import {createOrdreProjection} from './m19-projection.js?v=m19-citadelle-storm';
+import {createOrdreProjection} from './m19-projection.js?v=m19-visage-calibre';
 import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE,ordreAisle,renderOrdreChamber} from './m19-ordre-chamber.js';
 import {createCoreShowpiece} from './m19-core-showpiece.js';
 import {ordreEncounter} from './m19-confrontation.js';
@@ -22,7 +22,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m19-layout.js?v=m19-citadelle-storm';
+import * as L from './m19-layout.js?v=m19-visage-calibre';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M19 — Débrancher un dieu';scene.add(root);
@@ -201,7 +201,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  const projection=createOrdreProjection(T,{low:compact,opticalUrl:new URL('./textures/m19-ordre-optical.webp',import.meta.url).href});
  const coreShowpiece=createCoreShowpiece(T,root,{low:compact});
  const noProjectionMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- focal=projection.root;focal.position.set(fx,fy+ORDRE_DISPLAY_RISE,fz);focal.scale.set(...ORDRE_DISPLAY_SCALE);focal.rotation.x=.055;root.add(focal);
+ focal=projection.root;focal.position.set(fx,fy+ORDRE_DISPLAY_RISE,fz);focal.scale.set(...ORDRE_DISPLAY_SCALE);root.add(focal);
  const strips=mats.ordreFilament=new T.MeshStandardMaterial({color:0x9c193d,emissive:0xff384e,emissiveIntensity:1.04,roughness:.27,metalness:.18});
  mat('ordVoid',0x1e151b,.78,.28,steel);
  const lathe=(x,y,z,profile,m,segments)=>{
@@ -318,11 +318,9 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  if(id==='s7-2'){centralNeutralized=val;projection.phase(val);strips.emissiveIntensity=val?.12:.85;}
  const r=relays.get(id);if(r){r.done=val;for(const m of r.lamps)m.emissiveIntensity=val?.1:1.65;for(const l of r.sources)l.intensity=val?1.8:15;}
  }
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready,citadel.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
  const reduced=!!noProjectionMotion?.matches,cue=ordreEncounter(hold,reduced,centralNeutralized);
  const near=!player||Math.abs(player.x-fx)<32&&Math.abs(player.z-fz)<32;
- const yaw=reduced||!player?-.20:Math.max(-.36,Math.min(.12,Math.atan2(player.x-fx,player.z-fz)*.48));
- if(focal)focal.rotation.y=yaw;
  projection.update(time,cue,{near,reduced});
  chamber.source.intensity=centralNeutralized?2:105+(cue.speaking?24:0);
  chamber.key.intensity=centralNeutralized?4:90+(cue.speaking?22:0);

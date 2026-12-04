@@ -23,13 +23,13 @@ test('canonical reply precedes the game’s reinforcement window without changin
 });
 test('the hologram takes independent speech, listening and loss-of-control states',()=>{
  const d=createOrdreProjection(T,{low:true});
- const positions=d.root.children[0].geometry.attributes.position;
+ const {position:positions,uv}=d.root.children[0].geometry.attributes;
  const resting=positions.array.slice();
  d.update(2,ordreEncounter(arena(2)),{near:true});assert.equal(d.stats().phase,'parole');assert.ok(d.stats().open>.01);
  const changed=[];
  for(let i=0;i<positions.count;i++)if(positions.getY(i)!==resting[i*3+1]||positions.getZ(i)!==resting[i*3+2])changed.push(i);
  assert.ok(changed.length>0&&changed.length<positions.count/4);
- assert.ok(changed.every(i=>Math.abs(resting[i*3])<1.3&&resting[i*3+1]<-.44));
+ assert.ok(changed.every(i=>uv.getX(i)>.49&&uv.getX(i)<.67&&uv.getY(i)>.46&&uv.getY(i)<.62));
  assert.ok(positions.updateRanges[0].count<positions.array.length/2);
  d.update(2,ordreEncounter(arena(2),true),{near:true,reduced:true});assert.equal(d.stats().open,0);
  assert.deepEqual(positions.array,resting);
@@ -53,7 +53,12 @@ test('the ORDRE monument fits its chamber and its four steps support the player'
   assert.ok(colliders.some(c=>c.id===part.id));
   assert.ok(L.GUIDES.flat().every(p=>!footprintContains(part,p.x,p.z,.33)));
  }
- assert.ok(ORDRE_DISPLAY_RISE+2.15*ORDRE_DISPLAY_SCALE[1]<room.h);
+ for(const low of [true,false]){
+  const projection=createOrdreProjection(T,{low});
+  const bounds=new T.Box3().setFromObject(projection.root);
+  assert.ok(ORDRE_DISPLAY_RISE+bounds.max.y*ORDRE_DISPLAY_SCALE[1]<room.h);
+  projection.dispose();
+ }
  const hall=ordreAisle(feature);
  assert.equal(L.walkSurfaces(feature.x,hall.front-1)[0].surface,'metal');
  assert.equal(L.walkSurfaces(hall.left-.2,hall.front-1)[0].surface,'concrete');

@@ -1,3 +1,5 @@
+import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE,ORDRE_INSPECTION} from './m19-ordre-chamber.js';
+
 // The same sculpt is sampled for both render profiles. Coordinates are in the
 // projector's local space, with the player-facing surface towards positive Z.
 const CONTOUR=[
@@ -36,28 +38,44 @@ function sculpt(x,y,width){
  const drop=falloff(x,y+2.15,.42,.29);
  const z=.07+.90*(1-u*u)+.22*forehead+.26*brow-.33*socket+.24*cheek-.14*temple-.89*drop+
   .57*bridge+.37*tip-.13*nostril+.14*jaw+.29*chin+.11*lip-.13*mouth;
- return {z,socket,temple,nostril,mouth,mouthLine};
+ return {z,socket,temple,nostril,mouth};
 }
 
-// Optical UV landmarks follow the approved sculpture from crown to chin. Each
-// row records the left oblique plane, the frontal plane and the right edge.
-const OPTICAL_ROWS=[
- [-2.15,914,930,948,625,0],[-1.95,868,937,1005,586,-4],[-1.68,808,948,1052,548,-8],
- [-1.25,765,959,1073,482,-19],[-.94,729,954,1090,421,-18],[-.57,709,953,1115,365,-12],
- [-.25,680,954,1137,312,0],[.09,636,952,1146,255,12],[.31,623,956,1151,197,47],
- [.82,607,955,1156,143,53],[1.06,601,949,1152,96,23],[1.42,605,918,1126,55,14],
- [1.73,624,898,1097,28,8],[2.15,657,882,1060,13,2]
+// The silhouette follows the concept in image space. A calibrated perspective
+// camera projects it onto the sculpture at rest, including the oblique eyes.
+const IMAGE_W=1672,IMAGE_H=941,CROWN=-55,CHIN=640;
+const SILHOUETTE=[
+ [CROWN,759,1007],[-34,683,1069],[0,611,1113],[25,584,1134],[82,582,1150],[145,560,1161],
+ [217,551,1145],[298,562,1159],[364,579,1129],[456,599,1109],
+ [501,657,1100],[552,735,1084],[596,805,1062],[627,874,1020],[CHIN,949,990],
 ];
-function opticalUv(u,y,out,offset){
- let index=1;
- while(index<OPTICAL_ROWS.length-1&&y>OPTICAL_ROWS[index][0])index++;
- const a=OPTICAL_ROWS[index-1],b=OPTICAL_ROWS[index],t=clamp((y-a[0])/(b[0]-a[0]));
- const blend=i=>a[i]+(b[i]-a[i])*t;
- const mid=blend(2),side=blend(u<0?1:3);
- const s=Math.abs(u),focus=u<0?.36:.68;
- const warped=s<.44?s*focus/.44:focus+(1-focus)*(s-.44)/.56;
- out[offset]=(mid+(side-mid)*warped)/1672;
- out[offset+1]=1-(blend(4)+u*blend(5))/941;
+function imageX(u,y){
+ let row=1;
+ while(y>SILHOUETTE[row][0]&&row<SILHOUETTE.length-1)row++;
+ const [a,leftA,rightA]=SILHOUETTE[row-1], [b,leftB,rightB]=SILHOUETTE[row];
+ const t=clamp((y-a)/(b-a)),left=leftA+(leftB-leftA)*t,right=rightA+(rightB-rightA)*t;
+ return left+(right-left)*(u+1)*.5;
+}
+function createReferenceSurface(T){
+ const {eye,target,fov}=ORDRE_INSPECTION;
+ const camera=new T.PerspectiveCamera(fov,IMAGE_W/IMAGE_H,.1,100);
+ camera.position.set(eye[0],eye[1]-ORDRE_DISPLAY_RISE,eye[2]);
+ camera.lookAt(target[0],target[1]-ORDRE_DISPLAY_RISE,target[2]);
+ camera.updateMatrixWorld(true);
+ const ray=new T.Vector3(),point=new T.Vector3();
+ return (x,y)=>{
+  const left=falloff(x-812,y-144,83,56),right=falloff(x-1093,y-185,61,52);
+  const nose=falloff(x-995,y-287,42,123),tip=falloff(x-1005,y-325,58,51);
+  const cheek=falloff(x-824,y-274,126,108);
+  const chin=falloff(x-999,y-533,100,92);
+  const depth=.35+.95*nose+.26*tip+.42*cheek+.38*chin-.33*(left+right);
+  const sx=.84*(x-867)+IMAGE_W*.50;
+  const crownEdge=16*clamp(y/CROWN)*Math.abs(x-883)/124;
+  const sy=.80*Math.max(0,y)+108+.39*Math.min(0,y)+crownEdge;
+  ray.set(2*sx/IMAGE_W-1,1-2*sy/IMAGE_H,.5).unproject(camera).sub(camera.position);
+  point.copy(camera.position).addScaledVector(ray,(depth-camera.position.z)/ray.z);
+  return point.toArray().map((v,i)=>v/ORDRE_DISPLAY_SCALE[i]);
+ };
 }
 
 function paint(color,palette,x,y,u,s,slope){
@@ -81,7 +99,7 @@ export function createOrdreProjection(T,{low=false,opticalUrl}={}){
  const meshGeo=new T.BufferGeometry(),stride=cols+1;
  const positions=new Float32Array((rows+1)*stride*3),colors=new Float32Array(positions.length);
  const uvs=new Float32Array((rows+1)*stride*2);
- const indices=[],lips=[];
+ const indices=[],lips=[],referencePoint=createReferenceSurface(T);
  for(let j=0;j<=rows;j++){
   const y=4.3*j/rows-2.15,width=widthAt(y);
   const nextY=Math.min(2.15,y+.015),prevY=Math.max(-2.15,y-.015);
@@ -92,10 +110,13 @@ export function createOrdreProjection(T,{low=false,opticalUrl}={}){
    const tangentV=(sculpt(u*nextWidth,nextY,nextWidth).z-sculpt(u*prevWidth,prevY,prevWidth).z)/(nextY-prevY);
    normal.set(-tangentU,-tangentV,1).normalize();
    paint(color,palette,x,y,u,s,normal.dot(light));
-   positions.set([x,y,s.z],vertex*3);color.toArray(colors,vertex*3);
-   opticalUv(u,y,uvs,vertex*2);
-   const weight=falloff(x,y-s.mouthLine,.55,.23)*(y<s.mouthLine?.27:-.07);
-   if(Math.abs(weight)>.004)lips.push({vertex,y,z:s.z,weight});
+   const sourceY=CHIN-(CHIN-CROWN)*j/rows,sourceX=imageX(u,sourceY);
+   const p=referencePoint(sourceX,sourceY);
+   positions.set(p,vertex*3);color.toArray(colors,vertex*3);
+   uvs.set([sourceX/IMAGE_W,1-Math.max(0,sourceY)/IMAGE_H],vertex*2);
+   const lipLine=423+.075*(sourceX-968);
+   const weight=falloff(sourceX-968,sourceY-lipLine,71,37)*(sourceY>lipLine?.15:-.043);
+   if(Math.abs(weight)>.004)lips.push({vertex,y:positions[vertex*3+1],z:positions[vertex*3+2],weight});
    if(j===rows||i===cols)continue;
    indices.push(vertex,vertex+1,vertex+stride,vertex+1,vertex+stride+1,vertex+stride);
   }
@@ -114,14 +135,15 @@ export function createOrdreProjection(T,{low=false,opticalUrl}={}){
  const owned=[meshGeo];
  const eyeEdge=new T.Color(0xf34964),eyeCore=new T.Color(0xffd0b4);
  const fallbackOptics=[];
- for(const q of [-1,1]){
+ for(const [x0,x1,y0,y1] of [[748,877,133,150],[1056,1144,174,190]]){
   const coords=[],rgb=[],idx=[];
   for(let i=0;i<=18;i++){
-   const k=i/18,x=q*(.23+1.04*k),y=.395+.259*k+.055*Math.sin(k*Math.PI);
-   const band=.060*Math.sin(k*Math.PI)**.72+.007;
+   const k=i/18,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;
+   const band=7*Math.sin(k*Math.PI)**.72+1;
    for(const w of [-1,0,1]){
-    const edgeY=y+w*band*(w===-1?.70:1);
-    coords.push(x,edgeY,sculpt(x,edgeY,widthAt(edgeY)).z+.049);
+    const p=referencePoint(x,y+w*band);
+    p[2]+=.022;
+    coords.push(...p);
     color.copy(eyeEdge).lerp(eyeCore,(w===0?.97:.27)*Math.sin(k*Math.PI)**.45);
     rgb.push(color.r,color.g,color.b);
    }
@@ -138,18 +160,20 @@ export function createOrdreProjection(T,{low=false,opticalUrl}={}){
  // gives the mask thickness from a side approach, beyond the textured surface.
  const rear=[],rearIndex=[],rearColors=[],sides=8;
  for(let j=0;j<=rows;j++){
-  const y=4.3*j/rows-2.15,w=widthAt(y),edge=sculpt(w,y,w).z;
+  const first=j*stride*3,last=first+cols*3;
   for(let i=0;i<=sides;i++){
-   const a=Math.PI*i/sides,x=Math.cos(a)*w;
-   const z=edge-.61*Math.sin(a)*(.65+.25*w);
+   const a=Math.PI*i/sides,f=(1-Math.cos(a))*.5;
+   const x=positions[last]+(positions[first]-positions[last])*f;
+   const y=positions[last+1]+(positions[first+1]-positions[last+1])*f;
+   const z=positions[last+2]+(positions[first+2]-positions[last+2])*f-.88*Math.sin(a);
    rear.push(x,y,z);
    color.setHex(i===0||i===sides?0x562137:(i%2?0x33101e:0x240b16));rearColors.push(color.r,color.g,color.b);
    if(j<rows&&i<sides){const v=j*(sides+1)+i;rearIndex.push(v,v+sides+1,v+1,v+1,v+sides+1,v+sides+2);}
   }
  }
  for(const j of [0,rows]){
-  const y=4.3*j/rows-2.15,cap=rear.length/3;
-  rear.push(0,y,-.15);rearColors.push(.035,.005,.015);
+  const mid=(j*stride+(cols>>1))*3,cap=rear.length/3;
+  rear.push(positions[mid],positions[mid+1],-.15);rearColors.push(.035,.005,.015);
   const first=rear.length/3;
   for(let i=0;i<=cols;i++){
    const at=(j*stride+i)*3;

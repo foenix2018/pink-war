@@ -1,5 +1,4 @@
-import {createC01Weather} from './m15-c01-weather.js?v=2';
-import {createOrdreStorm} from './ordre-atmosphere.js';
+import {createC01Weather} from './m15-c01-weather.js?v=3';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:90.72});
@@ -22,7 +21,6 @@ export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS,...C0
 export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=false}){
  const group=new T.Group();group.name='ORDRE / laboratoire C-01';root.add(group);
  const weather=createC01Weather(T,group,{x:X,y:Y,z:Z,groundAt,compact});
- const storm=createOrdreStorm(T,group,{x:X,y:Y+89,z:Z-174,width:404,height:228});
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
   armor:make(0x646677,.52,.62,{emissive:0x373542,emissiveIntensity:.51}),
@@ -265,7 +263,6 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const o=new T.Mesh(g,M[key]);o.name='C-01 / '+key;o.userData.noWorldShadow=true;group.add(o);fixed.push(g);triangles+=g.attributes.position.count/3;
  }
  unit.dispose();drum.dispose();
- const ready=storm.ready.then(loaded=>{if(loaded)weather.useStormImage();});
- return {root:group,ready,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2,facadeDetails:true,weather:true}),update:weather.update,
- dispose(){storm.dispose();weather.dispose();group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
+ return {root:group,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2,facadeDetails:true,weather:true}),update:weather.update,
+ dispose(){weather.dispose();group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
 }

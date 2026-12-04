@@ -1,5 +1,5 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {createOrdreReflections,createOrdreStorm} from './ordre-atmosphere.js';
+import {createOrdreReflections} from './ordre-atmosphere.js';
 
 // Original geometric interpretation of the supplied Pink Wars concept.
 // +Z is the sentinel approach; the +Z side of the nave faces the player.
@@ -16,7 +16,6 @@ export const citadelCollisions=()=>citadelFoundations.map(p=>({kind:'citadelle-s
 
 export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,cladding}={}){
  const root=new T.Group();root.name='Citadelle d’ORDRE / enveloppe extérieure';parent.add(root);
- const storm=createOrdreStorm(T,root,{x:X+14,y:Y+140,z:Z-345,width:790,height:449});
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
   obsidian:make(0x373741,.69,.34,{emissive:0x261d2d,emissiveIntensity:.42}),steel:make(0x90949f,.43,.47,{emissive:0x656373,emissiveIntensity:.25}),
@@ -165,6 +164,6 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
   meshStats.triangles+=geom.attributes.position.count/3;meshStats.batches++;
  }
  boxGeo.dispose();cyl.dispose();
- return {root,ready:storm.ready,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
-  dispose(){reflections.dispose();storm.dispose();root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
+ return {root,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
+  dispose(){reflections.dispose();root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
 }
