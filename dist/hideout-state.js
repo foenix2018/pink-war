@@ -1,3 +1,4 @@
+import {appendMissionQuality} from './mission-quality.js';
 import {normalizeFitness} from './hideout-fitness.js';
 import {readNanoProfile,nanoMagazineCapacity} from './nano-forge.js';
 // Shared campaign travel and preparation. No renderer, DOM, network or combat imports.
@@ -75,19 +76,19 @@ export function nextHideoutChapter(profile){
  if(profile.completed.includes(profile.lastChapter))return CHAPTER_ROUTES[profile.lastChapter+1]?profile.lastChapter+1:null;
  return profile.lastChapter;
 }
-export function hideoutURL({characterId='ghju',renderer=null,level=null,entrance=null}={}){
- const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));if(entrance==='range')q.set('entrance','range');return './planque.html?'+q;
+export function hideoutURL({characterId='ghju',renderer=null,level=null,entrance=null,quality=null}={}){
+ const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));if(entrance==='range')q.set('entrance','range');return './planque.html?'+appendMissionQuality(q,quality);
 }
-export function hideoutRangeURL({characterId='ghju',renderer=null}={}){
+export function hideoutRangeURL({characterId='ghju',renderer=null,quality=null}={}){
  const q=new URLSearchParams({mode:'training',source:'refuge',autostart:'1',character:heroOf(characterId)});
- if(renderer==='webgl')q.set('renderer','webgl');return './index.html?'+q;
+ if(renderer==='webgl')q.set('renderer','webgl');return './index.html?'+appendMissionQuality(q,quality);
 }
 export function isRefugeRange(params){
  return params.get('mode')==='training'&&params.get('source')==='refuge'&&params.get('autostart')==='1';
 }
-export function chapterURL(level,{characterId='ghju',renderer=null,resume=false}={}){
+export function chapterURL(level,{characterId='ghju',renderer=null,resume=false,quality=null}={}){
  if(!CHAPTER_ROUTES[level])return null;
- const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(level===1)q.set('prologue','done');if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+q;
+ const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(level===1)q.set('prologue','done');if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
 }
 export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés.':''):e.text}));}
 export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storageOrNull(),now=Date.now()}={}){

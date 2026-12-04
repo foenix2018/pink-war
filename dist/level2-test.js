@@ -1,3 +1,4 @@
+import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -95,10 +96,10 @@ const inspectMission=autoMission&&new URLSearchParams(location.search).get('dron
 let inspection=null;
 const missionLoading=autoMission?(window.__PINKWAR_MISSION_LOADING||createMissionLoading({mission:2,characterId})):null;
 const quality=$('quality'),hud=$('hud');
-const requestedQuality=new URLSearchParams(location.search).get('quality');
-if(['low','balanced','normal'].includes(requestedQuality))quality.value=requestedQuality;
-const renderingQuality=()=>quality.value==='balanced'?'balanced':quality.value==='low'?'low':'auto';
-const low=()=>quality.value==='low';
+const qualityParams=new URLSearchParams(location.search);
+const activeQuality=prepareMissionQuality(quality,qualityParams);
+let compactByDefault=false;
+const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 const rng=(()=>{let s=220102;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};})();
 let canvas=main,renderer,scene,camera,game,weapon,clock=0,running=false,started=false,last=0,fpsTime=0,frames=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,stage=0,reported=-1;
@@ -1004,16 +1005,16 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;
  camera.aspect=width/height;camera.updateProjectionMatrix();
- const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},renderingQuality());
- renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
+ renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
 async function boot(){
  missionLoading?.set(.10,'Initialisation du secteur');
  bootStep='initialisation graphique';status.textContent='Préparation du secteur et du moteur existant…';startButton.disabled=true;
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
-  const profile=graphicsProfile(environment,renderingQuality(),new URLSearchParams(location.search).get('renderer')==='webgl'||low()||await immersiveRendererPreferred());
-  if((profile.phone||profile.economy)&&!new URLSearchParams(location.search).has('quality'))quality.value='low';
+  const profile=graphicsProfile(environment,activeQuality,new URLSearchParams(location.search).get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  compactByDefault=activeQuality==='auto'&&(profile.phone||profile.economy);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   missionLoading?.set(.28,'Construction des Bas-Niveaux');
   bootStep='création de la scène';status.textContent='Création du quartier cyberpunk…';
@@ -1124,8 +1125,8 @@ quality.addEventListener('change',()=>{
  // Rebuild once on setting change so PBR resolution, sprite counts, weather
  // and shadow budget are all updated consistently, not only pixel ratio.
  if(!started)return;
- const url=new URL(location.href);url.searchParams.set('quality',quality.value);
- location.assign(url.href);
+ const next=rememberMissionQuality(quality.value);
+ if(next)location.assign(missionQualityURL(location.href,next));
 });
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{

@@ -1901,7 +1901,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])fire.addEve
   ['btnPauseMobile','Ⅱ','Pause / reprendre',toggleMissionPause]
  ]){const button=document.createElement('button');button.id=id;button.textContent=label;button.setAttribute('aria-label',description);button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();action();});actions.append(button);}
  $('quality').value=quality;
- $('quality').addEventListener('change',e=>{quality=e.target.value;if(combatWorld){const url=new URL(location.href);url.searchParams.set('quality',quality);location.assign(url.href);}else resize();});
+ $('quality').addEventListener('change',e=>{quality=e.target.value;if(combatWorld){const next=campaignQualityControls.rememberMissionQuality(quality);if(next)location.assign(campaignQualityControls.missionQualityURL(location.href,next));}else resize();});
  $('lighting').addEventListener('input',e=>{timeOfDay=+e.target.value;$('lightingName').textContent=timeOfDay>.66?'JOUR':timeOfDay>.39?'CRÉPUSCULE':'NUIT'});
  $('start').onclick=start;
  $('helpClose').onclick=()=>$('help').classList.remove('show');
@@ -2022,7 +2022,9 @@ let missionLoading=null,missionMenu=null;
 
 function resumeMission(){gamePaused=false;keys.clear();firing=false;setAimState(false);combatWorld?.resume();}
 function toggleMissionPause(){if(missionMenu){missionMenu.isOpen?missionMenu.hide():missionMenu.show();}else{gamePaused=!gamePaused;combatWorld?.pause();}}
+let campaignQualityControls=null;
 async function boot(){try{
+ if(!referenceVisit){campaignQualityControls=await import('./mission-quality.js');campaignQualityControls.prepareMissionQuality($('quality'),location.search);}
   const [{DesktopGamepadInput},{createGamepadAid},{createTouchOrbit},timing,movement]=await Promise.all([import('./desktop-input.js?v=3.74.0'),import('./ios-gamepad.js?v=3.74.0'),import('./touch-orbit.js?v=1'),import('./frame-timing.js'),import('./locomotion.js')]);
   frameTiming=timing;mobileMovement=movement;
    touchOrbit=createTouchOrbit();

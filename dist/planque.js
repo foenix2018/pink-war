@@ -1,3 +1,4 @@
+import {prepareMissionQuality,rememberMissionQuality,missionQualityURL} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {pathViaInteriorDoor} from './hideout-district-layout.js?v=coherence-v1';
@@ -47,7 +48,7 @@ const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',ly
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
 document.body.classList.add('hideout-page');document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
-let savedQuality='auto';try{const q=JSON.parse(localStorage.getItem('rosee-settings')||'{}').quality;if(['auto','low','balanced','high','performance'].includes(q))savedQuality=q;}catch{}
+let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let loungeMedia=null,robotWorkshop=null,immersionPanel=null;
@@ -126,7 +127,7 @@ function environment(){
 }
 async function boot(){
  try{
-  const quality=params.get('quality')||savedQuality,graphics=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
+  const quality=savedQuality,graphics=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
   graphics.orthographicBudget=true;outfitPreviewWidth=graphics.phone?256:384;
   const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:graphics});renderer=compatible.renderer;canvas=compatible.canvas;
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -414,11 +415,11 @@ async function travel(door,url,text){
 }
 function enterRange(){
  if(leaving)return;
- saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer')}),'Ouverture du stand de tir…');
+ saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
 }
 function depart(level){
  if(leaving)return;
- const url=chapterURL(level,{characterId,renderer:params.get('renderer'),resume:!profile.completed.includes(level)&&level===profile.lastChapter});
+ const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume:!profile.completed.includes(level)&&level===profile.lastChapter});
  if(!url)return;
  saveCurrent();if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
  return travel('aegis-mission',url,'Ouverture du sas de surface…');
@@ -542,7 +543,7 @@ function bindWorld(){
  $('pause-help').onclick=()=>{$('pause-commands').open=true;$('pause-commands').scrollIntoView({block:'nearest'});};
  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
  $('hideout-music').checked=settings.music!==false;$('hideout-music').onchange=()=>{settings.music=$('hideout-music').checked;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}setMusicEnabled(settings.music);};
- $('hideout-quality').value=savedQuality;$('hideout-quality').onchange=()=>{savedQuality=$('hideout-quality').value;settings.quality=savedQuality;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality));};
+ $('hideout-quality').value=savedQuality;$('hideout-quality').onchange=()=>{savedQuality=rememberMissionQuality($('hideout-quality').value)??savedQuality;settings.quality=savedQuality;history.replaceState(null,'',missionQualityURL(location.href,savedQuality));resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality));};
  $('civil-outfit').onclick=()=>{
   if(civilMode||!returnStation){setRefugeMenu(false);chooseStation('outfits');return;}
   if(!canReturnArmor()){message('Attends la fin du transfert de la tenue.');return;}
@@ -570,7 +571,7 @@ function bindWorld(){
  for(const name of ['pointerup','pointercancel','lostpointercapture'])jumpButton.addEventListener(name,()=>{touch.jump=false;});
  jumpButton.onclick=e=>{if(e.detail===0)refugeJump=true;};
  $('action').onclick=interactRefuge;$('fitness-stop').onclick=()=>stopTraining();
- window.addEventListener('resize',()=>resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},params.get('quality')||savedQuality)));
+ window.addEventListener('resize',()=>resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality)));
 }
 function updatePlayerCamera(){
  if(view==='third'){

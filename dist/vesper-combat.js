@@ -1,3 +1,4 @@
+import {readMissionQuality,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m01GroundSound} from './m01-floor-spec.js';
 import {createM01Acoustics,m01Acoustics} from './m01-acoustics.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -106,7 +107,7 @@ export function buildVesperGeometry(source,{art=false}={}){
 export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas,collide,stairs,decks,interactions,getState,setPlayer,notify,onCanvas,onFailure,onMenuChange=()=>{},onProgress=()=>{},onPauseRequest=()=>{},onResumeRequest=()=>{},onHeading=()=>{},onControl=()=>{}}){
   const params=new URLSearchParams(location.search),characterId=params.get('character')==='lylu'?'lylu':'ghju';
   document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
-  const requestedQuality=getState().quality==='performance'?'low':getState().quality==='ultra'?'high':'auto';
+  const requestedQuality=readMissionQuality(params);
   const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
   onProgress(.22,'Initialisation du rendu');
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
@@ -460,7 +461,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     get paused(){return journalOpen||skillMenu.isOpen;},
     get interaction(){return contextAction();},
     get layout(){return LEVEL1_MAP;},
-    restart(){location.assign(location.pathname+'?prologue=done&character='+characterId+'&v=3.74.0');},
+    restart(){const next=new URL(location.href);next.searchParams.set('prologue','done');next.searchParams.delete('resume');location.assign(missionQualityURL(next.href,requestedQuality));},
     get checkpoint(){return checkpoint;},
     get objective(){return objective().text;},
     get playing(){return game.state==='playing'&&!completed;},
@@ -480,9 +481,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){
       if(xr.active)return;
-      const requested=getState().quality,quality=requested==='performance'?'low':requested==='ultra'?'high':'auto';
-      const current=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,renderer.isWebGLRenderer);
-      camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(current,devicePixelRatio,width,height));renderer.setSize(width,height,false);
+      const current=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,renderer.isWebGLRenderer);
+      camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(current,requestedQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
     },
     update(dt){update(dt,getState());},
     draw(t){
