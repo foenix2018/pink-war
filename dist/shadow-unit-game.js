@@ -1,3 +1,7 @@
+import * as T from './vendor/three.webgpu.min.js';
+import {createAthleticShape} from './hero-athletic-shape.js';
+import {fitnessProgress} from './hideout-fitness.js';
+import {readHideoutProfile} from './hideout-state.js';
 import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
@@ -36,6 +40,8 @@ export function installShadowUnit(model,profile,{ultimateLoad}={}){
   const figure=shapeHeroFigure(model,profile);
   // The undersuit: honeycomb of small hexagonal cells (plum for GHJU, blue for LYLU) instead of a plain black.
   const suit=applyHexSuit(model,profile);
+  const athletic=createAthleticShape(T,model.root,{hero:profile.id,armored:true});
+  athletic.set(fitnessProgress(readHideoutProfile(profile.id).fitness));
   const outfits=installOutfitStages(model,profile,{armour,gear});
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
   const helmet=attachHeroHelmet(model,profile,{armour,outfits});
@@ -66,9 +72,9 @@ export function installShadowUnit(model,profile,{ultimateLoad}={}){
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
     ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
-    cape.dispose();tabard.dispose();gear.dispose();suit.dispose();figure?.dispose();
+    cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,profile:profile.id};
+  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id};
   return model.shadowUnit;
 }

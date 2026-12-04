@@ -1,3 +1,8 @@
+import {extendAegisLayout} from '../dist/hideout-aegis.js';
+import {extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
+import {replaceHideoutBathroom} from '../dist/hideout-bathroom-renovation.js';
+import {normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
+import {extendFitnessLayout,FITNESS_PROGRAMS} from '../dist/hideout-fitness.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,4 +19,22 @@ test('gym has a separate open entrance, real partition and reachable aisle',()=>
   const c=l.colliders.find(b=>b.kind===kind);assert.ok(c,kind);assert.ok(!nav.free(c.x,c.z),kind);
  }
  const w=l.stations.find(s=>s.id==='workshop');assert.ok(nav.inRoom(w,'atelier'));assert.ok(nav.free(w.x,w.z));assert.ok(nav.path({x:0,z:4.6},w)?.length);
+});
+
+test('the running deck and exercise mat fit the playable gym without closing its aisle or the rower approach',()=>{
+ const world=structuredClone(l);
+ replaceHideoutBathroom([],world);
+ extendAegisLayout(world);extendRefugeLayout(world);normalizeDistrictPlan(world);
+ extendFitnessLayout(world);
+ const nav=createHideoutNavigation(world);
+ for(const station of world.fitnessEquipment){
+  assert.ok(nav.inRoom(station,'gym'),station.id);
+  assert.ok(nav.free(station.x,station.z),station.id);
+  assert.ok(nav.path(world.spawn,station)?.length,station.id+' approach');
+ }
+ const {x,z}=FITNESS_PROGRAMS.treadmill.anchor;
+ assert.ok(!nav.free(x,z));
+ const mat=FITNESS_PROGRAMS.mat.anchor;
+ assert.ok(nav.free(mat.x,mat.z));
+ assert.equal(world.fitnessEquipment.length,5);
 });

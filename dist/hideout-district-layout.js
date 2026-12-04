@@ -10,8 +10,8 @@ export const DISTRICT_PLACES=Object.freeze([
   copy:'Côté ouest : équipement, commandement et transmissions. Côté est : gym, atelier des robots, ingénierie et clinique. La porte centrale mène à l’appartement.'},
  {id:'quarter-command',name:'Commandement',action:'Consulter le poste',x:-18.5,z:-4.8,y:0,elevation:0,room:'aegis-command',radius:1.65,
   copy:'Le poste de veille rassemble les décisions de quartier. Les appartements ne donnent plus directement dans les locaux de service.'},
- {id:'gym-access',name:'Gym des Passerelles',action:'Voir les appareils du gym',x:5.48,z:8.4,y:0,elevation:0,room:'gym',radius:1.55,
-  copy:'Rack à squat, haltères et rameur. En tenue civile, approche un appareil pour lancer sa série.'},
+ {id:'gym-access',name:'Gym des Passerelles',action:'Consulter l’activité du gym',x:5.48,z:8.4,y:0,elevation:0,room:'gym',radius:1.55,
+  copy:'Suivi des séances de GHJU et LYLU dans le gym AEGIS.'},
  {id:'quarter-clinic',name:'Clinique AEGIS',action:'Lire le panneau de la clinique',x:18.5,z:-4.9,y:0,elevation:0,room:'aegis-medical',radius:1.6,
   copy:'Trois postes de soins sont réservés aux habitants du refuge. Les salles techniques et l’appartement ont leurs propres accès.'}
 ]);

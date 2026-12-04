@@ -1,3 +1,4 @@
+import {normalizeFitness} from './hideout-fitness.js';
 import {readNanoProfile,nanoMagazineCapacity} from './nano-forge.js';
 // Shared campaign travel and preparation. No renderer, DOM, network or combat imports.
 export const HIDEOUT_KEY='pink-wars-hideout-v1-';
@@ -46,7 +47,7 @@ export function armoryWeaponAvailable(game,index){
  return game.ownedWeapons.has(index)&&game.isWeaponAvailable(index)&&game.nanoWeaponAllowed?.(index)!==false;
 }
 const storageOrNull=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
-export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,choice:null,preparedAt:0,pendingLevel:null,fitness:{strength:0,dexterity:0,endurance:0}};}
+export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness()};}
 export function readHideoutProfile(hero,storage=storageOrNull()){
  try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
@@ -57,7 +58,7 @@ export function readHideoutProfile(hero,storage=storageOrNull()){
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
   }
   p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(210,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
-  p.rested=s.rested===true;p.recharged=s.recharged===true;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;for(const key of Object.keys(p.fitness))p.fitness[key]=Math.max(0,Math.min(100,Math.floor(Number(s.fitness?.[key])||0)));return p;
+  p.rested=s.rested===true;p.recharged=s.recharged===true;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);return p;
  }catch{return freshHideoutProfile();}
 }
 export function saveHideoutProfile(hero,profile,storage=storageOrNull()){

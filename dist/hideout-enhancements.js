@@ -6,7 +6,7 @@ export function diversifyHideoutScreens(T,geometry,material){
  const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a;};
  for(let i=0;i<index.count;i+=3){join(index.getX(i),index.getX(i+1));join(index.getX(i),index.getX(i+2));}
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const ctx=canvas.getContext('2d');
- const labels=['VESPER / CARTE TACTIQUE','NANO / DIAGNOSTIC','ARCHIVES / JOURNAL','GYM / PERFORMANCE','GAB-1 / PROTECTION','CAR-14 / ENERGIE','ORDRE / SIGNAL','REFUGE / SYSTEMES'];
+ const labels=['VESPER / CARTE TACTIQUE','NANO / DIAGNOSTIC','ARCHIVES / JOURNAL','VENTILATION / ENTRETIEN','GAB-1 / PROTECTION','CAR-14 / ENERGIE','ORDRE / SIGNAL','REFUGE / SYSTEMES'];
  for(let k=0;k<8;k++){
   const x=(k%4)*256,y=Math.floor(k/4)*256,accent=k%2?'#ff72af':'#70ddff';
   ctx.fillStyle='#071622';ctx.fillRect(x,y,256,256);ctx.save();ctx.translate(x,y);ctx.strokeStyle='#17354b';ctx.lineWidth=1;
@@ -14,10 +14,10 @@ export function diversifyHideoutScreens(T,geometry,material){
   ctx.fillStyle=accent;ctx.font='bold 13px sans-serif';ctx.fillText(labels[k],12,22);ctx.fillRect(12,30,232,2);ctx.lineWidth=2;ctx.strokeStyle=accent;
   if(k===0||k===6){for(let i=0;i<6;i++){ctx.strokeRect(20+i*29,53+(i*29)%89,22,42);ctx.beginPath();ctx.moveTo(31+i*29,74+(i*29)%89);ctx.lineTo(129,166);ctx.stroke();}ctx.strokeRect(119,156,20,20);}
   else if(k===1){ctx.strokeRect(35,100,136,25);ctx.strokeRect(70,125,20,39);ctx.strokeRect(171,106,47,12);ctx.strokeRect(98,87,36,13);ctx.strokeRect(18,105,17,15);}
-  else if(k===3){ctx.font='bold 44px monospace';ctx.fillText('00:00',24,94);ctx.font='15px sans-serif';ctx.fillText('FORCE / HABILETE',16,132);for(let j=0;j<3;j++){ctx.fillStyle='#17354b';ctx.fillRect(16,150+j*19,210,9);ctx.fillStyle=accent;ctx.fillRect(16,150+j*19,45+j*39,9);}}
+  else if(k===3){ctx.font='15px sans-serif';ctx.fillText('FILTRES / RECYCLAGE',16,132);for(let j=0;j<3;j++){ctx.fillStyle='#17354b';ctx.fillRect(16,150+j*19,210,9);ctx.fillStyle=accent;ctx.fillRect(16,150+j*19,45+j*39,9);}}
   else if(k===4||k===5){for(let r of [24,42,63]){ctx.beginPath();ctx.arc(128,125,r,0,Math.PI*2);ctx.stroke();}ctx.fillRect(117,114,22,22);}
   else{for(let j=0;j<7;j++){ctx.fillStyle=accent;ctx.fillRect(18,53+j*21,5,7);ctx.fillStyle='#638398';ctx.fillRect(30,53+j*21,125+(j*31)%80,4);}}
-  ctx.fillStyle=accent;ctx.font='12px monospace';ctx.fillText(k===3?'SESSION / PRET':'SYSTEME / EN LIGNE',12,239);ctx.restore();
+  ctx.fillStyle=accent;ctx.font='12px monospace';ctx.fillText(k===3?'FILTRES / EN SERVICE':'SYSTEME / EN LIGNE',12,239);ctx.restore();
  }
  const roots=new Map();let n=0;for(let i=0;i<uv.count;i++){const root=find(i);if(!roots.has(root))roots.set(root,n++%8);const k=roots.get(root);uv.setXY(i,((k%4)+.035+.93*uv.getX(i))/4,(1-Math.floor(k/4)+.035+.93*uv.getY(i))/2);}
  uv.needsUpdate=true;const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;material.map=map;material.emissiveMap=map;material.emissiveIntensity=.85;material.needsUpdate=true;return {map,count:roots.size};
@@ -51,10 +51,6 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
   for(let j=0;j<2;j++){const curve=[];for(let i=0;i<=96;i++){const u=i/96,a=u*Math.PI*5+j*Math.PI,r=.62-.18*u;curve.push(new T.Vector3(Math.cos(a)*r,u*1.28,Math.sin(a)*r));}const path=new T.CatmullRomCurve3(curve),tube=new T.TubeGeometry(path,96,.010,5,false);geo.push(tube);const m=new T.Mesh(tube,light);g.add(m);ribbons.push(m);}
   effects.push({id,g,particles,points,ribbons,light});
  }
- // Dedicated training display, original vector UI rendered to canvas.
- const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#081622';c.fillRect(0,0,512,256);c.fillStyle='#70ddff';c.font='bold 25px sans-serif';c.fillText('PINKWARS / TRAINING',24,40);c.fillStyle='#ff71ae';c.font='bold 58px monospace';c.fillText('00:00',25,115);c.font='20px sans-serif';c.fillStyle='#cfedff';c.fillText('FORCE    HABILETE    ENDURANCE',24,175);c.fillStyle='#245371';for(let i=0;i<3;i++)c.fillRect(25+i*159,195,137,10);
- const screenMap=new T.CanvasTexture(cv);screenMap.colorSpace=T.SRGBColorSpace;const screenMat=mat({map:screenMap,toneMapped:false});const screen=mesh(new T.PlaneGeometry(1.25,.625),screenMat,root,10.53,1.95,4.8);screen.rotation.y=-Math.PI/2;
- const frame=mesh(new T.BoxGeometry(.08,.69,1.31),black,root,10.59,1.95,4.8);
  // Original refuge art: small printed plates and personal keepsakes, all
  // positioned against existing partitions (no new collider or navigation change).
  const livedAtlas=document.createElement('canvas');livedAtlas.width=1024;livedAtlas.height=512;
@@ -116,5 +112,5 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,-1.32);
  mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,-1.32);
  const dummy=new T.Object3D();
- return{root,update(t){for(const e of effects){e.g.rotation.y=t*.7;e.light.opacity=.65+.17*Math.sin(t*2);for(let i=0;i<e.points;i++){const u=((i/e.points+t*.22)%1),a=i*2.399+t*1.8,r=.59-.14*u;dummy.position.set(Math.cos(a)*r,u*1.32,Math.sin(a)*r);dummy.scale.setScalar(.011+.008*Math.sin(i*1.4+t*3)**2);dummy.updateMatrix();e.particles.setMatrixAt(i,dummy.matrix);}e.particles.instanceMatrix.needsUpdate=true;}},snapshot(){return{speakers:speakers.length,vortices:effects.length,trainingDisplay:1,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const e of effects)e.particles.dispose();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
+ return{root,update(t){for(const e of effects){e.g.rotation.y=t*.7;e.light.opacity=.65+.17*Math.sin(t*2);for(let i=0;i<e.points;i++){const u=((i/e.points+t*.22)%1),a=i*2.399+t*1.8,r=.59-.14*u;dummy.position.set(Math.cos(a)*r,u*1.32,Math.sin(a)*r);dummy.scale.setScalar(.011+.008*Math.sin(i*1.4+t*3)**2);dummy.updateMatrix();e.particles.setMatrixAt(i,dummy.matrix);}e.particles.instanceMatrix.needsUpdate=true;}},snapshot(){return{speakers:speakers.length,vortices:effects.length,trainingDisplay:!!layout.fitnessRuntimeRevision?1:0,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const e of effects)e.particles.dispose();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();livedMap.dispose();}};
 }

@@ -1,8 +1,9 @@
+import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,collisionNormal,colliderBaseAt,exposedImpact} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
-import {applyHideoutPreparation,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
+import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
@@ -319,7 +320,7 @@ export class ArenaGame {
   reset(characterId=this.characterId||'ghju') {
     resetCampaignArrivals(this);
     this.hideoutPreparationChecked=false;this.hideoutArmorLevel=null;
-    this.nano=null;this.nanoStats=null;this.suitStats=null;this.suitStage=null;this.nanoCraftAt=-100;
+    this.fitnessStats=null;this.nano=null;this.nanoStats=null;this.suitStats=null;this.suitStage=null;this.nanoCraftAt=-100;
     if(this.baseShieldCapacity)this.shieldCapacity=this.baseShieldCapacity;
     this.checkpointPosition=null;
     this.companionAmplifyUntil=0;this.companionHazards=[];this.companionWard=null;
@@ -417,7 +418,7 @@ export class ArenaGame {
     return index!==IEM_INDEX||iemAvailable(this.mode||'arena',this.missionLevel??this.campaign?.level??1);
   }
   configureWeaponAccess({mode=this.mode||'arena',level=this.missionLevel??this.campaign?.level??1}={}){
-    this.mode=mode;this.missionLevel=Math.max(1,Math.floor(Number(level)||1));
+    this.mode=mode;this.setFitness(mode==='campaign'?readHideoutProfile(this.characterId).fitness:null);this.missionLevel=Math.max(1,Math.floor(Number(level)||1));
     if(this.isWeaponAvailable(IEM_INDEX)){this.ownedWeapons.add(IEM_INDEX);}
     else{
       this.ownedWeapons.delete(IEM_INDEX);this.weaponOffers=this.weaponOffers.filter(o=>o.index!==IEM_INDEX);
@@ -429,6 +430,7 @@ export class ArenaGame {
     configureNanoForge(this);applyNanoLoadout(this);
     return this;
   }
+  setFitness(fitness){this.fitnessStats=fitness?fitnessBonuses(fitness):null;}
   get weapon() { return nanoWeapon(this,WEAPONS[this.weaponIndex]); }
   fabricateNano(id){return fabricateNano(this,id);}
   setNanoWeaponPart(index,kind,id){return setNanoWeaponPart(this,index,kind,id);}
@@ -689,7 +691,7 @@ export class ArenaGame {
     const soaked = protectedNow?soakDamage(this.player, amount*shieldResistance):{held:0,rest:amount,broke:false};
     if(protectedNow)soaked.rest=Math.max(0,amount-soaked.held/shieldResistance);
     if(soaked.held>0){this.player.shieldHitAt=this.time;this.event('projected-shield-hit',{id:'player',frame:playerShieldFrame(this.player),...at,absorbed:soaked.held,shield:this.player.shield,source});}
-    this.player.hp = Math.max(0, this.player.hp - soaked.rest*(this.nanoStats?.armor??1)*(this.suitStats?.resistance??1)); this.invulnerable = .3;
+    this.player.hp = Math.max(0, this.player.hp - soaked.rest*(this.nanoStats?.armor??1)*(this.suitStats?.resistance??1)*(this.fitnessStats?.resistance??1)); this.invulnerable = .3;
     this.lastDamage = this.time; this.regenerating = false; this.shieldCharging = false;
     if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) this.lastHit = { x: source.x, z: source.z, time: this.time };
     if (soaked.broke) {this.player.shieldDeployed=false;this.player.shieldBreakAt=this.time;this.event('shield-break');this.event('projected-shield-break',{id:'player',frame:playerShieldFrame(this.player),...at});}
@@ -744,8 +746,9 @@ export class ArenaGame {
       for(const hit of sweepBlade(previous,segment,[...this.enemies.filter(e=>!e.arrivalPending),...this.turrets.filter(t=>t.hp>0)],this.obstacles,eye,segmentBox,(a,b,e)=>{if(!e.defenceTurret)return traceEnemyHit(a,b,e);const t=segmentBox(a,b,turretHitbox(e));return t===null?null:{t,zone:'torso',multiplier:1};})){
         if(this.time-(this.bladeHitTimes.get(hit.enemy.id)??-99)<.48)continue;
         this.bladeHitTimes.set(hit.enemy.id,this.time);
-        if(hit.enemy.defenceTurret)this.damageDefenseTurret(hit.enemy,this.weapon.damage,{weapon:'aurora',at:hit.point});
-        else this.damageEnemy(hit.enemy,this.weapon.damage,hit.point,hit.zone,hit.multiplier);
+        const damage=this.weapon.damage*(this.fitnessStats?.melee??1);
+        if(hit.enemy.defenceTurret)this.damageDefenseTurret(hit.enemy,damage,{weapon:'aurora',at:hit.point});
+        else this.damageEnemy(hit.enemy,damage,hit.point,hit.zone,hit.multiplier);
         this.event('blade-hit',{...hit.point,surface:'robot',weapon:'aurora',power:1,normal:{x:0,y:1,z:0}});
       }
     }
@@ -871,7 +874,7 @@ export class ArenaGame {
     }
     p.jumpHeld = jumpDown;
     updateJetpack(p,dt,jumpDown);
-    const speed = (p.crouched ? PLAYER_SPEEDS.crouch : input.sprint ? PLAYER_SPEEDS.sprint : PLAYER_SPEEDS.walk)*(this.nanoStats?.movement||1), moveYaw = input.moveYaw ?? yaw;
+    const speed = (p.crouched ? PLAYER_SPEEDS.crouch : input.sprint ? PLAYER_SPEEDS.sprint : PLAYER_SPEEDS.walk)*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1), moveYaw = input.moveYaw ?? yaw;
     ix*=PLAYER_SPEEDS.side;if(iz>0)iz*=PLAYER_SPEEDS.back;
     // A sprint boosts forward travel. A full-speed sideways run cannot retain
     // a forward-facing, non-crossing combat stance.

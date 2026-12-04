@@ -29,8 +29,9 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=campaign-motion-6';
-import {FITNESS_PROGRAMS,FITNESS_LABELS,createFitnessSession,advanceFitness,claimFitness} from './hideout-fitness.js';
+import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
+import {drawGymActivity} from './hideout-gym-equipment.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
@@ -47,7 +48,7 @@ let savedQuality='auto';try{const q=JSON.parse(localStorage.getItem('rosee-setti
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let loungeMedia=null,robotWorkshop=null,immersionPanel=null;
-let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopView=null,training=null,fitnessProps=null;
+let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopView=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
@@ -141,7 +142,7 @@ async function boot(){
   const fromRange=params.get('entrance')==='range',spawn=fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   progress(.9,'Chargement de '+characterId.toUpperCase());resize(graphics);bindWorld();
-  await loadHero();setView(params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');setupVR(graphics);renderer.setAnimationLoop(frame);
+  await loadHero();applyFitnessProfile();setView(params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');setupVR(graphics);renderer.setAnimationLoop(frame);
   ready=true;$('loading').hidden=true;setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);$('loading').hidden=false;progress(0,error?.message||'Le refuge n’a pas pu s’ouvrir.');$('retry').hidden=false;}
@@ -181,7 +182,7 @@ function requestOutfitReturn(){
  if(nearbyReturnStation()){clearMotion();void returnArmor();}
  else if(returnStation)navigate(returnStation,returnStation);
 }
-function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id);if(station)navigate(station,station);}
+function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(station)navigate(station,station);}
 function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
 function closePanel(){if(healing)return;immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
@@ -242,8 +243,14 @@ function openStation(id){
  const action=refugeStationAction(id);if(civilMode)civil?.triggerAction(id);opened=action;openedStation=id;keys.clear();touch.x=touch.z=0;
  nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
+ if(id==='gym-access'){mountGymActivity(content);return;}
  if(id==='lounge-tv'||id==='robots'||DISTRICT_PLACES.some(p=>p.id===id)){mountImmersionPanel(id,content);return;}
- if(id.startsWith('fitness-')){const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];if(!p)return;const fresh=readHideoutProfile(characterId);content.append(element('p',p.reps+' répétitions · '+FITNESS_LABELS[p.stat]+' '+fresh.fitness[p.stat]+'/100 · +1 par série terminée.'));content.append(element('p','Approche de l’appareil, lance la série et observe ton personnage utiliser le matériel. F ou Arrêter pour interrompre.'));content.append(primary('COMMENCER LA SÉRIE',()=>{closePanel();startTraining(equipment);}));return;
+ if(id.startsWith('fitness-')){
+  const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];
+  if(!p)return;
+  content.append(element('p',(p.timed?fitnessTime(p.reps*p.duration):p.reps+' répétitions')+' · '+Math.min(FITNESS_TARGET,profile.fitness.sessions)+'/'+FITNESS_TARGET+' séances vers la condition maximale.'));
+  content.append(primary('COMMENCER LA SÉANCE',()=>{closePanel();startTraining(equipment);}));
+  return;
  }
  if(action==='weapons'){
   content.append(element('p','Choisis l’arme à porter dans le dos. '+WEAPONS[game.hideoutLoadout[0]].name+' fait partie de ton équipement de départ.'));
@@ -522,16 +529,72 @@ function updatePlayerCamera(){
   const p=training?FITNESS_PROGRAMS[training.id].anchor:game.player,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
   const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};let fraction=1;
   for(const box of [...art.layout.colliders,...art.doorColliders]){if(box.noCollision||(training?.id==='rower'&&box.kind==='Gym rameur'))continue;const hit=segmentBox(start,end,{...box,hx:box.hx+.10,hz:box.hz+.10});if(hit!==null)fraction=Math.min(fraction,Math.max(.10,hit-.04));}
-  third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);third.lookAt(p.x-sy*(training?.id==='rower'?.15:.75),y+(training?.id==='rower'?.88:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*(training?.id==='rower'?.15:.75));
+  third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);
+  const closeExercise=training&&['rower','mat','treadmill'].includes(training.id),lead=closeExercise?.12:.75;
+  third.lookAt(p.x-sy*lead,y+(closeExercise?.95:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*lead);
  }
  if(view==='visit'){
   const p=game.player;visit.position.set(p.x,p.elevation+(civilMode?civil.faceHeight:1.65)-(p.crouched?.48:0),p.z);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
  }
 }
-function fitnessStations(){return civilMode&&fitnessProps?(art?.layout.fitnessEquipment||[]).map(e=>({...e,id:'fitness-'+e.id,room:'gym',radius:1.0,action:'Utiliser '+e.name})):[];}
-function startTraining(id){const p=FITNESS_PROGRAMS[id],s=fitnessStations().find(s=>s.id==='fitness-'+id);if(!p||!s||!ready||paused||opened||!civilMode||!navigation.inRoom(game.player,'gym')||Math.hypot(game.player.x-s.x,game.player.z-s.z)>s.radius)return false;clearMotion();Object.assign(game.player,{x:s.x,z:s.z,yaw:p.anchor.yaw});cameraYaw=p.anchor.yaw+(id==='squat'?Math.PI-.6:-.65);cameraPitch=-.12;setView('third');training=createFitnessSession(id);civil.playFitness(id);$('fitness-hud').hidden=false;refreshTrainingHUD();return true;}
-function refreshTrainingHUD(){if(!training)return;const p=FITNESS_PROGRAMS[training.id];$('fitness-title').textContent=p.label.toUpperCase();$('fitness-reps').textContent=training.reps+' / '+training.goal+' répétitions';$('fitness-progress').value=training.reps/training.goal;$('fitness-stat').textContent=FITNESS_LABELS[p.stat]+' · '+readHideoutProfile(characterId).fitness[p.stat]+'/100';}
-function stopTraining(completed=false){if(!training)return;const p=FITNESS_PROGRAMS[training.id];if(completed){const fresh=readHideoutProfile(characterId),gain=claimFitness(training,fresh);const saved=saveHideoutProfile(characterId,fresh);if(saved)profile=fresh;message(saved?'Série terminée · '+FITNESS_LABELS[p.stat]+' +'+gain:'Série terminée, sauvegarde indisponible',5);}else message('Série interrompue',3);training=null;civil?.playFitness(null);fitnessProps?.update(null,null);$('fitness-hud').hidden=true;}
+function mountGymActivity(content){
+ const canvas=element('canvas','','gym-activity-display');
+ canvas.width=640;canvas.height=320;canvas.setAttribute('role','img');
+ canvas.setAttribute('aria-label',characterId.toUpperCase()+' · '+profile.fitness.sessions+' séances terminées · '+fitnessTime(profile.fitness.seconds)+' cumulées');
+ drawGymActivity(canvas,characterId,profile.fitness);
+ content.append(canvas);
+ if(!civilMode){content.append(element('p','Repose ta tenue pour t’entraîner.'));return;}
+ const buttons=element('div','','hub-list gym-activity-exercises');
+ for(const station of fitnessStations()){
+  const button=element('button',station.name);button.onclick=()=>{closePanel();chooseStation(station.id);};
+  buttons.append(button);
+ }
+ content.append(buttons);
+}
+function fitnessStations(){
+ return civilMode&&fitnessProps?(art?.layout.fitnessEquipment||[]).map(e=>({...e,id:'fitness-'+e.id,room:'gym',radius:1.0,y:0,action:'Utiliser '+e.name})):[];
+}
+function applyFitnessProfile(){
+ const progress=fitnessProgress(profile.fitness);
+ game.setFitness(profile.fitness);
+ civil?.setFitness(progress);rig?.model.shadowUnit?.athletic?.set(progress);
+ fitnessProps?.updateActivity(characterId,profile.fitness,null,0);
+}
+function startTraining(id){
+ const p=FITNESS_PROGRAMS[id],s=fitnessStations().find(s=>s.id==='fitness-'+id);
+ if(!p||!s||!ready||paused||opened||!civilMode||!navigation.inRoom(game.player,'gym')||Math.hypot(game.player.x-s.x,game.player.z-s.z)>s.radius)return false;
+ clearMotion();
+ Object.assign(game.player,{x:s.x,z:s.z,yaw:p.anchor.yaw});
+ cameraYaw=p.anchor.yaw+({squat:Math.PI-.6,treadmill:-1.07,mat:-.75}[id]??-.65);
+ cameraPitch=-.12;setView('third');
+ training=createFitnessSession(id);fitnessHUDStamp='';
+ civil.playFitness(id);$('fitness-hud').hidden=false;refreshTrainingHUD();
+ return true;
+}
+function refreshTrainingHUD(){
+ if(!training)return;
+ const p=FITNESS_PROGRAMS[training.id],seconds=Math.floor(training.elapsed),duration=p.reps*p.duration;
+ $('fitness-progress').value=training.elapsed/duration;
+ const stamp=training.reps+'/'+seconds;
+ if(stamp===fitnessHUDStamp)return;
+ fitnessHUDStamp=stamp;
+ $('fitness-title').textContent=p.label;
+ $('fitness-reps').textContent=p.timed?fitnessTime(seconds)+' / '+fitnessTime(duration):training.reps+' / '+training.goal+' répétitions · '+fitnessTime(seconds);
+ $('fitness-stat').textContent=Math.min(FITNESS_TARGET,profile.fitness.sessions)+'/'+FITNESS_TARGET+' séances';
+}
+function stopTraining(completed=false){
+ if(!training)return;
+ if(completed&&training.complete){
+  const fresh=readHideoutProfile(characterId);
+  claimFitness(training,fresh);
+  if(saveHideoutProfile(characterId,fresh)){
+   profile=fresh;applyFitnessProfile();
+   message(profile.fitness.sessions>=FITNESS_TARGET?'Séance comptée · Condition maximale':'Séance sauvegardée · '+profile.fitness.sessions+'/'+FITNESS_TARGET,5);
+  }else message('Séance terminée, sauvegarde indisponible',5);
+ }else message('Séance interrompue',3);
+ training=null;civil?.playFitness(null);fitnessProps?.update(null,null);
+ fitnessProps?.updateActivity(characterId,profile.fitness,null,0);$('fitness-hud').hidden=true;
+}
 function refugeFootGround(x,z,y){return game.footGroundHeight(x,z,y);}
 function update(dt){
  const control=pads.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
@@ -576,11 +639,16 @@ function update(dt){
   m.gun.visible=false;m.freeHand.visible=false;
   if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
- if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout);
+ if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout,!training);
  if(civil)civil.update(clock,dt,{position:training?FITNESS_PROGRAMS[training.id].anchor:p,yaw:training?FITNESS_PROGRAMS[training.id].anchor.yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened==='rest'&&openedStation!=='rest'?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
- if(training){advanceFitness(training,dt);fitnessProps?.update(training.id,civil.fitnessPose());refreshTrainingHUD();if(training.complete)stopTraining(true);}else fitnessProps?.update(null,null);
+ if(training){
+  advanceFitness(training,dt);
+  fitnessProps?.update(training.id,training.id==='treadmill'||training.id==='mat'?null:civil.fitnessPose());
+  fitnessProps?.updateActivity(characterId,profile.fitness,training,dt);
+  refreshTrainingHUD();if(training.complete)stopTraining(true);
+ }else fitnessProps?.update(null,null);
  if(view==='portrait'){
   const p=game.player,angle=p.yaw,eye=civil.portraitHeight();portrait.position.set(p.x-Math.sin(angle)*.83,eye-.01,p.z-Math.cos(angle)*.83);portrait.lookAt(p.x,eye,p.z);
  }
