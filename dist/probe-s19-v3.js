@@ -1,19 +1,28 @@
+import {fetchPinkBinary} from './pink-binary-payload.js';
 // Pink Wars — SONDE S-19 visual adapter (Blender V3).
 // Only replaces the probe's appearance after a verified, locally hosted GLB loads.
 // The existing 7-bone probe rig retains flight, targeting, hitboxes, damage, and death.
 // Never blocks gameplay: a missing asset automatically falls back to original meshes.
 export const S19_V3_ASSET = new URL('./assets/enemies/sonde-s19-v3-game.glb', import.meta.url).href;
+export const S19_V3_COMPRESSED = new URL('./assets/enemies/sonde-s19-v3-game.pwgz', import.meta.url).href;
 export const S19_V3_ROTORS = Object.freeze(['LEFT_REAR','LEFT_FRONT','RIGHT_REAR','RIGHT_FRONT']);
 
 let shared = null;
 function source() {
   if (!shared) {
     shared = import('./vendor/s19-gltf-loader.js').then(({GLTFLoader,cloneS19}) =>
-      new Promise((resolve,reject)=>{
-        new GLTFLoader().load(S19_V3_ASSET,
-          gltf=>resolve({scene:gltf.scene,cloneS19}),
-          undefined,reject);
-      })
+      (async()=>{
+        const loader=new GLTFLoader();
+        let gltf;
+        try{
+          const bytes=await fetchPinkBinary(S19_V3_COMPRESSED,{expectedBytes:6931624,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70});
+          const buffer=bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+          gltf=await loader.parseAsync(buffer,new URL('.',S19_V3_ASSET).href);
+        }catch{
+          gltf=await loader.loadAsync(S19_V3_ASSET);
+        }
+        return {scene:gltf.scene,cloneS19};
+      })()
     );
   }
   return shared;

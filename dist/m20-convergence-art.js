@@ -1,4 +1,4 @@
-import {solveChain} from './rlh-firefighter.js';
+import {solveChain} from './hero-posing.js';
 import {GRIP} from './hands.js';
 import {Assembly,matrix} from './geo.js';
 import {createCompanionModel} from './companion-model.js';

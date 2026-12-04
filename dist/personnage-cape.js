@@ -1,6 +1,6 @@
 import {createStudioBloom} from './studio-bloom.js';
 import {createGlove} from './hands.js';
-import {poseUnarmedForInspection} from './rlh-firefighter.js';
+import {poseUnarmedForInspection} from './hero-posing.js';
 import { addCapeToOriginalSoldier } from './personnage-cape-addon.js?v=3.55';
 import { attachShadowConcept } from './personnage-shadow-concept.js?v=3.55';
 import { attachHeroGear } from './hero-gear.js';

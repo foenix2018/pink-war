@@ -1,5 +1,5 @@
 import {Assembly,matrix} from './geo.js';
-import {solveChain} from './rlh-firefighter.js';
+import {solveChain} from './hero-posing.js';
 import {ease} from './m20-post-credits-rules.js';
 import {DAWN_PHOTO} from './m20-dawn-cradle.js';
 import {installPinkWarsSoldier} from './level2-player.js';

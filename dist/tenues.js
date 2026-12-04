@@ -2,7 +2,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {installPinkWarsSoldier} from './level2-player.js';
-import {poseUnarmedForInspection} from './rlh-firefighter.js';
+import {poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove} from './hands.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 const $=id=>document.getElementById(id),section=document.querySelector('section'),canvas=document.querySelector('canvas'),params=new URLSearchParams(location.search),rigs=[];
