@@ -7,7 +7,7 @@ import {applyFPSCameraMotion} from './fps-motion.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import {createElectricPortalSet} from './electric-portal.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
-import {createM01SiegeAmbiance} from './m01-siege-ambiance.js';
+import {createM01SiegeAmbiance} from './m01-siege-ambiance.js?v=tours-vesper-20261204';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {walkingSurface} from './surface-steps.js';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';

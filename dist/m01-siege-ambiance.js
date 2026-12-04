@@ -1,5 +1,6 @@
 import {createNeonFixtures} from './neon-fixtures.js';
-import {Assembly,matrix,bevelBox} from './geo.js';
+import {Assembly,matrix,bevelBox,loft,limb} from './geo.js';
+import {watchMastProfile} from './m01-watch-post-profile.js';
 import {segmentBox} from './game-logic.js';
 
 // Visual dressing for the existing chapter. No collider, enemy or objective is added.
@@ -84,11 +85,33 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   rod(dark,[d.at[0],d.at[1]-.3,d.at[2]],[d.at[0],d.at[1]-1.2,d.at[2]],.08);
   halo(d.at,2.3);beams.push({origin,mesh,mount,d,phase:i*1.7,end:new T.Vector3()});
  }
- // Watch posts remain outside the playable map; the campaign keeps its existing openings.
+ // Four static off-map silhouettes. Diagonal lattice and a faceted
+ // observation cabin replace the solid square shafts; no new light or collider.
  for(const [x,z,h] of [[-112,62,28],[108,56,33],[-28,113,30],[106,-55,32]]){
-  box(dark,[5,h,5],[x,h/2-1,z]);box(steel,[7,.45,7],[x,h-1,z]);box(dark,[6,2,6],[x,h,z]);
-  for(const side of [-1,1]){box(pink,[5.5,.65,.04],[x,h,z+side*3.02]);box(pink,[.04,.65,5.5],[x+side*3.02,h,z]);}
-  rod(steel,[x,h+1,z],[x,h+5,z],.065);halo([x,h+5,z],2.4);
+  const profile=watchMastProfile(h), place=q=>[q[0]+x,q[1],q[2]+z];
+  for(const [si,list] of [profile.legs,profile.braces,profile.rings].entries()){
+   for(const [p,q,r1,r2] of list){
+    const g=limb(place(p),place(q),r1,r2,low?4:6);
+    a.add(g,si===1?steel:dark,null,false);g.dispose();
+   }
+  }
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const g=new T.CylinderGeometry(.31,.43,.45,low?6:8);
+   a.add(g,steel,matrix([x+sx*2.52,-.54,z+sz*2.52]),false);g.dispose();
+  }
+  const rings=profile.cap.map(({y,r})=>[y,r,r*.86]);
+  const shell=loft(rings,8);
+  a.add(shell,dark,matrix([x,0,z],[0,Math.PI/8,0]),false);shell.dispose();
+  for(let i=0;i<8;i++){
+   const yaw=Math.PI*i/4,ss=Math.sin(yaw),cc=Math.cos(yaw);
+   const p=(r,y)=>[x+ss*r,y,z+cc*r*.87];
+   // Recessed-looking strips set inside a narrow casing; no emissive panel
+   // across the entire tower face.
+   box(steel,[1.09,.18,.07],p(2.94,h+.06),[0,yaw,0]);
+   box(pink,[.82,.047,.012],p(2.989,h+.07),[0,yaw,0]);
+   if(i%2===0)rod(steel,p(1.59,h+1.12),p(1.59,h+2.6),.052);
+  }
+  rod(steel,[x,h+1,z],[x,h+5,z],.072);halo([x,h+5,z],2.4);
  }
  neons.build();a.build(root);for(const item of a.items)item.geometry.dispose();a.items.length=0;
  const puddles=new T.Group();puddles.name='Reflets humides extérieurs';root.add(puddles);
