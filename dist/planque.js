@@ -14,7 +14,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=coherence-v1';
+import {loadHideoutArt} from './hideout-art.js?v=nano-docks-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=access-v2';
@@ -96,6 +96,8 @@ async function returnArmor(){
  }catch(error){console.warn('Restitution de la tenue',error);message('La capsule est indisponible. Réessaie.',6);return false;}
  finally{returningArmor=false;nanoUI?.refresh();vrRefresh();}
 }
+let vrDockPulse=null;
+function chargingDock(){return healing&&!healing.rest?openedStation:vrDockPulse?.until>clock?vrDockPulse.id:null;}
 let path=[],destination=null,near=null,opened=null,openedStation=null,healing=null,clock=0,previous=0,pending=false,messageUntil=0,lastStatus='',moving=false,leaving=false;
 const keys=new Set(),touch={x:0,z:0,jump:false},pads=createPinkWarsInput(),ray=new T.Raycaster(),mouse=new T.Vector2(),floor=new T.Plane(new T.Vector3(0,1,0),0),floorPoint=new T.Vector3();
 function message(text,seconds=4){$('notice').textContent=text;$('notice').hidden=false;messageUntil=performance.now()+seconds*1000;vrMessage={text,until:messageUntil};}
@@ -385,9 +387,23 @@ function depart(level){
 }
 let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeCrouch=false,refugeJump=false,lastRefugeWeapon=null;
 const heroAudio=createHeroCapabilityAudio(()=>refugeContext?.state==='running'?refugeContext:null);
+function focusedDoorPanel(yaw=cameraYaw){
+ return ['visit','third'].includes(view)||vr?.active?art.doorPanelTarget(game.player,yaw):null;
+}
+function operateDoorPanel(panel,yaw=cameraYaw){
+ // The action's target is checked again on press, so an old prompt cannot
+ // open a door when the player has turned away or is on another floor.
+ if(!panel?.door||focusedDoorPanel(yaw)?.door!==panel.door)return false;
+ art.openDoor(panel.door);return true;
+}
+function interactRefuge(){
+ if(training)stopTraining();
+ else if(near?.door)operateDoorPanel(near);
+ else if(near)openStation(near.id);
+}
 function refugeHudAction(kind){
  if(!ready||paused||opened||training||leaving||!['visit','third'].includes(view))return;
- if(kind==='interact'&&near)openStation(near.id);
+ if(kind==='interact')interactRefuge();
  else if(kind==='reload')game.reload();
  else if(kind==='next'){game.cycleWeapon();saveCurrent();}
  else if(kind==='crouch')refugeCrouch=true;
@@ -507,7 +523,7 @@ function bindWorld(){
  canvas.addEventListener('pointerup',e=>{const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;if(!p||p.moved||opened||paused||refugeMenuOpen()||view==='portrait'||view==='drone')return;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(art.root,true).find(({object})=>{for(let node=object;node;node=node.parent)if(!node.visible)return false;return true;});if(hit){let terminal=hit.object;while(terminal&&!terminal.userData.nanoWorkshopFamily)terminal=terminal.parent;if(terminal){workshopFamily=terminal.userData.nanoWorkshopFamily;chooseStation('workshop');return;}const s=art.layout.stations.filter(s=>Math.abs((s.y||0)-hit.point.y)<2.7).map(s=>({s,d:Math.hypot(s.x-hit.point.x,s.z-hit.point.z)})).sort((a,b)=>a.d-b.d)[0];if(s?.d<3){chooseStation(s.s.id);return;}navigate(hit.point);return;}floor.constant=-(game.player.elevation||0);if(ray.ray.intersectPlane(floor,floorPoint))navigate(floorPoint);});
  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;});
  canvas.addEventListener('wheel',e=>{if(opened||paused)return;if(view==='drone'){e.preventDefault();droneSpeed=clamp(droneSpeed*Math.exp(-e.deltaY*.002),2,30);$('drone-speed').value=String(droneSpeed);return;}if(view==='overview'){e.preventDefault();overview.zoom=clamp(overview.zoom*Math.exp(-e.deltaY*.001),.7,2.5);overview.updateProjectionMatrix();}},{passive:false});
- window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){if(training)stopTraining();else if(near)openStation(near.id);}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
+ window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
  const stick=$('stick'),knob=stick.querySelector('i');let stickPointer=null;
  const steer=e=>{const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2,max=r.width*.34,n=Math.max(1,Math.hypot(dx,dz)/max);touch.x=dx/(n*max);touch.z=dz/(n*max);knob.style.transform='translate('+touch.x*max+'px,'+touch.z*max+'px)';};
  stick.onpointerdown=e=>{if(opened||paused||refugeMenuOpen())return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);steer(e);};stick.onpointermove=e=>{if(!paused&&!opened&&!refugeMenuOpen()&&e.pointerId===stickPointer)steer(e);};for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer){stickPointer=null;touch.x=touch.z=0;knob.style.transform='';}});
@@ -515,7 +531,7 @@ function bindWorld(){
  jumpButton.onpointerdown=e=>{if(opened||paused||training||refugeMenuOpen()||leaving||!['visit','third'].includes(view))return;jumpButton.setPointerCapture(e.pointerId);touch.jump=true;refugeJump=true;};
  for(const name of ['pointerup','pointercancel','lostpointercapture'])jumpButton.addEventListener(name,()=>{touch.jump=false;});
  jumpButton.onclick=e=>{if(e.detail===0)refugeJump=true;};
- $('action').onclick=()=>training?stopTraining():near&&openStation(near.id);$('fitness-stop').onclick=()=>stopTraining();
+ $('action').onclick=interactRefuge;$('fitness-stop').onclick=()=>stopTraining();
  window.addEventListener('resize',()=>resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},params.get('quality')||savedQuality)));
 }
 function updatePlayerCamera(){
@@ -551,7 +567,7 @@ function update(dt){
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}
  tickImmersion(dt);
  if(!opened&&(view==='visit'||view==='third')){cameraYaw-=control.lookX*dt;cameraPitch=clamp(cameraPitch-control.lookY*dt,-.65,.3);}
- if(!opened&&control.interact){if(training)stopTraining();else if(near)openStation(near.id);}
+ if(!opened&&control.interact){interactRefuge();}
  if(!opened&&!training&&!leaving&&['visit','third'].includes(view)){if(control.next)refugeHudAction('next');if(control.reload)refugeHudAction('reload');}
  if(healing){const h=healing;h.age+=dt;const u=Math.min(1,h.age/h.life);h.progress.value=u;if(h.rest)game.player.hp=h.startHP+(100-h.startHP)*u;game.player.shield=h.startShield+(game.shieldCapacity-h.startShield)*u;
   if(u>=1){if(h.rest)profile.rested=true;else{profile.recharged=true;game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}game.player.shield=game.shieldCapacity;saveCurrent();profile.rested=profile.rested||h.rest;profile.recharged=profile.recharged||!h.rest;saveHideoutProfile(characterId,profile);h.button.textContent=h.rest?'RÉGÉNÉRATION TERMINÉE':'ÉQUIPEMENT RECHARGÉ';$('close').disabled=false;healing=null;}
@@ -586,9 +602,9 @@ function update(dt){
   const p=game.player,angle=p.yaw,eye=civil.portraitHeight();portrait.position.set(p.x-Math.sin(angle)*.83,eye-.01,p.z-Math.cos(angle)*.83);portrait.lookAt(p.x,eye,p.z);
  }
  updatePlayerCamera();
- near=nearbyReturnStation()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
+ near=nearbyReturnStation()||focusedDoorPanel()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,healing&&!healing.rest?openedStation:null,training);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training);
  if(opened==='outfits')nanoUI?.refresh();
  if(performance.now()>messageUntil)$('notice').hidden=true;
 }
@@ -693,7 +709,7 @@ function vrContext(){
    selectWeapon:i=>{if(chooseDorsalWeapon(i))vrRefresh();},
    equipTier:tier=>void equipVRSuit(tier),
    fabricateTier:tier=>{if(armorTransferBusy())return;if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}void equipVRSuit(tier);},
-   heal:rest=>{game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},
+   heal:rest=>{if(!rest&&['charge-gaby','charge-cara'].includes(vrMenuId))vrDockPulse={id:vrMenuId,until:clock+1.8};game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},
    depart:level=>depart(level),enterRange:()=>enterRange(),
    readArchive:entry=>vr.menu.show(archiveEntryMenu(entry,()=>openVRStation(vrMenuId||'archive')))
   }};
@@ -725,7 +741,8 @@ function vrFrame(now,xrFrame){
  const c=vr.input(xrFrame,dt);cameraYaw=c.yaw;
  if(c.pause){if(vr.menu.open&&vrMenuId==='pause')closeVRMenu();else openVRPause();}
  else if(c.interact&&!vr.menu.open&&near&&!leaving){
-  if(near.id===returnStation?.id)openStation(near.id);
+  if(near.door)operateDoorPanel(near,c.yaw);
+  else if(near.id===returnStation?.id)openStation(near.id);
   else openVRStation(near.id);
  }
  const free=!vr.menu.open&&!leaving,sx=free?c.x:0,sz=free?c.z:0;
@@ -736,10 +753,10 @@ function vrFrame(now,xrFrame){
  }
  heroAudio.update(game,free&&!!refugeContext);
  moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
- near=free?(nearbyReturnStation()||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
+ near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,healing&&!healing.rest?openedStation:null,training);tickImmersion(dt);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training);tickImmersion(dt);
  $('refuge-hud').hidden=true;$('action').hidden=true;document.body.classList.add('refuge-ui-blocked');updateRefugeAudio(dt,!document.hidden,c.yaw,free&&moving);
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);

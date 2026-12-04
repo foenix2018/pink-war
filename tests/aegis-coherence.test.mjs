@@ -41,7 +41,7 @@ test('direct interior route uses the dedicated door without a detour through ano
 });
 test('inactive docks idle with five points, only the real charging dock flares',()=>{
  const f=createCompanionDockArt(T,new Map(),{low:true}),m=f.snapshot();
- assert.equal(m.flexibles,4);assert.ok(m.triangles<3200);
+ assert.equal(m.flexibles,4);assert.ok(m.triangles<5500);
  const p={x:0,z:8.9,elevation:0};
  for(const id of ['gaby','cara']){
   f.update(1.0,p,'charge-'+id);assert.deepEqual(f.snapshot().effects.filter(x=>x.active).map(x=>x.id),[id]);

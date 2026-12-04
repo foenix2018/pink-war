@@ -90,6 +90,27 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     if(fixedRifle)fixedRifle.visible=!customLoadout;
     stow.update(model.gun,slots,all?null:held,parts);
   }
+  // Outfit 6 « Ultimate Carbon »: the same cape and tabard, clean graphite cloth cut into long ribbons (textures from
+  // tools/blender/heroes_assets.py, ultimate_fabric_textures). Downloaded the first time the outfit is worn.
+  const ultimateFiles = { cape: 'cloak_uc_' + (blue ? 'lylu' : 'ghju') + '.png', tabard: 'tabard_uc.png' };
+  let ultimateWanted = false, ultimateMaps = null, ultimatePending = null;
+  const clothMaps = new Map();
+  function applyUltimateCloth() {
+    for (const [key, cloth] of [['cape', cape], ['tabard', tabard]]) {
+      const mesh = cloth?.anchor?.children.find(o => o.isMesh); if (!mesh?.userData.tornFabric) continue;
+      const m = mesh.material; if (!clothMaps.has(m)) clothMaps.set(m, m.map);
+      const map = ultimateWanted && ultimateMaps?.[key] || clothMaps.get(m);
+      if (m.map !== map) { m.map = map; m.needsUpdate = true; }
+      mesh.userData.ultimateCloth = map !== clothMaps.get(m);
+    }
+  }
+  function setUltimate(on) {
+    ultimateWanted = !!on;
+    if (ultimateWanted && !ultimatePending && typeof window !== 'undefined') ultimatePending = Promise.all(Object.entries(ultimateFiles).map(([key, name]) => texture(name).then(t => [key, t])))
+      .then(entries => { if (disposed) return false; ultimateMaps = Object.fromEntries(entries); applyUltimateCloth(); return true; })
+      .catch(error => { console.warn('Shadow Unit / tissu Ultimate Carbon indisponible', error); return false; });
+    applyUltimateCloth();
+  }
   const ready = (async () => {
     const cloak = await texture('cloak_' + (blue ? 'lylu' : 'ghju') + '.png'), fabric = await texture('fabric.png'), fabricNor = await texture('fabric_nor.jpg', { srgb: false });
     if (disposed) return;
@@ -101,6 +122,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
       for (const child of mesh.children) child.visible = false; // the 3D piping of the old cape
       mesh.userData.tornFabric = true;
     }
+    applyUltimateCloth();
     // Armour: riveted segmented plates on the graphite finishes (the glowing lines and the visor keep theirs).
     const [diff, nor, rough] = await Promise.all([texture('plates_diff.jpg'), texture('plates_nor.jpg', { srgb: false }), texture('plates_rough.jpg', { srgb: false })]);
     if (disposed) return;
@@ -125,7 +147,8 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {
-    ready, anchors,setStowed,setSuitModule,
+    ready, anchors,setStowed,setSuitModule,setUltimate,
+    get ultimateCloth() { return { wanted: ultimateWanted, files: ultimateFiles, ready: ultimatePending || Promise.resolve(false) }; },
     dispose() { disposed = true; for (const g of anchors) g.removeFromParent(); for (const m of owned) m.dispose(); for (const g of geometries) g.dispose(); }
   };
 }

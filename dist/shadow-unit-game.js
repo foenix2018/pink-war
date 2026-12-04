@@ -7,7 +7,8 @@ import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js';
-import {attachUltimateCarbon} from './hero-ultimate-carbon.js';
+import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
+import {suitStage} from './armor-progression.js';
 
 export function applyShadowMaterials(kit,profile){
   // Keep both teams' glow/accent colors while replacing the pale AÉGIS shell
@@ -41,7 +42,9 @@ export function installShadowUnit(model,profile,{ultimateLoad}={}){
   // Tenue 6 : plaques Ultimate Carbon (Blender), visibles seulement quand elles sont chargées et la tenue portée.
   const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),onReady:()=>outfits.refreshUltimate()});
   outfits.setUltimateOverride(()=>ultimate.visible);
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);if(was!==ultimate.visible)outfits.refreshUltimate();};
+  // Tenue 6 : cape et tabard nets, découpés en lanières.
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);if(was!==ultimate.visible)outfits.refreshUltimate();};
+  gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.

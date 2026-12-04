@@ -3527,6 +3527,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/aegis-docks-nano-20261204": false,
       "handoff/aegis-coherence-20261204": false,
       "handoff/aegis-acces-interieurs-20261204": false,
       "handoff/aegis-revue-pieces-20261204": false,

@@ -1,23 +1,51 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {suitStage} from './armor-progression.js';
+import {parsePWM} from './blender-models.js';
 
 // Casques fournis par l'utilisateur pour les tenues 4 (Carbonatium) et 5 (Bastion).
 // Préparés par tools/blender/hero_helmets.py : glTF Y vertical, face vers +Z,
 // base du col à y = 0. GHJU : casque rose ; LYLU : casque bleu à visière animée.
 export const HELMET_STAGES=Object.freeze([4,5,6]);
 // Tenue 6 « Ultimate Carbon » (illustration Shadow Unit) : même casque, plaques en carbone usé et mouillé, visière
-// teintée et lumineuse (rose GHJU, bleue LYLU) ; GHJU porte sa queue de cheval qui sort sous la calotte.
+// noire translucide aux liserés rose (GHJU) ou bleu (LYLU) ; GHJU porte sa queue de cheval qui sort sous la calotte.
 export const ULTIMATE_HELMET_STAGE=6;
 export const HELMET_ACCENTS=Object.freeze({ghju:0xff2a95,lylu:0x3aa6ff});
+// Tenue 6 : visière noire translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
+// des modèles du jeu (tenues civiles de la planque) par tools/blender/hero_faces.py, avec un demi-masque qui couvre le
+// nez et la bouche ; seul le regard reste devinable.
+export const ULTIMATE_VISOR=Object.freeze({color:0x030405,opacity:.82,roughness:.04,metalness:.3});
+export const HERO_FACES=Object.freeze({
+  ghju:Object.freeze({file:'face_ghju.pwm',maps:Object.freeze({face_skin:'face_ghju_skin.jpg',face_eyes:'face_ghju_eyes.jpg',face_brows:'face_ghju_brows.png',face_lashes:'face_ghju_lashes.png'})}),
+  lylu:Object.freeze({file:'face_lylu.pwm',maps:Object.freeze({})})
+});
+// LYLU's face materials are plain colours in her game model (linear values of lylu-civil-v5.glb).
+const LYLU_FACE=Object.freeze({face_skin:[.58,.32,.22],face_sclera:[.62,.6,.56],face_pupil:[.004,.004,.005],face_iris:[.028,.14,.35],face_limbal:[.009,.022,.04],face_brows:[.026,.016,.018]});
 const PLATE_MATERIALS=/^(Graphite|Titane sombre|Carbone|Sous-coque|Metal use|Joint)$/;
 export const HERO_HELMETS=Object.freeze({
-  ghju:Object.freeze({file:'assets/heroes/helmet_ghju.glb',name:'Casque GHJU · blindage futuriste'}),
+  // GHJU's helmet closes its face opening with an inner skin ('Sous-coque') 4 mm behind the visor: opened at outfit 6.
+  ghju:Object.freeze({file:'assets/heroes/helmet_ghju.glb',name:'Casque GHJU · blindage futuriste',lining:true}),
   lylu:Object.freeze({file:'assets/heroes/helmet_lylu.glb',name:'Casque LYLU · visière articulée',visor:true})
 });
 // Pose sur la tête du rig (repère de liaison du personnage, face vers -Z) :
 // le col coiffe le haut du cou, la calotte enveloppe la tête du rig.
 export const HELMET_FIT=Object.freeze({position:[0,1.617,.026],scale:.86,yaw:Math.PI});
 export const helmetForStage=stage=>HELMET_STAGES.includes(suitStage(stage));
+// Opening behind the visor, helmet frame (glTF: y up from the neck ring, face +z) — same box as tools/blender/hero_faces.py.
+export const VISOR_OPENING=Object.freeze({front:.06,x:.118,ymin:.02,ymax:.158});
+// Copy of a lining geometry without the triangles that close the face opening (attributes shared, index filtered).
+export function openedLining(geometry,matrix=new T.Matrix4(),box=VISOR_OPENING){
+  const p=geometry.attributes.position,index=geometry.index?.array||Uint32Array.from({length:p.count},(_,i)=>i),keep=[];
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  for(let i=0;i<index.length;i+=3){
+    a.fromBufferAttribute(p,index[i]).applyMatrix4(matrix);b.fromBufferAttribute(p,index[i+1]).applyMatrix4(matrix);c.fromBufferAttribute(p,index[i+2]).applyMatrix4(matrix);
+    a.add(b).add(c).multiplyScalar(1/3);
+    if(a.z>box.front&&Math.abs(a.x)<box.x&&a.y>box.ymin&&a.y<box.ymax)continue;
+    keep.push(index[i],index[i+1],index[i+2]);
+  }
+  const g=new T.BufferGeometry();for(const [name,attr] of Object.entries(geometry.attributes))g.setAttribute(name,attr);
+  g.setIndex(new T.BufferAttribute(p.count>65535?new Uint32Array(keep):new Uint16Array(keep),1));g.boundingSphere=geometry.boundingSphere?.clone()||null;
+  g.userData.removed=index.length/3-keep.length/3;return g;
+}
 
 const cache=new Map();
 const TYPES={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
@@ -64,10 +92,44 @@ export function loadHelmetAsset(id,{base=new URL('./',import.meta.url).href,fetc
   return cache.get(url).then(buffer=>({spec,...parseHelmetGLB(buffer)}));
 }
 
+export function faceMaterials(id,accent=new T.Color(HELMET_ACCENTS[id]||HELMET_ACCENTS.ghju),maps={}){
+  const lin=c=>new T.Color().setRGB(c[0],c[1],c[2],T.LinearSRGBColorSpace);
+  // A faint inner glow (helmet HUD) keeps the eyes readable behind the dark visor, as in the key art.
+  const skin=id==='lylu'?{color:lin(LYLU_FACE.face_skin)}:{map:maps.face_skin||null,emissiveMap:maps.face_skin||null};
+  const glow=id==='lylu'?lin(LYLU_FACE.face_skin):new T.Color(0xffffff);
+  const M={
+    face_skin:new T.MeshStandardMaterial({name:'Visage / peau',roughness:.52,metalness:0,...skin,emissive:glow.clone().multiplyScalar(id==='lylu'?.55:.16)}),
+    face_eyes:new T.MeshStandardMaterial({name:'Visage / yeux',map:maps.face_eyes||null,emissiveMap:maps.face_eyes||null,emissive:new T.Color(0xffffff).multiplyScalar(.35),roughness:.12}),
+    face_brows:new T.MeshStandardMaterial({name:'Visage / sourcils',map:maps.face_brows||null,color:id==='lylu'?lin(LYLU_FACE.face_brows):0xffffff,transparent:false,alphaTest:.35,side:T.DoubleSide,roughness:.8}),
+    face_lashes:new T.MeshStandardMaterial({name:'Visage / cils',map:maps.face_lashes||null,alphaTest:.35,side:T.DoubleSide,roughness:.8}),
+    face_hood:new T.MeshStandardMaterial({name:'Cagoule',color:0x0b0c0f,roughness:.95,metalness:0}),
+    mask_shell:new T.MeshStandardMaterial({name:'Demi-masque / coque',color:0x1d2026,roughness:.42,metalness:.3}),
+    mask_filter:new T.MeshStandardMaterial({name:'Demi-masque / cartouches',color:0x3a3f48,roughness:.28,metalness:.8,side:T.DoubleSide}),
+    mask_glow:new T.MeshBasicMaterial({name:'Demi-masque / liseré',color:accent.clone().multiplyScalar(1.6),toneMapped:false,side:T.DoubleSide})
+  };
+  for(const key of ['face_sclera','face_pupil','face_iris','face_limbal']){const c=lin(LYLU_FACE[key]);M[key]=new T.MeshStandardMaterial({name:'Visage / '+key.slice(5),color:c,emissive:c.clone().multiplyScalar(.6),roughness:key==='face_sclera'?.3:.12});}
+  return M;
+}
+export async function loadHeroFace(id,{base=new URL('./assets/heroes/',import.meta.url).href,fetcher=globalThis.fetch}={}){
+  const spec=HERO_FACES[id]||HERO_FACES.ghju;
+  const buffer=await fetcher(new URL(spec.file,base).href).then(r=>{if(!r.ok)throw new Error(spec.file+': '+r.status);return r.arrayBuffer();});
+  const maps=Object.fromEntries(await Promise.all(Object.entries(spec.maps).map(([key,file])=>new Promise((resolve,reject)=>new T.TextureLoader().load(new URL(file,base).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;resolve([key,t]);},undefined,reject)))));
+  return {pwm:parsePWM(T,buffer),maps};
+}
+// Builds the face group in the helmet frame (same parent as the helmet scene): one mesh per material.
+export function buildHeroFace(id,{pwm,maps={}},accent){
+  const group=new T.Group();group.name='Visage '+id.toUpperCase()+' · demi-masque';
+  const materials=faceMaterials(id,accent,maps),geometries=[];
+  for(const prim of pwm.primitives){const mesh=new T.Mesh(prim.geometry,materials[prim.material]||materials.mask_shell);mesh.name=group.name+' / '+prim.material;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);geometries.push(prim.geometry);}
+  group.userData.triangles=pwm.triangles;
+  group.userData.dispose=()=>{for(const g of geometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(maps))t.dispose?.();};
+  return group;
+}
+
 // Monte le casque sur l'os de la tête dans le repère de liaison du rig, comme
 // les autres pièces d'armure. Visible aux tenues 4, 5 et 6 (finition Ultimate Carbon au stade 6) ; tant que le
 // fichier n'est pas chargé, le casque Shadow d'origine reste en place.
-export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAsset}={}){
+export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAsset,loadFace=typeof window==='undefined'?null:loadHeroFace}={}){
   const id=profile?.id==='lylu'||profile?.masculine?'lylu':'ghju';
   const head=model.actor.bone('Head'),index=model.actor.bones.indexOf(head);
   const anchor=new T.Group();anchor.name='Casque tenues 4-6 · '+id.toUpperCase();
@@ -77,15 +139,26 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
-  const base=new Map();let carbon=null;
+  const base=new Map(),linings=[];let carbon=null,face=null,facePending=null;
+  // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
+  function wantFace(){
+    if(facePending||!loadFace)return facePending;
+    facePending=loadFace(id).then(data=>{
+      if(disposed){for(const p of data.pwm.primitives)p.geometry.dispose();return false;}
+      face=buildHeroFace(id,data,accent);face.traverse(o=>{o.layers.mask|=anchor.layers.mask;});fit.add(face);face.visible=anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return true;
+    }).catch(error=>{if(typeof window!=='undefined')console.warn('Visage sous visière non chargé',error);return false;});
+    return facePending;
+  }
   // Stage 6 finish, applied to this hero's own material instances (the original values are kept for stages 4-5).
   function applyFinish(ultimate){
     if(!asset||ultimateApplied===ultimate)return;ultimateApplied=ultimate;
+    for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate?l.open:l.full;}
     for(const m of asset.materials){
-      if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap});
+      if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite});
       const b=base.get(m);
-      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap});m.color.copy(b.color);m.emissive.copy(b.emissive);m.needsUpdate=true;continue;}
-      if(m.name==='Visiere opaque'){m.color.copy(accent).multiplyScalar(.16);m.emissive.copy(accent);m.emissiveIntensity=.55;m.metalness=.35;m.roughness=.1;}
+      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,transparent:b.transparent,opacity:b.opacity,depthWrite:b.depthWrite});m.color.copy(b.color);m.emissive.copy(b.emissive);m.needsUpdate=true;continue;}
+      // Black, slightly see-through glass: the coloured trims of the helmet stay lit around it.
+      if(m.name==='Visiere opaque'){m.color.setHex(ULTIMATE_VISOR.color);m.emissive.setHex(0);m.emissiveIntensity=1;m.metalness=ULTIMATE_VISOR.metalness;m.roughness=ULTIMATE_VISOR.roughness;m.transparent=true;m.opacity=ULTIMATE_VISOR.opacity;m.depthWrite=false;}
       else if(PLATE_MATERIALS.test(m.name)){m.color.copy(b.color).multiplyScalar(.8).lerp(new T.Color(0x2b2e34),.25);m.metalness=Math.min(.7,b.metalness);m.roughness=.3;if(carbon)Object.assign(m,carbon);}
       m.needsUpdate=true;
     }
@@ -106,19 +179,28 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       anchor.visible=!!asset&&helmetForStage(next);
       applyFinish(next>=ULTIMATE_HELMET_STAGE);if(next>=ULTIMATE_HELMET_STAGE)wantCarbon();
       if(ponytail)ponytail.visible=anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
+      if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       // Mise en place du casque : la visière de LYLU se referme quand la tenue est revêtue.
       if(anchor.visible&&actions.Visiere_Fermeture&&!helmetForStage(was)){actions.Visiere_Ouverture?.stop();actions.Visiere_Fermeture.reset().play();}
       if(replaced!==api.replacesShadowHelmet)outfits?.refreshHelmet?.();
     },
     visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
-    get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},
+    get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},
     update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.sway(clock);},
-    dispose(){disposed=true;mixer?.stopAllAction();anchor.removeFromParent();ponytail?.userData.dispose();if(asset){for(const g of asset.geometries)g.dispose();for(const m of asset.materials)m.dispose();}}
+    // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.
+    settle(){mixer?.update(5);},
+    get openedLining(){return linings.length>0&&linings.every(l=>l.mesh.geometry===l.open);},
+    dispose(){disposed=true;mixer?.stopAllAction();anchor.removeFromParent();ponytail?.userData.dispose();face?.userData.dispose();for(const l of linings){l.mesh.geometry=l.full;l.open.dispose();}if(asset){for(const g of asset.geometries)g.dispose();for(const m of asset.materials)m.dispose();}}
   };
   outfits?.setHelmetOverride?.(()=>api.replacesShadowHelmet);
   api.ready=load(id).then(a=>{
     if(disposed){for(const g of a.geometries)g.dispose();for(const m of a.materials)m.dispose();return false;}
     asset=a;fit.add(a.scene);a.scene.traverse(o=>{o.layers.mask|=anchor.layers.mask;});
+    if(a.spec?.lining)a.scene.traverse(o=>{
+      if(!o.isMesh||o.material?.name!=='Sous-coque')return;
+      const m=new T.Matrix4();for(let n=o;n&&n!==a.scene;n=n.parent){n.updateMatrix();m.premultiply(n.matrix);}
+      const open=openedLining(o.geometry,m);if(open.userData.removed)linings.push({mesh:o,full:o.geometry,open});else open.dispose();
+    });
     if(a.clips.length){mixer=new T.AnimationMixer(a.scene);for(const clip of a.clips){const action=mixer.clipAction(clip);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;actions[clip.name]=action;}}
     stage=0;api.sync();outfits?.refreshHelmet?.();return true;
   }).catch(error=>{if(typeof window!=='undefined')console.warn('Casque de tenue non chargé',error);return false;});
@@ -134,12 +216,14 @@ export function helmetUV(geometry,tile=.12){
 
 // GHJU's ponytail (key art): three twisted locks gathered by a lit hair tie, leaving the back of the helmet and
 // falling between the shoulder blades over the cloak. Helmet frame: y up from the neck ring, face +z, back -z.
+export const PONYTAIL_HAIR=0xa98352;
 export const PONYTAIL=Object.freeze({root:[0,.165,-.128],path:[[0,.165,-.128],[0,.125,-.205],[0,.01,-.238],[.012,-.14,-.228],[.02,-.29,-.2],[.028,-.38,-.178]],radius:.026});
 export function createPonytail(accent=new T.Color(0xff2a95)){
   const group=new T.Group();group.name='GHJU / queue de cheval';
   const pivot=new T.Group();pivot.position.fromArray(PONYTAIL.root);group.add(pivot);
   const curve=new T.CatmullRomCurve3(PONYTAIL.path.map(p=>new T.Vector3(p[0]-PONYTAIL.root[0],p[1]-PONYTAIL.root[1],p[2]-PONYTAIL.root[2])));
-  const hair=new T.MeshStandardMaterial({name:'GHJU / cheveux',color:0x2a1a20,roughness:.5,metalness:.05});
+  // Golden blond of GHJU's own hair in the game (median of cheveux-longs-blond-dore.png, darker toward the tie).
+  const hair=new T.MeshStandardMaterial({name:'GHJU / cheveux',color:PONYTAIL_HAIR,roughness:.46,metalness:.04});
   const tieMetal=new T.MeshStandardMaterial({name:'GHJU / attache',color:0x1b1d22,roughness:.4,metalness:.7});
   const tieGlow=new T.MeshBasicMaterial({name:'GHJU / attache lumineuse',color:accent,toneMapped:false});
   const owned=[hair,tieMetal,tieGlow],geoms=[];

@@ -1,5 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {bevelBox,merge,matrix} from './geo.js';
+import {createDoorPanelArt,doorPanelTarget} from './aegis-door-controls.js?v=nano-docks-v1';
 
 // Navigation can plan through a doorway. The real player still meets these
 // moving, solid leaves until their geometry has physically cleared the passage.
@@ -23,7 +24,7 @@ export function createHideoutDoorState(layout){
  return{states,colliders,update,snapshot:()=>states.map(d=>({id:d.id,name:d.name,open:d.open,hold:d.hold})),open(id){const d=states.find(d=>d.id===id);if(d)d.hold=3;}};
 }
 
-export function createHideoutDoors(layout,materials){
+export function createHideoutDoors(layout,materials,{low=false}={}){
  const state=createHideoutDoorState(layout),root=new T.Group();root.name='Portes coulissantes en verre dépoli';
  const box=(size,position)=>bevelBox(...size,.012,2).applyMatrix4(matrix(position));
  // A one-metre-wide leaf; instances scale to each doorway. Four shared draws
@@ -45,6 +46,7 @@ export function createHideoutDoors(layout,materials){
  function sync(){let i=0;for(const d of state.states)for(const leaf of d.leaves){transform.position.set(leaf.x,d.y+1.29,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,1,1);transform.updateMatrix();for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
    for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),d.y+1.16,leaf.z+(d.axis==='x'?along:depth));transform.scale.set(1,1,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);}i++;}
   for(const mesh of [...parts,...handles])mesh.instanceMatrix.needsUpdate=true;parts[3].instanceColor.needsUpdate=true;}
+ const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,update(dt,player,options){state.update(dt,player,options);sync();},dispose(){root.removeFromParent();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),update(dt,player,options){state.update(dt,player,options);sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};
 }
