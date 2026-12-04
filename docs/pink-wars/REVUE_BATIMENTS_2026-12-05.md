@@ -348,3 +348,16 @@ bas WebGL logiciel : mêmes obstacles, +28 ou +40 triangles et +2 appels
 de rendu. Soixante-huit triangles au total, vérifiés en WebGPU logiciel
 isolé. Suite : ailes de la Citadelle du N19, au-dessus des soubassements
 existants et hors de l’ouverture centrale.
+
+## Citadelle d’ORDRE : huit contreforts sur quatre socles
+
+Huit profils biseautés renforcent le bas des ailes à proximité du
+joueur, à partir des quatre soubassements existants. La chaussée
+centrale et ses 19 mètres d’ouverture, le seuil, les couronnes et le
+fonctionnement du noyau restent inchangés. Avant : `bac7b0db91387f83ce86bc151be75fc91be3a28e`.
+
+Quarante-deux tests réussis, notamment les accès de la citadelle et la
+séquence du noyau. Trois cadrages dans le vrai jeu, profil bas WebGL
+logiciel : mêmes obstacles et appels de rendu, +704 triangles. Rendu
+WebGPU logiciel isolé sur la citadelle complète. Suite : couverture
+continue de la Chambre PINK au niveau 20, sans toucher à la scène finale.

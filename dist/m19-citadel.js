@@ -1,3 +1,4 @@
+import {citadelShoulderPlan} from './m19-citadel-shoulders.js';
 import {citadelWingProfile} from './m19-ordre-envelopes.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createOrdreReflections} from './ordre-atmosphere.js';
@@ -79,6 +80,17 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
   }
   for(const [off,d,h,w] of [[45,-34,89,13],[25,-22,65,11],[61,-43,60,10],[34,-56,78,10],[56,-69,50,8],[73,-55,44,8],[18,-61,62,7]])
    spire(X+s*off,Z+d,h,w);
+ }
+ // Lower wings read as sloped ribs rooted in the original foundations.
+ const shoulderPlan=citadelShoulderPlan(CITADEL,citadelFoundations);
+ for(const p of shoulderPlan){
+  const front=p.z+p.depth*.5;
+  profile(p.material,p.x,p.y,p.z,p.section,p.depth,.11);
+  const [[l],[r],[c,ch],[e,eh],[f,fh],[g,gh],[j,jh]]=p.section;
+  const lined=[[l*.73,.28],[r*.67,.28],[c*.70,ch],[e*.85,eh-.25],[f,fh-.27],[g*.71,gh-.37],[j*.74,jh-.31]];
+  profile(p.outer?'steel':'graphite',p.x,p.y,front,lined,.12,0);
+  const foot=[p.x+g*.67,p.y+.29,front+.075],throat=[p.x+e*.72,p.y+eh-.44,front+.075];
+  strut(p.outer?'ceramic':'steel',foot,throat,.19,.075);
  }
  // Repeated paired buttresses slope inward, leaving a continuous 19 m opening.
  for(const s of [-1,1]){
@@ -165,6 +177,6 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
   meshStats.triangles+=geom.attributes.position.count/3;meshStats.batches++;
  }
  boxGeo.dispose();cyl.dispose();
- return {root,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
+ return {root,stats:()=>({shoulders:shoulderPlan.length,...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
   dispose(){reflections.dispose();root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
 }
