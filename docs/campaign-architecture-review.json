@@ -279,6 +279,8 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m15-gallery-roofs.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",

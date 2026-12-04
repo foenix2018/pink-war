@@ -286,3 +286,20 @@ logiciel) : mêmes obstacles, +164 à +224 triangles et +2 à +5 appels de
 rendu. Les cinq toits s’affichent en WebGPU logiciel isolé. Suite : formes
 extérieures des galeries qui relient le laboratoire et ses annexes au N15,
 sans changer la scène de Gabrielle et Carla.
+
+## Les quatre enfants : les trois galeries du site PINK
+
+La galerie des archives reçoit un profil à nervures, le transfert une
+couverture claire à pente brisée, la galerie de service une toiture sombre
+et plus basse. Une seule feuille par pan sur toute la portée remplace la
+répétition par travée ; les luminaires gardent leurs suspentes physiques.
+Les sols, les passages, les sons et les accès des trois galeries ne changent
+pas. Les capsules et la scène de Gabrielle et Carla ne sont pas modifiées.
+Avant : `ebdcc10788aaa90d96c0740f3b1ad4f51ab14167`.
+
+Soixante-deux tests réussis, notamment les accès de la salle bleue, les
+circulations et la scène familiale. Trois comparatifs dans le vrai jeu, au
+même cadrage et à la même phase des éléments animés : mêmes obstacles,
+216 à 396 triangles en moins à l’écran, entre −1 et +1 appel de rendu
+sur profil bas. Rendu WebGPU logiciel isolé des panneaux.
+Suite : les trois bâtiments visitables des cours de service du N16.
