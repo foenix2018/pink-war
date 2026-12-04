@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {REFUGE_GENERATOR_SITES,createRefugeGeneratorArt,generatorWitnessProfile} from '../dist/m12-generator-art.js';
+import {buildCollisions,createTraversal,OBJECTIVE_STATIONS} from '../dist/m12-layout.js';
+
+test('each shaped generator is on its original slab, away from the unchanged control console',()=>{
+ const terrain=createTraversal(),collisions=buildCollisions();
+ assert.deepEqual(REFUGE_GENERATOR_SITES.map(s=>s.id),['gen-a','gen-b','gen-c']);
+ for(const {id,x,z,y} of REFUGE_GENERATOR_SITES){
+  const c=collisions.find(c=>c.kind==='generator'&&c.x===x&&c.z===z);
+  assert.ok(c&&c.y===y&&c.hx===1.75&&c.hz===1.75);
+  assert.equal(terrain.height(x,z),y);
+  const control=OBJECTIVE_STATIONS.find(o=>o.id===id);
+  assert.ok(control.z-z>=6&&Math.hypot(control.x-x,control.z-z)>6);
+ }
+});
+
+test('both profiles use batched mesh and witnesses; power changes only the chosen generator',()=>{
+ for(const compact of [true,false]){
+  const root=new T.Group();
+  const mats=Object.fromEntries(['steel','dark','rubber','rust'].map(n=>[n,new T.MeshStandardMaterial()]));
+  const kit=createRefugeGeneratorArt(T,root,mats,{compact}),group=root.children[0];
+  const parts=group.children.filter(o=>o.isInstancedMesh);
+  assert.equal(parts.length,2);
+  assert.equal(group.children.length,6);
+  assert.ok(kit.stats().triangles<=(compact?7000:10500));
+  const read=(part,index)=>{const c=new T.Color();part.getColorAt(index,c);return c.getHex();};
+  assert.equal(read(parts[0],0),generatorWitnessProfile(false).core);
+  kit.setPowered('gen-b',true);
+  assert.deepEqual(kit.stats().active,['gen-b']);
+  assert.equal(read(parts[0],0),generatorWitnessProfile(false).core);
+  assert.equal(read(parts[0],1),generatorWitnessProfile(true).core);
+  assert.equal(read(parts[1],2),generatorWitnessProfile(true).bar);
+  kit.setPowered('gen-a',true);kit.setPowered('gen-b',false);
+  assert.deepEqual(kit.stats().active,['gen-a']);
+  kit.setPowered('resonance',true);assert.deepEqual(kit.stats().active,['gen-a']);
+  kit.dispose();
+  assert.equal(root.children.length,0);
+  for(const mat of Object.values(mats))mat.dispose();
+ }
+});
