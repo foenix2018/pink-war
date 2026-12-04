@@ -3537,6 +3537,7 @@
   "git": {
     "deploymentEnabled": {
       "handoff/planque-maillages-visibles-20261204": false,
+      "handoff/n01-silhouettes-archives-20261204": false,
       "handoff/lylu-budget-gpu-20261204": false,
       "handoff/planque-tenue-stable-20261204": false,
       "handoff/sols-gris-n02-20261204": false,
