@@ -147,6 +147,8 @@
         "tests/m11-wayfinding.test.mjs",
         "docs/pink-wars/OMBRES_DOUCES_2026-12-04.md",
         "docs/pink-wars/SOLS_URBAINS_GRIS_2026-12-04.md",
+        "docs/pink-wars/BATIMENTS_CIVILS_2026-12-04.md",
+        "tests/rigid-civil-buildings.test.mjs",
         "tests/urban-surface-palette.test.mjs",
         "tests/soft-shadow-options.test.mjs",
         "docs/pink-wars/M11_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",

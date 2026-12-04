@@ -1,6 +1,6 @@
 // Shared positions for substantial enclave dressing and its physical footprints.
-export const ENCLAVE_STACKS=[[-29,82.5,3,.2],[-29,83.4,2,0],[-29,96.6,3,.1],[-27.8,97.2,2,.4],[10.8,96.8,3,0],[10.8,82.8,2,.3],[-11,82.4,2,0]];
-export const ENCLAVE_BARRELS=[[-29.2,88.8],[-29.2,90.4],[10.9,89.2],[-11.3,97.2],[-5.2,97.3]];
+export const ENCLAVE_STACKS=[[-29,82.5,3,.2],[-29,83.4,2,0],[-29,96.6,3,.1],[-28.78,95.2,2,.4],[10.8,96.8,3,0],[10.8,82.8,2,.3],[-11,82.4,2,0]];
+export const ENCLAVE_BARRELS=[[-29.2,88.8],[-29.2,90.4],[10.9,89.2],[-6.68,97.03],[-5.2,97.3]];
 export const ENCLAVE_SACKS=[[-29.1,86],[-1.2,97.2],[10.8,94.9]];
 export const DOCK_PALLETS=[[22,-95.5],[26,-95.3],[42,-95.3],[44,-95.3]];
 // Leave the supply cache at (-20,87) clear; furniture stays between the stall rows.

@@ -1,3 +1,4 @@
+import {M02_DORMITORIES,civilBuildingColliders} from './rigid-civil-buildings.js';
 import {chapterCovers} from './fps-level-layout.js';
 import {enclaveLifeSolids} from './m02-life-layout.js';
 // M02 « Sous les Néons » — extension of the existing street (Tome II M02: enclave secourue → galerie marchande →
@@ -103,9 +104,8 @@ export function doorCollider(d) {
 // ---------- Props ----------
 function props() {
   const out = [], add = (kind, x, z, hx, hz, h, surface = 'metal', extra = {}) => out.push(at(kind, x, z, hx, hz, h, { surface, ...extra }));
-  // Covered market: stalls turned into barricades and beds, dormitory tents, kitchen, school corner, water tank.
+  // Covered market: stalls turned into barricades and beds, permanent dormitories, kitchen, school corner, water tank.
   for (const [x, z] of [[-24, 84], [-24, 90], [-14, 84], [-14, 90], [4, 90]]) add('stall', x, z, 1.6, .7, 1.1, 'wood');
-  for (const [x, z] of [[-26, 95.4], [-18, 95.4], [-10, 95.4]]) add('tent', x, z, 1.6, 1.2, 1.6, 'fabric');
   add('kitchen', 6, 95.6, 2.6, .8, 1, 'metal'); add('tank', 8.6, 84, 1.1, 1.1, 2.6, 'metal'); add('barricade', -6, 82.2, 2, .4, 1.15, 'metal');
   add('school', -27.4, 82.6, .8, 1.4, .8, 'wood');
   // Dispensary: beds, medicine cabinet, desk.
@@ -187,5 +187,5 @@ export const HOLD_WAVES = Object.freeze({ grille: [[2, 'grille1'], [12, 'grille2
 
 export function extensionObstacles({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...chapterCovers('m02'), ...walls(), ...props(), ...enclaveLifeSolids(), ...CEILINGS, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  return [...chapterCovers('m02'), ...walls(), ...civilBuildingColliders(M02_DORMITORIES,{extension:true}), ...props(), ...enclaveLifeSolids(), ...CEILINGS, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
 }

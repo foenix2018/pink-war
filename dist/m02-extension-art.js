@@ -1,3 +1,4 @@
+import {M02_DORMITORIES,drawCivilBuilding} from './rigid-civil-buildings.js';
 import {createM02DepthPass} from './m02-depth-pass.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -14,7 +15,7 @@ import { createNeonFixture } from './neon-fixture.js';
 import {createLivedInDressing} from './vesper-lived-in.js';
 import {detailInterior,installInteriorAssets} from './m02-interior-detail.js';
 // M02 extension dressing: the enclave of the covered market (stalls turned into barricades and beds, dormitory
-// tents, kitchen, school corner, water purifier, dispensary, radio room, the service lift from the Archives) and
+// dormitories, kitchen, school corner, water purifier, dispensary, radio room, the service lift from the Archives) and
 // the transit tower held by HELIX Security (black, industrial white, safety red: scanner gates, data vault, loading
 // dock of the convoy to the Anneau logistique). Layout in m02-extension-layout.js. Night scene, W02 palette:
 // dirty cyan, amber, runoff, low cables, steam. Interiors are lit by a small pool of point lights moved to the
@@ -232,7 +233,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, axis, flicker, room: roomAt(x, z), level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
   };
   function placeFixtures() {
-    // Enclave: strings of bare bulbs over the stalls, amber lanterns in the tents, cold tubes in the annexes, the radio on batteries.
+    // Enclave: strings of bare bulbs over the stalls, amber lanterns by the dormitories, cold tubes in the annexes, the radio on batteries.
     for (const x of [-24, -14, -4, 6]) for (const z of [84, 92]) fixture('bulb', x, 4.2, z, { zone: 'enclave', color: 0xffb070, intensity: 24, range: 15, flicker: x === -4 && z === 92 ? .5 : .06 });
     for (const x of [-26, -18, -10]) fixture('lantern', x, 1.9, 95.4, { zone: 'enclave', color: 0xff9a50, intensity: 3, range: 5, flicker: .1 });
     fixture('tube', 20, 3.3, 84, { zone: 'enclave', color: 0xe4fff4, intensity: 18, range: 12 }); fixture('tube', 16, 3.3, 87, { zone: 'enclave', color: 0xe4fff4, intensity: 12, range: 10, flicker: .35 });
@@ -450,33 +451,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     }
     switch (o.kind) {
       case 'stall': {
-        // A market stall turned into a barricade bed: crates, a mattress, a tarp on poles.
+        // A market stall turned into a barricade bed: crates, a mattress and a hard canopy.
         const cot=createFunctionalProp(T,'cot',{w:w-.1,d:d-.1,h:Math.max(.85,h),low,M});cot.position.set(o.x,0,o.z);add(cot);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z + sz * (o.hz - .05), .05, 2.6, .05);
-        const tarp = new T.Mesh(new T.PlaneGeometry(w + .4, d + .6), rng() < .5 ? M.tarp : M.tarpAmber); tarp.rotation.x = -Math.PI / 2 + .12; tarp.position.set(o.x, 2.6, o.z); add(tarp);
+        // The narrow market counter has a fixed metal canopy, not a canvas tent.
+        piece(M.corrugated,o.x,2.54,o.z,w+.38,.095,d+.38);
+        for(const z of [-1,1])piece(M.steel,o.x,2.56,o.z+z*(d/2+.18),w+.42,.13,.06);
+        for(const x of [-1,1])piece(M.dark,o.x+x*(w/2+.17),2.56,o.z,.065,.13,d+.35);
         break;
-      }
-      case 'tent': {
-        // Sloped tent canopy: four physical supports plus two hanging textile panels.
-        const tent=new T.Group();tent.position.set(o.x,0,o.z);add(tent);
-        const tarpMaterial=rng()<.5?M.tarp:M.tarpAmber;
-        const cross=[[[-w*.47,.15,-d*.44],[0,h,-d*.44],[w*.47,.15,-d*.44]],
-                     [[-w*.47,.15,d*.44],[0,h,d*.44],[w*.47,.15,d*.44]]];
-        for(const z of [-d*.44,d*.44])for(const x of [-w*.45,w*.45]){
-          const pole=new T.Mesh(new T.CylinderGeometry(.024,.024,h*.61,low?6:9),M.steel);
-          pole.position.set(x,h*.305,z);tent.add(pole);
-        }
-        for(const sx of [-1,1]){
-          const geom=new T.BufferGeometry();
-          const vertices=new Float32Array([sx*w*.47,.18,-d*.46,0,h,-d*.46,
-            sx*w*.47,.18,d*.46,0,h,d*.46]);
-          geom.setAttribute('position',new T.BufferAttribute(vertices,3));
-          geom.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
-          geom.setIndex([0,1,2,1,3,2]);geom.computeVertexNormals();
-          const panel=new T.Mesh(geom,tarpMaterial);panel.castShadow=!low;tent.add(panel);
-        }
-        const bedding=createFunctionalProp(T,'cot',{w:w*.53,d:d*.55,h:.85,low,M});
-        bedding.position.set(0,0,-d*.1);tent.add(bedding);break;
       }
       case 'kitchen': box(M.steel, x1, x2, 0, h, z1, z2); for (const k of [-1, 0, 1]) { cylinder(M.dark, o.x + k * 1.6, h + .22, o.z, .32, .44, { segments: 14 }); } piece(M.amber, o.x - 1.6, h - .02, z1 - .01, .5, .06, .01); break;
       case 'barricade': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = 0; k < 4; k++) piece(M.helixRed, x1 + .3 + k * (w - .6) / 3, h * .4, z2 + .01, .5, .12, .01); break;
@@ -552,6 +534,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   // ---------- Doors ----------
   const doors = new Map();
   const SPEED = { fire: 1.3, glass: 1.8, gate: .3, helix: 1.2, vault: .5, lift: .8 };
+  function buildDormitories(){
+    const material={wall:M.slab,metal:M.paintedMetal,frame:M.steel,roof:M.corrugated,glass:M.glass,dark:M.dark,
+      floor:M.floorTile,plinth:M.concrete,linen:M.sheet,edge:M.steel,lamp:M.amber};
+    return M02_DORMITORIES.map(site=>drawCivilBuilding(site,{
+      box:(b,mat)=>box(material[mat]||M.steel,b.x-b.w*.5,b.x+b.w*.5,b.y-b.h*.5,b.y+b.h*.5,b.z-b.d*.5,b.z+b.d*.5,{skip:[]}),
+      sign:(title,sub,[x,y,z],yaw)=>sign(signTex([title,sub],{bg:'#17232a',fg:'#dbebea',w:512,h:144}),x,y,z,yaw,2.02,.25)
+    }));
+  }
   function buildDoors() {
     for (const d of DOORS) {
       const model = details.door(d, {
@@ -706,9 +696,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     root, M,
     build(obstacles) {
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
-      placeFixtures(); buildRooms(); buildWalls(obstacles);
+      placeFixtures(); buildRooms(); buildWalls(obstacles);stats.dormitories=buildDormitories();
       depthPass=createM02DepthPass(T,root,ROOMS,obstacles,MARKET_SKYLIGHT,{low:low||compact});
-      for (const o of obstacles) if (o.extension && !equipment.dress(o)) { dress(o); details.accessories(o); }
+      for (const o of obstacles) if (o.extension && !o.civilBuilding && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); equipment.finish(); livedIn.build(obstacles.filter(o=>!isTreatmentTable(o))); life.build();clinic.finish();
