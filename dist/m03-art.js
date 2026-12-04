@@ -1,3 +1,4 @@
+import {buildM03ServiceEnvelopes} from './m03-service-envelopes.js';
 import {createAnnexCabinet} from './m03-annex-cabinet.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM03WeatherStation} from './m03-weather-stations.js';
@@ -109,6 +110,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   // Reuse the locally documented scans for painted equipment and oxidized steel.
   M.paint.map=tex('./assets/cc0/rusty_painted_metal_diff_512.jpg',true,1);photo.bind(M.paint,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
   M.rust.map=tex('./assets/ligne9/l9-green_metal_rust_diff_512.jpg',true,1);photo.bind(M.rust,'./assets/ligne9/l9-green_metal_rust_diff_512.jpg');
+  stats.serviceEnvelopes=buildM03ServiceEnvelopes(T,root,{M,low:low||compact});
   const collapse=createInterchangeArt(T,scene,{low:low||compact,M,characterId});
   const collapseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const environmentDepth=installM03EnvironmentDepth(T,scene,root,M,{low:low||compact});

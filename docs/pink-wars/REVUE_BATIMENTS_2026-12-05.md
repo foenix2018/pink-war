@@ -104,3 +104,22 @@ Pas de mesure de FPS sur iPhone ou MacBook.
 
 Suite de la revue architecturale : dispensaire et atelier du N03,
 au-delà des portiques déjà repris, en préservant la traversée du convoi.
+
+## Le Convoi : les socles du dispensaire et de l’atelier
+
+Les tours existantes occupent le dessus des socles : une nouvelle
+toiture de pleine emprise aurait été cachée. Le changement se concentre
+donc sur les deux façades accessibles depuis l’avenue. Marquise
+au profil arrondi au dispensaire, pans d’acier pliés à l’atelier.
+Les appuis sont sur les murs pleins, de part et d’autre des ouvertures.
+La marquise du dispensaire passe au-dessus de la plateforme existante.
+Aucun appui ne descend dans la circulation et aucun collider n’a été
+modifié. Les deux ensembles ajoutent 266 triangles et utilisent quatre
+lots de matériaux existants. Avant : `8d6e3ea17ea3be5084e6107a4d1f6df0fbe42be2`.
+
+Vues du moteur en profil bas et WebGL logiciel à cadrage constant ;
+les deux maillages s’affichent également seuls en WebGPU logiciel.
+Suite : façades de l’atelier serveur et du relais est de JANUS (N04),
+sans toucher aux ouvertures du hangar déjà repris.
+Dix-huit tests ciblés réussis, dont le parcours et l’échangeur.
+Le nombre d’obstacles est identique dans les trois vues avant/après.
