@@ -12,6 +12,7 @@ const traversal=L.createTraversal(),collisions=L.buildCollisions();
 test('the Vigie is mounted clear of the scanner and the scout fits its entire fictional patrol',()=>{
  assert.ok(collisions.some(c=>c.kind===shelf.kind&&Math.abs(c.y+c.height-S.y)<1e-8));
  assert.ok(collisions.some(c=>c.kind==='wall'&&footprintContains(c,shelf.x-shelf.hx,S.z)));
+ assert.ok(shelf.z-shelf.hz>68+.8+.55,'shelf stays visibly separate from the existing 1.6 m wall sign');
  assert.ok(L.INTERACTIONS.every(i=>Math.hypot(i.x-shelf.x,i.z-shelf.z)>i.radius+1));
  for(let k=0;k<100;k++){
   const p=m03Rec04Patrol(R,k*2*Math.PI/(.66*100));
