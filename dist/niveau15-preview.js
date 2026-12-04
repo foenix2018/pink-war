@@ -39,7 +39,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
-import {createM15Art} from './m15-art.js?v=m15-facade-c01-detail-v1';
+import {createM15Art} from './m15-art.js?v=m15-facade-c01-detail-v2';
 import {createM15Mission} from './m15-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m15-story.js';
 

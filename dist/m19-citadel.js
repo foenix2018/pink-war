@@ -84,6 +84,33 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y}={}){
   strut('steel',[X+s*11.70,Y+14.4,Z+5.27],[X,Y+30.10,Z+5.27],.69,.75);
   for(let j=0;j<7;j++)box('amber',X+s*(13.6+j*.61),Y+17.1+j*.21,Z+5.28,.35,.13,.10);
  }
+ // Fortified observation decks and roof-mounted defence hardware. Their bases
+ // sit on the authored wings, beyond the playable nave and its foundations.
+ for(const s of [-1,1])for(const offset of [26,46,65]){
+  const x=X+s*offset,z=Z-2.8,h=Y+(offset===65?20:25);
+  profile('graphite',x,h,z,[[-4,0],[4,0],[3.3,1.3],[-3.3,1.3]],4.6,.12);
+  for(const q of [-1,1]){
+   strut('steel',[x+q*3.35,h+1.3,z+1.8],[x+q*3.35,h+2.55,z+1.8],.12);
+   strut('steel',[x+q*3.35,h+2.55,z+1.8],[x-q*3.35,h+2.55,z+1.8],.10);
+  }
+  add('graphite',cyl,x,h+1.6,z,.82,.58,.82);
+  profile('obsidian',x,h+1.8,z,[[-1.3,0],[1.3,0],[1.0,1.25],[.5,1.65],[-.9,1.47]],2.4,.15);
+  for(const q of [-1,1]){
+   strut('steel',[x+q*.48,h+2.52,z+.85],[x+q*.48,h+2.39,z+4.0],.22,.25);
+   strut('black',[x+q*.48,h+2.39,z+3.18],[x+q*.48,h+2.36,z+4.25],.30,.30);
+  }
+  box('scarlet',x,h+2.62,z+1.28,.32,.13,.06);
+ }
+ // Recessed bays and vertical braces lend scale to the occupied façades.
+ for(const s of [-1,1])for(let i=0;i<5;i++){
+  const x=X+s*(16+i*10.4),z=Z+1.05-i*.45;
+  for(let j=0;j<4;j++){
+   const y=Y+7+j*3.4;
+   box('black',x,y,z,5.3,2.25,.12);
+   for(let k=-2;k<=2;k++)box(k===0?'scarlet':'amber',x+k*.83,y,z+.08,.11,1.36,.06);
+   box('steel',x,y-1.10,z+.11,5.42,.12,.19);
+  }
+ }
  box('graphite',X,Y+12.49,Z-23,20,.60,13.20);
  spire(X,Z-23,99,19,Y+12.75);
  for(const s of [-1,1]){box('graphite',X+s*11.5,Y+12.49,Z-28,8.5,.60,6.6);spire(X+s*11.5,Z-28,77,8,Y+12.75);}

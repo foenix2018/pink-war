@@ -1,4 +1,4 @@
-import {citadelCollisions} from './m19-citadel.js?v=1';
+import {citadelCollisions} from './m19-citadel.js?v=2';
 import {ordreAisle,ordreDisplayCollisions} from './m19-ordre-chamber.js';
 import {ordreCoreCollisions} from './m19-confrontation.js';
 import {sentinelBayColliders} from './m19-sentinel-bays.js';

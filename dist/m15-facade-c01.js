@@ -99,6 +99,19 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   line('white',[X+side*7.77,Y+7.51,Z+1.50],[X+side*6.89,Y+10.40,Z+1.50],.105,.11);
   line('red',[X+side*5.15,Y+6.43,Z+2.01],[X+side*4.87,Y+9.83,Z+2.01],.084,.11);
  }
+ // Angled floodlight housings and buttress joints make the exterior readable
+ // on approach while the original entry and side service routes stay open.
+ for(const side of [-1,1])for(let i=0;i<(compact?2:4);i++){
+  const x=X+side*(10.3+i*(compact?6.2:3.1)),z=Z+.58,y=Y+5.72;
+  box('rim',x,y,z,2.65,.32,.55);
+  box('silver',x,y+.20,z+.02,2.28,.11,.44);
+  for(const q of [-1,1]){
+   box('dark',x+q*.88,y+.26,z+.20,.32,.18,.17);
+   box('silver',x+q*.88,y+.37,z+.20,.12,.045,.12);
+  }
+  box('dark',x,y+.03,z+.31,1.12,.18,.20);
+  box('white',x,y+.035,z+.421,.86,.075,.025);
+ }
  // The reference shows tiered armor, continuous service glazing and high framing.
  for(const side of [-1,1]){
   for(let i=0;i<4;i++){

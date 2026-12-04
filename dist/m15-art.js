@@ -1,5 +1,5 @@
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade,CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
-import {createC01Facade} from './m15-facade-c01.js?v=detail-v1';
+import {createC01Facade} from './m15-facade-c01.js?v=detail-v2';
 import {createBlueLab} from './m15-blue-lab.js?v=1';
 import {buildAlpineStation,alpineActualHeight} from './m15-alpine-station.js';
 import {Assembly,matrix} from './geo.js';

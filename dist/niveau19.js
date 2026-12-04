@@ -1,5 +1,5 @@
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m19-acoustics.js?v=m19-citadelle-v1';
+import {createAcoustics,mix as acousticMix} from './m19-acoustics.js?v=m19-citadelle-v2';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -43,10 +43,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m19-layout.js?v=m19-citadelle-v1';
+import * as L from './m19-layout.js?v=m19-citadelle-v2';
 import {ordreEncounter} from './m19-confrontation.js';
-import {createM19Art} from './m19-art.js?v=m19-citadelle-v1';
-import {createM19Mission} from './m19-mission.js?v=m19-citadelle-v1';
+import {createM19Art} from './m19-art.js?v=m19-citadelle-v2';
+import {createM19Mission} from './m19-mission.js?v=m19-citadelle-v2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m19-story.js';
 
 const $=id=>document.getElementById(id);
