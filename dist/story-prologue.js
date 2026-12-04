@@ -68,6 +68,7 @@ export function showStoryPrologue({characterId='ghju',sound=true,music=true,repl
  function display(next){
   if(closed)return;index=Math.max(0,Math.min(slides.length-1,next));remaining=slides[index].seconds*1000;last=performance.now();
   const s=slides[index],token=++loaded,img=pictures[layer=1-layer];
+  view.dataset.prologueScene=s.id;
   img.classList.remove('pp-visible');img.onload=()=>{if(token!==loaded||closed)return;for(const old of pictures)old.classList.toggle('pp-visible',old===img);};
   img.onerror=()=>{if(token===loaded)img.classList.remove('pp-visible');};img.src=s.src;
   q('.pp-date').textContent=s.date;q('h1').textContent=s.title;q('.pp-text').textContent=s.text;q('.pp-radio').textContent=s.radio||'';
