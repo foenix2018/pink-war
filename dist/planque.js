@@ -7,7 +7,7 @@ import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createHideoutLoungeMedia} from './hideout-lounge-media.js?v=vie-aegis-v1';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
-import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js';
+import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=staged-rigs-v1';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=quartier-1';
@@ -153,7 +153,7 @@ async function boot(){
   art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:stagedRefuge,onProgress:progress,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
-  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
+  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision)fitnessProps=createFitnessProps(T,scene,art.materials);
   if(art.layout.gymRevision){const gymLight=new T.PointLight(0xc4dfff,32,10,2);gymLight.position.set(7.65,3.1,7.65);scene.add(gymLight);}
    nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
@@ -288,7 +288,7 @@ function refreshImmersionPanel(){
  }
 }
 function tickImmersion(dt){
- loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);robotWorkshop?.update(dt);
+ loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'||view==='drone'||!!vr?.active});
 }
 function openStation(id){
  if(!ready||paused||leaving)return;if(training)stopTraining();

@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/planque-atelier-a-la-demande-20261204": false,
       "handoff/planque-demarrage-stable-20261204": false,
       "handoff/vesper-decor-binaire-20261204": false,
       "handoff/chargements-tous-niveaux-20261204": false,
