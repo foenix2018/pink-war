@@ -5,3 +5,9 @@ L’entrée de l’installation reprend la référence extérieure d’Antony : 
 Le tunnel est construit sur le trajet existant, entre le point d’apparition et le sas. Le point d’interaction, le sas, ses dimensions et sa condition d’ouverture ne changent pas. Les fondations, les murs, la toiture et les glissières ont des volumes physiques ; la bande centrale reste franchissable. Le rendu utilise des lots par matière et le pool d’éclairage déjà présent, compatible avec les modes WebGPU et WebGL du niveau.
 
 L’inspecteur du chapitre propose « ORDRE · Façade C-01 » en plus de la vue du laboratoire intérieur.
+
+## Passe de finition
+
+Les ailes sont découpées en quatre travées chacune, avec châssis, prises d’air, vitrages rétroéclairés, visserie, canalisations à collerettes et éclairage de service. Les deux paraboles sont surélevées sur des charpentes ancrées. La baie centrale conserve ses deux cuves techniques et gagne un encadrement plus lisible. Les bannières portent l’emblème d’ORDRE, sans répéter la pancarte qui nomme le site.
+
+Deux clôtures physiques longent le parvis sans fermer le trajet. Seule l’approche du C‑01 utilise les nuages procéduraux et les reflets colorés stylisés au sol. Les géométries demeurent fusionnées par matière. Les objectifs, le sas d’origine et la révélation de Gabrielle et Carla ne sont pas modifiés.

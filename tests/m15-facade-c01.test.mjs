@@ -11,8 +11,8 @@ test('the C-01 exterior is a geometric envelope with one zone sign, not an image
  const facade=createC01Facade(T,{root:scene,light:()=>{},grade_metal:base,groundAt:groundSample,
   sign:(name)=>{titles.push(name);return new T.Group();},compact:true});
  assert.deepEqual(titles,['LABORATOIRE C‑01']);
- assert.ok(facade.stats().triangles<26000&&facade.stats().batches<=9);
- assert.equal(facade.stats().window,true);assert.equal(facade.stats().dishes,2);
+ assert.ok(facade.stats().triangles<16000&&facade.stats().batches===10);
+ assert.equal(facade.stats().window,true);assert.equal(facade.stats().dishes,2);assert.equal(facade.stats().facadeDetails,true);
  assert.ok(new T.Box3().setFromObject(facade.root).max.y>38);
  facade.dispose();base.dispose();assert.equal(scene.children.length,0);
 });

@@ -1,3 +1,4 @@
+import {createC01Weather} from './m15-c01-weather.js?v=1';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const C01=Object.freeze({x:-110,z:113,y:8,halfPassage:4.76,tunnelBack:90.72});
@@ -10,20 +11,23 @@ export const C01_TUNNEL=Object.freeze([
  base('linteau-sas',0,90.88,9.52,.62,Y+3.84,1.84)
 ]);
 export const C01_BARRIERS=Object.freeze([-1,1].flatMap(s=>[119.2,124.4,129.6].map((z,i)=>base('glissière-'+s+'-'+i,s*(6.40+i*.33),z,.85,3.55,Y,.90))));
-export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS].map(c=>({...c,id:'c01-'+c.id}));
+export const C01_FENCES=Object.freeze([-1,1].map(s=>base('grillage-'+s,s*10.48,124.60,.085,12.0,Y,2.38)));
+export const c01Collisions=()=>[...C01_WINGS,...C01_TUNNEL,...C01_BARRIERS,...C01_FENCES].map(c=>({...c,id:'c01-'+c.id}));
 
 export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=false}){
  const group=new T.Group();group.name='ORDRE / laboratoire C-01';root.add(group);
+ const weather=createC01Weather(T,group,{x:X,y:Y,z:Z,groundAt,compact});
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
-  armor:make(0x444550,.57,.60,{emissive:0x24222a,emissiveIntensity:.39}),
-  dark:make(0x242630,.73,.40,{emissive:0x151720,emissiveIntensity:.24}),
-  silver:make(0x80848c,.55,.57,{emissive:0x31343b,emissiveIntensity:.33}),
+  armor:make(0x646677,.52,.62,{emissive:0x373542,emissiveIntensity:.51}),
+  dark:make(0x303443,.69,.45,{emissive:0x1e1e2c,emissiveIntensity:.36}),
+  silver:make(0x8f969f,.48,.57,{emissive:0x42464d,emissiveIntensity:.43}),
   rim:make(0x343b46,.46,.54,{emissive:0x232b34,emissiveIntensity:.33}),
   glass:make(0x735062,.23,.27,{opacity:.19,transparent:true,side:T.DoubleSide,depthWrite:false,emissive:0xc41c43,emissiveIntensity:.34}),
   red:new T.MeshBasicMaterial({color:0xfd314d,toneMapped:false}),
   white:new T.MeshBasicMaterial({color:0xe9eff0,toneMapped:false}),
   blue:new T.MeshBasicMaterial({color:0xafddf7,toneMapped:false}),
+  burgundy:make(0x64192c,.96,.04,{emissive:0x5c1527,emissiveIntensity:.29,side:T.DoubleSide}),
   amber:new T.MeshBasicMaterial({color:0xd19252,toneMapped:false}),
   road:grade_metal.clone()
  };
@@ -32,7 +36,7 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   M[key].normalMap=grade_metal.normalMap;
   M[key].normalScale.set(.27,.29);
  }
- M.road.color.setHex(0x464852);M.road.roughness=.38;M.road.metalness=.22;
+ M.road.color.setHex(0x464852);M.road.roughness=.29;M.road.metalness=.32;
  const grouped=new Map(),fixed=[],transparent=[],unit=new T.BoxGeometry(1,1,1);
  const drum=new T.CylinderGeometry(1,1,1,compact?12:20),d=new T.Object3D(),up=new T.Vector3(0,1,0);
  function emit(k,obj,x,y,z,w=1,h=1,b=1,q=null){
@@ -76,8 +80,10 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
    light(X+side*4.24,Y+4.05,z,0xec3451,10,7);
   }
   // Bearing towers and articulated maintenance dishes.
-  const dishX=X+side*18.15,dishZ=104.9,dy=Y+13.85;
+  const dishX=X+side*19.22,dishZ=105.95,dy=Y+16.52;
   emit('armor',drum,dishX,dy-1.6,dishZ,.64,3.3,.64);
+  for(const a of [-.74,.61,2.76])line('rim',[dishX+Math.cos(a)*1.32,dy-3.48,dishZ+Math.sin(a)*1.32],[dishX,dy-1.28,dishZ],.26,.28);
+  emit('silver',drum,dishX,dy-3.15,dishZ,1.35,.20,1.35);
   const orient=new T.Quaternion().setFromEuler(new T.Euler(-.85,side*.26,side*.38));
   const plate=new T.LatheGeometry([[.00,0],[.58,.052],[1.55,.29],[2.30,.72],[2.39,.76],[2.40,.69]].map(([r,y])=>new T.Vector2(r,y)),compact?16:28);
   emit('rim',plate,dishX,dy,dishZ,1,1,1,orient);plate.dispose();
@@ -89,7 +95,52 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   line('white',[X+side*7.77,Y+7.51,Z+1.50],[X+side*6.89,Y+10.40,Z+1.50],.105,.11);
   line('red',[X+side*5.15,Y+6.43,Z+2.01],[X+side*4.87,Y+9.83,Z+2.01],.084,.11);
  }
- const hole=[[-4.76,-.22],[4.76,-.22],[4.76,4.42],[3.26,5.72],[-3.26,5.72],[-4.76,4.42]];
+ // The reference shows tiered armor, continuous service glazing and high framing.
+ for(const side of [-1,1]){
+  for(let i=0;i<4;i++){
+   const off=10.4+i*3.23,x=X+side*off;
+   box('rim',x,Y+3.46,Z+.075,3.05,5.58,.15);
+   box('armor',x,Y+3.51,Z+.174,2.76,5.05,.14);
+   box('dark',x,Y+2.01,Z+.269,1.94,.76,.072);
+   for(let j=0;j<5;j++)box('silver',x-.67+j*.335,Y+2.03,Z+.315,.068,.51,.034);
+   box('silver',x,Y+.61,Z+.28,2.75,.16,.28);
+   for(const q of [-1,1])for(const h of [1.01,3.08,5.72])
+    emit('silver',drum,x+q*1.24,Y+h,Z+.312,.057,.048,.057,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2));
+   box('dark',x,Y+7.82,Z+.66,3.14,1.04,.38);
+   for(let j=0;j<3;j++){
+    const dx=(j-1)*.92;
+    box('rim',x+dx,Y+7.84,Z+.866,.83,.80,.060);
+    box('red',x+dx-.25,Y+7.84,Z+.903,.065,.51,.025);
+    box(j%2?'amber':'red',x+dx+.02,Y+8.02,Z+.899,.41,.057,.030);
+   }
+   for(const dy of [7.28,8.35])box('silver',x,Y+dy,Z+.873,3.16,.093,.15);
+   line('silver',[x,Y+8.63,Z+1.00],[x-side*1.36,Y+12.05,Z-1.52],.31,.27);
+   box('rim',x-side*.13,Y+8.74,Z+.905,2.88,.18,.21);
+   for(let j=0;j<4;j++)box('amber',x-.92+j*.61,Y+8.68,Z+1.015,.25,.034,.030);
+  }
+  // Protected ventilation ducts with flanges and elbows.
+  const dx=side*20.55,pz=Z+.65;
+  for(let i=0;i<2;i++){
+   const x=X+dx+side*i*.82;
+   line('silver',[x,Y+.31,pz+.31],[x,Y+4.71,pz+.31],.27,.27,drum);
+   line('silver',[x,Y+4.71,pz+.31],[x-side*.49,Y+5.23,pz-.26],.27,.27,drum);
+   for(const h of [1.16,2.53,4.20])emit('rim',drum,x,Y+h,pz+.31,.35,.16,.35);
+  }
+  // Cloth banners with seamed edges, an emblem rather than another sign.
+  const bx=X+side*8.15,by=Y+10.55,bz=Z+1.85;
+  const b=new T.PlaneGeometry(1.62,5.95,8,13),P=b.attributes.position;
+  for(let i=0;i<P.count;i++){
+   const u=P.getX(i),v=P.getY(i),amplitude=Math.max(0,1-v/3.05);
+   P.setY(i,v+.065*(1-Math.abs(u)/.81)*amplitude);
+   P.setZ(i,Math.sin(u*6.2+v*.78)*.075*amplitude+.028*Math.cos(v*3.2));
+  }
+  b.computeVertexNormals();emit('burgundy',b,bx,by,bz);b.dispose();
+  line('rim',[bx-.96,by+3.0,bz],[bx+.96,by+3.0,bz],.075,.075,drum);
+  for(const q of [-1,1])line('rim',[bx+q*.846,by-2.91,bz-.04],[bx+q*.846,by+2.97,bz-.02],.034,.041);
+  for(const q of [-1,0,1])line('white',[bx+q*.13,by+.80+Math.abs(q)*.11,bz+.19],[bx+q*.13,by+1.60-Math.abs(q)*.12,bz+.19],.047,.042);
+  light(X+side*10.75,Y+9.34,Z+7.35,0xe6dbdb,38,12.2);
+ }
+ const hole=[[ -4.76,-.22],[4.76,-.22],[4.76,4.42],[3.26,5.72],[-3.26,5.72],[-4.76,4.42]];
  // The arch is a through-opening; paired extruded legs and a chamfered head do not cap its mouth.
  for(const s of [-1,1]){
   extrusion('silver',[[s*4.76,-.025],[s*6.12,-.025],[s*6.12,4.91],[s*4.85,5.72],[s*4.76,4.33]],1.19,Z-.10);
@@ -99,9 +150,11 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const a=hole[i],b=hole[i+1];if(a[1]<.1&&b[1]<.1)continue;
   line('red',[X+a[0],Y+Math.max(.15,a[1]),Z+1.30],[X+b[0],Y+Math.max(.15,b[1]),Z+1.30],.095,.06);
  }
- box('armor',X,Y+16.10,Z+.05,10.6,2.62,2.9);
- const display=sign('LABORATOIRE C‑01',X,Y+16.0,Z+1.61,7.8,1.28,'#ff7786',{sub:'ORDRE',faction:'ordre',family:'occupation',mounted:true});
+ box('armor',X,Y+16.64,Z+.05,10.6,3.60,2.9);
+ const display=sign('LABORATOIRE C‑01',X,Y+16.13,Z+1.61,8.85,1.63,'#ff7786',{sub:'ORDRE',faction:'ordre',family:'occupation',mounted:true});
  display.name='Identification unique du site C-01';
+ for(const a of [-1,0,1])line('white',[X+a*.27,Y+17.36+Math.abs(a)*.13,Z+1.63],[X+a*.27,Y+18.28-Math.abs(a)*.14,Z+1.63],.100,.055);
+ box('red',X,Y+15.10,Z+1.655,2.56,.075,.10);
  // The upper observation bay shows equipment only: do not disclose the two bodies before the N15 revelation.
  const backZ=Z-2.8;
  box('dark',X,Y+11.49,backZ,11.12,8.60,.51);
@@ -116,6 +169,14 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
  box('red',X,Y+12.27,backZ+.46,.17,6.92,.17);
  for(let j=0;j<6;j++){const dx=(j-2.5)*1.76;box('silver',X+dx,Y+11.29,Z+1.52,.092,7.94,.118);}
  for(const yy of [7.31,9.43,12.71,15.29])box('rim',X,Y+yy,Z+1.52,10.84,.12,.19);
+ for(const side of [-1,1]){
+  const tx=X+side*2.7;
+  emit('rim',drum,tx,Y+8.43,backZ+.86,1.18,.38,1.18);
+  emit('rim',drum,tx,Y+14.46,backZ+.86,1.12,.41,1.12);
+  for(const q of [-1,1])line('blue',[tx+q*.51,Y+8.89,backZ+1.91],[tx+q*.51,Y+11.82,backZ+1.91],.061,.052);
+  }
+ for(const ww of [9.58,10.38])box('red',X,Y+7.44+(.80-10.38+ww)*.1,Z+1.655,ww,.056,.055);
+
  const g=new T.PlaneGeometry(10.73,7.94),w=new T.Mesh(g,M.glass);w.position.set(X,Y+11.34,Z+1.43);group.add(w);transparent.push(g);
  light(X,Y+12.4,Z+.39,0xf83455,24,10);
  // A central red-lit mast and the segmented high ring are visible against the massif.
@@ -133,6 +194,20 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
  for(const s of [-1,1])for(const [dx,h,z] of [[6.5,26.3,103],[11.3,20,104.7],[16.4,17.8,102.1]]){
   extrusion('rim',[[s*dx-.67,11.7],[s*dx+.64,11.7],[s*dx+.28,h],[s*dx-.19,h]],1.31,z);
   line('red',[X+s*dx,Y+h-5.3,z+1.45],[X+s*dx,Y+h-.27,z+1.45],.067,.075);
+ }
+ for(const fence of C01_FENCES){
+  const a=fence.z-fence.hz,b=fence.z+fence.hz,px=fence.x;
+  for(let i=0;i<=6;i++){
+   const pz=a+i*2;
+   line('rim',[px,Y+.05,pz],[px,Y+2.41,pz],.087,.089,drum);
+   box('silver',px,Y+2.30,pz,.19,.075,.14);
+  }
+  for(const h of [0.19,2.34])line('silver',[px,Y+h,a],[px,Y+h,b],.043,.044,drum);
+  const step=compact?.59:.31;
+  for(let i=0;i<(b-a)/step;i++){
+   const z=a+i*step;
+   for(const side of [-1,1])line('rim',[px,Y+.24,z],[px,Y+2.31,Math.min(b,z+.99)*(side===1?1:0)+Math.max(a,z-.99)*(side===-1?1:0)],.010,.010);
+  }
  }
  for(const p of C01_BARRIERS){
   box('armor',p.x,Y+p.height/2,p.z,p.hx*2,p.height,p.hz*2);
@@ -156,6 +231,6 @@ export function createC01Facade(T,{root,light,grade_metal,groundAt,sign,compact=
   const o=new T.Mesh(g,M[key]);o.name='C-01 / '+key;o.userData.noWorldShadow=true;group.add(o);fixed.push(g);triangles+=g.attributes.position.count/3;
  }
  unit.dispose();drum.dispose();
- return {root:group,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2}),
- dispose(){group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
+ return {root:group,stats:()=>({batches:fixed.length,triangles,window:true,passage:C01.halfPassage*2,dishes:2,facadeDetails:true,weather:true}),update:weather.update,
+ dispose(){weather.dispose();group.removeFromParent();[...fixed,...transparent].forEach(g=>g.dispose());Object.values(M).forEach(m=>m.dispose());}};
 }
