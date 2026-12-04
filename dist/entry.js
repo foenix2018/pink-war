@@ -1,3 +1,4 @@
+import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange} from './hideout-state.js';
 import {readM02Checkpoint} from './m02-checkpoint-index.js';
@@ -85,6 +86,7 @@ $('sound-setting').onchange=e=>{settings.sound=e.target.checked;save();};
 $('music-setting').onchange=e=>{settings.music=setMusicEnabled(e.target.checked);save();refresh();};
 $('sensitivity').oninput=e=>{settings.sensitivity=Number(e.target.value);save();};
 $('quality').onchange=e=>{settings.quality=e.target.value;save();};
+$('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
 const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:next=>{view=next;savePreferredView(view);}});
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play',afterPrologue=false){
@@ -139,7 +141,7 @@ async function begin(intent='play',afterPrologue=false){
   if(settings.sound||settings.music!==false)try{const Audio=window.AudioContext||window.webkitAudioContext;
     window.__PINKWAR_BOOT_AUDIO ||=new Audio();window.__PINKWAR_BOOT_AUDIO.resume().catch(()=>{});}catch{}
   try{
-    modulePromise ||=import('./game.js?v=3.96.0-vesper-sur-demande');await modulePromise;
+    modulePromise ||=import('./game.js?v=ombres-douces-v1');await modulePromise;
     for(const d of document.querySelectorAll('dialog'))d.removeEventListener('cancel',earlyCancel);
     if(!window.__PINKWAR||window.__PINKWAR.snapshot().phase==='error')throw new Error('Initialisation interrompue.');
     loading=false;

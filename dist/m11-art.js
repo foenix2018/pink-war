@@ -1,3 +1,4 @@
+import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildM11PosteC,POSTE_C} from './m11-poste-c.js?v=poste-c-1';
 import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
@@ -28,6 +29,9 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  scene.fog=new T.FogExp2(0x6a587b,.0043);applyExteriorAtmosphere(T,scene,11);
  const sun=new T.DirectionalLight(0xffcca9,2.18);
  sun.position.set(-94,68,-129);
+ const facadeCasters=L.buildCollisions().filter(o=>['building','tower','cover','relay'].includes(o.kind));
+ const sunlight=createProjectedShadows(T,root,L.FLOORS.map(f=>({...f,y:f.height})),facadeCasters,
+  {direction:sun.position.clone(),size:160,opacity:.21,maxReach:13,feather:.68});
  const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
  const gorgeBounce=new T.DirectionalLight(0xb5c9e6,.76);gorgeBounce.position.set(45,28,98);scene.add(gorgeBounce);
  let disposed=false,skyMap=null,skyDome=null,photoSky=false;
@@ -256,7 +260,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,posteC,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,posteC,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
@@ -265,7 +269,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    skyMap?.dispose();
    partner.dispose();
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
-   kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
+   sunlight.dispose();kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    spillMist.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },

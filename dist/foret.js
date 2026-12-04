@@ -1,3 +1,4 @@
+import {watchShadows,shadowsEnabled} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
@@ -1213,12 +1214,14 @@ export async function boot() {
   const backend = rendererLabel(renderer);
   renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFSoftShadowMap;
   const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
   const cull = new T.PerspectiveCamera(100, innerWidth / innerHeight * 1.25, .1, 650), lastView = { yaw: 0, pitch: 0, x: 0, z: 0 };
   const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG });
   const { skyDome, horizon, hemi, sun, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks, Q } = W;
+  sun.shadow.intensity=.42;const unwatchShadows=watchShadows(on=>{sun.castShadow=renderer.shadowMap.enabled=shadows&&on;});
+  window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
   // Player.
   const planarVelocity={x:0,z:0},motion=createFPSMotion();let actualVelocity={x:0,z:0};
   const ctl = controls(canvas), player = { x: -84, z: 95, y: 0 }; ctl.look.yaw = 0;

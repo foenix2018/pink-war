@@ -1,3 +1,4 @@
+import {shadowsEnabled,watchShadows} from './shadow-options.js';
 // Soft grounding independent of shadow-map support; one draw call per pool.
 export function contactShadowPose(entity,surfaceHeight,time=0){
   const elevation=entity.elevation||0;
@@ -18,10 +19,10 @@ export function createContactShadows(T,parent,capacity=64){
   const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const geometry=new T.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
   const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.name='Ombres de contact douces';
-  mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;parent.add(mesh);
+  mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;parent.add(mesh);const unwatch=watchShadows(on=>{mesh.visible=on;if(!on)mesh.count=0;});
   const dummy=new T.Object3D();
-  return {mesh,texture,update(items){let n=0;for(const p of items){if(n>=capacity)break;if(p.visible===false)continue;
+  return {mesh,texture,update(items){if(!shadowsEnabled())return;let n=0;for(const p of items){if(n>=capacity)break;if(p.visible===false)continue;
     dummy.position.set(p.x,p.y??.022,p.z);dummy.scale.set(p.w??1.3,1,p.d??1);dummy.rotation.y=p.yaw||0;
     dummy.updateMatrix();mesh.setMatrixAt(n++,dummy.matrix);
-  }mesh.count=n;mesh.instanceMatrix.needsUpdate=true;},clear(){mesh.count=0;},dispose(){parent.remove(mesh);geometry.dispose();material.dispose();texture.dispose();}};
+  }mesh.count=n;mesh.instanceMatrix.needsUpdate=true;},clear(){mesh.count=0;},dispose(){unwatch();parent.remove(mesh);geometry.dispose();material.dispose();texture.dispose();}};
 }

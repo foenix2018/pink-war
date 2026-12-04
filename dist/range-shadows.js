@@ -1,3 +1,5 @@
+import {shadowsEnabled,watchShadows} from './shadow-options.js';
+import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyWorldShadows,createGroundOcclusion} from './world-shadows.js';
 import {targetPosition} from './shooting-range.js';
 
@@ -11,19 +13,21 @@ export function rangeShadowBudget({low=false}={}){
 
 // Indoor fixtures, not an outdoor sun shining through the roof. Static maps
 // are cached; only fixtures near a moving target/player need another pass.
-export function createRangeShadows(T,{root,lights,obstacles,low=false}){
+export function createRangeShadows(T,{root,lights,obstacles,low=false,casters=[]}){
   const budget=rangeShadowBudget({low}),occlusion=createGroundOcclusion(T,root,obstacles,{compact:low});
+  const projections=createProjectedShadows(T,root,[{id:'travées éclairées',x1:-13.49,x2:13.49,z1:-64.5,z2:38.5,y:0}],casters,
+   {lights:lights.map(l=>l.position),opacity:.16,maxReach:3.8,feather:.32,size:256,active:false});
   let active=false,dynamicAllowed=true,mapsActive=false,renderer=null,disposed=false,signature='',lastTime=-Infinity,passes=0;
   const history=new Map();
   for(const lamp of lights){
     lamp.castShadow=false;lamp.shadow.mapSize.set(budget.size,budget.size);
     lamp.shadow.camera.near=.15;lamp.shadow.camera.far=34;lamp.shadow.camera.updateProjectionMatrix();
-    lamp.shadow.bias=-.00012;lamp.shadow.normalBias=.012;lamp.shadow.radius=2;
+    lamp.shadow.bias=-.00012;lamp.shadow.normalBias=.012;lamp.shadow.radius=2;lamp.shadow.intensity=.38;
     lamp.shadow.autoUpdate=false;history.set(lamp,{last:-Infinity,moving:false,initialized:false});
   }
   applyWorldShadows(root);
   function syncMaps(){
-    const want=active&&dynamicAllowed&&!renderer?.frameBudget?.stats?.()?.shadowsSuppressed;
+    const want=active&&shadowsEnabled()&&dynamicAllowed&&!renderer?.frameBudget?.stats?.()?.shadowsSuppressed;
     if(want!==mapsActive){
       mapsActive=want;
       for(const [lamp,state] of history){
@@ -32,6 +36,7 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false}){
         else lamp.shadow.needsUpdate=false;
       }
     }
+    projections.setActive(active&&!mapsActive);
     // Own the global shadow switch only while the stand is selected.
     if(active&&renderer)renderer.shadowMap.enabled=mapsActive;
   }
@@ -57,8 +62,9 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false}){
     }
     lastTime=time;
   }
+  const stopPreference=watchShadows(()=>syncMaps());
   return {setActive,update,occlusion,lights,budget,
-    stats:()=>({...budget,active,mapsActive,passes,occlusion:occlusion.stats()}),
-    dispose(){if(disposed)return;disposed=true;active=false;occlusion.dispose();for(const lamp of lights){lamp.castShadow=false;lamp.shadow.dispose();}history.clear();}
+    stats:()=>({...budget,active,mapsActive,passes,projections:projections.stats(),occlusion:occlusion.stats()}),
+    dispose(){if(disposed)return;disposed=true;active=false;stopPreference();projections.dispose();occlusion.dispose();for(const lamp of lights){lamp.castShadow=false;lamp.shadow.dispose();}history.clear();}
   };
 }

@@ -1,3 +1,4 @@
+import {watchShadows} from './shadow-options.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {createWorldShadows} from './world-shadows.js';
 // W01 / Les Secours de Vesper. Original environment art, separate from the
@@ -331,6 +332,6 @@ export function createVesperArt(T,scene,{collide=[],ranges=[],performance=false}
   const softCtx=soft.getContext('2d');softCtx.filter='blur(2px)';softCtx.drawImage(canvas,0,0);
   const texture=new T.CanvasTexture(soft);textures.push(texture);
   const contactMaterial=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
-  const contacts=new T.Mesh(new T.PlaneGeometry(bounds.w,bounds.d),contactMaterial);contacts.rotation.x=-Math.PI/2;contacts.position.set(0,.042,-18.5);contacts.renderOrder=1;contacts.name='W01 / contact occlusion';root.add(contacts);stats.draws++;
-  return {root,stats,pbrTargets,dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of Object.values(M))m.dispose();stencilMaterial.dispose();contactMaterial.dispose();for(const t of textures)t.dispose();}};
+  const contacts=new T.Mesh(new T.PlaneGeometry(bounds.w,bounds.d),contactMaterial);contacts.rotation.x=-Math.PI/2;contacts.position.set(0,.042,-18.5);contacts.renderOrder=1;contacts.name='W01 / contact occlusion';root.add(contacts);stats.draws++;const unwatch=watchShadows(on=>{contacts.visible=on;});
+  return {root,stats,pbrTargets,dispose(){unwatch();root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of Object.values(M))m.dispose();stencilMaterial.dispose();contactMaterial.dispose();for(const t of textures)t.dispose();}};
 }

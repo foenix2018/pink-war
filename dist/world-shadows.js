@@ -1,3 +1,4 @@
+import {shadowsEnabled,watchShadows} from './shadow-options.js';
 // One restrained sun shadow per world, plus the existing M01 flashlight.
 // Budgets depend on the device, independently from the material-detail setting.
 export function shadowBudget(profile={}){
@@ -15,22 +16,23 @@ export function applyWorldShadows(root){
  });
 }
 export function createWorldShadows(T,{scene,renderer,light,profile={},direction={x:-58,y:94,z:34},extraLights=[]}){
- const budget=shadowBudget(profile);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
- light.castShadow=true;light.shadow.mapSize.set(budget.size,budget.size);
+ const budget=shadowBudget(profile);renderer.shadowMap.enabled=shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+ light.castShadow=shadowsEnabled();light.shadow.intensity=.42;light.shadow.mapSize.set(budget.size,budget.size);
  Object.assign(light.shadow.camera,{left:-budget.span/2,right:budget.span/2,top:budget.span/2,bottom:-budget.span/2,near:.5,far:260});light.shadow.camera.updateProjectionMatrix();
  light.shadow.bias=-.00015;light.shadow.normalBias=.021;light.shadow.radius=1.65;light.shadow.autoUpdate=false;
  if(!light.target.parent)scene.add(light.target);
- for(const source of extraLights){source.castShadow=true;source.shadow.mapSize.set(budget.torchSize,budget.torchSize);source.shadow.camera.near=.12;source.shadow.camera.far=28;source.shadow.bias=-.00012;source.shadow.normalBias=.015;source.shadow.autoUpdate=false;}
+ for(const source of extraLights){source.castShadow=shadowsEnabled();source.shadow.intensity=.34;source.shadow.mapSize.set(budget.torchSize,budget.torchSize);source.shadow.camera.near=.12;source.shadow.camera.far=28;source.shadow.bias=-.00012;source.shadow.normalBias=.015;source.shadow.autoUpdate=false;}
  // A single instanced soft footprint supplements contact under moving bodies.
  const size=64,data=new Uint8Array(size*size*4);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const d=Math.hypot((x+.5-size/2)/(size/2),(y+.5-size/2)/(size/2)),i=(y*size+x)*4;data[i+3]=Math.round(Math.max(0,1-d)**2*220);}
  const texture=new T.DataTexture(data,size,size);texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
  const geometry=new T.PlaneGeometry(1,1),material=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.27,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
- const contacts=new T.InstancedMesh(geometry,material,64);contacts.name='Ombres de contact mobiles';contacts.frustumCulled=false;contacts.count=0;contacts.renderOrder=1;scene.add(contacts);
+ const contacts=new T.InstancedMesh(geometry,material,64);contacts.name='Ombres de contact mobiles';contacts.frustumCulled=false;contacts.count=0;contacts.visible=shadowsEnabled();contacts.renderOrder=1;scene.add(contacts);
  const matrix=new T.Matrix4(),rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2),position=new T.Vector3(),scale=new T.Vector3();
- let lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0;
+ let lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0,managesRenderer=true;
+ const stopPreference=watchShadows(on=>{if(!on){if(managesRenderer)renderer.shadowMap.enabled=false;light.castShadow=false;for(const lamp of extraLights)lamp.castShadow=false;contacts.visible=false;contacts.count=0;lastEnabled=false;}});
  function update(time,focus,{enabled=true,maps=true,manageRenderer=true,entities=[],heightAt=()=>0,force=false}={}){
-  if(!focus)return;enabled=!!enabled;
+  if(!focus)return;managesRenderer=manageRenderer;enabled=!!enabled&&shadowsEnabled();
   const shadowMaps=enabled&&maps&&!renderer.frameBudget?.stats().shadowsSuppressed;
   if(shadowMaps&&(force||time<lastFlags||time-lastFlags>.75)){applyWorldShadows(scene);lastFlags=time;}
   if(manageRenderer)renderer.shadowMap.enabled=shadowMaps;
@@ -52,7 +54,7 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
   }
   contacts.count=count;contacts.instanceMatrix.needsUpdate=true;
  }
- return {update,light,contacts,budget,stats:()=>({...budget,enabled:!!lastEnabled,updates,contacts:contacts.count}),dispose(){contacts.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
+ return {update,light,contacts,budget,stats:()=>({...budget,enabled:!!lastEnabled,updates,contacts:contacts.count}),dispose(){stopPreference();contacts.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
 }
 
 // Baked contact darkening from ground-level collision geometry. No extra light,
@@ -69,13 +71,13 @@ export function createGroundOcclusion(T,parent,boxes,{compact=false,floor=0}={})
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
    const wx=bounds.minX+(x+.5)/size*w,wz=bounds.minZ+(z+.5)/size*d;
    const outside=Math.hypot(Math.max(0,Math.abs(wx-b.x)-b.hx),Math.max(0,Math.abs(wz-b.z)-b.hz));
-   const a=.25*Math.exp(-outside*outside/.075),index=(size-1-z)*size+x;
-   alpha[index]=Math.min(.42,1-(1-alpha[index])*(1-a));
+   const a=.22*Math.exp(-outside*outside/.075),index=(size-1-z)*size+x;
+   alpha[index]=Math.min(.32,1-(1-alpha[index])*(1-a));
   }
  }
  for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(alpha[i]*255);
  const texture=new T.DataTexture(data,size,size);texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
  const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
- const geometry=new T.PlaneGeometry(w,d),mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.position.set((bounds.minX+bounds.maxX)/2,floor+.018,(bounds.minZ+bounds.maxZ)/2);mesh.renderOrder=1;root.add(mesh);
- return {root,stats:()=>({boxes:solids.length,draws:1,resolution:size}),dispose(){root.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
+ const geometry=new T.PlaneGeometry(w,d),mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.position.set((bounds.minX+bounds.maxX)/2,floor+.018,(bounds.minZ+bounds.maxZ)/2);mesh.renderOrder=1;root.add(mesh);const unwatch=watchShadows(on=>{mesh.visible=on;});
+ return {root,stats:()=>({boxes:solids.length,draws:1,resolution:size}),dispose(){unwatch();root.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
 }

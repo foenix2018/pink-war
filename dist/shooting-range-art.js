@@ -144,7 +144,7 @@ export function createShootingRangeArt(T,scene,options={}){
     const lamp=new T.SpotLight(0x9bdcff,55,34,1.18,.55,2);lamp.name='Éclairage des travées';lamp.position.set(0,4.52,z);lamp.target.position.set(0,0,z);root.add(lamp,lamp.target);shadowLights.push(lamp);
   }
   const neons=createNeonFixtures(T,root,{low:!!options.low,metal:mats.metal,back:mats.trim});
-  const obstacles=[];
+  const obstacles=[],shadowCasters=[];
   const box=(name,x,y,z,w,h,d,mat=mats.metal)=>{
     const luminous=[mats.cyan,mats.yellow,mats.rose,mats.light,mats.warning].includes(mat);
     if(luminous&&!/rétro-réfléchissantes/.test(name)){
@@ -166,6 +166,7 @@ export function createShootingRangeArt(T,scene,options={}){
   const solid=(name,x,y,z,w,h,d,material=mats.metal)=>{
     const mesh=box(name,x,y,z,w,h,d,material);
     collision(x,z,w,d,y-h/2,h);
+    if(/^(Séparateur entre|Tablette de préparation)/.test(name))shadowCasters.push({x,z,hx:w/2,hz:d/2,y:0,height:y+h/2});
     return mesh;
   };
   const cylinderGeo=new T.CylinderGeometry(1,1,1,12);
@@ -438,7 +439,7 @@ export function createShootingRangeArt(T,scene,options={}){
     include:o=>staticNames.has(o.name),onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
   });
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}
-  const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,low:!!options.low});
+  const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,casters:shadowCasters,low:!!options.low});
   // Floor stays a walkable surface, never an X/Z blocking collider.
   const targetGroups=new Map();
   const circle=new T.CircleGeometry(1,20);
