@@ -1,3 +1,4 @@
+import {buildM05StationEnvelope} from './m05-station-envelope.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createFloodSetpiece} from './m05-flood-setpiece.js';
 import {createLigne9Depth} from './m05-flooded-depth.js';
@@ -249,7 +250,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     fixture('neon', 0, 9.6, -86.6, { zone: 'street', color: 0x9fd8ff, intensity: 10, range: 10, room: 'rue' });
     // Stairwell and ticket hall.
     tubeLine('escalier', 'z', 0, -82, -73, 3, 8.9, { axis: 'z', flicker: .15, intensity: 40, range: 20 });
-    for (const x of [-10, 0, 10]) tubeLine('hall', 'z', x, -69, -51, 4.5, 5.92, { axis: 'z', flicker: x === 10 ? .5 : .06, intensity: 28, range: 20 });
+    for (const x of [-10, 0, 10]) tubeLine('hall', 'z', x, -69, -51, 4.5, ligne9VaultY(ROOM.hall,x)-.22, { axis: 'z', flicker: x === 10 ? .5 : .06, intensity: 28, range: 20 });
     fixture('tube', 21, 3.52, -61, { room: 'local', axis: 'x' });
     tubeLine('couloir1', 'z', 0, -45, -21, 4, 3.33, { axis: 'z', flicker: .08 });
     fixture('tube', 8, 3.12, -36, { room: 'secours', axis: 'x', color: 0xf2fff6 }); fixture('tube', 8, 3.12, -32, { room: 'secours', axis: 'x', color: 0xf2fff6 });
@@ -396,6 +397,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const ballastMap=loader.load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
   ballastMap.wrapS=ballastMap.wrapT=T.RepeatWrapping;ballastMap.colorSpace=T.SRGBColorSpace;
   M.floorBallast=flat(0x70665b,.99,0,{map:ballastMap,name:'ballast compact des rails'});M.floorBallast.userData.tile=2.4;
+  M.metroGlazing=flat(0x779a99,.14,.35,{transparent:true,opacity:.235,depthWrite:false,forceSinglePass:true});
   M.floorJoint=flat(0x283034,.96,.20);
 
   const FLOOR = { street: M.asphalt, stairwell: M.floorTile, hall: M.floorTile, technical: M.plate, corridor: M.floorTile, aid: M.floorTile, market: M.floorTile, shelter: M.concrete,
@@ -419,6 +421,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         if(r.ceiling>=6)for(let z=r.z1+3;z<r.z2-2;z+=low?7:4.5)piece(M.steel,(r.x1+r.x2)/2,y-.06,z,w-.48,.14,.12);
       }
     }
+    stats.stationEntrance=buildM05StationEnvelope(T,ROOMS.find(r=>r.id==='escalier'),{M,quad,piece,add,low});
     stats.pumpGalleries=buildLigne9PumpGalleries(M,quad,piece);
     stats.upperSpaces=renderLigne9UpperSpaces(M,piece,{low});
     // Platform edge: tactile strip and the white edge line along the flooded tracks.

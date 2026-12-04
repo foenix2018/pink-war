@@ -55,7 +55,26 @@ sur la seule base des tests géométriques.
 - Vérification du passage au sas avec GHJU et LYLU, des pentes physiques
   et des profils existants de la zone. Captures du toit et de l’intrados.
 
+## N05 · La Ligne noyée
+
+- À Halles-Basses, auvent cintré en acier et en verre, accroché aux
+  flancs réels de la descente. Le palier et son panneau restent libres.
+- Salle des billets : voûte surbaissée carrelée, nervures rejointoyées
+  et luminaires descendus sous la nouvelle courbe. L'escalier et
+  la logique de submersion restent inchangés.
+- 12 contrôles ciblés réussis. Comparatifs en jeu à quatre cadrages.
+
+## N06 · Le Cœur d’acier
+
+- La halle de coulée a un fronton en pointe au-dessus du portail.
+  La chaîne lourde a un profil étagé plus bas à deux décrochements.
+- Les surfaces pliées, contreventements et écrans d’aération sont
+  intégrés à la façade. Aucun élément sous le gabarit du portail.
+  Les fentes du toit et les accès de la fonderie restent inchangés.
+- Comparatifs en jeu depuis la voie, le portail et une vue haute.
+
 ## Suite
 
-N05 : entrée de la station et voûte de la salle des billets.
-Poursuivre les niveaux suivants et revenir aux secteurs restés sans refonte.
+N07 : toitures différenciées du Centre de la Cascade, de l’annexe des
+serveurs et de la réserve. Poursuivre la campagne puis revenir aux
+secteurs restés sans refonte.

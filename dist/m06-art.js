@@ -1,3 +1,4 @@
+import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
 import {createM06N08Archive} from './m06-n08-archive.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
@@ -93,11 +94,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Merged geometry with world UVs ----------
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
-  function quad(m, o, U, V) {
+  function quad(m, o, U, V, triangle=false, reverse=false) {
+    if(reverse)[U,V]=[V,U];
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
-    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (const [a, b] of (triangle?[[0,0],[1,0],[0,1]]:[[0, 0], [1, 0], [1, 1], [0, 1]])) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
+    if(triangle)g.i.push(base,base+1,base+2);else g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -144,6 +146,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }
       if(a.roof&&a.id!=='cabine')for(let x=a.x1+6;x<a.x2;x+=12)piece(M.rust,x,a.roof-1.2,(a.z1+a.z2)/2,.3,.3,a.z2-a.z1);
     }
+    stats.foundryEnvelope=renderM06FoundryEnvelope({AREAS,M,quad,box,brace,low});
     stats.roofTrim=renderM06RoofTrim({AREAS,M,low,piece,floorRect});
     // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
     for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}

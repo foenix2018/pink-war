@@ -10,10 +10,10 @@ const batches=(r,low)=>{
   const stats=buildLigne9Vault(r,{M,quad:(m,o,u,v)=>faces.push({m,o,u,v}),piece:(...p)=>pieces.push(p),low});
   return {faces,pieces,stats};
 };
-test('four underground spaces have different continuous profiles; dry rooms stay flat',()=>{
-  assert.equal(Object.keys(LIGNE9_VAULTS).length,4);
-  assert.equal(new Set(Object.values(LIGNE9_VAULTS).map(v=>v.exponent)).size,4);
-  assert.equal(ligne9VaultY(room.hall,0),room.hall.ceiling);
+test('five underground rooms have distinct profiles; service rooms stay flat',()=>{
+  assert.equal(Object.keys(LIGNE9_VAULTS).length,5);
+  assert.equal(new Set(Object.values(LIGNE9_VAULTS).map(v=>v.exponent)).size,5);
+  assert.equal(ligne9VaultY(room.local,0),room.local.ceiling);
   for(const [id,p] of Object.entries(LIGNE9_VAULTS)){
     const r=room[id],s=p.axis==='x'?r.z1:r.x1,e=p.axis==='x'?r.z2:r.x2;
     assert.equal(ligne9VaultY(r,(e+s)/2),p.crown);
