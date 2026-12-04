@@ -1,3 +1,4 @@
+import {createMarketFitting} from './m02-market-fittings.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {M02_DORMITORIES,drawCivilBuilding} from './rigid-civil-buildings.js';
 import {createM02DepthPass} from './m02-depth-pass.js';
@@ -427,10 +428,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // Reuse physically distinct functional props across the whole game.
+    if(o.kind==='kitchen'||o.kind==='school'){
+      const model=createMarketFitting(T,o.kind,{w,d,h,low,M});model.position.set(o.x,0,o.z);add(model);
+      stats.marketFittings=(stats.marketFittings??0)+1;return;
+    }
     // The obstacle/layout object remains the authority for physics and objectives.
     const replacements={bed:'bed',desk:'desk','radio-rack':'rack',
       console:'console','security-desk':'security-desk',
-      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate-stack',school:'desk',barricade:'security-barricade'};
+      servers:'servers',terminal:'terminal',crates:'crate-stack',barricade:'security-barricade'};
     const type=replacements[o.kind];
     if(type){
       const model=createFunctionalProp(T,type,{w,d,h,low,M});
@@ -445,9 +450,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
           new T.MeshBasicMaterial({map:signTex(['MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],
           {bg:'#160307',fg:'#ff4d5e',w:512,h:300}),toneMapped:false}));
         info.position.set(x1-.02,h+.35,o.z);info.rotation.y=-Math.PI/2;add(info);
-      }else if(o.kind==='kitchen'){
-        for(const k of [-1,0,1])cylinder(M.dark,o.x+k*1.6,h+.15,o.z,.32,.25,{segments:low?9:16});
-        piece(M.amber,o.x-1.6,h-.02,z1-.01,.5,.06,.01);
       }
       return;
     }
@@ -462,9 +464,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         for(const x of [-1,1])piece(M.dark,o.x+x*(w/2+.17),2.56,o.z,.065,.13,d+.35);
         break;
       }
-      case 'kitchen': box(M.steel, x1, x2, 0, h, z1, z2); for (const k of [-1, 0, 1]) { cylinder(M.dark, o.x + k * 1.6, h + .22, o.z, .32, .44, { segments: 14 }); } piece(M.amber, o.x - 1.6, h - .02, z1 - .01, .5, .06, .01); break;
       case 'barricade': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = 0; k < 4; k++) piece(M.helixRed, x1 + .3 + k * (w - .6) / 3, h * .4, z2 + .01, .5, .12, .01); break;
-      case 'school': box(M.wood, x1, x2, 0, h, z1, z2); for (let k = 0; k < 3; k++) piece(k % 2 ? M.rose : M.cyan, o.x, h, z1 + .3 + k * .9, .2, .04, .05); break;
       case 'bed': box(M.steel, x1, x2, .3, h - .2, z1, z2); piece(M.sheet, o.x, h - .2, o.z, w - .1, .2, d - .1); for (const sx of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z, .05, .3, d); piece(M.steel, x1 + .1, 0, z1 - .2, .04, 1.8, .04); break;
       case 'cabinet': {
         piece(M.white,x2-.035,0,o.z,.07,h,d);
