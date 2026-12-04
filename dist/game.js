@@ -10,7 +10,7 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=20261107-native-world-fx-v3';
+import { createScene } from './scene.js?v=vesper-sur-demande-v1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
@@ -389,7 +389,17 @@ async function start() {
   launchBusy=true;
   selectView(readPreferredView(),false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  world.setCampaignActive(selectedMode==='campaign'||selectedMode==='breach',selectedMode==='breach'?'breach':'classic');
+  const newCampaign=selectedMode==='campaign'||selectedMode==='breach';
+  const variant=selectedMode==='breach'?'breach':'classic';
+  if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
+  try{
+    await world.prepareCampaign(newCampaign,variant);
+  }catch(error){
+    launchBusy=false;phase='error';
+    showLaunchError(error,'préparation du décor',world.backend);
+    return;
+  }
+  world.setCampaignActive(newCampaign,variant);
   world.setRangeActive(selectedMode==='training');
   const checkpoint=selectedMode==='breach'&&game?.state==='over'?game.checkpoint:null;
   game=armed(selectedMode==='breach'?new BreachLevel1(world.obstacles,Math.random,character.id):selectedMode==='campaign'?new CampaignLevel1(world.obstacles,Math.random,character.id):
@@ -397,7 +407,6 @@ async function start() {
   if(selectedMode==='campaign')game.campaignArrivalPolicy=true;
   if(checkpoint)game.resumeCheckpoint(checkpoint);
   portalAudio.reset();world.resetDynamic(); phase = 'loading'; yaw = 0; pitch = -.075;
-  if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
   weaponFeel.reset();reloadInserted=false;lastShotAt=-99;flashTimer = 0; recoil = 0; damageUntil = 0; announcementUntil = 0;pickupNotice=null;equipmentUntil=0;crouchCameraBlend=0;currentSprinting=false; resetInput(); audioReady();
   world.setWeapon(game.weaponIndex);world.setEquipment(1);
   lastWeaponSlot=0;holsterRemaining=0;
@@ -820,8 +829,7 @@ async function recoverGraphics(error,stage='rendu'){
     try{
       if(vr.mode==='xr')await vr.exit();
       const next=await world.recover({quality:'low'});world=next;wireRobotShutdownAudio();
-      world.setCampaignActive(selectedMode==='campaign'||selectedMode==='breach',selectedMode==='breach'?'breach':'classic');
-      world.setRangeActive(selectedMode==='training');
+      // Scene recovery restored the active mode, not the lobby's selected card.
       game.replaceObstacles(world.obstacles);
       window.dispatchEvent(new CustomEvent('rosee-renderer-recovered'));
       if(vr.mode==='stereo'){vr.removeHUD();vr.makeHUD();}

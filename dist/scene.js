@@ -27,10 +27,11 @@ import { createCombatFX } from './combat-fx.js';
 import { createShootingRangeArt } from './shooting-range-art.js?v=plafond-numeros-aegis-v1';
 import {targetPosition} from './shooting-range.js';
 import { createMoon } from './moon.js';
-import { createCampaignArt } from './campaign-art.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
 import { VESPER_SUN } from './vesper-art.js';
 import { graphicsProfile,renderPixelRatio,createCompatibleRenderer,warmRenderer } from './renderer-policy.js';
+
+const emptyCampaignArt=Object.freeze({obstacles:Object.freeze([]),setVisible(){},update(){},updateLift(){},stats:()=>({visible:false,assetSource:null})});
 
 const v = (x, y, z) => new T.Vector3(x, y, z);
 const material = (color, roughness = .6, metalness = .25) => new T.MeshStandardMaterial({ color, roughness, metalness });
@@ -396,6 +397,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
       const next = await createScene(nextCanvas, nextQuality, true,character.id);
+      await next.prepareCampaign(campaignActive,breachActive?'breach':'classic');
       next.setCampaignActive(campaignActive,breachActive?'breach':'classic');
       next.setRangeActive(rangeActive);
       next.camera.position.copy(camera.position); next.camera.rotation.copy(camera.rotation); next.camera.fov = camera.fov; next.camera.updateProjectionMatrix();
@@ -406,8 +408,15 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     })();
     try { return await recovery; } finally { recovery = null; }
   }
-  const baseCampaignArt=createCampaignArt(T,scene,obstacles,{quality:profile.artQuality,photographic:true,webgpu:!!renderer.backend?.isWebGPUBackend});
-  let campaignArt=baseCampaignArt,breachArt=null,breachActive=false;
+  let baseCampaignArt=null, classicPreparation=null;
+  let campaignArt=emptyCampaignArt,breachArt=null,breachActive=false;
+  async function prepareCampaign(enabled,variant='classic'){
+    if(!enabled||variant==='breach'||baseCampaignArt)return;
+    classicPreparation ||= import('./campaign-art.js').then(({createCampaignArt})=>{
+      baseCampaignArt=createCampaignArt(T,scene,obstacles,{quality:activeProfile.artQuality,photographic:true,webgpu:!!renderer.backend?.isWebGPUBackend});
+    });
+    try{await classicPreparation;}finally{classicPreparation=null;}
+  }
   const arenaObstacles=[...obstacles];
   const arenaOcclusion=createGroundOcclusion(T,arenaRoot,arenaObstacles,{compact:profile.artQuality==='low'});
   const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset});
@@ -416,10 +425,11 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
   function setCampaignActive(enabled,variant='classic'){
+    if(enabled&&variant==='classic'&&!baseCampaignArt)throw new Error('Vesper campaign not prepared');
     campaignArt.setVisible(false);
     breachActive=!!enabled&&variant==='breach';
     if(breachActive)breachArt ||=createBreachArt(T,scene);
-    campaignArt=breachActive?breachArt:baseCampaignArt;
+    campaignArt=enabled?(breachActive?breachArt:baseCampaignArt):emptyCampaignArt;
     campaignActive=!!enabled;
     const daylight=campaignActive&&!breachActive;
     if(campaignSky!==daylight){campaignSky=daylight;const c=skyTexture.image;paintSky(c.getContext('2d'),c.width,c.height);skyTexture.needsUpdate=true;}
@@ -459,7 +469,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     else {sky.visible=true;renderer.toneMappingExposure=campaignActive?.84:1.08;hemisphere.intensity=campaignActive?.62:.85;sun.intensity=campaignActive?1.36:1.25;rim.intensity=campaignActive?.18:1.08;}
     if(breachActive&&!rangeActive)styleBreach();
   }
-  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city.stats,boundary:city.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,prepareCampaign,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city.stats,boundary:city.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }
