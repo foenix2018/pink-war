@@ -224,3 +224,18 @@ En profil bas, 218 points remaniés ; le nombre de triangles et
 d’appels de rendu est identique dans les deux vues comparées.
 Le pli reste à l’intérieur de l’enveloppe radiale pour laisser
 les vitrages et la végétation de façade lisibles.
+
+## Couronne HELIX : façades des laboratoires et passerelle AEGIS
+
+Deux marquises à pans distincts et fixées au-dessus des anciens linteaux,
+sans masquer les portes, la signalétique ni les vitrages. Sous le pont,
+un profil replié à deux longerons remplace les anciennes croix ; les appuis
+restent sous les deux dalles. Les piles du quai, son éclairage et son
+raccord sans double surface restent inchangés. Avant : `1ede602f506a0cf31827bc206aa31bf8600684e9`.
+
+Quarante-neuf tests réussis, dont le passage continu de la terrasse au quai,
+les ouvertures et les cotes. Trois comparatifs dans le jeu sur profil bas
+(WebGL logiciel) : mêmes obstacles, +268 triangles affichés et +1 appel de
+rendu par cadrage. Le lot s’affiche en WebGPU logiciel isolé. Pas de mesure
+sur téléphone physique. Suite : toitures des bâtiments de secours du N11,
+sans modifier leurs accès ni la traversée du Poste C.
