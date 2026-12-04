@@ -84,3 +84,23 @@ des dortoirs et séparés de leurs coffrets techniques. Les portes restent
 dégagées, les matériaux réemployés ; 120 triangles de plus sur le même
 cadrage, sans coût en appels de rendu supplémentaires. Treize tests
 ciblés réussis. Reprendre ensuite les façades des îlots jouables du N02.
+
+### Les douze tours résidentielles
+
+Quatre familles de couronnements remplacent les équipements de toit
+répétés : plis, gradins, voûte et volume à pans coupés. Les emprises,
+dalles de service, vitrages et accès restent inchangés. Le maillage
+des douze couvertures totalise 256 triangles ; les nouveaux volumes
+remplacent une partie du matériel technique au lieu de s’y empiler.
+
+Avant : `088288a868532f2979d7b697605513e2a54b30ff`. Comparatif du jeu
+en profil bas, WebGL logiciel, à caméra identique : sur l’avenue,
+578 782 → 572 988 triangles, 1 245 → 1 206 appels de rendu.
+Les nombres d’obstacles, de surfaces et de baies restent identiques.
+Les quatre formes sont aussi rendues sur WebGPU logiciel isolé.
+Quinze tests ciblés passent. La suite élargie : 31/33, deux échecs
+préexistants sur les commandes clavier et manette, non modifiées.
+Pas de mesure de FPS sur iPhone ou MacBook.
+
+Suite de la revue architecturale : dispensaire et atelier du N03,
+au-delà des portiques déjà repris, en préservant la traversée du convoi.
