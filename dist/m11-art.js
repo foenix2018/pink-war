@@ -1,3 +1,4 @@
+import {buildM11PosteC,POSTE_C} from './m11-poste-c.js?v=poste-c-1';
 import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js?v=clearance-2';
@@ -147,12 +148,15 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   if(y<0||blockers.some(b=>Math.abs(b.x-x)<b.hx+.42&&Math.abs(b.z-z)<b.hz+.42))return;
   sector('Plantations '+Math.floor(i/3));reliefTree(kit,x,y,z,i,{low});
  });
- for(const [i,[x,z]] of [[-78,16],[-78,25],[-59,13]].entries()){
+ for(const [i,[x,z]] of [[-78,16],[-78,25]].entries()){
   sector('Évacuation civile · '+(i+1));
   const name=i?'POSTE '+(i===1?'B':'C'):'TRIAGE';
   evacuationTent(T,kit,x,8,z,name);
   addTriageEquipment(T,kit,x,8,z,name);
  }
+ sector('Évacuation civile · POSTE C');
+ const posteC=buildM11PosteC(kit,{low});
+ addTriageEquipment(T,kit,POSTE_C.x,POSTE_C.y,POSTE_C.z,'POSTE C');
  // Thick structural portals around three spillways. The moving water
  // covers one contoured surface, with no second transparent sheet.
  const bottom=M11_DAM_BOTTOM;
@@ -251,7 +255,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,posteC,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;

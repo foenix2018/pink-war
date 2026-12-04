@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n11-poste-c-20261204": false,
       "handoff/n11-signal-facades-20261204": false,
       "handoff/n11-crete-drainage-20261204": false,
       "handoff/planque-atelier-a-la-demande-20261204": false,
