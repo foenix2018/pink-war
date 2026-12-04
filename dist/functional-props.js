@@ -9,7 +9,7 @@ export const FUNCTIONAL_KINDS=Object.freeze([
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
  'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer','station-rescue-cases','greenhouse-irrigation-head'
 ]);
-export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,M={}}={}){
+export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,clearTop=false,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
  const root=new T.Group();root.name='PW / '+kind+' · géométrie fonctionnelle';
  root.userData.visualRevision=FUNCTIONAL_PROP_REV;
@@ -147,6 +147,7 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
    const tall=kind==='ticket-machine'||kind==='vending'||kind==='terminal';
    if(kind==='security-desk'||kind==='console'){
      table();
+     if(kind==='console'&&clearTop)return;
      box(shadow,[W*.68,.09,D*.60],[0,H*.91,-D*.12]);
      box(glass,[W*.50,.055,D*.48],[0,H*.94,-D*.12],[-.28,0,0]);
      for(const x of [-W*.3,W*.3])box(steel,[.08,.30,.08],[x,H*.72,-D*.28]);

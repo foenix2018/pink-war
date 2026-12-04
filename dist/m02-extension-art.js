@@ -1,3 +1,4 @@
+import {createEnclaveReceiver} from './m02-enclave-receiver.js';
 import {createMarketFitting} from './m02-market-fittings.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {M02_DORMITORIES,drawCivilBuilding} from './rigid-civil-buildings.js';
@@ -438,7 +439,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       servers:'servers',terminal:'terminal',crates:'crate-stack',barricade:'security-barricade'};
     const type=replacements[o.kind];
     if(type){
-      const model=createFunctionalProp(T,type,{w,d,h,low,M});
+      const model=createFunctionalProp(T,type,{w,d,h,low,M,clearTop:o.kind==='console'&&roomAt(o.x,o.z)==='radio'});
       model.position.set(o.x,0,o.z);add(model);
       if(o.kind==='console')for(const k of [-1,1])
         details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
@@ -595,7 +596,12 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       else if (it.id === 'doc-dessins') { const b = new T.Mesh(new T.PlaneGeometry(.9, .68), new T.MeshStandardMaterial({ map: drawingTex, roughness: .9 })); b.position.set(0, 1.2, .02); g.add(b); lamp.position.set(.5, .9, .03); }
       else if (it.id === 'badge') { part(M.helixWhite, .1, .02, .15, 0, at.top + .01, -.2); part(M.helix, .1, .021, .03, 0, at.top + .012, -.25); lamp.position.set(.2, at.top + .03, -.2); lamp.scale.setScalar(.5); }
       else if (it.id === 'lecteur') { control=createModernSwitch(T,g,{y:1.4,z:.06,scale:.7,variant:switchVariant(it.id),id:it.id,label:'IDENTIFICATION',onLabel:'ACCÈS VALIDÉ',low});lamp.visible=false; }
-      else if (it.id === 'radio') { part(M.dark, .7, .4, .4, 0, at.top + .2, -.2); part(M.amber, .3, .07, .01, -.1, at.top + .28, .005); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, 1, 4), M.steel); ant.position.set(.25, at.top + .9, -.25); g.add(ant); lamp.position.set(.25, at.top + .35, .01); }
+      else if (it.id === 'radio') {
+        const top=at.o?.kind==='console'?Math.min(at.top,.93)+.04:at.top;
+        control=createEnclaveReceiver(T,{top,low:low||compact,M});
+        g.add(control.root);stats.meshes+=control.meshCount;
+        lamp.position.set(...control.indicator);lamp.scale.setScalar(.24);
+      }
       else if (it.id === 'batterie') {
         control=createModernSwitch(T,g,{y:.905,z:.024,scale:.38,variant:'breaker',id:it.id,label:'BANC DE BATTERIES',onLabel:'RACCORDÉ',offLabel:'HORS CIRCUIT',low});
         lamp.visible=false;

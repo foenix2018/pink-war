@@ -647,7 +647,7 @@ function interact(){
  if(!running||game.state!=='playing'||journalOpen)return;
  if(extension?.active){
   const it=extension.interaction();if(!it){const d=nearbyDoor(game.player);notice(d?extension.doorStatus(d.id).reason:extension.guidance().instruction);return;}if(!extension.interact())return;
-  if(!M02X_INTERACTIONS.find(i=>i.id===it.id)?.log)extArt?.markDone(it.id);
+  if(!M02X_INTERACTIONS.find(i=>i.id===it.id)?.log||(it.id==='radio'&&extension.done.includes('radio')))extArt?.markDone(it.id);
   const journal=extension.takeJournal();if(journal)openJournal(journal.entry,journal.then);
   return;
  }

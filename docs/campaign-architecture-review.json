@@ -40,6 +40,8 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M02_POSTE_RADIO_2026-12-04.md",
+        "tests/m02-radio-receiver.test.mjs",
         "docs/pink-wars/M02_DISPENSAIRE_REGISTRE_2026-12-04.md",
         "docs/pink-wars/M02_RESEAUX_SERVICE_2026-12-04.md",
         "tests/m02-service-utilities.test.mjs",
