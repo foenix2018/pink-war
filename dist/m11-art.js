@@ -1,3 +1,4 @@
+import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js?v=clearance-2';
 import {attachM11ReferenceArchitecture,attachM11Tailrace,m11StormSkyV} from './m11-reference-environment.js';
@@ -210,6 +211,8 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [i,{x}] of DAM_CREST_GANTRIES.entries())
   neon.addSource({position:[x,29.76,-43.1],colour:i===2?0xf66caa:0xffc28f,intensity:i===2?65:52,range:10.4});
  const hydraulics=buildDamValves(T,root,kit,M,{low});
+ const drainage=buildM11CrestDrainage(T,kit,{low});
+ mesh(drainage.geometry,drainage.material,[0,0,0],'Barrage / ruissellement autour des caniveaux',true);
  sector('Hélisurface AEGIS');
  kit.add(new T.CylinderGeometry(10.9,10.9,.047,low?48:72),'landingConcrete',[109,32.025,-70]);
  ring([109,32.065,-70],9.43,.051,'gold');
@@ -248,7 +251,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
