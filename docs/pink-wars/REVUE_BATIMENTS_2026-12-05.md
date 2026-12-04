@@ -303,3 +303,19 @@ même cadrage et à la même phase des éléments animés : mêmes obstacles,
 216 à 396 triangles en moins à l’écran, entre −1 et +1 appel de rendu
 sur profil bas. Rendu WebGPU logiciel isolé des panneaux.
 Suite : les trois bâtiments visitables des cours de service du N16.
+
+## Ce qui reste de nous : trois bâtiments des cours de service
+
+Les trois bâtiments visitables sont différenciés : réception des archives
+sous un toit à pans, maintenance médicale sous une coque claire, logistique
+AEGIS sous un profil bas et plié. Les formes prennent appui sur les dalles
+existantes, sans dépasser les murs ni modifier les portes ou l’aménagement.
+La Salle des mémoires garde sa voûte, ses vitrages et ses écrans.
+Avant : `8fe6da2f1f556870d2f2b732e39e878c04e1ee5f`.
+
+Trente-six tests ciblés réussis, notamment les accès de ces pièces et les
+passages de la Salle des mémoires. Trois comparatifs dans le vrai jeu au
+même cadrage, profil bas WebGL logiciel : mêmes obstacles, +36 à +104
+triangles et +2 à +6 appels affichés. Rendu WebGPU logiciel isolé.
+Suite : les silhouettes lointaines du N17, sans toucher les bâtiments
+jouables déjà revus ni la séquence de rassemblement.
