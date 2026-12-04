@@ -334,3 +334,17 @@ du rassemblement. Trois vues du vrai jeu, profil bas WebGL logiciel :
 mêmes obstacles, +1 174 à +1 374 triangles et +3 à +6 appels affichés.
 Les nouveaux toits forment quatre maillages et s’affichent en WebGPU
 logiciel isolé. Suite : entrée HELIX et accès au cœur au N18.
+
+## Complexe HELIX : le seuil et l’accès au cœur
+
+L’entrée reçoit un auvent clair et asymétrique sur son linteau, et
+l’accès au cœur une couverture d’acier plissée sur les appuis de sa
+structure. Les panneaux, les consoles, la transmission et les zones
+de déplacement ne changent pas. Avant : `5968510b8fe28bfbb80c4ee65fba96de1805d950`.
+
+Trente-deux tests réussis, notamment les accès principal et secondaire
+et l’approche des 21 stations. Deux comparatifs dans le vrai jeu, profil
+bas WebGL logiciel : mêmes obstacles, +28 ou +40 triangles et +2 appels
+de rendu. Soixante-huit triangles au total, vérifiés en WebGPU logiciel
+isolé. Suite : ailes de la Citadelle du N19, au-dessus des soubassements
+existants et hors de l’ouverture centrale.
