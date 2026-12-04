@@ -379,3 +379,16 @@ La deuxième passe a touché les vingt chapitres, sans prétendre avoir
 revu chaque édifice. L’[inventaire des reprises restantes](INVENTAIRE_BATI_RESTANT_2026-12-05.md)
 ouvre la passe suivante, en commençant par l’aile technique et les
 vestiaires de la Caserne 07 au N01.
+
+## Troisième passe · Vesper : aile de la Caserne 07
+
+Trois profils distincts sur les dalles du local électrogène, de la
+salle de radio et des vestiaires. Aucun débord sur la ligne du couloir
+ou sur le hangar à sheds. Les toits suivent les salles réelles ;
+intérieurs, portes et installations sont conservés. Avant : `b4c561eca729282cfb864f03029fe5710a4fe382`.
+
+Quatorze tests ciblés réussis. Comparatifs dans le vrai jeu au même
+cadrage, profil Performance, WebGL logiciel : mêmes obstacles,
++96 triangles et +6 appels affichés. Trois formes vérifiées en
+WebGPU logiciel isolé. Suite : ailes des registres et des herbiers,
+sans masquer les vrais lanternaux du hall ni modifier la serre.

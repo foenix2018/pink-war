@@ -8,12 +8,10 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 ## Reprises confirmées par le code
 
-- **N01 · Caserne 07.** Le local électrogène, la salle de radio et les
-  vestiaires ont encore trois dalles extérieures sans volume de couverture.
-  Remplacer ces silhouettes jointives par une ligne de toiture cohérente,
-  lisible depuis la cour. Conserver le hangar à sheds, le couloir et ses
-  portes. Source : `m01-extension-layout.js` et boucle `buildRooms` de
-  `m01-extension-art.js`.
+- **N01 · Caserne 07 (toitures traitées).** Le local électrogène, la salle
+  radio et les vestiaires ont reçu trois volumes ajustés. Le hangar à sheds
+  et le couloir sont inchangés. La revue des façades plus près du sol
+  reste distincte.
 - **N01 · Archives végétales.** Les registres et les herbiers adjacents
   utilisent toujours la même dalle. Préserver les deux ouvertures réelles
   du hall et la voûte indépendante de la serre ; ne pas superposer une
@@ -31,7 +29,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 | N | Points de contrôle non couverts par la livraison de la deuxième passe |
 |---|---|
-| 01 | Caserne et ailes d’archives ci-dessus, puis pignons des îlots jouables du quartier principal. |
+| 01 | Ailes d’archives ci-dessus, puis façades de la Caserne et pignons des îlots jouables du quartier principal. |
 | 02 | Dernières façades et sous-faces du quai à distinguer du marché couvert ; garder les dortoirs et leurs accès. |
 | 03 | Volumes arrière de la clinique et du dépôt ; vérifier ce qui est visible depuis le trajet du convoi. |
 | 04 | Cour et bâtiments périphériques distincts de l’atelier serveur et du relais déjà revus. |

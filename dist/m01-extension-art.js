@@ -1,3 +1,4 @@
+import {attachM01CaserneRoofline} from './m01-caserne-roofline.js';
 import {buildVesperEnvelopes} from './m01-building-envelopes.js';
 import {createLastSignal} from './m01-last-signal.js';
 import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
@@ -328,6 +329,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
     stats.buildingEnvelopes=buildVesperEnvelopes(T,ROOMS,{M,quad,box,add,low});
+    stats.caserneRoofline=attachM01CaserneRoofline(T,ROOMS,{M,add});
     for(const f of M01_PATHS)floorRect(M[f.mat],f.x1,f.x2,f.z1,f.z2,.010);
     const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
     for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
