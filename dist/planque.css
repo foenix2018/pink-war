@@ -182,3 +182,6 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
 #panel .refuge-immersive-stations button strong{color:#eaf3fb;}
 #panel .refuge-immersive-stations button[data-immersion-action$="-view"]{border-style:dashed;font-weight:650;}
 #panel .refuge-immersive-feedback{border-left:2px solid var(--accent);padding-left:12px;color:#e5e6f4;}
+
+.gym-activity-display{width:100%;height:auto;display:block;border:1px solid #6c96a878;border-radius:8px;margin-bottom:12px}
+#panel .gym-activity-exercises button{min-height:44px}

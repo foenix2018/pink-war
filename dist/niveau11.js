@@ -43,7 +43,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m11-layout.js?v=gorge-1';
-import {createM11Art} from './m11-art.js?v=reference-n11-1';
+import {createM11Art} from './m11-art.js?v=marches-n11-1';
 import {createM11Mission} from './m11-mission.js?v=gorge-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js';
 

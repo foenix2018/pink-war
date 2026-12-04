@@ -1,4 +1,4 @@
-import {m11TreadLane} from './m11-walkway-seams.js';
+import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from './m11-floor-spec.js';
 import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js';
@@ -41,20 +41,32 @@ export function buildM11Roads(k){
    const points=[laterA,a,b,laterB].map(raise);
    const middle=Math.abs(offset(a))<1.46&&Math.abs(offset(laterA))<1.46;
    if(sloping&&middle){
-    for(const {tread,riser,close} of m11TreadLane(points)){
+    for(const {tread,riser,close,cheeks} of m11TreadLane(points)){
      quad(...tread,surface,metricRampUV(tread,ra,rb,traveled[index-1],FLOOR_SURFACES[surface].tile));
      const rise=riser[2][1]-riser[0][1];
      if(Math.abs(rise)>.004)quad(...(rise>0?riser:[...riser].reverse()),'steel');
      if(close&&Math.abs(close[2][1]-close[0][1])>.004)quad(...(close[2][1]>close[0][1]?close:[...close].reverse()),'steel');
+     // Only the two external edges meet an unfinished sloped lane. The
+     // centreline has the same tread on both sides and needs no filler.
+     for(const [side,p] of [laterA,a].entries()){
+      if(Math.abs(Math.abs(offset(p))-1.45)>.015)continue;
+      for(const f of cheeks[side]){
+       quad(...f,'steel');
+       quad(...[...f].reverse(),'steel');
+      }
+     }
+
      if(Math.abs(rise)>=.06&&Math.max(Math.abs(offset(a)),Math.abs(offset(laterA)))>1){
       const side=Math.abs(offset(a))>Math.abs(offset(laterA))?1:0;
       const p=tread[side],q=tread[1-side],end=tread[side?2:3];
-      const l=p.map((v,i)=>v+(q[i]-v)*.075),r=p.map((v,i)=>v+(q[i]-v)*.22);
-      const n=end.map((v,i)=>(v-p[i])*.21);
+      // Painted replaceable nosing, split at the stair centreline. Its
+      // border reads as material rather than an emissive bar on every step.
+      const l=p.map((v,i)=>v+(q[i]-v)*.08),r=p.map((v,i)=>v+(q[i]-v)*.77);
+      const n=end.map((v,i)=>(v-p[i])*.19);
       const strip=[l,r,r.map((v,i)=>v+n[i]),l.map((v,i)=>v+n[i])].map(([x,y,z])=>[x,y+.006,z]);
       const [u,v,w]=strip;
       if((v[2]-u[2])*(w[0]-u[0])-(v[0]-u[0])*(w[2]-u[2])<0)strip.reverse();
-      quad(...strip,'gold');
+      quad(...strip,Math.abs(rise)>=.091?'line':'gold');
      }
 
     }

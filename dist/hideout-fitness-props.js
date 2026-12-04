@@ -1,7 +1,9 @@
+import {createGymEquipment} from './hideout-gym-equipment.js';
 import {bevelBox,merge} from './geo.js';
 // Physical training props in the same scene as the animated LYLU rig.
 export function createFitnessProps(T,scene,materials){
  const root=new T.Group();root.name='Gym / appareils interactifs';scene.add(root);
+ const gym=createGymEquipment(T,root,materials);
  const steel=materials.get('Métal brossé'),rubber=materials.get('Cuir et joints'),black=materials.get('Cadres anthracite'),pink=materials.get('Tissu rose');
  const add=(parent,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o;};
  const group=()=>{const o=new T.Group();root.add(o);return o;};
@@ -20,5 +22,5 @@ export function createFitnessProps(T,scene,materials){
   if(id&&pose){const {left,right,pelvis}=pose;if(id==='squat')span(bar,left,right);if(id==='dumbbells'){for(const [i,p] of [left,right].entries()){dumbbells[i].position.copy(p);dumbbells[i].position.y-=.025;dumbbells[i].rotation.set(0,Math.PI/2,0);}}if(id==='rower'){span(handle,left,right);seat.position.x=Math.max(6.22,Math.min(7.65,pelvis.x));}}
   const a=handle.position,b=fixed,d=b.clone().sub(a);cable.position.copy(a).add(b).multiplyScalar(.5);cable.scale.y=Math.max(.001,d.length());cable.quaternion.setFromUnitVectors(up,d.normalize());
  }
- update(null,null);return{update,snapshot:()=>({bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
+ update(null,null);return{update,updateActivity:gym.update,snapshot:()=>({gym:gym.snapshot(),bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
 }

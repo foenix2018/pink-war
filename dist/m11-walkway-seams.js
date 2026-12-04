@@ -29,6 +29,17 @@ export function exposedRampCaps(route,floors,{radius=2.895,slices=48}={}){
 }
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const height=(p,y)=>[p[0],y,p[2]];
+// Close the variable-height joint between a flat tread and the sloped
+// side lane. Split at the actual crossing rather than emitting a bow-tie.
+export function treadSideClosure(a,b,y){
+ const da=y-a[1],db=y-b[1];
+ if(Math.abs(da)+Math.abs(db)<.001)return [];
+ const ta=height(a,y),tb=height(b,y);
+ if(da*db>=0)return [[a,b,tb,ta]];
+ const c=lerp(a,b,da/(da-db));
+ return [[a,c,ta,lerp(a,ta,.5)],[c,b,lerp(b,tb,.5),tb]];
+}
+
 export function m11TreadLane(points,maxRiser=.138){
  const [a,b,c,d]=points,dy=c[1]-b[1];
  if(Math.abs(dy)<.03)return [];
@@ -39,7 +50,7 @@ export function m11TreadLane(points,maxRiser=.138){
   const l=lerp(a,d,from),r=lerp(b,c,from),le=lerp(a,d,to),re=lerp(b,c,to);
   const y=lerp(b,c,(from+to)/2)[1]+.016;
   steps.push({tread:[l,r,re,le].map(p=>height(p,y)),riser:[height(l,before),height(r,before),height(r,y),height(l,y)],
-   close:i===count-1?[height(le,y),height(re,y),re,le]:null});
+   close:i===count-1?[height(le,y),height(re,y),re,le]:null,cheeks:[treadSideClosure(l,le,y),treadSideClosure(r,re,y)]});
   before=y;
  }
  return steps;

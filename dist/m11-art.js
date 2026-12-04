@@ -11,7 +11,8 @@ import {createM11Materials} from './m11-materials.js';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
-import {buildM11Roads,buildM11Aircraft} from './m11-structures.js';
+import {buildM11ClimbFrame} from './m11-climb-frame.js';
+import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=climb-1';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createCascadeWater,cascadeGeometry} from './water-detail.js';
 import {createVesperBuildings} from './vesper-altitude.js';
@@ -93,7 +94,8 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const skyline=createVesperBuildings(T,skylineRoot,towers,{floor:-28,fogBase:-23,clear:32,distance:[100,490],mist:0x906982,horizon:0x9c7190,
   facades:[0x8a7d89,0x748091,0x9a7e87],roofs:[0x605967,0x655768,0x705968]},webgpu);
 
- const rampSubdivisions=buildM11Roads(kit);
+ const rampSubdivisions=buildM11Roads(kit),climbFrame=buildM11ClimbFrame(kit,{low});
+ for(const source of climbFrame.sources)neon.addSource(source);
  const walkwayCaps=exposedRampCaps(L.ROUTE,L.FLOORS).length;
  for(const f of L.FLOORS.filter(f=>f.id!=='barrage')){
   sector(f.id+' / assises');
@@ -245,7 +247,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
+   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;

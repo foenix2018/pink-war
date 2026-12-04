@@ -18,8 +18,8 @@ export const HERO_FACES=Object.freeze({
   ghju:Object.freeze({file:'face_ghju.pwm',maps:Object.freeze({face_skin:'face_ghju_skin.jpg',face_eyes:'face_ghju_eyes.jpg',face_brows:'face_ghju_brows.png',face_lashes:'face_ghju_lashes.png'})}),
   lylu:Object.freeze({file:'face_lylu.pwm',maps:Object.freeze({})})
 });
-// LYLU's face materials are plain colours in her game model (linear values of lylu-civil-v5.glb).
-const LYLU_FACE=Object.freeze({face_skin:[.58,.32,.22],face_sclera:[.62,.6,.56],face_pupil:[.004,.004,.005],face_iris:[.028,.14,.35],face_limbal:[.009,.022,.04],face_brows:[.026,.016,.018]});
+// LYLU's armoured face uses flat colours in linear space.
+const LYLU_FACE=Object.freeze({face_skin:[.58,.32,.22],face_sclera:[.62,.6,.56],face_pupil:[.004,.004,.005],face_iris:[.15,.064,.027],face_limbal:[.033,.014,.007],face_brows:[.026,.016,.018]});
 const PLATE_MATERIALS=/^(Graphite|Titane sombre|Carbone|Sous-coque|Metal use|Joint)$/;
 export const HERO_HELMETS=Object.freeze({
   // GHJU's helmet closes its face opening with an inner skin ('Sous-coque') 4 mm behind the visor: opened at outfit 6.

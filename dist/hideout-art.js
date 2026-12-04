@@ -1,3 +1,4 @@
+import {extendFitnessLayout} from './hideout-fitness.js';
 import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates} from './aegis-outfit-lockers.js';
 import {createGymFinish,installGymFurniture} from './aegis-gym-art.js';
 import {createCompanionDockArt,replaceDockFoyer} from './aegis-companion-docks.js?v=vortex-v1';
@@ -50,7 +51,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  }));
  for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Blender / '+p.material;mesh.castShadow=p.material!=='Verre'&&!definitions[p.material]?.emissive;mesh.receiveShadow=true;mesh.userData.interior=!!definitions[p.material]?.interior;mesh.visible=!mesh.userData.interior;root.add(mesh);}
  const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const aegis=createAegisExpansion(T,layout,materials,{low});root.add(aegis.root);
- extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);const refuge=createRefugeArt(T,materials,{low});root.add(refuge.root);
+ extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);const refuge=createRefugeArt(T,materials,{low});root.add(refuge.root);
  const [floorFinishes,newShell]=await Promise.all([makeRefugeFloors(T,materials,{low}),createAegisShell(T,materials,{low}),refuge.ready]);root.add(floorFinishes.root,floorFinishes.apartment,newShell.upper,newShell.lower);
  const screenArt=layout.enhancementRevision&&parsed.primitives.find(p=>p.material==='Écran sombre');const screens=screenArt?diversifyHideoutScreens(T,screenArt.geometry,materials.get('Écran sombre')):null;if(screens)textures.push(screens.map);
  const extras=layout.enhancementRevision?createHideoutEnhancements(T,layout,materials,{low}):null;if(extras)root.add(extras.root);

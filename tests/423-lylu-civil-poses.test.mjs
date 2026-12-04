@@ -94,6 +94,6 @@ test('la planque assoit LYLU sur la chaise de l’atelier et la couche sur son l
   assert.match(js,/civil\.setSpots\(civilSpots\(\)\)/);assert.match(js,/find\('siège d’atelier','workshop'\)/);assert.match(js,/find\('Dortoir','rest'\)/);
   assert.match(js,/sort\(\(a,b\)=>Math\.hypot/,'le lit le plus proche de la station de repos');
   assert.match(civ,/root\.rotation\.set\(0,yaw,0\)/,'après le lit, le corps est remis droit (aucune inclinaison résiduelle)');
-  assert.match(js,/cameraYaw=p\.anchor\.yaw\+\(id==='squat'\?Math\.PI-\.6:-\.65\)/,'squat filmé de trois-quarts face, hors du rack');
+  assert.match(js,/cameraYaw=p\.anchor\.yaw\+\(\{squat:Math\.PI-\.6,/,'squat filmé de trois-quarts face, hors du rack');
   assert.match(civ,/spotBlend/);assert.match(civ,/tablette de travail/);
 });
