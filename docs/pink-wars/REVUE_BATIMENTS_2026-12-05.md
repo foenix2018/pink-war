@@ -392,3 +392,17 @@ cadrage, profil Performance, WebGL logiciel : mêmes obstacles,
 +96 triangles et +6 appels affichés. Trois formes vérifiées en
 WebGPU logiciel isolé. Suite : ailes des registres et des herbiers,
 sans masquer les vrais lanternaux du hall ni modifier la serre.
+
+## Troisième passe · Vesper : ailes des Archives végétales
+
+Les registres reçoivent un profil étagé ; les herbiers une toiture
+à pente plus douce, sur les dalles existantes. Les deux vrais lanternaux
+du hall et la serre indépendante restent dégagés. Aucun changement de
+sol, de portes ou de collisions. Avant : `52cbde676d24dbf49cc0419d42166b37df9d0215`.
+
+Quatorze tests ciblés réussis. Deux cadrages dans le vrai jeu, profil
+Performance WebGL logiciel : mêmes obstacles, +72 triangles et +4
+appels affichés. Les deux toitures sont vérifiées en WebGPU logiciel
+isolé. Suite : façades hautes des deux îlots jouables de la rue
+entre le triage et le viaduc, sans masquer les vitrages ni modifier
+les réparations de façade déjà présentes près du sol.

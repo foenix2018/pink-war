@@ -12,10 +12,9 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
   radio et les vestiaires ont reçu trois volumes ajustés. Le hangar à sheds
   et le couloir sont inchangés. La revue des façades plus près du sol
   reste distincte.
-- **N01 · Archives végétales.** Les registres et les herbiers adjacents
-  utilisent toujours la même dalle. Préserver les deux ouvertures réelles
-  du hall et la voûte indépendante de la serre ; ne pas superposer une
-  seconde toiture au-dessus de leurs lanternaux.
+- **N01 · Archives végétales (toitures traitées).** Les registres et les
+  herbiers adjacents ont deux silhouettes distinctes. Les deux ouvertures
+  du hall et la voûte indépendante de la serre sont préservées.
 - **N13 · Annexes.** Les protections des huit postes techniques ont été
   refaites, mais leurs quatre socles de terrasse sont encore des volumes
   rectangulaires dans la boucle des annexes de `m13-art.js`. Revoir les
@@ -29,7 +28,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 | N | Points de contrôle non couverts par la livraison de la deuxième passe |
 |---|---|
-| 01 | Ailes d’archives ci-dessus, puis façades de la Caserne et pignons des îlots jouables du quartier principal. |
+| 01 | Façades de la Caserne et pignons des îlots jouables du quartier principal. Priorité aux façades hautes de l’atelier ouest et de l’îlot est. |
 | 02 | Dernières façades et sous-faces du quai à distinguer du marché couvert ; garder les dortoirs et leurs accès. |
 | 03 | Volumes arrière de la clinique et du dépôt ; vérifier ce qui est visible depuis le trajet du convoi. |
 | 04 | Cour et bâtiments périphériques distincts de l’atelier serveur et du relais déjà revus. |
