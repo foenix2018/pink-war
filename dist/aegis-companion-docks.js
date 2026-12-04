@@ -28,6 +28,7 @@ export function replaceDockFoyer(primitives,layout){
 export function createCompanionDockArt(T,materials,{low=false}={}){
  const root=new T.Group();root.name='AEGIS / recharge des deux sphères';
  const pools=new Map(),owned=[],geo=[],fx=[];
+ let previous=0;
  function mat(color,roughness=.65,metalness=.1){
   const m=new T.MeshStandardMaterial({color,roughness,metalness});owned.push(m);return m;
  }
@@ -80,11 +81,25 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
    cylinder(lamp,X,.417,Z,.036,.014);
   }
   const ringsMaterial=new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.73,depthWrite:false,toneMapped:false});owned.push(ringsMaterial);
-  const rings=[];
-  for(const [i,r] of [.355,.395,.342].entries()){
-   const g=new T.TorusGeometry(r,i===1?.013:.009,low?5:7,low?50:76,Math.PI*2);geo.push(g);
-   const ring=new T.Mesh(g,ringsMaterial);ring.name='AEGIS / anneau '+d.id+' '+(i+1);
-   ring.position.set(x,1.32+i*.16,z);root.add(ring);rings.push(ring);
+  const trailMaterial=new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.54,depthWrite:false,toneMapped:false});owned.push(trailMaterial);
+  const vortex=new T.Group();vortex.name='AEGIS / vortex '+d.id;vortex.position.set(x,.375,z);root.add(vortex);
+  const radius=u=>.59-.33*u+.029*Math.sin(u*Math.PI);
+  const curves=[];
+  for(const phase of [0,Math.PI]){
+   const n=low?42:66,p=[];
+   for(let j=0;j<=n;j++){
+    const u=j/n,a=u*Math.PI*4.4+phase,r=radius(u);
+    p.push(new T.Vector3(r*Math.cos(a),u*1.50,r*Math.sin(a)));
+   }
+   const g=new T.TubeGeometry(new T.CatmullRomCurve3(p),n,low?.010:.012,low?4:6,false);
+   curves.push(g);
+  }
+  const winding=merge(curves);curves.forEach(g=>g.dispose());geo.push(winding);
+  vortex.add(new T.Mesh(winding,trailMaterial));
+  const rings=[],ringGeo=new T.TorusGeometry(1,.018,low?5:7,low?48:68);geo.push(ringGeo);
+  for(let i=0;i<3;i++){
+   const ring=new T.Mesh(ringGeo,ringsMaterial);ring.name='AEGIS / onde montante '+d.id+' '+(i+1);
+   ring.rotation.x=Math.PI/2;vortex.add(ring);rings.push(ring);
   }
   // Both service returns begin in the dock backplate and end in the foot collar;
   // nothing is strung across the hall or attached to the floating companion.
@@ -112,7 +127,7 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   const sparkMat=new T.MeshBasicMaterial({color:accent,opacity:.35,transparent:true,depthWrite:false,toneMapped:false});owned.push(sparkMat);
   const g=new T.SphereGeometry(1,6,4);geo.push(g);
   const points=low?16:25,mesh=new T.InstancedMesh(g,sparkMat,points);
-  mesh.name='AEGIS / champ de charge '+d.id;mesh.position.set(x,.31,z);mesh.frustumCulled=false;root.add(mesh);fx.push({d,lamp,mesh,points,sparkMat,rings,ringsMaterial,fluid,last:-1});
+  mesh.name='AEGIS / champ de charge '+d.id;mesh.position.set(x,.31,z);mesh.frustumCulled=false;root.add(mesh);fx.push({d,lamp,mesh,points,sparkMat,rings,ringsMaterial,trailMaterial,vortex,radius,fluid,last:-1,strength:0});
  }
  let triangles=0;
  for(const [m,list] of pools){
@@ -121,16 +136,21 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
  }
  function update(time,player,charging){
   const seen=!player||Math.abs(player.elevation??0)<.8&&player.z>1&&player.z<14&&Math.abs(player.x)<7;
+  const dt=Math.max(0,Math.min(.125,time-previous));previous=time;
+  const lift={};
   for(const f of fx){
-   const active=charging==='charge-'+f.d.id;f.mesh.visible=seen;
+   const active=charging==='charge-'+f.d.id;f.mesh.visible=f.vortex.visible=seen;
+   f.strength+=((active?1:0)-f.strength)*(1-Math.exp(-dt*(active?6.0:4.7)));
+   lift[f.d.id]=f.lift=f.strength*(.22+.055*Math.sin(time*5.2));
+   f.vortex.rotation.y=-time*(.54)+f.strength*Math.sin(time*.75)*.38;
+   f.vortex.scale.y=.94+f.strength*.22;
    f.rings.forEach((g,i)=>{
-    g.visible=seen;if(!seen)return;
-    const spin=time*(active?.82:.24)+i*2.08;
-    g.rotation.set(Math.PI/2+.18*Math.cos(spin),0,.22*Math.sin(spin));
-    g.position.y=1.30+i*.16+Math.sin(spin*1.6)*.021;
+    const u=(time*.31+i/3)%1,r=f.radius(u);
+    g.position.y=u*1.50;g.scale.set(r,r,.76);
    });
-   f.ringsMaterial.opacity=active?.96:.69;
-   f.fluid.emissiveIntensity=active?1.58:.54;
+   f.ringsMaterial.opacity=.54+f.strength*.35;
+   f.trailMaterial.opacity=.44+f.strength*.46;
+   f.fluid.emissiveIntensity=.54+f.strength*1.04;
    if(!seen)continue;
    f.mesh.count=active?f.points:5;
    f.sparkMat.opacity=active?.76:.33;
@@ -138,13 +158,14 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
    const tick=Math.floor(time*(active?30:14));if(tick===f.last)continue;f.last=tick;
    for(let i=0;i<f.mesh.count;i++){
     const u=(i/f.mesh.count+time*(active?.51:.16))%1,a=i*2.399+time*(active?2.45:.73);
-    const rr=(active?.50:.44)-(active?.13:.055)*u;
-    t.position.set(Math.sin(a)*rr,u*(active?1.08:.29)+.055,Math.cos(a)*rr);
+    const rr=f.radius(u)*(.82+.16*Math.cos(i));
+    t.position.set(Math.sin(a)*rr,u*(active?1.72:1.37)+.067,Math.cos(a)*rr);
     t.scale.setScalar((active?.013:.009)*(.55+.45*Math.sin(Math.PI*u)));t.updateMatrix();f.mesh.setMatrixAt(i,t.matrix);
    }
    f.mesh.instanceMatrix.needsUpdate=true;
   }
+  return lift;
  }
  update(0,null,null);
- return{root,update,snapshot:()=>({revision:3,triangles,systems:2,flexibles:4,reservoirs:2,nanoFeedLines:4,fieldRings:6,effects:fx.map(f=>({id:f.d.id,points:f.mesh.count,active:f.mesh.count>5,rings:f.rings.length,visible:f.rings[0].visible}))}),dispose(){root.removeFromParent();fx.forEach(f=>f.mesh.dispose());geo.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
+ return{root,update,snapshot:()=>({revision:4,triangles,systems:2,flexibles:4,reservoirs:2,nanoFeedLines:4,fieldRings:6,vortices:2,effects:fx.map(f=>({id:f.d.id,points:f.mesh.count,active:f.mesh.count>5,rings:f.rings.length,visible:f.vortex.visible,lift:f.lift}))}),dispose(){root.removeFromParent();fx.forEach(f=>f.mesh.dispose());geo.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

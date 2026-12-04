@@ -20,8 +20,10 @@ test('six luminous field rings surround the authentic spheres, with separate clo
  const a=createCompanionDockArt(T,new Map(),{low:true}),s=a.snapshot(),p={x:0,z:8.9,elevation:0};
  assert.equal(s.fieldRings,6);assert.equal(s.reservoirs,2);assert.equal(s.nanoFeedLines,4);
  for(const d of layout().showcase.companions){
-  const rings=a.root.children.filter(o=>o.name.startsWith('AEGIS / anneau '+d.id));
-  assert.equal(rings.length,3);assert.ok(rings.every(g=>g.position.x===d.x&&g.position.z===d.z&&Math.abs(g.position.y-d.y)<.22));
+  const vortex=a.root.getObjectByName('AEGIS / vortex '+d.id);
+  const rings=vortex.children.filter(o=>o.name.startsWith('AEGIS / onde montante '+d.id));
+  assert.equal(rings.length,3);assert.equal(vortex.position.x,d.x);assert.equal(vortex.position.z,d.z);
+  assert.ok(vortex.position.y<.4&&d.y>1.3);
   a.update(1.0,p,'charge-'+d.id);
   assert.deepEqual(a.snapshot().effects.filter(f=>f.active).map(f=>f.id),[d.id]);
   assert.ok(a.snapshot().effects.every(f=>f.visible&&f.rings===3));
