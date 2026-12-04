@@ -1,5 +1,6 @@
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js';
+import {attachM11ReferenceArchitecture,attachM11Tailrace,m11StormSkyV} from './m11-reference-environment.js';
 import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js';
 import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
 import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
@@ -31,17 +32,13 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  .then(texture=>{
   if(disposed){texture.dispose();return;}
   skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
-  if(webgpu){
-   // Sampling the authored panorama as a surface avoids the black WebGPU scene background.
-   const geometry=new T.SphereGeometry(1600,32,16),uv=geometry.getAttribute('uv');
-   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
-   const material=new T.MeshBasicMaterial({map:texture,color:new T.Color().setScalar(.70),side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
-   skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / panorama de crépuscule WebGPU';
-   skyDome.rotation.y=photoSky?1.12:-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
-  }else{
-   texture.mapping=T.EquirectangularReflectionMapping;
-   scene.background=texture;scene.backgroundIntensity=.70;scene.backgroundRotation.y=photoSky?1.12:-.58;
-  }
+  // Raise the cloud contrast at eye height (shared dome, no post-process).
+  // Sampling the authored sky as an actual surface also preserves WebGPU visibility.
+  const geometry=new T.SphereGeometry(1600,48,20),uv=geometry.getAttribute('uv');
+  for(let i=0;i<uv.count;i++)uv.setXY(i,1-uv.getX(i),m11StormSkyV(uv.getY(i)));
+  const material=new T.MeshBasicMaterial({map:texture,color:new T.Color().setScalar(.69),side:T.BackSide,fog:false,depthWrite:false,toneMapped:false});
+  skyDome=new T.Mesh(geometry,material);skyDome.name='Vesper / front orageux';
+  skyDome.rotation.y=photoSky?1.12:-.58;skyDome.renderOrder=-1000;skyDome.frustumCulled=false;skyDome.userData.noWorldShadow=true;scene.add(skyDome);
  }).catch(error=>console.warn('M11 / ciel crépusculaire',error));
 
  const materials=createM11Materials(T,scene,{low}),M=materials.materials;
@@ -226,6 +223,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   markers.set(station.id,{panel,done:false,active:false});
  }
  const crossingDepth=paintCrossingDepth(kit,{low});
+ const referenceArchitecture=attachM11ReferenceArchitecture(kit,{low}),tailrace=attachM11Tailrace(T,root,inlet,{low});
  kit.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
@@ -242,13 +240,13 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   },
   update(t,dt,camera){
    if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
-   kit.update(camera?.position);cascade.update(t);spillMist.update(t);effects.update(t,camera?.position);
+   kit.update(camera?.position);cascade.update(t);spillMist.update(t);tailrace.update(t);effects.update(t,camera?.position);
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
    waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,textures:materials.stats(),nativeWater:effects.native,
-   duskSky:!!skyMap,photoSky,crossingDepth,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
+   duskSky:!!skyMap,photoSky,crossingDepth,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
    if(scene.background===skyMap)scene.background=null;
@@ -258,7 +256,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
    kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
-   spillMist.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
+   spillMist.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },
  };
 }
