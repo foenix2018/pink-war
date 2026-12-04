@@ -1,3 +1,4 @@
+import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {preloadCompanionCues} from './companion-cue-audio.js';
 import {hideoutURL,isRefugeRange} from './hideout-state.js';
@@ -65,7 +66,7 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem('rosee-settings') 
 const boot=window.__PINKWAR_BOOT_OPTIONS;
 if(boot?.settings)Object.assign(settings,boot.settings);
 settings.sensitivity = clamp(Number(settings.sensitivity) || 1, .4, 2);
-if (!['auto', 'low', 'high'].includes(settings.quality)) settings.quality = 'auto';
+settings.quality=selectedMissionQuality(location.search,settings);
 let phase = 'lobby', view = boot?.view?normalizeView(boot.view):readPreferredView(), yaw = 0, pitch = -.075, game, world, vr;
 let optionsViewControl=null,pauseViewControl=null;
 let character=characterForId('ghju');
@@ -189,19 +190,23 @@ function syncSound() {
   $('sound-button').innerHTML = settings.sound ? '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>';
 }
 $('settings-dialog').insertBefore(createHudContrastControl(),$('settings-dialog').querySelector('.close-dialog:last-child'));
-syncSound(); $('sensitivity').value = settings.sensitivity; $('quality').value = settings.quality;
+syncSound(); $('sensitivity').value = settings.sensitivity; showMissionQuality($('quality'),settings.quality);
 $('sound-button').onclick = () => { settings.sound = !settings.sound; if(!settings.sound)robotShutdownAudio.stop();syncSound(); audioReady(); persist(); };
 $('sound-setting').onchange = e => { settings.sound = e.target.checked; if(!settings.sound)robotShutdownAudio.stop();syncSound(); audioReady(); persist(); };
 $('music-setting').onchange=e=>{settings.music=setMusicEnabled(e.target.checked);audioReady();persist();};
 $('sensitivity').oninput = e => { settings.sensitivity = Number(e.target.value); persist(); };
-$('quality').onchange = e => { settings.quality = e.target.value; world?.resize(settings.quality); persist(); };
+function syncHideoutQualityLink(){
+ const link=$('hideout-open');
+ if(link)link.href=hideoutURL({characterId:character.id,renderer:new URLSearchParams(location.search).get('renderer'),quality:settings.quality});
+}
+$('quality').onchange = e => { settings.quality = e.target.value; world?.resize(settings.quality); persist();syncHideoutQualityLink(); };
 
 function selectCharacter(id,save=true){
   if(phase!=='lobby')return;
   const next=characterForId(id),changed=next.id!==character.id;character=next;
   syncMenuArtwork(character.id,selectedMode);
   document.documentElement.dataset.universe=character.universe;
-  if($('hideout-open'))$('hideout-open').href=hideoutURL({characterId:character.id,renderer:new URLSearchParams(location.search).get('renderer')});
+  syncHideoutQualityLink();
   for(const button of document.querySelectorAll('[data-character]')){
     const selected=button.dataset.character===character.id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   }
@@ -346,7 +351,7 @@ async function home() {
   if (vr?.active) await vr.exit();
   const params=new URLSearchParams(location.search);
   if(isRefugeRange(params)&&selectedMode==='training'){
-    location.replace(hideoutURL({characterId:character.id,renderer:params.get('renderer'),entrance:'range'}));return;
+    location.replace(hideoutURL({characterId:character.id,renderer:params.get('renderer'),entrance:'range',quality:settings.quality}));return;
   }
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
   document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();
@@ -361,14 +366,14 @@ function openMissionPage(mission){
   if(mission>=3){
     const page=new URL(mission===5?'./ligne9.html':mission===8?'./niveau8.html':mission===6?'./niveau6.html':mission===4?'./niveau4.html':'./niveau3.html',location.href);if(mission!==5)page.searchParams.set('autostart','1');page.searchParams.set('character',character.id);page.searchParams.set('v',GAME_VERSION);
     if(new URLSearchParams(location.search).get('renderer')==='webgl')page.searchParams.set('renderer','webgl');
-    if(settings.quality==='low')page.searchParams.set('quality','low');
+    appendMissionQuality(page.searchParams,settings.quality);
     location.assign(page.href);return;
   }
   const url=new URL(mission===2?'./level2-test.html':'./vesper-level1-v7.html',location.href);
   for(const [key,value] of [['source','campaign'],['autostart','1'],['character',character.id],['v',GAME_VERSION]])url.searchParams.set(key,value);
   if(mission===1)url.searchParams.set('prologue','done');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
-  if(settings.quality==='low')url.searchParams.set('quality',mission===2?'low':'performance');
+  appendMissionQuality(url.searchParams,settings.quality);
   location.assign(url.href);
 }
 async function start() {
@@ -376,7 +381,7 @@ async function start() {
   if(selectedMode==='ligne9'){openMissionPage(5);return;}
   if(selectedMode==='campaign6'){openMissionPage(6);return;}
   if(selectedMode==='campaign8'){openMissionPage(8);return;}
-  if(selectedMode==='foret'){const page=new URL('./foret.html',location.href);page.searchParams.set('character',character.id);location.assign(page.href);return;}
+  if(selectedMode==='foret'){const page=new URL('./foret.html',location.href);page.searchParams.set('character',character.id);appendMissionQuality(page.searchParams,settings.quality);location.assign(page.href);return;}
   if(selectedMode==='campaign3'){openMissionPage(3);return;}
   if(selectedMode==='campaign4'){openMissionPage(4);return;}
   if(selectedMode==='campaign'&&!vr?.active&&!new URLSearchParams(location.search).has('classic')){openMissionPage(1);return;}

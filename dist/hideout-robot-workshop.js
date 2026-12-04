@@ -10,7 +10,7 @@ export const ROBOT_WORKSHOP_UNITS=Object.freeze([
 const phaseLabels={standby:'EN VEILLE',arriving:'APPROCHE',docked:'EN DIAGNOSTIC',returning:'RETOUR AU SOCLE'};
 const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
 
-export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
+export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,onStatus=()=>{}}){
  const root=new T.Group();root.name='AEGIS / atelier des compagnons';root.position.copy(ROBOT_WORKSHOP_LOCATION);
  const frame=new Assembly(),materials=[],panelTextures=[],units=[],tau=Math.PI*2;
  const std=(color,metalness=.52,roughness=.42)=>{
@@ -105,23 +105,28 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
   cyl(aluminum,.145,.158,.029,[x,.174,z]);
   for(let i=0;i<3;i++)tor(tint,.137,.007,[x,.195,z],1.44,i*tau/3);
   const pivot=new T.Group();pivot.name=def.name+' / trajectoire';
-  const unitSphere=new T.Group();
-  // Build detached at local identity: the shared rig calculates bone bind matrices.
-  const model=createCompanionModel(T,unitSphere,def.side<0);
-  pivot.add(unitSphere);root.add(pivot);
-  units.push({...def,phase:'standby',travel:0,pivot,model});
+  root.add(pivot);
+  units.push({...def,phase:'standby',travel:0,pivot,model:null});
  }
  frame.build(root);
  for(const item of frame.items)item.geometry.dispose();
  scene.add(root);
  let disposed=false,time=0;
+ function ensureModel(u){
+  if(u.model)return;
+  const unitSphere=new T.Group();
+  // Build detached at local identity for the skeleton's bind matrices.
+  u.model=createCompanionModel(T,unitSphere,u.side<0);
+  u.pivot.add(unitSphere);
+ }
+ if(!deferRigs)for(const u of units)ensureModel(u);
  const find=id=>units.find(u=>u.id===id);
  const data=({id,name,phase})=>({id,name,phase});
  function status(id){const u=find(id);return id===undefined?units.map(data):u?data(u):null;}
  function setPhase(u,phase){u.phase=phase;drawDisplay();onStatus(data(u));}
  function request(id){
   const u=find(id);if(disposed||!u||units.some(unit=>unit.phase!=='standby'))return false;
-  u.model.react();setPhase(u,'arriving');return true;
+  ensureModel(u);u.model.react();setPhase(u,'arriving');return true;
  }
  function recall(id){
   const u=find(id);if(disposed||!u||!['arriving','docked'].includes(u.phase))return false;
@@ -137,10 +142,18 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
  }
  for(const u of units)place(u);
  drawDisplay();
- function update(dt){
+ // Outside first-person range, the display and all gameplay state remain
+ // present. Allow wide inspection views to see both full-resolution models.
+ function update(dt,{player,wideView=false}={}){
   if(disposed||!Number.isFinite(dt)||dt<=0)return;
   dt=Math.min(.10,dt);time+=dt;
+  const near=!deferRigs||wideView||!!player&&(player.elevation??0)>-2.6
+   &&Math.hypot(player.x-ROBOT_WORKSHOP_LOCATION.x,player.z-ROBOT_WORKSHOP_LOCATION.z)<11;
   for(const u of units){
+   if(near)ensureModel(u);
+   const active=u.phase!=='standby';
+   u.pivot.visible=near||active;
+   if(!u.pivot.visible)continue;
    let settled=null;
    if(u.phase==='arriving'){u.travel=clamp(u.travel+dt/1.48,0,1);if(u.travel===1)settled='docked';}
    if(u.phase==='returning'){u.travel=clamp(u.travel-dt/1.32,0,1);if(u.travel===0)settled='standby';}
@@ -151,7 +164,7 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,onStatus=()=>{}}){
  }
  function dispose(){
   if(disposed)return;disposed=true;root.removeFromParent();
-  for(const u of units)u.model.dispose();
+  for(const u of units)u.model?.dispose();
   for(const mesh of frame.meshes)mesh.geometry.dispose();
   for(const child of root.children)if(child.name==='AEGIS / écran de liaison')child.geometry.dispose();
   for(const m of materials)m.dispose();

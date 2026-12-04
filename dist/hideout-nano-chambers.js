@@ -188,7 +188,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,onStatus=
     // Await the actual Blender cloak, tactical belt and slung rifle: they must
     // not flash into the room partway through the formation animation.
     await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready,rig.model.shadowUnit?.helmet?.ready]);
-    if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./rlh-firefighter.js');c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);}
+    if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./hero-posing.js');c.gloves=[createGlove(rig.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(rig.kit.gloves,{sleeve:false,arm:false})];rig.model.root.add(...c.gloves);c.pose=()=>poseUnarmedForInspection(rig.model,c.gloves);}
     rig.model.animate(0,false,0,0,0,0,{ground:()=>0,airborne:false,crouched:false});
     rig.model.root.traverse(o=>o.layers.enable(hero==='ghju'?28:29));
     return c;

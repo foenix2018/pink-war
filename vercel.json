@@ -330,6 +330,15 @@
       ]
     },
     {
+      "source": "/mission-quality.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/scene.js",
       "headers": [
         {
@@ -3527,6 +3536,12 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/planque-atelier-a-la-demande-20261204": false,
+      "handoff/planque-demarrage-stable-20261204": false,
+      "handoff/vesper-decor-binaire-20261204": false,
+      "handoff/chargements-tous-niveaux-20261204": false,
+      "handoff/profils-campagne-20261204": false,
+      "handoff/gym-ecran-mural-20261204": false,
       "handoff/performance-ombres-stand-20261204": false,
       "handoff/performance-maillages-20261204": false,
       "handoff/performance-apple-20261204": false,

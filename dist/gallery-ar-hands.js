@@ -3,7 +3,7 @@
 // These axes intentionally differ from the weapon-grip frame in hands.js.
 import * as T from './vendor/three.webgpu.min.js';
 import {createRLHGlove} from './rlh-gloves.js';
-import {poseUnarmedForInspection} from './rlh-firefighter.js';
+import {poseUnarmedForInspection} from './hero-posing.js';
 
 const DOWN=new T.Vector3(0,-1,0);
 const NEUTRAL_FINGERS=Object.freeze({

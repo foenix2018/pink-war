@@ -2,7 +2,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {createWeaponModels,createNovaSight,WEAPON_FRAME,KENNEY_HOLD} from './weapons.js';
 import {installKenneyBlasters} from './kenney-blasters.js';
 import {installPinkWarsSoldier} from './level2-player.js';
-import {poseUnarmedForInspection} from './rlh-firefighter.js';
+import {poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove} from './hands.js';
 import {WEAPONS} from './game-logic.js';
 import {createCompanionModel} from './companion-model.js';

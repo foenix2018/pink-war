@@ -2,7 +2,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {graphicsProfile,createCompatibleRenderer,rendererBackend} from './renderer-policy.js';
 import {installPinkWarsSoldier} from './level2-player.js';
-import {poseUnarmedForInspection} from './rlh-firefighter.js';
+import {poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove,GRIP} from './hands.js';
 import {attachArmModule,armAccent} from './hero-arm-module.js';
 import {createArmCannonFX,ENERGY_BALL} from './energy-ball-fx.js';

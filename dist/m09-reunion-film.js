@@ -1,5 +1,5 @@
 import {createCompanionModel} from './companion-model.js';
-import {solveChain} from './rlh-firefighter.js';
+import {solveChain} from './hero-posing.js';
 import {GRIP,createGlove} from './hands.js';
 import {ease,reunionAt,reunionCamera,GARDEN_REUNION as G,REUNION_MARKS,REUNION_IMPACT,SPHERE_DIALOGUE} from './m09-reunion-rules.js';
 

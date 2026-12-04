@@ -1,4 +1,5 @@
 import {Assembly} from './geo.js';
+import {GYM_ACTIVITY_WALL} from './hideout-district-layout.js?v=access-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,TREADMILL_SIZE,TREADMILL_SPEED,fitnessBonuses,fitnessTime} from './hideout-fitness.js';
 
 const TAU=Math.PI*2;
@@ -82,7 +83,8 @@ export function createGymEquipment(T,root,materials){
  pad.build(mat);
 
  const monitor=new T.Group();monitor.name='Gym / écran d’activité mural';root.add(monitor);
- monitor.position.set(4.75,1.63,8.4);monitor.rotation.y=Math.PI/2;
+ const mountPose=GYM_ACTIVITY_WALL.mount;
+ monitor.position.set(mountPose.x,mountPose.y,mountPose.z);monitor.rotation.y=mountPose.yaw;
  const mount=new Assembly();
  box(mount,steel,[.91,.56,.14],[0,0,-.077],.031);
  box(mount,frame,[1.52,.83,.094],[0,0,.014],.037);

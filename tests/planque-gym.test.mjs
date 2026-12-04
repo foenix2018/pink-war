@@ -38,3 +38,23 @@ test('the running deck and exercise mat fit the playable gym without closing its
  assert.ok(nav.free(mat.x,mat.z));
  assert.equal(world.fitnessEquipment.length,5);
 });
+
+test('activity monitor is bolted to a solid gym partition away from both passages',async()=>{
+ const {GYM_ACTIVITY_WALL,APARTMENT_WINGS}=await import('../dist/hideout-district-layout.js');
+ const {installGymFurniture}=await import('../dist/aegis-gym-art.js');
+ const world=structuredClone(l);
+ replaceHideoutBathroom([],world);extendAegisLayout(world);extendRefugeLayout(world);normalizeDistrictPlan(world);installGymFurniture(world);extendFitnessLayout(world);
+ const nav=createHideoutNavigation(world),p=GYM_ACTIVITY_WALL.mount;
+ const wall=world.colliders.find(w=>w.id===GYM_ACTIVITY_WALL.id);
+ assert.ok(wall,'the named wall exists as a solid in the actual refuge layout');
+ assert.ok(Math.abs(p.x-wall.x)+.76<wall.hx-.025&&p.y-.415>wall.y&&p.y+.415<wall.y+wall.height);
+ assert.ok(Math.abs((p.z-.147)-(wall.z+wall.hz))<.012,'back bracket rests against the wall');
+ assert.equal(p.yaw,0,'screen faces the gym side of the partition');
+ const door=APARTMENT_WINGS.find(d=>d.id==='gym');
+ assert.ok(p.x-.76>door.x+.28,'the display and its backing are off the sliding-door plane');
+ const station=world.stations.find(s=>s.id==='gym-access');
+ assert.deepEqual({x:station.x,z:station.z},GYM_ACTIVITY_WALL.approach);
+ assert.ok(nav.inRoom(station,'gym'));assert.ok(nav.free(station.x,station.z));
+ assert.ok(nav.path(world.spawn,station)?.length);
+ assert.ok(Math.hypot(station.x-p.x,station.z-p.z)<station.radius);
+});
