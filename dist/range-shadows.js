@@ -1,6 +1,9 @@
 import {applyWorldShadows,createGroundOcclusion} from './world-shadows.js';
 import {targetPosition} from './shooting-range.js';
 
+// Four ceiling maps are an explicit visual-quality choice on phones.
+export const rangeDynamicShadows=(profile,quality)=>profile.shadows&&(!profile.phone||quality==='high');
+
 export function rangeShadowBudget({low=false}={}){
   // Four 512² maps occupy the same texel budget as one outdoor 1024² map.
   return {size:low?512:1024,hz:low?6:10,lights:4};
@@ -10,7 +13,7 @@ export function rangeShadowBudget({low=false}={}){
 // are cached; only fixtures near a moving target/player need another pass.
 export function createRangeShadows(T,{root,lights,obstacles,low=false}){
   const budget=rangeShadowBudget({low}),occlusion=createGroundOcclusion(T,root,obstacles,{compact:low});
-  let active=false,renderer=null,disposed=false,signature='',lastTime=-Infinity,passes=0;
+  let active=false,dynamicAllowed=true,mapsActive=false,renderer=null,disposed=false,signature='',lastTime=-Infinity,passes=0;
   const history=new Map();
   for(const lamp of lights){
     lamp.castShadow=false;lamp.shadow.mapSize.set(budget.size,budget.size);
@@ -19,15 +22,29 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false}){
     lamp.shadow.autoUpdate=false;history.set(lamp,{last:-Infinity,moving:false,initialized:false});
   }
   applyWorldShadows(root);
-  function setActive(value,instance=renderer){
-    if(disposed)return;renderer=instance;value=!!value;
-    if(value&&!active)for(const state of history.values()){state.last=-Infinity;state.initialized=false;}
-    active=value;occlusion.root.visible=active;
-    for(const lamp of lights)lamp.castShadow=active;
-    if(active&&renderer)renderer.shadowMap.enabled=true;
+  function syncMaps(){
+    const want=active&&dynamicAllowed&&!renderer?.frameBudget?.stats?.()?.shadowsSuppressed;
+    if(want!==mapsActive){
+      mapsActive=want;
+      for(const [lamp,state] of history){
+        lamp.castShadow=want;
+        if(want){state.last=-Infinity;state.initialized=false;}
+        else lamp.shadow.needsUpdate=false;
+      }
+    }
+    // Own the global shadow switch only while the stand is selected.
+    if(active&&renderer)renderer.shadowMap.enabled=mapsActive;
+  }
+  function setActive(value,instance=renderer,{dynamic=dynamicAllowed}={}){
+    if(disposed)return;
+    if(instance!==renderer&&mapsActive){mapsActive=false;for(const lamp of lights)lamp.castShadow=false;}
+    renderer=instance;active=!!value;dynamicAllowed=!!dynamic;
+    occlusion.root.visible=active;syncMaps();
   }
   function update(time,sim={},force=false){
     if(!active||disposed||!renderer)return;
+    syncMaps();
+    if(!mapsActive)return;
     const targets=sim.targets||[],nextSignature=targets.map(t=>t.id).join(',');
     const changed=signature!==nextSignature;
     if(changed||time<lastTime||force){applyWorldShadows(root);signature=nextSignature;}
@@ -41,7 +58,7 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false}){
     lastTime=time;
   }
   return {setActive,update,occlusion,lights,budget,
-    stats:()=>({...budget,active,passes,occlusion:occlusion.stats()}),
+    stats:()=>({...budget,active,mapsActive,passes,occlusion:occlusion.stats()}),
     dispose(){if(disposed)return;disposed=true;active=false;occlusion.dispose();for(const lamp of lights){lamp.castShadow=false;lamp.shadow.dispose();}history.clear();}
   };
 }

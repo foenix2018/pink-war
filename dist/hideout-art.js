@@ -42,7 +42,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   // On phones retain the weave/tread relief. Smooth metal and ceramic keep their
   // authored normals, colour and roughness without an extra normal-map shader.
   const detailNormal=m.normalMap&&(!low||/^(fabric|deck)-/.test(m.normalMap));
-  const [normalMap,roughnessMap]=await Promise.all([detailNormal?texture(m.normalMap,{space,scale}):null,m.roughnessMap?texture(m.roughnessMap,{space,scale}):null]);
+  const [normalMap,roughnessMap]=await Promise.all([detailNormal?texture(m.normalMap,{space,scale}):null,m.roughnessMap&&!low?texture(m.roughnessMap,{space,scale}):null]);
   const Kind=m.frost&&!low?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
   const parameters={color:m.localUV?0xffffff:color,map,normalMap,normalScale:new T.Vector2(low?.35:.55,low?.35:.55),roughnessMap,bumpMap:!normalMap&&!low&&!m.localUV?map:null,bumpScale:.009,metalness:m.metalness,roughness:roughnessMap?1:m.roughness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide,emissive:m.localUV?0xffffff:m.emissive?new T.Color(...m.color):0,emissiveMap:m.localUV?map:null,emissiveIntensity:m.localUV?.55:m.emissive||0};
   if(m.frost)Object.assign(parameters,{roughness:.64,metalness:0,emissive:new T.Color(.30,.40,.44),emissiveIntensity:.12});
@@ -63,7 +63,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const street=createStreetDressing(T,{low});root.add(street.root);
  const workshop=createNanoWorkshopArt(T,{low});root.add(workshop.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js'),import('./hideout-doors.js?v=nano-docks-v1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=nano-docks-v1')]);
  const [showcase,city]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),createHideoutCity(materials,{low})]);root.add(showcase.root,city.backdrop);
  const doors=createHideoutDoors(layout,materials,{low});root.add(doors.root);materials.get('Panorama Vesper').map=city.texture;materials.get('Panorama Vesper').needsUpdate=true;
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));

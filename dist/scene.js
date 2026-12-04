@@ -1,3 +1,4 @@
+import { rangeDynamicShadows } from './range-shadows.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
@@ -51,6 +52,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
     rendererHint:new URLSearchParams(location.search).get('renderer')};
   const profile=graphicsProfile(deviceEnvironment,quality,forceWebGL);
+  let activeProfile=profile;
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;const renderer=prepared.renderer;
   let lost = false, recovery = null,released=false;
@@ -113,9 +115,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function trackShadows(x,z,elevation=0){
     // Selection changes the canonical sun direction; the map follows play.
     const direction=rangeActive?{x:-4,y:4.4,z:3}:campaignSky?VESPER_SUN:{x:-30,y:50,z:20};
-    worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight});
-    // The range uses its own ceiling fixtures; no duplicate outdoor sun map.
-    if(rangeActive)sun.castShadow=false;
+    // Ground contact remains active, but the stand owns its own ceiling maps.
+    worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight,
+      maps:!rangeActive&&activeProfile.shadows,manageRenderer:!rangeActive});
     sun.position.set(sun.target.position.x+direction.x,elevation+direction.y,sun.target.position.z+direction.z);
   }
   const rim = new T.DirectionalLight(0x9abfff, 1.08); rim.position.set(30, 12, -35); scene.add(rim);
@@ -368,13 +370,14 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   function setInspection(enabled){combatFX.setVisible?.(!enabled);for(const m of monsters.values())m.visible=!enabled;for(const m of bulletMeshes.values())m.visible=!enabled;for(const pool of sparkPools)pool.visible=!enabled&&pool.count>0;}
   function resize(nextQuality=quality){
-    quality=nextQuality;const current=graphicsProfile(deviceEnvironment,quality,forceWebGL);
+    quality=nextQuality;const current=activeProfile=graphicsProfile(deviceEnvironment,quality,forceWebGL);
     const ratio=renderPixelRatio(current,devicePixelRatio,innerWidth,innerHeight);
     renderer.frameBudget?.configure(current);
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
-    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.shadowMap.enabled=current.shadows;
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality)});
+    else renderer.shadowMap.enabled=current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
-  resize();
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
   function renderStereo() {
     if (lost) return;
@@ -410,6 +413,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset});
   const rangeObstacles=[...rangeArt.obstacles];
   let campaignActive=false,rangeActive=false;
+  resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
   function setCampaignActive(enabled,variant='classic'){
     campaignArt.setVisible(false);
@@ -438,7 +442,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function setRangeActive(enabled){
     rangeActive=!!enabled;
     rangeArt.root.visible=rangeActive;
-    rangeArt.shadows.setActive(rangeActive,renderer);sun.castShadow=!rangeActive;
+    rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality)});
+    sun.castShadow=!rangeActive&&activeProfile.shadows;
+    if(!rangeActive)renderer.shadowMap.enabled=activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.
     // Hide both explicitly; otherwise the survival gateway remains on the firing line.
     portal.visible=!rangeActive;

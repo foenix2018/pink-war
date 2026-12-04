@@ -23,7 +23,7 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   return {ios,mac,phone,headset,compatible,economy,adaptive,preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
     antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,
     pixelRatioCap:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
-    maxPixels:phone?(fast?550000:mobileLow?650000:750000):fast?850000:economy&&quality==='low'?1000000:compatible||economy?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
+    maxPixels:phone?(fast?550000:mobileLow?650000:750000):fast?850000:economy?900000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
     artQuality:phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 

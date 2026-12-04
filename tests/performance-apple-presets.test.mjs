@@ -8,7 +8,7 @@ const phone={platform:'iPhone',userAgent:'Mozilla (iPhone; CPU iPhone OS 18_0 li
 test('Performance on Retina Mac renders fewer pixels than Auto with expensive passes kept off',()=>{
  const auto=graphicsProfile(mac),performance=graphicsProfile(mac,'performance'),low=graphicsProfile(mac,'low'),high=graphicsProfile(mac,'high');
  const size=(p)=>renderPixelRatio(p,2,1440,900);
- assert.ok(size(performance)<size(low)&&size(low)<size(auto)&&size(auto)<size(high));
+ assert.ok(size(performance)<size(low)&&size(low)<=size(auto)&&size(auto)<size(high));
  assert.equal(performance.maxPixels,850000);assert.equal(performance.economy,true);
  assert.equal(performance.shadows,false);assert.equal(performance.antialias,false);assert.equal(performance.artQuality,'low');assert.equal(performance.adaptive,true);
  assert.equal(performance.preferWebGL,false);assert.equal(high.shadows,true);assert.equal(high.maxPixels,3200000);
@@ -34,4 +34,14 @@ test('every campaign route and both hub experiences use the shared renderer poli
  assert.match(source('scene.js'),/from '.\/renderer-policy\.js'/);
  assert.match(source('scene.js'),/createShootingRangeArt/);
  assert.match(source('planque.js'),/from '.\/renderer-policy\.js'/);
+});
+
+test('stand Auto uses contact shadows alone on phones while High restores dynamic maps',async()=>{
+ const {rangeDynamicShadows}=await import('../dist/range-shadows.js');
+ for(const q of ['auto','low','performance'])assert.equal(rangeDynamicShadows(graphicsProfile(phone,q),q),false);
+ assert.equal(rangeDynamicShadows(graphicsProfile(phone,'high'),'high'),true);
+ assert.equal(rangeDynamicShadows(graphicsProfile(mac,'auto'),'auto'),false);
+ assert.equal(rangeDynamicShadows(graphicsProfile(mac,'high'),'high'),true);
+ const quest=graphicsProfile({userAgent:'OculusBrowser Quest 3',gpu:{}},'auto');
+ assert.equal(rangeDynamicShadows(quest,'auto'),true);
 });

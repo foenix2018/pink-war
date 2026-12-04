@@ -34,3 +34,23 @@ test('the complete target mechanism receives shadow flags immediately and owned 
  const target=a.root.children.find(n=>n.name==='Cible escamotable 7');target.traverse(n=>{if(n.isMesh&&n.material.isMeshStandardMaterial){assert.equal(n.castShadow,true);assert.equal(n.receiveShadow,true);}});
  let freed=0;for(const l of a.shadows.lights)l.shadow.map={dispose(){freed++;}};a.dispose();assert.equal(freed,4);a.shadows.dispose();assert.equal(freed,4);
 });
+
+test('contact shadow stays in the lightweight range with no map passes, and High safely rebakes',()=>{
+ const art=createShootingRangeArt(T,new T.Scene(),{low:true}),s=art.shadows;
+ let suppressed=false;
+ const renderer={shadowMap:{enabled:true},frameBudget:{stats:()=>({shadowsSuppressed:suppressed})}};
+ s.setActive(true,renderer,{dynamic:false});
+ s.update(1,{player:{x:0,z:25}},true);
+ assert.equal(s.stats().mapsActive,false);assert.equal(s.stats().passes,0);
+ assert.equal(renderer.shadowMap.enabled,false);assert.equal(s.occlusion.root.visible,true);
+ assert.ok(s.lights.every(l=>!l.castShadow&&!l.shadow.needsUpdate&&l.intensity>0));
+ s.setActive(true,renderer,{dynamic:true});s.update(2,{});
+ assert.equal(s.stats().passes,4);assert.ok(s.lights.every(l=>l.castShadow));
+ suppressed=true;s.update(3,{player:{x:0,z:25}},true);
+ assert.equal(s.stats().passes,4);assert.equal(s.occlusion.root.visible,true);assert.equal(renderer.shadowMap.enabled,false);
+ suppressed=false;s.update(4,{});assert.equal(s.stats().passes,8);
+ s.setActive(false,renderer);
+ assert.equal(s.occlusion.root.visible,false);assert.equal(s.stats().mapsActive,false);
+ assert.equal(renderer.shadowMap.enabled,true,'leave the next scene in control of the renderer');
+ art.dispose();
+});

@@ -72,7 +72,8 @@ export async function createHideoutCity(materials,{low=false}={}){
   // The diorama has its own illustrative eye. First-person uses the true eye.
   if(view.isOrthographicCamera){eye.set(view.position.x*.08,2.35,-3);viewMode='cutaway';}
   else{view.getWorldPosition(eye);viewMode='first-person';}
-  if(!force&&time-lastTime<(low?1/15:1/24)&&eye.distanceToSquared(lastEye)<.0001)return false;
+  // Limit the offscreen city pass while the player moves as well.
+  if(!force&&time-lastTime<(low?1/15:1/24))return false;
   update(time);camera.position.copy(eye);camera.rotation.set(0,0,0);camera.updateMatrixWorld(true);
   const f=windowFrustum(eye);camera.near=f.near;camera.far=f.far;camera.coordinateSystem=coordinateSystem;camera.projectionMatrix.makePerspective(f.left,f.right,f.top,f.bottom,f.near,f.far,camera.coordinateSystem);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   lastEye.copy(eye);lastTime=time;return true;
