@@ -1,0 +1,7 @@
+# AEGIS : ne soumettre que les lots visibles autour de l’atelier
+
+Base : `53be00e7db22207d5d291e11a2ed3483af3e9af8` (limite de textures des armures déjà présente). Le profil de rendu au cylindre faisait ressortir quatre grands maillages Blender opaques, notamment 148 138 triangles de métal brossé et 67 692 de cadres anthracite. Ils traversaient plusieurs pièces, donc une petite partie dans le champ faisait dessiner le lot entier. Les six lots instanciés des portes soumettaient aussi les vantaux hors champ.
+
+Sur le profil léger, les quatre lots opaques sont répartis en secteurs de 6 m. Chaque secteur référence exactement les mêmes sommets, attributs, UV et matériaux. Seuls les index sont ventilés, sans copie des attributs de sommet. Pour les portes, le moteur remplit les lots existants avec les vantaux et poignées dont l’enveloppe croise le champ de la caméra courante. Collisions, état des portes, commandes, ouverture et fermeture sont inchangés. En VR, l’ensemble des vantaux reste soumis aux deux caméras. Les matériaux transparents des modèles Blender ne sont pas sectorisés. Quand une vue large ne peut pas éviter au moins 8 000 triangles et 15 % d’un lot, le moteur conserve son appel de dessin unique au lieu de multiplier les appels par secteur.
+
+Mesures par image, avec LYLU équipé de la tenue 6 sur trois caméras fixes identiques. La sectorisation peut ajouter des appels de dessin. Les compteurs de triangles ne sont ni un FPS mesuré ni une validation du plantage Safari sur appareil physique.
