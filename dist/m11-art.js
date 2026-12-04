@@ -11,6 +11,7 @@ import {createM11Materials} from './m11-materials.js';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
+import {buildM11CrestLanding} from './m11-crest-landing.js';
 import {buildM11ClimbFrame} from './m11-climb-frame.js?v=clearance-1';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=clearance-1';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -224,7 +225,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
   markers.set(station.id,{panel,done:false,active:false});
  }
- const crossingDepth=paintCrossingDepth(kit,{low});
+ const crossingDepth=paintCrossingDepth(kit,{low}),crestLanding=buildM11CrestLanding(kit,{low});
  const referenceArchitecture=attachM11ReferenceArchitecture(kit,{low}),tailrace=attachM11Tailrace(T,root,inlet,{low});
  kit.finish();
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
@@ -248,7 +249,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
    waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
-   duskSky:!!skyMap,photoSky,crossingDepth,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
+   duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
    if(scene.background===skyMap)scene.background=null;
