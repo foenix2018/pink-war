@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/campagne-prologue-n04-n20-20261205": false,
       "handoff/n19-canal-separation-20261205": false,
       "handoff/n18-modele-helix-20261205": false,
       "handoff/n17-portique-aegis-20261205": false,
