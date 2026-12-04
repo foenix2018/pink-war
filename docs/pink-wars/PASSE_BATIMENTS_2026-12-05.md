@@ -136,7 +136,23 @@ sur la seule base des tests géométriques.
   des extracteurs. Les dalles intérieures, vitrines, portes et rampes
   restent en place. Quatre vues du moteur comparées.
 
+## N14 · La Tour de convergence
+
+- Le toit plat du noyau est remplacé par un anneau à six lobes
+  et quatre bandes plissées. Le vide central reste ouvert et les
+  points d’appui sur les piliers sont inchangés.
+- La passerelle, les éclairages intérieurs, le rotor et les trois
+  niveaux de la chambre continuent de fonctionner indépendamment.
+
+## N15 · Les quatre enfants
+
+- Le laboratoire de Gabrielle et Carla reçoit deux voûtes à nervures
+  et des bandes de lumière bleu pâle, exactement au-dessus des capsules.
+- Les passerelles latérales restent dégagées. Les teintes et états
+  des capsules, les visages et la révélation ne sont pas modifiés.
+- Captures dans le jeu à cadrages fixes, depuis le sol et la coursive.
+
 ## Suite
 
-N14 : couronnement du noyau de Convergence autour de l’oculus.
+N16 : véritable couverture pour la Salle des mémoires.
 Poursuivre la campagne puis revenir aux secteurs restés sans refonte.

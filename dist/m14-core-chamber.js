@@ -1,3 +1,4 @@
+import {renderM14CoreCrown} from './m14-core-crown.js';
 const TAU=Math.PI*2;
 export const CHAMBER=Object.freeze({x:105,z:-125,y:68,outerX:21.1,outerZ:18.05});
 const bend=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
@@ -30,11 +31,10 @@ export function renderCoreChamber(T,{root,mats,box,beam,light=()=>{},compact=fal
    quad(m,point(b,h,rin,zin),point(b,h-.19,rin,zin),point(a,h-.19,rin,zin),point(a,h,rin,zin));
   }
  }
- const oculus=[6.9,5.75],crownY=17.6;
  for(const a of [.28,1.08,2.24,2.85,4.0,5.13]){const [x,y,z]=point(a,5.88,17.4,14.18);light(x,y,z,0xffb676,74,14);}
  ribbon('shell',6.9,18.3,15.25,21.28,18.21);
  ribbon('shell',12.15,17.00,14.18,20.90,17.96);
- ribbon('shell',crownY,oculus[0],oculus[1],20.2,17.32);
+ const crown=renderM14CoreCrown({point,quad,segments:compact?48:72});
  for(const [h,rx,rz,m] of [[6.67,18.25,15.20,'warm'],[11.93,16.98,14.12,'pink'],[17.36,6.8,5.68,'pink']])ribbon(m,h,rx-.056,rz-.056,rx+.055,rz+.055);
  // The underside carries narrow, visible radial couplers between the roof edge and the oculus.
  for(let i=0;i<16;i++){
@@ -84,5 +84,5 @@ export function renderCoreChamber(T,{root,mats,box,beam,light=()=>{},compact=fal
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(v.uv,2));g.computeVertexNormals();
   const o=new T.Mesh(g,pool[m]);o.name='CONVERGENCE / '+m;o.receiveShadow=true;o.userData.noWorldShadow=true;root.add(o);triangles+=v.p.length/9;
  }
- return {piers:piers.length,yokes:4,tiers:3,triangles,batches:data.size};
+ return {piers:piers.length,yokes:4,tiers:3,crown,triangles,batches:data.size};
 }

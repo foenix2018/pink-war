@@ -1,3 +1,4 @@
+import {attachBlueLabVault} from './m15-blue-lab-vault.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {LAB,LAB_BLUE,BLUE_PODS,LAB_STRUCTURE,LAB_STAIRS,LAB_STEPS} from './m15-blue-lab-spec.js?v=1';
 
@@ -66,6 +67,7 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
  }
  for(const s of LAB_STRUCTURE)if(!s.id.startsWith('garde-corps-'))cube(lab,s.kind==='concrete'?M.concrete:M.edge,s.x,s.y+s.h/2,s.z,s.w,s.h,s.d);
  const {x:X,y:Y,z:Z}=LAB;
+ const ceilingVaults=attachBlueLabVault(T,{materials:M,stash,parent:lab,compact});
  // Brushed plates separated by seams, with cable drains and low runway lighting.
  for(let i=0;i<10;i++)for(let j=0;j<7;j++){
   const x=X-6.12+i*1.36,z=Z-3.85+j*1.23;
@@ -270,6 +272,6 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
   atlas=t;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
   for(const m of mapped){m.material.map=t;m.material.needsUpdate=true;m.visible=true;}surfaceReady=true;
  }).catch(()=>{});
- return{root:lab,states,ready,stats:()=>({batches,triangles,surfaceReady,pods:[...states].map(([id,s])=>({id,open:s.open,body:s.figure.visible,blue:s.color}))}),
+ return{root:lab,states,ready,stats:()=>({ceilingVaults,batches,triangles,surfaceReady,pods:[...states].map(([id,s])=>({id,open:s.open,body:s.figure.visible,blue:s.color}))}),
  dispose(){disposed=true;lab.removeFromParent();atlas?.dispose();for(const d of owned)d.dispose();for(const m of mapped)m.material.dispose();for(const m of Object.values(M))m.dispose();for(const s of states.values())s.indicatorMat.dispose();}};
 }
