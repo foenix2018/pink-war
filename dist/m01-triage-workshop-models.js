@@ -11,8 +11,13 @@ export const LEGACY_FURNITURE=[
  ['convoy-crates','rust',13868,-34,78,1.8,2,1.9],
  ['workshop-bench','rust',14168,-44,16,4,1,1.12],
  ['workshop-rack','steel',1676,-51,34,1.6,3,1.8],
+ ['triage-canopy-post-sw','rust',13992,-35,76,.16,.16,3.2],
+ ['triage-canopy-post-nw','rust',14036,-35,80,.16,.16,3.2],
+ ['triage-canopy-post-se','rust',14080,-25,76,.16,.16,3.2],
+ ['triage-canopy-post-ne','rust',14124,-25,80,.16,.16,3.2],
+ ['triage-canopy-roof','steel',1324,-30,78,10.8,4.8,.12,3.19],
 ];
-export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069,"convoy-crates":3952387693,"workshop-bench":230099197,"workshop-rack":2035005885});
+export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069,"convoy-crates":3952387693,"workshop-bench":230099197,"workshop-rack":2035005885,"triage-canopy-post-sw":804246621,"triage-canopy-post-nw":3854914269,"triage-canopy-post-se":1141155485,"triage-canopy-post-ne":4263320221,"triage-canopy-roof":3099568677});
 
 export function furnitureSignature(pos,index,first){
  let hash=2166136261;
@@ -65,7 +70,7 @@ function shapeTools(T,a,map,x,z){
 
 export function buildTriageFurniture(T,a,maps,replaced){
  for(const [id,, ,x,z,w,d,h] of LEGACY_FURNITURE){
-  if(!id.startsWith('triage-')||!replaced.has(id))continue;
+  if(!id.startsWith('triage-')||id.startsWith('triage-canopy')||!replaced.has(id))continue;
   const {box,rod,profile,pull}=shapeTools(T,a,maps,x,z);
   if(id==='triage-south-cabinet'){
    // Dark continuous casing with pressed door skins and a shadow at each joint.
@@ -199,4 +204,67 @@ export function buildWorkshopRack(T,a,maps){
   rod('steel',[front,Y+H*.66,z-.14],[front,Y+H*.66,z+.14],.016,.016,8);
   box('steel',front,Y+H*.45,z,.022,.097,.18);
  }
+}
+
+export function buildTriageCanopy(T,a,maps,replaced){
+ const roof=replaced.has('triage-canopy-roof');
+ for(const [id,,,x,z] of LEGACY_FURNITURE){
+  if(!id.startsWith('triage-canopy-post')||!replaced.has(id))continue;
+  const {box,profile}=shapeTools(T,a,maps,x,z);
+  profile('steel',[[0,.16,.16,.018],[.076,.16,.16,.018],[.112,.144,.144,.021]]);
+  profile('rust',[[.10,.141,.141,.024],[.27,.154,.154,.023],[2.99,.148,.148,.021],[3.14,.158,.158,.021],[3.20,.158,.158,.021]]);
+  profile('dark',[[.32,.16,.16,.024],[.368,.16,.16,.024]]);
+  if(z===80){
+   // Folded sheet downspout follows the post and turns into the foot.
+   box('dark',0,1.598,-.065,.053,2.88,.043);
+   box('steel',0,.128,-.053,.066,.059,.053);
+   for(const y of [.48,1.66,2.79])box('steel',0,y,-.066,.064,.035,.038);
+  }
+  if(roof){
+   const {rod}=shapeTools(T,a,maps,x,z);
+   rod('rust',[0,2.76,0],[x<-30?.68:-.68,3.135,0],.042,.059,8);
+   rod('steel',[0,2.84,0],[0,3.14,z<78?.54:-.54],.035,.051,8);
+  }
+ }
+ if(!roof)return;
+ const {add,box,rod}=shapeTools(T,a,maps,-30,78);
+ // Drainage fall, five panels and true trapezoidal ribs within the original cap.
+ // Make the thin sheet double-sided in geometry, while sharing opaque PBR.
+ const profile=[];
+ for(let i=0;i<16;i++){
+  const z=-2.4+i*.3;
+  for(const [dz,h] of [[0,0],[.045,.036],[.120,.036],[.167,0]])profile.push([z+dz,3.249-.064*((z+dz+2.4)/4.8)+h]);
+ }
+ profile.push([2.4,3.185]);
+ for(let band=0;band<5;band++){
+  const L=-5.4+band*2.16,R=L+2.16,P=[],UV=[],I=[];
+  for(const bottom of [false,true])for(const x of [L,R])for(const [z,y] of profile){
+   P.push(x,y-(bottom?.012:0),z);UV.push((x-30)*.53,(z+78)*.53);
+  }
+  const n=profile.length;
+  for(let i=0;i<n-1;i++){
+   I.push(i,i+1,i+n,i+n,i+1,i+n+1);
+   I.push(i+2*n,i+3*n,i+1+2*n,i+3*n,i+1+3*n,i+1+2*n);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));
+  g.setIndex(I);g.computeVertexNormals();
+  // One salvaged panel reads differently without switching material systems.
+  add(g,maps[band===1?'dark':'steel'],matrix([-30,0,78]));
+ }
+ for(const z of [-2,0,2])box('steel',0,3.122,z,10.2,.145,.12);
+ for(const x of [-5,-2.5,0,2.5,5]){
+  rod('rust',[x,3.125,-2.18],[x,3.125,2.18],.040,.04,8);
+  box('dark',x,3.013,0,.148,.088,.159);
+ }
+ for(const s of [-1,1]){
+  rod('dark',[s*5.36,3.241,-2.39],[s*5.36,3.182,2.39],.035,.035,6);
+  box('rust',s*4.99,3.147,2.264,.098,.125,.253);
+  rod('dark',[s*5,3.102,2.268],[s*5,3.038,1.935],.030,.029,8);
+ }
+ // Gutters sit under the low eave; keep the outer lip inside the old perimeter.
+ box('dark',0,3.12,2.302,10.72,.035,.196);
+ for(const z of [2.209,2.389])box('steel',0,3.161,z,10.74,.092,.019);
+ for(const x of [-5,-2.5,0,2.5,5])box('rust',x,3.126,2.302,.069,.086,.190);
 }

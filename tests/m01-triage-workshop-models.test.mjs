@@ -7,7 +7,7 @@ import {Assembly} from '../dist/geo.js';
 import {readVesperPack} from '../dist/vesper-01-pack-reader.js';
 import {MESH_DATA,MESH_INDEX_DATA} from '../dist/levels/vesper-01-mesh.js';
 import {createLevel1Obstacles} from '../dist/level1-layout.js';
-import {LEGACY_FURNITURE,removeLegacyFurniture,buildTriageFurniture,buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack,buildConvoyCrates} from '../dist/m01-triage-workshop-models.js';
+import {LEGACY_FURNITURE,removeLegacyFurniture,buildTriageFurniture,buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack,buildConvoyCrates,buildTriageCanopy} from '../dist/m01-triage-workshop-models.js';
 
 const pack=readVesperPack(readFileSync(new URL('../dist/assets/m01/vesper-01-art.pwv1',import.meta.url)));
 function decode(material,legacy=false){
@@ -15,7 +15,7 @@ function decode(material,legacy=false){
  const data=new T.InterleavedBuffer(new Float32Array(Uint8Array.from(inflateRawSync(vertices)).buffer),8),g=new T.BufferGeometry();
  return g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0)).setIndex(new T.BufferAttribute(new Uint32Array(Uint8Array.from(inflateRawSync(index)).buffer),1));
 }
-for(const legacy of [false,true])test('only the seven profiled cases are removed: '+(legacy?'offline pack':'binary pack'),()=>{
+for(const legacy of [false,true])test('only the identified Blender triangles are removed: '+(legacy?'offline pack':'binary pack'),()=>{
  const found=[];
  for(const material of ['rust','steel','plaster']){
   const g=decode(material,legacy),original=g.index.array,pos=g.attributes.position;
@@ -30,15 +30,17 @@ for(const legacy of [false,true])test('only the seven profiled cases are removed
 test('fingerprint mismatch leaves the changed floor or changed object intact',()=>{
  const g=decode('rust'),original=g.index.array,p=g.attributes.position,index=original[13704*3];
  p.setX(index,p.getX(index)+.05);
- assert.deepEqual(removeLegacyFurniture(g,'rust'),['convoy-crates','workshop-bench']);
+ assert.deepEqual(removeLegacyFurniture(g,'rust'),LEGACY_FURNITURE.filter(s=>s[1]==='rust'&&s[2]!==13704).map(s=>s[0]));
  assert.deepEqual(g.index.array.subarray(13704*3,13748*3),original.subarray(13704*3,13748*3));
 });
-test('all seven authoritative cover envelopes remain at the same metric anchors',()=>{
+test('all authoritative collision envelopes remain at the same metric anchors',()=>{
  const obs=createLevel1Obstacles();
- for(const [id,,,x,z,w,d,h] of LEGACY_FURNITURE){
-  const found=obs.find(o=>o.courtyardPart===id);
-  assert.ok(found?.cover,id);
-  assert.deepEqual([found.x,found.z,found.y,found.hx*2,found.hz*2,found.height],[x,z,0,w,d,h]);
+ for(const [id,,,x,z,w,d,h,base=0] of LEGACY_FURNITURE){
+  const ph=id.startsWith('triage-canopy-post')?'triage-canopy-post':id;
+  const found=obs.find(o=>o.courtyardPart===ph&&o.x===x&&o.z===z);
+  assert.ok(found,id);
+  if(!id.startsWith('triage-canopy'))assert.ok(found.cover,id);
+  assert.deepEqual([found.x,found.z,found.y,found.hx*2,found.hz*2,found.height],[x,z,base,w,d,h]);
  }
 });
 test('four models are bounded, grounded and batched in existing materials',()=>{
@@ -77,4 +79,23 @@ test('convoy and workshop replacements are grounded, compact and batched',()=>{
   assert.ok(min<.020,id+' must touch ground');
   assert.ok(triangles>=560&&triangles<=2700,id+': '+triangles);
  }
+});
+
+test('canopy construction retains a clear passage below the structural brackets',()=>{
+ const maps=Object.fromEntries(['steel','dark','rust'].map(n=>[n,new T.MeshStandardMaterial()]));
+ const ids=LEGACY_FURNITURE.filter(s=>s[0].startsWith('triage-canopy')).map(s=>s[0]);
+ const a=new Assembly(),parent=new T.Group();
+ buildTriageCanopy(T,a,maps,new Set(ids));
+ assert.equal(a.build(parent).length,3);
+ let triangles=0;
+ for(const mesh of parent.children){
+  const p=mesh.geometry.attributes.position;
+  triangles+=(mesh.geometry.index?.count??p.count)/3;
+  for(let i=0;i<p.count;i++){
+   const [x,y,z]=[p.getX(i),p.getY(i),p.getZ(i)];
+   assert.ok(x>=-35.401&&x<=-24.599&&z>=75.599&&z<=80.401&&y>=-.001&&y<=3.311,[x,y,z].join(','));
+   if(y<2.70)assert.ok([-35,-25].some(px=>Math.abs(x-px)<.081)&&[76,80].some(pz=>Math.abs(z-pz)<.092),[x,y,z].join(','));
+  }
+ }
+ assert.ok(triangles>=1200&&triangles<=3600,triangles);
 });

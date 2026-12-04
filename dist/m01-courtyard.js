@@ -1,4 +1,4 @@
-import {buildTriageFurniture,buildConvoyCrates} from './m01-triage-workshop-models.js';
+import {buildTriageFurniture,buildConvoyCrates,buildTriageCanopy} from './m01-triage-workshop-models.js';
 import {Assembly,loft,matrix,bevelBox} from './geo.js';
 import {createCircuitSwitch} from './circuit-switch.js';
 import {createMachineFinishes} from './machine-finishes.js';
@@ -59,10 +59,11 @@ export function createCourtyardArt(T,parent,maps,{quality='auto',labels=true,rep
  }
  buildTriageFurniture(T,assembly,maps,replacedFurniture);
  if(replacedFurniture.has('convoy-crates'))buildConvoyCrates(T,assembly,maps);
+ buildTriageCanopy(T,assembly,maps,replacedFurniture);
  assembly.mount(root);assembly.setLevel(1);
  root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low'&&!o.material.isMeshBasicMaterial;o.receiveShadow=true;}});
  let last=null;
  function update(game){const isolated=!!game.circuitIsolated;last=isolated;for(const control of switches)control.setState(isolated);}
- const stats=()=>{let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{revision:'3.63.5',approaches:2,isolators:2,medicalCots:3,convoyCrates:replacedFurniture.has('convoy-crates'),furnitureModels:[...replacedFurniture].filter(id=>id.startsWith('triage-')).length,colliders:colliders.length,triangles,draws,circuitIsolated:!!last};};
+ const stats=()=>{let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return{revision:'3.63.5',approaches:2,isolators:2,medicalCots:3,canopyParts:[...replacedFurniture].filter(id=>id.startsWith('triage-canopy')).length,convoyCrates:replacedFurniture.has('convoy-crates'),furnitureModels:[...replacedFurniture].filter(id=>id.startsWith('triage-')&&!id.startsWith('triage-canopy')).length,colliders:colliders.length,triangles,draws,circuitIsolated:!!last};};
  return {root,colliders,update,stats,dispose(){for(const control of switches)control.dispose();finishes.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

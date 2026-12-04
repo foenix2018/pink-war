@@ -5,6 +5,7 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_AUVENT_TRIAGE_2026-12-04.md",
         "docs/pink-wars/M01_CONVOI_RANGEMENT_2026-12-04.md",
         "docs/pink-wars/M01_TRIAGE_ATELIER_2026-12-04.md",
         "tests/m01-triage-workshop-models.test.mjs",
