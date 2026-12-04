@@ -1,3 +1,4 @@
+import {buildM02DormitoryCanopies} from './m02-dormitory-canopies.js';
 import {buildM02AnnexRoofs} from './m02-enclave-annex-roofs.js';
 import {buildM02BuildingEnvelopes} from './m02-building-envelopes.js';
 import {createVaultWorkstation} from './m02-vault-workstation.js';
@@ -557,6 +558,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const doors = new Map();
   const SPEED = { fire: 1.3, glass: 1.8, gate: .3, helix: 1.2, vault: .5, lift: .8 };
   function buildDormitories(){
+    stats.dormitoryCanopies=buildM02DormitoryCanopies({M,quad,triangle,box});
     const material={wall:M.slab,metal:M.paintedMetal,frame:M.steel,roof:M.corrugated,glass:M.glass,dark:M.dark,
       floor:M.floorTile,plinth:M.concrete,linen:M.sheet,edge:M.steel,lamp:M.amber};
     return M02_DORMITORIES.map(site=>drawCivilBuilding(site,{

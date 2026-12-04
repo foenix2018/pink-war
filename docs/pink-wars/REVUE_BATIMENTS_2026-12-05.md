@@ -76,3 +76,11 @@ s’assoient sur les dalles existantes, sans modifier la géométrie
 des itinéraires et des portes. Onze tests ciblés passent, dont
 les accès au marché et au quai. Reste à reprendre les façades des
 dortoirs et l’insertion des annexes dans le quartier.
+
+### Dortoirs de l’enclave
+
+Trois auvents aux plis et avancées distincts, repris sur les dalles
+des dortoirs et séparés de leurs coffrets techniques. Les portes restent
+dégagées, les matériaux réemployés ; 120 triangles de plus sur le même
+cadrage, sans coût en appels de rendu supplémentaires. Treize tests
+ciblés réussis. Reprendre ensuite les façades des îlots jouables du N02.
