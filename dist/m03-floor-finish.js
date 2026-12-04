@@ -1,16 +1,27 @@
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {areaAt} from './m03-layout.js';
 
-const patch=(area,material,x1,x2,z1,z2,y=.023)=>Object.freeze({area,material,x1,x2,z1,z2,y});
+const patch=(area,material,x1,x2,z1,z2,y=.023,tint)=>Object.freeze({area,material,x1,x2,z1,z2,y,...(tint===undefined?{}:{tint})});
 export const M03_GROUND_FINISH=Object.freeze({
  depot:'concrete',usine:'concrete','viaduc-ouest':'tarmac',retention:'gravel',annexe:'concrete',
  atelier:'concrete',a3:'concrete',fracture:'tarmac','voie-est':'tarmac',echangeur:'tarmac',gare:'concrete',avenue:'tarmac'
 });
+const annexe=Object.freeze({
+ x1:-43.9,x2:-14.5,z1:14,z2:50,lip:.052,
+ laneX1:-27.5,laneX2:-25.5,laneZ1:15
+});
+const A=annexe;
+export const M03_ANNEX_ROLL_SEAMS=Object.freeze([
+ ...[-41.9,-39.9,-37.9,-35.9,-33.9,-31.9,-29.9,-23.5,-21.5,-19.5,-17.5].map(x=>
+  patch('annexe','vinylBorder',x,x+.009,A.z1+A.lip,A.z2-A.lip,.0466,0x87939d)),
+ ...[A.laneX1,A.laneX2-.012].map(x=>
+  patch('annexe','vinylBorder',x,x+.012,A.laneZ1,A.z2-A.lip,.0485,0x91a3b2))
+]);
 export const M03_INLAYS=Object.freeze([
  // The original bake's annex slab tops at 4 cm; skins start 3 mm above it.
- patch('annexe','vinylBorder',-43.9,-14.5,14,50,.043),
- patch('annexe','vinyl',-43.3,-15.1,14.55,49.45,.046),
- patch('annexe','concrete',-27.5,-25.5,15,50,.048),
+ patch('annexe','vinylBorder',A.x1,A.x2,A.z1,A.z2,.043,0x43515e),
+ patch('annexe','vinyl',A.x1+A.lip,A.x2-A.lip,A.z1+A.lip,A.z2-A.lip,.046,0xadb9c4),
+ patch('annexe','vinyl',A.laneX1,A.laneX2,A.laneZ1,A.z2,.048,0x728a9f),
  patch('annexe','steel',-14.91,-14.51,27.5,33.5,.047),
  patch('atelier','concrete',19,41.45,17.1,41.32),
  patch('atelier','worn',27.15,33.05,17.18,41.22,.025),
@@ -61,6 +72,24 @@ export function m03GroundSurface({x,z}){
  return M03_GROUND_FINISH[area]||'concrete';
 }
 
+// Subtle integral chips, not pits or cracks. A small repeated tile is
+// generated locally, so the treatment neither downloads a map nor adds a
+// normal map. Mipmaps keep the fine speckle stable down the corridor.
+export function m03AnnexVinylTexture(T){
+ const size=128,data=new Uint8Array(size*size*4);
+ let seed=32497231;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<data.length;i+=4){
+  const u=rand(),v=rand();
+  const grey=u<.045?190+Math.floor(v*30):u>.975?250+Math.floor(v*6):232+Math.floor(v*15);
+  data[i]=data[i+1]=data[i+2]=grey;data[i+3]=255;
+ }
+ const t=new T.DataTexture(data,size,size,T.RGBAFormat);
+ t.name='Vinyle sanitaire / grain dans la masse';t.colorSpace=T.SRGBColorSpace;
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
+ t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return t;
+}
+
 // All horizontal finishes are batched by material. No geometry protrudes into
 // the capsule. Fine metalwork is rendered as part of the corresponding batch.
 export function buildM03FloorFinish(T,root,{low,rich}){
@@ -95,8 +124,8 @@ export function buildM03FloorFinish(T,root,{low,rich}){
   m.userData.uvWorldTile=tile;return m;
  };
  const M={
-  vinylBorder:surface('joints soudés de l’annexe',0x2d6873),
-  vinyl:surface('sol mat de l’annexe',0xadcfc2,{scan:scans.c,tile:3,roughness:.98}),
+  vinylBorder:surface('soudures et rives de l’annexe',0xffffff),
+  vinyl:surface('vinyle lessivable de l’annexe',0xffffff,{tile:.65,roughness:.85,metalness:0}),
   concrete:surface('dalle lavée de Vesper',0xb7bcc3,{scan:neutralConcrete,tile:2.8}),
   worn:surface('route de manutention patinée',0x68737c,{scan:neutralConcrete,tile:2.8,roughness:.96}),
   tarmac:surface('enrobé de service',0x8c959f,{scan:nearRoad,tile:3.1,roughness:.8,coat:.35}),
@@ -107,14 +136,19 @@ export function buildM03FloorFinish(T,root,{low,rich}){
   steel:surface('plaque de visite vissée',0x9eabb0,{scan:scans.s,tile:1.04,metalness:.43}),
   paint:surface('jaune recyclé de sécurité',0xb39b55,{roughness:1})
  };
+ M.vinyl.vertexColors=M.vinylBorder.vertexColors=true;
+ M.vinyl.map=m03AnnexVinylTexture(T);
+ const tone=new T.Color();
  let slots=0,joints=0;
  const batches=new Map();
  function flat(p){
   const {material,x1,x2,z1,z2,y}=p,m=M[material],tile=m.userData.uvWorldTile;
-  let b=batches.get(m);if(!b)batches.set(m,b={pos:[],uv:[],normal:[],index:[]});
+  let b=batches.get(m);if(!b)batches.set(m,b={pos:[],uv:[],normal:[],color:[],index:[]});
   const i=b.pos.length/3;b.pos.push(x1,y,z2,x2,y,z2,x2,y,z1,x1,y,z1);
   b.uv.push(x1/tile,z2/tile,x2/tile,z2/tile,x2/tile,z1/tile,x1/tile,z1/tile);
-  for(let k=0;k<4;k++)b.normal.push(0,1,0);b.index.push(i,i+1,i+2,i,i+2,i+3);
+  for(let k=0;k<4;k++)b.normal.push(0,1,0);
+  if(m.vertexColors){tone.setHex(p.tint??0xffffff);for(let k=0;k<4;k++)b.color.push(tone.r,tone.g,tone.b);}
+  b.index.push(i,i+1,i+2,i,i+2,i+3);
  }
  for(const p of M03_INLAYS){
   flat(p);
@@ -125,6 +159,7 @@ export function buildM03FloorFinish(T,root,{low,rich}){
    flat(axis==='x'?patch(p.area,'drainFrame',p.x1+t,p.x1+t+w,p.z1+.035,p.z2-.035,y):patch(p.area,'drainFrame',p.x1+.035,p.x2-.035,p.z1+t,p.z1+t+w,y));slots++;
   }
  }
+ for(const seam of M03_ANNEX_ROLL_SEAMS){flat(seam);joints++;}
  // Dock slabs separated by expansion joints; yellow is cured paint, not a beacon.
  for(let x=65.5;x<96;x+=4.5){
   flat(patch('gare','drainFrame',x,x+.026,-92.76,-73.25,.022));
@@ -137,6 +172,7 @@ export function buildM03FloorFinish(T,root,{low,rich}){
   g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));
   g.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
+  if(m.vertexColors)g.setAttribute('color',new T.Float32BufferAttribute(b.color,3));
   g.setIndex(b.index);g.computeBoundingSphere();
   const mesh=new T.Mesh(g,m);mesh.name='M03 / '+m.name;mesh.receiveShadow=true;mesh.userData.webgpuShape='ground';group.add(mesh);
  }

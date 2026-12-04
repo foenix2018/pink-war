@@ -75,6 +75,8 @@
       "chapter": 3,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/M03_SOL_ANNEXE_2026-12-04.md",
+        "tests/m03-annex-vinyl.test.mjs",
         "docs/pink-wars/M03_ACCES_POSTES_2026-12-04.md",
         "tests/m03-weather-stations.test.mjs",
         "tests/m03-recovery.test.mjs",
