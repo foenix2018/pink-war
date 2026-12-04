@@ -175,9 +175,7 @@ export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
   rod([x+dx,y+2.2,z+d/2+.14],[x+dx,y+2.52,z+d/2+.71],.049);
  }
  if(variant==='ordre')box([x+.54,y+2.71,z+d/2+.19],[.28,.08,.14],'red');
- box([x+w*.22,y+h+.56,z-d*.15],[1.65,.68,1.30],'paint');
- for(let i=0;i<4;i++)box([x+w*.22+(i-1.5)*.26,y+h+.58,z-d*.15+.67],[.065,.42,.04],'edge');
- if(variant!=='civic')cylinder([x-w*.28,y+h+.75,z+d*.25],.23,1.39,'edge');
+
  return windows;
 }
 

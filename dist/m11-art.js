@@ -1,3 +1,4 @@
+import {attachDistrictRoof} from './m11-district-roofs.js';
 import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {M11_RESCUE_BUILDINGS,drawCivilBuilding} from './rigid-civil-buildings.js';
@@ -120,6 +121,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [i,b] of L.BUILDINGS.entries()){
   const variant=i<2?'helix':i<7?'civic':'ordre';sector('Bâti / '+variant+' '+i);
   recessedWindows+=districtBuilding(T,kit,b,variant,low);
+  attachDistrictRoof(kit,b,variant,{low});
  }
  for(const [i,t] of L.TOWERS.entries()){sector('Poste de guet '+Math.floor(i/2));watchTower(kit,...t);}
  sector('Signalétique du district');

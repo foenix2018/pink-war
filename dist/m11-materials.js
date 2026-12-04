@@ -25,6 +25,8 @@ export function createM11Materials(T,scene,{low=false}={}){
  scanned('wetRock',0x555f69,.79,.05,'./assets/cc0-m13/rocky_terrain_diff_512.jpg',3.2);
  scanned('steel',0x8e9798,.67,.54,scan('metal_plate'),1.9);
  scanned('paint',0x7f8983,.77,.39,cc('rusty_painted_metal'),2.0);
+ scanned('civicRoofGrey',0x8195a3,.88,.13,cc('corrugated_iron'),2.1);
+ scanned('civicRoofOxide',0xa18068,.91,.15,cc('corrugated_iron'),2.1);
  scanned('gate',0x94948e,.78,.50,scan('rusted_shutter'),2.0);
  solid('dark',0x252c2f,.68,.43);
  solid('edge',0x616d6a,.55,.68);

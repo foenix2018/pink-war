@@ -100,7 +100,26 @@ sur la seule base des tests géométriques.
 - La base du bâtiment, les terrasses et la verrière des retrouvailles
   ne changent pas. Avant/après dans le moteur, à trois cadrages.
 
+## N10 · La Couronne HELIX
+
+- Deux ailes torsadées en céramique, à pointes dissymétriques, sont
+  posées sur le hall de HELIX. Le dessous se referme sur le support.
+- L’auvent bas, la plaque d’entrée, les portes et les escaliers
+  restent accessibles comme avant. Le niveau et son ancien aperçu
+  autonome n’emploient pas la même variante de toit.
+
+## N11 · La Traversée
+
+- Onze volumes reçoivent des toitures réellement profilées au lieu
+  d’une dalle et d’équipements rectangulaires répétés : familles civile,
+  HELIX et ORDRE, avec variantes de pente et de matières.
+- Les fenêtres creusées sont conservées. L’annexe en bordure de
+  l’escalier garde son rebord bas ; aucun élément au-dessus des marches.
+  Les parcours et collisions dessinés au sol n’ont pas été modifiés.
+- Captures contrôlées dans le quartier civil, au poste ORDRE et
+  près de l’annexe, depuis les mêmes caméras.
+
 ## Suite
 
-N10 : deux ailes en céramique pour le hall de la Couronne HELIX.
+N12 : nouveau profil du dôme de Résonance en gardant son emprise.
 Poursuivre la campagne puis revenir aux secteurs restés sans refonte.
