@@ -83,7 +83,7 @@ export function createHelixTestimony(T,world){
   if(disposed){clear([glb.scene]);return;}
   const body=glb.scene.getObjectByName('ADRIAN_KESSLER');
   if(!body)throw Error('Modèle HELIX introuvable');
-  g.add(body);pool.push(body);body.name='Adrian Kessler · HELIX';body.visible=false;
+  g.add(body);pool.push(body);body.name='Adrian Kessler · HELIX';body.userData.shadowActor={scale:.96};body.visible=false;
   const bones=Object.fromEntries(['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR'].map(id=>[id,body.getObjectByName('ADRIAN_KESSLER_'+id)]));
   if(Object.values(bones).some(o=>!o))throw Error('Articulations de Kessler absentes');
   actor={body,bones};loaded=true;

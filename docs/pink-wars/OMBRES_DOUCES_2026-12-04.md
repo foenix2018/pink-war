@@ -22,3 +22,28 @@ peints dans les textures d’origine restent visibles.
 Les projections sont une texture statique par récepteur occupé, sans nouvelle
 lumière, passe d’ombre ou mise à jour par image. L’intensité des ombres
 calculées a aussi été réduite, sans changer l’intensité des sources.
+
+## Couverture partagée des vingt chapitres
+
+La seconde passe relie les vingt entrées jouables, la Planque, le stand,
+l’arène et le prototype jouable de la forêt au même réglage. Le prologue
+illustré et les peintures de fond ne sont pas un décor 3D éclairable.
+
+- Objets et bâtiments : pénombres légères des volumes de décor proches, du
+  pied des façades et du mobilier, orientées selon le soleil ou la source
+  locale principale. Le système combine les volumes physiques et un
+  repérage de certains éléments décoratifs opaques. Le sol porteur est
+  échantillonné dans le moteur, y compris les pentes et les niveaux superposés.
+- Personnages et mobiles : ombres de contact du joueur (FPS et 3P), ennemis,
+  alliés, habitants et civils identifiés, sphères/robots proches du sol et
+  cibles mobiles. Les ombres ne persistent pas sous les objets trop hauts,
+  au-dessus du vide ou sous des effets transparents.
+- Profil léger : deux lots d’instances au maximum, sans nouvelle carte
+  d’ombres. Les volumes fixes ne se recalculent qu’à un changement de zone,
+  de géométrie ou de préférence (avec une reprise après le chargement).
+  Les cartes d’ombres haute qualité existantes restent disponibles selon le
+  profil ; le bouton partagé écourte les deux chemins de rendu.
+
+Il ne s’agit pas d’un éclairage ray tracing ni d’une retouche de chaque
+maillage Blender ; le traitement est appliqué systématiquement en jeu aux
+catégories éligibles, avec priorité à la stabilité mobile.

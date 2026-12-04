@@ -48,7 +48,7 @@ export function createRefugeCivilians(T,parent){
    if(!body)throw Error('M12 modèle absent : '+row.id);
    const bone=Object.fromEntries(roles.map(key=>[key,body.getObjectByName(row.id+'_'+key)]));
    if(Object.values(bone).some(o=>!o))throw Error('M12 pivots absents : '+row.id);
-   body.name=row.name;return {body,bone,shape:bone.Pelvis.position.y};
+   body.name=row.name;body.userData.shadowActor={scale:.80};return {body,bone,shape:bone.Pelvis.position.y};
   });
  }).catch(e=>console.warn('M12 / groupe civil',e));
  function update({mode='off',stage,age=0,now=0,reduced=false}={}){

@@ -8,7 +8,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   name:'ORDRE / REC-04 · éclaireur aérien',skin:0x505360,accent:0xff382d,
   spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true,
  });
- const {root,rotate,head,bundles}=mesh;
+ const {root,rotate,head,bundles}=mesh;root.userData.shadowActor={scale:.82};
  let health=3,powered=false,alert=false,deadAt=null,finalPos=null,nextNotice=0,flight=null,tick=0;
  const modelY=1.65*site.scale;
  // One pooled set of fictional nanite motes, only used for the shutdown beat.

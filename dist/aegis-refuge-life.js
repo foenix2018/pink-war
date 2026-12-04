@@ -82,7 +82,7 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
    if(!body)continue;
    const bones=Object.fromEntries(keys.map(k=>[k,body.getObjectByName(id+'_'+k)]));
    if(Object.values(bones).some(b=>!b))continue;
-   body.name='AEGIS / '+p.id;model.add(body);
+   body.name='AEGIS / '+p.id;body.userData.shadowActor={scale:.80};model.add(body);
    const patch=mk(['#af9b74','#53868b','#95737d','#6d826f'][i%4],.9,.05);
    const band=place(box,patch,bones.UpperL,0,-.096,0,.139,.075,.143);band.rotation.z=.062;
    if(p.original!=null&&fallback[p.original]?.actor)fallback[p.original].actor.visible=false;
