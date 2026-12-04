@@ -1,3 +1,4 @@
+import {M03_RECOVERY} from './m03-recovery.js';
 import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import {m03WeatherStationHull} from './m03-weather-stations.js';
 import {STREET_EQUIPMENT} from './m03-streets-layout.js';
@@ -59,6 +60,8 @@ function eastZone() {
   out.push(at('wreck', 70, -66, 4, 1.3, 3, { surface: 'metal', vehicle: 'truck' }), at('wreck', 92, -66, 1.3, 3.6, 3, { surface: 'metal', vehicle: 'van' }));
   for (const [x, z] of [[66, -52], [73, -55], [88, -48], [93, -58]]) out.push(at('barrier', x, z, 1.1, .35, 1.1, { surface: 'concrete' }));
   out.push(at('post', 70, -46, .45, .45, 1.3, { surface: 'metal', device: 'treuil' }));
+  const recovery=M03_RECOVERY;
+  out.push(at('recovery-capstan',recovery.x,recovery.z,recovery.hx,recovery.hz,recovery.height,{surface:'metal'}));
   // Gare de fret: track bed and the medical train (north edge), containers, the dispatch booth, gantry legs.
   out.push(box('train', 64, 96, -97.6, -94.4, 0, 4.2, { surface: 'metal', look: 'train' }));
   out.push(box('stretcher-lift', LIFT.x1,LIFT.x2,LIFT.z1,LIFT.z2,LIFT.base,LIFT.hullTop-LIFT.base,{surface:'metal'}));

@@ -31,6 +31,7 @@ import { createLightShafts } from './light-shafts.js';
 import { createSectorGrounds } from './m03-grounds.js';
 import {buildM03FloorFinish} from './m03-floor-finish.js';
 import {M03_GUIDE_PLATES,createM03InteriorFinishes} from './m03-immersion.js';
+import {M03_RECOVERY,m03TrailerPose,m03TrailerHitch} from './m03-recovery.js';
 import {createM03LoadingRamp,M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import { createAddedPlaces } from './m03-depot.js';
 import { classifySectorProps, createSectorProps } from './m03-props.js';
@@ -227,15 +228,19 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     return {g,lights,flash,body};
   }
   function winchPost(x,z){
-    const chassis=createFunctionalProp(T,'winch',{w:1.05,d:1.2,h:1.45,low,M:{
-      ...M,paintedMetal:M.yellow,steel:M.galva,dark:M.dark,black:M.black
-    }});
-    chassis.position.set(x,0,z);add(chassis);
-    // Keep the same animated axle used by the mission interaction.
-    const drum=new T.Mesh(new T.CylinderGeometry(.30,.30,.53,low?12:22),M.galva);
-    drum.rotation.z=Math.PI/2;drum.position.set(x,1.02,z+.56);add(drum);
-    devicesExtra.treuil=drum;
-    signs.hazard('TREUIL',{sub:'CÂBLE SOUS TENSION',w:.66,h:.24,x,y:.51,z:z+.424,yaw:0});
+    // The accessible side is the controller; the actual pull comes from the far-side winch.
+    const g=new T.Group();g.name='Treuil / coffret de commande déporté';g.position.set(x,0,z);add(g);
+    box(M.concrete,0,0,0,.87,.10,.86,g);
+    box(M.dark,0,.10,0,.62,.16,.60,g);
+    for(const side of [-1,1])box(M.galva,side*.23,.26,0,.075,.39,.24,g);
+    box(M.yellow,0,.54,0,.73,.60,.53,g);
+    box(M.dark,0,.625,.267,.64,.41,.035,g);
+    box(M.galva,0,1.235,0,.785,.065,.66,g);
+    box(M.yellow,0,1.127,0,.71,.12,.58,g);
+    for(const side of [-1,1])box(M.galva,side*.331,.645,.29,.052,.095,.055,g);
+    const beacon=new T.Mesh(new T.CylinderGeometry(.032,.032,.018,8),M.neonAmber);
+    beacon.rotation.x=Math.PI/2;beacon.position.set(.248,1.05,.31);g.add(beacon);
+    signs.hazard('TREUIL',{sub:'COMMANDE DÉPORTÉE',w:.58,h:.21,x,y:.96,z:z+.296,yaw:0});
   }
   function lampPost(x, z, k) {
     const pole = new T.Mesh(new T.CylinderGeometry(.09, .12, 7, 8), M.galva); pole.position.set(x, 3.5, z); add(pole);
@@ -350,9 +355,47 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     g.add(createFreightTrailer(T,{length:o.hx*2,width:o.hz*2,height:o.height,M,low}));
     const s = new T.Mesh(new T.PlaneGeometry(6, .8), new T.MeshStandardMaterial({ map: signTex('DIRECTOIRE · FRET SÉCURISÉ', { bg: null, fg: '#e9ecee', w: 512, h: 80 }), transparent: true, alphaTest: .05 })); s.position.set(0, 2.4, o.hz + .065); g.add(s);
     g.rotation.y = .1;
-    const cable = new T.Mesh(new T.CylinderGeometry(.03, .03, 1, 5), M.black); add(cable);
-    movable.set('remorque', { open: 0, target: 0, apply: v => { g.position.set(o.x+9*v,0,o.z-9*v);g.rotation.y=.1+v*(Math.PI/2-.1);g.updateMatrixWorld(true);cable.visible=v<.99;
-      const a = new T.Vector3(70, 1, -45.5), bpt=g.localToWorld(new T.Vector3(-6,1.2,0)); cable.position.copy(a).lerp(bpt, .5); cable.scale.y = a.distanceTo(bpt); cable.lookAt(bpt); cable.rotateX(Math.PI / 2); } });
+    const D=M03_RECOVERY, outlet=new T.Vector3(D.cableOutlet.x,D.cableOutlet.y,D.cableOutlet.z);
+    const unit=new T.Group();unit.name='Treuil / bloc moteur côté dégagement';unit.position.set(D.x,0,D.z);add(unit);
+    box(M.concrete,0,0,0,1.16,.145,1.15,unit);
+    box(M.dark,0,.145,0,1.025,.105,1.03,unit);
+    for(const side of [-1,1]){
+      box(M.yellow,side*.39,.25,0,.17,.71,.73,unit);
+      for(const axial of [-1,1]){
+        const bolt=new T.Mesh(new T.CylinderGeometry(.051,.051,.035,6),M.galva);
+        bolt.position.set(side*.44,.153,axial*.40);unit.add(bolt);
+      }
+    }
+    const drum=new T.Group();drum.position.set(0,.64,0);unit.add(drum);
+    const wheel=(r,w,x,mat)=>{const mesh=new T.Mesh(new T.CylinderGeometry(r,r,w,low?10:16),mat);mesh.rotation.z=Math.PI/2;mesh.position.x=x;drum.add(mesh);};
+    wheel(.205,.55,0,M.dark);
+    for(const side of [-1,1]){
+      wheel(.248,.054,side*.282,M.galva);
+      box(M.dark,side*.315,.12,.04,.016,.105,.043,drum);
+    }
+    for(let i=0;i<7;i++)wheel(.219,.025,(i-3)*.06,M.galva);
+    box(M.yellow,0,.91,-.071,.87,.088,.44,unit);
+    box(M.dark,0,.54,.508,.47,.055,.13,unit);
+    box(M.galva,.20,.581,.508,.07,.17,.13,unit);box(M.galva,-.20,.581,.508,.07,.17,.13,unit);
+    box(M.galva,0,.71,.508,.47,.055,.13,unit);
+    box(M.neonAmber,.33,.79,.37,.045,.045,.045,unit);
+    const lead=new T.Mesh(new T.CylinderGeometry(.025,.025,.395,6),M.galva);
+    lead.rotation.x=Math.PI/2;lead.position.set(0,.65,.382);unit.add(lead);
+    const hitch=new T.Mesh(new T.TorusGeometry(.065,.022,6,12),M.galva);
+    hitch.position.set(...D.hitch);hitch.rotation.y=Math.PI/2;g.add(hitch);
+    box(M.galva,6.52,.958,0,.225,.16,.265,g);
+    const cable=new T.Mesh(new T.CylinderGeometry(.025,.025,1,6),M.galva);cable.name='Treuil / câble tendu';add(cable);
+    const point=new T.Vector3(),delta=new T.Vector3(),up=new T.Vector3(0,1,0);
+    const start=m03TrailerHitch(m03TrailerPose(o,0)), firstLength=outlet.distanceTo(new T.Vector3(start.x,start.y,start.z));
+    movable.set('remorque', {open:0,target:0,apply:v=>{
+      const pose=m03TrailerPose(o,v),hook=m03TrailerHitch(pose);
+      g.position.set(pose.x,0,pose.z);g.rotation.y=pose.yaw;
+      point.set(hook.x,hook.y,hook.z);delta.subVectors(point,outlet);
+      const length=delta.length();
+      cable.visible=v<.99;cable.position.copy(outlet).lerp(point,.5);cable.scale.y=length;
+      cable.quaternion.setFromUnitVectors(up,delta.multiplyScalar(1/length));
+      drum.rotation.x=(firstLength-length)/.219;
+    }});
   }
   let beacon = null;
   function buildBeacon() {
@@ -375,7 +418,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   }
 
   // ---------- Interaction markers ----------
-  const devices = new Map(), devicesExtra = {};
+  const devices = new Map();
   function buildDevices() {
     for (const it of INTERACTIONS) {
       const g = new T.Group();g.name='borne mission / '+it.id; g.position.set(it.x, (it.y || 0), it.z); add(g);
@@ -524,12 +567,11 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
   return {
     root, M, build, openPortal, collapse,
-    update(t, dt, eye, player, { van = null, beaconOff = false, crank = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
+    update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
-      if (devicesExtra.treuil && crank) devicesExtra.treuil.rotation.x += dt * 6;
       if (beacon) { beacon.off += ((beaconOff ? 1 : 0) - beacon.off) * Math.min(1, dt * 2); const on = 1 - beacon.off;
         beacon.beam.material.opacity = (.18 + .1 * Math.sin(t * 4)) * on; beacon.head.rotation.y = t * .6; beacon.indicator.material.color.set(on > .5 ? 0xff2f45 : 0x3dff8a); }
       if (van && amb) {

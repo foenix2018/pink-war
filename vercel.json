@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n03-treuil-20261204": false,
       "handoff/n03-raccord-train-20261204": false,
       "handoff/n03-chargements-depot-20261204": false,
       "handoff/n03-armoire-annexe-20261204": false,
