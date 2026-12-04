@@ -1,3 +1,4 @@
+import {createJanusCamera,JANUS_CAMERA} from './m08-janus-camera.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {createAcoustics,mix as acousticMix} from './m08-acoustics.js?v=m08-sols-v1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
@@ -65,7 +66,7 @@ let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView()
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
 let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMenu=null,enemyFactory=null,armorFx=null,combatHud=null;
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
-let enemyDestructionFX=null;
+let enemyDestructionFX=null,janusCamera=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
@@ -181,6 +182,8 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:8});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?janusCamera?.hitbox(start,end,max):null;
+ game.onCampaignPropImpact=target=>{if(target.id==='janus-vigie')janusCamera?.impact(game);};
  mission=createM08Mission({game,characterId,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
@@ -212,7 +215,7 @@ function startMission(){
  mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();
+ arrivalPresentation?.reset();janusCamera?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -308,6 +311,7 @@ function aimRay(){
  const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
  for(const box of collisions){const hit=segmentBox(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
  for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
+ const cameraHit=janusCamera?.hitbox(camera.position,far,near);if(cameraHit)target=camera.position.clone().lerp(far,cameraHit.t);
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
  if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
  else origin.copy(camera.position).addScaledVector(forward,.23);
@@ -412,7 +416,13 @@ function gameTick(dt){
   if(e.type==='impact'&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='over')missionLost();
  }
- if(running)mission.update(dt);
+ if(running){
+  mission.update(dt);
+  const p=game.player,sector=L.areaAt(p.x,p.z);
+  if(!janusCamera&&sector==='securite'&&Math.hypot(p.x-JANUS_CAMERA.x,p.z-JANUS_CAMERA.z)<29)
+   janusCamera=createJanusCamera(T,scene,{notice});
+  janusCamera?.update(game,{sector,active:mission.stageId==='securite'});
+ }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:janusStepSurface}),shelter:acousticMix(game.player).shelter});
@@ -601,7 +611,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M08=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m08-sols-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m08-sols-v1',acoustics:cityBed?.stats(),janusCamera:janusCamera?.snapshot(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
@@ -616,4 +626,4 @@ window.__PINK_M08=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();janusCamera?.dispose();cityBed?.dispose();ambience?.dispose();}});

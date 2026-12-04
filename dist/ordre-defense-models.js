@@ -1,6 +1,6 @@
 // Hero props for the fictional Pink Wars ORDRE infrastructure.
 // All profiles, optics, surface patterns and damage are created for the game.
-export function makeOrdreDefenses(T){
+export function makeOrdreDefenses(T,ids=['turret','camera','dome']){
  const root=new T.Group();root.name='ORDRE · Défenses de périmètre, série R2';
  const mat=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
@@ -186,7 +186,8 @@ export function makeOrdreDefenses(T){
   burst.position.set(0,head.position.y,.33);
   return{id,root,head,parts:parts.map(o=>({o,base:o.position.clone(),rot:o.rotation.clone()})),eye,interior,signals,health,max:health,burst,hitTime:-99,r};
  }
- const props=[bastion(),vigie12(),vigie21()];
+ const constructors={turret:bastion,camera:vigie12,dome:vigie21};
+ const props=ids.map(id=>constructors[id]());
  function hit(id,t){const p=props.find(p=>p.id===id);if(!p||p.health<=0||!Number.isFinite(t))return false;p.health--;p.hitTime=t;return true;}
  function reset(){
   for(const p of props){p.health=p.max;p.hitTime=-99;p.eye.visible=true;p.burst.visible=p.interior.visible=false;

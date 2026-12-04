@@ -16,3 +16,9 @@
 ## REC‑04 · N03, pylône du convoi
 
 La REC‑04 est le **drone de reconnaissance non armé** du prototype original `Pink_Wars_REC04_WebGPU.html`. Le fichier initial est archivé dans `prototypes/rec04/` ; le jeu réemploie le maillage exact **ORDRE / Panoramique**, en six lots (châssis, anneau et tête optique séparés). La patrouille reste en survol d'une zone vide près du pylône, à droite de l'avenue. Elle est active pendant « Couper le suivi d’ORDRE ». Trois impacts ou le brouillage de la balise coupent ses feux et la font descendre jusqu'au vrai sol. Les nanites du drone détruit retombent aussi au sol. Le drone ne tire pas, n'ajoute pas d'ennemi obligatoire, ne change pas le trajet de l'ambulance et ne se charge pas ailleurs sur la carte.
+
+## N08 — Une Vigie au pupitre JANUS
+
+La Vigie-12 est fixée sur le plan de travail métallique existant, sur l'extrémité est du poste de surveillance. Elle est intégrée à la salle de sécurité, pas au couloir ni aux archives. Pas de nouvelle tourelle, vague ou condition de victoire.
+
+La Vigie prévient si elle voit le joueur pendant la phase Sécurité. Aucun tir, renfort ou dégât supplémentaire. Deux impacts sur le bloc optique la mettent hors service. Le pupitre coupe le réseau et ouvre les archives selon les règles existantes, même si la Vigie est intacte ou déjà cassée. À la reprise au point de contrôle, le réseau suit l'état de la mission. Le modèle est créé à l'approche du secteur, sans instancier les autres défenses, et les pièces opaques identiques sont regroupées.
