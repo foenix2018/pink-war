@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n01-casier-veille-20261204": false,
       "handoff/n01-caserne-controles-20261204": false,
       "handoff/n01-silhouettes-archives-20261204": false,
       "handoff/lylu-budget-gpu-20261204": false,

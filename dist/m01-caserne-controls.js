@@ -112,3 +112,53 @@ export function buildCaserneRadio(T,root,{M,top,low=false}){
   a.finish();
   return base;
 }
+
+export function veilleLockerBay(row, action) {
+  // The target is a single compartment on the room-facing side of the west row.
+  if(row.hz<=row.hx||row.x+row.hx>=action.x||Math.abs(row.z-action.z)>=row.hz)return null;
+  const count=Math.round(2*row.hz/.6), pitch=2*row.hz/count;
+  const index=Math.min(count-1,Math.floor((action.z-row.z+row.hz)/pitch));
+  return {index,pitch,x:row.x+row.hx,z:row.z-row.hz+(index+.5)*pitch,height:row.height};
+}
+
+export const VEILLE_LOCKER_OPEN=-1.42;
+export function buildVeilleLocker(T,root,{M,bay,low=false,photoMaterial}){
+  const {x,z,height:h,pitch}=bay;
+  const wide=pitch-.067, half=wide*.5, hingeZ=z+half-.012;
+  const a=batch(T,root,low,'AEGIS 07 / Niche du casier Veille');
+  a.block(M.dark,[.034,h-.21,wide],[x-.74,h*.5,z]);
+  for(const zEdge of [z-half,z+half]){
+    a.block(M.plate,[.051,h-.12,.031],[x-.040,h*.5,zEdge]);
+    a.block(M.paintedMetal,[.66,h-.20,.027],[x-.375,h*.5,zEdge]);
+  }
+  for(const y of [.13,1.30,h-.12])a.block(M.plate,[.70,.037,wide],[x-.383,y,z]);
+  a.strut(M.steel,[x-.15,1.29,z-half+.018],[x-.15,1.29,z+half-.018],.013);
+  // A printed frame is clipped to the inner back panel; nothing floats in the aisle.
+  a.block(M.paper,[.012,.194,.151],[x-.705,1.505,z+.052],[.085,0,0]);
+  if(photoMaterial)a.add(new T.PlaneGeometry(.136,.161),photoMaterial,[x-.697,1.519,z+.051],[.085,Math.PI/2,0]);
+  a.block(M.steel,[.019,.031,.026],[x-.690,1.595,z+.054]);
+  const top=.114, base=h-.181, mid=(top+base)/2;
+  for(const y of [.31,h-.35])a.tube(M.steel,[x+.008,y,hingeZ],.021,.021,.106);
+  a.finish();
+  const pivot=new T.Group();
+  pivot.name='AEGIS 07 / Porte du casier Veille';
+  pivot.position.set(x+.009,0,hingeZ);
+  root.add(pivot);
+  const d=batch(T,pivot,low,'AEGIS 07 / Porte, renfort et poignée Veille');
+  const u=-half+.012, tall=base-top;
+  d.block(M.paintedMetal,[.029,tall,wide],[0,mid,u]);
+  for(const edge of [u-half+.020,u+half-.020]){
+    d.block(M.plate,[.032,tall-.045,.019],[-.016,mid,edge]);
+  }
+  for(const y of [.31,h-.35]){
+    d.block(M.steel,[.034,.080,.072],[.005,y,-.021]);
+  }
+  for(let i=0;i<5;i++)d.block(M.dark,[.006,.010,wide*.55],[.018,base-.22-i*.031,u]);
+  d.block(M.dark,[.018,.198,.071],[.019,.99,-wide+.071]);
+  d.strut(M.steel,[.051,.91,-wide+.071],[.051,1.05,-wide+.071],.011);
+  for(const y of [.91,1.05])d.strut(M.steel,[.021,y,-wide+.071],[.051,y,-wide+.071],.011);
+  d.block(M.plate,[.010,.061,.163],[.019,1.56,u]);
+  d.block(M.paper,[.005,.046,.138],[.026,1.56,u]);
+  d.finish();
+  return pivot;
+}

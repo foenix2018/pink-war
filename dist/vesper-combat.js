@@ -53,7 +53,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=caserne-controles-20261204';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=casier-veille-20261204';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -146,6 +146,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   else if(coreRestored)extension.resumeCore();
   else extension.start();
   extArt.build(game.obstacles);
+  for(const id of extension.opened) extArt.setDoor(id,true,true);
+  extArt.restoreLocker(extension.reads.includes('casier'));
   const ambiance=createM01SiegeAmbiance(T,scene,{obstacles:game.obstacles,performance:profile.phone||profile.headset||requestedQuality==='low'});
   // One simulation owns stairs, lifts, navigation, collisions and ballistics.
   collide.splice(0,collide.length,...obstacles.map(o=>({x1:o.x-o.hx,x2:o.x+o.hx,y1:o.y||0,y2:(o.y||0)+o.height,z1:o.z-o.hz,z2:o.z+o.hz,label:o.surface})));
