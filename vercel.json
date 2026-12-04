@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n17-portique-aegis-20261205": false,
       "handoff/n16-cassettes-archives-20261205": false,
       "handoff/n15-table-souvenirs-20261205": false,
       "handoff/n14-noyau-convergence-20261205": false,
