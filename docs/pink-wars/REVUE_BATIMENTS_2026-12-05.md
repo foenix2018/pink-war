@@ -67,3 +67,12 @@ Les dalles, vitrages et accès ne bougent pas. 704 triangles de modelé
 répartis dans les matériaux existants, sans nouveau lot de rendu.
 Les vingt tests ciblés passent ; les nouveaux maillages s’affichent
 sur le moteur WebGPU logiciel.
+
+## Les Bas-Niveaux : trois annexes de l’enclave
+
+Le dispensaire dispose d’une voûte basse, le local radio d’un toit
+tronqué et le monte-charge d’un petit shed décentré. Les 17 pans
+s’assoient sur les dalles existantes, sans modifier la géométrie
+des itinéraires et des portes. Onze tests ciblés passent, dont
+les accès au marché et au quai. Reste à reprendre les façades des
+dortoirs et l’insertion des annexes dans le quartier.

@@ -1,3 +1,4 @@
+import {buildM02AnnexRoofs} from './m02-enclave-annex-roofs.js';
 import {buildM02BuildingEnvelopes} from './m02-building-envelopes.js';
 import {createVaultWorkstation} from './m02-vault-workstation.js';
 import {createEnclaveReceiver} from './m02-enclave-receiver.js';
@@ -367,6 +368,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       }
     }
     stats.buildingEnvelopes=buildM02BuildingEnvelopes({M,rooms:ROOMS,quad,box,low,triangle});
+    stats.enclaveAnnexRoofs=buildM02AnnexRoofs({M,rooms:ROOMS,quad,box,triangle});
   }
 
   // ---------- Walls from the colliders, lintels over doorways ----------
