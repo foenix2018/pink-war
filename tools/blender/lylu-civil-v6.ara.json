@@ -1,0 +1,44 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Athletic man",
+  "params": {
+    "name": "lylu-civil-v6",
+    "gender": 1,
+    "ageYears": 22,
+    "height": 0.63,
+    "weight": 0.38,
+    "muscle": 0.36,
+    "proportions": 0.5,
+    "african": 0.14,
+    "asian": 0.53,
+    "caucasian": 0.33,
+    "skin": "young_asian_male",
+    "skinTint": "#ecd5b7",
+    "hair": "short01",
+    "hairTint": "#444851",
+    "eyes": "brown",
+    "facialHair": "none",
+    "outfit": "none",
+    "top": "oversized_tee",
+    "bottom": "techwear_pants",
+    "jacket": "none",
+    "shoes": "sneakers",
+    "accessories": [],
+    "garmentStyles": {
+      "techwear_pants": {
+        "pattern": "solid",
+        "color": "#242933",
+        "color2": "#3e5874"
+      },
+      "oversized_tee": {
+        "pattern": "jersey",
+        "color": "#e6e9ed",
+        "color2": "#6b9ebd"
+      }
+    },
+    "restPose": "A",
+    "rig": "game",
+    "faceShapes": true
+  }
+}

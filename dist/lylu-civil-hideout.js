@@ -7,16 +7,16 @@ import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=aegis-motion-6';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v5.glb?v=rig-4',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v6.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v3.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
-const GHJU_JOINTS={
+const CIVIL_JOINTS={
  Hips:'Pelvis',Spine:'Spine',Spine2:'Chest',Neck:'Neck',Head:'Head',LeftEye:'Eye_L',
  ...Object.fromEntries([['Left','L'],['Right','R']].flatMap(([side,suffix])=>
   Object.entries({Arm:'UpperArm',ForeArm:'ForeArm',Hand:'Hand',UpLeg:'Thigh',Leg:'Shin',Foot:'Foot',ToeBase:'Toe'})
    .map(([source,target])=>[side+source,target+'_'+suffix])))
 };
-const GHJU_EXPRESSIONS={
+const CIVIL_EXPRESSIONS={
  Blink:['eyeBlinkLeft','eyeBlinkRight'],Smile:['mouthSmile'],
  Focus:['browDownLeft','browDownRight'],Surprise:['eyeWideLeft','eyeWideRight','browInnerUp']
 };
@@ -32,21 +32,21 @@ export async function createCivilHero(scene,{characterId='lylu',load}={}){
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
- const shoes=ghju?['Shoes','Boot shafts']:['Sneaker off-white mesh','Outsole graphite','Moulded rubber'];
+ const shoes=ghju?['Shoes','Boot shafts']:['Sneaker outsole'];
  visual.traverse(o=>{
    if(o.isBone){
-     const name=ghju?GHJU_JOINTS[o.name]:o.name;
+     const name=CIVIL_JOINTS[o.name];
      if(name){o.name=name;bones.set(name,{bone:o});}
    }
    if(o.isMesh){
      o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;
      draws+=Math.max(1,o.geometry.groups.length);triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;
      if(o.morphTargetDictionary&&o.morphTargetInfluences){
-       const channels=LYLU_EXPRESSIONS.flatMap(key=>(ghju?GHJU_EXPRESSIONS[key]:[key]).map(name=>[key,o.morphTargetDictionary[name]])).filter(([,index])=>index!==undefined);
+       const channels=LYLU_EXPRESSIONS.flatMap(key=>CIVIL_EXPRESSIONS[key].map(name=>[key,o.morphTargetDictionary[name]])).filter(([,index])=>index!==undefined);
        if(channels.length)morphs.push({influences:o.morphTargetInfluences,channels});
      }
      if(o.isSkinnedMesh&&shoes.includes(o.material.name)){
-       const p=o.geometry.attributes.position,cells=new Map(),index=ghju?o.geometry.index:null;
+       const p=o.geometry.attributes.position,cells=new Map(),index=o.geometry.index;
        for(let n=0;n<(index?.count??p.count);n++){
          const i=index?index.getX(n):n;
          if(p.getY(i)>.075)continue;
@@ -62,17 +62,17 @@ export async function createCivilHero(scene,{characterId='lylu',load}={}){
  // Blender exports front +Z; the Pink Wars hero faces -Z. Keep world gameplay root separate.
  const shape=createAthleticShape(T,visual,{hero:characterId});
  shape.set(0);
- const civilClips=buildCivilMotion(T,visual,bones,gltf.animations,{fitDimensions:ghju});
+ const civilClips=buildCivilMotion(T,visual,bones,gltf.animations,{fitDimensions:true});
  visual.rotation.y=Math.PI;visual.position.y=.015;
  scene.add(root);
  const retarget=createCivilRetarget(T,root,bones);
- const eye=ghju?bones.get('Eye_L')?.bone:null;
+ const eye=bones.get('Eye_L')?.bone;
  const faceHeight=eye?.getWorldPosition(new T.Vector3()).y??(ghju?1.46:1.65);
  let source=null,applySource=null,campaignBlend=0,soleLift=0;
  function setMotionSource(model){source=model;applySource=model?retarget.bind(model):null;campaignBlend=model?1:0;}
- // The mixer preserves furniture, portrait and exercise poses along with the animation gallery.
+ // The mixer plays seated, portrait and exercise poses fitted to each hero.
  const mixer=new T.AnimationMixer(visual),actions=new Map([...gltf.animations,...civilClips].map(c=>[c.name,mixer.clipAction(c)]));
- const requiredClips=ghju?['civil_idle','civil_walk','civil_run','civil_crouchIdle','civil_crouchWalk','civilSit',...Object.values(FITNESS_CLIPS)]:['idle','rifle','walk','walkRifle','run','walkLeft','walkRight','walkBack','runLeft','runRight','runBack','crouchIdle','crouchWalk','crouchLeft','crouchRight','crouchBack','jump','doubleJump','wallJump','jetpack','slide','crouchTransition','aim','fireRifle','reloadRifle','firePistol','reloadPistol','meleeBlade','fireDual','reloadDual'];
+ const requiredClips=['civil_idle','civil_walk','civil_run','civil_crouchIdle','civil_crouchWalk','civilSit',...Object.values(FITNESS_CLIPS)];
  if(requiredClips.some(n=>!actions.has(n)))throw new Error(hero+' : bibliothèque d’animations incomplète');
  const state={Blink:0,Smile:0,Focus:0,Surprise:0};
  const joint=n=>bones.get(n).bone,stationary=createStationaryFootLock({root,hips:joint('Pelvis'),legs:['L','R'].map(s=>joint('Thigh_'+s)),knees:['L','R'].map(s=>joint('Shin_'+s)),feet:['L','R'].map(s=>joint('Foot_'+s))});

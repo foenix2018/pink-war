@@ -1,7 +1,27 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createCivilRetarget} from '../dist/lylu-civil-retarget.js';
+import {GHJU_CIVIL_ASSET,LYLU_CIVIL_ASSET} from '../dist/lylu-civil-hideout.js';
+
+function civilSkeleton(asset){
+  const glb=readFileSync(new URL(asset));
+  const {nodes,skins}=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  const parentByChild=new Map(nodes.flatMap((node,parent)=>
+    (node.children??[]).map(child=>[child,parent])));
+  const joints=new Set(skins[0].joints);
+  return Array.from(joints,index=>{
+    const parent=parentByChild.get(index);
+    return [nodes[index].name,joints.has(parent)?nodes[parent].name:null];
+  });
+}
+
+test('LYLU et GHJU civils partagent les mêmes 69 os et la même hiérarchie',()=>{
+  const lylu=civilSkeleton(LYLU_CIVIL_ASSET);
+  assert.equal(lylu.length,69);
+  assert.deepEqual(lylu,civilSkeleton(GHJU_CIVIL_ASSET));
+});
 
 // Include the campaign's extra spine segment and clavicles. Skin joints are
 // deliberately in reverse-hierarchy order, as in the actual Mixamo asset.
