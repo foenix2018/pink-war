@@ -361,3 +361,21 @@ séquence du noyau. Trois cadrages dans le vrai jeu, profil bas WebGL
 logiciel : mêmes obstacles et appels de rendu, +704 triangles. Rendu
 WebGPU logiciel isolé sur la citadelle complète. Suite : couverture
 continue de la Chambre PINK au niveau 20, sans toucher à la scène finale.
+
+## La Dernière Veille : coque de la Chambre PINK
+
+La Chambre PINK, distincte du futur lieu de séparation, reçoit une
+coque continue à onze pans à la place des dalles étagées. Les pignons
+sont continus et l’équipement du toit reste en place. Mêmes passages
+et supports intérieurs ; le sacrifice, l’aube et la scène post-générique
+ne sont pas modifiés. Avant : `498bf709e2eabb92f0c1d99c26cda8e7165ecda9`.
+
+Cinquante et un tests réussis, notamment les accès de la campagne, le
+sacrifice et le dernier silence. Deux comparatifs dans le vrai jeu au
+même cadrage, profil bas WebGL logiciel : mêmes obstacles et appels de
+rendu, −8 triangles par vue. Coque vérifiée en WebGPU logiciel isolé.
+
+La deuxième passe a touché les vingt chapitres, sans prétendre avoir
+revu chaque édifice. L’[inventaire des reprises restantes](INVENTAIRE_BATI_RESTANT_2026-12-05.md)
+ouvre la passe suivante, en commençant par l’aile technique et les
+vestiaires de la Caserne 07 au N01.
