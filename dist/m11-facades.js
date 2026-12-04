@@ -31,13 +31,22 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
     const pts=vesperWindowProfile(variant,aperture).map(([v,dy])=>[v+mid,sill+dy]);
     const L=pts[0][0],R=pts.at(-1)[0],inset=-.34;
     face(u0,L,lo,hi);face(R,u1,lo,hi);face(L,R,lo,sill);
-    const col=(i+row*5+Math.round(x))%6===0?'warmglass':variant==='ordre'?'coldglass':'glass';
-    const m=variant==='civic'?'concrete':'edge';
+    const cave=variant==='civic';
+    const active=cave?(i+row*3+Math.abs(Math.round(x))+(axis==='x'?3:1)+(n<0?2:0))%5===0
+     :(i+row*5+Math.round(x))%6===0;
+    const col=cave?'civicglass':active?'warmglass':variant==='ordre'?'coldglass':'glass';
+    const m=cave?'concrete':'edge';
     for(let j=1;j<pts.length;j++){
      const [a,ha]=pts[j-1],[b,hb]=pts[j];
      quad(at(a,ha),at(b,hb),at(b,hi),at(a,hi),surface);                         // wall above the opening
-     quad(at(a,sill,inset),at(b,sill,inset),at(b,hb,inset),at(a,ha,inset),col);   // recessed glass
-     quad(at(a,ha,inset),at(b,hb,inset),at(b,hb),at(a,ha),m);                   // soffit
+     quad(at(a,sill,inset),at(b,sill,inset),at(b,hb,inset),at(a,ha,inset),col);
+     if(cave){
+      const lining=-.615;
+      quad(at(a,sill,lining),at(b,sill,lining),at(b,hb,lining),at(a,ha,lining),active?'civicWarm':'civicReveal');
+      quad(at(a,ha,lining),at(b,hb,lining),at(b,hb,inset),at(a,ha,inset),'civicReveal');
+      rod(at(a,ha-.023,inset+.018),at(b,hb-.023,inset+.018),.027,'edge');
+     }
+     quad(at(a,ha,inset),at(b,hb,inset),at(b,hb),at(a,ha),m);
      const f=variant==='civic'?.059:.041;
      rod(at(a,ha,-.03),at(b,hb,-.03),f,m);
     }
@@ -49,7 +58,34 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
     rod(at(L,sill,-.10),at(R,sill,-.10),.05,m);
     const split=variant==='helix'?[-aperture*.21,aperture*.21]:[0];
     for(const v of split)rod(at(mid+v,sill,-.318),at(mid+v,sill+.855,-.318),.024,'dark');
-    if(!low&&variant==='civic'&&i%3===0)rod(at(L+.10,sill+.27,.14),at(R-.10,sill+.27,.14),.034,'edge');
+    if(variant==='civic'){
+     // Tapered stone sill with a drip lip, and a removable metal frame
+     // attached inside the recess rather than painted on the front plane.
+     quad(at(L-.055,sill-.105,.126),at(R+.055,sill-.105,.126),
+          at(R+.055,sill+.003,.063),at(L-.055,sill+.003,.063),'concrete');
+     rod(at(L-.05,sill-.103,.128),at(R+.05,sill-.103,.128),.022,'wetRock');
+     rod(at(L+.055,sill+.053,-.307),at(R-.055,sill+.053,-.307),.025,'dark');
+     for(const u of [L+.065,R-.065]){
+      rod(at(u,sill+.05,-.288),at(u,sill+.70,-.288),.026,'edge');
+     }
+     // The glazing sits in front of partially recessed blinds. The jamb
+     // extension covers the narrow return all the way to the back of the bay.
+     for(const u of [L+.005,R-.005]){
+      quad(at(u,sill,-.615),at(u,sill,inset),at(u,sill+.76,inset),at(u,sill+.76,-.615),'civicReveal');
+     }
+     const fraction=((i+row+axis.length)%3===0)?.70:.48;
+     const P=L+.084,Q=L+aperture*fraction;
+     if(!active||i%2===0)for(let ribbon=0;ribbon<(low?3:5);ribbon++){
+      const lo=sill+.075+ribbon*.126,up=lo+.092;
+      quad(at(P,lo,-.459),at(Q,lo,-.459),at(Q,up,-.487),at(P,up,-.487),active?'woodShutter':'paint');
+     }
+     if(i%3===0||active){
+      rod(at(L+.065,sill+.41,-.282),at(R-.065,sill+.41,-.282),.026,'edge');
+      if(!low)for(const u of [L+.097,R-.097]){
+       rod(at(u,sill+.41,-.296),at(u,sill+.41,-.247),.021,'dark');
+      }
+     }
+    }
     windows++;
    }
   }

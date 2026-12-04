@@ -1,4 +1,4 @@
-import {districtFacadeShell} from './m11-facades.js';
+import {districtFacadeShell} from './m11-facades.js?v=baies-1';
 import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';

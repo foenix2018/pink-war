@@ -39,6 +39,13 @@ export function createM11Materials(T,scene,{low=false}={}){
  solid('glass',0x506d76,.22,.025);
  solid('warmglass',0x666151,.45,.025,{emissive:0xda9553,emissiveIntensity:.16});
  solid('coldglass',0x36515c,.26,.025,{emissive:0x3f6576,emissiveIntensity:.14});
+ // The civil glazing is a separate pane. A dark inner reveal or a warm
+ // inhabited bay behind it gives true depth without pretending to be a room.
+ solid('civicglass',0x919999,.34,.025,{transparent:true,opacity:.48,depthWrite:false,envMapIntensity:.30});
+ solid('civicReveal',0x28272a,.82,.015);
+ solid('woodShutter',0x5b483c,.91,.02);
+ solid('civicWarm',0x9d8162,.75,.03,{emissive:0xe9a565,emissiveIntensity:.44});
+
  solid('leaf',0x535f39,.96,0);
  solid('redleaf',0x79553d,.94,0);
  solid('olive',0x454d35,.92,0);
