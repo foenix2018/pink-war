@@ -119,7 +119,24 @@ sur la seule base des tests géométriques.
 - Captures contrôlées dans le quartier civil, au poste ORDRE et
   près de l’annexe, depuis les mêmes caméras.
 
+## N12 · La Nuit d’ORDRE
+
+- Le dôme de Résonance s’élève en ogive décalée, avec le même
+  nombre de faces. Les arceaux, le vitrage et les suspentes suivent
+  une seule surface ; les ancrages au sol restent à leurs coordonnées.
+- Les accès et la séquence de Résonance gardent leur fonctionnement.
+  Captures depuis la cour, au-dessus et à l’intérieur.
+
+## N13 · Les vies sous contrôle
+
+- Trois enveloppes distinctes sur le complexe suspendu : coque claire
+  et asymétrique sur le laboratoire, volume étagé sur les archives,
+  double crête sur la salle de stase.
+- La modélisation se cale sur les bâtiments réels, hors de l’emprise
+  des extracteurs. Les dalles intérieures, vitrines, portes et rampes
+  restent en place. Quatre vues du moteur comparées.
+
 ## Suite
 
-N12 : nouveau profil du dôme de Résonance en gardant son emprise.
+N14 : couronnement du noyau de Convergence autour de l’oculus.
 Poursuivre la campagne puis revenir aux secteurs restés sans refonte.

@@ -1,3 +1,4 @@
+import {RESONANCE_DOME,createResonanceDomeGeometry,resonanceDomeNode,resonanceDomeSurface} from './m12-refuge-dome.js';
 import {createRefugeGeneratorArt,REFUGE_GENERATOR_SITES} from './m12-generator-art.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js';
@@ -247,15 +248,15 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const rack of L.CORE_RACKS){const x=rack.x;box(x,rack.height/2,rack.z,2*rack.hx,rack.height,2*rack.hz,'dark');box(x,1.3,-42.3,1.4,2,.05,'glass');for(let i=0;i<7;i++)box(x,0.5+i*.24,-42.23,1.1,.035,.04,i%2?'blue':'green');}
  light(-40,3.5,-36,0x5dbcfb,28,18);
  // Iconic geodesic AEGIS dome. Lower ring remains open for access; glass is non-opaque.
- const cx=5,cz=-44,y0=16,R=17,segments=compact?32:48,rings=compact?8:12;
- let dome=new T.SphereGeometry(R,segments,rings,0,Math.PI*2,0,Math.PI*.435);let glass=new T.MeshStandardMaterial({color:0x65b8e6,transparent:true,opacity:.20,roughness:.26,metalness:.28,side:T.DoubleSide,depthWrite:false});mesh(dome,glass,cx,y0,cz);
- const dp=(i,j)=>{let a=i/segments*Math.PI*2,b=j/rings*Math.PI*.435;return[cx+R*Math.sin(b)*Math.cos(a),y0+R*Math.cos(b),cz+R*Math.sin(b)*Math.sin(a)];};
+ const {x:cx,z:cz,y:y0}=RESONANCE_DOME,segments=compact?32:48,rings=compact?8:12;
+ let dome=createResonanceDomeGeometry(T,segments,rings);let glass=new T.MeshStandardMaterial({color:0x65b8e6,transparent:true,opacity:.20,roughness:.26,metalness:.28,side:T.DoubleSide,depthWrite:false});mesh(dome,glass,cx,y0,cz);
+ const dp=(i,j)=>resonanceDomeNode(i,j,segments,rings);
  for(let j=1;j<=rings;j++)for(let i=0;i<segments;i++){beam(dp(i,j),dp(i+1,j),.07,'steel');beam(dp(i,j),dp(i,j-1),.07,'steel');if((i+j)%2===0)beam(dp(i,j),dp(i+1,j-1),.055,'steel');}
  for(let i=0;i<segments;i++){let p=dp(i,rings);if(!nearRoute(p[0],p[2],y0,4.5))beam([p[0],p[1],p[2]],[p[0],y0+.05,p[2]],.12,'steel');if(i%4===0&&!nearRoute(p[0],p[2],y0,4.5))box(p[0],y0+.4,p[2],.35,.8,.35,'blue');}
  for(let j=0;j<segments;j++){const a=j/segments*2*Math.PI,b=(j+1)/segments*2*Math.PI;if(!nearRoute(cx+16.7*Math.cos((a+b)/2),cz+16.7*Math.sin((a+b)/2),y0,4.8))beam([cx+16.7*Math.cos(a),y0+.22,cz+16.7*Math.sin(a)],[cx+16.7*Math.cos(b),y0+.22,cz+16.7*Math.sin(b)],.28,'steel');if(j%4===0){const x=cx+15.9*Math.cos(a),z=cz+15.9*Math.sin(a);if(!nearRoute(x,z,y0,4.5)){box(x,y0+.35,z,.65,.7,.65,'dark');box(x,y0+.73,z,.28,.08,.28,'blue');}}}const header=RESONANCE_HEADER;
  box(header.x,header.y,header.z,header.backW,header.backH,header.backDepth,'dark');
  for(const u of header.hangers){
-  const x=header.x+u,canopyY=y0+Math.sqrt(R*R-(x-cx)**2-(header.z-cz)**2);
+  const x=header.x+u,canopyY=resonanceDomeSurface(x,header.z);
   beam([x,header.y+.31,header.z],[x,canopyY,header.z],.058,'steel','cyl');
   box(x,header.y+.27,header.z,.25,.18,.244,'steel');
  }
