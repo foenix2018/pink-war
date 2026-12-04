@@ -47,6 +47,7 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     lines.forEach((l, i) => { g.font = (i ? '600 21px' : '800 28px') + ' sans-serif'; g.fillText(l, w / 2, h * (.3 + i * .27)); });
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 2; owned.push(t); return t;
   };
+  const dockCargo = new Assembly();
   const fixed = new Assembly(), box = (m, size, p, r = [0, 0, 0], shadow = !low) => { fixed.box(m, size, p, r, Math.min(.02, Math.min(...size) * .2), shadow); stats.props++; };
   const wire = (a, b, r = .008) => fixed.limb(M.wire, a, b, r, r, false);
   const ellipsoid = (m, c, radii, rot = [0, 0, 0]) => fixed.ellipsoid(m, c, radii, rot, !low);
@@ -156,7 +157,7 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     notice(['DIRECTOIRE', 'CONTRÔLE DES ACCÈS'], 0, 3.4, -93.7, 0, 2.6, 1.2, { bg: '#0b0d10', fg: '#ff4d5e', w: 512, h: 240 });
     for (const x of [-38, -34, -30, -26, -22]) fixed.add(new T.BoxGeometry(.06, .06, .02), [ledGreen, ledRed, ledAmber][Math.abs(x) % 3], matrix([x, 3.4, -95.84]), false);
     for(const [index,[x,z]] of DOCK_PALLETS.entries()){
-      addDockLoad(T,fixed,M,{x,z,index,yaw:(rng()-.5)*.30,low});stats.props+=2;
+      addDockLoad(T,dockCargo,M,{x,z,index,yaw:(rng()-.5)*.30,low});stats.props+=2;
     }
     notice(['QUAI 3', 'CONVOI → ANNEAU'], 20, 5.4, -82.2, Math.PI, 2, .8, { bg: '#0b0d10', fg: '#ffd36e', w: 512, h: 200 });
   }
@@ -180,10 +181,15 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
       if (built) return; built = true;
       market(); interiors(); tower();
       fixed.build(root); for (const mesh of fixed.meshes) mesh.name = 'M02 / vie ' + mesh.material.name;
+      // Do not stretch market material bounds all the way to the quay.
+      const quay=new T.Group();quay.name='M02 / fret du quai';root.add(quay);
+      dockCargo.build(quay);
+      for(const item of dockCargo.items)item.geometry.dispose();
+      dockCargo.items.length=0;
       lamps();
     },
     update(t, dt, power = {}) { if (disposed || !root.visible) return; for (const f of animated) f(t, power); },
-    stats: () => ({ ...stats, meshes: fixed.meshes.length }),
+    stats: () => ({ ...stats, meshes: fixed.meshes.length+dockCargo.meshes.length }),
     dispose() {
       if (disposed) return; disposed = true; root.removeFromParent();
       const geos = new Set(); root.traverse(o => { if (o.geometry) geos.add(o.geometry); if (o.userData?.shared) geos.add(o.userData.shared); }); for (const g of geos) g.dispose(); for (const m of owned) m.dispose();
