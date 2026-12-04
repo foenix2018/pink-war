@@ -24,8 +24,27 @@ sur la seule base des tests géométriques.
   quartier d’origine, notamment cliniques, tours secondaires et ateliers.
   Les avancées de plusieurs lots pourront figurer sous le même niveau.
 
+## N02 · Les Bas-Niveaux
+
+- Tour de transit : monolithe remplacé par trois masses en retrait et
+  angles coupés, avec 70 baies creusées en mode léger, 100 au profil
+  standard. Plaque réduite et attachée au bandeau entre étages.
+- Marché couvert : deux toits asymétriques sur relevés maçonnés, sans
+  recouvrir le vrai lanterneau. La signalétique redescend sur la façade.
+- Les objectifs, seuils et dalles de collision existants restent en place.
+  Deux assertions de commandes clavier/manette préexistantes échouent
+  dans la suite générale N02 ; les fichiers qu'elles vérifient sont inchangés.
+
+## N03 · Le Convoi des oubliés
+
+- Dépôt logistique : auvent à pans pliés au-dessus du quai, avec une
+  rive renforcée et des ancrages latéraux hors du gabarit du convoi.
+- Usine de reconditionnement : portique à double crête et contreventements
+  visibles, distinct du dépôt. Rien n'est ajouté au seuil sous les portes.
+- Les parcours et collisions au sol ne changent pas. Neuf tests ciblés
+  du décor, de l'immersion et des dégagements réussis.
+
 ## Suite
 
-N02 : silhouette en retrait et baies de la tour de transit ; couverture
-du marché autour du lanterneau existant. N03 à N20 : inventaire et
-interventions distinctes au fil des chapitres, sans reproduire ces formes.
+N04 : verrières du hangar JANUS et fermeture haute donnant sur la cour.
+Poursuivre les niveaux suivants et revenir aux secteurs restés sans refonte.

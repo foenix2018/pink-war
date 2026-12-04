@@ -1,3 +1,4 @@
+import {buildM03BuildingPorticos} from './m03-building-porticos.js';
 import {addDepotLoad} from './m03-depot-loads.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
@@ -206,6 +207,8 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   for (const x of [-52, -44, -36, -28]) for (const z of [-82, -70]) { solid(M.dark, x - .32, x + .32, F.height - 7.4, F.height - 7.1, z - .32, z + .32); solid(M.lamp, x - .26, x + .26, F.height - 7.43, F.height - 7.4, z - .26, z + .26);
     solid(M.dark, x - .02, x + .02, F.height - 7.1, F.height - .5, z - .02, z + .02); lights.push({ x, y: F.height - 7.6, z, color: 0xfff1d8, intensity: 30, range: 18 }); lamps.push({ x, y: F.height - 7.45, z, color: 0xfff1d8, radius: 2.6 }); stats.lamps++; }
   for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z - 2.4, L.z - 2.3); for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z + 2.3, L.z + 2.4);
+
+  stats.buildingPorticos=buildM03BuildingPorticos(T,group,{M,low});
 
   // ---------- Substation under the viaduct ----------
   const tr = INTERACTIONS.find(i => i.id === 'transfo'), tx = tr.x, tz = tr.z;

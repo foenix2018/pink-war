@@ -1,3 +1,4 @@
+import {buildM02BuildingEnvelopes} from './m02-building-envelopes.js';
 import {createVaultWorkstation} from './m02-vault-workstation.js';
 import {createEnclaveReceiver} from './m02-enclave-receiver.js';
 import {createMarketFitting} from './m02-market-fittings.js';
@@ -102,7 +103,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     wood: flat(0x5e4630, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), woodDark: flat(0x392a1d, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), fabric: flat(0x3f5560, .95, 0, { phys: { sheen: 1, sheenRoughness: .75, sheenColor: 0x9fb4c0 } }), tarp: flat(0x2f6f78, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }), tarpAmber: flat(0x9a6a2a, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }),
     blanket: flat(0x8b3b4a, .95, 0, { phys: { sheen: 1, sheenRoughness: .7, sheenColor: 0xd99aa6 } }), cardboard: flat(0x8a7458, .95, 0), paper: flat(0xe4ddc8, .95, 0, { side: T.DoubleSide }), sheet: flat(0xd8dfdc, .95, 0, { phys: { sheen: .8, sheenRoughness: .8, sheenColor: 0xffffff } }),
     water: flat(0x13252c, .05, .2, { name: 'ruissellement', phys: { clearcoat: 1, clearcoatRoughness: .03 } }),
-    glass: flat(0x8fb1bb, .06, .5, { transparent: true, opacity: .18, depthWrite: false, side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3),
+    glass: flat(0x8fb1bb, .06, .5, { transparent: true, opacity: .18, depthWrite: false, side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3), transitGlazing:flat(0x41586b,.24,.28),
     amber: glow(0xffb35c), cyan: glow(0x5fe0f0), green: glow(0x3dff8a), redGlow: glow(0xff3328), helix: glow(0xff2f45), rose: glow(accent)
   };
 
@@ -143,6 +144,16 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile);
     }
     g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  function triangle(m,a,b,c) {
+    const g=bucket(m),tile=m.userData.tile||2,i=g.p.length/3;
+    const o=new T.Vector3(...a),u=new T.Vector3(...b).sub(o),v=new T.Vector3(...c).sub(o);
+    const n=u.clone().cross(v).normalize(),uh=u.normalize(),vh=n.clone().cross(uh);
+    for(const P of [a,b,c]) {
+      const p=new T.Vector3(...P);g.p.push(...P);g.n.push(...n.toArray());
+      g.u.push(p.dot(uh)/tile,p.dot(vh)/tile);
+    }
+    g.i.push(i,i+1,i+2);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -355,9 +366,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         piece(M.helixBlack,x-side*.026,.13,z,.067,.08,d);
       }
     }
-    // Upper floors of the transit tower above the lobby, so the street sees a tower.
-    box(M.helixBlack, -14, 14, 8.3, 30, -94, -82.2, { skip: ['bottom'] });
-    for (let y = 10; y < 30; y += 3) piece(M.helix, 0, y, -82.15, 27.6, .06, .04);
+    stats.buildingEnvelopes=buildM02BuildingEnvelopes({M,rooms:ROOMS,quad,box,low,triangle});
   }
 
   // ---------- Walls from the colliders, lintels over doorways ----------
@@ -712,9 +721,12 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     for (let k = 0; k < streams.count; k++) flows.push({ x: [-36, -32, -28, -24][k % 4] + (rng() - .5) * .4, z: -94 + rng() * 8, y: rng() * 4.6, v: .6 + rng() * 1.2 });
     add(streams); stats.instances += streams.count;
     animated.push((t, dt) => { flows.forEach((f, k) => { f.y = (f.y + f.v * dt) % 4.6; streams.setMatrixAt(k, sm.compose(sp.set(f.x, f.y, f.z), sq, ss.set(.03, .25, .03))); }); streams.instanceMatrix.needsUpdate = true; });
-    // Billboards of Vesper seen from the street ends: HELIX's slogan over the tower, AEGIS graffiti over the market.
-    sign(signTex(['HELIX SECURITY', 'VOTRE SÉCURITÉ, NOTRE MÉMOIRE'], { bg: '#0b0d10', fg: '#ff2f45', w: 1024, h: 256, border: '#ff2f45' }), 0, 20, -82.05, 0, 14, 3.5, { lit: true });
-    sign(signTex(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], { bg: '#06161b', fg: '#ff6fb4', w: 1024, h: 256, border: '#5fe0f0' }), -14, 12, 79.75, Math.PI, 10, 2.5, { lit: true });
+    // Mounted service identification: the tower panel is fixed to a solid
+    // floor spandrel, the market plaque to its existing masonry, not the roof.
+    for(const x of [-3.02,1.42])piece(M.plate,x,17.67,-82.705,.16,.34,.19);
+    sign(signTex(['HELIX SECURITY', 'TOUR DE TRANSIT'], { bg: '#0b0d10', fg: '#ff2f45', w: 768, h: 192, border: '#ff2f45' }), -.8, 17.86, -82.584, 0, 5.20, 1.15, { lit: true });
+    piece(M.plate,-14,8.35,79.815,4.4,.15,.13);
+    sign(signTex(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], { bg: '#06161b', fg: '#ff6fb4', w: 768, h: 192, border: '#5fe0f0' }), -14, 8.44, 79.72, Math.PI, 4.65, 1.03, { lit: true });
   }
 
   const livedIn=createLivedInDressing(T,root,{chapter:2,low,materials:details.M});
