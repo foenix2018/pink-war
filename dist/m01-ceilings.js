@@ -1,4 +1,5 @@
 import {Assembly,bevelBox,matrix} from './geo.js';
+import {addM01ServiceRoofs} from './m01-service-roofs.js';
 import {M01_ROOF_PATCHES,M01_CEILING_ROOMS} from './m01-ceiling-layout.js';
 
 export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
@@ -7,6 +8,7 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
  const box=(m,w,h,d,x,y,z,r=0)=>a.add(r?bevelBox(w,h,d,r,1):new T.BoxGeometry(w,h,d),m,matrix([x,y,z]));
  const rod=(m,p,q,r=.03)=>a.limb(m,p,q,r,r,8);
  for(const p of M01_ROOF_PATCHES)box(maps[p.material],p.w,p.h,p.d,p.x,p.y,p.z,.035);
+ const serviceRoofs=addM01ServiceRoofs(T,a,{roof:maps.steel,seam:maps.dark,gable:maps.concrete});
  const workLight=new T.MeshStandardMaterial({color:0xc2b59b,emissive:0xc39357,emissiveIntensity:.46,roughness:.43});
  const cleanLight=new T.MeshStandardMaterial({color:0xd9e6df,emissive:0xb1ddd1,emissiveIntensity:.42,roughness:.43});
  const labEnamel=maps.steel.clone();
@@ -112,5 +114,5 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
   box(maps.steel,.049,.091,1.97,-53.805,.92,z,.008);
  }
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low';o.receiveShadow=true;}});
- return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,laboratoryPanels,laboratoryOutlets,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();labEnamel.dispose();}};
+ return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {serviceRoofs,rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,laboratoryPanels,laboratoryOutlets,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();labEnamel.dispose();}};
 }

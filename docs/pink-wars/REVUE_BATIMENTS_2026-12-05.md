@@ -41,3 +41,19 @@ et les annexes des toits à pans irréguliers. Les fenêtres sont en retrait.
 En profil Performance : 15 726 à 13 734 triangles pour le lot de décor
 environnemental, toujours onze regroupements de matériaux. Onze tests
 ciblés réussis, dont les escaliers et l’ascenseur.
+
+## Vesper : atelier et laboratoire
+
+La toiture de l’atelier reçoit un profil en sheds ; le laboratoire
+reçoit une couverture métallique repliée, à six pans. Les deux reposent
+sur les anciennes dalles : aucun changement de hauteur libre ou d’accès
+pour le joueur. Pas de nouvelle texture ni de matériau supplémentaire.
+
+## Suite dans les rues de Vesper
+
+L’inventaire géométrique distingue huit îlots jouables des quatorze
+bâtiments en retrait déjà livrés. Les huit grandes carcasses ont des pans
+écroulés et des étages incomplets : ne pas leur poser de dalles pleines
+uniformes. Revoir d’abord les façades en vis-à-vis rue de la clinique
+et du laboratoire (centres de plan −24,59 et 27,63), puis les îlots
+au nord et le raccord avec les Archives. Reprendre N02 ensuite.
