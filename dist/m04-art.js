@@ -1,3 +1,4 @@
+import {renderM04EastEnvelopes} from './m04-east-envelopes.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM04StationDepth} from './m04-station-depth.js';
 import {M04_BASE_PANELS,finishM04Floors} from './m04-floor-finish.js';
@@ -153,6 +154,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
         floorRect(M.concrete,a.x1-.2,a.x2+.2,a.z1-.2,a.z2+.2,a.roof+.3);
       }
     }
+    stats.eastEnvelopes=renderM04EastEnvelopes(AREAS,M,{quad,box});
     stats.serviceCeilings=renderM04ServiceCeilings(M,piece);
     stats.floorFinish=finishM04Floors({M,floorRect,piece,low});
     // Yellow maintenance markings frame the reactor service lane.

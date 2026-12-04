@@ -123,3 +123,19 @@ Suite : façades de l’atelier serveur et du relais est de JANUS (N04),
 sans toucher aux ouvertures du hangar déjà repris.
 Dix-huit tests ciblés réussis, dont le parcours et l’échangeur.
 Le nombre d’obstacles est identique dans les trois vues avant/après.
+
+## JANUS : aile est
+
+L’atelier serveur a une toiture asymétrique en bac acier, à cinq pans.
+Le local du relais reçoit un volume plus bas, aux angles rabattus,
+sur sa propre dalle. Une marquise sans poteaux signale l’entrée de
+l’atelier depuis la cour. Le linteau, le passage de quatre mètres, les
+colliders, plafonds intérieurs et ouvertures du hangar sont inchangés.
+Les nouveaux volumes utilisent les lots existants de matériaux.
+Avant : `a1b14461640fc02fbd076093e4a740ae20f7cc85`.
+
+Vingt-quatre tests ciblés réussis, y compris les accès et le lecteur
+du sas. Le modèle a été rendu séparément en moteur WebGPU logiciel.
+Les comparatifs utilisent le vrai jeu, profil bas, WebGL logiciel.
+Suite : volumes techniques de la Ligne 9 (N05), hors de la zone
+du pupitre P9 et des surfaces de crue.
