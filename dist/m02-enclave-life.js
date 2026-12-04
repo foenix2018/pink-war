@@ -1,3 +1,4 @@
+import {addMarketCrate,addMarketDrum,addMarketSack} from './m02-market-cargo.js';
 import {addRationFurniture} from './m02-ration-furniture.js';
 import {ENCLAVE_STACKS,ENCLAVE_BARRELS,ENCLAVE_SACKS,DOCK_PALLETS,RATION_BENCH_Z,RATION_TABLE_Z} from './m02-life-layout.js';
 // M02 « Sous les Néons » — the enclave of the Épars and the transit tower, lived in (feedback of 7 Nov 2026: the level
@@ -78,10 +79,16 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
       }
     }
     // Crates, barrels, sacks and water cans stacked along the walls and beside the stalls.
-    const crateStack = (x, z, n, yaw = 0) => { for (let k = 0; k < n; k++) box(k % 2 ? M.crateDark : M.crate, [.62, .46, .62], [x + (k % 2 ? .06 : -.05), .23 + k * .46, z], [0, yaw + (k % 3) * .12, 0]); };
-    for(const args of ENCLAVE_STACKS)crateStack(...args);
-    for (const [x, z] of ENCLAVE_BARRELS) { box(M.barrel, [.58, .9, .58], [x, .45, z]); box(M.rust, [.6, .06, .6], [x, .9, z]); box(M.rust, [.6, .05, .6], [x, .46, z]); }
-    for (const [x, z] of ENCLAVE_SACKS) { box(M.sack, [.55, .35, .38], [x, .18, z], [0, .3, 0]); box(M.sack, [.5, .3, .36], [x + .05, .5, z], [0, -.2, 0]); }
+    for(const [x,z,n,yaw] of ENCLAVE_STACKS){
+      for(let k=0;k<n;k++)addMarketCrate(T,fixed,M,{x:x+(k%2?.06:-.05),z,y:k*.46,yaw:yaw+(k%3)*.12,dark:k%2===1,low});
+      stats.props+=n;
+    }
+    for(const [x,z] of ENCLAVE_BARRELS){addMarketDrum(T,fixed,M,{x,z,low});stats.props++;}
+    for(const [x,z] of ENCLAVE_SACKS){
+      addMarketSack(T,fixed,M,{x,z,y:0,yaw:.3,upper:false,low});
+      addMarketSack(T,fixed,M,{x:x+.03,z:z-.02,y:.30,yaw:-.2,upper:true,low});
+      stats.props+=2;
+    }
     for (const [x, z] of [[-12.6, 83], [-22.8, 88.2], [3, 88.2], [-5.4, 97.1]]) { box(M.can, [.28, .42, .16], [x, .21, z], [0, rng() * 3, 0]); box(M.can, [.28, .42, .16], [x + .32, .21, z + .08], [0, rng() * 3, 0]); }
     // A long bench and a table where the Épars share the evening ration.
     addRationFurniture(T,fixed,M,{x:-18.5,tableZ:RATION_TABLE_Z,benchZ:RATION_BENCH_Z,low});
