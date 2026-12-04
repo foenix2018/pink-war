@@ -1,3 +1,4 @@
+import {addRationFurniture} from './m02-ration-furniture.js';
 import {ENCLAVE_STACKS,ENCLAVE_BARRELS,ENCLAVE_SACKS,DOCK_PALLETS,RATION_BENCH_Z,RATION_TABLE_Z} from './m02-life-layout.js';
 // M02 « Sous les Néons » — the enclave of the Épars and the transit tower, lived in (feedback of 7 Nov 2026: the level
 // felt empty). Visual meshes; substantial props share positions with the colliders in m02-life-layout.js.
@@ -83,9 +84,8 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     for (const [x, z] of ENCLAVE_SACKS) { box(M.sack, [.55, .35, .38], [x, .18, z], [0, .3, 0]); box(M.sack, [.5, .3, .36], [x + .05, .5, z], [0, -.2, 0]); }
     for (const [x, z] of [[-12.6, 83], [-22.8, 88.2], [3, 88.2], [-5.4, 97.1]]) { box(M.can, [.28, .42, .16], [x, .21, z], [0, rng() * 3, 0]); box(M.can, [.28, .42, .16], [x + .32, .21, z + .08], [0, rng() * 3, 0]); }
     // A long bench and a table where the Épars share the evening ration.
-    box(M.plank, [3.2, .08, .5], [-18.5, .5, RATION_BENCH_Z]); for (const x of [-19.9, -17.1]) box(M.seat, [.1, .5, .44], [x, .25, RATION_BENCH_Z]);
-    box(M.plank, [3.2, .08, .9], [-18.5, .78, RATION_TABLE_Z]); for (const x of [-19.9, -17.1]) box(M.seat, [.08, .78, .08], [x, .39, RATION_TABLE_Z]);
-    for (let i = 0; i < 5; i++) fixed.add(new T.CylinderGeometry(.09, .07, .06, 10), M.white, matrix([-19.7 + i * .8, .84, RATION_TABLE_Z-.2]), false);
+    addRationFurniture(T,fixed,M,{x:-18.5,tableZ:RATION_TABLE_Z,benchZ:RATION_BENCH_Z,low});
+    stats.props+=2;
     // Sleeping bundles on mats along the south wall (breathing), and sitters by the lanterns.
     const blankets = [M.blanketA, M.blanketB, M.blanketC];
     for (const [x, z, yaw, m] of [[-22, 95.6, 0, 0], [-14, 95.7, .1, 1], [-5.5, 95.6, -.08, 2]]) sleeper(x, z, yaw, blankets[m], .12);

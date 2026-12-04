@@ -40,6 +40,8 @@
       "chapter": 2,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M02_MOBILIER_RATIONS_2026-12-04.md",
+        "tests/m02-ration-furniture.test.mjs",
         "docs/pink-wars/M02_CUISINE_ETUDE_2026-12-04.md",
         "tests/m02-market-fittings.test.mjs",
         "docs/pink-wars/M02_SOLS_GRIS_2026-12-04.md",
