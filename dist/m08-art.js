@@ -724,7 +724,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     signs.hazard('HAUTE TENSION',{sub:'NŒUD JANUS',picto:'bolt',w:1.24,h:.52,x:44.714,y:1.75,z:9.2,yaw:-Math.PI/2});
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
     // The fascia is cylindrical; short folded brackets bridge the gap to a flat plate.
-    for(const side of [-1,1])piece(M.graphite,CHAMBER.x+side*.91,.711,CHAMBER.z+4.489,.13,.158,.245);
+    for(const side of [-1,1])piece(M.graphite,CHAMBER.x+side*.91,.711,CHAMBER.z+4.477,.13,.158,.245);
     signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {w:2.34,h:.32,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.604,yaw:0});
     signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
   }
