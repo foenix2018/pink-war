@@ -1,18 +1,18 @@
 import {exposedRampCaps} from './m11-walkway-seams.js';
-import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js';
+import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js?v=clearance-2';
 import {attachM11ReferenceArchitecture,attachM11Tailrace,m11StormSkyV} from './m11-reference-environment.js';
-import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js';
+import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js?v=clearance-1';
 import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
 import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m11-layout.js?v=gorge-1';
+import * as L from './m11-layout.js?v=clearance-1';
 import {createM11Materials} from './m11-materials.js';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js';
-import {buildM11ClimbFrame} from './m11-climb-frame.js';
-import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=climb-1';
+import {buildM11ClimbFrame} from './m11-climb-frame.js?v=clearance-1';
+import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=clearance-1';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createCascadeWater,cascadeGeometry} from './water-detail.js';
 import {createVesperBuildings} from './vesper-altitude.js';
@@ -155,7 +155,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  // covers one contoured surface, with no second transparent sheet.
  const bottom=M11_DAM_BOTTOM;
  const gorgeStructure=buildM11GorgeStructure(T,kit,{low});
- const bridgePiers=buildM11BridgePiers(kit,{low});
+ const bridgePiers=buildM11BridgePiers(kit,{low,route:L.ROUTE});
  const riverRocks=buildM11RiverRocks(kit);
  const inlet=[14,46,78];
  const spillMist=createM11SpillMist(T,root,inlet,{low});

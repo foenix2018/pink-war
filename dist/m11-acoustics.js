@@ -1,4 +1,4 @@
-import {FLOORS,areaAt,RELAYS} from './m11-layout.js?v=gantries-1';
+import {FLOORS,areaAt,RELAYS} from './m11-layout.js?v=clearance-1';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 export const SOURCES=Object.freeze([
  ...[14,46,78].map((x,i)=>({id:'spillway-'+i,room:'barrage',kind:'water',x,z:-37.1,y:15.3,r:39,gain:.115})),

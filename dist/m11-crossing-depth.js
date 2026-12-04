@@ -1,5 +1,5 @@
 import {m11ArchSection,M11_SPILL_BAYS,M11_DAM_BOTTOM,M11_DAM_CROWN} from './m11-gorge-structure.js';
-import {BUILDINGS,AREAS,walkSurfaces,buildCollisions} from './m11-layout.js?v=gorge-1';
+import {BUILDINGS,AREAS,walkSurfaces,buildCollisions} from './m11-layout.js?v=clearance-1';
 import {loft} from './geo.js';
 export const VESPER_CLEARING_SKY='./assets/cc0-m11-env/vesper-eclaircie.webp';
 export const INTAKE_SILHOUETTES=Object.freeze([

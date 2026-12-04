@@ -1,7 +1,7 @@
 import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface} from './m11-floor-spec.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js?v=clearance-1';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;

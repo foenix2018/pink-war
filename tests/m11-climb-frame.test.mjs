@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {m11ClimbSpans,buildM11ClimbFrame} from '../dist/m11-climb-frame.js';
 import {treadSideClosure} from '../dist/m11-walkway-seams.js';
-import {BRIDGE_RAILS} from '../dist/m11-layout.js?v=gorge-1';
+import {BRIDGE_RAILS} from '../dist/m11-layout.js?v=clearance-1';
 
 test('side seam splits at the exact intersection instead of crossing itself',()=>{
  const faces=treadSideClosure([0,0,0],[1,.2,0],.1);

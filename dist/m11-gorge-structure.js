@@ -76,23 +76,38 @@ export function buildM11GorgeStructure(T,k,{low=false}={}) {
  return {arches:surfaces,buttresses:M11_SPILL_BAYS.length,crestY:M11_DAM_CROWN};
 }
 
-export function buildM11BridgePiers(k,{low=false}={}) {
+// Bearing beams follow the measured slope on their own cross-section.
+// A horizontal cap, even with its centre below the road, can cut through
+// the lower side of a steep flight.
+export function m11BearingDeck(route,index,x,z){
+ const [a,b]=route.slice(index,index+2),dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+ const lead=.76/len,t=Math.max(lead,Math.min(1-lead,((x-a[0])*dx+(z-a[2])*dz)/(len*len)));
+ const at=(u,s,h)=>[a[0]+u*dx+s*dz/len,a[1]+u*(b[1]-a[1])+h,a[2]+u*dz-s*dx/len];
+ return {centre:at(t,0,-.60),corners:[at(t-lead,2.43,-.29),at(t-lead,-2.43,-.29),at(t+lead,-2.43,-.29),at(t+lead,2.43,-.29)],at:t0=>at(t,t0,-.73)};
+}
+export function buildM11BridgePiers(k,{low=false,route}={}) {
  const {rod,box,quad,sector}=k;
- const piers=[[-87,1.05,36],[-76,5.25,37],[-68,7.05,29],[-57,11.0,1.5],[-45,11.17,-14],
-  [-38,15.2,-22],[-37,22.0,-29],[109,25.9,-46],[108,29.3,-52]];
- for(const [i,[x,top,z]] of piers.entries()){
+ const piers=[[-87,1.05,36,1],[-76,5.25,37,1],[-68,7.05,29,2],[-57,11.0,1.5,5],[-45,11.17,-14,6],
+  [-38,15.2,-22,7],[-37,22.0,-29,8],[109,25.9,-46,16],[108,29.3,-52,17]];
+ for(const [i,[ox,oldTop,oz,index]] of piers.entries()){
   sector('Passerelles / pile en éventail '+i);
-  const foot=[x,Math.min(top-7,-11+i*.5),z];
-  // Two closed battered legs and one real head beam, instead of an isolated column.
+  const deck=route?m11BearingDeck(route,index,ox,oz):null;
+  const [x,top,z]=deck?.centre??[ox,oldTop,oz],foot=[x,Math.min(top-7,-11+i*.5),z];
   for(const s of [-1,1]){
-   const cap=[x+s*1.49,top,z], toe=[x+s*2.7,foot[1],z+.28];
+   const cap=deck?deck.at(s*1.49):[x+s*1.49,top,z], toe=[x+(cap[0]-x)*1.76,foot[1],z+(cap[2]-z)*1.76+.28];
    const p=[[cap[0]-.55,cap[1],cap[2]-.62],[cap[0]+.55,cap[1],cap[2]-.62],
      [cap[0]+.55,cap[1],cap[2]+.62],[cap[0]-.55,cap[1],cap[2]+.62]];
    const q=p.map(([px,_,pz])=>[toe[0]+(px-cap[0])*1.63,toe[1],toe[2]+(pz-cap[2])*1.37]);
    for(let j=0;j<4;j++)quad(q[j],p[j],p[(j+1)%4],q[(j+1)%4],j===2?'concrete':'wetRock');
   }
-  box([x,top-.12,z],[4.88,.53,1.58],'steel');
-  box([x,top-.54,z],[4.61,.12,1.47],'rubber');
+  if(deck){
+   const h=deck.corners,l=h.map(([x,y,z])=>[x,y-.48,z]);
+   quad(...h,'steel');quad(...[...l].reverse(),'rubber');
+   for(let j=0;j<4;j++){const v=(j+1)%4;quad(h[j],l[j],l[v],h[v],'steel');}
+  }else{
+   box([x,top-.12,z],[4.88,.53,1.58],'steel');
+   box([x,top-.54,z],[4.61,.12,1.47],'rubber');
+  }
   if(!low)rod([x-1.6,top-3.4,z+.50],[x+1.6,top-3.4,z+.50],.11,'edge');
  }
  return piers.length;

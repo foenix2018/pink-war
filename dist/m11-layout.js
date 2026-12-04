@@ -12,7 +12,11 @@ export const FLOORS=[
 ].map(([id,x,z,height,w,d,label])=>({id,x,z,height,w,d,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2}));
 export const AREAS=FLOORS;
 export const areaAt=(x,z)=>AREAS.find(a=>x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2)?.id||'passerelle';
-export const BUILDINGS=[[-104,53,2,15,24,13],[-78,67,2,12,9,5],[-87,12,8,10,9,7],[-81,1,8,10,7,5],[-54,20,8,10,10,5],[-52,8,8,6,7,8],[-91,29,8,8,4,4],[-64,-14,12,12,13,9],[-44,-24,12,9,5,6],[-43,-43,25,8,9,5],[50,-50,25,9,8,4]];
+// East face of the maintenance annex set back from the lower stair.
+// The west face (-48.5) and the existing approach are unchanged; the same
+// authored footprint feeds the façade and the collision body.
+export const M11_STAIR_ANNEX=Object.freeze([-44.75,-24,12,7.5,5,6]);
+export const BUILDINGS=[[-104,53,2,15,24,13],[-78,67,2,12,9,5],[-87,12,8,10,9,7],[-81,1,8,10,7,5],[-54,20,8,10,10,5],[-52,8,8,6,7,8],[-91,29,8,8,4,4],[-64,-14,12,12,13,9],M11_STAIR_ANNEX,[-43,-43,25,8,9,5],[50,-50,25,9,8,4]];
 export const TOWERS=[[-110,62,2,10],[-68,62,2,10],[-72,-21,12,12],[-40,-3,12,10],[-48,-50,25,9],[70,-53,25,5],[92,-53,25,5]];
 export const COVER=[[66,-51,25],[74,-38,25],[86,-50,25],[93,-38,25],[-82,48,2],[-95,42,2],[-74,19,8],[-61,24,8],[-46,-7,12],[-29,-38,25],[117,-64,32]];
 export const RELAYS=[-8,11,30];

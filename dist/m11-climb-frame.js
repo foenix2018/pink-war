@@ -1,4 +1,4 @@
-import {BRIDGE_RAILS} from './m11-layout.js?v=gorge-1';
+import {BRIDGE_RAILS} from './m11-layout.js?v=clearance-1';
 
 function place(a,b,t,s=0,dy=0){
  const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
