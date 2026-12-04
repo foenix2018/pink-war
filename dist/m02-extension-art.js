@@ -1,3 +1,4 @@
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {M02_DORMITORIES,drawCivilBuilding} from './rigid-civil-buildings.js';
 import {createM02DepthPass} from './m02-depth-pass.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -72,6 +73,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   };
   const L9 = name => ({ diff: `./assets/ligne9/l9-${name}_diff_512.jpg`, nor: `./assets/ligne9/l9-${name}_nor_512.jpg`, rough: `./assets/ligne9/l9-${name}_rough_512.jpg` });
   const CC = (name, nor = 'normal') => { const r = rich && HI_RES.has(name) ? '1k' : '512'; return { diff: `./assets/cc0/${name}_diff_${r}.jpg`, nor: `./assets/cc0/${name}_${nor}_${r}.jpg`, rough: `./assets/cc0/${name}_rough_${r}.jpg` }; };
+  const urbanScan = (name, diff) => ({...CC(name),diff:'./assets/'+diff});
   const flat = (color, roughness = .6, metalness = .2, extra = {}) => { const { phys = null, ...rest } = extra; return physical({ color, roughness, metalness, ...rest }, phys); };
   const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
   const M = {
@@ -82,8 +84,8 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     dirtyTile: pbr(L9('dirty_tiles'), { tile: 1.4, color: 0xa7aea4, label: 'carrelage sale', phys: { clearcoat: .25, clearcoatRoughness: .45 } }),
     floorTile: pbr(L9('worn_tile_floor'), { tile: 2.4, color: 0x9ea4a0, roughness: .85, label: 'dallage', phys: { clearcoat: .2, clearcoatRoughness: .5 } }),
     antiSkid: pbr(L9('anti_skid_tiles'), { tile: 2, color: 0x8f9799, label: 'dalle antidérapante', phys: { clearcoat: .3, clearcoatRoughness: .35 } }),
-    slab: pbr(CC('concrete_floor'), { tile: 3, color: 0x8b8d8a, label: 'dalle béton', phys: { clearcoat: .12, clearcoatRoughness: .6 } }),
-    asphalt: pbr(CC('asphalt_03'), { tile: 3, color: 0x6f7476, roughness: .55, label: 'enrobé mouillé', phys: { clearcoat: .7, clearcoatRoughness: .22 } }),
+    slab: pbr(urbanScan('concrete_floor',URBAN_ALBEDO.concrete), { tile: 3, color: 0x8b8d8a, label: 'dalle béton', phys: { clearcoat: .12, clearcoatRoughness: .6 } }),
+    asphalt: pbr(urbanScan('asphalt_03',URBAN_ALBEDO.asphalt), { tile: 3, color: 0x6f7476, roughness: .55, label: 'enrobé mouillé', phys: { clearcoat: .7, clearcoatRoughness: .22 } }),
     plate: pbr(L9('metal_plate'), { tile: 2, color: 0x939ba0, metalness: .55, roughness: .7, label: 'tôle', phys: { clearcoat: .2, clearcoatRoughness: .5 } }),
     grid: pbr(L9('rusty_metal_grid'), { tile: 1.5, color: 0x9d8f80, metalness: .5, label: 'caillebotis' }),
     shutter: pbr(L9('rusted_shutter'), { tile: 3, color: 0xbfc9cc, metalness: .3, label: 'rideau métallique' }),
@@ -105,7 +107,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   // The vault is dry and cool; the dock has worn, darker concrete. Shared texture cache, separate materials.
   M.clinicFloor=pbr(L9('worn_tile_floor'),{tile:2.35,color:0xc6cec5,roughness:.94,label:'dallage sanitaire mat'});
   M.vaultFloor=pbr(L9('anti_skid_tiles'),{tile:1.6,color:0x929a9e,roughness:.92,label:'dalles antidérapantes du coffre'});
-  M.dockFloor=pbr(CC('concrete_floor'),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
+  M.dockFloor=pbr(urbanScan('concrete_floor',URBAN_ALBEDO.concrete),{tile:2.1,color:0x777c79,roughness:.96,label:'béton industriel du quai'});
   const pavement={diff:'./assets/cc0-m17/pavement_05_diff_512.jpg',nor:'./assets/cc0-m17/pavement_05_nor_512.jpg',rough:'./assets/cc0-m17/pavement_05_rough_512.jpg'};
   M.forecourt=pbr(pavement,{tile:2.6,color:0xb8c1c3,roughness:.91,label:'pavés de basalte du parvis',phys:{clearcoat:.22,clearcoatRoughness:.65}});
   M.aggregate=pbr({diff:'./assets/cc0/gravel_embedded_concrete_diff_512.jpg'},{tile:1.55,color:0xa9a89a,roughness:.97,label:'béton de reprise du marché'});
@@ -114,7 +116,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   M.helixFloor=pbr(L9('worn_tile_floor'),{tile:1.65,color:0xbbc5c6,roughness:.87,label:'céramique du contrôle HELIX',phys:{clearcoat:.38,clearcoatRoughness:.52}});
   M.servicePlate=pbr(L9('metal_plate'),{tile:.86,color:0x9ca7a9,roughness:.79,metalness:.48,label:'plaque de visite vissée'});
   M.trenchFrame=flat(0x20272a,.96,.29,{name:'fonte du caniveau'});
-  M.trackConcrete=pbr(CC('concrete_floor'),{tile:2.1,color:0x4e5655,roughness:.98,label:'béton marqué par les convois'});
+  M.trackConcrete=pbr(urbanScan('concrete_floor',URBAN_ALBEDO.concrete),{tile:2.1,color:0x4e5655,roughness:.98,label:'béton marqué par les convois'});
   M.dockSafety=flat(0x9f742f,.97,.04,{name:'peinture passée du quai'});
   // Shared physical surface channels for close-up furniture and equipment.
   for (const [keys,kind] of [

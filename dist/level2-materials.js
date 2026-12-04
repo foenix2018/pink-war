@@ -5,8 +5,10 @@
 // and roughness; mobile receives relief only for the two near-player ground surfaces. No displacement, transmission or SSR.
 // If a local image fails, procedural albedo keeps the mission playable.
 // Direct asset references: https://polyhaven.com/a/{asset}
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
+
 export const PBR_ASSETS=Object.freeze({
- asphalt: Object.freeze({asset:'asphalt_03',hex:0xbac4c7,repeat:[8,56],roughness:.43,metalness:.07}),
+ asphalt: Object.freeze({asset:'asphalt_03',diff:URBAN_ALBEDO.asphalt,hex:0xbac4c7,repeat:[8,56],roughness:.43,metalness:.07}),
  concrete: Object.freeze({asset:'concrete_floor',hex:0xb8baba,repeat:[4,8],roughness:.82,metalness:.025}),
  blueMetal: Object.freeze({asset:'corrugated_iron',hex:0xaebfc9,repeat:[3,4],roughness:.52,metalness:.59}),
  chequer: Object.freeze({asset:'corrugated_iron',hex:0xc3c7c3,repeat:[8,3],roughness:.60,metalness:.66}),
@@ -19,7 +21,7 @@ export const PBR_ASSETS=Object.freeze({
 });
 const src=name=>'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+name+'/'+name+'_diff_1k.jpg';
 const localSource=(name,channel='diff',res='512')=>'./assets/cc0/'+name+'_'+channel+'_'+res+'.jpg';
-const profileSource=(profile,channel='diff',res='512')=>profile.local==='ligne9'?'./assets/ligne9/l9-'+profile.asset+'_'+(channel==='normal'?'nor':channel)+'_512.jpg':profile.prefix?'./assets/cc0/'+profile.prefix+(channel==='rough'?'orm':channel)+'_512.jpg':localSource(profile.asset,channel,res);
+const profileSource=(profile,channel='diff',res='512')=>channel==='diff'&&profile.diff?'./assets/'+profile.diff:profile.local==='ligne9'?'./assets/ligne9/l9-'+profile.asset+'_'+(channel==='normal'?'nor':channel)+'_512.jpg':profile.prefix?'./assets/cc0/'+profile.prefix+(channel==='rough'?'orm':channel)+'_512.jpg':localSource(profile.asset,channel,res);
 // Scans packaged at 1K too: WebGPU desktops receive them (the street floor fills most of the screen).
 export const HI_RES_PBR=Object.freeze(['asphalt','concrete']);
 function proceduralCanvas(size,kind){
