@@ -310,7 +310,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   else if(['bench','sofa'].includes(a.kind))seat(a);
   else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;
   else if(a.kind==='pallet'){for(let i=0;i<5;i++)box(wood,a.x,a.y+.055,a.z+(i-2)*.25,a.w,.11,.21);crate(a.x,a.y+.13,a.z,a.w*.92,.57,a.d*.81);crate(a.x-.22,a.y+.70,a.z+.19,a.w*.46,.46,.66);}
-  else if(a.kind!=='planter')table(a);
+  else if(a.kind!=='planter'&&a.id!=='range-checkin')table(a);
  }
  // The lower landing used to lead into an unlabelled blank wall. Park a
  // low electric logistics tug against the existing service-room wall, outside the return aisle.
@@ -398,6 +398,95 @@ export function createRefugeArt(T,materials,{low=false}={}){
   root.add(model);
  }
  fixture(-7.4,service+3.45,25.25,4.80,0xe3ebec,neutralWork,true);
+ // AEGIS qualification vestibule. Shop-built furniture and the portal use
+ // real layered geometry, without changing original station or collision data.
+ const rangeCopper=mat(0xb87544,.57,.45),rangeEnamel=mat(0x365966,.52,.32),rangePad=mat(0x29414a,.88,.025);
+ const rangeInk=mat(0x516367,.92,.0);
+ const rangeShell=mat(0x67777e,.66,.28,{map:concrete.map,normalMap:concrete.normalMap});
+ function profile(points,depth,r=.014){
+  const shape=new T.Shape();
+  points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+  const g=new T.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:1,bevelThickness:r,bevelSize:r,curveSegments:2});
+  geometries.push(g);return g;
+ }
+ function rangeReception(){
+  const x=-24.65,y=service,z=34.55;
+  // Formed case sides, recessed kickplate, removable face and end brackets.
+  const side=profile([[-.32,.08],[.26,.08],[.37,.25],[.37,.70],[.25,.87],[-.34,.87],[-.38,.75]],.075,.012);
+  for(const off of [-1.045,1.045]){
+   put(side,rangeEnamel,x+off,y,z,1,1,1,[0,Math.PI/2,0]);
+   for(const at of [-.24,.24])disc(rubber,x+off,y+.029,z+at,.074,.056);
+   for(const at of [-.19,.18])box(steel,x+off,y+.10,z+at,.11,.14,.12);
+  }
+  box(dark,x,y+.095,z+.177,2.01,.14,.20);
+  box(steel,x,y+.288,z+.177,1.98,.20,.16);
+  box(rangeShell,x,y+.584,z+.275,2.02,.37,.11);
+  for(const off of [-.83,-.65,-.48,.48,.65,.83]){
+   beam(rangeEnamel,[x+off-.039,y+.45,z+.336],[x+off+.018,y+.75,z+.336],.020);
+  }
+  for(const off of [-.96,.96])for(const yy of [.45,.74])disc(metal,x+off,y+yy,z+.338,.027,.014);
+  const lip=profile([[-1.16,-.28],[-1.08,-.38],[1.08,-.38],[1.16,-.29],[1.16,.27],[1.05,.39],[-1.08,.39],[-1.16,.28]],.073,.016);
+  put(lip,wood,x,y+.974,z,1,1,1,[Math.PI/2,0,0]);
+  box(metal,x,y+.917,z+.383,1.99,.062,.047);
+  // Recessed document tray, logbook on a hinge and tethered pencil.
+  const tx=x+.76,tz=z+.12,dy=y+.976;
+  put(seatG,dark,tx,dy+.025,tz,.49,.050,.34);
+  for(const e of [-1,1])box(rangeEnamel,tx+e*.23,dy+.046,tz,.030,.07,.29);
+  box(wood,tx,dy+.051,tz,.32,.034,.24,-.11);
+  for(const e of [-1,1])put(seatG,paper,tx+e*.079,dy+.078,tz,.151,.021,.205,[0,-.11,e*.04]);
+  for(const e of [-1,1])for(let row=0;row<5;row++){
+   box(rangeInk,tx+e*.076,dy+.092,tz-.069+row*.028,.082+(row%3)*.008,.0018,.0032,-.11);
+  }
+  beam(rubber,[tx-.16,dy+.073,tz+.13],[tx+.179,dy+.073,tz+.136],.006);
+  beam(rangeCopper,[tx-.18,dy+.077,tz+.092],[tx-.18,dy+.077,tz-.044],.008);
+  // Three padded ear protectors hung from the bent rail at the back edge.
+  const railZ=z-.245;
+  for(const e of [-1,1]){
+   const xx=x-.20+e*.50;
+   box(steel,xx,dy+.018,railZ,.13,.032,.17);
+   beam(steel,[xx,dy+.032,railZ],[xx,dy+.34,railZ],.023);
+   beam(steel,[xx,dy+.34,railZ],[xx,dy+.43,railZ+.071],.023);
+  }
+  beam(steel,[x-.70,dy+.43,railZ+.071],[x+.30,dy+.43,railZ+.071],.020);
+  const band=new T.CatmullRomCurve3([[0,0,0],[.018,.092,0],[.105,.136,0],[.195,.092,0],[.213,0,0]].map(p=>new T.Vector3(...p)));
+  const bandGeo=new T.TubeGeometry(band,low?12:19,.018,low?6:9,false);
+  geometries.push(bandGeo);
+  for(let k=0;k<3;k++){
+   const xx=x-.60+.33*k,zz=railZ+.081;
+   put(bandGeo,k===1?rangeCopper:rangeEnamel,xx,dy+.30,zz,1,1,1);
+   for(const e of [-1,1]){
+    const ex=xx+(e<0?0:.213);
+    put(seatG,rangePad,ex,dy+.25,zz,.059,.137,.102,[0,e*.15,0]);
+    put(ovoidG,k===1?rangeCopper:rangeEnamel,ex+e*.034,dy+.249,zz,.032,.069,.056);
+    beam(metal,[ex,dy+.25,zz-.034],[ex,dy+.331,zz-.032],.009);
+   }
+  }
+  // Existing concrete return beside the counter, viewed from the main aisle.
+  const sx=-26.691,sz=34.41;
+  box(steel,sx,y+1.80,sz,.093,.56,1.81);
+  sign('ACCUEIL DU STAND','CASQUES · REGISTRE',sx+.064,y+1.80,sz,{w:1.75,h:.49,yaw:Math.PI/2});
+  for(const side of [-1,1])beam(rubber,[sx+.04,y+1.52,sz+side*.78],[sx+.04,y+.97,sz+side*.78],.013);
+  lamps.push({x:x-.12,y:y+2.55,z:z+.28,color:0xffd1a5,intensity:40});
+ }
+ rangeReception();
+ {
+  const x=-19.8,y=service,z=33.25;
+  // Metal portal flares out along the existing wall; no new obstruction
+  // inside the moving leaves' opening or on the station's walking axis.
+  const flare=[[1.78,.08],[2.25,.08],[2.25,2.44],[2.06,2.97],[1.49,3.54],[.63,3.70],[.63,3.34],[1.38,3.17],[1.78,2.67]];
+  for(const e of [-1,1]){
+   put(profile(flare.map(([u,v])=>[e*u,v]),.135,.018),rangeEnamel,x,y,z,1,1,1);
+   for(const [xx,yy] of [[2.10,.25],[2.10,1.08],[2.10,1.95],[2.08,2.48],[1.86,2.94],[1.31,3.40],[.77,3.51]]){
+    beam(metal,[x+e*xx,y+yy,32.89],[x+e*xx,y+yy,z+.174],.031);
+   }
+   for(let j=0;j<4;j++)beam(rangeCopper,[x+e*1.94,y+.37+j*.14,z+.161],[x+e*2.13,y+.44+j*.14,z+.162],.018);
+   const p=[[2.17,.77],[2.17,2.41],[1.97,2.92],[1.44,3.47],[.76,3.60]];
+   for(let j=1;j<p.length;j++)beam(neutralWork,[x+e*p[j-1][0],y+p[j-1][1],z+.153],[x+e*p[j][0],y+p[j][1],z+.153],.016);
+  }
+  box(steel,x,y+3.46,z-.122,1.32,.37,.525);
+  sign('STAND AEGIS','SAS DE QUALIFICATION',x,y+3.46,z+.156,{w:1.28,h:.35});
+  lamps.push({x:x-.45,y:y+2.83,z:z+1.12,color:0x9be0ef,intensity:17});
+ }
  // Behind the range door, the acoustic vestibule has a service console and
  // perforated absorbers. The shooting lanes remain in the training world.
  for(let j=0;j<7;j++){
@@ -426,7 +515,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  for(const [text,sub,x,z,y,w] of [
   ['BIBLIOTHÈQUE','DOCUMENTATION',18.5,16.79,upper,3.8],['FORUM','BRIEFING / CARTOGRAPHIE',-18.2,15.46,social,3.7],
   ['RÉFECTOIRE','CUISINE COLLECTIVE',18.4,28.49,social,3.8],['SALLE DE REPOS','ESPACE COMMUN',-18.5,28.28,social,3.6],
-  ['STAND DE TIR','SAS INSONORISÉ',-19.8,33.01,service,3.9],['ARMURERIE','PRÉPARER LES ARMES',-7.45,33.01,service,3.3],
+  ['ARMURERIE','PRÉPARER LES ARMES',-7.45,33.01,service,3.3],
   ['ÉQUIPEMENT','VESTIAIRE AEGIS',4.15,33.01,service,3.3],['LOGISTIQUE','RÉSERVES / SECOURS',14.85,33.01,service,3.0],
   ['DÉPART MISSION','SAS VERS LA SURFACE',23.55,33.01,service,3.3]
  ])sign(text,sub,x,y+3.09,z,{w,yaw:z===16.79||z===28.28?Math.PI:0});
@@ -441,7 +530,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   box(steel,x,social+1.94,13.015,.19,3.87,.25);
   fixture(x,social+3.54,13.27,2.4,0xffd5a5,warm,true);
  }
- for(const d of REFUGE_DOORS.filter(d=>d.y===service&&d.z===32.8)){
+ for(const d of REFUGE_DOORS.filter(d=>d.y===service&&d.z===32.8&&d.id!=='aegis-range')){
   fixture(d.x,service+3.44,33.08,Math.min(2.4,d.width-.25),0xffd5a5,warm,true);
  }
  for(const [x,z,y,w,d] of [[18.5,21.0,upper,16.3,7.85],[-18.4,32.4,social,14.8,7.81],[18.35,22.3,social,15.1,12],[0,26.8,service,53.79,12.0]]){
