@@ -3,12 +3,15 @@ import {Assembly} from './geo.js';
 export function centreRoofSections(kind,w,d){
  const y0=.29;
  // The older hospital and modern technical annex have different roof
- // sections. Archives keep their existing walk-in bay and roof unaltered.
+ // sections. The archive crown remains above its existing walk-in bay.
  if(kind==='main')return [
   {z1:d/2-3.42,z2:d/2-.62,profile:[[-w*.36,y0],[-w*.32,1.08],[-w*.18,1.34],[-w*.06,1.28],[w*.055,2.64],[w*.15,2.64],[w*.21,1.38],[w*.33,1.19],[w*.37,y0]]},
  ];
  if(kind==='servers')return [
   {z1:-d/2+1.6,z2:d/2-1.6,profile:[[-w*.37,y0],[-w*.28,1.15],[-w*.12,2.25],[0,2.39],[w*.15,1.98],[w*.32,.75],[w*.37,y0]]}
+ ];
+ if(kind==='archive')return [
+  {z1:-d/2+.78,z2:d/2-.48,profile:[[-w*.43,y0],[-w*.34,.93],[-w*.185,1.63],[w*.07,1.97],[w*.21,1.18],[w*.34,.73],[w*.43,y0]]}
  ];
  if(kind==='store')return [
   {z1:-d/2+.24,z2:d/2-.11,profile:[[-w*.46,y0],[-w*.37,.74],[-w*.23,1.24],[w*.37,.63],[w*.46,y0]]}

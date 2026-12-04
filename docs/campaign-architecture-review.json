@@ -159,6 +159,8 @@
       "chapter": 7,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m07-extraction-gateway.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M07_SEUIL_JOURNAL_CENTRE_2026-12-04.md",
         "tests/m07-centre-journal.test.mjs",
         "docs/pink-wars/M07_LISIERE_CENTRE_SIGNALISATION_2026-12-03.md",

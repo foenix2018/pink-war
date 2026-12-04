@@ -1,3 +1,4 @@
+import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {watchShadows,shadowsEnabled} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
@@ -690,6 +691,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
   const wall = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1); slab(L, 1.3, .6, (x1 + x2) / 2, (z1 + z2) / 2, YC - .3, concrete, -Math.atan2(z2 - z1, x2 - x1)); };
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
+  buildM07ExtractionGateway(T,{court:COURT,parts,materials:{metal,dark,concrete,rust},low:quality==='low'});
   for(const [x,z,dx,dz] of [[48.2,5.2,1,1],[61.8,5.2,-1,1],[48.2,18.8,1,-1],[61.8,18.8,-1,-1]]){
     const mark=(w,d,px,pz)=>{const m=new T.Mesh(new T.BoxGeometry(w,.016,d),yellow);m.position.set(px,YC+.028,pz);scene.add(m);};
     mark(1.95,.22,x+dx*.94,z);mark(.22,1.95,x,z+dz*.94);

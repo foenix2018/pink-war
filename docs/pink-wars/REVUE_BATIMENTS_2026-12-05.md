@@ -173,3 +173,19 @@ isolé. Suite : cour des archives et bâtiments sur l’axe d’extraction
 du centre médical (N07).
 Les trois cadrages conservent le même nombre de colliders et d’appels
 de rendu, pour 366 triangles affichés en plus.
+
+## Centre de la Cascade : archives et sortie de cour
+
+L’annexe des archives reçoit un couronnement à pans, au-dessus du
+plafond et de la baie visitable existants. Un portique plié signale
+la sortie vers l’aqueduc. Ses supports s’appuient sur le muret,
+à l’extérieur du passage de dix mètres ; le sol et les obstacles
+du trajet restent inchangés. Avant : `38792e23c51b86b5c54d8da7db36bef747d29cef`.
+
+Comparatifs dans le jeu, profil bas, WebGL logiciel. Les deux ensembles
+s’affichent également dans un rendu WebGPU logiciel isolé.
+Dix-sept tests sur dix-huit réussis : le seul échec, sur le budget de
+durée de l’épisode, est reproduit à l’identique sur la version avant.
+Suite : façades des ateliers et volumes de service de JANUS (N08).
+Les trois cadrages gardent les mêmes obstacles et appels de rendu,
+pour 224 triangles affichés en plus.
