@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {bevelBox,bake,merge} from './geo.js';
 import {MODULE_FAMILIES,SUIT_MODULES,WEAPON_PARTS} from './weapon-attachments.js';
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
@@ -63,7 +64,7 @@ export function createNanoWorkshopArt(T,{low=false}={}){
  const points=new T.Points(pointGeometry,pMaterial);points.renderOrder=2;
  pointGeometry.boundingSphere=new T.Sphere(new T.Vector3(0,.35,0),.40);tank.add(points);
  batchOpaque(tank);
- let level=0,goal=.08,burst=0,lastTime=0,layoutKey='';
+ let level=0,goal=.08,burst=0,lastTime=0,layoutKey='',displayBalance=0;
  function imageCanvas(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;textures.push(texture);
@@ -101,21 +102,26 @@ export function createNanoWorkshopArt(T,{low=false}={}){
   goal=balance===0?.025:Math.min(.94,.10+balance/1400);
   const key=kind+'|'+id+'|'+balance;
   if(layoutKey===key)return;
-  layoutKey=key;
+  layoutKey=key;displayBalance=balance;
   const part=id==='standard'?null:(kind==='suit'?SUIT_MODULES:WEAPON_PARTS[kind])[id];
   drawNanoPlan(sheet.canvas,kind,part);sheet.texture.needsUpdate=true;
   plinth.clear();
   if(part){const module=makeWeaponAttachment(id);module.rotation.y=.46;plinth.add(module);}
+  paintScreens(balance);
+ }
+ function paintScreens(balance){
   for(const screen of screens){
    const c=screen.canvas.getContext('2d'),w=screen.canvas.width,h=screen.canvas.height;
    c.fillStyle='#0a2939';c.fillRect(0,0,w,h);c.fillStyle='#17465a';c.fillRect(0,0,w,h*.28);
-   c.font='700 '+Math.round(w*.066)+'px system-ui';c.fillStyle='#d9f6fc';c.fillText(screen.title,w*.075,h*.19);
-   c.font='600 '+Math.round(w*.049)+'px system-ui';c.fillText(screen.family==='suit'?'Modules de tenue':'Laser · Viseur · Canon',w*.075,h*.54);
+   c.font='700 '+Math.round(w*.066)+'px '+DOTO_CANVAS;c.fillStyle='#d9f6fc';c.fillText(screen.title,w*.075,h*.19);
+   c.font='600 '+Math.round(w*.049)+'px '+DOTO_CANVAS;c.fillText(screen.family==='suit'?'Modules de tenue':'Laser · Viseur · Canon',w*.075,h*.54);
    c.fillStyle='#71e5ee';c.fillText(balance.toLocaleString('fr-FR')+' NP',w*.075,h*.78);
    screen.texture.needsUpdate=true;
   }
  }
+ let disposed=false;
  select('laser','standard',0);
+ refreshDoto(()=>{if(!disposed)paintScreens(displayBalance);});
  return{root,select,pulse(){burst=1;},update(time){
   const dt=Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
   level+=(goal-level)*Math.min(1,dt*4);burst=Math.max(0,burst-dt*.72);
@@ -127,5 +133,5 @@ export function createNanoWorkshopArt(T,{low=false}={}){
    particles[i*3]=r*Math.cos(a);particles[i*3+1]=.133+y*.47*level;particles[i*3+2]=r*Math.sin(a);
   }
   pointGeometry.attributes.position.needsUpdate=true;
- },dispose(){root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};
+ },dispose(){disposed=true;root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};
 }

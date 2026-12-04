@@ -3,7 +3,7 @@ import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // DOM-only overlay: no added renderer, no frame-by-frame canvas uploads, and no dialogue rewrite.
 import {paintCompanionPortrait} from './companion-portrait.js';
 
-const STYLESHEET='hologram-comms.css?v=20261107-sms2';
+const STYLESHEET='hologram-comms.css?v=doto';
 const kindOf=line=>{
  const key=String(line?.who||line?.speaker?.name||'').toLowerCase();
  if(key==='gaby'||key.includes('gab-1'))return 'gab';

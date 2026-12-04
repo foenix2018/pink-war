@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createWorldShadows} from './world-shadows.js';
 // Pink War AT HOME: the scanned house becomes an abandoned AI laboratory.
 // Spatial data stays inside the session; walking uses native headset tracking.
@@ -111,15 +112,15 @@ function makeBoard(width,height,size){
  plane.renderOrder=100;plane.frustumCulled=false;plane.visible=false;scene.add(plane);return {canvas,texture,plane,key:''};
 }
 const hud=makeBoard(512,112,[.42,.092]),board=makeBoard(768,240,[1.10,.34]),announcement=makeBoard(768,128,[.73,.12]);
-function announce(text){announcementUntil=game.time+4;const c=announcement.canvas.getContext('2d');c.clearRect(0,0,768,128);c.fillStyle='#15212bdd';c.fillRect(0,0,768,128);c.fillStyle=hero.accent;c.font='bold 34px monospace';c.textAlign='center';c.fillText(text,384,77);announcement.texture.needsUpdate=true;}
+function announce(text){announcementUntil=game.time+4;const c=announcement.canvas.getContext('2d');c.clearRect(0,0,768,128);c.fillStyle='#15212bdd';c.fillRect(0,0,768,128);c.fillStyle=hero.accent;c.font='bold 34px '+DOTO_CANVAS;c.textAlign='center';c.fillText(text,384,77);announcement.texture.needsUpdate=true;}
 function placeBoard(item,offset,distance){item.plane.position.copy(head).addScaledVector(direction.set(0,0,-1).applyQuaternion(orientation),distance);item.plane.position.y+=offset;item.plane.quaternion.copy(orientation);}
 function updateBoards(){
  hud.plane.visible=mode==='combat';board.plane.visible=!!session&&mode!=='combat'&&mode!=='paused';announcement.plane.visible=mode==='combat'&&game.time<announcementUntil;
  placeBoard(hud,-.27,1.05);placeBoard(board,-.42,1.4);placeBoard(announcement,.22,1.4);
  const ammo=game.ammo[game.weaponIndex],key=Math.ceil(game.player.hp)+'|'+ammo+'|'+game.weapon.melee+'|'+Math.ceil(game.reloadRemaining*4);
- if(key!==hud.key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#111a28dd';c.fillRect(0,0,244,112);c.fillRect(264,0,248,112);c.fillStyle='#bfcddd';c.font='bold 17px sans-serif';c.fillText('SANTÉ',20,26);c.fillText(game.weapon.melee?'ÉNERGIE':'BALLES',284,26);c.fillStyle=game.player.hp<30?'#ff637f':'white';c.font='bold 50px sans-serif';c.fillText(String(Math.ceil(game.player.hp)),18,83);c.fillStyle='white';c.fillText(game.weapon.melee?'∞':String(ammo),282,83);c.fillStyle=hero.accent;c.fillRect(20,98,Math.max(0,204*game.player.hp/100),4);hud.texture.needsUpdate=true;}
+ if(key!==hud.key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#111a28dd';c.fillRect(0,0,244,112);c.fillRect(264,0,248,112);c.fillStyle='#bfcddd';c.font='bold 17px '+DOTO_CANVAS;c.fillText('SANTÉ',20,26);c.fillText(game.weapon.melee?'ÉNERGIE':'BALLES',284,26);c.fillStyle=game.player.hp<30?'#ff637f':'white';c.font='bold 50px '+DOTO_CANVAS;c.fillText(String(Math.ceil(game.player.hp)),18,83);c.fillStyle='white';c.fillText(game.weapon.melee?'∞':String(ammo),282,83);c.fillStyle=hero.accent;c.fillRect(20,98,Math.max(0,204*game.player.hp/100),4);hud.texture.needsUpdate=true;}
  const text=mode==='finished'?(game.state==='won'?'LABORATOIRE SÉCURISÉ':'SIGNAL PERDU'):'LABORATOIRE DE L’IA';
- const boardKey=text+scanMessage;if(boardKey!==board.key){board.key=boardKey;const c=board.canvas.getContext('2d');c.clearRect(0,0,768,240);c.fillStyle='#111c29e8';c.fillRect(0,0,768,240);c.fillStyle=hero.accent;c.font='bold 34px monospace';c.fillText(text,24,62);c.fillStyle='white';c.font='25px monospace';c.fillText(scanMessage.slice(0,49),24,126);c.fillStyle='#aebdc9';c.font='22px monospace';c.fillText(mode==='paused'?'GÂCHETTE DROITE : REPRENDRE':'B : QUITTER   /   X : PASSTHROUGH',24,196);board.texture.needsUpdate=true;}
+ const boardKey=text+scanMessage;if(boardKey!==board.key){board.key=boardKey;const c=board.canvas.getContext('2d');c.clearRect(0,0,768,240);c.fillStyle='#111c29e8';c.fillRect(0,0,768,240);c.fillStyle=hero.accent;c.font='bold 34px '+DOTO_CANVAS;c.fillText(text,24,62);c.fillStyle='white';c.font='25px '+DOTO_CANVAS;c.fillText(scanMessage.slice(0,49),24,126);c.fillStyle='#aebdc9';c.font='22px '+DOTO_CANVAS;c.fillText(mode==='paused'?'GÂCHETTE DROITE : REPRENDRE':'B : QUITTER   /   X : PASSTHROUGH',24,196);board.texture.needsUpdate=true;}
 }
 function poseObject(object,pose){object.position.copy(pose.transform.position);object.quaternion.copy(pose.transform.orientation);object.updateMatrixWorld(true);}
 function planeGeometry(polygon){

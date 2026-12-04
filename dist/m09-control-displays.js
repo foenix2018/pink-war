@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {DATA} from './m09-layout.js?v=m09-sols-v1';
 import {GARDEN_CONTROL_INSET as INSET} from './m09-sign-placements.js';
@@ -18,8 +19,9 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
   ['BADGES / 72','PORTES / 04','PATROUILLE','PÉRIMÈTRE'],
   ['BALISE / 09','PLATEFORME','PISTE / EST','EXTRACTION'],
  ];
- let phase='';
+ let phase='',disposed=false,powered=true,isolatedState=false;
  function setState(power,isolated){
+  powered=power;isolatedState=isolated;
   const state=isolated?'ISOLÉ':power?'SERVICE':'JANUS ARRÊTÉ';
   if(phase===state)return;
   phase=state;
@@ -52,8 +54,8 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
      ctx.stroke();
     }
    }
-   ctx.font='bold 12px sans-serif';ctx.fillText(label,9,24,110);
-   ctx.font='10px monospace';
+   ctx.font='bold 12px '+DOTO_CANVAS;ctx.fillText(label,9,24,110);
+   ctx.font='10px '+DOTO_CANVAS;
    for(const [k,channel]of streams[i].entries()){
     ctx.fillStyle='#abadb6';ctx.fillText(channel,10,165+k*17,101);
     ctx.fillStyle=accent;ctx.fillRect(112,157+k*17,5,5);
@@ -90,9 +92,11 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
  geometry.computeVertexNormals();
  group.add(new T.Mesh(geometry,glass));
  setState(true,false);
+ refreshDoto(()=>{if(!disposed){phase='';setState(powered,isolatedState);}});
  return{
   setState,stats:()=>({displays:labels.length}),
   dispose(){
+   disposed=true;
    group.removeFromParent();
    for(const mesh of group.children)mesh.geometry.dispose();
    map.dispose();glass.dispose();mount.dispose();

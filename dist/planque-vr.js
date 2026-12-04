@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {syncTrackedHands} from './xr-hands.js';
 import {createXRMenuPanel} from './planque-vr-menu.js';
 import {turnStep,stickAxis} from './planque-vr-stations.js';
@@ -68,7 +69,7 @@ export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},o
     say(text){
       if(!hud)return;const key=text||'';if(hud.key===key)return;hud.key=key;hud.plane.visible=!!key;if(!key)return;
       const c=hud.canvas.getContext('2d');c.clearRect(0,0,768,160);c.fillStyle='#101c29ea';c.beginPath();c.roundRect(0,0,768,160,34);c.fill();
-      c.fillStyle='#f2f2ed';c.textAlign='center';c.font='600 38px sans-serif';
+      c.fillStyle='#f2f2ed';c.textAlign='center';c.font='600 38px '+DOTO_CANVAS;
       const words=key.split(/\s+/),lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>690){lines.push(line);line=word;}else line=next;}lines.push(line);
       lines.slice(0,3).forEach((l,i,all)=>c.fillText(l,384,(all.length===1?92:62)+i*44,700));hud.texture.needsUpdate=true;
     },

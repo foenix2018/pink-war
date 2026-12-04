@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 // WebGPU-compatible, shared geometry and instancing; no per-frame geometry creation.
 export function diversifyHideoutScreens(T,geometry,material){
  const uv=geometry.attributes.uv,index=geometry.index;if(!uv||!index)return null;
@@ -11,13 +12,13 @@ export function diversifyHideoutScreens(T,geometry,material){
   const x=(k%4)*256,y=Math.floor(k/4)*256,accent=k%2?'#ff72af':'#70ddff';
   ctx.fillStyle='#071622';ctx.fillRect(x,y,256,256);ctx.save();ctx.translate(x,y);ctx.strokeStyle='#17354b';ctx.lineWidth=1;
   for(let i=16;i<256;i+=24){ctx.beginPath();ctx.moveTo(i,30);ctx.lineTo(i,235);ctx.stroke();ctx.beginPath();ctx.moveTo(8,i);ctx.lineTo(248,i);ctx.stroke();}
-  ctx.fillStyle=accent;ctx.font='bold 13px sans-serif';ctx.fillText(labels[k],12,22);ctx.fillRect(12,30,232,2);ctx.lineWidth=2;ctx.strokeStyle=accent;
+  ctx.fillStyle=accent;ctx.font='bold 13px '+DOTO_CANVAS;ctx.fillText(labels[k],12,22);ctx.fillRect(12,30,232,2);ctx.lineWidth=2;ctx.strokeStyle=accent;
   if(k===0||k===6){for(let i=0;i<6;i++){ctx.strokeRect(20+i*29,53+(i*29)%89,22,42);ctx.beginPath();ctx.moveTo(31+i*29,74+(i*29)%89);ctx.lineTo(129,166);ctx.stroke();}ctx.strokeRect(119,156,20,20);}
   else if(k===1){ctx.strokeRect(35,100,136,25);ctx.strokeRect(70,125,20,39);ctx.strokeRect(171,106,47,12);ctx.strokeRect(98,87,36,13);ctx.strokeRect(18,105,17,15);}
-  else if(k===3){ctx.font='bold 44px monospace';ctx.fillText('00:00',24,94);ctx.font='15px sans-serif';ctx.fillText('FORCE / HABILETE',16,132);for(let j=0;j<3;j++){ctx.fillStyle='#17354b';ctx.fillRect(16,150+j*19,210,9);ctx.fillStyle=accent;ctx.fillRect(16,150+j*19,45+j*39,9);}}
+  else if(k===3){ctx.font='bold 44px '+DOTO_CANVAS;ctx.fillText('00:00',24,94);ctx.font='15px '+DOTO_CANVAS;ctx.fillText('FORCE / HABILETE',16,132);for(let j=0;j<3;j++){ctx.fillStyle='#17354b';ctx.fillRect(16,150+j*19,210,9);ctx.fillStyle=accent;ctx.fillRect(16,150+j*19,45+j*39,9);}}
   else if(k===4||k===5){for(let r of [24,42,63]){ctx.beginPath();ctx.arc(128,125,r,0,Math.PI*2);ctx.stroke();}ctx.fillRect(117,114,22,22);}
   else{for(let j=0;j<7;j++){ctx.fillStyle=accent;ctx.fillRect(18,53+j*21,5,7);ctx.fillStyle='#638398';ctx.fillRect(30,53+j*21,125+(j*31)%80,4);}}
-  ctx.fillStyle=accent;ctx.font='12px monospace';ctx.fillText(k===3?'SESSION / PRET':'SYSTEME / EN LIGNE',12,239);ctx.restore();
+  ctx.fillStyle=accent;ctx.font='12px '+DOTO_CANVAS;ctx.fillText(k===3?'SESSION / PRET':'SYSTEME / EN LIGNE',12,239);ctx.restore();
  }
  // The original atlas cycled by mesh order, so a training timer could
  // appear in the private archives. Assign the screen faces by position.
@@ -66,9 +67,9 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
   const id=training?.id??null,reps=training?.reps??0,goal=training?.goal??0,key=[id,reps,goal].join('/');
   if(screenKey===key)return;screenKey=key;screenState={id,reps,goal};
   const name={squat:'FORCE / SQUAT',dumbbells:'HABILETÉ / HALTÈRES',rower:'ENDURANCE / RAMEUR'};
-  c.fillStyle='#081622';c.fillRect(0,0,512,256);c.fillStyle='#84d9e8';c.font='bold 23px sans-serif';c.fillText('AEGIS  /  '+(name[id]||'ENTRAÎNEMENT'),24,41);
-  c.fillStyle='#f39dbe';c.font='bold 51px monospace';c.fillText(id?reps+' / '+goal:'PRÊT',25,115);
-  c.font='19px sans-serif';c.fillStyle='#cbe4e6';c.fillText(id?'RÉPÉTITIONS': 'FORCE  /  HABILETÉ  /  ENDURANCE',24,171);
+  c.fillStyle='#081622';c.fillRect(0,0,512,256);c.fillStyle='#84d9e8';c.font='bold 23px '+DOTO_CANVAS;c.fillText('AEGIS  /  '+(name[id]||'ENTRAÎNEMENT'),24,41);
+  c.fillStyle='#f39dbe';c.font='bold 51px '+DOTO_CANVAS;c.fillText(id?reps+' / '+goal:'PRÊT',25,115);
+  c.font='19px '+DOTO_CANVAS;c.fillStyle='#cbe4e6';c.fillText(id?'RÉPÉTITIONS': 'FORCE  /  HABILETÉ  /  ENDURANCE',24,171);
   c.fillStyle='#254454';c.fillRect(24,194,462,13);
   if(goal){c.fillStyle='#7ed6cc';c.fillRect(24,194,462*Math.min(1,reps/goal),13);}
   screenMap.needsUpdate=true;

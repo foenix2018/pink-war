@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {VESPER_AVENUE as V} from './m00-vesper-plan.js';
 const header='LA CONTINUITÉ DE L’HUMANITÉ';
 const tail='SUSPENSION TEMPORAIRE DE SON AUTORITÉ DÉCISIONNELLE';
@@ -26,7 +27,7 @@ export function createVesperScreens(T,root){
   const geo=new T.PlaneGeometry(s.w,s.h);owned.add(geo);const p=new T.Mesh(geo,surface);p.position.z=.051;g.add(p);
   records.push({s,g,surface,texture,canvas,key:''});
  }
- function textFit(ctx,label,px,x,y,width){ctx.font='800 '+px+'px system-ui';ctx.fillText(label,x,y,width);}
+ function textFit(ctx,label,px,x,y,width){ctx.font='800 '+px+'px '+DOTO_CANVAS;ctx.fillText(label,x,y,width);}
  function draw(r,index,f,t){
   const c=r.canvas.getContext('2d'),msg=f.message,loss=index>=2||f.worldCut>.16;
   c.fillStyle=msg?'#180d1e':loss?'#11171d':'#0e2930';c.fillRect(0,0,768,352);

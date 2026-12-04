@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createShadowControl} from './shadow-options.js';
 import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -746,7 +747,7 @@ function updateHud() {
   }
   c.setLineDash([]);c.strokeStyle=radarTheme.grid;
   c.beginPath();c.arc(cx+game.player.x*scale,cy+game.player.z*scale,24,0,Math.PI*2);c.stroke();
-  c.font='bold 9px monospace';c.textAlign='center';c.fillStyle=radarTheme.player;
+  c.font='bold 9px '+DOTO_CANVAS;c.textAlign='center';c.fillStyle=radarTheme.player;
   c.fillText('N',cx,14);c.fillText('S',cx,175);
   c.fillText('FRET',cx-55*scale,cy+7*scale-12);
   c.fillText('INDUS',cx+61*scale,cy+10*scale-12);
@@ -774,7 +775,7 @@ function updateHud() {
     const px=cx+gate.x*scale,pz=cy+gate.z*scale,active=game.time>=gate.openedAt;
     c.save();c.strokeStyle=active?'#fa8fd5':'#85758e';c.lineWidth=active?2:1;
     c.beginPath();c.arc(px,pz,active?5:3,0,Math.PI*2);c.stroke();
-    if(active){c.fillStyle='#ffd1f0';c.font='bold 8px monospace';c.fillText('BRÈCHE',px,pz-9);}
+    if(active){c.fillStyle='#ffd1f0';c.font='bold 8px '+DOTO_CANVAS;c.fillText('BRÈCHE',px,pz-9);}
     c.restore();
   }
   // Weapon beacons are marked on the tactical radar until deliberately collected.
@@ -782,7 +783,7 @@ function updateHud() {
     const x=cx+offer.x*scale,z=cy+offer.z*scale,pulse=4+2*Math.sin(clock*6);
     c.save();c.strokeStyle='#ffe8a9';c.fillStyle='#fff7c2';c.lineWidth=2;
     c.beginPath();c.arc(x,z,pulse,0,Math.PI*2);c.stroke();
-    c.fillRect(x-2,z-2,4,4);c.font='bold 9px monospace';c.fillText('ARME',x,z-10);
+    c.fillRect(x-2,z-2,4,4);c.font='bold 9px '+DOTO_CANVAS;c.fillText('ARME',x,z-10);
     c.restore();
   }
   for (const e of visibleCampaignEnemies(game)) { c.fillStyle = e.elite ? radarTheme.elite : radarTheme.enemy; c.beginPath(); c.arc(cx + e.x * scale, cy + e.z * scale, 2.6, 0, Math.PI * 2); c.fill(); }

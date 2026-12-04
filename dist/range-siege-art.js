@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {createNeonFixtures} from './neon-fixtures.js';
 import {RANGE_TERMINALS} from './range-terminal-layout.js';
 import {WEAPONS} from './game-logic.js';
@@ -36,17 +37,18 @@ export function createRangeSiegeArt(T,parent,{low=false,metalMap=null,obstacles=
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;paint(canvas.getContext('2d'),width,height);
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);return map;
   }
-  const screenMap=canvasMap(512,512,(c,w,h)=>{
+  const paintLaneScreen=(c,w,h)=>{
     c.fillStyle='#071523';c.fillRect(0,0,w,h);
     c.strokeStyle='#164654';c.lineWidth=1;
     for(let n=16;n<w;n+=32){c.beginPath();c.moveTo(n,0);c.lineTo(n,h);c.moveTo(0,n);c.lineTo(w,n);c.stroke();}
-    c.fillStyle='#7eeaff';c.font='bold 24px monospace';c.fillText('VESPER / TIR',25,35);
+    c.fillStyle='#7eeaff';c.font='bold 24px '+DOTO_CANVAS;c.fillText('VESPER / TIR',25,35);
     c.strokeStyle='#61dfff';c.lineWidth=4;c.beginPath();TARGET_OUTLINE.forEach(([x,y],i)=>{const px=155+x*115,py=280-y*115;i?c.lineTo(px,py):c.moveTo(px,py);});c.closePath();c.stroke();
     c.strokeStyle='#ff44a7';for(const r of [18,42,65]){c.beginPath();c.arc(155,280,r,0,Math.PI*2);c.stroke();}
-    c.fillStyle='#ff53ad';c.fillRect(315,100,165,6);c.fillStyle='#69d5e7';c.font='19px monospace';
+    c.fillStyle='#ff53ad';c.fillRect(315,100,165,6);c.fillStyle='#69d5e7';c.font='650 19px '+DOTO_CANVAS;
     for(const [i,text] of ['STAND  /  05','15 • 40 • 60 M','ACQUISITION','SUIVI BALIST.'].entries())c.fillText(text,305,145+i*48);
-    c.fillStyle='#153946';c.fillRect(25,430,462,58);c.fillStyle='#9ae5ef';c.font='bold 24px monospace';c.fillText('SYSTEME DE CIBLAGE',45,467);
-  });
+    c.fillStyle='#153946';c.fillRect(25,430,462,58);c.fillStyle='#9ae5ef';c.font='bold 24px '+DOTO_CANVAS;c.fillText('SYSTEME DE CIBLAGE',45,467);
+  };
+  const screenMap=canvasMap(512,512,paintLaneScreen);
   const screen=material({color:0xffffff,map:screenMap,emissive:0x77ccef,emissiveMap:screenMap,emissiveIntensity:.8,roughness:.24,metalness:.1});
   const plane=ownGeo(new T.PlaneGeometry(1,1));
   function panel(m,x,y,z,w,h,rotation=[0,0,0]){instance(plane,m,[x,y,z],[w,h,1],rotation);}
@@ -96,26 +98,32 @@ export function createRangeSiegeArt(T,parent,{low=false,metalMap=null,obstacles=
   // selected weapon or exercise state changes. Screen pose matches hit tests.
   const terminalMap=canvasMap(768,512,()=>{});
   const terminalMaterial=material({color:0xffffff,map:terminalMap,emissive:0x92dfff,emissiveMap:terminalMap,emissiveIntensity:.8,roughness:.3});
-  let terminalKey='';
+  let terminalKey='', terminalSim=null;
   function paintTerminal(sim){
+    terminalSim=sim;
     const index=sim?.weaponIndex??0,key=index+':'+!!sim?.trainingActive;if(key===terminalKey||!terminalMap)return;terminalKey=key;
     const c=terminalMap.image.getContext('2d'),w=768,h=512;
     c.fillStyle='#081526';c.fillRect(0,0,w,h);c.strokeStyle='#163650';c.lineWidth=1;
     for(let v=0;v<w;v+=32){c.beginPath();c.moveTo(v,0);c.lineTo(v,h);c.stroke();}
     for(let v=0;v<h;v+=32){c.beginPath();c.moveTo(0,v);c.lineTo(w,v);c.stroke();}
-    c.fillStyle='#80e8ff';c.font='bold 26px monospace';c.fillText('VESPER / TERMINAL DE TIR',30,44);
+    c.fillStyle='#80e8ff';c.font='bold 26px '+DOTO_CANVAS;c.fillText('VESPER / TERMINAL DE TIR',30,44);
     c.fillStyle='#ff4ba6';c.fillRect(30,64,708,4);
     c.strokeStyle='#66dfff';c.lineWidth=3;c.beginPath();TARGET_OUTLINE.forEach(([x,y],i)=>{const px=135+x*90,py=235-y*90;i?c.lineTo(px,py):c.moveTo(px,py);});c.closePath();c.stroke();
     c.strokeStyle='#ff4ba6';for(const r of [18,40,60]){c.beginPath();c.arc(135,235,r,0,Math.PI*2);c.stroke();}
-    c.fillStyle='#88b3cc';c.font='22px monospace';c.fillText('ARME EQUIPEE',280,126);
-    c.fillStyle='#f3f9ff';c.font='bold 54px monospace';c.fillText(WEAPONS[index]?.name||'R9',278,195,450);
-    c.font='24px monospace';c.fillStyle='#83dfff';c.fillText(WEAPONS[index]?.label||'',280,240,450);
-    c.fillStyle='#a7c4d7';c.font='20px monospace';c.fillText(sim?.trainingActive?'EXERCICE EN COURS':'PRET / CIBLES EN ATTENTE',280,296,450);
+    c.fillStyle='#88b3cc';c.font='650 22px '+DOTO_CANVAS;c.fillText('ARME EQUIPEE',280,126);
+    c.fillStyle='#f3f9ff';c.font='bold 54px '+DOTO_CANVAS;c.fillText(WEAPONS[index]?.name||'R9',278,195,450);
+    c.font='650 24px '+DOTO_CANVAS;c.fillStyle='#83dfff';c.fillText(WEAPONS[index]?.label||'',280,240,450);
+    c.fillStyle='#a7c4d7';c.font='650 20px '+DOTO_CANVAS;c.fillText(sim?.trainingActive?'EXERCICE EN COURS':'PRET / CIBLES EN ATTENTE',280,296,450);
     c.fillStyle='#194b65';c.fillRect(24,365,720,120);c.strokeStyle='#65dbff';c.lineWidth=3;c.strokeRect(24,365,720,120);
-    c.fillStyle='#effbff';c.font='bold 35px monospace';c.fillText('CHOISIR UNE ARME',185,420);
-    c.font='21px monospace';c.fillStyle='#7ddfff';c.fillText('TOUCHER L’ECRAN',270,459);terminalMap.needsUpdate=true;
+    c.fillStyle='#effbff';c.font='bold 35px '+DOTO_CANVAS;c.fillText('CHOISIR UNE ARME',185,420);
+    c.font='650 21px '+DOTO_CANVAS;c.fillStyle='#7ddfff';c.fillText('TOUCHER L’ECRAN',270,459);terminalMap.needsUpdate=true;
   }
   paintTerminal();
+  void refreshDoto(()=>{
+    if(disposed)return;
+    if(screenMap){const image=screenMap.image;paintLaneScreen(image.getContext('2d'),image.width,image.height);screenMap.needsUpdate=true;}
+    terminalKey='';paintTerminal(terminalSim);
+  });
   for(const t of RANGE_TERMINALS){
     box(dark,t.x,.60,t.z-.06,.72,1.20,.52);box(edge,t.x,.08,t.z-.04,.83,.14,.66);
     for(const dx of [-.29,.29]){box(steel,t.x+dx,.65,t.z+.22,.06,1.1,.08);box(dark,t.x+dx*.5,.65,t.z+.22,.018,1.0,.03);}

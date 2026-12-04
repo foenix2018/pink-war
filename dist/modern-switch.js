@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 export const SWITCH_VARIANTS=Object.freeze(['breaker','rotary','access','touch']);
 export function switchVariant(id=''){
@@ -60,7 +61,7 @@ export function createModernSwitch(T,parent,{x=0,y=0,z=0,scale=1,variant='breake
  }
  const screenMaterial=own(new T.MeshBasicMaterial({map:texture,color:texture?0xffffff:0x28627a,toneMapped:false}));
  const screen=new T.Mesh(new T.PlaneGeometry(screenW,screenH),screenMaterial);screen.position.set(0,screenY,.186);root.add(screen);
- function draw(state){if(!context||state===lastState)return;lastState=state;const c=context;c.fillStyle='#07131e';c.fillRect(0,0,512,192);const color=active?'#76ffca':available?'#ffd080':'#7f99ad';c.fillStyle=color;c.fillRect(15,16,4,160);c.font='600 27px sans-serif';c.fillText(label.toUpperCase().slice(0,28),35,45,450);c.font='700 34px sans-serif';c.fillText(active?onLabel:available?offLabel:'VERROUILLÉ',35,102,450);c.font='18px monospace';c.fillText(active?'●  ACTION CONFIRMÉE':available?'○  COMMANDE DISPONIBLE':'—  ACCÈS EN ATTENTE',35,148,450);for(let i=0;i<8;i++){c.fillStyle=i<(active?8:available?4:1)?color:'#203444';c.fillRect(35+i*54,167,42,6);}texture.needsUpdate=true;}
+ function draw(state){if(!context||state===lastState)return;lastState=state;const c=context;c.fillStyle='#07131e';c.fillRect(0,0,512,192);const color=active?'#76ffca':available?'#ffd080':'#7f99ad';c.fillStyle=color;c.fillRect(15,16,4,160);c.font='600 27px '+DOTO_CANVAS;c.fillText(label.toUpperCase().slice(0,28),35,45,450);c.font='700 34px '+DOTO_CANVAS;c.fillText(active?onLabel:available?offLabel:'VERROUILLÉ',35,102,450);c.font='650 18px '+DOTO_CANVAS;c.fillText(active?'●  ACTION CONFIRMÉE':available?'○  COMMANDE DISPONIBLE':'—  ACCÈS EN ATTENTE',35,148,450);for(let i=0;i<8;i++){c.fillStyle=i<(active?8:available?4:1)?color:'#203444';c.fillRect(35+i*54,167,42,6);}texture.needsUpdate=true;}
  function setState(value,{available:enabled=true,dt=1/60}={}){
   active=!!value;available=!!enabled;status.color.setHex(active?0x65ffd0:available?0xffbc66:0x30485b);draw(active+':'+available);
   const alpha=1-Math.exp(-Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))*16);
@@ -69,5 +70,6 @@ export function createModernSwitch(T,parent,{x=0,y=0,z=0,scale=1,variant='breake
   root.userData.controlState=active?'done':available?'ready':'locked';
  }
  setState(false);
+ if(context)void refreshDoto(()=>{if(!disposed){lastState=null;draw(active+':'+available);}});
  return {root,pivot,variant,setState,dispose(){if(disposed)return;disposed=true;root.removeFromParent();const geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);});geos.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {createMachineFinishes} from './machine-finishes.js';
 
@@ -30,13 +31,16 @@ export function createArchiveTerminalFactory(T,{performance=false,loadTextures=t
    },undefined,()=>{stats.textureFailed++;resolve(false);});
   }));
  }
- let legends=null;
+ let legends=null,disposed=false;
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=512;c.height=256;
-  const ctx=c.getContext('2d');ctx.clearRect(0,0,512,256);ctx.fillStyle='#acac96';ctx.font='15px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  const ctx=c.getContext('2d');
+  function paintKeys(){ctx.clearRect(0,0,512,256);ctx.fillStyle='#acac96';ctx.font='15px '+DOTO_CANVAS;ctx.textAlign='center';ctx.textBaseline='middle';
   const rows=['1234567890+-','AZERTYUIOP[]','QSDFGHJKLM','WXCVBN,;:!'];
-  rows.forEach((row,j)=>[...row].forEach((key,i)=>ctx.fillText(key,(i+.5)*32,(j+.5)*40)));
+  rows.forEach((row,j)=>[...row].forEach((key,i)=>ctx.fillText(key,(i+.5)*32,(j+.5)*40)));}
+  paintKeys();
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;textures.push(map);
+  refreshDoto(()=>{if(!disposed){paintKeys();map.needsUpdate=true;}});
   legends=own(new T.MeshBasicMaterial({map,transparent:true,alphaTest:.2,depthWrite:false,toneMapped:false}));
  }
  const parts=(assembly,g,m,p,r=[0,0,0])=>{assembly.add(g,m,matrix(p,r));g.dispose();};
@@ -98,6 +102,6 @@ export function createArchiveTerminalFactory(T,{performance=false,loadTextures=t
   return {root,display:head,width:1.36,height:.64,z:.180};
  }
  return {create,setPowered(value){stats.powered=!!value;amber.color.setHex(value?0xb29355:0x292f2c);},ready:Promise.all(pending),materials:{paint,metal,dark,rubber,keys},stats:()=>({...stats}),dispose(){
-  finishes.dispose();for(const root of instances)root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
+  disposed=true;finishes.dispose();for(const root of instances)root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
  }};
 }

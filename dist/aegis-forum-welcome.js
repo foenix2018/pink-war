@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {merge,limb,loft,ball,bevelBox} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
@@ -110,11 +111,11 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
   key=info.tag;headline=info.headline;
   ctx.fillStyle='#102126';ctx.fillRect(0,0,768,304);
   ctx.fillStyle=info.color;ctx.fillRect(17,17,734,3);
-  ctx.font='bold 23px system-ui';ctx.fillText('AEGIS  /  ACCUEIL · '+key,34,59,700);
-  ctx.fillStyle='#ecf2e7';ctx.font='bold 48px system-ui';ctx.fillText(headline,30,125,708);
-  ctx.fillStyle='#cee1d6';ctx.font='26px system-ui';ctx.fillText(info.line,34,170,700);
+  ctx.font='bold 23px '+DOTO_CANVAS;ctx.fillText('AEGIS  /  ACCUEIL · '+key,34,59,700);
+  ctx.fillStyle='#ecf2e7';ctx.font='bold 48px '+DOTO_CANVAS;ctx.fillText(headline,30,125,708);
+  ctx.fillStyle='#cee1d6';ctx.font='26px '+DOTO_CANVAS;ctx.fillText(info.line,34,170,700);
   ctx.fillStyle='#486865';ctx.fillRect(32,196,704,2);
-  ctx.fillStyle='#d9e8d8';ctx.font='bold 19px system-ui';
+  ctx.fillStyle='#d9e8d8';ctx.font='bold 19px '+DOTO_CANVAS;
   ctx.fillText('RÉFECTOIRE · MÊME NIVEAU',34,234);
   ctx.fillText('CLINIQUE / ARCHIVES · NIVEAU HAUT',34,272);
   texture.needsUpdate=true;

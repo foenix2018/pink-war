@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {buildSeparationStructure,separationProfile} from './m20-separation-vault.js';
 import {createConvergenceArt} from './m20-convergence-art.js';
@@ -251,7 +252,7 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
  if(p.kind==='switch'){localBox(g,0,1.252,.24,.22,.025,.22,'rubber');localBox(lever,0,.12,0,.085,.23,.085,'steel');localBox(lever,0,.24,0,.23,.09,.11,'red');}
  else{localBox(lever,0,.055,0,.20,.11,.19,p.kind==='pink'?'pink':p.kind==='blue'?'blue':'green');for(let i=0;i<4;i++)localBox(g,-.30+i*.20,1.245,.35,.11,.025,.10,'rubber');}
  for(const q of [-1,1])for(const v of [-1,1])localBox(g,q*.36,1.251,v*.31,.055,.025,.055,'steel');
- const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#14232e';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e4edf1';ctx.font='bold 30px Arial';ctx.fillText(p.label,12,42,488);ctx.font='21px monospace';ctx.fillStyle='#90b9ce';ctx.fillText('AEGIS / COMMANDE LOCALE',12,93,488);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;textures.push(tx);
+ const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#14232e';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e4edf1';ctx.font='bold 30px '+DOTO_CANVAS;ctx.fillText(p.label,12,42,488);ctx.font='650 21px '+DOTO_CANVAS;ctx.fillStyle='#90b9ce';ctx.fillText('AEGIS / COMMANDE LOCALE',12,93,488);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;textures.push(tx);
  const panel=new T.Mesh(new T.PlaneGeometry(.78,.195),new T.MeshBasicMaterial({map:tx}));panel.position.set(0,1.31,.018);g.add(panel);
  const lampMat=new T.MeshBasicMaterial({color:0x46535e,toneMapped:false});localBox(g,.32,1.48,-.08,.12,.065,.12,lampMat);
  commandStations.set(p.id,{g,lever,lampMat,color,done:false,active:false,engaged:false});
@@ -329,14 +330,15 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   }
   telemetry.render=()=>{
    for(const [i,m] of indicators.entries())m.color.setHex(telemetry.mode==='fermé'?0x6b6465:telemetry.mode==='transfert'?(i?0x88d6ff:0xff8bbc):(i?0x578ca3:0x8e607e));
-   ctx.fillStyle='#131729';ctx.fillRect(0,0,512,160);ctx.fillStyle='#d9e1f3';ctx.font='bold 21px monospace';
+   ctx.fillStyle='#131729';ctx.fillRect(0,0,512,160);ctx.fillStyle='#d9e1f3';ctx.font='bold 21px '+DOTO_CANVAS;
    ctx.fillText('AEGIS  /  TÉLÉMÉTRIE',22,37);
    ctx.fillStyle=telemetry.mode==='fermé'?'#d2b693':telemetry.mode==='transfert'?'#ff88ba':'#8fcfe6';
-   ctx.font='bold 35px monospace';ctx.fillText(({veille:'EN VEILLE',transfert:'TRANSFERT',fermé:'CANAL FERMÉ'})[telemetry.mode],22,86);
+   ctx.font='bold 35px '+DOTO_CANVAS;ctx.fillText(({veille:'EN VEILLE',transfert:'TRANSFERT',fermé:'CANAL FERMÉ'})[telemetry.mode],22,86);
    ctx.fillRect(22,109,telemetry.mode==='fermé'?84:telemetry.mode==='transfert'?447:259,10);
-   ctx.fillStyle='#adb7ce';ctx.font='16px monospace';ctx.fillText('GAB-1  /  CAR-14',22,142);tx.needsUpdate=true;
+   ctx.fillStyle='#adb7ce';ctx.font='650 16px '+DOTO_CANVAS;ctx.fillText('GAB-1  /  CAR-14',22,142);tx.needsUpdate=true;
   };
   telemetry.render();
+  void refreshDoto(()=>{if(!disposed)telemetry.render();});
   light(cabin.x,cabin.y+1.85,cabin.z-.80,0x92cce8,12,6);
  }
  function updateTelemetry(){

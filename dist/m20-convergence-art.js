@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {solveChain} from './hero-posing.js';
 import {GRIP} from './hands.js';
 import {Assembly,matrix} from './geo.js';
@@ -105,10 +106,10 @@ export function createConvergenceArt(T,{scene,compact=false}){
   ctx.fillStyle='#102236';ctx.fillRect(0,0,768,144);
   ctx.strokeStyle='#4b677a';ctx.lineWidth=2;ctx.strokeRect(4,4,760,136);
   ctx.fillStyle=status==='off'?'#d9e7eb':'#f8a6c8';ctx.fillRect(22,20,4,104);
-  ctx.font='700 18px monospace';ctx.fillText('AEGIS / CONVERGENCE',41,47);
-  ctx.fillStyle='#c9e5e9';ctx.font='800 29px sans-serif';
+  ctx.font='700 18px '+DOTO_CANVAS;ctx.fillText('AEGIS / CONVERGENCE',41,47);
+  ctx.fillStyle='#c9e5e9';ctx.font='800 29px '+DOTO_CANVAS;
   ctx.fillText(status==='off'?'AUTORITÉ HUMAINE RESTAURÉE':status==='live'?'TRANSFERT D’AUTORITÉ':'CANAL DE SÉPARATION',40,92);
-  ctx.fillStyle='#92adbb';ctx.font='700 12px monospace';
+  ctx.fillStyle='#92adbb';ctx.font='700 12px '+DOTO_CANVAS;
   ctx.fillText(status==='off'?'RÉSEAU AUTONOME ISOLÉ / CONTRÔLE LOCAL':status==='live'?'DEUX SIGNATURES / TRANSMISSION EN COURS':'ACCÈS AU CŒUR · TERMINAL AU PREMIER PLAN',42,117);
   for(let i=0;i<40;i++){const x=401+i*7,y=21+(i*31)%35;ctx.fillStyle=i%3?'#3e5a6e':'#687f90';ctx.fillRect(x,y,3,7+i%4);}
   texture.needsUpdate=true;

@@ -3,7 +3,7 @@ import {ARMOR_STAGES} from './armor-progression.js';
 import {nanoRecipes,nanoCompanion,NANO_BLUEPRINTS} from './nano-forge.js';
 export function createNanoForgePanel({parent,getGame,onRefresh=()=>{},showParts=true}){
  const doc=parent.ownerDocument;
- if(!doc.querySelector('[data-nano-style]')){const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./nano-forge.css',import.meta.url).href;link.dataset.nanoStyle='';doc.head.append(link);}
+ if(!doc.querySelector('[data-nano-style]')){const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./nano-forge.css?v=doto',import.meta.url).href;link.dataset.nanoStyle='';doc.head.append(link);}
  const root=doc.createElement('section');root.className='pw-nano-forge';root.setAttribute('aria-label','Atelier de manipulation des nanoparticules');
  root.innerHTML='<div class="pw-nano-heading"><span>MANIPULATION NANOMÉTRIQUE</span><strong></strong><b></b></div><p class="pw-nano-guide"></p><div class="pw-nano-outfit-roadmap" aria-label="Progression des six tenues"></div><p><a href="./tenues.html" target="_blank" rel="noopener">Comparer les six tenues en 3D ↗</a></p><label class="pw-nano-weapon">Arme à modifier<select aria-label="Arme à modifier dans l’atelier"></select></label><div class="pw-nano-config" hidden><span>Configuration</span><button type="button" data-nano-config="impact">Impact</button><button type="button" data-nano-config="precision">Précision</button></div><div class="pw-nano-parts" hidden></div><p class="pw-nano-save" role="status"></p><div class="pw-nano-recipes"></div>';
  parent.append(root);let signature='';

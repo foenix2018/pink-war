@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
@@ -390,7 +391,7 @@ function props(){
  const terminals=createArchiveTerminalFactory(T,{performance:low()});
  function archive(x,z,title,id){
   const computer=terminals.create(root,{x,z,id});
-  const map=canvasTexture(512,256,(c,w,h)=>{c.fillStyle='#15221f';c.fillRect(0,0,w,h);c.fillStyle='#95b3a4';c.font='17px monospace';c.fillText('VESPER / ARCHIVE LOCALE / 2196',20,36);c.fillRect(20,52,w-40,2);c.font='bold 29px monospace';c.fillText(title,20,100,w-40);c.font='16px monospace';c.fillText('CONNEXION EXTÉRIEURE : COUPÉE',20,139,w-40);c.fillText('F / CONSULTER LE TERMINAL',20,210,w-40);});
+  const map=canvasTexture(512,256,(c,w,h)=>{c.fillStyle='#15221f';c.fillRect(0,0,w,h);c.fillStyle='#95b3a4';c.font='17px '+DOTO_CANVAS;c.fillText('VESPER / ARCHIVE LOCALE / 2196',20,36);c.fillRect(20,52,w-40,2);c.font='bold 29px '+DOTO_CANVAS;c.fillText(title,20,100,w-40);c.font='16px '+DOTO_CANVAS;c.fillText('CONNEXION EXTÉRIEURE : COUPÉE',20,139,w-40);c.fillText('F / CONSULTER LE TERMINAL',20,210,w-40);});
   const screen=new T.Mesh(new T.PlaneGeometry(computer.width,computer.height),new T.MeshBasicMaterial({map,toneMapped:false}));screen.position.set(0,.018,computer.z);computer.display.add(screen);
  }
  // First enclave: believable aid station, shutters, mattresses, radio, kit.

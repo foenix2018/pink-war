@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createM01EnvironmentPass} from './m01-environment-pass.js';
 import { extendPaving } from './chapter-horizon.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -176,7 +177,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
    screens.push(display);return display;
   }
   const data=paintTexture(width,height,()=>{}),mesh=new T.Mesh(ownG(new T.PlaneGeometry(w,h)),ownM(new T.MeshBasicMaterial({map:data.map,toneMapped:false})));mesh.position.set(x,y,z);root.add(mesh);
-  const s={mesh,paint(lines,caption=title){const c=data.context;c.fillStyle='#071918';c.fillRect(0,0,width,height);c.fillStyle='#dbb073';c.fillRect(14,16,5,height-32);c.font='600 25px sans-serif';c.fillText(caption,33,42,width-60);lines.forEach((line,i)=>{c.fillStyle=i===0?'#eef0df':'#b5d0c6';c.font='22px sans-serif';c.fillText(line,33,83+i*39,width-60);});if(equipment){c.strokeStyle='#345953';c.lineWidth=2;c.strokeRect(8,8,width-16,height-16);c.fillStyle='#77968c';c.font='15px monospace';c.fillText('VESPER  /  MÉMOIRE LOCALE  /  LIAISON PHYSIQUE',33,height-23);for(let j=0;j<7;j++){c.fillStyle=j<4?'#658c7d':'#253e39';c.fillRect(width-116+j*11,height-34,6,13);}}data.map.needsUpdate=true;}};screens.push(s);return s;
+  const s={mesh,paint(lines,caption=title){const c=data.context;c.fillStyle='#071918';c.fillRect(0,0,width,height);c.fillStyle='#dbb073';c.fillRect(14,16,5,height-32);c.font='600 25px '+DOTO_CANVAS;c.fillText(caption,33,42,width-60);lines.forEach((line,i)=>{c.fillStyle=i===0?'#eef0df':'#b5d0c6';c.font='650 22px '+DOTO_CANVAS;c.fillText(line,33,83+i*39,width-60);});if(equipment){c.strokeStyle='#345953';c.lineWidth=2;c.strokeRect(8,8,width-16,height-16);c.fillStyle='#77968c';c.font='650 15px '+DOTO_CANVAS;c.fillText('VESPER  /  MÉMOIRE LOCALE  /  LIAISON PHYSIQUE',33,height-23);for(let j=0;j<7;j++){c.fillStyle=j<4?'#658c7d':'#253e39';c.fillRect(width-116+j*11,height-34,6,13);}}data.map.needsUpdate=true;}};screens.push(s);return s;
  }
  function terminal(x,y,z,id){
   const computer=computers.create(root,{x,y,z,id});solid(x,z,2.6,.6,y,1.93,id);

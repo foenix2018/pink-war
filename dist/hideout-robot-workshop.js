@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 // AEGIS / Atelier nano: physical dispatch bench, using the original phase-sphere models.
 import {Assembly,matrix} from './geo.js';
 import {createCompanionModel} from './companion-model.js';
@@ -80,11 +81,11 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
   const {texture,ctx}=panelTextures[0];
   ctx.fillStyle='#061419';ctx.fillRect(0,0,384,146);
   ctx.strokeStyle='#356964';ctx.lineWidth=2;ctx.strokeRect(4,4,376,138);
-  ctx.fillStyle='#7ed6b3';ctx.font='bold 14px monospace';ctx.fillText('AEGIS  /  LIAISON COMPAGNONS',17,24);
+  ctx.fillStyle='#7ed6b3';ctx.font='bold 14px '+DOTO_CANVAS;ctx.fillText('AEGIS  /  LIAISON COMPAGNONS',17,24);
   ctx.fillStyle='#265857';ctx.fillRect(16,34,350,2);
   for(const [i,u]of units.entries()){
-   const y=65+i*47;ctx.fillStyle=u.display;ctx.font='bold 27px monospace';ctx.fillText(u.name,17,y);
-   ctx.font='bold 16px monospace';ctx.fillText(phaseLabels[u.phase],152,y);
+   const y=65+i*47;ctx.fillStyle=u.display;ctx.font='bold 27px '+DOTO_CANVAS;ctx.fillText(u.name,17,y);
+   ctx.font='bold 16px '+DOTO_CANVAS;ctx.fillText(phaseLabels[u.phase],152,y);
    for(let j=0;j<9;j++){ctx.fillStyle=j<(u.phase==='docked'?9:u.phase==='standby'?3:6)?u.display:'#233d40';ctx.fillRect(152+j*22,y+8,17,4);}
   }
   texture.needsUpdate=true;
@@ -142,6 +143,7 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
  }
  for(const u of units)place(u);
  drawDisplay();
+ refreshDoto(()=>{if(!disposed)drawDisplay();});
  // Outside first-person range, the display and all gameplay state remain
  // present. Allow wide inspection views to see both full-resolution models.
  function update(dt,{player,wideView=false}={}){

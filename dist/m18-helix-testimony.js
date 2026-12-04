@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {KESSLER_MARK,HELIX_SYNOPTIC,HELIX_SERVICE_RACKS,convergenceChoiceAt} from './m18-prise-de-decision.js';
 const modelPath='./assets/m18-convergence/adrian-kessler.glb';
@@ -93,21 +94,22 @@ export function createHelixTestimony(T,world){
   const ctx=c.getContext('2d');const colors={integrite:'#98b9bd',services:'#ffb282',separer:'#9fedce'};
   const paint=colors[key];ctx.fillStyle='#061115';ctx.fillRect(0,0,640,380);
   ctx.strokeStyle=paint;ctx.lineWidth=2;ctx.strokeRect(16,16,608,348);
-  ctx.fillStyle=paint;ctx.font='800 16px system-ui';ctx.fillText('HELIX  //  SYNOPTIQUE LOCAL  /  CONVERGENCE',35,47);
-  ctx.fillStyle='#def1ea';ctx.font='800 30px system-ui';
+  ctx.fillStyle=paint;ctx.font='800 16px '+DOTO_CANVAS;ctx.fillText('HELIX  //  SYNOPTIQUE LOCAL  /  CONVERGENCE',35,47);
+  ctx.fillStyle='#def1ea';ctx.font='800 30px '+DOTO_CANVAS;
   ctx.fillText(key==='separer'?'SÉPARER SANS COUPER':'INFRASTRUCTURES CIVILES',34,92);
   for(const [i,label] of ['EAU','ÉNERGIE','SOINS'].entries()){
    const x=42+i*200,y=154;
    ctx.strokeStyle=paint;ctx.strokeRect(x,y,150,78);
-   ctx.font='700 18px system-ui';ctx.fillStyle='#e2ede6';ctx.fillText(label,x+14,y+35);
+   ctx.font='700 18px '+DOTO_CANVAS;ctx.fillStyle='#e2ede6';ctx.fillText(label,x+14,y+35);
    ctx.fillStyle=paint;ctx.fillRect(x+14,y+55,key==='separer'?112:70,3);
    ctx.beginPath();ctx.moveTo(x+76,y+80);ctx.lineTo(x+76,294);ctx.lineTo(317,294);ctx.stroke();
   }
-  ctx.fillStyle=paint;ctx.font='700 19px system-ui';
+  ctx.fillStyle=paint;ctx.font='700 19px '+DOTO_CANVAS;
   ctx.fillText(key==='services'?'RISQUE : PERTE DES SERVICES':'CIRCUITS CIVILS INDÉPENDANTS',36,336);
   map.needsUpdate=true;
  }
  drawCard('integrite');
+ refreshDoto(()=>{if(!disposed)drawCard(lit);});
  function update({stage,timestamp=0,hold=null,player,reduced=false}={}){
   const here=['s4-0','s4-1','s4-2'].includes(stage),near=!player||Math.abs(player.x-KESSLER_MARK.x)<34&&Math.abs(player.z-KESSLER_MARK.z)<26;
   g.visible=near;

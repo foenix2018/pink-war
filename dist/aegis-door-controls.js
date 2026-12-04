@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
@@ -52,11 +53,17 @@ export function createDoorPanelArt(T,doors,{low=false}={}){
   power=metal(0xaa804f,.45,.48),sleeve=metal(0x252229,.86,.06);
  const light=new T.MeshBasicMaterial({toneMapped:false});materials.push(light);
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=144;
- const c=canvas.getContext('2d');c.fillStyle='#061d24';c.fillRect(0,0,256,144);
- c.fillStyle='#174452';c.fillRect(7,8,242,30);c.fillStyle='#caecf1';c.font='bold 19px sans-serif';c.fillText('AEGIS / ACCÈS LOCAL',15,30);
- c.fillStyle='#fff4c4';c.font='bold 26px sans-serif';c.fillText('OUVRIR',15,79);c.fillStyle='#88b8bf';c.font='16px sans-serif';c.fillText('VÉRIN • BUS PORTE',16,112);
+ const c=canvas.getContext('2d');
+ const paint=()=>{
+ c.fillStyle='#061d24';c.fillRect(0,0,256,144);
+ c.fillStyle='#174452';c.fillRect(7,8,242,30);c.fillStyle='#caecf1';c.font='bold 19px '+DOTO_CANVAS;c.fillText('AEGIS / ACCÈS LOCAL',15,30);
+ c.fillStyle='#fff4c4';c.font='bold 26px '+DOTO_CANVAS;c.fillText('OUVRIR',15,79);c.fillStyle='#88b8bf';c.font='650 16px '+DOTO_CANVAS;c.fillText('VÉRIN • BUS PORTE',16,112);
  c.strokeStyle='#6be3e1';c.strokeRect(197,57,38,53);c.beginPath();c.moveTo(216,57);c.lineTo(216,110);c.stroke();
+ };
+ paint();
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;textures.push(tex);
+ let disposed=false;
+ void refreshDoto(()=>{if(!disposed){paint();tex.needsUpdate=true;}});
  const display=new T.MeshBasicMaterial({map:tex,toneMapped:false});materials.push(display);
  const dummy=new T.Object3D();
  for(const d of doors)for(const face of [-1,1]){
@@ -112,5 +119,5 @@ export function createDoorPanelArt(T,doors,{low=false}={}){
  states.instanceMatrix.needsUpdate=true;update();
  return{root,update,snapshot:()=>({panels:indicators.length,pipeRuns:indicators.length*2,phases:last,
   triangles:geometries.slice(0,-1).reduce((n,g)=>n+g.attributes.position.count/3,0)+12*indicators.length,draws:root.children.length}),
-  dispose(){root.removeFromParent();states.dispose();materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());}};
+  dispose(){disposed=true;root.removeFromParent();states.dispose();materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());}};
 }

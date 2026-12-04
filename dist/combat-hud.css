@@ -1,3 +1,4 @@
+@import url('./doto.css?v=1');
 /* C — Immersion. Shared screen HUD; the headset keeps its native wrist/display controls. */
 .pw-hud{--pw-accent:#ef91b4;--pw-left:max(16px,env(safe-area-inset-left));--pw-right:max(16px,env(safe-area-inset-right));--pw-top:max(16px,env(safe-area-inset-top));--pw-base:max(20px,calc(env(safe-area-inset-bottom) + 10px));position:fixed;inset:0;z-index:18;pointer-events:none;font:500 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f6faff;font-variant-numeric:tabular-nums}
 .pw-hud[data-hero=lylu]{--pw-accent:#80baff}
@@ -100,22 +101,15 @@ body.pw-unified-hud .pw-companion-toggle{display:none!important}
  .pw-hud .pw-hud-gear-grenade,.pw-hud .pw-hud-gear-skills{min-height:38px;margin-top:6px;padding:7px 9px}
 }
 
-/* HUD 3.81 — authentic bold seven-segment digits, rendered in vector paths. */
+/* Tabular readouts keep steady widths as combat values change. */
 .pw-hud .pw-hud-numbers{gap:7px}
 .pw-hud .pw-hud-numbers>span{gap:3px}
-.pw-hud .pw-hud-numbers b,.pw-hud .pw-hud-ammo,.pw-hud .pw-hud-capacity{font-family:"Arial Black",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0}
-.pw-hud .pw-hud-numbers b{display:inline-flex;align-items:center;min-height:25px;line-height:1}
+.pw-hud .pw-hud-numbers b,.pw-hud .pw-hud-ammo,.pw-hud .pw-hud-capacity{font-family:var(--pw-digital-font);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:0}
+.pw-hud .pw-hud-numbers b{display:inline-flex;align-items:center;min-height:25px;font-size:clamp(17px,5vw,20px);line-height:1}
 .pw-hud .pw-hud-ammo,.pw-hud .pw-hud-capacity{display:inline-flex;vertical-align:middle;align-items:center;line-height:1}
-.pw-hud .pw-hud-capacity{margin-left:5px}
-.pw-hud .pw-led-run{display:inline-flex;gap:1px;align-items:center;vertical-align:middle;white-space:nowrap}
-.pw-hud .pw-led-digit{display:block!important;width:11px!important;height:24px!important;min-width:0!important;overflow:visible;flex:none;fill:currentColor!important;stroke:none!important}
-.pw-hud .pw-led-digit .pw-led-on{opacity:1}
-.pw-hud .pw-led-digit .pw-led-off{opacity:.085}
-.pw-hud .pw-led-digit .pw-led-on{filter:drop-shadow(0 0 1px currentColor)}
-.pw-hud .pw-hud-ammo .pw-led-digit{width:17px!important;height:34px!important}
-.pw-hud .pw-hud-capacity .pw-led-digit{width:10px!important;height:20px!important}
-.pw-hud .pw-led-digit.pw-led-slash{width:7px!important}
-.pw-hud .pw-led-space{width:2px;height:1px}
+.pw-hud .pw-hud-ammo{font-size:27px}
+.pw-hud .pw-hud-capacity{margin-left:5px;font-size:14px}
+.pw-hud .pw-hud-weapon{font-size:10px;font-weight:800}
 .pw-hud .pw-hud-vitals .pw-hud-shield-value{color:var(--pw-accent)}
 .pw-hud .pw-hud-value{color:#f6fbff}
 .pw-hud .pw-hud-arms{width:132px}

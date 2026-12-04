@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
 import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js';
 import { portalIndicators } from './portal-indicator.js';
@@ -177,17 +178,17 @@ export class VRController {
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#121a29';ctx.fillRect(0,0,1024,768);
     ctx.strokeStyle='#f58cbb';ctx.lineWidth=5;ctx.strokeRect(15,15,994,738);
-    ctx.fillStyle='#ff9eca';ctx.font='bold 46px sans-serif';
+    ctx.fillStyle='#ff9eca';ctx.font='bold 46px '+DOTO_CANVAS;
     ctx.fillText('PINK WAR  /  PAUSE',57,77);
-    ctx.fillStyle='#e7edf8';ctx.font='24px sans-serif';
+    ctx.fillStyle='#e7edf8';ctx.font='24px '+DOTO_CANVAS;
     ctx.fillText('Commandes des manettes Touch Plus',58,119);
     const rows=questControls(settingsOf(this).hand).slice(1);
     rows.forEach(([key,value],i)=>{
       const y=163+i*44;
-      ctx.fillStyle='#a9d9fd';ctx.font='bold 22px sans-serif';ctx.fillText(key,58,y,340);
-      ctx.fillStyle='#e8deef';ctx.font='21px sans-serif';ctx.fillText(value,390,y,565);
+      ctx.fillStyle='#a9d9fd';ctx.font='bold 22px '+DOTO_CANVAS;ctx.fillText(key,58,y,340);
+      ctx.fillStyle='#e8deef';ctx.font='21px '+DOTO_CANVAS;ctx.fillText(value,390,y,565);
     });
-    ctx.fillStyle='#ffb3d5';ctx.font='bold 23px sans-serif';
+    ctx.fillStyle='#ffb3d5';ctx.font='bold 23px '+DOTO_CANVAS;
     ctx.fillText('X : PAUSE / REPRENDRE  •  A : SAUT  •  B : RECHARGER  •  Y : ARME',58,716,935);
     const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
     const material=new T.MeshBasicMaterial({map:texture,transparent:false,depthTest:false,depthWrite:false,toneMapped:false});
@@ -241,7 +242,7 @@ export class VRController {
       c.bare.scale.set(hand === 'left' ? -size : size, size, size);
       c.gun.scale.x = hand === 'left' ? -1 : 1;
       if (c.gun.userData.ammo) c.gun.userData.ammo.plane.scale.x = c.gun.scale.x;
-      if(c.jumpPanel){c.jumpPanel.plane.visible=false;const label=buttonNames(main).jump;if(c.jumpPanel.label!==label){c.jumpPanel.label=label;const x=c.jumpPanel.canvas.getContext('2d');x.clearRect(0,0,192,128);x.fillStyle='#142032';x.fillRect(2,2,188,124);x.strokeStyle=this.hooks.world().character?.accent||'#ff98bf';x.lineWidth=5;x.strokeRect(3,3,186,122);x.fillStyle='#f5f9ff';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText(label+' ↑',96,56);x.font='bold 22px sans-serif';x.fillText('SAUT',96,99);c.jumpPanel.texture.needsUpdate=true;}}
+      if(c.jumpPanel){c.jumpPanel.plane.visible=false;const label=buttonNames(main).jump;if(c.jumpPanel.label!==label){c.jumpPanel.label=label;const x=c.jumpPanel.canvas.getContext('2d');x.clearRect(0,0,192,128);x.fillStyle='#142032';x.fillRect(2,2,188,124);x.strokeStyle=this.hooks.world().character?.accent||'#ff98bf';x.lineWidth=5;x.strokeRect(3,3,186,122);x.fillStyle='#f5f9ff';x.textAlign='center';x.font='bold 44px '+DOTO_CANVAS;x.fillText(label+' ↑',96,56);x.font='bold 22px '+DOTO_CANVAS;x.fillText('SAUT',96,99);c.jumpPanel.texture.needsUpdate=true;}}
     }
   }
   heldGun(){return controllerOf(this,settingsOf(this).hand)?.gun||null;}
@@ -608,10 +609,10 @@ export class VRController {
       else{
         const won=game.state==='won',campaign=game.mode==='campaign',b=buttonNames(settingsOf(this).hand);
         c.fillStyle='#121a29';c.fillRect(0,0,1024,768);c.textAlign='center';
-        c.fillStyle='#ffb3d5';c.font='bold 58px sans-serif';c.fillText(won?(campaign?'NIVEAU 1 TERMINÉ':'CAMPAGNE TERMINÉE'):'TRANSMISSION PERDUE',512,250,940);
-        c.fillStyle='#eef3fc';c.font='34px sans-serif';c.fillText(won?(campaign?'Le dernier signal · À suivre…':'20 niveaux · Les machines reviennent.'):'Une nouvelle aube vous attend.',512,330,940);
-        c.font='bold 38px sans-serif';c.fillText(`${b.reload} : ${campaign?'REJOUER LE NIVEAU 1':won?'CONTINUER EN SURVIE':'REJOUER'}`,512,450,940);
-        c.font='30px sans-serif';c.fillText(`${b.next} : QUITTER LE CASQUE`,512,520);c.textAlign='left';
+        c.fillStyle='#ffb3d5';c.font='bold 58px '+DOTO_CANVAS;c.fillText(won?(campaign?'NIVEAU 1 TERMINÉ':'CAMPAGNE TERMINÉE'):'TRANSMISSION PERDUE',512,250,940);
+        c.fillStyle='#eef3fc';c.font='34px '+DOTO_CANVAS;c.fillText(won?(campaign?'Le dernier signal · À suivre…':'20 niveaux · Les machines reviennent.'):'Une nouvelle aube vous attend.',512,330,940);
+        c.font='bold 38px '+DOTO_CANVAS;c.fillText(`${b.reload} : ${campaign?'REJOUER LE NIVEAU 1':won?'CONTINUER EN SURVIE':'REJOUER'}`,512,450,940);
+        c.font='30px '+DOTO_CANVAS;c.fillText(`${b.next} : QUITTER LE CASQUE`,512,520);c.textAlign='left';
       }
       board.texture.needsUpdate=true;
     }
@@ -713,18 +714,18 @@ export class VRController {
       c.clearRect(0, 0, canvas.width, canvas.height);
       c.fillStyle = 'rgba(14,22,33,.82)';
       for(const x of [0,264]){c.beginPath();c.roundRect(x,0,248,112,10);c.fill();c.strokeStyle='rgba(220,232,249,.18)';c.lineWidth=1;c.stroke();}
-      c.textAlign = 'left'; c.fillStyle = '#bdcadd'; c.font = '600 16px sans-serif';
+      c.textAlign = 'left'; c.fillStyle = '#bdcadd'; c.font = '600 16px '+DOTO_CANVAS;
       c.fillText('SANTÉ', 20, 28); c.fillText(game.weapon.melee?'ÉNERGIE':'BALLES', 284, 28);
-      c.font = 'bold 46px sans-serif'; c.fillStyle = hp <= 25 ? '#ff6b8a' : '#f4f7fc';
+      c.font = 'bold 46px '+DOTO_CANVAS; c.fillStyle = hp <= 25 ? '#ff6b8a' : '#f4f7fc';
       c.fillText(String(Math.ceil(hp)), 20, 80);
       c.fillStyle = ammo === 0 && !game.weapon.melee ? '#ff6b8a' : '#f4f7fc'; c.fillText(game.weapon.melee?'∞':String(ammo), 284, 80);
-      if(!game.weapon.melee){c.fillStyle='#9cabc1';c.font='20px sans-serif';c.fillText('/ '+game.weapon.capacity,370,80);}
+      if(!game.weapon.melee){c.fillStyle='#9cabc1';c.font='20px '+DOTO_CANVAS;c.fillText('/ '+game.weapon.capacity,370,80);}
       c.fillStyle = '#334256'; c.fillRect(20, 94, 208, 4);
       c.fillStyle = hp <= 25 ? '#ff6b8a' : game.regenerating ? '#a8e2db' : accent; c.fillRect(20, 94, hp / 100 * 208, 4);
       if(game.mode==='training'){
         // Keep the same health/ammunition HUD as the missions; a single footer
         // explains the physical booth control without covering either counter.
-        c.fillStyle='#d9c7a6';c.font='bold 13px sans-serif';
+        c.fillStyle='#d9c7a6';c.font='bold 13px '+DOTO_CANVAS;
         const elapsed=Math.floor(game.trainingElapsed||0),clock=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
         const rack=game.getInteraction?.()?.kind==='range-armory',hover=game.armoryHover;
         const equipped=game.armoryEquippedIndex===game.weaponIndex&&game.time<(game.armoryEquippedUntil||0);

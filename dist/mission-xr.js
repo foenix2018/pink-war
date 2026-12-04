@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
 import {syncTrackedHands} from './xr-hands.js';
 import {segmentBox} from './game-logic.js';
@@ -115,7 +116,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     if(eye){const sight=eyeAlignedSight(w.T,eye.matrixWorld,gun.userData.optics?.[g.weaponIndex]?.cfg||weaponOptic(g.weapon),adsScratch);gun.parent.updateWorldMatrix(true,false);gun.position.copy(gun.parent.worldToLocal(sight.position.clone()));gun.quaternion.copy(gun.parent.getWorldQuaternion(new w.T.Quaternion()).invert().multiply(sight.quaternion));}
     gun.userData.hand?.userData.animate?.({grip:.96,trigger,reload:0},dt,hand==='left'?-1:1);e.bare.userData.animate?.({grip,trigger,reload:0},dt,hand==='left'?-1:1);gun.userData.setFlash?.(!isPaused()&&flash>0,g.time);gun.userData.setSight?.(!!controls?.aim&&!g.reloadRemaining,eyeCamera()||w.camera);
    }
-   if(hud){const key=Math.ceil(g.player.hp)+'|'+g.ammo[g.weaponIndex]+'|'+g.weapon.melee;hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px sans-serif';c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px sans-serif';c.fillText(String(Math.ceil(g.player.hp)),22,83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,83);hud.texture.needsUpdate=true;}}
+   if(hud){const key=Math.ceil(g.player.hp)+'|'+g.ammo[g.weaponIndex]+'|'+g.weapon.melee;hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px '+DOTO_CANVAS;c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,83);hud.texture.needsUpdate=true;}}
   },
   renderScope(){const w=getWorld(),gun=api.gun();if(controls?.aim&&!isPaused()&&gun?.userData.optics?.[w.game.weaponIndex]){scope ||=createMagnifiedSight(256);scope.render({renderer:w.renderer,scene:w.scene,gun,eyeCamera:eyeCamera()||w.camera,active:true,hide:[rig,hud?.plane,menu?.mesh]});}else scope?.release();},
   haptic(type,arg,hand='right'){try{if(JSON.parse(localStorage.getItem('pink-war-vr')||'{}').haptics===false)return;}catch{}const pulse=hapticPlan(type,arg).main;if(pulse)buzz(entries.find(e=>e.source?.handedness===hand)?.source?.gamepad,pulse);},

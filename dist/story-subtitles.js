@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 // Subtitled dialogue for the missions: a DOM line on screen and a camera-attached panel in the headset.
 // Lines are { who, speaker: { name, color }, text }; durations come from the text length.
 import {createHologramComms} from './hologram-comms.js';
@@ -21,8 +22,8 @@ export function createSubtitles({ T, camera, getAudioContext=()=>null, soundEnab
     who.style.cssText = `color:${line.speaker?.color || '#fff'};font-weight:900;letter-spacing:.06em`; box.append(who, document.createTextNode(line.text));
     if (!plane) return;
     const c = plane.userData.canvas.getContext('2d'); c.clearRect(0, 0, 1024, 200); c.fillStyle = 'rgba(6,10,18,.82)'; c.beginPath(); c.roundRect(0, 0, 1024, 200, 26); c.fill();
-    c.font = '800 30px system-ui,sans-serif'; c.fillStyle = line.speaker?.color || '#fff'; c.fillText(line.speaker?.name || '', 34, 50);
-    c.font = '500 30px system-ui,sans-serif'; c.fillStyle = '#eef1f6'; let y = 98, row = '';
+    c.font = '800 30px '+DOTO_CANVAS; c.fillStyle = line.speaker?.color || '#fff'; c.fillText(line.speaker?.name || '', 34, 50);
+    c.font = '500 30px '+DOTO_CANVAS; c.fillStyle = '#eef1f6'; let y = 98, row = '';
     for (const word of line.text.split(/\s+/)) { if (c.measureText(row + word).width > 950) { c.fillText(row, 34, y); y += 38; row = ''; } row += word + ' '; }
     c.fillText(row, 34, y); plane.material.map.needsUpdate = true;
   }

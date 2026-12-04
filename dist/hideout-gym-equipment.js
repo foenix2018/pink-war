@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly} from './geo.js';
 import {GYM_ACTIVITY_WALL} from './hideout-district-layout.js?v=access-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,TREADMILL_SIZE,TREADMILL_SPEED,fitnessBonuses,fitnessTime} from './hideout-fitness.js';
@@ -10,8 +11,8 @@ export function drawGymActivity(canvas,hero,fitness,session=null){
  ctx.fillStyle='#0a1721';ctx.fillRect(0,0,640,320);
  ctx.fillStyle='#101f2c';ctx.fillRect(0,0,640,64);
  ctx.fillStyle=accent;ctx.fillRect(29,25,4,22);
- ctx.font='700 25px system-ui';ctx.fillStyle='#e6f4fa';ctx.fillText('ACTIVITÉ AEGIS',45,43);
- ctx.font='600 15px system-ui';ctx.fillStyle=accent;ctx.textAlign='right';ctx.fillText(hero.toUpperCase(),610,42);
+ ctx.font='700 25px '+DOTO_CANVAS;ctx.fillStyle='#e6f4fa';ctx.fillText('ACTIVITÉ AEGIS',45,43);
+ ctx.font='600 15px '+DOTO_CANVAS;ctx.fillStyle=accent;ctx.textAlign='right';ctx.fillText(hero.toUpperCase(),610,42);
  ctx.lineWidth=12;ctx.lineCap='round';
  const ring=(radius,progress,track,color)=>{
   ctx.strokeStyle=track;ctx.beginPath();ctx.arc(139,181,radius,0,TAU);ctx.stroke();
@@ -19,12 +20,12 @@ export function drawGymActivity(canvas,hero,fitness,session=null){
  };
  ring(88,fitness.sessions/FITNESS_TARGET,'#273b48',accent);
  if(session)ring(67,session.elapsed/(FITNESS_PROGRAMS[session.id].reps*FITNESS_PROGRAMS[session.id].duration),'#25313d','#83ebdb');
- ctx.textAlign='center';ctx.fillStyle='#eff7fb';ctx.font='750 45px system-ui';
+ ctx.textAlign='center';ctx.fillStyle='#eff7fb';ctx.font='750 45px '+DOTO_CANVAS;
  ctx.fillText(Math.min(FITNESS_TARGET,fitness.sessions)+'/100',139,189);
- ctx.fillStyle='#b8cbd7';ctx.font='600 15px system-ui';ctx.fillText(fitness.sessions>FITNESS_TARGET?fitness.sessions+' AU TOTAL':'SÉANCES',139,215);
- ctx.textAlign='left';ctx.fillStyle='#eaf3f9';ctx.font='700 20px system-ui';
+ ctx.fillStyle='#b8cbd7';ctx.font='600 15px '+DOTO_CANVAS;ctx.fillText(fitness.sessions>FITNESS_TARGET?fitness.sessions+' AU TOTAL':'SÉANCES',139,215);
+ ctx.textAlign='left';ctx.fillStyle='#eaf3f9';ctx.font='700 20px '+DOTO_CANVAS;
  ctx.fillText(session?FITNESS_PROGRAMS[session.id].label:'Dossier '+hero.toUpperCase(),267,109);
- ctx.fillStyle='#b8cbd7';ctx.font='17px system-ui';
+ ctx.fillStyle='#b8cbd7';ctx.font='17px '+DOTO_CANVAS;
  ctx.fillText('Temps cumulé   '+fitnessTime(fitness.seconds),267,144);
  if(session){ctx.fillStyle='#83ebdb';ctx.fillText('En séance        '+fitnessTime(session.elapsed),267,172);}
  const {melee,movement,resistance}=fitnessBonuses(fitness);
@@ -97,6 +98,7 @@ export function createGymEquipment(T,root,materials){
  const screen=new T.Mesh(new T.PlaneGeometry(1.34,.67),new T.MeshBasicMaterial({map:displayTexture,toneMapped:false}));
  screen.position.z=.081;monitor.add(screen);
  let key='',beltPhase=0;
+ refreshDoto(()=>{key='';});
  function update(hero,fitness,session,dt){
   if(session?.id==='treadmill'){
    beltPhase=(beltPhase+11*TREADMILL_SPEED*dt/(d-.29))%1;

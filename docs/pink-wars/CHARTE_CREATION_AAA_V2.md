@@ -154,6 +154,7 @@ Chaque action de mission doit correspondre à un objet visible et interactif. Le
 - Conserver le HUD et les commandes validés pour tous les niveaux, avec la possibilité de passer de FPS à TPS.
 - Vérifier le tactile, le clavier et la souris, la manette et la réalité virtuelle.
 - Adapter le HUD aux dimensions de l’écran, éliminer les bandes noires parasites et dégager le champ de vision.
+- Utiliser Doto pour le HUD, les transmissions de CAR-14 et GAB-1, les consoles numériques et les écrans de conception. Charger la police localement avec un repli lisible.
 
 ## 21. Performances
 

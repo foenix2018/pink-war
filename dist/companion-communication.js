@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // GAB-1 / Gaby and CAR-14 / Cara — optical hologram + emotional binary communication.
 // Independent of character geometry: the authentic four-petal shell and its
@@ -107,9 +108,9 @@ export function createGabCommunication(T,root,{defensive=true}={}){
   else if((mood==='soin'||mood==='renfort')||mood==='joie'){c.beginPath();c.moveTo(mid-55,my-18);c.quadraticCurveTo(mid,my+44,mid+55,my-18);c.stroke();}
   else{c.beginPath();c.moveTo(mid-43,my+14);c.quadraticCurveTo(mid,my-14,mid+43,my+14);c.stroke();}
   if((mood==='danger'||mood==='attaque'||mood==='cible')){
-   c.font='bold 31px monospace';c.textAlign='center';c.fillText('!  !',512,645);
+   c.font='bold 31px '+DOTO_CANVAS;c.textAlign='center';c.fillText('!  !',512,645);
   }else if(speaking){
-   c.font='20px monospace';c.globalAlpha=.5;c.fillText('0101 1010 0011',512,648);
+   c.font='20px '+DOTO_CANVAS;c.globalAlpha=.5;c.fillText('0101 1010 0011',512,648);
   }
   c.restore();texture.needsUpdate=true;
  }

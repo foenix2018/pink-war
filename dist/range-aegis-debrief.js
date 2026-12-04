@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const RANGE_DEBRIEF=Object.freeze({x:0,y:3.67,z:35.63,w:4.15,h:.92,minY:3.21,maxY:4.13});
@@ -67,22 +68,26 @@ export function createRangeDebrief(T,root,{low=false}={}){
  const screen=new T.PlaneGeometry(S.w-.28,S.h-.122);assets.add(screen);
  const display=new T.Mesh(screen,material);display.name='AEGIS / écran de bilan au mur';
  display.position.set(S.x,S.y,S.z-.183);display.rotation.y=Math.PI;group.add(display);
- let stamp='',state=rangeDebriefState(),draws=0;
+ let stamp='',state=rangeDebriefState(),draws=0,disposed=false;
  function update(sim){
   state=rangeDebriefState(sim||{});
+  paintScreen();
+ }
+ function paintScreen(){
   const key=JSON.stringify(state);if(stamp===key)return;stamp=key;draws++;
   const paint=state.phase==='active'?'#ffcd8e':state.phase==='result'?'#96dfbd':'#a0d4db';
   colored.color.set(paint);
   ctx.fillStyle='#122029';ctx.fillRect(0,0,640,171);
   ctx.strokeStyle=paint;ctx.lineWidth=2;ctx.strokeRect(7,7,626,156);
-  ctx.fillStyle=paint;ctx.font='700 18px system-ui';ctx.fillText('AEGIS  /  MODULE D’EXERCICE',25,40);
-  ctx.fillStyle='#f2f1e4';ctx.font='850 32px system-ui';
+  ctx.fillStyle=paint;ctx.font='700 18px '+DOTO_CANVAS;ctx.fillText('AEGIS  /  MODULE D’EXERCICE',25,40);
+  ctx.fillStyle='#f2f1e4';ctx.font='850 32px '+DOTO_CANVAS;
   ctx.fillText(state.phase==='ready'?'STAND EN ATTENTE':state.phase==='active'?'EXERCICE EN COURS':'BILAN DE LA SESSION',25,84);
-  ctx.fillStyle=paint;ctx.font='700 21px monospace';
+  ctx.fillStyle=paint;ctx.font='700 21px '+DOTO_CANVAS;
   ctx.fillText(state.phase==='ready'?'DÉMARRER DEPUIS UNE COMMANDE':time(state.elapsed)+'   /   '+state.hits+' CIBLES   /   '+state.score+' PTS',25,133,588);
   tex.needsUpdate=true;
  }
  update();
+ refreshDoto(()=>{if(!disposed){stamp='';paintScreen();}});
  return{update,snapshot:()=>({...state,draws,display:true,frames:3}),
-  dispose(){group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m.dispose();}};
+  dispose(){disposed=true;group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m.dispose();}};
 }

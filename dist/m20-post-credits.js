@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {Assembly,matrix} from './geo.js';
 import {PIXELS_DURATION,pixelsAt,pixelsCamera,POST_CREDIT_CUES,ease} from './m20-post-credits-rules.js';
 const CRT='./assets/m20-deux-pixels/terminal-ancien.glb';
@@ -5,7 +6,7 @@ const boot=['SYS ARCHIVE / LOCAL RECOVERY','CACHE .......... READING','ROUTINE .
 const keepers=['SYSTEM RECOVERY ...... COMPLETE','GLOBAL NETWORK ........ STABLE','HUMAN AUTHORITY ....... ACTIVE','AUTONOMOUS CONTROL . RESTRICTED','GUARDIAN PROCESSES ........ 02','STATUS ................. ACTIVE'];
 const restore=['ARCHIVED NEURAL PATTERNS','COGNITIVE INTEGRITY .... UNKNOWN','RESTORATION ROUTINE .. AVAILABLE','PROJECT: TRANSCENDENCE','ACCESS ................. GRANTED'];
 function value(i){const v=Math.sin(i*129.187+42.37)*43758.452;return v-Math.floor(v);}
-function scanText(ctx,rows,phase){ctx.fillStyle='#94cea8';ctx.textBaseline='top';ctx.textAlign='left';ctx.font='16px monospace';for(const [i,s] of rows.entries()){if(i>=phase)break;ctx.fillText(s,24,44+i*26);}}
+function scanText(ctx,rows,phase){ctx.fillStyle='#94cea8';ctx.textBaseline='top';ctx.textAlign='left';ctx.font='16px '+DOTO_CANVAS;for(const [i,s] of rows.entries()){if(i>=phase)break;ctx.fillText(s,24,44+i*26);}}
 function fillGlass(T,w,h,depth){
  const g=new T.PlaneGeometry(w,h,16,12),p=g.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i)/(w*.5),y=p.getY(i)/(h*.5);p.setZ(i,depth*(1-.59*x*x-.41*y*y));}
@@ -160,7 +161,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  const l1=node(unit,lil,[1.445,1.44,-.384],chamber),l2=node(unit,blu,[1.572,1.44,-.384],chamber);for(const l of [l1,l2])l.scale.set(.047,.036,.012);
  const bcv=document.createElement('canvas');bcv.width=320;bcv.height=148;
  const bc=bcv.getContext('2d');bc.fillStyle='#061314';bc.fillRect(0,0,320,148);
- bc.fillStyle='#9dc4bd';bc.font='15px monospace';bc.fillText('BIO-SYNTHETIC RECONSTRUCTION',14,31);bc.fillText('NEURAL TEMPLATE .... LOADED',14,64);bc.fillText('BODY MATRIX ... INITIALIZING',14,100);
+ bc.fillStyle='#9dc4bd';bc.font='15px '+DOTO_CANVAS;bc.fillText('BIO-SYNTHETIC RECONSTRUCTION',14,31);bc.fillText('NEURAL TEMPLATE .... LOADED',14,64);bc.fillText('BODY MATRIX ... INITIALIZING',14,100);
  const btx=new T.CanvasTexture(bcv);btx.colorSpace=T.SRGBColorSpace;textures.push(btx);
  const prompt=node(capture(new T.PlaneGeometry(.32,.147)),basic(0xffffff,{map:btx}),[1.51,1.51,-.381],chamber);prompt.visible=false;
  for(const [a,parent] of [[A,room],[V,vault],[chamberBase,chamber]]){a.build(parent);for(const p of a.items)p.geometry.dispose();geometry.push(...a.meshes.map(m=>m.geometry));}

@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 // Shared left-side skill drawer. The shortcut stays out of the combat HUD before M07;
 // unlocking is owned by the simulation, never a DOM button or URL parameter.
 import {companionPictogram,paintCompanionPictogram} from './companion-pictograms.js';
@@ -7,7 +8,7 @@ import {paintCompanionPortrait} from './companion-portrait.js';
 const LABEL={Gaby:'GAB-1',Cara:'CAR-14'};
 export function createCompanionMenu({getStatus,onUse,onChange=()=>{}}){
  if(!document.querySelector('[data-companion-style]')){
-  const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./companion-menu.css?v=3.59',import.meta.url).href;style.dataset.companionStyle='';document.head.append(style);
+  const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./companion-menu.css?v=doto',import.meta.url).href;style.dataset.companionStyle='';document.head.append(style);
  }
  const root=document.createElement('div');root.className='pw-companion';root.hidden=true;
  const toggle=document.createElement('button');toggle.className='pw-companion-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');
@@ -100,38 +101,38 @@ export function createCompanionMenu({getStatus,onUse,onChange=()=>{}}){
    c.clearRect(0,0,768,640);c.fillStyle='#101c29';c.beginPath();c.roundRect(0,0,768,640,40);c.fill();
    if(xr.portraitHero!==status.hero){paintCompanionPortrait(xr.portrait.getContext('2d'),status.hero==='LYLU'?'lylu':'ghju',128);xr.portraitHero=status.hero;}
    if(!open){
-    c.drawImage(xr.portrait,274,55,220,220);c.textAlign='center';c.fillStyle=tint;c.font='bold 50px sans-serif';c.fillText(LABEL[status.name]||status.name.toUpperCase(),384,352);
-    c.font='28px sans-serif';c.fillText('ÉQUIPEMENT',384,413);c.textAlign='left';
+    c.drawImage(xr.portrait,274,55,220,220);c.textAlign='center';c.fillStyle=tint;c.font='bold 50px '+DOTO_CANVAS;c.fillText(LABEL[status.name]||status.name.toUpperCase(),384,352);
+    c.font='28px '+DOTO_CANVAS;c.fillText('ÉQUIPEMENT',384,413);c.textAlign='left';
    }else{
-    c.fillStyle=tint;c.fillRect(0,0,12,640);c.font='bold 24px sans-serif';
+    c.fillStyle=tint;c.fillRect(0,0,12,640);c.font='bold 24px '+DOTO_CANVAS;
     c.fillStyle=xr.tab==='equipment'?tint:'#9cabc2';c.fillText('ÉQUIPEMENT',35,60);
     c.fillStyle=xr.tab==='skills'?tint:'#9cabc2';c.fillText(status.unlocked?'COMPÉTENCES':'VERROUILLÉ',260,60);
     c.fillStyle=xr.tab==='nano'?tint:'#9cabc2';c.fillText('ATELIER NANO',490,60);
-    c.fillStyle='#eaf1ff';c.font='bold 35px sans-serif';c.fillText('×',704,61);
+    c.fillStyle='#eaf1ff';c.font='bold 35px '+DOTO_CANVAS;c.fillText('×',704,61);
     if(xr.tab==='equipment'){
      c.fillStyle=equip?.charges>0?'#584739':'#28313c';c.beginPath();c.roundRect(28,110,712,85,22);c.fill();
-     c.fillStyle='#ffd0a3';c.font='bold 27px sans-serif';c.fillText('GRENADE · CHARGE À IMPULSION',48,162);
+     c.fillStyle='#ffd0a3';c.font='bold 27px '+DOTO_CANVAS;c.fillText('GRENADE · CHARGE À IMPULSION',48,162);
      c.textAlign='right';c.fillText(String(equip?.charges??0),704,162);c.textAlign='left';
-     c.fillStyle='#c6d7e9';c.font='22px sans-serif';c.fillText('ARMES DÉBLOQUÉES',36,225);
+     c.fillStyle='#c6d7e9';c.font='22px '+DOTO_CANVAS;c.fillText('ARMES DÉBLOQUÉES',36,225);
      weapons.slice(xr.page*4,xr.page*4+4).forEach((w,i)=>{const y=234+i*70,selected=w.index===equip.weaponIndex;
       c.fillStyle=selected?'#395874':'#24394b';c.beginPath();c.roundRect(28,y,712,62,17);c.fill();
       if(selected){c.strokeStyle=tint;c.lineWidth=2;c.stroke();}
-      c.fillStyle='#edf5ff';c.font='bold 27px sans-serif';c.fillText(w.name,48,y+41);
-      c.textAlign='right';c.font='24px sans-serif';c.fillText(w.melee?'LAME':w.ammo+' / '+w.capacity,713,y+41);c.textAlign='left';});
-     c.fillStyle='#c6d7e9';c.font='22px sans-serif';
+      c.fillStyle='#edf5ff';c.font='bold 27px '+DOTO_CANVAS;c.fillText(w.name,48,y+41);
+      c.textAlign='right';c.font='24px '+DOTO_CANVAS;c.fillText(w.melee?'LAME':w.ammo+' / '+w.capacity,713,y+41);c.textAlign='left';});
+     c.fillStyle='#c6d7e9';c.font='22px '+DOTO_CANVAS;
      if(pages>1){c.fillText('‹ PRÉCÉDENT',36,597);c.textAlign='center';c.fillText((xr.page+1)+' / '+pages,384,597);c.textAlign='right';c.fillText('SUIVANT ›',720,597);c.textAlign='left';}
      else c.fillText('Index droit : sélectionner · main gauche : panneau',36,597);
     }else if(xr.tab==='nano'&&nano){
-     c.fillStyle='#a2f5db';c.font='bold 30px sans-serif';c.fillText(nano.balance+' NP · '+nano.companion,36,128,690);
-     c.fillStyle='#d9e8f6';c.font='23px sans-serif';c.fillText('Arme : '+nano.weapon,36,166,690);
-     c.font='21px sans-serif';c.fillStyle='#b5cfde';c.fillText('IMPACT',55,208);c.fillText('PRÉCISION',405,208);
-     recipes.slice(xr.page*4,xr.page*4+4).forEach((r,i)=>{const y=234+i*70;c.fillStyle=r.enabled?'#24534e':'#243442';c.beginPath();c.roundRect(28,y,712,62,15);c.fill();c.fillStyle=r.enabled?'#e1fff3':'#b4c4d1';c.font='bold 23px sans-serif';c.fillText(r.name,44,y+27,660);c.font='18px sans-serif';c.fillText(!r.known?'Plan à découvrir · niveau '+r.level:r.rank>=r.max?'Acquis · rang '+r.rank:r.cost+' NP · rang '+r.rank+' / '+r.max,44,y+51,660);});
-     c.fillStyle='#c6d7e9';c.font='22px sans-serif';c.fillText('‹ PRÉCÉDENT',36,597);c.textAlign='center';c.fillText((xr.page+1)+' / '+pages,384,597);c.textAlign='right';c.fillText('SUIVANT ›',720,597);c.textAlign='left';
+     c.fillStyle='#a2f5db';c.font='bold 30px '+DOTO_CANVAS;c.fillText(nano.balance+' NP · '+nano.companion,36,128,690);
+     c.fillStyle='#d9e8f6';c.font='23px '+DOTO_CANVAS;c.fillText('Arme : '+nano.weapon,36,166,690);
+     c.font='21px '+DOTO_CANVAS;c.fillStyle='#b5cfde';c.fillText('IMPACT',55,208);c.fillText('PRÉCISION',405,208);
+     recipes.slice(xr.page*4,xr.page*4+4).forEach((r,i)=>{const y=234+i*70;c.fillStyle=r.enabled?'#24534e':'#243442';c.beginPath();c.roundRect(28,y,712,62,15);c.fill();c.fillStyle=r.enabled?'#e1fff3':'#b4c4d1';c.font='bold 23px '+DOTO_CANVAS;c.fillText(r.name,44,y+27,660);c.font='18px '+DOTO_CANVAS;c.fillText(!r.known?'Plan à découvrir · niveau '+r.level:r.rank>=r.max?'Acquis · rang '+r.rank:r.cost+' NP · rang '+r.rank+' / '+r.max,44,y+51,660);});
+     c.fillStyle='#c6d7e9';c.font='22px '+DOTO_CANVAS;c.fillText('‹ PRÉCÉDENT',36,597);c.textAlign='center';c.fillText((xr.page+1)+' / '+pages,384,597);c.textAlign='right';c.fillText('SUIVANT ›',720,597);c.textAlign='left';
     }else{
-     c.fillStyle='#d0dedb';c.font='25px sans-serif';c.fillText('ÉNERGIE '+status.energy+' / 100',36,128);
+     c.fillStyle='#d0dedb';c.font='25px '+DOTO_CANVAS;c.fillText('ÉNERGIE '+status.energy+' / 100',36,128);
      status.skills.forEach((skill,i)=>{const y=178+i*126;c.fillStyle=skill.enabled?'#344b50':'#222e32';c.beginPath();c.roundRect(28,y,712,112,30);c.fill();
-      c.fillStyle=skill.enabled?'#e8f1eb':'#a1b2af';c.font='bold 27px sans-serif';c.fillText(skill.label,48,y+43,655);
-      c.font='23px sans-serif';c.fillText(status.unlocked?(skill.remaining>0?Math.ceil(skill.remaining)+' s':'PRÊT'):'EN SOMMEIL',48,y+82);});
+      c.fillStyle=skill.enabled?'#e8f1eb':'#a1b2af';c.font='bold 27px '+DOTO_CANVAS;c.fillText(skill.label,48,y+43,655);
+      c.font='23px '+DOTO_CANVAS;c.fillText(status.unlocked?(skill.remaining>0?Math.ceil(skill.remaining)+' s':'PRÊT'):'EN SOMMEIL',48,y+82);});
     }
    }
    xr.texture.needsUpdate=true;xr.dirty=false;

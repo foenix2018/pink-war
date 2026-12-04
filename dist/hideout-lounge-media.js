@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {bevelBox,limb,merge} from './geo.js';
 
 export const LOUNGE_TV_STATION=Object.freeze({
@@ -32,31 +33,31 @@ function paintBroadcast(ctx,width,height,n,time,bulletin){
    for(let j=0;j<ht-6;j+=9){ctx.fillStyle=(i+j+frame)%9===0?acc:'#7092a479';ctx.fillRect(x+2,horizon-ht+4+j,2,2);}
   }
   ctx.fillStyle='#122139c9';ctx.fillRect(22,147,468,68);
-  ctx.fillStyle=acc;ctx.font='800 16px system-ui';ctx.fillText('VESPER / ÉDITION DU SOIR',35,170);
-  ctx.fillStyle='#ecf0fa';ctx.font='600 13px system-ui';ctx.fillText(bulletin?.tv||'Bulletin intérieur · diffusion du refuge',35,192,450);
+  ctx.fillStyle=acc;ctx.font='800 16px '+DOTO_CANVAS;ctx.fillText('VESPER / ÉDITION DU SOIR',35,170);
+  ctx.fillStyle='#ecf0fa';ctx.font='600 13px '+DOTO_CANVAS;ctx.fillText(bulletin?.tv||'Bulletin intérieur · diffusion du refuge',35,192,450);
  }else if(n===1){
   const pts=[[60,176],[127,103],[225,143],[310,76],[382,134],[450,98]];
   line(pts,'#99f0f3ae',2.4);line([[127,103],[170,68],[310,76],[331,176],[382,134]],'#657ca5',1.5);
   for(const [i,[x,y]] of pts.entries()){
    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle=acc;ctx.fill();
-   ctx.fillStyle='#e2f6f7';ctx.font='700 10px system-ui';ctx.fillText(['REFUGE','COUR','FORUM','RELAIS','SORTIE','VESPER'][i],x+9,y-9);
+   ctx.fillStyle='#e2f6f7';ctx.font='700 10px '+DOTO_CANVAS;ctx.fillText(['REFUGE','COUR','FORUM','RELAIS','SORTIE','VESPER'][i],x+9,y-9);
   }
   const moving=frame%50/50;ctx.beginPath();ctx.arc(pts[2][0],pts[2][1],7+moving*14,0,Math.PI*2);ctx.lineWidth=1;ctx.strokeStyle='#77e1e181';ctx.stroke();
  }else{
   const topics=[['01','VESPER','Cartes et quartiers'],['02','AEGIS','Journal de la résistance'],['03','QUARTIERS','Inventaire du refuge']];
   for(const [i,[id,title,label]] of topics.entries()){
    const x=22+i*160,y=73;ctx.fillStyle=i===Math.floor((frame%27)/9)?'#51405a':'#273149';ctx.fillRect(x,y,145,116);
-   ctx.fillStyle=acc;ctx.font='800 27px system-ui';ctx.fillText(id,x+12,y+38);
-   ctx.fillStyle='#eaf0fb';ctx.font='800 13px system-ui';ctx.fillText(title,x+12,y+69);
-   ctx.fillStyle='#b9c9de';ctx.font='500 10px system-ui';ctx.fillText(label,x+12,y+89);
+   ctx.fillStyle=acc;ctx.font='800 27px '+DOTO_CANVAS;ctx.fillText(id,x+12,y+38);
+   ctx.fillStyle='#eaf0fb';ctx.font='800 13px '+DOTO_CANVAS;ctx.fillText(title,x+12,y+69);
+   ctx.fillStyle='#b9c9de';ctx.font='500 10px '+DOTO_CANVAS;ctx.fillText(label,x+12,y+89);
    line([[x+12,y+100],[x+128,y+100]],'#7d93ad79');
   }
  }
  ctx.fillStyle='#0a1322';ctx.fillRect(0,0,w,36);ctx.fillRect(0,h-51,w,51);
- ctx.fillStyle=acc;ctx.fillRect(18,12,10,10);ctx.font='800 12px system-ui';ctx.fillText(channel.strap,35,21);
- ctx.fillStyle='#dde9f9';ctx.font='800 11px system-ui';ctx.fillText('AEGIS TV / 0'+(n+1),414,21);
- ctx.fillStyle='#ecf2fb';ctx.font='800 22px system-ui';ctx.fillText(channel.title,20,h-22);
- ctx.fillStyle=acc;ctx.font='700 11px system-ui';ctx.fillText('RÉSEAU INTERNE',399,h-20);
+ ctx.fillStyle=acc;ctx.fillRect(18,12,10,10);ctx.font='800 12px '+DOTO_CANVAS;ctx.fillText(channel.strap,35,21);
+ ctx.fillStyle='#dde9f9';ctx.font='800 11px '+DOTO_CANVAS;ctx.fillText('AEGIS TV / 0'+(n+1),414,21);
+ ctx.fillStyle='#ecf2fb';ctx.font='800 22px '+DOTO_CANVAS;ctx.fillText(channel.title,20,h-22);
+ ctx.fillStyle=acc;ctx.font='700 11px '+DOTO_CANVAS;ctx.fillText('RÉSEAU INTERNE',399,h-20);
  for(let y=37;y<h-51;y+=3){ctx.fillStyle='#06102019';ctx.fillRect(0,y,w,1);}
 }
 export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas}={}){

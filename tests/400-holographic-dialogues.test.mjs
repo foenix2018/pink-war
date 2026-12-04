@@ -16,8 +16,8 @@ test('holographic window offers original story text, bounded history and safe te
  assert.match(s,/if\(history\.length>Math\.max\(2,maxMessages\)\)history\.shift\(\)/);
  assert.match(s,/toggle\.onclick=/);
  assert.match(s,/paintCompanionPortrait/);
- assert.match(css,/Bruno Ace SC/);
- assert.match(css,/repeating-linear-gradient\(180deg/);
+ assert.match(css,/var\(--pw-digital-font\)/);
+ assert.doesNotMatch(css,/repeating-linear-gradient\(180deg/);
  assert.match(css,/\.pw-comms-entry\[data-person='car'\]/);
 });
 test('campaign missions 02 through 05 use the same exchange overlay and retain VR panels',()=>{
@@ -28,7 +28,7 @@ test('campaign missions 02 through 05 use the same exchange overlay and retain V
   assert.match(s,/subtitlePlane|plane\.visible/);
  }
 });
-test('global lettering has a non-stencil fallback for long-form French and preserves LED counters',()=>{
+test('global lettering has a non-stencil fallback for long-form French',()=>{
  const css=read('pink-type.css');
  assert.match(css,/--pw-title-font/);assert.match(css,/--pw-copy-font/);
  assert.doesNotMatch(css,/\.pw-led-digit/);

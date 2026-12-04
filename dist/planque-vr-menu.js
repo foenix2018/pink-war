@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 // Menu 3D de la planque en VR : les boîtes de dialogue HTML ne sont pas visibles dans un casque.
 // Le modèle de menu et la détection des boutons sont purs (testés sans WebGL) ; le panneau les dessine
 // sur une toile et se pointe au laser de la manette droite, gâchette = valider.
@@ -46,24 +47,24 @@ function wrap(c,text,maxWidth){
 export function paintMenu(c,model,{page=0,hover=null,accent='#ef91b4'}={}){
   c.clearRect(0,0,MENU.width,MENU.height);
   c.fillStyle='#101c2af2';c.beginPath();c.roundRect(2,2,MENU.width-4,MENU.height-4,46);c.fill();c.strokeStyle='#71899c';c.lineWidth=2;c.stroke();
-  c.textAlign='center';c.fillStyle=accent;c.font='600 21px sans-serif';c.fillText((model.kicker||'LA PLANQUE').toUpperCase(),512,58);
-  c.fillStyle='#f2f2ed';c.font='600 46px sans-serif';c.fillText(model.title,512,116);
-  c.fillStyle='#c4d0d8';c.font='24px sans-serif';let y=156;
+  c.textAlign='center';c.fillStyle=accent;c.font='600 21px '+DOTO_CANVAS;c.fillText((model.kicker||'LA PLANQUE').toUpperCase(),512,58);
+  c.fillStyle='#f2f2ed';c.font='600 46px '+DOTO_CANVAS;c.fillText(model.title,512,116);
+  c.fillStyle='#c4d0d8';c.font='24px '+DOTO_CANVAS;let y=156;
   for(const paragraph of (model.body||[]).slice(0,2)){for(const line of wrap(c,paragraph,820).slice(0,2)){c.fillText(line,512,y);y+=30;}}
   for(const {button,index,slot} of visibleButtons(model,page)){
     const r=buttonRect(slot),on=hover?.kind==='button'&&hover.index===index;
     c.fillStyle=button.disabled?'#1a2531':on?accent:button.active?'#2f4d63':'#243343';c.beginPath();c.roundRect(r.x0,r.y0,r.x1-r.x0,r.y1-r.y0,28);c.fill();
     if(button.active){c.strokeStyle=accent;c.lineWidth=3;c.stroke();}
-    c.textAlign='left';c.fillStyle=button.disabled?'#6b7a86':on?'#101c2a':'#f1f2ee';c.font='600 27px sans-serif';c.fillText(button.label,r.x0+30,r.y0+(button.sub?27:38),r.x1-r.x0-60);
-    if(button.sub){c.font='20px sans-serif';c.fillStyle=button.disabled?'#5d6c78':on?'#27394a':'#a9bac5';c.fillText(button.sub,r.x0+30,r.y0+48,r.x1-r.x0-60);}
+    c.textAlign='left';c.fillStyle=button.disabled?'#6b7a86':on?'#101c2a':'#f1f2ee';c.font='600 27px '+DOTO_CANVAS;c.fillText(button.label,r.x0+30,r.y0+(button.sub?27:38),r.x1-r.x0-60);
+    if(button.sub){c.font='20px '+DOTO_CANVAS;c.fillStyle=button.disabled?'#5d6c78':on?'#27394a':'#a9bac5';c.fillText(button.sub,r.x0+30,r.y0+48,r.x1-r.x0-60);}
   }
   const pages=pageCount(model);
   for(const [kind,label,[x0,x1]] of [['prev','◀',FOOTER.prev],['close','FERMER',FOOTER.close],['next','▶',FOOTER.next]]){
     if(kind!=='close'&&pages<2)continue;const on=hover?.kind===kind;
     c.fillStyle=on?accent:'#243343';c.beginPath();c.roundRect(x0,MENU.footerTop,x1-x0,MENU.footerHeight,30);c.fill();
-    c.textAlign='center';c.fillStyle=on?'#101c2a':'#f1f2ee';c.font='600 26px sans-serif';c.fillText(label,(x0+x1)/2,MENU.footerTop+41);
+    c.textAlign='center';c.fillStyle=on?'#101c2a':'#f1f2ee';c.font='600 26px '+DOTO_CANVAS;c.fillText(label,(x0+x1)/2,MENU.footerTop+41);
   }
-  if(pages>1){c.fillStyle='#8fa1ad';c.font='20px sans-serif';c.textAlign='center';c.fillText('Page '+(page+1)+' / '+pages,512,MENU.footerTop-8);}
+  if(pages>1){c.fillStyle='#8fa1ad';c.font='20px '+DOTO_CANVAS;c.textAlign='center';c.fillText('Page '+(page+1)+' / '+pages,512,MENU.footerTop-8);}
 }
 
 // Panneau ancré dans la pièce (il ne suit pas la tête : plus confortable) à l'endroit où il s'ouvre.
@@ -77,6 +78,7 @@ export function createXRMenuPanel(T,scene,{accent='#ef91b4',distance=1.35,onClos
   const caster=new T.Raycaster(),origin=new T.Vector3(),direction=new T.Vector3(),q=new T.Quaternion(),forward=new T.Vector3();
   let model=null,page=0,hover=null,placed=false,pressed=true;
   const repaint=()=>{if(!model)return;paintMenu(c,model,{page,hover,accent});texture.needsUpdate=true;};
+  refreshDoto(repaint);
   const same=(a,b)=>a===b||(a&&b&&a.kind===b.kind&&a.index===b.index);
   const api={mesh,get open(){return !!model;},get model(){return model;},get page(){return page;},get hover(){return hover;},
     show(next,{keepPage=false}={}){model=next;if(!keepPage)page=0;page=Math.min(page,pageCount(model)-1);hover=null;mesh.visible=true;if(!keepPage){placed=false;pressed=true;}repaint();},

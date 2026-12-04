@@ -1,22 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {digitalSegments,isDigitalCounter} from '../dist/digital-display.js';
 import {touchAnalogSprint} from '../dist/level2-input.js';
 const source=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
 
-test('Digital Bold-D style is implemented as real 7-segment vector counters',()=>{
- assert.equal(digitalSegments('0'),'abcdef');
- assert.equal(digitalSegments('8'),'abcdefg');
- assert.equal(digitalSegments('1'),'bc');
- assert.ok(isDigitalCounter('100'));
- assert.ok(isDigitalCounter('/ 24'));
- assert.equal(isDigitalCounter('LAME'),false);
- const hud=source('combat-hud.js'),css=source('combat-hud.css');
- assert.match(hud,/renderDigitalCounter\(nodes\[k\],v\)/);
- assert.match(hud,/digitalKeys=new Set\(\['hp','shield','ammo','capacity'\]\)/);
- assert.match(css,/\.pw-hud \.pw-led-digit/);
- assert.match(css,/\.pw-hud \.pw-hud-shield-value\{color:var\(--pw-accent\)\}/);
+test('HUD counters use the bundled digital font and keep stable number widths',()=>{
+ const hud=source('combat-hud.js'),css=source('combat-hud.css'),font=source('doto.css');
+ assert.match(hud,/nodes\[k\]\.textContent=v/);
+ assert.match(css,/font-variant-numeric:tabular-nums/);
+ assert.match(css,/doto\.css/);
+ assert.match(font,/font-family: Doto/);
+ assert.match(font,/fonts\/doto-latin\.woff2/);
+ assert.match(css,/\.pw-hud \.pw-hud-vitals \.pw-hud-shield-value\{color:var\(--pw-accent\)\}/);
 });
 
 test('PS4 helper overlay is removed without touching Gamepad API or controller mappings',()=>{
@@ -29,7 +24,7 @@ test('PS4 helper overlay is removed without touching Gamepad API or controller m
 
 test('crouch sits below aim, jump above, melee over translucent red fire',()=>{
  const hud=source('combat-hud.js'),css=source('combat-hud.css');
- assert.match(hud,/touchActionLayer\.append\(meleeButton,crouchButton\)/);
+ assert.match(hud,/touchActionLayer\.append\(meleeButton,crouchButton,grenadeButton\)/);
  assert.match(hud,/sprintButton\.remove\(\)/);
  assert.match(css,/\.pw-hud \.pw-hud-crouch-direct/);
  assert.match(css,/\.pw-hud \.pw-hud-melee-direct/);

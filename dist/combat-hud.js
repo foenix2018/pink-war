@@ -6,10 +6,9 @@ import {createNanoForgePanel} from './nano-forge-ui.js';
 import {hudIcon,restoreHudContrast,skinCombatControls} from './hud-appearance.js';
 import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
-import {renderDigitalCounter} from './digital-display.js';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=20261113-arrow-top';
+const STYLESHEET = 'combat-hud.css?v=doto';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -176,8 +175,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   gearGrenade.onclick=()=>{if(canLaunch()){setGearOpen(false);command('charge');}};
   gearSkills.onclick=()=>{setGearOpen(false);doc.dispatchEvent(new CustomEvent('pw-hud-open-skills'));};
   let open=false,sprinting=false,disposed=false,active=true,objectiveKey='',contextLabel='';
-  const last=new Map(),digitalKeys=new Set(['hp','shield','ammo','capacity']);
-  const text=(k,v)=>{if(last.get(k)!==v){last.set(k,v);if(digitalKeys.has(k))renderDigitalCounter(nodes[k],v);else nodes[k].textContent=v;}};
+  const last=new Map();
+  const text=(k,v)=>{if(last.get(k)!==v){last.set(k,v);nodes[k].textContent=v;}};
   const prop=(element,k,v)=>{if(element.style.getPropertyValue(k)!==v)element.style.setProperty(k,v);};
   const flag=(element,name,on)=>{if(element.classList.contains(name)!==on)element.classList.toggle(name,on);};
   function setOpen(value){open=!!value&&!root.hidden&&active;palette.hidden=!open;more.setAttribute('aria-expanded',String(open));root.classList.toggle('pw-actions-open',open);if(open){objective.hidden=true;mission.setAttribute('aria-expanded','false');}}

@@ -1,3 +1,4 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 // Shared WebGPU/WebGL geometry: bounded instanced debris and nanites, no extra lights.
 export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAvailable=true}={}){
  const root=new T.Group();root.name='Nanofabrication · plans et récupération';scene.add(root);
@@ -19,12 +20,17 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
   const body=new T.Mesh(caseGeometry,steel);body.scale.set(.85,1,1);panel.add(body);
   const ring=new T.Mesh(ringGeometry,glow);ring.position.set(0,-.21,.032);panel.add(ring);
   let texture=null;if(doc){const canvas=doc.createElement('canvas');canvas.width=256;canvas.height=320;const c=canvas.getContext('2d');
+   const paint=()=>{
    c.fillStyle='#0a273c';c.fillRect(0,0,256,320);c.strokeStyle='#52bbc9';c.lineWidth=1;
    for(let i=16;i<256;i+=24){c.beginPath();c.moveTo(i,0);c.lineTo(i,320);c.stroke();}for(let i=8;i<320;i+=24){c.beginPath();c.moveTo(0,i);c.lineTo(256,i);c.stroke();}
    c.strokeStyle='#c2fff0';c.lineWidth=3;c.strokeRect(12,12,232,296);c.beginPath();c.moveTo(40,165);c.lineTo(76,117);c.lineTo(170,117);c.lineTo(216,155);c.lineTo(154,194);c.lineTo(78,194);c.closePath();c.stroke();
    for(const [x,y] of [[76,117],[170,117],[154,194],[78,194]]){c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.stroke();}
-   c.font='bold 23px sans-serif';c.fillStyle='#dafff6';c.textAlign='center';c.fillText('PLAN NANO',128,55);c.font='16px sans-serif';c.fillText('SCHÉMA RÉCUPÉRABLE',128,265);
-   texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;}
+   c.font='bold 23px '+DOTO_CANVAS;c.fillStyle='#dafff6';c.textAlign='center';c.fillText('PLAN NANO',128,55);c.font='650 16px '+DOTO_CANVAS;c.fillText('SCHÉMA RÉCUPÉRABLE',128,265);
+   };
+   paint();
+   texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+   void refreshDoto(()=>{if(plans.get(plan.id)===group){paint();texture.needsUpdate=true;}});
+  }
   const material=new T.MeshBasicMaterial({map:texture,color:0xb6fff0,toneMapped:false,side:T.DoubleSide}),screen=new T.Mesh(screenGeometry,material);screen.position.z=.032;panel.add(screen);group.userData.dispose=()=>{material.dispose();texture?.dispose();};root.add(group);plans.set(plan.id,group);return group;
  }
  function instance(mesh,index,x,y,z,sx,sy,sz,angle=0){dummy.position.set(x,y,z);dummy.rotation.set(angle,.7*angle,.3*angle);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);}

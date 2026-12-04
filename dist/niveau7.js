@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {createAcoustics,mix as acousticMix,acousticFlags} from './m07-acoustics.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
@@ -142,8 +143,8 @@ function drawSubtitle(line){
  box.append(who,document.createTextNode(' '+line.text));
  if(!subtitlePlane)return;
  const c=subtitlePlane.userData.canvas.getContext('2d');c.clearRect(0,0,1024,200);c.fillStyle='rgba(6,10,18,.82)';c.beginPath();c.roundRect(0,0,1024,200,26);c.fill();
- c.font='800 30px system-ui,sans-serif';c.fillStyle=line.speaker?.color||'#fff';c.fillText(line.speaker?.name||'',34,50);
- c.font='500 30px system-ui,sans-serif';c.fillStyle='#eef1f6';let y=98,row='';
+ c.font='800 30px '+DOTO_CANVAS;c.fillStyle=line.speaker?.color||'#fff';c.fillText(line.speaker?.name||'',34,50);
+ c.font='500 30px '+DOTO_CANVAS;c.fillStyle='#eef1f6';let y=98,row='';
  for(const word of line.text.split(/\s+/)){if(c.measureText(row+word).width>950){c.fillText(row,34,y);y+=38;row='';}row+=word+' ';}c.fillText(row,34,y);
  subtitlePlane.material.map.needsUpdate=true;
 }

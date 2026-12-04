@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const KESSLER_SETS=Object.freeze({
@@ -104,8 +105,8 @@ export function createKesslerScene(T,root,{low=false}={}){
   for(const {slip:{ctx,map,d}} of panels.values()){
    ctx.fillStyle='#061216';ctx.fillRect(0,0,512,148);
    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(7,7,498,134);
-   ctx.fillStyle=col;ctx.font='600 25px monospace';ctx.fillText('HELIX / '+d.tag,21,49);
-   ctx.font='600 21px monospace';ctx.fillText(msg,21,103);map.needsUpdate=true;
+   ctx.fillStyle=col;ctx.font='600 25px '+DOTO_CANVAS;ctx.fillText('HELIX / '+d.tag,21,49);
+   ctx.font='600 21px '+DOTO_CANVAS;ctx.fillText(msg,21,103);map.needsUpdate=true;
   }
  }
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;

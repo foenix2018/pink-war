@@ -1,8 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=Oxanium:wght@400;500;600;700&display=swap');
-/* Pink Wars — typography of the approved fractured-sci-fi reference.
-   Screen text uses geometric Bruno Ace SC (OFL 1.1); small informational and
-   long accessibility texts retain an easier-to-read Oxanium fallback.
-   The red/white digital health and ammunition glyphs are not overridden. */
+/* Pink Wars — title and editorial typography. Digital interfaces use Doto. */
 :root{--pw-title-font:'Bruno Ace SC','Oxanium',system-ui,sans-serif;--pw-copy-font:'Oxanium',system-ui,sans-serif}
 body:not(.pw-demo) :is(h1,h2,h3,.pw-story-meta,.pw-story-next,.fracture-title,.pw-briefing h1,.pw-briefing h2,.pw-prologue h1,.pw-prologue header,.pw-comms-brand){
  font-family:var(--pw-title-font);font-weight:400;letter-spacing:.065em;text-transform:uppercase

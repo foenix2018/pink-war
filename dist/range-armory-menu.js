@@ -1,3 +1,4 @@
+import {DOTO_CANVAS} from './doto-canvas.js';
 import {WEAPONS} from './game-logic.js';
 import {rangeSessionTime} from './shooting-range.js';
 
@@ -5,7 +6,7 @@ export function armoryRegions(indices){return [...indices.map((index,i)=>({index
 export function armoryChoiceAt(indices,x,y){return armoryRegions(indices).find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)?.index??null;}
 
 export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
- if(!document.querySelector('[data-range-armory-style]')){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./range-armory.css?v=3.74.0',import.meta.url).href;css.dataset.rangeArmoryStyle='';document.head.append(css);}
+ if(!document.querySelector('[data-range-armory-style]')){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./range-armory.css?v=doto',import.meta.url).href;css.dataset.rangeArmoryStyle='';document.head.append(css);}
  const root=document.createElement('section');root.className='pw-range-armory';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Armurerie du stand');
  root.innerHTML='<div class="pw-range-armory-panel"><header><div><small>STAND DE TIR</small><h2>Choisir une arme</h2></div><button type="button" data-armory-close aria-label="Fermer le choix des armes">×</button></header><p>Choisissez une arme. Le chronomètre et les points repartent à zéro.</p><div class="pw-range-armory-grid"></div><footer>Relancez ensuite les cibles depuis l’interrupteur de votre box.</footer></div>';
  const readout=document.createElement('aside');readout.className='pw-range-session';readout.hidden=true;readout.setAttribute('aria-label','Résultats de l’exercice');readout.innerHTML='<span><small>TEMPS</small><b data-range-time>00:00</b></span><i></i><span><small>POINTS</small><b data-range-points>00000</b></span>';
@@ -54,9 +55,9 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
  grid.addEventListener('focusin',event=>{const index=buttons().indexOf(event.target.closest('button'));if(index>=0)focused=index;});
  document.addEventListener('keydown',key,true);
  function paint(){
-  const g=getGame(),indices=g.rangeWeapons,c=xr.canvas.getContext('2d');c.clearRect(0,0,1024,900);c.fillStyle='#101c30';c.beginPath();c.roundRect(0,0,1024,900,38);c.fill();c.strokeStyle='#398fba';c.lineWidth=3;c.stroke();c.fillStyle='#61dfff';c.font='600 24px sans-serif';c.fillText('STAND DE TIR',48,56);c.fillStyle='#f0eee5';c.font='600 51px sans-serif';c.fillText('Armurerie',48,122);c.font='22px sans-serif';c.fillStyle='#ccc6b5';c.fillText('Chaque nouvelle arme remet le temps et les points à zéro.',48,162);
-  for(const r of armoryRegions(indices)){const hover=xr.hover===r.index;c.fillStyle=hover?'#ee5fa9':r.index===g.weaponIndex?'#56355f':'#1e354c';c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,22);c.fill();c.fillStyle=hover?'#151b18':'#f0eee6';c.font='600 31px sans-serif';c.fillText(r.index<0?'FERMER':WEAPONS[r.index].name,r.x+20,r.y+46,r.w-40);if(r.index>=0){c.font='21px sans-serif';c.fillText(WEAPONS[r.index].label,r.x+20,r.y+82,r.w-40);c.font='17px sans-serif';c.fillText(r.index===g.weaponIndex?'ÉQUIPÉE':WEAPONS[r.index].capacity+' CELLULES',r.x+20,r.y+108,r.w-40);}}
-  c.fillStyle='#d1c8b5';c.font='21px sans-serif';c.fillText('Deux mains · gâchette / prise · stick + A : équiper · B : fermer',48,698,928);xr.texture.needsUpdate=true;xr.dirty=false;
+  const g=getGame(),indices=g.rangeWeapons,c=xr.canvas.getContext('2d');c.clearRect(0,0,1024,900);c.fillStyle='#101c30';c.beginPath();c.roundRect(0,0,1024,900,38);c.fill();c.strokeStyle='#398fba';c.lineWidth=3;c.stroke();c.fillStyle='#61dfff';c.font='600 24px '+DOTO_CANVAS;c.fillText('STAND DE TIR',48,56);c.fillStyle='#f0eee5';c.font='600 51px '+DOTO_CANVAS;c.fillText('Armurerie',48,122);c.font='22px '+DOTO_CANVAS;c.fillStyle='#ccc6b5';c.fillText('Chaque nouvelle arme remet le temps et les points à zéro.',48,162);
+  for(const r of armoryRegions(indices)){const hover=xr.hover===r.index;c.fillStyle=hover?'#ee5fa9':r.index===g.weaponIndex?'#56355f':'#1e354c';c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,22);c.fill();c.fillStyle=hover?'#151b18':'#f0eee6';c.font='600 31px '+DOTO_CANVAS;c.fillText(r.index<0?'FERMER':WEAPONS[r.index].name,r.x+20,r.y+46,r.w-40);if(r.index>=0){c.font='21px '+DOTO_CANVAS;c.fillText(WEAPONS[r.index].label,r.x+20,r.y+82,r.w-40);c.font='17px '+DOTO_CANVAS;c.fillText(r.index===g.weaponIndex?'ÉQUIPÉE':WEAPONS[r.index].capacity+' CELLULES',r.x+20,r.y+108,r.w-40);}}
+  c.fillStyle='#d1c8b5';c.font='21px '+DOTO_CANVAS;c.fillText('Deux mains · gâchette / prise · stick + A : équiper · B : fermer',48,698,928);xr.texture.needsUpdate=true;xr.dirty=false;
  }
  function prepareXR(controller){
   // WebXR's ArrayCamera contains raw reference-space poses at input time.

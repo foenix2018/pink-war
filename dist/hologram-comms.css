@@ -1,7 +1,5 @@
-/* Pink Wars – fractured sci-fi letterforms and cinematic holo dialogue. 
-   Based on Bruno Ace SC (SIL Open Font License 1.1), NOT the rejected Saira font.
-   Horizontal selective masks add the signature interrupted glyphs. */
-@import url('https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=Oxanium:wght@400;500;600;700&display=swap');
+@import url('./doto.css?v=1');
+/* Tactical holographic transmissions. */
 .pw-comms{
  --pw-pink:#ff84c6;--pw-blue:#a0cfff;--pw-paper:#eff6ff;
  position:fixed;z-index:38;left:50%;bottom:clamp(92px,24vh,244px);
@@ -12,20 +10,19 @@
  -webkit-backdrop-filter:blur(18px) saturate(125%);backdrop-filter:blur(18px) saturate(125%);
  box-shadow:inset 0 2px #ffffff55,inset 0 -2px #ec65a05d,0 15px 40px #030816cb,0 0 26px #ff5cb933;
  padding:16px 18px 12px;
- font-family:'Oxanium',system-ui,sans-serif;pointer-events:none;isolation:isolate;
+ font-family:var(--pw-digital-font);pointer-events:none;isolation:isolate;
 }
 .pw-comms[hidden]{display:none!important}
 .pw-comms::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 18px #ff82c52a}
 .pw-comms-header{display:flex;align-items:center;gap:10px;min-height:28px;padding:0 3px 13px;border-bottom:1px solid #e1f0ff80}
 .pw-comms-brand,.pw-comms-name,.pw-comms-words{
- font-family:'Bruno Ace SC','Oxanium',system-ui,sans-serif;text-transform:uppercase;
+ font-family:var(--pw-digital-font);
  font-weight:400;letter-spacing:.095em;
 }
-.pw-comms-cut{-webkit-mask-image:repeating-linear-gradient(180deg,#000 0px,#000 15px,transparent 15px,transparent 17px,#000 17px,#000 32px);mask-image:repeating-linear-gradient(180deg,#000 0px,#000 15px,transparent 15px,transparent 17px,#000 17px,#000 32px)}
-.pw-comms-brand{font-size:13px;letter-spacing:.24em;white-space:nowrap}
+.pw-comms-brand{font-weight:750;font-size:13px;letter-spacing:.24em;white-space:nowrap}
 .pw-comms-mark{color:var(--pw-pink);font-size:13px;letter-spacing:2px}
 .pw-comms-rule{height:1px;min-width:12px;flex:1;background:linear-gradient(90deg,#ed78b5,transparent)}
-.pw-comms-status{font:600 9px 'Oxanium',sans-serif;letter-spacing:.09em;white-space:nowrap;color:#b5d7ea}
+.pw-comms-status{font:700 9px var(--pw-digital-font);letter-spacing:.09em;white-space:nowrap;color:#b5d7ea}
 .pw-comms-toggle{min-width:33px;min-height:33px;border:1px solid #ffffff70;border-radius:10px;background:#213b56a8;color:#e4f0ff;font-size:20px;pointer-events:auto;cursor:pointer}
 .pw-comms-toggle:focus-visible{outline:2px solid var(--pw-pink)}
 .pw-comms-transcript{display:grid;gap:13px;max-height:min(53vh,570px);overflow:auto;scrollbar-width:thin;scrollbar-color:#e7a3d3 #142535;padding:17px 5px 8px 2px}
@@ -37,7 +34,7 @@
 .pw-comms-avatar canvas,.pw-comms-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:contrast(1.12)}
 .pw-comms-avatar canvas{object-fit:contain}
 .pw-comms-meta{display:flex;align-items:center;gap:12px;min-height:24px;margin:0 0 6px 4px}
-.pw-comms-name{color:var(--pw-channel);font-size:clamp(13px,1.4vw,18px);letter-spacing:.16em}
+.pw-comms-name{color:var(--pw-channel);font-weight:850;font-size:clamp(13px,1.4vw,18px);letter-spacing:.16em}
 .pw-comms-stripes{color:var(--pw-channel);font-size:11px;letter-spacing:2px}
 .pw-comms-bubble{
  min-height:50px;padding:14px 17px;border-radius:18px 19px 20px 18px;

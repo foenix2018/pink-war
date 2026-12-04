@@ -1,0 +1,37 @@
+/* Doto by The Doto Project Authors (SIL OFL 1.1).
+   Source: https://github.com/google/fonts/tree/main/ofl/doto
+   Latin WOFF2 subset with ROND fixed at 35. See fonts/Doto-OFL.txt. */
+@font-face {
+ font-family: Doto;
+ src: url('./fonts/doto-latin.woff2') format('woff2');
+ font-style: normal;
+ font-weight: 100 900;
+ font-display: swap;
+}
+
+:root {
+ --pw-digital-font: Doto, 'Oxanium', system-ui, sans-serif;
+}
+
+/* Digital text only. Physical lettering and the title typography have their
+   own styles. Scoped inheritance also covers buttons with a font shorthand. */
+:where(.pw-hud, #hud, .game-hud, .refuge-hud, #refuge-menu, .refuge-hud ~ #panel, #fitness-hud,
+ .pw-comms, .pw-companion, .pw-range-armory, .pw-range-session,
+ .pw-nano-forge, .pw-nano-notice, .nano-workshop, .workshop-panel,
+ #subtitle, .pw-subtitle, #doc, [data-pw-immersion]),
+:where(.pw-hud, #hud, .game-hud, .refuge-hud, #refuge-menu, .refuge-hud ~ #panel, #fitness-hud,
+ .pw-comms, .pw-companion, .pw-range-armory, .pw-range-session,
+ .pw-nano-forge, .pw-nano-notice, .nano-workshop, .workshop-panel,
+ #subtitle, .pw-subtitle, #doc, [data-pw-immersion]) :where(*) {
+ font-family: var(--pw-digital-font) !important;
+}
+
+.pw-comms .pw-comms-words {
+ font-weight: 750;
+ text-transform: none;
+}
+
+.pw-comms .pw-comms-cut {
+ -webkit-mask-image: none;
+ mask-image: none;
+}
