@@ -25,7 +25,7 @@ export function batchOrdreHardware(T,model){
 }
 
 export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={}){
- const models=makeOrdreDefenses(T),used=new Set(placements.map(p=>p.id));
+ const models=makeOrdreDefenses(T,[...new Set(placements.map(p=>p.id))]);
  const batching=[];
  const entries=placements.map(spec=>{
   const model=models.props.find(p=>p.id===spec.id);
@@ -34,7 +34,6 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
   model.root.position.set(spec.x,spec.y,spec.z);model.root.rotation.y=spec.yaw;
   return {spec,model,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
  });
- for(const p of models.props)if(!used.has(p.id))p.root.removeFromParent();
  models.root.name='Défenses ORDRE · équipements de mission';scene.add(models.root);
  const trace=new T.Mesh(new T.CylinderGeometry(.026,.013,1,7,1),new T.MeshBasicMaterial({color:0xfa698d,toneMapped:false,transparent:true,opacity:.67,depthWrite:false}));
  trace.name='ORDRE · impulsion de zone';trace.visible=false;scene.add(trace);

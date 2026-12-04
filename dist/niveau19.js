@@ -1,8 +1,10 @@
+import {createM19SentinelDefenses} from './m19-sentinel-defenses.js';
+import {M19_SENTINEL_REC04} from './m19-sentinel-defense-sites.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
 import {createAcoustics,mix as acousticMix} from './m19-acoustics.js?v=m19-citadelle-v1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
-let arrivalPresentation=null;
+let arrivalPresentation=null,sentinelDefenses=null;
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -43,7 +45,7 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m19-layout.js?v=m19-citadelle-v1';
+import * as L from './m19-layout.js?v=sentinelles-defenses-v1';
 import {ordreEncounter} from './m19-confrontation.js';
 import {createM19Art} from './m19-art.js?v=m19-citadelle-v1';
 import {createM19Mission} from './m19-mission.js?v=m19-citadelle-v1';
@@ -189,6 +191,8 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:19});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game.campaignPropTarget=(start,end,near,b)=>!b.hostile&&!b.partner&&!b.companion?sentinelDefenses?.hitbox(start,end,near):null;
+ game.onCampaignPropImpact=target=>sentinelDefenses?.impact(target,game);
  mission=createM19Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
@@ -222,7 +226,7 @@ function startMission(){
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();
+ arrivalPresentation?.reset();sentinelDefenses?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -319,6 +323,7 @@ function aimRay(){
  const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
  for(const box of collisions){const hit=segmentBox(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
  for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
+ const equipmentHit=sentinelDefenses?.hitbox(camera.position,far,near);if(equipmentHit)target=camera.position.clone().lerp(far,equipmentHit.t);
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
  if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
  else origin.copy(camera.position).addScaledVector(forward,.23);
@@ -392,6 +397,10 @@ function gameTick(dt){
  const crouchToggle=controls.crouchToggle||crouchQueued;crouchQueued=false;
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
+ const site=M19_SENTINEL_REC04;
+ if(!sentinelDefenses&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<27)
+  sentinelDefenses=createM19SentinelDefenses(T,scene,{notice,ground:L.groundSample});
+ sentinelDefenses?.update(game,mission.stageId);
  game.nextWave=Infinity;game.toSpawn=0;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
@@ -612,12 +621,12 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M19=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m19-ordre-monument',aaaRevision:'m19-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m19-sentinelles-defenses',aaaRevision:'m19-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),sentinelDefenses:sentinelDefenses?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -627,4 +636,4 @@ window.__PINK_M19=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();sentinelDefenses?.dispose();cityBed?.dispose();ambience?.dispose();}});

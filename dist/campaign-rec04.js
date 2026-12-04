@@ -3,7 +3,7 @@ import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {segmentBox} from './world-collision.js';
 import {m03Rec04Patrol} from './m03-rec04-site.js';
 
-export function createCampaignRec04(T,scene,site,{notice=()=>{}}={}){
+export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='ORDRE · REC-04 SUIT LE CONVOI'}={}){
  const mesh=buildCampaignRecMesh(T,scene,site,approvedRec04Vertices(),{
   name:'ORDRE / REC-04 · éclaireur aérien',skin:0x505360,accent:0xff382d,
   spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true,
@@ -52,7 +52,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{}}={}){
    rotate.rotation.y=t*1.4;head.rotation.x=Math.sin(t*.81)*.12;
    const player={x:p.x,y:p.elevation+1.15,z:p.z};
    alert=Math.hypot(p.x-f.x,p.z-f.z)<8.6&&Math.abs(player.y-f.y)<4&&!game.blocked(f,player);
-   if(alert&&t>=nextNotice){notice('ORDRE · REC-04 SUIT LE CONVOI',1.8);nextNotice=t+8;}
+   if(alert&&t>=nextNotice){notice(trackingLine,1.8);nextNotice=t+8;}
   }else if(finalPos){
    alert=false;
    const dt=Math.max(0,t-deadAt),g=ground(finalPos.x,finalPos.z),fall=Math.min(1,dt*1.14);

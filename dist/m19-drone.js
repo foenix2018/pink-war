@@ -1,5 +1,5 @@
 import {ORDRE_INSPECTION} from './m19-ordre-chamber.js';
-import * as L from './m19-layout.js?v=m19-citadelle-v1';
+import * as L from './m19-layout.js?v=sentinelles-defenses-v1';
 import {createM19Art} from './m19-art.js?v=m19-citadelle-v1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
