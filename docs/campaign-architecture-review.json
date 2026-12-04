@@ -176,6 +176,8 @@
       "chapter": 8,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m08-workshop-archive-roofs.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M08_ECRANS_SUPERVISION_2026-12-05.md",
         "tests/m08-supervision-display.test.mjs",
         "docs/pink-wars/M08_JANUS_LINTEAUX_TOITURES_2026-12-03.md",

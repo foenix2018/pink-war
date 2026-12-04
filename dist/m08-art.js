@@ -1,3 +1,4 @@
+import {renderM08ServiceRoofs} from './m08-workshop-archive-roofs.js';
 import {renderM08HelixEnvelope} from './m08-helix-envelope.js';
 import {createM08SupervisionDisplays,paintM08SupervisionAtlas} from './m08-supervision-display.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
@@ -141,6 +142,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       for(const [x1,x2,z1,z2] of floorSeams(a,finish))floorRect(joint,x1,x2,z1,z2,.0075);
       for(const {from,to} of janusRoofBands(a))ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
     }
+    stats.serviceRoofs=renderM08ServiceRoofs(AREAS,M,{quad,box});
     stats.overhead=renderJanusOverhead({AREAS,CHAMBER,LIFT,M,piece,low});
     stats.wallLiners=renderJanusWallLiners({M,piece,low});
     // Irregular rain pooling, paint at the dock and a flush service drain at the core.

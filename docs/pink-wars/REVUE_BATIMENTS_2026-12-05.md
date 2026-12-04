@@ -189,3 +189,17 @@ durée de l’épisode, est reproduit à l’identique sur la version avant.
 Suite : façades des ateliers et volumes de service de JANUS (N08).
 Les trois cadrages gardent les mêmes obstacles et appels de rendu,
 pour 224 triangles affichés en plus.
+
+## JANUS : ateliers et archives HELIX
+
+Deux lignes de toiture différencient les grands volumes : deux crêtes
+décalées en bac acier sur chaque travée des ateliers, et un profil
+en béton plus bas et asymétrique sur les archives. Chaque pièce repose sur une bande
+existante. Les dix bandes gardent libres leurs ouvertures entre
+travées ; ni la passerelle ni l’ascenseur ne changent.
+Avant : `ec303153076622827cb306fc775c195afdadb452`.
+
+Vingt et un tests ciblés réussis. Élévations rendues dans le jeu en
+profil bas, WebGL logiciel, et vérification WebGPU logicielle isolée.
+Suite : volumes secondaires des serres et des terrasses du N09,
+en préservant la séquence des retrouvailles.
