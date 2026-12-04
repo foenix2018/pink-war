@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n05-pupitre-p9-20261204": false,
       "handoff/m00-berceaux-phase-20261204": false,
       "handoff/n04-sas-janus-20261204": false,
       "handoff/n03-sol-annexe-20261204": false,

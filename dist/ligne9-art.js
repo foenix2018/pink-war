@@ -14,6 +14,7 @@ import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createIndustrialDoor} from './industrial-door.js';
+import {createM05P9Console} from './m05-p9-console.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 // LIGNE 9 — dressing of « La Ligne Noyée » (ligne9-layout.js holds the playable geometry).
@@ -498,9 +499,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   }
 
   // ---------- Props from the colliders ----------
-  const fans = [], pumpRotors = [], racks = [];
+  const fans = [], pumpRotors = [], racks = [];let p9Console=null;
   function dress(o) {
     if(o.kind==='fps-cover')return;
+    if(o.desk==='p9'){p9Console=createM05P9Console(T,root,M,{low,signTex});return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y || 0, h = o.height, along = w >= d;
     // Functional silhouettes replace previous heavy box-based station props.
     // Machines with animation (pump motor, dynamic rack LEDs) remain specialized.
@@ -797,6 +799,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   function buildDevices(collisions) {
     let seed = 1;
     for (const it of INTERACTIONS) {
+      if(it.id==='pupitre-p9')continue;
       const at = nearestWall(collisions, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group();
       g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
       const part = (m, sx, sy, sz, px, py, pz) => { const mesh = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); mesh.position.set(px, py, pz); g.add(mesh); stats.meshes++; return mesh; };
@@ -820,11 +823,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         if (!onTable) { at.top = 1; part(M.steel, 1, .05, .55, 0, .975, -.28); part(M.steel, .05, .95, .05, -.45, .475, -.5); part(M.steel, .05, .95, .05, .45, .475, -.5); }
         part(M.dark, .7, .45, .4, 0, at.top + .225, -.3); part(M.amber, .3, .08, .01, -.1, at.top + .3, -.09); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, 1.2, 4), M.steel); ant.position.set(.25, at.top + 1.05, -.35); g.add(ant);
         lamp.position.set(.25, at.top + .35, -.09);
-      } else if (it.id === 'pupitre-p9') {
-        const gauges = new T.Mesh(new T.PlaneGeometry(2.6, .5), new T.MeshStandardMaterial({ map: signTex(['P9 · DÉBIT  PRESSION  NIVEAU', '▮▮▯▯   ▮▯▯▯   ▮▮▮▮'], { bg: '#20262a', fg: '#e5dfb4', w: 512, h: 120 }), emissive: new T.Color(.2, .18, .1) }));
-        gauges.rotation.x = -.9; gauges.position.set(0, at.top + .14, -.25); g.add(gauges); part(M.red, .14, .1, .14, .9, at.top + .05, .2); lamp.position.set(-1.1, at.top + .05, .3);
-        // Reuse the campaign's modern rotary command beside the existing P9 pressure/flow gauges.
-        control=createModernSwitch(T,g,{x:.83,y:at.top+.40,z:.18,scale:.46,variant:'rotary',id:it.id,label:'POMPES P9',onLabel:'POMPES ACTIVES',offLabel:'EN ATTENTE',low});control.root.rotation.x=-.45;lamp.visible=false;
       } else {
         // Wall boxes: switchboard, relays, pump A panel, lock control.
         control=createModernSwitch(T,g,{y:1.4,z:.08,scale:.82,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),low});lamp.visible=false;
@@ -1009,6 +1007,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   function updateMachines(t, dt) {
     const fanSpeed = power.tunnel === 'secours' || power.station === 'secours' ? 6 : .6;
     for (const f of fans) f.rotation.z += fanSpeed * dt;
+    p9Console?.update(dt);
     pumpsSpeed += (pumpsTarget - pumpsSpeed) * Math.min(1, dt * .25);
     for(const p of pumpRotors){
       if(!reducedMotion)p.cap.rotation.y+=pumpsSpeed*14*dt;
@@ -1053,7 +1052,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       if (id === 'tunnel') liveWater = state !== 'drained';
     },
     setPower(zone, state) { power[zone] = state; },
-    setPumps(state) { pumpsTarget = state === 'running' ? 1 : state === 'starting' ? .45 : 0; },
+    setPumps(state) { p9Console?.setMode(state);pumpsTarget = state === 'running' ? 1 : state === 'starting' ? .45 : 0; },
     reveal(on) { anchorTarget = on ? 1 : .15; },
     flood(on, t = 0) { if (on && !flooding) floodStart = t; flooding = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
