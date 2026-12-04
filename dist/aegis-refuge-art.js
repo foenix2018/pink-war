@@ -172,7 +172,49 @@ export function createRefugeArt(T,materials,{low=false}={}){
     box(binding,px,yy+.03+bh/2,z+front*d*.403,bw,.98*bh,.018);
     box(archivePage,px,yy+bh*.70,z+front*d*.424,bw*.62,.018,.009);
    }
-   else if(kind!=='locker'||w<3){for(const side of [-1,1])crate(x+side*w*.24,yy+.035,z+d*.05,w*.38,.32,d*.65);}
+   else if(a.id==='racks-0'&&j===0){
+    // Emergency water canisters: shells, necks and folded handles share the
+    // qualified rack footprint; the old generic crates are not duplicated.
+    for(const side of [-1,1]){
+     const xx=x+side*w*.235,zz=z+.23,foot=yy+.029;
+     put(seatG,coat,xx,foot+.147,zz,.42,.294,.40);
+     put(seatG,steel,xx,foot+.153,zz+.207,.242,.112,.021);
+     put(seatG,ivory,xx,foot+.158,zz+.221,.198,.083,.013);
+     // Debossed ribs, gaskets, and a ridged twist cap.
+     for(const rib of [-1,1]) {
+      box(dark,xx+rib*.15,foot+.164,zz+.201,.043,.201,.026);
+      beam(steel,[xx+rib*.158,foot+.085,zz+.219],[xx+rib*.158,foot+.225,zz+.219],.009);
+     }
+     box(cyan,xx-.06,foot+.158,zz+.230,.015,.047,.006);
+     for(const yy of [-.018,.002,.023])box(dark,xx+.031,foot+.158+yy,zz+.230,.098,.006,.003);
+     put(coneG,coat,xx-.122,foot+.307,zz-.025,.074,.064,.074);
+     disc(rubber,xx-.122,foot+.332,zz-.025,.064,.023);
+     disc(steel,xx-.122,foot+.353,zz-.025,.064,.033);
+     for(let k=0;k<(low?7:11);k++){
+      const angle=Math.PI*2*k/(low?7:11);
+      box(metal,xx-.122+.061*Math.cos(angle),foot+.354,zz-.025+.061*Math.sin(angle),.012,.025,.014,-angle);
+     }
+     for(const dz of [-.055,.084])beam(dark,[xx+.054,foot+.275,zz+dz],[xx+.054,foot+.355,zz+dz],.014);
+     beam(dark,[xx+.054,foot+.355,zz-.055],[xx+.054,foot+.355,zz+.084],.014);
+     for(const dx of [-.154,.154])box(rubber,xx+dx,foot+.022,zz,.053,.041,.356);
+    }
+   }else if(a.id==='racks-2'&&j===1){
+    // Soft field pouches: padded shells, compression straps and carrying loops.
+    for(const side of [-1,1]){
+     const xx=x+side*w*.235,zz=z+.23,foot=yy+.029;
+     put(seatG,wine,xx,foot+.141,zz,.55,.278,.405,[0,side*.025,0]);
+     put(seatG,throwCloth,xx,foot+.156,zz+.192,.47,.229,.065);
+     for(const dx of [-.132,.132]){
+      beam(piping,[xx+dx,foot+.063,zz+.226],[xx+dx,foot+.227,zz+.226],.015);
+      beam(piping,[xx+dx,foot+.227,zz+.226],[xx+dx,foot+.275,zz+.133],.015);
+      box(metal,xx+dx,foot+.177,zz+.238,.051,.041,.018);
+     }
+     beam(rubber,[xx-.079,foot+.264,zz+.04],[xx-.068,foot+.322,zz+.04],.012);
+     beam(rubber,[xx-.068,foot+.322,zz+.04],[xx+.068,foot+.322,zz+.04],.012);
+     beam(rubber,[xx+.068,foot+.322,zz+.04],[xx+.079,foot+.264,zz+.04],.012);
+     box(ivory,xx,foot+.164,zz+.229,.089,.057,.003);
+    }
+   }else if(kind!=='locker'||w<3){for(const side of [-1,1])crate(x+side*w*.24,yy+.035,z+d*.05,w*.38,.32,d*.65);}
   }
  }
  function crate(x,y,z,w,h,d){
