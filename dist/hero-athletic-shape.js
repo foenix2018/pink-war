@@ -121,7 +121,7 @@ export function createAthleticShape(T,root,{hero='lylu',armored=false}={}){
   if(!prepared&&armored&&level===0)return;
   if(!prepared)prepare();
   progress=level;
-  const factor=armored?level*.32:-.11+level*1.11;
+  const factor=armored?level*.32:hero==='lylu'?level:-.11+level*1.11;
   for(const {base,indices,deltas,position} of shapes){
    for(let j=0;j<indices.length;j++){
     const i=indices[j],k=j*3;

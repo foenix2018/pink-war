@@ -72,7 +72,7 @@ test('the fitness bonuses reach real movement and combat in a loaded campaign',(
  }finally{if(saved===undefined)delete globalThis.localStorage;else globalThis.localStorage=saved;}
 });
 
-test('the physique displaces the loaded body mesh around the limb, leaving bones, hands and feet fixed',()=>{
+for(const hero of ['ghju','lylu'])test(hero+' grows muscle around the limb while keeping bones, hands and feet fixed',()=>{
  const root=new T.Group();
  const joints=[['UpperArm_L',0,1.4],['ForeArm_L',0,1.12],['Hand_L',0,.88],['Foot_L',0,.08]].map(([name,x,y])=>{
   const joint=new T.Bone();joint.name=name;joint.position.set(x,y,0);root.add(joint);return joint;
@@ -84,8 +84,9 @@ test('the physique displaces the loaded body mesh around the limb, leaving bones
  const body=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial());
  root.add(body);root.updateMatrixWorld(true);body.bind(new T.Skeleton(joints));
  const original=joints.map(joint=>joint.position.toArray());
- const shape=createAthleticShape(T,root,{hero:'ghju'});
+ const shape=createAthleticShape(T,root,{hero});
  shape.set(0);const lean=geometry.attributes.position.getX(0),extremities=Array.from(geometry.attributes.position.array.slice(3));
+ if(hero==='lylu')assert.equal(lean,Math.fround(.08),'LYLU starts with the authored MakeHuman mesh');
  shape.set(1);
  assert.ok(geometry.attributes.position.getX(0)>lean+.035);
  assert.deepEqual(Array.from(geometry.attributes.position.array.slice(3)),extremities);

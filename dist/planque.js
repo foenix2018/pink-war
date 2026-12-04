@@ -28,7 +28,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=tailored-civil-1';
+import {createCivilHero} from './lylu-civil-hideout.js?v=makehuman-reference';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js';
 import {drawGymActivity} from './hideout-gym-equipment.js';
@@ -51,9 +51,17 @@ let loungeMedia=null,robotWorkshop=null,immersionPanel=null;
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopView=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
+let portraitFill=null;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
 function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
-function setView(next){view=next;if(next==='visit'||next==='third')lastPlayView=next;camera=next==='overview'?overview:next==='drone'?drone:next==='portrait'?portrait:next==='third'?third:visit;document.body.dataset.view=next;art.setInterior(next==='visit'||next==='third'||next==='portrait');visibleHero();$('view').textContent=next==='visit'?'Passer en 3P':'Passer en FPS';$('view').setAttribute('aria-pressed',String(next==='visit'));$('overview-view').setAttribute('aria-pressed',String(next==='overview'));$('drone-view').setAttribute('aria-pressed',String(next==='drone'));$('drone-controls').hidden=next!=='drone';$('civil-portrait').setAttribute('aria-pressed',String(next==='portrait'));pauseViewControl?.refresh();optionsViewControl?.refresh();}
+function setView(next){
+ view=next;
+ if(next==='visit'||next==='third')lastPlayView=next;
+ camera=next==='overview'?overview:next==='drone'?drone:next==='portrait'?portrait:next==='third'?third:visit;
+ if(portraitFill)portraitFill.visible=next==='portrait';
+ document.body.dataset.view=next;art.setInterior(next==='visit'||next==='third'||next==='portrait');visibleHero();
+ $('view').textContent=next==='visit'?'Passer en 3P':'Passer en FPS';$('view').setAttribute('aria-pressed',String(next==='visit'));$('overview-view').setAttribute('aria-pressed',String(next==='overview'));$('drone-view').setAttribute('aria-pressed',String(next==='drone'));$('drone-controls').hidden=next!=='drone';$('civil-portrait').setAttribute('aria-pressed',String(next==='portrait'));pauseViewControl?.refresh();optionsViewControl?.refresh();
+}
 function frameDrone(){drone.position.set(20,19,78);drone.lookAt(0,-2.4,18);drone.rotation.reorder('YXZ');}
 function enterDrone(){if(!ready||paused||opened||leaving)return;clearMotion();frameDrone();setView(view==='drone'?'overview':'drone');}
 function selectPlayView(value){const next=value==='fps'?'visit':'third';savePreferredView(value);setView(next);}
@@ -121,6 +129,12 @@ async function boot(){
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
   scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.5,far:42});sun.shadow.bias=-.0006;scene.add(sun);
   for(const [color,x,z,intensity]of [[0xffc48e,-7,-7,40],[0xaad9e4,7,-2,30]]){const light=new T.PointLight(color,intensity,18,2);light.position.set(x,3,z);scene.add(light);}
+  if(lylu){
+   portraitFill=new T.DirectionalLight(0xeaf0ff,1.8);
+   portraitFill.name='Éclairage du portrait LYLU';
+   portraitFill.visible=false;
+   scene.add(portraitFill,portraitFill.target);
+  }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(30,26,93);overview.lookAt(0,-2.4,16);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
   art=await loadHideoutArt(T,{displayOutfits:false,onProgress:progress,low:graphics.phone||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
@@ -650,7 +664,12 @@ function update(dt){
   refreshTrainingHUD();if(training.complete)stopTraining(true);
  }else fitnessProps?.update(null,null);
  if(view==='portrait'){
-  const p=game.player,angle=p.yaw,eye=civil.portraitHeight();portrait.position.set(p.x-Math.sin(angle)*.83,eye-.01,p.z-Math.cos(angle)*.83);portrait.lookAt(p.x,eye,p.z);
+  const p=game.player,eye=civil.portraitHeight(),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+  portrait.position.set(p.x-sin*.83,eye-.01,p.z-cos*.83);portrait.lookAt(p.x,eye,p.z);
+  if(portraitFill){
+   portraitFill.position.set(p.x-sin-.35*cos,eye+.48,p.z-cos+.35*sin);
+   portraitFill.target.position.set(p.x,eye,p.z);
+  }
  }
  updatePlayerCamera();
  near=nearbyReturnStation()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
