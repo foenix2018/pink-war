@@ -1,9 +1,16 @@
+import {facadeBandHeights,FACADE_BAND_RADIUS} from './m11-facades.js?v=plaque-20261204';
+
 // Fixed faces of the authored masonry, deck edge and dam frontage.
 export function vesperDistrictSigns(buildings){
  const bind=(id,index,face,along,height,title,sub,w,h,approach,style)=>{
   const [x,z,y,bw,bd,bh]=buildings[index],east=face==='east';
   const base=east?x+bw/2:z+bd/2;
-  return {id,index,face,along,at:east?[base+.052,y+height,z+along]:[x+along,y+height,base+.052],
+  // Keep the entire backing and a margin for the first upward reading angle
+  // below any projecting stone band, never in front of a window or opening.
+  const bands=facadeBandHeights(bh),clearance=FACADE_BAND_RADIUS+(h+.08)*.5+.09;
+  let mountY=height;
+  for(const band of bands)if(Math.abs(mountY-band)<clearance)mountY=band-clearance;
+  return {id,index,face,along,requestedY:height,bands,at:east?[base+.052,y+mountY,z+along]:[x+along,y+mountY,base+.052],
    yaw:east?Math.PI/2:0,w,h,title,sub,approach,style,wall:base,span:east?bd:bw,baseY:y,wallHeight:bh};
  };
  return [

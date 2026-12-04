@@ -21,3 +21,25 @@ test('dam and landing plaques stay within their supported band, triage above wal
  const p=VESPER_TRIAGE_PLATE;
  assert.ok(p.mountY-p.h/2-.04>2.12&&p.w+.10<p.span);
 });
+
+test('facade bands cannot cover a district plaque or its frame from the street',()=>{
+ const plaques=vesperDistrictSigns(BUILDINGS);
+ for(const p of plaques){
+  const [x,y,z]=p.at,relative=y-p.baseY;
+  for(const band of p.bands){
+   assert.ok(Math.abs(relative-band)+1e-8>=.068+(p.h+.08)/2+.09,p.id);
+   // Across the projecting cornice, trace the real player-height line of sight
+   // from the authored reading approach to the upper corners of the painted face.
+   const nx=Math.sin(p.yaw),nz=Math.cos(p.yaw),[ax,az]=p.approach;
+   const a=(ax-x)*nx+(az-z)*nz;
+   assert.ok(a>.08,p.id);
+   for(const atY of [y-p.h/2-.04,y+p.h/2+.04]){
+    const f=(.060+.068-.052)/a,sy=atY+(p.baseY+1.65-atY)*f;
+    assert.ok(Math.abs(sy-p.baseY-band)>.068,p.id);
+   }
+  }
+ }
+ const civil=plaques.find(s=>s.id==='civils');
+ assert.ok(civil.at[1]<civil.baseY+civil.requestedY-.2);
+ assert.ok(civil.at[1]-civil.h/2-.04>civil.baseY+2.55);
+});

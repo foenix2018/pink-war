@@ -1,5 +1,5 @@
-import {districtFacadeShell} from './m11-facades.js?v=baies-1';
-import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js';
+import {districtFacadeShell} from './m11-facades.js?v=plaque-20261204';
+import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js?v=plaque-20261204';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';
 
@@ -88,7 +88,7 @@ export function createM11Construction(T,root,M,{low=false}={}){
   g.setAttribute('uv',new T.Float32BufferAttribute(metricUVs??[0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();g.userData.keepMetricUV=!!metricUVs;
   add(g,mat);
  }
- function trimSign(text,subtitle,at,yaw,w=4.8,h=1.08,style='civic'){
+ function trimSign(text,subtitle,at,yaw,w=4.8,h=1.08,style='civic',{fixings=false}={}){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
   const ctx=canvas.getContext('2d');
   paintPhysicalSign(ctx,512,128,{title:text,subtitle,sector:'VESPER / SECTEUR 11',family:style==='ordre'?'occupation':style==='aegis'?'aegis':undefined,wear:style==='aegis'?.23:.58});
@@ -97,6 +97,13 @@ export function createM11Construction(T,root,M,{low=false}={}){
   const [x,y,z]=at;
   box([x-Math.sin(yaw)*.04,y,z-Math.cos(yaw)*.04],[w+.10,h+.08,.075],'dark',yaw);
   add(new T.PlaneGeometry(w,h),mat,at,[0,yaw,0]);
+  if(fixings){
+   // Fasteners occupy the dark surround only. The face graphic stays legible.
+   const nx=Math.sin(yaw),nz=Math.cos(yaw);
+   const mount=(u,v)=>[x+u*nz+nx*.003,y+v,z-u*nx+nz*.003];
+   for(const u of [-w/2-.022,w/2+.022])for(const v of [-h*.38,h*.38])
+    box(mount(u,v),[.019,.025,.014],'edge',yaw);
+  }
  }
  function finish(){
   function keep(mesh,name,count=1){

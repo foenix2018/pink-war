@@ -1,5 +1,8 @@
 // Exterior shells for the Vesper district. An aperture is a break in the
 // front wall, with separate jambs, internal gasket and glass behind the wall.
+export const FACADE_BAND_RADIUS=.068;
+const facadeRows=h=>Math.floor((h-.7)/3.12)||1;
+export const facadeBandHeights=h=>Array.from({length:facadeRows(h)-1},(_,i)=>.32+(i+1)*3.12);
 export function vesperWindowProfile(variant,width){
  const a=width/2;
  if(variant==='civic')return [-1,-.9239,-.7071,-.3827,0,.3827,.7071,.9239,1]
@@ -20,7 +23,7 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
   const at=(u,yy,dep=0)=>axis==='z'?[x+n*u,y+yy,z+n*(d/2+dep)]:[x+n*(w/2+dep),y+yy,z-n*u];
   const face=(u0,u1,b,t,dep=0,mat=surface)=>quad(at(u0,b,dep),at(u1,b,dep),at(u1,t,dep),at(u0,t,dep),mat);
   const bayCount=Math.max(1,Math.floor(span/(variant==='helix'?4.15:3.18))),bay=span/bayCount;
-  const rowCount=Math.floor((h-.7)/3.12)||1;
+  const rowCount=facadeRows(h);
   for(let row=0;row<rowCount;row++){
    const lo=.30+row*3.12,hi=row===rowCount-1?h:lo+3.12, sill=lo+.65;
    for(let i=0;i<bayCount;i++){
@@ -94,7 +97,7 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
    rod(at(u,.34,.029),at(u,h-.05,.029),variant==='helix'?.095:.057,'edge');
   }
   // Old city arcology bands run between actual rows.
-  for(let row=1;row<rowCount;row++)rod(at(-span/2,.32+row*3.12,.06),at(span/2,.32+row*3.12,.06),.068,surface);
+  for(const band of facadeBandHeights(h))rod(at(-span/2,band,.06),at(span/2,band,.06),FACADE_BAND_RADIUS,surface);
  }
  return windows;
 }

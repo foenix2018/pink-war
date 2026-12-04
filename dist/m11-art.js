@@ -4,14 +4,14 @@ import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11S
 import {attachM11ReferenceArchitecture,attachM11Tailrace,m11StormSkyV} from './m11-reference-environment.js';
 import {VESPER_CLEARING_SKY,paintCrossingDepth} from './m11-crossing-depth.js?v=clearance-1';
 import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
-import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js';
+import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js?v=plaque-20261204';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js?v=clearance-1';
 import {createM11Materials} from './m11-materials.js?v=baies-1';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
-import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js?v=baies-1';
+import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js?v=plaque-20261204';
 import {buildM11CrestLanding} from './m11-crest-landing.js';
 import {buildM11ClimbFrame} from './m11-climb-frame.js?v=clearance-1';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=clearance-1';
@@ -117,7 +117,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [i,t] of L.TOWERS.entries()){sector('Poste de guet '+Math.floor(i/2));watchTower(kit,...t);}
  sector('Signalétique du district');
  const districtSigns=vesperDistrictSigns(L.BUILDINGS);
- for(const p of districtSigns)trimSign(p.title,p.sub,p.at,p.yaw,p.w,p.h,p.style);
+ for(const p of districtSigns)trimSign(p.title,p.sub,p.at,p.yaw,p.w,p.h,p.style,{fixings:true});
 
  for(const [i,[x,z,y]] of L.COVER.entries()){
   sector('Équipement de rue '+Math.floor(i/3));

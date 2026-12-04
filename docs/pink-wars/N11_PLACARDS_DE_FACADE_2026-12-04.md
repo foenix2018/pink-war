@@ -1,0 +1,5 @@
+# Niveau 11 : signalétique de façade
+
+La corniche de la façade masquait le haut de « SECOURS CIVILS » vu depuis la rue. Les panneaux muraux utilisent maintenant les hauteurs des corniches modélisées pour ménager un dégagement sous la pierre. « Secours civils » descend d'environ 26 cm, « Sortie technique » d'environ 33 cm et « Poste de contrôle » d'environ 22 cm. « Vannes » est déjà sur une façade sans corniche à cette hauteur : son emplacement ne bouge pas. Les quatre panneaux reçoivent leurs points de fixation sur le cadre hors zone de texte. Les autres plaques et les panneaux des objectifs ne bougent pas.
+
+Les approches et l'orientation sont identiques, les panneaux n'empiètent pas sur les baies ou le passage, les supports restent ancrés au mur. Pas de nouvelle texture réseau, éclairage, collision ou modification d'objectif. Comparaisons avant/après depuis la rue à caméra fixe, tests de lecture à hauteur du joueur et régression N11. Pour le prochain lot, revoir les seuils des postes de secours, notamment le côté de POSTE C que le bâtiment voisin obstrue.
