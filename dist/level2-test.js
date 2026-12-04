@@ -313,8 +313,11 @@ function blockBuildings(){
   solid(x,1.1,z,1.15,2.2,.9,materials.iron,true);
   solid(x-side*.1,1.6,z,.1,.55,.7,z%3?materials.cyan:materials.amber,false);
   solid(x,2.25,z,1.4,.15,1.15,materials.black,false);
-  solid(-x,1.2,z+4,2.2,2.4,.75,materials.rust,true);
-  for(let j=0;j<5;j++)solid(-x,.5+j*.26,z+4,1.6,.11,.4,materials.iron,false);
+  // The new Gallery shelter replaces the rusted panel at (-8.8, 13).
+  if(z!==9){
+   solid(-x,1.2,z+4,2.2,2.4,.75,materials.rust,true);
+   for(let j=0;j<5;j++)solid(-x,.5+j*.26,z+4,1.6,.11,.4,materials.iron,false);
+  }
   const poleX=side*8.2;
   createStreetlamp(T,root,{x:poleX,z:z+7,side,low:low(),webgpu:!!renderer.backend?.isWebGPUBackend});
   collisions.push({x:poleX,z:z+7,hx:.19,hz:.19,y:0,height:7.4,surface:'metal'});
@@ -406,7 +409,7 @@ function props(){
  buildGalleryCover(T,root,{M:materials,low:low()});
  for(const part of GALLERY_FRAMES)collisions.push({...part});
  const cratePaint=mat(0x4c5650,.83,.28);
- for(let i=0;i<9;i++){const z=29-i*2.2,x=(i%2?1:-1)*7;
+ for(let i=0;i<9;i++){const z=29-i*2.2,x=i===6?-5.75:(i%2?1:-1)*7; // clear the front of the Gallery terminal
   const start=root.children.length;
   const crate=createFunctionalProp(T,'crate-stack',{w:1.26,d:1.2,h:1.08,low:low(),M:{...materials,wood:cratePaint,paintedMetal:cratePaint,steel:materials.iron}});crate.position.set(x,0,z);root.add(crate);
   solid(x,.55,z+.59,.20,.15,.025,materials.warning,false);
