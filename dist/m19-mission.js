@@ -1,7 +1,7 @@
 import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m19-layout.js';
+import * as L from './m19-layout.js?v=m19-ordre-monument';
 const noop=()=>{};
 export function createM19Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false}={}){
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,...hooks};
