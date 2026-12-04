@@ -203,3 +203,24 @@ Vingt et un tests ciblés réussis. Élévations rendues dans le jeu en
 profil bas, WebGL logiciel, et vérification WebGPU logicielle isolée.
 Suite : volumes secondaires des serres et des terrasses du N09,
 en préservant la séquence des retrouvailles.
+
+## Jardins suspendus : socles des serres et du pavillon
+
+Le socle des serres de recherche reçoit un épaulement rentrant plus prononcé
+et rythmé ; celui du pavillon a un pli plus court et plus doux.
+Le pli se raccorde progressivement à l’ancienne peau avant chaque
+passerelle. Les anneaux haut et bas, les terrasses jouables, les joints
+des passages et la séquence des retrouvailles restent inchangés.
+Le changement remodèle les points de la façade issue de Blender :
+aucun vertex, triangle ni matériau ajouté.
+Avant : `5f4ac634dfd581f669abe036f16e795f0e031be5`.
+
+Trente-quatre tests réussis, dont les retrouvailles, les liaisons et
+les contrôles sur les deux versions du modèle. Comparatifs issus
+du vrai jeu (WebGL logiciel) et rendu WebGPU logiciel isolé.
+Suite : façades des laboratoires et raccords au pont de HELIX
+(N10), sans modifier la continuité passerelle-quai.
+En profil bas, 218 points remaniés ; le nombre de triangles et
+d’appels de rendu est identique dans les deux vues comparées.
+Le pli reste à l’intérieur de l’enveloppe radiale pour laisser
+les vitrages et la végétation de façade lisibles.
