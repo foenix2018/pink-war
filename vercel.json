@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n01-liaison-laboratoire-20261204": false,
       "handoff/n01-auvent-triage-20261204": false,
       "handoff/n01-convoi-rangement-20261204": false,
       "handoff/n01-triage-atelier-20261204": false,

@@ -16,8 +16,11 @@ export const LEGACY_FURNITURE=[
  ['triage-canopy-post-se','rust',14080,-25,76,.16,.16,3.2],
  ['triage-canopy-post-ne','rust',14124,-25,80,.16,.16,3.2],
  ['triage-canopy-roof','steel',1324,-30,78,10.8,4.8,.12,3.19],
+ ['service-lintel','concrete',141152,-10,59,.55,6.3,2.5,2.9],
+ ['service-wall-a','brick',36440,-12.5,55.5,5,.32,3.1],
+ ['service-wall-b','brick',36484,-12.5,62.5,5,.32,3.1],
 ];
-export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069,"convoy-crates":3952387693,"workshop-bench":230099197,"workshop-rack":2035005885,"triage-canopy-post-sw":804246621,"triage-canopy-post-nw":3854914269,"triage-canopy-post-se":1141155485,"triage-canopy-post-ne":4263320221,"triage-canopy-roof":3099568677});
+export const FINGERPRINTS=Object.freeze({"triage-north-desk":3460309277,"triage-back-desk":2802023429,"triage-south-cabinet":1792633253,"workshop-lathe":1510415069,"convoy-crates":3952387693,"workshop-bench":230099197,"workshop-rack":2035005885,"triage-canopy-post-sw":804246621,"triage-canopy-post-nw":3854914269,"triage-canopy-post-se":1141155485,"triage-canopy-post-ne":4263320221,"triage-canopy-roof":3099568677,"service-lintel":1730972877,"service-wall-a":1182140493,"service-wall-b":1354581997});
 
 export function furnitureSignature(pos,index,first){
  let hash=2166136261;

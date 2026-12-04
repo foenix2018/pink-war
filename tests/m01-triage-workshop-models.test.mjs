@@ -6,6 +6,8 @@ import * as T from '../dist/vendor/three.webgpu.min.js';
 import {Assembly} from '../dist/geo.js';
 import {readVesperPack} from '../dist/vesper-01-pack-reader.js';
 import {MESH_DATA,MESH_INDEX_DATA} from '../dist/levels/vesper-01-mesh.js';
+import {CampaignLevel1} from '../dist/campaign-level1.js';
+import {buildServiceJunction} from '../dist/m01-service-junction.js';
 import {createLevel1Obstacles} from '../dist/level1-layout.js';
 import {LEGACY_FURNITURE,removeLegacyFurniture,buildTriageFurniture,buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack,buildConvoyCrates,buildTriageCanopy} from '../dist/m01-triage-workshop-models.js';
 
@@ -17,7 +19,7 @@ function decode(material,legacy=false){
 }
 for(const legacy of [false,true])test('only the identified Blender triangles are removed: '+(legacy?'offline pack':'binary pack'),()=>{
  const found=[];
- for(const material of ['rust','steel','plaster']){
+ for(const material of ['rust','steel','plaster','concrete','brick']){
   const g=decode(material,legacy),original=g.index.array,pos=g.attributes.position;
   found.push(...removeLegacyFurniture(g,material));
   const specs=LEGACY_FURNITURE.filter(s=>s[1]===material);
@@ -36,11 +38,11 @@ test('fingerprint mismatch leaves the changed floor or changed object intact',()
 test('all authoritative collision envelopes remain at the same metric anchors',()=>{
  const obs=createLevel1Obstacles();
  for(const [id,,,x,z,w,d,h,base=0] of LEGACY_FURNITURE){
-  const ph=id.startsWith('triage-canopy-post')?'triage-canopy-post':id;
+  const ph=id.startsWith('triage-canopy-post')?'triage-canopy-post':id.startsWith('service-wall')?'connector-side':id==='service-lintel'?'annex-service-lintel':id;
   const found=obs.find(o=>o.courtyardPart===ph&&o.x===x&&o.z===z);
   assert.ok(found,id);
-  if(!id.startsWith('triage-canopy'))assert.ok(found.cover,id);
-  assert.deepEqual([found.x,found.z,found.y,found.hx*2,found.hz*2,found.height],[x,z,base,w,d,h]);
+  if(!id.startsWith('triage-canopy')&&!id.startsWith('service-'))assert.ok(found.cover,id);
+  assert.deepEqual([found.x,found.z,Math.round(found.y*1000)/1000,found.hx*2,found.hz*2,found.height],[x,z,base,w,d,h]);
  }
 });
 test('four models are bounded, grounded and batched in existing materials',()=>{
@@ -98,4 +100,28 @@ test('canopy construction retains a clear passage below the structural brackets'
   }
  }
  assert.ok(triangles>=1200&&triangles<=3600,triangles);
+});
+
+test('service junction keeps the 2.9 m clearance and the lane stays walkable both ways',()=>{
+ const ids=new Set(['service-wall-a','service-wall-b','service-lintel']);
+ const maps=Object.fromEntries(['steel','dark','brick','concrete'].map(n=>[n,new T.MeshStandardMaterial()]));
+ const batch=new Assembly(),parent=new T.Group();
+ buildServiceJunction(T,batch,maps,ids);
+ assert.equal(batch.build(parent).length,4);
+ for(const mesh of parent.children){
+  const p=mesh.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),z=p.getZ(i);
+   if(Math.abs(z-59)<3.15)assert.ok(y<.028||y>=2.8999,[p.getX(i),y,z]);
+  }
+ }
+ for(const [x0,target] of [[-18,-7],[-7,-18]]){
+  const g=new CampaignLevel1(createLevel1Obstacles(),()=>.5);
+  Object.assign(g.player,{x:x0,z:58.9,elevation:0,grounded:true});
+  for(let i=0;i<200&&(target-x0)*(target-g.player.x)>1;i++){
+   g.enemies=[];g.step(.05,{x:Math.sign(target-x0),z:0,yaw:0});
+  }
+  assert.ok(Math.abs(g.player.x-target)<.2,g.player.x);
+  assert.equal(g.player.elevation,0);
+ }
 });
