@@ -16,6 +16,7 @@ import {createVesperProps} from './vesper-props.js';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {createArchiveFurniture} from './m01-archive-furniture.js';
+import {buildCaserneFuelValve,buildCaserneRadio} from './m01-caserne-controls.js';
 import {createStationEquipment} from './station-equipment-detail.js';
 import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
@@ -919,9 +920,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       const table = at.o && ['console', 'radio-table', 'map-table', 'reception', 'desk', 'terminal-desk'].includes(at.o.kind);
       let moving = null, control = null;
       if (it.id === 'doc-tableau') { const b = new T.Mesh(new T.PlaneGeometry(1.6, 1), new T.MeshStandardMaterial({ map: boardTex, roughness: .6 })); b.position.set(0, 1.6, .02); g.add(b); lamp.position.set(.85, 1.1, .03); }
-      else if (it.id === 'doc-radio') { part(M.dark, .6, .35, .35, 0, at.top + .175, -.15); part(M.amber, .25, .06, .01, -.1, at.top + .25, .03); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, .9, 4), M.steel); ant.position.set(.22, at.top + .8, -.2); g.add(ant); lamp.position.set(.2, at.top + .3, .03); }
+      else if (it.id === 'doc-radio') { buildCaserneRadio(T,g,{top:at.top,M,low}); lamp.position.set(.224,at.top+.263,.018); lamp.scale.setScalar(.28); }
       else if (it.id === 'casier') { const doorLeaf = part(M.paintedMetal, .55, 1.7, .03, .3, 1.05, .32); doorLeaf.rotation.y = -1.1; const photo = new T.Mesh(new T.PlaneGeometry(.18, .13), M.paper); photo.position.set(.05, 1.4, .3); g.add(photo); lamp.position.set(-.3, 1.9, .05); }
-      else if (it.id === 'gazole') { const pipe = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.4, 10), M.steel); pipe.position.set(0, 1.2, .25); g.add(pipe); const wheel = new T.Mesh(new T.TorusGeometry(.18, .025, 6, 18), M.redGlow); wheel.position.set(0, 1.1, .4); wheel.material = new T.MeshStandardMaterial({ color: 0xa3241c }); g.add(wheel); moving = wheel; lamp.position.set(.25, 1.5, .3); }
+      else if (it.id === 'gazole') { moving=buildCaserneFuelValve(T,g,{M,low}); lamp.position.set(.145,1.42,.117); lamp.scale.setScalar(.44); }
       else if (it.id === 'copie') { lastSignal=createLastSignal(T,g,{top:at.top,M,low,characterId});lamp.visible=false; }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|OUVRIR|EXAMINER|ÉCOUTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));

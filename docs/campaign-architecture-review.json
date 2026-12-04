@@ -5,6 +5,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_CASERNE_CONTROLES_2026-12-04.md",
+        "tests/m01-caserne-controls.test.mjs",
         "docs/pink-wars/M01_SILHOUETTES_ARCHIVES_2026-12-04.md",
         "tests/m01-archive-furniture.test.mjs",
         "docs/pink-wars/M01_IMMERSION_PASSE_01_2026-12-03.md",
