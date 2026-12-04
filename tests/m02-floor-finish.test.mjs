@@ -36,3 +36,13 @@ test('M02: drain geometry is batched, flat and independent of collision in both 
  }
  assert.deepEqual(extensionObstacles(),before);
 });
+
+test('clinic vinyl has a narrow welded edge on each side, without changing footsteps',()=>{
+ const border=M02_FLOOR_INLAYS.find(p=>p.finish==='clinic');
+ const inside=M02_FLOOR_INLAYS.find(p=>p.finish==='clinicInset');
+ assert.equal(border.area,inside.area);
+ const widths=[inside.x1-border.x1,border.x2-inside.x2,inside.z1-border.z1,border.z2-inside.z2];
+ assert.ok(widths.every(w=>Math.abs(w-.045)<1e-8),widths);
+ for(const x of [border.x1+.015,inside.x1+.10,inside.x2-.10,border.x2-.015])
+  assert.equal(m02GroundSurface({x,z:(inside.z1+inside.z2)/2}),'concrete');
+});

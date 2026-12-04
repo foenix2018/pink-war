@@ -113,7 +113,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   M.forecourt=pbr(pavement,{tile:2.6,color:0xb8c1c3,roughness:.91,label:'pavés de basalte du parvis',phys:{clearcoat:.22,clearcoatRoughness:.65}});
   M.aggregate=pbr({diff:'./assets/cc0/gravel_embedded_concrete_diff_512.jpg'},{tile:1.55,color:0xa9a89a,roughness:.97,label:'béton de reprise du marché'});
   M.clinicEdge=flat(0x35636a,.84,.03,{name:'soudure du revêtement sanitaire'});
-  M.clinicVinyl=pbr(CC('concrete_floor'),{tile:3.2,color:0xaed1c3,roughness:.96,label:'vinyle sanitaire mat'});
+  M.clinicVinyl=pbr(urbanScan('concrete_floor',URBAN_ALBEDO.concrete),{tile:3.2,color:0xaab7b6,roughness:.96,label:'vinyle sanitaire gris mat'});
   M.helixFloor=pbr(L9('worn_tile_floor'),{tile:1.65,color:0xbbc5c6,roughness:.87,label:'céramique du contrôle HELIX',phys:{clearcoat:.38,clearcoatRoughness:.52}});
   M.servicePlate=pbr(L9('metal_plate'),{tile:.86,color:0x9ca7a9,roughness:.79,metalness:.48,label:'plaque de visite vissée'});
   M.trenchFrame=flat(0x20272a,.96,.29,{name:'fonte du caniveau'});
@@ -602,7 +602,19 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|REGARDER|CONSULTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
-        if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
+        if(it.id==='registre-soins'&&table&&at.o.x===22&&at.o.z===82){
+          const top=at.top+.0325,z=-.255;
+          part(M.woodDark,.434,.020,.328,0,top+.011,z);
+          part(M.dark,.026,.035,.329,0,top+.021,z);
+          for(const s of [-1,1]){
+            const block=part(M.paper,.194,.028,.300,s*.108,top+.027,z);
+            block.rotation.z=-s*.065;
+            for(let k=0;k<2;k++)part(M.wood,.173,.002,.003,s*.109,top+.022+k*.009,z+.151);
+          }
+          paper.scale.set(.52,.63,1);paper.rotation.x=-Math.PI/2;paper.rotateOnWorldAxis(new T.Vector3(0,0,1),-.065);
+          paper.position.set(.109,top+.0421,z);
+          lamp.position.set(.211,top+.056,z);lamp.scale.setScalar(.38);
+        } else if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
         else { paper.position.set(0, 1.45, .012); lamp.position.set(.22, 1.62, .02); lamp.scale.setScalar(.5); }
         g.add(paper);
       }
