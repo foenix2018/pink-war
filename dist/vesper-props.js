@@ -285,8 +285,8 @@ export function createVesperProps(T, parent, {low = false} = {}) {
       }
       stats.accessories++;
     }
-    if(['stall','tent'].includes(o.kind)) {
-      const yy=o.kind==='stall'?h+.15:.12;
+    if(o.kind==='stall') {
+      const yy=h+.15;
       b(M.fabric,[.48,.12,.43],[x-o.hx*.58,yy,z]);
       // A draped blanket with hanging sides and shallow, irregular folds.
       const cloth=new T.PlaneGeometry(Math.min(w-.1,1.8),Math.min(d+.12,1.1),low?6:12,5),p=cloth.attributes.position;

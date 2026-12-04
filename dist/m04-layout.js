@@ -1,3 +1,4 @@
+import {M04_VIGIE_SHELF} from './m04-janus-security-sites.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
@@ -205,4 +206,4 @@ export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) =>
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:4,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hangar","bench","ATELIER / DIAGNOSTIC DRONES"],["atelier","server","JANUS / MAINTENANCE RÉSEAU"],["cour","control","POSTE DE SURVEILLANCE"]],reserved});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),M04_VIGIE_SHELF];}

@@ -1,3 +1,4 @@
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {areaAt} from './m03-layout.js';
 
 const patch=(area,material,x1,x2,z1,z2,y=.023)=>Object.freeze({area,material,x1,x2,z1,z2,y});
@@ -82,6 +83,7 @@ export function buildM03FloorFinish(T,root,{low,rich}){
   s:source('ligne9/l9-metal_plate','nor'),g:source('ligne9/l9-rusty_metal_grid','nor'),
   a:{d:'cc0/gravel_embedded_concrete_diff_512.jpg'}
  };
+ const nearRoad={...scans.r,d:URBAN_ALBEDO.asphalt},walkway={...scans.p,d:URBAN_ALBEDO.paving},neutralConcrete={...scans.c,d:URBAN_ALBEDO.concrete};
  const surface=(name,color,opts={})=>{
   const {scan,roughness=.92,metalness=.01,coat=0,tile=2}=opts;
   const Material=rich&&coat?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
@@ -95,10 +97,10 @@ export function buildM03FloorFinish(T,root,{low,rich}){
  const M={
   vinylBorder:surface('joints soudés de l’annexe',0x2d6873),
   vinyl:surface('sol mat de l’annexe',0xadcfc2,{scan:scans.c,tile:3,roughness:.98}),
-  concrete:surface('dalle lavée de Vesper',0xb7bbb9,{scan:scans.c,tile:2.8}),
-  worn:surface('route de manutention patinée',0x636e6e,{scan:scans.c,tile:2.8,roughness:.96}),
-  tarmac:surface('enrobé de service',0x92979d,{scan:scans.r,tile:3.1,roughness:.8,coat:.35}),
-  pave:surface('pavés piétons',0xaab5b9,{scan:scans.p,tile:2.5,coat:.12}),
+  concrete:surface('dalle lavée de Vesper',0xb7bcc3,{scan:neutralConcrete,tile:2.8}),
+  worn:surface('route de manutention patinée',0x68737c,{scan:neutralConcrete,tile:2.8,roughness:.96}),
+  tarmac:surface('enrobé de service',0x8c959f,{scan:nearRoad,tile:3.1,roughness:.8,coat:.35}),
+  pave:surface('pavés piétons',0xaab5c2,{scan:walkway,tile:2.5,coat:.12}),
   aggregate:surface('granulats compactés',0x98958b,{scan:scans.a,tile:2.15,roughness:1}),
   drainFrame:surface('cadres en fonte et joints',0x273139,{roughness:.94,metalness:.26}),
   grate:surface('caillebotis avec fentes',0x9ca5a6,{scan:scans.g,tile:.48,metalness:.4}),

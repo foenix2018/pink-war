@@ -1,5 +1,6 @@
+import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
-import {buildM11PosteC,POSTE_C} from './m11-poste-c.js?v=poste-c-1';
+import {M11_RESCUE_BUILDINGS,drawCivilBuilding} from './rigid-civil-buildings.js';
 import {buildM11CrestDrainage} from './m11-crest-damp.js?v=drainage-1';
 import {exposedRampCaps} from './m11-walkway-seams.js';
 import {buildM11GorgeStructure,buildM11BridgePiers,buildM11RiverRocks,createM11SpillMist,M11_DAM_BOTTOM} from './m11-gorge-structure.js?v=clearance-2';
@@ -9,14 +10,14 @@ import {buildM11DamGantries,DAM_CREST_GANTRIES} from './m11-dam-gantries.js';
 import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js?v=plaque-20261204';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m11-layout.js?v=clearance-1';
-import {createM11Materials} from './m11-materials.js?v=baies-1';
+import * as L from './m11-layout.js?v=secours-permanent-v1';
+import {createM11Materials} from './m11-materials.js?v=vesper-sols-gris-v1';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
-import {addTriageEquipment, buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
-import {createM11Construction,districtBuilding,watchTower,evacuationTent,reliefTree,railM11} from './m11-construction.js?v=plaque-20261204';
+import {buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
+import {createM11Construction,districtBuilding,watchTower,reliefTree,railM11} from './m11-construction.js?v=plaque-20261204';
 import {buildM11CrestLanding} from './m11-crest-landing.js';
 import {buildM11ClimbFrame} from './m11-climb-frame.js?v=clearance-1';
-import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=clearance-1';
+import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=vesper-sols-gris-v1';
 import {createWorldEffects} from './webgpu-world-fx.js';
 import {createCascadeWater,cascadeGeometry} from './water-detail.js';
 import {createVesperBuildings} from './vesper-altitude.js';
@@ -26,9 +27,12 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const serviceRooms=renderMidChapter(T,root,L.midChapterSpaces(),{low});
  scene.background=new T.Color(0x423958);
  scene.fog=new T.FogExp2(0x6a587b,.0043);applyExteriorAtmosphere(T,scene,11);
- const sun=new T.DirectionalLight(0xffcca9,2.18);
+ const sun=new T.DirectionalLight(0xffe6d6,2.18);
  sun.position.set(-94,68,-129);
- const sky=new T.HemisphereLight(0xced0ec,0x51414b,1.66);scene.add(sun,sky);
+ const facadeCasters=L.buildCollisions().filter(o=>['building','tower','cover','relay'].includes(o.kind));
+ const sunlight=createProjectedShadows(T,root,L.FLOORS.map(f=>({...f,y:f.height})),facadeCasters,
+  {direction:sun.position.clone(),size:160,opacity:.21,maxReach:13,feather:.68});
+ const sky=new T.HemisphereLight(0xced0ec,0x504b57,1.66);scene.add(sun,sky);
  const gorgeBounce=new T.DirectionalLight(0xb5c9e6,.76);gorgeBounce.position.set(45,28,98);scene.add(gorgeBounce);
  let disposed=false,skyMap=null,skyDome=null,photoSky=false;
  const loader=new T.TextureLoader();
@@ -149,15 +153,14 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   if(y<0||blockers.some(b=>Math.abs(b.x-x)<b.hx+.42&&Math.abs(b.z-z)<b.hz+.42))return;
   sector('Plantations '+Math.floor(i/3));reliefTree(kit,x,y,z,i,{low});
  });
- for(const [i,[x,z]] of [[-78,16],[-78,25]].entries()){
-  sector('Évacuation civile · '+(i+1));
-  const name=i?'POSTE '+(i===1?'B':'C'):'TRIAGE';
-  evacuationTent(T,kit,x,8,z,name);
-  addTriageEquipment(T,kit,x,8,z,name);
- }
- sector('Évacuation civile · POSTE C');
- const posteC=buildM11PosteC(kit,{low});
- addTriageEquipment(T,kit,POSTE_C.x,POSTE_C.y,POSTE_C.z,'POSTE C');
+ const rescueMaterials={wall:'yardConcrete',metal:'paint',frame:'steel',roof:'steel',glass:'civicglass',dark:'dark',floor:'yardConcrete',plinth:'concrete',linen:'clothShadow',edge:'edge',lamp:'warm'};
+ const rescueBuildings=M11_RESCUE_BUILDINGS.map(site=>{
+  sector('Bâtiment de secours / '+site.id);
+  return drawCivilBuilding(site,{
+   box:(b,material)=>kit.box([b.x,b.y,b.z],[b.w,b.h,b.d],rescueMaterials[material]),
+   sign:(title,sub,at,yaw)=>kit.trimSign(title,sub,at,yaw,2.02,.25,'aegis',{fixings:true})
+  });
+ });
  // Thick structural portals around three spillways. The moving water
  // covers one contoured surface, with no second transparent sheet.
  const bottom=M11_DAM_BOTTOM;
@@ -256,7 +259,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,posteC,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,drainage:drainage.stats,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
@@ -265,7 +268,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    skyMap?.dispose();
    partner.dispose();
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
-   kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
+   sunlight.dispose();kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    spillMist.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },

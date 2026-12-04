@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {projectedFootprint,bakeSoftShadowTile,createProjectedShadows} from '../dist/projected-soft-shadows.js';
+import {SHADOW_PREFERENCE,watchShadows,shadowsEnabled,setShadowsEnabled} from '../dist/shadow-options.js';
+import {createWorldShadows,createGroundOcclusion} from '../dist/world-shadows.js';
+
+const receiver={x1:-4,x2:7,z1:-4,z2:4,y:0};
+const obstacle={x:0,z:0,hx:1,hz:.55,height:2,y:0};
+test('baked shade follows the current light direction, clips to the receiver and is softly bounded',()=>{
+ const direction={x:-1,y:1,z:0};
+ const s=projectedFootprint(obstacle,receiver,{direction});assert.equal(s.dx,2);assert.equal(Math.abs(s.dz),0);
+ assert.equal(projectedFootprint({...obstacle,y:3},receiver,{direction}),null);
+ const lamp={x:-2,y:5,z:1};const local=projectedFootprint(obstacle,receiver,{light:lamp});assert.ok(local.dx>0&&local.dz<0);
+ const size=120,opacity=.19, p=bakeSoftShadowTile(receiver,[obstacle,obstacle],{size,direction,opacity});
+ const at=(x,z)=>p.pixels[((size-1-Math.floor((z+4)/8*size))*size+Math.floor((x+4)/11*size))*4+3];
+ assert.ok(at(2,0)>=.95*opacity*255);assert.equal(at(-2,0),0);
+ assert.ok(at(3.35,0)>0&&at(3.35,0)<at(2,0));
+ assert.equal(p.casters,2);
+});
+test('switch is persistent and disables baked shading and the renderer without dimming the lights',()=>{
+ const values=new Map();const previous=globalThis.localStorage;
+ globalThis.localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const updates=[],stop=watchShadows(value=>updates.push(value));
+ const root=new T.Scene(),light=new T.DirectionalLight(0xffdda4,2.4),renderer={shadowMap:{}};
+ root.add(light);
+ setShadowsEnabled(false);
+ assert.equal(values.get(SHADOW_PREFERENCE),'off');
+ const staticShade=createProjectedShadows(T,root,[receiver],[obstacle],{direction:{x:-1,y:1,z:0}});
+ const ground=createGroundOcclusion(T,root,[obstacle],{compact:true});
+ const maps=createWorldShadows(T,{scene:root,renderer,light});
+ const focus={x:0,z:0,elevation:0};maps.update(1,focus);
+ assert.equal(renderer.shadowMap.enabled,false);assert.equal(staticShade.stats().tiles,0);
+ setShadowsEnabled(true);
+ maps.update(2,focus);assert.equal(staticShade.stats().tiles,1);assert.equal(staticShade.stats().triangles,2);
+ assert.equal(staticShade.stats().shadowPasses,0);assert.equal(renderer.shadowMap.enabled,true);
+ assert.equal(light.shadow.intensity,.42);assert.equal(light.intensity,2.4);
+ setShadowsEnabled(false);
+ assert.equal(staticShade.root.visible,false);assert.equal(ground.root.children[0].visible,false);
+ assert.equal(renderer.shadowMap.enabled,false);assert.equal(light.castShadow,false);
+ assert.deepEqual(updates,[true,false,true,false]);
+ stop();maps.dispose();ground.dispose();staticShade.dispose();setShadowsEnabled(true);
+ globalThis.localStorage=previous;assert.equal(shadowsEnabled(),true);
+});

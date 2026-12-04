@@ -7,7 +7,7 @@ import {createGabCommunication,companionMoodForEvent} from './companion-communic
 
 export function createAICompanion(T,scene,characterId='ghju'){
  const defensive=characterId!=='lylu',name=defensive?'Gaby':'Cara',color=defensive?0xff65b1:0x57baff,cfg=COMPANION_SHOT[name];
- const root=new T.Group();root.name=name+' / autonomous phase sphere';root.userData.companionLight=true;scene.add(root);
+ const root=new T.Group();root.name=name+' / autonomous phase sphere';root.userData.companionLight=true;root.userData.shadowActor={scale:.48};scene.add(root);
  const model=createCompanionModel(T,root,defensive),torch=createCompanionTorch(T,scene),communication=createGabCommunication(T,root,{defensive});
  const transfer=createNanoReloadBeam(T,scene,color),port=new T.Vector3();
  const flash=new T.PointLight(color,0,2.2,2);root.add(flash);

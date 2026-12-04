@@ -1,3 +1,4 @@
+import {HELIX_VIGIE_POST} from './m10-esplanade-camera-site.js';
 import {helixStepType} from './m10-floor-finishes.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // Chapter 10 metric plan. The HELIX shell is shared with the old standalone
@@ -38,7 +39,7 @@ const rails=[
 ];
 function baseBuildCollisions({open=[]}={}){
  const original=B.buildCollisions({gatesOpen:open.includes('security')}).filter(c=>!(c.kind==='screen'&&c.y===12&&Math.abs(c.x-32)<.01));
- return [...original,...rails,...walls,...FIXTURES,...DOORS.filter(d=>!open.includes(d.id)).map(d=>box('porte opaque HELIX',d.x-(d.axis==='x'?d.width/2:.18),d.x+(d.axis==='x'?d.width/2:.18),d.z-(d.axis==='x'?.18:d.width/2),d.z+(d.axis==='x'?.18:d.width/2),d.y,d.height,{doorId:d.id}))];
+ return [...original,...rails,...walls,...FIXTURES,HELIX_VIGIE_POST,...DOORS.filter(d=>!open.includes(d.id)).map(d=>box('porte opaque HELIX',d.x-(d.axis==='x'?d.width/2:.18),d.x+(d.axis==='x'?d.width/2:.18),d.z-(d.axis==='x'?.18:d.width/2),d.z+(d.axis==='x'?.18:d.width/2),d.y,d.height,{doorId:d.id}))];
 }
 export function stairHeight(s,z){const n=Math.round((s.bottomZ-s.topZ)/.32),u=Math.max(0,Math.min(1,(s.bottomZ-z)/(s.bottomZ-s.topZ)));return s.base+(s.height-s.base)*Math.ceil(u*n-1e-7)/n;}
 export function walkSurfaces(x,z){

@@ -65,10 +65,11 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
       }
     }
     for (const [x, z, r, a] of [[-24, 84, 3.8, .5], [-24, 90, 3.8, .5], [-14, 84, 3.6, .5], [-14, 90, 3.6, .5], [-4, 84, 3.4, .45], [-4, 92, 3.4, .45], [6, 84, 3.4, .45], [6, 92, 3.4, .45], [-19, 95, 3.2, .4], [-8, 96, 3.0, .35]]) pools.push({ x, z, r, a });
-    // Laundry lines between the tent poles, behind the stalls.
+    // Laundry racks along the service aisle, clear of the dormitory roofs and doors.
     const cloths = [M.clothA, M.clothB, M.clothC, M.clothD];
-    for (const [z, y] of [[93.2, 2.35], [96.2, 2.2]]) {
+    for (const [z, y] of [[91.65, 2.35], [92.55, 2.2]]) {
       wire([-29.5, y + .08, z], [-6.5, y + .08, z], .006);
+      for(const x of [-29.5,-6.5])box(M.steel,[.055,y+.13,.055],[x,(y+.13)*.5,z]);
       for (let i = 0; i < 9; i++) {
         const x = -28 + i * 2.55 + rng() * .5, w = .34 + rng() * .3, h = .42 + rng() * .36, g = new T.PlaneGeometry(w, h);
         const m = new T.Mesh(g, cloths[(i + (z > 94 ? 1 : 0)) % 4]); m.position.set(x, y - h / 2 + .06, z); m.rotation.y = (rng() - .5) * .35; root.add(m);

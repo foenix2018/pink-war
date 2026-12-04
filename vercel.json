@@ -3536,6 +3536,15 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/batiments-campagne-20261204": false,
+      "handoff/batiments-civils-vesper-20261204": false,
+      "handoff/sols-urbains-vesper-20261204": false,
+      "handoff/ombres-couverture-jeu-20261204": false,
+      "handoff/ombres-douces-options-20261204": false,
+      "handoff/n06-vigie-fonderie-20261204": false,
+      "handoff/n10-vigie-esplanade-20261204": false,
+      "handoff/n04-securite-janus-20261204": false,
+      "handoff/n19-defenses-sentinelles-20261204": false,
       "handoff/pink-wars-livraison-complete-20261204": false,
       "handoff/campagne-roche-ciel-20261204": false,
       "handoff/m15-facade-c01-details-20261204": false,

@@ -1,6 +1,6 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m10-layout.js?v=m10-sols-v1';
+import * as L from './m10-layout.js?v=m10-vigie-v1';
 const noop=()=>{};
 export function createM10Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,...hooks};

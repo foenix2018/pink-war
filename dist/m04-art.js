@@ -20,7 +20,7 @@ import {createLevelNeons} from './level-neons.js';
 // with its catwalk, drone hangar, server workshop, maintenance passage, the stabiliser ring around the violet breach
 // and the guardian's gantry. Merged geometry with world UVs (CC0 sets already shipped), instanced pieces, a small pool
 // of point lights moved to the nearest fixtures, the breach (beam, rings, sparks) driven by breach(v), shared signage.
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js';
+import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js?v=janus-securite-v1';
 import { createSignage } from './signage.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {JANUS_PLATES} from './m04-sign-plates.js';
@@ -193,7 +193,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Props ----------
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
-    if(o.kind==='fps-cover')return;
+    if(o.kind==='fps-cover'||o.kind==='vigie-shelf')return;
     if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.

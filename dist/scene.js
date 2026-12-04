@@ -1,3 +1,4 @@
+import {shadowsEnabled} from './shadow-options.js';
 import { rangeDynamicShadows } from './range-shadows.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {rendererLabel} from './renderer-policy.js';
@@ -24,7 +25,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=plafond-numeros-aegis-v1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=ombres-douces-v1';
 import {targetPosition} from './shooting-range.js';
 import { createMoon } from './moon.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
@@ -59,7 +60,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let lost = false, recovery = null,released=false;
   const configure = instance => {
     instance.outputColorSpace = T.SRGBColorSpace; instance.toneMapping = T.ACESFilmicToneMapping; instance.toneMappingExposure = 1.08;
-    instance.shadowMap.enabled = profile.shadows; instance.shadowMap.type = T.PCFShadowMap;
+    instance.shadowMap.enabled = shadowsEnabled()&&profile.shadows; instance.shadowMap.type = T.PCFShadowMap;
     instance.onDeviceLost = info => {
       instance._isDeviceLost = true;
       if (instance === renderer&&!released) { lost = true; console.warn('Rétablissement automatique du rendu 3D.', info.reason || 'device lost'); }
@@ -377,7 +378,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality)});
-    else renderer.shadowMap.enabled=current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
+    else renderer.shadowMap.enabled=shadowsEnabled()&&current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
   function renderStereo() {
@@ -453,8 +454,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     rangeActive=!!enabled;
     rangeArt.root.visible=rangeActive;
     rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality)});
-    sun.castShadow=!rangeActive&&activeProfile.shadows;
-    if(!rangeActive)renderer.shadowMap.enabled=activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
+    sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
+    if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.
     // Hide both explicitly; otherwise the survival gateway remains on the firing line.
     portal.visible=!rangeActive;

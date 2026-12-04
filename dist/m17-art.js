@@ -1,3 +1,4 @@
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createUprisingArt} from './m17-uprising-art.js';
 import {UPRISING_SKY,paintUrbanDepth,paintRuinedRoof} from './m17-urban-depth.js';
@@ -55,16 +56,16 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
  const textile=createVesperSurfaces(T,{low:compact});textile.apply(mats.fabric,'fabric');
  const metric=(id,base,tint,metal=.025)=>{const m=mats[id]=mats[base].clone();m.color.setHex(tint);m.metalness=metal;return m;};
  const groundMat=metric('cityGround','rock',0xffffff);groundMat.vertexColors=true;
- metric('barricadeFloor','concrete',0x777c80);metric('roadRibbon','road',0x9ca3a6);
- metric('pavement','concrete',0xaca19a);metric('shelterApron','concrete',0x9c9b8e);
- metric('relayApron','concrete',0x767a80);metric('freightApron','concrete',0xa28e76);
+ metric('barricadeFloor','concrete',0x777c80);metric('roadRibbon','road',0x87919b);
+ metric('pavement','concrete',0xb0bac3);metric('shelterApron','concrete',0x949fa7);
+ metric('relayApron','concrete',0x767a80);metric('freightApron','concrete',0x88939c);
  metric('civilTiles','ceramic',0xa4ad9e);metric('relayGrating','grate',0x849299,.43);
  metric('serviceRibbon','rock',0xb7aa9c);
  const scanMaterials=loadM15Scans(T,{
   concrete:[mats.concrete,mats.barricadeFloor,mats.shelterApron,mats.relayApron,mats.freightApron],
   road:[mats.road,mats.roadRibbon],rust:[mats.rust],steel:[mats.steel,mats.dark],grate:[mats.grate,mats.relayGrating],ceramic:[mats.ceramic,mats.civilTiles],
   paint:[mats.paint,mats.redPaint,mats.yellowPaint],mountain:[groundMat],gravel:[mats.serviceRibbon],pavement:[mats.pavement],
- },{compact,assets:{...M15_SCAN_SETS,pavement:'cc0-m17/pavement_05'}});
+ },{compact,assets:{...M15_SCAN_SETS,pavement:'cc0-m17/pavement_05'},albedo:{concrete:URBAN_ALBEDO.concrete,road:URBAN_ALBEDO.asphalt,pavement:URBAN_ALBEDO.paving}});
  mats.concrete.color.setHex(0xb7aa96);mats.fabric.color.setHex(0x9d8e74);mats.paint.color.setHex(0x849388);
 
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});

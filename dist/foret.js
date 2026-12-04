@@ -1,3 +1,5 @@
+import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
+import {watchShadows,shadowsEnabled} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
@@ -1213,12 +1215,14 @@ export async function boot() {
   const backend = rendererLabel(renderer);
   renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFSoftShadowMap;
   const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
   const cull = new T.PerspectiveCamera(100, innerWidth / innerHeight * 1.25, .1, 650), lastView = { yaw: 0, pitch: 0, x: 0, z: 0 };
   const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG });
   const { skyDome, horizon, hemi, sun, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks, Q } = W;
+  sun.shadow.intensity=.42;const unwatchShadows=watchShadows(on=>{sun.castShadow=renderer.shadowMap.enabled=shadows&&on;});
+  window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
   // Player.
   const planarVelocity={x:0,z:0},motion=createFPSMotion();let actualVelocity={x:0,z:0};
   const ctl = controls(canvas), player = { x: -84, z: 95, y: 0 }; ctl.look.yaw = 0;
@@ -1235,6 +1239,11 @@ export async function boot() {
   const gameplayHud=createM07Hud({characterId,onMove:(x,z)=>ctl.setVirtualMove(x,z),onRun:value=>ctl.setVirtualRun(value),onInteract:()=>{const button=$('prompt');if(button&&!button.hidden&&$('doc').hidden)button.click();}});
   const frustum = new T.Frustum(), pv = new T.Matrix4();
   let audio = null;
+  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:quality==='low'}),shadowGame={
+    time:0,player:{x:player.x,z:player.z,elevation:terrainY},surfaceHeight:groundHeight,
+    obstacles:colliders.map(b=>{const y=groundHeight(b.x,b.z);return {...b,y,height:Math.max(.35,(b.top??y+1.6)-y)};}),
+  };
+  window.addEventListener('pagehide',e=>{if(!e.persisted)shadowCoverage.dispose();});
   function startAudio() {
     if (audio) return; try {
       if(JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound===false)return;
@@ -1314,6 +1323,7 @@ export async function boot() {
     n08.update(time, dt);
     story.update(player, dt);
     gameplayHud.update({zone:zoneAt(player.x,player.z),canInteract:!$('prompt').hidden&&!$('doc').hidden,finished:!$('fin').hidden});
+    shadowGame.time=now*.001;Object.assign(shadowGame.player,{x:player.x,z:player.z,elevation:player.y});shadowCoverage.update(shadowGame);
     if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
     const inCave = zoneAt(player.x, player.z) === 'La grotte'; scene.fog.density = debugView ? .0025 : inCave ? .06 : FOG; horizon.setOutside(!inCave || debugView);
     // Inside the cave the sky no longer lights the rock: only the relay does.

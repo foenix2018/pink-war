@@ -203,7 +203,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
   }
   function materialForRoof(idx){return idx%2?dirty:ceramic;}
   function occupiedMarket(side,z){
-    // Tented passage with *no* facade wall across the doorway.
+    // Permanent covered market with no wall across the central entrance.
     const x=side*19.8,w=15.6,d=16,front=side*12.2,back=side*27;
     thin(side*19.8,-.06,z,15.4,.12,d,C.concrete);
     thin(x,8.7,z,w,.38,d,brushed);
@@ -235,13 +235,15 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
       thin(side*22,3.5,zz,1.8,.13,3.2,brushed);
       for(let j=0;j<3;j++)thin(side*(21+j*.8),3,zz-.1,.1,1.7,.1,copper);
     }
-    // Folded translucent tarpaulins: organic angular profiles among metalwork.
+    // Roof-mounted rigid service baffles, with visible rails, ribs and hangers.
     for(let k=0;k<3;k++){
-      const cloth=new T.Mesh(new T.PlaneGeometry(4.6,3.8,3,2),
-        new T.MeshStandardMaterial({color:k%2?0x436173:0x645143,roughness:.91,metalness:0,side:T.DoubleSide,transparent:true,opacity:.84}));
-      cloth.position.set(side*17.8,7.5,z-5+k*5);
-      cloth.rotation.set(-Math.PI/2+.2,side*.10,Math.sin(k*.7)*.11);root.add(cloth);
-      beam([side*15,7.4,z-6+k*5],[side*23,7.8,z-6+k*5],.04,copper);
+      const cz=z-5+k*5,px=side*17.8;
+      fabric(px,7.53,cz,4.7,.16,3.8,brushed);
+      for(const dt of [-1.76,1.76])fabric(px,7.46,cz+dt,4.76,.18,.11,darkTrim);
+      for(const j of [-1.66,0,1.66])fabric(px+j,7.419,cz,.075,.069,3.54,stainless);
+      for(const j of [-1,1])for(const dt of [-1.58,1.58]){
+        beam([px+j*2.08,7.58,cz+dt],[px+j*2.08,8.53,cz+dt],.069,stainless,6);
+      }
     }
     for(const dz of [-7.4,-3.2])beam([front,.1,z+dz],[front,8.7,z+dz],.065,stainless,8);
     thin(front+side*.1,6.5,z-5.3,.24,1.4,4.0,brushed);

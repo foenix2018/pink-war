@@ -27,7 +27,7 @@ export function createHeroPartnerActor(T, scene, {
       const m = installed.model;
       await Promise.all([m.shadowUnit.gear.ready, m.shadowUnit.suit.ready]);
       if (disposed) { installed.dispose(); return; }
-      m.root.name = 'Allié · ' + id.toUpperCase();
+      m.root.name = 'Allié · ' + id.toUpperCase();m.root.userData.shadowActor={scale:1};
       m.setWeapon(cfg.index);
       m.setLevel(readNanoProfile(id).equippedSuit);
       rig = installed;
@@ -38,7 +38,7 @@ export function createHeroPartnerActor(T, scene, {
       }
       if (sphere) {
         const root = new T.Group();
-        root.name = id === 'ghju' ? 'Gaby / GHJU' : 'Cara / LYLU';
+        root.name = id === 'ghju' ? 'Gaby / GHJU' : 'Cara / LYLU';root.userData.shadowActor={scale:.48};
         scene.add(root);
         companion = {root, model: createCompanionModel(T, root, id === 'ghju')};
         root.visible = false;
