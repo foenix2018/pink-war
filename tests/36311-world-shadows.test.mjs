@@ -26,6 +26,22 @@ test('the shadow window follows the player, maps refresh on movement, reset and 
  s.update(.4,e,{entities:[e],heightAt:()=>NaN});assert.equal(s.contacts.count,0,'invalid support never writes non-finite instance matrices');
  s.dispose();assert.equal(scene.children.includes(s.contacts),false);
 });
+test('economy rendering skips shadow-map work while retaining contact shadows and restores it when quality recovers',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight();
+ let suppressed=true,traversals=0;
+ const traverse=scene.traverse.bind(scene);
+ scene.traverse=callback=>{traversals++;traverse(callback);};
+ const renderer={shadowMap:{},frameBudget:{stats:()=>({shadowsSuppressed:suppressed})}};
+ const shadows=createWorldShadows(T,{scene,light,renderer});
+ const player={x:1,z:2,elevation:0};
+ shadows.update(0,player,{entities:[player]});
+ assert.equal(traversals,0);assert.equal(renderer.shadowMap.enabled,false);
+ assert.equal(shadows.contacts.visible,true);assert.equal(shadows.contacts.count,1);
+ suppressed=false;shadows.update(1,player,{entities:[player]});
+ assert.equal(traversals,1);assert.equal(renderer.shadowMap.enabled,true);
+ assert.equal(light.shadow.needsUpdate,true);
+ shadows.dispose();
+});
 test('ground occlusion excludes ceilings, platforms and floor slabs, darkening only the grounded contact of physical solids',()=>{
  const parent=new T.Group(),o=createGroundOcclusion(T,parent,[{x:0,z:0,hx:1,hz:1,y:0,height:1},{x:0,z:0,hx:20,hz:20,y:3.4,height:.1},{x:20,z:0,hx:5,hz:5,y:0,height:.2,walkableSurface:true}],{compact:true});
  assert.deepEqual(o.stats(),{boxes:1,draws:1,resolution:512});const mesh=o.root.children[0],data=mesh.material.map.image.data;let max=0;for(let i=3;i<data.length;i+=4)max=Math.max(max,data[i]);assert.ok(max>40&&max<110);assert.equal(data[3],0);o.dispose();assert.equal(parent.children.length,0);

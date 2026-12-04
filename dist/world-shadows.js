@@ -31,18 +31,19 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
  let lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0;
  function update(time,focus,{enabled=true,entities=[],heightAt=()=>0,force=false}={}){
   if(!focus)return;enabled=!!enabled;
-  if(force||time<lastFlags||time-lastFlags>.75){applyWorldShadows(scene);lastFlags=time;}
-  renderer.shadowMap.enabled=enabled;light.castShadow=enabled;contacts.visible=enabled;
-  for(const source of extraLights)source.castShadow=enabled;
+  const shadowMaps=enabled&&!renderer.frameBudget?.stats().shadowsSuppressed;
+  if(shadowMaps&&(force||time<lastFlags||time-lastFlags>.75)){applyWorldShadows(scene);lastFlags=time;}
+  renderer.shadowMap.enabled=shadowMaps;light.castShadow=shadowMaps;contacts.visible=enabled;
+  for(const source of extraLights)source.castShadow=shadowMaps;
   const y=Number(focus.elevation)||0,texel=budget.span/budget.size,x=Math.round(focus.x/texel)*texel,z=Math.round(focus.z/texel)*texel;
   light.target.position.set(x,y,z);light.position.set(x+direction.x,y+direction.y,z+direction.z);
   const moved=Math.hypot(x-lastFocus.x,z-lastFocus.z,y-lastFocus.y)>(profile.shadowMoveThreshold??.3);
-  if(enabled&&(force||lastEnabled!==enabled||time<lastMap||time-lastMap>=1/budget.hz||moved)){
+  if(shadowMaps&&(force||lastEnabled!==shadowMaps||time<lastMap||time-lastMap>=1/budget.hz||moved)){
    renderer.shadowMap.needsUpdate=true;light.shadow.needsUpdate=true;
    for(const source of extraLights)if(source.visible)source.shadow.needsUpdate=true;
    lastMap=time;lastFocus={x,y,z};updates++;
   }
-  lastEnabled=enabled;let count=0;
+  lastEnabled=shadowMaps;let count=0;
   if(enabled)for(const e of entities){
    if(count>=64||!Number.isFinite(e.x)||!Number.isFinite(e.z))continue;
    const floor=heightAt(e);if(!Number.isFinite(floor)||(e.elevation||0)-floor>=1.8)continue;const height=Math.max(0,(e.elevation||0)-floor),radius=Math.max(.3,Math.min(1.3,e.radius||.45))*(2.1+Math.min(2,height)*.35);

@@ -24,10 +24,17 @@ test('automatic Retina Mac keeps GPU routing but removes default supersampling a
  assert.equal(p.economy,true);assert.equal(p.adaptive,true);assert.equal(p.antialias,false);assert.equal(p.shadows,false);
  assert.equal(p.artQuality,'low');assert.equal(gradePolicy(p).enabled,false);
  const ratio=renderPixelRatio(p,2,1512,982),pixels=1512*982*ratio*ratio;
- assert.ok(pixels<=1100001);assert.ok(pixels/2400000<.46);
+ assert.ok(pixels<=900001);assert.ok(pixels/2400000<.38);
+ const low=graphicsProfile(mac,'low');assert.equal(low.economy,true);assert.equal(low.shadows,false);
  const high=graphicsProfile(mac,'high');assert.equal(high.economy,false);assert.equal(high.adaptive,false);
  assert.equal(high.antialias,true);assert.equal(high.shadows,true);assert.equal(high.artQuality,'high');
  assert.equal(gradePolicy(high).enabled,true);assert.ok(renderPixelRatio(high,2,1512,982)>ratio);
+});
+
+test('Mac economy profile adapts when frame times exceed 30 ms',()=>{
+ const f=fixture({adaptive:true,economy:true});
+ frames(f,50,33);
+ assert.ok(f.budget.stats().scale<1);
 });
 
 test('desktop-mode iPad and Quest do not enter the Mac profile',()=>{
