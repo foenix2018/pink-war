@@ -96,7 +96,8 @@ test('one shared set of generated textures, sprite halos and instanced arcs per 
 test('integrated at outfit 6: only the shared arc effect and the Shadow Unit installer load the module and the balls',()=>{
   const dist=new URL('../dist/',import.meta.url),users=[];
   for(const f of readdirSync(dist))if(/\.(js|html)$/.test(f)){const s=readFileSync(new URL(f,dist),'utf8');if(/hero-arm-module\.js|energy-ball-fx\.js|apercu-bras-gauche/.test(s))users.push(f);}
-  // The preview page stays unlisted; the game reaches the module through shadow-unit-game.js and the balls through arc-fx.js.
-  assert.deepEqual(users.sort(),['apercu-bras-gauche.html','apercu-bras-gauche.js','arc-fx.js','shadow-unit-game.js']);
-  assert.match(readFileSync(new URL('apercu-bras-gauche.html',dist),'utf8'),/noindex/);
+  // The preview pages stay unlisted (left arm, workshop terminal); the game reaches the module through shadow-unit-game.js
+  // and the balls through arc-fx.js.
+  assert.deepEqual(users.sort(),['apercu-bras-gauche.html','apercu-bras-gauche.js','apercu-terminal-atelier.js','arc-fx.js','shadow-unit-game.js']);
+  for(const page of ['apercu-bras-gauche.html','apercu-terminal-atelier.html'])assert.match(readFileSync(new URL(page,dist),'utf8'),/noindex/);
 });
