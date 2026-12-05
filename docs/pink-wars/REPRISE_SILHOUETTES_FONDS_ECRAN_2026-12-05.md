@@ -67,3 +67,14 @@ complet du stand après modification n’a pas été confirmé.
 ## N14 — Convergence : la flèche centrale
 
 Référence : `dist/art/chapters/chapter-14.webp`. Le cylindre droit et les anneaux flottants deviennent une flèche en treize tronçons décalés et cinq anneaux techniques, chacun ancré à des consoles. Le relief compte 2 752 triangles en cinq lots. En logiciel au même cadrage, le décor visible passe de 325 330 à 317 550 triangles. Les 788 obstacles restent en place. Treize tests ciblés, passage des 61 points de guidage sous collisions hors ascenseur, deux rendus de scène 3D hors combat.
+
+## Planque AEGIS — Quatre seuils ménagés dans l’appartement
+
+Référence : `dist/art/planque.webp`. Gym, atelier, tenues et armurerie
+ont quatre profils d’embrasure distincts. Les lecteurs et conduits sont
+dégagés dans un retrait du jambage ; les portes et boutons d’origine
+ne bougent pas. 528 triangles, cinq lots, pas de texture ou d’éclairage
+supplémentaire. Vingt-six tests, maillage WebGPU logiciel et quatre
+trajets réels en profil iPhone émulé vérifiés : tous passent par
+l’intérieur. Le démarrage différé de la ville et du personnage reste
+en place. Le gym illustre le lot par un avant/après en jeu.
