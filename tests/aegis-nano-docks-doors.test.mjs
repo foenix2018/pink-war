@@ -80,3 +80,14 @@ test('only obsolete Blender reader casing and diode are replaced; second pass re
  assert.equal(removeOldDoorControls(primitives,l.doors),0);
  primitives.forEach(p=>p.geometry.dispose());
 });
+
+test('only the empty dock powers down while its companion is visiting the workshop',()=>{
+ const dock=createCompanionDockArt(T,new Map(),{low:true}),p={x:0,z:8.9,elevation:0};
+ dock.update(1,p,'charge-gaby',['gaby']);
+ let [gaby,cara]=dock.snapshot().effects;
+ assert.equal(gaby.points,0);assert.equal(gaby.visible,false);assert.equal(gaby.active,false);
+ assert.equal(cara.visible,true);
+ dock.update(1.1,p,null,[]);
+ [gaby,cara]=dock.snapshot().effects;
+ assert.ok(gaby.visible&&cara.visible);dock.dispose();
+});

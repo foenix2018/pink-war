@@ -134,12 +134,12 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   const g=merge(list);for(const q of list)q.dispose();geo.push(g);triangles+=g.attributes.position.count/3;
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
  }
- function update(time,player,charging){
+ function update(time,player,charging,away=[]){
   const seen=!player||Math.abs(player.elevation??0)<.8&&player.z>1&&player.z<14&&Math.abs(player.x)<7;
   const dt=Math.max(0,Math.min(.125,time-previous));previous=time;
   const lift={};
   for(const f of fx){
-   const active=charging==='charge-'+f.d.id;f.mesh.visible=f.vortex.visible=seen;
+   const occupied=!away.includes(f.d.id),active=occupied&&charging==='charge-'+f.d.id;f.mesh.visible=f.vortex.visible=seen&&occupied;
    f.strength+=((active?1:0)-f.strength)*(1-Math.exp(-dt*(active?6.0:4.7)));
    lift[f.d.id]=f.lift=f.strength*(.22+.055*Math.sin(time*5.2));
    f.vortex.rotation.y=-time*(.54)+f.strength*Math.sin(time*.75)*.38;
@@ -151,7 +151,7 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
    f.ringsMaterial.opacity=.54+f.strength*.35;
    f.trailMaterial.opacity=.44+f.strength*.46;
    f.fluid.emissiveIntensity=.54+f.strength*1.04;
-   if(!seen)continue;
+   if(!seen||!occupied){if(!occupied)f.mesh.count=0;continue;}
    f.mesh.count=active?f.points:5;
    f.sparkMat.opacity=active?.76:.33;
    f.lamp.emissiveIntensity=active?1.32:.57;

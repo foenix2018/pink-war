@@ -41,6 +41,11 @@ const chapter=n=>Number.isInteger(Number(n))&&CHAPTER_ROUTES[Number(n)]?Number(n
 const validIndex=i=>Number.isInteger(i)&&i>=0&&i<=10;
 export const missionSidearm=hero=>hero==='lylu'?0:7;
 export const isDorsalWeapon=index=>validIndex(index)&&index!==0&&index!==7;
+// Revision 2 (December 2026): the refuge no longer packs a long gun by default. Until then a fresh profile silently
+// carried the VORTEX AR-7 on the back; that default is dropped once from older saves. A long gun chosen afterwards
+// (armory, or picked up in the field) is saved under the current revision and kept.
+export const LOADOUT_REVISION=2;
+const LEGACY_DEFAULT_DORSAL=8;
 export function missionWeaponSlots(hero,value,allows=validIndex){
  const dorsal=Array.isArray(value)?value.find(index=>isDorsalWeapon(index)&&allows(index)):null;
  return dorsal==null?[missionSidearm(hero)]:[missionSidearm(hero),dorsal];
@@ -53,12 +58,13 @@ export function armoryWeaponAvailable(game,index){
  return game.ownedWeapons.has(index)&&game.isWeaponAvailable(index)&&game.nanoWeaponAllowed?.(index)!==false;
 }
 const storageOrNull=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
-export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,servicedSuit:null,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness()};}
+export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],loadoutRevision:LOADOUT_REVISION,activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,servicedSuit:null,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness()};}
 export function readHideoutProfile(hero,storage=storageOrNull()){
  try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
   p.owned=[...new Set((Array.isArray(s.owned)?s.owned:[]).filter(validIndex))];p.selectedWeapon=validIndex(s.selectedWeapon)?s.selectedWeapon:null;
   if(Array.isArray(s.missionWeapons)&&s.missionWeapons.length)p.missionWeapons=restoreWeaponSlots(hero,s.missionWeapons,p.selectedWeapon);
+  if(s.loadoutRevision!==LOADOUT_REVISION&&p.missionWeapons.includes(LEGACY_DEFAULT_DORSAL))p.missionWeapons=missionWeaponSlots(hero,[]);
   if(CHAPTER_ROUTES[s.activeLoadout?.level]){
    const slots=restoreWeaponSlots(hero,s.activeLoadout.slots,s.activeLoadout.selected);
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};

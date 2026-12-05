@@ -45,7 +45,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    }
    for(const {w,dx,dz} of weapons)for(const edge of [w.bounds.min,w.bounds.max]){edge[0]+=dx;edge[2]+=dz;}
   }
-  const lifting=new Map(),movingGeometries=[];
+  const lifting=new Map(),movingGeometries=[],records=Object.create(null),slots=new Map((definitions.catalogue.companions||[]).map(s=>[s.id,s]));
   function put(g,m,parent){
    const mesh=new T.Mesh(g,m);mesh.castShadow=!m.transparent&&!m.isMeshBasicMaterial;mesh.receiveShadow=true;parent.add(mesh);
   }
@@ -53,13 +53,25 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    const m=materials[p.material];if(!m)throw Error('Finition de présentoir manquante');
    if(stem==='showcase')for(const moving of liftableCompanionMeshes(T,p.geometry,definitions.catalogue.companions)){
     if(!lifting.has(moving.id)){
-     const orb=new T.Group();orb.name='AEGIS / sphère flottante '+moving.id;root.add(orb);lifting.set(moving.id,orb);
+     const orb=new T.Group();orb.name='AEGIS / sphère flottante '+moving.id;root.add(orb);
+     const {min,max}=slots.get(moving.id).bounds;
+     const center={x:(min[0]+max[0])/2,y:(min[1]+max[1])/2,z:(min[2]+max[2])/2};
+     const record={orb,offset:0,away:false};
+     lifting.set(moving.id,record);
+     records[moving.id]={
+      halfHeight:(max[1]-min[1])*.5,
+      dockPosition:()=>({...center,y:center.y+record.offset}),
+      position:()=>({x:center.x+orb.position.x,y:center.y+orb.position.y,z:center.z+orb.position.z}),
+      place(p){record.away=true;orb.position.set(p.x-center.x,p.y-center.y,p.z-center.z);},
+      release(){record.away=false;orb.position.set(0,record.offset,0);},
+      away:()=>record.away
+     };
     }
-    movingGeometries.push(moving.geometry);put(moving.geometry,m,lifting.get(moving.id));
+    movingGeometries.push(moving.geometry);put(moving.geometry,m,lifting.get(moving.id).orb);
    }
    if(p.geometry.index.count)put(p.geometry,m,root);
   }
-  const liftCompanions=offsets=>{for(const [id,orb] of lifting)orb.position.y=offsets[id]??0;};
+  const liftCompanions=offsets=>{for(const [id,r] of lifting){r.offset=offsets[id]??0;if(!r.away)r.orb.position.y=r.offset;}};
   const benchBounds=stem==='showcase'?definitions.catalogue.weapons.find(w=>w.index===8&&w.bench)?.bounds:null;
   let benchIndices;
   function setBenchWeaponVisible(visible){
@@ -84,11 +96,11 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    for(const record of benchIndices)record.geometry.setIndex(visible?record.index:record.masked);
   }
   const snapshot={...definitions.catalogue,source:definitions.source,batches:parsed.primitives.length,triangles:parsed.triangles,downloadBytes:compressed.byteLength,static:true};
-  return{root,snapshot,setBenchWeaponVisible,liftCompanions,dispose(){root.removeFromParent();for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
+  return{root,snapshot,setBenchWeaponVisible,liftCompanions,companionActors:records,dispose(){root.removeFromParent();for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
  }
  const root=new T.Group();root.name='Présentoirs officiels · cinq tenues fabriquées';const common=await load('showcase');root.add(common.root);const outfits=new Map(),requests=new Map();let disposed=false;
  async function setArmorLevel(hero,stage){if(!displayOutfits)return;stage=Math.min(5,suitStage(stage)); // prebuilt display outfits exist for stages 1–5
  const token=(requests.get(hero)||0)+1;requests.set(hero,token);if(outfits.get(hero)?.stage===stage)return;const p=await load('outfit-'+hero+'-'+stage);if(disposed||requests.get(hero)!==token){p.dispose();return;}outfits.get(hero)?.pack.dispose();if(layout?.apartmentV3)attachRoomTransform(T,root,p.root,'tenues');else root.add(p.root);outfits.set(hero,{stage,pack:p});}
  if(displayOutfits)await Promise.all(['ghju','lylu'].map(hero=>setArmorLevel(hero,readNanoProfile(hero).equippedSuit)));
- return{root,setArmorLevel,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
+ return{root,setArmorLevel,companionActors:common.companionActors,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
 }

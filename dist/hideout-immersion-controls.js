@@ -21,10 +21,10 @@ export function robotWorkshopMenu(workshop,acts){
  for(const id of Object.keys(names)){
   const s=read(id),phase=s.phase||'standby',active=phase!=='standby';
   buttons.push({id:'robot-'+id,label:(active?'Renvoyer ':'Appeler ')+names[id],sub:moods[id]+' · '+(ROBOT_PHASE[phase]||phase),
-   active,disabled:!workshop||phase==='returning'||(phase==='standby'&&callInUse),
+   active,disabled:!workshop||s.available===false||phase==='returning'||(phase==='standby'&&callInUse),
    onSelect:()=>active?acts.recall(id):acts.request(id)});
  }
  buttons.push({id:'robot-view',label:'Observer le diagnostic',onSelect:acts.watch});
  return {title:'Atelier des robots',kicker:'AEGIS · MAINTENANCE',
-  body:['Console de l’établi. Touche rose : GAB-1. Touche bleue : CAR-14. Un seul compagnon au diagnostic à la fois.'],buttons};
+  body:['Le compagnon choisi quitte son socle à l’entrée et rejoint l’établi. Un seul diagnostic à la fois.'],buttons};
 }

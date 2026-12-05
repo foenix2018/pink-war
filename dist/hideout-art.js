@@ -1,3 +1,4 @@
+import {COMPANION_PASSAGE} from './refuge-companion-travel.js';
 import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
 import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js?v=operator-bench-v1';
 import {createApartmentV3Art} from './aegis-apartment-v3-art.js?v=salon-v1';
@@ -72,7 +73,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const street=createStreetDressing(T,{low});root.add(street.root);
  const workshop=createNanoWorkshopArt(T,{low});const workshopFrame=attachRoomTransform(T,root,workshop.root,'atelier');
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=refuge-sectors-1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=companion-transfer-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=refuge-sectors-1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,windowLive=false;
  function startExterior(){
   if(city||cityPending||cityFailed||cityDisposed)return cityPending;
@@ -129,11 +130,11 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   contacts.mesh.visible=showApartment&&shadowsEnabled();
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,companionActors:showcase.companionActors,companionPassage:{open:()=>doors.open(COMPANION_PASSAGE.id),clear:()=>doors.states.some(d=>d.id===COMPANION_PASSAGE.id&&d.open>=COMPANION_PASSAGE.minOpen)},triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
-  if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<12&&player.z>1.8)workshop.update(t);domestic.update(player);aegis.updateOperations(player);showcase.liftCompanions(docks.update(t,player,charging));district.update(t,player);street.update(player);refuge.update(t,player,complete);roomProps.update(player);
+  if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<12&&player.z>1.8)workshop.update(t);domestic.update(player);aegis.updateOperations(player);const away=Object.keys(showcase.companionActors).filter(id=>showcase.companionActors[id].away());showcase.liftCompanions(docks.update(t,player,charging,away));district.update(t,player);street.update(player);refuge.update(t,player,complete);roomProps.update(player);
  },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},get exteriorSky(){return city?.exteriorSky??null;},async renderExterior(renderer,camera,t,{load=true,wideView=false}={}){
   if(load&&!city)void startExterior();
   if(!city||(!wideView&&(camera.position.z>=22||camera.position.y<=-1)))return;

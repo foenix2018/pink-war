@@ -14,6 +14,19 @@ Demande : « Le fusil ne doit plus être sur le dos par défaut de la tenue. »
 - Un nouveau calcul complet des captures n’a pas été retenu : les constructeurs actuels changent d’autres pièces
   (+13 000 triangles), hors de la demande.
 
+
+## Paquetage par défaut : aucune arme longue (5 décembre 2026, suite)
+
+Demande : « Ne mets plus par défaut une arme dans le dos. Sauf si réellement emportée. »
+
+- La planque ajoutait d’office le **VORTEX AR-7** au paquetage d’un nouveau profil (`[arme choisie, 8]`) : il apparaissait
+  dans le dos à la planque puis en mission. Le paquetage par défaut ne contient plus que le pistolet du héros
+  (VX-9 DUO pour GHJU, VX-9 pour LYLU).
+- **Armurerie** (écran et VR) : choix « Aucune arme longue » en fin de liste, en plus des armes longues. Une arme longue
+  choisie, ou ramassée en mission, est réellement emportée : elle se porte dans le dos tant qu’elle n’est pas en main.
+- **Anciennes sauvegardes** (`loadoutRevision` absent) : le VORTEX ajouté d’office est retiré une fois. Une autre arme longue
+  est conservée. Un VORTEX choisi à l’armurerie après ce changement est conservé (révision 2).
+
 Tests : `tests/390-heros-blender.test.mjs` (plus de fusil par défaut, captures sans `rifle_ao`, rangement dorsal conservé),
 `tests/412-jetpack-deux-secondes.test.mjs` (le jetpack seul dans le dos). Rendus contrôlés dans Chromium sans tête
 (SwiftShader) : mannequins avant/après, page tenue et hologramme du terminal vus de dos. **Aucun essai sur iPhone, Dell

@@ -13,13 +13,15 @@ export const stationLabel=(id,fallback)=>STATION_ROOMS[id]||fallback||id;
 
 export function weaponsMenu(ctx){
   const {game,weapons}=ctx,buttons=[],slots=game.hideoutLoadout||[game.weaponIndex];
+  const packed=slots.some(isDorsalWeapon);
   weapons.forEach((w,i)=>{
     if(!isDorsalWeapon(i)||!game.nanoWeaponAllowed(i))return;
     const owned=game.ownedWeapons.has(i)&&game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i),current=slots.includes(i);
     buttons.push({label:w.name,sub:owned?(current?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis',
       disabled:!owned,active:current,onSelect:()=>ctx.actions.selectWeapon(i)});
   });
-  return{title:'Armes',body:['Une arme dans le dos · '+(weapons[missionSidearm(game.characterId)]?.name||'Pistolet de dotation')],buttons};
+  buttons.push({label:'Aucune arme longue',sub:packed?'Laisser l’arme longue à l’armurerie':'RIEN DANS LE DOS',active:!packed,onSelect:()=>ctx.actions.selectWeapon(null)});
+  return{title:'Armes',body:['Arme longue emportée : '+(packed?weapons[slots.find(isDorsalWeapon)].name+', dans le dos':'aucune')+' · '+(weapons[missionSidearm(game.characterId)]?.name||'Pistolet de dotation')],buttons};
 }
 
 export function outfitsMenu(ctx){
