@@ -869,3 +869,17 @@ dans les groupes de matériaux existants et ont été rendues aussi
 en WebGPU logiciel isolé. Les prises latérales comparatives sont
 dans le moteur ; elles ne mesurent pas les performances mobiles.
 Suite : façades du quartier civil N11, hors rampes déjà validées.
+
+## Revue des façades jouables · N11 : quartier civil
+
+Deux façades de briques reçoivent des bandeaux maçonnés à profils
+distincts au-dessus des vitrages existants : trois inflexions devant
+la place, un profil tendu au bâtiment de la traversée. Les reliefs
+s’amenuisent aux extrémités, dans le mur. Aucun changement de
+vitrage, de collision, d’escalier ni de palier.
+Avant : `6a7bdf0cacb99aac959df7a91d3716ac9b0bbae1`.
+
+24 tests ciblés réussis, dont parcours et escaliers N11. Les deux
+vues appariées gardent 320 obstacles. Les reliefs seuls totalisent
+150 triangles et ont aussi été rendus en WebGPU logiciel isolé.
+Suite : retours de façade du refuge au N12.
