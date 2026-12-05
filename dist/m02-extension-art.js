@@ -1,3 +1,4 @@
+import {attachM02DockFront} from './m02-quai-facade.js';
 import {attachM02DockSilhouette} from './m02-dock-silhouette-plan.js';
 import {buildM02DormitoryCanopies} from './m02-dormitory-canopies.js';
 import {buildM02AnnexRoofs} from './m02-enclave-annex-roofs.js';
@@ -409,6 +410,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         }
       }
     }
+    stats.dockFront=attachM02DockFront(T,ROOMS,DOORS,obstacles,{M,add});
     // Market facade: rusty shutters of the closed shops on both sides of the gate.
     for(const x of [-24,-16,8]){
       piece(M.shutter,x,0,79.82,5,3.4,.06);

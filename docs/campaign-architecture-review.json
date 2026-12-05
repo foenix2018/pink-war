@@ -78,7 +78,8 @@
         "docs/pink-wars/M02_MARCHE_VERRIERE_2026-12-03.md",
         "tests/m02-physics-audio.test.mjs",
         "docs/pink-wars/M02_TOUR_ET_SEUILS_2026-12-03.md",
-        "docs/pink-wars/M02_REVUE_IMMERSION_01_2026-12-03.md"
+        "docs/pink-wars/M02_REVUE_IMMERSION_01_2026-12-03.md",
+        "tests/m02-quai-facade.test.mjs"
       ],
       "reviewer": null
     },

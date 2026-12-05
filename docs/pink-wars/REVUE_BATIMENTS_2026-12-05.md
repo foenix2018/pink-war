@@ -729,3 +729,19 @@ ses deux portes. Sur les deux prises en jeu au même cadrage :
 Les deux nouveaux encadrements totalisent 124 triangles et ont été
 vérifiés en WebGPU logiciel isolé. Suite : façade intérieure et
 porte du convoi au quai du N02.
+
+## Revue des façades jouables · N02 : halle du quai
+
+Le mur intérieur visible depuis la voie de chargement reçoit quatre
+caissons pliés avec de vraies lames devant un fond en retrait. La
+porte du convoi est coiffée d’une traverse en tôle, portée au-dessus
+du panneau et des voyants existants. La façade extérieure est cachée
+par le quartier d’origine ; aucun ajout hors parcours n’a été retenu.
+Avant : `8930ef83a29807fe7870087244717b42e4d36808`.
+
+35 tests ciblés réussis, notamment l’ouverture du quai, la fermeture
+du convoi et les reprises de parcours. Dans les deux prises en jeu :
+1 217 obstacles inchangés, +120/+124 triangles et +4/+6 appels.
+Le nouveau lot totalise 124 triangles et a aussi été rendu en WebGPU
+logiciel isolé. Suite : façades arrière du dispensaire et du dépôt
+au N03.

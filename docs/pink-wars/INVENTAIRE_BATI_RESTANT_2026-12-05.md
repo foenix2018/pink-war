@@ -27,7 +27,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | N | Points de contrôle restants après la troisième passe |
 |---|---|
 | 01 | Entrées de service et du hangar de la Caserne reprises. Examiner ses pignons latéraux et les interfaces entre la rue et les bâtiments visitables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
-| 02 | La couverture et la charpente du quai ont été reprises. Examiner ses façades visibles depuis le parcours et la grande porte extérieure, sans gêner le convoi. |
+| 02 | Couverture, charpente, façade intérieure et traverse du convoi reprises. Façade extérieure masquée par le tissu d’origine ; aucun travail retenu hors parcours. Examiner les seuils du marché et les façades des annexes encore visibles. |
 | 03 | Façades hautes du dépôt et de l’usine reprises sans doubler les marquises. Reste à examiner les volumes arrière de la clinique et du dépôt depuis le trajet du convoi. |
 | 04 | Toits du sas et du passage de maintenance repris indépendamment de l’atelier et du relais. Examiner encore les façades des bâtiments périphériques depuis la cour. |
 | 05 | Deux immeubles latéraux de la rue des Tanneurs repris en creux et en relief. Reste à examiner les fonds de rue et l’arrivée au monte-charge ; préserver vidanges et pompes. |
