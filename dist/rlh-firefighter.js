@@ -114,7 +114,7 @@ export function createRLHFirefighterActor(kit,{includeGloves=true,military=false
 
 // Pose a real Mixamo chain. The child's rest offset defines its anatomical axis;
 // no scaled or stretched arm/leg geometry is used to meet a target.
-export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
+export function createRLHSoldier(kit,createGun,profile){
   const actor=createRLHFirefighterActor(kit,{includeGloves:false,military:true}),{root,bone,data}=actor,targetHeight=profile?.masculine?1.8:1.7;
   // Retain the source rig/clips intact for native animation and foot samples;
   // render the new fitted soldier instead of the former rescue clothing.
@@ -166,7 +166,7 @@ export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
   actor.gaitReference=heroGaitReference(data,soleSamples);
   const locomotion=createHeroLocomotion({root,actor,hips,spine,body,legs,knees,feet});
   const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},solveLegChain,locomotion.footFloor);
-   const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine,loadHeroTexture}); // low on the back, on the lumbar bone
+  const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine});
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
   const freeArmNames=['LeftShoulder','LeftArm','LeftForeArm','LeftHand'],freeArmPose=new Map(freeArmNames.map(n=>[n,bone(n)?.quaternion.clone()])),freeArmTracks={};
@@ -200,7 +200,7 @@ export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
       for(let j=0;j<75;j++){mount.position.copy(anchor);root.updateMatrixWorld(true);const ws=wristTargets();let fits=true;for(let i=0;i<2;i++){if(i===0&&!WEAPON_FRAME[index].support)continue;const arm=arms[i],p=arm.upper.getWorldPosition(new T.Vector3()),reach=(arm.fore.position.length()+arm.hand.position.length())*root.getWorldScale(new T.Vector3()).y;if(p.distanceTo(ws[i])>reach-.012)fits=false;}if(fits)break;anchor.z+=.008;}
       mount.position.copy(anchor);attachFreeHand();solveArms();
     },
-    setLevel(n){level=clamp(Math.floor(Number(n)||1),1,10);armor.setLevel(level);gun.userData.setLevel(level);rest.userData.setLevel(level);},
+    setLevel(n){level=clamp(Math.floor(Number(n)||1),1,10);armor.setLevel(level);jetpackFX.setStage(level);gun.userData.setLevel(level);rest.userData.setLevel(level);},
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
@@ -255,7 +255,11 @@ export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
       }
       if(WEAPON_FRAME[weapon].melee){const slash=flight?.saberSwing||{};gun.rotation.set((slash.x||0)-.12,slash.y||0,slash.z||0);}else{gun.rotation.y=gun.rotation.z=0;}
       gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
-      solveArms();actor.skeleton.update();jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1);
+      solveArms();actor.skeleton.update();
+      jetpackFX.setStage(flight.jetpackStage??level);
+      jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1,{
+        pulse:flight.pneumaticPulse,lateral:motionState.lateral,forward:motionState.forward
+      });
     },
     dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();gun.userData.disposeDynamic?.();}
   };

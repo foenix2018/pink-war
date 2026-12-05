@@ -49,7 +49,7 @@ test('jump normally without a second press never activates the back thrusters',(
 });
 test('jetpack smoke stays lightweight, attaches to the chest, and clears on release',()=>{
  const root=new T.Group(),chest=new T.Bone();root.add(chest);
- const fx=createJetpackFX(root,chest,{masculine:false,models:false});
+ const fx=createJetpackFX(root,chest,{masculine:false});fx.setStage(3);
  assert.equal(fx.root.parent,chest);
  for(let i=0;i<12;i++)fx.update(1/60,true);
  const smoke=fx.root.getObjectByName('Jetpack / smoke particles');

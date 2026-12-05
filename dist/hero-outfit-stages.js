@@ -35,7 +35,7 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  for(const m of plateMaterials)originalMaterials.set(m,{map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap});
  const palette=[0,0xe0e2e6,0xe6e7e9,0x929ca8,0x343d48,0x202733,0x2c3038];
  function refresh(){for(const m of plateMaterials){m.color.setHex(palette[current]);m.map=finish(current);m.normalMap=null;m.roughnessMap=null;m.bumpMap=m.map;m.bumpScale=current===2?.0004:.00015;m.metalness=current<=2?.14:current===3?.82:current>=6?.52:.58;m.roughness=current<=2?.52:current===3?.29:current>=6?.30:.38;m.needsUpdate=true;}
-  if(model.jetpackFX?.root)model.jetpackFX.root.visible=current>=3;
+  model.jetpackFX?.setStage?.(current);
   for(const g of gear.anchors)if(/protections de hanche/.test(g.name))g.visible=current>=5;
  }
  // Tenues 4-5 : le casque fourni (hero-helmets.js) remplace la coque Shadow dès qu'il est chargé.

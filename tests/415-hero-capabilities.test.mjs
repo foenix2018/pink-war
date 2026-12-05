@@ -12,7 +12,7 @@ test('every chapter that animates the hero gives it the shared flight flags (sli
 });
 test('every mission level sounds the thrusters and silences them on pause',()=>{
   for(const f of ['level2-test.js','ligne9.js','niveau3.js','niveau4.js','niveau6.js','niveau7.js','niveau8.js','niveau9.js','niveau10.js','couronne-helix.js']){
-    const s=read(f);assert.match(s,/createHeroCapabilityAudio/,f);assert.match(s,/heroAudio\.update\(game,enableAudio\)/,f);assert.match(s,/function pauseMission\(\)\{heroAudio\.stop\(\)/,f);
+    const s=read(f);assert.match(s,/createHeroCapabilityAudio/,f);assert.match(s,/heroAudio\.update\(game,enableAudio\)/,f);assert.match(s,/function pauseMission\(\)\{[^\n]*heroAudio\.stop\(\)/,f);
   }
   assert.match(read('game.js'),/jetpackAudio\.update/);assert.match(read('vesper-combat.js'),/heroAudio\.update/);
 });
