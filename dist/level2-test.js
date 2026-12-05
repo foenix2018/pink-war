@@ -42,7 +42,7 @@ import {ArenaGame,starterWeaponOrder,WEAPONS,clamp,segmentBox,traceEnemyHit} fro
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
-import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
+import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyEvent,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
@@ -851,7 +851,7 @@ function gameTick(dt){
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  for(const e of events){
   combatEffects?.event(e);armorFx.handle(e);
-  if(e.type==='enemy-shot'&&enableAudio&&audioCtx)playEnemyShot(audioCtx,{form:e.form,source:e,listener:game.player,yaw,occluded:game.blocked(e,{x:game.player.x,y:game.player.elevation+1.5,z:game.player.z})});
+  if(enableAudio&&audioCtx&&!document.hidden)playEnemyEvent(audioCtx,e,{game,yaw,head:xr?.active?renderer.xr.getCamera(camera).position:null});
   if(e.type==='shot'){
     xr?.haptic('shot',e.weapon,e.hand);
     weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,(xr?.active?!!xr.controls?.aim:aimBlend>.5)||game.player.crouched);
@@ -874,7 +874,7 @@ function gameTick(dt){
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
  const ambienceActive=running&&enableAudio&&!journalOpen&&!document.hidden;
- environmentAudio?.update(dt,{active:ambienceActive,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m02GroundSurface}),shelter:m02Shelter(game.player,game.obstacles)});
+ environmentAudio?.update(dt,{active:ambienceActive&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m02GroundSurface}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m02GroundSurface}),shelter:m02Shelter(game.player,game.obstacles)});
  localAcoustics?.update(dt,{active:ambienceActive,player:game.player,yaw,enclave:extension?.done.includes('batterie'),obstacles:game.obstacles,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend);

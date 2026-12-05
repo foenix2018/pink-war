@@ -134,6 +134,7 @@ export class RoomGame extends ArenaGame {
       relayVisualContact(e,tacticContext);const order=grenadeAvoidance(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext);e.combatPose=order?.state||'advance';
       e.coverCrouch=(e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12));
       if(order)target={...order.point,y:e.groundY};
+      const fromX=e.x,fromZ=e.z,fromY=e.elevation;
       e.moving=false;
       if(target){
         const waypoint=this.room.waypoint?.(e,target)||target,dx=waypoint.x-e.x,dz=waypoint.z-e.z,n=Math.hypot(dx,dz)||1;
@@ -142,11 +143,12 @@ export class RoomGame extends ArenaGame {
         e.yaw=Math.atan2((order?e.lastKnownX:target.x)-e.x,(order?e.lastKnownZ:target.z)-e.z)+Math.PI;
       }
       if(e.form==='probe')e.elevation=e.groundY+.85+Math.sin(this.time*1.4+e.phase)*.09;
+      if(dt>0){e.motionX=(e.x-fromX)/dt;e.motionZ=(e.z-fromZ)/dt;e.verticalSpeed=(e.elevation-fromY)/dt;}
       if(seen&&isReco1(e.form))aimReco1(e,{...this.head,y:this.head.y-.15});
       if(e.stunnedUntil>this.time){e.chargeProgress=0;e.lockedTarget=null;e.burstRemaining=0;continue;}
       e.attackTimer-=dt;
       if(!seen||order&&!order.canFire){e.chargeProgress=0;e.lockedTarget=null;e.burstRemaining=0;continue;}
-      if(!e.ranged&&distance<1&&e.attackTimer<=0&&!this.blocked(enemySightPoint(e),this.head)){this.damage(7+Math.floor(this.wave*.5));e.attackTimer=1.4;}
+      if(!e.ranged&&distance<1&&e.attackTimer<=0&&!this.blocked(enemySightPoint(e),this.head)){this.event('enemy-melee',{...enemySightPoint(e),id:e.id,form:e.form});this.damage(7+Math.floor(this.wave*.5));e.attackTimer=1.4;}
       if(e.ranged&&e.attackTimer<.65){e.lockedTarget||={...this.head};e.chargeProgress=clamp(1-e.attackTimer/.65,0,1);}
       if(e.ranged&&e.attackTimer<=0){
         const target=e.lockedTarget||this.head;
@@ -155,7 +157,7 @@ export class RoomGame extends ArenaGame {
         if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const speed=Math.min(14,8+this.wave*.25),dx=target.x-muzzle.x,dy=target.y-.15-muzzle.y,dz=target.z-muzzle.z,n=Math.hypot(dx,dy,dz)||1;
           this.bullets.push({id:this.nextId++,...muzzle,vx:dx/n*speed,vy:dy/n*speed,vz:dz/n*speed,life:2.5,damage:6+Math.floor(this.wave*.55),hostile:true,weapon:'enemy',splash:0});
-          e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form});
+          e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form,id:e.id});
           const volley=enemyVolley(this.wave,e.form);e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
           e.attackTimer=e.burstRemaining>0?.18:Math.max(1.35,3.1-this.wave*.06);
         }else e.attackTimer=.5;

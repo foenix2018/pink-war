@@ -41,6 +41,7 @@ export function createCampaignRec02(T,scene,site,{notice=()=>{}}={}){
   if(game.time<next)return;
   const len=Math.hypot(dx,dy,dz)||1;
   game.bullets.push({id:game.nextId++,...origin,vx:dx/len*39,vy:dy/len*39,vz:dz/len*39,life:.65,damage:13,hostile:false,companion:true,weapon:'r9',power:.6});
+  game.event?.('turret-shot',{...origin,id:'rec02',form:'rec02'});
   pulses++;next=game.time+2.35;until=game.time+.14;
  }
  return{root,reset,hitbox,impact,update,snapshot:()=>({health,active,pulses,batches:bundles.length}),

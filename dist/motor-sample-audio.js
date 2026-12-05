@@ -17,9 +17,9 @@ export function servoMix(listener,source,yaw=0){
  if(d>=30)return null;
  return {gain:.08*(1-d/30)**2,pan:Math.sin(Math.atan2(dx,-dz)-yaw)*.7,rate:clamp(.8+(source.speed||0)*.05,.8,1.3)};
 }
-export function createMotorAudio(ctx,{fetchFile=globalThis.fetch,servo=false}={}){
+export function createMotorAudio(ctx,{fetchFile=globalThis.fetch,servo=false,rotor=true}={}){
  const buffers=new Map(),voices=new Map();let disposed=false,updates=0;
- const ready=Promise.all(Object.entries(MOTOR_FILES).filter(([k])=>k==='rotor'||servo).map(async([k,file])=>{
+ const ready=Promise.all(Object.entries(MOTOR_FILES).filter(([k])=>k==='rotor'?rotor:servo).map(async([k,file])=>{
   try{if(!ctx?.decodeAudioData||!fetchFile)return;const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=smoothLoop(ctx,await ctx.decodeAudioData(await r.arrayBuffer()),.12);if(!disposed)buffers.set(k,b);}catch{}
  }));
  function set(k,mix,destination){
@@ -32,7 +32,7 @@ export function createMotorAudio(ctx,{fetchFile=globalThis.fetch,servo=false}={}
  }
  function update({active=false,listener=null,listenerY=1.25,yaw=0,probes=[],lift=null,destination=ctx.destination}={}){
   if(disposed)return;if(!active||ctx.state!=='running'||!listener){mute();return;}
-  set('rotor',nearestRotorMix(listener,listenerY,yaw,probes),destination);
+  if(rotor)set('rotor',nearestRotorMix(listener,listenerY,yaw,probes),destination);
   if(servo)set('servo',servoMix(listener,lift,yaw),destination);updates++;
  }
  function mute(){for(const v of voices.values())v.gain.gain.setTargetAtTime(0,ctx.currentTime,.06);}

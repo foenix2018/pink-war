@@ -1090,6 +1090,7 @@ export class ArenaGame {
       const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged';
       const meleeHit=updateMeleeIntent(e,{time:this.time,seen,allowed:attackAllowed,player:this.player,blocked:(a,b)=>this.blocked(a,b)});
       if(meleeHit){
+        this.event('enemy-melee',{...enemySightPoint(e),form:e.form,id:e.id});
         this.damage(e.elite?20+this.wave:10+Math.floor(this.wave/2),e);
       }else if(e.ranged&&Math.abs(e.facingError||0)<.22&&distance<38&&prepareHostileShot(e,{time:this.time,seen,allowed:attackAllowed,allies:this.enemies})){
         const profile=hostileShotProfile(this.wave,e.form),speed=profile.speed;

@@ -11,6 +11,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
  const {root,rotate,head,bundles}=mesh;root.userData.shadowActor={scale:.82};
  let health=3,powered=false,alert=false,deadAt=null,finalPos=null,nextNotice=0,flight=null,tick=0;
  const modelY=1.65*site.scale;
+ const emitter={id:'rec04',form:'rec04',hp:3,x:0,z:0,elevation:0,motionX:0,motionZ:0,verticalSpeed:0};
  // One pooled set of fictional nanite motes, only used for the shutdown beat.
  const motes=new T.InstancedMesh(new T.IcosahedronGeometry(.034,0),new T.MeshBasicMaterial({color:0xfb5e9f,toneMapped:false}),14);
  motes.visible=false;motes.frustumCulled=false;scene.add(motes);const mote=new T.Object3D();
@@ -46,13 +47,15 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   if(!powered&&root.visible&&deadAt===null){deadAt=t;finalPos={...flight,yaw:root.rotation.y};}
   if(!root.visible){motes.visible=false;alert=false;return;}
   if(powered){
-   const f=m03Rec04Patrol(site,t);
+   const f=m03Rec04Patrol(site,t),next=m03Rec04Patrol(site,t+.04);
+   Object.assign(emitter,{x:f.x,z:f.z,elevation:f.y-.42,hp:health,
+    motionX:(next.x-f.x)*25,motionZ:(next.z-f.z)*25,verticalSpeed:(next.y-f.y)*25});
    place(f.x,f.y,f.z);
    root.rotation.set(Math.sin(t*.8)*.033,Math.PI+Math.sin(t*.66)*.61,Math.sin(t*.66)*.076);
    rotate.rotation.y=t*1.4;head.rotation.x=Math.sin(t*.81)*.12;
    const player={x:p.x,y:p.elevation+1.15,z:p.z};
    alert=Math.hypot(p.x-f.x,p.z-f.z)<8.6&&Math.abs(player.y-f.y)<4&&!game.blocked(f,player);
-   if(alert&&t>=nextNotice){notice(trackingLine,1.8);nextNotice=t+8;}
+   if(alert&&t>=nextNotice){notice(trackingLine,1.8);game.event?.('sensor-alert',{...f,id:'rec04',form:'rec04'});nextNotice=t+8;}
   }else if(finalPos){
    alert=false;
    const dt=Math.max(0,t-deadAt),g=ground(finalPos.x,finalPos.z),fall=Math.min(1,dt*1.14);
@@ -75,7 +78,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   }
   for(const m of bundles)if(m.userData.glow)m.visible=powered;
  }
- return{root,reset,hitbox,impact,update,snapshot:()=>({
+ return{root,reset,hitbox,impact,update,audioSource:()=>powered?emitter:null,snapshot:()=>({
   health,powered,alert,landed:deadAt!==null&&tick-deadAt>=.9,visible:root.visible,position:flight&&{...flight},batches:bundles.length,
  }),dispose(){mesh.dispose();motes.removeFromParent();motes.dispose();motes.geometry.dispose();motes.material.dispose();}};
 }

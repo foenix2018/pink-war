@@ -18,7 +18,7 @@ import { VRController } from './vr.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import { EQUIPMENT, equipmentForCharacter } from './equipment.js';
 import { characterForId } from './characters.js';
-import { playLaserShot,playEnemyShot,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
+import { playLaserShot,playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
 import { createAmbience } from './ambience.js';
 import { ACTIVE_INSTALLATIONS, BRIDGES, BRIDGE_LANDINGS, BRIDGE_APPROACHES, bridgeSegments } from './world-layout.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
@@ -619,12 +619,10 @@ function handleEvents() {
     if(event.type==='turret-armoured'){pickupNotice={text:'TOURELLE BLINDÉE · SNIPER OU MOINS DE 5 M',until:clock+2};tone(210,140,.08,.018);}
     if(event.type==='turret-hit'){vr.haptic('hit');world.burst(event.x,event.y,event.z,0xffb66b,5);tone(420,180,.07,.025);}
     if(event.type==='turret-destroyed'){world.impact({...event,splash:3,weapon:'nova',surface:'metal',power:1});world.burst(event.x,event.y,event.z,0xff9962,28);vr.haptic('kill');tone(120,35,.4,.06,'sawtooth');pickupNotice={text:'TOURELLE DÉTRUITE · +300',until:clock+2};}
-    if(event.type==='turret-lock'){const d=Math.hypot(event.x-game.player.x,event.z-game.player.z);tone(880,1250,.18,.05/(1+d*.06),'sine');}
-    if(event.type==='turret-shot'&&settings.sound&&audioContext)playEnemyShot(audioContext,{form:'seer',source:event,listener:game.player,yaw:listenerHeading()});
     if(event.type==='probe-rotor-destroyed'){tone(500,80,.24,.055,'sawtooth');vr.haptic('hit');}
     if(event.type==='probe-crash')tone(150,35,.32,.07,'triangle');
     if (event.type === 'probe-charge') { const d=Math.hypot(event.x-game.player.x,event.z-game.player.z);tone(760,1300,.35,.022/(1+d*.065),'sine'); }
-    if(event.type==='enemy-shot'&&settings.sound&&audioContext)playEnemyShot(audioContext,{form:event.form,source:event,listener:game.player,yaw:listenerHeading(),occluded:game.blocked(event,{x:game.player.x,y:game.player.elevation+1.5,z:game.player.z})});
+    if(settings.sound&&audioContext&&!document.hidden)playEnemyEvent(audioContext,event,{game,yaw:listenerHeading(),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null});
     if (event.type === 'impact') {
       world.impact?.(event);
       if(settings.sound){
@@ -1008,7 +1006,7 @@ function stepFrame(timestamp, xrFrame) {
   const heading=listenerHeading();
   ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,
     moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,
-    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),surface:walkingSurface(game),
+    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});
   setScreenMusic(['lobby','outfit'].includes(phase)?'menu':phase==='loading'?'loading':phase==='playing'?'gameplay':'paused',selectedMode==='campaign2'?2:1,settings.music!==false,{game,mode:selectedMode});
   if(audioContext)setWeaponCharge(audioContext,game.weapon.id,game.charge,audioActive&&settings.sound&&game.charge>.015);

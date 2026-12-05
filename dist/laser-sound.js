@@ -1,3 +1,4 @@
+import {enemyAudioProfile,enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
 import {duckScreenMusic} from './menu-music.js';
 // Pink War — local procedural weapon sound, with an optional bundled CC0 recording layer.
 // Layered filtered plasma transient, pitched coil discharge and restrained low-frequency tail.
@@ -32,14 +33,14 @@ export async function loadCombatSamples(ctx,load=globalThis.fetch){
   combatLoads.set(ctx,pending);return pending;
 }
 // Short recorded transients, bounded and released through the shared effects bus.
-function recorded(ctx,space,id,output,volume,{at=ctx.currentTime,rate=1,limit=.75}={}){
+function recorded(ctx,space,id,output,volume,{at=ctx.currentTime,rate=1,limit=.75,enemy=false}={}){
   const buffer=combatBuffers.get(ctx)?.get(id);
   if(!buffer||space.voices.size>=96)return false;
   const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;source.playbackRate.value=rate;
   const duration=Math.min(limit,buffer.duration/rate);
   gain.gain.setValueAtTime(volume,at);gain.gain.setValueAtTime(volume,at+Math.max(.001,duration-.035));
   gain.gain.linearRampToValueAtTime(0,at+duration);
-  source.connect(gain);gain.connect(output);remember(space,source,[source,gain]);source.start(at);source.stop(at+duration+.005);return true;
+  source.connect(gain);gain.connect(output);remember(space,source,[source,gain]).enemy=enemy;source.start(at);source.stop(at+duration+.005);return true;
 }
 // A shared, quiet pair of early reflections suggests the surrounding ruined city.
 // No feedback loop: rapid fire cannot accumulate into an increasingly loud reverb tail.
@@ -120,13 +121,13 @@ function remember(space,source,nodes,after=()=>{}){
   const entry={source,cleanup:()=>{if(cleaned)return;cleaned=true;space?.voices.delete(entry);for(const node of nodes)node.disconnect();after();}};
   space?.voices.add(entry);source.onended=entry.cleanup;return entry;
 }
-function oscillator(ctx,output,time,wave,start,end,length,amp,space){
+function oscillator(ctx,output,time,wave,start,end,length,amp,space,enemy=false){
   const osc=ctx.createOscillator(),v=ctx.createGain();
   osc.type=wave;osc.frequency.setValueAtTime(Math.max(30,start),time);
   osc.frequency.exponentialRampToValueAtTime(Math.max(30,end),time+length);
   env(v,time,amp,length);
   osc.connect(v);v.connect(output);osc.start(time);osc.stop(time+length+.015);
-  remember(space,osc,[osc,v]);
+  remember(space,osc,[osc,v]).enemy=enemy;
 }
 export function playLaserShot(ctx,weapon='r9',power=1){
   if(weapon==='duor9')weapon='r9';
@@ -207,25 +208,45 @@ export function playLaserShot(ctx,weapon='r9',power=1){
 }
 
 
-// Robot emitters use a recorded transient with a restrained energy layer.
-// Calls are driven by the actual enemy-shot event, including shots that miss.
-export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false}={}){
+// A source-bound, low-cost stereo projection with height, distance and cover.
+export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot'}={}){
  if(!ctx||ctx.state!=='running')return false;
- const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80)return false;
- const dx=(source.x||0)-(listener.x||0),dz=(source.z||0)-(listener.z||0),dy=(source.y||1.4)-(listener.elevation||0)-1.5;
- const distance=Math.hypot(dx,dz,dy);if(distance>100)return false;
- const now=ctx.currentTime;if(now-(space.enemyShotAt??-1)<.035)return false;space.enemyShotAt=now;
- const heavy=['brute','bulwark','listener'].includes(form),probe=form==='probe';
+ const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80||(space.enemyLive??0)>=9)return false;
+ const eye=enemyListener(listener,Number.isFinite(listener.y)?listener:null);
+ const mix=enemySpatialMix(source,eye,yaw,cue==='shot'?82:36,occluded);if(!mix)return false;
+ const now=ctx.currentTime,profile=enemyAudioProfile(form);
  const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
- gain.gain.value=(heavy?.65:.48)/(1+distance*.085)*(occluded?.22:1);
- filter.type='lowpass';filter.frequency.value=occluded?780:Math.max(1500,9600-distance*85);filter.Q.value=.5;
+ const heavy=cue==='shot'&&profile.weight>=1.15;
+ gain.gain.value=(cue==='shot'?(heavy?.57:.42):.13)*mix.gain;
+ filter.type='lowpass';filter.frequency.value=Math.min(mix.cutoff,profile.tone+1900);filter.Q.value=.5;
  filter.connect(gain);gain.connect(space.master);
- if(pan){pan.pan.value=Math.max(-.9,Math.min(.9,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,distance)));pan.connect(filter);}
+ if(pan){pan.pan.value=mix.pan;pan.connect(filter);}
  const output=pan||filter;
- const real=recorded(ctx,space,heavy?'sniper-shot':'enemy-shot',output,1,{rate:heavy?.80:probe?1.35:1,limit:heavy?.58:.32});
- oscillator(ctx,output,now,'triangle',probe?1350:heavy?310:650,probe?360:heavy?92:180,probe?.15:.11,real?.018:.12,space);
- const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;end.connect(silent);silent.connect(output);end.start(now+.73);end.stop(now+.74);
- remember(space,end,[end,silent,...(pan?[pan]:[]),filter,gain]);return true;
+ const pulse=cue==='shot',rate=profile.rate*(1+.035*Math.sin((Number(source.id)||0)+now*18));
+ const length=pulse?profile.tail:cue==='melee'?.12:.23;
+ const pitch=pulse?profile.pitch:cue==='melee'?profile.pitch*.52:profile.pitch*1.35;
+ const sample=pulse?profile.sample:cue==='melee'?(profile.step==='heavy'?'metal-heavy':'metal-medium'):'rifle-mechanism';
+ const real=recorded(ctx,space,sample,output,pulse?.83:.44,{rate,limit:length+.09,enemy:true});
+ oscillator(ctx,output,now,pulse?'triangle':'sine',pitch,pulse?pitch*.27:pitch*.66,length,real?(pulse?.065:.12):.20,space,true);
+ if(pulse&&heavy)oscillator(ctx,output,now,'sine',profile.pitch*.60,49,length*.9,.09,space,true);
+ const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;
+ end.connect(silent);silent.connect(output);end.start(now+length+.105);end.stop(now+length+.115);
+ space.enemyLive=(space.enemyLive??0)+1;
+ remember(space,end,[end,silent,...(pan?[pan]:[]),filter,gain],()=>{space.enemyLive--;}).enemy=true;
+ return true;
+}
+export function stopEnemyShots(ctx){
+ const state=ctx&&spaces.get(ctx);
+ if(state)for(const e of [...state.voices])if(e.enemy){try{e.source.stop();}catch{}e.cleanup();}
+}
+export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
+ const cue= event.type==='enemy-shot'||event.type==='turret-shot'?'shot':
+  event.type==='enemy-melee'?'melee':
+  ['probe-charge','turret-lock','sensor-alert'].includes(event.type)?'alert':null;
+ if(!cue||!game?.player)return false;
+ const eye=enemyListener(game.player,head);
+ const form=event.form||(event.type.startsWith('turret')?'turret':event.type==='probe-charge'?'probe':'sensor');
+ return playEnemyShot(ctx,{form,source:event,listener:eye,yaw,cue,occluded:game.blocked?.(event,eye)});
 }
 
 // Contact sound follows the material hit, at the actual impact distance. Robots spark,
