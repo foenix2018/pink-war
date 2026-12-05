@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {createM19SentinelDefenses} from './m19-sentinel-defenses.js';
 import {M19_SENTINEL_REC04} from './m19-sentinel-defense-sites.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
@@ -234,7 +235,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
- const it=mission.interact();if(!it)return;audioReady();if(mission.done.includes(it.id))art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
 }

@@ -234,3 +234,5 @@ export function sectorPropOffset(c) {
  const furniture=c.x1>=8.4&&c.x2<=15.1&&c.z1>=-42.5&&c.z2<=-40.7&&c.y2<=11&&c.y2>.25;
  return barrier||furniture?{x:0,z:-7}:{x:0,z:0};
 }
+
+export function m03RainCover(x,z){return ['annexe','atelier','depot','usine'].includes(areaAt(x,z));}

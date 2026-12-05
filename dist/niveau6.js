@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {createFoundryVigie} from './m06-foundry-vigie.js';
 let foundryVigie;
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
@@ -227,7 +228,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
- const it=mission.interact();if(!it)return;audioReady();art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
 }

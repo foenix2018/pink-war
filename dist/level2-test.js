@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {buildGalleryCover,GALLERY_FRAMES} from './m02-gallery-cover.js';
 import {buildStreetCots,STREET_COTS} from './m02-street-cots.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
@@ -652,6 +653,7 @@ function interact(){
  if(!running||game.state!=='playing'||journalOpen)return;
  if(extension?.active){
   const it=extension.interaction();if(!it){const d=nearbyDoor(game.player);notice(d?extension.doorStatus(d.id).reason:extension.guidance().instruction);return;}if(!extension.interact())return;
+  if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});
   if(!M02X_INTERACTIONS.find(i=>i.id===it.id)?.log||((it.id==='radio'||it.id==='manifeste')&&extension.done.includes(it.id)))extArt?.markDone(it.id);
   const journal=extension.takeJournal();if(journal)openJournal(journal.entry,journal.then);
   return;
@@ -659,7 +661,7 @@ function interact(){
  const o=objectives[stage];if(!o)return;
  const range=Math.hypot(game.player.x-o.x,game.player.z-o.z);
  if(range>3.3||Math.abs(game.player.elevation-o.y)>1.8){const d=nearbyDoor(game.player);notice(d?extension.doorStatus(d.id).reason:o.description+' Approche du repère indiqué.');return;}
- streetMission?.interact();
+ if(streetMission?.interact()&&enableAudio&&audioCtx)playWorldControl(audioCtx,o,{player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});
 }
 function snapCamera(){
  if(xr?.active){xr.syncPose();return;}

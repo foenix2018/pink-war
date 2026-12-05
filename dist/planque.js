@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
@@ -277,11 +278,14 @@ function roomStationModel(id){
   cameraYaw=faceYaw(game.player,spot);cameraPitch=id==='robots'?-.23:.02;updatePlayerCamera();
  };
  const change=f=>(...args)=>{f(...args);refreshImmersionPanel();vrRefresh();};
+ const soundAt=(spot,kind)=>playWorldControl(refugeContext,{...spot,id,kind},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  if(id==='lounge-tv')return loungeTVMenu(loungeMedia,{
-  power:change(()=>loungeMedia?.togglePower()),channel:change(()=>loungeMedia?.nextChannel()),watch:()=>watch(AEGIS_MEDIA_AREA)
+  power:change(()=>{const before=loungeMedia?.snapshot().powered;const after=loungeMedia?.togglePower();if(after&&before!==after.powered)soundAt(AEGIS_MEDIA_AREA,'switch');}),
+  channel:change(()=>{if(!loungeMedia?.snapshot().powered)return;loungeMedia.nextChannel();soundAt(AEGIS_MEDIA_AREA,'console');}),watch:()=>watch(AEGIS_MEDIA_AREA)
  });
  if(id==='robots')return robotWorkshopMenu(robotWorkshop,{
-  request:change(robot=>robotWorkshop?.request(robot)),recall:change(robot=>robotWorkshop?.recall(robot)),watch:()=>watch(AEGIS_ROBOT_AREA)
+  request:change(robot=>{if(robotWorkshop?.request(robot))soundAt(AEGIS_ROBOT_AREA,'console');}),
+  recall:change(robot=>{if(robotWorkshop?.recall(robot))soundAt(AEGIS_ROBOT_AREA,'console');}),watch:()=>watch(AEGIS_ROBOT_AREA)
  });
  return null;
 }
@@ -312,6 +316,7 @@ function openStation(id){
  if(id==='cour')return;
  setRefugeMenu(false);
  if(id==='range'){void enterRange();return;}
+ if(['lounge-tv','robots','aegis-command','aegis-medical','aegis-engineering'].includes(id))playWorldControl(refugeContext,{...s,kind:'console'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  const action=refugeStationAction(id);if(civilMode)civil?.triggerAction(id);opened=action;openedStation=id;keys.clear();touch.x=touch.z=0;
  nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
@@ -472,6 +477,9 @@ function operateDoorPanel(panel,yaw=cameraYaw){
  // The action's target is checked again on press, so an old prompt cannot
  // open a door when the player has turned away or is on another floor.
  if(!panel?.door||focusedDoorPanel(yaw)?.door!==panel.door)return false;
+ const door=art.layout.doors.find(d=>d.id===panel.door);
+ const coordinates=Number.isFinite(panel.x)&&Number.isFinite(panel.z)?panel:door;
+ if(coordinates)playWorldControl(refugeContext,{...coordinates,kind:'access'},{player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  art.openDoor(panel.door);return true;
 }
 function interactRefuge(){

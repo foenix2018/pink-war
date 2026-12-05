@@ -1,0 +1,42 @@
+[
+  {
+    "file": "light-a.wav",
+    "author": "Joseph Sardin",
+    "source": "https://bigsoundbank.com/electronic-switch-s0025.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0025.mp3",
+    "license": "CC0 / public domain equivalent",
+    "sha256": "f3f28c193fb767cb0bfa0a167fe5e060166765be66184324b911f07bdfaefa66",
+    "original_sha256": "b92501c8e93cfbb6387319d52b898778215c8730b100a974f5836fbf500db19b",
+    "transform": "0.284\u20130.367 s; 32 kHz mono PCM, high-pass 105 Hz and short fades"
+  },
+  {
+    "file": "light-b.wav",
+    "author": "Joseph Sardin",
+    "source": "https://bigsoundbank.com/electronic-switch-s0025.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0025.mp3",
+    "license": "CC0 / public domain equivalent",
+    "sha256": "db3062b050b52ac52831d1367cd16c4d11e721162e0dcb2b5407e6fbf43759a3",
+    "original_sha256": "b92501c8e93cfbb6387319d52b898778215c8730b100a974f5836fbf500db19b",
+    "transform": "0.424\u20130.538 s; 32 kHz mono PCM, high-pass 105 Hz and short fades"
+  },
+  {
+    "file": "power-a.wav",
+    "author": "Joseph Sardin",
+    "source": "https://bigsoundbank.com/switch-on-a-power-strip-s0027.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0027.mp3",
+    "license": "CC0 / public domain equivalent",
+    "sha256": "8e47aa75a84b6f881a9cdc2a0cb1b3fdd0bea4a0d27b4a8e7856f90c1973c0ae",
+    "original_sha256": "f5415a18cdd5f054acd2a097fefb1ab9d0ba3c0723e41db2d1e04ed4a5bbf4f6",
+    "transform": "0.448\u20130.544 s; 32 kHz mono PCM, high-pass 105 Hz and short fades"
+  },
+  {
+    "file": "power-b.wav",
+    "author": "Joseph Sardin",
+    "source": "https://bigsoundbank.com/switch-on-a-power-strip-s0027.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0027.mp3",
+    "license": "CC0 / public domain equivalent",
+    "sha256": "56dcb098d7f8e0b09f4ea4f762de4eaa3d6d83297a141abc6220bdb43492872c",
+    "original_sha256": "f5415a18cdd5f054acd2a097fefb1ab9d0ba3c0723e41db2d1e04ed4a5bbf4f6",
+    "transform": "2.282\u20132.397 s; 32 kHz mono PCM, high-pass 105 Hz and short fades"
+  }
+]

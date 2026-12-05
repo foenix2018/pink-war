@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {walkingSurface} from './surface-steps.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -143,7 +144,10 @@ function clearVisuals(){
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
  combatEffects?.reset();companion?.reset?.();
 }
-function interact(){if(running&&mission.interact())audioReady();}
+function interact(){
+ if(!running)return;const it=mission.nearInteraction();if(!it||!mission.interact())return;audioReady();
+ if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});
+}
 function finishMission(){
  running=false;ambience?.pause?.();document.exitPointerLock?.();
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');

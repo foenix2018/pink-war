@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {createCampaignRec03} from './campaign-rec03.js';
 import {M13_REC03_SITE} from './m13-rec03-site.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
@@ -223,7 +224,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
- const it=mission.interact();if(!it)return;audioReady();if(mission.done.includes(it.id))art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
 }

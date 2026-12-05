@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
 import {FAREWELL_LINES,QUIET_RELAYS,farewellCamera} from './m20-farewell-rules.js';
 import {readNanoProfile} from './nano-forge.js';
@@ -249,7 +250,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running||mission.farewell.active)return;if(reading){closeDocument();return;}
- const it=mission.interact();if(!it)return;audioReady();if(mission.done.includes(it.id))art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx&&!mission.inSilence&&!mission.farewell.active)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
 }

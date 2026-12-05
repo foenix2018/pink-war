@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {createShadowControl} from './shadow-options.js';
 import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -601,7 +602,7 @@ function handleEvents() {
       vr.haptic('hit');
     }
     if(event.type==='hideout-prepared')world.setEquipment(event.armorLevel);
-    if(event.type==='training-control'){if(settings.sound&&audioContext)playWeaponAction(audioContext,game.weapon.id,'reload-in');}
+    if(event.type==='training-control'&&settings.sound&&audioContext)playWorldControl(audioContext,event,{player:game.player,yaw:listenerHeading(),blocked:(a,b)=>game.blocked(a,b)});
     if(event.type==='training-stage'){if(vr.mode!=='xr')announce(event.label,'NOUVEL EXERCICE · VITESSE CROISSANTE');tone(460,820,.24,.03,'sine');}
     if(event.type==='training-escaped'){tone(240,130,.09,.01,'triangle');}
     if(event.type==='blade-swing'){saberSwingSound=true;vr.haptic('shot','aurora');}
@@ -1004,7 +1005,7 @@ function stepFrame(timestamp, xrFrame) {
   saberAudio?.update({active:audioActive,equipped:!!game.weapon.melee,extended:!!game.weapon.melee&&!!game.triggerHeld,
     sound:settings.sound,speed:game.bladeSpeed,swing:saberSwingSound});saberSwingSound=false;
   const heading=listenerHeading();
-  ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,
+  ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,indoorRange:game.mode==='training',
     moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,
     grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});

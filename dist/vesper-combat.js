@@ -1,3 +1,4 @@
+import {playWorldControl} from './world-controls-audio.js';
 import {readMissionQuality,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m01GroundSound} from './m01-floor-spec.js';
 import {createM01Acoustics,m01Acoustics} from './m01-acoustics.js';
@@ -370,8 +371,9 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     gun?.userData.setFlash?.(game.state==='playing'&&!journalOpen&&(game.weapon.dual||feel.state.flash>0)&&!game.weapon.melee,game.time);
     const active=game.state==='playing';
     const acoustic=m01Acoustics(p,-s.yaw,false);const covered=game.obstacles.some(b=>b.y>p.elevation+1.9&&b.y<p.elevation+12&&b.height<1.6&&Math.abs(p.x-b.x)<b.hx&&Math.abs(p.z-b.z)<b.hz);
+    const weather=ambiance.weather();
     const audioActive=active&&sound&&ambientEnabled&&!document.hidden;
-    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m01GroundSound}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),stationPowered:extension.stationPowered});
+    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m01GroundSound}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),weather,stationPowered:extension.stationPowered});
     localAcoustics?.update(dt,{active:audioActive,player:p,yaw:-s.yaw,powered:extension.done.includes('groupe')||extension.prologueDone,obstacles:game.obstacles,trace:segmentBox});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
@@ -429,6 +431,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     if(!terminal&&!offer)return false;
     const action=terminal?.id||'weapon';
     if(!game.collectWeapon())return false;
+    if(terminal&&sound&&audio)playWorldControl(audio,terminal,{player:game.player,yaw:-getState().yaw,blocked:(a,b)=>game.blocked(a,b)});
     if(terminal?.extension)extArt.markDone(action);
     const pendingJournal=extension.takeJournal();
     openJournal(pendingJournal?.entry||missionJournal(action,characterId),pendingJournal?.then);

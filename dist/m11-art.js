@@ -30,7 +30,7 @@ import {createWorldEffects} from './webgpu-world-fx.js';
 import {createCascadeWater,cascadeGeometry} from './water-detail.js';
 import {createVesperBuildings} from './vesper-altitude.js';
 
-export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId='ghju'}={}){
+export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onStormFlash=null}={}){
  const low=quality==='low',root=new T.Group();root.name='Vesper · La Traversée';scene.add(root);
  const roomPlan=L.midChapterSpaces();
  renderMidChapter(T,root,{...roomPlan,furniture:[]},{low});
@@ -178,7 +178,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   {kind:'mist',label:'Brouillard accroché à la gorge',at:[-39,7.1,20.8],wind:[12.6,4.5],size:8.0,opacity:.50,count:5,range:105},
   {kind:'mist',label:'Brume emportée derrière les déversoirs',at:[38,-1.6,-23],wind:[8,11.8],size:9.0,opacity:.49,count:5,range:135}
  ],{low});
- const stormTrace=createDistantStormTrace(T,root,[[88,74,-105],[91,66,-104],[84,59,-102],[93,50,-101],[91,40,-99],[96,25,-95]],{low});
+ const stormTrace=createDistantStormTrace(T,root,[[88,74,-105],[91,66,-104],[84,59,-102],[93,50,-101],[91,40,-99],[96,25,-95]],{low,onFlash:onStormFlash});
  kit.sector('Crête / isolateurs de vigie');
  for(const [x,y,z] of [[-23.30,40.90,-30.63],[94.03,40.83,-29.44]])for(let i=0;i<4;i++)
   kit.cylinder([x+.065*i,y+.18+i*.22,z],.28-i*.038,.100,i===0?'dark':'white');

@@ -213,7 +213,7 @@ export class ShootingRangeGame extends ArenaGame {
     if(interaction.kind==='range-terminal')return this.openRangeTerminal(interaction.id);
     if(interaction.kind==='range-armory'){this.rangeArmoryOpen=!this.rangeArmoryOpen;return true;}
     this.trainingActive=!this.trainingActive;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
-    this.event('training-control',{active:this.trainingActive});return true;
+    this.event('training-control',{...interaction,absoluteAudioY:true,active:this.trainingActive});return true;
   }
   makeTarget(){
     const stage=this.trainingLevel,kinds=['fixed-near','fixed-far','lateral','depth'];

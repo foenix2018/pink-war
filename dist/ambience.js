@@ -1,3 +1,5 @@
+import {preloadWorldControls,stopWorldControls} from './world-controls-audio.js';
+import {createWeatherWorldAudio} from './weather-world-audio.js';
 import {createEnemyFoley} from './enemy-foley.js';
 import {enemyListener} from './enemy-audio-profiles.js';
 import {stopEnemyShots} from './laser-sound.js';
@@ -32,6 +34,7 @@ export const AMBIENCE_PROFILES=Object.freeze({
  m08:{wind:.42,leaf:.12,hum:1.35,hz:72,filter:.8,creak:1.3},
  m09:{wind:1.15,leaf:1.4,hum:.38,hz:56,filter:1.2,creak:1.7},
  m10:{wind:.8,leaf:.16,hum:.85,hz:60,filter:1.05,creak:1.6},
+ stand:{wind:0,leaf:0,hum:.67,hz:50,filter:.75,creak:0},
  hideout:{wind:.07,leaf:.02,hum:.4,hz:50,filter:.45,creak:2.6},
  m11:{wind:.70,leaf:.25,hum:.55,hz:50,filter:.75,creak:1.1},
  m12:{wind:.45,leaf:.20,hum:.40,hz:50,filter:.70,creak:1.8},
@@ -48,6 +51,7 @@ export const AMBIENCE_PROFILES=Object.freeze({
 export function ambienceChapter(path=''){
  const p=String(path).toLowerCase();
  if(/planque/.test(p))return 'hideout';
+ if(/stand|training|range/.test(p))return 'stand';
  if(/vesper-level1|niveau1\b|campaign-level1/.test(p))return 'm01';
  if(/level2/.test(p))return 'm02';
  if(/ligne9/.test(p))return 'ligne9';
@@ -56,6 +60,8 @@ export function ambienceChapter(path=''){
 }
 export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,recordings=null,waterfall=null,localVentilation=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
+  const weatherAudio=createWeatherWorldAudio(ctx,{fetchFile:footstepFetch});
+  if(footstepFetch===globalThis.fetch)void preloadWorldControls(ctx);
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const enemyFoley=createEnemyFoley(ctx,{fetchFile:footstepFetch,stepBank:surfaceBank});
   const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,rotor:false,servo:chapter==='m14'||chapter==='m01'});
@@ -87,7 +93,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(graph&&audible)target(graph.master.gain,0,ctx.currentTime,.025);
     audible=false;
     for(const entry of [...voices])if(entry.footstep){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();voices.delete(entry);}
-    surfaceBank?.pause?.();recordings?.pause();enemyFoley.mute();droneAudio.mute();nature.mute();lastPosition=null;stride=0;
+    surfaceBank?.pause?.();recordings?.pause();weatherAudio.mute();stopWorldControls(ctx);enemyFoley.mute();droneAudio.mute();nature.mute();lastPosition=null;stride=0;
   }
   function footstep(metal,speed,crouched,surface){
     if(!ready()||voices.size>7)return;
@@ -108,7 +114,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(!ready()||voices.size>5)return;
     if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,stationPowered=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],enemyContext=null,surface=null,installations:localInstallations=installations,alarm=false,footstepsOnly=false}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=false,liftSource=null,stationPowered=false,grounded=true,crouched=false,yaw=0,shelter=0,probes=[],enemyContext=null,weather=null,indoorRange=false,surface=null,installations:localInstallations=installations,alarm=false,footstepsOnly=false}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();if(globalThis.document?.hidden)stopEnemyShots(ctx);return;}
@@ -117,10 +123,11 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     // Control-rate updates (10 Hz) avoid creating automation events every XR frame.
     if(elapsed-lastParameterUpdate>=.075){
       lastParameterUpdate=elapsed;
+      weatherAudio.update({active:!footstepsOnly,weather,destination:graph.master});
       if(!footstepsOnly)recordings?.update(graph.master,{position,yaw,stationPowered});
       else recordings?.pause(true);
       const gust=clamp(.46+.28*Math.sin(elapsed*.19)+.19*Math.sin(elapsed*.53+1.1)+.12*Math.sin(elapsed*1.07),0,1);
-      gustStrength=gust;const exposure=1-clamp(finite(shelter),0,1)*.74;
+      gustStrength=gust;const exposure=1-Math.max(clamp(finite(shelter),0,1)*.74,clamp(finite(weather?.cover),0,1)*.88);
       const height=clamp(finite(elevation)/14,0,1),t=ctx.currentTime;
       let machinery=.12,sourceBearing=0;
       if(position)for(const source of localInstallations){
@@ -131,7 +138,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       // Ventilation recording, not an oscillator. Quiet diffuse bed only in
       // industrial/refuge profiles; stronger near actual installations.
       const ventGain=localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
-      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
+      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:indoorRange?0:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
       droneAudio.update({active:!footstepsOnly,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),lift:liftSource,destination:graph.master});
       if(!footstepsOnly&&position)enemyFoley.update({listener:enemyListener({...position,elevation,crouched},enemyContext?.head),
         yaw,actors:probes,extras:enemyContext?.extras,blocked:enemyContext?.blocked,surfaceAt:enemyContext?.surfaceAt,
@@ -153,10 +160,11 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       lastPosition={x,z};
     }else {lastPosition=null;stride=0;}
     if(!footstepsOnly&&alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
-    if(!footstepsOnly&&elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
+    if(!footstepsOnly&&!indoorRange&&profile.creak>0&&elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}
   }
   return {
     update,footstepReady,
+    thunder(source,listener,yaw=0,cover=0){return ready()&&graph&&weatherAudio.rumble(source,enemyListener(listener),yaw,cover,graph.master);},
     print(position,yaw){return ready()&&!!recordings?.print(position,yaw);},
     setEnabled(value){enabled=!!value;if(!enabled)mute();else if(ready()&&graph&&!audible){target(graph.master.gain,.85,ctx.currentTime,.35);audible=true;}},
     pause(){active=false;mute();stopEnemyShots(ctx);},
@@ -164,10 +172,10 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       if(disposed)return;disposed=true;active=false;
       for(const source of persistent)try{source.stop();}catch{}
       for(const entry of voices){try{entry.source.stop();}catch{}for(const node of entry.nodes)node.disconnect();}
-      voices.clear();recordings?.pause(true);surfaceBank?.dispose?.();enemyFoley.dispose();stopEnemyShots(ctx);droneAudio.dispose();nature.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
+      voices.clear();recordings?.pause(true);surfaceBank?.dispose?.();enemyFoley.dispose();weatherAudio.dispose();stopWorldControls(ctx);stopEnemyShots(ctx);droneAudio.dispose();nature.dispose();if(graph)for(const node of graph.nodes)node.disconnect();graph=null;
     },
     get enabled(){return enabled;},
     get playing(){return ready()&&!!graph;},
-    get stats(){return {chapter,steps,recordedSteps,footstepClips:rlhStepClips(ctx).filter(Boolean).length,creaks,voices:voices.size,persistentSources:graph?persistent.length:0,gustStrength,nature:nature.stats(),drone:droneAudio.stats,enemyAudio:enemyFoley.stats};}
+    get stats(){return {chapter,steps,recordedSteps,footstepClips:rlhStepClips(ctx).filter(Boolean).length,creaks,voices:voices.size,persistentSources:graph?persistent.length:0,gustStrength,nature:nature.stats(),drone:droneAudio.stats,enemyAudio:enemyFoley.stats,weather:weatherAudio.stats};}
   };
 }
