@@ -59,9 +59,9 @@ function paintBroadcast(ctx,width,height,n,time,bulletin){
  ctx.fillStyle=acc;ctx.font='700 11px system-ui';ctx.fillText('RÉSEAU INTERNE',399,h-20);
  for(let y=37;y<h-51;y+=3){ctx.fillStyle='#06102019';ctx.fillRect(0,y,w,1);}
 }
-export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas}={}){
+export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas,wall=WALL}={}){
  const root=new T.Group();root.name='Salle de repos / TV AEGIS et support articulé';
- root.position.set(WALL.x,WALL.y,WALL.z);
+ root.position.set(wall.x,wall.y,wall.z);root.rotation.y=wall.yaw||0;
  const material=(name,color,roughness=.65,metalness=.5)=>new T.MeshStandardMaterial({name:'AEGIS TV / '+name,color,roughness,metalness});
  const rear=material('coque composite',0x1e2737,.68,.28),steel=material('bras anodisés',0x758795,.46,.64),gunmetal=material('cadre anthracite',0x333e4b,.60,.48),dark=material('joints d’isolation',0x0b121e,.88,.13),wood=material('tablette',0x604638,.84,.05);
  const channel=material('voyant',0x26433c,.47,.02);const lip=material('étiquettes et boutons',0x829a9e,.64,.34);
@@ -161,7 +161,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
   update(time,player){
    if(disposed||!powered||!Number.isFinite(time))return;
    const elevation=player?.elevation??player?.y;
-   if(!player||!Number.isFinite(elevation)||Math.abs(elevation-WALL.y)>.68||Math.hypot(player.x-WALL.x,player.z-WALL.z)>localDistance)return;
+   if(!player||!Number.isFinite(elevation)||Math.abs(elevation-wall.y)>.68||Math.hypot(player.x-wall.x,player.z-wall.z)>localDistance)return;
    if(time<last||time-last>=(low?.32:.20))paint(time);
   },
   dispose(){

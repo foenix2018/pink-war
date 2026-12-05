@@ -1,3 +1,4 @@
+import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {limb, loft, merge} from './geo.js';
 
@@ -368,7 +369,7 @@ function makeFixtures(T,id,b,low){
  }
 }
 
-export function createAegisRoomFixtures(T,{low=false}={}){
+export function createAegisRoomFixtures(T,{low=false,apartmentV3=false}={}){
  const root=new T.Group();root.name='AEGIS / objets quotidiens par pièce';
  const shared=[
   new T.MeshStandardMaterial({name:'AEGIS / matières mates',vertexColors:true,roughness:.80,metalness:.06}),
@@ -376,7 +377,7 @@ export function createAegisRoomFixtures(T,{low=false}={}){
  ];
  const rendered=new Map();
  function build(def){
-  const b=builder(T,low),group=new T.Group();group.position.y=def.y;group.name='Objets / '+def.id;
+  const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}group.name='Objets / '+def.id;
   makeFixtures(T,def.id,b,low);
   let triangles=0;
   b.pools.forEach((g,i)=>{
@@ -394,7 +395,9 @@ export function createAegisRoomFixtures(T,{low=false}={}){
   // nearby two sets per frame, on the same deck. No render-target allocation.
   const nearby=[];
   for(const def of AEGIS_ROOM_FIXTURES){
-   const distance=visible&&player&&Math.abs((player.elevation??0)-def.y)<1.55?Math.hypot(player.x-def.x,player.z-def.z):Infinity;
+   if(apartmentV3&&['dortoir','bain'].includes(def.id))continue;
+   const place=apartmentV3?apartmentPoint(def.id,def):def;if(apartmentV3&&def.id==='tenues')place.x+=4.95;
+   const distance=visible&&player&&Math.abs((player.elevation??0)-def.y)<1.55?Math.hypot(player.x-place.x,player.z-place.z):Infinity;
    const item=rendered.get(def.id);
    if(item)item.group.visible=distance<8.6;
    else if(distance<8.6)nearby.push({def,distance});

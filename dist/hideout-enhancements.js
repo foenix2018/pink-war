@@ -1,3 +1,4 @@
+import {apartmentPoint} from './aegis-apartment-v3.js';
 // WebGPU-compatible, shared geometry and instancing; no per-frame geometry creation.
 export function diversifyHideoutScreens(T,geometry,material){
  const uv=geometry.attributes.uv,index=geometry.index;if(!uv||!index)return null;
@@ -53,7 +54,7 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const cap=new T.CylinderGeometry(.074,.079,.018,24);geo.push(cap);const led=new T.TorusGeometry(.065,.003,6,28);geo.push(led);
  const speakers=[[-2.73,1.34,.25,pink],[2.73,1.34,.25,blue],[10.42,1.78,6.05,pink],[10.42,1.78,9.45,blue]];
  for(const [x,y,z,color] of speakers){
-  const g=new T.Group();g.position.set(x,y,z);g.name='Enceinte connectée';root.add(g);
+  const g=new T.Group();const p=layout.apartmentV3?apartmentPoint(x>4?'gym':'salon',{x,z}):{x,z};g.position.set(p.x,y,p.z);g.name='Enceinte connectée';root.add(g);
   const m=new T.Mesh(body,fabricMat);g.add(m);const c=new T.Mesh(cap,black);c.position.y=.302;g.add(c);
   const ring=new T.Mesh(led,color);ring.rotation.x=-Math.PI/2;ring.position.y=.313;g.add(ring);
   mesh(new T.BoxGeometry(.29,.045,.30),steel,g,0,-.026,0);
@@ -75,6 +76,9 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  }
  const screenMap=new T.CanvasTexture(cv);screenMap.colorSpace=T.SRGBColorSpace;const screenMat=mat({map:screenMap,toneMapped:false});const screen=mesh(new T.PlaneGeometry(1.25,.625),screenMat,root,10.53,1.95,4.8);screen.rotation.y=-Math.PI/2;
  const frame=mesh(new T.BoxGeometry(.08,.69,1.31),black,root,10.59,1.95,4.8);
+ if(layout.apartmentV3)for(const o of [screen,frame]){
+  const p=apartmentPoint('gym',{x:o.position.x,z:o.position.z});o.position.set(p.x,o.position.y,6.40);
+ }
  // Original refuge art: small printed plates and personal keepsakes, all
  // positioned against existing partitions (no new collider or navigation change).
  const livedAtlas=document.createElement('canvas');livedAtlas.width=1024;livedAtlas.height=512;
@@ -102,7 +106,10 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const plateBack=new T.MeshStandardMaterial({color:0x777067,roughness:.84,metalness:.12});own.push(plateBack);
  const placements=[[-4.646,2.02,-9.45,-Math.PI/2],[-4.646,2.14,-3.175,-Math.PI/2],[-4.646,2.14,9.375,-Math.PI/2],[4.646,2.10,-2.55,Math.PI/2],[4.646,2.14,4.2125,Math.PI/2],[-4.454,2.08,-9.45,Math.PI/2],[-2.854,2.08,-.9,Math.PI/2],[4.454,2.08,10.3125,-Math.PI/2]];
  const lived=new T.Group();lived.name='Planque / mémoire et signalétique physique';lived.userData.interior=true;root.add(lived);
- placements.forEach(([x,y,z,yaw],i)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=yaw;lived.add(g);
+ placements.forEach(([x,y,z,yaw],i)=>{
+  if(layout.apartmentV3&&i<5)return; // new physical plaques above the actual sliding doors
+  if(layout.apartmentV3&&i===6)z-=2.5;
+  const g=new T.Group();g.position.set(x,y,z);g.rotation.y=yaw;lived.add(g);
   mesh(new T.BoxGeometry(.82,.43,.024),plateBack,g,0,0,-.006);
   const plane=new T.PlaneGeometry(.80,.41),uv=plane.attributes.uv;
   for(let j=0;j<uv.count;j++)uv.setXY(j,((i%4)+.02+.96*uv.getX(j))/4,(1-Math.floor(i/4)+.02+.96*uv.getY(j))/2);
@@ -117,11 +124,19 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const handleGeo=new T.TorusGeometry(.026,.008,5,low?10:16);geo.push(handleGeo);
  const liquidGeo=new T.CircleGeometry(.039,low?12:20);geo.push(liquidGeo);
  function cup(x,y,z,angle=0){
+  if(layout.apartmentV3){
+   if(x< -4.5)return;
+   if(x>4)z+=8.2;else if(z> -4&&z<3.2)z-=2.5;
+  }
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;personal.add(g);
   g.add(new T.Mesh(mugGeo,ceramic));const handle=new T.Mesh(handleGeo,ceramic);handle.position.set(.061,.047,0);g.add(handle);
   const liquid=new T.Mesh(liquidGeo,coffee);liquid.rotation.x=-Math.PI/2;liquid.position.y=.073;g.add(liquid);
  }
  function book(x,y,z,angle=0,w=.17,d=.24){
+  if(layout.apartmentV3){
+   if(x< -4.5)return;
+   if(x>4)z+=8.2;else if(z> -4&&z<3.2)z-=2.5;
+  }
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;personal.add(g);
   mesh(new T.BoxGeometry(w,.022,d),paper,g,0,.015,0);
   for(const yy of [.003,.029])mesh(new T.BoxGeometry(w+.008,.006,d+.008),cover,g,0,yy,0);
@@ -133,8 +148,8 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  book(-8.14,.573,-9.12,.15,.13,.20);book(-5.64,.573,-9.12,-.16,.13,.20);
  cup(8.28,.951,-1.32,1.2);book(7.92,.951,-1.34,.2,.16,.23);
  // Closed fabric pouch and folded repair cloth on the workbench.
- mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,-1.32);
- mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,-1.32);
+ mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,layout.apartmentV3?6.88:-1.32);
+ mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,layout.apartmentV3?6.88:-1.32);
  redraw(null);
  return{root,update(_time,training){redraw(training);}, snapshot(){return{speakers:speakers.length,vortices:0,trainingDisplay:1,trainingDisplayState:screenState,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
 }

@@ -4,6 +4,8 @@ import {APARTMENT_WINGS} from './hideout-district-layout.js?v=access-v2';
 // rectangular doors stuck onto a wall. Keep the actual leaf travel and wall
 // colliders intact; the arch occupies only the solid piers and lintel.
 const styles={
+ 'suite-ghju':{extra:.30,span:.50,crown:3.34,rise:.22,material:'stone'},
+ 'suite-lylu':{extra:.30,span:.50,crown:3.34,rise:.22,material:'charcoal'},
  armurerie:{extra:.29,span:.55,crown:3.34,rise:.22,material:'charcoal'},
  tenues:{extra:.37,span:.59,crown:3.40,rise:.21,material:'stone'},
  atelier:{extra:.43,span:.64,crown:3.45,rise:.27,material:'charcoal'},
@@ -27,8 +29,8 @@ export function apartmentPortalsPlan(entries=APARTMENT_WINGS){
     plaque:{x:d.x-side*.371,y:3.013,z:d.z,yaw:-side*Math.PI/2,w:Math.min(d.width-.37,1.66),h:.244}};
  });
 }
-export function attachApartmentPortals(T,root,materials){
- const plan=apartmentPortalsPlan(),buffers=new Map(),parts=[],owned=[];
+export function attachApartmentPortals(T,root,materials,entries){
+ const plan=apartmentPortalsPlan(entries),buffers=new Map(),parts=[],owned=[];
  const material={
   charcoal:new T.MeshStandardMaterial({color:0x535c60,roughness:.72,metalness:.27,emissive:0x344351,emissiveIntensity:.13}),
   stone:new T.MeshStandardMaterial({color:0x686767,roughness:.81,metalness:.04,emissive:0x554036,emissiveIntensity:.19}),

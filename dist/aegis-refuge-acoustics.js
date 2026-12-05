@@ -1,3 +1,4 @@
+import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=access-v2';
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=access-v2';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
@@ -19,6 +20,10 @@ export const REFUGE_VENTS=Object.freeze([
  ['medical','aegis-medical',19,upper,-11.55,.035,9],
  ['engineering','aegis-engineering',24,upper,2.25,.055,10]
 ].map(([id,room,x,deck,wallZ,gain,r])=>Object.freeze({id,room,x,z:wallZ+.48,wallZ:wallZ+.15,deck,y:deck+3.35,gain,r,kind:'vent'})));
+const domesticV3=[...APARTMENT_V3_FLOORS.filter(f=>f.id.endsWith('-bain')).map(f=>({id:f.id,y:upper,bounds:[f.x1,f.z1,f.x2,f.z2]})),...APARTMENT_V3_ROOMS,
+ {id:'archives',y:upper,bounds:[-4.55,-11.5,4.55,-5]},
+ {id:'recharge',y:upper,bounds:[-4.55,3.2,4.55,11.45]}
+];
 const domestic=[
  {id:'dortoir',y:upper,bounds:[-10.75,-11.5,-4.55,-5]},
  {id:'bain',y:upper,bounds:[4.55,-11.5,10.75,-5]},
@@ -36,23 +41,23 @@ const wings=[
  {id:'aegis-medical',y:upper,bounds:[11.15,-11.35,26.8,-2.25]},
  {id:'aegis-engineering',y:upper,bounds:[11.15,2.25,26.8,11.35]}
 ];
-export function refugeRoom(p){
+export function refugeRoom(p,{apartmentV3=false}={}){
  if(!p)return 'circulation';
  const y=p.elevation??0;
  const flight=stairAt(p.x,p.z);if(flight&&Math.abs(y-(flight.high+(flight.low-flight.high)*(p.z-flight.z0)/(flight.z1-flight.z0)))<.35)return 'stairs';
  if(Math.abs(y)<.45&&p.z>=12.12&&p.z<=16.75&&Math.abs(p.x)<26.75)return 'district-street';
- const room=[...REFUGE_ROOMS,...wings,...domestic].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
+ const room=[...REFUGE_ROOMS,...wings,...(apartmentV3?domesticV3:domestic)].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
  return room?.id||(Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
 }
-export function refugeSurface(p){
- const room=refugeRoom(p);
- if(room==='salon'&&Math.abs(p.x)<2.7&&p.z>=-.95&&p.z<=2.95)return 'carpet';
+export function refugeSurface(p,{apartmentV3=false}={}){
+ const room=refugeRoom(p,{apartmentV3}),z=p.z+(apartmentV3?2.5:0);
+ if(room==='salon'&&Math.abs(p.x)<2.7&&z>=-.95&&z<=2.95)return 'carpet';
  const floor=apartmentFloorType(room)??refugeFloorType(room);if(floor)return floor;
  return room==='stairs'||room==='circulation'||room==='district-street'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
-export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
+export function mixRefuge(p,yaw=0,{obstacles=[],trace=null,apartmentV3=false}={}){
  if(!p)return {shelter:1,sources:[]};
- const room=refugeRoom(p),floor=p.elevation??0,ear=floor+1.55;
+ const room=refugeRoom(p,{apartmentV3}),floor=p.elevation??0,ear=floor+1.55;
  const sources=REFUGE_VENTS.map(s=>{
   const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room,crossFloor=Math.abs(s.deck-floor)>1.2;
   if(dist>=s.r||crossFloor)return {...s,level:0};
@@ -65,10 +70,10 @@ export function mixRefuge(p,yaw=0,{obstacles=[],trace=null}={}){
 // stand-ins. Generator locations match the machines in the engineering wing.
 export const REFUGE_MACHINES=Object.freeze([5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})));
 export const REFUGE_STREET_WIND=Object.freeze([-15,0,15].map((x,i)=>({id:'passerelles-wind-'+i,kind:'wind',x,z:16.5,y:2.2,deck:upper,room:'district-street',r:15,gain:.047})));
-export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[]}={}){
- const base=mixRefuge(p,yaw,{obstacles,trace});if(!p)return base;
- const floor=p.elevation??0,ear=floor+1.55,room=refugeRoom(p);
- const sources=[...REFUGE_MACHINES,...(room==='district-street'?REFUGE_STREET_WIND:[]),...doors.filter(d=>d.moving).map(d=>({id:'motor-'+d.id,kind:'servo',x:d.x,z:d.z,y:(d.y||0)+2.5,deck:d.y||0,room:refugeRoom({x:d.x,z:d.z,elevation:d.y||0}),r:8,gain:.085}))];
+export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[],apartmentV3=false}={}){
+ const base=mixRefuge(p,yaw,{obstacles,trace,apartmentV3});if(!p)return base;
+ const floor=p.elevation??0,ear=floor+1.55,room=refugeRoom(p,{apartmentV3});
+ const sources=[...REFUGE_MACHINES,...(room==='district-street'?REFUGE_STREET_WIND:[]),...doors.filter(d=>d.moving).map(d=>({id:'motor-'+d.id,kind:'servo',x:d.x,z:d.z,y:(d.y||0)+2.5,deck:d.y||0,room:refugeRoom({x:d.x,z:d.z,elevation:d.y||0},{apartmentV3}),r:8,gain:.085}))];
  const activity=sources.map(s=>{
   if(Math.abs(floor-s.deck)>1.2)return {...s,level:0};
   const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room;
@@ -77,7 +82,7 @@ export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[]}={})
  }).filter(s=>s.level>.001).sort((a,b)=>b.level-a.level).slice(0,1);
  return {...base,sources:[...base.sources,...activity]};
 }
-export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[]}={}){
+export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[],apartmentV3=false}={}){
  const previous=new Map(),doorById=new Map(doors.map(d=>[d.id,d]));
  const audio=createRecordedZoneAudio(ctx,{destination,mix:mixRefugeActivity,sourceCount:REFUGE_VENTS.length+REFUGE_MACHINES.length+REFUGE_STREET_WIND.length+doors.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',servo:'./audio/cc0-machinery/loop-servo.ogg',wind:'./audio/cc0-nature/amb_wind.ogg'}});
  function update(dt,options={}){
@@ -86,7 +91,7 @@ export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[]}
    const d=doorById.get(state.id),old=previous.get(state.id);previous.set(state.id,state.open);
    if(d&&old!==undefined&&Math.abs(state.open-old)>.0001)moving.push({...d,moving:true});
   }
-  audio.update(dt,{...options,doors:moving});
+  audio.update(dt,{...options,doors:moving,apartmentV3});
  }
  return {...audio,update};
 }
