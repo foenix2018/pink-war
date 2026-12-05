@@ -1,3 +1,5 @@
+import {ENGINEERING_CELLS} from './aegis-engineering-controls.js';
+import {createEngineeringArt} from './aegis-engineering-art.js';
 import {CLINIC_POSTS} from './aegis-clinic-posts.js';
 import {RADIO_DESK,RADIO_STATION} from './aegis-radio-post.js';
 import {attachApartmentPortals} from './aegis-apartment-portals.js';
@@ -58,14 +60,15 @@ function equipment(layout,add){
  for(const p of CLINIC_POSTS)solid(layout,'AEGIS / panneau de soins',p.mount.x,p.mount.z+.014,.66,.23,.39,.66);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
  for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
- for(const z of [5.1,8.0])obj('AEGIS / cellule technique','Cadres anthracite',25.4,z,1.4,1.4,2.45);
+ for(const {cell:{x,z,w,d,h}} of ENGINEERING_CELLS)obj('AEGIS / cellule technique','Cadres anthracite',x,z,w,d,h);
+ for(const {mount:m} of ENGINEERING_CELLS)solid(layout,'AEGIS / commandes de cellule',m.x-.025,m.z,.295,.602,.34,m.y-.168);
 }
 export function extendAegisLayout(layout){
  if(layout.aegisRevision)return layout;
  layout.aegisRevision=1;layout.originalBounds={...layout.bounds};
  layout.bounds={x1:-26.7,x2:26.7,z1:-11.25,z2:11.35};
  layout.colliders=layout.colliders.filter(c=>!((c.kind==='Architecture'||c.kind==='Toiture complète')&&Math.abs(Math.abs(c.x)-10.9)<.01&&c.hz>11));
- architecture(layout);equipment(layout);layout.stations.push(RADIO_STATION,...CLINIC_POSTS);
+ architecture(layout);equipment(layout);layout.stations.push(RADIO_STATION,...CLINIC_POSTS,...ENGINEERING_CELLS);
  for(const r of AEGIS_WINGS)layout.rooms.push({id:'aegis-'+r.id,name:r.name,bounds:r.bounds});
  return layout;
 }
@@ -139,7 +142,6 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
  // Network racks now contain their own rails, slots, chassis and LEDs.
  for(const x of [14.5,18.5,22.5]){
   add(frame,x,1.66,10.61,2.65,1.05,.13);
-  for(let dx=-1;dx<=1;dx+=.4)add(blue,x+dx,1.55,10.53,.12,.04,.025);
  }
  // The functional generator has its own vents and instrument panel.
  for(const {m,hidden,items} of batches.values()){
@@ -159,6 +161,7 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
  sign('AEGIS / ENGINEERING','NANO · SECTEUR 04',18.5,2.98,2.09,Math.PI);
  const apartmentPortals=attachApartmentPortals(T,root,materials,apartmentDoors);
  for(const p of apartmentPortals.plan){const {x,y,z,yaw,w,h}=p.plaque;sign(p.d.name.toUpperCase(),'ACCÈS INTÉRIEUR',x,y,z,yaw,w,h);}
+ const engineering=createEngineeringArt(T,{low});root.add(engineering.root);
  const ops=createOperationsArt(T,materials,{low});root.add(ops.root);
- return{root,clinicPosts:ops.clinicPosts,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ return{root,engineering,clinicPosts:ops.clinicPosts,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:5,engineering:engineering.stats(),operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();engineering.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

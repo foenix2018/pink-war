@@ -13,7 +13,7 @@ test('AEGIS preserves apartment stations and enables round trips to every sector
  const layout=structuredClone(original);
  replaceHideoutBathroom([],layout);
  extendAegisLayout(layout);
- assert.deepEqual(layout.stations,original.stations);
+ assert.deepEqual(layout.stations.slice(0,original.stations.length),original.stations);
  assert.deepEqual(layout.showcase,original.showcase);
  assert.equal(layout.rooms.length,original.rooms.length+4);
 

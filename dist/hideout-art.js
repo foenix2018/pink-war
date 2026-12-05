@@ -17,7 +17,7 @@ import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private
 import {makeRefugeFloors} from './aegis-refuge-floors.js?v=gym-operations-v1';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=gym-operations-v1';
-import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=clinic-posts-v1';
+import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=engineering-cells-v1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=operator-bench-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=reserves-handoff-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-v1';
@@ -130,7 +130,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   contacts.mesh.visible=showApartment&&shadowsEnabled();
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,clinicPosts:aegis.clinicPosts,companionActors:showcase.companionActors,companionPassage:{open:()=>doors.open(COMPANION_PASSAGE.id),clear:()=>doors.states.some(d=>d.id===COMPANION_PASSAGE.id&&d.open>=COMPANION_PASSAGE.minOpen)},triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,engineering:aegis.engineering,clinicPosts:aegis.clinicPosts,companionActors:showcase.companionActors,companionPassage:{open:()=>doors.open(COMPANION_PASSAGE.id),clear:()=>doors.states.some(d=>d.id===COMPANION_PASSAGE.id&&d.open>=COMPANION_PASSAGE.minOpen)},triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
