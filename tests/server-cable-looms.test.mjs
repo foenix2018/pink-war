@@ -36,3 +36,30 @@ for(const n of SERVER_LOOM_CHAPTERS)test('N'+n+' actual racks anchor three suspe
 test('unrelated levels do not get suspended server cables',()=>{
  assert.deepEqual(serverLoomPlan(T,1,{buildCollisions:()=>[]}),[]);
 });
+
+test('all luminous sleeves follow their assigned blue or red, and cutting a red line leaves nearby data unchanged',async()=>{
+ const layout=await import('../dist/m19-layout.js'),root=new T.Group();
+ const a=attachServerCableLooms(T,root,19,layout,{compact:true});
+ const data=a.root.getObjectByName('ordre-stockage / signal').material;
+ const power=a.root.getObjectByName('ordre-noyau / signal').material;
+ assert.ok(data.color.b>data.color.r*2);
+ assert.ok(power.color.r>power.color.b*2);
+ const original=power.color.clone(),nearby=data.color.clone();
+ assert.equal(a.setCircuitPower('ordre-noyau',false),true);
+ assert.ok(power.color.r<original.r*.2&&power.color.r>power.color.b*2);
+ assert.deepEqual(data.color,nearby);
+ a.setCircuitPower('ordre-noyau',true);assert.deepEqual(power.color,original);
+ assert.equal(a.setCircuitPower('unknown',true),false);
+ a.dispose();
+});
+test('all routed rooms use blue or red, no residual green sleeves or extra lots',async()=>{
+ for(const n of SERVER_LOOM_CHAPTERS){
+  const layout=await import('../dist/m'+String(n).padStart(2,'0')+'-layout.js');
+  const a=attachServerCableLooms(T,new T.Group(),n,layout,{compact:true});
+  for(const o of a.root.children.filter(o=>o.name.endsWith(' / signal'))){
+   const {r,g,b}=o.material.color;assert.ok(g<Math.max(r,b),o.name);
+  }
+  assert.equal(a.stats.batches,a.stats.routes*4);
+  a.dispose();
+ }
+});

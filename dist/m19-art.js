@@ -319,7 +319,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-145,y:12,z:110}});let alert=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='s5-1')sentinelBays.setLocked(val);if(id==='arena')alert=val;
- if(id==='s7-2'){centralNeutralized=val;projection.phase(val);strips.emissiveIntensity=val?.12:.85;}
+ if(id==='s7-2'){centralNeutralized=val;serverLooms.setCircuitPower('ordre-noyau',!val);projection.phase(val);strips.emissiveIntensity=val?.12:.85;}
  if(id==='s7-2'||id==='extract')separationChannel.setPhase(centralNeutralized,channelHeld||!!markers.get('extract')?.done);
  const r=relays.get(id);if(r){r.done=val;for(const m of r.lamps)m.emissiveIntensity=val?.1:1.65;for(const l of r.sources)l.intensity=val?1.8:15;}
  }

@@ -12,6 +12,17 @@ const SPECS={
  19:[{id:'ordre-stockage',a:'prop-1--1--1',b:'prop-1-1--1',roof:12},{id:'ordre-noyau',a:'prop-6--1-1',b:'prop-6-1-1',roof:12}],
  20:[{id:'veille-archives',a:'prop-1--1--1',b:'prop-1--1-1',roof:7},{id:'veille-calcul',a:'prop-4--1--1',b:'prop-4-1--1',roof:7}]
 };
+// Art-direction only. A high-power route stays red even when its lamp dims.
+export const SERVER_LOOM_CIRCUITS=Object.freeze({
+ 'janus-archives-nord':['blue',.78], 'janus-archives-sud':['blue',.52],
+ 'helix-archives':['blue',.87],
+ 'bio-lab-archives-centre':['blue',1.03], 'bio-lab-archives-ouest':['blue',.57],
+ 'convergence-donnees':['blue',.86], 'convergence-transfert':['red',.94],
+ 'helix-decisions':['blue',.71], 'helix-forge-donnees':['red',1.02],
+ 'ordre-stockage':['blue',.58], 'ordre-noyau':['red',1.22],
+ 'veille-archives':['blue',.42], 'veille-calcul':['red',.91]
+});
+const SIGNAL_COLOR={blue:0x78baff,red:0xff4b57};
 function anchor(key,layout,collisions){
  if(typeof key==='string'){
   const p=(layout.RACKS||layout.PROPS||[]).find(p=>p.id===key);
@@ -61,7 +72,7 @@ export function serverLoomPlan(T,chapter,layout,collisions=layout.buildCollision
    });
    if(clear)cords.push({curve,radius,index:i,minY:Math.min(...samples.map(v=>v.y-radius)),maxY:Math.max(...samples.map(v=>v.y+radius))});
   }
-  if(cords.length>=2)routes.push({id:spec.id,a,b,roof,cords,length});
+  if(cords.length>=2){const [color,intensity]=SERVER_LOOM_CIRCUITS[spec.id];routes.push({id:spec.id,a,b,roof,cords,length,color,intensity});}
  }
  return routes;
 }
@@ -72,12 +83,15 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
  const palette={
   rubber:new T.MeshStandardMaterial({color:0x151d27,roughness:.67,metalness:.18}),
   hardware:new T.MeshStandardMaterial({color:0x4c5868,roughness:.44,metalness:.77}),
-  mint:new T.MeshBasicMaterial({color:0xc2ff9e,toneMapped:false}),
   violet:new T.MeshBasicMaterial({color:0x9567e8,toneMapped:false})
  };
  const up=new T.Vector3(0,1,0);
  let triangles=0,batches=0;
+ const signals=new Map();
  for(const route of routes){
+  const material=new T.MeshBasicMaterial({color:SIGNAL_COLOR[route.color],toneMapped:false});
+  material.name='Circuit '+route.color+' / '+route.id;
+  material.color.multiplyScalar(route.intensity); signals.set(route.id,{route,material});
   const bucket=new Map(),add=(k,g)=>{if(!bucket.has(k))bucket.set(k,[]);bucket.get(k).push(g);};
   class Slice extends T.Curve {
    constructor(path,start,end){super();this.path=path;this.a=start;this.b=end;}
@@ -92,8 +106,7 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
    add('rubber',new T.TubeGeometry(curve,segments,r,radial,false));
    for(const at of [.09,.39,.66,.89]){
     const middle=at+(index-1)*.025,half=Math.min(.047,.52/len);
-    const color=(index===2&&at===.66)?'violet':'mint';
-    add(color,new T.TubeGeometry(new Slice(curve,middle-half,middle+half),compact?3:5,r*1.15,radial,false));
+    add('signal',new T.TubeGeometry(new Slice(curve,middle-half,middle+half),compact?3:5,r*1.15,radial,false));
     for(const dir of [-1,1])sleeve(curve,middle+dir*(half+.014),r*1.26,.085,'hardware');
    }
    for(const t of [.003,.997]){
@@ -102,7 +115,7 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
     sleeve(curve,t,r*1.78,.20,'hardware');
     sleeve(curve,t<.5?.036:.964,r*1.32,.102,'violet');
    }
-   for(const u of [.506,.533])sleeve(curve,u+(index-1)*.008,r*1.16,.045,'mint');
+   for(const u of [.506,.533])sleeve(curve,u+(index-1)*.008,r*1.16,.045,'signal');
    for(const t of [0.20,.52,.79]){
     sleeve(curve,t,r*1.30,.16,'hardware');
     if(!compact)for(let k=-2;k<=2;k++)sleeve(curve,t+k*.007,r*1.16,.038,'rubber');
@@ -111,13 +124,18 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
   for(const [kind,parts] of bucket){
    const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(!g)continue;
    g.clearGroups();g.computeBoundingSphere();
-   const m=new T.Mesh(g,palette[kind]);m.name=route.id+' / '+kind;
+   const m=new T.Mesh(g,kind==='signal'?material:palette[kind]);m.name=route.id+' / '+kind;
    m.receiveShadow=kind==='hardware'||kind==='rubber';m.userData.noWorldShadow=true;group.add(m);
    triangles+=(g.index?.count||g.attributes.position.count)/3;batches++;
   }
  }
- return {root:group,stats:{routes:routes.length,cords:routes.reduce((n,r)=>n+r.cords.length,0),batches,triangles,lights:0},dispose(){
+ return {root:group, setCircuitPower(id,on){
+  const entry=signals.get(id);if(!entry)return false;
+  const {route,material}=entry;
+  material.color.setHex(SIGNAL_COLOR[route.color]).multiplyScalar(route.intensity*(on?1:.14));return true;
+ },stats:{routes:routes.length,cords:routes.reduce((n,r)=>n+r.cords.length,0),batches,triangles,lights:0},dispose(){
   group.removeFromParent();for(const m of group.children)m.geometry.dispose();
+  for(const {material} of signals.values())material.dispose();signals.clear();
   for(const m of Object.values(palette))m.dispose();
  }};
 }
