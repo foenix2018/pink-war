@@ -47,7 +47,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js';
-import {createM07Art} from './m07-art.js?v=m07-centre-cascade-v1';
+import {createM07Art} from './m07-art.js?v=amenagement-pieces-v1';
 import {createM07Mission} from './m07-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js';
 

@@ -53,7 +53,7 @@ Aucune modification de circulation ou des effets de recharge des compagnons. Acc
 - Poste du barrage : pupitre à manomètres, levier, garde au sol et conduites reliées à leurs supports.
 - Palier de crête et aire AEGIS (extérieurs) : cadre de drainage et doubles trappes d’alimentation séparées des axes de marche.
 
-Quatre vrais intérieurs de service et deux zones extérieures. Collisions, missions et cheminement inchangés. Quatre cadrages WebGPU logiciels isolent la géométrie consolidée de chaque local ; les deux vues extérieures sont prises dans la mission. 5 724 triangles au total pour le lot compact, répartis en 14 lots par pièce et par matière ; 58 tests du niveau.
+Quatre vrais intérieurs de service et deux zones extérieures. Collisions, missions et cheminement inchangés. Quatre cadrages WebGPU logiciels isolent la géométrie consolidée de chaque local. Les six comparatifs du décor final ont ensuite été repris avec les pièces équipées et sans les modèles des personnages : mêmes 320 collisions, de 0 à 8 appels visibles de plus selon le cadrage. 5 724 triangles au total pour le lot compact, répartis en 14 lots par pièce et par matière ; 58 tests du niveau.
 
 
 ### Niveau 1 : Le dernier signal
@@ -92,3 +92,20 @@ Renfort commun : huit postes complets en plus des petites fixations, montrés en
 13 vues : dossiers, soins, liaison et table de préparation. Pas de modification des scènes de sacrifice, silence, épilogue ni post-générique.
 
 N15–20 : 106 vues appariées, calculées par les modèles, plans et moteurs de mobilier du jeu dans des pièces isolées et éclairées de façon identique ; pas une validation des contrôles de mission de bout en bout. 9 tests d’implantation, sobres budgets de maillage et nettoyage des ressources réussis. Aucun nouveau collider ou objectif.
+
+### Niveau 7 : Mémoires locales
+12 cadrages : annexe d’examen et archives, triage, relais en grotte, fret, cour et approches. La lisière, le gué, le moulin, la cascade et l’aqueduc gardent leurs propres aménagements techniques au lieu de recevoir des objets hors contexte. Accrochages et pieds contrôlés ; démarrage jouable validé séparément jusqu’à la lisière.
+
+### Niveau 8 : Les ordres de JANUS
+14 aménagements, depuis la guérite jusqu’au boîtier de service de l’ascenseur : contrôle des badges, pièces de rechange, établi et réseau, rangements d’archives, desserte de supervision. Cadrages de la scène réelle identiques, collisions inchangées. Démarrage jouable validé séparément.
+
+### Niveau 10 : La Couronne HELIX
+12 cadrages dans les secteurs HELIX : accueil, contrôle, salles de recherche, archives, service et départ AEGIS. Les outils et dossiers prennent place sur un vrai support ; l’instrumentation de recherche repose sur un chariot dans l’empreinte d’origine. Pour ces comparaisons des décors, le chargement des acteurs n’appartenant pas à la passe a été omis des deux côtés.
+
+### Niveau 12 : La nuit d’ORDRE
+14 vues, 20 équipements d’usage regroupés en 13 lots : abris civils, infirmerie, maintenance, noyau, optique de Résonance, relais, poste d’embarquement et réserve ouverte. Collisions et événements inchangés. Chaque paire rendue avec la scène du jeu sans HUD. Les 12 objectifs ont été franchis, dont reprise depuis la sauvegarde de la brèche. WebGPU logiciel vérifié séparément.
+
+### Niveau 13 : Les vies sous contrôle
+26 vues de postes et salles à travers le chapitre, dont trois commerces visibles mais hors du parcours. Supports d’analyse, de conservation, de soin et de maintenance remplacés dans leurs volumes. WebGPU logiciel vérifié séparément. Les 22 objectifs de la mission ont été franchis, dont reprise depuis la sauvegarde de la salle d’archives, sur profil mobile émulé. 91 tests ciblés pour le lot N12/N13.
+
+Les assertions préexistantes sur le budget de vitesse du récit N07 et sur l’exposition du siège N01 échouent aussi sur la version de référence. Ces systèmes ne sont pas modifiés dans la passe d’aménagement.

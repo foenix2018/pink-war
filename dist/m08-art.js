@@ -1,3 +1,4 @@
+import {attachJanusRoomObjects} from './m08-room-objects.js';
 import {attachDockRunoff,QUAI_DRAINS} from './m08-dock-runoff.js';
 import {attachM08CommandCrown} from './m08-janus-command-crown.js';
 import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
@@ -793,7 +794,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady, skyReady]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
-      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
+      const rooms=midChapterSpaces();
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
+      stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       buildGrounds(); buildDecks(); buildWalls(obstacles);
       Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect})); for (const o of obstacles) dress(o); loadModels();

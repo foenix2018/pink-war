@@ -1,3 +1,4 @@
+import {attachCascadeRoomObjects} from './m07-room-objects.js';
 import {attachCascadeEddies} from './m07-cascade-eddies.js';
 import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
 import {createM07CentreJournal} from './m07-centre-journal.js';
@@ -8,7 +9,7 @@ import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
@@ -21,7 +22,9 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
   const eddies=attachCascadeEddies(T,root,{x:(riverX(CLIFF_Z-6)+POOL.x)*.5,z:CLIFF_Z+.2,y:waterY(POOL.z),low});
   const memory=createMedicalMemory(T,root,{floor:CENTRE.y,low,characterId});
   const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
-  const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
+  const layoutRooms=midChapterSpaces();
+  const serviceRooms=renderMidChapter(T,root,{...layoutRooms,furniture:[]},{low});
+  const objects=attachCascadeRoomObjects(T,root,{floor:CENTRE.y,court:COURT.y,relay:world.grotte.relay.position,furniture:layoutRooms.furniture,ground:groundHeight});
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
@@ -72,11 +75,11 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       learnt.level=Math.max(0,learnt.level-dt*.24);
       for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
     },
-    setDoor() {}, setLine() {}, dispose(){eddies.dispose();},
+    setDoor() {}, setLine() {}, dispose(){eddies.dispose();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { eddies:eddies.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return {roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:eddies.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

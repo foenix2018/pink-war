@@ -48,7 +48,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=refuge-shell-1';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
-import {createM12Art} from './m12-art.js?v=refuge-shell-1';
+import {createM12Art} from './m12-art.js?v=room-objects-v1';
 import {createM12Mission} from './m12-mission.js?v=refuge-shell-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m12-story.js';
 
