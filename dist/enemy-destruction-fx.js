@@ -215,13 +215,19 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
    dir:(Math.random()>.5?1:-1),nextCue:0,seed:Number.isFinite(id)?id:Math.round(rnd()*100),
   };
+  // The cutout cannot disappear before the visible downward travel reaches
+  // its authored landing plane, especially on airborne chassis.
+  const altitude=record.startY-record.y;
+  if(altitude>.001){
+   const gravity=form==='probe'?16:19;
+   record.duration=Math.max(record.duration,(kb.lift+Math.sqrt(kb.lift**2+2*gravity*altitude))/gravity+.02);
+  }
   // Thrown away from whoever fired (the camera unless the level says otherwise).
   const origin=from||camera?.position||null;let dx=0,dz=0;
   if(origin&&Number.isFinite(origin.x)&&Number.isFinite(origin.z)){dx=record.x-origin.x;dz=record.z-origin.z;const len=Math.hypot(dx,dz);if(len>.01){dx/=len;dz/=len;}else dx=dz=0;}
   Object.assign(record,{dx,dz,vx:dx*kb.speed,vz:dz*kb.speed,vy:kb.lift,tumble:kb.tumble,landed:false});
   model.position.set(record.x,record.startY,record.z);
   deaths.push(record);
-  sound('rupture',{id,x:record.x,y:record.startY+1,z:record.z,form,damage:1});
   sound('shutdown',{id,x:record.x,y:record.startY+1,z:record.z,form,damage:1,duration:record.duration});
   electricBurst({form,x:record.x,z:record.z,elevation:record.startY,yaw:model.rotation.y||0},low?5:9,.12,model);
   const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
@@ -240,7 +246,15 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    const drag=Math.exp(-delta*(d.landed?9:1.6));d.vx*=drag;d.vz*=drag;d.vy-=(flying?16:19)*delta;
    d.x+=d.vx*delta;d.z+=d.vz*delta;
    let height=d.model.position.y+d.vy*delta;
-   if(height<=d.y){height=d.y;if(!d.landed){d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);}d.vy=0;}
+   if(height<=d.y){
+    height=d.y;
+    if(!d.landed){
+     d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);
+     sound('terminal',{id:d.seed,x:d.x,y:d.y+.16,z:d.z,form:d.form,damage:1});
+     for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);
+    }
+    d.vy=0;
+   }
    const twitch=(1-fall)*Math.sin(d.age*61+d.seed*.8)*.04;
    d.model.rotation.x=d.initialX-fall*d.tumble+twitch;
    d.model.rotation.z=d.initialZ+d.dir*fall*(flying?.9:.38)-twitch*.65;
@@ -250,10 +264,6 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    while(d.nextCue<SHUTDOWN_CUES.length&&t>=SHUTDOWN_CUES[d.nextCue].at){
      const cue=SHUTDOWN_CUES[d.nextCue++];
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
-     if(cue.at===.30||cue.at===.81)
-       sound('glitch',{id:d.seed,x:d.x,y:d.model.position.y+1,z:d.z,form:d.form,damage:1});
-     if(cue.at===.965)
-       sound('terminal',{id:d.seed,x:d.x,y:d.model.position.y+1,z:d.z,form:d.form,damage:1});
    }
    if(d.age<d.duration){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
@@ -267,7 +277,6 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     explosions.spawn({x:d.x,y:d.y+.7,z:d.z,radius:size});
     rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8));
     push('scorch',d.x,d.y+.03,d.z,size*.62,9);
-    sound('rupture',{id:d.seed,x:d.x,y:d.y+.6,z:d.z,form:d.form,damage:1});
     for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
     scene.remove(d.model);deaths.splice(i,1);
    }

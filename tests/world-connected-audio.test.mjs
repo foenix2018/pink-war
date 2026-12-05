@@ -8,7 +8,7 @@ import {createWeatherWorldAudio,rainCoverHeight,rainLevels} from '../dist/weathe
 import {createDistantStormTrace} from '../dist/local-atmosphere-fx.js';
 import {m03RainCover} from '../dist/m03-layout.js';
 import {M12_RAIN_ROOFS} from '../dist/m12-layout.js';
-import {resolveControl,playWorldControl,preloadWorldControls,stopWorldControls} from '../dist/world-controls-audio.js';
+import {WORLD_CONTROL_SAMPLES,resolveControl,playWorldControl,preloadWorldControls,stopWorldControls} from '../dist/world-controls-audio.js';
 
 const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url));
 function fixture(){
@@ -51,6 +51,7 @@ test('controls sound from physical placement and silent navigation stays silent'
  const player={x:0,z:0,elevation:4};
  assert.equal(playWorldControl(f.ctx,it,{layout,player}),true);
  assert.ok(f.nodes.filter(n=>n.kind==='pan').some(n=>n.pan.value>.8));
+ assert.ok(f.nodes.filter(n=>n.kind==='filter').every(n=>n.frequency.value<=3950));
  assert.equal(playWorldControl(f.ctx,{...it,x:400},{player}),false);
  stopWorldControls(f.ctx);assert.ok(f.nodes.every(n=>n.disconnected));
 });
@@ -64,6 +65,19 @@ test('the four short licensed clips are valid compact PCM and checksum-matched',
  const m=JSON.parse(read('audio/cc0-controls/manifest.json'));let bytes=0;
  for(const x of m){const b=read('audio/cc0-controls/'+x.file);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(createHash('sha256').update(b).digest('hex'),x.sha256);bytes+=b.length;}
  assert.equal(m.length,4);assert.ok(bytes<29000);
+});
+test('the replacement foley is credited, compact and checksum-matched',()=>{
+ const m=JSON.parse(read('audio/cc0-mechanical/manifest.json'));let total=0;
+ for(const x of m){
+  const b=read('audio/cc0-mechanical/'+x.file);
+  assert.equal(b.toString('ascii',0,4),'RIFF');
+  assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt32LE(24),24000);
+  assert.equal(createHash('sha256').update(b).digest('hex'),x.sha256);
+  if(x.file.startsWith('contact'))assert.ok(b.length<7000,'no long contact tail');
+  total+=b.length;
+ }
+ assert.equal(m.length,5);assert.ok(total<65000);
+ for(const f of Object.values(WORLD_CONTROL_SAMPLES).flat())assert.ok(f.includes('cc0-mechanical')&&m.some(x=>f.endsWith(x.file)));
 });
 test('Ligne 9 pumps, sluice and rising water follow mission flags without a duplicate oscillator',async()=>{
  const {mix,acousticFlags}=await import('../dist/ligne9-acoustics.js');

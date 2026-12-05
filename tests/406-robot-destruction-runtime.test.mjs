@@ -3,26 +3,12 @@ import assert from 'node:assert/strict';
 import {createEnemyDestructionFX,enemyDamageStage,robotDeathDuration} from '../dist/enemy-destruction-fx.js';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-class Dummy{
- constructor(){this.position={x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;}};
- this.rotation={x:0,y:0,z:0};this.instanceMatrix={setUsage(){},needsUpdate:false};
- this.count=0;this.visible=true;this.quaternion={};}
- setMatrixAt(){}dispose(){}
-}
-class V{
- set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}
- setScalar(n){this.n=n;return this;}
- normalize(){return this;}
- setFromAxisAngle(){return this;}
- identity(){return this;}
- copy(){return this;}
-}
-const T={DataTexture:Dummy,PlaneGeometry:Dummy,TetrahedronGeometry:Dummy,BoxGeometry:Dummy,MeshBasicMaterial:Dummy,InstancedMesh:Dummy,Vector3:V,Quaternion:V,Matrix4:class{compose(){}},RGBAFormat:1,LinearFilter:2,DynamicDrawUsage:3,DoubleSide:4,AdditiveBlending:5};
+import * as T from '../dist/vendor/three.webgpu.min.js';
 test('robot health damage spawns bounded smoke/spark meshes and delayed explosions',()=>{
- const scene={added:new Set(),add(...xs){xs.forEach(x=>this.added.add(x));},remove(...xs){xs.forEach(x=>this.added.delete(x));}};
- const camera={position:{x:0,y:1,z:0},quaternion:{}};
+ const scene=new T.Scene();
+ const camera=new T.PerspectiveCamera();camera.position.set(0,1,0);
  const fx=createEnemyDestructionFX(T,scene,{camera,low:true,maxDeaths:4});
- const model=new Dummy();model.position.set(3,0,4);scene.add(model);
+ const model=new T.Group();model.position.set(3,0,4);scene.add(model);
  let peakArcs=0;
  for(let i=0;i<24;i++){fx.mark({id:7,form:'stalker',hp:10,maxHp:100,x:3,z:4,elevation:0},model,.05);fx.update(.05);peakArcs=Math.max(peakArcs,fx.stats().electricArcs);}
  assert.ok(fx.stats().damagedParticles>0);
@@ -35,11 +21,26 @@ test('robot health damage spawns bounded smoke/spark meshes and delayed explosio
  for(let i=0;i<30;i++)fx.update(.05);
  assert.equal(fx.stats().falling,0);
  assert.ok(fx.stats().explosions>0,'fire/smoke/debris blast spawned');
- assert.equal(scene.added.has(model),false,'robot rig removed after blast only');
+ assert.equal(scene.children.includes(model),false,'robot rig removed after blast only');
  fx.reset();
  assert.equal(fx.stats().explosions,0,'reset clears active blasts');
  assert.equal(fx.stats().damagedParticles,0,'reset clears particles');
  fx.dispose();
+});
+test('one recorded shutdown and one landing of the chassis, no late electronic volleys',()=>{
+ for(const [form,height] of [['brute',0],['probe',2],['stalker',0]]){
+  const scene=new T.Scene(),model=new T.Group(),events=[];
+  model.position.set(4,height,-3);scene.add(model);
+  const fx=createEnemyDestructionFX(T,scene,{low:true,onSound:(kind,source)=>events.push({kind,...source})});
+  fx.kill(model,{id:5,form,groundY:0});
+  assert.deepEqual(events.map(x=>x.kind),['shutdown']);
+  if(height){fx.update(.025);assert.equal(events.length,1);}
+  for(let i=0;i<80;i++)fx.update(.035);
+  assert.deepEqual(events.map(x=>x.kind),['shutdown','terminal']);
+  assert.ok(events[1].y<.2);
+  assert.equal(scene.children.includes(model),false);
+  fx.dispose();
+ }
 });
 test('shared scenes and missions consume the same destruction FX and preserve gameplay damage rules',()=>{
  const main=read('scene.js');assert.match(main,/enemyFailureFX\.kill\(/);assert.match(main,/enemyFailureFX\.mark\(/);

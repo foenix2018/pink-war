@@ -1,6 +1,6 @@
-// Sample-only robot damage/shutdown cues. Kenney CC0 source manifest in assets/audio/robot.
+// Sample-only machine foley, with credits in audio/cc0-mechanical and audio/combat.
 export function robotShutdownPitch(form='stalker'){
- if(form==='brute'||form==='sentinel')return {base:92,fall:36,body:1.3};
+ if(['brute','sentinel','se04','bastion'].includes(form))return {base:92,fall:36,body:1.3};
  if(form==='bulwark')return {base:135,fall:48,body:1.12};
  if(form==='seer')return {base:205,fall:74,body:.85};
  if(form==='probe')return {base:370,fall:126,body:.55};
@@ -17,9 +17,10 @@ export function robotShutdownSpatial(source={},listener=null,yaw=0){
 }
 
 export const ROBOT_SAMPLES=Object.freeze({
- computer:'./assets/audio/robot/computer-noise-000.m4a',
- fieldA:'./assets/audio/robot/force-field-002.m4a',
- fieldB:'./assets/audio/robot/force-field-004.m4a',
+ relayA:'./audio/cc0-mechanical/contact-ferme-a.wav',
+ relayB:'./audio/cc0-mechanical/contact-ferme-b.wav',
+ motor:'./audio/cc0-mechanical/servo-coupure.wav',
+ rotor:'./audio/cc0-mechanical/rotor-coupure.wav',
  heavy:'./audio/combat/metal-heavy.wav',
  medium:'./audio/combat/metal-medium.wav',
  light:'./audio/combat/metal-light.wav'
@@ -36,12 +37,15 @@ export function loadRobotSamples(ctx,fetcher=globalThis.fetch){
  pending.set(ctx,task);return task;
 }
 export function robotSamplePlan(kind,form='stalker',variant=0){
- const heavy=robotShutdownPitch(form).body>=1.1,rate=heavy?.84:form==='probe'?1.14:1,field=variant%2?'fieldA':'fieldB';
+ const heavy=robotShutdownPitch(form).body>=1.1,flying=form==='probe',rate=heavy?.87:flying?1.13:1;
+ const relay=variant%2?'relayA':'relayB',body=heavy?'heavy':flying||form==='sensor'?'light':'medium';
  switch(kind){
-  case 'rupture':return [{key:heavy?'heavy':'medium',rate,gain:.85,duration:.30,delay:0},{key:field,rate,gain:.22,duration:.16,delay:.035}];
-  case 'shutdown':return [{key:'computer',rate,gain:.60,duration:.85,delay:0},{key:field,rate:rate*.90,gain:.26,duration:.42,delay:.12},{key:heavy?'heavy':'light',rate,gain:.25,duration:.24,delay:.24}];
-  case 'terminal':return [{key:field,rate,gain:.55,duration:.22,delay:0},{key:'light',rate,gain:.25,duration:.20,delay:.04}];
-  case 'fault':case 'glitch':return [{key:field,rate:rate*(kind==='glitch'?1.08:1),gain:.48,duration:.14,delay:0}];
+  case 'shutdown':return [
+   {key:relay,rate,gain:.39,duration:.10,delay:0,cutoff:2900},
+   {key:flying?'rotor':'motor',rate,gain:heavy?.70:.58,duration:flying?.33:.47,delay:.024,cutoff:flying?2750:2160}
+  ];
+  case 'rupture':case 'terminal':return [{key:body,rate,gain:heavy?.63:flying?.38:.47,duration:heavy?.22:.155,delay:0,cutoff:heavy?2400:3150}];
+  case 'fault':case 'glitch':return [{key:relay,rate,gain:.20,duration:.085,delay:0,cutoff:2500}];
   default:return [];
  }
 }
@@ -60,14 +64,14 @@ export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>nu
    const usable=plan.filter(p=>bank[p.key]?.duration>0);
    if(!usable.length){finish(v);return;}
    const master=ctx.createGain(),pan=ctx.createStereoPanner?.();
-   master.gain.value=(kind==='rupture'?.21:.12)*spatial.gain;
+   master.gain.value=(kind==='fault'||kind==='glitch'?.10:.20)*spatial.gain;
    if(pan){pan.pan.value=spatial.pan;master.connect(pan);pan.connect(ctx.destination);v.nodes.push(pan);}else master.connect(ctx.destination);
    v.nodes.push(master);let remaining=usable.length;const start=ctx.currentTime+.008;
    for(const p of usable){
     const src=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();src.buffer=bank[p.key];src.playbackRate.value=p.rate;
-    filter.type='lowpass';filter.frequency.value=Math.max(950,6500/(1+spatial.distance*.06));
-    const t=start+p.delay,len=Math.min(p.duration,src.buffer.duration/p.rate),end=t+len;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p.gain,t+Math.min(.008,len*.2));g.gain.setValueAtTime(p.gain,Math.max(t+Math.min(.008,len*.2),end-Math.min(.055,len*.25)));g.gain.linearRampToValueAtTime(0,end);
+    filter.type='lowpass';filter.frequency.value=Math.min(p.cutoff,Math.max(800,5400/(1+spatial.distance*.07)));
+    const t=start+p.delay,len=Math.min(p.duration,src.buffer.duration/p.rate),end=t+len,attack=Math.min(kind==='terminal'?.003:.006,len*.2);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p.gain,t+attack);g.gain.setValueAtTime(p.gain,Math.max(t+attack,end-Math.min(.055,len*.25)));g.gain.linearRampToValueAtTime(0,end);
     src.connect(filter);filter.connect(g);g.connect(master);v.nodes.push(src,filter,g);v.sources.push(src);src.onended=()=>{if(--remaining===0)finish(v);};
     src.start(t,0,len*p.rate);
    }
@@ -78,6 +82,6 @@ export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>nu
  }
  function stop(){for(const v of [...voices]){for(const src of v.sources){try{src.stop();}catch{}}finish(v);}}
  function dispose(){disposed=true;stop();}
- function preload(ctx=getContext?.()){return loadRobotSamples(ctx);}
+ function preload(ctx=getContext?.(),fetcher){return loadRobotSamples(ctx,fetcher);}
  return {play,stop,dispose,preload,stats:()=>({active:voices.size,played})};
 }

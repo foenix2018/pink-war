@@ -12,12 +12,13 @@ function fakeContext(){
   cancelScheduledValues(){}
  }
  class Node{
-  gain=new Param();frequency=new Param();pan=new Param();
+  gain=new Param();frequency=new Param();pan=new Param();playbackRate=new Param();
   connect(){return this}disconnect(){}
   start(){}
   stop(){stopped++;this.onended?.()}
  }
  const context={currentTime:4,sampleRate:44100,state:'running',destination:new Node(),
+  decodeAudioData:async()=>({duration:2}),
   createGain(){created++;return new Node()},
   createStereoPanner(){created++;return new Node()},
   createOscillator(){created++;return new Node()},
@@ -44,14 +45,15 @@ test('never allocate an AudioContext; respect missing, muted, and suspended cont
  assert.equal(audio.play('shutdown',{x:1,z:1,form:'brute'}),false);
  assert.equal(f.stats().created,0);
  context=f.context;f.context.state='suspended';
- assert.equal(audio.play('shutdown',{x:1,z:1,form:'brute'}),true,'schedule after touch to play when iOS resumes');
- assert.equal(audio.stats().active,1,'voice remains scheduled until playback ends');
+ assert.equal(audio.play('shutdown',{x:1,z:1,form:'brute'}),false,'do not replay a stale cue when iOS resumes');
+ assert.equal(audio.stats().active,0);
  audio.stop();assert.equal(audio.stats().active,0);
  audio.dispose();assert.equal(audio.play('shutdown',{x:1,z:1}),false);
 });
-test('bounded voices, distance culling and stop/dispose clean up',()=>{
+test('bounded voices, distance culling and stop/dispose clean up',async()=>{
  const f=fakeContext();
  const audio=createRobotShutdownAudio({getContext:()=>f.context,getListener:()=>({x:0,z:0,elevation:0}),maxVoices:3});
+ await audio.preload(f.context,async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}));
  assert.equal(audio.play('fault',{x:100,z:0,form:'seer'}),false);
  assert.equal(audio.play('shutdown',{x:2,z:0,form:'brute',duration:1.2}),true);
  assert.equal(audio.play('glitch',{x:3,z:0,form:'seer'}),true);
@@ -66,7 +68,7 @@ test('every gameplay mode routes electric cues through existing sound preference
  assert.match(fx,/sound\('shutdown'/);
  assert.match(fx,/sound\('fault'/);
  assert.match(fx,/sound\('terminal'/);
- assert.match(fx,/sound\('glitch'/);
+ assert.doesNotMatch(fx,/sound\('glitch'/);
  assert.match(fx,/setSoundHandler:handler/);
  const scene=read('scene.js'),game=read('game.js');
  assert.match(scene,/setRobotShutdownSound:callback/);
