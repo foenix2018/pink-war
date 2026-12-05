@@ -1,3 +1,4 @@
+import {m13FurnitureShotCollisions} from './m13-room-objects.js';
 import {CONTAINMENT_ROWS,containmentColliders} from './m13-containment.js';
 import {LAB_FLOOR_BY_AREA,M13_FLOOR_MATERIALS,baseM13Material} from './m13-floor-spec.js';
 import {slabCollision,rampCollision} from './world-collision.js';
@@ -131,4 +132,7 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:13,sectorProfiles:{verite:{wanted:2,theme:{type:'archive',labels:['PINK / PIÈCES À CONVICTION','PINK / REGISTRES CONFIDENTIELS']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},noyau:{wanted:2,theme:{type:'server',labels:['JANUS / DISTRIBUTION','JANUS / MAINTENANCE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},archives:{wanted:2,theme:{type:'archive',labels:['ARCHIVES / CONSULTATION','ARCHIVES / CONSERVATION']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],positions:[.98,.86,.72,.56,.40,.25,.10]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationColliders];}
+export function buildCollisions(...args){
+ const plan=chapterSpaces(),body=[...baseBuildCollisions(...args),...chapterSpaceCollisions(plan),...stationColliders];
+ return m13FurnitureShotCollisions(plan,DRESS_PROPS,body);
+}
