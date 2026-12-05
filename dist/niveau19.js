@@ -1,3 +1,4 @@
+import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createM19SentinelDefenses} from './m19-sentinel-defenses.js';
@@ -541,6 +542,15 @@ async function boot(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
+  if(creatorMode(params)==='control'){
+   resize();
+   const {startCreatorInspection,inspectionWaypoints}=await import('./creator-inspection.js');
+   const {ORDRE_INSPECTION}=await import('./m19-ordre-chamber.js');
+   const {x,y,z}=L.MACHINES[0],localToWorld=([dx,dy,dz])=>[x+dx,y+dy,z+dz];
+   const waypoints=[...inspectionWaypoints(L),['Visage d’ORDRE',localToWorld(ORDRE_INSPECTION.eye),localToWorld(ORDRE_INSPECTION.target)]];
+   startCreatorInspection({T,scene,camera,renderer,chapter:19,characterId,waypoints,art,onError:onRenderFailure});
+   return;
+  }
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();resize();

@@ -1,3 +1,4 @@
+import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
@@ -512,6 +513,12 @@ async function boot(){
   bootStep='décor';status.textContent='Construction de la station Halles-Basses…';
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,400);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
+  if(creatorMode(params)==='control'){
+   resize();
+   const {startCreatorInspection}=await import('./creator-inspection.js');
+   startCreatorInspection({T,scene,camera,renderer,chapter:5,characterId,layout:L,art,onError:onRenderFailure});
+   return;
+  }
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',

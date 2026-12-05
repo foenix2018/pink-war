@@ -1,6 +1,7 @@
+import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
-import {hideoutURL,isRefugeRange} from './hideout-state.js';
+import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {readCampaignCheckpoint,updateChapterProgress} from './campaign-progress.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
@@ -89,13 +90,19 @@ $('music-setting').onchange=e=>{settings.music=setMusicEnabled(e.target.checked)
 $('sensitivity').oninput=e=>{settings.sensitivity=Number(e.target.value);save();};
 $('quality').onchange=e=>{settings.quality=e.target.value;save();};
 $('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
+$('settings-dialog').querySelector('.mobile-guide').before(mountCreatorSetting($('settings-dialog')));
 const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:next=>{view=next;savePreferredView(view);}});
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
+  if((intent==='play'||intent==='vr')&&(mode.startsWith('campaign')||mode==='ligne9'||mode==='foret')){
+    const level=chapterForMode(mode),url=chapterURL(level,{characterId:character,renderer:launchParams.get('renderer'),quality:settings.quality,resume:!!readCampaignCheckpoint(level,character)});
+    const launch=dest=>{loading=true;refresh();save();location.assign(dest.href);};
+    if(chooseCreatorLaunch(url,{onPlay:dest=>{if(intent==='vr')dest.searchParams.set('vr','1');launch(dest);},onControl:launch}))return;
+  }
   // Niveau 1 Vesper V7 — écran et tactile. La campagne classique et WebXR
   // restent accessibles par ?classic=1 ou via le lancement VR.
-  if(mode==='campaign' && intent==='play' && !new URLSearchParams(location.search).has('classic')){
+  if(mode==='campaign' && intent==='play' && (!launchParams.has('classic')||readCampaignCheckpoint(1,character))){
     openMission(1,{resume:!!readCampaignCheckpoint(1,character)});
     return;
   }
@@ -151,7 +158,7 @@ async function begin(intent='play'){
     $('play-button').onclick=()=>location.assign(compatibleLaunchURL());
   }
 }
-$('play-button').onclick=()=>{if(!loading&&mode==='campaign'&&readCampaignCheckpoint(1,character))openMission(1,{resume:true});else begin('play');};$('vr-button').onclick=()=>begin('vr');
+$('play-button').onclick=()=>begin('play');$('vr-button').onclick=()=>begin('vr');
 $('outfit-button').disabled=false;$('outfit-button').onclick=()=>begin('outfit');
 const replay=document.createElement('button');replay.type='button';replay.textContent='LIRE LE PRÉQUEL';replay.id='replay-prologue';
 replay.onclick=openPrequel;
@@ -173,6 +180,16 @@ function pollLobbyController(){
   if(key!==lobbyPadKey){lobbyPadKey=key;lobbyPrevious=pad?.buttons.map(b=>padPressed(pad,pad.buttons.indexOf(b)))||[];}
   const current=pad?.buttons.map((_,i)=>padPressed(pad,i))||[];
   const edge=i=>!!current[i]&&!lobbyPrevious[i];
+  const creatorDialog=$('creator-launch');
+  if(creatorDialog?.open){
+    const buttons=[...creatorDialog.querySelectorAll('[data-creator]')],suit=$('creator-suit');
+    if(edge(14))buttons[0].focus();
+    if(edge(15))buttons[1].focus();
+    if(edge(12)||edge(13))suit.selectedIndex=Math.max(0,Math.min(suit.options.length-1,suit.selectedIndex+(edge(13)?1:-1)));
+    if(edge(1))creatorDialog.close();
+    else if(edge(0))(buttons.includes(document.activeElement)?document.activeElement:buttons[0]).click();
+    lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;
+  }
   const selectedMode=()=>['campaign','campaign2','campaign3','training','arena'].indexOf(mode);
   const choices=['campaign','campaign2','campaign3','training','arena'];
   if(edge(14)||edge(15)){

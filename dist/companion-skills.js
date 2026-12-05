@@ -1,3 +1,4 @@
+import {creatorSuit} from './creator-mode.js';
 import {segmentBox,traceEnemyHit} from './game-logic.js';
 
 export const COMPANION_INTRO_MISSION=1;
@@ -24,7 +25,7 @@ export function companionTarget(game,origin,direction,range=36){
 
 export function createCompanionSkills({characterId='ghju',mission=1,mode='campaign'}={}){
  const identity=companionIdentity(characterId),defensive=characterId!=='lylu';
- const unlocked=companionUnlocked({mission,mode});
+ const unlocked=companionUnlocked({mission,mode})||mode==='campaign'&&creatorSuit()!==null;
  const definitions=defensive?[
   {id:'phase',label:'Impulsion de secours',detail:'Boule rose : détonation de zone et neutralisation brève des machines.',cooldown:30,cost:40},
   {id:'ward',label:'Bouclier local',detail:'Intercepte jusqu’à trois projectiles proches pendant trois secondes.',cooldown:12,cost:30},

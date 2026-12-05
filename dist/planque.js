@@ -1,3 +1,4 @@
+import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -597,8 +598,13 @@ function depart(level){
  if(leaving)return;
  const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume:!profile.completed.includes(level)&&level===profile.lastChapter});
  if(!url)return;
- saveCurrent();if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
- return travel('aegis-mission',url,'Ouverture du sas de surface…');
+ const launch=dest=>{
+  saveCurrent();
+  if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
+  return travel('aegis-mission',dest,'Ouverture du sas de surface…');
+ };
+ if(chooseCreatorLaunch(url,{onPlay:dest=>launch(dest.href),onControl:dest=>travel('aegis-mission',dest.href,'Ouverture du contrôle du niveau…')}))return;
+ return launch(url);
 }
 let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeCrouch=false,refugeJump=false,lastRefugeWeapon=null;
 const heroAudio=createHeroCapabilityAudio(()=>refugeContext?.state==='running'?refugeContext:null);
@@ -727,6 +733,7 @@ function bindWorld(){
  $('pause-help').onclick=()=>{$('pause-commands').open=true;$('pause-commands').scrollIntoView({block:'nearest'});};
  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
  $('hideout-music').checked=settings.music!==false;$('hideout-music').onchange=()=>{settings.music=$('hideout-music').checked;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}setMusicEnabled(settings.music);};
+ mountCreatorSetting($('hideout-settings'));
  $('hideout-quality').value=savedQuality;$('hideout-quality').onchange=()=>{savedQuality=rememberMissionQuality($('hideout-quality').value)??savedQuality;settings.quality=savedQuality;history.replaceState(null,'',missionQualityURL(location.href,savedQuality));resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality));};
  $('civil-outfit').onclick=()=>{
   if(civilMode||!returnStation){setRefugeMenu(false);chooseStation('outfits');return;}
