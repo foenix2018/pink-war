@@ -21,7 +21,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=ombres-douces-v1';
+import {loadHideoutArt} from './hideout-art.js?v=room-fixtures-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=archives-v1';

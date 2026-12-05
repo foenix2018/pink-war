@@ -30,3 +30,13 @@ Seuls les lots dont les rendus et preuves ont été contrôlés figurent ci-dess
 - Retour à Vesper : chariots renversés et affaires abandonnées le long des bordures plutôt qu’au hasard sur les axes.
 
 Six cadrages appariés (cinq lieux, dont deux états du quai), capturés dans le moteur. Entrée et six séquences vérifiées sans erreur en WebGL et WebGPU logiciels ; 22 tests ciblés, pas de test sur matériel physique.
+
+### Niveau 14 : La Tour de convergence
+
+14 postes rénovés, du sas à l’héliport AEGIS : administration (registres et expédition), recherche (optique et échantillons), archives (rangement et index), contrôle réseau (brassage et calcul), salle PINK, secours de la contre-offensive et transfert AEGIS. Les formes sont ajustées à l’enveloppe existante et tournées vers l’accès. 14 vues appariées issues de l’art de mission ; 788 collisions avant et après. Les petits éléments sont regroupés par meuble, deux appels au plus par meuble présent.
+
+### Planque AEGIS
+
+26 comparatifs au même cadrage : cinq espaces privés, quatre ailes intérieures, le quartier d’AEGIS, cinq lieux communs et sept zones de service. Quelques exemples : réveil et carnets au chevet, thé sur une table de salon, téléphone de quart au commandement, rail de soins en clinique, berceau de diagnostic posé à l’établi, vaisselle au réfectoire et sangles ancrées au stock.
+
+Aucune modification de circulation ou des effets de recharge des compagnons. Accès intérieurs à l’atelier, au gym, aux tenues et à l’armurerie revérifiés. Le modèle d’armure n’est pas chargé à la première image en profil mobile émulé.

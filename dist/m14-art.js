@@ -1,3 +1,4 @@
+import {planM14Furniture,renderM14Furniture} from './m14-room-props.js';
 import {createM14Source,SOURCE_M14} from './m14-local-atmosphere.js?v=1';
 import {attachM14SpireMassing} from './m14-spire-massing.js';
 import {attachM14YardWallFolds,planM14YardWallFolds} from './m14-yard-wall-folds.js';
@@ -153,23 +154,9 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const foldedWalls=new Set(planM14YardWallFolds(L.WALLS).map(p=>p.type));
  for(const wall of L.WALLS)if(!foldedWalls.has(wall.id))facadeTrim(box,wall,{compact});
  const yardWallFolds=attachM14YardWallFolds(T,root,L.WALLS,mats);
- const authoredSpaces=L.chapterSpaces();renderCampaignSpaces(authoredSpaces,{box,beam,sign,light,compact,floors:L.FLOORS});
- // Dress the existing PINK server toward its actual door, inside the planned furniture footprint.
- const opticalRack=authoredSpaces.furniture.find(p=>p.room==='pink'&&p.kind==='server');
- if(opticalRack){
-  const {x,y,z,w,d,h}=opticalRack,left=x-w*.5-.006;
-  for(const dz of [-1,1])box(left,y+h*.51,z+dz*d*.405,.045,h*.91,.085,'steel');
-  for(let i=0;i<7;i++){
-   const ry=y+h*(.12+i*.105);
-   box(left-.018,ry,z,.026,.057,d*.68,'dark');
-   box(left-.036,ry,z-d*.24,.020,.034,.055,i%3===0?'pink':'blue');
-   for(const q of [-1,0,1])box(left-.034,ry,z+d*(.02+q*.11),.017,.020,.035,'steel');
-  }
-  box(left-.025,y+h*.88,z,.04,.14,d*.65,'steel');
-  box(left-.047,y+h*.88,z,.021,.032,d*.42,'pink');
-  light(left-.55,y+h*.83,z,0x6bbaff,22,6);
- }
-
+ const authoredSpaces=L.chapterSpaces(),roomFurnitureIds=new Set(planM14Furniture(authoredSpaces).map(p=>p.id));
+ renderCampaignSpaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(p=>!roomFurnitureIds.has(p.id))},{box,beam,sign,light,compact,floors:L.FLOORS});
+ const roomFurniture=renderM14Furniture(T,authoredSpaces,{geo,mats,mesh});
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;
   if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
   else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
@@ -281,5 +268,5 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:8,z:107}});let liftTarget=44;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='lift')liftTarget=val?68:44;
   if(id==='pink')coolantLive=!val;if(id==='pink'||id==='disrupt')convergenceMachine.setState(!!markers.get('pink')?.done,!!markers.get('disrupt')?.done);}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!noMotion?.matches,powered:coolantLive});updateLights(t,player);convergenceMachine.update(dt,!!noMotion?.matches);lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({localAtmosphere:localAtmosphere.stats(),spireMassing:spireMassing.stats,yardWallFolds,yardShelters:yardShelters.stats,sectorCrowns:sectorCrowns.stats,photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,convergenceMachine:convergenceMachine.stats(),roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;localAtmosphere.dispose();spireMassing.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();sectorCrowns.dispose();yardShelters.dispose();convergenceMachine.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!noMotion?.matches,powered:coolantLive});updateLights(t,player);convergenceMachine.update(dt,!!noMotion?.matches);lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({roomFurniture,localAtmosphere:localAtmosphere.stats(),spireMassing:spireMassing.stats,yardWallFolds,yardShelters:yardShelters.stats,sectorCrowns:sectorCrowns.stats,photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,convergenceMachine:convergenceMachine.stats(),roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();localAtmosphere.dispose();spireMassing.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();sectorCrowns.dispose();yardShelters.dispose();convergenceMachine.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
