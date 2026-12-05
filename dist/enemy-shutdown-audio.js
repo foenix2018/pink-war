@@ -19,8 +19,7 @@ export function robotShutdownSpatial(source={},listener=null,yaw=0){
 export const ROBOT_SAMPLES=Object.freeze({
  relayA:'./audio/cc0-mechanical/contact-ferme-a.wav',
  relayB:'./audio/cc0-mechanical/contact-ferme-b.wav',
- motor:'./audio/cc0-mechanical/servo-coupure.wav',
- rotor:'./audio/cc0-mechanical/rotor-coupure.wav',
+ blast:'./audio/combat/shotgun-body.wav',
  heavy:'./audio/combat/metal-heavy.wav',
  medium:'./audio/combat/metal-medium.wav',
  light:'./audio/combat/metal-light.wav'
@@ -40,11 +39,11 @@ export function robotSamplePlan(kind,form='stalker',variant=0){
  const heavy=robotShutdownPitch(form).body>=1.1,flying=form==='probe',rate=heavy?.87:flying?1.13:1;
  const relay=variant%2?'relayA':'relayB',body=heavy?'heavy':flying||form==='sensor'?'light':'medium';
  switch(kind){
-  case 'shutdown':return [
-   {key:relay,rate,gain:.39,duration:.10,delay:0,cutoff:2900},
-   {key:flying?'rotor':'motor',rate,gain:heavy?.70:.58,duration:flying?.33:.47,delay:.024,cutoff:flying?2750:2160}
+  case 'blast':return [
+   {key:'blast',rate:heavy?.73:flying?1.09:.90,gain:heavy?.84:flying?.55:.71,duration:heavy?.42:.30,delay:0,cutoff:heavy?1700:2350},
+   {key:body,rate,gain:heavy?.40:.29,duration:.10,delay:.007,cutoff:2800}
   ];
-  case 'rupture':case 'terminal':return [{key:body,rate,gain:heavy?.63:flying?.38:.47,duration:heavy?.22:.155,delay:0,cutoff:heavy?2400:3150}];
+  case 'debris':return [{key:heavy&&variant%3===0?'medium':'light',rate:(heavy?.82:flying?1.16:1)+(variant%3)*.10,gain:heavy?.63:.54,duration:.115,delay:0,cutoff:heavy?2950:4100}];
   case 'fault':case 'glitch':return [{key:relay,rate,gain:.20,duration:.085,delay:0,cutoff:2500}];
   default:return [];
  }
@@ -64,13 +63,13 @@ export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>nu
    const usable=plan.filter(p=>bank[p.key]?.duration>0);
    if(!usable.length){finish(v);return;}
    const master=ctx.createGain(),pan=ctx.createStereoPanner?.();
-   master.gain.value=(kind==='fault'||kind==='glitch'?.10:.20)*spatial.gain;
+   master.gain.value=(kind==='blast'?.25:kind==='debris'?.14:.10)*spatial.gain;
    if(pan){pan.pan.value=spatial.pan;master.connect(pan);pan.connect(ctx.destination);v.nodes.push(pan);}else master.connect(ctx.destination);
    v.nodes.push(master);let remaining=usable.length;const start=ctx.currentTime+.008;
    for(const p of usable){
     const src=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();src.buffer=bank[p.key];src.playbackRate.value=p.rate;
     filter.type='lowpass';filter.frequency.value=Math.min(p.cutoff,Math.max(800,5400/(1+spatial.distance*.07)));
-    const t=start+p.delay,len=Math.min(p.duration,src.buffer.duration/p.rate),end=t+len,attack=Math.min(kind==='terminal'?.003:.006,len*.2);
+    const t=start+p.delay,len=Math.min(p.duration,src.buffer.duration/p.rate),end=t+len,attack=Math.min(kind==='blast'||kind==='debris'?.003:.006,len*.2);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p.gain,t+attack);g.gain.setValueAtTime(p.gain,Math.max(t+attack,end-Math.min(.055,len*.25)));g.gain.linearRampToValueAtTime(0,end);
     src.connect(filter);filter.connect(g);g.connect(master);v.nodes.push(src,filter,g);v.sources.push(src);src.onended=()=>{if(--remaining===0)finish(v);};
     src.start(t,0,len*p.rate);

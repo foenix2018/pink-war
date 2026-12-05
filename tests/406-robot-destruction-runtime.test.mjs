@@ -27,17 +27,17 @@ test('robot health damage spawns bounded smoke/spark meshes and delayed explosio
  assert.equal(fx.stats().damagedParticles,0,'reset clears particles');
  fx.dispose();
 });
-test('one recorded shutdown and one landing of the chassis, no late electronic volleys',()=>{
+test('one blast and bounded impacts only after final fragments touch the ground',()=>{
  for(const [form,height] of [['brute',0],['probe',2],['stalker',0]]){
   const scene=new T.Scene(),model=new T.Group(),events=[];
   model.position.set(4,height,-3);scene.add(model);
   const fx=createEnemyDestructionFX(T,scene,{low:true,onSound:(kind,source)=>events.push({kind,...source})});
   fx.kill(model,{id:5,form,groundY:0});
-  assert.deepEqual(events.map(x=>x.kind),['shutdown']);
-  if(height){fx.update(.025);assert.equal(events.length,1);}
-  for(let i=0;i<80;i++)fx.update(.035);
-  assert.deepEqual(events.map(x=>x.kind),['shutdown','terminal']);
-  assert.ok(events[1].y<.2);
+  assert.equal(events.length,0);
+  for(let i=0;i<100;i++)fx.update(.035);
+  assert.equal(events[0].kind,'blast');
+  assert.ok(events.length>=2&&events.length<=4);
+  assert.ok(events.slice(1).every(e=>e.kind==='debris'&&e.y<.2));
   assert.equal(scene.children.includes(model),false);
   fx.dispose();
  }

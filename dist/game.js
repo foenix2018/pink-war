@@ -38,6 +38,7 @@ import {assistedAim,firingView} from './aim-assist.js';
 import {walkingSurface} from './surface-steps.js';
 import {BREACH_INSTALLATIONS,breachShelter} from './breach-dressing-layout.js';
 import {attachCampaignStory} from './story-chapters.js';
+import {clearHideoutDebrief} from './hideout-links.js';
 import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
@@ -652,8 +653,7 @@ function handleEvents() {
 }
 function gameOver(won = false) {
   portalAudio.closeAll();world.closePortals();
-  $('end-dialog')?.querySelector('.pw-story-card')?.remove();
-  $('end-dialog')?.querySelector('.pw-story-next')?.remove();
+  clearHideoutDebrief($('end-dialog'));
   setScreenMusic('paused');ambience?.pause(); phase = 'over'; resetInput(); let best = game.score;
   try { best = Math.max(game.score, Number(localStorage.getItem('rosee-best')) || 0); localStorage.setItem('rosee-best', String(best)); } catch {}
   $('end-eyebrow').textContent = won ? `MISSION ACCOMPLIE / NIVEAU ${MAX_LEVEL}` : 'TRANSMISSION INTERROMPUE';

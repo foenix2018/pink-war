@@ -231,12 +231,8 @@ function syncDevices(){
 }
 function finishMission(){
  running=false;ambience?.pause?.();localAcoustics?.mute();document.exitPointerLock?.();closeDocument();
- const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
- $('panel-title').innerHTML='La Ligne <em>noyée</em>';
- $('panel-text').textContent=ENDING.text[characterId];
- const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
- $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
- startButton.textContent='REJOUER LA LIGNE 9 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ addHideoutDebrief($('panel-text').parentElement,{level:5,characterId,game});
 }
 function missionLost(){
  running=false;document.exitPointerLock?.();closeDocument();

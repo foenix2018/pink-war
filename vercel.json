@@ -5,6 +5,7 @@
   "installCommand": "",
   "outputDirectory": "dist",
   "headers": [
+    {"source": "/mission-debrief-copy.js", "headers": [{"key":"Cache-Control","value":"public, max-age=0, must-revalidate"}]},
     {"source": "/world-controls-audio.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]},
     {"source": "/enemy-shutdown-audio.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]},
     {"source": "/enemy-destruction-fx.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]},
@@ -3547,6 +3548,7 @@
       "handoff/planque-seuils-salon-20261205": false,
       "handoff/planque-gym-operations-20261205": false,
       "handoff/sons-mecaniques-20261205": false,
+      "handoff/bilan-mission-robots-20261205": false,
       "handoff/batiments-n01-n20-20261205": false,
       "handoff/campagne-prologue-n04-n20-20261205": false,
       "handoff/n19-canal-separation-20261205": false,

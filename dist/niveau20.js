@@ -264,7 +264,7 @@ function closeEpilogue(){
  filmToken++;if(film){if(framePending)retiredFilms.push(film);else film.close();}film=null;epilogue=false;filmMusic=false;
  document.body.classList.remove('m20-film-open');
  setScreenMusic('paused',20);$('m20-film').hidden=true;$('epilogue-close').hidden=true;
- if(completed())shade.style.display='grid';
+ if(completed()){shade.style.display='grid';shade.querySelector('[data-hideout-return]')?.focus({preventScroll:true});}
  snapCamera();
 }
 async function openEpilogue(){
@@ -283,16 +283,12 @@ async function openEpilogue(){
  }catch(error){console.warn('Pink Wars / épilogue',error);closeEpilogue();status.textContent='Impossible de préparer l’épilogue. Tu peux réessayer.';}
 }
 function finishMission(){
- $('epilogue').hidden=!!xr?.active;if(companion?.root)companion.root.visible=false;art.markDone('s7-2',true);art.markDone('extract',true);
- cityBed?.mute();running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- if(!params.has('aerial'))try{localStorage.setItem('pink-wars-last-cleared',String(Math.max(Number(localStorage.getItem('pink-wars-last-cleared'))||0,20)));}catch{}
- const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
- $('panel-title').innerHTML='La dernière veille';
- $('panel-text').textContent=ENDING.text[characterId];
- const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
- $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Mission accomplie · Archives secondaires ${docs}/4 · ${ENDING.next}`;
- startButton.textContent='REJOUER LE NIVEAU 20 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:20,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
+ if(companion?.root)companion.root.visible=false;art.markDone('s7-2',true);art.markDone('extract',true);
+ running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
+ status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ addHideoutDebrief($('panel-text').parentElement,{level:20,characterId,game});
+ // The film is a skippable narrative beat, not another option on the sheet.
+ if(!xr?.active&&!params.has('aerial'))void openEpilogue();
 }
 function missionLost(){
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
