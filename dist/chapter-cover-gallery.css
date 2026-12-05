@@ -1,3 +1,14 @@
+@import url('./doto.css?v=1');
+
+#lobby #story-chapters,
+#lobby #story-chapters :is(h2,h3,p,button,small,.pw-chapter-legend){
+  font-family:var(--pw-digital-font)!important;
+}
+#lobby #story-chapters :is(h2,h3){font-weight:850}
+#lobby #story-chapters :is(p,.pw-chapter-legend){font-weight:700;line-height:1.45}
+#lobby #story-chapters button{font-weight:850;letter-spacing:.025em;line-height:1.35}
+#lobby #story-chapters button small{font-weight:750;letter-spacing:.015em}
+
 /* Chapter list: lightweight WebP only when a card enters the scroll viewport. */
 #story-chapters button[data-pw-cover]{
   position:relative;
