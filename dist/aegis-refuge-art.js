@@ -1,3 +1,4 @@
+import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
 import {createForumWelcome} from './aegis-forum-welcome.js';
 import {createCanteenArt} from './aegis-canteen-art.js';
 import {createCourTree} from './aegis-cour-tree.js';
@@ -601,14 +602,19 @@ export function createRefugeArt(T,materials,{low=false}={}){
   for(const d of [1.32,2.1])beam(steel,[x-.56,top-d,z],[x+.56,top-d,z],.038);
   disc(pink,x,top+.98,z,.073,.09);
  }
- // Real ventilation modules, same positions as the recorded acoustic emitters.
+ // The galley vent has a reused acoustic position. Other rooms use
+ // their existing dry grilles; no random smoke elsewhere.
+ const galleyVent=REFUGE_VENTS.find(v=>v.id===GALLEY_EXHAUST_ID);
+ const galleyExhaust=attachGalleyExhaust(T,root,galleyVent,{dark,steel,metal,low});
  for(const v of REFUGE_VENTS){
   const {x,y,z}=v;
-  box(dark,x,y,z,1.28,.54,.65);
-  box(steel,x,y,z+.33,1.22,.48,.055);
-  box(rubber,x,y,z+.37,1.06,.34,.030);
-  for(let i=0;i<(low?5:9);i++)box(metal,x,y-.136+i*.272/((low?5:9)-1),z+.39,1.04,.020,.035);
-  for(const dx of [-.52,.52])for(const dy of [-.19,.19])box(metal,x+dx,y+dy,z+.405,.045,.045,.025);
+  if(v!==galleyVent){
+   box(dark,x,y,z,1.28,.54,.65);
+   box(steel,x,y,z+.33,1.22,.48,.055);
+   box(rubber,x,y,z+.37,1.06,.34,.030);
+   for(let i=0;i<(low?5:9);i++)box(metal,x,y-.136+i*.272/((low?5:9)-1),z+.39,1.04,.020,.035);
+   for(const dx of [-.52,.52])for(const dy of [-.19,.19])box(metal,x+dx,y+dy,z+.405,.045,.045,.025);
+  }
   // Each bracket runs to the authored wall, rather than hanging in air
   // in the open forum and service vestibule.
   for(const dx of [-.42,.42]){
@@ -617,7 +623,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
   beam(metal,[x,y+.18,z],[x,y+.18,v.wallZ],.13);
   box(steel,x,y+.18,v.wallZ,.34,.34,.065);
-  box(safety,x+.46,y-.18,z+.401,.055,.045,.022);
+  if(v!==galleyVent)box(safety,x+.46,y-.18,z+.401,.055,.045,.022);
  }
  // Rim beams are tied into the existing deck thickness, with bolted splice
  // plates and support brackets outside the walkable volume.
@@ -840,6 +846,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
  const cutawayLights=[{x:0,y:social+3,z:32.3,color:0xff8dad,intensity:64},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:18.5,y:2.5,z:20,color:0xffcbab,intensity:56},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
+  galleyExhaust.update(t,player);
   life.update(t,player,complete);const phase=refugeLifePhase(complete);canteen.update(phase);forum.update(AEGIS_LIFE[phase]);
   if(t>=nextLights||cutaway!==!player){
    cutaway=!player;
@@ -862,8 +869,8 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  update(0);
- return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
-  life.dispose();canteen.dispose();forum.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
+ return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+  galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
  }};

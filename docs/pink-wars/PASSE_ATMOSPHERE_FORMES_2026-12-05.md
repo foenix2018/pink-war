@@ -41,3 +41,19 @@ bords en métal sont ajustés aux grilles, sans modifier la marche.
 288 triangles et deux appels en plus dans la comparaison Bas,
 256 solides inchangés. Deux tests ciblés et deux captures de scène
 au même cadrage.
+
+## Planque · Extraction du réfectoire
+
+La bouche d’extraction a un corps chanfreiné, une grille en retrait et quelques volutes à proximité seulement. Aucune allocation de particules au démarrage mobile ; la ville reste différée. Vingt-cinq tests, rendu WebGPU logiciel et les quatre trajets intérieurs vérifiés.
+
+## N10 · La fontaine de l’esplanade HELIX
+
+Quatre buses métalliques ajustées alimentent des arcs courts qui retombent dans le bassin. Sans mouvement, la forme reste statique. Au cadrage Bas : +896 triangles, dont 640 pour l’eau, 244 solides inchangés.
+
+## N12 · La condensation au générateur AEGIS
+
+Une sortie à collerette est posée sur chaque générateur. La vapeur n’est visible que si le générateur est alimenté par l’objectif existant. Trois plans transparents visibles en profil Bas lors de la comparaison, 611 solides inchangés.
+
+## N13 · Condensation des extracteurs de toit
+
+De faibles volutes naissent dans la bouche du ventilateur, seulement pour les bouches proches. Réduction des mouvements : positions et rotors fixes. Six triangles et un appel en plus au cadrage Bas, 648 solides inchangés.
