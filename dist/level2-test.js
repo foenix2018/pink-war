@@ -86,7 +86,7 @@ import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createM02Extension,readM02Checkpoint,clearM02Checkpoint} from './m02-extension.js?v=20261108-m02-checkpoints';
 import {extensionObstacles,INTERACTIONS as M02X_INTERACTIONS,STAGE as M02X_STAGE} from './m02-extension-layout.js';
 import {linesFor as m02Lines} from './m02-extension-story.js';
-import {createM02ExtensionArt} from './m02-extension-art.js?v=sols-gris-v1';
+import {createM02ExtensionArt} from './m02-extension-art.js?v=amenagement-pieces-v1';
 import {createSubtitles} from './story-subtitles.js';
 import {showMissionJournal} from './m01-narrative.js';
 

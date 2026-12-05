@@ -1,3 +1,5 @@
+import {createM03RoomFittings} from './m03-room-fittings.js';
+import {attachM03LiftingBenchKit} from './m03-lifting-bench-kit.js';
 import {attachM03BackOfHouse} from './m03-back-of-house.js';
 import {buildM03ServiceEnvelopes} from './m03-service-envelopes.js';
 import {createAnnexCabinet} from './m03-annex-cabinet.js';
@@ -552,6 +554,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     stats.industrialFinish=industrialFinish(T,root,M,3,{compact:low||compact});
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});
+    stats.roomFittings=createM03RoomFittings(T,root,M,{low:low||compact});
     stats.interiorFinishes=createM03InteriorFinishes(T,root,M).pieces;
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
 
@@ -559,6 +562,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       const size={w:o.hx*2,d:o.hz*2,h:o.height,low,M};
       const prop=o.kind==='medical-island'&&o.prop==='cabinet'?createAnnexCabinet(T,{...size,low:low||compact}):createFunctionalProp(T,o.prop,size);
       prop.position.set(o.x,0,o.z);root.add(prop);
+      if(o.kind==='workshop-island')stats.liftingBenchKit=attachM03LiftingBenchKit(T,root,o,M,{low:low||compact});
     }
     const contacts=createGroundOcclusion(T,root,sectorObstacles(sector.meta,extraObstacles()),{compact:low,floor:.025});stats.contactOcclusion=contacts.stats();
     const streets=createM03Streets(T,root,M,{low:low||compact,sign});

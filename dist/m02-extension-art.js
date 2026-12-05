@@ -1,3 +1,6 @@
+import {createM02MarketNooks} from './m02-market-nooks.js';
+import {m02RoomsFixtures,m02FittingFor} from './m02-room-fittings.js';
+import {attachM02RadioBenchKit} from './m02-radio-bench-kit.js';
 import {attachM02DockFront} from './m02-quai-facade.js';
 import {attachM02DockSilhouette} from './m02-dock-silhouette-plan.js';
 import {buildM02DormitoryCanopies} from './m02-dormitory-canopies.js';
@@ -441,6 +444,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const equipment=createM02EnclaveEquipment(T,root,{M,low:low||compact,sign,signTex});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
+  const roomObjects=m02RoomsFixtures(T,root,M,{low:low||compact});
   let vaultWorkstation=null;
   function dress(o) {
     if(o.kind==='fps-cover')return;
@@ -465,9 +469,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     if(type){
       const model=createFunctionalProp(T,type,{w,d,h,low,M,clearTop:o.kind==='console'&&roomAt(o.x,o.z)==='radio'});
       model.position.set(o.x,0,o.z);add(model);
-      if(o.kind==='console')for(const k of [-1,1])
-        details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
-      else if(o.kind==='security-desk'){
+      if(o.kind==='console'){
+        for(const k of [-1,1])details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
+        if(roomAt(o.x,o.z)==='radio')stats.radioBenchKit=attachM02RadioBenchKit(T,root,o,M,{low:low||compact});
+      }else if(o.kind==='security-desk'){
         sign(helixLogo('#0b0d10'),o.x,h*.5+.25,z2+.02,0,1.2,.6);
         details.computer({x:o.x,y:h+.05,z:o.z,scale:.9,kind:'helix',power:'tower'});
       }else if(o.kind==='terminal'){
@@ -566,7 +571,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     const material={wall:M.slab,metal:M.paintedMetal,frame:M.steel,roof:M.corrugated,glass:M.glass,dark:M.dark,
       floor:M.floorTile,plinth:M.concrete,linen:M.sheet,edge:M.steel,lamp:M.amber};
     return M02_DORMITORIES.map(site=>drawCivilBuilding(site,{
-      box:(b,mat)=>box(material[mat]||M.steel,b.x-b.w*.5,b.x+b.w*.5,b.y-b.h*.5,b.y+b.h*.5,b.z-b.d*.5,b.z+b.d*.5,{skip:[]}),
+      box:(b,mat,id)=>{
+        if(/^(cot-base|cot-mattress|cot-headrest|equipment-rail)-/.test(id))return;
+        box(material[mat]||M.steel,b.x-b.w*.5,b.x+b.w*.5,b.y-b.h*.5,b.y+b.h*.5,b.z-b.d*.5,b.z+b.d*.5,{skip:[]});
+      },
       sign:(title,sub,[x,y,z],yaw)=>sign(signTex([title,sub],{bg:'#17232a',fg:'#dbebea',w:512,h:144}),x,y,z,yaw,2.02,.25)
     }));
   }
@@ -772,6 +780,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     build(obstacles) {
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
       placeFixtures(); buildRooms(); buildWalls(obstacles);stats.dormitories=buildDormitories();
+      stats.roomFittings={...roomObjects.wallFittings(),...roomObjects.dormitories()};
+      stats.marketNooks=createM02MarketNooks(T,root,M,{low:low||compact});
+      for(const o of obstacles){const furnishing=m02FittingFor(o);if(furnishing)stats.roomFittings[furnishing]=roomObjects.onHost(furnishing);}
       depthPass=createM02DepthPass(T,root,ROOMS,obstacles,MARKET_SKYLIGHT,{low:low||compact});
       for (const o of obstacles) if (o.extension && !o.civilBuilding && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
