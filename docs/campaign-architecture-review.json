@@ -50,6 +50,7 @@
       "chapter": 2,
       "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "tests/m02-transit-side-shafts.test.mjs",
         "tests/m02-dock-silhouette-plan.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "tests/m02-residential-crowns.test.mjs",
@@ -142,6 +143,7 @@
       "chapter": 5,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m05-p9-inspection-bays.test.mjs",
         "tests/m05-street-silhouettes.test.mjs",
         "tests/m05-technical-chambers.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -181,6 +183,7 @@
       "chapter": 7,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m07-aqueduct-gallery.test.mjs",
         "tests/m07-service-store-front.test.mjs",
         "tests/m07-extraction-gateway.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -200,6 +203,7 @@
       "chapter": 8,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m08-janus-command-crown.test.mjs",
         "tests/m08-interconnection-covers.test.mjs",
         "tests/m08-workshop-archive-roofs.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -218,6 +222,7 @@
       "chapter": 9,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m09-propagation-bays.test.mjs",
         "tests/m09-gate-crowns.test.mjs",
         "tests/m09-terrace-plinths.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -319,6 +324,7 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m15-glacier-observatory.test.mjs",
         "tests/m15-entry-portals.test.mjs",
         "tests/m15-service-facades.test.mjs",
         "tests/m15-gallery-roofs.test.mjs",
@@ -384,6 +390,7 @@
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m19-ordre-crown.test.mjs",
         "tests/m19-relay-buttresses.test.mjs",
         "tests/m19-citadel-shoulders.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -403,6 +410,7 @@
       "chapter": 20,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m20-memory-gallery-shell.test.mjs",
         "tests/m20-watch-facades.test.mjs",
         "tests/m20-pink-hall-crown.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",

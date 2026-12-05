@@ -1,3 +1,4 @@
+import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
 import {createM07CentreJournal} from './m07-centre-journal.js';
 import {createMedicalMemory} from './m07-medical-memory-art.js';
 import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
@@ -6,13 +7,16 @@ import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
+import { buildForestWorld, CENTRE, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
+  const ruin=scene.getObjectByName('ruines');
+  const stoneMap=ruin?.children.find(m=>m.material?.map)?.material.map;
+  const aqueductGallery=attachM07AqueductGallery(T,root,AQUEDUCTS[0],terrainHeight,waterAt,{low,map:stoneMap});
   const memory=createMedicalMemory(T,root,{floor:CENTRE.y,low,characterId});
   const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
   const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
@@ -70,6 +74,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return { aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

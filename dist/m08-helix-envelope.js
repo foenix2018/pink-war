@@ -6,12 +6,12 @@ export function helixHeadhouses(b){
   {z1:b.z1+.5,z2:b.z1+6.62,p:[[b.x1+2.15,b.h],[b.x1+5.0,b.h+2.2],[b.x1+15.2,b.h+3.3],[b.x1+17.6,b.h+5.2],[b.x2-4.1,b.h+5.2],[b.x2-1.6,b.h+2.1],[b.x2-1.6,b.h]]},
  ];
 }
-export function renderM08HelixEnvelope(b,M,{quad,box,piece,low}){
+export function renderM08HelixEnvelope(b,M,{quad,box,piece,low,withCommandCrown=false}){
  const sub=(a,v)=>a.map((x,i)=>x-v[i]);
  const Q=(m,a,k,c,tri=false)=>quad(m,a,sub(k,a),sub(c,a),tri);
  const heads=helixHeadhouses(b);
  let channels=0;
- for(const {z1,z2,p} of heads)for(let i=0;i<p.length-1;i++){
+ for(const {z1,z2,p} of (withCommandCrown?heads.slice(1):heads))for(let i=0;i<p.length-1;i++){
   const [[x,h],[X,H]]=p.slice(i,i+2),base=b.h-.035,y=Math.min(h,H),W=X-x;
   if(W>.025){
    Q(M.panel,[x,h,z1],[x,h,z2],[X,H,z1]);

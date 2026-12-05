@@ -78,3 +78,35 @@ supplémentaire. Vingt-six tests, maillage WebGPU logiciel et quatre
 trajets réels en profil iPhone émulé vérifiés : tous passent par
 l’intérieur. Le démarrage différé de la ville et du personnage reste
 en place. Le gym illustre le lot par un avant/après en jeu.
+
+## N02 — Les Bas-Niveaux : tour Transit
+
+Référence : `dist/art/chapters/chapter-02.webp`. Deux volumes latéraux fuselés et vitrés donnent du relief à la tour. Les portes et la signalétique centrale restent en place. Deux vues du décor dans le moteur, hors session de combat ; géométrie et colliders vérifiés.
+
+## N05 — La Ligne Noyée : station de pompage
+
+Référence : `dist/art/chapters/chapter-05.webp`. Trois baies de contrôle vitrées en surplomb de la galerie P9. Le parcours et les catwalks restent en place. Vue en jeu au même cadrage, ambiance sombre en mode hors tension.
+
+## N07 — Mémoires locales : aqueduc éventré
+
+Référence : `dist/art/chapters/chapter-07.webp`. Cinq arcades creuses en partie haute de l’aqueduc. Les deux ruptures originales restent béantes, avec une rive ébréchée et de la mousse. Huit vérifications ciblées et deux rendus de scène 3D, colliders inchangés.
+
+## N08 — Les Ordres de JANUS : poste de commandement
+
+Référence : `dist/art/chapters/chapter-08.webp`. L’ancienne masse opaque devient une salle octogonale vitrée en porte-à-faux, onze baies en retrait. 336 triangles pour le volume, gain net de forme sans changer les 256 solides de jeu ; scène rendue à deux cadrages.
+
+## N09 — Les Jardins suspendus : serres en surplomb
+
+Référence : `dist/art/chapters/chapter-09.webp`. Deux serres facettées abritent du feuillage derrière quatorze vitrages, dans les flancs du pavillon de culture et des serres de recherche. 408 triangles, aucune nouvelle surface de circulation. Douze tests ciblés et deux captures en jeu à cadrage constant.
+
+## N15 — Les quatre enfants : observatoire des Archives PINK
+
+Référence : `dist/art/chapters/chapter-15.webp`. Dôme thermique à 128 facettes posé sur le toit plié des archives. Le laboratoire bleu et la séquence familiale restent intacts. 1 455 colliders inchangés ; sept tests de la version finale et deux rendus du décor hors combat.
+
+## N19 — Débrancher un dieu : couronne du projecteur
+
+Référence : `dist/art/chapters/chapter-19.webp`. Le visage d’ORDRE est surmonté d’une couronne annulaire et de six faisceaux de câbles qui retombent vers ses piliers. 1 120 triangles ; visibilité du visage vérifiée sur trois positions au sol et deux positions de comparaison. Avant/après de la scène réelle, sans interface ; récit et collisions inchangés.
+
+## N20 — La Dernière Veille : galerie des mémoires
+
+Référence : `dist/art/chapters/chapter-20.webp`. Six portiques à épaulements pliés remplacent les bandes plates de la liaison. Les anciens poteaux rejoignent les tôles sous le toit. 676 triangles, parcours gardé libre et collision inchangée. Deux rendus de la scène 3D, sans modification du sacrifice.

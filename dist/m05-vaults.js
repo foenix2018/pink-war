@@ -1,3 +1,4 @@
+import {attachM05InspectionBays} from './m05-p9-inspection-bays.js';
 // Original section profiles for Halles-Basses. Architectural shells only:
 // collision, traction power, water and objectives still come from ligne9-layout.
 export const LIGNE9_VAULTS=Object.freeze({
@@ -116,5 +117,5 @@ export function buildLigne9PumpGalleries(M,quad,piece){
       turn(M.dark,quad,{cx:x,cy:6.62,z:start+1.59,r:.52,length:.10});
     }
   }
-  return {catwalks:4,manifolds:4};
+  return {catwalks:4,manifolds:4,inspectionBays:attachM05InspectionBays(M,quad,piece)};
 }

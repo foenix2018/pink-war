@@ -1,3 +1,4 @@
+import {emitM02TransitShafts} from './m02-transit-side-shafts.js';
 // Industrial/civic massing for the two landmarks in the Bas-Niveaux.
 // Tower tiers all sit over the lobby roof; public openings, routes and
 // ceiling colliders stay in m02-extension-layout.js.
@@ -78,5 +79,5 @@ export function buildM02BuildingEnvelopes({M,rooms,quad,box,low,triangle}){
   box(join,c-.065,c+.065,ridge-.045,ridge+.070,z1,z2);
   for(const x of [a,b])box(join,x-.042,x+.042,eave-.15,eave-.025,z1,z2);
  }
- return {towerTiers:tier.length,windowBays:bays,marketHoods:hoods.length};
+ return {towerTiers:tier.length,windowBays:bays,marketHoods:hoods.length,transitShafts:emitM02TransitShafts(lobby,M,triangle)};
 }

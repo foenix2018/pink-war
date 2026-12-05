@@ -1,3 +1,4 @@
+import {attachM08CommandCrown} from './m08-janus-command-crown.js';
 import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
 import {renderM08InterconnectionCovers} from './m08-interconnection-covers.js';
 import {renderM08ServiceRoofs} from './m08-workshop-archive-roofs.js';
@@ -630,7 +631,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     face(true,z1,x1,x2,-1);face(true,z2,x1,x2,1);face(false,x1,z1,z2,-1);face(false,x2,z1,z2,1);
     for(const x of [x1+.11,x2-.11])for(const z of [z1+.11,z2-.11])piece(M.steel,x,0,z,.24,h,.24);
     piece(M.ledMagenta, (x1 + x2) / 2, h, z2 + .1, x2 - x1, .1, .1); piece(M.ledMagenta, x1 - .1, h, (z1 + z2) / 2, .1, .1, z2 - z1);
-    stats.helixEnvelope=renderM08HelixEnvelope(HELIX_BUILDING,M,{quad,box,piece,low});
+    stats.helixEnvelope=renderM08HelixEnvelope(HELIX_BUILDING,M,{quad,box,piece,low,withCommandCrown:true});
+    stats.commandCrown=attachM08CommandCrown(T,root,HELIX_BUILDING,M,{low});
     for (const [x, z] of [[54, -20], [68, -20], [54, 0], [68, 0], [54, 20], [68, 20]]) deferred.push({ kind: 'cooling', x, z, y: h, yaw: 0, hx: 3, hz: 3, height: 3 });
   }
 
