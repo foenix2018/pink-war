@@ -494,3 +494,17 @@ d’assemblage. Comparatifs au même cadrage dans le moteur WebGL :
 176 triangles supplémentaires sans nouvel appel de rendu, avec les
 mêmes 292 obstacles dans les deux vues relevées. WebGPU logiciel
 isolé vérifié. Suite : façade du local de service du Centre (N07).
+
+## Troisième passe · Centre de la Cascade : local de service
+
+Une vraie réservation dans la maçonnerie reçoit un rideau métallique
+fermé, avec coulisses, appui et lames en retrait. Sa protection haute
+est un chaperon plié qui se raccorde au mur sur les deux côtés. Le local
+reste condamné ; ni les collisions, ni les archives, ni la sortie vers
+l’aqueduc ne sont modifiées. Avant : `9f76efa67c1f6db7680aa9c659f8667df351d8f3`.
+
+Douze tests réussis, dont le contrôle du véritable percement et du
+rideau fermé. Deux vues à cadrage constant dans le moteur WebGL,
+1 178 obstacles inchangés. Sur la vue de biais, +220 triangles et
+aucun appel supplémentaire. Rendu WebGPU logiciel isolé vérifié.
+Suite : couronnements du centre d’interconnexion JANUS (N08).

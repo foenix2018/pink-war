@@ -34,7 +34,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 04 | Toits du sas et du passage de maintenance repris indépendamment de l’atelier et du relais. Examiner encore les façades des bâtiments périphériques depuis la cour. |
 | 05 | Deux immeubles latéraux de la rue des Tanneurs repris en creux et en relief. Reste à examiner les fonds de rue et l’arrivée au monte-charge ; préserver vidanges et pompes. |
 | 06 | Flanc de la halle côté ferraille et mur intérieur du quai repris. Reste à vérifier les volumes qui bordent le côté est de la chaîne ; conserver baies, rampes et ouvertures des travées. |
-| 07 | Locaux périphériques du centre médical ; protéger les accès de l’aqueduc et la structure des archives. |
+| 07 | Local de service remodelé depuis la cour. Examiner le raccord des ailes au relief, en gardant l’aqueduc et le passage des archives. |
 | 08 | Socles et façades visibles des volumes de service ; ne pas refermer les fentes des toits ou l’ascenseur. |
 | 09 | Liaisons et bâtiments annexes hors du socle des serres et du pavillon ; retrouver les passages réels avant de dessiner. |
 | 10 | Annexes et façades hors des deux entrées déjà traitées ; garder la traversée de la passerelle. |
