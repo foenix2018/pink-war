@@ -463,3 +463,19 @@ Deux comparatifs au même cadrage dans le moteur WebGL ; 64 triangles
 insérés dans les lots de matériaux existants, sans nouvelle texture.
 Deux profils vérifiés en WebGPU logiciel isolé. Suite : le bâti visible
 depuis la rue des Tanneurs au-dessus de la Ligne 9.
+
+## Troisième passe · Ligne 9 : immeubles de la rue des Tanneurs
+
+Deux anciens plans de façade remplacés au-dessus du soubassement
+jouable par des étages en retrait, des corniches en volume et
+27 ouvertures avec vitrage en retrait, appui et meneau. Les deux
+hauteurs et les trames de façade diffèrent. On conserve la marquise
+vitrée, l’escalier, les graffitis et l’implantation de la bouche.
+Avant : `b04af77890b8b8c363fd8b825b214e7b29f0eb1e`.
+
+Seize tests réussis, y compris le trajet de la rue au monte-charge,
+les pompes, les vidanges et la crue. Deux vues avant/après dans le
+moteur WebGL logiciel, même position et mêmes obstacles. Les façades
+ajoutent 614 triangles et deux appels dans les vues de contrôle ;
+rendu WebGPU logiciel isolé vérifié. Suite : le bâti visible depuis
+le parc à ferraille et le quai d’AEGIS à la Fonderie (N06).

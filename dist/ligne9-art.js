@@ -1,3 +1,4 @@
+import {renderM05StreetSilhouettes} from './m05-street-silhouettes.js';
 import {M05_TECH_CHAMBERS,renderM05TechnicalChamber} from './m05-technical-chambers.js';
 import {buildM05StationEnvelope} from './m05-station-envelope.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
@@ -489,7 +490,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       windowTex.wrapS = windowTex.wrapT = T.RepeatWrapping;
       const mesh = new T.Mesh(g, win); mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); mesh.rotation.y = Math.atan2(-(z2 - z1), x2 - x1); add(mesh);
     };
-    facade(-7.84, -84, -7.84, -97, 8, 34); facade(7.84, -97, 7.84, -84, 8, 34); facade(-8, -96.84, 8, -96.84, 8, 34); facade(8, -83.84, -8, -83.84, 11, 34);
+    facade(-7.84, -84, -7.84, -97, 8, 11.92); facade(7.84, -97, 7.84, -84, 8, 11.92);
+    facade(-8, -96.84, 8, -96.84, 8, 34); facade(8, -83.84, -8, -83.84, 11, 34);
+    M.streetTint=flat(0x24373f,.29,.45);
+    M.streetWarm=flat(0x677075,.33,.32,{emissive:0xd19c63,emissiveIntensity:.28});
+    stats.streetSilhouettes=renderM05StreetSilhouettes(ROOM.rue,M,quad);
   }
 
   // ---------- Stairs ----------

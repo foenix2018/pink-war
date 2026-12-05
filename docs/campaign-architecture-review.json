@@ -135,6 +135,7 @@
       "chapter": 5,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m05-street-silhouettes.test.mjs",
         "tests/m05-technical-chambers.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M05_PUPITRE_P9_2026-12-04.md",
