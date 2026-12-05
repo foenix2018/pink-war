@@ -11,6 +11,14 @@ export const LOUNGE_TV_CHANNELS=Object.freeze([
  Object.freeze({id:'archives',title:'Archives du refuge',strap:'MÉMOIRE DE VESPER',accent:'#e9be87'})
 ]);
 const WALL=Object.freeze({x:-22.85,y:-4.6,z:28.644});
+export const AEGIS_TV_HARDWARE=Object.freeze({
+ apartment:Object.freeze({name:'Salon / Monolithe M‑06',width:1.752,y:1.631,z:.194,button:Object.freeze([.717,1.103,.210])}),
+ lounge:Object.freeze({name:'Salle de repos / Récepteur AEGIS R‑12',width:1.625,y:1.655,z:.263,button:Object.freeze([.758,1.112,.295])})
+});
+export function tvControlPoint(wall=WALL,variant='lounge'){
+ const [u,v,w]=AEGIS_TV_HARDWARE[variant==='apartment'?'apartment':'lounge'].button,angle=wall.yaw||0;
+ return {x:wall.x+Math.cos(angle)*u+Math.sin(angle)*w,y:wall.y+v,z:wall.z-Math.sin(angle)*u+Math.cos(angle)*w,absoluteAudioY:true};
+}
 const localDistance=11.4;
 const clampChannel=n=>((n%LOUNGE_TV_CHANNELS.length)+LOUNGE_TV_CHANNELS.length)%LOUNGE_TV_CHANNELS.length;
 const defaultCanvas=()=>document.createElement('canvas');
@@ -60,63 +68,82 @@ function paintBroadcast(ctx,width,height,n,time,bulletin){
  ctx.fillStyle=acc;ctx.font='700 11px '+DOTO_CANVAS;ctx.fillText('RÉSEAU INTERNE',399,h-20);
  for(let y=37;y<h-51;y+=3){ctx.fillStyle='#06102019';ctx.fillRect(0,y,w,1);}
 }
-export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas,wall=WALL}={}){
- const root=new T.Group();root.name='Salle de repos / TV AEGIS et support articulé';
+export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas,wall=WALL,variant='lounge'}={}){
+ const home=variant==='apartment',type=home?'apartment':'lounge',design=AEGIS_TV_HARDWARE[type];
+ const root=new T.Group();root.name=design.name;root.userData.tvHardware=type;
  root.position.set(wall.x,wall.y,wall.z);root.rotation.y=wall.yaw||0;
  const material=(name,color,roughness=.65,metalness=.5)=>new T.MeshStandardMaterial({name:'AEGIS TV / '+name,color,roughness,metalness});
- const rear=material('coque composite',0x1e2737,.68,.28),steel=material('bras anodisés',0x758795,.46,.64),gunmetal=material('cadre anthracite',0x333e4b,.60,.48),dark=material('joints d’isolation',0x0b121e,.88,.13),wood=material('tablette',0x604638,.84,.05);
- const channel=material('voyant',0x26433c,.47,.02);const lip=material('étiquettes et boutons',0x829a9e,.64,.34);
- const mats=[rear,steel,gunmetal,dark,wood,channel,lip],staticGeo=new Map(),placed=[];
+ const rear=material(home?'coque graphite':'coque de terrain',home?0x303038:0x303b45,.68,.28),
+ steel=material(home?'aluminium champagne':'acier galvanisé',home?0xc0a37a:0x819da9,.46,.54),
+ frame=material(home?'cadre céramique noir':'blindage gris pétrole',home?0x24262d:0x465b63,.58,.41),
+ dark=material('joints d’isolation',0x10161c,.81,.13),
+ trim=material(home?'noyer satiné':'bandeau signalétique AEGIS',home?0x79533c:0xbe8d50,.74,.18),
+ lip=material(home?'commandes en céramique':'visserie et molettes',home?0x7d7a70:0x9ca99e,.55,.49),
+ channel=material('voyant',0x26433c,.47,.02);
+ const mats=[rear,steel,frame,dark,trim,lip,channel],staticGeo=new Map(),placed=[];
  const append=(m,g,x=0,y=0,z=0)=>{g.translate(x,y,z);if(!staticGeo.has(m))staticGeo.set(m,[]);staticGeo.get(m).push(g);};
- const block=(m,x,y,z,w,h,d,r=.015)=>append(m,Math.min(w,h,d)<.046?new T.BoxGeometry(w,h,d).toNonIndexed():bevelBox(w,h,d,r,1),x,y,z);
- const bolt=(m,x,y,z,r,h)=>append(m,new T.CylinderGeometry(r,r,h,low?7:10).rotateX(Math.PI/2),x,y,z);
+ const block=(m,x,y,z,w,h,d,r=.015)=>append(m,r>0&&Math.min(w,h,d)>.024?bevelBox(w,h,d,r,1):new T.BoxGeometry(w,h,d),x,y,z);
+ const bolt=(m,x,y,z,r,h)=>append(m,new T.CylinderGeometry(r*.94,r,h,low?7:10).rotateX(Math.PI/2),x,y,z);
  const rod=(m,a,b,r)=>append(m,limb(a,b,r,r,low?6:8));
- // VESA bracket with two wall plates, bearings and relief behind the display.
- for(const x of [-.61,.61]){
-  block(steel,x,1.66,.018,.12,.43,.037,.018);
-  for(const y of [1.50,1.82])bolt(lip,x,y,.041,.018,.022);
-  rod(steel,[x,1.62,.038],[x*.74,1.59,.152],.032);
-  bolt(gunmetal,x*.74,1.59,.118,.049,.043);
+ if(home){
+  // Cantilevered brushed frame, flush glass, concealed cable raceway and compact media shelf.
+  for(const x of [-.47,.47]){
+   block(dark,x,1.635,.041,.092,.35,.094,.018);
+   block(steel,x,1.635,.081,.064,.30,.037,.008);
+  }
+  block(rear,0,1.63,.118,1.68,.945,.118,.049);
+  block(steel,0,1.63,.164,1.810,1.041,.051,.021);
+  block(frame,0,1.63,.187,1.775,1.008,.013,0);
+  block(dark,0,1.100,.158,1.65,.070,.078,.016);
+  // A small center speaker grille on the underside, not a second black slab.
+  for(let i=0;i<16;i++)block(lip,(i-7.5)*.043,1.101,.201,.026,.008,.009,0);
+  bolt(steel,...design.button,.014,.025);
+  block(channel,.668,1.103,.200,.025,.009,.012,0);
+  block(dark,.14,1.013,.028,.064,.192,.063,.012);
+  block(frame,0,.865,.107,1.13,.185,.210,.030);
+  block(trim,0,.906,.139,1.24,.058,.277,.023);
+  block(frame,-.257,.967,.144,.45,.066,.153,.015);
+  block(steel,-.257,.968,.223,.43,.021,.013,0);
+  block(channel,-.092,.968,.231,.019,.009,.010,0);
+  block(dark,.292,.952,.172,.095,.028,.139,.009);
+  for(let i=0;i<4;i++)block(lip,.292,.970,.131+.023*i,.04,.008,.012,0);
+ }else{
+  // Field replacement module: inset glass inside four thick corner guards and tensioned brackets.
+  for(const x of [-.625,.625]){
+   block(steel,x,1.624,.022,.15,.44,.037,.010);
+   rod(steel,[x,1.50,.035],[x*.84,1.435,.150],.028);
+   for(const y of [1.459,1.785])bolt(lip,x,y,.048,.019,.023);
+  }
+  block(rear,0,1.62,.132,1.75,1.027,.179,.048);
+  block(frame,0,1.64,.225,1.828,1.070,.053,.025);
+  block(dark,0,1.655,.249,1.656,.947,.014,0);
+  for(const sign of [-1,1]){
+   for(const y of [1.187,2.104]){
+    const x=sign*.853;
+    block(steel,x,y,.253,.107,.120,.070,.017);
+    bolt(lip,x,y,.289,.019,.016);
+   }
+   for(let i=0;i<6;i++)block(dark,sign*.877,1.40+i*.070,.264,.039,.021,.056,0);
+  }
+  block(rear,0,1.093,.165,1.71,.150,.201,.027);
+  block(trim,-.611,1.11,.270,.418,.051,.019,0);
+  for(let i=0;i<19;i++)block(dark,(i-9)*.037,1.112,.270,.019,.024,.020,0);
+  for(const x of [.453,.601])bolt(lip,x,1.112,.275,.025,.045);
+  bolt(steel,...design.button,.036,.034);
+  for(let i=0;i<3;i++)block(channel,.477+i*.045,1.056,.269,.022,.010,.013,0);
+  // Service receiver housed on a steel ledge with one confined return cable.
+  for(const x of [-.50,.50]){
+   block(frame,x,.798,.023,.10,.197,.041,.012);
+   rod(steel,[x,.736,.034],[x,.885,.231],.024);
+  }
+  block(steel,0,.903,.139,1.24,.060,.278,.017);
+  block(rear,-.29,.993,.139,.50,.119,.234,.020);
+  block(frame,-.29,.994,.257,.47,.082,.026,.008);
+  for(let i=0;i<6;i++)block(dark,-.451+i*.053,.996,.274,.030,.021,.013,0);
+  block(channel,-.111,.994,.274,.025,.013,.012,0);
+  rod(dark,[-.09,1.05,.043],[.20,1.05,.043],.015);
+  rod(dark,[.20,1.05,.043],[.20,1.129,.043],.015);
  }
- block(rear,0,1.65,.132,1.78,1.047,.17,.050);
- block(gunmetal,0,1.65,.226,1.84,1.082,.041,.033);
- block(dark,0,1.671,.253,1.74,.972,.031,.024);
- for(const side of [-1,1]){
-  const x=side*.82;
-  for(let i=0;i<5;i++)block(steel,x,1.19+i*.018,.274,.102,.008,.009,.003);
-  for(let i=0;i<4;i++)block(dark,side*.894,1.41+i*.09,.194,.013,.047,.030,.004);
- }
- for(let i=0;i<3;i++)bolt(lip,.581+i*.047,1.142,.277,.011,.014);
- block(channel,.765,1.142,.279,.041,.015,.013,.005);
- // Wall-mounted media shelf, receiver vents, serviceable cable channel and remote.
- for(const x of [-.48,.48]){
-  block(steel,x,.817,.023,.085,.23,.043,.012);
-  rod(steel,[x,.73,.027],[x,.90,.244],.026);
-  bolt(lip,x,.744,.047,.016,.018);
- }
- block(wood,0,.914,.163,1.24,.058,.324,.024);
- block(rear,-.29,.993,.172,.51,.097,.238,.024);
- block(gunmetal,-.29,.992,.298,.50,.068,.025,.014);
- for(let j=0;j<7;j++)block(dark,-.477+j*.051,.997,.315,.032,.013,.008,.003);
- block(channel,-.107,.988,.317,.044,.014,.008,.003);
- block(dark,.31,.959,.204,.12,.031,.174,.013);
- block(lip,.31,.980,.153,.045,.009,.027,.005);
- for(let i=0;i<3;i++)block(gunmetal,.31,.979,.195+i*.026,.058,.009,.014,.003);
- rod(dark,[-.17,1.134,.116],[-.17,1.061,.076],.014);
- rod(dark,[-.17,1.061,.076],[-.26,1.030,.084],.014);
- // Dedicated soundbar fastened beneath the case; visible acoustic grille and wall brackets.
- block(rear,0,1.016,.136,1.37,.132,.170,.043);
- block(gunmetal,0,1.017,.226,1.29,.109,.056,.031);
- block(dark,0,1.016,.258,1.20,.072,.022,.010);
- for(let i=0;i<31;i++){
-  const x=-.566+i*.0377;
-  block(steel,x,1.014,.271,.011,.044,.014,.003);
- }
- for(const s of [-1,1]){
-  rod(gunmetal,[s*.46,1.075,.029],[s*.46,1.016,.083],.029);
-  bolt(lip,s*.646,1.016,.241,.015,.013);
- }
- block(channel,.548,1.045,.279,.043,.009,.009,.002);
  for(const [m,source] of staticGeo){
   const geo=merge(source);for(const g of source)g.dispose();
   const mesh=new T.Mesh(geo,m);mesh.name=m.name;mesh.receiveShadow=!low;root.add(mesh);placed.push(mesh);
@@ -127,7 +154,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;
  const off=new T.MeshBasicMaterial({name:'AEGIS TV / LCD éteint',color:0x101a24, toneMapped:false});
  const on=new T.MeshBasicMaterial({name:'AEGIS TV / image LCD',map:texture,color:0xffffff,toneMapped:false});
- const screen=new T.Mesh(new T.PlaneGeometry(1.686,.948375),off);screen.name='AEGIS TV / dalle LCD';screen.position.set(0,1.668,.271);root.add(screen);
+ const screen=new T.Mesh(new T.PlaneGeometry(design.width,design.width*9/16),off);screen.name='AEGIS TV / dalle LCD';screen.position.set(0,design.y,design.z);root.add(screen);
  let powered=true,index=0,updates=0,last=-Infinity,disposed=false,bulletin=null;
  function paint(time){
   if(ctx){paintBroadcast(ctx,canvas.width,canvas.height,index,time,bulletin);texture.needsUpdate=true;}
@@ -135,8 +162,8 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  }
  function sync(){
   screen.material=powered?on:off;
-  channel.color.setHex(powered?0x76bea1:0x293941);
-  channel.emissive.setHex(powered?0x3da684:0x000000);channel.emissiveIntensity=powered?1.57:0;
+  channel.color.setHex(powered?(home?0xeba970:0x76bea1):0x293941);
+  channel.emissive.setHex(powered?(home?0xc36636:0x3da684):0x000000);channel.emissiveIntensity=powered?1.57:0;
  }
  const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates,bulletin:bulletin?.tag||null});
  function setPower(value){

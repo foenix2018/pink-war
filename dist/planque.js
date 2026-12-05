@@ -13,10 +13,10 @@ import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
-import {createHideoutLoungeMedia} from './hideout-lounge-media.js?v=vie-aegis-v1';
+import {createHideoutLoungeMedia,tvControlPoint} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop,ROBOT_WORKSHOP_LOCATION} from './hideout-robot-workshop.js?v=companion-transfer-v1';
-import {AEGIS_MEDIA_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
+import {AEGIS_MEDIA_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js?v=aegis-tv-r2';
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=quartier-1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=quartier-1';
@@ -179,7 +179,7 @@ async function boot(){
   art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:stagedRefuge,hero:characterId,onProgress:progress,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
-  apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_SALON.tv});art.root.add(apartmentMedia.root);
+  apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_SALON.tv,variant:'apartment'});art.root.add(apartmentMedia.root);
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,actors:art.companionActors,door:art.companionPassage,location:apartmentPoint('atelier',ROBOT_WORKSHOP_LOCATION),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   radioArt=createRadioPostArt(T,{low:lowImmersion});art.root.add(radioArt.root);
   radioPost=createRadioPost(radioArt.update);refreshRadioFeed();
@@ -432,11 +432,12 @@ function roomStationModel(id){
   });
  }
  if(id==='lounge-tv'||id==='apartment-tv'){
-  const media=id==='apartment-tv'?apartmentMedia:loungeMedia,spot=id==='apartment-tv'?{x:APARTMENT_SALON.tv.x-.28,y:1.55,z:APARTMENT_SALON.tv.z}:AEGIS_MEDIA_AREA;
+  const media=id==='apartment-tv'?apartmentMedia:loungeMedia,spot=id==='apartment-tv'?tvControlPoint(APARTMENT_SALON.tv,'apartment'):tvControlPoint();
+  const viewPoint=id==='apartment-tv'?APARTMENT_SALON.tv:AEGIS_MEDIA_AREA;
   return loungeTVMenu(media,{
    power:change(()=>{const before=media?.snapshot().powered;const after=media?.togglePower();if(after&&before!==after.powered)soundAt(spot,'switch');}),
-   channel:change(()=>{if(!media?.snapshot().powered)return;media.nextChannel();soundAt(spot,'console');}),watch:()=>watch(spot)
-  });
+   channel:change(()=>{if(!media?.snapshot().powered)return;media.nextChannel();soundAt(spot,'console');}),watch:()=>watch(viewPoint)
+  },{apartment:id==='apartment-tv'});
  }
  if(id==='robots'){
   const observe=()=>watch(apartmentPoint('atelier',{...ROBOT_WORKSHOP_LOCATION,z:ROBOT_WORKSHOP_LOCATION.z+.225}));

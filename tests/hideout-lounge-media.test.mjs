@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {REFUGE_ROOMS,REFUGE_STATIONS} from '../dist/aegis-refuge-layout.js';
-import {createHideoutLoungeMedia,LOUNGE_TV_CHANNELS,LOUNGE_TV_STATION} from '../dist/hideout-lounge-media.js';
+import {createHideoutLoungeMedia,LOUNGE_TV_CHANNELS,LOUNGE_TV_STATION,tvControlPoint} from '../dist/hideout-lounge-media.js';
 
-function setup(low=false){
+import {APARTMENT_SALON} from '../dist/aegis-apartment-v3.js';
+import {loungeTVMenu} from '../dist/hideout-immersion-controls.js';
+
+function setup(low=false,opts={}){
  const text=[],context={setTransform(){},fillRect(){},createLinearGradient(){return {addColorStop(){}}},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},fillText(value){text.push(value);}};
  const canvas={width:0,height:0,getContext(){return context;}};
- return {text,canvas,tv:createHideoutLoungeMedia(T,{low,canvasFactory:()=>canvas})};
+ return {text,canvas,tv:createHideoutLoungeMedia(T,{low,canvasFactory:()=>canvas,...opts})};
 }
 test('physical screen and its shelf stay flush in the existing lounge',()=>{
  const {tv}=setup(true),room=REFUGE_ROOMS.find(room=>room.id==='lounge'),station=LOUNGE_TV_STATION;
@@ -48,4 +51,31 @@ test('LCD updates stay bounded, local to the same floor, and stop after disposal
  assert.ok(tv.snapshot().updates<=8&&tv.snapshot().updates>2);
  const scene=new T.Scene();scene.add(tv.root);tv.dispose();assert.equal(scene.children.length,0);
  const stop=tv.snapshot().updates;tv.update(12,nearby);assert.equal(tv.snapshot().updates,stop);
+});
+
+test('two visibly different cabinets, unobstructed panels and independent channels',()=>{
+ const home=setup(true,{wall:APARTMENT_SALON.tv,variant:'apartment'}).tv,lounge=setup(true).tv;
+ assert.notEqual(home.root.name,lounge.root.name);
+ assert.ok(home.root.getObjectByName('AEGIS TV / noyer satiné'));
+ assert.ok(lounge.root.getObjectByName('AEGIS TV / bandeau signalétique AEGIS'));
+ for(const tv of [home,lounge]){
+  assert.ok(tv.root.children.length<=8);
+  assert.ok(tv.root.children.reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0)<4200);
+  const panel=tv.root.getObjectByName('AEGIS TV / dalle LCD');
+  tv.root.updateMatrixWorld(true);
+  for(const [x,y] of [[-.73,-.37],[.73,-.37],[-.73,.37],[.73,.37],[0,0]]){
+   const origin=tv.root.localToWorld(new T.Vector3(x,panel.position.y+y,1));
+   const dest=tv.root.localToWorld(new T.Vector3(x,panel.position.y+y,0));
+   assert.equal(new T.Raycaster(origin,dest.sub(origin).normalize()).intersectObject(tv.root,true)[0]?.object,panel);
+  }
+ }
+ const wall=APARTMENT_SALON.tv,shape=new T.Box3().setFromObject(home.root);
+ assert.ok(shape.min.x>wall.x-.325&&shape.max.x<wall.x+.007);
+ assert.ok(shape.min.z>wall.z-.92&&shape.max.z<wall.z+.92);
+ const p=tvControlPoint(wall,'apartment'),q=tvControlPoint();
+ assert.ok(p.x<wall.x&&p.z>wall.z&&q.y<0);
+ assert.equal(p.absoluteAudioY,true);assert.equal(q.absoluteAudioY,true);
+ home.nextChannel();assert.equal(lounge.snapshot().channel,'journal');
+ assert.equal(loungeTVMenu(home,{}, {apartment:true}).title,'Télévision du salon');
+ home.dispose();lounge.dispose();
 });
