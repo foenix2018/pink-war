@@ -1,3 +1,4 @@
+import {attachM02DockSilhouette} from './m02-dock-silhouette-plan.js';
 import {buildM02DormitoryCanopies} from './m02-dormitory-canopies.js';
 import {buildM02AnnexRoofs} from './m02-enclave-annex-roofs.js';
 import {buildM02BuildingEnvelopes} from './m02-building-envelopes.js';
@@ -370,6 +371,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     }
     stats.buildingEnvelopes=buildM02BuildingEnvelopes({M,rooms:ROOMS,quad,box,low,triangle});
     stats.enclaveAnnexRoofs=buildM02AnnexRoofs({M,rooms:ROOMS,quad,box,triangle});
+    stats.dockSilhouette=attachM02DockSilhouette(T,{M,add});
   }
 
   // ---------- Walls from the colliders, lintels over doorways ----------

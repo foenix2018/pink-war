@@ -420,3 +420,17 @@ même cadrage, profil Performance WebGL logiciel : mêmes obstacles,
 724 triangles en quatre maillages et s’affiche en WebGPU logiciel
 isolé. Suite : couverture et façades visibles du quai de chargement
 des Bas-Niveaux au N02, en préservant le convoi.
+
+## Troisième passe · Bas-Niveaux : halle du quai de chargement
+
+Une coque opaque à huit pans sur la dalle existante distingue le quai
+du marché vitré. À l’intérieur, quatre fermes métalliques reprennent le
+volume de la halle sans changer le plafond, ses lampes, la console ou
+l’ouverture du convoi. Avant : `3cd3c1c54894f45260c17358551a5146fe335160`.
+
+Dix-huit tests ciblés réussis. Comparatifs dans le vrai jeu au même
+cadrage, depuis le parvis et à l’intérieur : mêmes obstacles,
++376 triangles et +3 appels affichés en WebGL logiciel. Coque et
+charpente validées en WebGPU logiciel isolé. Suite : vérifier les
+façades du quai visibles depuis le parcours, et reprendre les accès
+du dépôt et de l’usine au N03 sans gêner le convoi.

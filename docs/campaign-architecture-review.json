@@ -46,6 +46,8 @@
       "chapter": 2,
       "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "tests/m02-dock-silhouette-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "tests/m02-residential-crowns.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M02_QUAI_REVUE_2026-12-04.md",
