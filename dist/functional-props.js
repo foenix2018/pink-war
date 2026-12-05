@@ -9,7 +9,7 @@ export const FUNCTIONAL_KINDS=Object.freeze([
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
  'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer','station-rescue-cases','greenhouse-irrigation-head'
 ]);
-export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,clearTop=false,M={}}={}){
+export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,clearTop=false,captureShots=false,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
  const root=new T.Group();root.name='PW / '+kind+' · géométrie fonctionnelle';
  root.userData.visualRevision=FUNCTIONAL_PROP_REV;
@@ -537,6 +537,11 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
  else if(kind==='transformer')transformer();
  else if(kind==='pump'||kind==='winch')pumpWinch();
  else if(kind==='chair')chair();
+ if(captureShots)root.userData.shotParts=a.items.flatMap(({geometry})=>{
+  geometry.computeBoundingBox();const {min,max}=geometry.boundingBox;
+  if(![min.x,max.x,min.y,max.y,min.z,max.z].every(Number.isFinite))return [];
+  return [{x:(min.x+max.x)/2,z:(min.z+max.z)/2,y:min.y,hx:(max.x-min.x)/2,hz:(max.z-min.z)/2,height:max.y-min.y,surface:'metal'}];
+ });
  const meshes=a.build(root,{name:'PW / '+kind+' · batches PBR',userData:{visualOnly:true}});
  root.userData.drawCalls=meshes.length;
  for(const part of a.items)part.geometry.dispose();

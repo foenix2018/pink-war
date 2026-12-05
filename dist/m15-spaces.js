@@ -1,3 +1,4 @@
+import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {chapterSpaceCollisions} from './campaign-space-plan.js';
 import {renderCampaignSpaces} from './campaign-space-render.js';
 import * as L from './m15-layout.js';
@@ -94,5 +95,5 @@ export function spacePlan(){
  }
  cached={walls,doors,furniture,shelters,rooms,cover};return cached;
 }
-export function spaceCollisions(){return chapterSpaceCollisions(spacePlan());}
+export function spaceCollisions(){const p=spacePlan();return lateRoomShotCollisions(p,15,chapterSpaceCollisions(p));}
 export function renderM15Spaces(plan,api){return renderCampaignSpaces(plan,{...api,floors:L.FLOORS});}

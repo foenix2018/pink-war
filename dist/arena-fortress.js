@@ -1,3 +1,4 @@
+import {arenaEquipmentShots,arenaPylonParts,arenaPylonShots} from './arena-shot-shapes.js';
 import {ARENA_COMBAT_LAYOUT,ARENA_COMBAT_ZONES} from './arena-combat-layout.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createWorldEffects} from './webgpu-world-fx.js';
@@ -144,15 +145,19 @@ export function createFortifiedArena(T,scene,obstacles,coverWalls,{quality='low'
  }
  // Pumps and power columns break long firing lines and define three linked spaces.
  for(const o of ARENA_COMBAT_LAYOUT){
-  obstacles.push({...o});
   if(o.role==='pylon'){
-   add(new T.CylinderGeometry(.86,.9,.16,16),M.black,[o.x,.08,o.z]);
-   add(new T.CylinderGeometry(.55,.68,4.9,12),M.paint,[o.x,2.6,o.z]);
-   for(const y of [.38,4.7])add(new T.TorusGeometry(.69,.045,5,16),M.steel,[o.x,y,o.z],[Math.PI/2,0,0]);
-   for(const side of [-1,1]){rod(M.steel,[o.x+side*.8,.2,o.z],[o.x+side*.8,5.4,o.z],.07);if(side===-Math.sign(o.x))box(pink,[.08,1.6,.06],[o.x+side*.73,3.8,o.z+.25]);}
-   box(M.steel,[1.8,.18,1.8],[o.x,5.31,o.z]);
+   obstacles.push(arenaPylonShots(o));
+   for(const p of arenaPylonParts(o)){
+    const mat=p.color==='pink'?pink:M[p.color];
+    if(p.kind==='box')box(mat,p.size,p.at);
+    else if(p.kind==='cyl')add(new T.CylinderGeometry(...p.size),mat,p.at);
+    else if(p.kind==='ring')add(new T.TorusGeometry(.69,.045,5,16),mat,p.at,[Math.PI/2,0,0]);
+    else rod(mat,p.a,p.b,p.r);
+   }
   }else{
-   const prop=createFunctionalProp(T,o.role==='pump'?'pump':'generator',{w:o.hx*2,d:o.hz*2,h:o.height,low:true,compact:true,M});prop.position.set(o.x,0,o.z);prop.updateMatrixWorld(true);prop.traverse(part=>{if(part.isMesh){a.add(part.geometry,part.material,part.matrixWorld,!low);part.geometry.dispose();}});
+   const prop=createFunctionalProp(T,o.role==='pump'?'pump':'generator',{w:o.hx*2,d:o.hz*2,h:o.height,low:true,compact:true,captureShots:true,M});
+   obstacles.push(arenaEquipmentShots(o,prop.userData.shotParts));
+   prop.position.set(o.x,0,o.z);prop.updateMatrixWorld(true);prop.traverse(part=>{if(part.isMesh){a.add(part.geometry,part.material,part.matrixWorld,!low);part.geometry.dispose();}});
   }
  }
  for(const zone of ARENA_COMBAT_ZONES){

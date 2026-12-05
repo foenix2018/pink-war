@@ -26,19 +26,19 @@ import {createWorkshopArt} from './m01-workshop.js?v=amenagement-pieces-v1';
 import {createCourtyardArt} from './m01-courtyard.js?v=amenagement-pieces-v1';
 import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {FENCE_GAPS} from './m01-extension-layout.js';
+import {FENCE_GAPS,m01FenceShotShape,splitM01Fence,stripBakedM01Fence} from './m01-fence-shots.js';
 
 // Independent Blender-built map. The local binary pack retains all authored
 // geometry and surfaces; the standalone data is still available as a fallback.
 export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=false,webgpu=false}={}){
  const root=new T.Group();root.name='VESPER / SECOURS 07 — carte narrative Blender';root.visible=false;scene.add(root);
- const obstacles=createLevel1Obstacles(),geometries=[],materials=[],textures=[],screens=[],routes=[],terminalDisplays=[],mountedInfoPanels=[];
+ const obstacles=createLevel1Obstacles().map(b=>b.fence?m01FenceShotShape(b):b),geometries=[],materials=[],textures=[],screens=[],routes=[],terminalDisplays=[],mountedInfoPanels=[];
  let stage='approach',lastState='',disposed=false,currentObjective=null;
  const ownG=g=>(geometries.push(g),g),ownM=m=>(materials.push(m),m);
  let seed=33207;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  function paintTexture(w,h,paint){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const context=canvas.getContext('2d');paint(context,w,h);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);return{canvas,context,map};}
  const pending=[],loader=new T.TextureLoader(),surfaceReleases=new Set();let loadedMaps=0;
- // The waist-high rail is part of the Blender map: open it where the Caserne 07 and the Archives végétales join the quarter.
+ const fenceBodies=obstacles.filter(b=>b.fence);
  function cutFenceOpenings(g){
   const pos=g.getAttribute('position'),count=pos.count,index=g.index?Array.from(g.index.array):Array.from({length:count},(_,i)=>i),kept=[];
   const inGap=(x,y,z)=>y<1.6&&FENCE_GAPS.some(gap=>gap.axis==='z'?Math.abs(x-gap.fixed)<.7&&z>gap.from-.05&&z<gap.to+.05:Math.abs(z-gap.fixed)<.7&&x>gap.from-.05&&x<gap.to+.05);
@@ -88,9 +88,19 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   const decoded=inflateSync(bytes);const data=new T.InterleavedBuffer(new Float32Array(decoded.buffer,decoded.byteOffset,decoded.byteLength/4),8),g=ownG(new T.BufferGeometry());
   g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));g.setAttribute('normal',new T.InterleavedBufferAttribute(data,3,3));g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,6));if(indexBytes){const dataIndex=inflateSync(indexBytes);g.setIndex(new T.BufferAttribute(new Uint32Array(dataIndex.buffer,dataIndex.byteOffset,dataIndex.byteLength/4),1));}g.computeBoundingSphere();
   for(const id of removeLegacyFurniture(g,name))replacedFurniture.add(id);
+  if(name==='steel')stripBakedM01Fence(g,fenceBodies);
   cutFenceOpenings(g);
   const mesh=new T.Mesh(g,maps[name]);mesh.name='Blender / '+name;mesh.castShadow=quality!=='low'&&name!=='amber';mesh.receiveShadow=true;root.add(mesh);
  }
+ // Rebuild only the steel perimeter as one batch, with real breaks at
+ // Caserne 07 and the archives. The warnings and movement logic are unchanged.
+ const fencePieces=fenceBodies.flatMap(b=>(splitM01Fence(b)??[b]).flatMap(c=>c.shotParts));
+ const railBatch=new T.InstancedMesh(ownG(new T.BoxGeometry(1,1,1)),maps.steel,fencePieces.length),railPose=new T.Object3D();
+ for(const [i,p] of fencePieces.entries()){
+  railPose.position.set(p.x,p.y+p.height/2,p.z);railPose.scale.set(2*p.hx,p.height,2*p.hz);railPose.updateMatrix();
+  railBatch.setMatrixAt(i,railPose.matrix);
+ }
+ railBatch.name='Vesper / garde-corps et passages';railBatch.castShadow=quality!=='low';railBatch.receiveShadow=true;railBatch.instanceMatrix.needsUpdate=true;root.add(railBatch);
  const continuation=extendPaving(T,maps.road,{radius:220,tile:5,low:quality==='low',y:-.14,drop:.42});
  ownG(continuation.geometry);root.add(continuation);
  const stairDetails=LEVEL1_MAP.stairs.map(s=>createStairHardware(T,root,s,{low:quality==='low',steps:24,railInset:.12,wall:true,materials:{steel:maps.steel,dark:maps.dark}}));
@@ -244,7 +254,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  }
  function setVisible(enabled){root.visible=!!enabled;lastState='';if(enabled)pbr.start();}
  function stats(){return{environmentPass:environmentPass.stats(),fps:fpsChapter.stats(),neons:neons.stats(),visible:root.visible,contactOcclusion:contactOcclusion.stats(),courtyard:courtyard.stats(),workshop:workshop.stats(),ceilings:ceilings.stats(),street:street.stats,rlh:rlh.stats(),computers:computers.stats(),systems:systems.stats(),story:story.stats(),stage,objective:currentObjective?.id||null,colliders:obstacles.length,terminals:5,revision:MESH_INFO.revision,ruinedInteriors:MESH_INFO.hollowBuildings,rustedVehicles:MESH_INFO.rustedVehicles,foliage:MESH_INFO.foliage,surfaceFamilies:Object.keys(SURFACE_INFO).length,loadedMaps,textureResolution:quality==='low'?256:512,geometrySource:MESH_INFO.tool,assetSource:VESPER_ART_SOURCE,triangles:MESH_INFO.triangles,staticBatches:MESH_INFO.batches,footprint:{...LEVEL1_MAP.bounds},ceiling:5.7,independentMap:true,buildings:LEVEL1_MAP.buildings.length,lifts:1,stairs:1,encounters:3,boundary:boundary.stats(),pbr:pbr.stats()};}
- function dispose(){if(disposed)return;disposed=true;for(const release of surfaceReleases)release();surfaceReleases.clear();rainWater.dispose();environmentPass.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();street.dispose();dressing?.dispose();boundary.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
+ function dispose(){if(disposed)return;disposed=true;for(const release of surfaceReleases)release();surfaceReleases.clear();rainWater.dispose();environmentPass.dispose();fpsChapter.dispose();stairDetails.forEach(s=>s.dispose());neons.dispose();contactOcclusion.dispose();pbr.dispose();powerSwitch.dispose();computers.dispose();street.dispose();dressing?.dispose();boundary.dispose();railBatch.dispose();story.dispose();systems.dispose();courtyard.dispose();workshop.dispose();ceilings.dispose();rlh.dispose();scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const board of mountedInfoPanels)board.userData.dispose?.();root.clear();}
 
  return{root,obstacles,update,setVisible,stats,dispose,updateLift,ready,materials:maps,dressing};
 }

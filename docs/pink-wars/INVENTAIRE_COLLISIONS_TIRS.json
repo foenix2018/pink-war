@@ -10,25 +10,30 @@
     },
     {
       "zone": "N01",
-      "scope": "Plan et toits au chargement",
-      "colliders": 3285,
-      "detailed": 0,
+      "scope": "Plan et toits au chargement, avec les deux coupures de clôture",
+      "colliders": 3287,
+      "detailed": 6,
       "candidates": {}
     },
     {
       "zone": "N02",
-      "scope": "Limites seules : objets construits au chargement à vérifier en scène",
-      "colliders": 9,
-      "detailed": 0,
+      "scope": "Limites et lits de rue ; autres objets chargés à vérifier en scène",
+      "colliders": 12,
+      "detailed": 3,
       "candidates": {}
     },
     {
       "zone": "N03",
-      "scope": "Maillage civil et collision statique du secteur, sans portes dynamiques",
-      "colliders": 1028,
-      "detailed": 0,
+      "scope": "Maillage civil et collision statique initiale avec le décor du convoi",
+      "colliders": 1222,
+      "detailed": 2,
       "candidates": {
-        "barrière béton": 28
+        "barrière béton": 28,
+        "rack": 6,
+        "gantry": 2,
+        "medical-island": 2,
+        "recovery-capstan": 1,
+        "trailer": 1
       }
     },
     {
@@ -152,9 +157,8 @@
       "zone": "N14",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 788,
-      "detailed": 96,
+      "detailed": 110,
       "candidates": {
-        "chapter-bench": 18,
         "rack": 8,
         "cover": 4,
         "desk": 4
@@ -163,21 +167,21 @@
     {
       "zone": "N15",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
-      "colliders": 289,
-      "detailed": 0,
+      "colliders": 1455,
+      "detailed": 44,
       "candidates": {
+        "chapter-cover": 224,
         "cover": 8,
-        "rack": 8
+        "rack": 8,
+        "gallery-rail": 6
       }
     },
     {
       "zone": "N16",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 2944,
-      "detailed": 0,
+      "detailed": 22,
       "candidates": {
-        "chapter-bench": 36,
-        "chapter-medical": 21,
         "cover": 8,
         "rack": 4,
         "memory-table": 1
@@ -187,11 +191,9 @@
       "zone": "N17",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 344,
-      "detailed": 0,
+      "detailed": 12,
       "candidates": {
         "cover": 20,
-        "chapter-medical": 14,
-        "chapter-bench": 9,
         "rack": 4
       }
     },
@@ -199,9 +201,8 @@
       "zone": "N18",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 474,
-      "detailed": 0,
+      "detailed": 16,
       "candidates": {
-        "chapter-bench": 54,
         "cover": 8,
         "rack": 8
       }
@@ -210,7 +211,7 @@
       "zone": "N19",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 547,
-      "detailed": 0,
+      "detailed": 17,
       "candidates": {
         "cover": 8,
         "rack": 8
@@ -220,9 +221,8 @@
       "zone": "N20",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 610,
-      "detailed": 0,
+      "detailed": 13,
       "candidates": {
-        "chapter-medical": 14,
         "cover": 8,
         "rack": 8,
         "bench": 2,
@@ -262,11 +262,11 @@
     },
     {
       "zone": "Arène",
-      "scope": "Mobilier de combat défini dans le plan, hors géométrie ajoutée au chargement",
-      "colliders": 10,
-      "detailed": 0,
+      "scope": "Collisions du décor fortifié assemblé, hors objets dynamiques",
+      "colliders": 60,
+      "detailed": 10,
       "candidates": {
-        "arena-combat-cover": 10
+        "defence-tower": 16
       }
     }
   ]

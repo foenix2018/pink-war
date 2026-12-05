@@ -97,7 +97,24 @@ export function makeShotBeam(a,b,width,surface='metal') {
 function beamCoord(point,part,axis) {
  return (point.x-part.x)*axis[0]+(point.y-part.y)*axis[1]+(point.z-part.z)*axis[2];
 }
+function traceRoundPart(start,end,part){
+ const [x,y,z]=part.axes,[rx,ry,rz]=part.halves;
+ const px=beamCoord(start,part,x)/rx,pz=beamCoord(start,part,z)/rz,py=beamCoord(start,part,y);
+ const dx=beamCoord(end,part,x)/rx-px,dz=beamCoord(end,part,z)/rz-pz,dy=beamCoord(end,part,y)-py;
+ let lo=0,hi=1;
+ if(Math.abs(dy)<1e-10){if(Math.abs(py)>ry)return null;}
+ else{
+  const a=(-ry-py)/dy,b=(ry-py)/dy;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+ }
+ if(lo>hi)return null;
+ const a=dx*dx+dz*dz,b=px*dx+pz*dz,c=px*px+pz*pz-1;
+ if(a<1e-12)return c<=0?lo:null;
+ const disc=b*b-a*c;if(disc<0)return null;
+ const span=Math.sqrt(disc);lo=Math.max(lo,(-b-span)/a);hi=Math.min(hi,(-b+span)/a);
+ return lo<=hi?lo:null;
+}
 function traceShotBeam(start,end,part) {
+ if(part.round)return traceRoundPart(start,end,part);
  let lo=0,hi=1;
  for(let i=0;i<3;i++){
   const axis=part.axes[i],half=part.halves[i];
@@ -141,6 +158,12 @@ export function shotIntersection(start,end,obstacle) {
 }
 export function shotContactNormal(point,part,start) {
  if(part.kind==='shot-sheet')return part.along?{x:0,y:0,z:start?.z<part.z?-1:1}:{x:start?.x<part.x?-1:1,y:0,z:0};
+ if(part.axes&&part.round){
+  const [u,v,w]=part.axes,[a,b,c]=part.halves,x=beamCoord(point,part,u),y=beamCoord(point,part,v),z=beamCoord(point,part,w);
+  const x1=x/a**2,z1=z/c**2,d=Math.hypot(x1,z1),d2=Math.abs(Math.sqrt((x/a)**2+(z/c)**2)-1)*Math.min(a,c);
+  if(d<1e-9||Math.abs(Math.abs(y)-b)<d2){const s=Math.sign(y)||1;return{x:v[0]*s,y:v[1]*s,z:v[2]*s};}
+  return {x:(u[0]*x1+w[0]*z1)/d,y:(u[1]*x1+w[1]*z1)/d,z:(u[2]*x1+w[2]*z1)/d};
+ }
  if(part.axes){
   let best=Infinity,index=0,sign=1;
   for(let i=0;i<3;i++){

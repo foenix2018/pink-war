@@ -1,3 +1,4 @@
+import {m03FactoryRackParts} from './m03-factory-rack-shots.js';
 import {attachM03FreightUpperFaces} from './m03-freight-upper-faces.js';
 import {buildM03BuildingPorticos} from './m03-building-porticos.js';
 import {addDepotLoad} from './m03-depot-loads.js';
@@ -185,9 +186,11 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   into = buckets;
   // Pillars, parts racks, the control pulpit at the end of the line, roof trusses and lamps.
   for (const o of obstacles.filter(o => o.look === 'factory-pillar')) { solid(M.concrete, o.x - o.hx, o.x + o.hx, 0, F.height - .5, o.z - o.hz, o.z + o.hz, 3); solid(M.yellow, o.x - o.hx - .01, o.x + o.hx + .01, 0, 1.2, o.z - o.hz - .01, o.z + o.hz + .01); }
-  for (const o of obstacles.filter(o => o.look === 'factory-rack')) { const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
-    for (const x of [x1, (x1 + x2) / 2, x2]) for (const z of [z1, z2]) solid(M.rackOrange, x - .04, x + .04, 0, o.height, z - .04, z + .04);
-    for (const y of [.1, 1.3, 2.5]) { solid(M.steel, x1, x2, y, y + .05, z1, z2); for (let x = x1 + .2; x < x2 - .5; x += .8) if (r() < .8) solid(r() < .5 ? M.trafo : M.dark, x, x + .5 + r() * .2, y + .05, y + .35 + r() * .4, z1 + .1, z2 - .1); } }
+  for(const o of obstacles.filter(o=>o.look==='factory-rack')){
+    // Keep later decoration on the same legacy random stream.
+    for(let shelf=0;shelf<3;shelf++)for(let x=o.x-o.hx+.2;x<o.x+o.hx-.5;x+=.8)if(r()<.8){r();r();r();}
+    for(const p of m03FactoryRackParts(o))solid(M[p.role],p.x1,p.x2,p.y1,p.y2,p.z1,p.z2);
+  }
   const pu = obstacles.find(o => o.look === 'factory-pulpit');
   const pulpit = createFunctionalProp(T,'console',{w:pu.hz*2,d:pu.hx*2,h:pu.height,low,M:{...M,paintedMetal:M.trafo,cyan:M.cell,glass:M.dark}});
   pulpit.position.set(pu.x,0,pu.z);pulpit.rotation.y=-Math.PI/2;group.add(pulpit);

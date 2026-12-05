@@ -1,3 +1,4 @@
+import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {helixSynopticCollisions,helixServiceRackCollisions} from './m18-prise-de-decision.js';
 import {anchorBankColliders} from './m18-anchor-bank.js';
 import {groundSound,roadPoints} from './m18-floor-spec.js';
@@ -61,6 +62,6 @@ export const DURATION_TARGET_MIN=30;
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:18,floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
 let fixedCache=null,stationCache=null;
-function fixedCollisions(){return fixedCache??=[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces())];}
+function fixedCollisions(){return fixedCache??=[...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),18,chapterSpaceCollisions(chapterSpaces()))];}
 export function objectiveStations(){if(!stationCache)stationCache=planStations({chapter:18,interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:fixedCollisions(),ground:groundSample});return stationCache.stations;}
 export function buildCollisions(){objectiveStations();return [...fixedCollisions(),...stationCache.solids];}
