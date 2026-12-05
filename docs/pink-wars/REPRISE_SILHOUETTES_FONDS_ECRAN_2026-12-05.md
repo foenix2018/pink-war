@@ -63,3 +63,7 @@ sont strictement inchangées. Le décor statique du profil Bas passe de
 156 708 à 150 816 triangles. Onze tests ciblés et rendu de la scène
 complète en WebGL et WebGPU logiciels réussis ; le parcours interactif
 complet du stand après modification n’a pas été confirmé.
+
+## N14 — Convergence : la flèche centrale
+
+Référence : `dist/art/chapters/chapter-14.webp`. Le cylindre droit et les anneaux flottants deviennent une flèche en treize tronçons décalés et cinq anneaux techniques, chacun ancré à des consoles. Le relief compte 2 752 triangles en cinq lots. En logiciel au même cadrage, le décor visible passe de 325 330 à 317 550 triangles. Les 788 obstacles restent en place. Treize tests ciblés, passage des 61 points de guidage sous collisions hors ascenseur, deux rendus de scène 3D hors combat.
