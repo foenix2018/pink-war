@@ -9,7 +9,7 @@ import {makeShotBeam,railCollision,traceShotCollider,shotContactNormal} from '..
 const vector=p=>new T.Vector3(...p);
 const bare=({shotParts,shotBounds,...r})=>r;
 test('all N12 exposed edge and road rails use the shared rendered parts without changing walk collisions',()=>{
- const rails=buildCollisions().filter(o=>o.shotParts);
+ const rails=buildCollisions().filter(o=>o.kind==='garde-corps'&&o.shotParts);
  assert.equal(rails.length,EXPOSED_EDGES.filter(o=>o.railed).length+ROAD_RAILS.length);
  const tests=[
   ...EXPOSED_EDGES.filter(o=>o.railed).map(({p,q})=>[p,q,{road:false}]),
