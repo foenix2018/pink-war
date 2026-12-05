@@ -1,3 +1,4 @@
+import {m14HighRailFixtures} from './infrastructure-shot-collisions.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {planM14Furniture,renderM14Furniture} from './m14-room-props.js';
 import {createM14Source,SOURCE_M14} from './m14-local-atmosphere.js?v=1';
@@ -135,7 +136,7 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
   const o=mesh(g,mats[name],0,0,0);o.receiveShadow=true;o.name='M14 / sol '+name;
  }
  for(const r of L.RAMPS){const w=r.x2-r.x1,d=r.z2-r.z1,x=(r.x1+r.x2)/2,z=(r.z1+r.z2)/2,mid=(r.y0+r.y1)/2,g=new T.BoxGeometry(w,.8,d,1,1,Math.ceil(d/3)),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+L.rampHeight(r,x+p.getX(i),z+p.getZ(i))-mid);const uv=g.attributes.uv,tile=M14_FLOORS.serviceFloor.tile,ratio=Math.hypot(d,r.y1-r.y0)/d;for(let i=0;i<uv.count;i++){if(g.attributes.normal.getY(i)<.9)continue;uv.setXY(i,p.getX(i)/tile,-p.getZ(i)*ratio/tile);}g.computeVertexNormals();mesh(g,mats.serviceFloor,x,mid-.4,z);for(let j=0;j<d;j+=5){const zz=r.z1+j,yy=L.rampHeight(r,x,zz),base=L.terrainHeight(x,zz);if(yy-base>2){box(x,(yy+base)/2-.5,zz,1.4,yy-base-1,1.4,'dark');box(x,yy-1.0,zz,w,.4,.65,'steel');}}}
- for(const r of [...L.UPPER_RAILS,...L.SLOPE_RAILS]){rail([r.x,r.y0,r.z],[r.b,r.y1,r.d]);if(r.y0>=55&&r.y1>=55)beam([r.x,r.y0-.48,r.z],[r.b,r.y1-.48,r.d],.055,'pink','cyl');}
+ for(const r of [...L.UPPER_RAILS,...L.SLOPE_RAILS]){const a=[r.x,r.y0,r.z],b=[r.b,r.y1,r.d];rail(a,b);renderInfrastructure(m14HighRailFixtures(a,b),{box,beam});}
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  for(const r of L.ROOMS){
   const y=r.height;box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');

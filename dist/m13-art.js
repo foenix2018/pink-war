@@ -1,3 +1,4 @@
+import {m13BaseRailFixtures} from './infrastructure-shot-collisions.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachM13EverydayObjects,planM13EverydayObjects} from './m13-room-objects.js';
 import {attachExhaust} from './m13-extractor-condensation.js';
@@ -131,7 +132,10 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  for(const f of L.FLOORS){box(f.x,Y-5.4,f.z,f.w-.25,10,f.d-.25,'concrete');for(let x=f.x-f.w/2+2;x<f.x+f.w/2;x+=5){box(x,Y-5,f.z+f.d/2-.1,.55,9,.75,'dark');box(x,Y-1.2,f.z+f.d/2+.12,.8,.4,.35,'warm');}for(let j=0;j<8;j++)inst('rock','rock',f.x+(rnd()-.5)*f.w,-12-rnd()*5,f.z+(rnd()-.5)*f.d,7+rnd()*6,15+rnd()*7,7+rnd()*6);}
  for(const f of L.BRIDGES){const long=f.w>f.d,len=Math.max(f.w,f.d);for(let k=-len/2+3;k<len/2;k+=6){const x=f.x+(long?k:0),z=f.z+(long?0:k);if(!L.FLOORS.some(p=>x>p.x1&&x<p.x2&&z>p.z1&&z<p.z2)){box(x,Y-6,z,1.3,10,1.3,'dark');box(x,Y-1.35,z,long?.7:7,.65,long?7:.7,'steel');}}}
- for(const [x,z,a,b] of L.RAILS){rail([x,Y,z],[a,Y,b]);const len=Math.hypot(a-x,b-z);for(let k=4;k<len-2;k+=12){const t=k/len,px=x+(a-x)*t,pz=z+(b-z)*t;box(px,Y+1.23,pz,.23,.15,.23,'dark');box(px,Y+1.34,pz,.16,.07,.16,'warm');}}
+ for(const [x,z,a,b] of L.RAILS){
+  const from=[x,Y,z],to=[a,Y,b];
+  rail(from,to);renderInfrastructure(m13BaseRailFixtures(from,to).filter(p=>p.kind==='box'),{box,beam});
+ }
  for(const r of L.ROOMS){const {x,z,w,d,h}=r;box(x,Y+h+.35,z,w+.7,.7,d+.7,'dark');for(let k=-w/2+1;k<w/2;k+=4)box(x+k,Y+h-.1,z,.32,.5,d,'steel');for(const side of [-1,1]){box(x,Y+h-.5,z+side*d/2,8.1,1,.7,'steel');for(const j of [-1,1]){box(x+j*4.15,Y+2.6,z+side*d/2,.3,5.2,.8,'steel');tube([x+j*4.15,Y+.3,z+side*d/2+.4],[x+j*4.15,Y+4.8,z+side*d/2+.4]);}}
  for(let xx=x-w/2+4;xx<x+w/2;xx+=8){tube([xx-1,Y+h-.55,z-3],[xx+1,Y+h-.55,z-3],'blue');tube([xx-1,Y+h-.55,z+6],[xx+1,Y+h-.55,z+6],'warm');}
  const labelled=roomThreshold(r,Y);mount(labelled.mount);labelled.signs.forEach(mounted);}
@@ -310,7 +314,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Portal gantry, distinctive roof profiles and bright neon strips with physical hardware.
  for(const r of L.ROOMS){const {x,z,w,d,h}=r;for(const q of [-1,1]){const zz=z+q*(d/2+.57);for(let k=-w/2+1;k<w/2;k+=5){const xx=x+k;if(Math.abs(k)<5)continue;box(xx,Y+h*.5,zz,.18,h,.23,'dark');box(xx,Y+h*.82,zz,.70,.14,.30,'steel');}beam([x-w/2,Y+h+.6,zz],[x+w/2,Y+h+.6,zz],.22,'steel');for(let k=-w/2+2;k<w/2-2;k+=6)tube([x+k,Y+h+.75,zz],[x+k+3.5,Y+h+.75,zz],'pink');}}
  for(const f of [...L.FLOORS,...L.ANNEXES]){const y=f.height;for(const q of [-1,1]){const x=f.x+q*(f.w/2+.25);for(let k=-f.d/2+2;k<f.d/2-2;k+=5){box(x,y-2.6,f.z+k,.36,4.6,1.1,'dark');box(x,y-.85,f.z+k,.42,.18,.58,'warm');}pipe([x,y-1.8,f.z-f.d/2],[x,y-1.8,f.z+f.d/2],.27);}}
- for(const [x,z,a,b] of L.RAILS){const d=Math.hypot(a-x,b-z);if(d<4)continue;const n=Math.ceil(d/5);for(let i=0;i<n;i++){const t=(i+.12)/n,u=(i+.82)/n;const px=x+(a-x)*t,pz=z+(b-z)*t,qx=x+(a-x)*u,qz=z+(b-z)*u;beam([px,Y-.4,pz],[qx,Y-.4,qz],.18,'dark');beam([px,Y-.6,pz],[qx,Y-.6,qz],.065,'pink','cyl');}}
+ for(const [x,z,a,b] of L.RAILS)renderInfrastructure(m13BaseRailFixtures([x,Y,z],[a,Y,b]).filter(p=>p.kind==='beam'),{box,beam});
  // Wet road patches: flat irregular geometry, not rectangular floating overlays.
  const wetMat=new T.MeshPhysicalMaterial({color:0x6d8498,metalness:.15,roughness:.24,transparent:true,opacity:.21,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  for(const f of [...L.FLOORS,...L.ANNEXES])for(let k=0;k<(compact?2:4);k++){const x=f.x+(rnd()-.5)*(f.w-5),z=f.z+(rnd()-.5)*(f.d-5),sh=new T.Shape(),r=.5+rnd()*1.7;for(let j=0;j<16;j++){const a=j*Math.PI/8,rr=r*(.6+rnd()*.55);j?sh.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.6):sh.moveTo(Math.cos(a)*rr,Math.sin(a)*rr*.6);}sh.closePath();const o=mesh(new T.ShapeGeometry(sh),wetMat,x,f.height+.017,z);o.rotation.x=-Math.PI/2;}

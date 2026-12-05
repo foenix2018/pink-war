@@ -1,4 +1,4 @@
-import {segmentBox} from './game-logic.js';
+import {shotIntersection} from './world-collision.js';
 // Authored limits of the enclave, street and transit dock. These are real facade volumes.
 export const M02_BOUNDS=Object.freeze({minX:-48,maxX:48,minZ:-98.8,maxZ:98.8});
 export const M02_BOUNDARY=Object.freeze([
@@ -47,6 +47,6 @@ export function createM02Boundary(T,root,{materials,solid,sign}){
 export function muzzleBeforeCover(player,muzzle,obstacles){
  const eye={x:player.x,y:(player.elevation||0)+(player.crouched?.8:1.4),z:player.z};
  const length=Math.hypot(muzzle.x-eye.x,muzzle.y-eye.y,muzzle.z-eye.z);
- let nearest=1;for(const box of obstacles){const hit=segmentBox(eye,muzzle,box);if(hit!==null)nearest=Math.min(nearest,Math.max(0,hit-.025/Math.max(.025,length)));}
+ let nearest=1;for(const box of obstacles){const hit=shotIntersection(eye,muzzle,box);if(hit!==null)nearest=Math.min(nearest,Math.max(0,hit-.025/Math.max(.025,length)));}
  return nearest===1?muzzle:{x:eye.x+(muzzle.x-eye.x)*nearest,y:eye.y+(muzzle.y-eye.y)*nearest,z:eye.z+(muzzle.z-eye.z)*nearest};
 }

@@ -1,3 +1,4 @@
+import {shotIntersection} from './world-collision.js';
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
 import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
 import { CHARGE_MAX } from './armor-combat.js';
@@ -112,7 +113,7 @@ export class ShootingRangeGame extends ArenaGame {
       }
       if(travel<=0||travel>b.life)continue;
       const hit=traceTrainingTarget(origin3,{x:b.vx,y:b.vy,z:b.vz},target,this.time+travel);
-      if(!hit||this.obstacles.some(o=>{const at=segmentBox(origin3,hit.point,o);return at!==null&&at<.999;}))continue;
+      if(!hit||this.obstacles.some(o=>{const at=shotIntersection(origin3,hit.point,o);return at!==null&&at<.999;}))continue;
       if(!best||travel<best.travel)best={hit,travel,bulletId:b.id};
     }
     if(best)this.pendingHits.push({id:best.hit.target.id,due:this.time+best.travel,
@@ -254,7 +255,7 @@ export class ShootingRangeGame extends ArenaGame {
       if(!hit)continue;
       // A hard partition, safety rail or wall takes precedence over a target.
       if(this.obstacles.some(obstacle=>{
-        const t=segmentBox(start,hit.point,obstacle);
+        const t=shotIntersection(start,hit.point,obstacle);
         return t!==null&&t<.999;
       }))continue;
       contacts.push({hit,travel,bulletId:b.id});

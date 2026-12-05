@@ -17,7 +17,7 @@ function point(s,u,h,v){
 const line=(s,u,h)=>[-.53,.53].map(v=>point(s,u,h,v));
 
 test('all 23 authored N13 fixtures carry their actual constituent shapes; movement and unreplaced props are unchanged',()=>{
- assert.equal(body.filter(c=>c.shotParts).length,23);
+ assert.equal(body.filter(c=>c.shotParts&&!c.kind.startsWith('rail')).length,23);
  for(const s of sites.filter(s=>s.fixture)){
   const pieces=collidersFor(s),c=pieces.find(o=>o.shotParts),drawn=[];
   drawM13Fixture({box:(...p)=>drawn.push(p),shell:(...p)=>drawn.push(p),cyl:(...p)=>drawn.push(p)},s);

@@ -1,6 +1,6 @@
 import {createXRShieldButton} from './xr-shield-button.js';
 import {syncTrackedHands} from './xr-hands.js';
-import {segmentBox} from './game-logic.js';
+import {shotIntersection} from './world-collision.js';
 import {createXRPauseMenu,createXRJournal} from './xr-pause-menu.js';
 import {createMagnifiedSight} from './magnified-sight.js';
 import {hapticPlan,buzz} from './haptics.js';
@@ -86,7 +86,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
      source.getWorldQuaternion(quaternion);direction.set(0,0,-1).applyQuaternion(quaternion);
    }
    w.camera.getWorldPosition(head);const distance=head.distanceTo(origin);let near=1;
-   for(const box of w.obstacles||[]){const hit=segmentBox(head,origin,box);if(hit!==null)near=Math.min(near,hit);}
+   for(const box of w.obstacles||[]){const hit=shotIntersection(head,origin,box);if(hit!==null)near=Math.min(near,hit);}
    if(near<1)origin.lerpVectors(head,origin,Math.max(0,near-.025/Math.max(distance,.001)));
    // A raised optic meets the same point indicated by the correct XR eye.
    const eye=raised(hand)&&eyeCamera();

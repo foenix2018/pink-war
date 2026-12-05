@@ -123,6 +123,11 @@ export function traceShotCollider(start,end,obstacle) {
  }
  return best?{t:near,part:best}:null;
 }
+// Aim previews, visibility and projectile travel use the same surfaces.
+export function shotIntersection(start,end,obstacle) {
+ if(obstacle.ballistic===false)return null;
+ return obstacle.shotParts?(traceShotCollider(start,end,obstacle)?.t??null):segmentBox(start,end,obstacle);
+}
 export function shotContactNormal(point,part) {
  if(part.axes){
   let best=Infinity,index=0,sign=1;

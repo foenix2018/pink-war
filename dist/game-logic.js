@@ -1,6 +1,6 @@
 import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
-import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,colliderBaseAt,exposedImpact} from './world-collision.js';
+import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
@@ -154,7 +154,7 @@ export function clipMuzzleOrigin(player, muzzle, obstacles) {
   // Far-away origins belong to turrets / companion / simulation shots, not the held weapon.
   if(distance>3.5||distance<1e-6)return {...muzzle};
   let nearest=1;
-  for(const box of obstacles){const hit=traceShotCollider(eye,muzzle,box);if(hit)nearest=Math.min(nearest,hit.t);}
+  for(const box of obstacles){const t=shotIntersection(eye,muzzle,box);if(t!==null)nearest=Math.min(nearest,t);}
   const t=Math.max(0,nearest-(nearest<1?.035/distance:0));
   return {x:eye.x+(muzzle.x-eye.x)*t,y:eye.y+(muzzle.y-eye.y)*t,z:eye.z+(muzzle.z-eye.z)*t};
 }
@@ -492,7 +492,7 @@ export class ArenaGame {
     return this.obstacles.some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   blockedByShot(start,end) {
-    return this.obstacles.some(b=>traceShotCollider(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
+    return this.obstacles.some(b=>shotIntersection(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   selectWeapon(index) {
     if (this.state !== 'playing' || !this.canEquipWeapon(index) || index === this.weaponIndex) return false;
