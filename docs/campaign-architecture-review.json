@@ -8,6 +8,7 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m01-rescue-marquee.test.mjs",
         "tests/m01-original-block-survey.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "tests/m01-archive-wing-plan.test.mjs",
@@ -123,6 +124,7 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m04-reactor-massing.test.mjs",
         "tests/m04-passage-crowns.test.mjs",
         "tests/m04-east-envelopes.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -298,6 +300,7 @@
       "chapter": 13,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m13-archive-vault-arch.test.mjs",
         "tests/m13-walkway-canopies.test.mjs",
         "tests/m13-annex-plinths.test.mjs",
         "docs/pink-wars/M13_VIES_LINTEAUX_ET_PLAFONDS_2026-12-03.md",
@@ -363,6 +366,7 @@
       "chapter": 17,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m17-liberation-frontage.test.mjs",
         "tests/m17-civic-wall-forms.test.mjs",
         "tests/m17-neighborhood-shelters.test.mjs",
         "tests/m17-ruin-profile-plan.test.mjs",

@@ -1,3 +1,4 @@
+import {attachM04ReactorMassing} from './m04-reactor-massing.js';
 import {attachM04CourtEntryProfiles} from './m04-court-entry-profiles.js';
 import {renderM04PassageCrowns} from './m04-janus-passage-crowns.js';
 import {renderM04EastEnvelopes} from './m04-east-envelopes.js';
@@ -211,6 +212,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   function dress(o) {
     if(o.kind==='fps-cover'||o.kind==='vigie-shelf'||o.kind==='badge-reader')return;
     if(o.kind==='scanner'){add(createM04InspectionGate(T,o,M,{low}));return;}
+    if(o.kind==='reactor'){stats.reactorMassing=attachM04ReactorMassing(T,o,{M,add,low});return;}
     if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.
@@ -255,11 +257,6 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       case 'batteries': for (let k = 0; k < 4; k++) piece(M.dark, o.x, 0, o.z - o.hz + .6 + k * (d - 1.2) / 3, w, h, .9); piece(M.ledYellow, o.x + o.hx + .01, h * .7, o.z, .02, .1, d * .8); break;
       case 'servers': box(M.black, x1, x2, 0, h, z1, z2); { const leds = []; for (const face of [x1 - .01, x2 + .01]) for (let k = 0; k < 18; k++) leds.push([face, .3 + (k % 6) * .34, o.z - o.hz + .6 + Math.floor(k / 6) * (d - 1.2) / 2]); for (const [x, y, z] of leds) piece(rng() < .8 ? M.ledCyan : M.ledMagenta, x, y, z, .01, .03, .4); } break;
       case 'terminal': box(M.panel, x1, x2, 0, h, z1, z2); piece(M.screen, o.x, h + .1, z2 + .02, w * .8, .5, .02); break;
-      case 'reactor': {
-        cylinder(M.dark, o.x, 1.5, o.z, o.hx, 3, { segments: 32 }); cylinder(M.steel, o.x, 3.3, o.z, o.hx - .6, .6, { segments: 32 }); cylinder(M.blue, o.x, 6, o.z, o.hx - 1.2, 4.8, { segments: 32, r2: o.hx - 2 });
-        for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; piece(M.yellow, o.x + Math.cos(a) * (o.hx + .2), 0, o.z + Math.sin(a) * (o.hx + .2), .5, 3.2, .5, -a); }
-        break;
-      }
       case 'stabilizer': {
         const g = new T.Group(); g.position.set(o.x, 0, o.z); add(g);
         const base = new T.Mesh(new T.CylinderGeometry(o.hx, o.hx + .2, .6, 16), M.dark); base.position.y = .3; g.add(base);

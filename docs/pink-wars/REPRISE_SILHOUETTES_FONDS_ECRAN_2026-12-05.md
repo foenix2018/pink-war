@@ -126,3 +126,19 @@ Référence : `dist/art/chapters/chapter-12.webp`. Deux anciennes tours rectangu
 ## N16 — Archives familiales : voûte taillée dans la roche
 
 Référence : `dist/art/chapters/chapter-16.webp`. Quatre arcs métalliques et une voûte remplacent le plafond plat des archives. Les luminaires et leurs supports suivent le nouveau plafond. Les 2 944 collisions, les 22 stations et les trajets restent préservés. Dix tests et deux plans du décor en logiciel.
+
+## N01 — Le dernier signal : auvent du poste de secours
+
+Référence : `dist/art/chapters/chapter-01.webp`. Auvent plié ancré dans la maçonnerie, supports rabattus vers le mur pour garder le conduit visible et dégagé. 3 322 colliders et le parcours préservés, captures du décor en logiciel.
+
+## N04 — Station JANUS : coque du réacteur
+
+Référence : `dist/art/chapters/chapter-04.webp`. Couronne facettée à six montants, joint lumineux intégré et brèche violette préservée. 732 triangles pour le nouveau volume en six lots. Au cadrage large le nombre de triangles soumis descend de 259 737 à 210 169 (ce n’est pas une mesure de FPS). Aucun changement de collisions ou de scénario.
+
+## N13 — Les vies sous contrôle : entrée des archives
+
+Référence : `dist/art/chapters/chapter-13.webp`. Arc d’acier à treize segments et panneaux encastrés. Les pieds sont ancrés en bordure et le passage et l’enseigne d’origine restent visibles. 226 triangles compacts, 648 solides inchangés, deux plans du vrai décor.
+
+## N17 — Le Soulèvement : immeubles éventrés près de l’avenue
+
+Référence : `dist/art/chapters/chapter-17.webp`. Trois silhouettes asymétriques, 200 baies inclinées et en partie ouvertes, toits rompus. Neuf collisions nouvelles suivent les emprises des bâtiments hors trajet. Les itinéraires et les 21 stations restent praticables au contrôleur. Dix tests et deux rendus de scène sans erreur.
