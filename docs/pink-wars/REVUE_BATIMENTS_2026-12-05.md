@@ -824,3 +824,18 @@ Aucun code de navigation du menu n’a changé. Les deux prises dans le
 moteur gardent les 1 178 obstacles et le même nombre d’appels, avec
 +328 triangles. Ces mêmes socles ont été rendus isolément en WebGPU
 logiciel. Suite : pieds de mur du quai JANUS au N08.
+
+## Revue des façades jouables · N08 : socles du quai JANUS
+
+Le bandeau extérieur plat est remplacé par des soubassements
+biseautés sur trois pans des ateliers et au pied du hall vitré.
+Les appuis métalliques et les insertions respectent les seuils
+du portique et du sas. Le vitrage, les collisions et les chemins
+du quai restent en place. Avant : `354746dd36c8f75c329f4ee81c97e508c670fb3e`.
+
+18 tests réussis. Les quatre socles totalisent 122 triangles et
+reprennent les matériaux déjà chargés ; contrôle aussi en WebGPU
+logiciel isolé. Deux vues dans le jeu : mêmes 256 obstacles,
+respectivement +1 et 0 appel. Les compteurs de ces images incluent
+la pluie, les personnages et tout le reste du cadre.
+Suite : volumes de service en bordure des Jardins suspendus au N09.

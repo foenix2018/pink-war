@@ -33,7 +33,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 05 | Deux immeubles latéraux et bâtiment du fond de la rue repris en creux et en relief ; linteau du monte-charge repris. Examiner l’autre côté de la bouche de métro, en préservant passage, vidanges et pompes. |
 | 06 | Flanc de la halle côté ferraille, mur intérieur du quai et bandeau de la paroi est de la chaîne repris. Examiner les volumes à la jonction de la chaîne avec le cœur, en gardant rampes et baies. |
 | 07 | Local de service et socles du Centre et du bâtiment technique repris au contact du terrain. Examiner les façades encore visibles à la lisière de la cour et de l’aqueduc ; préserver le passage des archives. |
-| 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
+| 08 | Hall d’interconnexion remodelé au-dessus du quai et quatre socles repris côté ateliers et hall. Examiner encore les autres façades des locaux de service jusqu’à l’ascenseur, sans refermer ses accès. |
 | 09 | Sas biotech repris sans déplacer l’ouverture, les rails ni la signalétique. Examiner les autres bâtiments de service et liaisons, distincts des serres et du pavillon. |
 | 10 | Couverture de la colonnade ouest refaite au-dessus de ses sept piliers. Reste à examiner les façades annexes et les détails de l’esplanade sans changer la liaison AEGIS. |
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises. Revue en jeu des principales volées et des paliers, parcours entier vérifié sous collisions. Examiner les autres façades et leurs ouvertures au départ du quartier civil. |

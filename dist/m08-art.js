@@ -1,3 +1,4 @@
+import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
 import {renderM08InterconnectionCovers} from './m08-interconnection-covers.js';
 import {renderM08ServiceRoofs} from './m08-workshop-archive-roofs.js';
 import {renderM08HelixEnvelope} from './m08-helix-envelope.js';
@@ -188,7 +189,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // Walls from the colliders (sooty brick, chain-link fences), lintels over the openings.
   const WALL = { panel: M.panel, glass: M.glass, tower: M.concreteDark, chamber: null };
   function buildWalls(obstacles) {
-    const lines = new Map();
+    const lines = new Map();let quayFootings=0,quayFootingTris=0;
     for (const o of obstacles) {
       if (o.kind !== 'wall') continue; if (o.look === 'chamber') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
@@ -222,11 +223,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         continue;
       }
       box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
-      box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
+      const footing=m08QuayFootingProfile(o);
+      box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom',...(footing?[footing==='hall'?'+z':'+x']:[])] });
+      if(footing){quayFootings++;quayFootingTris+=renderM08QuayFooting(o,footing,M,quad);}
       if (o.height > 7) piece(M.ledMagenta, o.x, o.height - .6, o.z, o.hx > o.hz ? o.hx * 2 : .44, .06, o.hx > o.hz ? .44 : o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
       if (!lines.has(key)) lines.set(key, []); lines.get(key).push({ o, a: axis === 'x' ? x1 : z1, b: axis === 'x' ? x2 : z2 });
     }
+    stats.quayFootings={runs:quayFootings,triangles:quayFootingTris};
     for (const [key, spans] of lines) {
       const [axis, f] = key.split(':'), fixed = +f; spans.sort((p, q) => p.a - q.a);
       for (let k = 0; k + 1 < spans.length; k++) {
