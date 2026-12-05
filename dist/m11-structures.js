@@ -1,3 +1,4 @@
+import {drawM11OpenRail} from './m11-open-rails.js';
 import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface,URBAN_STREETS,urbanFloorPanels} from './m11-floor-spec.js';
@@ -106,15 +107,7 @@ export function buildM11Roads(k){
   }
  }
  sector('Garde-corps des rampes');
- for(const [f,t] of BRIDGE_RAILS){
-  rod([f[0],f[1]-.10,f[2]],[t[0],t[1]-.10,t[2]],.137,'edge');
-  rod([f[0],f[1]+1.04,f[2]],[t[0],t[1]+1.04,t[2]],.045,'edge');
-  const steps=Math.max(1,Math.ceil(Math.hypot(t[0]-f[0],t[2]-f[2])/3));
-  for(let j=0;j<=steps;j++){
-   const [x,y,z]=f.map((v,i)=>v+(t[i]-v)*j/steps);
-   rod([x,y,z],[x,y+1.04,z],.031,'edge');
-  }
- }
+ for(const [f,t] of BRIDGE_RAILS)drawM11OpenRail(k,f,t,'bridge');
  return ROAD_SPANS.length;
 }
 export function buildM11Aircraft(T,k,low){

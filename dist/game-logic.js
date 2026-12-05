@@ -1,6 +1,6 @@
 import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
-import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,collisionNormal,colliderBaseAt,exposedImpact} from './world-collision.js';
+import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,colliderBaseAt,exposedImpact} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
@@ -154,7 +154,7 @@ export function clipMuzzleOrigin(player, muzzle, obstacles) {
   // Far-away origins belong to turrets / companion / simulation shots, not the held weapon.
   if(distance>3.5||distance<1e-6)return {...muzzle};
   let nearest=1;
-  for(const box of obstacles){const t=segmentBox(eye,muzzle,box);if(t!==null)nearest=Math.min(nearest,t);}
+  for(const box of obstacles){const hit=traceShotCollider(eye,muzzle,box);if(hit)nearest=Math.min(nearest,hit.t);}
   const t=Math.max(0,nearest-(nearest<1?.035/distance:0));
   return {x:eye.x+(muzzle.x-eye.x)*t,y:eye.y+(muzzle.y-eye.y)*t,z:eye.z+(muzzle.z-eye.z)*t};
 }
@@ -490,6 +490,9 @@ export class ArenaGame {
   drainEvents() { const e = this.events; this.events = []; return e; }
   blocked(start,end) {
     return this.obstacles.some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
+  }
+  blockedByShot(start,end) {
+    return this.obstacles.some(b=>traceShotCollider(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   selectWeapon(index) {
     if (this.state !== 'playing' || !this.canEquipWeapon(index) || index === this.weaponIndex) return false;
@@ -952,7 +955,7 @@ export class ArenaGame {
       const eye=enemySightPoint(e),motionOrigin={x:e.x,y:(e.elevation||0)+.4*enemyScale(e.form,e.elite),z:e.z};
       const playerHead={x:this.player.x,y:this.player.elevation+(this.player.crouched?.83:1.25),z:this.player.z};
       const verticalDistance=playerHead.y-eye.y,distance=Math.hypot(horizontalDistance,verticalDistance);
-      const unobstructed=!this.blocked(eye,playerHead);
+      const unobstructed=!this.blockedByShot(eye,playerHead);
       // Patrol until visual contact. Buildings fully conceal the player;
       // approaching from behind a patrol has a narrower detection window.
       const facing=e.yaw===undefined?(e.patrolAngle||0):e.yaw-Math.PI;
@@ -1100,7 +1103,7 @@ export class ArenaGame {
         let muzzle=rangedMuzzle(e);
         const target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
         if(isReco1(e.form)){aimReco1(e,target);muzzle=rangedMuzzle(e);}
-        if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
+        if(!this.blockedByShot(enemySightPoint(e),muzzle)&&!this.blockedByShot(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
           e.shotIntent=null;e.firedAt=this.time;
           if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04AttackAt=this.time-(e.se04Attack==='missile'?.50:.40);e.se04Volleys=(e.se04Volleys||0)+1;}
@@ -1153,7 +1156,7 @@ export class ArenaGame {
         missionProp=this.campaignPropTarget(start,end,nearest,b);
         if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface='metal';}
       }
-      for (const obstacle of this.obstacles) { if(obstacle.ballistic===false)continue;const t = segmentBox(start, end, obstacle); if (t !== null && t <= nearest) { nearest = t; target = null;missionProp=null;shieldContact=false;hitBox=obstacle;surface=obstacle.surface||'concrete'; } }
+      for (const obstacle of this.obstacles) { const hit=traceShotCollider(start,end,obstacle); if (hit && hit.t <= nearest) { nearest = hit.t; target = null;missionProp=null;shieldContact=false;hitBox=hit.part;surface=hit.part.surface||obstacle.surface||'concrete'; } }
       const terrain=this.traversal?.traceGround;
       const soil=terrain?terrain(start,end):end.y<.06&&start.y>=.06?(start.y-.06)/(start.y-end.y):null;
       if(soil!==null&&soil<=nearest){nearest=soil;target=null;missionProp=null;shieldContact=false;hitBox=null;surface=terrain?'rock':'ground';}
@@ -1164,7 +1167,7 @@ export class ArenaGame {
       if(!b.hostile){const t=Math.min(1,nearest);registerIncomingFire(this.enemies,start,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t},this.time,(a,c)=>this.blocked(a,c));}
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
-        const normal=hitBox?collisionNormal(at,hitBox):{x:0,y:1,z:0};
+        const normal=hitBox?shotContactNormal(at,hitBox):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.partner?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
