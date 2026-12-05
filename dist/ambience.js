@@ -7,6 +7,7 @@ import {createNatureAudio} from './nature-audio.js';
 import {createSurfaceSteps} from './surface-steps.js';
 import {loadRLHFootsteps,rlhStepClips} from './rlh-footsteps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
+import {rangeVentMix} from './environment-machine-mix.js';
 // Ruins reclaimed by vegetation: quiet wind, working power systems, distant metal fatigue.
 // Wind and ventilation use CC0 recordings; legacy alarm synthesis remains for a later pass. A caller supplies a gesture-unlocked AudioContext;
 // this module never constructs/resumes one, and never touches the independent music track.
@@ -58,13 +59,13 @@ export function ambienceChapter(path=''){
  if(/foret/.test(p))return 'foret';
  const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');
 }
-export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,recordings=null,waterfall=null,localVentilation=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
+export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fetch,footsteps=null,recordings=null,waterfall=null,localVentilation=false,movingLifts=false,destination=ctx.destination,chapter=ambienceChapter(globalThis.location?.pathname)}={}){
  const profile=AMBIENCE_PROFILES[chapter]||AMBIENCE_PROFILES.arena;
   const weatherAudio=createWeatherWorldAudio(ctx,{fetchFile:footstepFetch});
   if(footstepFetch===globalThis.fetch)void preloadWorldControls(ctx);
   const footstepReady=loadRLHFootsteps(ctx,footstepFetch);let recordedSteps=0,surfaceBank=footsteps||createSurfaceSteps(ctx,{fetchFile:footstepFetch});void surfaceBank.load?.();
   const enemyFoley=createEnemyFoley(ctx,{fetchFile:footstepFetch,stepBank:surfaceBank});
-  const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,rotor:false,servo:chapter==='m14'||chapter==='m01'});
+  const droneAudio=createMotorAudio(ctx,{fetchFile:footstepFetch,rotor:false,servo:chapter==='m14'||movingLifts});
   const nature=createNatureAudio(ctx,{fetchFile:footstepFetch,waterfall,ventilation:!localVentilation&&profile.hum>0&&chapter!=='foret'&&chapter!=='m13'});
   let enabled=true,active=false,disposed=false,graph=null,audible=false,elapsed=0,nextCreak=13,nextAlarm=0;
   let lastPosition=null,stride=0,foot=0,steps=0,creaks=0,lastParameterUpdate=-1,gustStrength=0;
@@ -137,8 +138,9 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       }
       // Ventilation recording, not an oscillator. Quiet diffuse bed only in
       // industrial/refuge profiles; stronger near actual installations.
-      const ventGain=localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
-      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:indoorRange?0:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
+      const rangeVent=indoorRange?rangeVentMix(position,yaw):null;
+      const ventGain=rangeVent?rangeVent.gain:localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
+      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:indoorRange?0:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:rangeVent?.pan??Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
       droneAudio.update({active:!footstepsOnly,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),lift:liftSource,destination:graph.master});
       if(!footstepsOnly&&position)enemyFoley.update({listener:enemyListener({...position,elevation,crouched},enemyContext?.head),
         yaw,actors:probes,extras:enemyContext?.extras,blocked:enemyContext?.blocked,surfaceAt:enemyContext?.surfaceAt,

@@ -34,6 +34,7 @@ import {magnifiedFov,flatSightPose} from './optics.js';
 import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyEvent,playLaserImpact,playWeaponAction,setLaserAudioEnabled} from './laser-sound.js';
 import {createSaberSound} from './saber-sound.js';
 import {createAmbience} from './ambience.js';
+import {movingLiftSource} from './environment-machine-mix.js';
 import {createM01RecordedAudio} from './m01-recorded-audio.js';
 import {createDoorAudioController,loadDoorSamples} from './door-audio.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
@@ -204,7 +205,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function audioReady(){
     if(!sound)return;
     try{
-      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);void loadDoorSamples(audio);ambience=createAmbience(audio,{chapter:'m01',localVentilation:true,recordings:createM01RecordedAudio(audio)});localAcoustics=createM01Acoustics(audio);saber=createSaberSound(audio);}
+      if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=window.__PINKWAR_BOOT_AUDIO||new C();setLaserAudioEnabled(audio,sound);void loadRealLaserSample(audio);void loadCombatSamples(audio);void loadPortalSamples(audio);void loadDoorSamples(audio);ambience=createAmbience(audio,{chapter:'m01',localVentilation:true,movingLifts:true,recordings:createM01RecordedAudio(audio)});localAcoustics=createM01Acoustics(audio);saber=createSaberSound(audio);}
       if(audio.state!=='running')void audio.resume().catch(()=>{});
     }catch(error){console.warn('Vesper audio',error);}
   }
@@ -373,7 +374,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     const acoustic=m01Acoustics(p,-s.yaw,false);const covered=game.obstacles.some(b=>b.y>p.elevation+1.9&&b.y<p.elevation+12&&b.height<1.6&&Math.abs(p.x-b.x)<b.hx&&Math.abs(p.z-b.z)<b.hz);
     const weather=ambiance.weather();
     const audioActive=active&&sound&&ambientEnabled&&!document.hidden;
-    ambience?.update(dt,{active:audioActive,position:p,moving,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m01GroundSound}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),weather,stationPowered:extension.stationPowered});
+    ambience?.update(dt,{active:audioActive,position:p,moving,onLift:!!p.onLift,liftSource:audioActive?movingLiftSource(game.lifts,game.time,p):null,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,yaw:-s.yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m01GroundSound}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m01GroundSound}),shelter:Math.max(acoustic.shelter,covered?.82:0),weather,stationPowered:extension.stationPowered});
     localAcoustics?.update(dt,{active:audioActive,player:p,yaw:-s.yaw,powered:extension.done.includes('groupe')||extension.prologueDone,obstacles:game.obstacles,trace:segmentBox});
     saber?.update({active,equipped:game.weapon.melee,extended:held,sound,speed:game.bladeSpeed,swing:game.bladePhase<.08});
     // Shared combat HUD (same panels as M02, the Arena and the Range); the legacy readouts stay hidden below.
@@ -528,7 +529,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       use(id){const it=EXTENSION_INTERACTIONS.find(i=>i.id===id);if(it){Object.assign(game.player,{x:it.x,z:it.z,elevation:0,grounded:true});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);}const done=onInteract();return done;},
       // Synchronous close for scripted QA (the dialog's close event can lag behind a slow software renderer).
       closeJournal(){const d=document.getElementById('m01-journal');if(d){d.close();d.remove();}if(journalOpen){journalOpen=false;game.state='playing';}}}:null,
-    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',localAcoustics:localAcoustics?.stats(),characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
+    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',localAcoustics:localAcoustics?.stats(),ambience:ambience?.stats(),characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
       capacity:game.weapon.capacity,ownedWeapons:[...game.ownedWeapons],offers:game.weaponOffers.map(o=>({...o})),campaign:game.campaign,journalOpen,
       enemies:activeCampaignEnemies(game).length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
       kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),triangles:terrain.triangles,

@@ -6,6 +6,7 @@ import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
+import {M02_RAIN,m02RainMix} from './m02-rain-mix.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createFunctionalProp} from './functional-props.js';
@@ -436,7 +437,7 @@ function props(){
 function weather(){
  const count=low()?300:950,arr=new Float32Array(count*6);
  for(let i=0;i<count;i++){
-  const x=(rng()-.5)*78,y=rng()*28,z=-82+rng()*162; // stops at the covered market (z 80)
+  const x=M02_RAIN.x1+rng()*(M02_RAIN.x2-M02_RAIN.x1),y=rng()*28,z=M02_RAIN.z1+rng()*(M02_RAIN.z2-M02_RAIN.z1);
   arr.set([x,y,z,x-.08,y-.48,z-.07],i*6);
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));
@@ -876,7 +877,8 @@ function gameTick(dt){
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
  const ambienceActive=running&&enableAudio&&!journalOpen&&!document.hidden;
- environmentAudio?.update(dt,{active:ambienceActive&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m02GroundSurface}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m02GroundSurface}),shelter:m02Shelter(game.player,game.obstacles)});
+ const shelter=m02Shelter(game.player,game.obstacles);
+ environmentAudio?.update(dt,{active:ambienceActive&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m02GroundSurface}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m02GroundSurface}),shelter,weather:rain?.visible?m02RainMix(game.player,shelter):null});
  localAcoustics?.update(dt,{active:ambienceActive,player:game.player,yaw,enclave:extension?.done.includes('batterie'),obstacles:game.obstacles,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend);

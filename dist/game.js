@@ -1,4 +1,5 @@
 import {playWorldControl} from './world-controls-audio.js';
+import {movingLiftSource} from './environment-machine-mix.js';
 import {createShadowControl} from './shadow-options.js';
 import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -170,7 +171,7 @@ function audioReady() {
   try { audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
     void preloadCompanionCues(audioContext);
-    ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS});
+    ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS,movingLifts:true});
     saberAudio ||= createSaberSound(audioContext);
     ambience.setEnabled(settings.sound);setLaserAudioEnabled(audioContext,settings.sound);
     if(settings.sound){void loadRealLaserSample(audioContext);void loadCombatSamples(audioContext);void loadPortalSamples(audioContext);}
@@ -1006,7 +1007,7 @@ function stepFrame(timestamp, xrFrame) {
     sound:settings.sound,speed:game.bladeSpeed,swing:saberSwingSound});saberSwingSound=false;
   const heading=listenerHeading();
   ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,indoorRange:game.mode==='training',
-    moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,
+    moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,liftSource:audioActive?movingLiftSource(game.lifts,game.time,game.player):null,
     grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});
   setScreenMusic(['lobby','outfit'].includes(phase)?'menu':phase==='loading'?'loading':phase==='playing'?'gameplay':'paused',selectedMode==='campaign2'?2:1,settings.music!==false,{game,mode:selectedMode});
