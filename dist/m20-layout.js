@@ -4,12 +4,14 @@ import {groundSound,roadPoints} from './m20-floor-spec.js';
 import {planStations} from './m16-objectives.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
+import {groundTowerPlan,groundTowerColliders} from './m20-skyline-ground.js';
 // M20 — La dernière veille V2. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m20-final',PLAN={chapter:20,title:"La dernière veille"},Y=12,START={x:-140,z:125,y:12,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
 export const FLOORS=[{"id":"sector-0","x":-140,"z":115,"w":44,"d":44,"height":12,"label":"Dernier refuge"},{"id":"sector-1","x":-140,"z":35,"w":44,"d":44,"height":12,"label":"Galerie de séparation"},{"id":"sector-2","x":-60,"z":35,"w":44,"d":44,"height":12,"label":"Relais de secours"},{"id":"sector-3","x":-60,"z":-45,"w":44,"d":44,"height":12,"label":"Chambre PINK"},{"id":"sector-4","x":20,"z":-45,"w":44,"d":44,"height":12,"label":"Corridor des mémoires"},{"id":"sector-5","x":20,"z":45,"w":44,"d":44,"height":12,"label":"Salle de veille"},{"id":"sector-6","x":105,"z":45,"w":44,"d":44,"height":12,"label":"Dernière ligne"},{"id":"sector-7","x":105,"z":-45,"w":44,"d":44,"height":12,"label":"Point de séparation"},{"id":"sector-8","x":105,"z":-130,"w":44,"d":44,"height":12,"label":"Aube nouvelle"}].map(f=>F(f.id,f.x,f.z,f.w,f.d,f.height,f.label));
 export const BRIDGES=[{"id":"link-0","x":-140,"z":75,"w":14,"d":80,"height":12,"label":"Liaison"},{"id":"link-1","x":-100,"z":35,"w":80,"d":14,"height":12,"label":"Liaison"},{"id":"link-2","x":-60,"z":-5,"w":14,"d":80,"height":12,"label":"Liaison"},{"id":"link-3","x":-20,"z":-45,"w":80,"d":14,"height":12,"label":"Liaison"},{"id":"link-4","x":20,"z":0,"w":14,"d":90,"height":12,"label":"Liaison"},{"id":"link-5","x":62.5,"z":45,"w":85,"d":14,"height":12,"label":"Liaison"},{"id":"link-6","x":105,"z":0,"w":14,"d":90,"height":12,"label":"Liaison"},{"id":"link-7","x":105,"z":-87.5,"w":14,"d":85,"height":12,"label":"Liaison"}].map(f=>F(f.id,f.x,f.z,f.w,f.d,f.height,f.label));
 export const GROUNDED=FLOORS.map(f=>f.id),TERRACES=[];
+export const SKYLINE_TOWERS=groundTowerPlan(FLOORS);
 export const DECKS=[...FLOORS,...BRIDGES],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.filter((f,i)=>[1,2,3,4,5,7].includes(i)).map(f=>({...f,w:36,d:36,h:7}));
 export const RAMPS=[];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.
@@ -81,4 +83,4 @@ export function objectiveStations(){
  }
  return stationCache.stations;
 }
-export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),20,chapterSpaceCollisions(chapterSpaces())),...stationCache.extras,...quietRelayColliders()];}
+export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),20,chapterSpaceCollisions(chapterSpaces())),...stationCache.extras,...quietRelayColliders(),...groundTowerColliders(SKYLINE_TOWERS)];}

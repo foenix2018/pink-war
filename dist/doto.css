@@ -18,11 +18,11 @@
 :where(.pw-hud, #hud, .game-hud, .refuge-hud, #refuge-menu, .refuge-hud ~ #panel, #fitness-hud,
  .pw-comms, .pw-companion, .pw-range-armory, .pw-range-session,
  .pw-nano-forge, .pw-nano-notice, .nano-workshop, .workshop-panel,
- #subtitle, .pw-subtitle, #doc, [data-pw-immersion]),
+ #subtitle, .pw-subtitle, #doc, #m01-journal, [data-pw-immersion]),
 :where(.pw-hud, #hud, .game-hud, .refuge-hud, #refuge-menu, .refuge-hud ~ #panel, #fitness-hud,
  .pw-comms, .pw-companion, .pw-range-armory, .pw-range-session,
  .pw-nano-forge, .pw-nano-notice, .nano-workshop, .workshop-panel,
- #subtitle, .pw-subtitle, #doc, [data-pw-immersion]) :where(*) {
+ #subtitle, .pw-subtitle, #doc, #m01-journal, [data-pw-immersion]) :where(*) {
  font-family: var(--pw-digital-font) !important;
 }
 
@@ -35,3 +35,7 @@
  -webkit-mask-image: none;
  mask-image: none;
 }
+
+/* Archives remain comfortable to read on a phone as well as a large screen. */
+#doc-body, #m01-journal p { font-size: 16px; line-height: 1.6; font-weight: 750; }
+#doc button, #m01-journal button { font-weight: 800; }

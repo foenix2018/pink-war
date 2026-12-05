@@ -301,7 +301,11 @@ function missionLost(){
 
 // ---------- Camera, weapon and rig ----------
 function snapCamera(){
- if(params.has('aerial')&&!xr?.active){camera.fov=57;camera.position.set(230,165,280);camera.lookAt(0,20,-40);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
+ if(params.has('aerial')&&!xr?.active){
+  // Contrôle qualité : `?aerial=1&camera=x,y,z,cibleX,cibleY,cibleZ` (ou `window.__PINK_QA_CAMERA`) place la caméra libre (jamais en jeu normal).
+  const free=String(globalThis.__PINK_QA_CAMERA||params.get('camera')||'').split(',').map(Number);
+  if(free.length===6&&free.every(Number.isFinite)){camera.fov=60;camera.position.set(free[0],free[1],free[2]);camera.lookAt(free[3],free[4],free[5]);}
+  else{camera.fov=57;camera.position.set(230,165,280);camera.lookAt(0,20,-40);}camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
  if(xr?.active){xr.syncPose();return;}
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);

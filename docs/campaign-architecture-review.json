@@ -432,7 +432,10 @@
         "tests/m20-farewell.test.mjs",
         "docs/pink-wars/M20_PREMIER_MATIN_ET_DEUX_PIXELS_2026-12-03.md",
         "tests/m20-premier-matin.test.mjs",
-        "tests/m20-last-outpost-roofs.test.mjs"
+        "tests/m20-last-outpost-roofs.test.mjs",
+        "tests/m20-skyline.test.mjs",
+        "docs/pink-wars/M20_HAUTEUR_ET_SILHOUETTES_2026-12-05.md",
+        "docs/pink-wars/M20_HAUTEUR_AVANT_APRES.jpg"
       ],
       "reviewer": null
     },
