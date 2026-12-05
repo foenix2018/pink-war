@@ -1,4 +1,5 @@
 {
+  "prologueEvidence": ["tests/m00-vesper-landmarks.test.mjs"],
   "policy": "No empty playable zone; production approval requires real per-zone screenshots, navigation/combat review, and mobile review. Preview compilation is not acceptance.",
   "levels": [
     {

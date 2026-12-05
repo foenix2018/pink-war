@@ -42,3 +42,13 @@ intérieurs restent visibles derrière les vitrages, sans console factice
 devant la paroi. 328 triangles en six groupes. Rien de nouveau au sol ;
 la mission et la circulation ne changent pas. Deux comparatifs dans le
 jeu et 17 tests ciblés réussis.
+
+## Prologue — Vesper : rétablir les grandes masses du boulevard
+
+Référence : `dist/art/prologue/01-vesper.webp`. Deux galeries aériennes
+vitrées sur piles évasées réunissent quatre immeubles et une tour
+civique cylindrique à couronne ferme la perspective du vrai boulevard.
+Le trafic et l’écran de transmission restent dégagés. La structure
+reste la même dans les tableaux avant la Chute et sept ans plus tard.
+Trois avant/après en jeu au même temps et au même cadrage. Seize tests
+ciblés réussis, nouveau maillage vérifié en WebGPU logiciel isolé.
