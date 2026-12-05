@@ -332,6 +332,7 @@
       "chapter": 16,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m16-technical-roofs.test.mjs",
         "tests/m16-courtyard-eaves.test.mjs",
         "tests/m16-service-roof-plan.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",

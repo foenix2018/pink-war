@@ -931,3 +931,14 @@ quartier habité au N13, sans toucher aux commerces.
   axes de test et les 1 455 obstacles sont inchangés. Nouveau maillage :
   132 triangles, vérifié en WebGPU logiciel. Dix-sept tests passent.
 - Suite : les silhouettes de maintenance, sécurité et secours au N16.
+
+## Revue des volumes jouables · N16 : toitures des halls techniques
+
+- Les trois dalles techniques portent maintenant une toiture dissymétrique
+  côté maintenance, un profil à épaulement au sas de sécurité et une
+  couverture segmentée aux tunnels de secours. Les couvertures de la
+  Salle des mémoires, des archives et du médical restent distinctes.
+- Les trois profils ajoutent 108 triangles, vérifiés en WebGPU logiciel.
+  Les trois avant/après sont pris au même cadrage. Les 2 945 obstacles et
+  les chemins restent inchangés. Vingt tests ciblés passent.
+- Suite : l’axe civil de Vesper au N17.
