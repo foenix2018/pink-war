@@ -479,3 +479,18 @@ moteur WebGL logiciel, même position et mêmes obstacles. Les façades
 ajoutent 614 triangles et deux appels dans les vues de contrôle ;
 rendu WebGPU logiciel isolé vérifié. Suite : le bâti visible depuis
 le parc à ferraille et le quai d’AEGIS à la Fonderie (N06).
+
+## Troisième passe · Fonderie : façades de service
+
+Trois grandes tôles à plis oxydés animent le long côté de la halle
+de coulée, au-dessus du parc à ferraille et sous le bandeau vitré.
+Deux travées plus basses et à profil différent se raccordent au mur
+du quai AEGIS. Les pans se replient dans le mur ; les vraies verrières,
+les percées entre toits, les rampes et les machines ne changent pas.
+Avant : `287ba61a6589e9d1b70cab2361ae35802fb52df8`.
+
+Seize tests réussis, notamment progression, toiture et chaîne
+d’assemblage. Comparatifs au même cadrage dans le moteur WebGL :
+176 triangles supplémentaires sans nouvel appel de rendu, avec les
+mêmes 292 obstacles dans les deux vues relevées. WebGPU logiciel
+isolé vérifié. Suite : façade du local de service du Centre (N07).

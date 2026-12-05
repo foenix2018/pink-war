@@ -1,3 +1,4 @@
+import {renderM06ServiceFlanks} from './m06-service-flanks.js';
 import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
 import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
 import {createM06N08Archive} from './m06-n08-archive.js';
@@ -149,6 +150,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     stats.foundryEnvelope=renderM06FoundryEnvelope({AREAS,M,quad,box,brace,low});
     stats.foundryAnnexes=renderM06FoundryAnnexes({areas:AREAS,M,quad,box});
+    stats.serviceFlanks=renderM06ServiceFlanks({areas:AREAS,M,quad});
     stats.roofTrim=renderM06RoofTrim({AREAS,M,low,piece,floorRect});
     // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
     for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}
