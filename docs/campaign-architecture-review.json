@@ -206,6 +206,7 @@
       "chapter": 9,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m09-gate-crowns.test.mjs",
         "tests/m09-terrace-plinths.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M09_JARDINS_SAS_ET_AFFICHAGES_2026-12-03.md",

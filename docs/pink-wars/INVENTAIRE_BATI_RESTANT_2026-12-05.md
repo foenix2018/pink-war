@@ -36,7 +36,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 06 | Flanc de la halle côté ferraille et mur intérieur du quai repris. Reste à vérifier les volumes qui bordent le côté est de la chaîne ; conserver baies, rampes et ouvertures des travées. |
 | 07 | Local de service remodelé depuis la cour. Examiner le raccord des ailes au relief, en gardant l’aqueduc et le passage des archives. |
 | 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
-| 09 | Liaisons et bâtiments annexes hors du socle des serres et du pavillon ; retrouver les passages réels avant de dessiner. |
+| 09 | Sas biotech repris sans déplacer l’ouverture, les rails ni la signalétique. Examiner les autres bâtiments de service et liaisons, distincts des serres et du pavillon. |
 | 10 | Annexes et façades hors des deux entrées déjà traitées ; garder la traversée de la passerelle. |
 | 11 | Édicules du barrage et bâtiment de sortie ; repasser au pied et en haut des escaliers en jeu. |
 | 12 | Les quatorze silhouettes extérieures ont été reprises ; contrôler leurs façades proches et leurs joints avec les reliefs. |

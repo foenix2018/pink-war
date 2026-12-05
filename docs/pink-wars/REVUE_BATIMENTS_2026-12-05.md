@@ -522,3 +522,17 @@ les bandes de toiture. Deux prises au même cadrage dans le moteur
 WebGL : mêmes 256 obstacles. L’ajout architectural de 146 triangles
 s’affiche en WebGPU logiciel isolé. Suite : les volumes d’entrée
 des Jardins suspendus, sans toucher à la scène des retrouvailles.
+
+## Troisième passe · Jardins suspendus : piliers du sas biotech
+
+Les deux montants du sas reçoivent des cimes différentes, ancrées
+dans les trois points du profil Blender d’origine. Elles restent
+sur les montants, sans recouvrir l’enseigne, les commandes, les
+rails du sas ou l’ouverture. Aucun changement dans les serres,
+les terrasses ni la séquence des retrouvailles. Avant : `847c1ff3a3c2ba6eb65500583ce8a731cb1983f5`.
+
+Vingt-quatre tests réussis, notamment signalétique et retrouvailles.
+Deux prises à cadrage constant dans le moteur WebGL, avec les mêmes
+1 076 obstacles et +64 triangles répartis en trois maillages.
+Rendu WebGPU logiciel isolé vérifié. Suite : couverture de la
+colonnade ouest de l’esplanade HELIX (N10).
