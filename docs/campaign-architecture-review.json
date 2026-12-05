@@ -377,6 +377,7 @@
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m19-relay-buttresses.test.mjs",
         "tests/m19-citadel-shoulders.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",

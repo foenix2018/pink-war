@@ -964,3 +964,15 @@ quartier habité au N13, sans toucher aux commerces.
   474 obstacles et les objectifs n’ont pas changé. Rendu WebGPU logiciel
   vérifié sur les trois ouvertures. Dix-sept tests ciblés passent.
 - Suite : les façades des trois relais du N19, hors de la Citadelle.
+
+## Revue des volumes jouables · N19 : relais Alpha, Bêta et Gamma
+
+- Deux épaulements sculptés par relais. Alpha garde le béton brut, Bêta
+  un parement de métal peint et Gamma une joue minérale claire. Chaque
+  forme s’ancre dans la face du mur, au-delà des bords de l’ouverture.
+  Les protections narratives et la Citadelle ne changent pas.
+- Les six reliefs totalisent 240 triangles, en cinq lots. Trois vues
+  avant/après en jeu, 547 obstacles inchangés. Géométrie vérifiée en
+  WebGPU logiciel. Onze tests ciblés passent.
+- Suite : les bâtiments d’approche du N20, hors de la Chambre PINK
+  et du sacrifice.
