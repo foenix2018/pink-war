@@ -1,3 +1,4 @@
+import {m13WalkwayCanopies,attachM13WalkwayCanopy} from './m13-walkway-canopies.js';
 import {buildCivicShop} from './m13-civic-shops.js';
 import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
@@ -132,15 +133,15 @@ export function createCivicBlock(T,parent,{low=false}={}){
  plaque('queue','ENREGISTREMENT','Attendre le signal du poste','#cfab9f',gx,y+3.42,gz-1.82,3.28,.82,Math.PI,true);
  p(M.dark,gx,y+3.42,gz-1.58,3.57,.96,.46);
  // Small covered interfaces and warm lighting close to pedestrian eye level.
- for(const x of [-67.8,-42.8,-6.76]){
+ const passageCanopies=m13WalkwayCanopies(y);let passageTriangles=0;
+ for(const c of passageCanopies){const {x}=c;
   for(const z of [65.3,70.6]){
    p(M.slate,x,y+1.62,z,.146,3.24,.146,chamfer);
    p(M.rail,x,y+.17,z,.35,.34,.35,chamfer);
    p(M.dark,x,y+3.22,z,.51,.28,.48,chamfer);
    p(M.strip,x,y+3.068,z,.34,.045,.29);
   }
-  p(M.slate,x,y+3.3,67.95,2.1,.24,5.9);
-  p(M.ochre,x,y+3.16,67.95,1.90,.08,5.78);
+  passageTriangles+=attachM13WalkwayCanopy(T,c,{M,p});
   p(M.strip,x,y+3.115,67.95,.056,.036,4.87);
   for(const z of [65.35,70.55]){
    q(M.rail,[x,y+2.50,z],[x+.86,y+3.19,z],.081);
@@ -198,6 +199,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    }
   }
  }
- return{ready,update,stats:()=>({homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
+ return{ready,update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
    dispose(){disposed=true;residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

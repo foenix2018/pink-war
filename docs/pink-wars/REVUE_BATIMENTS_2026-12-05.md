@@ -897,3 +897,14 @@ Avant : `b9a51a33b8c42f66ed42fd776d7aac8961f99137`.
 Les quatre nouvelles peaux et leurs baies cumulent 340 triangles,
 rendus aussi en WebGPU logiciel isolé. Suite : passages couverts du
 quartier habité au N13, sans toucher aux commerces.
+
+## Revue des volumes jouables · N13 : passages du quartier habité
+
+- Les trois couvertures plates sont remplacées par un profil arrondi à
+  l’entrée, un pli asymétrique côté commerces et une rive à deux inflexions
+  près de la place. Les poteaux, luminaires, vitrines et logements restent en place.
+- Les couvertures totalisent 84 triangles (72 avant). Trois paires de vues
+  dans le jeu, à cadrage identique ; 648 obstacles avant et après. Les trois
+  maillages sont aussi vérifiés en WebGPU logiciel. Dix-neuf tests ciblés passent.
+- Suite : les façades des cours de Recherche et Transfert au N14, sans
+  retoucher l’ascenseur ni le noyau.
