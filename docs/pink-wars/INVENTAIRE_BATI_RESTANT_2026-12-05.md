@@ -26,8 +26,8 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 | N | Points de contrôle restants après la troisième passe |
 |---|---|
-| 01 | Façades basses de la Caserne et autres pignons jouables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
-| 02 | Priorité suivante : couverture et façades visibles du quai de chargement, distinctes du marché couvert et sans gêner le convoi. |
+| 01 | Entrées de service et du hangar de la Caserne reprises. Examiner ses pignons latéraux et les interfaces entre la rue et les bâtiments visitables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
+| 02 | La couverture et la charpente du quai ont été reprises. Examiner ses façades visibles depuis le parcours et la grande porte extérieure, sans gêner le convoi. |
 | 03 | Façades hautes du dépôt et de l’usine reprises sans doubler les marquises. Reste à examiner les volumes arrière de la clinique et du dépôt depuis le trajet du convoi. |
 | 04 | Toits du sas et du passage de maintenance repris indépendamment de l’atelier et du relais. Examiner encore les façades des bâtiments périphériques depuis la cour. |
 | 05 | Deux immeubles latéraux de la rue des Tanneurs repris en creux et en relief. Reste à examiner les fonds de rue et l’arrivée au monte-charge ; préserver vidanges et pompes. |
@@ -36,7 +36,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
 | 09 | Sas biotech repris sans déplacer l’ouverture, les rails ni la signalétique. Examiner les autres bâtiments de service et liaisons, distincts des serres et du pavillon. |
 | 10 | Couverture de la colonnade ouest refaite au-dessus de ses sept piliers. Reste à examiner les façades annexes et les détails de l’esplanade sans changer la liaison AEGIS. |
-| 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises ; parcours et volée près de l’annexe validés par les tests. Repasser en jeu au pied et au palier des autres escaliers. |
+| 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises. Revue en jeu des principales volées et des paliers, parcours entier vérifié sous collisions. Examiner les autres façades et leurs ouvertures au départ du quartier civil. |
 | 12 | Les quatorze silhouettes et leurs façades sud ont été reprises. Contrôler les retours des autres façades et les liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |
 | 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |

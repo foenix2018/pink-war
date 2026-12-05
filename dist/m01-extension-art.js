@@ -1,3 +1,4 @@
+import {attachM01CasernePortals} from './m01-caserne-portails.js';
 import {attachM01ArchiveWingRoofs} from './m01-archive-wing-plan.js';
 import {attachM01CaserneRoofline} from './m01-caserne-roofline.js';
 import {buildVesperEnvelopes} from './m01-building-envelopes.js';
@@ -424,9 +425,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         }
       }
     }
-    // Caserne: white band and cornice on the brick facade, apparatus-bay door frame painted red.
+    // Caserne: white cornices above the two shaped door surrounds.
     piece(M.white, -80.2, 3.4, 59, .12, .3, 30); piece(M.white, -80.2, 7.6, 85, .12, .35, 22);
-    for (const z of [83.35, 88.65]) piece(M.red, -80, 0, z, .5, 4.4, .3); piece(M.red, -80, 4.2, 86, .5, .3, 5.6);
+    stats.casernePortals=attachM01CasernePortals(T,DOORS,obstacles,{M,add});
     // Archives: cornice, stone pilasters on the north facade.
     piece(M.stone, -8, 6.4, -68, 44.6, .4, .7); for (let x = -28; x <= 12; x += 5) if (Math.abs(x - 6) > 2.4) piece(M.stone, x, 0, -67.75, .6, 6.4, .3);
   }

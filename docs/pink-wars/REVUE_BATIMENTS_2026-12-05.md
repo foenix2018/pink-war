@@ -703,3 +703,29 @@ pas une réception de chaque bâtiment ni un essai sur iPhone/Mac
 physiques. L’inventaire par chapitre distingue ce qui reste à voir.
 Prochain contrôle : les autres volées du N11, puis les façades basses
 jouables de la Caserne au N01.
+
+## Contrôle N11 · volées et arrivée sur les paliers
+
+Huit prises depuis la caméra du joueur : départs des rampes civiles,
+volée de l’annexe, montée à la crête et palier, puis les deux dernières
+montées et l’arrivée à l’extraction AEGIS. Les paliers existent et
+l’accès au barrage puis à la plateforme d’extraction se poursuit sans
+traverser de mur. Dix-huit tests réussis, dont le trajet complet de
+l’amorce à l’extraction sous les collisions et la vérification du mur
+de l’annexe. Aucun mesh du N11 modifié dans ce contrôle. La passe
+visuelle a été faite en rendu logiciel, pas sur appareil physique.
+
+## Revue des façades jouables · N01 : Caserne 07
+
+L’entrée de service reçoit deux jambages maçonnés et un auvent fin
+métallique, au-dessus du linteau éclairé existant. Au hangar, le
+cadre formé évacue l’eau vers l’extérieur au-dessus de la grande
+porte. Les deux passages conservent leurs dimensions, leurs
+commandes et leur signalétique. Avant : `bf1a1cc1f8c0a3eb39cfff438d86d51b2a8e36f5`.
+
+17 tests ciblés réussis, dont tout le cheminement de la Caserne et
+ses deux portes. Sur les deux prises en jeu au même cadrage :
+3 424 obstacles inchangés, +88/+28 triangles et +4/+1 appels.
+Les deux nouveaux encadrements totalisent 124 triangles et ont été
+vérifiés en WebGPU logiciel isolé. Suite : façade intérieure et
+porte du convoi au quai du N02.
