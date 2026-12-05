@@ -123,7 +123,11 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     const core=new T.Mesh(lensGeometry,coreMaterial);core.position.y=.108;core.scale.y=.7;g.add(core);g.userData.core=core;
     scene.add(g); flying.set(id, g); return g;
   };
-  const blast=at=>explosion.spawn(at);
+  const blast=at=>{
+    const game=getGame();
+    const groundY=game?.surfaceHeight?.(at.x,at.z,game.time,at.y+.1);
+    explosion.spawn({...at,groundY});
+  };
 
   // Short synthesised cues, filtered and kept quiet under the weapons.
   const play = (kind, gain = 1) => {
