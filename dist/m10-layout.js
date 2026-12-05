@@ -56,8 +56,12 @@ export function walkSurfaces(x,z){
 export function createTraversal(){const base=B.createTraversal(),height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((h,s)=>s.height<=max+.01?Math.max(h,s.height):h,-165);return{...base,surfaces:walkSurfaces,height,maxMoveStep:.065,navigation:{edge:-98,size:99,surface:height}};}
 export const AREAS=Object.freeze([{id:'arrivee',label:'Héliport HELIX',x1:-16,x2:16,z1:60,z2:84},...ROOMS.map(r=>({...r,label:r.id==='archives'?'Archives de supervision':'Laboratoires de recherche'})),...FLOORS.map(f=>({...f,label:f.id==='ancrage'?'Couronne HELIX':f.id==='quai-aegis'?'Quai AEGIS':f.id})),{id:'esplanade',label:'Esplanade du siège',x1:-40,x2:40,z1:4,z2:60}]);
 export const areaAt=(x,z)=>AREAS.find(a=>x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2)?.id||'abords';
+export const OBJECTIVE_STATIONS=Object.freeze([
+ {id:'access',x:3.60,y:0,z:60.72,yaw:0,kind:'access',support:'montant du sas HELIX'},
+ {id:'esplanade',x:26,y:0,z:52.88,yaw:Math.PI,kind:'breaker',support:'borne de surveillance'},
+].map(Object.freeze));
 export const INTERACTIONS=Object.freeze([
- {id:'access',x:0,z:63,y:0,label:'Ouvrir le sas HELIX',hint:'Le lecteur est devant les portiques. Franchis le sas puis longe la fontaine par la droite.'},
+ {id:'access',x:3.60,z:62.15,y:0,label:'Ouvrir le sas HELIX',hint:'Le lecteur est sur le montant droit du sas. Franchis le sas puis longe la fontaine par la droite.'},
  {id:'esplanade',x:26,z:51,y:0,label:'Isoler la surveillance extérieure',hint:'Neutralise la patrouille. Le pupitre se trouve à droite de l’esplanade, au pied de la terrasse.'},
  {id:'security',x:0,z:-28.2,y:6,label:'Déverrouiller les laboratoires',hint:'Monte le grand escalier. Entre au milieu de la façade vitrée ; contourne le comptoir pour atteindre le pupitre du fond.'},
  {id:'laboratoires',x:-20,z:-68.3,y:12,label:'Sécuriser les chercheurs',hint:'Prends l’escalier ouest, à gauche du hall. Le laboratoire s’ouvre par sa porte vitrée côté sud.'},

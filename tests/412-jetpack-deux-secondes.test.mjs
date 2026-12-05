@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {JETPACK_RULES,jetpackFuel} from '../dist/locomotion.js';
-import {createJetpackFX,JETPACK_MOUNT,JETPACK_NOZZLES,JETPACK_GAUGE} from '../dist/jetpack-fx.js';
+import {createJetpackFX,JETPACK_MOUNT} from '../dist/jetpack-fx.js';
 import {createJetpackAudio} from '../dist/jetpack-audio.js';
-import {parsePWM} from '../dist/blender-models.js';
+import {applyNanoLoadout,setRefugeSuitWorn} from '../dist/nano-forge.js';
 
 const sandbox=id=>{const g=new ArenaGame([]);g.reset(id);g.nextWave=999;g.toSpawn=0;g.enemies=[];return g;};
 const tick=(g,dt,held=false)=>g.step(dt,{jump:held});
@@ -30,45 +29,70 @@ test('the fuel gauge reads full on the ground, drains linearly in the air and is
  tick(g,dt,false);assert.equal(jetpackFuel(g.player),0,'released: spent, it does not recharge in the air');
 });
 
-function pack(){const root=new T.Group(),bone=new T.Bone();root.add(bone);return {root,fx:createJetpackFX(root,bone,{masculine:false,models:false}),bone};}
-test('the pack hangs low on the back, on the lumbar bone, in the rig\'s orientation even if the bone is turned',()=>{
- const root=new T.Group(),bone=new T.Bone();bone.rotation.y=Math.PI;root.add(bone); // the spine chain is turned half a turn
- const fx=createJetpackFX(root,bone,{models:false});root.updateMatrixWorld(true);
+function pack(){const root=new T.Group(),bone=new T.Bone();root.add(bone);return createJetpackFX(root,bone);}
+test('the pack hangs between the shoulder blades and faces away from the torso even if the bone is turned',()=>{
+ const root=new T.Group(),bone=new T.Bone();bone.rotation.y=Math.PI;root.add(bone);
+ const fx=createJetpackFX(root,bone);fx.setStage(3);root.updateMatrixWorld(true);
  const back=new T.Vector3(0,0,1).applyQuaternion(fx.root.getWorldQuaternion(new T.Quaternion()));
- assert.ok(back.z>.99,'the pack\'s back faces the hero\'s back');
- const at=fx.root.getWorldPosition(new T.Vector3());assert.ok(Math.abs(at.y-JETPACK_MOUNT.y)<1e-6&&at.z>0&&JETPACK_MOUNT.y<1.25,'low on the back');
-});
-test('two-layer flames per nozzle, soft coloured smoke, and a gauge bar that follows the fuel then flashes red',()=>{
- const {fx}=pack(),flames=[];fx.root.traverse(o=>{if(o.name==='Jetpack / flame')flames.push(o);});
- assert.equal(flames.length,4,'outer and core flame under each of the two nozzles');
- const smoke=fx.root.getObjectByName('Jetpack / smoke particles'),bar=fx.root.getObjectByName('Jetpack / fuel gauge');
- for(let i=0;i<30;i++)fx.update(1/60,true,1);
- assert.equal(smoke.count,56);assert.ok(smoke.instanceColor,'per-instance colour: hot, tinted, grey');assert.ok(bar.scale.x>.9);
- const full=bar.material.color.getHex();
- for(let i=0;i<150;i++)fx.update(1/60,true,.1);
- assert.ok(bar.scale.x<.2,'the bar follows the fuel: '+bar.scale.x);assert.notEqual(bar.material.color.getHex(),full);assert.ok(bar.material.color.r>.9&&bar.material.color.g<.4,'red at the end');
- for(let i=0;i<90;i++)fx.update(1/60,false,0);assert.equal(smoke.count,0,'the smoke clears when the thrusters stop');
+ assert.ok(back.z>.99);
+ const at=fx.root.getWorldPosition(new T.Vector3());assert.ok(Math.abs(at.y-JETPACK_MOUNT.y)<1e-6&&at.z>0&&JETPACK_MOUNT.y>1.35&&JETPACK_MOUNT.y<1.55);
  fx.dispose();
 });
-test('the Blender pack fits its mount: nozzle rings where the flames start, gauge window where the bar is drawn',()=>{
- const b=readFileSync(new URL('../dist/assets/heroes/jetpack.pwm',import.meta.url)),m=parsePWM(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
- assert.ok(existsSync(new URL('../dist/assets/heroes/jetpack_ao.jpg',import.meta.url)));assert.ok(m.triangles>2000&&m.triangles<20000,'triangles '+m.triangles);
- const glow=m.primitives.find(p=>p.material==='glow'),box=new T.Box3().setFromBufferAttribute(glow.geometry.attributes.position),c=box.getCenter(new T.Vector3());
- assert.ok(Math.abs(box.max.x-JETPACK_NOZZLES.x-.036-.004)<.006&&Math.abs(box.min.x+JETPACK_NOZZLES.x+.036+.004)<.006,'both exit rings at ±x '+JSON.stringify([box.min.x,box.max.x]));
- assert.ok(Math.abs(c.y-JETPACK_NOZZLES.y)<.006&&Math.abs(c.z-JETPACK_NOZZLES.z)<.006,'ring height and depth');
- assert.ok(m.max[2]>=JETPACK_GAUGE.z-.002&&m.max[2]<=JETPACK_GAUGE.z+.02,'the back face carries the gauge');
- assert.ok(m.max[0]-m.min[0]<.25&&m.max[1]-m.min[1]<.3,'compact: a mini jetpack');
+test('NPS-03 has a distinct pneumatic impulse and two nozzles that steer with their exhaust',()=>{
+ const fx=pack();assert.equal(fx.root.visible,false);
+ fx.setStage(2);assert.equal(fx.root.visible,true);
+ const capsule=fx.root.getObjectByName('NPS-03 / capsule pneumatique');
+ const drive=fx.root.getObjectByName('NPS-03 / réacteurs nano');
+ const burst=fx.root.getObjectByName('NPS-03 / impulsion pneumatique');
+ assert.ok(capsule.visible&&!drive.visible);
+ fx.update(1/60,false,1,{pulse:.5});assert.equal(burst.visible,true);
+ fx.update(1/60,false,1);assert.equal(burst.visible,false);
+ fx.setStage(3);assert.ok(drive.visible&&!capsule.visible);
+ const nozzles=drive.children.filter(o=>o.name==='NPS-03 / tuyère orientable');
+ assert.equal(nozzles.length,2);
+ const smoke=fx.root.getObjectByName('Jetpack / smoke particles'),gauge=fx.root.getObjectByName('NPS-03 / jauges des réserves');
+ for(let i=0;i<30;i++)fx.update(1/60,true,1,{lateral:1,forward:2});
+ for(const n of nozzles){
+  assert.ok(n.rotation.x<-.09&&n.rotation.z<-.06);
+  assert.ok(n.children.some(o=>o.visible&&o.children.some(m=>m.name==='Jetpack / flame')));
+ }
+ assert.equal(smoke.count,56);assert.ok(smoke.instanceColor);
+ const color=new T.Color();gauge.getColorAt(0,color);const full=color.getHex();
+ for(let i=0;i<150;i++)fx.update(1/60,true,.10);
+ gauge.getColorAt(0,color);assert.notEqual(color.getHex(),full);assert.ok(color.r>color.b*2);
+ for(let i=0;i<90;i++)fx.update(1/60,false,0);
+ assert.equal(smoke.count,0);assert.ok(nozzles.every(n=>Math.abs(n.rotation.x)+Math.abs(n.rotation.z)<.001));
+ fx.setStage(1);assert.equal(fx.root.visible,false);
+ fx.dispose();
 });
-test('without the model file the plain housing stays and nothing throws',async()=>{
- const root=new T.Group(),bone=new T.Bone();root.add(bone);
- const fx=createJetpackFX(root,bone,{models:true,fetchImpl:async()=>({ok:false,status:404})});
- assert.equal(await fx.ready,false);assert.equal(fx.modelReady,false);
- assert.ok(fx.root.getObjectByName('mini jetpack / repli').visible,'the fallback housing is shown');fx.dispose();
+
+test('equipped campaign suits gate impulse and directional hover, including the suit worn in the Refuge',()=>{
+ const dt=1/60;
+ function flightAt(stage){
+  const g=sandbox('lylu');g.configureWeaponAccess({mode:'campaign',level:19});
+  Object.assign(g.nano.profile,{discovered:['tenue-2','tenue-3','tenue-4','tenue-5','tenue-6'],suitStage:6,equippedSuit:stage});
+  g.nano.profile.revision++;applyNanoLoadout(g);
+  for(let i=0;i<18;i++)tick(g,dt,i===0);
+  g.step(dt,{jump:true,jumpPressed:true});return g;
+ }
+ const base=flightAt(1);assert.equal(base.player.airJumps,0);assert.equal(base.player.nps03Pulse,0);
+ const ceramic=flightAt(2);assert.equal(ceramic.player.airJumps,1);assert.ok(ceramic.player.nps03Pulse>0);assert.equal(ceramic.player.jetpackActive,false);
+ const titanium=flightAt(3),x=titanium.player.x;
+ for(let i=0;i<54;i++)titanium.step(dt,{jump:true,x:1});
+ assert.ok(titanium.player.jetpackActive&&titanium.player.elevation>1&&titanium.player.x>x+.65);
+ assert.equal(titanium.player.nps03Pulse,0);
+ titanium.inHideout=true;setRefugeSuitWorn(titanium,false);
+ assert.equal(titanium.player.jetpackEnabled,false);assert.equal(titanium.player.jetpackActive,false);
+ const carbon=flightAt(6);
+ for(let i=0;i<150;i++)tick(carbon,dt,true);
+ assert.ok(carbon.player.jetpackActive,'Ultimate Carbon still has fuel at 2.5 seconds');
+ for(let i=0;i<34;i++)tick(carbon,dt,true);
+ assert.equal(carbon.player.jetpackActive,false);
 });
-test('no default rifle hangs on the back any more: the pack sits alone on the lumbar bone',async()=>{
+test('no default rifle hangs on the back any more: the back carries only selected equipment',async()=>{
  const gear=await import('../dist/hero-gear.js');
  assert.equal(gear.RIFLE_MOUNT,undefined,'the outfit no longer carries its own rifle (5 December 2026)');
- assert.ok(JETPACK_MOUNT.y>1&&JETPACK_MOUNT.y<1.3,'low on the back');
+ assert.ok(JETPACK_MOUNT.y>=1.35,'on the upper back');
 });
 
 // A tiny Web Audio stand-in: records what the sputter does to the gain.

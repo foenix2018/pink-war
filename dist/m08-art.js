@@ -27,14 +27,14 @@ import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createIndustrialDoor} from './industrial-door.js';
-import {createModernSwitch,switchVariant} from './modern-switch.js';
+import {createModernSwitch} from './modern-switch.js';
 import {createLevelNeons} from './level-neons.js';
 // CHAPITRE 08 dressing: the JANUS / HELIX industrial complex of Vesper at night, from the level design map. Wet
 // asphalt and steel, magenta neon of JANUS, cyan of the HELIX servers, sodium lamps on the dock. The centrepieces are
 // Blender models (tools/blender/m08_assets.py): the JANUS tower and its glowing core, the round supervision chamber,
 // the AEGIS dish, the HELIX archive racks, the assembly arms, the JANUS semi-trailers, the roof coolers. Around them:
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces } from './m08-layout.js?v=m08-sols-v1';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces } from './m08-layout.js?v=m08-sols-v1';
 import { createSignage } from './signage.js';
 import {M08_ROUTE_PLATES,JANUS_FACADE_PLATE,M08_LIFT_WAYFINDING,m08ReaderArrow} from './m08-route-plates.js';
 import {janusRoofBands,renderJanusOverhead,renderJanusWallLiners} from './m08-joint-roofs.js';
@@ -703,9 +703,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["badge", "atelier", "surveillance", "appel"].includes(it.id)){
-        const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
-        const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
-        control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:it.id==='surveillance'?'SURVEILLANCE COUPÉE':'VALIDÉ',low});
+        const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+        const mount=new T.Group();mount.name='Fixation / '+face.support;
+        mount.position.set(face.x-it.x,face.y-(it.y||0),face.z-it.z);
+        mount.rotation.y=face.yaw;g.add(mount);
+        const height=it.id==='surveillance'?.91:1.35;
+        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);mount.add(bracket);
+        control=createModernSwitch(T,mount,{y:height,z:.06,scale:it.id==='surveillance'?.56:.72,variant:it.id==='surveillance'?'breaker':'access',id:it.id,label:it.id.replaceAll('-',' '),onLabel:it.id==='surveillance'?'SURVEILLANCE COUPÉE':'VALIDÉ',low});
       }
       const station=!control?createObjectiveStation(T,g,it,{chapter:8,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, done: false, available: false });

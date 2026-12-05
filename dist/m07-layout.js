@@ -102,11 +102,20 @@ export function freeSpot(x, z, m = 1) {
 // ---------- Interactions, supplies ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.6, label, ...extra });
 const relay = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 };
+const winch={x:-14,z:7.45,hx:.64,hz:.43,height:1.55};
+const relayDevice={x:CHAMBER.x+2.4,z:CHAMBER.z-1.9,hx:.45,hz:.25,height:1.6};
+export const M07_CONTROL_MACHINES=Object.freeze([winch,relayDevice].map(m=>Object.freeze({...m,y:walkHeight(m.x,m.z)})));
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['treuil',winch.x,winch.z+winch.hz+.02,0,'treuil de la rive'],
+ ['vanne',8.55,MILL.z+4.58,Math.PI,'mur du moulin'],
+ ['turbine',relayDevice.x,relayDevice.z+relayDevice.hz+.02,0,'terminal de la turbine'],
+ ['liaison',58,31.63,Math.PI,'parapet de la cour']
+].map(([id,x,z,yaw,support])=>Object.freeze({id,x,z,y:walkHeight(x,z),yaw,support,kind:id==='turbine'?'breaker':id==='liaison'?'radio':'valve'})));
 export const INTERACTIONS = Object.freeze([
   it('treuil', -14, 9, 'ACTIONNER LE TREUIL DE LA PASSERELLE'),
-  it('vanne', MILL.x - 3, MILL.z + 2, 'OUVRIR LA VANNE DU MOULIN'),
-  it('turbine', CHAMBER.x - 2, CHAMBER.z + 1, 'RELANCER LA TURBINE DU RELAIS'),
-  it('liaison', 55, 12, 'OUVRIR LA LIAISON AVEC AEGIS'),
+  it('vanne', 8.55, MILL.z + 3.2, 'OUVRIR LA VANNE DU MOULIN'),
+  it('turbine', relayDevice.x, relayDevice.z + 1.48, 'RELANCER LA TURBINE DU RELAIS'),
+  it('liaison', 58, 30.15, 'OUVRIR LA LIAISON AVEC AEGIS'),
   it('doc-sentier', -80, 70, 'LIRE LE PANNEAU DE L’ANTENNE', { log: 'sentier' }),
   it('doc-epars', -62, 16, 'LIRE LES NOTES D’ÉPARS', { log: 'epars' }),
   it('doc-moulin', MILL.x + 1, MILL.z + 2, 'LIRE LE REGISTRE DU MOULIN', { log: 'moulin' }),
@@ -153,7 +162,7 @@ export const STAGES = Object.freeze([
   stage('cascade', 'PASSER DERRIÈRE LA CASCADE', 'Un sentier mouillé longe le bassin jusqu’à la fente dans la falaise.', { x: 12, z: -44, yaw: 0 }),
   stage('grotte', 'RELANCER LA TURBINE DU RELAIS', 'Au fond de la galerie, la chambre du relais. Quarante-cinq secondes de remise en route.', { x: CAVE[0][0], z: CAVE[0][1] + 4, yaw: 0 }),
   stage('centre', 'FOUILLER LE CENTRE DE LA CASCADE', 'Le journal à l’entrée du bâtiment principal, le dossier aux archives.', { x: 28, z: -46, yaw: Math.PI }),
-  stage('cour', 'TENIR LA COUR D’EXTRACTION', 'Ouvrir la liaison au centre de la cour, tenir quatre-vingt-dix secondes, puis la SY-05.', { x: 34, z: 3, yaw: -Math.PI / 2 }),
+  stage('cour', 'TENIR LA COUR D’EXTRACTION', 'Ouvrir la liaison sur le parapet de la cour, tenir quatre-vingt-dix secondes, puis la SY-05.', { x: 34, z: 3, yaw: -Math.PI / 2 }),
   stage('sortie', 'REJOINDRE LA RIVIÈRE PAR L’AQUEDUC', 'Le long de l’aqueduc, vers l’est, jusqu’à la rivière.', { x: 70, z: 32, yaw: -Math.PI / 2 }),
   stage('fin', 'MÉMOIRES LOCALES', 'Exfiltration réussie.', { x: 94, z: 54, yaw: -Math.PI / 2 })
 ]);
@@ -162,4 +171,4 @@ export { POOL, CENTRE, COURT };
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
-export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...M07_CONTROL_MACHINES.map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}

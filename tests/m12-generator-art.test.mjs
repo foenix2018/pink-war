@@ -4,7 +4,7 @@ import * as T from '../dist/vendor/three.module.min.js';
 import {REFUGE_GENERATOR_SITES,createRefugeGeneratorArt,generatorWitnessProfile} from '../dist/m12-generator-art.js';
 import {buildCollisions,createTraversal,OBJECTIVE_STATIONS} from '../dist/m12-layout.js';
 
-test('each shaped generator is on its original slab, away from the unchanged control console',()=>{
+test('each shaped generator is on its original slab, with a fitted control on the casing',()=>{
  const terrain=createTraversal(),collisions=buildCollisions();
  assert.deepEqual(REFUGE_GENERATOR_SITES.map(s=>s.id),['gen-a','gen-b','gen-c']);
  for(const {id,x,z,y} of REFUGE_GENERATOR_SITES){
@@ -12,7 +12,9 @@ test('each shaped generator is on its original slab, away from the unchanged con
   assert.ok(c&&c.y===y&&c.hx===1.75&&c.hz===1.75);
   assert.equal(terrain.height(x,z),y);
   const control=OBJECTIVE_STATIONS.find(o=>o.id===id);
-  assert.ok(control.z-z>=6&&Math.hypot(control.x-x,control.z-z)>6);
+  assert.equal(control.mount,'machine');assert.equal(control.yaw,0);
+  assert.ok(Math.abs((control.z-z)-1.91)<1e-8&&Math.abs((control.x-x)-.63)<1e-8);
+  assert.equal(terrain.height(control.face.x,control.face.z),y);
  }
 });
 

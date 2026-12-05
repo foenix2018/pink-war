@@ -133,6 +133,15 @@ export const VAN = Object.freeze({ speed: 3.2, hp: 100, sabotageRange: 7, sabota
 
 // ---------- Interactions ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.4, label, ...extra });
+// Physical face, distinct from the clear standing point used for guidance and interaction.
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['alimentation',-7.40,10.5,Math.PI/2,'armoire de l’annexe'],
+ ['transfo',-69.50,-54.39,0,'transformateur du viaduc'],
+ ['balise',9.60,-33.64,0,'montant est du barrage'],
+ ['barriere',-9.60,-33.64,0,'montant ouest du barrage'],
+ ['treuil',70,-45.53,0,'cabinet du treuil'],
+ ['arrimage',72,-85.53,0,'cabinet d’arrimage']
+].map(([id,x,z,yaw,support,y=0])=>Object.freeze({id,x,y,z,yaw,support,kind:({alimentation:'breaker',transfo:'breaker',balise:'breaker',barriere:'access',treuil:'valve',arrimage:'access'})[id]})));
 export const INTERACTIONS = Object.freeze([
   it('ines', -3.4, 46, 'PARLER À INÈS (AMBULANCE)'),
   it('alimentation', -6.4, 10.5, 'RÉARMER L’ALIMENTATION DE L’ANNEXE'),
@@ -143,10 +152,10 @@ export const INTERACTIONS = Object.freeze([
   it('cellules', 50.4, -15, 'CHARGER LES CELLULES D’ÉNERGIE'),
   it('cellule', 64, 66, 'DÉVERROUILLER LE MODULE DE RÉTENTION'),
   it('relais', -18.4, -29.5, 'CROISER LES COORDONNÉES AU RELAIS A3', { y: 5.06, log: 'relais' }),
-  it('balise', 5.6, -29.5, 'BROUILLER LE PYLÔNE · COMMANDE DU BARRAGE'),
+  it('balise', 9.6, -32.15, 'BROUILLER LE PYLÔNE · COMMANDE DU BARRAGE'),
   it('transfo', -70, -52.6, 'RÉARMER LE POSTE ÉLECTRIQUE DU VIADUC'),
   it('chaine', -26.6, -72.8, 'COUPER LA CHAÎNE DE RECONDITIONNEMENT'),
-  it('barriere', -8.4, -32.4, 'POSER LE VÉRIN SUR LA BARRIÈRE'),
+  it('barriere', -9.6, -32.4, 'POSER LE VÉRIN SUR LA BARRIÈRE'),
   it('treuil', 70, -44.4, 'COMMANDER LE TREUIL DE L’ÉCHANGEUR'),
   it('arrimage', 72, -84.4, 'LANCER L’ARRIMAGE DE L’AMBULANCE'),
   it('regulation', 89, -75, 'CONSULTER LE REGISTRE DE RÉGULATION', { log: 'regulation' }),

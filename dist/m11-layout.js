@@ -29,6 +29,11 @@ export const BUILDINGS=[[-104,53,2,15,24,13],[-78,67,2,12,9,5],[-87,12,8,10,9,7]
 export const TOWERS=[[-110,62,2,10],[-68,62,2,10],[-72,-21,12,12],[-40,-3,12,10],[-48,-50,25,9],[70,-53,25,5],[92,-53,25,5]];
 export const COVER=[[66,-51,25],[74,-38,25],[86,-50,25],[93,-38,25],[-82,48,2],[-95,42,2],[-74,19,8],[-61,24,8],[-46,-7,12],[-29,-38,25],[117,-64,32]];
 export const RELAYS=[-8,11,30];
+const mountedControls=Object.freeze({
+ ...Object.fromEntries(RELAYS.map((x,i)=>['relais-'+'abc'[i],{x,z:-49.19,yaw:0,standOff:2.17,mount:'relay'}])),
+ vannes:{x:48.4,z:-39,yaw:Math.PI,standOff:1.14,mount:'valve'},
+});
+const operatorPoint=s=>({x:s.x+Math.sin(s.yaw)*s.standOff,z:s.z+Math.cos(s.yaw)*s.standOff});
 export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
 // Exposed ramp segments are shared with the render mesh and rail art.
@@ -121,25 +126,28 @@ const defs=[
  ['contre-attaque',81,-43,25,'Repousser la contre-attaque','Protège le corridor face aux unités lourdes.'],
  ['extraction',109,-64,32,'Rejoindre AEGIS','Suis la dernière rampe vers la navette.']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>({id,x,z,y,label,hint,radius:2.5,number:i+1}));
+export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>{
+ const s=mountedControls[id];
+ return {id,x,z,y,label,hint,radius:2.5,number:i+1,...(s?{...operatorPoint(s),radius:1.15}:null)};
+});
 // Operator panels are on the shoulder; the established checkpoints and trigger centres stay clear.
 const stationDetails={
  access:[-1.6,0,Math.PI/2,'LIAISON HELIX','liaison','aegis'],
  civils:[1.6,0,-Math.PI/2,'SECOURS CIVILS','liaison','aegis'],
  surveillance:[-1.6,0,Math.PI/2,'SURVEILLANCE','data','ordre'],
  barrage:[0,1.7,Math.PI,'ACCÈS CRÊTE','data','ordre'],
- 'relais-a':[0,-1.7,0,'RELAIS A','isolation','ordre'],
- 'relais-b':[0,-1.7,0,'RELAIS B','isolation','ordre'],
- 'relais-c':[0,-1.7,0,'RELAIS C','isolation','ordre'],
- vannes:[0,1.7,Math.PI,'VANNES','hydraulic','ordre'],
+ 'relais-a':[0,0,0,'RELAIS A','isolation','ordre'],
+ 'relais-b':[0,0,0,'RELAIS B','isolation','ordre'],
+ 'relais-c':[0,0,0,'RELAIS C','isolation','ordre'],
+ vannes:[0,0,Math.PI,'VANNES','hydraulic','ordre'],
  'contre-attaque':[0,1.7,Math.PI,'DÉFENSE CRÊTE','data','aegis'],
  extraction:[1.6,0,-Math.PI/2,'EXTRACTION','liaison','aegis'],
 };
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(({id,x,y,z})=>{
  const [dx,dz,yaw,label,kind,faction]=stationDetails[id];
- return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction});
+ return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction,...mountedControls[id]});
 });
-const objectiveStationCollisions=OBJECTIVE_STATIONS.map(({x,y,z})=>box('objective-station',x,z,y,.84,.84,1.56));
+const objectiveStationCollisions=OBJECTIVE_STATIONS.flatMap(({x,y,z,mount})=>mount==='relay'?[]:[box('objective-station',x,z,y,mount==='valve' ? .64:.84,mount==='valve' ? .64:.84,mount==='valve'?1.43:1.56)]);
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Le corridor de Vesper est libéré',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'relais-a':8,'relais-b':8,'relais-c':8,vannes:15,'contre-attaque':18,extraction:12};
 export const SUPPLIES=[{kind:'heal',x:-91,z:49,y:2},{kind:'cell',x:-65,z:23,y:8},{kind:'heal',x:-52,z:-8,y:12},{kind:'cell',x:-31,z:-43,y:25},{kind:'heal',x:18,z:-46,y:25},{kind:'cell',x:54,z:-41,y:25},{kind:'heal',x:96,z:-43,y:25}];

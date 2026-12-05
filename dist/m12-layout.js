@@ -31,7 +31,8 @@ export const BUILDINGS=[[-112,53,4,5,14,8],[-87,29,4,9,7,6],[-66,43,4,10,7,5],[-
 export const LOCKED_BUILDINGS=BUILDINGS.slice(1);
 export const TOWERS=[[-113,69,4,8],[-94,70,4,8],[-101,30,4,7],[-111,-25,10,8],[-74,-18,10,7],[24,-58,16,9],[55,-52,16,9],[96,-21,12,8],[105,39,4,6],[129,42,4,7]];
 export const COVER=[[-96,37,4],[-79,45,4],[-59,35,4],[-84,4,4],[-101,0,4],[-97,-31,10],[-86,-19,10],[-75,-31,10],[-48,-40,0],[-30,-43,0],[15,-51,16],[23,-32,16],[35,-32,16],[48,-48,16],[54,-32,16],[80,-34,12],[96,-30,12],[83,25,4],[97,32,4],[110,55,4],[123,55,4]];
-export const GENERATORS=[[-102,8],[-91,8],[-75,8]];export const DOORS=[],OPEN_FOR={};
+export const GENERATORS=[[-102,8],[-91,8],[-75,8]];
+export const GENERATOR_CONTROLS=Object.freeze(Object.fromEntries([...GENERATORS].reverse().map(([x,z],i)=>['gen-'+'abc'[i],Object.freeze({x:x+.63,y:4,z:z+1.91,yaw:0,mount:'machine',face:{x:x+.63,z:z+3.03}})])));export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
 export const floorAt=(x,z)=>FLOORS.filter(f=>x>=f.x1-.001&&x<=f.x2+.001&&z>=f.z1-.001&&z<=f.z2+.001).reduce((m,f)=>Math.max(m,f.height),-100);
 export const nearRoute=(x,z,y,pad=4)=>ROUTE.some((a,i)=>{
@@ -133,15 +134,19 @@ const defs=[
  ['extraction',79,34,4,'Extraction des civils','Regrouper les survivants auprès d’AEGIS.'],
  ['evacuation',128,49,4,'Évacuation finale','Départ du refuge.']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>({id,x,z,y,label,hint,radius:2.8,number:i+1}));
+export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>{
+ const control=GENERATOR_CONTROLS[id];
+ return {id,x:control?.face.x??x,z:control?.face.z??z,y,label,hint,radius:control?1.1:2.8,number:i+1};
+});
 const stationOffset={
- access:[-1.6,0],civils:[0,-1.7],'gen-a':[0,-1.7],'gen-b':[0,-1.7],'gen-c':[-1.6,0],
+ access:[-1.6,0],civils:[0,-1.7],
  breche:[0,-1.7],noyau:[0,1.7],resonance:[-1.6,0],assaut:[0,1.7],relais:[0,-1.7],extraction:[-1.6,0],evacuation:[0,1.7],
 };
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const mounted=GENERATOR_CONTROLS[it.id];if(mounted)return {...it,...mounted};
  const [dx,dz]=stationOffset[it.id];return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.map(s=>box('console de mission',s.x,s.z,s.y,.68,.68,1.75));
+const stationColliders=OBJECTIVE_STATIONS.map(s=>s.mount?{...box('commande de générateur',s.x,s.z,s.y+.89,.59,.56,.63),navPad:.08}:box('console de mission',s.x,s.z,s.y,.68,.68,1.75));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'AEGIS a évacué les survivants',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'gen-a':5,'gen-b':5,'gen-c':6,breche:12,noyau:6,resonance:9,assaut:15,relais:8,extraction:10,evacuation:10};
 export const SUPPLIES=[{kind:'heal',x:-100,z:52,y:4},{kind:'cell',x:-79,z:35,y:4},{kind:'heal',x:-93,z:13,y:4},{kind:'cell',x:-82,z:-25,y:10},{kind:'heal',x:-45,z:-36,y:0},{kind:'cell',x:10,z:-42,y:16},{kind:'heal',x:39,z:-44,y:16},{kind:'cell',x:86,z:-26,y:12},{kind:'heal',x:82,z:34,y:4}];

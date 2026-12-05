@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {FOUNDRY_VIGIE as S,foundryVigieSees,createFoundryVigie} from '../dist/m06-foundry-vigie.js';
-import {buildCollisions,createTraversal,INTERACTIONS,ENCOUNTERS} from '../dist/m06-layout.js';
+import {buildCollisions,createTraversal,INTERACTIONS,OBJECTIVE_STATIONS,ENCOUNTERS} from '../dist/m06-layout.js';
 
 test('foundry camera sits on the existing north relay and adds no obstruction or enemy',()=>{
  const relay=buildCollisions().find(b=>b.kind==='relay'&&b.x===50&&b.z===60);
@@ -11,7 +11,11 @@ test('foundry camera sits on the existing north relay and adds no obstruction or
  assert.equal(relay.y+relay.height,S.y);
  assert.ok(Math.abs(S.x-relay.x)<relay.hx&&Math.abs(S.z-relay.z)<relay.hz);
  const control=INTERACTIONS.find(i=>i.id==='disj-1');
- assert.ok(Math.hypot(S.x-control.x,S.z-control.z)>control.radius+1);
+ const face=OBJECTIVE_STATIONS.find(i=>i.id==='disj-1');
+ // The camera is still on top, the breaker now uses the cabinet's service face.
+ assert.ok(Math.abs(face.x-(relay.x-relay.hx))<.04);
+ assert.ok(face.x-control.x>.7&&face.x-control.x<control.radius);
+ assert.ok(S.y-face.y>2);
  assert.equal(ENCOUNTERS.chaine.units.length,5);
 });
 

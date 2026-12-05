@@ -79,7 +79,7 @@ export const SCRIPT = Object.freeze({
   },
   stab2: {
     lylu: L(['lylu', '« Varenne — technicien affecté ». Le chef de l’équipe de la Ligne 9, la nuit de la Chute. Il est vivant.']),
-    ghju: L(['ghju', '« Varenne — technicien affecté ». Celui qui a emmené LYLU dans la Ligne 9. Il est vivant.'])
+    ghju: L(['ghju', '« Varenne — technicien affecté ». Varenne a emmené LYLU dans la Ligne 9. Si Varenne est encore ici, il pourra me dire ce qu’il a vu cette nuit-là.'])
   },
   stab3: {
     lylu: L(['lylu', 'Dernière cage : « Hadi, A. — accès archive ». Il a laissé une flèche gravée vers la console.'], ['cara', 'Alors on coupe. Et on va lire ce qu’il voulait nous montrer.']),

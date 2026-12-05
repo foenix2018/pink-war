@@ -124,13 +124,24 @@ const defs=[
  ['shutdown',70,-46,'Neutraliser le noyau','Résister aux dernières unités ORDRE.'],
  ['evacuation',128,-46,'Évacuer le complexe','Sécuriser le point d’extraction.']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,label,hint],i)=>({id,x,z,y:createTraversal().height(x,z),label,hint,radius:3.2,number:i+1}));
-const diagonalConsole=new Set(['access','security','security-data','bridge','research','quarantine','quarantine-data','regulation']);
+const mountedControls=Object.freeze({
+ 'stase-power':{x:-79,z:-41.36,yaw:0,mount:'machine',kind:'breaker'},
+ regulation:{x:61,z:-111.30,yaw:0,mount:'machine',kind:'breaker'},
+ 'regulation-b':{x:79,z:-111.30,yaw:0,mount:'machine',kind:'breaker'},
+ shutdown:{x:70,z:-53.22,yaw:0,mount:'machine',kind:'breaker'},
+});
+export const INTERACTIONS=defs.map(([id,x,z,label,hint],i)=>{
+ const s=mountedControls[id];if(s){x=s.x;z=s.z+1.19;}
+ return {id,x,z,y:createTraversal().height(x,z),label,hint,radius:s?1.12:3.2,number:i+1};
+});
+const diagonalConsole=new Set(['access','security','security-data','bridge','research','quarantine','quarantine-data']);
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
- const [dx,dz]=it.id==='shutdown'?[-1.43,.59]:diagonalConsole.has(it.id)?[1.1,1.1]:[1.55,0];
+ const s=mountedControls[it.id];if(s)return {...it,...s};
+ const [dx,dz]=diagonalConsole.has(it.id)?[1.1,1.1]:[1.55,0];
  return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m13-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
+const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m13-console-'+s.id,kind:'console de mission',
+ x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Complexe évacué',hint:'Fin de la préversion.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={security:18,'security-data':12,bio:12,'bio-scan':20,research:15,'research-data':22,archives:12,'archive-backup':25,'archive-exit':10,stase:12,'stase-power':20,quarantine:15,'quarantine-data':25,verite:28,'truth-data':15,noyau:12,regulation:20,'regulation-b':18,shutdown:35,evacuation:25};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
@@ -142,7 +153,7 @@ export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 const routes=[
  [[-100,58]], [[-100,64],[-116,64],[-132,64],[-148,64]], [[-156,64]], [[-132,64],[-116,64],[-100,64],[-100,50],[-18,50]], [[40,51],[40,39]], [[40,28]], [[40,34],[62,34],[67,35],[87,35],[100,35]], [[108,35]], [[87,35],[67,35],[62,34],[40,34],[40,12],[-40,12],[-40,17]], [[-40,5]], [[-40,20]], [[-40,12],[-79,12],[-79,-27]], [[-79,-38]], [[-79,-34],[-100,-34],[-122,-34],[-138,-34]], [[-146,-34]], [[-122,-34],[-100,-34],[-79,-34],[-5,-34],[-5,-42]], [[-5,-36],[3,-36],[3,-39]], [[3,-36],[-5,-36],[-5,-44],[70,-44],[70,-46]], [[70,-50],[60,-50],[60,-66],[70,-68],[70,-72],[70,-94],[70,-108]], [[79,-108]], [[70,-108],[70,-94],[70,-72],[70,-68],[60,-66],[60,-50],[70,-46]], [[70,-51],[128,-51],[128,-46]]
 ];
-export const GUIDES=routes.map((r,i)=>[i?INTERACTIONS[i-1]:START,...r.map(([x,z])=>({x,z,y:createTraversal().height(x,z)}))]);
+export const GUIDES=routes.map((r,i)=>[i?INTERACTIONS[i-1]:START,...r.map(([x,z])=>({x,z,y:createTraversal().height(x,z)})),...(mountedControls[INTERACTIONS[i].id]?[INTERACTIONS[i]]:[])]);
 export function guideTarget(stage,p){const nodes=GUIDES[stage];if(!nodes)return null;let nearest=0,best=Infinity;nodes.forEach((n,i)=>{const d=Math.hypot(p.x-n.x,p.z-n.z,(p.elevation-n.y)*2);if(d<best){best=d;nearest=i;}});return nodes[Math.min(nearest+1,nodes.length-1)];}
 export const DURATION_TARGET_MIN=30;
 

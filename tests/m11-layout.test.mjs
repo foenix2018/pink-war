@@ -28,10 +28,13 @@ test('decorative ramps face upwards and keep the authored level at every visible
 test('M11 physical console faces are in reach and their actual footprint blocks movement',()=>{
  assert.equal(OBJECTIVE_STATIONS.length,10);
  assert.deepEqual(OBJECTIVE_STATIONS.map(s=>s.id),INTERACTIONS.map(i=>i.id));
+ assert.equal(OBJECTIVE_STATIONS.filter(s=>s.mount==='relay').length,3);
+ assert.equal(OBJECTIVE_STATIONS.find(s=>s.id==='vannes').mount,'valve');
  assert.deepEqual(new Set(OBJECTIVE_STATIONS.map(s=>s.kind)), new Set(['liaison','data','isolation','hydraulic']));
  for(const station of OBJECTIVE_STATIONS){
   const access=INTERACTIONS.find(i=>i.id===station.id);
-  const x=station.x+Math.sin(station.yaw)*.92,z=station.z+Math.cos(station.yaw)*.92;
+  const reach=station.standOff??.92;
+  const x=station.x+Math.sin(station.yaw)*reach,z=station.z+Math.cos(station.yaw)*reach;
   assert.equal(t.height(station.x,station.z,0,station.y+.01),station.y,station.id+' base');
   assert.equal(t.height(x,z,0,station.y+.01),station.y,station.id+' approach');
   assert.equal(blocked(station.x,station.y,station.z),true,station.id+' cabinet');

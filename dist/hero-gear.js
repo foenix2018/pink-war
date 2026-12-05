@@ -84,7 +84,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     moduleMount.add(module);
   }
   function setStowed(slots,held,all=false,parts=null){
-    stow.update(model.gun,slots,all?null:held,parts);
+    stow.update(model.gun,slots,all?null:held,parts,{packMounted:model.equipmentLevel>=2});
   }
   // Outfit 6 « Ultimate Carbon »: the same cape and tabard, clean graphite cloth cut into long ribbons (textures from
   // tools/blender/heroes_assets.py, ultimate_fabric_textures). Downloaded the first time the outfit is worn.
@@ -161,18 +161,19 @@ export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
   item.position.set(x,y,z).sub(center.applyQuaternion(item.quaternion));
  }
  return {
-  update(gun,slots,held,parts){
+  update(gun,slots,held,parts,{packMounted=false}={}){
    const dorsal=slots?.find(isDorsalWeapon);
    const carried=dorsal!=null&&held!==dorsal;
    const sidearms=!!slots?.includes(sidearm)&&held!==sidearm;
    if(carried&&parts)gun?.userData.setWeaponParts?.(dorsal,parts[dorsal]||{});
-   const key=(carried?dorsal:'-')+':'+sidearms+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
+   const key=(carried?dorsal+':'+packMounted:'-')+':'+sidearms+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
    if(source===gun&&signature===key)return;
    source=gun;signature=key;anchor.clear();holsters.clear();
    if(carried){
     const rifle=gun?.userData.createStowed?.(dorsal);
     if(rifle){
-     const depth=ghjuCivil?.22:civil?.19:.25,height=ghjuCivil?1.20:1.33;
+     // On armored stages with the NPS-03, the rifle clips to the outer saddle.
+     const depth=ghjuCivil?.22:civil?.19:packMounted?.48:.25,height=ghjuCivil?1.20:1.33;
      // Weapon models point down local -Z. Put the muzzle below the stock,
      // with the stock over the right shoulder and the receiver on the saddle.
      fit(rifle,.02,height,depth,dorsal===5?.78:.90,-Math.PI/2,-.53);

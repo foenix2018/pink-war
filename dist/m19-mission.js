@@ -32,7 +32,8 @@ export function createM19Mission({game,characterId='ghju',hooks={},storage=globa
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
   if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id),battle=!!L.REINFORCEMENTS[hold.id];
    if(battle&&!hold.reinforced&&game.time>=hold.until-L.HOLDS[hold.id]*.60){hold.reinforced=true;deploy(hold.id,L.REINFORCEMENTS[hold.id],true);h.notice('RENFORTS ORDRE EN APPROCHE');}
-   const dist=Math.hypot(game.player.x-it.x,game.player.z-it.z);if(dist>(battle?13:it.radius+2.5)||Math.abs(game.player.elevation-it.y)>1.6){if(battle&&hold.reinforced){hold.until=Math.max(hold.until,game.time+1);}else hold=null;if(it.id==='truth')setResonance(false);h.notice('REVIENS DANS LA ZONE DE MISSION');}
+   const station=L.objectiveStations().find(s=>s.id===it.id),zone=station?.mount?station.face:it;
+   const dist=Math.hypot(game.player.x-zone.x,game.player.z-zone.z);if(dist>(battle?13:it.radius+2.5)||Math.abs(game.player.elevation-it.y)>1.6){if(battle&&hold.reinforced){hold.until=Math.max(hold.until,game.time+1);}else hold=null;if(it.id==='truth')setResonance(false);h.notice('REVIENS DANS LA ZONE DE MISSION');}
    else if(game.time>=hold.until&&alive(hold.id)===0&&(!battle||hold.reinforced)){hold=null;advance();}
   }
   if(game.player.elevation<-48){game.damage(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RETOUR AU POINT DE CONTRÔLE');}

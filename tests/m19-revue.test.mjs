@@ -30,7 +30,7 @@ test('M19 all 21 stations have physical colliders and stand reachable from their
  for(const [i,s] of stations.entries()){
   const it=L.INTERACTIONS[i];assert.equal(it.id,s.id);
   assert.ok(cols.some(c=>c.id==='m19-console-'+s.id));
-  at(g,it.x,it.z);assert.ok(walk(g,s.face.x,s.face.z,100),s.id);
+  at(g,it.x,it.z);assert.ok(walk(g,s.face.x,s.face.z,s.mount?420:100),s.id);
   assert.equal(usesStation(g.player,s),true,s.id);
   assert.equal(usesStation({x:s.x-Math.sin(s.yaw),z:s.z-Math.cos(s.yaw),elevation:s.y},s),false);
  }

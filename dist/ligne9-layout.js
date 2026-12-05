@@ -188,6 +188,18 @@ function props() {
 
 // Interaction points (stand within `radius`). `log` entries are readable documents (ligne9-story.js).
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.3, label, ...extra });
+// The mechanism and the player standing zone are separate: emit the click from the hardware.
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['tableau',24.10,-61.38,0,'breaker','armoire électrique de secours'],
+ ['relais-ouest',42.5,-45.83,0,'breaker','paroi du relais ouest'],
+ ['relais-est',91.83,-2,-Math.PI/2,'breaker','paroi du relais est'],
+ ['pompe-a',93.83,33,-Math.PI/2,'breaker','paroi de la pompe A'],
+ ['vanne-1',-60.17,24,-Math.PI/2,'valve','conduite murale P9'],
+ ['vanne-2',-93.83,30,Math.PI/2,'valve','conduite murale P9'],
+ ['vanne-3',-60.17,48,-Math.PI/2,'valve','conduite murale P9'],
+ ['pupitre-p9',-72,35.38,Math.PI,'breaker','pupitre de la station P9'],
+ ['ecluse',-89.83,71,Math.PI/2,'access','paroi du sas de l’écluse']
+].map(([id,x,z,yaw,kind,support])=>Object.freeze({id,x,y:0,z,yaw,kind,support})));
 export const INTERACTIONS = Object.freeze([
   it('tableau', 23.4, -60, 'RÉTABLIR LE COURANT DE SECOURS'),
   it('relais-ouest', 42.5, -44, 'RACCORDER LE RELAIS OUEST'),

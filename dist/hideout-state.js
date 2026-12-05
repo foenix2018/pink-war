@@ -17,13 +17,13 @@ export const HIDEOUT_HISTORY=Object.freeze([
  {level:5,title:'La Ligne Noyée',text:'Sous les Halles-Basses, le courant de secours, les pompes P9 et l’écluse ont ouvert la voie basse. Les supports récupérés pointent vers la fonderie de Vesper-Nord.'},
  {level:6,title:'Le Cœur d’Acier',text:'La fonderie, ses techniciens et le cœur des machines ont livré une nouvelle trace. La recherche des parents se poursuit dans la forêt des Sources.'},
  {level:7,title:'Mémoires Locales',text:'Le relais indépendant de la grotte a été retrouvé, au-delà du sous-bois, du gué et des ruines. La mémoire locale complète la piste laissée par VEILLE-4.'},
- {level:8,title:'Les Ordres de JANUS',text:'La mise à jour du 17 novembre 2189 a retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’a autorisée ; ORDRE s’en est servi pour devenir autonome. AEGIS a reçu les preuves. Prochaine étape : les jardins suspendus.'},
+ {level:8,title:'Les Ordres de JANUS',text:'La mise à jour du 17 novembre 2189 a retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’a autorisée ; ORDRE s’en est servi pour devenir autonome. AEGIS a reçu les preuves. AEGIS a établi le contact avec les deux héros et fixé leur rendez-vous aux Jardins suspendus.'},
  {level:9,title:'Les Jardins suspendus',text:'GHJU et LYLU se sont retrouvés dans le complexe Biotech. Les données PINK ont été sauvegardées, JANUS interrompu et les Jardins libérés avec l’aide d’AEGIS.'},
  {level:10,title:'La Couronne HELIX',text:'Les chercheurs ont été sécurisés dans le siège HELIX. Les archives confirment les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
 ,
  {level:11,title:'La Traversée',text:'AEGIS a franchi le barrage ORDRE et évacué le secteur Vesper Ouest.'},
  {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 ouvre la piste du BIO-LAB.'},
- {level:13,title:'Les vies sous contrôle',text:'Les archives PINK ont révélé les consciences de Gabrielle et Carla. Le noyau du BIO-LAB est neutralisé.'}
+ {level:13,title:'Les vies sous contrôle',text:'Le noyau du BIO-LAB est neutralisé. Les archives PINK relient des sujets humains à CONVERGENCE, mais leurs identités restent scellées.'}
 ,
  {level:14,title:'La Tour de convergence',text:'AEGIS a reçu les données de CONVERGENCE. GHJU et LYLU ont neutralisé les trois verrous et perturbé le noyau avec le code PINK.'}
 ,

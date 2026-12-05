@@ -29,7 +29,7 @@ import {createLevelNeons} from './level-neons.js';
 // fracture, the blocked interchange (ramps leaving the route haute, wrecks, the jack-knifed trailer and its winch)
 // and the freight station of the Anneau logistique line (medical train, gantry, containers, regulation booth).
 // W03 palette (Tome II): galvanised metal, dusty haze, white/red marking; Vesper neon on the avenue.
-import { INTERACTIONS, MOVABLE, VAN, areaAt, COMBAT_STATIONS, extraObstacles } from './m03-layout.js';
+import { INTERACTIONS, OBJECTIVE_STATIONS, MOVABLE, VAN, areaAt, COMBAT_STATIONS, extraObstacles } from './m03-layout.js';
 import { createSectorMeshes, neonSpots, sectorObstacles } from './m03-sector.js';
 import { createCyberCity } from './m03-city.js';
 import { createLightShafts } from './light-shafts.js';
@@ -460,15 +460,24 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage"].includes(it.id)){
-        const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
-        const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
+        const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+        const mount=new T.Group();mount.name='Fixation / '+face.support;
+        mount.position.set(face.x-it.x,face.y-(it.y||0),face.z-it.z);
+        mount.rotation.y=face.yaw;g.add(mount);
+        const cabinetMounted=it.id==='treuil'||it.id==='arrimage';
+        const height=cabinetMounted?1.03:1.35;
+        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);mount.add(bracket);
+        if(cabinetMounted){
+          const cabinet=createFunctionalProp(T,'cabinet',{w:.90,d:.90,h:1.30,low,compact:true,M:{...M,paintedMetal:M.galva}});
+          cabinet.position.set(0,0,-.47);mount.add(cabinet);
+        }
         if(it.id==='balise'){
           const plaque=createMapInfoPanel(T,{title:'BROUILLAGE ORDRE',subtitle:'ACCÈS DEPUIS LE RELAIS A3',sector:'VESPER · 03',width:.69,height:.208,style:'physical',wear:.38,low});
           plaque.position.set(0,1.64,.144);mount.add(plaque);
           box(M.dark,0,1.54,.097,.46,.24,.082,mount);
         }
 
-        control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
+        control=createModernSwitch(T,mount,{y:height,z:.06,scale:cabinetMounted?.52:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, sheltered, done: false, available: false });

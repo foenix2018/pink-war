@@ -1,7 +1,8 @@
 import {SPEAKERS} from './m04-story.js';
 export const LOGS={};
 const script={
- intro:[['voss','Le complexe Biotech domine le ravin. Les données PINK sont dans les serres. Les relais de surveillance gardent l’accès au cœur JANUS.']],
+ intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Les données PINK sont dans les serres ; les relais de surveillance gardent l’accès au cœur JANUS.']],
+ 'reunion-resume':[['voss','Vous êtes réunis. Restez ensemble et reprenez le dernier objectif avant l’extraction.']],
  access:[['gaby','Le sas accepte notre empreinte. Les Jardins sont encore alimentés.']],
  research:[['cara','Les données PINK sont copiées. Le pavillon de culture contrôle les capteurs des passerelles.']],
  pavilion:[['voss','Surveillance désactivée. Rejoignez la zone haute par la passerelle centrale.']],
