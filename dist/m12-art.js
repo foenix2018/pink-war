@@ -1,3 +1,4 @@
+import {attachM12PortalGuardrooms} from './m12-portal-guardrooms.js';
 import {m12RefugeSidePlan,attachM12RefugeSides} from './m12-refuge-side-bays.js';
 import {planM12RefugeFront,attachM12RefugeFronts,M12_FRONT_RECESS} from './m12-refuge-fronts.js';
 import {renderRefugeFacilityCrowns} from './m12-refuge-crowns.js';
@@ -223,7 +224,12 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  for(let i=0;i<18;i++){let x=-88+rnd()*175,z=-155+rnd()*16,h=14+rnd()*35;building(x,z,17,6+rnd()*9,9,h);}
  box(68,46,-169,16,57,14,'dark');box(68,77,-169,4,22,5,'pink');sign('ORDRE',68,46,-161.85,15,5,'#ff389c');for(const r of [13,22,31]){let ring=mesh(new T.TorusGeometry(r,.13,6,72),mats.pink,68,77,-169);ring.rotation.x=Math.PI/2;}
- for(const b of L.BUILDINGS)building(...b);const refugeFronts=attachM12RefugeFronts(T,frontPlans,{mats,mesh});for(const t of L.TOWERS)tower(...t);
+ for(const b of L.BUILDINGS)building(...b);const refugeFronts=attachM12RefugeFronts(T,frontPlans,{mats,mesh});for(const t of L.TOWERS.slice(2))tower(...t);
+ const portalGuardrooms=attachM12PortalGuardrooms(T,root,L.TOWERS,mats);
+ for(const [x,y,z] of portalGuardrooms.roofCaps){
+  beam([x,y,z],[x+.28,y+1.93,z],.085,'steel');
+  beacons.push(mesh(new T.SphereGeometry(.14,8,6),mats.red.clone(),x+.28,y+1.98,z));
+ }
  const sideFacades=attachM12RefugeSides(T,sidePlans,{mats,mesh});
  const facilityCrowns=renderRefugeFacilityCrowns(T,root,mats);
  for(const [i,[x,z,y]] of L.COVER.entries()){const hostile=x>75&&z<0;box(x,y+.10,z,2.4,.20,.65,'dark');box(x,y+.35,z,2.36,.35,.60,'concrete');box(x,y+.72,z,2.23,.40,.43,'concrete');box(x,y+1.01,z,2.3,.18,.46,'steel');for(const side of [-1,1]){box(x+side*1.02,y+.57,z,.16,.76,.54,'steel');box(x+side*.95,y+.86,z+side*.24,.10,.11,.04,hostile?'pink':'gold');}for(let k=0;k<5;k++)box(x-.84+k*.42,y+.36,z+.308,.16,.12,.025,k%2?'dark':'gold');box(x,y+.74,z+.223,1.32,.16,.02,hostile?'pink':'paint');}
@@ -341,5 +347,5 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  if(rain&&player){for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);tmp.scale.set(1,1,1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
  partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({sideFacades,revision:'m12-art-v5',photoSky,facilityCrowns,refugeFronts,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,batches:shell.batches,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();resonanceModel.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ },stats:()=>({portalGuardrooms,sideFacades,revision:'m12-art-v5',photoSky,facilityCrowns,refugeFronts,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,batches:shell.batches,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();resonanceModel.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }

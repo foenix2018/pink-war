@@ -110,3 +110,19 @@ Référence : `dist/art/chapters/chapter-19.webp`. Le visage d’ORDRE est surmo
 ## N20 — La Dernière Veille : galerie des mémoires
 
 Référence : `dist/art/chapters/chapter-20.webp`. Six portiques à épaulements pliés remplacent les bandes plates de la liaison. Les anciens poteaux rejoignent les tôles sous le toit. 676 triangles, parcours gardé libre et collision inchangée. Deux rendus de la scène 3D, sans modification du sacrifice.
+
+## N03 — Le convoi des oubliés : portique du quai
+
+Référence : `dist/art/chapters/chapter-03.webp`. L’ancien rectangle jaune est remplacé par un treillis courbe sur dix travées et deux tours ouvertes. Le rail et le crochet d’origine restent à leur place. Deux vues du décor en logiciel sans erreur, +2 836 triangles visibles sur le plan large compact.
+
+## N10 — La Couronne HELIX : rotondes des laboratoires et archives
+
+Référence : `dist/art/chapters/chapter-10.webp`. Deux volumes cylindriques de hauteurs distinctes apportent 56 baies en retrait ; les rayonnages restent visibles derrière les vitrages des archives. Deux rendus de scène sans erreur, 244 solides inchangés.
+
+## N12 — La Nuit d’ORDRE : postes de garde du refuge
+
+Référence : `dist/art/chapters/chapter-12.webp`. Deux anciennes tours rectangulaires deviennent des masses à fruit avec cabines en porte-à-faux, 18 baies et des antennes. La porte sud et ses 611 solides restent en place. Deux vues de la scène réelle, sans interface et sans erreur.
+
+## N16 — Archives familiales : voûte taillée dans la roche
+
+Référence : `dist/art/chapters/chapter-16.webp`. Quatre arcs métalliques et une voûte remplacent le plafond plat des archives. Les luminaires et leurs supports suivent le nouveau plafond. Les 2 944 collisions, les 22 stations et les trajets restent préservés. Dix tests et deux plans du décor en logiciel.

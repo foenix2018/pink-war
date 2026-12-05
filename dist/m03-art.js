@@ -165,7 +165,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for (let x = 64; x < 96; x += 3) box(M.red, x, .012, -72, 1.4, .005, .3);
     const east = extraObstacles();
     createM03SoundWalls(T,root,east.filter(o=>o.look==='noise'),M);
-    const infrastructure=createServiceInfrastructure(T,root,M,{low});animated.push(t=>infrastructure.update(t));
+    const infrastructure=createServiceInfrastructure(T,root,M,{low});stats.freightTruss=infrastructure.freightTruss;animated.push(t=>infrastructure.update(t));
 
     // Wrecks: a car, a crashed truck, an AEGIS van from two days ago (the one ORDRE stopped), concrete barriers.
     car(68, -42, 0); car(90, -44, Math.PI / 2, M.rust);

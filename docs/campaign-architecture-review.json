@@ -91,6 +91,7 @@
       "chapter": 3,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m03-freight-truss.test.mjs",
         "tests/m03-freight-upper-faces.test.mjs",
         "tests/m03-service-envelopes.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -240,6 +241,7 @@
       "chapter": 10,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m10-helix-roof-vaults.test.mjs",
         "tests/m10-colonnade-profile.test.mjs",
         "tests/m10-room-bridge-profiles.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -279,6 +281,7 @@
       "chapter": 12,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m12-portal-guardrooms.test.mjs",
         "tests/m12-refuge-fronts.test.mjs",
         "tests/m12-refuge-crowns.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
@@ -344,6 +347,7 @@
       "chapter": 16,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m16-archive-rock-vault.test.mjs",
         "tests/m16-technical-roofs.test.mjs",
         "tests/m16-courtyard-eaves.test.mjs",
         "tests/m16-service-roof-plan.test.mjs",
