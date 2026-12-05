@@ -227,7 +227,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
     // Absolute guarantee: no mannequin silhouette can appear while the
     // asynchronous high-detail cloak/gear textures are still downloading.
     rig.model.root.visible=false;
-    // Await the actual Blender cloak, tactical belt and slung rifle: they must
+    // Await the actual Blender cloak and tactical belt: they must
     // not flash into the room partway through the formation animation.
     await Promise.all([rig.model.shadowUnit?.gear?.ready,rig.model.shadowUnit?.suit?.ready,rig.model.shadowUnit?.outfits?.ready,rig.model.shadowUnit?.helmet?.ready]);
     if(rig.model.actor&&rig.kit){const{createGlove}=await import('./hands.js');const{poseUnarmedForInspection}=await import('./hero-posing.js');c.adapters={createGlove,poseUnarmedForInspection};}

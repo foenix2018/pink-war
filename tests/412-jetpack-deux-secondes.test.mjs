@@ -7,7 +7,6 @@ import {JETPACK_RULES,jetpackFuel} from '../dist/locomotion.js';
 import {createJetpackFX,JETPACK_MOUNT,JETPACK_NOZZLES,JETPACK_GAUGE} from '../dist/jetpack-fx.js';
 import {createJetpackAudio} from '../dist/jetpack-audio.js';
 import {parsePWM} from '../dist/blender-models.js';
-import {RIFLE_MOUNT} from '../dist/hero-gear.js';
 
 const sandbox=id=>{const g=new ArenaGame([]);g.reset(id);g.nextWave=999;g.toSpawn=0;g.enemies=[];return g;};
 const tick=(g,dt,held=false)=>g.step(dt,{jump:held});
@@ -66,18 +65,10 @@ test('without the model file the plain housing stays and nothing throws',async()
  assert.equal(await fx.ready,false);assert.equal(fx.modelReady,false);
  assert.ok(fx.root.getObjectByName('mini jetpack / repli').visible,'the fallback housing is shown');fx.dispose();
 });
-test('the rifle slung on the back and the jetpack never cross, and the rifle stays clear of the exhaust',()=>{
- // Rifle axis in the rig frame (stock at x = -0.46, muzzle at x = +0.60 in its own frame), 8 cm thick; pack = its housing box.
- const [px,py]=RIFLE_MOUNT.position,c=Math.cos(RIFLE_MOUNT.roll),s=Math.sin(RIFLE_MOUNT.roll);
- const a=new T.Vector2(px-.46*c,py-.46*s),b=new T.Vector2(px+.60*c,py+.60*s);
- // Pack box from the model: housing x ±0.1075, thruster bells down to -0.15 and the cowl plate up to +0.118; margin = rifle half-thickness.
- const housing=new T.Box2(new T.Vector2(JETPACK_MOUNT.x-.1075-.02,JETPACK_MOUNT.y-.15),new T.Vector2(JETPACK_MOUNT.x+.1075+.02,JETPACK_MOUNT.y+.118+.05));
- let hit=false;for(let k=0;k<=200;k++){const t=k/200,p=a.clone().lerp(b,t);if(housing.containsPoint(p)){hit=true;break;}}
- assert.equal(hit,false,'the rifle does not touch the pack');
- // Exhaust columns: two vertical strips at the nozzles, from the exit ring downwards.
- for(const side of [-1,1]){const x=side*JETPACK_NOZZLES.x,top=JETPACK_MOUNT.y+JETPACK_NOZZLES.y;
-  for(let k=0;k<=200;k++){const p=a.clone().lerp(b,k/200);assert.ok(!(Math.abs(p.x-x)<.07&&p.y<top&&p.y>top-1.1),'the rifle is not in the exhaust');}}
- assert.ok(b.y<2.1,'the muzzle stays near head height');
+test('no default rifle hangs on the back any more: the pack sits alone on the lumbar bone',async()=>{
+ const gear=await import('../dist/hero-gear.js');
+ assert.equal(gear.RIFLE_MOUNT,undefined,'the outfit no longer carries its own rifle (5 December 2026)');
+ assert.ok(JETPACK_MOUNT.y>1&&JETPACK_MOUNT.y<1.3,'low on the back');
 });
 
 // A tiny Web Audio stand-in: records what the sputter does to the gain.

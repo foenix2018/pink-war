@@ -2,7 +2,7 @@
 
 Les silhouettes de fusils et les mannequins propres au décor sont supprimés. Le mur présente les vrais VX-9, NEXUS V9, ARES X9, THORN, NOVA, M-12, VOLTIS IEM, GROZA-40 et le manche AURORA au repos. Le vrai VX-9 DUO est posé dans la vitrine ; le VORTEX AR-7 repose sur le tapis de l’atelier. Chaque modèle garde ses dimensions métriques, ses couleurs, ses accessoires et ses cartes de matière.
 
-Les deux cabines contiennent les tenues complètes de GHJU et LYLU, avec casque, armure, gants RLH, cape et tabard déchirés, capuche, ceinture et fusil dorsal. Ce sont des modèles de catalogue complets ; ils ne modifient pas la tenue préparée pour le personnage jouable et ne débloquent aucun équipement dans le profil.
+Les deux cabines contiennent les tenues complètes de GHJU et LYLU, avec casque, armure, gants RLH, cape et tabard déchirés, capuche et ceinture (sans fusil dans le dos depuis le 5 décembre 2026 : la tenue n’en porte plus par défaut). Ce sont des modèles de catalogue complets ; ils ne modifient pas la tenue préparée pour le personnage jouable et ne débloquent aucun équipement dans le profil.
 
 ## Provenance et préparation
 

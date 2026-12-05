@@ -166,7 +166,7 @@ export function createRLHSoldier(kit,createGun,profile,{loadHeroTexture}={}){
   actor.gaitReference=heroGaitReference(data,soleSamples);
   const locomotion=createHeroLocomotion({root,actor,hips,spine,body,legs,knees,feet});
   const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},solveLegChain,locomotion.footFloor);
-   const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine,loadHeroTexture}); // low on the back, on the lumbar bone: clear of the shoulder-slung rifle
+   const jetpackFX=createJetpackFX(root,spine,{masculine:!!profile?.masculine,loadHeroTexture}); // low on the back, on the lumbar bone
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
   const freeArmNames=['LeftShoulder','LeftArm','LeftForeArm','LeftHand'],freeArmPose=new Map(freeArmNames.map(n=>[n,bone(n)?.quaternion.clone()])),freeArmTracks={};

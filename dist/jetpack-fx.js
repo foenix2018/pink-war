@@ -3,7 +3,7 @@ import {loadBlenderModels} from './blender-models.js';
 
 // Mini-jetpack of GHJU and LYLU: the pack modelled in Blender (tools/blender/jetpack_asset.py), a two-layer flame under each
 // bell nozzle, a soft smoke trail and a fuel gauge on the back of the housing. It hangs from the lumbar bone, low on the back
-// (the rifle is slung across the shoulder blades, clear of it), and costs three draw calls beyond the pack itself:
+// (the back carries no default rifle; a stowed long gun sits higher, on the shoulder blades), and costs three draw calls beyond the pack itself:
 // two flame cones per nozzle (shared geometry), one instanced smoke mesh, one gauge bar.
 // If the model cannot be fetched, a plain housing with two nozzles stands in for it.
 export const JETPACK_MOUNT=Object.freeze({x:0,y:1.17,z:.235});          // rig frame (bind pose), metres

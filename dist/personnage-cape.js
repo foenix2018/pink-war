@@ -101,7 +101,7 @@ for(const id of ['lylu','ghju']){
   // Masquer l'ancien casque et monter les plaques/visière Shadow avant la cape.
   shadowParts.set(id,attachShadowConcept(model,characterForId(id)));
   capeParts.set(id,addCapeToOriginalSoldier(model,characterForId(id)));
-  // Same Blender gear as the game (cowl, belt, slung rifle, riveted plates, torn cloak and front tabard).
+  // Same Blender gear as the game (cowl, belt, riveted plates, torn cloak and front tabard).
   tabardParts.set(id,addCapeToOriginalSoldier(model,characterForId(id),{front:true}));
   attachHeroGear(model,characterForId(id),{cape:capeParts.get(id),tabard:tabardParts.get(id),armour:shadowParts.get(id)});
   model.root.traverse(o=>{if(o.isMesh&&o.material?.isMeshStandardMaterial){o.material.envMap=surfaces.environment;o.material.envMapIntensity=o.material.userData.studioReflection??(o.material.name==='Shadow dark visor'?.18:.65);}});

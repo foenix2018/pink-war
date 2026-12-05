@@ -8,7 +8,7 @@ import {parsePWM} from './blender-models.js';
 // GHJU / LYLU Shadow Unit gear made in Blender (tools/blender/heroes_assets.py), after the concept art:
 //  · torn cloak (frayed hem, holes, a rose or blue band) on the existing animated cape, and a torn front tabard;
 //  · a cowl/scarf draped by a real cloth simulation on the shoulders, pinned at the neck (follows the chest);
-//  · a tactical belt with six flapped pouches (follows the hips) and a rifle slung across the back;
+//  · a tactical belt with six flapped pouches (follows the hips);
 //  · the graphite armour re-surfaced as small riveted plates (texture baked from a detailed model).
 // Pieces are rigid children of the native bones, authored in the rig's bind frame, like the cape anchor.
 // Everything loads after the soldier is shown; a missing file leaves the previous look in place.
@@ -22,14 +22,12 @@ function textureDefault(name, { srgb = true, repeat = true, channel = 0, flipY =
   }, undefined, reject)));
   return textures.get(key);
 }
-export const HERO_GEAR_FILES = Object.freeze(['mantle', 'belt', 'rifle']);
+// The outfit carries no rifle of its own on the back (user request, 5 December 2026): only a long gun actually
+// carried in the loadout and not in hand is stowed there (createBackRack below).
+export const HERO_GEAR_FILES = Object.freeze(['mantle', 'belt']);
 // Flared hip guards: GHJU's figure (hero-figure.js reshapes the body, the chest plates swell forward by themselves).
 export const HERO_FIGURE_FILES = Object.freeze(['hips']);
 export const PLATE_TILE = .24;
-// The rifle is slung across the shoulder blades, high on the back, stock to the lower left and muzzle over the right shoulder;
-// the mini-jetpack (jetpack-fx.js) sits below it, low on the back, so the two never cross. Rig frame, metres; roll in radians about z.
-// The rifle is 1.02 m long (x from -0.46 to +0.60 in its own frame).
-export const RIFLE_MOUNT = Object.freeze({ position: [0.02, 1.56, 0.215], roll: 0.85 });
 
 // Metric box projection of the armour batches (rig frame), so the riveted plates keep their real size everywhere.
 export function plateUV(geometry, tile = PLATE_TILE) {
@@ -85,10 +83,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     module.position.set(.13,1.31,-.168);module.rotation.y=-.19;
     moduleMount.add(module);
   }
-  let fixedRifle=null,customLoadout=false;
   function setStowed(slots,held,all=false,parts=null){
-    customLoadout=Array.isArray(slots);
-    if(fixedRifle)fixedRifle.visible=!customLoadout;
     stow.update(model.gun,slots,all?null:held,parts);
   }
   // Outfit 6 « Ultimate Carbon »: the same cape and tabard, clean graphite cloth cut into long ribbons (textures from
@@ -133,18 +128,16 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
       if (!blue) m.color.lerp(new T.Color(0x3a2134), .35); // GHJU: the plum-tinted plates of her concept
       batch.userData.rivetedPlates = true;
     }
-    const [mantle, belt, rifle] = await Promise.all(HERO_GEAR_FILES.map(n => file(n).then(b => parsePWM(T, b))));
-    const [aoMantle, aoBelt, aoRifle] = await Promise.all(HERO_GEAR_FILES.map(n => texture(n + '_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false })));
+    const [mantle, belt] = await Promise.all(HERO_GEAR_FILES.map(n => file(n).then(b => parsePWM(T, b))));
+    const [aoMantle, aoBelt] = await Promise.all(HERO_GEAR_FILES.map(n => texture(n + '_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false })));
     if (disposed) return;
     place(anchor(chest, 'capuche drapée'), mantle, aoMantle);
     place(anchor(hips, 'ceinture tactique'), belt, aoBelt);
-    // Slung across the back, muzzle over the right shoulder, over the cloak.
     if (!blue) { // GHJU's figure
       const hipsGuard = await file('hips').then(b => parsePWM(T, b)), aoHips = await texture('hips_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false });
       if (disposed) return;
       place(anchor(hips, 'protections de hanche'), hipsGuard, aoHips);
     }
-    fixedRifle=anchor(chest, 'fusil porté dans le dos', new T.Matrix4().compose(new T.Vector3(...RIFLE_MOUNT.position), new T.Quaternion().setFromEuler(new T.Euler(0, 0, RIFLE_MOUNT.roll)), new T.Vector3(1, 1, 1)));fixedRifle.visible=!customLoadout;place(fixedRifle, rifle, aoRifle);
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {

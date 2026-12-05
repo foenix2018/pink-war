@@ -34,7 +34,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,load
   if(model.shadowUnit)return model.shadowUnit;
   const armour=attachShadowConcept(model,profile);
   const cape=addCapeToOriginalSoldier(model,profile);
-  // Torn front tabard and the Blender gear of the concept art (cowl, belt, slung rifle, riveted plates).
+  // Torn front tabard and the Blender gear of the concept art (cowl, belt, riveted plates); no default rifle on the back.
   const tabard=addCapeToOriginalSoldier(model,profile,{front:true});
   const gear=attachHeroGear(model,profile,{cape,tabard,armour,loadHeroTexture});
   // GHJU's feminine figure: the rig itself is reshaped last, once every plate and cloth has been fitted in bind pose.

@@ -8,7 +8,8 @@
 #   mantle.pwm / mantle_ao.jpg     capuche-écharpe drapée par une vraie simulation de tissu Blender sur le buste,
 #                                  les épaulières et le casque (anneau intérieur épinglé au cou), bord déchiré ;
 #   belt.pwm / belt_ao.jpg         ceinture tactique : sangle, boucle, six poches à rabat et pression, attaches ;
-#   rifle.pwm / rifle_ao.jpg       fusil porté dans le dos (axe +x = canon, +y = dessus), lunette, chargeur, crosse ;
+#   rifle.pwm / rifle_ao.jpg       ancien fusil porté dans le dos : retiré de la tenue (5 décembre 2026), exporté
+#                                  seulement sur demande explicite (only == 'rifle') ;
 #   plates_{diff,nor,rough}.jpg    texture répétable de plaques segmentées rivetées, calculée depuis un modèle très
 #                                  détaillé (relief et occlusion) : 24 cm de côté ;
 #   cloak_ghju.png, cloak_lylu.png tissu de cape déchiré (ourlet effiloché, trous, bande rose ou bleue), canal alpha ;
@@ -303,4 +304,5 @@ if __name__ == '__main__':
     if not only or only == 'mantle': mantle()
     for fn, size in ((belt, 1024), (rifle, 1024), (hip_guards, 1024)):
         if only and only != fn.__name__: continue
+        if fn is rifle and only != 'rifle': continue  # la tenue ne porte plus de fusil par défaut
         build(fn(), size, 48, out=OUT)  # bust and hip_guards are GHJU's
