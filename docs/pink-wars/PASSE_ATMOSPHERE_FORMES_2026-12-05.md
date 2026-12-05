@@ -57,3 +57,19 @@ Une sortie à collerette est posée sur chaque générateur. La vapeur n’est v
 ## N13 · Condensation des extracteurs de toit
 
 De faibles volutes naissent dans la bouche du ventilateur, seulement pour les bouches proches. Réduction des mouvements : positions et rotors fixes. Six triangles et un appel en plus au cadrage Bas, 648 solides inchangés.
+
+## N11 · Éclair distant et brume du barrage
+
+Deux nappes basses se déplacent le long de la gorge. Un seul éclair dessiné dans le ciel, sans éclairer ou flasher l’écran, avec désactivation en mouvement réduit. Les isolateurs des vigies sont détaillés. Dix plans d’atmosphère au maximum en profil Bas ; 35 contrôles ciblés des réglages, du rendu et du parcours.
+
+## N14 · Soupape de refroidissement
+
+La tête de dégagement est ancrée à la tuyauterie au-dessus de la terrasse. Un panache local se coupe avec l’événement PINK. Cinq cartes en profil mobile, 788 collisions inchangées.
+
+## N15 · Extracteur du bâtiment des données
+
+L’extraction du toit condense à froid ; elle se coupe lors de la purge ou de la résonance. Le laboratoire, les caissons et la scène familiale sont préservés. Caméra rapprochée, cutoff à distance et 1 455 collisions identiques.
+
+## N16 · Silencieux du générateur des archives
+
+Le raccord modélisé contient la source du faible échappement à l’extérieur de la cour. Cinq cartes maximum en Bas, 2 944 collisions inchangées. Sans ajout de lumière ou de traversée de route.

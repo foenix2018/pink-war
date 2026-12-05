@@ -1,3 +1,4 @@
+import {createLocalAtmosphere,createDistantStormTrace} from './local-atmosphere-fx.js';
 import {attachM11ControlTowers} from './m11-control-towers.js';
 import {attachM11CivicStonework} from './m11-civic-stonework.js';
 import {attachM11ServiceFacets} from './m11-service-facets.js';
@@ -167,6 +168,14 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const bottom=M11_DAM_BOTTOM;
  const gorgeStructure=buildM11GorgeStructure(T,kit,{low});
  const controlTowers=attachM11ControlTowers(kit,{low});
+ const windMist=createLocalAtmosphere(T,root,[
+  {kind:'mist',label:'Brouillard accroché à la gorge',at:[-39,7.1,20.8],wind:[12.6,4.5],size:8.0,opacity:.50,count:5,range:105},
+  {kind:'mist',label:'Brume emportée derrière les déversoirs',at:[38,-1.6,-23],wind:[8,11.8],size:9.0,opacity:.49,count:5,range:135}
+ ],{low});
+ const stormTrace=createDistantStormTrace(T,root,[[88,74,-105],[91,66,-104],[84,59,-102],[93,50,-101],[91,40,-99],[96,25,-95]],{low});
+ kit.sector('Crête / isolateurs de vigie');
+ for(const [x,y,z] of [[-23.30,40.90,-30.63],[94.03,40.83,-29.44]])for(let i=0;i<4;i++)
+  kit.cylinder([x+.065*i,y+.18+i*.22,z],.28-i*.038,.100,i===0?'dark':'white');
  const bridgePiers=buildM11BridgePiers(kit,{low,route:L.ROUTE});
  const riverRocks=buildM11RiverRocks(kit);
  const inlet=[14,46,78];
@@ -256,12 +265,12 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   },
   update(t,dt,camera){
    if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
-   kit.update(camera?.position);cascade.update(t);spillMist.update(t);tailrace.update(t);effects.update(t,camera?.position);
+   kit.update(camera?.position);cascade.update(t);spillMist.update(t);windMist.update(t,camera);stormTrace.update(t);tailrace.update(t);effects.update(t,camera?.position);
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   civicStonework,softShadows:sunlight.stats(),waterfalls:falls.length,controlTowers,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,rescueCrownPanels,serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   civicStonework,softShadows:sunlight.stats(),waterfalls:falls.length,controlTowers,weatherLocal:windMist.stats(),stormTrace:stormTrace.stats(),gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,rescueCrownPanels,serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
@@ -272,7 +281,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
    sunlight.dispose();kit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
-   spillMist.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
+   spillMist.dispose();windMist.dispose();stormTrace.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },
  };
 }

@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {SOURCE_M14,createM14Source} from '../dist/m14-local-atmosphere.js';
+test('M14 local atmosphere has a fixed mobile budget and stops outside its region',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(),at=SOURCE_M14.at??[3,4,5];
+ const [x,y,z]=at, player={x:x+2,z,elevation:y-1.6};
+ camera.position.set(x+2,y,z);camera.lookAt(x,y,z);camera.updateMatrixWorld(true);
+ const fx=createM14Source(T,scene,at,{compact:true}),mesh=scene.children[0];
+ assert.equal(mesh.material.depthWrite,false);
+ assert.equal(mesh.material.transparent,true);
+ assert.equal(mesh.material.vertexColors,true);
+ assert.equal(mesh.geometry.index.count,30);assert.equal(mesh.geometry.getAttribute('position').count,20);
+ assert.equal(fx.stats().visible,false);
+ fx.update(1,camera,player);assert.equal(fx.stats().draws,1);
+ const live=mesh.geometry.attributes.position.array.slice();
+ fx.update(3,camera,player);assert.notDeepEqual(mesh.geometry.attributes.position.array,live);
+ assert.ok(mesh.geometry.attributes.color.array.filter((_,i)=>i%4===3).every(a=>a>=0&&a<=SOURCE_M14.opacity));
+ fx.update(11,camera,player,{reduced:true});assert.equal(fx.stats().reduced,true);
+ const settled=mesh.geometry.attributes.position.array.slice();
+ fx.update(71,camera,player,{reduced:true});assert.deepEqual(mesh.geometry.attributes.position.array,settled);
+ fx.update(4,camera,player,{powered:false});assert.equal(fx.stats().draws,0);
+ fx.update(4,camera,{x:x+100,z,elevation:y});assert.equal(fx.stats().draws,0);
+ fx.update(4,camera,{x,z,elevation:y-100});assert.equal(fx.stats().draws,0);
+ fx.update(4,camera,null);assert.equal(fx.stats().draws,0);
+ fx.dispose();fx.dispose();assert.equal(scene.children.length,0);
+});
+test('M14 standard quality is also bounded',()=>{
+ const scene=new T.Scene(),fx=createM14Source(T,scene,[0,0,0]);
+ assert.equal(fx.stats().quads,9);assert.equal(scene.children.length,1);fx.dispose();
+});
