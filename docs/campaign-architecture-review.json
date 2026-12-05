@@ -222,7 +222,8 @@
         "tests/m09-sign-placements.test.mjs",
         "tests/m09-passage-services.test.mjs",
         "docs/pink-wars/M09_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m09-garden-depth.test.mjs"
+        "tests/m09-garden-depth.test.mjs",
+        "tests/m09-service-roofline.test.mjs"
       ],
       "reviewer": null
     },

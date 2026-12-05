@@ -839,3 +839,18 @@ logiciel isolé. Deux vues dans le jeu : mêmes 256 obstacles,
 respectivement +1 et 0 appel. Les compteurs de ces images incluent
 la pluie, les personnages et tout le reste du cadre.
 Suite : volumes de service en bordure des Jardins suspendus au N09.
+
+## Revue des façades jouables · N09 : trois abris de terrasse
+
+Les trois abris de service plats ne partagent plus la même forme :
+voûte facettée au poste botanique, toiture trapézoïdale au relais
+de contrôle, doubles pans décalés à la logistique AEGIS. Ils portent
+sur leurs vraies dalles. Les entrées, les panneaux, les serres et
+la scène des retrouvailles ne bougent pas.
+Avant : `8d0f06821db9a44485dae6938dc1e8591a6c0779`.
+
+23 tests ciblés réussis. Les trois vues appariées gardent les
+1 076 obstacles, avec +36/+32/+64 triangles et +2/+2/+4 appels
+sur les images. Les trois formes totalisent 96 triangles et ont
+également été rendues en WebGPU logiciel isolé.
+Suite : les ailes latérales vitrées de la Couronne HELIX au N10.
