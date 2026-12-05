@@ -186,7 +186,8 @@ async function boot(){
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
   for(const i of profile.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i))game.ownedWeapons.add(i);
   if(profile.selectedWeapon!==null&&game.ownedWeapons.has(profile.selectedWeapon)&&game.isWeaponAvailable(profile.selectedWeapon)&&game.nanoWeaponAllowed(profile.selectedWeapon))game.weaponIndex=profile.selectedWeapon;
-  const preferred=profile.missionWeapons.length?profile.missionWeapons:[profile.selectedWeapon,8];
+  // Nothing on the back by default: a long gun is packed only when the player takes one at the armory.
+  const preferred=profile.missionWeapons;
   game.hideoutLoadout=missionWeaponSlots(characterId,preferred,i=>armoryWeaponAvailable(game,i));
   if(!game.hideoutLoadout.includes(game.weaponIndex))game.weaponIndex=game.hideoutLoadout[0];
   game.player.carriedWeapons=game.hideoutLoadout;
@@ -270,6 +271,15 @@ function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
 function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
 function chooseDorsalWeapon(index){
+ if(index===null){
+  // Leave the long gun at the armory: the pistol alone, nothing on the back.
+  if(game.hideoutLoadout.length<2)return false;
+  const slots=missionWeaponSlots(characterId,[]);
+  game.hideoutLoadout=slots;game.player.carriedWeapons=slots;
+  if(!game.selectWeapon(slots[0]))game.weaponIndex=slots[0];
+  saveCurrent();
+  return true;
+ }
  if(!isDorsalWeapon(index)||!armoryWeaponAvailable(game,index)||game.hideoutLoadout[1]===index)return false;
  const slots=missionWeaponSlots(characterId,[index]);
  game.hideoutLoadout=slots;game.player.carriedWeapons=slots;
@@ -415,13 +425,17 @@ function openStation(id){
   return;
  }
  if(action==='weapons'){
-  content.append(element('p','Choisis l’arme à porter dans le dos. '+WEAPONS[game.hideoutLoadout[0]].name+' fait partie de ton équipement de départ.'));
+  content.append(element('p','Arme longue à emporter en mission : elle se porte dans le dos tant qu’elle n’est pas en main. Par défaut, aucune. '+WEAPONS[game.hideoutLoadout[0]].name+' fait toujours partie de ton équipement.'));
   const list=element('div','','hub-list');for(const [i,w]of WEAPONS.entries()){
    if(!isDorsalWeapon(i))continue;
    const owned=armoryWeaponAvailable(game,i),chosen=i===game.hideoutLoadout[1];
    const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(chosen));b.append(element('strong',w.name),element('small',owned?(chosen?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
    b.onclick=()=>{if(chooseDorsalWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
-  }content.append(list);
+  }
+  const none=element('button');none.dataset.hubWeapon='none';none.setAttribute('aria-pressed',String(game.hideoutLoadout.length<2));
+  none.append(element('strong','Aucune arme longue'),element('small',game.hideoutLoadout.length<2?'RIEN DANS LE DOS':'Laisser l’arme longue à l’armurerie'));
+  none.onclick=()=>{if(chooseDorsalWeapon(null)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="none"]')?.focus();}};list.append(none);
+  content.append(list);
   content.append(primary('VISEURS ET CELLULES · ATELIER NANO',()=>{closePanel();chooseStation('workshop');}));
  }else if(id==='workshop'){
   const getGame=()=>game;
