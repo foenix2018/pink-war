@@ -579,3 +579,18 @@ mêmes 611 obstacles, de 282 à 1 270 triangles affichés en moins
 selon l’angle, avec davantage d’appels (2 et 11 sur ces images).
 Ouvertures et ébrasements rendus en WebGPU logiciel isolé.
 Suite : les quatre socles des annexes du N13.
+
+## Troisième passe · Vesper : les quatre assises des annexes
+
+Les quatre anciens blocs rectangulaires deviennent des assises
+à pans désaxés, chacune différente, avec une tête large qui
+porte la dalle et les équipements en rive. Les huit petits abris,
+les raccords de rampe, la signalétique, les rochers et le quartier
+habité restent en place. Avant : `12747ddfbfd01f31466a68bcc1a4ce1fb1399820`.
+
+Dix-sept tests réussis, notamment accès, logements et balisage.
+Quatre comparatifs sous les mêmes angles dans le moteur WebGL,
+mêmes 648 obstacles. La roche masque une partie des assises, surtout
+près de l’Unité de transfert. Les 368 triangles des surfaces
+porteuses sont vérifiés en WebGPU logiciel isolé. Suite : abris
+des postes techniques extérieurs à CONVERGENCE (N14).

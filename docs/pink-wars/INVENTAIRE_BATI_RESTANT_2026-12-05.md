@@ -15,10 +15,9 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 - **N01 · Archives végétales (toitures traitées).** Les registres et les
   herbiers adjacents ont deux silhouettes distinctes. Les deux ouvertures
   du hall et la voûte indépendante de la serre sont préservées.
-- **N13 · Annexes.** Les protections des huit postes techniques ont été
-  refaites, mais leurs quatre socles de terrasse sont encore des volumes
-  rectangulaires dans la boucle des annexes de `m13-art.js`. Revoir les
-  sous-faces et ancrages rocheux sans changer la surface des terrasses.
+- **N13 · Annexes (quatre assises reprises).** Les huit protections de
+  postes et leurs quatre socles de terrasse ont été remodelés. Examiner
+  encore la jonction au quartier habité sans toucher aux vitrines.
 - **N18 · Contexte HELIX.** Les six bâtiments techniques de
   `HELIX_MACHINE_SHEDS` emploient encore les mêmes pans de toiture et la
   même façade côté lointain. Ce décor est hors parcours : priorité
@@ -40,7 +39,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 10 | Couverture de la colonnade ouest refaite au-dessus de ses sept piliers. Reste à examiner les façades annexes et les détails de l’esplanade sans changer la liaison AEGIS. |
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises ; parcours et volée près de l’annexe validés par les tests. Repasser en jeu au pied et au palier des autres escaliers. |
 | 12 | Les quatorze silhouettes et leurs façades sud ont été reprises. Contrôler les retours des autres façades et les liaisons au relief, sans toucher au dôme ou aux abris jouables. |
-| 13 | Quatre socles ci-dessus, puis bâtiments visibles depuis la jonction au quartier habité sans toucher ses vitrines. |
+| 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |
 | 14 | Les cinq bâtiments principaux ont un nouveau toit ; examiner les stations secondaires hors parcours à part. |
 | 15 | Bâtiments et raccords de façade extérieurs aux trois galeries ; le laboratoire bleu et la séquence familiale ne sont pas un chantier de façade. |
 | 16 | Façades des bâtiments accessibles depuis les cours de service, puis raccord avec le relief ; conserver la Salle des mémoires. |
