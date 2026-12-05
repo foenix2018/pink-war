@@ -908,3 +908,14 @@ quartier habité au N13, sans toucher aux commerces.
   maillages sont aussi vérifiés en WebGPU logiciel. Dix-neuf tests ciblés passent.
 - Suite : les façades des cours de Recherche et Transfert au N14, sans
   retoucher l’ascenseur ni le noyau.
+
+## Revue des volumes jouables · N14 : cours de Recherche et Transfert
+
+- Les murs plats donnant sur les deux cours ont quatre parements plissés :
+  relief soutenu côté Recherche et pli tronqué côté Transfert. Les anciens
+  ornements rectangulaires ne restent pas derrière les nouvelles peaux.
+- 280 triangles en trois groupes de matériaux. Captures au même cadrage
+  dans les deux cours ; 788 obstacles avant et après. Maillages vérifiés
+  en WebGPU logiciel ; 18 tests ciblés passent.
+- Suite : les approches du bloc B2 et des archives au N15, hors du
+  laboratoire bleu et de la scène familiale.

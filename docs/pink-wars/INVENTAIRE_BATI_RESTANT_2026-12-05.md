@@ -39,7 +39,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises. Revue en jeu des principales volées et des paliers, parcours entier vérifié sous collisions. Deux façades du quartier civil reprises au-dessus des vitrages. Examiner les autres façades encore visibles depuis les parcours secondaires. |
 | 12 | Les quatorze silhouettes et façades sud sont reprises, ainsi que quatre retours du secteur civil et de la Brèche Est. Examiner les autres retours et leurs liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Trois passages du quartier couverts par des profils distincts. Examiner encore les façades visibles depuis la jonction, sans toucher à ses vitrines. |
-| 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |
+| 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; quatre parois des cours de Recherche et Transfert également reprises. L’ascenseur et le noyau restent inchangés. |
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
 | 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
