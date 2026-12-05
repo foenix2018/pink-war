@@ -35,7 +35,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 07 | Local de service et socles du Centre et du bâtiment technique repris au contact du terrain. Examiner les façades encore visibles à la lisière de la cour et de l’aqueduc ; préserver le passage des archives. |
 | 08 | Hall d’interconnexion remodelé au-dessus du quai et quatre socles repris côté ateliers et hall. Examiner encore les autres façades des locaux de service jusqu’à l’ascenseur, sans refermer ses accès. |
 | 09 | Sas biotech et trois toitures de service (recherche, contrôle, extraction) repris sans déplacer ouvertures ni signalétique. Examiner encore les parois de service et les liaisons, distinctes des serres et du pavillon. |
-| 10 | Couverture de la colonnade ouest refaite au-dessus de ses sept piliers. Reste à examiner les façades annexes et les détails de l’esplanade sans changer la liaison AEGIS. |
+| 10 | Colonnade ouest et rives latérales des laboratoires et archives reprises. Examiner les autres façades et détails de l’esplanade sans changer la liaison AEGIS. |
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises. Revue en jeu des principales volées et des paliers, parcours entier vérifié sous collisions. Examiner les autres façades et leurs ouvertures au départ du quartier civil. |
 | 12 | Les quatorze silhouettes et leurs façades sud ont été reprises. Contrôler les retours des autres façades et les liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |

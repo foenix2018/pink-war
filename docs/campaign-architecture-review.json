@@ -238,7 +238,8 @@
         "tests/m10-fixed-thresholds.test.mjs",
         "docs/pink-wars/M10_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m10-crown-depth.test.mjs",
-        "tests/m10-esplanade-camera.test.mjs"
+        "tests/m10-esplanade-camera.test.mjs",
+        "tests/m10-lateral-eaves.test.mjs"
       ],
       "reviewer": null
     },

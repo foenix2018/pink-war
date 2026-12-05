@@ -854,3 +854,18 @@ Avant : `8d0f06821db9a44485dae6938dc1e8591a6c0779`.
 sur les images. Les trois formes totalisent 96 triangles et ont
 également été rendues en WebGPU logiciel isolé.
 Suite : les ailes latérales vitrées de la Couronne HELIX au N10.
+
+## Revue des façades jouables · N10 : ailes vitrées HELIX
+
+Deux rives aux laboratoires et deux autres aux archives terminent
+les côtés des verrières au-dessus de leurs cadres. Le profil des
+laboratoires est arrondi par facettes, celui des archives est plié
+par paliers. Les vitrages, fenêtres, auvents centraux, panneaux et
+la liaison AEGIS restent en place.
+Avant : `0d9d96a54db12d64967f50013f99707db849c851`.
+
+22 tests ciblés réussis. Les quatre pièces totalisent 192 triangles
+dans les groupes de matériaux existants et ont été rendues aussi
+en WebGPU logiciel isolé. Les prises latérales comparatives sont
+dans le moteur ; elles ne mesurent pas les performances mobiles.
+Suite : façades du quartier civil N11, hors rampes déjà validées.
