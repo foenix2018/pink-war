@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 // Fixed, narrow room fittings placed on surveyed solid wall faces. They
 // project less than the finishing brackets, never add gameplay colliders.
 const P=(id,x,y,z,yaw,kind,variant=0,scale=1)=>({id,x,y,z,yaw,kind,variant,scale});
@@ -112,7 +113,7 @@ export function attachIndustrialRoomObjects(T,root,plans,M,{low=false}={}){
   for(const [key,a] of buffers){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));
    g.setAttribute('uv',new T.Float32BufferAttribute(a.flatMap((v,i)=>i%3===0?[(a[i]+a[i+2])*.68,a[i+1]*.78]:[]),2));
-   g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,palette[key]);o.name='Objets / '+p.id+' / '+key;o.userData.noWorldShadow=true;o.receiveShadow=true;root.add(o);models.push(o);stats.triangles+=a.length/9;
+   g.computeVertexNormals();compactFixedVertices(T,g);g.computeBoundingSphere();const o=new T.Mesh(g,palette[key]);o.name='Objets / '+p.id+' / '+key;o.userData.noWorldShadow=true;o.receiveShadow=true;root.add(o);models.push(o);stats.triangles+=a.length/9;
   }
  }
  return {stats,dispose(){for(const o of models){o.removeFromParent();o.geometry.dispose();}for(const m of owned)m.dispose();}};

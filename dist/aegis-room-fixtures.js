@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {limb, loft, merge} from './geo.js';
 
 // Room-specific, static objects placed on furniture or wall rails already authored
@@ -381,9 +382,10 @@ export function createAegisRoomFixtures(T,{low=false}={}){
   b.pools.forEach((g,i)=>{
    if(!g.length)return;
    const geo=merge(g);g.forEach(p=>p.dispose());
-   geo.setAttribute('color',new T.Float32BufferAttribute(b.colors[i],3));geo.computeBoundingSphere();
+   geo.setAttribute('color',new T.Float32BufferAttribute(b.colors[i],3));
+   triangles+=(geo.index?.count??geo.attributes.position.count)/3;compactFixedVertices(T,geo);geo.computeBoundingSphere();
    const mesh=new T.Mesh(geo,shared[i]);const name=def.description;
-   mesh.name=name;group.add(mesh);triangles+=geo.attributes.position.count/3;
+   mesh.name=name;group.add(mesh);
   });
   rendered.set(def.id,{group,triangles});root.add(group);return group;
  }

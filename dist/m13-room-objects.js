@@ -192,8 +192,11 @@ export function attachM13EverydayObjects(T,root,plan,dress,{compact=false}={}){
     if(!mesh.visible||!mesh.geometry.boundingSphere)continue;
     const c=mesh.geometry.boundingSphere.center,r=mesh.geometry.boundingSphere.radius;
     if(Math.hypot(c.x-f.x,c.z-f.z)>r+Math.hypot(f.w,f.d)*.5)continue;
-    const a=mesh.geometry.attributes.position;
-    for(let i=0;i<a.count;i+=3)if(hit((a.getX(i)+a.getX(i+1)+a.getX(i+2))/3,(a.getY(i)+a.getY(i+1)+a.getY(i+2))/3,(a.getZ(i)+a.getZ(i+1)+a.getZ(i+2))/3))count++;
+    const a=mesh.geometry.attributes.position,indices=mesh.geometry.index;
+    for(let i=0,n=indices?.count??a.count;i<n;i+=3){
+     const x=indices?indices.getX(i):i,y=indices?indices.getX(i+1):i+1,z=indices?indices.getX(i+2):i+2;
+     if(hit((a.getX(x)+a.getX(y)+a.getX(z))/3,(a.getY(x)+a.getY(y)+a.getY(z))/3,(a.getZ(x)+a.getZ(y)+a.getZ(z))/3))count++;
+    }
    }
    return {id:f.id,triangles:count};
   });

@@ -429,7 +429,7 @@ export function createShootingRangeArt(T,scene,options={}){
     'Raidisseur pare-balles','Caisson absorbeur balistique','Pilier de protection',
     'Support de tablette']);
   const architectureBatch=batchStaticGeometry(T,root,{
-    sector:28,name:'Stand / architecture groupée par travée',
+    sector:28,minParts:2,name:'Stand / architecture groupée par travée',
     include:o=>staticNames.has(o.name),onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
   });
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}

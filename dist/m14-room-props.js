@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 const types={
  access:['screening'],admin:['register','dispatch'],lab:['optics','samples'],data:['vault','index'],
  locks:['patch','compute'],pink:['controlcore'],arena:['aid'],transfer:['relay','mapping'],evac:['service']
@@ -147,8 +148,14 @@ export function renderFurnitureList(T,list,{geo,mats,mesh}){
  const standard=new T.MeshStandardMaterial({name:'Mobilier / émail, bois et acier patinés',vertexColors:true,roughness:.72,metalness:.18});
  const indicator=new T.MeshBasicMaterial({name:'Mobilier / plaques lumineuses',vertexColors:true,toneMapped:false});
  const emit=new Set(['blue','pink','warm','green','violet','red']);
- const byRoom={},objects=[],pose=new T.Object3D(),normalMatrix=new T.Matrix3(),point=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color();
- let triangles=0;
+ const byRoom={},objects=[],sectors=new Map(),pose=new T.Object3D(),normalMatrix=new T.Matrix3(),point=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color();
+ let triangles=0,inputBatches=0;
+ const flush=(key,b)=>{
+  const g=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',b.P,3],['normal',b.N,3],['uv',b.U,2],['color',b.C,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  compactFixedVertices(T,g);g.computeBoundingSphere();
+  const o=mesh(g,b.i?indicator:standard,...b.origin);o.name='Mobilier fixe / '+key;o.receiveShadow=!b.i;o.userData.noWorldShadow=true;objects.push(o);
+ };
  for(const p of list){const sn=Math.sin(p.face),cs=Math.cos(p.face);
   const items=furnitureParts(p);byRoom[p.id]=items.length;
   const buffers=[{P:[],N:[],U:[],C:[]},{P:[],N:[],U:[],C:[]}];
@@ -168,10 +175,19 @@ export function renderFurnitureList(T,list,{geo,mats,mesh}){
    }
   }
   for(const [i,{P,N,U,C}] of buffers.entries())if(P.length){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeBoundingSphere();
-   const o=mesh(g,i?indicator:standard,p.x,p.y,p.z);o.name='Mobilier / '+p.id;o.receiveShadow=!i;o.userData.noWorldShadow=true;objects.push(o);triangles+=P.length/9;
+   // Only the pre-authored, immobile furniture in this builder. Keep each
+   // storey and small spatial sector independently culled, and never merge lit plaques with matte parts.
+   const cell=[Math.floor(p.x/24),Math.floor(p.y/4),Math.floor(p.z/24)],key=[...cell,i].join(':');
+   let bucket=sectors.get(key);
+   if(bucket&&bucket.P.length+P.length>66000){flush(key,bucket);bucket=null;}
+   if(!bucket){bucket={P:[],N:[],U:[],C:[],origin:cell.map((x,j)=>x*(j===1?4:24)),i};sectors.set(key,bucket);}
+   const ox=p.x-bucket.origin[0],oy=p.y-bucket.origin[1],oz=p.z-bucket.origin[2];
+   for(let j=0;j<P.length;j+=3)bucket.P.push(P[j]+ox,P[j+1]+oy,P[j+2]+oz);
+   for(const v of N)bucket.N.push(v);for(const v of U)bucket.U.push(v);for(const v of C)bucket.C.push(v);
+   inputBatches++;triangles+=P.length/9;
   }
  }
+ for(const [key,bucket] of sectors)flush(key,bucket);
  chamfer.dispose();
- return {covered:list.length,byRoom,triangles,batches:objects.length,dispose(){for(const o of objects){o.removeFromParent();o.geometry.dispose();}standard.dispose();indicator.dispose();}};
+ return {covered:list.length,byRoom,triangles,inputBatches,batches:objects.length,savedDraws:inputBatches-objects.length,dispose(){for(const o of objects){o.removeFromParent();o.geometry.dispose();}standard.dispose();indicator.dispose();}};
 }

@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export function roomCraft(T,root,label,{span=30}={}){
@@ -29,7 +30,7 @@ export function roomCraft(T,root,label,{span=30}={}){
  };
  return {mk,finish(){
   let input=0,triangles=0;
-  for(const [key,{on,parts}] of buckets){input+=parts.length;const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());g.computeBoundingSphere();triangles+=g.attributes.position.count/3;const mesh=new T.Mesh(g,on?lights:paint);mesh.name=label+' · '+key;group.add(mesh);}
+  for(const [key,{on,parts}] of buckets){input+=parts.length;const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());triangles+=(g.index?.count??g.attributes.position.count)/3;compactFixedVertices(T,g);g.computeBoundingSphere();const mesh=new T.Mesh(g,on?lights:paint);mesh.name=label+' · '+key;group.add(mesh);}
   return {sites,drawCalls:buckets.size,input,triangles,dispose(){group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});paint.dispose();lights.dispose();root.remove(group);}};
  }};
 }

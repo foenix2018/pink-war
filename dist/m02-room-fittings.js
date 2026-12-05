@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {M02_DORMITORIES,civilLocalToWorld} from './rigid-civil-buildings.js';
 
@@ -22,7 +23,7 @@ export function m02RoomsFixtures(T,parent,M,{low=false}={}){
    };
    const edgedTin=(x,z)=>{tube(M.steel,[x,.014,z],[x,.068,z],.082,.079,10);tube(M.dark,[x,.069,z],[x,.076,z],.065,.065,10);};
    place({b,tube,loop,drawer,book,edgedTin,M});
-   const meshes=a.build(g);return meshes.length;
+   const meshes=a.build(g);for(const mesh of meshes)compactFixedVertices(T,mesh.geometry);return meshes.length;
  }
  function onHost(name){
   const {x,y,z}=N02_FITTING_HOSTS[name];const at=([u,h,v])=>[x+u,y+h,z+v];
