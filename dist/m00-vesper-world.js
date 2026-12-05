@@ -1,3 +1,4 @@
+import {createVesperRoomDetails} from './m00-vesper-rooms.js';
 import {createVesperUtilities} from './m00-vesper-utilities.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createVesperArchitecture} from './m00-vesper-architecture.js';
@@ -114,12 +115,13 @@ export function createVesperWorld(T,{compact=false}={}){
   const g=new T.Group();g.name=s<0?'Archive rose / module':'Archive bleue / module';ward.add(g);
   return {g,s,model:createCompanionModel(T,g,s<0)};
  });
+ const roomDetails=createVesperRoomDetails(T,{city,archive:city,ward,ruins},{compact});
  const wardLight=new T.PointLight(0x82bdcf,34,13,2);wardLight.position.set(shellPos.x+2.18,2.72,-36.8);scene.add(wardLight);
  const signal=new T.PointLight(0xd17fb1,0,9,2);signal.position.set(shellPos.x-2.18,2.64,-36.8);scene.add(signal);
  let previous=null;
  function update(index,seconds,ratio,{reduced=false}={}){
   const f=vesperFrame(index,seconds,{reduced}),inside=index===4;
-  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;wardLight.visible=signal.visible=inside;
+  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;roomDetails.groups.archives.visible=index===1;wardLight.visible=signal.visible=inside;
   camera.aspect=ratio;camera.fov=inside?59:f.fov;
   if(inside){
    const q=reduced?0:Math.min(1,seconds/7);
@@ -145,6 +147,6 @@ export function createVesperWorld(T,{compact=false}={}){
   }
   return {scene,camera,frame:f};
  }
- return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();localizedFx.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+ return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }
