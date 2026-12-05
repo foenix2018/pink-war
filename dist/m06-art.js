@@ -1,3 +1,4 @@
+import {attachM06CastingLadle} from './m06-casting-ladle.js';
 import {renderM06ServiceFlanks} from './m06-service-flanks.js';
 import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
 import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
@@ -178,10 +179,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for(let x=-27;x<39;x+=5)brace(M.steel,[x,11.4,20],[x,11.4,24],.22);
     piece(M.yellow,16,11.1,22,3.2,.65,4.3);piece(M.dark,16,10.8,22,1.6,.32,1.9);
     const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
-    const shell=new T.Mesh(new T.CylinderGeometry(1.13,.79,1.52,low?16:28,1,true),M.oxidised);shell.position.y=-.76;bucket.add(shell);
-    const bottom=new T.Mesh(new T.CylinderGeometry(.81,.81,.17,20),M.soot);bottom.position.y=-1.5;bucket.add(bottom);
-    for(const q of [-1,1]){tube(M.steel,[q*.95,-.10,0],[0,1.5,0],.085,bucket);tube(M.dark,[0,1.5,0],[0,3.0,0],.065,bucket);}
-    const rim=new T.Mesh(new T.TorusGeometry(1.13,.10,6,24),M.steel);rim.rotation.x=Math.PI/2;bucket.add(rim);
+    stats.castingLadle=attachM06CastingLadle(T,bucket,M,{low});
     animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
     stats.foundryStructure=true;
   }

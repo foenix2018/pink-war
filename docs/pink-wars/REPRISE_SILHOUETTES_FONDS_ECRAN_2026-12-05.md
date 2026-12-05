@@ -20,3 +20,14 @@ ajourée remplacent la lecture d’un bloc plat. Aucun nouvel obstacle sur
 la crête ou dans la montée. Les 22 contrôles ciblés passent, dont la montée
 du N11 sous collisions. Mesure en rendu logiciel à cadrage identique ;
 les essais sur iPhone et MacBook physiques restent séparés.
+
+## N06 — Le Cœur d’Acier : la poche du pont roulant
+
+Référence : `dist/art/chapters/chapter-06.webp` (une poche suspendue
+au-dessus de la coulée, avec des maillons lisibles). L’ancien cylindre
+ouvert et ses simples tiges sont remplacés sous le pont existant. Le
+profil a un bec creusé, des couches de fonte et de réfractaire, des
+nervures, des tourillons et une charge sous le bec. Les treize maillons
+partagent leur maillage par instanciation ; l’enveloppe seule compte
+512 triangles en mode bas. Le balancement et la position restent les
+mêmes. Deux avant/après en jeu, 19 tests ciblés réussis.

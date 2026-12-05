@@ -158,6 +158,7 @@
       "chapter": 6,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m06-casting-ladle.test.mjs",
         "tests/m06-service-flanks.test.mjs",
         "tests/m06-foundry-annexes.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
