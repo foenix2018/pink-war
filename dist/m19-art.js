@@ -1,3 +1,4 @@
+import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM19OrdreCrown} from './m19-ordre-crown.js';
 import {attachM19RelayButtresses} from './m19-relay-buttresses.js';
 import {attachM19OuterWingRibs} from './m19-outer-wing-ribs.js';
@@ -189,10 +190,17 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
 const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],lastFeature=L.MACHINES[1];
  const separationChannel=createSeparationChannel(T,root,mats,lastFeature,{compact});
  const fx=feature.x,fy=feature.y,fz=feature.z;
+ const rackLeak=createLocalAtmosphere(T,root,[
+  {kind:'sparks',label:'Étincelles localisées au faisceau ORDRE',at:[fx+5.69,fy+8.31,fz+2.61],spread:.88,rise:.48,size:1.73,count:4,opacity:.77},
+  {kind:'smoke',label:'Fuite chaude du coffret de projection',at:[fx+5.69,fy+8.31,fz+2.61],wind:[.58,.44],rise:1.0,size:1.04,count:3,opacity:.37,range:26}
+ ],{low:compact});
  const projection=createOrdreProjection(T,{low:compact,opticalUrl:new URL('./textures/m19-ordre-optical.webp',import.meta.url).href});
  const coreShowpiece=createCoreShowpiece(T,root,{low:compact});
  const noProjectionMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  focal=projection.root;focal.position.set(fx,fy+ORDRE_DISPLAY_RISE,fz);focal.scale.set(...ORDRE_DISPLAY_SCALE);root.add(focal);
+ // Small sleeve seated at the visible end of the upper conduit, clear of the face.
+ beam([fx+5.26,fy+8.23,fz+2.10],[fx+5.68,fy+8.31,fz+2.60],.21,'steel','cyl');
+ beam([fx+5.55,fy+8.28,fz+2.46],[fx+5.62,fy+8.30,fz+2.54],.253,'dark','cyl');
  const strips=mats.ordreFilament=new T.MeshStandardMaterial({color:0x9c193d,emissive:0xff384e,emissiveIntensity:1.04,roughness:.27,metalness:.18});
  mat('ordVoid',0x1e151b,.78,.28,steel);
  const ordreCrown=attachM19OrdreCrown(T,root,feature,mats);
@@ -314,11 +322,11 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  if(held!==channelHeld){channelHeld=held;separationChannel.setPhase(centralNeutralized,held||!!markers.get('extract')?.done);}
  const reduced=!!noProjectionMotion?.matches,cue=ordreEncounter(hold,reduced,centralNeutralized);
  const near=!player||Math.abs(player.x-fx)<32&&Math.abs(player.z-fz)<32;
- projection.update(time,cue,{near,reduced});
+ projection.update(time,cue,{near,reduced});rackLeak.update(t,camera,{enabled:near&&!centralNeutralized&&!cue.speaking,reduced});
  chamber.source.intensity=centralNeutralized?2:105+(cue.speaking?24:0);
  chamber.key.intensity=centralNeutralized?4:90+(cue.speaking?22:0);
  sourceGlass.opacity=centralNeutralized?.05:cue.speaking?.52:.36;
  chamberReflections.setIntensity(centralNeutralized?.10:cue.speaking?.78:.60);
  coreShowpiece.update(time,{neutralized:centralNeutralized,relays:[...relays.values()].filter(r=>r.done).length,reduced,player});
- updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({ordreCrown:ordreCrown.stats,relayButtresses:relayButtresses.stats,outerWingRibs:outerWingRibs.stats,ordreRoofs:ordreRoofs.stats,environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,separationChannel:separationChannel.stats(),revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){disposed=true;for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();chamberReflections.dispose();coreShowpiece.dispose();separationChannel.dispose();citadel.dispose();ordreRoofs.dispose();outerWingRibs.dispose();relayButtresses.dispose();ordreCrown.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({atmosphere:rackLeak.stats(),ordreCrown:ordreCrown.stats,relayButtresses:relayButtresses.stats,outerWingRibs:outerWingRibs.stats,ordreRoofs:ordreRoofs.stats,environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,separationChannel:separationChannel.stats(),revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){disposed=true;for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();chamberReflections.dispose();coreShowpiece.dispose();separationChannel.dispose();citadel.dispose();ordreRoofs.dispose();outerWingRibs.dispose();relayButtresses.dispose();ordreCrown.dispose();rackLeak.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

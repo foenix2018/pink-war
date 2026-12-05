@@ -74,7 +74,7 @@ L’extraction du toit condense à froid ; elle se coupe lors de la purge ou de 
 
 Le raccord modélisé contient la source du faible échappement à l’extérieur de la cour. Cinq cartes maximum en Bas, 2 944 collisions inchangées. Sans ajout de lumière ou de traversée de route.
 
-## N01 · Curbs de Vesper
+## N01 · Vapeur des grilles de Vesper
 
 Deux grilles existantes produisent une vapeur discrète au ras de la rue. Quatre plans transparents au plus en Bas ; aucun nouvel éclairage ni chemin changé.
 
@@ -101,3 +101,23 @@ Une sortie à collerette porte la vapeur autour du circuit. Dans la bouche du fo
 ## N17 · Poussière au ras des ruines
 
 Une bande de poussière suit le pied d’un mur éventré, sous le champ de vision normal. Elle disparaît lors des séquences d’objectif. Aucune lumière et 344 collisions inchangées.
+
+## N09 · Brume des Jardins suspendus
+
+Deux voiles dérivent seulement au bassin de culture et au pied de la cascade sous la passerelle. Dix plans disponibles au maximum en Bas ; les serres et la rencontre de GHJU et LYLU ne changent pas.
+
+## N18 · Condensation du laboratoire HELIX
+
+Une bouche de détente et sa collerette donnent un point de départ à la vapeur froide. Cinq plans en Bas, visibles de près et coupés pendant le témoignage. Aucune nouvelle lumière ou collision.
+
+## N19 · Raccord du projecteur ORDRE
+
+Un manchon remplace l’extrémité nue du faisceau. Fumée et étincelles discrètes restent près du raccord, loin du visage, et se coupent quand ORDRE parle ou est neutralisé. Six plans au plus en Bas ; aucune lumière ou mécanique d’arme ajoutée.
+
+## N20 · Condensation au relais de secours
+
+Diffuseur, collerette et grille avec vapeur légère sur le relais de secours, avant les séquences finales. L’effet est coupé dans l’état silencieux. Le sacrifice, l’aube et le post-générique restent inchangés.
+
+## Bilan de la passe
+
+Prologue, N01 à N20, stand et planque couverts. Les 23 comparatifs utilisent le vrai décor et le même cadrage ; les scènes isolées sont indiquées sur la planche. Soixante tests ciblés passent. Le contrôle élargi des N01–N05 reproduit un seul échec de siège déjà présent sur la base de départ (268/269). Le composant d’atmosphère et la trace d’orage passent le rendu WebGPU logiciel isolé. Pas de mesure physique et aucun déploiement Vercel.

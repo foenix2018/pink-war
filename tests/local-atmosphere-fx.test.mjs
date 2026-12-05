@@ -39,3 +39,15 @@ test('storm trace is rare, local, casts no light and honors reduced motion',()=>
  fx.update(15);assert.equal(fx.stats().visible,false);
  fx.dispose();assert.equal(scene.children.length,0);
 });
+test('a scene can opt into small flames and freeze their pose without dropping its fog',()=>{
+ const scene=new T.Scene(),at=[0,0,0];
+ const fx=createLocalAtmosphere(T,scene,[{kind:'flame',at,count:3},{kind:'mist',at,count:3},{kind:'sparks',at,count:3}],{low:true});
+ const group=scene.children[0];
+ fx.update(38.1,{x:2,y:1,z:5},{reduced:false});
+ fx.update(38.1,{x:2,y:1,z:5},{reduced:true});
+ assert.equal(group.children.filter(o=>o.name==='sparks'&&o.visible).length,0);
+ const freeze=group.children.slice(0,6).map(o=>[o.visible,o.position.toArray(),o.material.opacity]);
+ fx.update(39.2,{x:2,y:1,z:5},{reduced:true});
+ assert.deepEqual(group.children.slice(0,6).map(o=>[o.visible,o.position.toArray(),o.material.opacity]),freeze);
+ fx.dispose();
+});
