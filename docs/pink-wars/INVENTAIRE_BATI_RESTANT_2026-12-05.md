@@ -31,7 +31,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 03 | Façades hautes du dépôt et de l’usine reprises, puis façades arrière du dispensaire et du dépôt. Le mur nord du dispensaire retient ses ouvertures ; examiner les autres façades jouables le long des rues et du fret. |
 | 04 | Toits du sas et du passage de maintenance repris, ainsi que les accès au hangar et à l’atelier depuis la cour. Examiner les autres pans périphériques sans doubler les chemins de câbles et les pilastres existants. |
 | 05 | Deux immeubles latéraux et bâtiment du fond de la rue repris en creux et en relief ; linteau du monte-charge repris. Examiner l’autre côté de la bouche de métro, en préservant passage, vidanges et pompes. |
-| 06 | Flanc de la halle côté ferraille et mur intérieur du quai repris. Reste à vérifier les volumes qui bordent le côté est de la chaîne ; conserver baies, rampes et ouvertures des travées. |
+| 06 | Flanc de la halle côté ferraille, mur intérieur du quai et bandeau de la paroi est de la chaîne repris. Examiner les volumes à la jonction de la chaîne avec le cœur, en gardant rampes et baies. |
 | 07 | Local de service remodelé depuis la cour. Examiner le raccord des ailes au relief, en gardant l’aqueduc et le passage des archives. |
 | 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
 | 09 | Sas biotech repris sans déplacer l’ouverture, les rails ni la signalétique. Examiner les autres bâtiments de service et liaisons, distincts des serres et du pavillon. |

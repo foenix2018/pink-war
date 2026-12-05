@@ -789,3 +789,20 @@ forme après fermeture des dessous d’étage. Les prises appariées
 conservent 251 obstacles. La façade et le linteau totalisent
 respectivement 214 et 28 triangles, vérifiés en WebGPU logiciel.
 Suite : paroi est de la Chaîne lourde du N06.
+
+## Revue des façades jouables · N06 : est de la Chaîne lourde
+
+Les anciens assemblages de boîtes du bandeau supérieur ont été
+remplacés par des caissons coudés à lames inclinées. Les huit
+travées du profil bas (onze en profil haut) gardent leurs points
+d’appui. Les boîtiers électriques, les rails du pont, les ouvertures
+et les circulations ne changent pas.
+Avant : `8b5807867e109a398a1f3394609b94b2c161bb4a`.
+
+16 tests ciblés réussis. En profil bas, 104 boîtes retirées (1 248
+triangles à 12 par boîte) et 384 triangles nouveaux, soit 864 de
+moins pour ce lot. Les deux prises comparables ont 292 obstacles
+inchangés, huit appels de moins et, sur les images capturées,
+−1 288/−1 368 triangles affichés ; la scène contient aussi des
+éléments animés. Le maillage seul a été rendu en WebGPU logiciel.
+Suite : raccord du Centre de la Cascade au relief au N07.

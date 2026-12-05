@@ -595,7 +595,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low}); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })

@@ -1,3 +1,4 @@
+import {m06UseEastReturn,renderM06EastReturn} from './m06-east-return.js';
 import {AREAS} from './m06-layout.js';
 
 // Mid-distance transport infrastructure, outside the fence and before the far chimneys.
@@ -38,10 +39,11 @@ export function createM06FoundryDepth(T,scene,horizon){
   horizon?.usePhotographicSky?.();photoSky=true;
  });
  return {
-  build(obstacles,M,box,{low=false}={}){
-   const {wallBays,feeders}=m06DepthPlan(obstacles,{low});let pieces=0;
+  build(obstacles,M,box,{low=false,quad=null}={}){
+   const {wallBays,feeders}=m06DepthPlan(obstacles,{low});let pieces=0,eastReturns=0,eastTriangles=0;
    const B=(m,x,y,z,w,h,d)=>{box(m,x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2,{skip:[]});pieces++;};
    for(const p of wallBays){
+    if(quad&&m06UseEastReturn(p)){eastTriangles+=renderM06EastReturn(p,M,quad);eastReturns++;continue;}
     const R=(m,u,y,w,h,t)=>B(m,p.wide?u:p.offset+p.side*(.018+t/2),y,p.wide?p.offset+p.side*(.018+t/2):u,p.wide?w:t,h,p.wide?t:w);
     const m=p.mode==='heat'?M.refractory:p.mode==='signal'?M.graphite:M.oxidised;
     R(m,p.u,p.y,p.w,1.66,.08);
@@ -70,7 +72,7 @@ export function createM06FoundryDepth(T,scene,horizon){
     for(let i=0;i<7;i++)B(M.plate,S+signNear*.29,base+h*.73,z+(i-3)*d*.105,.05,.53,d*.063);
     for(const k of [-1,1])B(M.oxidised,x+k*w*.31,base+h+3.9,z-d*.26,.48,7.8,.51);
    }
-   facts={wallBays:wallBays.length,feeders:feeders.length,pieces};
+   facts={wallBays:wallBays.length,feeders:feeders.length,pieces,eastReturns,eastTriangles};
   },
   stats:()=>({...facts,photoSky}),
  };
