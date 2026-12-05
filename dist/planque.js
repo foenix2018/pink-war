@@ -24,14 +24,14 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {frameDelta} from './frame-timing.js';
 import {loadHideoutArt} from './hideout-art.js?v=room-fixtures-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
-import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
-import {createRefugeTraversal,REFUGE_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=archives-v1';
+import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
+import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=mission-arrival-v1';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {createNanoWorkshopPanel,nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {createNanoWorkshopView} from './nano-workshop-view.js';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=outfit-texture-cap-1';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=mission-arrival-v1';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -183,13 +183,28 @@ async function boot(){
   if(!game.hideoutLoadout.includes(game.weaponIndex))game.weaponIndex=game.hideoutLoadout[0];
   game.player.carriedWeapons=game.hideoutLoadout;
   art.workshop.select('laser','standard',game.nano.profile.balance);
-  const fromRange=params.get('entrance')==='range',spawn=fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
+  const fromRange=params.get('entrance')==='range',fromMission=isMissionRefugeArrival(params,profile);
+  const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   progress(.9,'Chargement de '+characterId.toUpperCase());resize(graphics);bindWorld();
-  await loadHero();applyFitnessProfile();setView(startup.startInFirstPerson?'visit':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
+  await loadHero();
+  if(fromMission){
+   progress(.94,'Retour au sas · vérification de la tenue…');
+   if(stagedRefuge)try{
+    const tier=NANO_ARMOR_TIERS.find(t=>t.gameLevel===armorLevel);
+    if(tier)rig=await nanoChambers.arriveWorn(characterId,tier.tier);
+   }catch(error){console.warn('Planque / tenue au retour de mission',error);}
+   if(rig){
+    rig.model.setWeapon(game.weaponIndex);
+    rig.model.root.position.set(spawn.x,spawn.elevation,spawn.z);
+    rig.model.root.rotation.y=spawn.yaw;
+    civil?.setMotionSource(rig.model);setCivilMode(false);
+   }
+  }
+  applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
   await renderRefuge();if(renderStopped)return;
-  firstFrameDone=true;ready=true;$('loading').hidden=true;setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
+  firstFrameDone=true;ready=true;$('loading').hidden=true;setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(civilMode?'Retour au sas AEGIS. La tenue est indisponible ; réessaie au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);stopRefugeRender(error?.message||'Le refuge n’a pas pu s’ouvrir.');}
 }

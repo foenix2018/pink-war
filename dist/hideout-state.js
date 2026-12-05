@@ -1,6 +1,11 @@
 import {appendMissionQuality} from './mission-quality.js';
 import {normalizeFitness} from './hideout-fitness.js';
-import {readNanoProfile,nanoMagazineCapacity} from './nano-forge.js';
+import {readNanoProfile,nanoMagazineCapacity,NANO_RECIPES} from './nano-forge.js';
+import {ARMOR_STAGES} from './armor-progression.js';
+import {SUIT_MODULES} from './weapon-attachments.js';
+const MAX_SAVED_SHIELD=Math.max(...ARMOR_STAGES.map(s=>s.shield))+
+  10*(NANO_RECIPES.find(r=>r.id==='shield')?.max||0)+
+  Math.max(0,...Object.values(SUIT_MODULES).filter(m=>m.stat==='shieldBonus').map(m=>m.value));
 // Shared campaign travel and preparation. No renderer, DOM, network or combat imports.
 export const HIDEOUT_KEY='pink-wars-hideout-v1-';
 export const CHAPTER_ROUTES=Object.freeze({1:'vesper-level1-v7.html',2:'level2-test.html',3:'niveau3.html',4:'niveau4.html',5:'ligne9.html',6:'niveau6.html',7:'foret.html',8:'niveau8.html',9:'niveau9.html',10:'niveau10.html',11:'niveau11.html',12:'niveau12.html',13:'niveau13.html',14:'niveau14.html',15:'niveau15.html',16:'niveau16.html',17:'niveau17.html',18:'niveau18.html',19:'niveau19.html',20:'niveau20.html'});
@@ -58,7 +63,7 @@ export function readHideoutProfile(hero,storage=storageOrNull()){
    const slots=restoreWeaponSlots(hero,s.activeLoadout.slots,s.activeLoadout.selected);
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
   }
-  p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(210,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
+  p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(MAX_SAVED_SHIELD,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
   p.rested=s.rested===true;p.recharged=s.recharged===true;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);return p;
  }catch{return freshHideoutProfile();}
 }
@@ -77,7 +82,11 @@ export function nextHideoutChapter(profile){
  return profile.lastChapter;
 }
 export function hideoutURL({characterId='ghju',renderer=null,level=null,entrance=null,quality=null}={}){
- const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));if(entrance==='range')q.set('entrance','range');return './planque.html?'+appendMissionQuality(q,quality);
+ const q=new URLSearchParams({character:heroOf(characterId)});if(renderer==='webgl')q.set('renderer','webgl');if(level&&CHAPTER_ROUTES[level])q.set('from',String(level));if(entrance==='range'||entrance==='mission'&&CHAPTER_ROUTES[level]&&level<20)q.set('entrance',entrance);return './planque.html?'+appendMissionQuality(q,quality);
+}
+export function isMissionRefugeArrival(params,profile){
+ const level=Number(params.get('from'));
+ return params.get('entrance')==='mission'&&Number.isInteger(level)&&level>=1&&level<20&&profile?.completed?.includes(level)===true;
 }
 export function hideoutRangeURL({characterId='ghju',renderer=null,quality=null}={}){
  const q=new URLSearchParams({mode:'training',source:'refuge',autostart:'1',character:heroOf(characterId)});

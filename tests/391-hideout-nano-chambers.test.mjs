@@ -162,3 +162,25 @@ test('portable refuge keeps exactly one outfit rig through loading, equip, retur
  forge.dispose();
  assert.equal(live,0);
 });
+
+test('mission arrival starts with the existing armor worn, and restows the same rig',async()=>{
+ const scene=new T.Scene();let installs=0;
+ const forge=createHideoutNanoChambers(T,{scene,singleRig:true,low:true,locations:[
+  {hero:'ghju',x:-8.9,z:4.45},{hero:'lylu',x:-6.4,z:4.45}
+ ],installSoldier:async(T,into)=>{
+  installs++;
+  const root=new T.Group();root.add(new T.Mesh(new T.BoxGeometry(.8,2,.4),new T.MeshStandardMaterial()));into.add(root);
+  return {model:{root,feet:[],animate(){},setLevel(level){this.level=level;}},dispose(){root.removeFromParent();}};
+ }});
+ const first=forge.arriveWorn('lylu',5);
+ assert.equal(await forge.arriveWorn('ghju',1),null);
+ const rig=await first;assert.equal(installs,1);assert.equal(rig.model.level,5);
+ assert.equal(rig.model.root.parent,scene);assert.equal(forge.phase('lylu').phase,'equipped');
+ assert.equal(forge.phase('lylu').loaded,false);assert.equal(forge.phase('lylu').doorOpen,false);
+ assert.equal(forge.returnRig('lylu',rig),true);
+ forge.update(.5,1);
+ assert.equal(forge.phase('lylu').phase,'ready');
+ assert.strictEqual(rig.model.root.parent,forge.root);
+ assert.equal(installs,1);
+ forge.dispose();
+});

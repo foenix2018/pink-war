@@ -53,6 +53,8 @@ export const REFUGE_STATIONS=Object.freeze([
  station('mission','Porte de départ','Choisir la prochaine mission',23.55,24.7,service,'depart',1.85),
 ]);
 export const REFUGE_ARRIVAL=Object.freeze({x:-19.8,z:35.65,elevation:service,yaw:0});
+// Inside the surface threshold, facing the door towards the service corridor.
+export const REFUGE_MISSION_ARRIVAL=Object.freeze({x:23.55,z:22.45,elevation:service,yaw:Math.PI});
 const stationAliases={lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest',[CANTEEN_SERVICE_ID]:'rest'};
 export const refugeStationAction=id=>stationAliases[id]||id;
 export const REFUGE_DOORS=Object.freeze([
