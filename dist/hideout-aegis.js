@@ -1,9 +1,10 @@
+import {CLINIC_POSTS} from './aegis-clinic-posts.js';
 import {RADIO_DESK,RADIO_STATION} from './aegis-radio-post.js';
 import {attachApartmentPortals} from './aegis-apartment-portals.js';
 import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
-import {createOperationsArt,CLINIC_PARTITIONS,CLINIC_BEDS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=gym-operations-v1';
+import {createOperationsArt,CLINIC_PARTITIONS,CLINIC_BEDS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=clinic-posts-v1';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -54,6 +55,7 @@ function equipment(layout,add){
 
  for(const p of CLINIC_PARTITIONS)solid(layout,p.id,p.x,p.z,p.w,p.d,p.h);
  for(const b of CLINIC_BEDS)solid(layout,'AEGIS / lit médical',b.x,b.z,b.w,b.d,b.h);
+ for(const p of CLINIC_POSTS)solid(layout,'AEGIS / panneau de soins',p.mount.x,p.mount.z+.014,.66,.23,.39,.66);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
  for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
  for(const z of [5.1,8.0])obj('AEGIS / cellule technique','Cadres anthracite',25.4,z,1.4,1.4,2.45);
@@ -63,7 +65,7 @@ export function extendAegisLayout(layout){
  layout.aegisRevision=1;layout.originalBounds={...layout.bounds};
  layout.bounds={x1:-26.7,x2:26.7,z1:-11.25,z2:11.35};
  layout.colliders=layout.colliders.filter(c=>!((c.kind==='Architecture'||c.kind==='Toiture complète')&&Math.abs(Math.abs(c.x)-10.9)<.01&&c.hz>11));
- architecture(layout);equipment(layout);layout.stations.push(RADIO_STATION);
+ architecture(layout);equipment(layout);layout.stations.push(RADIO_STATION,...CLINIC_POSTS);
  for(const r of AEGIS_WINGS)layout.rooms.push({id:'aegis-'+r.id,name:r.name,bounds:r.bounds});
  return layout;
 }
@@ -158,5 +160,5 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
  const apartmentPortals=attachApartmentPortals(T,root,materials,apartmentDoors);
  for(const p of apartmentPortals.plan){const {x,y,z,yaw,w,h}=p.plaque;sign(p.d.name.toUpperCase(),'ACCÈS INTÉRIEUR',x,y,z,yaw,w,h);}
  const ops=createOperationsArt(T,materials,{low});root.add(ops.root);
- return{root,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ return{root,clinicPosts:ops.clinicPosts,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

@@ -1,9 +1,11 @@
+import {CLINIC_BEDS} from './aegis-clinic-posts.js';
+import {createClinicPostArt} from './aegis-clinic-post-art.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 
 export const PLAN_TABLE=Object.freeze({x:-19,z:-7.5,w:3.85,d:1.75,h:.91});
-export const CLINIC_BEDS=Object.freeze([14.2,18.5,22.8].map(x=>Object.freeze({x,z:-8.8,w:1.15,d:2.4,h:.842})));
+export {CLINIC_BEDS};
 export const OFFICE_DESKS=Object.freeze([
  ...[-24.5,-21.7,-18.9,-16.1,-13.3].map(x=>({x,z:-10.55,w:1.62,d:.72,seatZ:-9.75})),
  ...[-20.62,-19,-17.38].map(x=>({x,z:8.48,w:1.43,d:.73,seatZ:9.26}))
@@ -196,7 +198,7 @@ export function createOperationsArt(T,materials,{low=false}={}){
   // Light head and arm point at the bed; no loose stand in the aisle.
   rod(steel,[x+.41,2.53,-11.4],[x+.41,2.57,-10.14],.039);
   rod(steel,[x+.41,2.57,-10.14],[x+.08,2.49,-9.79],.033);
-  cylinder(body,x+.08,2.456,-9.79,.179,.088);cylinder(lamp,x+.08,2.402,-9.79,.149,.032);
+  cylinder(body,x+.08,2.456,-9.79,.179,.088);
  }
  const q=CLINIC_PARTITIONS[2],{x,z}=q;
  // An actual recessed basin, with visible trap, quarter-turn valves and tap.
@@ -242,6 +244,7 @@ export function createOperationsArt(T,materials,{low=false}={}){
   }
  }
  // One light budget shared by the two upper-deck rooms.
+ const clinicPosts=createClinicPostArt(T,{low});root.add(clinicPosts.root);
  const taskLight=new T.PointLight(0xffdfb8,0,7,2);taskLight.visible=false;root.add(taskLight);
  function update(player){
   const valid=player&&Math.abs(player.elevation??99)<.6&&player.z< -2.35&&player.z> -11.4;
@@ -252,6 +255,6 @@ export function createOperationsArt(T,materials,{low=false}={}){
    taskLight.color.setHex(command?0xffd5aa:0xd9f4e8);taskLight.intensity=command?17:24;
   }
  }
- return{root,update,snapshot:()=>({batches,triangles,clinicalStations:CLINIC_BEDS.length,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
- dispose(){root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
+ return{root,update,clinicPosts,snapshot:()=>({batches,triangles,clinicControls:clinicPosts.stats(),clinicalStations:CLINIC_BEDS.length,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
+ dispose(){clinicPosts.dispose();root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }
