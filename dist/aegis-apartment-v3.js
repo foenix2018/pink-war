@@ -77,6 +77,9 @@ function buildWalls(){
  }
  for(const x of [-4.55,4.55])split('mur-aile','x',x,-11.35,11.73,APARTMENT_V3_DOORS.filter(d=>d.x===x));
  for(const z of [-3.45,4.45])part('mur-ouest','z',z,-10.90,-4.55);
+ // Line the bedroom portion of the panoramic facade with a solid privacy wall.
+ // LYLU already has a solid north partition separating the two suites.
+ ret.push({id:'mur-nord-suite-ghju',kind:'AEGIS / cloison intérieure V3',x:-6.43,z:-11.25,w:3.54,d:.12,y:0,h:3.55});
  for(const z of [-4.05,3.10])part('mur-est','z',z,4.55,10.90);
  for(const r of APARTMENT_V3_ROOMS.slice(0,2)){
   const [x,z,,end]=r.bounds;
@@ -92,11 +95,12 @@ function buildWalls(){
 export const APARTMENT_V3_WALLS=buildWalls();
 export const APARTMENT_V3_FIXTURES=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds:[,z]})=>{
  const who=id.endsWith('ghju')?'ghju':'lylu';
+ const headWall=who==='ghju'?-11.19:z+.11;
  return [
-  // The headboard's rear edge meets the inside face of the solid hallway wall (x=-4.66).
-  [who,'bed',-5.7295,z+2.35,1.65,2.14,.67,-1],
-  [who,'night',-4.905,z+1.23,.44,.49,.59,-1],
-  [who,'night',-4.905,z+3.47,.43,.49,.59,-1],
+  // North is the top of the plan; pillows against the wall, feet toward the room.
+  [who,'bed',-6.38,headWall+1.0695,1.65,2.14,.67],
+  [who,'night',-7.54,headWall+.25,.44,.49,.59],
+  [who,'night',-5.22,headWall+.25,.43,.49,.59],
   [who,'shower',-10.09,z+1.83,.98,1.28,1.95],
   [who,'vanity',-9.16,z+1.42,1.03,.47,.86],
   // The cistern is against the west wall (x=-10.75); the seat faces the doorway.

@@ -75,12 +75,14 @@ test('both headboards meet the solid wall and both WC face an unobstructed door'
   const wcDoor=APARTMENT_V3_SUITE_DOORS.find(d=>d.id===`suite-${hero}-wc`);
   const bedBox=l.colliders.find(c=>c.hero===hero&&c.kind==='Dortoir');
   const wcBox=l.colliders.find(c=>c.hero===hero&&c.kind==='suite-wc');
-  const wall=l.colliders.find(c=>c.id?.startsWith('mur-aile')&&c.x===-4.55&&c.y===0&&Math.abs(c.z-bed.z)+bed.w/2<c.hz);
-  assert.ok(wall,'headboard must be against a solid wall, not a doorway');
-  assert.equal(bed.turn,-1);
-  assert.ok(Math.abs((bedBox.x+bedBox.hx)-(wall.x-wall.hx))<.002);
-  assert.deepEqual([bedBox.hx,bedBox.hz],[bed.d/2,bed.w/2]);
-  assert.ok(n.free(bedBox.x-bedBox.hx-.65,bed.z,0),'foot of bed must remain clear');
+  const wall=l.colliders.find(c=>c.y===0&&
+   (hero==='ghju'?c.id==='mur-nord-suite-ghju':c.id?.startsWith('mur-ouest')&&c.z===-3.45));
+  assert.ok(wall&&Math.abs(wall.x-bed.x)+bed.w/2<wall.hx,'headboard must be against a solid north wall');
+  assert.equal(bed.turn,0);
+  assert.ok(Math.abs((bedBox.z-bedBox.hz)-(wall.z+wall.hz))<.002);
+  assert.deepEqual([bedBox.hx,bedBox.hz],[bed.w/2,bed.d/2]);
+  const foot={x:bed.x,z:bedBox.z+bedBox.hz+.65,y:0};
+  assert.ok(n.free(foot.x,foot.z,0)&&n.path(l.spawn,foot)?.length,'foot of bed must remain accessible');
   assert.equal(wc.turn,1);
   assert.equal(wc.z,wcDoor.z);
   assert.deepEqual([wcBox.hx,wcBox.hz],[wc.d/2,wc.w/2]);
