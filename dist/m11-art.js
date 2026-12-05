@@ -1,3 +1,4 @@
+import {attachM11ControlTowers} from './m11-control-towers.js';
 import {attachM11CivicStonework} from './m11-civic-stonework.js';
 import {attachM11ServiceFacets} from './m11-service-facets.js';
 import {addM11RescueCrowns} from './m11-rescue-crowns.js';
@@ -165,6 +166,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  // covers one contoured surface, with no second transparent sheet.
  const bottom=M11_DAM_BOTTOM;
  const gorgeStructure=buildM11GorgeStructure(T,kit,{low});
+ const controlTowers=attachM11ControlTowers(kit,{low});
  const bridgePiers=buildM11BridgePiers(kit,{low,route:L.ROUTE});
  const riverRocks=buildM11RiverRocks(kit);
  const inlet=[14,46,78];
@@ -259,7 +261,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   civicStonework,softShadows:sunlight.stats(),waterfalls:falls.length,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,rescueCrownPanels,serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
+   civicStonework,softShadows:sunlight.stats(),waterfalls:falls.length,controlTowers,gorgeStructure,bridgePiers,riverRocks,mistLayers:spillMist.count,recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,rescueCrownPanels,serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame,textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
