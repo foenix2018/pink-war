@@ -24,6 +24,9 @@ export function missionJournal(action,characterId='ghju'){
 }
 
 export function showMissionJournal(entry,{sound=true,onClose=()=>{}}={}){
+ if(!document.querySelector('link[data-pw-journal-font]')){
+  const font=document.createElement('link');font.rel='stylesheet';font.href=new URL('./doto.css?v=notes-20261205',import.meta.url).href;font.dataset.pwJournalFont='';document.head.append(font);
+ }
  const dialog=document.createElement('dialog');dialog.id='m01-journal';
  dialog.style.cssText='max-width:min(640px,88vw);max-height:80dvh;overflow:auto;background:#101916;color:#d8d6c8;border:1px solid #8f8265;padding:clamp(18px,4vw,32px);font:16px/1.6 system-ui;box-shadow:0 18px 80px #000b';
  const stamp=document.createElement('small');stamp.textContent=entry.stamp;stamp.style.cssText='color:#bda477;letter-spacing:.08em';

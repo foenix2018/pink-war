@@ -1,4 +1,4 @@
-import {DOTO_CANVAS} from './doto-canvas.js';
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 // Actual selectable menu in an immersive framebuffer; HTML dialogs are not visible there.
 export function createXRPauseMenu(T,scene,{accent='#f28ab1',onResume=()=>{},onHome=()=>{},onExit=()=>{},onShield=null,shieldLabel=()=>'ACTIVER LE BOUCLIER'}={}){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=720;const c=canvas.getContext('2d');
@@ -24,11 +24,16 @@ export function createXRPauseMenu(T,scene,{accent='#f28ab1',onResume=()=>{},onHo
 
 export function createXRJournal(T,scene,entry,onClose){
  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=1200;const c=canvas.getContext('2d');
- c.fillStyle='#101c29';c.beginPath();c.roundRect(0,0,1536,1200,50);c.fill();c.fillStyle='#ef91b4';c.font='600 27px '+DOTO_CANVAS;c.fillText(entry.stamp,70,78,1390);c.fillStyle='white';c.font='600 39px '+DOTO_CANVAS;c.fillText(entry.title,70,144,1390);
- c.font='31px '+DOTO_CANVAS;c.fillStyle='#dae1e6';let y=218;
- for(const paragraph of [...entry.lines,entry.footer]){let line='';for(const word of paragraph.split(/\s+/)){if(c.measureText(line+word).width>1360){c.fillText(line,70,y);y+=43;line='';}line+=word+' ';}c.fillText(line,70,y);y+=65;}
- c.fillStyle='#ef91b4';c.beginPath();c.roundRect(240,1060,1056,90,45);c.fill();c.fillStyle='#101c29';c.textAlign='center';c.font='600 31px '+DOTO_CANVAS;c.fillText('FERMER L’ARCHIVE / REPRENDRE',768,1117);
- const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(1.38,1.078125),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));mesh.frustumCulled=false;mesh.renderOrder=210;scene.add(mesh);let pressed=true;
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;let disposed=false;
+ function paint(){
+ c.clearRect(0,0,1536,1200);c.textAlign='left';
+ c.fillStyle='#101c29';c.beginPath();c.roundRect(0,0,1536,1200,50);c.fill();c.fillStyle='#ef91b4';c.font='800 27px '+DOTO_CANVAS;c.fillText(entry.stamp,70,78,1390);c.fillStyle='white';c.font='800 39px '+DOTO_CANVAS;c.fillText(entry.title,70,144,1390);
+ c.font='750 31px '+DOTO_CANVAS;c.fillStyle='#dae1e6';let y=218;
+ for(const paragraph of [...(entry.lines||[]),entry.footer].filter(Boolean)){let line='';for(const word of paragraph.split(/\s+/)){if(c.measureText(line+word).width>1360){c.fillText(line,70,y);y+=43;line='';}line+=word+' ';}c.fillText(line,70,y);y+=65;}
+ c.fillStyle='#ef91b4';c.beginPath();c.roundRect(240,1060,1056,90,45);c.fill();c.fillStyle='#101c29';c.textAlign='center';c.font='800 31px '+DOTO_CANVAS;c.fillText('FERMER L’ARCHIVE / REPRENDRE',768,1117);texture.needsUpdate=true;
+ }
+ paint();void refreshDoto(()=>{if(!disposed)paint();});
+ const mesh=new T.Mesh(new T.PlaneGeometry(1.38,1.078125),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));mesh.frustumCulled=false;mesh.renderOrder=210;scene.add(mesh);let pressed=true;
  const point=new T.Vector3(),direction=new T.Vector3(),q=new T.Quaternion(),caster=new T.Raycaster();
- return{update(camera,ray,trigger){camera.getWorldPosition(mesh.position);camera.getWorldQuaternion(mesh.quaternion);mesh.position.addScaledVector(direction.set(0,0,-1).applyQuaternion(mesh.quaternion),1.7);mesh.updateMatrixWorld(true);let hit=null;if(ray){ray.getWorldPosition(point);ray.getWorldQuaternion(q);caster.set(point,direction.set(0,0,-1).applyQuaternion(q));hit=caster.intersectObject(mesh)[0];}const click=trigger&&!pressed;pressed=!!trigger;if(click&&hit&&hit.uv.x>.156&&hit.uv.x<.844&&hit.uv.y<.117)onClose();},dispose(){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();texture.dispose();}};
+ return{update(camera,ray,trigger){camera.getWorldPosition(mesh.position);camera.getWorldQuaternion(mesh.quaternion);mesh.position.addScaledVector(direction.set(0,0,-1).applyQuaternion(mesh.quaternion),1.7);mesh.updateMatrixWorld(true);let hit=null;if(ray){ray.getWorldPosition(point);ray.getWorldQuaternion(q);caster.set(point,direction.set(0,0,-1).applyQuaternion(q));hit=caster.intersectObject(mesh)[0];}const click=trigger&&!pressed;pressed=!!trigger;if(click&&hit&&hit.uv.x>.156&&hit.uv.x<.844&&hit.uv.y<.117)onClose();},dispose(){disposed=true;mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();texture.dispose();}};
 }
