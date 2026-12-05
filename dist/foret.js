@@ -1,3 +1,4 @@
+import {buildM07Footing} from './m07-centre-footing.js';
 import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {watchShadows,shadowsEnabled} from './shadow-options.js';
@@ -617,6 +618,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   skin(medicalFinish,bay.x1+.015,bay.x2-.015,bay.z1+.011,bay.z2+.21,.041,1.41);
   for(const p of MEDICAL_CASES)colliders.push({x:p.x,z:p.z,hx:p.hx,hz:p.hz,ry:0,top:Y+p.h});
   shell('store',32,42,-16,-8,4.2);
+  buildM07Footing(T,terrainHeight,{parts,concrete,metal});
   // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
   // Rooftop water storage: four-legged braced stands, tank end caps, flanges,
   // inspection hatch, supply and drain pipes. These are non-playable roof details.

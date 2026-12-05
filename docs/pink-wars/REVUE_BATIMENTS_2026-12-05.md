@@ -806,3 +806,21 @@ inchangés, huit appels de moins et, sur les images capturées,
 −1 288/−1 368 triangles affichés ; la scène contient aussi des
 éléments animés. Le maillage seul a été rendu en WebGPU logiciel.
 Suite : raccord du Centre de la Cascade au relief au N07.
+
+## Revue des façades jouables · N07 : ancrage au sol du Centre
+
+Six tronçons de socle moulé, avec un pied incliné et un larmier
+métallique, raccrochent les façades du Centre et du bâtiment
+technique au terrain réel. Les points d’assise suivent la hauteur
+locale, à moins de 16 cm des murs, dans la marge des collisions
+existantes. Le passage entre les ailes, l’ancienne entrée de service,
+les archives et l’aqueduc ne bougent pas.
+Avant : `37504e097497921bdc2c93af293b0da68e2ae44b`.
+
+Vingt tests ciblés réussis. L’ancienne vérification du menu, qui
+attendait une liste de modes datant des dix premiers niveaux, vérifie
+désormais la présence du mode Forêt sans dépendre des autres modes.
+Aucun code de navigation du menu n’a changé. Les deux prises dans le
+moteur gardent les 1 178 obstacles et le même nombre d’appels, avec
++328 triangles. Ces mêmes socles ont été rendus isolément en WebGPU
+logiciel. Suite : pieds de mur du quai JANUS au N08.
