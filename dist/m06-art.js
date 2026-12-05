@@ -1,3 +1,4 @@
+import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js';
 import {renderM06ServiceFlanks} from './m06-service-flanks.js';
@@ -196,6 +197,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     stats.foundryStructure=true;
   }
   // Booth deck, crane deck, ramps.
+  const roomObjects=createFoundryRoomObjects(T,root,M,{low});
   function buildDecks() {
     for (const f of FLOORS) {
       if (f.ramp) {
@@ -204,7 +206,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
     }
     // Booth: glass front, consoles. Crane: the bridge beams and the cab where Kim hides.
-    box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); piece(M.dark, -23, HEIGHTS.cabine, 51.4, 8, 1, .8); piece(M.screen, -23, HEIGHTS.cabine + 1.02, 51.2, 6, .4, .05);
+    box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); roomObjects.build({x:-23,y:HEIGHTS.cabine,z:51.4,w:8,d:.8,h:1.42},'booth');
     piece(M.steel, -18, HEIGHTS.cabine + 1, 48, .06, .06, 8);
     for (const z of [-18.6, -11.4]) piece(M.yellow, 69, 12.6, z, 44, .6, .6);
     piece(M.steel, 69, HEIGHTS.pont + 1, -11.8, 38, .06, .06); for (let x = 50; x <= 88; x += 2) piece(M.steel, x, HEIGHTS.pont, -11.8, .05, 1, .05);
@@ -213,7 +215,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     box(M.glass,56.15,63.85,HEIGHTS.pont+.50,HEIGHTS.pont+2.42,-18,-17.90,{skip:['top','bottom']});
     for(const x of [56.15,59.9,63.85])piece(M.steel,x,HEIGHTS.pont,-17.93,.18,2.55,.18);
     for(const x of [56.15,63.85])piece(M.steel,x,HEIGHTS.pont,-15.25,.18,2.55,.18);
-    piece(M.dark,60,HEIGHTS.pont,-17.48,3.5,.9,.56);piece(M.screen,60,HEIGHTS.pont+.91,-17.43,2.1,.23,.07);
+    roomObjects.build({x:60,y:HEIGHTS.pont,z:-17.48,w:3.5,d:.56,h:1.20},'crane');
     for (const [x, z] of [[-27.4, 44.6], [-18.6, 44.6], [-27.4, 51.4], [-18.6, 51.4]]) piece(M.dark, x, 0, z, .5, HEIGHTS.cabine - .16, .5);
     for (let x = 52; x <= 86; x += 8.5) piece(M.dark, x, 0, -12.6, .6, HEIGHTS.pont - .16, .6);
   }
@@ -375,6 +377,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   function dress(o) {
     if(o.kind==='fps-cover')return;
+    if(FOUNDRY_OBJECT_EDITS.includes(o.kind)){roomObjects.build(o,o.kind);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     switch (o.kind) {
       case 'wagons': for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 4, low, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, 0, 97.5); add(car); } break;
@@ -603,9 +606,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
-      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
+      const rooms=midChapterSpaces();
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
+      for(const fixture of rooms.furniture)roomObjects.build(fixture,SHOP_ROLES[fixture.room]);
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); stats.roomObjects=roomObjects.finish(); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })

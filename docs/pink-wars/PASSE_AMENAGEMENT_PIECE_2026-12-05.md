@@ -40,3 +40,7 @@ Six cadrages appariés (cinq lieux, dont deux états du quai), capturés dans le
 26 comparatifs au même cadrage : cinq espaces privés, quatre ailes intérieures, le quartier d’AEGIS, cinq lieux communs et sept zones de service. Quelques exemples : réveil et carnets au chevet, thé sur une table de salon, téléphone de quart au commandement, rail de soins en clinique, berceau de diagnostic posé à l’établi, vaisselle au réfectoire et sangles ancrées au stock.
 
 Aucune modification de circulation ou des effets de recharge des compagnons. Accès intérieurs à l’atelier, au gym, aux tenues et à l’armurerie revérifiés. Le modèle d’armure n’est pas chargé à la première image en profil mobile émulé.
+
+### Niveau 6 : Le cœur d’acier
+
+11 aménagements vérifiés : réception ferroviaire, tri, sécurité de coulée, moules dans la halle, cabine de coulée, stock de pièces, diagnostic, cabine du pont roulant, gabarits N-08, palettes du quai, expédition AEGIS. Les formes sont liées à l’usage de chaque poste ; remplacement dans l’emprise des objets existants. Les 543 composants sont regroupés en 22 lots visibles par secteur. Sur les onze cadrages WebGL Bas, les appels de rendu baissent de 2 à 47 et les triangles de 52 à 37 244. Ce ne sont pas des mesures de FPS. 29 tests ciblés : réussis. Vue rendue avec la géométrie de la mission hors combat.
