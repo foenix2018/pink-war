@@ -5,9 +5,11 @@ import {starterWeaponIndex,weaponAllowedForCharacter} from './game-logic.js';
 import {CHARGE_MAX} from './armor-combat.js';
 import * as X from './m01-extension-layout.js';
 import {logFor} from './m01-extension-story.js';
+import {M01_EXTENSION_CHECKPOINT_PREFIX} from './checkpoint-index.js';
+export {readM01ExtensionCheckpoint as readExtensionCheckpoint} from './checkpoint-index.js';
 
 export const PORTAL_CHARGE = 3.2;
-export const CHECKPOINT_KEY = 'pink-wars-m01x-checkpoint-v1-';
+export const CHECKPOINT_KEY = M01_EXTENSION_CHECKPOINT_PREFIX;
 const PROLOGUE_IDS = X.PROLOGUE.map(s => s.id), EPILOGUE_IDS = X.EPILOGUE.map(s => s.id);
 const RANGE = 2.3, noop = () => {};
 const isExtension = stage => typeof stage === 'string' && stage.startsWith('x-');
@@ -277,7 +279,4 @@ export function installM01Extension(game, hooks = {}) {
   return api;
 }
 
-export function readExtensionCheckpoint(characterId, storage) {
-  try { const s = JSON.parse((storage || globalThis.localStorage).getItem(CHECKPOINT_KEY + characterId)); return s?.version === 1 && s.characterId === characterId && X.STAGE[s.stage] ? s : null; } catch { return null; }
-}
 export function clearExtensionCheckpoint(characterId, storage) { try { (storage || globalThis.localStorage).removeItem(CHECKPOINT_KEY + characterId); } catch {} }

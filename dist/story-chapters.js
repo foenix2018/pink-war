@@ -52,6 +52,7 @@ export function attachCampaignStory(dialog,{level=1,characterId='ghju',game=null
 }
 export function showChapter2Finale({characterId='ghju',game=null,onReplay,onDecide}={}){
  styles();document.getElementById('pink-story-final')?.remove();
+ recordHideoutArrival({characterId,level:2,game,completed:true});
  store('pink-wars-last-cleared',2);
  const modal=document.createElement('div');modal.id='pink-story-final';modal.className='pw-story-modal';modal.setAttribute('role','dialog');
  modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Épilogue des Profondeurs');

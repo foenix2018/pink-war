@@ -17,3 +17,38 @@
 #story-chapters button[data-pw-cover]:disabled{opacity:.55!important;cursor:default!important}
 #story-chapters button[data-pw-cover] small{color:#b7cfe0;line-height:1.8}
 @media(max-width:600px){#story-chapters button[data-pw-cover]{min-height:72px;background-position:center,right center}}
+
+[data-chapter-state="completed"]{--pw-chapter-state:#69e8ad}
+[data-chapter-state="checkpoint"]{--pw-chapter-state:#ffb256}
+[data-chapter-state="unplayed"]{--pw-chapter-state:#ff6269}
+#story-chapters button[data-chapter-state]{position:relative;padding-inline-start:33px!important}
+.pw-chapter-state-dot,.pw-chapter-legend li::before{
+  width:9px;
+  height:9px;
+  flex:0 0 9px;
+  border-radius:50%;
+  background:var(--pw-chapter-state);
+  box-shadow:0 0 7px color-mix(in srgb,var(--pw-chapter-state) 36%,transparent);
+}
+.pw-chapter-state-dot{position:absolute;inset-inline-start:14px;inset-block-start:17px}
+.pw-chapter-state-label{
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.pw-chapter-legend{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 15px;
+  margin:12px 0 4px;
+  padding:0;
+  list-style:none;
+  color:#d5e0e9;
+  font-size:12px;
+}
+.pw-chapter-legend li{display:flex;align-items:center;gap:6px}
+.pw-chapter-legend li::before{content:''}
