@@ -31,3 +31,14 @@ nervures, des tourillons et une charge sous le bec. Les treize maillons
 partagent leur maillage par instanciation ; l’enveloppe seule compte
 512 triangles en mode bas. Le balancement et la position restent les
 mêmes. Deux avant/après en jeu, 19 tests ciblés réussis.
+
+## N18 — Le Prix de la Liberté : laboratoire avec poste vitré en hauteur
+
+Référence : `dist/art/chapters/chapter-18.webp`. Au lieu d'une paroi
+intérieure plate, un poste de supervision en saillie et onze verrières
+en retrait occupent une aile du laboratoire de séparation. Le dessous
+est plié en biseau ; deux supports rentrent dans la maçonnerie. Des postes
+intérieurs restent visibles derrière les vitrages, sans console factice
+devant la paroi. 328 triangles en six groupes. Rien de nouveau au sol ;
+la mission et la circulation ne changent pas. Deux comparatifs dans le
+jeu et 17 tests ciblés réussis.
