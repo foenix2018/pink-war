@@ -1,3 +1,4 @@
+import {m12AnnexCotShots} from './m12-shelter-furniture.js';
 import {m12AnnexTableCollisions} from './m12-annex-tables.js';
 import {m12OpenRailCollision} from './m12-open-rails.js';
 import {m12Rec02Base} from './m12-rec02-site.js';
@@ -117,6 +118,6 @@ export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return 
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:12,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["civils","medical","AEGIS / INFIRMERIE"],["generateurs","bench","AEGIS / MAINTENANCE",{offsets:[[1,-1],[-1,-1]],compactSizes:[[3.9,3.8],[3.6,3.5],[3.4,3.2]],positions:[.97,.91,.80,.71,.56,.45,.26,.12]}],["assaut","control","AEGIS / POSTE DE DÉFENSE"],["civils-extraction","control","AEGIS / EMBARQUEMENT"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...m12AnnexTableCollisions(midChapterSpaces(),chapterSpaceCollisions(midChapterSpaces())),...stationColliders,m12Rec02Base(),...DOME_EMITTERS.map(([x,z])=>box('émetteur de résonance',x,z,16,.84,.84,.52))];}
+export function buildCollisions(options={}){const plan=midChapterSpaces();return [...baseBuildCollisions(options),...m12AnnexCotShots(plan,m12AnnexTableCollisions(plan,chapterSpaceCollisions(plan))),...stationColliders,m12Rec02Base(),...DOME_EMITTERS.map(([x,z])=>box('émetteur de résonance',x,z,16,.84,.84,.52))];}
 
 export const M12_RAIN_ROOFS=Object.freeze([CORE_ROOF,...refugeShellColliders(),...RESONANCE_BAY_COLLIDERS].filter(r=>r.hx>.7&&r.hz>.65&&r.height<1.6));

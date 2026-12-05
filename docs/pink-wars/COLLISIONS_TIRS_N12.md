@@ -6,4 +6,6 @@
 
 ## Mobilier
 - Trois tables ajourées : maintenance, poste de défense et embarquement. Les anciens volumes pleins ne bloquent plus sous la table. Le plateau, les quatre pieds et les accessoires conservent une collision de tir propre ; le passage du joueur reste inchangé.
-- Les brancards et étagères des abris ne sont pas inclus dans ces trois corrections.
+- Quatre brancards ont ensuite reçu des collisions de tir formées sur leurs pièces visibles : deux au triage, un au repos et un dans l’annexe médicale. Le vide sous les couchages laisse passer les tirs, pas les pieds ni le couchage.
+- Dans la réserve, un tir peut entrer dans une niche libre de l’étagère et touche le panneau arrière, pas l’avant invisible de l’ancienne boîte. Les tablettes, les montants et les caisses restent solides. Le meuble est tourné de 90° et partage cette orientation entre rendu et collision.
+- Le déplacement et la disposition des abris restent inchangés.

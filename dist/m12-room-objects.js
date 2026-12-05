@@ -1,3 +1,4 @@
+import {drawM12AnnexCot,drawM12CampCot,drawM12RackFrame,drawM12RackCase} from './m12-shelter-furniture.js';
 import {roomCraft} from './m09-room-craft.js';
 import {REFUGE_CAMP} from './m12-refuge-shell-plan.js';
 import {civilBuildingParts,civilLocalToWorld} from './rigid-civil-buildings.js';
@@ -8,17 +9,8 @@ export function attachRefugeNightObjects(T,root,plan){
  const kit=roomCraft(T,root,'M12 · objets des survivants',{span:27});
  for(const f of plan.furniture){
   const p=kit.mk('Annexe / '+f.room,[f.x,f.y,f.z]);
-  if(f.kind==='medical'){
-   p.shell([0,.52,0],[.69,.13,1.94],gray);
-   for(const u of [-.29,.29])for(const w of [-.73,.73]){
-    p.cyl([u,.12,w],[.073,.073,.052],oil,{rz:Math.PI/2});
-    p.cyl([u,.342,w],[.036,.045,.388],steel,{rz:u>0?.15:-.15});
-   }
-   p.shell([0,.64,-.10],[.65,.16,1.62],green);p.shell([0,.748,-.65],[.54,.121,.4],beige,{rx:-.12});
-   for(const u of [-.39,.39]){p.box([u,.81,0],[.045,.047,1.26],gray);for(const w of [-.53,.53])p.box([u,.73,w],[.047,.18,.052],steel);}
-   p.shell([0,.755,.44],[.57,.081,.54],blue);
-   neutralCase(p,.04,.68,.01,.28);
-  }else drawM12AnnexTable(p,f);
+  if(f.kind==='medical')drawM12AnnexCot(p);
+  else drawM12AnnexTable(p,f);
  }
  // The shelters already carry collision bodies for each cot and shelf.
  // Rebuild their formerly solid visual blocks without changing either route.
@@ -26,32 +18,16 @@ export function attachRefugeNightObjects(T,root,plan){
   const parts=civilBuildingParts(s).parts,rot=(s.heading??0)*Math.PI/2;
   for(const f of parts.filter(p=>p.id.startsWith('cot-base-'))){
    const p=kit.mk(s.id+' · brancard '+f.id,civilLocalToWorld(s,f.u,0,f.v),rot),hospital=s.profile==='medical';
-   for(const a of [-1,1])for(const b of [-1,1]){
-    p.shell([a*.269,.061,b*f.d*.37],[.118,.117,.137],oil);
-    p.box([a*.270,.292,b*f.d*.366],[.07,.449,.066],steel);
-   }
-   p.shell([0,.516,0],[.69,.115,f.d*.94],steel);
-   p.shell([0,.620,0],[.678,.14,f.d*.91],hospital?green:gray);
-   p.shell([0,.731,-f.d*.28],[.558,.104,f.d*.23],beige);
-   p.shell([0,.725,f.d*.167],[.645,.084,f.d*.46],hospital?green:red);
-   if(hospital)for(const a of [-1,1]){
-    p.box([a*.326,.642,0],[.034,.137,f.d*.78],steel);
-    p.box([a*.32,.744,.377],[.047,.139,.064],gray);
-   }else{
-    p.cyl([0,.783,f.d*.30],[.085,.087,.583],steel,{rz:Math.PI/2});
-    p.box([0,.754,f.d*.311],[.045,.115,.134],gray);
-   }
+   drawM12CampCot(p,f,hospital);
   }
   const rack=parts.find(p=>p.id==='rack-body');
   if(rack){
    const p=kit.mk(s.id+' · étagère ouverte',civilLocalToWorld(s,rack.u,0,rack.v-.22),rot);
-   p.box([0,.92,0],[rack.w,1.84,.052],oil);
-   for(const a of [-1,1])p.box([a*(rack.w/2-.022),.93,.23],[.053,1.86,.494],steel);
+   drawM12RackFrame(p,rack);
   }
   for(const [i,f] of parts.filter(p=>p.id==='supply-case').entries()){
    const p=kit.mk(s.id+' · boîte '+i,civilLocalToWorld(s,f.u,f.y-.146,f.v),rot);
-   neutralCase(p,0,0,0,.465);
-   p.box([0,.274,0],[.349,.014,.249],i%2?beige:green);
+   drawM12RackCase(p,i);
   }
  }
  {
