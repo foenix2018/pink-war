@@ -58,6 +58,130 @@ export function segmentBox(start, end, b) {
   return lo <= hi ? lo : null;
 }
 
+// Finite circular tube, including its end caps. Clip the segment along
+// the axis, then solve the radial quadratic in the plane normal to it.
+export function segmentShotTube(from,to,part) {
+ const [ax,ay,az]=part.a,[bx,by,bz]=part.b;
+ const length=Math.hypot(bx-ax,by-ay,bz-az);
+ if(length<1e-8)return null;
+ const ux=(bx-ax)/length,uy=(by-ay)/length,uz=(bz-az)/length;
+ const sx=from.x-ax,sy=from.y-ay,sz=from.z-az,dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
+ const sq=sx*ux+sy*uy+sz*uz,dq=dx*ux+dy*uy+dz*uz;
+ let lo=0,hi=1;
+ if(Math.abs(dq)<1e-10){if(sq<0||sq>length)return null;}
+ else {
+  const x=-sq/dq,y=(length-sq)/dq;lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));
+ }
+ if(lo>hi)return null;
+ const rx=sx-sq*ux,ry=sy-sq*uy,rz=sz-sq*uz,vx=dx-dq*ux,vy=dy-dq*uy,vz=dz-dq*uz;
+ const a=vx*vx+vy*vy+vz*vz,b=rx*vx+ry*vy+rz*vz,c=rx*rx+ry*ry+rz*rz-part.r*part.r;
+ if(a<1e-12)return c<=0?lo:null;
+ const disc=b*b-a*c;if(disc<0)return null;
+ const span=Math.sqrt(disc);
+ lo=Math.max(lo,(-b-span)/a);hi=Math.min(hi,(-b+span)/a);
+ return lo<=hi?lo:null;
+}
+// The render beam is a square box rotated from +Y to the segment axis.
+export function makeShotBeam(a,b,width,surface='metal') {
+ const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,z=(a[2]+b[2])/2;
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],length=Math.hypot(dx,dy,dz);
+ const u=dx/length,v=dy/length,w=dz/length;
+ const q=1+v;
+ const axes=q<1e-8?[[-1,0,0],[0,-1,0],[0,0,1]]:[
+  [1-u*u/q,-u,-u*w/q],
+  [u,v,w],
+  [-u*w/q,-w,1-w*w/q]
+ ];
+ return {x,y,z,axes,halves:[width/2,length/2,width/2],surface};
+}
+function beamCoord(point,part,axis) {
+ return (point.x-part.x)*axis[0]+(point.y-part.y)*axis[1]+(point.z-part.z)*axis[2];
+}
+function traceRoundPart(start,end,part){
+ const [x,y,z]=part.axes,[rx,ry,rz]=part.halves;
+ const px=beamCoord(start,part,x)/rx,pz=beamCoord(start,part,z)/rz,py=beamCoord(start,part,y);
+ const dx=beamCoord(end,part,x)/rx-px,dz=beamCoord(end,part,z)/rz-pz,dy=beamCoord(end,part,y)-py;
+ let lo=0,hi=1;
+ if(Math.abs(dy)<1e-10){if(Math.abs(py)>ry)return null;}
+ else{
+  const a=(-ry-py)/dy,b=(ry-py)/dy;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+ }
+ if(lo>hi)return null;
+ const a=dx*dx+dz*dz,b=px*dx+pz*dz,c=px*px+pz*pz-1;
+ if(a<1e-12)return c<=0?lo:null;
+ const disc=b*b-a*c;if(disc<0)return null;
+ const span=Math.sqrt(disc);lo=Math.max(lo,(-b-span)/a);hi=Math.min(hi,(-b+span)/a);
+ return lo<=hi?lo:null;
+}
+function traceShotBeam(start,end,part) {
+ if(part.round)return traceRoundPart(start,end,part);
+ let lo=0,hi=1;
+ for(let i=0;i<3;i++){
+  const axis=part.axes[i],half=part.halves[i];
+  const p=beamCoord(start,part,axis),q=beamCoord(end,part,axis),d=q-p;
+  if(Math.abs(d)<1e-10){if(Math.abs(p)>half)return null;continue;}
+  const a=(-half-p)/d,b=(half-p)/d;
+  lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+  if(lo>hi)return null;
+ }
+ return lo;
+}
+function traceShotSheet(start,end,part){
+ const axis=part.along?'z':'x',span=end[axis]-start[axis];
+ if(Math.abs(span)<1e-10)return null;
+ const t=(part[axis]-start[axis])/span;
+ if(t<0||t>1)return null;
+ const u=(part.along?(start.x+(end.x-start.x)*t-part.x):(part.z-start.z-(end.z-start.z)*t))/part.span+.5;
+ const v=(start.y+(end.y-start.y)*t-part.y)/part.height;
+ if(u<0||u>1||v<0||v>1)return null;
+ const a=u*part.repeatU,b=v*part.repeatV,near=x=>Math.abs(x*4-Math.round(x*4))<=.098;
+ return near(a+b)||near(a-b)?t:null;
+}
+export function traceShotCollider(start,end,obstacle) {
+ if(obstacle.ballistic===false||!solidCollider(obstacle))return null;
+ if(!obstacle.shotParts){
+  const t=segmentBox(start,end,obstacle);
+  return t===null?null:{t,part:obstacle};
+ }
+ if(segmentBox(start,end,obstacle.shotBounds??obstacle)===null)return null;
+ let best=null,near=Infinity;
+ for(const part of obstacle.shotParts){
+  const t=part.axes?traceShotBeam(start,end,part):part.a?segmentShotTube(start,end,part):part.kind==='shot-sheet'?traceShotSheet(start,end,part):segmentBox(start,end,part);
+  if(t!==null&&t<near){near=t;best=part;}
+ }
+ return best?{t:near,part:best}:null;
+}
+// Aim previews, visibility and projectile travel use the same surfaces.
+export function shotIntersection(start,end,obstacle) {
+ if(obstacle.ballistic===false)return null;
+ return obstacle.shotParts?(traceShotCollider(start,end,obstacle)?.t??null):segmentBox(start,end,obstacle);
+}
+export function shotContactNormal(point,part,start) {
+ if(part.kind==='shot-sheet')return part.along?{x:0,y:0,z:start?.z<part.z?-1:1}:{x:start?.x<part.x?-1:1,y:0,z:0};
+ if(part.axes&&part.round){
+  const [u,v,w]=part.axes,[a,b,c]=part.halves,x=beamCoord(point,part,u),y=beamCoord(point,part,v),z=beamCoord(point,part,w);
+  const x1=x/a**2,z1=z/c**2,d=Math.hypot(x1,z1),d2=Math.abs(Math.sqrt((x/a)**2+(z/c)**2)-1)*Math.min(a,c);
+  if(d<1e-9||Math.abs(Math.abs(y)-b)<d2){const s=Math.sign(y)||1;return{x:v[0]*s,y:v[1]*s,z:v[2]*s};}
+  return {x:(u[0]*x1+w[0]*z1)/d,y:(u[1]*x1+w[1]*z1)/d,z:(u[2]*x1+w[2]*z1)/d};
+ }
+ if(part.axes){
+  let best=Infinity,index=0,sign=1;
+  for(let i=0;i<3;i++){
+   const p=beamCoord(point,part,part.axes[i]),d=Math.abs(Math.abs(p)-part.halves[i]);
+   if(d<best){best=d;index=i;sign=Math.sign(p)||1;}
+  }
+  const [x,y,z]=part.axes[index];return {x:x*sign,y:y*sign,z:z*sign};
+ }
+ if(!part.a)return collisionNormal(point,part);
+ const [ax,ay,az]=part.a,[bx,by,bz]=part.b;
+ const length=Math.hypot(bx-ax,by-ay,bz-az),u=[(bx-ax)/length,(by-ay)/length,(bz-az)/length];
+ const d=[point.x-ax,point.y-ay,point.z-az],t=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];
+ const r=d.map((n,i)=>n-t*u[i]),s=Math.hypot(...r);
+ const n=Math.min(Math.abs(t),Math.abs(t-length))<Math.abs(s-part.r)+1e-8
+  ?u.map(v=>t<length/2?-v:v):r.map(v=>s>1e-8?v/s:0);
+ return {x:n[0],y:n[1],z:n[2]};
+}
+
 export function collisionNormal(point, b) {
   const base = b.y || 0, dx = point.x-b.x, dz = point.z-b.z;
   const yaw = colliderYaw(b), c = Math.cos(yaw), s = Math.sin(yaw);
@@ -132,7 +256,8 @@ export function clipWalkAxis(start, end, cross, alongX, radius, b) {
 }
 
 export function exposedImpact(game,start,end,t,center) {
-  return !game.blocked(center,{
+  const blocked=game.blockedByShot??game.blocked;
+  return !blocked.call(game,center,{
     x:start.x+(end.x-start.x)*t,
     y:start.y+(end.y-start.y)*t,
     z:start.z+(end.z-start.z)*t,

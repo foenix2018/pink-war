@@ -7,7 +7,7 @@ import {createNanoForgeFX} from './nano-forge-fx.js';
 // Feedback of the armour layer (armor-combat.js) shared by M01, M02, the Arena and the Range: synthesised sounds,
 // controller rumble, impulse charges in flight and their pulse, and the strike motion of the held weapon.
 // No dynamic light is added (a new light recompiles every material on Quest): additive meshes only.
-import { CHARGE_RADIUS, MELEE_COOLDOWN, MELEE_IMPACT_DELAY } from './armor-combat.js';
+import { MELEE_COOLDOWN, MELEE_IMPACT_DELAY } from './armor-combat.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {createGrenadeExplosionV4} from './grenade-explosion-v4.js';
 
@@ -100,7 +100,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   const coreMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   const flying=new Map();
   // Volumetric adaptation of the approved IX-09 WebGPU V4: fire, smoke, dust, flying fragments. No decorative rings.
-  const explosion=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:4});
+  const explosion=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:4,quality:low?'low':'normal'});
   const ensureCharge = id => {
     let g = flying.get(id); if (g) return g;
     g=new T.Group();g.name='Grenade à impulsion · blindage et émetteur';
@@ -123,7 +123,11 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     const core=new T.Mesh(lensGeometry,coreMaterial);core.position.y=.108;core.scale.y=.7;g.add(core);g.userData.core=core;
     scene.add(g); flying.set(id, g); return g;
   };
-  const blast=at=>explosion.spawn(at);
+  const blast=at=>{
+    const game=getGame();
+    const groundY=game?.surfaceHeight?.(at.x,at.z,game.time,at.y+.1);
+    explosion.spawn({...at,groundY});
+  };
 
   // Short synthesised cues, filtered and kept quiet under the weapons.
   const play = (kind, gain = 1) => {
@@ -167,7 +171,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         noise(.28, 600, .55, 'bandpass', .12, 2400); tone('sine', 130, 70, .18, .25, .12);
       }
       else if (kind === 'charge-bounce') { tone('triangle', 780, 640, .13, .45); tone('sine', 96, 52, .12, .5); noise(.06, 2600, .3, 'highpass'); }
-      else if (kind === 'charge-blast') { tone('sine', 82, 32, .7, 1); noise(.8, 520, 1); tone('sawtooth', 2400, 300, .25, .25); }
+      else if (kind === 'charge-blast') { tone('sine', 110, 39, .48, 1.12); noise(.66, 680, 1.25, 'lowpass', 0, 160); noise(.13, 1280, .74, 'bandpass', 0, 510); noise(.068, 3200, .32, 'highpass'); noise(.52, 420, .25, 'lowpass', .09, 160); }
       else if (kind === 'charge-gain') tone('sine', 880, 1180, .09, .35);
     } catch {}
   };
@@ -193,7 +197,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'melee': play(event.hit ? 'melee-hit' : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
-        case 'charge-blast': play('charge-blast', distanceGain(event) * 1.6); blast(event); haptic('damage'); break;
+        case 'charge-blast': play('charge-blast', distanceGain(event) * (event.kind==='launcher'?1.25:1.6)); blast(event); haptic('damage'); break;
         case 'charge-gain': play('charge-gain'); break;
       }
     },

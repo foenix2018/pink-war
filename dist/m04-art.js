@@ -1,3 +1,4 @@
+import {midRailParts} from './mid-campaign-cover-shapes.js';
 import {attachRoomWorkAreas,M04_WORK_AREAS} from './m04-m05-room-work-areas.js';
 import {attachIndustrialRoomObjects,M04_ROOM_OBJECTS} from './m04-m05-room-objects.js';
 import {attachM04HangarBenchKit} from './m04-hangar-bench-kit.js';
@@ -172,16 +173,15 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
 
   }
   // Catwalk, ramps and the gantry deck.
-  function buildDecks() {
+  function buildDecks(obstacles) {
     for (const f of FLOORS) {
       if (f.ramp) {
         createFloorRampHardware(T,root,f,{low,materials:{steel:M.steel,dark:M.dark,tread:M.grid}});
       } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
     }
-    // Railings.
-    for (const [x, z1, z2] of [[-2, -24, 36], [2, -20, 36]]) { piece(M.steel, x, HEIGHTS.catwalk + 1, (z1 + z2) / 2, .06, .06, z2 - z1); for (let z = z1; z <= z2; z += 2) piece(M.steel, x, HEIGHTS.catwalk, z, .05, 1, .05); piece(M.ledCyan, x, HEIGHTS.catwalk + .02, (z1 + z2) / 2, .04, .03, z2 - z1); }
-    piece(M.steel, 0, HEIGHTS.gantry + 1, -86, 40, .06, .06); piece(M.steel, -20, HEIGHTS.gantry + 1, -90.5, .06, .06, 9); piece(M.ledMagenta, 0, HEIGHTS.gantry + .02, -86, 40, .03, .04);
-    for (let x = -20; x <= 20; x += 2) piece(M.steel, x, HEIGHTS.gantry, -86, .05, 1, .05);
+    // Rail geometry and projectile collision both read the authored rail bodies.
+    for(const o of obstacles.filter(c=>c.kind==='rail'))
+     for(const p of midRailParts(4,o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
     for (let z = -20; z <= 32; z += 8) for (const x of [-2.4, 2.4]) piece(M.dark, x, 0, z, .5, HEIGHTS.catwalk - .16, .5);
     for (const x of [-18, -6, 6, 18]) piece(M.dark, x, 0, -86.6, .6, HEIGHTS.gantry - .16, .6);
   }
@@ -462,7 +462,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(); buildCoolingPlumes(obstacles);
+      buildGrounds(); buildDecks(obstacles); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(); buildCoolingPlumes(obstacles);
       stats.roomObjects=attachIndustrialRoomObjects(T,root,M04_ROOM_OBJECTS,M,{low}).stats;
       stats.roomWorkAreas=attachRoomWorkAreas(T,root,M04_WORK_AREAS,{low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();

@@ -1,4 +1,6 @@
 import {DOTO_CANVAS} from './doto-canvas.js';
+import {playWorldControl} from './world-controls-audio.js';
+import {movingLiftSource} from './environment-machine-mix.js';
 import {createShadowControl} from './shadow-options.js';
 import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -12,14 +14,14 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=ombres-douces-v1';
+import { createScene } from './scene.js?v=stand-demarrage-v1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import { EQUIPMENT, equipmentForCharacter } from './equipment.js';
 import { characterForId } from './characters.js';
-import { playLaserShot,playEnemyShot,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
+import { playLaserShot,playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
 import { createAmbience } from './ambience.js';
 import { ACTIVE_INSTALLATIONS, BRIDGES, BRIDGE_LANDINGS, BRIDGE_APPROACHES, bridgeSegments } from './world-layout.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
@@ -170,7 +172,7 @@ function audioReady() {
   try { audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
     void preloadCompanionCues(audioContext);
-    ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS});
+    ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS,movingLifts:true});
     saberAudio ||= createSaberSound(audioContext);
     ambience.setEnabled(settings.sound);setLaserAudioEnabled(audioContext,settings.sound);
     if(settings.sound){void loadRealLaserSample(audioContext);void loadCombatSamples(audioContext);void loadPortalSamples(audioContext);}
@@ -581,7 +583,7 @@ function handleEvents() {
     if (event.type === 'shot') {
       world.laserShot?.(event);
       const feel=weaponFeel.fire(event.weapon,event.power,game.player.crouched||aiming);
-      lastShotAt=clock;recoil=feel.pitch;flashTimer=feel.flash;vr.haptic('shot', event.weapon,event.hand); weaponShotSound(event.weapon, event.power);
+      lastShotAt=clock;recoil=feel.pitch;flashTimer=feel.flash;vr.haptic('shot', event.weapon,event.hand); weaponShotSound(event, event.power);
     }
     if(event.type==='companion-shot'){
       world.laserShot?.(event);
@@ -601,7 +603,7 @@ function handleEvents() {
       vr.haptic('hit');
     }
     if(event.type==='hideout-prepared')world.setEquipment(event.armorLevel);
-    if(event.type==='training-control'){if(settings.sound&&audioContext)playWeaponAction(audioContext,game.weapon.id,'reload-in');}
+    if(event.type==='training-control'&&settings.sound&&audioContext)playWorldControl(audioContext,event,{player:game.player,yaw:listenerHeading(),blocked:(a,b)=>game.blocked(a,b)});
     if(event.type==='training-stage'){if(vr.mode!=='xr')announce(event.label,'NOUVEL EXERCICE · VITESSE CROISSANTE');tone(460,820,.24,.03,'sine');}
     if(event.type==='training-escaped'){tone(240,130,.09,.01,'triangle');}
     if(event.type==='blade-swing'){saberSwingSound=true;vr.haptic('shot','aurora');}
@@ -619,12 +621,10 @@ function handleEvents() {
     if(event.type==='turret-armoured'){pickupNotice={text:'TOURELLE BLINDÉE · SNIPER OU MOINS DE 5 M',until:clock+2};tone(210,140,.08,.018);}
     if(event.type==='turret-hit'){vr.haptic('hit');world.burst(event.x,event.y,event.z,0xffb66b,5);tone(420,180,.07,.025);}
     if(event.type==='turret-destroyed'){world.impact({...event,splash:3,weapon:'nova',surface:'metal',power:1});world.burst(event.x,event.y,event.z,0xff9962,28);vr.haptic('kill');tone(120,35,.4,.06,'sawtooth');pickupNotice={text:'TOURELLE DÉTRUITE · +300',until:clock+2};}
-    if(event.type==='turret-lock'){const d=Math.hypot(event.x-game.player.x,event.z-game.player.z);tone(880,1250,.18,.05/(1+d*.06),'sine');}
-    if(event.type==='turret-shot'&&settings.sound&&audioContext)playEnemyShot(audioContext,{form:'seer',source:event,listener:game.player,yaw:listenerHeading()});
     if(event.type==='probe-rotor-destroyed'){tone(500,80,.24,.055,'sawtooth');vr.haptic('hit');}
     if(event.type==='probe-crash')tone(150,35,.32,.07,'triangle');
     if (event.type === 'probe-charge') { const d=Math.hypot(event.x-game.player.x,event.z-game.player.z);tone(760,1300,.35,.022/(1+d*.065),'sine'); }
-    if(event.type==='enemy-shot'&&settings.sound&&audioContext)playEnemyShot(audioContext,{form:event.form,source:event,listener:game.player,yaw:listenerHeading(),occluded:game.blocked(event,{x:game.player.x,y:game.player.elevation+1.5,z:game.player.z})});
+    if(settings.sound&&audioContext&&!document.hidden)playEnemyEvent(audioContext,event,{game,yaw:listenerHeading(),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null});
     if (event.type === 'impact') {
       world.impact?.(event);
       if(settings.sound){
@@ -1006,9 +1006,9 @@ function stepFrame(timestamp, xrFrame) {
   saberAudio?.update({active:audioActive,equipped:!!game.weapon.melee,extended:!!game.weapon.melee&&!!game.triggerHeld,
     sound:settings.sound,speed:game.bladeSpeed,swing:saberSwingSound});saberSwingSound=false;
   const heading=listenerHeading();
-  ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,
-    moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,
-    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),surface:walkingSurface(game),
+  ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,indoorRange:game.mode==='training',
+    moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,liftSource:audioActive?movingLiftSource(game.lifts,game.time,game.player):null,
+    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});
   setScreenMusic(['lobby','outfit'].includes(phase)?'menu':phase==='loading'?'loading':phase==='playing'?'gameplay':'paused',selectedMode==='campaign2'?2:1,settings.music!==false,{game,mode:selectedMode});
   if(audioContext)setWeaponCharge(audioContext,game.weapon.id,game.charge,audioActive&&settings.sound&&game.charge>.015);
@@ -1070,7 +1070,8 @@ vr = new VRController({
 $('pause-vr').onclick=()=>vr.open();
 try {
   setLoadingProgress(18,'Initialisation du rendu WebGPU / WebGL…');
-  world = await createScene($('world'), settings.quality,false,character.id);setLoadingProgress(45,'Rendu 3D prêt · préparation du secteur…');world.setCharacter(character.id);game = armed(new ArenaGame(world.obstacles,Math.random,null,character.id));wireRobotShutdownAudio();
+  const startInRange=boot?.intent==='play'&&selectedMode==='training';
+  world = await createScene($('world'), settings.quality,false,character.id,{startInRange});setLoadingProgress(45,'Rendu 3D prêt · préparation du secteur…');world.setCharacter(character.id);game = armed(new ArenaGame(world.obstacles,Math.random,null,character.id));wireRobotShutdownAudio();
   $('renderer-label').textContent = `${world.backend.toUpperCase()} · CONÇU POUR LE TACTILE`;
   $('loading-status').textContent='Préparation du laboratoire et des équipements…';
   if(boot?.intent!=='play'){
@@ -1078,7 +1079,7 @@ try {
     try{await world.warm();world.render();}catch(error){world=await world.recover({quality:'low'});wireRobotShutdownAudio();game.replaceObstacles(world.obstacles);world.lobby(0);await world.warm();world.render();}
   }
   selectMode(selectedMode);if(boot?.intent!=='play')$('loading-screen').hidden=true;$('play-button').disabled = false;$('outfit-button').disabled=false;
-  window.__PINKWAR = window.__ROSEE = Object.freeze({ snapshot: () => ({ version:GAME_VERSION,companion:narrativeCompanion?.snapshot(),skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,phase, view, frames,recovering,recoveryAttempts,graphics:world.graphics, vr:vr.mode, vrHand:vr.settings.hand,vrFrameRate:vr.frameRate,vrFoveation:vr.perf?.foveation||0,vrTurn:vr.settings.turn,vrPrecision:vr.precision,aiming,aimBlend,cameraFov:world.camera.fov,laserEffects:world.laserStats?.(),city:world.cityStats?.(),vrTrackingLost:vr.trackingLost,vrSightVisible:vr.sight?.group.visible||false,vrHelpVisible:vr.hud?.help?.plane.visible||false, sensor:vr.sensor,characterId:character.id,characterName:character.name,universe:world.character.universe,modelCharacter:world.soldier.root.name,environmentAccent:world.palette.rose,modelEquipmentLevel:world.soldier.equipmentLevel,modelVisibleParts:world.soldier.visibleParts,modelBatches:world.soldier.batchCount,modelSource:world.soldier.actor?.data.source,modelNativeMotion:world.soldier.nativeMotion,modelNativeBones:world.soldier.nativeSkeleton?.bones.length,modelShadowUnit:world.soldier.shadowUnit?{profile:world.soldier.shadowUnit.profile,helmet:world.soldier.shadowUnit.armour.helmet.name,cape:world.soldier.shadowUnit.cape.anchor.visible,tabard:false}:null,modelCrouchBlend:world.soldier._low??0,modelGaitWeight:world.soldier._gaitWeight??0,modelHipHeight:world.soldier.hips.position.y,cameraCrouchBlend:crouchCameraBlend,musicEnabled:settings.music!==false,musicPlaying:screenMusicSnapshot().playing,musicSection:screenMusicSnapshot().surface,musicVoices:screenMusicSnapshot().voices||0,audioState:audioContext?.state||'idle',weaponFeedback:{...weaponFeel.state},previewLevel,coverCount:world.obstacles.filter(b=>b.cover).length, backend: world.backend, camera: world.camera.position.toArray(), yaw, pitch,
+  window.__PINKWAR = window.__ROSEE = Object.freeze({ snapshot: () => ({ version:GAME_VERSION,companion:narrativeCompanion?.snapshot(),skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,phase, view, frames,recovering,recoveryAttempts,graphics:world.graphics, vr:vr.mode, vrHand:vr.settings.hand,vrFrameRate:vr.frameRate,vrFoveation:vr.perf?.foveation||0,vrTurn:vr.settings.turn,vrPrecision:vr.precision,arenaPrepared:world.arenaPrepared,aiming,aimBlend,cameraFov:world.camera.fov,laserEffects:world.laserStats?.(),city:world.cityStats?.(),vrTrackingLost:vr.trackingLost,vrSightVisible:vr.sight?.group.visible||false,vrHelpVisible:vr.hud?.help?.plane.visible||false, sensor:vr.sensor,characterId:character.id,characterName:character.name,universe:world.character.universe,modelCharacter:world.soldier.root.name,environmentAccent:world.palette.rose,modelEquipmentLevel:world.soldier.equipmentLevel,modelVisibleParts:world.soldier.visibleParts,modelBatches:world.soldier.batchCount,modelSource:world.soldier.actor?.data.source,modelNativeMotion:world.soldier.nativeMotion,modelNativeBones:world.soldier.nativeSkeleton?.bones.length,modelShadowUnit:world.soldier.shadowUnit?{profile:world.soldier.shadowUnit.profile,helmet:world.soldier.shadowUnit.armour.helmet.name,cape:world.soldier.shadowUnit.cape.anchor.visible,tabard:false}:null,modelCrouchBlend:world.soldier._low??0,modelGaitWeight:world.soldier._gaitWeight??0,modelHipHeight:world.soldier.hips.position.y,cameraCrouchBlend:crouchCameraBlend,musicEnabled:settings.music!==false,musicPlaying:screenMusicSnapshot().playing,musicSection:screenMusicSnapshot().surface,musicVoices:screenMusicSnapshot().voices||0,audioState:audioContext?.state||'idle',weaponFeedback:{...weaponFeel.state},previewLevel,coverCount:world.obstacles.filter(b=>b.cover).length, backend: world.backend, camera: world.camera.position.toArray(), yaw, pitch,
     selectedMode,guidance:game.guidance?.()||null,weaponModels:{...world.fpsGun.userData.kenneyAssets},training:game.mode==='training'?game.snapshot().training:null,rangeTargets:world.rangeArt.targetCount,rangeShadows:world.rangeArt.shadows.stats(),shadowCoverage:armorFx?.shadowStats(),campaignArt:world.campaignArt.stats(),inputs: { move: { ...move }, look: { ...look }, firing: firingPointers.size > 0 || keys.has('Space') }, drawCalls: world.renderer.info.render.calls, ...game.snapshot(),equipment:equipmentForCharacter(game.wave,character.id) }) });
   bindCanvas();world.renderer.setAnimationLoop(frame);
   $('launch-status').textContent=`V. ${GAME_VERSION} · prêt à lancer`;

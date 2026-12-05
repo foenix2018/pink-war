@@ -1,3 +1,4 @@
+import {drawM11OpenRail} from './m11-open-rails.js';
 import {districtFacadeShell} from './m11-facades.js?v=plaque-20261204';
 import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js?v=plaque-20261204';
 import {paintPhysicalSign} from './world-info-panel.js';
@@ -153,17 +154,7 @@ export function createM11Construction(T,root,M,{low=false}={}){
    for(const g of geometries)g.dispose();for(const t of owned)t.dispose();for(const m of materials)m.dispose();}};
 }
 
-export function railM11(kit,a,b,{noPosts=false}={}){
- const {box,rod}=kit,dx=b[0]-a[0],dz=b[2]-a[2],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/3.2));
- for(const y of [.48,1.08]){
-  rod([a[0],a[1]+y,a[2]],[b[0],b[1]+y,b[2]],y>.9?.052:.032,y>.9?'edge':'gold');
- }
- if(!noPosts)for(let i=0;i<=n;i++){
-  const [x,y,z]=a.map((v,j)=>v+(b[j]-v)*i/n);
-  box([x,y+.054,z],[.21,.069,.18],'edge');
-  rod([x,y+.058,z],[x,y+1.12,z],.052,'edge');
- }
-}
+export function railM11(kit,a,b){drawM11OpenRail(kit,a,b,'crest');}
 
 export function districtBuilding(T,k,[x,z,y,w,d,h],variant,low){
  const {box,rod,quad,cylinder}=k;

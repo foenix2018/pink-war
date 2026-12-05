@@ -1,3 +1,5 @@
+import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
+import {detailedRailShots,m14HighRailFixtures} from './infrastructure-shot-collisions.js';
 import {chamberPiers} from './m14-core-chamber.js';
 import {atriumColliders} from './m14-lift-atrium.js';
 import {M14_FLOORS,m14Surface} from './m14-floor-spec.js';
@@ -50,7 +52,7 @@ const deckAndRoofCollisions=[
  ...RAMPS.map(r=>rampCollision([(r.x1+r.x2)/2,r.y0,r.from],[(r.x1+r.x2)/2,r.y1,r.to],(r.x2-r.x1)/2,.8)),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...atriumColliders(),...chamberPiers(),...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...atriumColliders(),...chamberPiers(),...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));const movement=Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});const a=[r.x,r.y0,r.z],b=[r.b,r.y1,r.d];return detailedRailShots(a,b,movement,m14HighRailFixtures(a,b));})];}
 const defs=[
  ['access',-100,88,8,'Infiltrer le sas ORDRE'],['scan',-100,69,8,'Détourner le contrôle d’accès'],
  ['admin',-100,14,20,'Sécuriser l’administration'],['badge',-92,14,20,'Collecter les habilitations'],['admin-exit',-100,2,20,'Ouvrir le passage de recherche'],
@@ -82,4 +84,4 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:14,sectorProfiles:{pink:{wanted:1,theme:{type:'server',labels:['CONVERGENCE / SUPERVISION OPTIQUE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.4,4.2],[4.0,3.8]],positions:[.96,.82,.67,.50,.30,.15],offsets:[[-1,1],[1,1],[-1,-1],[1,-1]]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:["lift","core"]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationColliders];}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),14,chapterSpaceCollisions(chapterSpaces())),...stationColliders];}

@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {Assembly,bevelBox,limb,matrix,profile} from './geo.js';
 
 // Every fitting is anchored to existing furniture; the guide remains the
@@ -105,5 +106,5 @@ export function attachM01RoomFitting(T,root,o,M,name,{low=false}={}){
    book(-.88,-.14,.37,.277,.04);break;
   }
  }
- const meshes=a.build(g);return meshes.length;
+ const meshes=a.build(g);for(const mesh of meshes)compactFixedVertices(T,mesh.geometry);return meshes.length;
 }

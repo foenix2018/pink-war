@@ -1,3 +1,4 @@
+import {attachGardenRailShots} from './m09-rail-shots.js';
 import {cultureTubeCollisions} from './m09-botanical-plan.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {reunionWalls} from './m09-reunion-rules.js';
@@ -50,8 +51,10 @@ const bridgeDecks=DATA.links.flatMap(link=>{
  return spans.map(([p,q])=>rampCollision(p,q,link.width/2,.58));
 });
 
+let gardenRailCache;
 function baseBuildCollisions({open=[]}={}){
- return[...DATA.colliders.map(b=>({...b})),...cultureTubeCollisions(),...terraceDecks,...bridgeDecks,...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
+ gardenRailCache??=attachGardenRailShots(DATA,linkEnds,linkPoint);
+ return[...gardenRailCache.map(b=>({...b})),...cultureTubeCollisions(),...terraceDecks,...bridgeDecks,...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
 }
 export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>({...i})));
 const hints=[

@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {Assembly,bevelBox,limb,matrix,profile} from './geo.js';
 
 export const M03_FITTINGS=Object.freeze({
@@ -13,7 +14,7 @@ export function createM03RoomFittings(T,root,M,{low=false}={}){
   const rod=(m,s,e,r,r2=r,n=8)=>{const j=limb(p(s),p(e),r,r2,n);a.add(j,m,null,false);j.dispose();};
   const tor=(m,at,r,d,rot,arc)=>geometry(new T.TorusGeometry(r,d,5,low?10:16,arc),m,at,rot);
   const util={geometry,b,rod,tor};
-  build(util);return a.build(grp).length;
+  build(util);const meshes=a.build(grp);for(const m of meshes)compactFixedVertices(T,m.geometry);return meshes.length;
  }
  return {
  soins:room('soins',({geometry,b,rod,tor})=>{

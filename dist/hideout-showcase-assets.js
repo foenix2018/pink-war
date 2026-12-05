@@ -1,3 +1,4 @@
+import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js';
 import {liftableCompanionMeshes} from './aegis-dock-display.js';
 import {parsePWM} from './blender-models.js';
 import {readNanoProfile} from './nano-forge.js';
@@ -22,6 +23,27 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    const {min,max}=item.bounds,eps=.004;
    for(const p of parsed.primitives){const a=p.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);if(x>=min[0]-eps&&x<=max[0]+eps&&y>=min[1]-eps&&y<=max[1]+eps&&z>=min[2]-eps&&z<=max[2]+eps)a.setY(i,y+dy);}a.needsUpdate=true;p.geometry.computeBoundingBox();p.geometry.computeBoundingSphere();}
    min[1]+=dy;max[1]+=dy;
+  }
+  if(stem==='showcase'&&layout?.apartmentV3){
+   // Companions remain on their authored pivots. Weapon objects use the
+   // same per-object offset as their corrected mounting slot, never a scale.
+   const weapons=definitions.catalogue.weapons.map(w=>{
+    const slot=layout.showcase.weapons.find(a=>a.index===w.index);
+    const center=w.bounds.min.map((n,k)=>(n+w.bounds.max[k])/2);
+    const next=apartmentPoint(center[0]>4?'atelier':'armurerie',{x:center[0],z:center[2]});
+    return {w,dx:next.x-center[0],dz:w.index===8?slot.z-(-.90):next.z-center[2]};
+   });
+   for(const p of parsed.primitives){
+    const a=p.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){
+     const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+     if(Math.abs(x)<4.0)continue;
+     const found=weapons.find(({w})=>[x,y,z].every((v,k)=>v>=w.bounds.min[k]-.007&&v<=w.bounds.max[k]+.007));
+     if(found){a.setX(i,x+found.dx);a.setZ(i,z+found.dz);}
+    }
+    a.needsUpdate=true;p.geometry.computeBoundingSphere();
+   }
+   for(const {w,dx,dz} of weapons)for(const edge of [w.bounds.min,w.bounds.max]){edge[0]+=dx;edge[2]+=dz;}
   }
   const lifting=new Map(),movingGeometries=[];
   function put(g,m,parent){
@@ -66,7 +88,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
  }
  const root=new T.Group();root.name='Présentoirs officiels · cinq tenues fabriquées';const common=await load('showcase');root.add(common.root);const outfits=new Map(),requests=new Map();let disposed=false;
  async function setArmorLevel(hero,stage){if(!displayOutfits)return;stage=Math.min(5,suitStage(stage)); // prebuilt display outfits exist for stages 1–5
- const token=(requests.get(hero)||0)+1;requests.set(hero,token);if(outfits.get(hero)?.stage===stage)return;const p=await load('outfit-'+hero+'-'+stage);if(disposed||requests.get(hero)!==token){p.dispose();return;}outfits.get(hero)?.pack.dispose();root.add(p.root);outfits.set(hero,{stage,pack:p});}
+ const token=(requests.get(hero)||0)+1;requests.set(hero,token);if(outfits.get(hero)?.stage===stage)return;const p=await load('outfit-'+hero+'-'+stage);if(disposed||requests.get(hero)!==token){p.dispose();return;}outfits.get(hero)?.pack.dispose();if(layout?.apartmentV3)attachRoomTransform(T,root,p.root,'tenues');else root.add(p.root);outfits.set(hero,{stage,pack:p});}
  if(displayOutfits)await Promise.all(['ghju','lylu'].map(hero=>setArmorLevel(hero,readNanoProfile(hero).equippedSuit)));
  return{root,setArmorLevel,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
 }

@@ -1,3 +1,4 @@
+import {m11OpenRailCollision} from './m11-open-rails.js';
 import {M11_RESCUE_BUILDINGS,civilBuildingColliders} from './rigid-civil-buildings.js';
 import {m11OrdreDefenseBases} from './m11-ordre-defense-layout.js';
 import {exposedRampCaps} from './m11-walkway-seams.js';
@@ -74,7 +75,7 @@ const decks=[
  ...FLOORS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,1.38)),
  ...roadSolids,
 ];
-const baseBuildCollisions=()=>[...decks,...m11GantryCollisions(),...civilBuildingColliders(M11_RESCUE_BUILDINGS),...BRIDGE_RAILS.map(([a,b])=>railCollision(a,b,1.12)),...WALKWAY_CAPS.flatMap(({faces})=>faces.map(([,a,b])=>railCollision(a,b,1.12))),...CREST_RAILS.map(([a,b])=>railCollision(a,b,1.16)),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
+const baseBuildCollisions=()=>[...decks,...m11GantryCollisions(),...civilBuildingColliders(M11_RESCUE_BUILDINGS),...BRIDGE_RAILS.map(([a,b])=>m11OpenRailCollision(a,b,'bridge')),...WALKWAY_CAPS.flatMap(({faces})=>faces.map(([,a,b])=>railCollision(a,b,1.12))),...CREST_RAILS.map(([a,b])=>m11OpenRailCollision(a,b,'crest')),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,3.7,3.7,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.6,.8,1.1)),...RELAYS.map(x=>box('relay',x,-51,25,6,6,7)),box('aegis-vtol',109,-71,32,4,7,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height,surface:FLOOR_SURFACES[m11FloorSurfaceAt(f,x)].sound}));
  for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=2.9)out.push({id:'route-'+i,height:y+(h-y)*t,surface:FLOOR_SURFACES[rampSurface(i+1)].sound});}

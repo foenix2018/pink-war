@@ -1,4 +1,7 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
+import {midRailParts,midFenceParts,paintChainLinkMask} from './mid-campaign-cover-shapes.js';
+import {attachServerCableLooms} from './server-cable-looms.js';
+import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v4';
 import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js';
@@ -199,7 +202,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   // Booth deck, crane deck, ramps.
   const roomObjects=createFoundryRoomObjects(T,root,M,{low});
-  function buildDecks() {
+  function buildDecks(obstacles) {
     for (const f of FLOORS) {
       if (f.ramp) {
         createFloorRampHardware(T,root,{...f,z1:f.id==='rampe-pont'?-12:f.z1},{low,materials:{steel:M.steel,dark:M.dark,tread:M.grid}});
@@ -209,8 +212,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     // Booth: glass front, consoles. Crane: the bridge beams and the cab where Kim hides.
     box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); roomObjects.build({x:-23,y:HEIGHTS.cabine,z:51.4,w:8,d:.8,h:1.42},'booth');
     piece(M.steel, -18, HEIGHTS.cabine + 1, 48, .06, .06, 8);
-    for (const z of [-18.6, -11.4]) piece(M.yellow, 69, 12.6, z, 44, .6, .6);
-    piece(M.steel, 69, HEIGHTS.pont + 1, -11.8, 38, .06, .06); for (let x = 50; x <= 88; x += 2) piece(M.steel, x, HEIGHTS.pont, -11.8, .05, 1, .05);
+    for(const z of [-18.6,-11.4])piece(M.yellow,69,12.6,z,44,.6,.6);
+    for(const o of obstacles.filter(c=>c.kind==='rail'))
+     for(const p of midRailParts(6,o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
     box(M.oxidised,56,64,HEIGHTS.pont+2.5,HEIGHTS.pont+2.7,-18,-15.2);
     box(M.yellow,56,64,HEIGHTS.pont,HEIGHTS.pont+.48,-18,-17.83);
     box(M.glass,56.15,63.85,HEIGHTS.pont+.50,HEIGHTS.pont+2.42,-18,-17.90,{skip:['top','bottom']});
@@ -228,12 +232,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if (o.kind !== 'wall') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
       if (o.look === 'fence') {
-        // Chain-link fence: posts and a see-through mesh, barbed wire on top.
-        const len = Math.max(o.hx, o.hz) * 2, along = o.hx > o.hz;
-        for (let k = 0; k <= len; k += 3) piece(M.steel, along ? x1 + k : o.x, 0, along ? o.z : z1 + k, .1, o.height, .1);
-        const net = new T.Mesh(new T.PlaneGeometry(len, o.height - .4), new T.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: .4, side: T.DoubleSide, roughness: .6, metalness: .6 }));
-        net.position.set(o.x, (o.height - .4) / 2, o.z); if (!along) net.rotation.y = Math.PI / 2; fenceTex.repeat.set(len / 2, (o.height - .4) / 2); add(net);
-        piece(M.rust, o.x, o.height - .3, o.z, along ? len : .05, .05, along ? .05 : len); continue;
+        const len=Math.max(o.hx,o.hz)*2,along=o.hx>o.hz,ht=o.height-.4;
+        for(const p of midFenceParts(o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
+        const tile=fenceTex.clone();fenceTiles.push(tile);tile.repeat.set(len/2,ht/2);tile.needsUpdate=true;
+        const net=new T.Mesh(new T.PlaneGeometry(len,ht),new T.MeshStandardMaterial({map:tile,transparent:true,alphaTest:.4,side:T.DoubleSide,roughness:.6,metalness:.6}));
+        net.position.set(o.x,(o.y??0)+ht/2,o.z);if(!along)net.rotation.y=Math.PI/2;add(net);continue;
+
       }
       const along=o.hx>o.hz,len=2*Math.max(o.hx,o.hz),height=o.height,window=height>=12,base=window?height-3.3:height;
       box(M.refractory,x1,x2,0,Math.min(base,2.4),z1,z2);
@@ -266,7 +270,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }
     }
   }
-  const fenceTex = canvasTexture(T, 64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(150,140,130,.95)'; c.lineWidth = 2.2; for (let k = -64; k < 128; k += 16) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 64, 64); c.stroke(); c.beginPath(); c.moveTo(k + 64, 0); c.lineTo(k, 64); c.stroke(); } });
+  const fenceTiles=[];
+  const fenceTex=canvasTexture(T,64,64,paintChainLinkMask);
   fenceTex.wrapS = fenceTex.wrapT = T.RepeatWrapping;
 
   // ---------- Props ----------
@@ -604,15 +609,19 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
 
 
+  let powerLooms;
+  const feeds=[['disj-1','fonderie-brutes-sortie'],['disj-2','fonderie-brutes-aval'],['disj-3','fonderie-brutes-amont']];
   return {
-    root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
+    root, M, sun, openPortal,dispose(){for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
       const rooms=midChapterSpaces();
+      powerLooms?.dispose();powerLooms=attachServerCableLooms(T,root,6,CABLE_LAYOUT,{compact:low,machines:true});
+      for(const [breaker,id] of feeds)powerLooms.setCircuitPower(id,!line.cuts?.has(breaker));
       stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
       for(const fixture of rooms.furniture)roomObjects.build(fixture,SHOP_ROLES[fixture.room]);
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); stats.roomObjects=roomObjects.finish(); loadModels();
+      buildGrounds(); buildDecks(obstacles); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); stats.roomObjects=roomObjects.finish(); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
@@ -629,11 +638,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? (d.d.open ? 'auto' : 'open') : 'closed'; },
     setLine(on) { line.running = !!on; },
-    setCircuit(ids) { line.cuts=new Set(ids); },
+    setCircuit(ids) { line.cuts=new Set(ids);for(const [breaker,id] of feeds)powerLooms?.setCircuitPower(id,!line.cuts.has(breaker)); },
     dressLine,
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

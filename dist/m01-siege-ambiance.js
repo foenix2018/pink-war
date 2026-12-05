@@ -204,7 +204,7 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
  }
  const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,streetVapour:streetVapour.length,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
  root.traverse(o=>{if(o.isMesh){stat.meshes++;stat.triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);o.castShadow=false;o.receiveShadow=!o.material.isMeshBasicMaterial;}});
- return {root,update,stats:()=>({...stat,neons:neons.stats(),covered,duskWeight:weight,dynamicLights:pointLights.filter(l=>l.visible).length+Number(search.visible)}),
+ return {root,update,weather:()=>({rain:weight>.03?weight*.85:0,cover:covered?1:0}),stats:()=>({...stat,neons:neons.stats(),covered,duskWeight:weight,dynamicLights:pointLights.filter(l=>l.visible).length+Number(search.visible)}),
   dispose(){if(disposed)return;disposed=true;neons.dispose();root.removeFromParent();if(skySource){scene.background=skySource;scene.environment=environmentSource;}
    stormSky?.dispose();stormReflection?.dispose();const geometries=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);});for(const g of geometries)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

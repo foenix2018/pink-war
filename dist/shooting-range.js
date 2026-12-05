@@ -1,5 +1,6 @@
+import {shotIntersection} from './world-collision.js';
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
-import { ArenaGame, WEAPONS, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
+import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
 import { CHARGE_MAX } from './armor-combat.js';
 
 // Shooting range: target-only simulation with the unchanged Pink War weapon
@@ -112,12 +113,12 @@ export class ShootingRangeGame extends ArenaGame {
       }
       if(travel<=0||travel>b.life)continue;
       const hit=traceTrainingTarget(origin3,{x:b.vx,y:b.vy,z:b.vz},target,this.time+travel);
-      if(!hit||this.obstacles.some(o=>{const at=segmentBox(origin3,hit.point,o);return at!==null&&at<.999;}))continue;
+      if(!hit||this.obstacles.some(o=>{const at=shotIntersection(origin3,hit.point,o);return at!==null&&at<.999;}))continue;
       if(!best||travel<best.travel)best={hit,travel,bulletId:b.id};
     }
     if(best)this.pendingHits.push({id:best.hit.target.id,due:this.time+best.travel,
       bulletId:b.id,hit:best.hit,weapon:'groza40',power:1,
-      contacts:[best],impulse:1.35});
+      contacts:[best],impulse:1.35,grenade:true});
     else {this.trainingCombo=0;this.event('training-miss',{});}
     return true;
   }
@@ -213,7 +214,7 @@ export class ShootingRangeGame extends ArenaGame {
     if(interaction.kind==='range-terminal')return this.openRangeTerminal(interaction.id);
     if(interaction.kind==='range-armory'){this.rangeArmoryOpen=!this.rangeArmoryOpen;return true;}
     this.trainingActive=!this.trainingActive;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
-    this.event('training-control',{active:this.trainingActive});return true;
+    this.event('training-control',{...interaction,absoluteAudioY:true,active:this.trainingActive});return true;
   }
   makeTarget(){
     const stage=this.trainingLevel,kinds=['fixed-near','fixed-far','lateral','depth'];
@@ -254,7 +255,7 @@ export class ShootingRangeGame extends ArenaGame {
       if(!hit)continue;
       // A hard partition, safety rail or wall takes precedence over a target.
       if(this.obstacles.some(obstacle=>{
-        const t=segmentBox(start,hit.point,obstacle);
+        const t=shotIntersection(start,hit.point,obstacle);
         return t!==null&&t<.999;
       }))continue;
       contacts.push({hit,travel,bulletId:b.id});
@@ -297,6 +298,7 @@ export class ShootingRangeGame extends ArenaGame {
       const bonus=Math.min(5,this.trainingCombo)*10;
       this.score+=pending.hit.points+bonus;
       const hit=pending.hit;
+      if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
         weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});

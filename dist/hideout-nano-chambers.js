@@ -13,7 +13,7 @@ export function outfitReturnStation(layout,hero){
  const room=layout.stations.find(station=>station.id==='outfits')?.room;
  if(!cylinder||!room)return null;
  // The cylinder door opens towards +Z. Approach from the aisle in front.
- return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+1.85,y:0,room,radius:1.15};
+ return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+(layout.apartmentV3?1.53:1.85),y:0,room,radius:1.15};
 }
 
 export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig=false,loadHeroTexture,onStatus=()=>{},installSoldier=null}){
@@ -195,6 +195,23 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
   c.phase='retrieving';c.targetDoor=1;
   rig.model.root.visible=false;scene.add(rig.model.root);
   worn={hero,rig};onStatus();return rig;
+ }
+ async function arriveWorn(hero,tier){
+  const c=cells.get(hero);if(!singleRig||!c||worn||c.phase!=='idle'||!NANO_ARMOR_TIERS[tier-1]||[...cells.values()].some(p=>p.rig||p.loading))return null;
+  c.phase='loading';c.tier=tier;onStatus();
+  try{
+   await ensure(hero);
+   c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
+   if(tier>=6){
+    const suit=c.rig.model.shadowUnit;
+    await Promise.all([suit?.ultimate?.ready,suit?.helmet?.faceReady,suit?.helmet?.carbonReady,suit?.gear?.ultimateCloth?.ready]);
+   }
+   // Register the mission's already-worn suit without spawning a duplicate
+   // in the capsule or replaying the forge sequence.
+   c.phase='open';c.targetDoor=0;
+   const rig=takeRig(hero);c.phase='equipped';c.targetDoor=0;onStatus();
+   return rig;
+  }catch(error){dropRig(c);onStatus();throw error;}
  }
  function returnRig(hero,rig){
   const c=cells.get(hero);if(!singleRig||!c||worn?.rig!==rig||worn.hero!==hero||c.phase==='retrieving')return false;
@@ -456,8 +473,15 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
   }
  }
 
+ function setServiceSignal(hero,phase){
+  const c=cells.get(hero);if(!c||c.servicePhase===phase)return false;
+  c.servicePhase=phase;
+  // Reuse the cylinder's existing lights: no extra light or geometry per frame.
+  c.emissive.color.setHex(phase==='connected'?0xfac77b:phase==='running'?0x62dae1:phase==='done'?0xa4efbe:c.particleColor);
+  return true;
+ }
  function framePreview(hero,camera,angle=0){const c=cells.get(hero);if(!c?.rig)return false;camera.layers.set(hero==='ghju'?28:29);camera.position.set(c.base.position.x+Math.sin(angle)*3.8,1.42,c.base.position.z+Math.cos(angle)*3.8);camera.lookAt(c.base.position.x,1.25,c.base.position.z);camera.updateMatrixWorld();return true;}
- return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,takeRig,returnRig,
+ return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,takeRig,returnRig,arriveWorn,setServiceSignal,
   snapshot:()=>Object.fromEntries([...cells.keys()].map(id=>[id,phase(id,{details:true})])),
   dispose(){root.removeFromParent();previewLights.removeFromParent();for(const c of cells.values())dropRig(c);worn?.rig.dispose();worn=null;
    for(const geometry of [particleShape,ringGeo,tubeShape,doorShape])geometry.dispose();

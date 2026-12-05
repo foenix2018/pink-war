@@ -1,3 +1,4 @@
+import {attachM05PropShots} from './mid-campaign-cover-shapes.js';
 import {M05_P9_DESK} from './m05-p9-console.js';
 import {slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -336,4 +337,4 @@ export const P9_ACCESS_CLEARANCE=Object.freeze({x:60,z:36,hx:30,hz:2.05,y:0,heig
 // place for a service room the player should be able to visit.
 const P9_OPPOSITE_BANK=Object.freeze({x:62,z:54,hx:32,hz:10,y:0,height:3.2});
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=[...FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10})),P9_ACCESS_CLEARANCE,P9_OPPOSITE_BANK];midSpacesCache=planMidChapter({chapter:5,areas:ROOMS,base:baseBuildCollisions({open:DOORS.map(d=>d.id),drained:[]}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:[],stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["hall","control","GUICHETS / RÉGULATION"],["halles","archive","HALLES / RÉSERVES"],["quai","control","QUAI 9 / EXPLOITATION"]],reserved});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(attachM05PropShots),...chapterSpaceCollisions(midChapterSpaces())];}

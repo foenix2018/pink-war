@@ -1,3 +1,4 @@
+import {attachM03FactoryRackShots} from './m03-factory-rack-shots.js';
 import {M03_RECOVERY} from './m03-recovery.js';
 import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import {m03WeatherStationHull,m03WeatherStationInteraction} from './m03-weather-stations.js';
@@ -116,7 +117,7 @@ export const MOVABLE = Object.freeze({
 });
 export function extraObstacles({ open = [] } = {}) {
   const gone = new Set(open);
-  return [...sectorFixes(), ...depotZone(), ...factoryZone(), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS, ...INTERACTIONS.map(m03WeatherStationHull).filter(Boolean), ...STREET_EQUIPMENT,...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
+  return [...sectorFixes(), ...depotZone(), ...factoryZone().map(attachM03FactoryRackShots), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS, ...INTERACTIONS.map(m03WeatherStationHull).filter(Boolean), ...STREET_EQUIPMENT,...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 // Barrier posts of the ORDRE checkpoint stay; pedestrians pass along the pavements (x ±11).
 export const CHECKPOINT_POSTS = Object.freeze([at('post', -9.6, -34, .35, .35, 1.6, { surface: 'metal' }), at('post', 9.6, -34, .35, .35, 1.6, { surface: 'metal' })]);
@@ -234,3 +235,5 @@ export function sectorPropOffset(c) {
  const furniture=c.x1>=8.4&&c.x2<=15.1&&c.z1>=-42.5&&c.z2<=-40.7&&c.y2<=11&&c.y2>.25;
  return barrier||furniture?{x:0,z:-7}:{x:0,z:0};
 }
+
+export function m03RainCover(x,z){return ['annexe','atelier','depot','usine'].includes(areaAt(x,z));}

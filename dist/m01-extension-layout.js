@@ -1,3 +1,4 @@
+import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
 // enrichir sans le remplacer »). Two built areas outside the original fence, on free ground of the same arena:
@@ -49,23 +50,8 @@ export const roomAt = (x, z) => ROOMS.find(r => x >= r.x1 && x <= r.x2 && z >= r
 export const ZONE = Object.freeze(Object.fromEntries(ROOMS.map(r => [r.id, r.z1 > 0 ? 'caserne' : 'archives'])));
 
 // Openings in the original waist-high fence (its colliders are split around them).
-export const FENCE_GAPS = Object.freeze([
-  Object.freeze({ id: 'caserne', axis: 'z', fixed: -78, from: 84, to: 88 }),
-  Object.freeze({ id: 'archives', axis: 'x', fixed: -62, from: 4, to: 8 })
-]);
-// Split replacement for a fence collider of LEVEL1_MAP when it crosses a gap.
-export function splitFence(box) {
-  const out = [];
-  for (const gap of FENCE_GAPS) {
-    const alongZ = gap.axis === 'z';
-    if (alongZ ? Math.abs(box.x - gap.fixed) > .2 || box.hz < 5 : Math.abs(box.z - gap.fixed) > .2 || box.hx < 5) continue;
-    const c = alongZ ? box.z : box.x, h = alongZ ? box.hz : box.hx, a = c - h, b = c + h;
-    for (const [s, e] of [[a, gap.from], [gap.to, b]]) if (e - s > .05)
-      out.push(alongZ ? { ...box, z: (s + e) / 2, hz: (e - s) / 2 } : { ...box, x: (s + e) / 2, hx: (e - s) / 2 });
-    return out;
-  }
-  return null;
-}
+export const splitFence=splitM01Fence;
+export {FENCE_GAPS};
 
 // ---------- Walls ----------
 const T = .15;

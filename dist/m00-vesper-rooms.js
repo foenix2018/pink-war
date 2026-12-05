@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 // Story spaces, not new paths: keep the transport lanes, axial medical view
@@ -145,7 +146,7 @@ export function createVesperRoomDetails(T,{city,archive,ward,ruins},{compact=fal
   const [key,m]=id.split('/'),g=mergeGeometries(pieces);
   for(const p of pieces)p.dispose();
   if(!g)throw new Error('Vesper room furniture batch invalid: '+id);
-  g.computeBoundingSphere();triangles+=g.attributes.position.count/3;
+  triangles+=(g.index?.count??g.attributes.position.count)/3;compactFixedVertices(T,g);g.computeBoundingSphere();
   const mesh=new T.Mesh(g,mat[m]);mesh.name=id;group[key].add(mesh);fixed.push(g);
  }
  return {groups:group,stats:()=>({parts,triangles,draws:fixed.length,rooms:{...counts},drawsByRoom:Object.fromEntries(Object.entries(group).map(([k,g])=>[k,g.children.length]))}),dispose(){

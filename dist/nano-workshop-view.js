@@ -16,7 +16,7 @@ export function workshopPinLayout(kind,x,y,width,height){
 export function createNanoWorkshopView(T,{art,getGun,getGame}){
  const camera=new T.OrthographicCamera(-1,1,1,-1,.02,26);
  const display=new T.Group();display.name='Atelier nano / arme en inspection';art.workshop.root.add(display);
- const fill=new T.PointLight(0xffdfbd,3.4,2.1,2);fill.position.set(6.66,1.64,-.04);display.add(fill);
+ const fill=new T.PointLight(0xffdfbd,3.4,2.1,2);fill.position.set(6.66,1.64,art.layout.apartmentV3?8.16:-.04);display.add(fill);
  const carrier=new T.Group();display.add(carrier);
  const center=new T.Vector3(),size=new T.Vector3(),point=new T.Vector3(),bounds=new T.Box3();
  const dock=art.layout.showcase.weapons.find(slot=>slot.index===8&&slot.bench);

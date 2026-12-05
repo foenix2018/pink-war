@@ -1,11 +1,13 @@
 import {DOTO_CANVAS} from './doto-canvas.js';
+import {playWorldControl} from './world-controls-audio.js';
 import {buildGalleryCover,GALLERY_FRAMES} from './m02-gallery-cover.js';
-import {buildStreetCots,STREET_COTS} from './m02-street-cots.js';
+import {buildStreetCots,STREET_COT_COLLIDERS} from './m02-street-cots.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m02SkylineTier} from './m02-depth-pass.js';
 import {createM02Acoustics,m02Shelter} from './m02-acoustics.js';
+import {M02_RAIN,m02RainMix} from './m02-rain-mix.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createFunctionalProp} from './functional-props.js';
@@ -43,7 +45,7 @@ import {ArenaGame,starterWeaponOrder,WEAPONS,clamp,segmentBox,traceEnemyHit} fro
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
-import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
+import {loadRealLaserSample,loadCombatSamples,playLaserShot,playEnemyEvent,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
@@ -402,7 +404,7 @@ function props(){
  // First enclave: believable aid station, shutters, mattresses, radio, kit.
  archive(-3,55,'POSTE DE SOINS','soins');collisions.push({x:-3,z:55,hx:1.1,hz:.38,y:0,height:1.9,surface:'metal'});
  buildStreetCots(T,root,{M:materials,low:low()});
- for(const cot of STREET_COTS)collisions.push({...cot});
+ for(const cot of STREET_COT_COLLIDERS)collisions.push({...cot});
  const aid=sign('SECOURS',-3,3.15,54.9,2.5,'#a4b7ac',-1);aid.rotation.y=0;
  for(const x of [-4.35,-1.65])beam([x,0,54.8],[x,3.65,54.8],.035,materials.iron);
  // Market checkout + HELIX terminal.
@@ -436,7 +438,7 @@ function props(){
 function weather(){
  const count=low()?300:950,arr=new Float32Array(count*6);
  for(let i=0;i<count;i++){
-  const x=(rng()-.5)*78,y=rng()*28,z=-82+rng()*162; // stops at the covered market (z 80)
+  const x=M02_RAIN.x1+rng()*(M02_RAIN.x2-M02_RAIN.x1),y=rng()*28,z=M02_RAIN.z1+rng()*(M02_RAIN.z2-M02_RAIN.z1);
   arr.set([x,y,z,x-.08,y-.48,z-.07],i*6);
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));
@@ -653,6 +655,7 @@ function interact(){
  if(!running||game.state!=='playing'||journalOpen)return;
  if(extension?.active){
   const it=extension.interaction();if(!it){const d=nearbyDoor(game.player);notice(d?extension.doorStatus(d.id).reason:extension.guidance().instruction);return;}if(!extension.interact())return;
+  if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});
   if(!M02X_INTERACTIONS.find(i=>i.id===it.id)?.log||((it.id==='radio'||it.id==='manifeste')&&extension.done.includes(it.id)))extArt?.markDone(it.id);
   const journal=extension.takeJournal();if(journal)openJournal(journal.entry,journal.then);
   return;
@@ -660,7 +663,7 @@ function interact(){
  const o=objectives[stage];if(!o)return;
  const range=Math.hypot(game.player.x-o.x,game.player.z-o.z);
  if(range>3.3||Math.abs(game.player.elevation-o.y)>1.8){const d=nearbyDoor(game.player);notice(d?extension.doorStatus(d.id).reason:o.description+' Approche du repère indiqué.');return;}
- streetMission?.interact();
+ if(streetMission?.interact()&&enableAudio&&audioCtx)playWorldControl(audioCtx,o,{player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});
 }
 function snapCamera(){
  if(xr?.active){xr.syncPose();return;}
@@ -852,11 +855,11 @@ function gameTick(dt){
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  for(const e of events){
   combatEffects?.event(e);armorFx.handle(e);
-  if(e.type==='enemy-shot'&&enableAudio&&audioCtx)playEnemyShot(audioCtx,{form:e.form,source:e,listener:game.player,yaw,occluded:game.blocked(e,{x:game.player.x,y:game.player.elevation+1.5,z:game.player.z})});
+  if(enableAudio&&audioCtx&&!document.hidden)playEnemyEvent(audioCtx,e,{game,yaw,head:xr?.active?renderer.xr.getCamera(camera).position:null});
   if(e.type==='shot'){
     xr?.haptic('shot',e.weapon,e.hand);
     weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,(xr?.active?!!xr.controls?.aim:aimBlend>.5)||game.player.crouched);
-    if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e.weapon||game.weapon.id,e.power||1);}catch{}
+    if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e,e.power||1,game.weapon.id);}catch{}
    }
   if(e.type==='damage'){$('damage').style.boxShadow='inset 0 0 105px #c52c5e77';}
   if(e.type==='damage'){cameraFeel.shake(.45);filmLook?.hit(.55);}
@@ -875,7 +878,8 @@ function gameTick(dt){
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});
  companionSkills?.update(dt,{game});skillMenu?.refresh();
  const ambienceActive=running&&enableAudio&&!journalOpen&&!document.hidden;
- environmentAudio?.update(dt,{active:ambienceActive,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),surface:walkingSurface(game,{ground:m02GroundSurface}),shelter:m02Shelter(game.player,game.obstacles)});
+ const shelter=m02Shelter(game.player,game.obstacles);
+ environmentAudio?.update(dt,{active:ambienceActive&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor,ground:m02GroundSurface}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m02GroundSurface}),shelter,weather:rain?.visible?m02RainMix(game.player,shelter):null});
  localAcoustics?.update(dt,{active:ambienceActive,player:game.player,yaw,enclave:extension?.done.includes('batterie'),obstacles:game.obstacles,trace:segmentBox});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend);

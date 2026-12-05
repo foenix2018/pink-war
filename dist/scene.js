@@ -48,7 +48,7 @@ const glowTexture = () => canvasTexture(128, 128, (c, w) => {
   c.fillStyle = g; c.fillRect(0, 0, w, w);
 });
 
-export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju') {
+export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false } = {}) {
   let character=characterForId('ghju'),themeApplied=false;
   const palette={...character.palette},themeHalos=[];
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
@@ -104,8 +104,12 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const skyTexture = canvasTexture(profile.skyWidth,profile.skyWidth/2,paintSky);
   const sky = new T.Mesh(new T.SphereGeometry(490, 32, 16), new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, fog: false, dithering: true })); scene.add(sky);
   let morningReady=false;
-  const morningSky=new T.TextureLoader().load('./assets/cc0/vesper-morning-sky.webp',()=>{morningReady=true;if(campaignSky){sky.material.map=morningSky;sky.material.needsUpdate=true;}},undefined,()=>{});
-  morningSky.colorSpace=T.SRGBColorSpace;
+  let morningSky=null;
+  function loadMorningSky(){
+    if(morningSky)return;
+    morningSky=new T.TextureLoader().load('./assets/cc0/vesper-morning-sky.webp',()=>{morningReady=true;if(campaignSky){sky.material.map=morningSky;sky.material.needsUpdate=true;}},undefined,()=>{});
+    morningSky.colorSpace=T.SRGBColorSpace;
+  }
   // The moon is a camera-relative celestial backdrop, not a world obstacle.
   // The depth buffer still lets buildings and smoke geometry occlude its glow.
   const moon = createMoon(scene, glow);
@@ -123,14 +127,64 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     sun.position.set(sun.target.position.x+direction.x,elevation+direction.y,sun.target.position.z+direction.z);
   }
   const rim = new T.DirectionalLight(0x9abfff, 1.08); rim.position.set(30, 12, -35); scene.add(rim);
-  const batches = new Map(); const obstacles = [];
-  const batch = (mat, pos, scale, rot = 0) => { if (!batches.has(mat)) batches.set(mat, []); batches.get(mat).push({ pos, scale, rot }); };
-  const arenaRoot=new T.Group();arenaRoot.name='Carte Survie / indépendante';scene.add(arenaRoot);
-  const beforeArena=new Set(scene.children);
-  const city = createFortifiedArena(T,scene,obstacles,COVER_WALLS,{quality:profile.artQuality,environment:surfaces.environment,webgpu:!!renderer.backend?.isWebGPUBackend});
-  const cityMats = city.materials;
-  const traversal = createTraversalArt(scene, obstacles, cityMats, {low:profile.artQuality==='low'});
-  for(const child of [...scene.children])if(!beforeArena.has(child))arenaRoot.add(child);
+  const obstacles=[],arenaObstacles=[];
+  const arenaRoot=new T.Group();arenaRoot.name='Carte Survie / indépendante';arenaRoot.visible=false;scene.add(arenaRoot);
+  let city=null,traversal=null,arenaOcclusion=null;
+  function ensureArena(){
+    if(city)return;
+    const batches = new Map();
+    const batch = (mat, pos, scale, rot = 0) => { if (!batches.has(mat)) batches.set(mat, []); batches.get(mat).push({ pos, scale, rot }); };
+    const beforeArena=new Set(scene.children);
+    city = createFortifiedArena(T,scene,arenaObstacles,COVER_WALLS,{quality:profile.artQuality,environment:surfaces.environment,webgpu:!!renderer.backend?.isWebGPUBackend});
+    const cityMats = city.materials;
+    traversal = createTraversalArt(scene, arenaObstacles, cityMats, {low:profile.artQuality==='low'});
+    for(const child of [...scene.children])if(!beforeArena.has(child))arenaRoot.add(child);
+    // A traversable service bridge: stepped approaches, a level deck, and guarded sides.
+    const bridgeX = CATWALK.x, bridgeWidth = 5.8, stairCount = 12;
+    const stairDepth = (CATWALK.end - CATWALK.landing) / stairCount, stairRise = CATWALK.height / stairCount;
+    const addWalkSurface = (x, z, width, depth, y, height) => arenaObstacles.push({ x, z, hx: width / 2, hz: depth / 2, y, height, walkableSurface: true, surface: 'metal' });
+    for (let i = 1; i <= stairCount; i++) {
+      const upZ = CATWALK.end - (i - .5) * stairDepth, upHeight = i * stairRise;
+      batch(cityMats.black, [bridgeX, upHeight / 2, upZ], [bridgeWidth, upHeight, stairDepth]);
+      batch(cityMats.steel, [bridgeX, upHeight - .025, upZ], [bridgeWidth - .08, .05, stairDepth - .06]);
+      batch(cityMats.yellow, [bridgeX, upHeight + .012, upZ - stairDepth * .36], [bridgeWidth - .45, .025, .045]);
+      addWalkSurface(bridgeX, upZ, bridgeWidth, stairDepth, 0, upHeight);
+
+      const downZ = -CATWALK.landing - (i - .5) * stairDepth, downHeight = (stairCount - i) * stairRise;
+      if (downHeight > 0) {
+        batch(cityMats.black, [bridgeX, downHeight / 2, downZ], [bridgeWidth, downHeight, stairDepth]);
+        batch(cityMats.steel, [bridgeX, downHeight - .025, downZ], [bridgeWidth - .08, .05, stairDepth - .06]);
+        batch(cityMats.yellow, [bridgeX, downHeight + .012, downZ - stairDepth * .36], [bridgeWidth - .45, .025, .045]);
+        addWalkSurface(bridgeX, downZ, bridgeWidth, stairDepth, 0, downHeight);
+      }
+    }
+    for(const sign of [1,-1])createStairHardware(T,arenaRoot,{id:'arene-passerelle-'+sign,x:bridgeX,halfWidth:bridgeWidth/2,bottomZ:sign===1?CATWALK.end:-CATWALK.end+stairDepth,topZ:sign*CATWALK.landing,base:0,height:sign===1?CATWALK.height:CATWALK.height-stairRise},{low:profile.artQuality==='low',steps:sign===1?stairCount:stairCount-1,railInset:.35,materials:{steel:cityMats.steel,dark:cityMats.black}});
+    const deckLength = CATWALK.landing * 2;
+    batch(cityMats.black, [bridgeX, CATWALK.height - .06, 0], [bridgeWidth, .12, deckLength]);
+    batch(cityMats.steel, [bridgeX, CATWALK.height + .012, 0], [bridgeWidth - .08, .035, deckLength - .08]);
+    addWalkSurface(bridgeX, 0, bridgeWidth, deckLength, CATWALK.height, .12);
+    for (const side of [-1, 1]) {
+      const railX = bridgeX + side * 2.55;
+      // Invisible collision volume keeps the player on the walkway; visible bars follow the stairs.
+      arenaObstacles.push({ x: railX, z: 0, hx: .1, hz: CATWALK.end + .35, height: 2.55 });
+      for (let z = -6; z <= 6; z += 2) {
+        batch(cityMats.steel, [railX, CATWALK.height + .41, z], [.13, .82, .14]);
+        if (z < 6) batch(cityMats.yellow, [railX, CATWALK.height + .84, z + 1], [.09, .07, 1.96]);
+      }
+    }
+    for (const z of [-6.5, 6.5]) for (const side of [-1, 1]) {
+      batch(cityMats.concrete, [bridgeX + side * 2.22, CATWALK.height / 2, z], [.26, CATWALK.height, .32]);
+    }
+    for (const [mat, items] of batches) {
+      const instance = new T.InstancedMesh(geometries.box, mat, items.length); const matrix = new T.Matrix4(), q = new T.Quaternion();
+      items.forEach((item, i) => { if (typeof item.rot === 'number') q.setFromAxisAngle(v(0,1,0),item.rot); else q.setFromEuler(v(item.rot.x||0,item.rot.y||0,item.rot.z||0)); matrix.compose(v(...item.pos), q, v(...item.scale)); instance.setMatrixAt(i,matrix); });
+      instance.castShadow = !mat.isMeshBasicMaterial; instance.receiveShadow = !mat.isMeshBasicMaterial; instance.computeBoundingSphere(); arenaRoot.add(instance);
+    }
+
+    arenaOcclusion=createGroundOcclusion(T,arenaRoot,arenaObstacles,{compact:profile.artQuality==='low'});
+    city.setAccent(palette.rose);
+  }
+
   const combatFX = createCombatFX(T, scene, palette);
   const laserFX=createLaserFX(T,scene,palette);
   const bladeLight=new T.PointLight(palette.rose,0,3.2,2);bladeLight.castShadow=false;scene.add(bladeLight);
@@ -138,47 +192,6 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     let active=null;scene.traverseVisible(o=>{if(!active&&o.userData.getBladeSegment&&o.userData.index===5)active=o.userData.getBladeSegment();});
     bladeLight.intensity=active&&active.extension>.1?2.4*active.extension:0;
     if(active){bladeLight.position.set((active.base.x+active.tip.x)/2,(active.base.y+active.tip.y)/2,(active.base.z+active.tip.z)/2);bladeLight.color.setHex(palette.rose);}
-  }
-  // A traversable service bridge: stepped approaches, a level deck, and guarded sides.
-  const bridgeX = CATWALK.x, bridgeWidth = 5.8, stairCount = 12;
-  const stairDepth = (CATWALK.end - CATWALK.landing) / stairCount, stairRise = CATWALK.height / stairCount;
-  const addWalkSurface = (x, z, width, depth, y, height) => obstacles.push({ x, z, hx: width / 2, hz: depth / 2, y, height, walkableSurface: true, surface: 'metal' });
-  for (let i = 1; i <= stairCount; i++) {
-    const upZ = CATWALK.end - (i - .5) * stairDepth, upHeight = i * stairRise;
-    batch(cityMats.black, [bridgeX, upHeight / 2, upZ], [bridgeWidth, upHeight, stairDepth]);
-    batch(cityMats.steel, [bridgeX, upHeight - .025, upZ], [bridgeWidth - .08, .05, stairDepth - .06]);
-    batch(cityMats.yellow, [bridgeX, upHeight + .012, upZ - stairDepth * .36], [bridgeWidth - .45, .025, .045]);
-    addWalkSurface(bridgeX, upZ, bridgeWidth, stairDepth, 0, upHeight);
-
-    const downZ = -CATWALK.landing - (i - .5) * stairDepth, downHeight = (stairCount - i) * stairRise;
-    if (downHeight > 0) {
-      batch(cityMats.black, [bridgeX, downHeight / 2, downZ], [bridgeWidth, downHeight, stairDepth]);
-      batch(cityMats.steel, [bridgeX, downHeight - .025, downZ], [bridgeWidth - .08, .05, stairDepth - .06]);
-      batch(cityMats.yellow, [bridgeX, downHeight + .012, downZ - stairDepth * .36], [bridgeWidth - .45, .025, .045]);
-      addWalkSurface(bridgeX, downZ, bridgeWidth, stairDepth, 0, downHeight);
-    }
-  }
-  for(const sign of [1,-1])createStairHardware(T,arenaRoot,{id:'arene-passerelle-'+sign,x:bridgeX,halfWidth:bridgeWidth/2,bottomZ:sign===1?CATWALK.end:-CATWALK.end+stairDepth,topZ:sign*CATWALK.landing,base:0,height:sign===1?CATWALK.height:CATWALK.height-stairRise},{low:profile.artQuality==='low',steps:sign===1?stairCount:stairCount-1,railInset:.35,materials:{steel:cityMats.steel,dark:cityMats.black}});
-  const deckLength = CATWALK.landing * 2;
-  batch(cityMats.black, [bridgeX, CATWALK.height - .06, 0], [bridgeWidth, .12, deckLength]);
-  batch(cityMats.steel, [bridgeX, CATWALK.height + .012, 0], [bridgeWidth - .08, .035, deckLength - .08]);
-  addWalkSurface(bridgeX, 0, bridgeWidth, deckLength, CATWALK.height, .12);
-  for (const side of [-1, 1]) {
-    const railX = bridgeX + side * 2.55;
-    // Invisible collision volume keeps the player on the walkway; visible bars follow the stairs.
-    obstacles.push({ x: railX, z: 0, hx: .1, hz: CATWALK.end + .35, height: 2.55 });
-    for (let z = -6; z <= 6; z += 2) {
-      batch(cityMats.steel, [railX, CATWALK.height + .41, z], [.13, .82, .14]);
-      if (z < 6) batch(cityMats.yellow, [railX, CATWALK.height + .84, z + 1], [.09, .07, 1.96]);
-    }
-  }
-  for (const z of [-6.5, 6.5]) for (const side of [-1, 1]) {
-    batch(cityMats.concrete, [bridgeX + side * 2.22, CATWALK.height / 2, z], [.26, CATWALK.height, .32]);
-  }
-  for (const [mat, items] of batches) {
-    const instance = new T.InstancedMesh(geometries.box, mat, items.length); const matrix = new T.Matrix4(), q = new T.Quaternion();
-    items.forEach((item, i) => { if (typeof item.rot === 'number') q.setFromAxisAngle(v(0,1,0),item.rot); else q.setFromEuler(v(item.rot.x||0,item.rot.y||0,item.rot.z||0)); matrix.compose(v(...item.pos), q, v(...item.scale)); instance.setMatrixAt(i,matrix); });
-    instance.castShadow = !mat.isMeshBasicMaterial; instance.receiveShadow = !mat.isMeshBasicMaterial; instance.computeBoundingSphere(); arenaRoot.add(instance);
   }
 
   const primaryPortal=createElectricPortal(T,{height:14.3,low:profile.phone||profile.headset,webgpu:!!renderer.backend?.isWebGPUBackend});
@@ -227,7 +240,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     for(const [name,mat] of Object.entries(mats))mat.color.setHex(colors[name]);
     scene.background.setHex(character.masculine?0x16243c:0x261d32);scene.fog.color.setHex(0x302030);scene.fog.density=.0034;
     hemisphere.color.setHex(0xa9c9e5);hemisphere.groundColor.setHex(0x344058);
-    sun.color.setHex(0xb5d7ff);rim.color.setHex(0x9abfff);city.setAccent(palette.rose);combatFX.setAccent(palette.rose);laserFX.setAccent(palette.rose);setKenneyAccent(palette.rose);
+    sun.color.setHex(0xb5d7ff);rim.color.setHex(0x9abfff);city?.setAccent(palette.rose);combatFX.setAccent(palette.rose);laserFX.setAccent(palette.rose);setKenneyAccent(palette.rose);
     dust.material.color.setHex(palette.pale);
     for(const sprite of themeHalos)sprite.material.color.setHex(palette.rose);
     for(const [texture,paint] of [[skyTexture,paintSky],[emblem,paintEmblem]]){
@@ -314,10 +327,10 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // Survival pickups: a rose medical cross or an energy cell, turning above a ground ring.
   const pickupMeshes=new Map();
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
-  function resetDynamic(){city.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();for(const m of bulletMeshes.values())scene.remove(m);bulletMeshes.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
+  function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();for(const m of bulletMeshes.values())scene.remove(m);bulletMeshes.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
-    if(arenaRoot.visible)city.sync?.(sim);
-    if(!campaignActive)city.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);traversal.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);
+    if(arenaRoot.visible)city?.sync?.(sim);
+    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);rangeArt.update(rangeActive?sim:null);
     if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim);}
     for(const event of sim.events||[]){
@@ -351,7 +364,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     }
   }
   function setWeapon(index){ if(fpsGun.userData.index===index&&soldier.weapon===index)return;fpsGun.userData.setVariant(index);soldier.setWeapon(index); }
-  function animatePortal(time){portalFrame=time;electricPortals.sync(portalSites,portalTime,time);if(arenaRoot.visible)city.update(time,camera.position);sky.rotation.y=time*.00035;if(portal.visible)primaryPortal.update(time,{age:4});dust.rotation.y=Math.sin(time*.1)*.06;}
+  function animatePortal(time){portalFrame=time;electricPortals.sync(portalSites,portalTime,time);if(arenaRoot.visible)city?.update(time,camera.position);sky.rotation.y=time*.00035;if(portal.visible)primaryPortal.update(time,{age:4});dust.rotation.y=Math.sin(time*.1)*.06;}
   function lobby(time,level=1){
     trackShadows(0,7);camera.clearViewOffset();setEquipment(level);portal.visible=true;const portrait=innerHeight>innerWidth;
     soldier.root.scale.setScalar((portrait?1.2:2.6)*soldier.heightScale);soldier.root.position.set(portrait?0:3.1,0,7);soldier.root.rotation.y=Math.PI-.28;
@@ -394,10 +407,10 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     recovery = (async () => {
       const nextCanvas = renderer.domElement.cloneNode(false);
       nextCanvas.removeAttribute('data-controls-bound');released=true;
-      canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion.dispose();
+      canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion?.dispose();
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
-      const next = await createScene(nextCanvas, nextQuality, true,character.id);
+      const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive});
       await next.prepareCampaign(campaignActive,breachActive?'breach':'classic');
       next.setCampaignActive(campaignActive,breachActive?'breach':'classic');
       next.setRangeActive(rangeActive);
@@ -413,13 +426,12 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let campaignArt=emptyCampaignArt,breachArt=null,breachActive=false;
   async function prepareCampaign(enabled,variant='classic'){
     if(!enabled||variant==='breach'||baseCampaignArt)return;
+    loadMorningSky();
     classicPreparation ||= import('./campaign-art.js').then(({createCampaignArt})=>{
       baseCampaignArt=createCampaignArt(T,scene,obstacles,{quality:activeProfile.artQuality,photographic:true,webgpu:!!renderer.backend?.isWebGPUBackend});
     });
     try{await classicPreparation;}finally{classicPreparation=null;}
   }
-  const arenaObstacles=[...obstacles];
-  const arenaOcclusion=createGroundOcclusion(T,arenaRoot,arenaObstacles,{compact:profile.artQuality==='low'});
   const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset});
   const rangeObstacles=[...rangeArt.obstacles];
   let campaignActive=false,rangeActive=false;
@@ -434,7 +446,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     campaignActive=!!enabled;
     const daylight=campaignActive&&!breachActive;
     if(campaignSky!==daylight){campaignSky=daylight;const c=skyTexture.image;paintSky(c.getContext('2d'),c.width,c.height);skyTexture.needsUpdate=true;}
-    obstacles.splice(0,obstacles.length,...(campaignActive?campaignArt.obstacles:arenaObstacles));
+    if(!campaignActive&&!rangeActive)ensureArena();
+    obstacles.splice(0,obstacles.length,...(rangeActive?rangeObstacles:campaignActive?campaignArt.obstacles:arenaObstacles));
     arenaRoot.visible=!campaignActive&&!rangeActive;
     scene.fog.color.setHex(campaignActive?0x747b79:0x302030);
     renderer.toneMappingExposure=rangeActive?.93:campaignActive?.84:1.08;
@@ -461,6 +474,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     portal.visible=!rangeActive;
     dust.visible=!rangeActive;
     if(rangeActive)campaignActive=false;
+    if(!campaignActive&&!rangeActive)ensureArena();
     campaignArt.setVisible(campaignActive&&!rangeActive);
     arenaRoot.visible=!campaignActive&&!rangeActive;
     obstacles.splice(0,obstacles.length,...(rangeActive?rangeObstacles:campaignActive?campaignArt.obstacles:arenaObstacles));
@@ -470,7 +484,13 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     else {sky.visible=true;renderer.toneMappingExposure=campaignActive?.84:1.08;hemisphere.intensity=campaignActive?.62:.85;sun.intensity=campaignActive?1.36:1.25;rim.intensity=campaignActive?.18:1.08;}
     if(breachActive&&!rangeActive)styleBreach();
   }
-  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,prepareCampaign,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city.stats,boundary:city.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  if(startInRange)setRangeActive(true);
+  else{
+    ensureArena();
+    arenaRoot.visible=true;
+    obstacles.push(...arenaObstacles);
+  }
+  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,prepareCampaign,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }

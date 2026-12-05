@@ -1,3 +1,5 @@
+import {detailedRailShots,m13BaseRailFixtures} from './infrastructure-shot-collisions.js';
+import {m13FurnitureShotCollisions} from './m13-room-objects.js';
 import {CONTAINMENT_ROWS,containmentColliders} from './m13-containment.js';
 import {LAB_FLOOR_BY_AREA,M13_FLOOR_MATERIALS,baseM13Material} from './m13-floor-spec.js';
 import {slabCollision,rampCollision} from './world-collision.js';
@@ -80,7 +82,22 @@ const deckAndRoofCollisions=[
  ...containmentColliders(CONTAINMENT_ROWS),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,Y+r.h+.7,(r.w+.7)/2,(r.d+.7)/2,.7,{kind:'toiture',surface:'metal'})),
 ];
-const baseBuildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...RAILS.map(([x,z,a,b])=>({kind:'rail',x:(x+a)/2,z:(z+b)/2,y:Y,hx:Math.max(.12,Math.abs(x-a)/2),hz:Math.max(.12,Math.abs(z-b)/2),height:1.3,navPad:.12})),...UPPER_RAILS.map(r=>({kind:'rail-upper',x:(r.x+r.b)/2,z:(r.z+r.d)/2,y:r.y0,hx:Math.max(.12,Math.abs(r.x-r.b)/2),hz:Math.max(.12,Math.abs(r.z-r.d)/2),height:1.3,navPad:.12})),...SLOPE_RAILS.flatMap(r=>{const n=Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/1.5);return Array.from({length:n},(_,i)=>{const t=(i+.5)/n,y=r.y0+(r.y1-r.y0)*t;return {kind:'rail-slope',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:y-.35,hx:Math.max(.13,Math.abs(r.b-r.x)/n/2),hz:Math.max(.13,Math.abs(r.d-r.z)/n/2),height:1.8,navPad:.12};});})];
+function m13RailCollisions(){
+ const flat=RAILS.flatMap(([x,z,a,b])=>{
+  const from=[x,Y,z],to=[a,Y,b];
+  return detailedRailShots(from,to,[{kind:'rail',x:(x+a)/2,z:(z+b)/2,y:Y,hx:Math.max(.12,Math.abs(x-a)/2),hz:Math.max(.12,Math.abs(z-b)/2),height:1.3,navPad:.12}],m13BaseRailFixtures(from,to));
+ });
+ const height=UPPER_RAILS.flatMap(r=>detailedRailShots([r.x,r.y0,r.z],[r.b,r.y1,r.d],
+  [{kind:'rail-upper',x:(r.x+r.b)/2,z:(r.z+r.d)/2,y:r.y0,hx:Math.max(.12,Math.abs(r.x-r.b)/2),hz:Math.max(.12,Math.abs(r.z-r.d)/2),height:1.3,navPad:.12}]));
+ const slopes=SLOPE_RAILS.flatMap(r=>{
+  const n=Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/1.5);
+  const movement=Array.from({length:n},(_,i)=>{const t=(i+.5)/n,y=r.y0+(r.y1-r.y0)*t;return {kind:'rail-slope',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:y-.35,hx:Math.max(.13,Math.abs(r.b-r.x)/n/2),hz:Math.max(.13,Math.abs(r.d-r.z)/n/2),height:1.8,navPad:.12};});
+  return detailedRailShots([r.x,r.y0,r.z],[r.b,r.y1,r.d],movement);
+ });
+ return [...flat,...height,...slopes];
+}
+const railBodies=m13RailCollisions();
+const baseBuildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...railBodies];
 export function walkSurfaces(x,z){const k=baseM13Material(FLOORS,BRIDGES,x,z),out=k?[{id:areaAt(x,z),height:Y,surface:M13_FLOOR_MATERIALS[k].sound}]:[];for(const f of ANNEXES)if(inRect(f,x,z))out.push({id:f.id,height:f.height,surface:M13_FLOOR_MATERIALS[LAB_FLOOR_BY_AREA[f.id]].sound});for(const r of RAMPS)if(inRect(r,x,z))out.push({id:r.id,height:rampHeight(r,x,z),surface:'metal'});return out;}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,f)=>f.height<=max+.011?Math.max(a,f.height):a,-65);return{routes:[],lifts:[],bounds:{min:-175,max:175},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-174,size:175,surface:height}};}
 const defs=[
@@ -131,4 +148,7 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:13,sectorProfiles:{verite:{wanted:2,theme:{type:'archive',labels:['PINK / PIÈCES À CONVICTION','PINK / REGISTRES CONFIDENTIELS']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},noyau:{wanted:2,theme:{type:'server',labels:['JANUS / DISTRIBUTION','JANUS / MAINTENANCE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4]],positions:[.98,.86,.72,.56,.40,.25,.10]},archives:{wanted:2,theme:{type:'archive',labels:['ARCHIVES / CONSULTATION','ARCHIVES / CONSERVATION']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],positions:[.98,.86,.72,.56,.40,.25,.10]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...chapterSpaceCollisions(chapterSpaces()),...stationColliders];}
+export function buildCollisions(...args){
+ const plan=chapterSpaces(),body=[...baseBuildCollisions(...args),...chapterSpaceCollisions(plan),...stationColliders];
+ return m13FurnitureShotCollisions(plan,DRESS_PROPS,body);
+}

@@ -1,0 +1,273 @@
+{
+  "note": "Index de contrôle : un candidat peut être un obstacle plein légitime. Une absence ne signifie pas que le décor a été vérifié en jeu.",
+  "zones": [
+    {
+      "zone": "Prologue",
+      "scope": "Séquence de récit, pas de tir à auditer",
+      "colliders": null,
+      "detailed": null,
+      "candidates": {}
+    },
+    {
+      "zone": "N01",
+      "scope": "Plan et toits au chargement, avec les deux coupures de clôture",
+      "colliders": 3287,
+      "detailed": 6,
+      "candidates": {}
+    },
+    {
+      "zone": "N02",
+      "scope": "Limites et lits de rue ; autres objets chargés à vérifier en scène",
+      "colliders": 12,
+      "detailed": 3,
+      "candidates": {}
+    },
+    {
+      "zone": "N03",
+      "scope": "Maillage civil et collision statique initiale avec le décor du convoi",
+      "colliders": 1222,
+      "detailed": 2,
+      "candidates": {
+        "barrière béton": 28,
+        "rack": 6,
+        "gantry": 2,
+        "medical-island": 2,
+        "recovery-capstan": 1,
+        "trailer": 1
+      }
+    },
+    {
+      "zone": "N04",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 202,
+      "detailed": 4,
+      "candidates": {
+        "chapter-bench": 9,
+        "rack": 8,
+        "fps-cover": 5,
+        "piperack": 2,
+        "bench": 1,
+        "vigie-shelf": 1,
+        "workbench": 1
+      }
+    },
+    {
+      "zone": "N05",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 251,
+      "detailed": 5,
+      "candidates": {
+        "fps-cover": 6,
+        "rack": 4,
+        "cot": 2,
+        "desk": 2,
+        "table": 1
+      }
+    },
+    {
+      "zone": "N06",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 292,
+      "detailed": 6,
+      "candidates": {
+        "chapter-bench": 18,
+        "fps-cover": 5,
+        "drone-rack": 2
+      }
+    },
+    {
+      "zone": "N07",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 1178,
+      "detailed": 1,
+      "candidates": {
+        "chapter-medical": 7,
+        "medical-prop": 2
+      }
+    },
+    {
+      "zone": "N08",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 256,
+      "detailed": 2,
+      "candidates": {
+        "rack": 12,
+        "chapter-bench": 9,
+        "desk": 1,
+        "drone-rack": 1,
+        "rail": 1
+      }
+    },
+    {
+      "zone": "N09",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 1076,
+      "detailed": 365,
+      "candidates": {
+        "chapter-bench": 9
+      }
+    },
+    {
+      "zone": "N10",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 244,
+      "detailed": 7,
+      "candidates": {
+        "rail": 10,
+        "chapter-bench": 9,
+        "bench": 2,
+        "fps-cover": 2,
+        "desk": 1
+      }
+    },
+    {
+      "zone": "N11",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 320,
+      "detailed": 20,
+      "candidates": {
+        "garde-corps": 61,
+        "cover": 11,
+        "dam-gantry-foot": 10,
+        "chapter-medical": 7,
+        "dam-gantry-span": 5
+      }
+    },
+    {
+      "zone": "N12",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 611,
+      "detailed": 324,
+      "candidates": {
+        "cover": 21,
+        "triage · brancard": 2
+      }
+    },
+    {
+      "zone": "N13",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 648,
+      "detailed": 111,
+      "candidates": {
+        "rack": 8,
+        "security-desk": 1
+      }
+    },
+    {
+      "zone": "N14",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 788,
+      "detailed": 110,
+      "candidates": {
+        "rack": 8,
+        "cover": 4,
+        "desk": 4
+      }
+    },
+    {
+      "zone": "N15",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 1455,
+      "detailed": 44,
+      "candidates": {
+        "chapter-cover": 224,
+        "cover": 8,
+        "rack": 8,
+        "gallery-rail": 6
+      }
+    },
+    {
+      "zone": "N16",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 2944,
+      "detailed": 22,
+      "candidates": {
+        "cover": 8,
+        "rack": 4,
+        "memory-table": 1
+      }
+    },
+    {
+      "zone": "N17",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 344,
+      "detailed": 12,
+      "candidates": {
+        "cover": 20,
+        "rack": 4
+      }
+    },
+    {
+      "zone": "N18",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 474,
+      "detailed": 16,
+      "candidates": {
+        "cover": 8,
+        "rack": 8
+      }
+    },
+    {
+      "zone": "N19",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 547,
+      "detailed": 17,
+      "candidates": {
+        "cover": 8,
+        "rack": 8
+      }
+    },
+    {
+      "zone": "N20",
+      "scope": "Collision statique à l’entrée, hors évolution de mission",
+      "colliders": 610,
+      "detailed": 13,
+      "candidates": {
+        "cover": 8,
+        "rack": 8,
+        "bench": 2,
+        "fielddesk": 2,
+        "memorydesk": 1,
+        "workbench": 1
+      }
+    },
+    {
+      "zone": "Épilogue",
+      "scope": "Séquence de récit, pas de tir à auditer",
+      "colliders": null,
+      "detailed": null,
+      "candidates": {}
+    },
+    {
+      "zone": "Planque",
+      "scope": "Plan AEGIS V3 assemblé, sans les portes dynamiques",
+      "colliders": 438,
+      "detailed": 0,
+      "candidates": {
+        "stair-rail": 108,
+        "rail": 9,
+        "bench": 3,
+        "desk": 3,
+        "AEGIS / table tactique": 1,
+        "Gym rack haltères": 1,
+        "table des archives": 1
+      }
+    },
+    {
+      "zone": "Stand",
+      "scope": "Collisions de la scène réelle, profil léger",
+      "colliders": 87,
+      "detailed": 1,
+      "candidates": {}
+    },
+    {
+      "zone": "Arène",
+      "scope": "Collisions du décor fortifié assemblé, hors objets dynamiques",
+      "colliders": 60,
+      "detailed": 10,
+      "candidates": {
+        "defence-tower": 16
+      }
+    }
+  ]
+}

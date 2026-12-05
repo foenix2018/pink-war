@@ -66,7 +66,7 @@ const chapterLayouts=[
 ];
 for(const [chapter,file] of chapterLayouts)test(chapter+' authored cover stops both actors and both projectile directions',async()=>{
  const {buildCollisions}=await import('../dist/'+file+'.js');
- const wall=buildCollisions().find(b=>!b.walkableSurface&&!b.slope&&!b.collisionYaw&&b.height>=2.5&&Math.min(b.hx,b.hz)>.06&&Math.max(b.hx,b.hz)>1.5);
+ const wall=buildCollisions().find(b=>!b.walkableSurface&&!b.shotParts&&b.ballistic!==false&&!b.slope&&!b.collisionYaw&&b.height>=2.5&&Math.min(b.hx,b.hz)>.06&&Math.max(b.hx,b.hz)>1.5);
  assert.ok(wall);
  const axis=wall.hx<=wall.hz?'x':'z',half=axis==='x'?wall.hx:wall.hz;
  const y=(wall.y||0)+1.3,center={x:wall.x,y,z:wall.z};

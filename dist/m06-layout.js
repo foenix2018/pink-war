@@ -1,3 +1,4 @@
+import {attachMidRailShots,attachM06ChainLinkShots} from './mid-campaign-cover-shapes.js';
 import {M06_N08_TERMINAL} from './m06-n08-archive.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {m06RoofSpans} from './m06-roof-spans.js';
@@ -253,4 +254,4 @@ export const DRESSING = dressingProps();
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'?attachMidRailShots(6,c):c.look==='fence'?attachM06ChainLinkShots(c):c),...chapterSpaceCollisions(midChapterSpaces())];}

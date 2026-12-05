@@ -19,6 +19,7 @@ export function createM19SentinelDefenses(T,scene,{notice,ground}={}){
   },
   impact(target,game){return target.id==='rec04'?drone.impact(game):fixed.impact(target,game);},
   reset(){phase=m19DefensePhase('');fixed.reset();drone.reset();},
+  audioSource:()=>drone.audioSource(),
   snapshot:()=>({...fixed.snapshot(),rec04:drone.snapshot()}),
   dispose(){fixed.dispose();drone.dispose();}
  };

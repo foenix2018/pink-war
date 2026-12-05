@@ -1,0 +1,5 @@
+# Pink Wars : impact des grenades
+- Grenade à impulsion : rayon 5,5 → 7,5 m de jeu et dégâts de contact 650 → 850 PV. Courbe lissée : 240 PV à 4,1 m, puis baisse graduelle jusqu'à zéro à 7,5 m. Le coefficient de dégâts au lanceur est réduit, mais une explosion à ses pieds reste mortelle. Les murs continuent de couper les dégâts ; le stock et la mèche ne changent pas.
+- GROZA : rayon 3,5 → 5,5 m, dégâts directs 85 → 145, base de dégâts de zone 85 → 120. Le tir normal et le délai du lance-grenades ne changent pas. Une seule explosion volumétrique à l'impact, y compris sur une cible au stand, où une seule plaque est comptabilisée.
+- L'effet utilise maintenant le rayon de la simulation pour dimensionner feu, poussée de poussière, fumée et débris. Trois lots par explosion ; la qualité basse garde son budget réduit. Aucun anneau de HUD.
+- Vérification : simulation du lancer et de l'impact, dégâts dégressifs, portée, auto-dégâts, protection des murs, dispersion visuelle de la poussière et nettoyage des lots. Validation physique iPhone 14 Pro et MacBook M2 non effectuée.

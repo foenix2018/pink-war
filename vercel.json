@@ -3538,6 +3538,9 @@
     "deploymentEnabled": {
       "release/campagne-20261205": false,
       "handoff/planque-maillages-visibles-20261204": false,
+      "handoff/immersion-son-decor-20261205": false,
+      "handoff/immersion-son-ennemis-20261205": false,
+      "handoff/recette-collisions-20261205": false,
       "handoff/batiments-n01-n20-20261205": false,
       "handoff/campagne-prologue-n04-n20-20261205": false,
       "handoff/n19-canal-separation-20261205": false,
@@ -3646,7 +3649,21 @@
       "work/aaa-chapters-11-20261201": false,
       "work/aaa-chapters-14-20261201": false,
       "work/aaa-chapters-17-20261201": false,
-      "work/m01-object-pass-20261201": false
+      "work/m01-object-pass-20261201": false,
+      "handoff/audit-sonore-toutes-zones-20261205": false,
+      "handoff/grenades-impact-20261205": false,
+      "handoff/grenades-rendu-realiste-20261205": false,
+      "handoff/grenades-et-tirs-ennemis-20261205": false,
+      "handoff/arsenal-signatures-sonores-20261205": false,
+      "handoff/stabilite-fusion-tous-niveaux-20261205": false,
+      "handoff/faisceaux-serveurs-20261205": false,
+      "handoff/faisceaux-serveurs-couleurs-20261205": false,
+      "handoff/cables-alimentation-ordre-20261205": false,
+      "handoff/standard-fps-mobile-20261205": false,
+      "handoff/demarrage-stand-mobile-20261205": false,
+      "handoff/retour-mission-aegis-20261205": false,
+      "handoff/entretien-tenue-aegis-20261205": false,
+      "handoff/appartement-aegis-v3-20261205": false
     }
   }
 }

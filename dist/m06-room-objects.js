@@ -1,3 +1,4 @@
+import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 // Foundry operations identified in-world by what workers need to handle.
@@ -113,7 +114,7 @@ export function createFoundryRoomObjects(T,root,M,{low=false}={}){
    node.removeFromParent();
   }
   for(const [key,{isLit,items}] of sectors){
-   const g=mergeGeometries(items,false);items.forEach(p=>p.dispose());g.computeBoundingSphere();
+   const g=mergeGeometries(items,false);items.forEach(p=>p.dispose());compactFixedVertices(T,g);g.computeBoundingSphere();
    const mesh=new T.Mesh(g,isLit?lit:opaque);mesh.name='M06 · mobilier groupé · '+key;group.add(mesh);
   }
   return {handled:{...handled},input,output:sectors.size,savedDraws:input-sectors.size};

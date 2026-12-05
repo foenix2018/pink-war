@@ -219,14 +219,20 @@ export function createShootingRangeArt(T,scene,options={}){
   exportBarrier();
   function exportBarrier(){
     const z=TRAINING_BARRIER.z;
-    box('GARDE-CORPS DE SÉCURITÉ / TRAVERSE TAILLE',0,1.015,z,25.5,.17,.19,mats.hazard);
-    box('Profil anti-impact',0,.89,z,25.5,.075,.22,mats.padding);
-    box('Rail inférieur',0,.19,z,25.5,.07,.09,mats.metal);
+    const shotParts=[];
+    const piece=(name,x,y,z,w,h,d,m)=>{
+      box(name,x,y,z,w,h,d,m);
+      shotParts.push({x,y:y-h/2,z,hx:w/2,hz:d/2,height:h,surface:'metal'});
+    };
+    piece('GARDE-CORPS DE SÉCURITÉ / TRAVERSE TAILLE',0,1.015,z,25.5,.17,.19,mats.hazard);
+    piece('Profil anti-impact',0,.89,z,25.5,.075,.22,mats.padding);
+    piece('Rail inférieur',0,.19,z,25.5,.07,.09,mats.metal);
     for(let x=-12;x<=12.01;x+=2.3){
-      box('Poteau de la ligne de feu',x,.545,z,.11,1.09,.13,mats.metal);
-      box('Bandes rétro-réfléchissantes',x,1.035,z+.103,.1,.04,.015,mats.yellow);
+      piece('Poteau de la ligne de feu',x,.545,z,.11,1.09,.13,mats.metal);
+      piece('Bandes rétro-réfléchissantes',x,1.035,z+.103,.1,.04,.015,mats.yellow);
     }
     collision(0,z,25.5,.22,0,1.13);
+    Object.assign(obstacles.at(-1),{id:'range-safety-rail',shotParts,shotBounds:{x:0,z,y:0,hx:12.751,hz:.1145,height:1.101}});
     // Contrasting safety marks remain in the protected shooter area.
     for(let x=-12;x<=12;x+=1.3){
       box('Rayures de la ligne de sécurité',x,.025,20.12,.61,.018,.09,(Math.round(x*10)%2?mats.yellow:mats.warning));
@@ -429,7 +435,7 @@ export function createShootingRangeArt(T,scene,options={}){
     'Raidisseur pare-balles','Caisson absorbeur balistique','Pilier de protection',
     'Support de tablette']);
   const architectureBatch=batchStaticGeometry(T,root,{
-    sector:28,name:'Stand / architecture groupée par travée',
+    sector:28,minParts:2,name:'Stand / architecture groupée par travée',
     include:o=>staticNames.has(o.name),onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
   });
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}

@@ -94,11 +94,12 @@ export function createLocalAtmosphere(T,root,sources,{low=false}={}){
 
 // A single distant sky trace. It stays behind the gameplay silhouette, fades
 // once, never repeats inside the same weather cycle, and adds no cast light.
-export function createDistantStormTrace(T,root,points,{low=false}={}){
+export function createDistantStormTrace(T,root,points,{low=false,onFlash=null}={}){
  const group=new T.Group();group.name='Orage distant / éclair local';root.add(group);
  const color=new T.LineBasicMaterial({color:0xc8d4ff,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false});
  const branch=pts=>{const o=new T.Line(new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(...p))),color);group.add(o);return o;};
  branch(points);
+ let sounded=-1;
  if(!low&&points.length>=5){
   const p=points[2];branch([p,[p[0]+5,p[1]-8,p[2]+.35],[p[0]+7,p[1]-16,p[2]+1.0]]);
  }
@@ -106,5 +107,7 @@ export function createDistantStormTrace(T,root,points,{low=false}={}){
  return {update(time,{reduced=!!match?.matches}={}){
   const cycle=time%33,age=cycle-9.6,opacity=age>=0&&age<.78?.37*Math.sin(Math.PI*Math.min(1,age/.78))**.66:0;
   color.opacity=reduced?0:opacity;group.visible=color.opacity>.012;
+  const cycleIndex=Math.floor(time/33);
+  if(group.visible&&sounded!==cycleIndex){sounded=cycleIndex;const [x,y,z]=points[0];onFlash?.({x,y,z});}
  },stats:()=>({branches:group.children.length,visible:group.visible,castsLight:false}),dispose(){for(const o of group.children)o.geometry.dispose();color.dispose();group.removeFromParent();}};
 }

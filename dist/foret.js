@@ -1,3 +1,4 @@
+import {m07PerimeterParts} from './mid-campaign-cover-shapes.js';
 import {buildM07Footing} from './m07-centre-footing.js';
 import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -911,12 +912,8 @@ function remnants(scene, colliders) {
   for (let k = 0; k < 6; k++) { const x = -38 - (k % 3) * 1.1, z = 12 + Math.floor(k / 3) * 1.2; add(new T.CylinderGeometry(.35, .35, .9, 10), k % 2 ? 0x6e4a2c : 0x4b5a3a, x, ground(x, z) + .3, z, k, k % 3 ? 1.4 : 0, 0, .3, 9 + k); }
   for (let k = 0; k < 12; k++) { const x = 72 + k * 2.2, z = 46 - k * .2; box(.1, 1.2, .1, 0x5a5048, x, ground(x, z) + .5, z, 0, (k % 4 === 1 ? .9 : 0) + .05 * k); }
   // The AEGIS perimeter at the edge of the forest: posts, mesh panels, the gate left open, painted AEGIS panels.
-  for (let x = -100; x <= -58; x += 3) { if (x > -88 && x < -81) continue; box(.16, 2.6, .16, 0x3d4248, x, ground(x, 82) + 1.3, 82); for (const y of [.35, 1.3, 2.3]) box(3, .06, .06, 0x7a838b, x + 1.5, ground(x + 1.5, 82) + y, 82); for (let k = 0; k < 6; k++) box(.03, 2.1, .03, 0x6a737a, x + .25 + k * .5, ground(x + 1.5, 82) + 1.25, 82); }
-  for (const x of [-88, -80.5]) { box(.4, 3.4, .4, 0x2e3237, x, ground(x, 82) + 1.7, 82); glow.push([x, ground(x, 82) + 3.5, 82.2, 0xff4fa3]); }
-  box(5, 2.4, .06, 0x2f343a, -92, ground(-92, 82.5) + 1.3, 82.08, 0, 0, 0);
-  const east=M07_AEGIS_PLATES.find(p=>p.id==='est'),ey=ground(east.yX,east.yZ)+east.offsetY;
-  for(const dy of [-.23,.23])box(3.08,.075,.132,0x535c60,east.x,ey+dy,82.066);
-  box(2.03,.75,.10,0x3e4746,east.x,ey,82.062);
+  for(const p of m07PerimeterParts(ground))box(p.w,p.h,p.d,p.role,p.x,p.y+p.h/2,p.z);
+  for(const x of [-88,-80.5])glow.push([x,ground(x,82)+3.5,82.2,0xff4fa3]);
   for (const m of mergeStatic(parts)) { m.castShadow = true; scene.add(m); }
   for(const p of M07_AEGIS_PLATES){
     const plate=createMapInfoPanel(T,{title:'AEGIS',subtitle:p.id==='ouest'?'ZONE DE TRANSIT':'ACCÈS RÉSERVÉ',

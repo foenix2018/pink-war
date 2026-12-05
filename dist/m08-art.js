@@ -1,4 +1,7 @@
 import {refreshDoto} from './doto-canvas.js';
+import {midRailParts} from './mid-campaign-cover-shapes.js';
+import * as CABLE_LAYOUT from './m08-layout.js?v=m08-sols-v1';
+import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachJanusRoomObjects} from './m08-room-objects.js';
 import {attachDockRunoff,QUAI_DRAINS} from './m08-dock-runoff.js';
 import {attachM08CommandCrown} from './m08-janus-command-crown.js';
@@ -597,13 +600,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'rail': {
         const y=o.y||0;
         if(o.look!=='roof-rail'){piece(M.steel,o.x,y,o.z,w,h,d);break;}
-        for(const level of [.48,1.02])piece(M.steel,o.x,y+level,o.z,w,.075,.065);
-        const bays=Math.max(1,Math.ceil(w/1.4));
-        for(let j=0;j<=bays;j++){
-          const x=x1+.05+(w-.1)*j/bays;
-          piece(M.graphite,x,y,o.z,.135,.045,.145);
-          piece(M.steel,x,y+.045,o.z,.064,1.015,.064);
-        }
+        for(const p of midRailParts(8,o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
         break;
       }
       default: break;
@@ -792,11 +789,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
 
 
+  let serverLooms;
   return {
-    root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady, skyReady]); },
+    root, M, sun, openPortal,
+    dispose(){serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready, modelsReady, skyReady]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
+      serverLooms?.dispose();serverLooms=attachServerCableLooms(T,root,8,CABLE_LAYOUT,{compact:low,machines:true});
       stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
       stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
@@ -814,6 +814,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats,serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

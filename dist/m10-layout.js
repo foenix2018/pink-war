@@ -1,3 +1,4 @@
+import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {HELIX_VIGIE_POST} from './m10-esplanade-camera-site.js';
 import {helixStepType} from './m10-floor-finishes.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -114,4 +115,4 @@ export function guideTarget(stage,p){
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=WALKTHROUGH.flatMap((p,i,a)=>{if(!i)return [[p.x,t.height(p.x,p.z),p.z]];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p.x-q.x,p.z-q.z)/1.5));return Array.from({length:n},(_,j)=>{const f=(j+1)/n,x=q.x+(p.x-q.x)*f,z=q.z+(p.z-q.z)*f;return[x,t.height(x,z),z]});});midSpacesCache=planMidChapter({chapter:10,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["laboratoires","bench","HELIX / ÉCHANTILLONS"],["archives","archive","HELIX / CONSULTATION"],["quai-aegis","control","AEGIS / EXPÉDITION"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS'?attachMidRailShots(10,c):c),...chapterSpaceCollisions(midChapterSpaces())];}

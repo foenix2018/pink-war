@@ -10,10 +10,10 @@ export const MELEE_RANGE = 2.3, MELEE_DAMAGE = 80, MELEE_BACK_MULTIPLIER = 3, ME
 // Throw: a fixed release speed along the line of sight (no hidden upward boost), real gravity, a little drag, so the
 // distance depends on the height of the hand and on the angle given: flat from the shoulder it lands ≈ 8 m away,
 // at 30° ≈ 22 m, at 45° ≈ 25 m. The fuse leaves time for the longest lob to land and roll before it goes off.
-export const CHARGE_START = 2, CHARGE_MAX = 4, CHARGE_FUSE = 2.6, CHARGE_RADIUS = 5.5, CHARGE_DAMAGE = 650, CHARGE_SPEED = 15.5, CHARGE_STUN = 1.2;
+export const CHARGE_START = 2, CHARGE_MAX = 4, CHARGE_FUSE = 2.6, CHARGE_RADIUS = 7.5, CHARGE_DAMAGE = 850, CHARGE_SPEED = 15.5, CHARGE_STUN = 1.2;
 export const CHARGE_GRAVITY = 9.81, CHARGE_DRAG = .002, CHARGE_BODY = .06;
 export const CHARGE_GROUND_BOUNCE = .34, CHARGE_WALL_BOUNCE = .42, CHARGE_GROUND_GRIP = .50, CHARGE_ROLL_DECEL = 6.5;
-export const CHARGE_CONTACT_RADIUS = 1.4, CHARGE_MID_RADIUS = 3.3, CHARGE_MID_DAMAGE = 120, CHARGE_SELF_FACTOR = .72;
+export const CHARGE_CONTACT_RADIUS = 1.4, CHARGE_MID_RADIUS = 4.1, CHARGE_MID_DAMAGE = 240, CHARGE_SELF_FACTOR = .45;
 const CHARGE_COOLDOWN = .8, SUBSTEP = 1 / 120;
 // Slab test of a segment against an obstacle box (same convention as game-logic's segmentBox, kept local so this
 // module stays free of a circular import): the entry fraction in [0, 1], or null.
@@ -202,7 +202,7 @@ export function updateCharges(game, dt) {
 }
 
 // Contact is devastating; a two-stage smooth curve fades to zero at the
-// established 5.5 m radius. The thrower shares this range, with self-damage
+// blast radius. The thrower shares this range, with self-damage
 // still passing through the ordinary energy-shield/health calculation.
 export function chargeDamageAt(distance,{self=false}={}){
   if(!Number.isFinite(distance)||distance>=CHARGE_RADIUS)return 0;
@@ -228,7 +228,7 @@ export function detonateCharge(game, c) {
   for (const e of [...game.enemies]) {
     const center = { x: e.x, y: (e.elevation || 0) + (e.aimHeight || 1.15) * .7, z: e.z };
     const d = Math.hypot(center.x - at.x, center.y - at.y, center.z - at.z);
-    if (d > CHARGE_RADIUS || game.blocked(at, center)) continue;
+    if (d >= CHARGE_RADIUS || game.blocked(at, center)) continue;
     e.stunnedUntil = Math.max(e.stunnedUntil || 0, game.time + CHARGE_STUN);
     game.damageEnemy(e, chargeDamageAt(d), center, 'torso', 1, { x: at.x, z: at.z, elevation: at.y });
   }

@@ -1,3 +1,4 @@
+import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=access-v2';
 
 // Physical floor finish and the recorded footstep family are defined together.
@@ -14,7 +15,7 @@ const apartmentFinishes=[
  ['aegis-command','operations',-26.83,-11.38,-11.08,-2.36],['aegis-medical','clinical',11.08,-11.38,26.83,-2.36],
  ['bain','tile',4.55,-11.34,10.74,-5.02],['gym','rubber',4.56,3.23,10.74,11.36],
 ].map(([id,finish,x1,z1,x2,z2])=>({id,finish,x1,z1,x2,z2,y:.022}));
-export function apartmentFloorType(room){return finishes[apartmentFinishes.find(r=>r.id===room)?.finish];}
+export function apartmentFloorType(room){return finishes[(APARTMENT_V3_FLOORS.find(r=>r.id===room)??apartmentFinishes.find(r=>r.id===room))?.finish];}
 export function refugeFloorType(room){return finishes[roomFinish[room]];}
 
 // Partition each walkable slab on room boundaries. A material transition never
@@ -63,7 +64,7 @@ function rubberMap(T){
  c.putImageData(img,0,0);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=2;return map;
 }
-export async function makeRefugeFloors(T,materials,{low=false}={}){
+export async function makeRefugeFloors(T,materials,{low=false,apartmentV3=false}={}){
  const root=new T.Group(),apartment=new T.Group();root.name='AEGIS / surfaces adaptées par pièce';apartment.name='Appartement / parquet et sols spécialisés';
  const tex=[],loader=new T.TextureLoader();
  const scans=async(stem,defaults,normalFile='nor')=>{
@@ -110,6 +111,7 @@ export async function makeRefugeFloors(T,materials,{low=false}={}){
    const mesh=new T.Mesh(geo,styles[g.finish].material);mesh.name=styles[g.finish].material.name;mesh.receiveShadow=!low;parent.add(mesh);
   }
  }
- append(root,cells);append(apartment,apartmentFinishes);
- return {root,apartment,stats:()=>({finishes:Object.keys(styles).length,textures:tex.length,draws:root.children.length+apartment.children.length,triangles:(cells.length+apartmentFinishes.length)*2}),dispose(){root.removeFromParent();apartment.removeFromParent();for(const g of geometry)g.dispose();for(const {material} of Object.values(styles))material.dispose();for(const t of tex)t.dispose();}};
+ const upper=apartmentV3?[...apartmentFinishes.filter(r=>r.id.startsWith('aegis-')),...APARTMENT_V3_FLOORS]:apartmentFinishes;
+ append(root,cells);append(apartment,upper);
+ return {root,apartment,stats:()=>({finishes:Object.keys(styles).length,textures:tex.length,draws:root.children.length+apartment.children.length,triangles:(cells.length+upper.length)*2}),dispose(){root.removeFromParent();apartment.removeFromParent();for(const g of geometry)g.dispose();for(const {material} of Object.values(styles))material.dispose();for(const t of tex)t.dispose();}};
 }

@@ -52,6 +52,6 @@ export function updateArenaTurrets(game){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,n=Math.hypot(dx,dy,dz)||1;
   game.bullets.push({id:game.nextId++,...from,vx:dx/n*48,vy:dy/n*48,vz:dz/n*48,life:2,
    damage:14,hostile:true,weapon:'enemy',splash:0,turretId:t.id});
-  game.event('turret-shot',{id:t.id,...from});
+  game.event('turret-shot',{id:t.id,...from,form:'turret',weapon:'enemy'});
  }
 }

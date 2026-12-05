@@ -186,3 +186,10 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
 
 .gym-activity-display{width:100%;height:auto;display:block;border:1px solid #6c96a878;border-radius:8px;margin-bottom:12px}
 #panel .gym-activity-exercises button{min-height:44px}
+.hub-suit-service{border:1px solid #799ab26b;border-left:3px solid #8cc4cc;border-radius:.65rem;background:#172932ad;padding:.8rem;margin:0 0 .85rem}
+.hub-suit-service h2{margin:0 0 .4rem;font-size:.95rem;color:#c5e8ec}
+.hub-suit-service p{margin:.25rem 0 .55rem;font-size:.86rem}
+.hub-suit-service progress{width:100%;accent-color:#83d7df}
+.hub-suit-service-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.hub-suit-service-actions .hub-primary{width:auto;min-height:44px}
+.hub-suit-service [hidden]{display:none!important}

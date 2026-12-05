@@ -1,3 +1,4 @@
+import {m07PerimeterShots} from './mid-campaign-cover-shapes.js';
 import {MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // CHAPITRE 07 — « Mémoires locales » : la forêt des Sources jouée avec le moteur de combat commun (ArenaGame).
@@ -161,4 +162,4 @@ export { POOL, CENTRE, COURT };
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
-export function buildCollisions(){return [...baseBuildCollisions(),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces())];}

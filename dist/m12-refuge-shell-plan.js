@@ -1,3 +1,4 @@
+import {m12CampFurnitureShots} from './m12-shelter-furniture.js';
 import {civilBuildingColliders} from './rigid-civil-buildings.js';
 
 export const SOUTH_PORTAL=Object.freeze({
@@ -34,5 +35,5 @@ export function refugeShellColliders(){
   out.push({kind:'linteau du refuge',x,y,z,hx:p.inside[3][0]*-1,hz:p.depth/2,
    height:p.outside[3][1]-p.inside[3][1],collisionYaw:p.yaw,navPad:0,surface:'concrete'});
  }
- return out.concat(civilBuildingColliders(REFUGE_CAMP));
+ return out.concat(m12CampFurnitureShots(REFUGE_CAMP,civilBuildingColliders(REFUGE_CAMP)));
 }

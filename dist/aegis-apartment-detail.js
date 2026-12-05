@@ -10,7 +10,8 @@ export const APARTMENT_FIXTURES=Object.freeze([
  {id:'living-east',room:'salon',x:2.84,y:2.25,z:.95,yaw:-Math.PI/2,accent:'Néon bleu'},
  {id:'bath-utility',room:'bain',x:4.66,y:2.28,z:-9.20,yaw:Math.PI/2,accent:'Néon blanc'}
 ]);
-export function createApartmentDetail(T,materials,{low=false}={}){
+export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}={}){
+ const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:-5.86,z:-11.22,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}: {...f,z:f.z-2.50}):APARTMENT_FIXTURES;
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const pink=materials.get('Tissu rose'),blue=materials.get('Tissu bleu'),neutral=materials.get('Tissu neutre'),paper=materials.get('Papier ivoire');
@@ -51,7 +52,7 @@ export function createApartmentDetail(T,materials,{low=false}={}){
    B(steel,o,x,h+.011,z+.011,width-.029,.009,.019);
   }
  }
- for(const f of APARTMENT_FIXTURES){
+ for(const f of fixtures){
   const light=materials.get(f.accent);
   B(dark,f,0,0,.033,.78,.26,.066);
   B(steel,f,0,.04,.075,.72,.15,.058);
@@ -71,7 +72,7 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  }
  // Name-specific personal textile panels on the shared bedroom's solid wall.
  for(const [x,cloth] of [[-9.0,pink],[-6.45,blue]]){
-  const o={x,y:1.55,z:-5.10,yaw:Math.PI};
+  const o=apartmentV3?{x:-5.86,y:1.55,z:x<-8?-11.22:-3.32,yaw:0}:{x,y:1.55,z:-5.10,yaw:Math.PI};
   B(dark,o,0,0,.025,.84,.59,.055);
   B(cloth,o,0,0,.062,.76,.51,.035);
   B(steel,o,0,.29,.075,.89,.035,.065);
@@ -79,14 +80,14 @@ export function createApartmentDetail(T,materials,{low=false}={}){
   for(const x of [-.34,.34])C(steel,o,x,.25,.106,.017,.022,Math.PI/2);
  }
  // Bathroom towel rail and separate mounting plates on the solid partition.
- const bath={x:4.66,y:1.37,z:-8.35,yaw:Math.PI/2};
+ const bath={x:apartmentV3?-10.62:4.66,y:1.37,z:apartmentV3?-8.42:-8.35,yaw:Math.PI/2};
  for(const x of [-.25,.25]){B(body,bath,x,0,.035,.13,.13,.07);B(steel,bath,x,0,.11,.045,.045,.17);}
  C(steel,bath,0,0,.20,.027,.59,0,Math.PI/2);
  B(neutral,bath,-.035,-.19,.22,.33,.41,.035);
  for(const x of [-.16,.09])B(blue,bath,x,-.34,.245,.018,.09,.013);
  // A bedside wall-mounted twin outlet for each occupant; no floor prop.
  for(const x of [-9,-6.45]){
-  const o={x,y:.81,z:-5.10,yaw:Math.PI};
+  const o=apartmentV3?{x:-5.86,y:.81,z:x<-8?-11.22:-3.32,yaw:0}:{x,y:.81,z:-5.10,yaw:Math.PI};
   B(dark,o,0,0,.028,.24,.14,.055);
   for(const q of [-1,1]){
    C(steel,o,q*.059,0,.064,.037,.018,Math.PI/2);
@@ -95,7 +96,7 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  }
  // Quiet field-repaired air recycler on the salon face of the east wall.
  // No movement collider changes: the casing remains behind the couch front.
- const air={x:2.850,y:1.55,z:-1.64,yaw:-Math.PI/2};
+ const air={x:2.850,y:1.55,z:apartmentV3?-2.25:-1.64,yaw:-Math.PI/2};
  B(steel,air,0,0,.029,1.10,.66,.073);
  B(dark,air,0,.027,.093,1.02,.573,.118);
  B(enamel,air,0,.039,.159,.964,.527,.072);
@@ -131,7 +132,7 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  clip(air,.483,-.421,.044);
  // Personal intercom / audio receiver on the bedroom's solid head wall.
  // Wood cheeks, speaker ribs and jack cable rather than a flat dark square.
- const radio={x:-7.68,y:1.29,z:-5.108,yaw:Math.PI};
+ const radio=apartmentV3?{x:-5.38,y:1.29,z:-11.22,yaw:0}:{x:-7.68,y:1.29,z:-5.108,yaw:Math.PI};
  B(steel,radio,0,0,.045,.69,.32,.073);
  B(dark,radio,0,0,.113,.629,.273,.113);
  for(const q of [-1,1])B(walnut,radio,q*.281,0,.172,.051,.23,.055);
@@ -163,7 +164,7 @@ export function createApartmentDetail(T,materials,{low=false}={}){
  function update(player){
   const p=player?.elevation??-99;
   if(Math.abs(p)>.65){local.intensity=0;last=null;return;}
-  const nearest=APARTMENT_FIXTURES.map(f=>({f,d:Math.hypot(f.x-player.x,f.z-player.z)})).sort((a,b)=>a.d-b.d)[0];
+  const nearest=fixtures.map(f=>({f,d:Math.hypot(f.x-player.x,f.z-player.z)})).sort((a,b)=>a.d-b.d)[0];
   if(!nearest||nearest.d>4.5){local.intensity=0;last=null;return;}
   const f=nearest.f;if(last!==f.id){
    last=f.id;local.position.set(f.x+Math.sin(f.yaw)*.28,f.y-.12,f.z+Math.cos(f.yaw)*.28);

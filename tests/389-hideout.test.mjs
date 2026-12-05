@@ -8,7 +8,7 @@ import {ArenaGame,WEAPONS} from '../dist/game-logic.js';
 import {parsePWM} from '../dist/blender-models.js';
 import {installRenderBudget} from '../dist/render-budget.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
-import {HIDEOUT_KEY,readHideoutProfile,saveHideoutProfile,recordHideoutArrival,nextHideoutChapter,historyForHero,prepareHideoutDeparture,applyHideoutPreparation,chapterURL,hideoutURL} from '../dist/hideout-state.js';
+import {serviceRefugeSuitShield,HIDEOUT_KEY,readHideoutProfile,saveHideoutProfile,recordHideoutArrival,nextHideoutChapter,historyForHero,prepareHideoutDeparture,applyHideoutPreparation,chapterURL,hideoutURL} from '../dist/hideout-state.js';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url));
 const layout=JSON.parse(read('dist/assets/hideout/layout.json'));
 const storage=()=>{const data=new Map();return{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),data};};
@@ -88,4 +88,44 @@ test('the refuge overview receives adaptive resolution, while unconfigured offsc
  let now=0,ratio=1;const renderer={render(){},setPixelRatio(v){ratio=v;},getPixelRatio:()=>1,getRenderTarget:()=>null,getScissorTest:()=>false,domElement:{ownerDocument:{hidden:false}},shadowMap:{enabled:false}};
  installRenderBudget(renderer,{adaptive:true,orthographicBudget:true},()=>now);for(let i=0;i<32;i++){now+=100;renderer.render({isScene:true},{isOrthographicCamera:true});}assert.ok(ratio<1);assert.ok(renderer.frameBudget.stats().degraded);
  let otherRatio=1;const other={...renderer,frameBudget:null,render(){},setPixelRatio(v){otherRatio=v;},getPixelRatio:()=>1};installRenderBudget(other,{adaptive:true},()=>now);for(let i=0;i<32;i++){now+=100;other.render({isScene:true},{isOrthographicCamera:true});}assert.equal(otherRatio,1);
+});
+
+test('bench service only restores the parked suit shield, and carries through the next departure once',()=>{
+ const store=storage(),hub=fixture(6);hub.inHideout=true;
+ hub.refugeSuitWorn=false;hub.nano.profile.equippedSuit=2;hub.nano.profile.suitStage=2;
+ hub.shieldCapacity=60;hub.player.shield=9;hub.player.hp=73;hub.ammo.fill(2);hub.charges=1;
+ assert.equal(serviceRefugeSuitShield(hub,{storage:store}),true);
+ assert.equal(hub.player.shield,60);assert.equal(hub.player.hp,73);
+ assert.equal(hub.charges,1);assert.ok(hub.ammo.every(n=>n===2));
+ assert.equal(readHideoutProfile('ghju',store).servicedSuit,2);
+ assert.equal(serviceRefugeSuitShield(hub,{storage:store}),false);
+ prepareHideoutDeparture(hub,{level:6,storage:store,now:1});
+ const mission=fixture(6);mission.nano.profile.equippedSuit=2;mission.nano.profile.suitStage=2;
+ mission.shieldCapacity=60;mission.player.shield=13;mission.player.hp=50;mission.ammo.fill(2);mission.charges=1;
+ assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
+ assert.equal(mission.player.shield,60);assert.equal(mission.player.hp,50);
+ assert.equal(mission.charges,1);assert.ok(mission.ammo.every(n=>n===2));
+ assert.equal(readHideoutProfile('ghju',store).servicedSuit,null);
+});
+
+test('wearing a suit, having no circuit, or failing the save cannot repair it',()=>{
+ const store=storage(),g=fixture(6);g.inHideout=true;g.shieldCapacity=60;g.player.shield=12;
+ g.nano.profile.equippedSuit=2;g.refugeSuitWorn=true;
+ assert.equal(serviceRefugeSuitShield(g,{storage:store}),false);
+ g.refugeSuitWorn=false;g.nano.profile.equippedSuit=1;
+ assert.equal(serviceRefugeSuitShield(g,{storage:store}),false);
+ g.nano.profile.equippedSuit=2;
+ const bad={getItem:()=>null,setItem:()=>{throw new Error('test : quota dépassé');}};
+ assert.equal(serviceRefugeSuitShield(g,{storage:bad}),false);assert.equal(g.player.shield,12);
+});
+
+test('bench service cannot be carried to a different tier',()=>{
+ const store=storage(),hub=fixture(6);hub.inHideout=true;hub.refugeSuitWorn=false;
+ hub.nano.profile.equippedSuit=2;hub.shieldCapacity=60;hub.player.shield=9;
+ assert.equal(serviceRefugeSuitShield(hub,{storage:store}),true);
+ prepareHideoutDeparture(hub,{level:6,storage:store,now:1});
+ const mission=fixture(6);mission.nano.profile.equippedSuit=3;mission.shieldCapacity=80;mission.player.shield=19;
+ assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
+ assert.equal(mission.player.shield,19);
+ assert.equal(readHideoutProfile('ghju',store).servicedSuit,null);
 });

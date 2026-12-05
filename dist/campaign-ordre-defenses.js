@@ -71,12 +71,18 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
   const alert=enabled&&game.state==='playing'&&entries.some(({spec,model})=>spec.id!=='turret'&&model.health>0&&Math.abs(spec.y-p.elevation)<1.9&&
    Math.hypot(spec.x-p.x,spec.z-p.z)<8.6&&!game.blocked({x:spec.x,y:spec.y+1.15,z:spec.z},eye));
   const canPulse=alert&&a&&Math.hypot(a.spec.x-p.x,a.spec.z-p.z)<8.9&&!game.blocked({x:a.spec.x,y:a.spec.y+.88,z:a.spec.z},eye);
-  if(alert&&!detected)notice('ORDRE · SURVEILLANCE ACTIVE',1.9);
+  if(alert&&!detected){
+   notice('ORDRE · SURVEILLANCE ACTIVE',1.9);
+   const watcher=entries.find(({spec,model})=>spec.id!=='turret'&&model.health>0&&Math.abs(spec.y-p.elevation)<1.9&&
+    Math.hypot(spec.x-p.x,spec.z-p.z)<8.6&&!game.blocked({x:spec.x,y:spec.y+1.15,z:spec.z},eye))?.spec;
+   if(watcher)game.event?.('sensor-alert',{x:watcher.x,y:watcher.y+1.15,z:watcher.z,id:watcher.id,form:'sensor'});
+  }
   detected=alert;
   if(!canPulse){chargeAt=Infinity;trace.visible=false;return;}
   if(chargeAt===Infinity&&t>=readyAt){chargeAt=t+.95;notice('BASTION · IMPULSION EN CHARGE',.9);}
   if(t>=chargeAt){
    const source={x:a.spec.x,y:a.spec.y+.86,z:a.spec.z};
+   game.event?.('turret-shot',{...source,id:'bastion',form:'bastion',weapon:'bastion-pulse'});
    game.damage(7,source,{at:eye});chargeAt=Infinity;readyAt=t+3.1;beamUntil=t+.115;
    beamTop.set(source.x,source.y,source.z);beamEnd.set(eye.x,eye.y,eye.z);
    delta.subVectors(beamEnd,beamTop);

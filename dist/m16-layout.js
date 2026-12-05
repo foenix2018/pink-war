@@ -1,3 +1,4 @@
+import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {memoryRoofCollisions} from './m16-gallery-roof.js';
 import {memoryGalleryColliders} from './m16-memory-gallery.js';
 import {GATE,gatePanel,gatePiers,planStations} from './m16-objectives.js';
@@ -128,7 +129,7 @@ export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();den
 let signatureCache=null;
 export function signaturePlan(){if(!signatureCache)signatureCache=planSignature({FLOORS,BRIDGES,GUIDES,EXPLORATION},[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())]);return signatureCache;}
 let fixedCache=null;
-function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
+function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),16,chapterSpaceCollisions(chapterSpaces())),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
 let stationCache=null;
 export function objectiveStations(){if(!stationCache)stationCache=planStations({interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:[...fixedCollisions(),gatePanel()],ground:groundSample});return stationCache.stations;}
 export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...(gateOpen?[]:[gatePanel()])];}

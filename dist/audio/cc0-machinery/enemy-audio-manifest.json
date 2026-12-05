@@ -1,0 +1,28 @@
+[
+  {
+    "original": "spaceEngineSmall_000",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/loop-rotor.ogg",
+    "file": "enemy-rotor.m4a",
+    "previousGameAsset": "loop-rotor.ogg",
+    "sha256": "9e16145bf2dd949e316070156da48281ab342aeef158dcbf590ddc7014683104",
+    "transformations": "Local conversion Ogg to mono AAC-LC at 32 kHz, 56 kbit/s; seam crossfade applied in Web Audio",
+    "note": "Kenney pre-made fictional motion effect; not a field recording."
+  },
+  {
+    "original": "engineCircular_003",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "mirror": "https://github.com/AlexConnolly/contraption/blob/main/public/audio/loop-servo.ogg",
+    "file": "enemy-servo.m4a",
+    "previousGameAsset": "loop-servo.ogg",
+    "sha256": "9d10cf9a4d14c1b6749331816435fef1e923e327edbb3f9e70df28ac9fda9021",
+    "transformations": "Local conversion Ogg to mono AAC-LC at 32 kHz, 56 kbit/s; seam crossfade applied in Web Audio",
+    "note": "Kenney pre-made fictional motion effect; not a field recording."
+  }
+]

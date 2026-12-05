@@ -1,3 +1,4 @@
+import {isLegacyApartmentWall} from './aegis-apartment-v3.js';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
 import {createForumWelcome} from './aegis-forum-welcome.js';
 import {createCanteenArt} from './aegis-canteen-art.js';
@@ -13,7 +14,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false}={}){
+export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -347,6 +348,7 @@ export function createRefugeArt(T,materials,{low=false}={}){
   }
  }
  for(const a of REFUGE_STRUCTURE){
+  if(apartmentV3&&isLegacyApartmentWall(a.id))continue;
   if(a.kind==='wall')wall(a);else if(a.kind==='rail')railing(a);
   else if(a.kind==='canteen-counter'||a.kind==='forum-welcome')continue;
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);

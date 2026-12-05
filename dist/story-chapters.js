@@ -68,7 +68,7 @@ export function showChapter2Finale({characterId='ghju',game=null,onReplay,onDeci
  const actions=document.createElement('div');actions.className='pw-story-choice';
  const escort=document.createElement('button');escort.textContent='LIBÉRER LES PRISONNIERS';
  const proof=document.createElement('button');proof.className='amber';proof.textContent='RÉCUPÉRER LES ARCHIVES HELIX';
- const continueButton=document.createElement('button');continueButton.textContent='REJOINDRE LA PLANQUE →';
+ const continueButton=document.createElement('button');continueButton.textContent='RETOURNER AU SAS AEGIS →';
  continueButton.hidden=true;
  const replay=document.createElement('button');replay.className='secondary';replay.textContent='REJOUER LE NIVEAU 2';
  const decide=choice=>{
@@ -79,7 +79,7 @@ export function showChapter2Finale({characterId='ghju',game=null,onReplay,onDeci
  };
  escort.addEventListener('click',()=>decide('escort'));
  proof.addEventListener('click',()=>decide('proof'));
- continueButton.addEventListener('click',()=>location.assign(hideoutURL({characterId,level:2,renderer:new URLSearchParams(location.search).get('renderer')})));
+ continueButton.addEventListener('click',()=>location.assign(hideoutURL({characterId,level:2,entrance:'mission',renderer:new URLSearchParams(location.search).get('renderer')})));
  replay.addEventListener('click',()=>{modal.remove();onReplay?.();});
  actions.append(escort,proof,continueButton,replay);
  shell.append(meta,header,image,intro,feedback,actions);modal.append(shell);document.body.appendChild(modal);
