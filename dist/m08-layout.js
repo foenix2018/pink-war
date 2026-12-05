@@ -1,3 +1,4 @@
+import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {janusRoofBands} from './m08-joint-roofs.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -262,4 +263,4 @@ export function midChapterSpaces(){
  }
  return midSpacesCache;
 }
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'&&c.look==='roof-rail'?attachMidRailShots(8,c):c),...chapterSpaceCollisions(midChapterSpaces())];}

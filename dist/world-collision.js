@@ -109,6 +109,17 @@ function traceShotBeam(start,end,part) {
  }
  return lo;
 }
+function traceShotSheet(start,end,part){
+ const axis=part.along?'z':'x',span=end[axis]-start[axis];
+ if(Math.abs(span)<1e-10)return null;
+ const t=(part[axis]-start[axis])/span;
+ if(t<0||t>1)return null;
+ const u=(part.along?(start.x+(end.x-start.x)*t-part.x):(part.z-start.z-(end.z-start.z)*t))/part.span+.5;
+ const v=(start.y+(end.y-start.y)*t-part.y)/part.height;
+ if(u<0||u>1||v<0||v>1)return null;
+ const a=u*part.repeatU,b=v*part.repeatV,near=x=>Math.abs(x*4-Math.round(x*4))<=.098;
+ return near(a+b)||near(a-b)?t:null;
+}
 export function traceShotCollider(start,end,obstacle) {
  if(obstacle.ballistic===false||!solidCollider(obstacle))return null;
  if(!obstacle.shotParts){
@@ -118,7 +129,7 @@ export function traceShotCollider(start,end,obstacle) {
  if(segmentBox(start,end,obstacle.shotBounds??obstacle)===null)return null;
  let best=null,near=Infinity;
  for(const part of obstacle.shotParts){
-  const t=part.axes?traceShotBeam(start,end,part):part.a?segmentShotTube(start,end,part):segmentBox(start,end,part);
+  const t=part.axes?traceShotBeam(start,end,part):part.a?segmentShotTube(start,end,part):part.kind==='shot-sheet'?traceShotSheet(start,end,part):segmentBox(start,end,part);
   if(t!==null&&t<near){near=t;best=part;}
  }
  return best?{t:near,part:best}:null;
@@ -128,7 +139,8 @@ export function shotIntersection(start,end,obstacle) {
  if(obstacle.ballistic===false)return null;
  return obstacle.shotParts?(traceShotCollider(start,end,obstacle)?.t??null):segmentBox(start,end,obstacle);
 }
-export function shotContactNormal(point,part) {
+export function shotContactNormal(point,part,start) {
+ if(part.kind==='shot-sheet')return part.along?{x:0,y:0,z:start?.z<part.z?-1:1}:{x:start?.x<part.x?-1:1,y:0,z:0};
  if(part.axes){
   let best=Infinity,index=0,sign=1;
   for(let i=0;i<3;i++){

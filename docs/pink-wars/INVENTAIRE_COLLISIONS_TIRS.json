@@ -35,12 +35,11 @@
       "zone": "N04",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 202,
-      "detailed": 0,
+      "detailed": 4,
       "candidates": {
         "chapter-bench": 9,
         "rack": 8,
         "fps-cover": 5,
-        "rail": 4,
         "piperack": 2,
         "bench": 1,
         "vigie-shelf": 1,
@@ -51,11 +50,10 @@
       "zone": "N05",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 251,
-      "detailed": 0,
+      "detailed": 5,
       "candidates": {
         "fps-cover": 6,
         "rack": 4,
-        "bench": 3,
         "cot": 2,
         "desk": 2,
         "table": 1
@@ -65,11 +63,10 @@
       "zone": "N06",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 292,
-      "detailed": 0,
+      "detailed": 6,
       "candidates": {
         "chapter-bench": 18,
         "fps-cover": 5,
-        "rail": 3,
         "drone-rack": 2
       }
     },
@@ -77,10 +74,9 @@
       "zone": "N07",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 1178,
-      "detailed": 0,
+      "detailed": 1,
       "candidates": {
         "chapter-medical": 7,
-        "fence": 2,
         "medical-prop": 2
       }
     },
@@ -88,22 +84,21 @@
       "zone": "N08",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 256,
-      "detailed": 0,
+      "detailed": 2,
       "candidates": {
         "rack": 12,
         "chapter-bench": 9,
-        "rail": 3,
         "desk": 1,
-        "drone-rack": 1
+        "drone-rack": 1,
+        "rail": 1
       }
     },
     {
       "zone": "N09",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 1076,
-      "detailed": 0,
+      "detailed": 365,
       "candidates": {
-        "garde-corps": 365,
         "chapter-bench": 9
       }
     },
@@ -111,14 +106,12 @@
       "zone": "N10",
       "scope": "Collision statique à l’entrée, hors évolution de mission",
       "colliders": 244,
-      "detailed": 0,
+      "detailed": 7,
       "candidates": {
         "rail": 10,
         "chapter-bench": 9,
-        "rail AEGIS": 5,
         "bench": 2,
         "fps-cover": 2,
-        "rail liaison": 2,
         "desk": 1
       }
     },

@@ -1,3 +1,4 @@
+import {m05OpenProp} from './mid-campaign-cover-shapes.js';
 import {attachRoomWorkAreas,M05_WORK_AREAS} from './m04-m05-room-work-areas.js';
 import {attachIndustrialRoomObjects,M05_ROOM_OBJECTS} from './m04-m05-room-objects.js';
 import {Assembly,matrix} from './geo.js';
@@ -602,7 +603,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         }
         else box(M.concrete, x1, x2, 0, h, z1, z2, { skip: ['bottom', 'top'] });
         break;
-      case 'bench': piece(M.steel, o.x, h - .08, o.z, w, .06, d); for (const sx of [-1, 1]) piece(M.dark, o.x + sx * (o.hx - .15), 0, o.z, .08, h - .08, d - .1); piece(M.steel, o.x, h, o.z - o.hz + .03, w, .45, .05); break;
+      case 'bench': for(const p of m05OpenProp(o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d); break;
       case 'vending': box(M.dark, x1, x2, 0, h, z1, z2); sign(signTex(['NOVA-KAÏ', 'PROTÉINES · 2 CR'], { bg: '#2a1408', fg: '#ffb35c', w: 256, h: 384 }), o.x, 1.15, z2 + .01, 0, 1.3, 1.6, { lit: true }); break;
       case 'barrier': box(hazard, x1, x2, 0, h, z1, z2); break;
       case 'cable-drum': { const c = cylinder(M.wood, o.x, .7, o.z, .75, .9, { axis: 'z' }); c.rotation.set(Math.PI / 2, 0, 0); cylinder(M.dark, o.x, .7, o.z, .45, .92, { axis: 'z' }); break; }
@@ -659,8 +660,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         leds.instanceMatrix.needsUpdate = true; leds.instanceColor.needsUpdate = true; add(leds); racks.push(leds);
         piece(M.helix, o.x, h - .25, z2 + .01, w * .4, .05, .01); break;
       }
-      case 'scaffold': for (const sz of [-1, 1]) for (const sx of [-1, 1]) piece(M.yellow, o.x + sx * o.hx, 0, o.z + sz * o.hz, .06, 6, .06);
-        for (const yy of [h, 3.2, 6]) piece(M.plate, o.x, yy - .05, o.z, w + .1, .05, d + .1); break;
+      case 'scaffold': for(const p of m05OpenProp(o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d); break;
       case 'anchor': buildAnchor(o); break;
       default: break;
     }

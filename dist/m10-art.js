@@ -1,3 +1,4 @@
+import {midRailParts} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachHelixRoomObjects} from './m10-room-objects.js';
 import {attachFountainCirculation} from './m10-fountain-circulation.js';
@@ -86,6 +87,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   const g=bevelBox(...size,r,1);bridgeParts.add(g,mat,matrix(xyz,[0,yaw,0]),false);g.dispose();
  }
  for(const o of L.buildCollisions({open:L.DOORS.map(d=>d.id)}).filter(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS')){
+  for(const p of midRailParts(10,o))railPart(({steel,dark,seal})[p.role],[p.w,p.h,p.d],[p.x,p.y+p.h/2,p.z],.012);
   const along=o.hx>o.hz, half=along?o.hx:o.hz,yaw=along?0:Math.PI/2;
   for(let u=-half+2;u<half-.8;u+=4){
    const x=o.x+(along?u:0),z=o.z+(along?0:u),y=o.y;

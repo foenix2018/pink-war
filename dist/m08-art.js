@@ -1,3 +1,4 @@
+import {midRailParts} from './mid-campaign-cover-shapes.js';
 import * as CABLE_LAYOUT from './m08-layout.js?v=m08-sols-v1';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachJanusRoomObjects} from './m08-room-objects.js';
@@ -597,13 +598,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'rail': {
         const y=o.y||0;
         if(o.look!=='roof-rail'){piece(M.steel,o.x,y,o.z,w,h,d);break;}
-        for(const level of [.48,1.02])piece(M.steel,o.x,y+level,o.z,w,.075,.065);
-        const bays=Math.max(1,Math.ceil(w/1.4));
-        for(let j=0;j<=bays;j++){
-          const x=x1+.05+(w-.1)*j/bays;
-          piece(M.graphite,x,y,o.z,.135,.045,.145);
-          piece(M.steel,x,y+.045,o.z,.064,1.015,.064);
-        }
+        for(const p of midRailParts(8,o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
         break;
       }
       default: break;
