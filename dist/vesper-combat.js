@@ -19,7 +19,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {WEAPONS,segmentBox,traceEnemyHit} from './game-logic.js';
 import {CampaignLevel1,LEVEL1} from './campaign-level1.js';
-import {createCampaignArt} from './campaign-art.js';
+import {createCampaignArt} from './campaign-art.js?v=amenagement-pieces-v1';
 import {LEVEL1_MAP} from './level1-layout.js';
 import {createM01Salvage} from './m01-salvage.js';
 import {missionJournal,showMissionJournal} from './m01-narrative.js';
@@ -53,7 +53,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=bacs-serre-20261204';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=amenagement-pieces-v1';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';

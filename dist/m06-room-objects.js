@@ -34,7 +34,7 @@ export function createFoundryRoomObjects(T,root,M,{low=false}={}){
     for(const w of [-.18,.18])C(u,.816,w,.09,.027,'worn');
    }
   } else if(style==='parts'){
-   for(const u of [-.46,.46])for(const w of [-.46,.46]){B(u,.49,w,.051,.98,.038,'edge');B(u,.032,w,.104,.06,.098,'dark');}
+   for(const u of [-.46,.46])for(const w of [-.46,.46]){B(u,.49,w,.051,.98,.038,'edge');B(u,.032,w,.078,.06,.073,'dark');}
    for(const v of [.12,.45,.77]){
     P(0,v,0,.944,.061,.95,'iron');
     for(const w of [-.46,.46])B(0,v+.028,w,.92,.032,.035,'amber');

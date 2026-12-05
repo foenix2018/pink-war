@@ -1,3 +1,5 @@
+import {attachRoomWorkAreas,M05_WORK_AREAS} from './m04-m05-room-work-areas.js';
+import {attachIndustrialRoomObjects,M05_ROOM_OBJECTS} from './m04-m05-room-objects.js';
 import {Assembly,matrix} from './geo.js';
 import {renderM05StreetEnd,renderM05LiftApron} from './m05-street-end-and-lift.js';
 import {renderM05StreetSilhouettes} from './m05-street-silhouettes.js';
@@ -1092,6 +1094,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildPlatformDrips(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
+      stats.roomObjects=attachIndustrialRoomObjects(T,root,M05_ROOM_OBJECTS,M,{low}).stats;
+      stats.roomWorkAreas=attachRoomWorkAreas(T,root,M05_WORK_AREAS,{low});
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
     },

@@ -44,3 +44,31 @@ Aucune modification de circulation ou des effets de recharge des compagnons. Acc
 ### Niveau 6 : Le cœur d’acier
 
 11 aménagements vérifiés : réception ferroviaire, tri, sécurité de coulée, moules dans la halle, cabine de coulée, stock de pièces, diagnostic, cabine du pont roulant, gabarits N-08, palettes du quai, expédition AEGIS. Les formes sont liées à l’usage de chaque poste ; remplacement dans l’emprise des objets existants. Les 543 composants sont regroupés en 22 lots visibles par secteur. Sur les onze cadrages WebGL Bas, les appels de rendu baissent de 2 à 47 et les triangles de 52 à 37 244. Ce ne sont pas des mesures de FPS. 29 tests ciblés : réussis. Vue rendue avec la géométrie de la mission hors combat.
+
+### Niveau 11 : La Traversée
+
+- Poste de sortie HELIX : téléphone de service, registre de quart, raccordement et rangement.
+- Local de secours civils : table de soins avec châssis et pansements, rail mural et distributeurs à portée.
+- Local de surveillance : rack orienté côté maintenance, tiroirs, boucles de câbles et chemins sur la paroi.
+- Poste du barrage : pupitre à manomètres, levier, garde au sol et conduites reliées à leurs supports.
+- Palier de crête et aire AEGIS (extérieurs) : cadre de drainage et doubles trappes d’alimentation séparées des axes de marche.
+
+Quatre vrais intérieurs de service et deux zones extérieures. Collisions, missions et cheminement inchangés. Quatre cadrages WebGPU logiciels isolent la géométrie consolidée de chaque local ; les deux vues extérieures sont prises dans la mission. 5 724 triangles au total pour le lot compact, répartis en 14 lots par pièce et par matière ; 58 tests du niveau.
+
+
+### Niveau 1 : Le dernier signal
+
+21 comparatifs vérifiés : cinq pièces et passages du cœur de Vesper, quinze espaces dans la Station 07 et les Archives, plus le seuil de sortie du hangar. Mobilier modelé dans le contexte : mallette et multimètre à l’atelier, soins au triage, câbles du laboratoire, interphone du passage couvert, registre du commerce ; vestiaires, outils, table de veille, registres, presse botanique, arrosage de serre, boîtier de monte-charge et raccords du réservoir dans l’extension. Les rues, grands volumes d’enveloppe et toits du quartier original ne sont pas déclarés nouvellement modifiés. Les comparatifs isolent l’art de mission ; le lancement jouable de Vesper a été contrôlé séparément.
+
+### Niveau 9 : Les Jardins suspendus
+
+11 aménagements : trois annexes (analyses botaniques, distribution optique, logistique AEGIS), les postes et conduites des serres, les regards des paliers et du pont, l’arrosage et la zone des retrouvailles. Les groupes sont assis sur leurs bacs ou supports d’origine, les ouvertures et la mise en scène sont préservées. Comparaisons au même cadrage en WebGL Bas, hors combat. Aucun changement de collisions ; écart observé de −4 à +5 appels de rendu selon le cadrage.
+### Niveau 4 : Station JANUS
+
+11 espaces, notamment quai, accès de maintenance, hangar et les trois secteurs d’atelier, avec 12 comparatifs (un détail de l’établi en plus). Outillage de diagnostic, raccords ancrés, étiquetage d’expédition et équipements de quai disposés près de leurs points d’usage. Les cadrages et le rendu natif logiciel ont été vérifiés ; le navigateur automatisé n’a pas confirmé le parcours initié depuis l’entrée publique, y compris sur la référence.
+
+### Niveau 5 : La Ligne noyée
+
+20 zones du trajet. Les objets distinguent rue, billetterie, Halles, quai, pompes, écluse, JANUS-9, Orme et cabine technique : casiers, diagnostic, conduites, repères d’inspection et rangement des fournitures. 20 vues appariées directes du moteur, pas de changement de circulation. WebGPU logiciel vérifié séparément ; le lancement automatisé du parcours a expiré avant comme après. Les suites ciblées N04/N05 totalisent 20 tests réussis.
+
+Renfort commun : huit postes complets en plus des petites fixations, montrés en plan large et en gros plan. N04 : banquette et protection sanitaire, collecteur de cour, dévidoir à câble, baie de brassage. N05 : trieur de la billetterie, matériel de soins sur table, collecteur P9 et lampe articulée au poste Orme. Aucun collisionneur ajouté. 22 tests ciblés sur ce lot.

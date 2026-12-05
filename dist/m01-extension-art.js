@@ -1,3 +1,5 @@
+import {attachExtensionWorkstations} from './m01-extension-workstations.js';
+import {attachM01RoomFitting,roomFittingAt} from './m01-room-fittings.js';
 import {attachM01CasernePortals} from './m01-caserne-portails.js';
 import {attachM01ArchiveWingRoofs} from './m01-archive-wing-plan.js';
 import {attachM01CaserneRoofline} from './m01-caserne-roofline.js';
@@ -47,7 +49,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null;
+  let fpsChapter=null,workstations=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -464,6 +466,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   });
   const veillePhotoMat = new T.MeshStandardMaterial({map:veillePhoto,roughness:.89});
   function dress(o) {
+    const furnishing=roomFittingAt(o);
+    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,root,o,M,furnishing,{low});}
+
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     if(['terminal-desk','workbench'].includes(o.kind)&&equipment.dress(o))return;
@@ -1037,12 +1042,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         // avoid intersecting the legacy accessory strips behind those doors.
         if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
+      workstations=attachExtensionWorkstations(T,root,M,{low});stats.workstations=workstations.stats();
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); greenhousePlanters.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
-      fpsChapter?.update(t,dt,eye.position);
+      fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
       updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }

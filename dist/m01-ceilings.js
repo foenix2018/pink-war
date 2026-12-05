@@ -1,3 +1,4 @@
+import {addM01CoreRoomFittings} from './m01-core-room-fittings.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {addM01ServiceRoofs} from './m01-service-roofs.js';
 import {M01_ROOF_PATCHES,M01_CEILING_ROOMS} from './m01-ceiling-layout.js';
@@ -113,6 +114,7 @@ export function createCampaignCeilings(T,parent,maps,{quality='auto'}={}){
   box(maps.dark,.029,.80,1.97,-53.83,.48,z);
   box(maps.steel,.049,.091,1.97,-53.805,.92,z,.008);
  }
+ const coreRoomFittings=addM01CoreRoomFittings(T,a,{...maps,amber:maps.amber||workLight,white:maps.white||cleanLight},labEnamel);
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low';o.receiveShadow=true;}});
- return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {serviceRoofs,rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,laboratoryPanels,laboratoryOutlets,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();labEnamel.dispose();}};
+ return {root,stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {serviceRoofs,rooms:M01_CEILING_ROOMS.length,roofPatches:M01_ROOF_PATCHES.length,tiles,pipes,beams,fixtures,laboratoryPanels,laboratoryOutlets,coreRoomFittings,triangles,draws};},dispose(){root.removeFromParent();root.traverse(o=>o.geometry?.dispose());workLight.dispose();cleanLight.dispose();labEnamel.dispose();}};
 }

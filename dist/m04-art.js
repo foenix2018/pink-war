@@ -1,3 +1,6 @@
+import {attachRoomWorkAreas,M04_WORK_AREAS} from './m04-m05-room-work-areas.js';
+import {attachIndustrialRoomObjects,M04_ROOM_OBJECTS} from './m04-m05-room-objects.js';
+import {attachM04HangarBenchKit} from './m04-hangar-bench-kit.js';
 import {attachM04ReactorMassing} from './m04-reactor-massing.js';
 import {attachM04CourtEntryProfiles} from './m04-court-entry-profiles.js';
 import {renderM04PassageCrowns} from './m04-janus-passage-crowns.js';
@@ -228,7 +231,9 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
         w:isForklift?d:w,d:isForklift?w:d,h,low,M
       });
       if(isForklift)model.rotation.y=Math.PI/2;
-      model.position.set(o.x,0,o.z);add(model);return;
+      model.position.set(o.x,0,o.z);add(model);
+      if(o.kind==='workbench')stats.hangarBenchKit=attachM04HangarBenchKit(T,root,o,M,{low:low||compact});
+      return;
     }
     switch (o.kind) {
       case 'train': {
@@ -458,6 +463,8 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
       buildGrounds(); buildDecks(); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(); buildCoolingPlumes(obstacles);
+      stats.roomObjects=attachIndustrialRoomObjects(T,root,M04_ROOM_OBJECTS,M,{low}).stats;
+      stats.roomWorkAreas=attachRoomWorkAreas(T,root,M04_WORK_AREAS,{low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },
