@@ -14,7 +14,8 @@ export function furnitureParts(p){
  const b=(...v)=>put('box',...v),cut=(...v)=>put('pwRoomChamfer',...v),r=(x,y,z,rr,h,m)=>put('cyl',x,y,z,rr,h,rr,m);
  const shelf=(y)=>b(0,y,-.035,.89,.032,.88,'steel');
  const feet=()=>{for(const q of [-1,1])for(const v of [-1,1])cut(q*.37,.075,v*.34,.13,.15,.13,'rubber');};
- const panel=(m='steel')=>{feet();shelf(.935);for(const q of [-1,1]){cut(q*.39,.51,-.08,.12,.87,.79,m);b(q*.37,.105,+.23,.16,.055,.33,'steel');}b(0,.35,-.3,.73,.11,.08,'dark');};
+ const drop=p.detail&&['optics','samples'].includes(p.type)?.16:0;
+ const panel=(m='steel')=>{feet();shelf(.935-drop);for(const q of [-1,1]){cut(q*.39,.51-drop/2,-.08,.12,.87-drop,.79,m);b(q*.37,.105,+.23,.16,.055,.33,'steel');}b(0,.35,-.3,.73,.11,.08,'dark');};
  const tray=(x,y,z,m='paint')=>{cut(x,y,z,.32,.052,.28,m);b(x,y+.039,z-.115,.32,.04,.025,'steel');for(const q of [-1,1])b(x+q*.151,y+.039,z,.022,.04,.23,'steel');};
  const console=(x,z,m='dark',t='blue')=>{
   cut(x,.949,z,.47,.074,.29,m,-.30);
@@ -26,6 +27,7 @@ export function furnitureParts(p){
   for(const q of [-1,1]){cut(q*.31,.29,0,.085,.38,.72,'dark');b(q*.31,.40,0,.087,.11,.73,'steel');}
   cut(0,.61,0,.86,.12,.85,'steel');cut(0,.695,.095,.79,.092,.60,'fabric');cut(0,.743,-.261,.76,.14,.22,'ceramic',-.14);
   for(const q of [-1,1]){r(q*.43,.745,-.18,.018,.20,'steel');r(q*.43,.745,.23,.018,.20,'steel');b(q*.43,.826,.027,.037,.036,.47,'steel');}
+  cut(-.31,.671,-.35,.156,.036,.13,'steel');r(-.31,.759,-.35,.033,.179,'steel');
   cut(-.31,.91,-.35,.20,.14,.11,'dark');b(-.31,.911,-.287,.155,.091,.012,p.tint||'blue');
  }else if(['register','vault','index','patch','compute','controlcore'].includes(p.type)){
   feet();for(const q of [-1,1])cut(q*.435,.51,-.015,.095,.93,.92,p.type==='controlcore'?'steel':'dark');
@@ -74,6 +76,65 @@ export function furnitureParts(p){
    cut(-.23,.953,.13,.32,.042,.23,p.type==='screening'?'paint':'rust');
    for(let i=0;i<3;i++)b(-.32+i*.091,.983,.125,.043,.024,.056,(p.tint==='violet'&&i===1)?'copper':'ceramic');
    for (const q of [-1,1])cut(q*.35,.421,-.02,.16,.58,.47,p.type==='service'?'yellowPaint':'dark');
+  }
+ }
+ // Purpose-specific objects are composed at contact height, independently of the furniture frame.
+ if(p.detail==='oxygen'){
+  for(const q of [-1,1]){r(q*.095,.34,.23,.08,.28,'ceramic');r(q*.095,.491,.23,.040,.021,'copper');}
+  b(0,.27,.325,.35,.048,.045,'steel');b(0,.186,.23,.34,.052,.23,'dark');
+ }else if(p.detail==='monitor'){
+  b(-.31,.882,-.275,.122,.016,.018,'pink');
+ }else if(p.detail==='sterile'&&p.type==='clinical'){
+  cut(.065,.761,.21,.33,.041,.19,'white');b(.065,.784,.21,.24,.012,.16,'ceramic');
+ }else if(p.h>1.3&&p.type!=='dispatch'){
+  if(p.detail==='cooler'||p.detail==='filter'){
+   for(const q of [-1,1])for(let i=0;i<4;i++)b(q*.254,.277+i*.10,.435,.145,.035,.057,p.detail==='cooler'?'copper':'fabric');
+  }else if(p.detail==='optical'||p.detail==='fuses'){
+   for(const q of [-1,1])r(q*.133,.73,.265,.042,.14,p.detail==='optical'?'glass':'ceramic');
+   b(0,.646,.27,.39,.045,.19,'dark');
+  }else if(p.detail==='banks'){
+   for(let i=0;i<4;i++)cut(-.29+i*.194,.862,.22,.155,.05,.22,'paint');
+  }else if(p.detail==='patchscreen'){
+   cut(0,.899,.15,.55,.084,.32,'dark');b(0,.945,.15,.41,.013,.21,p.tint||'blue');
+  }else if(p.detail==='shipping'){
+   cut(0,.914,0,.54,.07,.45,'fabric');b(0,.954,.01,.42,.015,.29,'ceramic');
+  }else if(p.detail==='seal'){
+   for(const q of [-1,1])b(q*.224,.352,.431,.11,.041,.030,'rust');
+  }
+ }else if(p.detail==='distillation'){
+  r(-.34,.961,.112,.069,.069,'glass');r(-.34,.995,.112,.027,.01,'ceramic');
+ }else if(p.detail==='microplates'){
+  b(-.18,.952,.135,.32,.020,.20,'dark');
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++)r(-.27+i*.061,.969,.085+j*.09,.019,.016,'glass');
+ }else if(p.detail==='transillumination'){
+  cut(-.23,.958,.14,.27,.032,.24,'dark');b(-.23,.976,.14,.19,.012,.16,'white');
+ }else if(p.detail==='radio'||p.detail==='thermal'||p.detail==='filter'){
+  cut(-.29,.949,-.12,.28,.05,.25,'dark');
+  for(let i=0;i<3;i++)r(-.371+i*.081,.982,-.153,.027,.024,p.detail==='thermal'?'copper':'steel');
+ }else if(p.detail==='fuses'||p.detail==='spares'||p.detail==='sterile'){
+  tray(-.325,.950,-.15,p.detail==='sterile'?'ceramic':'paint');
+  for(let i=0;i<3;i++)r(-.425+i*.082,.985,-.14,.032,.017,p.detail==='fuses'?'copper':'dark');
+ }else if(p.detail==='isolator'||p.detail==='chart'||p.detail==='badges'){
+  cut(-.28,.949,-.23,.30,.043,.19,p.detail==='isolator'?'yellowPaint':'fabric');
+  b(-.28,.976,-.23,.23,.013,.13,p.detail==='isolator'?'rubber':'ceramic');
+ }
+ if(drop){
+  for(const part of a)if(part.y>.89)part.y-=drop;
+  // Room-specific instruments have an actual raised stand on the lower bench.
+  if(p.detail==='distillation'){
+   r(-.22,.858,-.23,.061,.118,'steel');r(-.22,.939,-.23,.065,.044,'glass');
+   r(-.22,.974,-.23,.028,.022,'copper');cut(-.14,.957,-.23,.14,.026,.057,'steel');
+   r(-.09,.891,-.23,.037,.119,'glass');r(-.09,.953,-.23,.043,.031,'steel');
+  }else if(p.detail==='microplates'){
+   cut(.19,.869,-.21,.36,.076,.25,'ceramic');b(.19,.920,-.21,.28,.015,.19,'glass');
+   for(const q of [-1,1])r(.19+q*.080,.934,-.21,.027,.014,'dark');
+  }else if(p.detail==='sterile'){
+   for(const q of [-1,1])cut(q*.14,.861,-.29,.033,.135,.049,'steel');
+   cut(0,.935,-.29,.34,.048,.22,'ceramic');
+   b(0,.869,-.408,.25,.081,.013,'glass');
+  }else if(p.detail==='transillumination'){
+   cut(-.23,.859,-.182,.235,.153,.089,'steel');cut(-.23,.927,-.152,.35,.055,.22,'dark',-.20);
+   b(-.23,.946,-.132,.27,.013,.155,'white',-.20);
   }
  }
  return a;

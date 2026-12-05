@@ -72,3 +72,23 @@ Quatre vrais intérieurs de service et deux zones extérieures. Collisions, miss
 20 zones du trajet. Les objets distinguent rue, billetterie, Halles, quai, pompes, écluse, JANUS-9, Orme et cabine technique : casiers, diagnostic, conduites, repères d’inspection et rangement des fournitures. 20 vues appariées directes du moteur, pas de changement de circulation. WebGPU logiciel vérifié séparément ; le lancement automatisé du parcours a expiré avant comme après. Les suites ciblées N04/N05 totalisent 20 tests réussis.
 
 Renfort commun : huit postes complets en plus des petites fixations, montrés en plan large et en gros plan. N04 : banquette et protection sanitaire, collecteur de cour, dévidoir à câble, baie de brassage. N05 : trieur de la billetterie, matériel de soins sur table, collecteur P9 et lampe articulée au poste Orme. Aucun collisionneur ajouté. 22 tests ciblés sur ce lot.
+
+### Niveau 15 : Les quatre enfants
+26 vues (18 suites et 8 abris), 44 remplacements : optique et préparation, instruments de laboratoire, archives et traces de vie, baies de données et soins. Supports des moniteurs fixés au cadre et civières alignées sur le grand axe de la structure. Capsules et scène familiale conservées.
+
+### Niveau 16 : Ce qui reste de nous
+22 vues de 16 locaux et 6 postes : dossiers et index, établis, trois postes de soins distincts (oxygène, surveillance et consommables), accessibilité conservée.
+
+### Niveau 17 : Le soulèvement des hommes
+12 vues, de six locaux de service à six postes d’appui en extérieur : transmissions, rack optique, triage, ateliers et fournitures. Décor uniquement, aucune simulation du combat dans le contrôle des pièces.
+
+### Niveau 18 : Le prix de la liberté
+16 vues de locaux et postes d’accueil : instruments d’analyse, préparation d’échantillons, transfert, répartition de l’alimentation et accessoires de service. Les objets gardent leurs attaches et le cheminement d’origine.
+
+### Niveau 19 : Débrancher un dieu
+17 vues : modules optiques, refroidissement, racks de calcul, plateau de maintenance, liaisons et table de coordination. Les accessoires sont distincts des éléments interactifs et du cœur d’ORDRE.
+
+### Niveau 20 : La dernière veille
+13 vues : dossiers, soins, liaison et table de préparation. Pas de modification des scènes de sacrifice, silence, épilogue ni post-générique.
+
+N15–20 : 106 vues appariées, calculées par les modèles, plans et moteurs de mobilier du jeu dans des pièces isolées et éclairées de façon identique ; pas une validation des contrôles de mission de bout en bout. 9 tests d’implantation, sobres budgets de maillage et nettoyage des ressources réussis. Aucun nouveau collider ou objectif.

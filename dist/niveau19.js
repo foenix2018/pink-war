@@ -47,7 +47,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m19-layout.js?v=m19-visage-calibre';
 import {ordreEncounter} from './m19-confrontation.js';
-import {createM19Art} from './m19-art.js?v=m19-visage-calibre';
+import {createM19Art} from './m19-art.js?v=m19-mobilier-v1';
 import {createM19Mission} from './m19-mission.js?v=m19-visage-calibre';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m19-story.js';
 
