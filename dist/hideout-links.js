@@ -1,4 +1,4 @@
-import {readMissionQuality} from './mission-quality.js';
+import {appendMissionQuality,readMissionQuality} from './mission-quality.js';
 import {recordHideoutArrival,hideoutURL} from './hideout-state.js';
 import {missionDebriefCopy} from './mission-debrief-copy.js';
 
@@ -8,24 +8,29 @@ function styles(doc){
  if(doc.getElementById(STYLE_ID))return;
  const style=doc.createElement('style');style.id=STYLE_ID;
  style.textContent=`
-.pw-debrief-host {background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:left!important;width:min(35rem,100%)!important;max-width:min(35rem,100%)!important;max-height:calc(100dvh - 26px)!important;overflow:auto!important;scrollbar-width:thin}
-#shade:has(.pw-debrief-host){background:#111b23!important;place-items:center!important;align-content:center!important;box-sizing:border-box;padding:12px!important;overflow:auto!important}
-#shade:has(.pw-debrief-host)::before{display:none!important}
+.pw-debrief-host {background:#000!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:left!important;width:min(34rem,100%)!important;max-width:min(34rem,100%)!important;max-height:calc(100dvh - 26px)!important;overflow:auto!important;scrollbar-width:thin}
+#shade:has(.pw-debrief-host), #pink-story-final.pw-debrief-overlay[open] {background:#000!important;background-image:none!important;place-items:center!important;align-content:center!important;box-sizing:border-box;padding:12px!important;overflow:auto!important}
+#shade:has(.pw-debrief-host)::before,#shade:has(.pw-debrief-host)::after,.pw-debrief-host::before,.pw-debrief-host::after{display:none!important}
 #shade .pwb-content.pw-debrief-host{min-height:0!important;padding:0!important}
 body:has(.pw-debrief-host) :is(.fracture-session-actions,.pw-hud,.pw-minimal-action,#quality,#m02-touch-controls,#hud){visibility:hidden!important;pointer-events:none!important}
-dialog.pw-debrief-host {width:min(35rem,calc(100% - 24px))!important}
+dialog.pw-debrief-host {width:min(34rem,calc(100% - 24px))!important}
+dialog.pw-debrief-host::backdrop,#pink-story-final.pw-debrief-overlay::backdrop{background:#000!important;backdrop-filter:none!important}
 .pw-debrief-host > :not(.pw-debrief-sheet), #shade:has(.pw-debrief-host) :is(#home,#start,.pwb-back) {display:none!important}
-.pw-debrief-sheet {box-sizing:border-box;display:block;width:100%;margin:0;padding:clamp(16px,4vw,27px);background:#f4f1e9;color:#1b2527;border:1px solid #d5d0c4;border-radius:4px;box-shadow:0 12px 26px #070d18aa;text-shadow:none!important;font:400 1rem/1.38 system-ui,sans-serif;text-align:left}
-.pw-debrief-sheet .pw-debrief-stamp {color:#465958;display:block;font:800 .69rem/1.3 system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
-.pw-debrief-sheet h2 {mask-image:none!important;-webkit-mask-image:none!important;display:block;margin:.23rem 0 .58rem;color:#172222;font:750 clamp(1.34rem,4vw,1.94rem)/1.08 system-ui,sans-serif;text-transform:none!important;font-family:system-ui,sans-serif!important;font-weight:750!important;letter-spacing:-.025em!important}
-.pw-debrief-sheet section {margin:0;padding:.48rem 0;border-top:1px solid #d4d8cf}
-.pw-debrief-sheet section h3 {margin:0 0 .16rem;color:#23504c;font:800 .72rem/1.25 system-ui,sans-serif;letter-spacing:.055em;text-transform:uppercase}
-.pw-debrief-sheet section p {margin:0;color:#242b2a;font:400 .94rem/1.38 system-ui,sans-serif;max-width:none;letter-spacing:normal}
-.pw-debrief-sheet .pw-hideout-return {display:flex;align-items:center;justify-content:center;min-height:44px;margin:.49rem 0 0;padding:.35rem .85rem;border:1px solid #244e49;border-radius:4px;background:#244e49;color:#fff;text-decoration:none;text-align:center;font:700 .94rem/1.2 system-ui,sans-serif}
-.pw-debrief-sheet .pw-hideout-return:focus-visible {outline:3px solid #277572;outline-offset:3px}
-#pink-story-final.pw-debrief-overlay[open] {position:fixed;inset:0;z-index:500;box-sizing:border-box;display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#121b24eb;overflow:auto}
+.pw-debrief-sheet {box-sizing:border-box;display:block;width:100%;margin:0;padding:clamp(16px,4vw,27px);background:#000;color:#9acbff;border:0;box-shadow:none;text-shadow:none!important;font:400 .94rem/1.38 system-ui,sans-serif;text-align:left}
+.pw-debrief-sheet .pw-debrief-stamp {color:#81bdff;display:block;font:800 .69rem/1.3 ui-monospace,monospace;letter-spacing:.085em;text-transform:uppercase}
+.pw-debrief-sheet h2 {mask-image:none!important;-webkit-mask-image:none!important;display:block;margin:.23rem 0 .58rem;color:#a8d3ff;font:750 clamp(1.34rem,4vw,1.94rem)/1.08 system-ui,sans-serif;text-transform:none!important;font-family:system-ui,sans-serif!important;font-weight:750!important;letter-spacing:-.025em!important}
+.pw-debrief-sheet section {margin:0;padding:.48rem 0;border-top:1px solid #17395c}
+.pw-debrief-sheet section h3 {margin:0 0 .16rem;color:#77b7ff;font:800 .72rem/1.25 ui-monospace,monospace;letter-spacing:.045em;text-transform:uppercase}
+.pw-debrief-sheet section p {margin:0;color:#9acbff;font:400 .94rem/1.38 system-ui,sans-serif;max-width:none;letter-spacing:normal}
+.pw-debrief-sheet .pw-debrief-signature {margin:.19rem 0 .57rem;color:#81bdff;font:italic 600 .81rem/1.25 system-ui,sans-serif}
+.pw-debrief-sheet .pw-debrief-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pw-debrief-sheet .pw-debrief-actions a {box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:.3rem .6rem;border:1px solid #3874af;border-radius:4px;background:#000;color:#9acbff;text-decoration:none;text-align:center;font:700 .88rem/1.2 system-ui,sans-serif}
+.pw-debrief-sheet .pw-debrief-actions a[data-hideout-return] {background:#112941}
+.pw-debrief-sheet .pw-debrief-actions a:focus-visible {outline:2px solid #90c5ff;outline-offset:2px}
+#pink-story-final.pw-debrief-overlay[open] {position:fixed;inset:0;z-index:500;display:grid;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0}
 .pw-debrief-sheet .pw-debrief-choices {display:grid;gap:7px;margin-top:.7rem}
-.pw-debrief-sheet .pw-debrief-choices button {display:block;min-height:44px;background:#244e49;color:#fff;border:1px solid #244e49;border-radius:4px;font:700 .94rem/1.2 system-ui,sans-serif;padding:.48rem}
+.pw-debrief-sheet .pw-debrief-choices button {display:block;min-height:44px;background:#112941;color:#9acbff;border:1px solid #3874af;border-radius:4px;font:700 .94rem/1.2 system-ui,sans-serif;padding:.48rem}
+@media (max-width:320px){.pw-debrief-sheet .pw-debrief-actions{grid-template-columns:1fr}}
 @media (max-height:450px){.pw-debrief-sheet{padding:14px 19px}.pw-debrief-sheet section{padding:.32rem 0}.pw-debrief-sheet h2{margin:.19rem 0 .43rem}}
 `;
  doc.head.appendChild(style);
@@ -55,9 +60,17 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  for(const [label,text] of [['Bilan',copy.summary],['Ce qu’on a appris',copy.learned],['Suite à donner',copy.next]]){
   const section=node(doc,'section');section.append(node(doc,'h3',label),node(doc,'p',text));article.append(section);
  }
- const link=node(doc,'a','Retour au refuge','pw-hideout-return');link.dataset.hideoutReturn='';
- link.href=hideoutURL({characterId,level,entrance:level<20?'mission':null,renderer:new URLSearchParams(location.search).get('renderer'),quality:readMissionQuality(location.search)});
- article.append(link);parent.classList.add('pw-debrief-host');parent.append(article);
+ const renderer=new URLSearchParams(location.search).get('renderer'),quality=readMissionQuality(location.search);
+ const link=node(doc,'a','Retour au refuge');link.dataset.hideoutReturn='';
+ link.href=hideoutURL({characterId,level,entrance:level<20?'mission':null,renderer,quality});
+ const home=node(doc,'a','Accueil');home.dataset.debriefHome='';
+ const homeParams=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju'});
+ if(renderer==='webgl')homeParams.set('renderer','webgl');
+ home.href='./index.html?'+appendMissionQuality(homeParams,quality);
+ const actions=node(doc,'nav',null,'pw-debrief-actions');actions.setAttribute('aria-label','Quitter le compte rendu');
+ actions.append(link,home);
+ article.append(node(doc,'p','Mara Voss · AEGIS','pw-debrief-signature'),actions);
+ parent.classList.add('pw-debrief-host');parent.append(article);
  const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}
  requestAnimationFrame(()=>{if(link.isConnected&&link.getClientRects().length)link.focus({preventScroll:true});});
  return link;

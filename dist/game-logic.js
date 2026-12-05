@@ -362,7 +362,9 @@ export class ArenaGame {
   surfaceHeight(x,z,time=this.time,max=Infinity) { return this.traversal?.height(x,z,time,max)??walkSurfaceHeight(x,z,time,max); }
   groundHeight(x,z,standingHeight=this.player.elevation||0) {
     let floor=this.surfaceHeight(x,z,this.time,standingHeight+.3);
-    for(const b of this.obstacles){const top=colliderBaseAt(b,x,z)+b.height;
+    for(const b of this.obstacles){
+      if(b.traversalFloor)continue; // exact walking surface is already in the level traversal
+      const top=colliderBaseAt(b,x,z)+b.height;
       const max=b.groundSurface?standingHeight+.3:standingHeight+.12;
       if((b.groundSurface||top<=standingHeight+.022||!b.walkableSurface&&b.height<=1.35)&&top<=max){
         if(solidCollider(b)&&footprintContains(b,x,z))floor=Math.max(floor,top);

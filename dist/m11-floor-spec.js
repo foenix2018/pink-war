@@ -38,7 +38,7 @@ export function m11FloorSurfaceAt(area,x){
  if(x>=road[0]-CURB_WIDTH&&x<road[1]+CURB_WIDTH)return 'yardConcrete';
  return 'sidewalk';
 }
-export const rampSurface=index=>index<=3||index>=17?'rampSteel':'hydraulicConcrete';
+export const rampSurface=index=>index<=3||index>=18?'rampSteel':'hydraulicConcrete';
 
 export function metricRampUV(points,start,end,traversed,tile){
  const [x,y,z]=start,[bx,by,bz]=end,dx=bx-x,dz=bz-z,flat=Math.hypot(dx,dz),slope=Math.hypot(flat,by-y);

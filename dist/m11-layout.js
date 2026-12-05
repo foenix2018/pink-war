@@ -9,7 +9,13 @@ import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // Vesper West — V2 FPS metric layout, coordinates from the prototype.
 export const LEVEL_ID='m11-la-traversee',PLAN={chapter:11,title:'La Traversée'};
 export const START={x:-88,z:60,y:2,yaw:0};
-export const ROUTE=[[-88,2,60],[-88,2,43],[-69,8,35],[-68,8,24],[-68,8,6],[-60,12,3.2],[-51,12,-12],[-39,12,-17],[-35,18,-25],[-39,25,-28],[-33,25,-40],[-18,25,-43],[0,25,-43],[25,25,-43],[50,25,-43],[75,25,-43],[103,25,-43],[111,27,-48],[104,32,-55],[109,32,-63],[109,32,-65]];
+export const ROUTE=[[-88,2,60],[-88,2,43],[-69,8,35],[-68,8,24],[-68,8,6],[-60,12,3.2],[-51,12,-12],[-39,12,-17],[-23,18,-19],[-23,18,-28],[-39,25,-28],[-33,25,-40],[-18,25,-43],[0,25,-43],[25,25,-43],[50,25,-43],[75,25,-43],[103,25,-43],[111,27,-48],[104,32,-55],[109,32,-63],[109,32,-65]];
+// Nominal stair sizes use the full flight, never a new count per art tile.
+export function m11FlightTreads(a,b){
+ const run=Math.hypot(b[0]-a[0],b[2]-a[2]),rise=Math.abs(b[1]-a[1]);
+ const count=Math.ceil(rise/.152);
+ return run>0&&rise/run>.25&&run/count>=.25?count:0;
+}
 export const FLOORS=[
  ['helix',-89,53,2,48,36,'Sortie HELIX'],['civils',-72,17,8,44,35,'Zone civile'],['controle',-56,-12,12,38,29,'Poste de contrôle ORDRE'],['acces',-35,-40,25,24,22,'Accès au barrage'],['barrage',41,-45,25,128,23,'Barrage ORDRE'],['aegis',109,-70,32,28,28,'Extraction AEGIS']
 ].map(([id,x,z,height,w,d,label])=>({id,x,z,height,w,d,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2}));
@@ -32,32 +38,52 @@ function clearRailAt(x,y,z,routeIndex){
   const a=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2];
   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)));
   const roadY=a[1]+(b[1]-a[1])*t;
-  return roadY>y-.02-1.8&&roadY<y+1.12&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<1;
+  return roadY>y-.02-1.8&&roadY<y+1.65&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<(routeIndex===8?2.45:1);
  });
 }
 export const ROAD_SPANS=[],BRIDGE_RAILS=[],CREST_RAILS=[];
 const roadSolids=[];
+function safeDeckOutside(x,y,z,ignored){
+ return FLOORS.some(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2&&Math.abs(f.height-y)<.27)||
+  ROUTE.slice(1).some((b,i)=>{
+   if(i===ignored)return false;
+   const a=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],d=dx*dx+dz*dz;
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/d));
+   return Math.abs(a[1]+(b[1]-a[1])*t-y)<.27&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<2.9;
+  });
+}
 for(let i=1;i<ROUTE.length;i++){
  const a=ROUTE[i-1],b=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
  const pos=(t,s=0)=>[a[0]+dx*t+dz/len*s,a[1]+(b[1]-a[1])*t,a[2]+dz*t-dx/len*s];
  const visible=(x,y,z)=>!FLOORS.some(f=>x>f.x1+.012&&x<f.x2-.012&&z>f.z1+.012&&z<f.z2-.012&&y<=f.height+.035);
- const across=[-2.895,-1.45,0,1.45,2.895],n=Math.ceil(len/1.1),railStarts=[null,null],laneStarts=Array(4).fill(null);
+ const across=[-2.895,-1.45,0,1.45,2.895],steps=m11FlightTreads(a,b),n=steps||Math.ceil(len/1.1),railStarts=[null,null],laneStarts=Array(4).fill(null);
+ let previous=null;
  for(let j=0;j<n;j++){
   const begin=j/n,end=(j+1)/n,mid=(begin+end)*.5;
-  const lanes=[];
+  const lanes=[];let mask=0;
   for(let m=1;m<across.length;m++){
    const l=across[m-1],r=across[m];
    const side=(l+r)/2;
    if(visible(...pos(mid,side))){
-    lanes.push([pos(begin,l),pos(begin,r),pos(end,l),pos(end,r)]);
+    lanes.push([pos(begin,l),pos(begin,r),pos(end,l),pos(end,r)]);mask|=1<<(m-1);
     laneStarts[m-1]??=begin;
    }else if(laneStarts[m-1]!==null){
     roadSolids.push(rampCollision(pos(laneStarts[m-1],side),pos(begin,side),(r-l)/2,.20));laneStarts[m-1]=null;
    }
   }
-  if(lanes.length)ROAD_SPANS.push({index:i,lanes});
+  if(lanes.length){
+   // Compact up to three metric treads into one batch section without
+   // changing the cadence or stitching across a hidden lane.
+   if(steps&&previous?.mask===mask&&previous.last===j-1&&previous.span.steps<3){
+    for(const [k,lane] of lanes.entries())previous.span.lanes[k].splice(2,2,lane[2],lane[3]);
+    previous.span.steps++;previous.last=j;
+   }else{
+    const span={index:i,lanes,steps:steps?1:0};ROAD_SPANS.push(span);previous={mask,last:j,span};
+   }
+  }else previous=null;
   for(const [edge,s] of [-2.9,2.9].entries()){
-   if(visible(...pos(mid,s))&&Math.abs(a[1]-b[1])>.45&&[begin,mid,end].every(t=>clearRailAt(...pos(t,s),i-1))){
+   const exposed=visible(...pos(mid,s))&&!safeDeckOutside(...pos(mid,s+Math.sign(s)*.27),i-1);
+   if(exposed&&[begin,mid,end].every(t=>clearRailAt(...pos(t,s),i-1))){
     railStarts[edge]??=begin;
    }
    else if(railStarts[edge]!==null){BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(begin,s)]);railStarts[edge]=null;}
@@ -69,6 +95,7 @@ for(let i=1;i<ROUTE.length;i++){
  }
  for(const [edge,s] of [-2.9,2.9].entries())if(railStarts[edge]!==null)BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(1,s)]);
 }
+BRIDGE_RAILS.push([[-47,25,-29],[-43,25,-29]],[[-32,25,-29],[-23,25,-29]]);
 for(const z of [-34,-56])for(let i=0;i<4;i++)CREST_RAILS.push([[-22+i*32,25,z],[10+i*32,25,z]]);
 export const WALKWAY_CAPS=exposedRampCaps(ROUTE,FLOORS);
 const decks=[

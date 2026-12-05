@@ -44,6 +44,9 @@ test('all production finishes call the shared sheet; epilogue is a separate stor
  assert.match(source('niveau20.js'),/!mission\.inSilence&&!mission\.farewell\.active\)playWorldControl/);
  const sheet=source('hideout-links.js');
  assert.equal([...sheet.matchAll(/link=node\(doc,'a'/g)].length,1);
+ assert.match(sheet,/home=node\(doc,'a','Accueil'\)/);
+ assert.match(sheet,/Mara Voss · AEGIS/);
+ assert.match(sheet,/background-image:none!important/);
  assert.match(sheet,/recordHideoutArrival\(\{level,characterId,game,choice,completed:true\}\)/);
  assert.match(hideoutURL({level:5,characterId:'lylu',entrance:'mission',renderer:'webgl',quality:'performance'}),/character=lylu.*renderer=webgl.*from=5.*entrance=mission.*quality=performance/);
  assert.doesNotMatch(hideoutURL({level:20,entrance:'mission'}),/entrance=mission/);

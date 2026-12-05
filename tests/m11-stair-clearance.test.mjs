@@ -12,14 +12,16 @@ test('the visible edge and its stringer clear the service annex, including proje
  assert.equal(west,-48.5);
  assert.equal(east,-41);
  assert.ok(BUILDINGS.includes(M11_STAIR_ANNEX));
- assert.ok(BRIDGE_RAILS.some(([p,q])=>q[0]>p[0]&&q[1]===18&&p[1]===12));
+ assert.ok(BRIDGE_RAILS.some(([p,q])=>q[0]>p[0]&&q[1]===18&&p[1]<12.55));
  let oldClips=0,newClearance=Infinity;
+ // Original route was aimed at (-35,-25) beside the older wall edge.
+ const old=(t,s)=>[-39+4*t-8/Math.sqrt(80)*s,12+6*t,-17-8*t-4/Math.sqrt(80)*s];
  for(let j=0;j<=300;j++)for(let r=-2.90;r<=2.901;r+=.145){
   const [px,py,pz]=sample(j/300,r);
   if(pz<z-d/2-.14||pz>z+d/2+.14||py<y-.27||py>y+h+.28)continue;
-  if(px>-48.5&&px< -39.5)oldClips++;
   newClearance=Math.min(newClearance,px-east);
  }
+ for(let j=0;j<=300;j++)for(let r=-2.9;r<2.901;r+=.145){const [px,py,pz]=old(j/300,r);if(pz>=z-d/2-.14&&pz<=z+d/2+.14&&py>=y-.27&&py<=y+h+.28&&px>-48.5&&px< -39.5)oldClips++;}
  assert.ok(oldClips>0,'original wall demonstrably interpenetrated the stair');
  assert.ok(newClearance>.9,'the outer edge must clear the façade even with its ledges');
  const c=buildCollisions().find(o=>o.kind==='building'&&o.x===x&&o.z===z);

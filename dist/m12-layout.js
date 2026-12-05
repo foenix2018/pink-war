@@ -9,7 +9,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 // M12 — La nuit d'ORDRE. Metres. AEGIS refuge: 10 sectors, 12 actions.
 export const LEVEL_ID='m12-la-nuit-d-ordre',PLAN={chapter:12,title:'La nuit d’ORDRE'};
-export const START={x:-103,z:76,y:4,yaw:Math.PI};
+export const START={x:-103,z:76,y:4,yaw:0};
 export const ROUTE=[[-103,4,76],[-103,4,54],[-93,4,43],[-74,4,39],[-62,4,26],[-75,4,16],[-91,4,16],[-102,4,16],[-108,4,4],[-108,7,-6],[-108,10,-13],[-99,10,-23],[-84,10,-25],[-71,10,-25],[-61,5,-31],[-51,0,-36],[-38,0,-36],[-27,0,-36],[-18,4,-49],[-18,9,-64],[-5,14,-70],[0,16,-62],[5,16,-54],[5,16,-40],[23,16,-40],[42,16,-40],[56,16,-39],[61,16,-36],[66,14,-32],[79,12,-27],[89,12,-27],[89,12,-16],[89,10,-10],[89,6,7],[79,4,21],[79,4,34],[95,4,42],[115,4,49],[128,4,49]];
 export const FLOORS=[
  ['entree',-103,57,4,24,44,'01 · Entrée du refuge'],
@@ -26,6 +26,9 @@ export const FLOORS=[
 export const DOME_EMITTERS=[[.7,-47.6],[9.3,-47.6],[.7,-41.7],[9.3,-41.7]];
 export const AREAS=FLOORS;export const areaAt=(x,z)=>AREAS.find(a=>x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2)?.id||'passerelle';
 export const BUILDINGS=[[-112,53,4,5,14,8],[-87,29,4,9,7,6],[-66,43,4,10,7,5],[-55,34,4,6,9,7],[-98,4,4,6,7,6],[-78,-32,10,10,9,9],[-104,-32,10,8,8,8],[-35,-44,0,8,4,6],[33,-51,16,10,7,5],[52,-50,16,9,7,7],[95,-35,12,6,5,7],[70,30,4,6,8,6],[102,25,4,7,6,6],[121,41,4,8,6,5]];
+// Preserve the facility index used by the existing sign plan. The first
+// body is now replaced by the walk-through room from refugeShellColliders.
+export const LOCKED_BUILDINGS=BUILDINGS.slice(1);
 export const TOWERS=[[-113,69,4,8],[-94,70,4,8],[-101,30,4,7],[-111,-25,10,8],[-74,-18,10,7],[24,-58,16,9],[55,-52,16,9],[96,-21,12,8],[105,39,4,6],[129,42,4,7]];
 export const COVER=[[-96,37,4],[-79,45,4],[-59,35,4],[-84,4,4],[-101,0,4],[-97,-31,10],[-86,-19,10],[-75,-31,10],[-48,-40,0],[-30,-43,0],[15,-51,16],[23,-32,16],[35,-32,16],[48,-48,16],[54,-32,16],[80,-34,12],[96,-30,12],[83,25,4],[97,32,4],[110,55,4],[123,55,4]];
 export const GENERATORS=[[-102,8],[-91,8],[-75,8]];export const DOORS=[],OPEN_FOR={};
@@ -45,6 +48,29 @@ export function routeEdge(i){
  const k=Math.min(4.4,3.2/Math.max(.55,mx*n2[0]+mz*n2[1]));
  return [mx*k,mz*k];
 }
+// One strip per half-road; the centerline is an actual edge so its authored
+// grades stay unchanged. Both the renderer and movement use these triangles.
+export const ROAD_DECKS=Object.freeze(ROUTE.slice(1).map((b,i)=>{
+ const a=ROUTE[i],edgeA=routeEdge(i),edgeB=routeEdge(i+1);
+ const edge=(p,e,side)=>[p[0]+e[0]*side,p[1],p[2]+e[1]*side];
+ const ap=edge(a,edgeA,1),bp=edge(b,edgeB,1),am=edge(a,edgeA,-1),bm=edge(b,edgeB,-1);
+ const panels=[[ap,bp,a,b],[a,b,am,bm]];
+ return {a,b,panels,edges:[[ap,bp],[am,bm]]};
+}));
+function plane([a,b,c]){
+ const xmin=Math.min(a[0],b[0],c[0]),xmax=Math.max(a[0],b[0],c[0]),zmin=Math.min(a[2],b[2],c[2]),zmax=Math.max(a[2],b[2],c[2]);
+ const bx=b[0]-a[0],bz=b[2]-a[2],cx=c[0]-a[0],cz=c[2]-a[2],det=bx*cz-bz*cx;
+ return {xmin,xmax,zmin,zmax,at(x,z){
+  const u=((x-a[0])*cz-(z-a[2])*cx)/det,v=(bx*(z-a[2])-bz*(x-a[0]))/det;
+  return u>=-1e-8&&v>=-1e-8&&u+v<=1.00000001?a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]):null;
+ }};
+}
+const roadPlanes=ROAD_DECKS.map(({panels})=>{
+ const planes=panels.flatMap(([a,b,c,d])=>[plane([a,b,c]),plane([c,b,d])]);
+ const bound=key=>(key.endsWith('min')?Math.min:Math.max)(...planes.map(p=>p[key]));
+ return {planes,xmin:bound('xmin'),xmax:bound('xmax'),zmin:bound('zmin'),zmax:bound('zmax')};
+});
+const inside=(s,x,z)=>x>=s.xmin-1e-7&&x<=s.xmax+1e-7&&z>=s.zmin-1e-7&&z<=s.zmax+1e-7;
 export const EXPOSED_EDGES=FLOORS.flatMap(f=>{
  const y=f.height,out=[];
  for(const [a,b,nx,nz] of [[[f.x1,y,f.z1],[f.x2,y,f.z1],0,-1],[[f.x1,y,f.z2],[f.x2,y,f.z2],0,1],[[f.x1,y,f.z1],[f.x1,y,f.z2],-1,0],[[f.x2,y,f.z1],[f.x2,y,f.z2],1,0]]){
@@ -74,15 +100,23 @@ export const RESONANCE_BAY_COLLIDERS=RESONANCE_BAYS.flatMap(b=>bayCollisionSpec(
 }));
 const physicalTerrain=[
  ...FLOORS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,1.24)),
- ...ROUTE.slice(1).map((b,i)=>rampCollision(ROUTE[i],b,3.2,.14)),
+ ...ROUTE.slice(1).map((b,i)=>({...rampCollision(ROUTE[i],b,3.2,.14),traversalFloor:true})),
  ...EXPOSED_EDGES.filter(o=>o.railed).map(({p,q})=>m12OpenRailCollision(p,q)),
  ...ROAD_RAILS.map(([p,q])=>m12OpenRailCollision(p,q,{road:true})),
  ...CORE_WALLS,CORE_ROOF,...CORE_RACKS,...RESONANCE_BAY_COLLIDERS,
 ];
-const baseBuildCollisions=()=>[...physicalTerrain,...refugeShellColliders(),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
+const baseBuildCollisions=()=>[...physicalTerrain,...refugeShellColliders(),...LOCKED_BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height,surface:M12_FLOOR_METRIC[M12_FLOOR_BY_AREA[f.id]].sound}));
- for(let i=0;i<ROUTE.length-1;i++){const [a,y,b]=ROUTE[i],[c,h,d]=ROUTE[i+1],dx=c-a,dz=d-b,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));if(Math.hypot(x-a-t*dx,z-b-t*dz)<=3.2)out.push({id:'route-'+i,height:y+(h-y)*t});}return out;
+ for(const [i,s] of roadPlanes.entries()){
+  if(!inside(s,x,z))continue;
+  for(const p of s.planes){
+   if(!inside(p,x,z))continue;
+   const h=p.at(x,z);if(h!==null&&Number.isFinite(h)&&!out.some(v=>v.id==='route-'+i&&Math.abs(v.height-h)<1e-7))
+    out.push({id:'route-'+i,height:h,surface:'metal'});
+  }
+ }
+ return out;
 }
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,s)=>s.height<=max+.011?Math.max(a,s.height):a,-65);return{routes:[],lifts:[],bounds:{min:-170,max:170},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-169,size:170,surface:height}};}
 const defs=[

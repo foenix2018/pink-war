@@ -29,9 +29,9 @@ test('district shells place curved glass behind actual holes, not on the street 
   assert.ok(points.every(p=>Math.abs(p[0]-x)<=w/2-.08&&Math.abs(p[2]-z)<=d/2-.08));
  assert.ok(vesperWindowProfile('civic',2).length>vesperWindowProfile('helix',2).length);
 });
-test('rendered wedges cover six open bend joints at an existing walkable height',()=>{
+test('rendered wedges cover the open bend joints at an existing walkable height',()=>{
  const caps=exposedRampCaps(ROUTE,FLOORS);
- assert.equal(caps.length,6);
+ assert.equal(caps.length,7);
  for(const {faces} of caps)for(const [a,b,c] of faces){
   assert.ok((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0);
   const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;

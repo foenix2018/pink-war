@@ -40,10 +40,10 @@ export function treadSideClosure(a,b,y){
  return [[a,c,ta,lerp(a,ta,.5)],[c,b,lerp(b,tb,.5),tb]];
 }
 
-export function m11TreadLane(points,maxRiser=.138){
+export function m11TreadLane(points,maxRiser=.138,authoredCount=0){
  const [a,b,c,d]=points,dy=c[1]-b[1];
  if(Math.abs(dy)<.03)return [];
- const count=Math.ceil(Math.abs(dy)/maxRiser),steps=[];
+ const count=authoredCount||Math.ceil(Math.abs(dy)/maxRiser),steps=[];
  let before=b[1];
  for(let i=0;i<count;i++){
   const from=i/count,to=(i+1)/count;

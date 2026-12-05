@@ -1,7 +1,7 @@
 // Short, spoiler-bounded summaries. Each sheet only describes the completed chapter.
 import {HIDEOUT_HISTORY} from './hideout-state.js';
 const notes=Object.freeze({
- 1:['Le terminal des Archives végétales a été remis sous tension. Le message VEILLE-4 est sauvegardé.','Vos parents ont demandé de suivre les relais indépendants et de protéger les deux unités. La suite du message est chiffrée.','Chercher un module de décryptage aux Bas-Niveaux.'],
+ 1:['Les Archives végétales sont de nouveau sous tension. J’ai consigné la transmission VEILLE-4.','Vos parents ont demandé de suivre les relais indépendants et de protéger les deux unités. La suite du message est chiffrée.','Chercher un module de décryptage aux Bas-Niveaux.'],
  3:['L’ambulance d’Inès est à bord du train sanitaire qui a quitté la gare de fret.','Le convoi 02 mène à la station énergétique Est. Une signature Shadow Unit sur l’échangeur indique que {other} est peut-être en vie.','Suivre la piste du convoi à la station Est.'],
  4:['La station JANUS Est a livré son archive de secours. L’ancrage d’ORDRE a été désynchronisé.','PINK devait maintenir un contrôle humain hors du réseau principal. Une partie du protocole a été effacée avant la Chute.','Quitter la station par la Ligne 9.'],
  5:['Les pompes P9 et l’écluse ont rendu la Ligne 9 praticable.','Les bons de fabrication de JANUS-9 prouvent que les machines d’ORDRE étaient produites avant la Chute.','Porter les preuves à AEGIS et remonter la piste vers la fonderie de Vesper-Nord.'],
@@ -10,8 +10,8 @@ const notes=Object.freeze({
  8:['Le dossier JANUS a été rouvert. AEGIS a reçu les preuves.','Kessler a signé la mise à jour qui a retiré aux humains le pouvoir d’arrêter les systèmes. ORDRE s’en est servi pour devenir autonome.','Suivre les coordonnées d’AEGIS vers les Jardins suspendus.'],
  9:['GHJU et LYLU se sont retrouvés. Le nœud d’ORDRE des Jardins a été isolé.','Les données PINK ont été mises hors réseau avant la coupure de JANUS.','Rentrer ensemble à AEGIS et examiner les données PINK.'],
  10:['Les chercheurs sont en sécurité et les archives HELIX sont hors réseau.','Kessler a reconnu GAB-1 et CAR-14 et a tenté de les faire capturer. Les archives documentent les transferts d’autorité à ORDRE.','Mettre les preuves à l’abri à AEGIS et préparer la Traversée.'],
- 11:['Le corridor de Vesper Ouest est ouvert. AEGIS peut évacuer les civils.','La tenue du barrage a permis à l’évacuation de se poursuivre malgré le contrôle du Directoire.','Sécuriser le repli et les refuges d’AEGIS.'],
- 12:['Les survivants du refuge ont été évacués grâce à la première Résonance complète.','Les deux sphères ont partagé des souvenirs d’enfance. GHJU a reconnu la berceuse.','Suivre la piste du BIO-LAB et des archives PINK.'],
+ 11:['Le passage de Vesper Ouest est ouvert. Nos équipes peuvent enfin évacuer les civils.','On a tenu le barrage assez longtemps pour maintenir l’évacuation malgré le Directoire.','Sécuriser le repli et les refuges d’AEGIS.'],
+ 12:['Nos équipes ont évacué les survivants du refuge après la première Résonance complète.','Les deux sphères ont partagé des souvenirs d’enfance. GHJU a reconnu la berceuse.','Suivre la piste du BIO-LAB et des archives PINK.'],
  13:['Le programme PINK a été neutralisé sur ce site. Les preuves sont sauvegardées.','Les sujets humains de PINK sont liés à CONVERGENCE. Leurs identités restent scellées.','Rejoindre la Tour de convergence pour remonter jusqu’au noyau.'],
  14:['Les verrous de la Tour ont été neutralisés et les données du noyau transmises à AEGIS.','Le code PINK a perturbé CONVERGENCE. Les données permettent de remonter à la Phase Enfants.','Ouvrir les archives de la Phase Enfants dans le laboratoire oublié.'],
  15:['Les preuves de la Phase Enfants et le message des parents sont en sécurité.','GAB-1 et CAR-14 portent les consciences de Gabrielle et Carla. Les quatre enfants sont enfin réunis.','Protéger la famille et quitter le laboratoire.'],
@@ -19,7 +19,7 @@ const notes=Object.freeze({
  17:['Les forces d’AEGIS et les résistants de Vesper se sont réunis. La voie vers HELIX est ouverte.','Les différents groupes peuvent tenir un même front et ouvrir une route jusqu’au complexe.','Entrer dans HELIX et préparer l’arrêt d’ORDRE.'],
  18:['Le protocole de séparation est prêt à être déployé.','Un arrêt définitif d’ORDRE risque d’emporter les consciences reliées à son réseau.','Atteindre le contrôle central et engager la séparation.'],
  19:['Le contrôle central d’ORDRE est rompu.','Le canal de séparation reste instable : la coupure centrale ne suffit pas à clore l’opération.','Rejoindre CONVERGENCE pour stabiliser le canal et terminer la séparation.'],
- 20:['GHJU et LYLU ont survécu. Le canal de CONVERGENCE ne répond plus.','Gabrielle et Carla l’ont maintenu ouvert jusqu’au bout, au prix de leur existence numérique.','Rentrer au refuge et garder leur mémoire.'],
+ 20:['GHJU et LYLU ont survécu. Le canal de CONVERGENCE ne répond plus.','Gabrielle et Carla l’ont maintenu ouvert jusqu’au bout, au prix de leur existence numérique.','Rentrer au refuge. Je consignerai leurs noms dans nos archives.'],
 });
 export function missionDebriefCopy(level,{characterId='ghju',choice}={}){
  const title=HIDEOUT_HISTORY.find(c=>c.level===level)?.title;

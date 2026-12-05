@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {BUILDINGS,buildCollisions} from '../dist/m12-layout.js';
 import {RESONANCE_DOME} from '../dist/m12-refuge-dome.js';
-import {REFUGE_CAMP} from '../dist/m12-refuge-shell-plan.js';
+import {REFUGE_CAMP,ENTRY_CONTROL_SUPERSTRUCTURE} from '../dist/m12-refuge-shell-plan.js';
 import {refugeFacilityCrownPlan,renderRefugeFacilityCrowns} from '../dist/m12-refuge-crowns.js';
 
 test('six silhouette families fit all 14 original blocks without advancing over the playable path',()=>{
@@ -12,7 +12,11 @@ test('six silhouette families fit all 14 original blocks without advancing over 
  assert.equal(new Set(plans.map(p=>p.style)).size,6);
  for(const p of plans){
   const [x,z,y,w,d,h]=BUILDINGS[p.i];
-  assert.ok(obstacles.some(o=>o.kind==='building'&&o.x===x&&o.z===z&&o.y===y&&o.hx===w/2&&o.hz===d/2&&o.height===h));
+  if(p.i===0){
+   const s=ENTRY_CONTROL_SUPERSTRUCTURE;
+   assert.ok(obstacles.some(o=>o.kind==='volume technique supérieur'&&o.x===x&&o.z===z&&o.y===s.y));
+   assert.ok(Math.abs(s.y+s.h-y-h)<.001,'crown still bears on the upper utility room');
+  }else assert.ok(obstacles.some(o=>o.kind==='building'&&o.x===x&&o.z===z&&o.y===y&&o.hx===w/2&&o.hz===d/2&&o.height===h));
   assert.ok(p.base<y+h&&p.base>y+h-.05);
   for(const [u,k] of p.section)for(const e of [-p.reach,p.reach]){
    const [px,py,pz]=p.world(u,k,e);
