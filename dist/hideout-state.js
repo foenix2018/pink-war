@@ -53,7 +53,7 @@ export function armoryWeaponAvailable(game,index){
  return game.ownedWeapons.has(index)&&game.isWeaponAvailable(index)&&game.nanoWeaponAllowed?.(index)!==false;
 }
 const storageOrNull=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
-export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness()};}
+export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,servicedSuit:null,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness()};}
 export function readHideoutProfile(hero,storage=storageOrNull()){
  try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
@@ -64,7 +64,7 @@ export function readHideoutProfile(hero,storage=storageOrNull()){
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
   }
   p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(MAX_SAVED_SHIELD,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
-  p.rested=s.rested===true;p.recharged=s.recharged===true;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);return p;
+  p.rested=s.rested===true;p.recharged=s.recharged===true;p.servicedSuit=Number.isInteger(s.servicedSuit)&&ARMOR_STAGES.some(t=>t.level===s.servicedSuit&&t.shield>0)?s.servicedSuit:null;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);return p;
  }catch{return freshHideoutProfile();}
 }
 export function saveHideoutProfile(hero,profile,storage=storageOrNull()){
@@ -73,7 +73,7 @@ export function saveHideoutProfile(hero,profile,storage=storageOrNull()){
 export function recordHideoutArrival({characterId='ghju',level=1,game=null,completed=false,choice=null,storage=storageOrNull()}={}){
  const p=readHideoutProfile(characterId,storage);level=chapter(level);p.lastChapter=level;
  if(completed&&!p.completed.includes(level)){p.completed.push(level);p.completed.sort((a,b)=>a-b);}
- if(game){p.owned=[...new Set([...p.owned,...(game.ownedWeapons||[])])].filter(validIndex);p.selectedWeapon=validIndex(game.weaponIndex)?game.weaponIndex:p.selectedWeapon;p.health=Math.max(1,Math.min(100,game.player?.hp||100));p.shield=Math.max(0,game.player?.shield||0);p.charges=Math.max(0,Math.min(4,game.charges||0));p.rested=false;p.recharged=false;}
+ if(game){p.owned=[...new Set([...p.owned,...(game.ownedWeapons||[])])].filter(validIndex);p.selectedWeapon=validIndex(game.weaponIndex)?game.weaponIndex:p.selectedWeapon;p.health=Math.max(1,Math.min(100,game.player?.hp||100));p.shield=Math.max(0,game.player?.shield||0);p.charges=Math.max(0,Math.min(4,game.charges||0));p.rested=false;p.recharged=false;p.servicedSuit=null;}
  if(['escort','proof'].includes(choice))p.choice=choice;
  saveHideoutProfile(characterId,p,storage);return p;
 }
@@ -100,6 +100,18 @@ export function chapterURL(level,{characterId='ghju',renderer=null,resume=false,
  const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(level===1)q.set('prologue','done');if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
 }
 export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés.':''):e.text}));}
+export function serviceRefugeSuitShield(game,{storage=storageOrNull()}={}){
+ if(!game?.inHideout||game.refugeSuitWorn!==false||!(game.shieldCapacity>0)||
+    !Number.isFinite(game.player?.shield)||game.player.shield>=game.shieldCapacity)return false;
+ const level=game.nano?.profile?.equippedSuit;
+ if(!ARMOR_STAGES.some(t=>t.level===level&&t.shield>0))return false;
+ const p=readHideoutProfile(game.characterId,storage);
+ p.servicedSuit=level;p.shield=game.shieldCapacity;
+ if(!saveHideoutProfile(game.characterId,p,storage))return false;
+ game.player.shield=game.shieldCapacity;
+ game.event?.('hideout-suit-serviced',{level,shield:p.shield});
+ return true;
+}
 export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storageOrNull(),now=Date.now()}={}){
  if(!CHAPTER_ROUTES[level]||!game?.player||game.player.hp<=0)return false;
  const p=readHideoutProfile(game.characterId,storage);p.owned=[...new Set([...p.owned,...game.ownedWeapons])].filter(validIndex);
@@ -132,7 +144,9 @@ export function applyHideoutPreparation(game,{storage=storageOrNull()}={}){
  game.hideoutArmorLevel=game.nano?.profile.equippedSuit||1;
  if(p.rested){game.player.hp=100;game.player.shield=game.shieldCapacity||0;}
  if(p.recharged){game.player.shield=game.shieldCapacity||0;game.charges=Math.max(game.charges||0,p.charges);game.ammo=game.ammo.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};}
- game.hideoutPreparationChecked=true;p.pendingLevel=null;saveHideoutProfile(game.characterId,p,storage);game.event?.('hideout-prepared',{weaponIndex:game.weaponIndex,armorLevel:p.armorLevel,rested:p.rested,recharged:p.recharged});return true;
+ const serviced=p.servicedSuit===game.hideoutArmorLevel;
+ if(serviced)game.player.shield=game.shieldCapacity||0;
+ game.hideoutPreparationChecked=true;p.pendingLevel=null;p.servicedSuit=null;saveHideoutProfile(game.characterId,p,storage);game.event?.('hideout-prepared',{weaponIndex:game.weaponIndex,armorLevel:p.armorLevel,rested:p.rested,recharged:p.recharged,serviced});return true;
 }
 
 export function persistMissionWeapons(game,storage=storageOrNull()){

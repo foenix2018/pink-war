@@ -3657,7 +3657,8 @@
       "handoff/cables-alimentation-ordre-20261205": false,
       "handoff/standard-fps-mobile-20261205": false,
       "handoff/demarrage-stand-mobile-20261205": false,
-      "handoff/retour-mission-aegis-20261205": false
+      "handoff/retour-mission-aegis-20261205": false,
+      "handoff/entretien-tenue-aegis-20261205": false
     }
   }
 }
