@@ -32,7 +32,8 @@ test('global lettering has a non-stencil fallback for long-form French',()=>{
  const css=read('pink-type.css');
  assert.match(css,/--pw-title-font/);assert.match(css,/--pw-copy-font/);
  assert.doesNotMatch(css,/\.pw-led-digit/);
- for(const f of ['fracture.css','story-prologue.css','mission-briefing.css'])assert.match(read(f),/@import url\('\.\/pink-type\.css\?v=1'\);/);
+ assert.match(read('story-prologue.css'),/@import url\('\.\/doto\.css\?v=1'\);/);
+ for(const f of ['fracture.css','mission-briefing.css'])assert.match(read(f),/@import url\('\.\/pink-type\.css\?v=1'\);/);
 });
 test('standalone dialogue trial features GHJU/GAB-1 and LYLU/CAR-14',()=>{
  const html=read('dialogue-essai.html');assert.match(html,/TROIS SIGNATURES EN APPROCHE/);

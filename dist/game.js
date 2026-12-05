@@ -374,7 +374,6 @@ function openMissionPage(mission){
   }
   const url=new URL(mission===2?'./level2-test.html':'./vesper-level1-v7.html',location.href);
   for(const [key,value] of [['source','campaign'],['autostart','1'],['character',character.id],['v',GAME_VERSION]])url.searchParams.set(key,value);
-  if(mission===1)url.searchParams.set('prologue','done');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   appendMissionQuality(url.searchParams,settings.quality);
   location.assign(url.href);

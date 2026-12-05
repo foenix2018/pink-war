@@ -2,7 +2,7 @@
 // button overlays that exact region, avoiding duplicate text or image cropping.
 export async function showTitleSplash(){
   const q=new URLSearchParams(location.search);
-  if(['mode','autostart','resume','vr','skipSplash'].some(k=>q.has(k)))return;
+  if(q.get('screen')==='chapters'||['mode','autostart','resume','vr','skipSplash'].some(k=>q.has(k)))return;
   try{if(sessionStorage.getItem('pw-title-20261129')==='1')return;}catch{}
   const portrait=matchMedia('(orientation: portrait)');
   const images={landscape:'art/title-screen-landscape.jpg',portrait:'art/title-screen-portrait.jpg'};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PROLOGUE,prologueSlides} from '../dist/story-prologue.js';
+import {PREQUEL} from '../dist/prequel-story.js';
 import {BRIEFINGS,briefingFor} from '../dist/mission-briefing.js';
 import * as M01 from '../dist/m01-extension-story.js';
 import * as M02 from '../dist/m02-extension-story.js';
@@ -26,8 +26,8 @@ test('the companions are GAB-1 (pink, GHJU) and CAR-14 (blue, LYLU) wherever the
 });
 
 test('the Chute is the update of 17 November 2189 at 03 h 17 and the message of 06 h 42, the same night in every chapter',()=>{
-  assert.match(PROLOGUE[2].date,/17 NOVEMBRE 2189 · 03 H 17/);
-  assert.match(PROLOGUE[3].radio,/La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle/);
+  assert.match(PREQUEL.find(s=>s.id==='mise-a-jour').date,/17 NOVEMBRE 2189 · 03 H 17/);
+  assert.match(PREQUEL.find(s=>s.id==='evacuation').paragraphs.join(' '),/La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle/);
   const all=stories.map(dump).join(' ');
   assert.doesNotMatch(all,/14\/03\/2189|14 mars 2189|\b22 h 47\b/,'no trace of the old date');
   assert.match(M01.logFor('main-courante').lines.join(' '),/03 h 17[\s\S]*06 h 42/);
@@ -60,19 +60,20 @@ test('Acte I and II follow the bible chapter by chapter',()=>{
 
 test('the identity of the spheres stays secret until chapter 15, in the levels and the public texts',()=>{
   const levels=stories.map(dump).join(' ');
-  const public_=[read('index.html'),read('galerie.html'),read('compagnons.html'),JSON.stringify(PROLOGUE),JSON.stringify([1,2,3,4,5].map(n=>briefingFor(n,'ghju')))].join(' ');
+  const public_=[read('index.html'),read('galerie.html'),read('compagnons.html'),JSON.stringify(PREQUEL),JSON.stringify([1,2,3,4,5].map(n=>briefingFor(n,'ghju')))].join(' ');
   for(const text of [levels,public_]){
     assert.doesNotMatch(text,/Gabrielle.{0,80}(GAB-1|sphère|module)|(GAB-1|CAR-14).{0,80}(Gabrielle|Carla)|empreinte neuronale|sont (leurs|tes|ses) sœurs/,'no link between the sisters and the spheres');
     assert.doesNotMatch(text,/est mort|est morte/);
   }
-  assert.match(prologueSlides('ghju')[1].text,/Gabrielle et Carla/,'the sisters exist from the prologue');
+  assert.match(PREQUEL.find(s=>s.id==='tilleuls').paragraphs.join(' '),/Gabrielle et Carla/,'the sisters exist from the prologue');
 });
 
-test('the menu tells the twenty chapters in five acts; only the built ones are playable',()=>{
+test('the menu tells the twenty chapters in five acts; all shipped chapters are selectable',()=>{
   const html=read('index.html'),section=html.slice(html.indexOf('<section id="story-chapters"'),html.indexOf('</section>',html.indexOf('<section id="story-chapters"')));
   for(const act of ['ACTE I — LES CENDRES DE VESPER','ACTE II — LES ORIGINES DU SOULÈVEMENT','ACTE III — LA GUERRE DES SURVIVANTS','ACTE IV — LES ENFANTS DE LA TRANSCENDANCE','ACTE V — LE DERNIER ORDRE'])assert.ok(section.includes(act),act);
   for(let n=1;n<=20;n++)assert.match(section,new RegExp('>'+String(n).padStart(2,'0')+' — '),`chapter ${n}`);
-  assert.equal((section.match(/data-chapter="(campaign|campaign2|campaign3|campaign4|ligne9|campaign6|foret|campaign8|campaign9|campaign10)"/g)||[]).length,10);
-  assert.equal((section.match(/disabled aria-disabled="true"/g)||[]).length,10);
+  const playable=[...section.matchAll(/<button[^>]*data-chapter="([^"]+)"[^>]*>/g)];
+  assert.equal(new Set(playable.map(button=>button[1]).filter(mode=>mode!=='breach')).size,20);
+  assert.ok(playable.every(button=>!button[0].includes('disabled')));
   assert.match(html,/<title>PINK WARS — LES HÉRITIERS DU SILENCE<\/title>/);assert.doesNotMatch(html,/LA FRACTURE|tenues de pompier/);
 });

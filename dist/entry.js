@@ -9,7 +9,6 @@ import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
 import {syncMenuArtwork} from './menu-art.js?v=hq-20261106b';
 import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=hq-20261106b';
-import {showStoryPrologue} from './story-prologue.js';
 import {createMissionLoading} from './mission-loading.js';
 import {readM01Checkpoint} from './checkpoint-index.js';
 import {mountViewControl,readPreferredView,savePreferredView} from './view-options.js?v=3.74.0';
@@ -61,7 +60,6 @@ function openMission(mission,{resume=false,vr=false}={}){
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
   const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?'./niveau3.html':mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
-  if(mission===1)url.searchParams.set('prologue','done');
   if(resume)url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
@@ -75,6 +73,9 @@ const lobby=$('lobby'),chapters=$('story-chapters');
 function showStory(show){lobby.classList.toggle('story-page',show);chapters.hidden=!show;}
 $('story-open').onclick=()=>{if(!loading)showStory(true);};
 $('story-back').onclick=()=>showStory(false);
+function openPrequel(){if(!loading)location.assign('./prologue.html');}
+$('prequel-open').onclick=openPrequel;
+if(launchParams.get('screen')==='chapters')showStory(true);
 for(const b of document.querySelectorAll('[data-chapter]'))b.onclick=()=>{if(loading)return;mode=b.dataset.chapter;showStory(false);refresh();};
 function panel(id){for(const d of document.querySelectorAll('dialog[open]'))d.close();$(id).showModal();}
 $('how-button').onclick=()=>panel('help-dialog');$('lore-button').onclick=()=>panel('lore-dialog');$('settings-button').onclick=()=>panel('settings-dialog');$('pw-glass-settings').onclick=()=>panel('settings-dialog');
@@ -89,12 +90,8 @@ $('quality').onchange=e=>{settings.quality=e.target.value;save();};
 $('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
 const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:next=>{view=next;savePreferredView(view);}});
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
-async function begin(intent='play',afterPrologue=false){
+async function begin(intent='play'){
   if(loading)return;
-  if(mode==='campaign'&&['play','vr'].includes(intent)&&!afterPrologue){
-    loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
-    showStoryPrologue({characterId:character,...settings,onComplete:()=>{loading=false;begin(intent,true);}});return;
-  }
   // Niveau 1 Vesper V7 — écran et tactile. La campagne classique et WebXR
   // restent accessibles par ?classic=1 ou via le lancement VR.
   if(mode==='campaign' && intent==='play' && !new URLSearchParams(location.search).has('classic')){
@@ -155,8 +152,8 @@ async function begin(intent='play',afterPrologue=false){
 }
 $('play-button').onclick=()=>{if(!loading&&mode==='campaign'&&readM01Checkpoint(character))openMission(1,{resume:true});else begin('play');};$('vr-button').onclick=()=>begin('vr');
 $('outfit-button').disabled=false;$('outfit-button').onclick=()=>begin('outfit');
-const replay=document.createElement('button');replay.type='button';replay.textContent='REVOIR LE PROLOGUE';replay.id='replay-prologue';
-replay.onclick=()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();showStoryPrologue({characterId:character,...settings,replay:true});};
+const replay=document.createElement('button');replay.type='button';replay.textContent='LIRE LE PRÉQUEL';replay.id='replay-prologue';
+replay.onclick=openPrequel;
 $('lore-dialog').append(replay);
 $('loading-screen').hidden=true;
 $('online-launch').hidden=location.protocol!=='file:';

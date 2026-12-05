@@ -137,7 +137,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   let combatHud=null;game.enableArmorShield();game.enableProjectedShields();
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
-  // Extended chapter (3.69): Caserne 07 prologue and Archives végétales epilogue around the original quarter.
+  // Extended chapter (3.69): Caserne 07 opening and Archives végétales epilogue around the original quarter.
   const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>doorAudio.update(d,progress)});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
@@ -461,7 +461,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     get paused(){return journalOpen||skillMenu.isOpen;},
     get interaction(){return contextAction();},
     get layout(){return LEVEL1_MAP;},
-    restart(){const next=new URL(location.href);next.searchParams.set('prologue','done');next.searchParams.delete('resume');location.assign(missionQualityURL(next.href,requestedQuality));},
+    restart(){const next=new URL(location.href);next.searchParams.delete('resume');location.assign(missionQualityURL(next.href,requestedQuality));},
     get checkpoint(){return checkpoint;},
     get objective(){return objective().text;},
     get playing(){return game.state==='playing'&&!completed;},

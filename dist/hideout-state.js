@@ -88,7 +88,7 @@ export function isRefugeRange(params){
 }
 export function chapterURL(level,{characterId='ghju',renderer=null,resume=false,quality=null}={}){
  if(!CHAPTER_ROUTES[level])return null;
- const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(level===1)q.set('prologue','done');if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
+ const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
 }
 export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés.':''):e.text}));}
 export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storageOrNull(),now=Date.now()}={}){

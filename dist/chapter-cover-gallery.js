@@ -4,6 +4,11 @@ const installChapterCovers=()=>{
   const buttons=[...menu.querySelectorAll('button')];
   const items=[];
   for(const button of buttons){
+    if(button.id==='prequel-open'){
+      button.dataset.pwCover='prequel';
+      items.push({button,src:'./art/prologue/caserne-avant-la-chute.webp'});
+      continue;
+    }
     const match=/^\s*(\d{1,2})\s*[—–-]/.exec(button.textContent||'');
     const n=match&&Number(match[1]);if(!n||n>20)continue;
     const src='./art/chapters/chapter-'+String(n).padStart(2,'0')+'.webp?v='+'20261129-wallpapers20';

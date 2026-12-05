@@ -2030,7 +2030,6 @@ async function boot(){try{
    touchOrbit=createTouchOrbit();
   legacyPS4Input=new DesktopGamepadInput();createGamepadAid();
  if(!referenceVisit){const {createMissionLoading}=await import('./mission-loading.js?v=3.74.0');missionLoading=createMissionLoading({mission:1,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});missionLoading.set(.08,'Chargement du scénario');}
- showVesperPrologue=(await import('./story-prologue.js?v=3.74.0')).showStoryPrologue;
  $('bootInfo').textContent='Construction de la mégalopole, bâtiments, détails et navigation…';
  await new Promise(r=>setTimeout(r,80));
  if(referenceVisit)buildScene();
@@ -2074,13 +2073,7 @@ async function boot(){try{
  else{if($('materialMode').value==='photo')applyCC0Materials();$('materialMode').addEventListener('change',e=>toggleSurfaceMode(e.target.value));}
  if(!referenceVisit&&await missionLoading.finish())start();
  }catch(e){missionLoading?.fail('Le secteur n’a pas pu charger. Réessayez.');if(!missionLoading)document.documentElement.classList.remove('pw-auto-story');console.error(e);$('bootInfo').textContent='Erreur : '+e.message+' — essayer un navigateur prenant en charge WebGPU ou WebGL2';$('bootInfo').style.color='#ff778b';}}
-let showVesperPrologue;
-function start(afterPrologue=false){if(started)return;
- const params=new URLSearchParams(location.search);
- if(afterPrologue!==true&&!referenceVisit&&!params.has('resume')&&params.get('prologue')!=='done'){
-  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
-  showVesperPrologue({characterId:params.get('character')==='lylu'?'lylu':'ghju',...settings,onComplete:()=>{const url=new URL(location.href);url.searchParams.set('prologue','done');history.replaceState(null,'',url);start(true);}});return;
- }
+function start(){if(started)return;
  started=true;missionMenu?.setVisible(true);combatWorld?.start();$('intro').classList.add('gone');if(!matchMedia('(pointer: coarse)').matches)canvas.requestPointerLock?.().catch?.(()=>{});last=performance.now();requestAnimationFrame(render);}
 boot();
 </script><script>

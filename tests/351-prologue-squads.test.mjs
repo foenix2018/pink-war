@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,statSync,readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
-import {PROLOGUE,prologueSlides} from '../dist/story-prologue.js';
+import {PREQUEL} from '../dist/prequel-story.js';
 import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire} from '../dist/enemy-squads.js';
 import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 const wall={x:0,z:12,hx:3,hz:.3,y:0,height:2.8};
@@ -10,7 +10,7 @@ const threat={x:0,y:1.25,z:0};
 const unit=(id=8,form='seer')=>({id,form,x:3.8,z:15,elevation:0,radius:.65,awareness:'engaged',ranged:true,lastKnownX:0,lastKnownZ:0,lastKnownHeight:0});
 const args={time:0,threat,seen:true,obstacles:[wall],allies:[],segmentBox};
 
-test('Vesper classic inline hosts remain parseable when the modular prologue is loaded',()=>{
+test('Vesper classic inline hosts remain parseable after separating the prequel',()=>{
  const html=readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url),'utf8');let count=0;
  for(const [,attrs,body]of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
   if(/src=|type=["'](?:module|application\/json)/.test(attrs))continue;
@@ -19,16 +19,31 @@ test('Vesper classic inline hosts remain parseable when the modular prologue is 
  assert.ok(count>=2,'both the launch host and legacy audio host are checked');
 });
 
-test('the six illustrated prologue panels tell « Le jour de la Chute » with equal sibling viewpoints',()=>{
- assert.equal(PROLOGUE.length,6);assert.ok(PROLOGUE.every(s=>s.seconds>=6&&s.seconds<=8));
- assert.match(PROLOGUE[2].date,/17 NOVEMBRE 2189 · 03 H 17/);assert.match(PROLOGUE[3].radio,/suspension temporaire de son autorité décisionnelle/);
- assert.match(PROLOGUE[4].text,/rose.*bleu/);
- const ghju=prologueSlides('ghju'),lylu=prologueSlides('lylu');
- assert.equal(ghju[0].id,'P00-01');assert.equal(ghju[5].id,'P00-06');
- assert.match(ghju[0].date,/2189/);assert.match(ghju[5].date,/2196/);
- assert.match(ghju[5].text,/GHJU, accompagnée de GAB-1/);assert.match(lylu[5].text,/LYLU, accompagné de CAR-14/);
- assert.doesNotMatch(JSON.stringify(ghju),/JANUS|sacrifice|GAB-1 est|CAR-14 est|Gabrielle.{0,40}GAB-1|empreinte neuronale/i,'the identity of the spheres is not revealed (chapter 15)');
- for(const s of ghju){assert.ok(existsSync(new URL(s.src)));assert.ok(statSync(new URL(s.src)).size<400000,'each locally shipped WebP stays mobile-friendly');}
+test('the independent prequel ships one distinct mobile illustration per Mara Voss dispatch',()=>{
+ const prose=PREQUEL.flatMap(entry=>entry.paragraphs).join(' ');
+ assert.equal(PREQUEL[0].id,'vesper');
+ assert.equal(PREQUEL.at(-1).id,'signal');
+ assert.equal(new Set(PREQUEL.map(entry=>entry.id)).size,PREQUEL.length);
+ assert.equal(new Set(PREQUEL.map(entry=>entry.image)).size,PREQUEL.length);
+ assert.ok(prose.split(/\s+/).length>=1300);
+ for(const entry of PREQUEL){
+  assert.match(entry.source,/Mara Voss/);
+  assert.ok(entry.date&&entry.alt&&entry.caption);
+  const local=new URL('../dist/'+entry.image,import.meta.url);
+  assert.ok(existsSync(local),entry.image);
+  assert.ok(statSync(local).size<400000,entry.image+' remains mobile-friendly');
+ }
+ for(const term of ['AEGIS 07','JANUS','HELIX','Directoire','Ferrand','Mbaye','GAB-1','CAR-14','VEILLE-4'])assert.ok(prose.includes(term),term);
+});
+test('Préquel appears before M01 and the opening station remains playable without an automatic reader',()=>{
+ const entry=readFileSync(new URL('../dist/entry.js',import.meta.url),'utf8');
+ const index=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+ const m01=readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url),'utf8');
+ const world=readFileSync(new URL('../dist/vesper-combat.js',import.meta.url),'utf8');
+ assert.ok(index.indexOf('id="prequel-open"')<index.indexOf('data-chapter="campaign"'));
+ assert.match(entry,/function openPrequel\(\).*location\.assign\('\.\/prologue\.html'\)/);
+ assert.doesNotMatch(entry+m01,/showStoryPrologue|showVesperPrologue|story-prologue\.js/);
+ assert.match(world,/else extension\.start\(\)/);
 });
 
 test('all ranged ground chassis can use real cover, peek, and retreat after near misses',()=>{

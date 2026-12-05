@@ -50,5 +50,34 @@
       "sha256": "734066d46a8a3738a30445856f39e34d1fb659e5454fb707085bf76e92bac7f2",
       "generation": "exec-831debdf-1062-4d5a-aaaf-338e047405ac.png"
     }
-  ]
+  ],
+  "prequelArchive": {
+    "narration": "Dossier de Mara Voss. Continuité Les Héritiers du Silence, journaux de la caserne du niveau 1.",
+    "illustrations": [
+      {
+        "file": "caserne-avant-la-chute.webp",
+        "source": "Illustration originale générée pour Pink Wars",
+        "generation": "exec-01c38523-339e-45b0-bfb7-ae8a74111596.png"
+      },
+      {
+        "file": "janus-avant-la-chute.webp",
+        "source": "Illustration originale générée pour Pink Wars",
+        "generation": "exec-faa83adf-2787-43e3-acf9-c6446dd942cd.png"
+      },
+      {
+        "file": "refuge-aegis.webp",
+        "source": "Capture du refuge AEGIS dans Pink Wars, livraison du hub",
+        "original": "pink-wars-refuge-aegis/apres-cour.png"
+      }
+    ],
+    "reused": [
+      "01-vesper.webp",
+      "03-ordre.webp",
+      "04-evacuation.webp",
+      "05-separation.webp",
+      "06-signal.webp",
+      "../updates/3664/gaby-active.webp",
+      "../updates/3664/cara-active.webp"
+    ]
+  }
 }
