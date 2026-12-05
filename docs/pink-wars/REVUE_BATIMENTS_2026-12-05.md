@@ -759,3 +759,18 @@ au convoi. Avant : `104e38220e3760177ae7020b43bdcf3cbbb803aa`.
 chaque vue. Les deux façades totalisent 210 triangles, rendus aussi
 en WebGPU logiciel isolé. Suite : entrées du hangar et de l’atelier
 depuis la cour JANUS au N04.
+
+## Revue des façades jouables · N04 : cour JANUS
+
+Deux profils dessinent les accès depuis la cour : un arc en tôle
+au hangar et un volume plié plus court à l’atelier serveur. Les
+nouvelles pièces restent au-dessus du chemin de câbles et ne
+recouvrent aucun panneau, passage ou portique de gameplay.
+Avant : `30e1a7a119403f9b25c7c2bbecf590bd50f015cf`.
+
+15 tests réussis, dont la traversée de JANUS et la fixation des
+panneaux. Sur les deux vues dans le moteur : 202 obstacles,
++86 triangles et le même nombre d’appels qu’avant, car la géométrie
+rejoint les groupes de matériaux existants. Les 86 triangles ont
+aussi été rendus en WebGPU logiciel isolé.
+Suite : débouchés de la rue et seuil du monte-charge du N05.
