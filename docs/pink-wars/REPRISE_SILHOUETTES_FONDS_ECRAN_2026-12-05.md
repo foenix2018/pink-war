@@ -142,3 +142,19 @@ Référence : `dist/art/chapters/chapter-13.webp`. Arc d’acier à treize segme
 ## N17 — Le Soulèvement : immeubles éventrés près de l’avenue
 
 Référence : `dist/art/chapters/chapter-17.webp`. Trois silhouettes asymétriques, 200 baies inclinées et en partie ouvertes, toits rompus. Neuf collisions nouvelles suivent les emprises des bâtiments hors trajet. Les itinéraires et les 21 stations restent praticables au contrôleur. Dix tests et deux rendus de scène sans erreur.
+
+## Bilan et limites de la livraison
+
+Cette passe couvre le prologue, les niveaux 01 à 20, le stand et la planque.
+Chacun a un avant/après au même cadrage, capturé en session ou directement
+dans la scène 3D du niveau ; la planche précise le mode. Ce sont des lots
+ciblés de reconstruction, pas une validation exhaustive de chaque objet.
+
+- 50 contrôles de géométrie, circulation et intégration des lots passent.
+- 30 vérifications transversales de la campagne et de l’architecture
+  communes passent sur le même état de travail.
+- Dans la revue élargie N01–N05, 268 tests sur 269 passent ; le seuil
+  d’exposition en siège N01 (0,99 au lieu de 1,08) échoue aussi sur la base
+  Git inchangée. Aucun correctif de combat n’a été mélangé à cette passe.
+- Les mesures sont celles du rendu logiciel, non des FPS mesurés sur
+  iPhone 14 Pro ou MacBook M2. La production Vercel reste inchangée.

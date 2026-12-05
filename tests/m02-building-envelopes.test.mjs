@@ -25,6 +25,8 @@ test('real recessed bays stay batched; market roof profiles leave the skylight c
    assert.ok(Math.max(...xs)<MARKET_SKYLIGHT.x1||Math.min(...xs)>MARKET_SKYLIGHT.x2);
    assert.ok(p[1]>9.6);
   }
-  assert.ok(Q.length*2+B.length*12+F.length<2000);
+  const shaftTriangles=stats.transitShafts.triangles;
+  assert.ok(shaftTriangles>0&&shaftTriangles<=700, 'paired shaft mesh budget');
+  assert.ok(Q.length*2+B.length*12+F.length-shaftTriangles<2000, 'original envelope budget unchanged');
  }
 });

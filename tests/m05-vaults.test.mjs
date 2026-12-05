@@ -53,7 +53,9 @@ test('P9 catwalk strips and manifolds stay within the real pump room, above head
   const check=([x,y,z])=>assert.ok(x>x1&&x<x2&&z>=z1&&z<=z2&&y>5.9&&y<ceiling);
   const piece=(m,x,y,z,X,Y,Z)=>{check([x-X/2,y,z-Z/2]);check([x+X/2,y+Y,z+Z/2]);};
   const quad=(m,o,u,v)=>{for(const a of [0,1]) for(const b of [0,1])check(o.map((p,i)=>p+a*u[i]+b*v[i]));};
-  assert.deepEqual(buildLigne9PumpGalleries(M,quad,piece),{catwalks:4,manifolds:4});
+  const {inspectionBays,...retained}=buildLigne9PumpGalleries(M,quad,piece);
+  assert.deepEqual(retained,{catwalks:4,manifolds:4});
+  assert.equal(inspectionBays.rooms,3);
   const art=readFileSync(new URL('../dist/ligne9-art.js',import.meta.url),'utf8');
   assert.match(art,/stats\.vaults\[r\.id\]=buildLigne9Vault/);
   assert.match(art,/stats\.pumpGalleries=buildLigne9PumpGalleries/);
