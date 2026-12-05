@@ -30,12 +30,12 @@ test('the fuel gauge reads full on the ground, drains linearly in the air and is
 });
 
 function pack(){const root=new T.Group(),bone=new T.Bone();root.add(bone);return createJetpackFX(root,bone);}
-test('the pack hangs low on the back and faces away from the torso even if the spine is turned',()=>{
+test('the pack hangs between the shoulder blades and faces away from the torso even if the bone is turned',()=>{
  const root=new T.Group(),bone=new T.Bone();bone.rotation.y=Math.PI;root.add(bone);
  const fx=createJetpackFX(root,bone);fx.setStage(3);root.updateMatrixWorld(true);
  const back=new T.Vector3(0,0,1).applyQuaternion(fx.root.getWorldQuaternion(new T.Quaternion()));
  assert.ok(back.z>.99);
- const at=fx.root.getWorldPosition(new T.Vector3());assert.ok(Math.abs(at.y-JETPACK_MOUNT.y)<1e-6&&at.z>0&&JETPACK_MOUNT.y<1.25);
+ const at=fx.root.getWorldPosition(new T.Vector3());assert.ok(Math.abs(at.y-JETPACK_MOUNT.y)<1e-6&&at.z>0&&JETPACK_MOUNT.y>1.35&&JETPACK_MOUNT.y<1.55);
  fx.dispose();
 });
 test('NPS-03 has a distinct pneumatic impulse and two nozzles that steer with their exhaust',()=>{
@@ -89,10 +89,10 @@ test('equipped campaign suits gate impulse and directional hover, including the 
  for(let i=0;i<34;i++)tick(carbon,dt,true);
  assert.equal(carbon.player.jetpackActive,false);
 });
-test('no default rifle hangs on the back any more: the pack sits alone on the lumbar bone',async()=>{
+test('no default rifle hangs on the back any more: the back carries only selected equipment',async()=>{
  const gear=await import('../dist/hero-gear.js');
  assert.equal(gear.RIFLE_MOUNT,undefined,'the outfit no longer carries its own rifle (5 December 2026)');
- assert.ok(JETPACK_MOUNT.y>1&&JETPACK_MOUNT.y<1.3,'low on the back');
+ assert.ok(JETPACK_MOUNT.y>=1.35,'on the upper back');
 });
 
 // A tiny Web Audio stand-in: records what the sputter does to the gain.

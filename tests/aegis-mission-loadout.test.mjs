@@ -69,6 +69,11 @@ test('the dorsal mount angles the muzzle down and each pistol is drawn from its 
   assert.equal(dorsals().length,1);assert.equal(holstered().length,hipCount);
   const muzzle=new T.Vector3(0,0,-1).applyQuaternion(dorsals()[0].quaternion);
   assert.ok(muzzle.y<-.8&&Math.abs(muzzle.x)>.4);
+  const bareDepth=dorsals()[0].position.z;
+  mount.update(gun,[sidearm,8,2],null,undefined,{packMounted:true});
+  assert.ok(dorsals()[0].position.z>bareDepth+.2,'selected rifle clears the high-mounted pack');
+  assert.equal(holstered().length,hipCount);
+
   mount.update(gun,[sidearm,8],sidearm);
   assert.equal(dorsals().length,1);assert.equal(holstered().length,0);
   mount.update(gun,[sidearm,8],8);

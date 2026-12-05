@@ -2,8 +2,8 @@ import * as T from './vendor/three.webgpu.min.js';
 import {suitCapabilities} from './armor-progression.js';
 import {createNPS03Model,NPS03_EXIT_Y,NPS03_OFFSET_Z,NPS03_SCALE} from './nps03-model.js';
 
-// Rig bind frame in metres. The attachment follows the existing lumbar bone.
-export const JETPACK_MOUNT=Object.freeze({x:0,y:1.13,z:.235});
+// Rig bind frame in metres. The attachment follows the upper back of the equipped armor.
+export const JETPACK_MOUNT=Object.freeze({x:0,y:1.43,z:.235});
 const SMOKE=56,LOW_FUEL=.2;
 const clamp=T.MathUtils.clamp;
 
