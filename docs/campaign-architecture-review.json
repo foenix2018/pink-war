@@ -222,6 +222,7 @@
       "chapter": 10,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m10-colonnade-profile.test.mjs",
         "tests/m10-room-bridge-profiles.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M10_COURONNE_SEUILS_PLAFONDS_2026-12-03.md",

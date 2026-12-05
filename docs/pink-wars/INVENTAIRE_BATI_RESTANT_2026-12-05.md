@@ -37,7 +37,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 07 | Local de service remodelé depuis la cour. Examiner le raccord des ailes au relief, en gardant l’aqueduc et le passage des archives. |
 | 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
 | 09 | Sas biotech repris sans déplacer l’ouverture, les rails ni la signalétique. Examiner les autres bâtiments de service et liaisons, distincts des serres et du pavillon. |
-| 10 | Annexes et façades hors des deux entrées déjà traitées ; garder la traversée de la passerelle. |
+| 10 | Couverture de la colonnade ouest refaite au-dessus de ses sept piliers. Reste à examiner les façades annexes et les détails de l’esplanade sans changer la liaison AEGIS. |
 | 11 | Édicules du barrage et bâtiment de sortie ; repasser au pied et en haut des escaliers en jeu. |
 | 12 | Les quatorze silhouettes extérieures ont été reprises ; contrôler leurs façades proches et leurs joints avec les reliefs. |
 | 13 | Quatre socles ci-dessus, puis bâtiments visibles depuis la jonction au quartier habité sans toucher ses vitrines. |

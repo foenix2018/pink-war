@@ -536,3 +536,17 @@ Deux prises à cadrage constant dans le moteur WebGL, avec les mêmes
 1 076 obstacles et +64 triangles répartis en trois maillages.
 Rendu WebGPU logiciel isolé vérifié. Suite : couverture de la
 colonnade ouest de l’esplanade HELIX (N10).
+
+## Troisième passe · Couronne HELIX : colonnade ouest
+
+La dalle rectiligne est coiffée d’une couverture en céramique et
+acier : arête longitudinale, creux drainant et pente plus basse
+côté extérieur. Les sept colonnes, l’éclairage sous la dalle et
+le passage de plain-pied sont conservés. Le mode historique hors
+campagne n’est pas modifié. Avant : `f39f9840c90dcf57533dac245aacebadbdfba89f`.
+
+Vingt-sept tests réussis, notamment parcours de la Couronne et
+fixations. Deux vues d’inspection dans le vrai jeu au même cadrage ;
+244 obstacles inchangés. La coque comporte 214 triangles et deux
+lots de matériau, vérifiés en WebGPU logiciel isolé. Suite : façades
+de la sortie HELIX et du bâtiment des vannes du barrage (N11).
