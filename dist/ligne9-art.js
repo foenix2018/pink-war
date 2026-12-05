@@ -1,3 +1,4 @@
+import {renderM05StreetEnd,renderM05LiftApron} from './m05-street-end-and-lift.js';
 import {renderM05StreetSilhouettes} from './m05-street-silhouettes.js';
 import {M05_TECH_CHAMBERS,renderM05TechnicalChamber} from './m05-technical-chambers.js';
 import {buildM05StationEnvelope} from './m05-station-envelope.js';
@@ -101,17 +102,17 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
   // Quad from corner o along edges U and V (normal U × V); UVs are the world position along U and V.
-  function quad(m, o, U, V) {
+  function quad(m, o, U, V, tri=false) {
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv);
     const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n);
     const base = g.p.length / 3;
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+    for (const [a, b] of (tri?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[1,1],[0,1]])) {
       const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b];
       g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln);
       g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile);
     }
-    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if(tri)g.i.push(base,base+1,base+2);else g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   // Axis-aligned box; `skip` lists faces left out ('top', 'bottom', '+x', ...); `top` overrides the top material.
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
@@ -491,10 +492,12 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       const mesh = new T.Mesh(g, win); mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); mesh.rotation.y = Math.atan2(-(z2 - z1), x2 - x1); add(mesh);
     };
     facade(-7.84, -84, -7.84, -97, 8, 11.92); facade(7.84, -97, 7.84, -84, 8, 11.92);
-    facade(-8, -96.84, 8, -96.84, 8, 34); facade(8, -83.84, -8, -83.84, 11, 34);
+    facade(-8, -96.84, 8, -96.84, 8, 11.92); facade(8, -83.84, -8, -83.84, 11, 34);
     M.streetTint=flat(0x24373f,.29,.45);
     M.streetWarm=flat(0x677075,.33,.32,{emissive:0xd19c63,emissiveIntensity:.28});
     stats.streetSilhouettes=renderM05StreetSilhouettes(ROOM.rue,M,quad);
+    stats.streetEnd=renderM05StreetEnd(ROOM.rue,M,quad);
+    stats.liftApron=renderM05LiftApron(T,ROOMS,DOORS,collisions,M,quad);
   }
 
   // ---------- Stairs ----------

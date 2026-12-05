@@ -774,3 +774,18 @@ panneaux. Sur les deux vues dans le moteur : 202 obstacles,
 rejoint les groupes de matériaux existants. Les 86 triangles ont
 aussi été rendus en WebGPU logiciel isolé.
 Suite : débouchés de la rue et seuil du monte-charge du N05.
+
+## Revue des façades jouables · N05 : rue et monte-charge
+
+La grande image plate au fond de la rue des Tanneurs est remplacée
+au-dessus du mur bas par cinq étages en retrait et douze baies
+vitrées avec tableaux et sous-faces. Au poste Orme, un linteau de
+tôle couvre l’entrée du monte-charge en laissant son panneau, ses
+voyants et son ouverture libres. Les pompes et le parcours inondé
+ne changent pas. Avant : `17cbf10c9a0713f16f4f9b033a16ced189989205`.
+
+19 tests ciblés réussis, plus un nouveau passage des deux tests de
+forme après fermeture des dessous d’étage. Les prises appariées
+conservent 251 obstacles. La façade et le linteau totalisent
+respectivement 214 et 28 triangles, vérifiés en WebGPU logiciel.
+Suite : paroi est de la Chaîne lourde du N06.

@@ -30,7 +30,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 02 | Couverture, charpente, façade intérieure et traverse du convoi reprises. Façade extérieure masquée par le tissu d’origine ; aucun travail retenu hors parcours. Examiner les seuils du marché et les façades des annexes encore visibles. |
 | 03 | Façades hautes du dépôt et de l’usine reprises, puis façades arrière du dispensaire et du dépôt. Le mur nord du dispensaire retient ses ouvertures ; examiner les autres façades jouables le long des rues et du fret. |
 | 04 | Toits du sas et du passage de maintenance repris, ainsi que les accès au hangar et à l’atelier depuis la cour. Examiner les autres pans périphériques sans doubler les chemins de câbles et les pilastres existants. |
-| 05 | Deux immeubles latéraux de la rue des Tanneurs repris en creux et en relief. Reste à examiner les fonds de rue et l’arrivée au monte-charge ; préserver vidanges et pompes. |
+| 05 | Deux immeubles latéraux et bâtiment du fond de la rue repris en creux et en relief ; linteau du monte-charge repris. Examiner l’autre côté de la bouche de métro, en préservant passage, vidanges et pompes. |
 | 06 | Flanc de la halle côté ferraille et mur intérieur du quai repris. Reste à vérifier les volumes qui bordent le côté est de la chaîne ; conserver baies, rampes et ouvertures des travées. |
 | 07 | Local de service remodelé depuis la cour. Examiner le raccord des ailes au relief, en gardant l’aqueduc et le passage des archives. |
 | 08 | Hall d’interconnexion remodelé au-dessus du quai. Reste à examiner les socles et façades des volumes de service, sans refermer les fentes ni l’ascenseur. |
