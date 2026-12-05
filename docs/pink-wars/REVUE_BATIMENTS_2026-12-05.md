@@ -608,3 +608,19 @@ prises d’inspection dans le moteur WebGL, mêmes 788 obstacles et
 192 triangles pour les quatre enveloppes hors supports. Enveloppes
 vérifiées en WebGPU logiciel isolé. Suite : parements des ailes
 Données et Effacement au N15, sans retoucher le laboratoire bleu.
+
+## Troisième passe · Les quatre enfants : ailes Données et Effacement
+
+Les trente-six travées extérieures de ces deux ailes n’utilisent
+plus le même empilement de formes droites. Les panneaux bas et
+hauts sont pliés dans des profils différents, clair et patiné côté
+Données, plus sombre et angulaire côté Effacement. Les baies
+d’accès, les galeries, le laboratoire bleu, les capsules et la
+séquence familiale restent inchangés. Avant : `22893aa7d2d7c81f555d8efff2ce0140b06facea`.
+
+Dix-huit tests réussis, dont les 76 points de circulation et les
+quatre sentiers. Deux vues d’inspection dans le moteur WebGL,
+1 455 obstacles inchangés, de 2 420 à 2 504 triangles affichés en
+moins avec 3 à 7 appels de plus sur ces vues. Les quatre lots de
+matériaux sont vérifiés en WebGPU logiciel isolé.
+Suite : façades des cours de service des archives et du médical (N16).
