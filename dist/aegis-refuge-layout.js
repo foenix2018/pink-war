@@ -1,3 +1,4 @@
+import {ROBOT_WORKSHOP_APPROACH} from './robot-workshop-placement.js';
 import {FORUM_WELCOME} from './aegis-forum-welcome.js';
 import {CANTEEN_COUNTER,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
@@ -44,7 +45,7 @@ export const REFUGE_STATIONS=Object.freeze([
  station(CANTEEN_SERVICE_ID,'Comptoir du réfectoire','Prendre un repas',18.34,18.96,social,'canteen',1.31),
  station('lounge','Salle de repos','Se reposer et régénérer',-18.7,31.0,social,'lounge'),
  station('lounge-tv','Télévision du refuge','Utiliser la télévision',-22.85,30.25,social,'lounge',1.50),
- station('robots','Atelier des robots','Appeler les compagnons',8.94,.75,upper,'atelier',1.25),
+ { ...station('robots','Atelier des robots','Ouvrir la console des compagnons',ROBOT_WORKSHOP_APPROACH.x,ROBOT_WORKSHOP_APPROACH.z,upper,'atelier',ROBOT_WORKSHOP_APPROACH.radius),face:ROBOT_WORKSHOP_APPROACH.face },
  station('hub-archive','Bibliothèque','Consulter le terminal d’archives',ARCHIVE_INDEX.approachX,ARCHIVE_INDEX.approachZ,upper,'bibliotheque',1.45),
  station('range','Stand de tir','Ouvrir le sas du stand',-19.8,34.45,service,'stand-access',1.8),
  station('hub-weapons','Armurerie AEGIS','Préparer les armes',-7.45,30.2,service,'arsenal'),

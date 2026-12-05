@@ -89,3 +89,20 @@ test('mobile boot keeps the bench and dispatch states without starting either an
  assert.equal(car.children[0],rig,'moving the camera does not rebuild the same rig');
  workshop.dispose();
 });
+
+test('the two sound emitters sit on the tabletop keys, not at the operator',async()=>{
+ const {resolveControl}=await import('../dist/world-controls-audio.js');
+ const world=new T.Group();world.position.set(1,0,8.2);
+ const console=createHideoutRobotWorkshop(T,{scene:world,low:true,deferRigs:true});
+ const left=console.controlPoint('gab-1'),right=console.controlPoint('car-14');
+ assert.equal(console.root.userData.robotWorkshopTerminal,true);
+ assert.equal(console.hardware().operatorKeys,2);
+ assert.ok(console.hardware().draws<17);
+ assert.ok(right.x-left.x>.36&&right.x-left.x<.42);
+ for(const p of [left,right]){
+  assert.ok(Math.abs(p.z-(ROBOT_WORKSHOP_LOCATION.z+8.2+.702))<1e-8);
+  assert.ok(p.y>1.07&&p.y<1.12);
+  assert.deepEqual(resolveControl({...p,id:'robots',kind:'switch'}),{category:'power',x:p.x,y:p.y,z:p.z});
+ }
+ console.dispose();
+});

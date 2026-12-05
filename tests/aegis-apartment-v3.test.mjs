@@ -196,3 +196,24 @@ test('V3 mobility pad, weight rack and single monitor use reachable positions in
  assert.ok(w&&Math.abs(APARTMENT_GYM.monitor.z-w.z-w.d/2)<.03,'screen attached to the solid north partition');
  assert.ok(n.clear({x:-8.48,z:7.78,y:0},{x:-8.48,z:5.72,y:0}),'mat leaves the central connection clear');
 });
+
+test('the robotics console has a clear interior approach and cannot be opened through the bench or below it',async()=>{
+ const {ROBOT_WORKSHOP_LOCATION,ROBOT_WORKSHOP_FACE}=await import('../dist/robot-workshop-placement.js');
+ const {nearestStation,stationCanInteract,arrivalSpot}=await import('../dist/planque-vr-stations.js');
+ const {apartmentPoint}=await import('../dist/aegis-apartment-v3.js');
+ for(const hero of ['ghju','lylu']){
+  const l=layout(hero),nav=createHideoutNavigation(l),s=l.stations.find(s=>s.id==='robots');
+  const bench=l.colliders.find(c=>c.kind==='Atelier nanométrique'&&c.hx>2&&c.height<.16),pos=apartmentPoint('atelier',ROBOT_WORKSHOP_LOCATION);
+  assert.ok(bench);assert.ok(Math.abs(bench.y+bench.height-pos.y)<1e-8);
+  assert.ok(nav.free(s.x,s.z,s.y));assert.ok(s.z>bench.z+bench.hz+.55);
+  assert.ok(s.face.z<bench.z+bench.hz&&s.face.z>bench.z);
+  assert.ok(Math.abs(s.face.z-(pos.z+ROBOT_WORKSHOP_FACE.dz))<1e-8);
+  const route=nav.path(l.spawn,s),operator=arrivalSpot(route,s);
+  assert.ok(route.length);
+  assert.equal(nearestStation(l.stations,operator,nav.inRoom)?.id,s.id);
+  for(const p of [{x:s.x,z:s.face.z-.2,elevation:0},{...s,elevation:-4.6},{...s,elevation:.42},{...s,z:s.z+.8}]){
+   assert.equal(stationCanInteract(s,p,nav.inRoom),false,'out of operating position');
+  }
+  assert.ok(l.stations.find(v=>v.id==='workshop').x<s.x-2,'the nano fabrication station remains separate');
+ }
+});

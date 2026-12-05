@@ -1,6 +1,5 @@
 // One set of world station labels and rules for the screen and WebXR menus.
 export const AEGIS_MEDIA_AREA=Object.freeze({x:-22.85,z:28.84,y:-4.6});
-export const AEGIS_ROBOT_AREA=Object.freeze({x:8.93,z:-1.24,y:0});
 const names={'gab-1':'GAB-1','car-14':'CAR-14'};
 const moods={'gab-1':'Protection et assistance','car-14':'Reconnaissance et soutien'};
 export const ROBOT_PHASE=Object.freeze({standby:'EN VEILLE',arriving:'EN APPROCHE',docked:'AU POSTE',returning:'RETOUR AU BERCEAU'});
@@ -25,7 +24,7 @@ export function robotWorkshopMenu(workshop,acts){
    active,disabled:!workshop||phase==='returning'||(phase==='standby'&&callInUse),
    onSelect:()=>active?acts.recall(id):acts.request(id)});
  }
- buttons.push({id:'robot-view',label:'Observer le quai',onSelect:acts.watch});
+ buttons.push({id:'robot-view',label:'Observer le diagnostic',onSelect:acts.watch});
  return {title:'Atelier des robots',kicker:'AEGIS · MAINTENANCE',
-  body:['Appelle un compagnon au poste de diagnostic. Un seul robot à la fois.'],buttons};
+  body:['Console de l’établi. Touche rose : GAB-1. Touche bleue : CAR-14. Un seul compagnon au diagnostic à la fois.'],buttons};
 }

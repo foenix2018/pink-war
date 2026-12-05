@@ -1,3 +1,4 @@
+import {isAtRobotConsole} from './robot-workshop-placement.js';
 import {CANTEEN_SERVICE_ID,canteenMenu} from './aegis-canteen-service.js';
 import {refugeLifePhase} from './aegis-refuge-life.js?v=cantine-v1';
 import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
@@ -94,12 +95,13 @@ export function pauseMenu(ctx){
 export const stationHint=near=>near?'A · '+stationLabel(near.id,near.action):'';
 
 // Station la plus proche utilisable en VR (les appareils de sport sont réservés à l'écran).
-export function nearestStation(stations,player,inRoom){
+export const stationCanInteract=(s,p,inRoom)=>inRoom(p,s.room)&&(s.id==='robots'?isAtRobotConsole(p,s):Math.hypot(p.x-s.x,p.z-s.z)<s.radius);
+export function nearestStation(stations,player,inRoom,{fitness=false}={}){
   let best=null,bestDistance=Infinity;
   for(const s of stations){
-    if(String(s.id).startsWith('fitness-'))continue;
+    if(!fitness&&String(s.id).startsWith('fitness-'))continue;
     const d=Math.hypot(player.x-s.x,player.z-s.z);
-    if(d<s.radius&&d<bestDistance&&inRoom(player,s.room)){best=s;bestDistance=d;}
+    if(d<bestDistance&&stationCanInteract(s,player,inRoom)){best=s;bestDistance=d;}
   }
   return best;
 }
@@ -107,7 +109,7 @@ export function nearestStation(stations,player,inRoom){
 // Cap pour regarder un point depuis une position (même convention que le déplacement à l'écran : yaw = -atan2(dx, -dz)).
 export const faceYaw=(from,to)=>-Math.atan2(to.x-from.x,-(to.z-from.z));
 // Premier point d'un itinéraire qui entre dans le rayon de la station (sinon le dernier) : on s'arrête devant, pas dedans.
-export function arrivalSpot(route,station){return route.find(p=>Math.abs((p.elevation||0)-(station.y||0))<.48&&Math.hypot(p.x-station.x,p.z-station.z)<station.radius*.85)||route[route.length-1];}
+export function arrivalSpot(route,station){return (station.id==='robots'?route.findLast(p=>isAtRobotConsole(p,station)):route.find(p=>Math.abs((p.elevation||0)-(station.y||0))<.48&&Math.hypot(p.x-station.x,p.z-station.z)<station.radius*.85))||route[route.length-1];}
 
 // Entrées de la manette : seuil de stick, rotation par à-coups, bords de boutons.
 export const stickAxis=(v,dead=.16)=>Math.abs(v||0)>dead?v:0;

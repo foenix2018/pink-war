@@ -128,7 +128,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  if(layout.apartmentV3)return layout;
  layout.rooms=layout.rooms.filter(r=>!roomIds.has(r.id)).concat(APARTMENT_V3_ROOMS);
  layout.doors=layout.doors.filter(d=>!roomIds.has(d.id)).concat(APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS);
- layout.stations=layout.stations.filter(s=>!['rest','bath'].includes(s.id)).map(s=>s.id==='gym-access'?{...s,x:-5.93,z:8.14}:s.id==='outfit-lockers'?{...s,x:8.42,z:-6.78}:apartmentPoint(s.room,s));
+ layout.stations=layout.stations.filter(s=>!['rest','bath'].includes(s.id)).map(s=>s.id==='gym-access'?{...s,x:-5.93,z:8.14}:s.id==='outfit-lockers'?{...s,x:8.42,z:-6.78}:{...apartmentPoint(s.room,s),...(s.face?{face:apartmentPoint(s.room,s.face)}:{})});
  layout.stations.push(...APARTMENT_V3_STATIONS.map(s=>({...s,actionId:s.id.startsWith('rest')?'rest':'bath'})));
  for(const type of ['rest','bath']){
   const s=APARTMENT_V3_STATIONS.find(k=>k.id===type+'-'+hero);

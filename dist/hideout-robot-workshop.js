@@ -3,7 +3,8 @@ import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,matrix} from './geo.js';
 import {createCompanionModel} from './companion-model.js';
 
-export const ROBOT_WORKSHOP_LOCATION=Object.freeze({x:8.93,y:.95,z:-1.24});
+import {ROBOT_WORKSHOP_LOCATION,ROBOT_WORKSHOP_FACE,robotKeySide} from './robot-workshop-placement.js';
+export {ROBOT_WORKSHOP_LOCATION};
 export const ROBOT_WORKSHOP_UNITS=Object.freeze([
  Object.freeze({id:'gab-1',name:'GAB-1',color:0xff65b1,display:'#ff9fd0',side:-1}),
  Object.freeze({id:'car-14',name:'CAR-14',color:0x57baff,display:'#99d9ff',side:1})
@@ -12,8 +13,8 @@ const phaseLabels={standby:'EN VEILLE',arriving:'APPROCHE',docked:'EN DIAGNOSTIC
 const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
 
 export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,onStatus=()=>{},location=ROBOT_WORKSHOP_LOCATION}){
- const root=new T.Group();root.name='AEGIS / atelier des compagnons';root.position.copy(location);
- const frame=new Assembly(),materials=[],panelTextures=[],units=[],tau=Math.PI*2;
+ const root=new T.Group();root.name='AEGIS / atelier des compagnons';root.userData.robotWorkshopTerminal=true;root.position.copy(location);
+ const frame=new Assembly(),materials=[],panelTextures=[],keyMarks=[],units=[],tau=Math.PI*2;
  const std=(color,metalness=.52,roughness=.42)=>{
   const m=new T.MeshStandardMaterial({color,metalness,roughness});materials.push(m);return m;
  };
@@ -76,6 +77,35 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
   for(let j=0;j<5;j++)box(graphite,[.026,.018,.009],[sx-.080+j*.039,.109,.070],[0,0,0],.003);
   linkage(gasket,[sx,.094,-.046],[sx,.095,-.309],.016);
  }
+ // The new hand controls fasten to the operator edge of the existing bench.
+ // The back screen and cradle remain unobstructed; no floor prop is added.
+ const keyX=.193,keyZ=ROBOT_WORKSHOP_FACE.dz,keyY=ROBOT_WORKSHOP_FACE.dy;
+ box(graphite,[.72,.083,.234],[0,.051,keyZ-.015],[0,0,0],.024);
+ box(aluminum,[.705,.028,.218],[0,.092,keyZ-.012],[-.16,0,0],.015);
+ box(gasket,[.033,.026,.153],[0,.113,keyZ-.009],[-.16,0,0],.006);
+ for(const side of [-1,1]){
+  const x=side*keyX;
+  box(gasket,[.252,.024,.141],[x,.112,keyZ-.008],[-.16,0,0],.020);
+  cyl(graphite,.052,.059,.030,[x,keyY+.012,keyZ+.012],[-.16,0,0]);
+  const bezel=lamp(side<0?0xff65b1:0x57baff);tor(bezel,.053,.007,[x,keyY+.022,keyZ+.012]);
+  // One lit insert per key; changing its colour does not rebuild the geometry.
+  const led=lamp(side<0?0x67304c:0x224a6b);
+  cyl(led,.022,.025,.010,[x,keyY+.027,keyZ+.012],[-.16,0,0]);
+  keyMarks.push({side,led});
+  const route=[[x,.064,keyZ-.11],[x,.035,keyZ-.18],[side*.305,.033,.42],[side*.305,.036,-.23],[side*.247,.065,-.335]];
+  for(let j=1;j<route.length;j++)frame.limb(gasket,route[j-1],route[j],.014,.014,false);
+  for(const z of [-.24,.39])box(aluminum,[.055,.019,.060],[side*.305,.041,z],[0,0,0],.007);
+ }
+ function updateKeys(){
+  for(const {side,led} of keyMarks){
+   const u=units.find(v=>v.side===side);
+   if(u)led.color.setHex(u.phase==='returning'?0xffba57:u.phase==='standby'?(side<0?0x67304c:0x224a6b):u.color);
+  }
+ }
+ function controlPoint(id){
+  const side=robotKeySide(id),world=root.localToWorld(new T.Vector3(side*keyX,keyY+.029,keyZ+.012));
+  return {x:world.x,y:world.y,z:world.z,absoluteAudioY:true};
+ }
  function drawDisplay(){
   if(!panelTextures.length)return;
   const {texture,ctx}=panelTextures[0];
@@ -124,7 +154,7 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
  const find=id=>units.find(u=>u.id===id);
  const data=({id,name,phase})=>({id,name,phase});
  function status(id){const u=find(id);return id===undefined?units.map(data):u?data(u):null;}
- function setPhase(u,phase){u.phase=phase;drawDisplay();onStatus(data(u));}
+ function setPhase(u,phase){u.phase=phase;updateKeys();drawDisplay();onStatus(data(u));}
  function request(id){
   const u=find(id);if(disposed||!u||units.some(unit=>unit.phase!=='standby'))return false;
   ensureModel(u);u.model.react();setPhase(u,'arriving');return true;
@@ -172,5 +202,5 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
   for(const m of materials)m.dispose();
   for(const {texture}of panelTextures)texture.dispose();
  }
- return{root,update,request,recall,status,hardware:()=>({revision:'atelier-nano-v2',inspectionArms:2,draws:frame.meshes.length}),dispose};
+ return{root,update,request,recall,status,controlPoint,hardware:()=>({revision:'atelier-nano-v3',inspectionArms:2,operatorKeys:keyMarks.length,draws:frame.meshes.length}),dispose};
 }
