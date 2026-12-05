@@ -22,9 +22,9 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
   hors parcours ont chacun leur toit. Reste à examiner les façades
   des sept bâtiments accessibles, éclairages et véritables ouvertures.
 
-## Prochain contrôle par chapitre
+## Résultat de la passe et points de contrôle par chapitre
 
-| N | Points de contrôle restants après la troisième passe |
+| N | Lots traités et contrôles complémentaires, par niveau |
 |---|---|
 | 01 | Entrées de service et du hangar de la Caserne reprises. Examiner ses pignons latéraux et les interfaces entre la rue et les bâtiments visitables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
 | 02 | Couverture, charpente, façade intérieure et traverse du convoi reprises. Façade extérieure masquée par le tissu d’origine ; aucun travail retenu hors parcours. Examiner les seuils du marché et les façades des annexes encore visibles. |
@@ -45,7 +45,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Six façades remodelées côté abri des civils, relais et gare de fret, indépendamment du décor lointain. |
 | 18 | Six toits des dépendances lointaines repris. Sept accès des bâtiments principaux restructurés ; panneaux et parcours préservés. |
 | 19 | Pans sud de l’Anneau et des Sentinelles repris. Six reliefs de façade remodelés sur les approches des relais Alpha, Bêta et Gamma. La Citadelle est inchangée. |
-| 20 | Deux derniers abris à toits et débords distincts ; revoir au sol les façades des autres volumes hors Chambre PINK. Préserver le sacrifice, l’aube et la scène post-générique. |
+| 20 | Deux derniers abris à toits et débords distincts ; six parois d’approche remaniées hors Chambre PINK. Le sacrifice, l’aube et la scène post-générique restent inchangés. |
 
 ## Règle de clôture
 

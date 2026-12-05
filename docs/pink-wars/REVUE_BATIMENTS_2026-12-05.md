@@ -976,3 +976,24 @@ quartier habité au N13, sans toucher aux commerces.
   WebGPU logiciel. Onze tests ciblés passent.
 - Suite : les bâtiments d’approche du N20, hors de la Chambre PINK
   et du sacrifice.
+
+## Revue des volumes jouables · N20 : approches de La dernière veille
+
+- Six faces extérieures du relais de secours, de la galerie de
+  séparation et de la salle de veille passent des petits panneaux
+  rectangulaires à trois compositions continues en relief. Les faces
+  intérieures, ouvertures et parcours restent en place.
+- Les nouveaux parements totalisent 360 triangles, cinq matériaux.
+  Trois avant/après dans le jeu, les mêmes 614 obstacles sur chaque
+  vue. Géométrie vérifiée en WebGPU logiciel et 29 tests N20 passent,
+  dont le sacrifice, l’aube et la séquence post-générique.
+
+## Bilan de la passe N01 à N20
+
+Les 20 niveaux ont au moins un lot architectural repris, contrôlé et
+illustré ; 30 tests transversaux sur la campagne, les arrivées, la
+géométrie des espaces, les extérieurs et la signalétique passent.
+L’inventaire lève ou borne les points de la passe, sans accorder une
+validation globale à chaque zone de jeu. Aucun déploiement Vercel ; la
+branche est la référence pour reprendre et faire l’essai sur les
+appareils physiques (iPhone 14 Pro et MacBook M2).

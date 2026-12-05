@@ -396,6 +396,7 @@
       "chapter": 20,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m20-watch-facades.test.mjs",
         "tests/m20-pink-hall-crown.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M20_DERNIERE_VEILLE_SIGNALETIQUE_ET_AUBE_2026-12-03.md",
