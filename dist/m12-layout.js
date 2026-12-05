@@ -1,9 +1,10 @@
+import {m12OpenRailCollision} from './m12-open-rails.js';
 import {m12Rec02Base} from './m12-rec02-site.js';
 import {refugeShellColliders} from './m12-refuge-shell-plan.js';
 import {RESONANCE_BAYS,bayPoint,bayCollisionSpec} from './m12-resonance-bays.js';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
-import {railCollision,rampCollision,slabCollision} from './world-collision.js';
+import {rampCollision,slabCollision} from './world-collision.js';
 // M12 — La nuit d'ORDRE. Metres. AEGIS refuge: 10 sectors, 12 actions.
 export const LEVEL_ID='m12-la-nuit-d-ordre',PLAN={chapter:12,title:'La nuit d’ORDRE'};
 export const START={x:-103,z:76,y:4,yaw:Math.PI};
@@ -72,8 +73,8 @@ export const RESONANCE_BAY_COLLIDERS=RESONANCE_BAYS.flatMap(b=>bayCollisionSpec(
 const physicalTerrain=[
  ...FLOORS.map(f=>slabCollision(f.x,f.z,f.height,f.w/2,f.d/2,1.24)),
  ...ROUTE.slice(1).map((b,i)=>rampCollision(ROUTE[i],b,3.2,.14)),
- ...EXPOSED_EDGES.filter(o=>o.railed).map(({p,q})=>railCollision(p,q,1.19)),
- ...ROAD_RAILS.map(([p,q])=>railCollision(p,q,1.19)),
+ ...EXPOSED_EDGES.filter(o=>o.railed).map(({p,q})=>m12OpenRailCollision(p,q)),
+ ...ROAD_RAILS.map(([p,q])=>m12OpenRailCollision(p,q,{road:true})),
  ...CORE_WALLS,CORE_ROOF,...CORE_RACKS,...RESONANCE_BAY_COLLIDERS,
 ];
 const baseBuildCollisions=()=>[...physicalTerrain,...refugeShellColliders(),...BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];

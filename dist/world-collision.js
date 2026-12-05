@@ -81,6 +81,34 @@ export function segmentShotTube(from,to,part) {
  lo=Math.max(lo,(-b-span)/a);hi=Math.min(hi,(-b+span)/a);
  return lo<=hi?lo:null;
 }
+// The render beam is a square box rotated from +Y to the segment axis.
+export function makeShotBeam(a,b,width,surface='metal') {
+ const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,z=(a[2]+b[2])/2;
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],length=Math.hypot(dx,dy,dz);
+ const u=dx/length,v=dy/length,w=dz/length;
+ const q=1+v;
+ const axes=q<1e-8?[[-1,0,0],[0,-1,0],[0,0,1]]:[
+  [1-u*u/q,-u,-u*w/q],
+  [u,v,w],
+  [-u*w/q,-w,1-w*w/q]
+ ];
+ return {x,y,z,axes,halves:[width/2,length/2,width/2],surface};
+}
+function beamCoord(point,part,axis) {
+ return (point.x-part.x)*axis[0]+(point.y-part.y)*axis[1]+(point.z-part.z)*axis[2];
+}
+function traceShotBeam(start,end,part) {
+ let lo=0,hi=1;
+ for(let i=0;i<3;i++){
+  const axis=part.axes[i],half=part.halves[i];
+  const p=beamCoord(start,part,axis),q=beamCoord(end,part,axis),d=q-p;
+  if(Math.abs(d)<1e-10){if(Math.abs(p)>half)return null;continue;}
+  const a=(-half-p)/d,b=(half-p)/d;
+  lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+  if(lo>hi)return null;
+ }
+ return lo;
+}
 export function traceShotCollider(start,end,obstacle) {
  if(obstacle.ballistic===false||!solidCollider(obstacle))return null;
  if(!obstacle.shotParts){
@@ -90,12 +118,20 @@ export function traceShotCollider(start,end,obstacle) {
  if(segmentBox(start,end,obstacle.shotBounds??obstacle)===null)return null;
  let best=null,near=Infinity;
  for(const part of obstacle.shotParts){
-  const t=part.a?segmentShotTube(start,end,part):segmentBox(start,end,part);
+  const t=part.axes?traceShotBeam(start,end,part):part.a?segmentShotTube(start,end,part):segmentBox(start,end,part);
   if(t!==null&&t<near){near=t;best=part;}
  }
  return best?{t:near,part:best}:null;
 }
 export function shotContactNormal(point,part) {
+ if(part.axes){
+  let best=Infinity,index=0,sign=1;
+  for(let i=0;i<3;i++){
+   const p=beamCoord(point,part,part.axes[i]),d=Math.abs(Math.abs(p)-part.halves[i]);
+   if(d<best){best=d;index=i;sign=Math.sign(p)||1;}
+  }
+  const [x,y,z]=part.axes[index];return {x:x*sign,y:y*sign,z:z*sign};
+ }
  if(!part.a)return collisionNormal(point,part);
  const [ax,ay,az]=part.a,[bx,by,bz]=part.b;
  const length=Math.hypot(bx-ax,by-ay,bz-az),u=[(bx-ax)/length,(by-ay)/length,(bz-az)/length];

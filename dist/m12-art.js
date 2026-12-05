@@ -1,3 +1,4 @@
+import {drawM12OpenRail} from './m12-open-rails.js';
 import {rainCoverHeight} from './weather-world-audio.js';
 import {attachRefugeNightObjects} from './m12-room-objects.js';
 import {attachExhaust} from './m12-extractor-condensation.js';
@@ -107,7 +108,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   panel.position.set(p.x,p.y,p.z);panel.rotation.y=p.yaw||0;root.add(panel);fixedPanels.push(panel);
  }
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.l.intensity>0&&a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
- function rail(a,b){const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.6));for(let i=0;i<=count;i++){const p=a.map((v,j)=>v+(b[j]-v)*i/count);box(p[0],p[1]+.035,p[2],.23,.07,.23,'steel');beam(p,[p[0],p[1]+1.13,p[2]],.095,'steel');box(p[0],p[1]+1.15,p[2],.13,.07,.13,'gold');}for(const h of [.14,.58,1.11])beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],h===.14?.10:.075,h===1.11?'gold':'steel');}
+ const rail=(a,b,road=false)=>drawM12OpenRail({box,beam},a,b,{road});
  function lamp(x,z,y,bright=false){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,'warm');if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
 
  const frontPlans=[],sidePlans=[];
@@ -185,7 +186,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  for(const [p,q] of L.ROAD_RAILS){
   const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2,y=(p[1]+q[1])/2;
-  beam(p,q,.27,'steel');rail(p,q);
+  rail(p,q,true);
   if(Math.abs(p[1]-q[1])>.1)box(x,y-5,z,.8,10,.8,'steel');
  }
  // Route finish: separate lane paint, wet patches, bridge anti-slip plates, drainage and edge strips.
