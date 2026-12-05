@@ -550,3 +550,16 @@ fixations. Deux vues d’inspection dans le vrai jeu au même cadrage ;
 244 obstacles inchangés. La coque comporte 214 triangles et deux
 lots de matériau, vérifiés en WebGPU logiciel isolé. Suite : façades
 de la sortie HELIX et du bâtiment des vannes du barrage (N11).
+
+## Troisième passe · La Traversée : sortie HELIX et bâtiment des vannes
+
+Reprise de deux façades dans leur épaisseur : un long pli à la sortie
+HELIX, entre les vraies fenêtres, et deux ailes métalliques plus courtes
+de part et d’autre de la plaque des vannes. Les vitrages, inscriptions,
+cheminements et escaliers sont maintenus. Avant : `787a9dc33b644877ec61f8db8b51d32af43471c9`.
+
+Vingt-deux tests réussis, dont le trajet jusqu’à l’extraction
+et le dégagement de la volée près de l’annexe. Deux prises en jeu
+à cadrage constant, mêmes 320 obstacles. Les 128 triangles des
+nouvelles formes s’affichent en WebGPU logiciel isolé. Suite : façades
+et vitrages des bâtiments extérieurs du refuge (N12).
