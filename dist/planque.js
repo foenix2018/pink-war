@@ -27,8 +27,13 @@ import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=mission-arrival-v1';
 import {createNanoForgePanel} from './nano-forge-ui.js';
-import {createNanoWorkshopPanel,nanoWorkshopVRMenu} from './nano-workshop-panel.js';
-import {createNanoWorkshopView} from './nano-workshop-view.js';
+import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
+import {createWorkshopTerminal,playTerminalBeep} from './workshop-terminal-ui.js?v=terminal-integre-1';
+import {createTerminalView} from './workshop-terminal-view.js?v=terminal-integre-1';
+import {createGameTerminalProfile,equipmentRepairOffer,repairAllEquipment} from './workshop-terminal-game.js?v=terminal-integre-1';
+import {terminalItems} from './workshop-terminal-catalog.js?v=terminal-integre-1';
+import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
+import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-integre-1';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=appartement-v3';
@@ -58,7 +63,7 @@ let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null;
-let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopView=null,training=null,fitnessProps=null,fitnessHUDStamp='';
+let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
 let refugeShadowCoverage=null,syncRefugeShadows=()=>{},portraitFill=null,stagedRefuge=false,firstFrameDone=false,renderStopped=false,playerRigPending=null;
@@ -269,6 +274,15 @@ function requestOutfitReturn(){
 function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(station)navigate(station,station);}
 function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
+// Ouverture du terminal : l’arme portée par défaut ; l’établi touché (ou l’armurerie) choisit la famille et la pièce
+// (viseur, laser, canon, chargeur, tenue, AURORA).
+function terminalStart(family){
+ if(family==='blade')return{family:'forge'};
+ if(family==='suit')return{family:'suits',item:'tenue-'+game.nano.profile.equippedSuit};
+ const weapon=terminalItems('weapons').find(i=>i.model.index===game.weaponIndex&&game.ownedWeapons.has(i.model.index));
+ const part={optic:'visee',laser:'laser',barrel:'canon',magazine:'chargeur'}[family];
+ return{family:'weapons',item:weapon?.id||null,part:weapon?.parts.some(p=>p.id===part)?part:null};
+}
 function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
 function stowLongGun(){
  const packed=game?.hideoutLoadout?.find(isDorsalWeapon);
@@ -443,21 +457,32 @@ function openStation(id){
   none.append(element('strong','Aucune arme longue'),element('small',game.hideoutLoadout.length<2?'RIEN DANS LE DOS':'Laisser l’arme longue à l’armurerie'));
   none.onclick=()=>{if(chooseDorsalWeapon(null)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="none"]')?.focus();}};list.append(none);
   content.append(list);
-  content.append(primary('VISEURS ET CELLULES · ATELIER NANO',()=>{closePanel();chooseStation('workshop');}));
+  content.append(primary('VISEURS ET CELLULES · ATELIER NANO',()=>{closePanel();workshopFamily=workshopFocus='optic';chooseStation('workshop');}));
  }else if(id==='workshop'){
+  // Terminal de maintenance AEGIS : remplace l’ancien écran de l’atelier. Réserve, tenues, armes et état des pièces
+  // viennent de la sauvegarde nano ; la forge (tenues, armes, AURORA) devient l’onglet 05. Silhouettes capturées
+  // hors ligne : aucune héroïne animée supplémentaire dans la planque.
   const getGame=()=>game;
-  const inspection=createNanoWorkshopView(T,{art,getGame,getGun:()=>rig?.model.gun});
-  workshopView=inspection;
-  const shop=createNanoWorkshopPanel({parent:content,getGame,initialFamily:workshopFamily,workbench:art.workshop,view:inspection,onChange:()=>saveCurrent(),onBlade:()=>{
-   game.selectWeapon(5);rig?.model.setWeapon(game.weaponIndex);legacy.refresh();
-  }});
-  const legacy=createNanoForgePanel({parent:shop.forge,getGame,showParts:false,onRefresh:()=>{
+  const sync=()=>{
    const changed=armorLevel!==game.nano.profile.equippedSuit;
-   syncEquippedArmor();rig?.model.setWeapon(game.weaponIndex);shop.refresh();
+   syncEquippedArmor();rig?.model.setWeapon(game.weaponIndex);saveCurrent();
    if(changed)void nanoChambers.inject(characterId,armorLevel);
-  }});
-  legacy.refresh();
-  nanoPanel={dispose(){workshopView=null;inspection.dispose();shop.dispose();legacy.dispose();}};
+  };
+  const start=terminalStart(workshopFocus);workshopFocus=null;
+  const terminal=createWorkshopTerminal({parent:content,hero:characterId,profile:createGameTerminalProfile(game,characterId),onClose:closePanel,onChange:sync,
+   sound:kind=>{unlockRefugeAudio();playTerminalBeep(refugeContext,kind);},
+   extraFamilies:[{id:'forge',label:'FORGE',code:'05',mount(parent){
+    const forge=createNanoForgePanel({parent,getGame,showParts:false,onRefresh:()=>{sync();terminal.refresh();}});
+    forge.refresh();return forge;
+   }}],
+   view:{show:item=>view.show(item),resize:(w,h)=>view.resize(w,h),render:dt=>view.render(dt),project:()=>view.project(),
+    rotate:(x,y)=>view.rotate(x,y),zoom:k=>view.zoom(k),reset:()=>view.reset(),compact:on=>view.compact(on)}});
+  const view=createTerminalView({T,WebGLRenderer,canvas:terminal.root.querySelector('.wt-stage canvas'),
+   loadWeapons:scene=>loadTerminalWeapons(T,scene),loadHero:scene=>Promise.resolve(createBakedHero(T,{hero:characterId,scene}))});
+  workshopTerminal={terminal,view};
+  void terminal.start({...start,skipBoot:terminalBooted}).then(()=>{if(start.part&&workshopTerminal?.terminal===terminal)terminal.selectPart(start.part);});
+  terminalBooted=true;
+  nanoPanel={dispose(){if(workshopTerminal?.terminal===terminal)workshopTerminal=null;terminal.dispose();view.dispose();}};
  }else if(action==='archive'){
   const past=historyForHero(profile);content.append(element('p','Le livre conserve les événements déjà vécus. Aucune révélation des chapitres à venir.'));
   if(!past.length)content.append(element('p','Aucun chapitre terminé pour le moment. Le premier récit sera archivé à ton retour de mission.'));
@@ -719,10 +744,10 @@ function bindWorld(){
   else if(view==='drone'){drone.rotation.y-=dx*.005;drone.rotation.x=clamp(drone.rotation.x-dy*.005,-1.47,1.35);}
   else if(view==='visit'||view==='third'){cameraYaw-=dx*.004;cameraPitch=clamp(cameraPitch-dy*.003,-.65,.3);}
  });
- canvas.addEventListener('pointerup',e=>{const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;if(!p||p.moved||opened||paused||refugeMenuOpen()||view==='portrait'||view==='drone')return;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(art.root,true).find(({object})=>{for(let node=object;node;node=node.parent)if(!node.visible)return false;return true;});if(hit){let terminal=hit.object;while(terminal&&!terminal.userData.nanoWorkshopFamily)terminal=terminal.parent;if(terminal){workshopFamily=terminal.userData.nanoWorkshopFamily;chooseStation('workshop');return;}const s=art.layout.stations.filter(s=>Math.abs((s.y||0)-hit.point.y)<2.7).map(s=>({s,d:Math.hypot(s.x-hit.point.x,s.z-hit.point.z)})).sort((a,b)=>a.d-b.d)[0];if(s?.d<3){chooseStation(s.s.id);return;}navigate(hit.point);return;}floor.constant=-(game.player.elevation||0);if(ray.ray.intersectPlane(floor,floorPoint))navigate(floorPoint);});
+ canvas.addEventListener('pointerup',e=>{const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;if(!p||p.moved||opened||paused||refugeMenuOpen()||view==='portrait'||view==='drone')return;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(art.root,true).find(({object})=>{for(let node=object;node;node=node.parent)if(!node.visible)return false;return true;});if(hit){let terminal=hit.object;while(terminal&&!terminal.userData.nanoWorkshopFamily)terminal=terminal.parent;if(terminal){workshopFamily=workshopFocus=terminal.userData.nanoWorkshopFamily;chooseStation('workshop');return;}const s=art.layout.stations.filter(s=>Math.abs((s.y||0)-hit.point.y)<2.7).map(s=>({s,d:Math.hypot(s.x-hit.point.x,s.z-hit.point.z)})).sort((a,b)=>a.d-b.d)[0];if(s?.d<3){chooseStation(s.s.id);return;}navigate(hit.point);return;}floor.constant=-(game.player.elevation||0);if(ray.ray.intersectPlane(floor,floorPoint))navigate(floorPoint);});
  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;});
  canvas.addEventListener('wheel',e=>{if(opened||paused)return;if(view==='drone'){e.preventDefault();droneSpeed=clamp(droneSpeed*Math.exp(-e.deltaY*.002),2,30);$('drone-speed').value=String(droneSpeed);return;}if(view==='overview'){e.preventDefault();overview.zoom=clamp(overview.zoom*Math.exp(-e.deltaY*.001),.7,2.5);overview.updateProjectionMatrix();}},{passive:false});
- window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
+ window.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){if(e.defaultPrevented)return;e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
  const stick=$('stick'),knob=stick.querySelector('i');let stickPointer=null;
  const steer=e=>{const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2,max=r.width*.34,n=Math.max(1,Math.hypot(dx,dz)/max);touch.x=dx/(n*max);touch.z=dz/(n*max);knob.style.transform='translate('+touch.x*max+'px,'+touch.z*max+'px)';};
  stick.onpointerdown=e=>{if(opened||paused||refugeMenuOpen())return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);steer(e);};stick.onpointermove=e=>{if(!paused&&!opened&&!refugeMenuOpen()&&e.pointerId===stickPointer)steer(e);};for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer){stickPointer=null;touch.x=touch.z=0;knob.style.transform='';}});
@@ -925,20 +950,14 @@ async function paintOutfitPreview(){
  }finally{clearTimeout(deadline);outfitReading=false;}
 }
 async function renderRefuge(){
- const inspection=workshopView?.frame(),renderCamera=inspection||camera;
- if(inspection){
-  if(rig)rig.model.root.visible=false;
-  if(civil)civil.root.visible=false;
- }else{
-  visibleHero();
-  const wideView=view==='overview'||view==='drone';
-  const load=canLoadRefugeExterior(camera,{staged:stagedRefuge,firstFrame:firstFrameDone,wideView});
-  if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
-  if(firstFrameDone||!stagedRefuge)await art.renderExterior(renderer,camera,clock,{load,wideView});
- }
- art.applyRefugeCamera?.(renderCamera);
- if(renderer.renderAsync)await renderer.renderAsync(scene,renderCamera);
- else renderer.render(scene,renderCamera);
+ visibleHero();
+ const wideView=view==='overview'||view==='drone';
+ const load=canLoadRefugeExterior(camera,{staged:stagedRefuge,firstFrame:firstFrameDone,wideView});
+ if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
+ if(firstFrameDone||!stagedRefuge)await art.renderExterior(renderer,camera,clock,{load,wideView});
+ art.applyRefugeCamera?.(camera);
+ if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
+ else renderer.render(scene,camera);
 }
 function stopRefugeRender(reason){
  if(renderStopped)return;
@@ -954,13 +973,14 @@ function frame(now){
  (async()=>{
   const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;
   update(dt);refreshExteriorSky();refreshRefugeHud();updateRefugeAudio(dt,!paused&&!document.hidden&&view!=='drone',cameraYaw,!opened&&!refugeMenuOpen()&&moving);
-  await renderRefuge();
+  // Terminal de l’atelier ouvert (plein écran, opaque) : la planque n’est plus dessinée derrière lui.
+  if(!workshopTerminal||vr?.active)await renderRefuge();
   if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}
   void paintOutfitPreview();
  })().catch(error=>{console.error(error);stopRefugeRender('Le rendu de la planque a été interrompu.');}).finally(()=>pending=false);
 }
 
-window.__PINK_HIDEOUT={snapshot:()=>({vr:!!vr?.active,vrMenu:vr?.menu?.open?vrMenuId:null,vrHint:vr?.active?stationHint(near):'',vrTracked:vr?.active?vr.entries.map(e=>[e.source?.handedness||null,e.tracked]):null,vrHover:vr?.menu?.open?vr.menu.hover:null,vrPanel:vr?.menu?.open?{x:vr.menu.mesh.position.x,y:vr.menu.mesh.position.y,z:vr.menu.mesh.position.z,yaw:vr.yaw,matrix:vr.menu.mesh.matrixWorld.toArray()}:null,ready,version:GAME_VERSION,characterId,view,refugeHUD:!$('refuge-hud').hidden,refugeMenu:refugeMenuOpen(),acoustics:refugeAcoustics?.stats()||null,reverb:refugeReverb?.stats()||null,station:opened,pathLength:path.length,routeTarget:destination?.id,nextPoint:path[0]&&{x:path[0].x,z:path[0].z},simulationTime:game?.time,position:game&&{x:game.player.x,z:game.player.z,elevation:game.player.elevation},leaving,health:game?.player.hp,shield:game?.player.shield,weapon:game?.weapon.id,weaponIndex:game?.weaponIndex,owned:game&&[...game.ownedWeapons],loadout:game?.hideoutLoadout,armorLevel,nano:game?.nano.profile.balance,history:historyForHero(profile),completed:[...profile.completed],next:nextHideoutChapter(profile),immersion:{tv:loungeMedia?.snapshot(),robots:robotWorkshop?.status()},source:art?.source,triangles:art?.triangles,batches:art?.batches,downloadBytes:art?.downloadBytes,surfaces:art?.surfaces,shadows:{enabled:shadowsEnabled(),maps:!!renderer?.shadowMap.enabled,coverage:refugeShadowCoverage?.stats()},showcase:art?.showcase(),enhancements:art?.enhancements?.(),nanoChambers:nanoChambers?.snapshot(),doors:art?.doors(),city:art?.city(),backend:rendererBackend(renderer),renderBudget:renderer?.frameBudget?.stats(),heroReady:!!(civil||rig),boot:{firstFrame:firstFrameDone,staged:stagedRefuge,rigReady:!!rig,safe:safeRefuge,renderStopped},paused,civilMode,civilLoading,civil:civil?.snapshot()||null,healing:!!healing,training:training?{...training}:null,fitness:readHideoutProfile(characterId).fitness,fitnessProps:fitnessProps?.snapshot()}),debug:params.has('debug')?{get game(){return game;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get art(){return art;},get nanoChambers(){return nanoChambers;},get civil(){return civil;},startTraining,stopTraining,advanceTraining(seconds){if(!training)return;for(let t=0;t<seconds&&training;t+=.05){advanceFitness(training,.05);if(training.complete)stopTraining(true);}return training;},get time(){return clock;},openDoor:id=>art.openDoor(id),go:chooseStation,open:openStation,close:closePanel,teleport(x,z,elevation=0){if(navigation.free(x,z,elevation)){clearMotion();Object.assign(game.player,{x,z,elevation,grounded:true,verticalSpeed:0});return true;}return false;},look(yaw,pitch=-.12){cameraYaw=yaw;cameraPitch=pitch;game.player.yaw=yaw;},async captureFrame(){renderer.setAnimationLoop(null);const deadline=performance.now()+90000;while(pending){if(performance.now()>deadline)throw Error('Pending frame did not finish');await new Promise(r=>setTimeout(r,25));}update(.016);refreshExteriorSky();await renderRefuge();},navigation:()=>navigation,complete(level){profile.completed.push(level);profile.lastChapter=level;saveHideoutProfile(characterId,profile);}}:null};
+window.__PINK_HIDEOUT={snapshot:()=>({workshopTerminal:workshopTerminal?{...workshopTerminal.terminal.state,...workshopTerminal.view.snapshot()}:null,vr:!!vr?.active,vrMenu:vr?.menu?.open?vrMenuId:null,vrHint:vr?.active?stationHint(near):'',vrTracked:vr?.active?vr.entries.map(e=>[e.source?.handedness||null,e.tracked]):null,vrHover:vr?.menu?.open?vr.menu.hover:null,vrPanel:vr?.menu?.open?{x:vr.menu.mesh.position.x,y:vr.menu.mesh.position.y,z:vr.menu.mesh.position.z,yaw:vr.yaw,matrix:vr.menu.mesh.matrixWorld.toArray()}:null,ready,version:GAME_VERSION,characterId,view,refugeHUD:!$('refuge-hud').hidden,refugeMenu:refugeMenuOpen(),acoustics:refugeAcoustics?.stats()||null,reverb:refugeReverb?.stats()||null,station:opened,pathLength:path.length,routeTarget:destination?.id,nextPoint:path[0]&&{x:path[0].x,z:path[0].z},simulationTime:game?.time,position:game&&{x:game.player.x,z:game.player.z,elevation:game.player.elevation},leaving,health:game?.player.hp,shield:game?.player.shield,weapon:game?.weapon.id,weaponIndex:game?.weaponIndex,owned:game&&[...game.ownedWeapons],loadout:game?.hideoutLoadout,armorLevel,nano:game?.nano.profile.balance,history:historyForHero(profile),completed:[...profile.completed],next:nextHideoutChapter(profile),immersion:{tv:loungeMedia?.snapshot(),robots:robotWorkshop?.status()},source:art?.source,triangles:art?.triangles,batches:art?.batches,downloadBytes:art?.downloadBytes,surfaces:art?.surfaces,shadows:{enabled:shadowsEnabled(),maps:!!renderer?.shadowMap.enabled,coverage:refugeShadowCoverage?.stats()},showcase:art?.showcase(),enhancements:art?.enhancements?.(),nanoChambers:nanoChambers?.snapshot(),doors:art?.doors(),city:art?.city(),backend:rendererBackend(renderer),renderBudget:renderer?.frameBudget?.stats(),heroReady:!!(civil||rig),boot:{firstFrame:firstFrameDone,staged:stagedRefuge,rigReady:!!rig,safe:safeRefuge,renderStopped},paused,civilMode,civilLoading,civil:civil?.snapshot()||null,healing:!!healing,training:training?{...training}:null,fitness:readHideoutProfile(characterId).fitness,fitnessProps:fitnessProps?.snapshot()}),debug:params.has('debug')?{get game(){return game;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get art(){return art;},get nanoChambers(){return nanoChambers;},get civil(){return civil;},startTraining,stopTraining,advanceTraining(seconds){if(!training)return;for(let t=0;t<seconds&&training;t+=.05){advanceFitness(training,.05);if(training.complete)stopTraining(true);}return training;},get time(){return clock;},openDoor:id=>art.openDoor(id),go:chooseStation,open:openStation,close:closePanel,teleport(x,z,elevation=0){if(navigation.free(x,z,elevation)){clearMotion();Object.assign(game.player,{x,z,elevation,grounded:true,verticalSpeed:0});return true;}return false;},look(yaw,pitch=-.12){cameraYaw=yaw;cameraPitch=pitch;game.player.yaw=yaw;},async captureFrame(){renderer.setAnimationLoop(null);const deadline=performance.now()+90000;while(pending){if(performance.now()>deadline)throw Error('Pending frame did not finish');await new Promise(r=>setTimeout(r,25));}update(.016);refreshExteriorSky();await renderRefuge();},navigation:()=>navigation,complete(level){profile.completed.push(level);profile.lastChapter=level;saveHideoutProfile(characterId,profile);}}:null};
 // ─── VR : même monde, mêmes stations, menus 3D à la place des panneaux HTML ───
 function vrMakeHand(){
  if(rig)return createGlove(rig.kit.gloves,{sleeve:false});
@@ -989,7 +1009,8 @@ function vrContext(){
   workshop:()=>nanoWorkshopVRMenu({game,family:workshopFamily,slot:vrWorkshopSlot,
    onFamily:kind=>{workshopFamily=kind;vrWorkshopSlot=null;vr.menu.refresh(stationMenu('workshop',vrContext()));},
    onSlot:slot=>{vrWorkshopSlot=slot;vr.menu.refresh(stationMenu('workshop',vrContext()));},
-   onFit:(kind,id,slot)=>{if(!fitNanoModule(game,kind,id,slot))return;art.workshop.select(kind,id,game.nano.profile.balance);art.workshop.pulse();saveCurrent();message('Module installé.');vrRefresh();}
+   onFit:(kind,id,slot)=>{if(!fitNanoModule(game,kind,id,slot))return;art.workshop.select(kind,id,game.nano.profile.balance);art.workshop.pulse();saveCurrent();message('Module installé.');vrRefresh();},
+   repair:{...equipmentRepairOffer(game,characterId),onSelect:()=>{const r=repairAllEquipment(game,characterId);if(r.ok){art.workshop.pulse();saveCurrent();}message(r.message,r.ok?4:6);vrRefresh();}}
   }),
   actions:{
    selectWeapon:i=>{if(i===null?stowLongGun():chooseDorsalWeapon(i))vrRefresh();},

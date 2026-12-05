@@ -50,12 +50,16 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   const total=out.reduce((n,a)=>n+a.length,0),merged=new Float32Array(total);let k=0;for(const a of out){merged.set(a,k);k+=a.length;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(merged,3));return geo;
  }
- function rebuildEdges(root){
-  for(const c of [...lines.children]){c.geometry.dispose();lines.remove(c);}
-  const geo=edgeSegments(root);
-  const hidden=new T.LineSegments(geo,edgeHidden),front=new T.LineSegments(geo,edgeFront);hidden.renderOrder=2;front.renderOrder=3;
-  for(const l of [hidden,front]){l.layers.set(LINES);lines.add(l);}
+ function setEdges(geometries,owned){
+  for(const c of [...lines.children]){if(c.userData.owned)c.geometry.dispose();lines.remove(c);}
+  for(const geo of geometries){
+   const hidden=new T.LineSegments(geo,edgeHidden),front=new T.LineSegments(geo,edgeFront);hidden.renderOrder=2;front.renderOrder=3;
+   // Une même géométrie sert aux deux passes : seule la première la libère.
+   hidden.userData.owned=owned;
+   for(const l of [hidden,front]){l.layers.set(LINES);lines.add(l);}
+  }
  }
+ const rebuildEdges=root=>setEdges([edgeSegments(root)],true);
  const countMeshes=root=>{let n=0;root?.traverseVisible(o=>{if(o.isMesh)n++;});return n;};
  // Points des pièces : posés sur la surface visible (sommet le plus proche de l’estimation).
  function snapToSurface(root,points){
@@ -104,6 +108,16 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   if(weapons)weapons.gun.visible=false;
   hero||=await loadHero(scene);if(my!==token)return false;
   hero.root.visible=true;await hero.setStage(item.model.stage);if(my!==token)return false;
+  // Silhouette capturée hors ligne (planque) : arêtes, cadrage et repères déjà calculés.
+  if(hero.baked){
+   const shot=hero.view(item);if(!shot)throw Error('Silhouette non capturée : '+item.id);
+   current={kind:'hero',root:hero.root,item,focus:item.model.focus,mode:shot.mode};
+   setEdges(shot.edges,false);edgeKey='';
+   const f=shot.frame;focus.copy(f.center);distance=f.distance;baseYaw=yaw=f.yaw;basePitch=pitch=f.pitch;
+   setFocusFade(f.radius||0,shot.mode!=='all'?.13:f.radius?.1:.07);
+   anchors.clear();for(const [id,p] of shot.anchors)anchors.set(id,p);
+   meshCount=-1;return true;
+  }
   const mode=hero.isolate?.(item.model.focus)||'all';
   current={kind:'hero',root:hero.root,item,focus:item.model.focus,mode};
   const key='hero:'+hero.id+':'+item.model.stage+':'+mode;
@@ -127,6 +141,7 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   if(!current)return;
   // Les modèles chargés en différé (GLB) ajoutent des maillages : arêtes et points sont alors recalculés.
   if(current.kind==='weapon'&&countMeshes(current.model)!==meshCount)frameWeapon();
+  if(disposed)return;
   idle+=dt;const sway=Math.sin(idle*.45)*.12;
   const fit=Math.max(1,1.15/camera.aspect);
   const y=yaw+sway,d=distance*fit*(compact?.8:1);
@@ -145,8 +160,11 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   }
   return out;
  }
+ let disposed=false;
  return{
   show,resize,render,project,renderer,
+  // Planque : le terminal se ferme avec l’atelier ; contexte WebGL, géométries et modèles sont libérés.
+  dispose(){disposed=true;token++;setEdges([],false);for(const c of [...lines.children])lines.remove(c);fill.matcap?.dispose();fill.dispose();edgeFront.dispose();edgeHidden.dispose();hero?.dispose?.();weapons?.dispose?.();renderer.dispose();renderer.forceContextLoss?.();},
   // Sans étiquettes latérales, l’objet occupe davantage la scène.
   compact(on){compact=!!on;},
   rotate(dx,dy){yaw-=dx*.008;pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*.006));idle=0;},

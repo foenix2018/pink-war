@@ -48,8 +48,8 @@ export function toggleGrapple(game,aim=game.grappleAim){
  if(game.arc?.phase==='charge'||game.arc?.phase==='recover')return false;
  const origin={x:p.x,y:(p.elevation||0)+(p.crouched?.95:1.45),z:p.z};
  const direction=aim?.direction||{x:-Math.sin(p.yaw||0),y:0,z:-Math.cos(p.yaw||0)};
- const hit=traceGrapple(origin,direction,game.obstacles);
- if(!hit?.attachable||hit.distance<.5){g.lastError=hit&&!hit.attachable?'Paroi non accrocheuse':'Aucun mur à moins de 20 m';g.errorAt=game.time;g.readyAt=game.time+.25;event(game,'grapple-miss',{reason:g.lastError});return false;}
+ const range=game.nanoStats?.grappleRange||GRAPPLE.range,hit=traceGrapple(origin,direction,game.obstacles,range);
+ if(!hit?.attachable||hit.distance<.5){g.lastError=hit&&!hit.attachable?'Paroi non accrocheuse':'Aucun mur à moins de '+Math.round(range)+' m';g.errorAt=game.time;g.readyAt=game.time+.25;event(game,'grapple-miss',{reason:g.lastError});return false;}
  Object.assign(g,{phase:'flying',anchor:{...hit.point,normal:hit.normal},origin,launchedAt:game.time,arrivesAt:game.time+hit.distance/GRAPPLE.castSpeed,range:hit.distance,lastError:'',velocity:{x:0,y:0,z:0}});
  endSlide(p);p.jetpackArmed=false;p.jetpackActive=false;
  if(p.shieldDeployed){p.shieldDeployed=false;event(game,'projected-shield-toggle',{active:false});}

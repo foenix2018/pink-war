@@ -7,7 +7,10 @@ des armes, des tenues, des casques et de l’équipement, sur un écran **bi-ton
 - **Paramètres** : `?hero=ghju`, `&famille=weapons|suits|helmets|gear`, `&objet=<id>`, `&piece=<id>`, `&tenue=1..6`, `&still` (sans séquence de démarrage).
 
 La page est **autonome et non reliée au jeu** (`noindex`, aucun lien depuis la planque). L’état (réserve, usure, crans) est propre à
-l’aperçu et reste dans le navigateur. L’intégration, qui remplacera l’écran actuel de l’atelier, n’aura lieu qu’après validation.
+l’aperçu et reste dans le navigateur.
+
+> **Intégré depuis la 440** : le terminal remplace l’écran de l’atelier de la planque, relié à la vraie sauvegarde nano.
+> Voir [terminal intégré 440](terminal-atelier-integre-440.md).
 
 ## Écran
 

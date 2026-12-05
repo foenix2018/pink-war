@@ -1,6 +1,6 @@
 import {appendMissionQuality} from './mission-quality.js';
 import {normalizeFitness} from './hideout-fitness.js';
-import {readNanoProfile,nanoMagazineCapacity,NANO_RECIPES} from './nano-forge.js';
+import {readNanoProfile,nanoMagazineCapacity,NANO_RECIPES,recordMaintenanceWear} from './nano-forge.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {SUIT_MODULES} from './weapon-attachments.js';
 const MAX_SAVED_SHIELD=Math.max(...ARMOR_STAGES.map(s=>s.shield))+
@@ -79,6 +79,8 @@ export function saveHideoutProfile(hero,profile,storage=storageOrNull()){
 export function recordHideoutArrival({characterId='ghju',level=1,game=null,completed=false,choice=null,storage=storageOrNull()}={}){
  const p=readHideoutProfile(characterId,storage);level=chapter(level);p.lastChapter=level;
  if(completed&&!p.completed.includes(level)){p.completed.push(level);p.completed.sort((a,b)=>a-b);}
+ // Retour de mission : l’usage réel (tirs, coups reçus, grappin…) use les pièces emportées (terminal de l’atelier).
+ if(game?.nano)recordMaintenanceWear(game,game.nanoWeapons);
  if(game){p.owned=[...new Set([...p.owned,...(game.ownedWeapons||[])])].filter(validIndex);p.selectedWeapon=validIndex(game.weaponIndex)?game.weaponIndex:p.selectedWeapon;p.health=Math.max(1,Math.min(100,game.player?.hp||100));p.shield=Math.max(0,game.player?.shield||0);p.charges=Math.max(0,Math.min(4,game.charges||0));p.rested=false;p.recharged=false;p.servicedSuit=null;}
  if(['escort','proof'].includes(choice))p.choice=choice;
  saveHideoutProfile(characterId,p,storage);return p;

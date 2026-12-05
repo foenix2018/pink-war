@@ -4,6 +4,7 @@ import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAx
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
+import {trackMaintenanceUse} from './nano-maintenance.js';
 import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from './arc-logic.js';
@@ -424,7 +425,7 @@ export class ArenaGame {
     const n=Math.hypot(direction.x,direction.y,direction.z);if(n<.001)return null;
     origin=clipMuzzleOrigin(this.player,origin,this.obstacles);const id=this.nextId++,v=ARC.speed/n;
     this.bullets.push({id,x:origin.x,y:origin.y,z:origin.z,vx:direction.x*v,vy:direction.y*v,vz:direction.z*v,life:ARC.range/ARC.speed,
-      originX:origin.x,originY:origin.y,originZ:origin.z,originElevation:this.player.elevation,damage:ARC.damage,splash:ARC.splash,splashDamage:ARC.splashDamage,power:1,weapon:'arc',hostile:false});
+      originX:origin.x,originY:origin.y,originZ:origin.z,originElevation:this.player.elevation,damage:ARC.damage*(this.nanoStats?.arcDamage??1),splash:ARC.splash,splashDamage:ARC.splashDamage,power:1,weapon:'arc',hostile:false});
     this.emitNoise('shot',ARC.noise,origin);return {id,origin};
   }
   releaseGrapple(options){return releaseGrapple(this,options);}
@@ -468,7 +469,7 @@ export class ArenaGame {
     this.player.weaponParts=this.nano?.profile.weaponParts;
   }
   get unlockedWeapons() { return WEAPONS.filter((_,i)=>this.canEquipWeapon(i)); }
-  event(type, data = {}) { this.events.push({ type, ...data }); }
+  event(type, data = {}) { this.events.push({ type, ...data }); if(this.maintenanceUse)trackMaintenanceUse(this.maintenanceUse,type,data,WEAPONS[this.weaponIndex]?.id); }
   emitNoise(kind,radius,position={x:this.player.x,y:this.player.elevation+1,z:this.player.z}) {
     const heard=propagateNoise(this.enemies,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
     for(const listener of this.enemies)if(listener.form==='listener'&&heard.includes(listener.id)&&this.time>=(listener.relayAt||0)){
@@ -662,7 +663,7 @@ export class ArenaGame {
       this.bullets.push({ id: this.nextId++, x: origin.x, y: origin.y, z: origin.z,
         vx: vx / n * w.speed, vy: vy / n * w.speed, vz: vz / n * w.speed, life: 2.4,
         originX:origin.x,originY:origin.y,originZ:origin.z,originElevation:this.player.elevation,
-        damage: w.damage * power, splash: w.splash * power, power, weapon: w.id, hostile: false });
+        damage: w.damage * power, splash: w.splash * power, power, weapon: w.id, hostile: false, ...(w.stunSeconds!==undefined&&w.id==='iem'?{stunSeconds:w.stunSeconds}:{}) });
     }
     this.ammo[this.weaponIndex]--;this.charge = 0;
     if(w.dual){this.dual.ammo[hand]--;this.dual.readyAt[hand]=this.time+w.interval;this.dual.shotAt[hand]=this.time;this.dual.next=hand==='right'?'left':'right';}
@@ -708,15 +709,15 @@ export class ArenaGame {
   damage(amount, source = null, {pierceInvulnerability=false,at=null,shieldContact=false} = {}) {
     if (this.state !== 'playing' || (this.invulnerable > 0 && !pierceInvulnerability)) return;
     const protectedNow=this.shieldCapacity>0&&(!this.projectedShieldsEnabled||this.player.shieldDeployed&&(shieldContact||shieldFacesSource(this.player,source)));
-    const shieldResistance=this.suitStats?.shieldResistance??1;
+    const shieldResistance=(this.suitStats?.shieldResistance??1)*(this.nanoStats?.shieldArmor??1);
     const soaked = protectedNow?soakDamage(this.player, amount*shieldResistance):{held:0,rest:amount,broke:false};
     if(protectedNow)soaked.rest=Math.max(0,amount-soaked.held/shieldResistance);
     if(soaked.held>0){this.player.shieldHitAt=this.time;this.event('projected-shield-hit',{id:'player',frame:playerShieldFrame(this.player),...at,absorbed:soaked.held,shield:this.player.shield,source});}
-    this.player.hp = Math.max(0, this.player.hp - soaked.rest*(this.nanoStats?.armor??1)*(this.suitStats?.resistance??1)*(this.fitnessStats?.resistance??1)); this.invulnerable = .3;
+    const hpBefore=this.player.hp;this.player.hp = Math.max(0, this.player.hp - soaked.rest*(this.nanoStats?.armor??1)*(this.suitStats?.resistance??1)*(this.fitnessStats?.resistance??1)); this.invulnerable = .3;
     this.lastDamage = this.time; this.regenerating = false; this.shieldCharging = false;
     if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) this.lastHit = { x: source.x, z: source.z, time: this.time };
     if (soaked.broke) {this.player.shieldDeployed=false;this.player.shieldBreakAt=this.time;this.event('shield-break');this.event('projected-shield-break',{id:'player',frame:playerShieldFrame(this.player),...at});}
-    this.event('damage', { hp: this.player.hp, shield: this.player.shield, absorbed: soaked.held, from: source ? { x: source.x, z: source.z } : null });
+    this.event('damage', { hp: this.player.hp, shield: this.player.shield, absorbed: soaked.held, lost: hpBefore-this.player.hp, from: source ? { x: source.x, z: source.z } : null });
     if (this.player.hp <= 0) { this.grapple=createGrappleState();this.grappleCollider=null;this.arc=createArcState();this.player.arcActive=false;this.player.shieldDeployed=false;this.state = 'over'; this.charge = 0; this.event('over'); }
   }
   // Armour layer API for the engines (armor-combat.js holds the rules).
@@ -741,10 +742,10 @@ export class ArenaGame {
       vx:dir.x*62,vy:dir.y*62,vz:dir.z*62,life:2.4,
       originX:from.x,originY:from.y,originZ:from.z,originElevation:this.player.elevation,
       damage:GROZA_GRENADE.directDamage,splash:GROZA_GRENADE.radius,splashDamage:GROZA_GRENADE.splashDamage,grenade:true,power:1,weapon:'groza40',hostile:false});
-    this.grenade40ReadyAt=this.time+30;
+    const cooldown=this.weapon?.launcherCooldown??30;this.grenade40ReadyAt=this.time+cooldown;
     this.emitNoise('shot',95,from);
     this.event('shot',{weapon:'groza40',launcher:true,bulletId,power:1,origin:{...from},direction:dir});
-    this.event('groza40-launch',{bulletId,cooldown:30,readyAt:this.grenade40ReadyAt});
+    this.event('groza40-launch',{bulletId,cooldown,readyAt:this.grenade40ReadyAt});
     return true;
   }
   grantCharges(count = 1) { grantCharges(this, count); }
@@ -803,7 +804,7 @@ export class ArenaGame {
     const scaled=(rotorResult?effective*.2:effective)*(target.damageScale??1);target.hp -= scaled;
     // Energy ball of the left arm: the same electric paralysis as the IEM, shorter (1.6 s on contact, 0.9 s around it).
     if(arcBall&&scaled>0&&target.hp>0){const until=this.time+(source.stun??ARC.stun);target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,until);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,weapon:'arc',...at});}
-    if(electromagnetic&&scaled>0&&target.hp>0){target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,this.time+IEM_RULES.stunSeconds);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,...at});}
+    if(electromagnetic&&scaled>0&&target.hp>0){target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,this.time+(source.stunSeconds??IEM_RULES.stunSeconds));target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,...at});}
     target.lastKnownX=source.x;target.lastKnownZ=source.z;target.lastKnownHeight=source.elevation??this.player.elevation;
     target.alertedUntil=this.time+5;target.awareness='search';target.lastSeenAt=this.time;
     if(zone==='rotor'&&rotorResult?.destroyed)target.limpUntil=Math.max(target.limpUntil||0,this.time+1);
@@ -893,7 +894,7 @@ export class ArenaGame {
       if(this.grapple.phase==='flying'){releaseGrapple(this);kind=tryJump(p,this.obstacles,this.time);}
       else if(grappleAttached(this.grapple))kind=releaseGrapple(this,{jump:true})?'grapple':null;
       else if(this.grapple.phase!=='glide')kind=tryJump(p,this.obstacles,this.time);
-      if(kind){this.event('jump',{kind});this.emitNoise('jump',14);}
+      if(kind){this.event('jump',{kind,jetpack:kind==='double'&&p.jetpackArmed===true});this.emitNoise('jump',14);}
     }
     p.jumpHeld = jumpDown;
     updateJetpack(p,dt,jumpDown);
@@ -1173,7 +1174,7 @@ export class ArenaGame {
         if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
-        else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.companion?{companion:true}:{})});
+        else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.stunSeconds!==undefined?{stunSeconds:b.stunSeconds}:{}),...(b.companion?{companion:true}:{})});
         if (!b.hostile && b.splash > 0) for (const e of [...this.enemies]) {
           if (e === target) continue;
           const center = { x: e.x, y: e.elevation + e.aimHeight, z: e.z }, d = Math.hypot(e.x - at.x, e.z - at.z, center.y - at.y);

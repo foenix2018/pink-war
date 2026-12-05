@@ -1,0 +1,164 @@
+{
+ "lylu-1": {
+  "meshes": 53,
+  "sourceTriangles": 156914,
+  "fillTriangles": 38939,
+  "fillVertices": 17897,
+  "edges": 50632,
+  "items": [
+   "tenue-1",
+   "casque-1"
+  ],
+  "rawBytes": 1183558,
+  "gzipBytes": 316766
+ },
+ "lylu-2": {
+  "meshes": 57,
+  "sourceTriangles": 161160,
+  "fillTriangles": 41659,
+  "fillVertices": 19284,
+  "edges": 52317,
+  "items": [
+   "tenue-2",
+   "casque-2"
+  ],
+  "rawBytes": 1244740,
+  "gzipBytes": 335340
+ },
+ "lylu-3": {
+  "meshes": 61,
+  "sourceTriangles": 167520,
+  "fillTriangles": 46598,
+  "fillVertices": 21652,
+  "edges": 56931,
+  "items": [
+   "tenue-3",
+   "casque-3"
+  ],
+  "rawBytes": 1373584,
+  "gzipBytes": 373985
+ },
+ "lylu-4": {
+  "meshes": 63,
+  "sourceTriangles": 168336,
+  "fillTriangles": 54320,
+  "fillVertices": 23433,
+  "edges": 57223,
+  "items": [
+   "tenue-4",
+   "casque-4"
+  ],
+  "rawBytes": 1480578,
+  "gzipBytes": 422339
+ },
+ "lylu-5": {
+  "meshes": 63,
+  "sourceTriangles": 172560,
+  "fillTriangles": 56957,
+  "fillVertices": 24695,
+  "edges": 58146,
+  "items": [
+   "tenue-5",
+   "casque-5"
+  ],
+  "rawBytes": 1530874,
+  "gzipBytes": 437967
+ },
+ "lylu-6": {
+  "meshes": 95,
+  "sourceTriangles": 221698,
+  "fillTriangles": 75384,
+  "fillVertices": 32679,
+  "edges": 78453,
+  "items": [
+   "tenue-6",
+   "casque-6",
+   "bras",
+   "gants",
+   "jetpack"
+  ],
+  "rawBytes": 2044642,
+  "gzipBytes": 627982
+ },
+ "ghju-1": {
+  "meshes": 53,
+  "sourceTriangles": 156914,
+  "fillTriangles": 35095,
+  "fillVertices": 16437,
+  "edges": 50521,
+  "items": [
+   "tenue-1",
+   "casque-1"
+  ],
+  "rawBytes": 1127338,
+  "gzipBytes": 295821
+ },
+ "ghju-2": {
+  "meshes": 57,
+  "sourceTriangles": 161160,
+  "fillTriangles": 37855,
+  "fillVertices": 17853,
+  "edges": 52192,
+  "items": [
+   "tenue-2",
+   "casque-2"
+  ],
+  "rawBytes": 1189006,
+  "gzipBytes": 315393
+ },
+ "ghju-3": {
+  "meshes": 61,
+  "sourceTriangles": 167520,
+  "fillTriangles": 42725,
+  "fillVertices": 20124,
+  "edges": 56719,
+  "items": [
+   "tenue-3",
+   "casque-3"
+  ],
+  "rawBytes": 1315396,
+  "gzipBytes": 353166
+ },
+ "ghju-4": {
+  "meshes": 58,
+  "sourceTriangles": 166538,
+  "fillTriangles": 48418,
+  "fillVertices": 21124,
+  "edges": 56741,
+  "items": [
+   "tenue-4",
+   "casque-4"
+  ],
+  "rawBytes": 1390116,
+  "gzipBytes": 388405
+ },
+ "ghju-5": {
+  "meshes": 61,
+  "sourceTriangles": 171378,
+  "fillTriangles": 50707,
+  "fillVertices": 22288,
+  "edges": 58308,
+  "items": [
+   "tenue-5",
+   "casque-5"
+  ],
+  "rawBytes": 1443372,
+  "gzipBytes": 404489
+ },
+ "ghju-6": {
+  "meshes": 96,
+  "sourceTriangles": 220426,
+  "fillTriangles": 68728,
+  "fillVertices": 30115,
+  "edges": 79787,
+  "items": [
+   "tenue-6",
+   "casque-6",
+   "bras",
+   "gants",
+   "jetpack"
+  ],
+  "rawBytes": 1965390,
+  "gzipBytes": 597580
+ }
+}
