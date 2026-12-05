@@ -683,3 +683,23 @@ affichés, respectivement +3 et 0 appels sur ces prises. Les quatre
 nouveaux pans totalisent 240 triangles, vérifiés en WebGPU logiciel
 isolé. Ces prises ne mesurent pas la fluidité sur iPhone.
 Suite : couvertures des deux derniers abris au N20.
+
+### N20 — Deux derniers abris
+
+Le Dernier refuge et la Dernière ligne ont deux profils de toiture
+différents, en tôle pliée, et un petit débord porté au-dessus de
+chaque entrée. Les deux dalles d’origine et les 614 obstacles
+ne changent pas. La Chambre PINK, le sacrifice, l’aube et la scène
+post-générique sont hors de ce lot.
+Avant : `8c155e9b551d100ef05f141245e906b249d48837`.
+
+36 tests N20 réussis, dont le sacrifice et la scène post-générique.
+Dans les deux captures au même cadrage : +72 et +84 triangles,
+respectivement +3 et +4 appels. Les deux toitures totalisent
+84 triangles et ont aussi été rendues en WebGPU logiciel isolé.
+
+La troisième passe ciblée couvre désormais N01 à N20. Cela ne vaut
+pas une réception de chaque bâtiment ni un essai sur iPhone/Mac
+physiques. L’inventaire par chapitre distingue ce qui reste à voir.
+Prochain contrôle : les autres volées du N11, puis les façades basses
+jouables de la Caserne au N01.

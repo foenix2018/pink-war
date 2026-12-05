@@ -1,6 +1,6 @@
 # Pink Wars : inventaire de la suite architecturale
 
-Les deux premières passes ont touché les 20 chapitres. Cela ne vaut pas
+Trois passes ciblées ont touché les 20 chapitres. Cela ne vaut pas
 validation de chaque bâtiment. Voir le [détail de la passe initiale](PASSE_BATIMENTS_2026-12-05.md)
 et le [journal des lots ciblés](REVUE_BATIMENTS_2026-12-05.md).
 Cet inventaire donne des points de contrôle, pas vingt nouveaux travaux
@@ -24,7 +24,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 
 ## Prochain contrôle par chapitre
 
-| N | Points de contrôle non couverts par la livraison de la deuxième passe |
+| N | Points de contrôle restants après la troisième passe |
 |---|---|
 | 01 | Façades basses de la Caserne et autres pignons jouables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
 | 02 | Priorité suivante : couverture et façades visibles du quai de chargement, distinctes du marché couvert et sans gêner le convoi. |
@@ -45,7 +45,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
 | 18 | Six toits des dépendances lointaines repris. Examiner à hauteur du joueur les façades et ouvertures sous les sept couvertures principales. |
 | 19 | Pans sud de l’Anneau et des Sentinelles repris. Examiner les autres bâtiments annexes et l’arrière des autres ailes ; conserver la composition de la Citadelle. |
-| 20 | Vérifier les derniers volumes hors de la Chambre PINK au sol ; ne pas changer le sacrifice, l’aube ou la scène post-générique. |
+| 20 | Deux derniers abris à toits et débords distincts ; revoir au sol les façades des autres volumes hors Chambre PINK. Préserver le sacrifice, l’aube et la scène post-générique. |
 
 ## Règle de clôture
 
