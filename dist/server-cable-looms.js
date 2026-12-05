@@ -1,3 +1,4 @@
+import {machinePowerLoomPlan} from './machine-power-loom-plan.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 export const SERVER_LOOM_CHAPTERS=Object.freeze([8,10,13,14,18,19,20]);
@@ -77,8 +78,9 @@ export function serverLoomPlan(T,chapter,layout,collisions=layout.buildCollision
  return routes;
 }
 
-export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={}){
+export function attachServerCableLooms(T,root,chapter,layout,{compact=false,machines=false}={}){
  const routes=serverLoomPlan(T,chapter,layout),group=new T.Group();
+ if(machines)routes.push(...machinePowerLoomPlan(T,chapter,layout));
  group.name=SERVER_LOOM_NAME;root.add(group);
  const palette={
   rubber:new T.MeshStandardMaterial({color:0x151d27,roughness:.67,metalness:.18}),
@@ -100,6 +102,19 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
   function sleeve(curve,t,r,h,type,radial=compact?7:10){
    const g=new T.CylinderGeometry(r,r,h,radial,1,true),p=curve.getPoint(t),q=new T.Quaternion().setFromUnitVectors(up,curve.getTangent(t).normalize());
    g.applyQuaternion(q);g.translate(p.x,p.y,p.z);add(type,g);
+  }
+  if(route.kind==='machine-power')for(const p of [route.a,route.b]){
+   // The powering pick-up belongs to a physical base, not an animated arm.
+   if(Number.isFinite(p.base)){
+    const h=p.y-p.base;
+    const body=new T.BoxGeometry(.23,h,.22),cap=new T.BoxGeometry(.66,.16,.51);
+    body.translate(p.x,(p.y+p.base)*.5,p.z);cap.translate(p.x,p.y-.11,p.z);
+    const flange=new T.BoxGeometry(.30,.16,.28);flange.translate(p.x,p.base+.04,p.z);
+    add('hardware',body);add('hardware',cap);add('hardware',flange);
+    const back=new T.BoxGeometry(.061,h*.80,.064);back.translate(p.x+.108,p.base+h*.47,p.z+.105);add('rubber',back);
+   }else{
+    const panel=new T.BoxGeometry(.47,.31,.52);panel.translate(p.x-.13,p.y-.08,p.z-.06);add('hardware',panel);
+   }
   }
   for(const {curve,radius:r,index} of route.cords){
    const radial=compact?6:9,len=curve.getLength(),segments=Math.min(compact?31:46,Math.max(14,Math.ceil(len*(compact?1.8:2.5))));
@@ -125,7 +140,7 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
    const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(!g)continue;
    g.clearGroups();g.computeBoundingSphere();
    const m=new T.Mesh(g,kind==='signal'?material:palette[kind]);m.name=route.id+' / '+kind;
-   m.receiveShadow=kind==='hardware'||kind==='rubber';m.userData.noWorldShadow=true;group.add(m);
+   m.receiveShadow=kind==='hardware'||kind==='rubber';m.userData.noWorldShadow=true;m.userData.loomType=route.kind||'rack-link';group.add(m);
    triangles+=(g.index?.count||g.attributes.position.count)/3;batches++;
   }
  }
@@ -133,7 +148,7 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false}={})
   const entry=signals.get(id);if(!entry)return false;
   const {route,material}=entry;
   material.color.setHex(SIGNAL_COLOR[route.color]).multiplyScalar(route.intensity*(on?1:.14));return true;
- },stats:{routes:routes.length,cords:routes.reduce((n,r)=>n+r.cords.length,0),batches,triangles,lights:0},dispose(){
+ },stats:{routes:routes.length,machineRoutes:routes.filter(r=>r.kind==='machine-power').length,cords:routes.reduce((n,r)=>n+r.cords.length,0),batches,triangles,lights:0},dispose(){
   group.removeFromParent();for(const m of group.children)m.geometry.dispose();
   for(const {material} of signals.values())material.dispose();signals.clear();
   for(const m of Object.values(palette))m.dispose();

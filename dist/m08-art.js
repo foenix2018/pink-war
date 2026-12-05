@@ -799,7 +799,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
-      serverLooms?.dispose();serverLooms=attachServerCableLooms(T,root,8,CABLE_LAYOUT,{compact:low});
+      serverLooms?.dispose();serverLooms=attachServerCableLooms(T,root,8,CABLE_LAYOUT,{compact:low,machines:true});
       stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
       stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
