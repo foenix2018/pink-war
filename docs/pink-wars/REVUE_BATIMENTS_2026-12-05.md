@@ -508,3 +508,17 @@ rideau fermé. Deux vues à cadrage constant dans le moteur WebGL,
 1 178 obstacles inchangés. Sur la vue de biais, +220 triangles et
 aucun appel supplémentaire. Rendu WebGPU logiciel isolé vérifié.
 Suite : couronnements du centre d’interconnexion JANUS (N08).
+
+## Troisième passe · JANUS : hall d’interconnexion
+
+Deux coques en tôle pressée donnent au hall des épaules asymétriques
+et une crête décalée, visibles depuis le quai. Chacune repose sur sa
+propre bande de toiture ; les deux mètres ouverts entre travées,
+la façade vitrée, les installations et l’ascenseur restent libres.
+Avant : `a2a22e1a71f13f12734948231de5c5ec7b046011`.
+
+Quatorze tests réussis, notamment parcours et ouvertures entre
+les bandes de toiture. Deux prises au même cadrage dans le moteur
+WebGL : mêmes 256 obstacles. L’ajout architectural de 146 triangles
+s’affiche en WebGPU logiciel isolé. Suite : les volumes d’entrée
+des Jardins suspendus, sans toucher à la scène des retrouvailles.
