@@ -93,15 +93,17 @@ export const APARTMENT_V3_WALLS=buildWalls();
 export const APARTMENT_V3_FIXTURES=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds:[,z]})=>{
  const who=id.endsWith('ghju')?'ghju':'lylu';
  return [
-  [who,'bed',-5.86,z+2.54,1.65,2.14,.67],
-  [who,'night',-7.81,z+1.79,.44,.49,.59],
-  [who,'night',-4.95,z+1.79,.43,.49,.59],
+  // The headboard's rear edge meets the inside face of the solid hallway wall (x=-4.66).
+  [who,'bed',-5.7295,z+2.35,1.65,2.14,.67,-1],
+  [who,'night',-4.905,z+1.23,.44,.49,.59,-1],
+  [who,'night',-4.905,z+3.47,.43,.49,.59,-1],
   [who,'shower',-10.09,z+1.83,.98,1.28,1.95],
   [who,'vanity',-9.16,z+1.42,1.03,.47,.86],
-  [who,'wc',-10.0,z+4.65,.64,.78,.80],
+  // The cistern is against the west wall (x=-10.75); the seat faces the doorway.
+  [who,'wc',-10.33,z+4.68,.64,.84,.83,1],
   [who,'wardrobe',-10.39,z+6.53,.59,1.88,2.25],
   [who,'wardrobe',-9.70,z+7.61,.80,.42,2.25]
- ].map(([hero,kind,x,z,w,d,h])=>Object.freeze({hero,kind,x,z,w,d,h}));
+ ].map(([hero,kind,x,z,w,d,h,turn=0])=>Object.freeze({hero,kind,x,z,w,d,h,turn}));
 }));
 export function installApartmentV3(layout,{hero='ghju'}={}){
  if(layout.apartmentV3)return layout;
@@ -129,7 +131,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
   return [{...apartmentPoint(id,c),hz:c.hz*(ROOM_MOVES[id]?.sz??1)}];
  });
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
- layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:w/2,hz:d/2,height:h})));
+ layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
  layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
  for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a));
  layout.apartmentV3=true;return layout;

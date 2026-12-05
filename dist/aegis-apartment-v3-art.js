@@ -15,8 +15,13 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
   mirror=color(0x849998,.17,.74);
  const glass=new T.MeshStandardMaterial({color:0x84b0b4,opacity:.38,transparent:true,roughness:.27,metalness:.18,depthWrite:false,side:T.DoubleSide});
  own.push(glass);
+ let fixture=null;
  function put(m,g,x=0,y=0,z=0){
   if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
+  if(fixture){
+   g.rotateY(fixture.turn*Math.PI/2);
+   g.translate(fixture.x,0,fixture.z);
+  }
   if(!batches.has(m))batches.set(m,[]);batches.get(m).push(g);
  }
  function slab(m,x,y,z,w,h,d,r=.023){
@@ -46,7 +51,8 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
   }
  }
  for(const f of APARTMENT_V3_FIXTURES){
-  const {hero,kind,x,z,w,d,h}=f,skin=hero==='ghju'?pink:blue,light=hero==='ghju'?rose:cyan;
+  fixture=f;
+  const {hero,kind,w,d}=f,x=0,z=0,skin=hero==='ghju'?pink:blue,light=hero==='ghju'?rose:cyan;
   if(kind==='bed'){
    for(const a of [-1,1])for(const b of [-1,1])pin(ink,x+a*.64,.12,z+b*.86,.058,.24);
    slab(darkWood,x,.26,z,w,.19,d,.08);
@@ -86,8 +92,9 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
    slab(light,x,1.74,z-.220,.75,.023,.022,0);
    for(const a of [-1,1])slab(metal,x+a*.249,.55,z+d/2+.012,.14,.026,.025,0);
   }else if(kind==='wc'){
-   slab(porcelain,x,.59,z-d*.31,w*.84,.44,.24,.062);
-   slab(metal,x+.17,.817,z-d*.33,.105,.018,.077,0);
+   slab(porcelain,x,.59,z-d*.356,w*.84,.44,.24,.062);
+   slab(metal,x+.17,.817,z-d*.356,.105,.018,.077,0);
+   rod(porcelain,[x,.42,z-d*.27],[x,.32,z-.13],.048);
    lathe(porcelain,x,.0,z+.065,[[0,0],[.141,.01],[.153,.11],[.152,.18],[.218,.277],[.251,.385],[.239,.408],[.197,.392],[.142,.29],[0,.229]],1.0,1.16);
    lathe(ink,x,.407,z+.065,[[.238,0],[.251,.012],[.240,.024],[.207,.024],[.195,.012],[.204,0]],1,1.16);
   }else if(kind==='wardrobe'){
@@ -99,6 +106,7 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
    slab(light,x+(long?w/2:0),2.18,z+(long?0:d/2),long?.014:w-.10,.019,long?d-.10:.013,0);
   }
  }
+ fixture=null;
  let triangles=0;
  for(const [m,parts] of batches){
   const g=merge(parts);parts.forEach(p=>p.dispose());compactFixedVertices(T,g);g.computeBoundingSphere();geo.push(g);

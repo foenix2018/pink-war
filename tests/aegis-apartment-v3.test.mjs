@@ -11,7 +11,7 @@ import {extendFitnessLayout} from '../dist/hideout-fitness.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 import {createHideoutDoorState} from '../dist/hideout-doors.js';
 import {COMPANION_DOCKS} from '../dist/aegis-companion-docks.js';
-import {APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS,installApartmentV3} from '../dist/aegis-apartment-v3.js';
+import {APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS,APARTMENT_V3_FIXTURES,installApartmentV3} from '../dist/aegis-apartment-v3.js';
 import {outfitReturnStation} from '../dist/hideout-nano-chambers.js';
 function layout(hero){
  const l=JSON.parse(fs.readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
@@ -65,5 +65,28 @@ test('real player and sliding doors can reach each private wing and return',()=>
    assert.equal(path.length,0,id+' route stuck at '+JSON.stringify([g.player.x,g.player.z,path[0]]));
    assert.ok(Math.hypot(g.player.x-s.x,g.player.z-s.z)<.38,id+' did not reach target');
   }
+ }
+});
+test('both headboards meet the solid wall and both WC face an unobstructed door',()=>{
+ const l=layout('ghju'),n=createHideoutNavigation(l);
+ for(const hero of ['ghju','lylu']){
+  const fixtures=APARTMENT_V3_FIXTURES.filter(f=>f.hero===hero);
+  const bed=fixtures.find(f=>f.kind==='bed'),wc=fixtures.find(f=>f.kind==='wc');
+  const wcDoor=APARTMENT_V3_SUITE_DOORS.find(d=>d.id===`suite-${hero}-wc`);
+  const bedBox=l.colliders.find(c=>c.hero===hero&&c.kind==='Dortoir');
+  const wcBox=l.colliders.find(c=>c.hero===hero&&c.kind==='suite-wc');
+  const wall=l.colliders.find(c=>c.id?.startsWith('mur-aile')&&c.x===-4.55&&c.y===0&&Math.abs(c.z-bed.z)+bed.w/2<c.hz);
+  assert.ok(wall,'headboard must be against a solid wall, not a doorway');
+  assert.equal(bed.turn,-1);
+  assert.ok(Math.abs((bedBox.x+bedBox.hx)-(wall.x-wall.hx))<.002);
+  assert.deepEqual([bedBox.hx,bedBox.hz],[bed.d/2,bed.w/2]);
+  assert.ok(n.free(bedBox.x-bedBox.hx-.65,bed.z,0),'foot of bed must remain clear');
+  assert.equal(wc.turn,1);
+  assert.equal(wc.z,wcDoor.z);
+  assert.deepEqual([wcBox.hx,wcBox.hz],[wc.d/2,wc.w/2]);
+  assert.ok(Math.abs(wcBox.x-wcBox.hx+10.75)<.002,'cistern against inside face');
+  for(const x of [-9.30,-9.12,-8.60])assert.ok(n.free(x,wc.z,0),hero+' WC front approach must remain clear at '+x);
+  assert.ok(n.path(l.spawn,{x:-9.30,z:wc.z,y:0})?.length);
+  assert.ok(!n.free(wc.x,wc.z,0)&&!n.free(bed.x,bed.z,0));
  }
 });
