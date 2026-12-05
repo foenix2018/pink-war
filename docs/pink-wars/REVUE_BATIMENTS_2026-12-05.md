@@ -745,3 +745,17 @@ du convoi et les reprises de parcours. Dans les deux prises en jeu :
 Le nouveau lot totalise 124 triangles et a aussi été rendu en WebGPU
 logiciel isolé. Suite : façades arrière du dispensaire et du dépôt
 au N03.
+
+## Revue des façades jouables · N03 : revers du dispensaire et du dépôt
+
+Les deux façades arrière étaient planes. Le dispensaire reçoit trois
+prises d’air à capots inclinés et le dépôt trois capotages plus courts
+en métal galvanisé. Le relief et les lames sont modélisés, sans
+simuler de faux vitrages ni toucher aux passages, à l’ambulance ou
+au convoi. Avant : `104e38220e3760177ae7020b43bdcf3cbbb803aa`.
+
+27 tests réussis, dont le trajet du convoi. Deux vues appariées :
+1 225 obstacles inchangés, +108/+102 triangles et +3 appels dans
+chaque vue. Les deux façades totalisent 210 triangles, rendus aussi
+en WebGPU logiciel isolé. Suite : entrées du hangar et de l’atelier
+depuis la cour JANUS au N04.

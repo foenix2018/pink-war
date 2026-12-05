@@ -28,7 +28,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 |---|---|
 | 01 | Entrées de service et du hangar de la Caserne reprises. Examiner ses pignons latéraux et les interfaces entre la rue et les bâtiments visitables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
 | 02 | Couverture, charpente, façade intérieure et traverse du convoi reprises. Façade extérieure masquée par le tissu d’origine ; aucun travail retenu hors parcours. Examiner les seuils du marché et les façades des annexes encore visibles. |
-| 03 | Façades hautes du dépôt et de l’usine reprises sans doubler les marquises. Reste à examiner les volumes arrière de la clinique et du dépôt depuis le trajet du convoi. |
+| 03 | Façades hautes du dépôt et de l’usine reprises, puis façades arrière du dispensaire et du dépôt. Le mur nord du dispensaire retient ses ouvertures ; examiner les autres façades jouables le long des rues et du fret. |
 | 04 | Toits du sas et du passage de maintenance repris indépendamment de l’atelier et du relais. Examiner encore les façades des bâtiments périphériques depuis la cour. |
 | 05 | Deux immeubles latéraux de la rue des Tanneurs repris en creux et en relief. Reste à examiner les fonds de rue et l’arrivée au monte-charge ; préserver vidanges et pompes. |
 | 06 | Flanc de la halle côté ferraille et mur intérieur du quai repris. Reste à vérifier les volumes qui bordent le côté est de la chaîne ; conserver baies, rampes et ouvertures des travées. |
