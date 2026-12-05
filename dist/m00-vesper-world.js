@@ -1,3 +1,4 @@
+import {createVesperUtilities} from './m00-vesper-utilities.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createVesperArchitecture} from './m00-vesper-architecture.js';
 import {createVesperTransit} from './m00-vesper-transit.js';
@@ -14,6 +15,7 @@ export function createVesperWorld(T,{compact=false}={}){
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
  const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
+ const localizedFx=createVesperUtilities(T,city,{compact});
  const exteriorTint=new T.Color(CAMPAIGN_EXTERIORS[0].dome);
  const sky1=new T.Color(0x9cb4bd),sky2=new T.Color(0x182b45),timeSky=new T.Color();
  const warm=new T.Color(0xffdfac),cool=new T.Color(0xb9c9f8);
@@ -128,7 +130,7 @@ export function createVesperWorld(T,{compact=false}={}){
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
   sun.color.copy(cool).lerp(warm,f.daylight);sun.intensity=inside?.24:.38+3.0*f.daylight;
   fill.intensity=inside?.97:.60+1.50*f.daylight;landBounce.intensity=inside?.24:.12+.96*Math.max(0,f.daylight-.34);
-  life.update(index,seconds,f,reduced);
+  life.update(index,seconds,f,reduced);localizedFx.update(index,seconds,f,camera,{reduced});
   if(inside){
    signal.intensity=10+43*f.signal;wardLight.intensity=34+19*f.signal;
    cradles.signal(f.signal);
@@ -143,6 +145,6 @@ export function createVesperWorld(T,{compact=false}={}){
   }
   return {scene,camera,frame:f};
  }
- return {update,stats:()=>({architecture:architecture.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+ return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

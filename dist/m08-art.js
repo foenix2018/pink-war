@@ -1,3 +1,4 @@
+import {attachDockRunoff,QUAI_DRAINS} from './m08-dock-runoff.js';
 import {attachM08CommandCrown} from './m08-janus-command-crown.js';
 import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
 import {renderM08InterconnectionCovers} from './m08-interconnection-covers.js';
@@ -44,6 +45,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const low = quality === 'low', rng = seeded(606);
   const rainWater=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M08 / Les ordres de JANUS'; scene.add(root);
+  const dockRunoff=attachDockRunoff(T,root,{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, lights: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -169,7 +171,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       floorRect(M.dark,x-.20,x+.20,-4.45,4.45,.008);
       for(let z=-4.36;z<4.42;z+=.19)floorRect(M.grid,x-.18,x+.18,z,z+.085,.01);
     }
-    for(const [x,z] of [[10,49],[17,74],[65,47],[80,77]]){
+    for(const [x,z] of QUAI_DRAINS){
       floorRect(M.dark,x-1.35,x+1.35,z-.24,z+.24,.008);
       for(let dx=-1.24;dx<=1.24;dx+=.16)floorRect(M.grid,x+dx,x+dx+.075,z-.19,z+.19,.01);
     }
@@ -800,13 +802,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },
     update(t, dt, eye, player) {
-      const e = eye.position; rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; dockRunoff.update(t,e); rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? 'open' : 'closed'; },
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
