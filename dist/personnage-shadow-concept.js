@@ -3,6 +3,7 @@ import {reflectedGeometry,symmetricGeometry,mirrorAttachmentFrame} from './shado
 import * as T from './vendor/three.webgpu.min.js';
 import {merge,bevelBox,loft} from './geo.js';
 import {batchHeroArmor} from './hero-armor-batches.js';
+import {buildRangerBoot,rangerAtlas,footTriangleFilter} from './hero-ranger-boots.js';
 
 // Shared reference armour: fitted to the native bones for both game and viewer.
 const smoothstep01=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
@@ -29,6 +30,13 @@ export function attachShadowConcept(model, profile) {
   glass.name='Shadow dark visor';glass.userData.studioReflection=.60;
   const light=new T.MeshBasicMaterial({color:accent,toneMapped:false,side:T.DoubleSide});
   const dim=new T.MeshBasicMaterial({color:blue?0x2269b6:0x9a205d,toneMapped:false,side:T.DoubleSide});
+  // Rangers (hero-ranger-boots.js): one physical material for the whole boot (leather, rubber, laces, hooks) through
+  // its painted atlas, so the outfit stages and the riveted-plate texture leave it alone; only the ankle guard takes
+  // the armour finish of the outfit.
+  const rangerMaps=rangerAtlas();
+  const rangers=new T.MeshPhysicalMaterial({color:0xffffff,map:rangerMaps.map,roughness:1,metalness:1,roughnessMap:rangerMaps.orm,
+    metalnessMap:rangerMaps.orm,bumpMap:rangerMaps.orm,bumpScale:.0016,side:T.DoubleSide});
+  rangers.name='Rangers';
   // Fine machining grain and occasional hairline scratches, shared by the
   // metal plates. Keep the contrast low so the silhouette remains readable.
   const texSize=256,texels=new Uint8Array(texSize*texSize*4);
@@ -44,10 +52,10 @@ export function attachShadowConcept(model, profile) {
   for(const material of [dark,graphite,steel]){
     material.map=finish;material.bumpMap=finish;material.bumpScale=.00013;
   }
-  const disposables=[dark,graphite,steel,black,glass,light,dim];
+  const disposables=[dark,graphite,steel,black,glass,light,dim,rangers];
   const geometries=[],attachmentGroups=[];
   const environment=model.armor.parts.find(p=>p.material?.envMap)?.material.envMap;
-  if(environment)for(const material of [dark,graphite,steel,black,glass]){
+  if(environment)for(const material of [dark,graphite,steel,black,glass,rangers]){
     material.envMap=environment;material.envMapIntensity=.65;
   }
   function part(parent,geom,mat,pos=[0,0,0],rotation=[0,0,0]) {
@@ -121,12 +129,15 @@ export function attachShadowConcept(model, profile) {
       const count=idx?idx.count:original.getAttribute('position')?.count||0;
       if(!skin||!count)continue;
       const keep=[];let removed=0;
+      // The undersuit's own feet stay inside the rangers: no hexagonal sole pokes out under the boots.
+      const foot=mesh.name.endsWith(' suit')?footTriangleFilter(original,mesh.skeleton?.bones||model.actor.bones):null;
       // AÉGIS IV armour batches are NON-INDEXED! Indexing-only logic never
       // removed the old round helmet and left it inside the new Shadow shell.
       // Build an index list for both indexed and non-indexed geometries.
       for(let i=0;i<count;i+=3){
         const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
         if(skin.getX(a)===headIndex&&skin.getX(b)===headIndex&&skin.getX(c)===headIndex)removed++;
+        else if(foot?.(a,b,c))removed++;
         else keep.push(a,b,c);
       }
       if(removed){
@@ -172,19 +183,6 @@ export function attachShadowConcept(model, profile) {
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
     g.setIndex(indices);g.computeVertexNormals();const non=g.toNonIndexed();g.dispose();return non;
-  }
-  function bootSole(){
-    const outline=[[-.050,-.145],[.038,-.145],[.060,-.114],[.061,-.041],[.049,.045],[.048,.125],[.031,.154],[-.032,.154],[-.052,.132],[-.056,.060],[-.048,-.022],[-.065,-.105]],p=[],uv=[],ix=[];
-    const rings=[[-.095,.92],[-.089,1],[-.073,1],[-.065,.92]],n=outline.length;
-    for(let row=0;row<rings.length;row++)for(let j=0;j<n;j++){const [y,s]=rings[row],[x,z]=outline[j];p.push(x*s,y,z*s+.010);uv.push(j/n,row/3);if(row){const a=(row-1)*n+j,b=(row-1)*n+(j+1)%n,c=row*n+j,d=row*n+(j+1)%n;ix.push(a,c,b,b,c,d);}}
-    for(const row of [0,3]){const c=p.length/3;p.push(0,rings[row][0],.01);uv.push(.5,.5);for(let j=0;j<n;j++)ix.push(...(row?[row*n+j,c,row*n+(j+1)%n]:[j,(j+1)%n,c]));}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
-  }
-  function bootUpper(){
-    const rings=[[-.143,.045,-.065,-.008],[-.115,.058,-.067,.018],[-.045,.057,-.060,.064],[.038,.046,-.052,.087],[.105,.045,-.064,.035],[.151,.035,-.069,-.006]],p=[],uv=[],ix=[],steps=16;
-    for(let row=0;row<rings.length;row++)for(let j=0;j<steps;j++){const [z,w,lo,hi]=rings[row],a=j/steps*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=(Math.abs(c)**4+Math.abs(s)**4)**(-.25);p.push(w*c*k,(hi+lo)/2+(hi-lo)/2*s*k,z);uv.push(j/steps,row/(rings.length-1));if(row){const a=(row-1)*steps+j,b=(row-1)*steps+(j+1)%steps,c=row*steps+j,d=row*steps+(j+1)%steps;ix.push(a,b,c,b,d,c);}}
-    for(const row of [0,rings.length-1]){const c=p.length/3,r=rings[row];p.push(0,(r[2]+r[3])/2,r[0]);uv.push(.5,.5);for(let j=0;j<steps;j++)ix.push(...(row?[row*steps+j,row*steps+(j+1)%steps,c]:[j,c,(j+1)%steps]));}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
   }
   buildShadowHelmet(helmet,{
     part,shape,block,path,materials:{dark,graphite,black,steel,glass,light,dim},disposables
@@ -304,6 +302,7 @@ export function attachShadowConcept(model, profile) {
   function shieldLayer(group,outline,material,z,scale=1){
     return shape(group,outline.map(([x,y])=>[x*scale,y*scale]),material,[0,0,z],[0,0,0],.014);
   }
+  const ranger=buildRangerBoot();
   for(const side of ['Left','Right']){
     const sign=side==='Left'?-1:1;
     const upper=limbShell(side,'Arm','ForeArm',.064);
@@ -371,20 +370,9 @@ export function attachShadowConcept(model, profile) {
     const footPosition=model.root.worldToLocal(footBone.getWorldPosition(new T.Vector3()));
     const boot=boneAnchor(footBone,[footPosition.x,footPosition.y-.006,footPosition.z-.09]);
     boot.name='Shadow / segmented boot '+side;limbGroups.push(boot);
-    part(boot,bootSole(),dark);
-    part(boot,facetHull([[-.071,.041,.055,.090],[-.020,.051,.063,.090],
-      [.059,.048,.057,.090],[.074,.043,.048,.090]],16),dark);
-    part(boot,bootUpper(),graphite);
-    shape(boot,[[-.060,-.025],[.060,-.025],[.065,.013],[.042,.033],
-      [-.042,.033],[-.065,.013]],dark,[0,-.029,-.146],[0,0,0],.008);
-    block(boot,.043,.013,.006,light,0,-.024,-.163);
-    block(boot,.105,.034,.178,dark,0,-.012,-.022);
-    for(let j=0;j<3;j++){
-      block(boot,.099-j*.006,.016,.030,graphite,0,.038+j*.016,-.076+j*.047,[-.17,0,0]);
-      block(boot,.056,.003,.004,black,0,.048+j*.016,-.081+j*.047);
-    }
-    block(boot,.042,.012,.006,light,0,.009,-.114);
-    block(boot,.032,.009,.006,light,0,.075,.009);
+    // Rangers: lug sole and heel, stitched welt, leather upper, laces, padded collar, armour ankle guard.
+    const finish={plate:dark,light};
+    for(const piece of ranger.parts)part(boot,piece.geometry.clone(),finish[piece.role]||rangers).name='Rangers / '+piece.name;
   }
   // A tapered, articulated waist replaces the broad empty gap below the chest.
   // Plates bend with Spine/Hips; none crosses a hip or knee joint.
@@ -458,15 +446,13 @@ export function attachShadowConcept(model, profile) {
     for(const mesh of right.children)part(left,reflectedGeometry(mesh.geometry),mesh.material);
     mirrorPairs.push({left,right,position:left.position.clone(),quaternion:left.quaternion.clone(),scale:left.scale.clone()});
   }
-  // Include the complete boot: a toe guard can become the lowest point when
-  // the foot rolls. All points are immutable and deduplicated once at setup.
+  // Foot contact: the rangers' own contact points (lug tips outline, sole and welt rims, toe box, collar), in the
+  // frame of each foot bone. The left boot is the exact mirror of the right one.
   const soles=['Left','Right'].map(side=>{
-    const boot=limbGroups.find(g=>g.name==='Shadow / segmented boot '+side),points=[],v=new T.Vector3(),inverseRoot=model.root.matrixWorld.clone().invert();
-    boot.updateWorldMatrix(true,true);
-    for(const mesh of boot.children){const p=mesh.geometry.attributes.position,m=inverseRoot.clone().multiply(mesh.matrixWorld);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);points.push(v.clone());}}
-    const inverse=model.actor.bone(side+'Foot').matrixWorld.clone().invert().multiply(model.root.matrixWorld);
-    const unique=new Map();for(const p of points){const v=p.applyMatrix4(inverse),key=v.toArray().map(n=>Math.round(n*1e5)).join(',');unique.set(key,v);}
-    return [...unique.values()];
+    const boot=limbGroups.find(g=>g.name==='Shadow / segmented boot '+side),flip=side==='Left'?-1:1;
+    boot.updateWorldMatrix(true,false);
+    const toBone=model.actor.bone(side+'Foot').matrixWorld.clone().invert().multiply(boot.matrixWorld);
+    return ranger.contact.map(p=>new T.Vector3(p.x*flip,p.y,p.z).applyMatrix4(toBone));
   });
   model.setFootSoles?.(soles);
   model.root.updateMatrixWorld(true);
