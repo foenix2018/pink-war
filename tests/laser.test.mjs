@@ -19,7 +19,7 @@ function audioMock(){
 }
 
 test('ranged weapons have separate cinematic plasma envelopes and multilayer synthesis',()=>{
-  assert.deepEqual(Object.keys(LASER_PROFILES),['r9','bloom','iem','vortex','lance','thorn','m12','nova']);
+  assert.deepEqual(Object.keys(LASER_PROFILES).sort(),['r9','bloom','iem','vortex','lance','thorn','m12','nova','duor9','groza40','groza40-launch'].sort());
   assert.equal(LASER_PROFILES.nova.duration>LASER_PROFILES.r9.duration,true);
   assert.equal(playLaserShot(null),false);
   for(const id of Object.keys(LASER_PROFILES)){
