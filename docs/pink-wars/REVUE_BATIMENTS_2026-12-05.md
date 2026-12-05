@@ -942,3 +942,14 @@ quartier habité au N13, sans toucher aux commerces.
   Les trois avant/après sont pris au même cadrage. Les 2 945 obstacles et
   les chemins restent inchangés. Vingt tests ciblés passent.
 - Suite : l’axe civil de Vesper au N17.
+
+## Revue des volumes jouables · N17 : axe civil de Vesper
+
+- Six faces des trois bâtiments du parcours sont reconstruites : pli
+  asymétrique à l’Abri des civils, décrochement au Relais des insurgés,
+  et parois à nervures à la Gare de fret. Les profils commencent à 2,72 m
+  au-dessus du sol. Les trois bâtiments et leurs matières restent distincts.
+- 636 triangles pour les nouvelles faces, en remplacement des coffrages
+  et ornements sur ces pans. 335 obstacles avant et après. Trois avant/
+  après appariés, géométrie vérifiée en WebGPU logiciel et dix tests ciblés.
+- Suite : les sept accès des bâtiments de HELIX au N18.
