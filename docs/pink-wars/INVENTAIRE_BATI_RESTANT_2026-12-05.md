@@ -43,7 +43,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
 | 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
-| 17 | Tissu proche de la Rue des ateliers et de la Place de la résistance, distinct du décor lointain déjà revu. |
+| 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
 | 18 | Façades et ouvertures à hauteur du joueur sous les sept couvertures déjà livrées ; six dépendances lointaines à contrôler ensuite. |
 | 19 | Bâtiments annexes et arrière des ailes, distincts des contreforts ; conserver la composition de la Citadelle. |
 | 20 | Vérifier les derniers volumes hors de la Chambre PINK au sol ; ne pas changer le sacrifice, l’aube ou la scène post-générique. |

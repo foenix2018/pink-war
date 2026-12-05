@@ -638,3 +638,18 @@ Deux vues d’inspection au même cadrage dans le moteur WebGL,
 avec les mêmes 2 945 obstacles. Les 288 triangles des parements
 hors supports s’affichent en WebGPU logiciel isolé.
 Suite : les abris de quartier au niveau 17.
+
+## Troisième passe · Le Soulèvement : trois abris de quartier
+
+La Rue des ateliers reçoit un toit à plis industriels, la place
+AEGIS un capot arrondi en pans et la place de la Résistance deux
+crêtes distinctes. Les trois bâtiments sont visitables : leurs
+portes, leurs postes lumineux et l’espace de leur passage ne
+changent pas. Les quarante silhouettes lointaines et la séquence
+du soulèvement ne sont pas modifiées. Avant : `b0de386db00b2e872d3af4078d4977f7bfafaad5`.
+
+Douze tests réussis, notamment circulation et rassemblement.
+Trois vues d’inspection dans le vrai jeu au même cadrage, mêmes
+335 obstacles. Les 114 triangles des enveloppes sont regroupés
+en quatre lots, vérifiés en WebGPU logiciel isolé.
+Suite : façades des bâtiments et dépendances HELIX (N18).
