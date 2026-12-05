@@ -40,7 +40,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 12 | Les quatorze silhouettes et façades sud sont reprises, ainsi que quatre retours du secteur civil et de la Brèche Est. Examiner les autres retours et leurs liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Trois passages du quartier couverts par des profils distincts. Examiner encore les façades visibles depuis la jonction, sans toucher à ses vitrines. |
 | 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; quatre parois des cours de Recherche et Transfert également reprises. L’ascenseur et le noyau restent inchangés. |
-| 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
+| 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Les portails du B2 et des archives sont refaits ; le laboratoire bleu et la séquence familiale sont préservés. Examiner encore les autres raccords au relief. |
 | 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
 | 18 | Six toits des dépendances lointaines repris. Examiner à hauteur du joueur les façades et ouvertures sous les sept couvertures principales. |

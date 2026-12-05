@@ -90,25 +90,7 @@ export function buildAlpineStation(T,rooms,{root,mats,box,beam,compact=false}){
     beam([a[0],a[1]-.12,a[2]+.012],[b[0],b[1]-.12,b[2]+.012],.048,p.accent,'box');
   }
   finish();stats.roofs++;
-  if(r.id==='lab'||r.id==='archives'){
-   // Weather portal: the existing 10 m passage and both directions' plates remain untouched.
-   const arch=emitter('N15 / Portail décaissé '+r.id),center=r.z+r.d*.5,y=r.height;
-   const frames=r.id==='lab'?
-       [[-8.5,0,-5.05,0,.24],[-8.1,3.8,-5.05,3.05,.72],[-6.3,7.2,-4.78,4.7,1.52],
-        [-2.4,8.68,-2.05,4.93,2.4],[2.65,7.62,2.31,4.93,2.13],[6.7,6.45,4.75,4.74,1.37],[8.0,3.4,5.05,3.05,.50],[8.45,0,5.05,0,.24]]:
-       [[-7.5,0,-5.05,0,.24],[-7.55,3.15,-5.05,3.04,.65],[-6.60,6.3,-4.75,4.60,1.36],
-        [-3.02,7.80,-2.35,4.92,1.95],[3.25,8.31,2.28,4.92,2.18],[6.12,6.6,4.77,4.67,1.42],[7.54,3.66,5.05,3.10,.66],[7.6,0,5.05,0,.24]];
-   const A=(q,at)=>[r.x+q[0],y+q[1],center+at];
-   const B=(q,at)=>[r.x+q[2],y+q[3],center+at];
-   for(let i=0;i<frames.length-1;i++){
-    const a=frames[i],b=frames[i+1],ap=A(a,a[4]),ai=B(a,a[4]),bp=A(b,b[4]),bi=B(b,b[4]);
-    arch.quad('caps',ap,ai,bi,bp,.85+.15*Math.sin(i*3.1)**2);
-    arch.quad('case',ai,B(a,-.045),B(b,-.045),bi);
-    arch.quad('caps',A(a,-.045),ap,bp,A(b,-.045),.76);
-    if(i>1&&i<5)beam([ai[0],ai[1]+.12,ai[2]+.025],[bi[0],bi[1]+.12,bi[2]+.025],.075,r.id==='lab'?'blue':'pink','box');
-   }
-   arch.finish();
-  }
+
  }
  {
   const {quad,finish}=emitter('N15 / Sas-tranche du massif'),X=-110,Z=90;

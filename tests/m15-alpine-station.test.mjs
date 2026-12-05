@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {alpineActualHeight,alpineRoofProfile,buildAlpineStation} from '../dist/m15-alpine-station.js';
 import {distantRelief,mountainTint,m15AlpineSnow} from '../dist/m15-environment.js';
+import {attachM15EntryPortals} from '../dist/m15-entry-portals.js';
 import {ROOMS} from '../dist/m15-layout.js';
 
 test('secondary roofs stay above the four structural decks and keep different silhouettes',()=>{
@@ -21,9 +22,10 @@ test('secondary roofs stay above the four structural decks and keep different si
 });
 
 test('exterior shells are cheap meshes with the access and both room approaches unobstructed',()=>{
- const root=new T.Group(),mats=Object.fromEntries(['concrete','dark','steel'].map(n=>[n,new T.MeshStandardMaterial()]));
+ const root=new T.Group(),mats=Object.fromEntries(['concrete','dark','steel','paint','blue','pink'].map(n=>[n,new T.MeshStandardMaterial()]));
  const stats=buildAlpineStation(T,ROOMS,{root,mats,box(){},beam(){},compact:true});
  assert.equal(stats.roofs,4);assert.equal(stats.lanterns,32);assert.ok(stats.triangles<1150);
+ attachM15EntryPortals(T,root,ROOMS,mats);
  root.updateMatrixWorld(true);
  const inWay=(x,y,z)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(0,0,-1),0,8).intersectObjects(root.children);
  for(const x of [-111.8,-110,-108.2])assert.deepEqual(inWay(x,9.7,94),[]);

@@ -919,3 +919,15 @@ quartier habité au N13, sans toucher aux commerces.
   en WebGPU logiciel ; 18 tests ciblés passent.
 - Suite : les approches du bloc B2 et des archives au N15, hors du
   laboratoire bleu et de la scène familiale.
+
+## Revue des volumes jouables · N15 : entrées B2 et Archives PINK
+
+- Les deux anciens encadrements sont remplacés, plutôt que doublés.
+  L’entrée B2 a un bord asymétrique en métal peint ; celle des archives
+  reçoit une voûte surbaissée en béton, avec un rappel rose dans l’intrados.
+  L’éclairage cyan reste côté B2. Le laboratoire bleu et la séquence
+  familiale n’ont pas changé.
+- Deux vues dans le jeu au même cadrage. Le passage est libre sur ses trois
+  axes de test et les 1 455 obstacles sont inchangés. Nouveau maillage :
+  132 triangles, vérifié en WebGPU logiciel. Dix-sept tests passent.
+- Suite : les silhouettes de maintenance, sécurité et secours au N16.
