@@ -563,3 +563,19 @@ et le dégagement de la volée près de l’annexe. Deux prises en jeu
 à cadrage constant, mêmes 320 obstacles. Les 128 triangles des
 nouvelles formes s’affichent en WebGPU logiciel isolé. Suite : façades
 et vitrages des bâtiments extérieurs du refuge (N12).
+
+## Troisième passe · Refuge : façades des bâtiments extérieurs
+
+Sur les quatorze façades sud, les fenêtres plaquées cèdent la place
+à 55 réservations en maçonnerie, inclinaisons de jambage distinctes,
+vitrages en retrait, appuis métalliques et portes fermées en creux.
+Les autres façades et les trois abris jouables ne sont pas dans ce lot.
+Plaques, trajets, dôme et déclenchement de la Résonance inchangés.
+Avant : `d4b9c0b7b3ec8c51091c040e05f15dcd3f7a98d9`.
+
+Vingt et un tests réussis, dont traversée de l’ouverture jusqu’au
+vitrage et maintien du dôme. Deux vues d’inspection en WebGL logiciel,
+mêmes 611 obstacles, de 282 à 1 270 triangles affichés en moins
+selon l’angle, avec davantage d’appels (2 et 11 sur ces images).
+Ouvertures et ébrasements rendus en WebGPU logiciel isolé.
+Suite : les quatre socles des annexes du N13.

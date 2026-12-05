@@ -258,6 +258,7 @@
       "chapter": 12,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m12-refuge-fronts.test.mjs",
         "tests/m12-refuge-crowns.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
