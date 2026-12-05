@@ -45,11 +45,12 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
   const g=kind=>{const num=kind==='smoke'?smokeCount:kind==='fire'?fireCount:shardCount;
    const mesh=new T.InstancedMesh(kind==='shards'?shardGeo:quad,kind==='smoke'?smokeMat:kind==='fire'?fireMat:shardMat,num);
    mesh.name='IX-09 · '+(kind==='smoke'?'fumée volumétrique':kind==='fire'?'boule de feu': 'débris balistiques');
-   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.renderOrder=kind==='fire'?8:kind==='shards'?9:10;return mesh;};
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.renderOrder=kind==='fire'?10:kind==='shards'?11:9;return mesh;};
   const b={smoke:g('smoke'),fire:g('fire'),shards:g('shards'),age:0,position:{x:at.x||0,y:at.y||0,z:at.z||0},radius:at.radius||5.5};
   b.floor=Number.isFinite(at.groundY)?Math.min(b.position.y,at.groundY):b.position.y;
   b.dustContact=clamp(1-(b.position.y-b.floor)/2.8);
   for(let i=0;i<smokeCount;i++)b.smoke.setColorAt(i,tint.setColorName(dustIndex(i)?'tan':'lightslategray').multiplyScalar(.50+rand(i,45)*.55));
+  for(let i=0;i<fireCount;i++)b.fire.setColorAt(i,tint.setRGB(1,i<3?1:.19+rand(i,62)*.24,i<3?1:.018+rand(i,63)*.045));
   for(let i=0;i<shardCount;i++)b.shards.setColorAt(i,tint.setHex(i%5===0?0xffb565:0x62605a).multiplyScalar(.66+rand(i,51)*.34));
   scene.add(b.smoke,b.fire,b.shards);blasts.push(b);renderOne(b);
   while(blasts.length>CAP)drop(blasts.shift());
@@ -80,12 +81,14 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
    put(b.smoke,i,x,originY+(y-originY)*reach,z,scale*1.65*reach,scale*1.54*reach,1,(rand(i,54)-.5)*2+u*.45);
   }
   for(let i=0;i<fireCount;i++){
-   const life=.083+rand(i,20)*.13,u=time/life;
-   if(u>=1){put(b.fire,i,0,-100,0,.0001,.0001,.0001);continue;}
-   const angle=rand(i,22)*Math.PI*2,rad=(.12+rand(i,23)*.90)*ease(u);
-   const lift=.07+u*(.28+rand(i,24)*.5);
-   const size=(.38+rand(i,25)*.46)*(1+.40*ease(u))*Math.min(1,time/.026)*(1-u)**1.35;
-   put(b.fire,i,center.x+Math.cos(angle)*rad*reach,originY+lift*reach,center.z+Math.sin(angle)*rad*reach,size*2.0*reach,size*2.08*reach,1);
+   const flash=i<3,delay=flash?0:.045+rand(i,61)*.10;
+   const life=flash?.08:.36+rand(i,20)*.22,age=time-delay,u=age/life;
+   if(u<=0||u>=1){put(b.fire,i,0,-100,0,.0001,.0001,.0001);continue;}
+   const angle=rand(i,22)*Math.PI*2;
+   const billow=ease(u),rad=(flash?.09+rand(i,23)*.26:.12+rand(i,23)*.92)*billow;
+   const lift=flash?.24:.12+rand(i,24)*.46+billow*(.37+rand(i,64)*.42);
+   const size=(flash?1.06:.45+rand(i,25)*.46)*Math.min(1,age/(flash?.024:.085))*(1-u)**.79;
+   put(b.fire,i,center.x+Math.cos(angle)*rad*reach,originY+lift*reach,center.z+Math.sin(angle)*rad*reach,size*(flash?2.45:2.56)*reach,size*(flash?2.11:2.44)*reach,1,(rand(i,65)-.5)*1.3);
   }
   for(let i=0;i<shardCount;i++){
    const delay=rand(i,30)*.075,age=time-delay,life=.75+rand(i,31)*.70;

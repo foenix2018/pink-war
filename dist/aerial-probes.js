@@ -125,7 +125,7 @@ export function updateProbe(game, e, dt, segmentBox) {
       if (!game.blocked({x:e.x,y:e.elevation+PROBE.aimHeight,z:e.z},origin) && !game.blocked(origin, shot)) {
         game.bullets.push({id: game.nextId++, ...origin, vx: x / distance * speed, vy: y / distance * speed, vz: z / distance * speed,
           life: 3, damage: enemyVolley(game.wave,'probe').damage, hostile: true, weapon: 'probe', splash: 0});
-        e.lastShotAt = game.time; game.event('enemy-shot', {...origin, form: 'probe', id:e.id});
+        e.lastShotAt = game.time; game.event('enemy-shot', {...origin, form: 'probe', id:e.id,weapon:'probe'});
       }
       e.chargeProgress = 0; e.lockedTarget = null; e.attackTimer = hostileShotProfile(game.wave,'probe').interval;
     }

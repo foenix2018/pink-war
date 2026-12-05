@@ -19,3 +19,6 @@ Tous les points d’entrée de la campagne N01–N20, les modes de combat du mot
 - Tests automatiques de couverture des chapitres, distinction des profils, position stéréo, distance/altitude/occlusion, pas sur surfaces, vol à deux sources, arrêt, plafonds de voix, événements, AAC et intégrité des fichiers.
 - Quatre échecs historiques reproduits sur le parent inchangé : deux dans `36312-combat-footsteps`, deux dans `410-enemy-shutdown-audio`. Aucun nouveau cas de régression dans ce lot ciblé.
 - Branché pour remise GitHub uniquement. Aucun déploiement Vercel. Validation auditive et de performances sur Safari iPhone 14 Pro, MacBook M2 et Quest 3 physiques toujours nécessaire.
+
+## Complément : sons par arme réellement tirée
+Le même identifiant de tir sert au projectile et au son. SE‑03 et SE‑04 ont chacun deux signatures : tir rapide et variante lourde. S‑19, les tourelles d’arène, Bastion et REC‑02 (alliée dans son scénario) gardent des sources distinctes. Les autres unités à distance conservent leur timbre de châssis. Les caméras et les unités sans tir ne reçoivent pas de détonation artificielle. Aucun changement de comportement, de dégâts ou de cadence. Tous les modes qui utilisaient déjà `playEnemyEvent` reçoivent ce complément sans nouveaux téléchargements.

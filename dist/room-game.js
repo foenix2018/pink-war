@@ -157,7 +157,7 @@ export class RoomGame extends ArenaGame {
         if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const speed=Math.min(14,8+this.wave*.25),dx=target.x-muzzle.x,dy=target.y-.15-muzzle.y,dz=target.z-muzzle.z,n=Math.hypot(dx,dy,dz)||1;
           this.bullets.push({id:this.nextId++,...muzzle,vx:dx/n*speed,vy:dy/n*speed,vz:dz/n*speed,life:2.5,damage:6+Math.floor(this.wave*.55),hostile:true,weapon:'enemy',splash:0});
-          e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form,id:e.id});
+          e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon:'enemy'});
           const volley=enemyVolley(this.wave,e.form);e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
           e.attackTimer=e.burstRemaining>0?.18:Math.max(1.35,3.1-this.wave*.06);
         }else e.attackTimer=.5;

@@ -171,7 +171,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         noise(.28, 600, .55, 'bandpass', .12, 2400); tone('sine', 130, 70, .18, .25, .12);
       }
       else if (kind === 'charge-bounce') { tone('triangle', 780, 640, .13, .45); tone('sine', 96, 52, .12, .5); noise(.06, 2600, .3, 'highpass'); }
-      else if (kind === 'charge-blast') { tone('sine', 82, 32, .7, 1); noise(.8, 520, 1); tone('sawtooth', 2400, 300, .25, .25); }
+      else if (kind === 'charge-blast') { tone('sine', 110, 39, .48, 1.12); noise(.66, 680, 1.25, 'lowpass', 0, 160); noise(.13, 1280, .74, 'bandpass', 0, 510); noise(.068, 3200, .32, 'highpass'); noise(.52, 420, .25, 'lowpass', .09, 160); }
       else if (kind === 'charge-gain') tone('sine', 880, 1180, .09, .35);
     } catch {}
   };

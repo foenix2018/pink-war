@@ -1104,14 +1104,15 @@ export class ArenaGame {
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
           e.shotIntent=null;e.firedAt=this.time;
           if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04AttackAt=this.time-(e.se04Attack==='missile'?.50:.40);e.se04Volleys=(e.se04Volleys||0)+1;}
+          const weapon=e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
           this.bullets.push({id:this.nextId++,...muzzle,vx:(target.x-muzzle.x)/n*speed,
             vy:(target.y-muzzle.y)/n*speed,vz:(target.z-muzzle.z)/n*speed,
-            life:3,damage:volley.damage,hostile:true,weapon:e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy',splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
+            life:3,damage:volley.damage,hostile:true,weapon,splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
           if(e.form==='se04')e.se04ShotIndex=(e.se04ShotIndex||0)+1;
           e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
           e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
           e.aimPitch=Math.atan2(target.y-muzzle.y,Math.hypot(target.x-muzzle.x,target.z-muzzle.z));
-          this.event('enemy-shot',{...muzzle,form:e.form,id:e.id});
+          this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon});
         }else{e.attackTimer=.3;e.burstRemaining=0;}
       }
       if (this.state !== 'playing') break;

@@ -1,4 +1,4 @@
-import {enemyAudioProfile,enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
+import {enemyAudioProfile,enemyWeaponAudioProfile,enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
 import {duckScreenMusic} from './menu-music.js';
 // Pink War — local procedural weapon sound, with an optional bundled CC0 recording layer.
 // Layered filtered plasma transient, pitched coil discharge and restrained low-frequency tail.
@@ -209,12 +209,12 @@ export function playLaserShot(ctx,weapon='r9',power=1){
 
 
 // A source-bound, low-cost stereo projection with height, distance and cover.
-export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot'}={}){
+export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon}={}){
  if(!ctx||ctx.state!=='running')return false;
  const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80||(space.enemyLive??0)>=9)return false;
  const eye=enemyListener(listener,Number.isFinite(listener.y)?listener:null);
  const mix=enemySpatialMix(source,eye,yaw,cue==='shot'?82:36,occluded);if(!mix)return false;
- const now=ctx.currentTime,profile=enemyAudioProfile(form);
+ const now=ctx.currentTime,profile=cue==='shot'?enemyWeaponAudioProfile(form,weapon):enemyAudioProfile(form);
  const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
  const heavy=cue==='shot'&&profile.weight>=1.15;
  gain.gain.value=(cue==='shot'?(heavy?.57:.42):.13)*mix.gain;
@@ -246,7 +246,7 @@ export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
  if(!cue||!game?.player)return false;
  const eye=enemyListener(game.player,head);
  const form=event.form||(event.type.startsWith('turret')?'turret':event.type==='probe-charge'?'probe':'sensor');
- return playEnemyShot(ctx,{form,source:event,listener:eye,yaw,cue,occluded:game.blocked?.(event,eye)});
+ return playEnemyShot(ctx,{form,source:event,listener:eye,yaw,cue,weapon:event.weapon,occluded:game.blocked?.(event,eye)});
 }
 
 // Contact sound follows the material hit, at the actual impact distance. Robots spark,

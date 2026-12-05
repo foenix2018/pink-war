@@ -82,7 +82,7 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
   if(chargeAt===Infinity&&t>=readyAt){chargeAt=t+.95;notice('BASTION · IMPULSION EN CHARGE',.9);}
   if(t>=chargeAt){
    const source={x:a.spec.x,y:a.spec.y+.86,z:a.spec.z};
-   game.event?.('turret-shot',{...source,id:'bastion',form:'bastion'});
+   game.event?.('turret-shot',{...source,id:'bastion',form:'bastion',weapon:'bastion-pulse'});
    game.damage(7,source,{at:eye});chargeAt=Infinity;readyAt=t+3.1;beamUntil=t+.115;
    beamTop.set(source.x,source.y,source.z);beamEnd.set(eye.x,eye.y,eye.z);
    delta.subVectors(beamEnd,beamTop);

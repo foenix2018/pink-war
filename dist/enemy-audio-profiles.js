@@ -19,6 +19,19 @@ export const ENEMY_AUDIO=Object.freeze({
  sensor:   profile(0,'servo',1.15,.42,5300,'rifle-mechanism',1.24,1890,.13),
 });
 export const enemyAudioProfile=form=>ENEMY_AUDIO[form]||ENEMY_AUDIO.stalker;
+// One cue per actual discharge, not per animation or impact. Preserve the
+// chassis default for legacy calls and for non-firing events.
+const variant=(form,sample,rate,pitch,tail,tone,weight)=>Object.freeze({...ENEMY_AUDIO[form],sample,rate,pitch,tail,tone,weight});
+export const ENEMY_WEAPON_AUDIO=Object.freeze({
+ 'sentinel:r9':variant('sentinel','automatic-shot',.96,490,.15,3950,1.1),
+ 'sentinel:nova':variant('sentinel','shotgun-body',.71,195,.35,2150,1.4),
+ 'se04:r9':variant('se04','automatic-shot',.76,310,.19,3400,1.37),
+ 'se04:nova':variant('se04','enemy-shot',.62,135,.42,2100,1.48),
+ 'bastion:bastion-pulse':variant('bastion','enemy-shot',.56,345,.40,2650,1.26),
+ 'rec02:r9':variant('rec02','pistol-shot',1.22,925,.13,4800,.67),
+ 'probe:probe':variant('probe','pistol-shot',1.29,1420,.14,5600,.95)
+});
+export const enemyWeaponAudioProfile=(form,weapon)=>ENEMY_WEAPON_AUDIO[form+':'+weapon]||enemyAudioProfile(form);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function enemySpatialMix(source,eye,yaw=0,range=32,occluded=false){
  const dx=source.x-eye.x,dy=source.y-eye.y,dz=source.z-eye.z;
