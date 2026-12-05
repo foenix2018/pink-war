@@ -345,6 +345,7 @@
       "chapter": 18,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m18-shed-roofs.test.mjs",
         "tests/m18-threshold-covers.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M18_PRIX_LIBERTE_SIGNALETIQUE_ET_ANCRAGES_2026-12-03.md",

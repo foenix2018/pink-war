@@ -653,3 +653,18 @@ Trois vues d’inspection dans le vrai jeu au même cadrage, mêmes
 335 obstacles. Les 114 triangles des enveloppes sont regroupés
 en quatre lots, vérifiés en WebGPU logiciel isolé.
 Suite : façades des bâtiments et dépendances HELIX (N18).
+
+## Troisième passe · HELIX : six dépendances extérieures
+
+Les douze blocs inclinés des six dépendances lointaines sont
+remplacés par des toitures continues, chacune avec une coupe
+différente. Les bases et les conduits sont conservés. Bâti de décor
+hors zone jouable : accès, coques principales et témoignage HELIX
+inchangés. Avant : `924eb20055f21ed9d6591761eea6296133e65236`.
+
+Treize tests réussis, notamment parcours et commandes d’ancrage.
+Deux vues d’inspection dans le moteur WebGL, mêmes 474 obstacles,
++126 à +138 triangles affichés et deux appels supplémentaires dans
+ces vues. 186 triangles des six nouvelles formes, vérifiés en WebGPU
+logiciel isolé.
+Suite : façades des ailes de service de l’Anneau et des Sentinelles, N19.

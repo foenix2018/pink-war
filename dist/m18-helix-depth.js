@@ -12,7 +12,7 @@ export function plantWallBays({compact=false}={}){
  }
  return bays;
 }
-export function paintHelixDepth({box,beam,inst,cyl},{compact=false}={}){
+export function paintHelixDepth({box,beam,inst,cyl},{compact=false,omitOldShedRoofs=false}={}){
  const walls=plantWallBays({compact});let count=0,verticalSets=0,roofSupports=0;
  const draw=(...a)=>{count++;box(...a);};const rod=(...a)=>{count++;beam(...a);};
  for(const p of walls)for(const side of [-1,1]){
@@ -52,7 +52,7 @@ export function paintHelixDepth({box,beam,inst,cyl},{compact=false}={}){
   draw(x,base+.24,z,a*2.08,.90,b*2.08,'concrete');
   draw(x,base+h*.40,z,a*2,h*.80,b*2,'dark');
   for(const s of [-1,1]){
-   inst('box','concrete',x+s*a*.49,base+h*.87,z,a*1.12,.33,b*2.12,0,0,-s*.145);count++;
+   if(!omitOldShedRoofs){inst('box','concrete',x+s*a*.49,base+h*.87,z,a*1.12,.33,b*2.12,0,0,-s*.145);count++;}
    for(let j=-1;j<=1;j++){
     const u=x+j*a*.49,q=z+s*(b+.070);
     draw(u,base+h*.54,q,a*.29,2.16,.14,'rubber');

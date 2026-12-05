@@ -18,10 +18,9 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 - **N13 · Annexes (quatre assises reprises).** Les huit protections de
   postes et leurs quatre socles de terrasse ont été remodelés. Examiner
   encore la jonction au quartier habité sans toucher aux vitrines.
-- **N18 · Contexte HELIX.** Les six bâtiments techniques de
-  `HELIX_MACHINE_SHEDS` emploient encore les mêmes pans de toiture et la
-  même façade côté lointain. Ce décor est hors parcours : priorité
-  inférieure aux seuils et bâtiments que le joueur peut visiter.
+- **N18 · Dépendances extérieures (six toits repris).** Les bâtiments
+  hors parcours ont chacun leur toit. Reste à examiner les façades
+  des sept bâtiments accessibles, éclairages et véritables ouvertures.
 
 ## Prochain contrôle par chapitre
 
@@ -44,7 +43,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
 | 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
-| 18 | Façades et ouvertures à hauteur du joueur sous les sept couvertures déjà livrées ; six dépendances lointaines à contrôler ensuite. |
+| 18 | Six toits des dépendances lointaines repris. Examiner à hauteur du joueur les façades et ouvertures sous les sept couvertures principales. |
 | 19 | Bâtiments annexes et arrière des ailes, distincts des contreforts ; conserver la composition de la Citadelle. |
 | 20 | Vérifier les derniers volumes hors de la Chambre PINK au sol ; ne pas changer le sacrifice, l’aube ou la scène post-générique. |
 
