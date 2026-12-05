@@ -54,7 +54,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04-layout.js?v=janus-securite-v1';
-import {createM04Art} from './m04-art.js?v=m04-sols-20261202';
+import {createM04Art} from './m04-art.js?v=amenagement-pieces-v1';
 import {createM04Mission} from './m04-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 

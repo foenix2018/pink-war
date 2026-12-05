@@ -47,7 +47,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=m13-residences-v1';
+import {createM13Art} from './m13-art.js?v=room-objects-v1';
 import {createM13Mission} from './m13-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=m13-civic-v1';
 

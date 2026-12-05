@@ -1,3 +1,12 @@
+import {renderFurnitureList} from './m14-room-props.js';
+import {planLateRooms} from './m15-m20-room-program.js';
+import {createM17Source} from './m17-local-atmosphere.js?v=1';
+import {attachM17LiberationFrontage} from './m17-liberation-frontage.js';
+import {attachM17CivicWallForms} from './m17-civic-wall-forms.js';
+import {attachM17NeighborhoodShelters} from './m17-neighborhood-shelters.js';
+import {createM17RuinRoofBatch} from './m17-ruin-profile-plan.js';
+import {attachUprisingRoofs} from './m17-civic-roofs.js';
+import {createRallyHardware} from './m17-rally-hardware.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createUprisingArt} from './m17-uprising-art.js';
@@ -131,6 +140,7 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  for(const r of L.FLOORS)face(r,PROFILE[r.id],.037);
  for(const r of L.ROOMS)face(r,INTERIOR[r.id],.063);
+ const civicRoofs=attachUprisingRoofs(T,root,L.ROOMS,mats,{compact});
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  for(const r of L.ROOMS){
   const y=r.height;box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');
@@ -143,11 +153,15 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
   }
  }
  // Render actual solid walls rather than near-invisible glass shells.
- for(const p of L.WALLS){const {x,z,y,w,d,h}=p;box(x,y+h/2,z,w,h,d,'concrete');box(x,y+.24,z,w+.035,.38,d+.035,'dark');box(x,y+h-.24,z,w+.04,.28,d+.04,'steel');}
+ const civicWallForms=attachM17CivicWallForms(T,root,L.WALLS,L.ROOMS,mats);
+ for(const p of L.WALLS){const {x,z,y,w,d,h}=p;if(!civicWallForms.used.has(p.id))box(x,y+h/2,z,w,h,d,'concrete');box(x,y+.24,z,w+.035,.38,d+.035,'dark');box(x,y+h-.24,z,w+.04,.28,d+.04,'steel');}
  // Functional equipment, no random objects in the path.
  geo.profiledCover=coverGeometry(T);
- for(const wall of L.WALLS)facadeTrim(box,wall,{compact});
- const authoredSpaces=L.chapterSpaces();renderCampaignSpaces(authoredSpaces,{box,beam,sign,light,compact,floors:L.FLOORS});
+ for(const wall of L.WALLS)if(!civicWallForms.used.has(wall.id))facadeTrim(box,wall,{compact});
+ const authoredSpaces=L.chapterSpaces(),roomPlans=planLateRooms(authoredSpaces,17),dressedIds=new Set(roomPlans.map(f=>f.id));
+ renderCampaignSpaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(f=>!dressedIds.has(f.id))},{box,beam,sign,light,compact,floors:L.FLOORS});
+ const roomFurniture=renderFurnitureList(T,roomPlans,{geo,mats,mesh});
+ const neighborhoodShelters=attachM17NeighborhoodShelters(T,authoredSpaces,{mats,mesh});
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;if(dressScientific(p,{box,cyl,beam,compact}))continue;
   if(k==='medbed'){box(x,y+.22,z,3.0,.3,2.2,'dark');box(x,y+.56,z,2.1,.42,1.25,'steel');box(x,y+.87,z,3.35,.18,1.62,'steel');box(x,y+1.02,z,3.18,.18,1.52,'ceramic');box(x-1.15,y+1.17,z,.62,.18,1.42,'ceramic');for(const q of [-1,1]){beam([x-1.05,y+1.28,z+q*.81],[x+1.05,y+1.28,z+q*.81],.055,'steel','cyl');}box(x+1.35,y+1.4,z-.5,.40,.6,.35,'dark');box(x+1.35,y+1.4,z-.30,.31,.43,.035,'blue');}else if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
   else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
@@ -203,11 +217,21 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   light(x,y+3.56,z+1.8,isRelay?0xffbe82:0x91ceff,24,12);
  }
  const fx=feature.x,fy=feature.y,fz=feature.z;
- // Rally banner, braced uprights and physical loudspeakers.
- for(const q of [-1,1]){cyl(fx+q*2.6,fy+3.5,fz,.14,6,'steel');box(fx+q*2.2,fy+3.5,fz+.4,.6,1.1,.6,'dark');}
+ // The front plaque and the lanterns are fixed to the real cross beam.
+ for(const q of [-1,1])cyl(fx+q*2.6,fy+3.5,fz,.14,6,'steel');
  box(fx,fy+4.65,fz,5.32,.81,.45,'steel');
- for(const q of [-1,1])mounted({title:'AEGIS',sub:'LA RÉSISTANCE / VESPER',x:fx,y:fy+4.65,z:fz+q*.263,yaw:q===1?0:Math.PI,w:3.85,h:.58,family:'aegis'});
- for(let k=0;k<5;k++)box(fx-2+k,fy+1.8,fz+1.7,.7,.23,.3,'warm');
+ mounted({title:'AEGIS',sub:'ACCÈS VESPER',x:fx,y:fy+4.48,z:fz+2.244,yaw:0,w:3.58,h:.235,family:'aegis'});
+ mounted({title:'AEGIS',sub:'RETOUR VESPER',x:fx,y:fy+4.65,z:fz-.258,yaw:Math.PI,w:3.44,h:.43,family:'aegis'});
+ const rallyHardware=createRallyHardware(T,root,mats,feature,{compact});
+ // Wind picks up masonry fines from this existing ruined frontage, not the live crowds.
+ const rubbleX=-168.8,rubbleZ=91.4;
+ const rubbleY=L.groundSample(rubbleX,rubbleZ);
+ for(const [dx,dz,w,h,d,ry] of [[-.64,.63,.54,.23,.33,.32],[-.50,-.40,.73,.32,.49,-.41],[.24,-.58,.43,.117,.26,.62],[.32,.42,.33,.135,.31,-.27]]){
+  inst('profiledCover','concrete',rubbleX+dx,L.groundSample(rubbleX+dx,rubbleZ+dz),rubbleZ+dz,w,h,d,0,ry,0);
+ }
+ const localAtmosphere=createM17Source(T,root,[rubbleX,rubbleY+.29,rubbleZ],{compact});
+ const liberationFrontage=attachM17LiberationFrontage(T,root,mats,{groundAt:L.groundSample,compact});
+ const skylineRoofs=createM17RuinRoofBatch(T,root,mats);
  // Far urban silhouettes sit on the same terrain: staggered rooflines, open bays and braced cores.
  function ruin(x,z,w,d,h,kind){
   const y=L.groundSample(x,z),front=z>0?-1:1;
@@ -218,13 +242,27 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
    const H=y+3.4+i*h*.15;
    box(x+w*.11,H,z+front*d*.13,w*.81,.38,d*.68,'concrete');
    if(i<3||kind!==2)box(x+w*.38,H+1.6,z-front*d*.07,.45,3.28,d*.48,'dark');
-   for(const q of [-1,1])box(x+q*w*.27,H+1.15,z+front*d*.46,w*.17,.79,.07,(i+kind)%3===0?'warm':'dark');
+   // Attach exposed floors to the actual surviving spine, not to the glass.
+   const edge=z+front*d*.45,inner=x-w*.065,outer=x+w*.425;
+   if(kind===0||i===1){
+    beam([inner,H-.66,edge],[outer,H-.16,edge],.22,'steel');
+    beam([outer,H-.17,edge],[outer,H-(i>1?h*.15:1.75),edge],.19,'dark');
+   }else if(kind===1||i===2){
+    beam([inner,H-h*.15*.75,edge],[outer,H-.16,edge],.31,'rust');
+   }
+   for(const q of [-1,1]){
+    const center=x+q*w*.27;
+    if((i+kind)%3===0){
+     box(center,H+1.15,edge,w*.22,1.05,.17,'steel');
+     box(center,H+1.15,edge+front*.095,w*.17,.74,.032,'warm');
+    }else if(q===-1)box(center,H+1.15,edge,w*.17,.79,.09,'dark');
+   }
   }
   if(kind===1){
    for(const q of [-1,1])beam([x+w*.37,y+h*.24,z+q*d*.27],[x+w*.15,y+h*.79,z+q*d*.27],.34,'steel');
   }else if(kind===2)box(x-w*.2,y+h*.79,z,w*.55,.36,d*.76,'dark');
   else{cyl(x-w*.29,y+h*.84,z,.14,h*.21,'steel');box(x-w*.29,y+h*.92,z,1.8,.24,.25,'steel');}
-  paintRuinedRoof({box,beam,cyl,inst},{x,y,z,w,d,h,kind,front,compact});
+  paintRuinedRoof({box,beam,cyl,inst,roof:skylineRoofs.add},{x,y,z,w,d,h,kind,front,compact});
  }
  for(let i=0;i<28;i++){
   const z=i%2?-205:205,x=-230+i*17,w=9+rnd()*6,d=9+rnd()*6,h=18+rnd()*33;
@@ -234,6 +272,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   const x=i%2?-207:207,z=-158+i*29;
   ruin(x,z,10+rnd()*7,11+rnd()*5,18+rnd()*27,i%3);
  }
+ const skylineRoofReport=skylineRoofs.build();
  
  light(fx,fy+4,fz,0xffb76b,24,12);
  for(const r of L.ROOMS){const o=mesh(new T.SphereGeometry(.15,10,8),new T.MeshBasicMaterial({color:0x382122}),r.x,r.height+4.5,r.z+r.d/2+.1);alarmLamps.push(o);}
@@ -309,9 +348,9 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:17,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:17,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const freight=renderFreight(T,{geo,mats,inst,box,cyl,beam,sign,light,compact});
- const urbanDepth={...paintUrbanDepth({box,beam,inst},{compact}),ruinedRoofs:40};
+ const urbanDepth={...paintUrbanDepth({box,beam,inst},{compact}),ruinedRoofs:skylineRoofReport.count,skylineRoofs:skylineRoofReport};
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-145,y:12,z:135}});let alert=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='arena')alert=val;if(id==='s2-2')reportsRelayed=val;if(id==='s4-1')civicAppeal=val;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera)camera.getWorldPosition(sky.position);updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({photoSky,urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!preferStill?.matches,powered:!hold&&stageId!=='s4-1'});updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({roomFurniture,localAtmosphere:localAtmosphere.stats(),liberationFrontage:liberationFrontage.stats,civicWallForms:civicWallForms.stats,neighborhoodShelters:neighborhoodShelters.stats,civicRoofs:civicRoofs.stats,photoSky,rallyHardware:rallyHardware.stats(),urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();localAtmosphere.dispose();liberationFrontage.dispose();civicRoofs.dispose();neighborhoodShelters.dispose();civicWallForms.dispose();skylineRoofs.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();rallyHardware.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

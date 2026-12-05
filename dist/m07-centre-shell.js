@@ -1,3 +1,6 @@
+import {m07ServiceStorePlan,buildM07ServiceStore} from './m07-service-store-front.js';
+import {addCentreRoof} from './m07-centre-roof.js';
+
 // Coordinates are in the facade's local space: x along the wall, y above grade, z out.
 export function centreOpenings({width,height,kind,isFront,doorOffset=0}){
  const entry=isFront&&kind!=='store'?{x:doorOffset,w:kind==='archive'?5.64:kind==='main'?3.42:2.85,h:kind==='archive'?2.96:3.34}:null;
@@ -31,6 +34,7 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
  }else colliders.push({x,z,hx:w*.5+.35,hz:d*.5+.35,ry:0,top:collisionTop});
  for(const [fx,fz,width,angle,isFront] of [[x,z2,w,0,true],[x2,z,d,Math.PI*.5,false],[x,z1,w,Math.PI,false],[x1,z,d,-Math.PI*.5,false]]){
    const {entry,holes}=centreOpenings({width,height:H,kind,isFront,doorOffset:(entryX??x)-x});
+   const service=isFront&&kind==='store'?m07ServiceStorePlan(width,H):null;
    // The lit surfaces sit BEHIND holes cut in one solid masonry outline per facade.
    const wall=new T.Shape(),L=width*.5;
    wall.moveTo(-L,-.4);
@@ -42,6 +46,10 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
    for(const q of holes){
       const a=q.x-q.w*.5,b=q.x+q.w*.5;
       const p=new T.Path();p.moveTo(a,q.y);p.lineTo(a,q.y+q.h);p.lineTo(b,q.y+q.h);p.lineTo(b,q.y);p.closePath();wall.holes.push(p);
+   }
+   if(service){
+      const o=service.opening,a=o.x-o.w*.5,b=o.x+o.w*.5,path=new T.Path();
+      path.moveTo(a,o.y);path.lineTo(a,o.y+o.h);path.lineTo(b,o.y+o.h);path.lineTo(b,o.y);path.closePath();wall.holes.push(path);
    }
    const tr=(g)=>g.rotateY(angle).translate(fx,y,fz);
    const facade=new T.ShapeGeometry(wall);const uv=facade.attributes.uv;
@@ -106,10 +114,12 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
      }
      if(p.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();add(tr(g),ivy);}
    }
-   if(kind==='store'){
+   if(service){buildM07ServiceStore(T,{plan:service,low,materials,transform:tr,parts});}
+   else if(kind==='store'){
       // Service store: no false windows, ribbed cap fixed inside the original roof footprint.
       for(let j=0;j<Math.ceil(width*.6);j++)box(j/Math.ceil(width*.6)*width-L+.29,H-.22,.024,.067,.37,.11,j%3?metal:moss);
    }
  }
  slab(w+.3,.31,d+.3,x,z,y+H,concrete,0,false);
+ addCentreRoof(T,{kind,w,d,x,y:y+H+.022,z,materials,parts,low});
 }

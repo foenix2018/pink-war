@@ -1,3 +1,5 @@
+import {m04HangarRoofCollisions} from './m04-hangar-roof.js';
+import {M04_BADGE_READER} from './m04-inspection.js';
 import {M04_VIGIE_SHELF} from './m04-janus-security-sites.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -102,6 +104,7 @@ function props() {
   add('guard-post', 18, 80, 2, 1.6, 2.8); add('crates', -18, 84, 1.4, 1.2, 1.6); add('bench', -12, 90, 1.6, .4, .5);
   // Lock: two scanner gates.
   for (const x of [-5, 5]) add('scanner', x, 68, .35, 1.4, 2.4);
+  const reader=M04_BADGE_READER;add('badge-reader',reader.x,reader.z,reader.hx,reader.hz,reader.height);
   // Court: transformers, coolant tanks, containers, a forklift, pipe racks (cover on both sides of the catwalk).
   add('transformer', -26, 44, 3, 2.2, 3.4); add('transformer', 26, 44, 3, 2.2, 3.4); add('tank', -28, 6, 2.4, 2.4, 5, 'metal', { round: true }); add('tank', 28, 6, 2.4, 2.4, 5, 'metal', { round: true });
   add('container', -18, 20, 1.3, 3, 2.7); add('container', 18, -8, 1.3, 3, 2.7); add('forklift', -14, -16, 1, 1.8, 2.2); add('crates', 14, 22, 1.2, 1.2, 1.4); add('crates', -10, 54, 1.2, 1, 1.4);
@@ -139,7 +142,7 @@ const physicalSurfaces=[
   if(f.ramp==='z')return rampCollision([x,f.from,f.z1],[x,f.to,f.z2],(f.x2-f.x1)/2,.16);
   return slabCollision(x,z,f.height,(f.x2-f.x1)/2,(f.z2-f.z1)/2,.16,{surface:'metal'});
  }),
- ...AREAS.filter(a=>a.roof).map(a=>slabCollision((a.x1+a.x2)/2,(a.z1+a.z2)/2,a.roof+.3,(a.x2-a.x1)/2,(a.z2-a.z1)/2,.3,{kind:'toiture'})),
+ ...AREAS.filter(a=>a.roof).flatMap(a=>a.id==='hangar'?m04HangarRoofCollisions(a):[slabCollision((a.x1+a.x2)/2,(a.z1+a.z2)/2,a.roof+.3,(a.x2-a.x1)/2,(a.z2-a.z1)/2,.3,{kind:'toiture'})]),
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);

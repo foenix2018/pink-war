@@ -1,3 +1,7 @@
+import {planM01RescueMarquee,attachM01RescueMarquee} from './m01-rescue-marquee.js';
+import {m01UpperBlockProfiles,addM01UpperBlockProfiles} from './m01-original-block-survey.js';
+import {m01StreetSpandrels,addM01StreetSpandrels} from './m01-street-spandrels.js';
+import {attachVesperMidground} from './m01-skyline-buildings.js';
 import {merge} from './geo.js';
 
 // Mid-distance infrastructure outside the authored map, not phantom rooms inside it.
@@ -81,7 +85,16 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   const d=face.side*(face.depth+t/2+.011),X=face.x+(face.axis==='z'?u:d),Z=face.z+(face.axis==='z'?d:u);
   box(m,X,y,Z,face.axis==='z'?w:t,h,face.axis==='z'?t:w);
  }
+ const marquee=attachM01RescueMarquee(T,planM01RescueMarquee(layout.courtyardParts||[]),{
+  roof,metal:mat(0x71404a,.79,.32,{emissive:0x3e1019,emissiveIntensity:.23}),dark:old,edge:kerb,
+  signal:mat(0xd87284,.49,.05,{emissive:0xf6558d,emissiveIntensity:.71})
+ },mesh);
+ const facadeBands=m01StreetSpandrels(layout.buildingParts),bandSupports=new Set(facadeBands.map(b=>b.base));
+ const streetSpandrels=addM01StreetSpandrels(T,facadeBands,{face:mineral,cap:kerb,underside:old},mesh);
+ const upperBrick=mat(0x76504a,.88,.04);
+ const upperBlocks=addM01UpperBlockProfiles(T,m01UpperBlockProfiles(layout.buildingParts),{brick:upperBrick,mineral,cap:kerb,underside:old},mesh);
  for(const f of P.repairs){
+  if(bandSupports.has(f.base)&&f.axis==='x')continue;
   slab(f,mineral,0,f.y,f.length,Math.min(.62,f.base.h-.05),.035);
   slab(f,kerb,0,f.y+Math.min(.30,f.base.h/2-.025),f.length+.035,.07,.155);
   slab(f,old,-f.length*.35,f.y-.12,.105,.31,.05);
@@ -146,32 +159,7 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   }
  }
  for(const [i,b] of P.midground.entries()){
-  const shell=distant[b.tone],{x,z,w,d,h}=b;
-  box(roof,x,1.1,z,w+1.6,2.4,d+1.5);
-  box(shell,x,h*.43,z,w,h*.86,d);
-  box(roof,x,h*.86+.16,z,w+.45,.32,d+.34);
-  const hh=b.kind==='housing'?3.74:b.kind==='utility'?2.8:1.75;
-  box(shell,x+w*.12,h*.86+hh/2,z-d*.08,w*.66,hh,d*.65);
-  box(roof,x+w*.12,h*.86+hh,z-d*.08,w*.68,.40,d*.68);
-  const face=z>10?-1:1,fx=x>0?-1:1;
-  for(let floor=1;floor<h*.82/3.5;floor++){
-   const y=floor*3.5;
-   box(roof,x,y+.54,z+face*(d/2+.20),w*.96,.22,.46);
-   box(roof,x+fx*(w/2+.20),y+.54,z,.46,.22,d*.96);
-   const count=low?3:5;
-   for(let j=0;j<count;j++){
-    if((i+floor+j*3)%9===0)continue;
-    const xv=x+w*.68*(j/(count-1)-.5), zv=z+d*.68*(j/(count-1)-.5);
-    const ww=b.kind==='warehouse'?w*.13:1.18+(i%3)*.27,hh0=b.kind==='warehouse'?1.72:1.22;
-    box(dim,xv,y+1.41,z+face*(d/2+.03),ww,hh0,.065);
-    box(dim,x+fx*(w/2+.03),y+1.44,zv,.065,hh0,ww*.77);
-    if(!low||j%2===0)box(roof,xv,y+.74,z+face*(d/2+.13),ww+.13,.10,.26);
-   }
-  }
-  if(b.kind!=='housing'){
-   for(const q of [-1,1])box(roof,x+q*w*.245,h*.86+hh+.78,z-d*.11,1.8,1.46,2.55);
-   box(dim,x+w*.12,h*.86+hh+1.98,z-d*.29,.16,3.8,.18);
-  }
+  attachVesperMidground(T,b,i,{shell:distant[b.tone],dark:dim,metal:roof,mesh,box,low});
  }
  let count=0,triangles=0;
  for(const [m,parts] of bins){
@@ -180,6 +168,6 @@ export function createM01EnvironmentPass(T,parent,maps,layout,obstacles,{low=fal
   parts.forEach(g=>g.dispose());
  }
  const colliders=islands.map(p=>({x:p.x,z:p.z,hx:p.w/2,hz:p.d/2,y:0,height:p.h,surface:'concrete',label:p.id,campaign:true}));
- return {colliders,stats:()=>({source:'M01 / matières CC0 et volumes étagés',parts:count,batches:bins.size,triangles,facades:P.repairs.length,interiors:P.interiors.length,ground:P.zones.length,midground:P.midground.length,islands:islands.length,loaded}),
+ return {colliders,stats:()=>({source:'M01 / matières CC0 et volumes étagés',parts:count,batches:bins.size,triangles,facades:P.repairs.length,streetSpandrels,upperBlocks,marquee,interiors:P.interiors.length,ground:P.zones.length,midground:P.midground.length,islands:islands.length,loaded}),
  dispose(){disposed=true;for(const m of group.children)m.geometry.dispose();group.removeFromParent();own.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

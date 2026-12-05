@@ -1,3 +1,9 @@
+import {attachExtensionWorkstations} from './m01-extension-workstations.js';
+import {attachM01RoomFitting,roomFittingAt} from './m01-room-fittings.js';
+import {attachM01CasernePortals} from './m01-caserne-portails.js';
+import {attachM01ArchiveWingRoofs} from './m01-archive-wing-plan.js';
+import {attachM01CaserneRoofline} from './m01-caserne-roofline.js';
+import {buildVesperEnvelopes} from './m01-building-envelopes.js';
 import {createLastSignal} from './m01-last-signal.js';
 import {M01_FLOORS,M01_PATHS} from './m01-floor-spec.js';
 import {createFPSChapter} from './fps-environments.js';
@@ -6,16 +12,19 @@ import {createLightShafts} from './light-shafts.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
-import {createLivedInDressing} from './vesper-lived-in.js';
+import {createLivedInDressing} from './vesper-lived-in.js?v=bacs-serre-20261204';
 // M01 extension dressing: Caserne 07 (red-brick AEGIS rescue station of 2189: apparatus bay with the VSAV 07
 // ambulance and the FPT 07 pump engine, dispatch room, lockers, generator room, drill tower) and the Archives
 // végétales (stone archive building, galleries, registers, greenhouse). Layout in m01-extension-layout.js.
 // Daylight scene: interiors dim the sun and the sky light (eye adaptation) and are lit by a small pool of
 // point lights moved to the nearest fixtures. Textures: CC0 sets already shipped (assets/cc0, assets/ligne9).
-import {createVesperProps} from './vesper-props.js';
+import {createVesperProps} from './vesper-props.js?v=bacs-serre-20261204';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {createArchiveFurniture} from './m01-archive-furniture.js';
+import {buildGreenhouseBasin} from './m01-greenhouse-basin.js';
+import {createGreenhousePlanters} from './m01-greenhouse-planters.js';
+import {buildCaserneFuelValve,buildCaserneRadio,buildVeilleLocker,veilleLockerBay,VEILLE_LOCKER_OPEN} from './m01-caserne-controls.js';
 import {createStationEquipment} from './station-equipment-detail.js';
 import {createM01Equipment} from './m01-equipment.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
@@ -40,7 +49,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null;
+  let fpsChapter=null,workstations=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -99,6 +108,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   };
   M.foliage.name = 'feuillage';
   const furnishings=createHardSurfaceFurniture(T,root,{M,low});
+  const greenhousePlanters=createGreenhousePlanters(T,root,{M,low});
   const archiveFurniture=createArchiveFurniture(T,root,M,low);
   const stationGear=createStationEquipment(T,root,{M,low});
 
@@ -316,12 +326,15 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         for(const p of archivesHallRoof(.15))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,p.y+.3);
       }else{
         ceilRect(r.look === 'garage' ? M.corrugated : M.plaster, r.x1, r.x2, r.z1, r.z2, r.ceiling);
-        floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
+        if(r.id!=='remise')floorRect(M.concrete, r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z2 + .15, r.ceiling + .3);
       }
       // Roof edges seen from the quarter and the relay terrace.
-      for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
+      if(r.id!=='remise')for (const [x1, x2, z1, z2] of [[r.x1 - .15, r.x2 + .15, r.z1 - .15, r.z1 - .14], [r.x1 - .15, r.x2 + .15, r.z2 + .14, r.z2 + .15], [r.x1 - .15, r.x1 - .14, r.z1 - .15, r.z2 + .15], [r.x2 + .14, r.x2 + .15, r.z1 - .15, r.z2 + .15]])
         box(M.concrete, x1, x2, r.ceiling, r.ceiling + .3, z1, z2, { skip: ['bottom', 'top'] });
     }
+    stats.buildingEnvelopes=buildVesperEnvelopes(T,ROOMS,{M,quad,box,add,low});
+    stats.caserneRoofline=attachM01CaserneRoofline(T,ROOMS,{M,add});
+    stats.archiveWingRoofs=attachM01ArchiveWingRoofs(T,{M,add});
     for(const f of M01_PATHS)floorRect(M[f.mat],f.x1,f.x2,f.z1,f.z2,.010);
     const joints=flat(0x53595b,.95,0);joints.name='Joints de retrait / remise';
     for(const z of [77.8,84.5,91.2])floorRect(joints,-96.6,-80.4,z-.013,z+.013,.008);
@@ -414,9 +427,9 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         }
       }
     }
-    // Caserne: white band and cornice on the brick facade, apparatus-bay door frame painted red.
+    // Caserne: white cornices above the two shaped door surrounds.
     piece(M.white, -80.2, 3.4, 59, .12, .3, 30); piece(M.white, -80.2, 7.6, 85, .12, .35, 22);
-    for (const z of [83.35, 88.65]) piece(M.red, -80, 0, z, .5, 4.4, .3); piece(M.red, -80, 4.2, 86, .5, .3, 5.6);
+    stats.casernePortals=attachM01CasernePortals(T,DOORS,obstacles,{M,add});
     // Archives: cornice, stone pilasters on the north facade.
     piece(M.stone, -8, 6.4, -68, 44.6, .4, .7); for (let x = -28; x <= 12; x += 5) if (Math.abs(x - 6) > 2.4) piece(M.stone, x, 0, -67.75, .6, 6.4, .3);
   }
@@ -438,7 +451,24 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     stats.meshes+=g.children.length;
     stats.vehicles=(stats.vehicles||0)+1;
   }
+  let veilleLocker=null;
+  const veilleAction=INTERACTIONS.find(i=>i.id==='casier');
+  const veillePhoto=canvasTexture(T,96,116,(c,w,h)=>{
+    c.fillStyle='#ded1b5';c.fillRect(0,0,w,h);
+    const g=c.createLinearGradient(0,0,0,95);g.addColorStop(0,'#747c81');g.addColorStop(1,'#293943');
+    c.fillStyle=g;c.fillRect(7,7,82,87);
+    for(const [x,y,s] of [[28,53,1.05],[62,49,.92],[42,72,.72],[67,74,.62]]){
+      c.fillStyle='#bba695';c.beginPath();c.arc(x,y,7*s,0,TAU);c.fill();
+      c.fillStyle='#534d47';c.beginPath();c.ellipse(x,y-3*s,7.6*s,5.6*s,0,Math.PI,TAU);c.fill();
+      c.fillStyle='#4b4c52';c.beginPath();c.ellipse(x,y+13*s,11*s,10*s,0,Math.PI,TAU);c.fill();
+    }
+    c.font='8px monospace';c.fillStyle='#40352f';c.fillText('VESPER / 2189',13,108);
+  });
+  const veillePhotoMat = new T.MeshStandardMaterial({map:veillePhoto,roughness:.89});
   function dress(o) {
+    const furnishing=roomFittingAt(o);
+    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,root,o,M,furnishing,{low});}
+
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
     if(['terminal-desk','workbench'].includes(o.kind)&&equipment.dress(o))return;
@@ -637,6 +667,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       case 'lockers': {
         // Room-facing doors on correct axes, with structural side walls and an individual name holder.
         const span=along?w:d,depth=along?d:w,n=Math.round(span/.6),bay=span/n;
+        const veille=veilleLockerBay(o,veilleAction);
         const world=(u,v)=>along?[o.x+u,o.z-v]:[o.x+v,o.z+u];
         const panel=(m,u,y,v,su,sy,sv)=>{const [xx,zz]=world(u,v);piece(m,xx,y,zz,along?su:sv,sy,along?sv:su);};
         panel(M.plate,0,.065,-depth/2+.03,span-.04,h-.11,.05);
@@ -645,6 +676,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         for(let i=0;i<=n;i++)panel(M.steel,-span/2+.025+i*(span-.05)/n,.08,0,.045,h-.15,depth-.07);
         for(let i=0;i<n;i++){
           const u=-span/2+(i+.5)*bay,v=depth/2-.025;
+          if(veille?.index===i){veilleLocker=buildVeilleLocker(T,root,{M,low,bay:veille,photoMaterial:veillePhotoMat});continue;}
           panel(M.dark,u,.11,v-.02,bay-.038,h-.20,.027);
           panel(M.paintedMetal,u,.13,v,bay-.065,h-.24,.028);
           for(let k=0;k<5;k++)panel(M.dark,u,h-.36-k*.036,v+.018,bay*.55,.012,.011);
@@ -839,36 +871,11 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         }
         break;
       }
-      case 'bed': {
-        const t=.20,b=.13;
-        box(M.stone,x1,x2,0,b,z1,z2);
-        for(const side of [-1,1]){
-          piece(M.stone,o.x+side*(o.hx-t/2),b,o.z,t,h-b-.08,d);
-          piece(M.stone,o.x,b,o.z+side*(o.hz-t/2),w-2*t,h-b-.08,t);
-          piece(M.plate,o.x+side*(o.hx-t/2),h-.08,o.z,t+.03,.08,d-.04);
-          piece(M.plate,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.03);
-        }
-        details.planting({...o,hx:o.hx-t+.10,hz:o.hz-t+.10,height:h-.18},low?7:12);
-        for(const side of [-1,1])cylinder(M.dark,o.x+side*(o.hx-.45),h-.10,o.z,.018,d-.65,{axis:'z',segments:8});
+      case 'bed':
+        greenhousePlanters.dress(o);
+        details.planting({...o,hx:o.hx-.26,hz:o.hz-.26,height:h-.24},low?7:12,{soil:false});
         break;
-      }
-      case 'basin': {
-        const t=.19;
-        box(M.stone,x1,x2,0,.14,z1,z2);
-        for(const [a,b,c,e] of [[x1,x1+t,z1,z2],[x2-t,x2,z1,z2],[x1+t,x2-t,z1,z1+t],[x1+t,x2-t,z2-t,z2]])box(M.stone,a,b,.14,h-.08,c,e);
-        for(const side of [-1,1]){
-          piece(M.stone,o.x+side*(o.hx-t/2),h-.08,o.z,t+.035,.08,d-.02);
-          piece(M.stone,o.x,h-.08,o.z+side*(o.hz-t/2),w-2*t,.08,t+.035);
-        }
-        piece(M.dirtyTile,o.x,.14,o.z,w-2*t,.02,d-2*t);
-        cylinder(M.dark,o.x,.169,o.z,.16,.018,{segments:16});
-        cylinder(M.steel,o.x,.183,o.z,.14,.012,{segments:16});
-        for(let k=-3;k<=3;k++)piece(M.black,o.x+k*.032,.19,o.z,.013,.008,.18);
-        cylinder(M.steel,x1+.25,.32,o.z,.044,.36,{axis:'x',segments:12});
-        cylinder(M.steel,x1+.42,.41,o.z,.044,.18,{segments:12});
-        const nozzle=new T.Mesh(new T.TorusGeometry(.06,.014,5,12),M.dark);nozzle.rotation.x=Math.PI/2;nozzle.position.set(x1+.42,.51,o.z);add(nozzle);
-        break;
-      }
+      case 'basin': buildGreenhouseBasin(T,root,o,{M,low}); break;
       case 'trunk': details.tree(o); break;
       default: break;
     }
@@ -914,14 +921,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const it of INTERACTIONS) {
       if (it.core) continue;
       const at = nearestFace(obstacles, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group(); g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
-      const part = (m, sx, sy, sz, px, py, pz) => { const mesh = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); mesh.position.set(px, py, pz); g.add(mesh); stats.meshes++; return mesh; };
       const lamp = new T.Mesh(new T.BoxGeometry(.07, .07, .04), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); g.add(lamp);
       const table = at.o && ['console', 'radio-table', 'map-table', 'reception', 'desk', 'terminal-desk'].includes(at.o.kind);
       let moving = null, control = null;
       if (it.id === 'doc-tableau') { const b = new T.Mesh(new T.PlaneGeometry(1.6, 1), new T.MeshStandardMaterial({ map: boardTex, roughness: .6 })); b.position.set(0, 1.6, .02); g.add(b); lamp.position.set(.85, 1.1, .03); }
-      else if (it.id === 'doc-radio') { part(M.dark, .6, .35, .35, 0, at.top + .175, -.15); part(M.amber, .25, .06, .01, -.1, at.top + .25, .03); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, .9, 4), M.steel); ant.position.set(.22, at.top + .8, -.2); g.add(ant); lamp.position.set(.2, at.top + .3, .03); }
-      else if (it.id === 'casier') { const doorLeaf = part(M.paintedMetal, .55, 1.7, .03, .3, 1.05, .32); doorLeaf.rotation.y = -1.1; const photo = new T.Mesh(new T.PlaneGeometry(.18, .13), M.paper); photo.position.set(.05, 1.4, .3); g.add(photo); lamp.position.set(-.3, 1.9, .05); }
-      else if (it.id === 'gazole') { const pipe = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.4, 10), M.steel); pipe.position.set(0, 1.2, .25); g.add(pipe); const wheel = new T.Mesh(new T.TorusGeometry(.18, .025, 6, 18), M.redGlow); wheel.position.set(0, 1.1, .4); wheel.material = new T.MeshStandardMaterial({ color: 0xa3241c }); g.add(wheel); moving = wheel; lamp.position.set(.25, 1.5, .3); }
+      else if (it.id === 'doc-radio') { buildCaserneRadio(T,g,{top:at.top,M,low}); lamp.position.set(.224,at.top+.263,.018); lamp.scale.setScalar(.28); }
+      else if (it.id === 'casier') { moving=veilleLocker; lamp.position.set(0,1.80,.04); lamp.scale.setScalar(.45); lamp.visible=!!moving; }
+      else if (it.id === 'gazole') { moving=buildCaserneFuelValve(T,g,{M,low}); lamp.position.set(.145,1.42,.117); lamp.scale.setScalar(.44); }
       else if (it.id === 'copie') { lastSignal=createLastSignal(T,g,{top:at.top,M,low,characterId});lamp.visible=false; }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|OUVRIR|EXAMINER|ÉCOUTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
@@ -939,7 +945,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     for (const v of devices.values()) {
       v.control?.setState(v.done,{available:v.available,dt});
       v.lamp.material.color.set(v.done ? 0x3dff8a : v.it.log ? (blink > .3 ? 0xfff2c8 : 0x6a6250) : v.available ? (blink > .5 ? 0xffb35c : 0x5a3a14) : 0x2a1a10);
-      if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id === 'gazole') v.moving.rotation.z = -v.turn * TAU * 2; else v.moving.rotation.x = -v.turn * 1.1; }
+      if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id === 'gazole') v.moving.rotation.z = -v.turn * TAU * 2; else if(v.it.id==='casier') v.moving.rotation.y=VEILLE_LOCKER_OPEN*(v.turn*v.turn*(3-2*v.turn)); }
     }
   }
 
@@ -1036,12 +1042,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         // avoid intersecting the legacy accessory strips behind those doors.
         if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
+      workstations=attachExtensionWorkstations(T,root,M,{low});stats.workstations=workstations.stats();
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
+      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); greenhousePlanters.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
-      fpsChapter?.update(t,dt,eye.position);
+      fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
       updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
@@ -1071,7 +1078,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       }
       for (const [id, o] of cachesById) if (!live.has(id)) { o.removeFromParent(); o.userData.dispose?.(); cachesById.delete(id); }
     },
-    setDoor(id, state) { const d = doors.get(id); if (!d) return; d.state = state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; if (id === 'monte-charge' && state) liftLit = true; },
+    setDoor(id, state, immediate = false) { const d = doors.get(id); if (!d) return; d.state = state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; if (immediate && d.state==='open') { d.open=1; d.model.update(1,false); } if (id === 'monte-charge' && state) liftLit = true; },
+    restoreLocker(read) { if (!read || !veilleLocker) return; const d=devices.get('casier'); if(d){d.done=true;d.turn=1;veilleLocker.rotation.y=VEILLE_LOCKER_OPEN;} },
     setPower(on) { power.caserne = !!on; },
     setSignal(hold,restored) { signalProgress={hold,restored}; },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },

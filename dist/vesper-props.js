@@ -136,9 +136,9 @@ export function createVesperProps(T, parent, {low = false} = {}) {
     }
     stats.plants++;
   }
-  function planting(o, count = low ? 4 : 7) {
+  function planting(o, count = low ? 4 : 7, {soil=true} = {}) {
     const y = o.height, w = o.hx * 2, d = o.hz * 2;
-    box(staticParts, M.soil, [Math.max(.1, w - .2), .05, Math.max(.1, d - .2)], [o.x, y + .015, o.z]);
+    if(soil)box(staticParts, M.soil, [Math.max(.1, w - .2), .05, Math.max(.1, d - .2)], [o.x, y + .015, o.z]);
     for (let k = 0; k < count; k++) plant(o.x + (rnd() - .5) * Math.max(0, w - .8), y + .05, o.z + (rnd() - .5) * Math.max(0, d - .8), .65 + rnd() * .55, k % 2 ? 'fern' : 'broad');
     for (let k=0;k<(low?8:18);k++) {
       const x=o.x+(rnd()-.5)*(w-.3),z=o.z+(rnd()-.5)*(d-.3),r=.025+rnd()*.035;

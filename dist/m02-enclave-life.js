@@ -1,3 +1,7 @@
+import {addDockLoad} from './m02-dock-loads.js';
+import {addServiceCableTray,addServicePipes} from './m02-service-utilities.js';
+import {addMarketCrate,addMarketDrum,addMarketSack} from './m02-market-cargo.js';
+import {addRationFurniture} from './m02-ration-furniture.js';
 import {ENCLAVE_STACKS,ENCLAVE_BARRELS,ENCLAVE_SACKS,DOCK_PALLETS,RATION_BENCH_Z,RATION_TABLE_Z} from './m02-life-layout.js';
 // M02 « Sous les Néons » — the enclave of the Épars and the transit tower, lived in (feedback of 7 Nov 2026: the level
 // felt empty). Visual meshes; substantial props share positions with the colliders in m02-life-layout.js.
@@ -43,6 +47,7 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     lines.forEach((l, i) => { g.font = (i ? '600 21px' : '800 28px') + ' sans-serif'; g.fillText(l, w / 2, h * (.3 + i * .27)); });
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 2; owned.push(t); return t;
   };
+  const dockCargo = new Assembly();
   const fixed = new Assembly(), box = (m, size, p, r = [0, 0, 0], shadow = !low) => { fixed.box(m, size, p, r, Math.min(.02, Math.min(...size) * .2), shadow); stats.props++; };
   const wire = (a, b, r = .008) => fixed.limb(M.wire, a, b, r, r, false);
   const ellipsoid = (m, c, radii, rot = [0, 0, 0]) => fixed.ellipsoid(m, c, radii, rot, !low);
@@ -77,15 +82,20 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
       }
     }
     // Crates, barrels, sacks and water cans stacked along the walls and beside the stalls.
-    const crateStack = (x, z, n, yaw = 0) => { for (let k = 0; k < n; k++) box(k % 2 ? M.crateDark : M.crate, [.62, .46, .62], [x + (k % 2 ? .06 : -.05), .23 + k * .46, z], [0, yaw + (k % 3) * .12, 0]); };
-    for(const args of ENCLAVE_STACKS)crateStack(...args);
-    for (const [x, z] of ENCLAVE_BARRELS) { box(M.barrel, [.58, .9, .58], [x, .45, z]); box(M.rust, [.6, .06, .6], [x, .9, z]); box(M.rust, [.6, .05, .6], [x, .46, z]); }
-    for (const [x, z] of ENCLAVE_SACKS) { box(M.sack, [.55, .35, .38], [x, .18, z], [0, .3, 0]); box(M.sack, [.5, .3, .36], [x + .05, .5, z], [0, -.2, 0]); }
+    for(const [x,z,n,yaw] of ENCLAVE_STACKS){
+      for(let k=0;k<n;k++)addMarketCrate(T,fixed,M,{x:x+(k%2?.06:-.05),z,y:k*.46,yaw:yaw+(k%3)*.12,dark:k%2===1,low});
+      stats.props+=n;
+    }
+    for(const [x,z] of ENCLAVE_BARRELS){addMarketDrum(T,fixed,M,{x,z,low});stats.props++;}
+    for(const [x,z] of ENCLAVE_SACKS){
+      addMarketSack(T,fixed,M,{x,z,y:0,yaw:.3,upper:false,low});
+      addMarketSack(T,fixed,M,{x:x+.03,z:z-.02,y:.30,yaw:-.2,upper:true,low});
+      stats.props+=2;
+    }
     for (const [x, z] of [[-12.6, 83], [-22.8, 88.2], [3, 88.2], [-5.4, 97.1]]) { box(M.can, [.28, .42, .16], [x, .21, z], [0, rng() * 3, 0]); box(M.can, [.28, .42, .16], [x + .32, .21, z + .08], [0, rng() * 3, 0]); }
     // A long bench and a table where the Épars share the evening ration.
-    box(M.plank, [3.2, .08, .5], [-18.5, .5, RATION_BENCH_Z]); for (const x of [-19.9, -17.1]) box(M.seat, [.1, .5, .44], [x, .25, RATION_BENCH_Z]);
-    box(M.plank, [3.2, .08, .9], [-18.5, .78, RATION_TABLE_Z]); for (const x of [-19.9, -17.1]) box(M.seat, [.08, .78, .08], [x, .39, RATION_TABLE_Z]);
-    for (let i = 0; i < 5; i++) fixed.add(new T.CylinderGeometry(.09, .07, .06, 10), M.white, matrix([-19.7 + i * .8, .84, RATION_TABLE_Z-.2]), false);
+    addRationFurniture(T,fixed,M,{x:-18.5,tableZ:RATION_TABLE_Z,benchZ:RATION_BENCH_Z,low});
+    stats.props+=2;
     // Sleeping bundles on mats along the south wall (breathing), and sitters by the lanterns.
     const blankets = [M.blanketA, M.blanketB, M.blanketC];
     for (const [x, z, yaw, m] of [[-22, 95.6, 0, 0], [-14, 95.7, .1, 1], [-5.5, 95.6, -.08, 2]]) sleeper(x, z, yaw, blankets[m], .12);
@@ -120,10 +130,9 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
   // ---------- Service corridor, dispensary, radio room ----------
   function interiors() {
     // Corridor x 12…40, z 90…94: cable tray with LEDs, pipe run, painted guide line, notices. Nothing on the floor.
-    box(M.steel, [27.4, .06, .22], [26, 2.65, 90.2]); box(M.steel, [27.4, .22, .03], [26, 2.56, 90.1]);
-    for (let x = 13; x <= 39; x += 2) { const led = [ledGreen, ledGreen, ledAmber, ledGreen, ledRed][Math.round(x / 2) % 5]; fixed.add(new T.BoxGeometry(.05, .03, .02), led, matrix([x, 2.62, 90.34]), false); }
-    for (const y of [2.15, 2.4]) fixed.limb(M.pipe, [12.2, y, 93.82], [39.8, y, 93.82], .045, .045, false);
-    for (let x = 14; x <= 38; x += 6) box(M.steel, [.1, .5, .12], [x, 2.28, 93.86]);
+    addServiceCableTray(T,fixed,M,{low,indicators:[ledGreen,ledGreen,ledAmber,ledRed]});
+    addServicePipes(T,fixed,M,{low});
+    stats.props+=6;
     for (let x = 14; x <= 38; x += 2.4) fixed.add(new T.BoxGeometry(1.1, .015, .12), glow(0xffd36e), matrix([x, .012, 92]), false);
     for (const x of [15, 24, 33]) fixed.add(new T.BoxGeometry(.5, .02, .5), glow(0xffd36e), matrix([x + 1.4, .013, 92], [0, Math.PI / 4, 0]), false);
     notice(['SERVICE', '← MONTE-CHARGE'], 41, 2.2, 90.17, 0, .8, .5, { fg: '#ffd36e' });
@@ -147,7 +156,9 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     for (const [x, z] of [[-10, -80], [10, -80]]) { box(M.white, [2.2, .08, .5], [x, .5, z]); for (const sx of [-.9, .9]) box(M.steel, [.06, .5, .4], [x + sx, .25, z]); }
     notice(['DIRECTOIRE', 'CONTRÔLE DES ACCÈS'], 0, 3.4, -93.7, 0, 2.6, 1.2, { bg: '#0b0d10', fg: '#ff4d5e', w: 512, h: 240 });
     for (const x of [-38, -34, -30, -26, -22]) fixed.add(new T.BoxGeometry(.06, .06, .02), [ledGreen, ledRed, ledAmber][Math.abs(x) % 3], matrix([x, 3.4, -95.84]), false);
-    for (const [x, z] of DOCK_PALLETS) { box(M.plank, [1.2, .14, .96], [x, .07, z]); box(M.crate, [.9, .7, .8], [x, .49, z], [0, rng() * .5, 0]); }
+    for(const [index,[x,z]] of DOCK_PALLETS.entries()){
+      addDockLoad(T,dockCargo,M,{x,z,index,yaw:(rng()-.5)*.30,low});stats.props+=2;
+    }
     notice(['QUAI 3', 'CONVOI → ANNEAU'], 20, 5.4, -82.2, Math.PI, 2, .8, { bg: '#0b0d10', fg: '#ffd36e', w: 512, h: 200 });
   }
 
@@ -170,10 +181,15 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
       if (built) return; built = true;
       market(); interiors(); tower();
       fixed.build(root); for (const mesh of fixed.meshes) mesh.name = 'M02 / vie ' + mesh.material.name;
+      // Do not stretch market material bounds all the way to the quay.
+      const quay=new T.Group();quay.name='M02 / fret du quai';root.add(quay);
+      dockCargo.build(quay);
+      for(const item of dockCargo.items)item.geometry.dispose();
+      dockCargo.items.length=0;
       lamps();
     },
     update(t, dt, power = {}) { if (disposed || !root.visible) return; for (const f of animated) f(t, power); },
-    stats: () => ({ ...stats, meshes: fixed.meshes.length }),
+    stats: () => ({ ...stats, meshes: fixed.meshes.length+dockCargo.meshes.length }),
     dispose() {
       if (disposed) return; disposed = true; root.removeFromParent();
       const geos = new Set(); root.traverse(o => { if (o.geometry) geos.add(o.geometry); if (o.userData?.shared) geos.add(o.userData.shared); }); for (const g of geos) g.dispose(); for (const m of owned) m.dispose();

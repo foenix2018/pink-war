@@ -1,3 +1,4 @@
+import {replacedRefugeFurnishing} from './m12-room-objects.js';
 import {Assembly} from './geo.js';
 import {drawCivilBuilding} from './rigid-civil-buildings.js';
 import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,m12ShellPoint} from './m12-refuge-shell-plan.js';
@@ -98,7 +99,7 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   roof:'steel',glass:'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
  for(const p of REFUGE_CAMP){
   drawCivilBuilding(p,{
-   box:(b,m)=>box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]),
+   box:(b,m,id)=>{if(!replacedRefugeFurnishing(id))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
    sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.88,h:.26,faction:'medical'}),
   });
   light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);

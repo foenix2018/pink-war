@@ -1,3 +1,4 @@
+import {emitM03FreightTruss} from './m03-freight-truss.js';
 import {Assembly,matrix,limb} from './geo.js';
 import {createHoistTrolley} from './m03-industrial-models.js';
 
@@ -59,7 +60,7 @@ export function createServiceInfrastructure(T,parent,M,{low=false}={}){
  const root=new T.Group();root.name='M03 / bretelle et portique raccordés';parent.add(root);
  const assembly=new Assembly(),deck=[],indices=[],edges=RAMP_SECTIONS;
  const piece=(m,size,p,rotation=[0,0,0])=>{const g=new T.BoxGeometry(...size);assembly.add(g,m,matrix(p,rotation));g.dispose();};
- const rod=(m,a,b,r=.045)=>{const g=limb(a,b,r,r,low?6:10);assembly.add(g,m);g.dispose();};
+ const rod=(m,a,b,r=.045,segments=low?6:10)=>{const g=limb(a,b,r,r,segments);assembly.add(g,m);g.dispose();};
  for(let i=0;i<SERVICE_RAMP.length;i++){
   for(const e of edges[i])deck.push(e[0],e[1],e[2],e[0],e[1]-.45,e[2]);
   if(i){const k=(i-1)*4,j=i*4;indices.push(k,k+2,j+2,k,j+2,j,k+1,j+1,j+3,k+1,j+3,k+3,k,j,k+1,k+1,j,j+1,k+2,k+3,j+2,k+3,j+3,j+2);}
@@ -77,17 +78,12 @@ export function createServiceInfrastructure(T,parent,M,{low=false}={}){
   const g=new T.CylinderGeometry(.5,.6,p.height,low?8:14);assembly.add(g,M.concrete,matrix([p.x,p.height/2,p.z]));g.dispose();const e=edges[i+1],yaw=Math.atan2(-(e[1][2]-e[0][2]),e[1][0]-e[0][0]);piece(M.concrete,[6.2,.32,1.4],[p.x,p.height-.08,p.z],[0,yaw,0]);
  }
  const B=FREIGHT_GANTRY;
- for(const x of[B.x1,B.x2]){
-  piece(M.dark,[1.7,.22,1.7],[x,.11,B.z]);piece(M.yellow,[1.2,B.height,1.2],[x,B.height/2,B.z]);
-  rod(M.galva,[x,B.height-2.8,B.z],[x+(x===B.x1?2.8:-2.8),B.height,B.z],.14);
- }
- piece(M.yellow,[B.x2-B.x1+1.2,1,1.4],[(B.x1+B.x2)/2,B.height+.5,B.z]);
- piece(M.galva,[B.x2-B.x1,.15,.65],[(B.x1+B.x2)/2,B.height-.08,B.z]);
+ const freightTruss=emitM03FreightTruss(B,{M,piece,rod:(m,a,b,r)=>rod(m,a,b,r,low?4:8)});
  assembly.build(root,{name:'structure porteuse'});
  // The trolley, cable and hook remain connected to the overhead rail.
  const trolley=new T.Group();trolley.name='chariot de levage sur rail';trolley.position.set(76,B.height-.55,B.z);root.add(trolley);
  const body=createHoistTrolley(T,{...M,rubber:M.dark},{low});trolley.add(body);
  const cable=new T.Mesh(new T.CylinderGeometry(.035,.035,2.2,6),M.galva);cable.position.y=-1.55;trolley.add(cable);
  const hook=new T.Mesh(new T.TorusGeometry(.22,.055,6,16,Math.PI*1.5),M.galva);hook.position.y=-2.7;trolley.add(hook);
- return {root,update(t){trolley.position.x=80+Math.sin(t*.15)*10;}};
+ return {root,freightTruss,update(t){trolley.position.x=80+Math.sin(t*.15)*10;}};
 }

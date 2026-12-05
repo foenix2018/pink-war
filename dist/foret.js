@@ -1,3 +1,5 @@
+import {buildM07Footing} from './m07-centre-footing.js';
+import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {watchShadows,shadowsEnabled} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
@@ -9,7 +11,7 @@ import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {M07_CENTRE_PLATES,M07_LISIERE,M07_AEGIS_PLATES} from './m07-route-plates.js';
 import {caveRockBand,caveRoofRelief,m07RelayCableSpans} from './m07-cave-finish.js';
-import {m07ArchProfile,m07ArchWedge,m07ExitPlate,M07_WALK_FINISH,m07PlantInPaving} from './m07-masonry.js';
+import {m07ArchProfile,m07ArchWedge,m07ExitPlate,M07_WALK_FINISH,M07_CENTRE_THRESHOLD,m07PlantInPaving} from './m07-masonry.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
@@ -585,6 +587,12 @@ function medicalCentre(scene, colliders, quality='balanced') {
     const m=new T.Mesh(g,mat);m.position.set((x1+x2)/2,0,(z1+z2)/2);m.receiveShadow=true;parts.push(m);return m;
   }
   skin(exteriorFloor,43.7,66.7,-19.58,-6.4,.022);
+  const threshold=M07_CENTRE_THRESHOLD;
+  // Fill the narrow strip between the existing paving and the jamb; do not
+  // stack a second full slab over the old coat on uneven terrain.
+  skin(exteriorFloor,threshold.x1,threshold.x2,threshold.z1,-19.58,.027).name='Centre · seuil dégagé de l’entrée';
+  skin(drainage,threshold.x1+.1,threshold.x2-.1,threshold.z2-.27,threshold.z2-.07,.047,1.3);
+
   skin(exteriorFloor,65.85,67.74,-40.5,-8.3,.023);
   for(const x of [45.2,49.2,53.2,57.2,61.2,65.2])skin(dark,x,x+.028,-19.46,-6.56,.027);
   skin(drainage,44.3,66.1,-8.46,-7.9,.029,1.0);
@@ -610,6 +618,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   skin(medicalFinish,bay.x1+.015,bay.x2-.015,bay.z1+.011,bay.z2+.21,.041,1.41);
   for(const p of MEDICAL_CASES)colliders.push({x:p.x,z:p.z,hx:p.hx,hz:p.hz,ry:0,top:Y+p.h});
   shell('store',32,42,-16,-8,4.2);
+  buildM07Footing(T,terrainHeight,{parts,concrete,metal});
   // Roof: water tanks on legs, a lattice mast with a red light, a few solar panels.
   // Rooftop water storage: four-legged braced stands, tank end caps, flanges,
   // inspection hatch, supply and drain pipes. These are non-playable roof details.
@@ -684,6 +693,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   // The extraction court: low wall with two gaps (west entry, south-east towards the aqueduct), helipad, crates, a wreck.
   const wall = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1); slab(L, 1.3, .6, (x1 + x2) / 2, (z1 + z2) / 2, YC - .3, concrete, -Math.atan2(z2 - z1, x2 - x1)); };
   wall(30, -6, 30, -1); wall(30, 7, 30, 32); wall(30, 32, 66, 32); wall(76, 32, 80, 32); wall(80, 32, 80, -6);
+  buildM07ExtractionGateway(T,{court:COURT,parts,materials:{metal,dark,concrete,rust},low:quality==='low'});
   for(const [x,z,dx,dz] of [[48.2,5.2,1,1],[61.8,5.2,-1,1],[48.2,18.8,1,-1],[61.8,18.8,-1,-1]]){
     const mark=(w,d,px,pz)=>{const m=new T.Mesh(new T.BoxGeometry(w,.016,d),yellow);m.position.set(px,YC+.028,pz);scene.add(m);};
     mark(1.95,.22,x+dx*.94,z);mark(.22,1.95,x,z+dz*.94);

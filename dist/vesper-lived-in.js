@@ -1,6 +1,7 @@
 // Traces of everyday life, confined to existing furniture and planting beds.
 // All solid dressing has an authored support; floor marks have no collision.
 import {Assembly, bevelBox, matrix, limb, loft} from './geo.js';
+import {basinPlane,greenhouseBasinProfile} from './m01-greenhouse-basin.js';
 
 export function createLivedInDressing(T, parent, {chapter, low = false, materials: M} = {}) {
   const root = new T.Group(); root.name = 'VESPER / traces de vie'; parent.add(root);
@@ -106,16 +107,12 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
   }
   function waterBasin(o){
     const water=tinted(M.ceramic,0x47635b,'eau du bassin');water.transparent=true;water.opacity=.68;water.roughness=.18;water.metalness=0;water.depthWrite=false;
-    const level=.28,px=o.x-o.hx+.08,z=o.z,nozzle=px+.38;
-    add(fixed,new T.PlaneGeometry(o.hx*2-.34,o.hz*2-.34),water,[o.x,level,z],[-Math.PI/2,0,0]);
-    rod(fixed,M.copper,[px,o.height,z],[px,o.height+.27,z],.022);
-    rod(fixed,M.copper,[px,o.height+.27,z],[nozzle,o.height+.27,z],.022);
-    rod(fixed,M.copper,[nozzle,o.height+.27,z],[nozzle,o.height+.21,z],.022);
-    ring(fixed,red,.065,.012,[px,o.height+.14,z+.045]);
+    const {waterY:level,nozzleX:nozzle,nozzleY,tapZ:z,water:contour}=greenhouseBasinProfile(o);
+    add(fixed,basinPlane(T,contour,level),water,[o.x,0,o.z]);
     const rippleMat=new T.MeshBasicMaterial({name:'VESPER / rides de l’eau',color:0xadc5b6,transparent:true,opacity:0,depthWrite:false,toneMapped:false});owned.push(rippleMat);
     const ripple=new T.Mesh(new T.RingGeometry(.04,.048,low?16:24),rippleMat);ripple.rotation.x=-Math.PI/2;ripple.position.set(nozzle,level+.002,z);root.add(ripple);
     const drop=new T.Mesh(new T.SphereGeometry(.008,6,4),water);drop.scale.set(.7,1.7,.7);root.add(drop);
-    animated.push({kind:'water',root:ripple,drop,top:o.height+.20,level,x:nozzle,z});stats.waterFeatures++;stats.batches+=2;stats.triangles+=low?80:96;
+    animated.push({kind:'water',root:ripple,drop,top:nozzleY-.012,level,x:nozzle,z});stats.waterFeatures++;stats.batches+=2;stats.triangles+=low?80:96;
     placements.push({kind:'bassin et robinet',support:o.kind,x:o.x,y:level,z,supportY:level,supportX:o.x,supportZ:o.z,hx:o.hx,hz:o.hz});stats.objects++;
   }
   function enrich(o){
@@ -167,11 +164,11 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
       on(o,'semis et godets',[-o.hx*.62,-o.hz*.67],a=>{
         box(a,M.paint,[.45,.025,.29],[0,.014,0]);
         for(let k=0;k<6;k++){const x=(k%3-1)*.14,z=(k>2?1:-1)*.07;add(a,new T.CylinderGeometry(.055,.035,.07,8),ochre,[x,.06,z]);add(a,new T.CircleGeometry(.047,8),M.soil,[x,.096,z],[-Math.PI/2,0,0]);rod(a,M.leaf,[x,.10,z],[x+.015,.17,z],.005);}
-      });
+      },{top:o.height-.19});
       if(o.x<25&&o.z< -85)on(o,'arrosoir',[o.hx*.66,o.hz*.65],a=>{
         add(a,new T.CylinderGeometry(.115,.12,.22,12),M.paint,[0,.115,0]);ring(a,M.steel,.118,.012,[0,.23,0],[Math.PI/2,0,0]);ring(a,M.paint,.13,.018,[0,.15,-.10]);
         rod(a,M.paint,[.08,.09,0],[.28,.25,0],.025);add(a,new T.CylinderGeometry(.045,.025,.035,8),M.steel,[.29,.26,0],[0,0,-.8]);
-      });
+      },{top:o.height-.19});
     }
     if(o.kind==='stall'){
       on(o,'sac au couchage',[o.hx*.60,0],a=>bag(a,Math.abs(o.x)%3?blue:cream),{top:o.height+.20,yaw:-.22});cloth(o);

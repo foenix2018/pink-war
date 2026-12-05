@@ -7,3 +7,8 @@ Vesper utilise des volumes de bâtiments chanfreinés et des façades à décroc
 La référence [Masdar City](https://masdarcity.ae/sustainable-urban-development/sustainable-design) a servi pour l’échelle des passages protégés et les façades modulaires, pas pour reproduire une ville. La mise en scène de la rupture est purement fictionnelle. Les tableaux « La mise à jour » et « Le silence » utilisent le même cadrage pour comparer l’état du réseau et de la rue. Aucun effet plein écran pulsé et pas de mouvement de caméra imposé en mode mouvement réduit.
 
 Le déploiement public et les mesures sur appareils physiques sont des étapes distinctes.
+
+## Complexe médical : berceaux de phase
+Deux stations dédiées, avec châssis chanfreinés, guides et câbles protégés jusqu'aux raccordements muraux. Les teintes rose et bleue montent sur place au cours de l'activation ; il n'y a pas de nouvelle lumière dynamique par rapport au tableau de départ. Le mobilier fixe est groupé par matière. Les deux petites sphères originales gardent leurs positions et leurs noms ne sont pas introduits dans le récit.
+
+La narration occupe un espace dégagé des machines : à gauche sur écran large, en bas en portrait. Pause et navigation restent accessibles. Le cadrage, le temps des six tableaux et le repli sur illustrations ne changent pas. La lecture a été contrôlée en Chromium avec un profil iPhone émulé, pas sur un appareil physique.

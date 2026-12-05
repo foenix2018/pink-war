@@ -1,3 +1,12 @@
+import {refreshDoto} from './doto-canvas.js';
+import {attachJanusRoomObjects} from './m08-room-objects.js';
+import {attachDockRunoff,QUAI_DRAINS} from './m08-dock-runoff.js';
+import {attachM08CommandCrown} from './m08-janus-command-crown.js';
+import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
+import {renderM08InterconnectionCovers} from './m08-interconnection-covers.js';
+import {renderM08ServiceRoofs} from './m08-workshop-archive-roofs.js';
+import {renderM08HelixEnvelope} from './m08-helix-envelope.js';
+import {createM08SupervisionDisplays,paintM08SupervisionAtlas} from './m08-supervision-display.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildExfilShell} from './m08-exfil-shell.js';
 import {installJanusSky,paintJanusDepth} from './m08-janus-depth.js';
@@ -38,6 +47,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const low = quality === 'low', rng = seeded(606);
   const rainWater=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M08 / Les ordres de JANUS'; scene.add(root);
+  const dockRunoff=attachDockRunoff(T,root,{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, lights: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -139,6 +149,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       for(const [x1,x2,z1,z2] of floorSeams(a,finish))floorRect(joint,x1,x2,z1,z2,.0075);
       for(const {from,to} of janusRoofBands(a))ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
     }
+    stats.serviceRoofs=renderM08ServiceRoofs(AREAS,M,{quad,box});
+    stats.interconnectionCovers=renderM08InterconnectionCovers(AREAS,M,quad);
     stats.overhead=renderJanusOverhead({AREAS,CHAMBER,LIFT,M,piece,low});
     stats.wallLiners=renderJanusWallLiners({M,piece,low});
     // Irregular rain pooling, paint at the dock and a flush service drain at the core.
@@ -161,7 +173,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       floorRect(M.dark,x-.20,x+.20,-4.45,4.45,.008);
       for(let z=-4.36;z<4.42;z+=.19)floorRect(M.grid,x-.18,x+.18,z,z+.085,.01);
     }
-    for(const [x,z] of [[10,49],[17,74],[65,47],[80,77]]){
+    for(const [x,z] of QUAI_DRAINS){
       floorRect(M.dark,x-1.35,x+1.35,z-.24,z+.24,.008);
       for(let dx=-1.24;dx<=1.24;dx+=.16)floorRect(M.grid,x+dx,x+dx+.075,z-.19,z+.19,.01);
     }
@@ -182,7 +194,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // Walls from the colliders (sooty brick, chain-link fences), lintels over the openings.
   const WALL = { panel: M.panel, glass: M.glass, tower: M.concreteDark, chamber: null };
   function buildWalls(obstacles) {
-    const lines = new Map();
+    const lines = new Map();let quayFootings=0,quayFootingTris=0;
     for (const o of obstacles) {
       if (o.kind !== 'wall') continue; if (o.look === 'chamber') continue;
       const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz;
@@ -216,11 +228,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         continue;
       }
       box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
-      box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom'] });
+      const footing=m08QuayFootingProfile(o);
+      box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom',...(footing?[footing==='hall'?'+z':'+x']:[])] });
+      if(footing){quayFootings++;quayFootingTris+=renderM08QuayFooting(o,footing,M,quad);}
       if (o.height > 7) piece(M.ledMagenta, o.x, o.height - .6, o.z, o.hx > o.hz ? o.hx * 2 : .44, .06, o.hx > o.hz ? .44 : o.hz * 2);
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
       if (!lines.has(key)) lines.set(key, []); lines.get(key).push({ o, a: axis === 'x' ? x1 : z1, b: axis === 'x' ? x2 : z2 });
     }
+    stats.quayFootings={runs:quayFootings,triangles:quayFootingTris};
     for (const [key, spans] of lines) {
       const [axis, f] = key.split(':'), fixed = +f; spans.sort((p, q) => p.a - q.a);
       for (let k = 0; k + 1 < spans.length; k++) {
@@ -250,6 +265,12 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Props ----------
   const effects = { core: null, drones: [], searchlights: [], rain: null }, learnt = { level: 0 };
   const supervisionAlarm=std(0x4c2430,.64,.15,{emissive:0xef2448,emissiveIntensity:0});
+  const displaySize=low?384:512;
+  const displayTexture=canvasTexture(T,displaySize,displaySize,(c,w)=>paintM08SupervisionAtlas(c,w));
+  void refreshDoto(()=>{paintM08SupervisionAtlas(displayTexture.image.getContext('2d'),displaySize);displayTexture.needsUpdate=true;});
+  const displayMaterial=new T.MeshBasicMaterial({map:displayTexture,toneMapped:false});
+  const displayBack=std(0x111f28,.70,.18);
+
   const soft = (m, x, y, z, sx, sy, sz, ry = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; parent.add(o); stats.meshes++; return o; };
   const deferred = []; let modelsReady = Promise.resolve();
   const BLENDER = { truck: 'truck', 'robot-arm': 'arm', rack: 'rack', cooling: 'cooling', dish: 'dish' };
@@ -547,11 +568,12 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
           pane(M.graphite,4.21,.17,1.12,.84,.09);
           pane(M.steel,4.30,1.23,.29,.12,.25);
           pane(M.graphite,4.19,1.30,1.19,.73,.079);
-          pane(M.screen,4.245,1.385,1.033,.55,.024);
+          pane(displayBack,4.245,1.385,1.033,.55,.024);
           pane(M.steel,4.28,1.345,1.10,.026,.072);
           pane(supervisionAlarm,4.316,1.31,.12,.035,.02);
           for(let k=0;k<4;k++)pane(M.plate,4.266,.30+k*.105,.60,.028,.023);
         }
+        createM08SupervisionDisplays(T,root,o,displayMaterial,'inner');
         break;}
       case 'helix-building': helixBuilding(o); break;
       case 'lift-shaft': {
@@ -614,6 +636,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     face(true,z1,x1,x2,-1);face(true,z2,x1,x2,1);face(false,x1,z1,z2,-1);face(false,x2,z1,z2,1);
     for(const x of [x1+.11,x2-.11])for(const z of [z1+.11,z2-.11])piece(M.steel,x,0,z,.24,h,.24);
     piece(M.ledMagenta, (x1 + x2) / 2, h, z2 + .1, x2 - x1, .1, .1); piece(M.ledMagenta, x1 - .1, h, (z1 + z2) / 2, .1, .1, z2 - z1);
+    stats.helixEnvelope=renderM08HelixEnvelope(HELIX_BUILDING,M,{quad,box,piece,low,withCommandCrown:true});
+    stats.commandCrown=attachM08CommandCrown(T,root,HELIX_BUILDING,M,{low});
     for (const [x, z] of [[54, -20], [68, -20], [54, 0], [68, 0], [54, 20], [68, 20]]) deferred.push({ kind: 'cooling', x, z, y: h, yaw: 0, hx: 3, hz: 3, height: 3 });
   }
 
@@ -649,8 +673,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Blender centrepieces ----------
   function loadModels() {
     const list = deferred.splice(0);
-    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', dish: 'dish', rack: 'server_rack', arm: 'robot_arm', truck: 'semi_truck', cooling: 'cooling_unit' }, M, base: './assets/m08/models/', low }).then(lib => {
-      lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
+    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', dish: 'dish', rack: 'server_rack', arm: 'robot_arm', truck: 'semi_truck', cooling: 'cooling_unit' }, M:{...M,screen:displayBack}, base: './assets/m08/models/', low }).then(lib => {
+      lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); const ring=lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
+      if(ring)createM08SupervisionDisplays(T,root,CHAMBER,displayMaterial,'outer');
       for (const [kind, key] of Object.entries(BLENDER)) lib.place(key, list.filter(o => o.kind === kind).map(o => ({ x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw || 0 })), root);
       stats.blender = lib.stats;
     }).catch(error => { console.warn('M08 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
@@ -715,7 +740,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     signs.hazard('HAUTE TENSION',{sub:'NŒUD JANUS',picto:'bolt',w:1.24,h:.52,x:44.714,y:1.75,z:9.2,yaw:-Math.PI/2});
     signs.mounted(['SURVEILLANCE','CONSOLE CHEF DE SALLE'], {color:'#6fd8ff',color2:'#e5e9f2',w:1.55,h:.20,x:-82,y:.58,z:-28.77,yaw:0});
-    signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {color:'#6fd8ff',color2:'#edb6e2',w:2.6,h:.33,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.49,yaw:0});
+    // The fascia is cylindrical; short folded brackets bridge the gap to a flat plate.
+    for(const side of [-1,1])piece(M.graphite,CHAMBER.x+side*.91,.711,CHAMBER.z+4.477,.13,.158,.245);
+    signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {w:2.34,h:.32,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.604,yaw:0});
     signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
   }
   // ---------- Light pool ----------
@@ -769,7 +796,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     root, M, sun, openPortal, get ready() { return Promise.all([photo.ready, modelsReady, skyReady]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
-      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
+      const rooms=midChapterSpaces();
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
+      stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       buildGrounds(); buildDecks(); buildWalls(obstacles);
       Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect})); for (const o of obstacles) dress(o); loadModels();
@@ -778,13 +807,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },
     update(t, dt, eye, player) {
-      const e = eye.position; rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; dockRunoff.update(t,e); rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? 'open' : 'closed'; },
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

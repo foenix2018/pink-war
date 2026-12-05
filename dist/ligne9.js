@@ -47,7 +47,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=m05-voutes-v1';
+import {createLigne9Art} from './ligne9-art.js?v=amenagement-pieces-v1';
 import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 

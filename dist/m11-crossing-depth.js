@@ -68,12 +68,7 @@ export function paintCrossingDepth(kit,{low=false}={}){
     }
    }
   }
-  // Recover the civic roofs as sanded steel profiles, joined to the original parapet.
-  for(const a of [1,-1]){
-   const at=a*Math.min(d*.21,3.8);
-   piece([x-w*.19,y+h+.42,z+at],[Math.min(w*.33,2.8),.24,.61],family==='civic'?'rust':'steel');
-   if(family==='civic')beam([x-w*.29,y+h+.49,z+at],[x-w*.29,y+h+.54,z+at+.66],.05,'edge');
-  }
+
  }
  const stains=runoffPlan();
  sector('Barrage / ruissellement ancien');

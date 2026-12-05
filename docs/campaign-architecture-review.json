@@ -1,10 +1,37 @@
 {
+  "prologueEvidence": ["tests/m00-vesper-landmarks.test.mjs"],
+  "rangeEvidence": ["tests/range-vault-structure.test.mjs"],
+  "hideoutEvidence": ["tests/aegis-apartment-portals.test.mjs"],
   "policy": "No empty playable zone; production approval requires real per-zone screenshots, navigation/combat review, and mobile review. Preview compilation is not acceptance.",
   "levels": [
     {
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m01-rescue-marquee.test.mjs",
+        "tests/m01-original-block-survey.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "tests/m01-archive-wing-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "tests/m01-caserne-roofline.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M01_CASERNE_SERRE_FINITIONS_2026-12-04.md",
+        "tests/m01-contextual-covers.test.mjs",
+        "docs/pink-wars/M01_LIAISON_LABORATOIRE_2026-12-04.md",
+        "docs/pink-wars/M01_AUVENT_TRIAGE_2026-12-04.md",
+        "docs/pink-wars/M01_CONVOI_RANGEMENT_2026-12-04.md",
+        "docs/pink-wars/M01_TRIAGE_ATELIER_2026-12-04.md",
+        "tests/m01-triage-workshop-models.test.mjs",
+        "docs/pink-wars/M01_BACS_SERRE_2026-12-04.md",
+        "tests/m01-greenhouse-planters.test.mjs",
+        "docs/pink-wars/M01_BASSIN_SERRE_2026-12-04.md",
+        "tests/m01-greenhouse-basin.test.mjs",
+        "docs/pink-wars/M01_TOURS_VESPER_2026-12-04.md",
+        "tests/m01-watch-post-profile.test.mjs",
+        "docs/pink-wars/M01_CASIER_VEILLE_2026-12-04.md",
+        "tests/m01-veille-locker.test.mjs",
+        "docs/pink-wars/M01_CASERNE_CONTROLES_2026-12-04.md",
+        "tests/m01-caserne-controls.test.mjs",
         "docs/pink-wars/M01_SILHOUETTES_ARCHIVES_2026-12-04.md",
         "tests/m01-archive-furniture.test.mjs",
         "docs/pink-wars/M01_IMMERSION_PASSE_01_2026-12-03.md",
@@ -15,14 +42,39 @@
         "docs/pink-wars/M01_LABO_RELAIS_2026-12-03.md",
         "docs/pink-wars/M01_REVUE_IMMERSION_01_2026-12-03.md",
         "docs/pink-wars/M01_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m01-environment-pass.test.mjs"
+        "tests/m01-environment-pass.test.mjs",
+        "tests/m01-caserne-portails.test.mjs"
       ],
       "reviewer": null
     },
     {
       "chapter": 2,
-      "state": "zone-audit-pending",
+      "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "tests/m02-transit-side-shafts.test.mjs",
+        "tests/m02-dock-silhouette-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "tests/m02-residential-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M02_QUAI_REVUE_2026-12-04.md",
+        "tests/m02-dock-loads.test.mjs",
+        "docs/pink-wars/M02_ARCHIVES_COFFRE_2026-12-04.md",
+        "tests/m02-vault-workstation.test.mjs",
+        "docs/pink-wars/M02_ABRI_GALERIE_2026-12-04.md",
+        "tests/m02-gallery-cover.test.mjs",
+        "docs/pink-wars/M02_SECOURS_RUE_2026-12-04.md",
+        "tests/m02-street-cots.test.mjs",
+        "docs/pink-wars/M02_POSTE_RADIO_2026-12-04.md",
+        "tests/m02-radio-receiver.test.mjs",
+        "docs/pink-wars/M02_DISPENSAIRE_REGISTRE_2026-12-04.md",
+        "docs/pink-wars/M02_RESEAUX_SERVICE_2026-12-04.md",
+        "tests/m02-service-utilities.test.mjs",
+        "docs/pink-wars/M02_MOBILIER_FRET_2026-12-04.md",
+        "tests/m02-market-cargo.test.mjs",
+        "docs/pink-wars/M02_MOBILIER_RATIONS_2026-12-04.md",
+        "tests/m02-ration-furniture.test.mjs",
+        "docs/pink-wars/M02_CUISINE_ETUDE_2026-12-04.md",
+        "tests/m02-market-fittings.test.mjs",
         "docs/pink-wars/M02_SOLS_GRIS_2026-12-04.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M02_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -31,7 +83,8 @@
         "docs/pink-wars/M02_MARCHE_VERRIERE_2026-12-03.md",
         "tests/m02-physics-audio.test.mjs",
         "docs/pink-wars/M02_TOUR_ET_SEUILS_2026-12-03.md",
-        "docs/pink-wars/M02_REVUE_IMMERSION_01_2026-12-03.md"
+        "docs/pink-wars/M02_REVUE_IMMERSION_01_2026-12-03.md",
+        "tests/m02-quai-facade.test.mjs"
       ],
       "reviewer": null
     },
@@ -39,6 +92,20 @@
       "chapter": 3,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m03-freight-truss.test.mjs",
+        "tests/m03-freight-upper-faces.test.mjs",
+        "tests/m03-service-envelopes.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M03_SOL_ANNEXE_2026-12-04.md",
+        "tests/m03-annex-vinyl.test.mjs",
+        "docs/pink-wars/M03_ACCES_POSTES_2026-12-04.md",
+        "tests/m03-weather-stations.test.mjs",
+        "tests/m03-recovery.test.mjs",
+        "tests/m03-stretcher-lift.test.mjs",
+        "docs/pink-wars/M03_CHARGEMENTS_DEPOT_2026-12-04.md",
+        "tests/m03-depot-loads.test.mjs",
+        "docs/pink-wars/M03_ARMOIRE_ANNEXE_2026-12-04.md",
+        "tests/m03-annex-cabinet.test.mjs",
         "docs/pink-wars/M03_CONVOI.md",
         "docs/pink-wars/M03_CONVOI_AVANT_APRES.jpg",
         "tests/m03-streets.test.mjs",
@@ -48,7 +115,8 @@
         "docs/pink-wars/M03_IMMERSION_DEPOT_VIADUC_2026-12-03.md",
         "docs/pink-wars/M03_REVUE_IMMERSION_01_2026-12-03.md",
         "docs/pink-wars/M03_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m03-environment-depth.test.mjs"
+        "tests/m03-environment-depth.test.mjs",
+        "tests/m03-back-of-house.test.mjs"
       ],
       "reviewer": null
     },
@@ -56,6 +124,12 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m04-reactor-massing.test.mjs",
+        "tests/m04-passage-crowns.test.mjs",
+        "tests/m04-east-envelopes.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M04_SAS_LECTEUR_2026-12-04.md",
+        "tests/m04-inspection-reader.test.mjs",
         "docs/pink-wars/M04_JANUS_SECURITE_2026-12-04.md",
         "tests/m04-janus-security.test.mjs",
         "docs/pink-wars/M04_JANUS_LIRE_LES_SEUILS_2026-12-03.md",
@@ -63,7 +137,8 @@
         "docs/pink-wars/M04_JANUS_VERRIERES_2026-12-03.md",
         "tests/m04-hangar-roof.test.mjs",
         "tests/m04-station-depth.test.mjs",
-        "docs/pink-wars/M04_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
+        "docs/pink-wars/M04_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m04-court-entry-profiles.test.mjs"
       ],
       "reviewer": null
     },
@@ -71,12 +146,19 @@
       "chapter": 5,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m05-p9-inspection-bays.test.mjs",
+        "tests/m05-street-silhouettes.test.mjs",
+        "tests/m05-technical-chambers.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M05_PUPITRE_P9_2026-12-04.md",
+        "tests/m05-p9-console.test.mjs",
         "docs/pink-wars/M05_LIGNE9_SIGNALISATION_2026-12-03.md",
         "docs/pink-wars/M05_LIGNE9_VOLUMES_2026-12-03.md",
         "tests/m05-flooded-depth.test.mjs",
         "docs/pink-wars/M05_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m05-plates.test.mjs",
-        "tests/m05-ceiling-spaces.test.mjs"
+        "tests/m05-ceiling-spaces.test.mjs",
+        "tests/m05-street-end-and-lift.test.mjs"
       ],
       "reviewer": null
     },
@@ -84,12 +166,19 @@
       "chapter": 6,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m06-casting-ladle.test.mjs",
+        "tests/m06-service-flanks.test.mjs",
+        "tests/m06-foundry-annexes.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M06_ARCHIVE_N08_2026-12-04.md",
+        "tests/m06-n08-archive.test.mjs",
         "docs/pink-wars/M06_FONDERIE_IMMERSION_01_2026-12-03.md",
         "tests/m06-threshold-plates.test.mjs",
         "tests/m06-roof-spans.test.mjs",
         "tests/m06-foundry-depth.test.mjs",
         "tests/m06-foundry-vigie.test.mjs",
-        "docs/pink-wars/M06_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
+        "docs/pink-wars/M06_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m06-east-return.test.mjs"
       ],
       "reviewer": null
     },
@@ -97,12 +186,19 @@
       "chapter": 7,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m07-aqueduct-gallery.test.mjs",
+        "tests/m07-service-store-front.test.mjs",
+        "tests/m07-extraction-gateway.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M07_SEUIL_JOURNAL_CENTRE_2026-12-04.md",
+        "tests/m07-centre-journal.test.mjs",
         "docs/pink-wars/M07_LISIERE_CENTRE_SIGNALISATION_2026-12-03.md",
         "docs/pink-wars/M07_MEMOIRES_LOCALES_IMMERSION_01_2026-12-03.md",
         "tests/m07-route-plates.test.mjs",
         "tests/m07-geology-structure.test.mjs",
         "tests/m07-forest-depth.test.mjs",
-        "docs/pink-wars/M07_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md"
+        "docs/pink-wars/M07_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
+        "tests/m07-centre-footing.test.mjs"
       ],
       "reviewer": null
     },
@@ -110,11 +206,18 @@
       "chapter": 8,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m08-janus-command-crown.test.mjs",
+        "tests/m08-interconnection-covers.test.mjs",
+        "tests/m08-workshop-archive-roofs.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
+        "docs/pink-wars/M08_ECRANS_SUPERVISION_2026-12-05.md",
+        "tests/m08-supervision-display.test.mjs",
         "docs/pink-wars/M08_JANUS_LINTEAUX_TOITURES_2026-12-03.md",
         "tests/m08-route-plates.test.mjs",
         "tests/m08-joint-roofs.test.mjs",
         "docs/pink-wars/M08_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m08-janus-depth.test.mjs"
+        "tests/m08-janus-depth.test.mjs",
+        "tests/m08-quay-footings.test.mjs"
       ],
       "reviewer": null
     },
@@ -122,12 +225,17 @@
       "chapter": 9,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m09-propagation-bays.test.mjs",
+        "tests/m09-gate-crowns.test.mjs",
+        "tests/m09-terrace-plinths.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M09_JARDINS_SAS_ET_AFFICHAGES_2026-12-03.md",
         "docs/pink-wars/M09_JARDINS_CIRCULATION_ET_SERRES_2026-12-03.md",
         "tests/m09-sign-placements.test.mjs",
         "tests/m09-passage-services.test.mjs",
         "docs/pink-wars/M09_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m09-garden-depth.test.mjs"
+        "tests/m09-garden-depth.test.mjs",
+        "tests/m09-service-roofline.test.mjs"
       ],
       "reviewer": null
     },
@@ -135,11 +243,16 @@
       "chapter": 10,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m10-helix-roof-vaults.test.mjs",
+        "tests/m10-colonnade-profile.test.mjs",
+        "tests/m10-room-bridge-profiles.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M10_COURONNE_SEUILS_PLAFONDS_2026-12-03.md",
         "tests/m10-fixed-thresholds.test.mjs",
         "docs/pink-wars/M10_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m10-crown-depth.test.mjs",
-        "tests/m10-esplanade-camera.test.mjs"
+        "tests/m10-esplanade-camera.test.mjs",
+        "tests/m10-lateral-eaves.test.mjs"
       ],
       "reviewer": null
     },
@@ -147,6 +260,10 @@
       "chapter": 11,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m11-control-towers.test.mjs",
+        "tests/m11-service-facets.test.mjs",
+        "tests/m11-rescue-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M11_TRAVERSEE_PANNEAUX_ABRIS_2026-12-03.md",
         "tests/m11-wayfinding.test.mjs",
@@ -157,7 +274,8 @@
         "tests/urban-surface-palette.test.mjs",
         "tests/soft-shadow-options.test.mjs",
         "docs/pink-wars/M11_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m11-crossing-depth.test.mjs"
+        "tests/m11-crossing-depth.test.mjs",
+        "tests/m11-civic-stonework.test.mjs"
       ],
       "reviewer": null
     },
@@ -165,11 +283,16 @@
       "chapter": 12,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m12-portal-guardrooms.test.mjs",
+        "tests/m12-refuge-fronts.test.mjs",
+        "tests/m12-refuge-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M12_NUIT_ORDRE_SEUILS_ET_NOYAU_2026-12-03.md",
         "tests/m12-refuge-plates.test.mjs",
         "docs/pink-wars/M12_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m12-refuge-depth.test.mjs"
+        "tests/m12-refuge-depth.test.mjs",
+        "tests/m12-refuge-side-bays.test.mjs"
       ],
       "reviewer": null
     },
@@ -177,6 +300,9 @@
       "chapter": 13,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m13-archive-vault-arch.test.mjs",
+        "tests/m13-walkway-canopies.test.mjs",
+        "tests/m13-annex-plinths.test.mjs",
         "docs/pink-wars/M13_VIES_LINTEAUX_ET_PLAFONDS_2026-12-03.md",
         "tests/m13-mounted-signs.test.mjs",
         "docs/pink-wars/M13_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -188,6 +314,11 @@
       "chapter": 14,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m14-spire-massing.test.mjs" ,
+        "tests/m14-yard-wall-folds.test.mjs",
+        "tests/m14-yard-shelters.test.mjs",
+        "tests/m14-sector-crowns.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M14_TOUR_LINTEAUX_ET_HELIPORT_2026-12-03.md",
         "tests/m14-sector-plates.test.mjs",
         "docs/pink-wars/M14_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -199,6 +330,11 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m15-glacier-observatory.test.mjs",
+        "tests/m15-entry-portals.test.mjs",
+        "tests/m15-service-facades.test.mjs",
+        "tests/m15-gallery-roofs.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",
         "docs/pink-wars/BATIMENTS_PERMANENTS_CAMPAGNE_2026-12-04.md",
         "docs/pink-wars/M15_QUATRE_ENFANTS_PLAQUES_ET_PLAFONDS_2026-12-03.md",
@@ -214,6 +350,11 @@
       "chapter": 16,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m16-archive-rock-vault.test.mjs",
+        "tests/m16-technical-roofs.test.mjs",
+        "tests/m16-courtyard-eaves.test.mjs",
+        "tests/m16-service-roof-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M16_MEMOIRES_PORTIQUES_ET_PLAFONDS_2026-12-03.md",
         "tests/m16-fixed-plaques.test.mjs",
         "docs/pink-wars/M16_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -225,6 +366,11 @@
       "chapter": 17,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m17-liberation-frontage.test.mjs",
+        "tests/m17-civic-wall-forms.test.mjs",
+        "tests/m17-neighborhood-shelters.test.mjs",
+        "tests/m17-ruin-profile-plan.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M17_SOULEVEMENT_PLAQUES_ET_DRAINAGE_2026-12-03.md",
         "tests/m17-city-fixtures.test.mjs",
         "docs/pink-wars/M17_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -236,6 +382,11 @@
       "chapter": 18,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m18-lab-observatory.test.mjs",
+        "tests/m18-helix-lintels.test.mjs",
+        "tests/m18-shed-roofs.test.mjs",
+        "tests/m18-threshold-covers.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M18_PRIX_LIBERTE_SIGNALETIQUE_ET_ANCRAGES_2026-12-03.md",
         "tests/m18-helix-fixtures.test.mjs",
         "docs/pink-wars/M18_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -247,6 +398,10 @@
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m19-ordre-crown.test.mjs",
+        "tests/m19-relay-buttresses.test.mjs",
+        "tests/m19-citadel-shoulders.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/ORDRE_LABORATOIRE_REFERENCES.md",
         "docs/pink-wars/M19_ORDRE_MONUMENT.md",
         "docs/pink-wars/M19_VISAGE_ORDRE.md",
@@ -254,7 +409,8 @@
         "docs/pink-wars/M19_DIEU_LINTEAUX_ET_SENTINELLES_2026-12-03.md",
         "tests/m19-core-fixtures.test.mjs",
         "docs/pink-wars/M19_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m19-core-depth.test.mjs"
+        "tests/m19-core-depth.test.mjs",
+        "tests/m19-outer-wing-ribs.test.mjs"
       ],
       "reviewer": null
     },
@@ -262,6 +418,10 @@
       "chapter": 20,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m20-memory-gallery-shell.test.mjs",
+        "tests/m20-watch-facades.test.mjs",
+        "tests/m20-pink-hall-crown.test.mjs",
+        "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M20_DERNIERE_VEILLE_SIGNALETIQUE_ET_AUBE_2026-12-03.md",
         "tests/m20-finale-fixtures.test.mjs",
         "docs/pink-wars/M20_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
@@ -271,7 +431,8 @@
         "docs/pink-wars/M20_SACRIFICE_MODELE_ET_SILENCE_2026-12-03.md",
         "tests/m20-farewell.test.mjs",
         "docs/pink-wars/M20_PREMIER_MATIN_ET_DEUX_PIXELS_2026-12-03.md",
-        "tests/m20-premier-matin.test.mjs"
+        "tests/m20-premier-matin.test.mjs",
+        "tests/m20-last-outpost-roofs.test.mjs"
       ],
       "reviewer": null
     },

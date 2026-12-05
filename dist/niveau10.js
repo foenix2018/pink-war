@@ -47,7 +47,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=m10-vigie-v1';
-import {createM10Art} from './m10-art.js?v=m10-vigie-v1';
+import {createM10Art} from './m10-art.js?v=amenagement-pieces-v1';
 import {createM10Mission} from './m10-mission.js?v=m10-vigie-v1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js';
 

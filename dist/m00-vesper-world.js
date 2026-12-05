@@ -1,3 +1,5 @@
+import {createVesperRoomDetails} from './m00-vesper-rooms.js';
+import {createVesperUtilities} from './m00-vesper-utilities.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createVesperArchitecture} from './m00-vesper-architecture.js';
 import {createVesperTransit} from './m00-vesper-transit.js';
@@ -5,6 +7,7 @@ import {createVesperScreens} from './m00-vesper-screen.js';
 import {createCompanionModel} from './companion-model.js';
 import {createVesperLife} from './m00-vesper-life.js';
 import {vesperFrame} from './m00-vesper-plan.js';
+import {createMedicalCradles} from './m00-medical-cradles.js';
 
 export function createVesperWorld(T,{compact=false}={}){
  const scene=new T.Scene(),city=new T.Group();scene.add(city);
@@ -13,6 +16,7 @@ export function createVesperWorld(T,{compact=false}={}){
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
  const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
+ const localizedFx=createVesperUtilities(T,city,{compact});
  const exteriorTint=new T.Color(CAMPAIGN_EXTERIORS[0].dome);
  const sky1=new T.Color(0x9cb4bd),sky2=new T.Color(0x182b45),timeSky=new T.Color();
  const warm=new T.Color(0xffdfac),cool=new T.Color(0xb9c9f8);
@@ -30,7 +34,7 @@ export function createVesperWorld(T,{compact=false}={}){
  const active=(color)=>{const a=new T.MeshBasicMaterial({color,toneMapped:false});materials.push(a);return a;};
  const box=new T.BoxGeometry(1,1,1);owned.push(box);
  const frame=mat(0x5c757e,.43,.58),concrete=mat(0x949e96,.91),rubber=mat(0x283534,.81),steel=mat(0x6b7972,.48,.41),glass=mat(0x263e48,.21,.53),foliage=mat(0x4f7754,.85);
- const light=active(0xf6edd9),rose=active(0xec6bad),cyan=active(0x57cde4);
+ const light=active(0xf6edd9);
  const mesh=(p,g,m,s=[1,1,1])=>{
   const o=new T.Mesh(g,m);o.position.set(...p);o.scale.set(...s);return o;
  };
@@ -102,29 +106,22 @@ export function createVesperWorld(T,{compact=false}={}){
    attach(ward,light,[s*3.1,4.56,z],[5.71,.053,.085]);
   }
  }
- for(const s of [-1,1]){
-  const x=s*2.2;
-  attach(ward,steel,[x,.17,-9.6],[2.65,.32,3.54]);
-  attach(ward,frame,[x,.71,-9.67],[1.84,.77,2.07]);
-  attach(ward,steel,[x,1.26,-9.67],[2.24,.35,2.55]);
-  attach(ward,rubber,[x,1.46,-9.66],[1.34,.10,1.79]);
-  for(const k of [-.78,.78]){
-   attach(ward,frame,[x+k,2.03,-9.67],[.13,1.34,2.16]);
-   attach(ward,glass,[x+k-s*.09,2.07,-9.67],[.04,1.1,1.94]);
-  }
-  attach(ward,s===-1?rose:cyan,[x,1.54,-8.77],[.83,.04,.05]);
-  for(let i=0;i<4;i++)attach(ward,steel,[x+(i-1.5)*.33,.79,-8.44],[.21,.23,.09]);
- }
+ const wardCeramic=mat(0xb3c3c6,.64,.18),wardDark=mat(0x1d303a,.51,.29),wardBlack=mat(0x111b23,.67,.24);
+ const phases=[0xf68fba,0x88d7ff].map(color=>{
+  const m=mat(0x334955,.53,.26);m.emissive.setHex(color);m.emissiveIntensity=.08;return m;
+ });
+ const cradles=createMedicalCradles(T,ward,{ceramic:wardCeramic,dark:wardDark,black:wardBlack,frame,steel,rubber,glass,signals:phases},{compact});
  const pools=[-1,1].map(s=>{
   const g=new T.Group();g.name=s<0?'Archive rose / module':'Archive bleue / module';ward.add(g);
   return {g,s,model:createCompanionModel(T,g,s<0)};
  });
- const wardLight=new T.PointLight(0x82bdcf,34,13,2);wardLight.position.set(shellPos.x,3,-36);scene.add(wardLight);
- const signal=new T.PointLight(0xd17fb1,0,9,2);signal.position.set(shellPos.x,2,-37.4);scene.add(signal);
+ const roomDetails=createVesperRoomDetails(T,{city,archive:city,ward,ruins},{compact});
+ const wardLight=new T.PointLight(0x82bdcf,34,13,2);wardLight.position.set(shellPos.x+2.18,2.72,-36.8);scene.add(wardLight);
+ const signal=new T.PointLight(0xd17fb1,0,9,2);signal.position.set(shellPos.x-2.18,2.64,-36.8);scene.add(signal);
  let previous=null;
  function update(index,seconds,ratio,{reduced=false}={}){
   const f=vesperFrame(index,seconds,{reduced}),inside=index===4;
-  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;wardLight.visible=signal.visible=inside;
+  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;roomDetails.groups.archives.visible=index===1;wardLight.visible=signal.visible=inside;
   camera.aspect=ratio;camera.fov=inside?59:f.fov;
   if(inside){
    const q=reduced?0:Math.min(1,seconds/7);
@@ -135,9 +132,10 @@ export function createVesperWorld(T,{compact=false}={}){
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
   sun.color.copy(cool).lerp(warm,f.daylight);sun.intensity=inside?.24:.38+3.0*f.daylight;
   fill.intensity=inside?.97:.60+1.50*f.daylight;landBounce.intensity=inside?.24:.12+.96*Math.max(0,f.daylight-.34);
-  life.update(index,seconds,f,reduced);
+  life.update(index,seconds,f,reduced);localizedFx.update(index,seconds,f,camera,{reduced});
   if(inside){
-   signal.intensity=53*f.signal;wardLight.intensity=39+16*(1-f.signal);
+   signal.intensity=10+43*f.signal;wardLight.intensity=34+19*f.signal;
+   cradles.signal(f.signal);
    for(const a of pools){
     a.g.position.set(a.s*2.20,1.88+f.signal*.45,-9.63);
     a.g.rotation.y=a.s*.28;a.g.scale.setScalar(1.33);
@@ -149,6 +147,6 @@ export function createVesperWorld(T,{compact=false}={}){
   }
   return {scene,camera,frame:f};
  }
- return {update,stats:()=>({architecture:architecture.stats(),transit:transit.count,screens:screens.count,ward:pools.length,pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+ return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

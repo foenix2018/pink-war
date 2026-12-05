@@ -46,7 +46,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=vesper-sols-gris-v1';
+import {createM17Art} from './m17-art.js?v=m17-mobilier-v1';
 import {createM17Mission} from './m17-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
 

@@ -1,0 +1,4 @@
+# Niveau 8 · Écrans de la chambre de supervision JANUS
+Les surfaces bleues uniformes deviennent des interfaces de supervision JANUS/HELIX. Quatre familles fictives (interconnexion, supervision, archives, relais) partagent une texture dessinée dans le moteur ; pas de téléchargement ni de lumière dynamique supplémentaire. Les panneaux périphériques font face au centre, les pupitres se lisent depuis l’extérieur de l’anneau, et l’entrée sud reste libre. La plaque « Supervision » est avancée sur deux pattes vissées pour ne plus être traversée par le meuble circulaire.
+
+Le modèle de la salle et des pupitres est conservé. Les preuves, les collisions, l’affrontement et l’ascenseur ne sont pas modifiés. Le rendu ajoute un maillage groupé par banque et reste indépendant des deux rampes ; pas de mesures de fluidité sur matériel physique.

@@ -48,7 +48,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m19-layout.js?v=m19-visage-calibre';
 import {ordreEncounter} from './m19-confrontation.js';
-import {createM19Art} from './m19-art.js?v=m19-visage-calibre';
+import {createM19Art} from './m19-art.js?v=m19-mobilier-v1';
 import {createM19Mission} from './m19-mission.js?v=m19-visage-calibre';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m19-story.js';
 
@@ -244,6 +244,7 @@ function syncDevices(){
  for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
 function finishMission(){
+ if(mission.done.includes('extract'))art.markDone('extract',true);
  cityBed?.mute();running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
  if(!params.has('aerial'))try{localStorage.setItem('pink-wars-last-cleared',String(Math.max(Number(localStorage.getItem('pink-wars-last-cleared'))||0,19)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');

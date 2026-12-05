@@ -1,4 +1,5 @@
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
+import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
 import {MEDICAL_PARTITIONS} from './m03-cleanup.js';
 
 function kit(T,M,low,name){
@@ -62,7 +63,7 @@ export function createFreightTrailer(T,{length:L=13,width:W=2.8,height:H=3.6,M,l
  return k.finish();
 }
 
-export function createMedicalRailcar(T,{length:L=8.4,width:W=3,height:H=4,locomotive=false,freight=false,M,low=false}={}){
+export function createMedicalRailcar(T,{length:L=8.4,width:W=3,height:H=4,locomotive=false,freight=false,stretcherDoor=null,M,low=false}={}){
  const k=kit(T,M,low,locomotive?'Gare / locomotive diesel-électrique':freight?'Gare / fourgon ferroviaire de fret':'Gare / voiture sanitaire à bogies');
  const body=locomotive?M.dark:M.white;
  k.box(M.galva,[L-.12,.20,W-.1],[0,.95,0]);
@@ -81,12 +82,31 @@ export function createMedicalRailcar(T,{length:L=8.4,width:W=3,height:H=4,locomo
   const s=new T.Shape();s.moveTo(-W/2+.10,1.06);s.lineTo(-W/2,1.22);s.lineTo(-W/2,H-.55);s.quadraticCurveTo(-W/2,H-.06,0,H);s.quadraticCurveTo(W/2,H-.06,W/2,H-.55);s.lineTo(W/2,1.22);s.lineTo(W/2-.10,1.06);s.closePath();
   const g=new T.ExtrudeGeometry(s,{depth:L-.15,bevelEnabled:false,curveSegments:low?5:10,steps:1});g.translate(0,0,-(L-.15)/2);g.rotateY(Math.PI/2);k.add(g,body);
   for(const side of [-1,1]){
+   const door=side===1?stretcherDoor:null;
    for(let x=-L/2+1.25;!freight&&x<L/2-.9;x+=1.42){
+    if(door!==null&&Math.abs(x-door)<1.50)continue;
     k.box(M.galva,[1.10,.83,.045],[x,2.65,side*(W/2+.01)]);
     k.box(M.dark,[.98,.71,.052],[x,2.65,side*(W/2+.036)]);
     k.box(M.glass,[.91,.64,.022],[x,2.65,side*(W/2+.065)]);
    }
-   k.box(M.red,[L-.28,.13,.035],[0,1.66,side*(W/2+.02)]);
+   if(door===null) k.box(M.red,[L-.28,.13,.035],[0,1.66,side*(W/2+.02)]);
+   else{
+    const z=W/2, bottom=LIFT.sill, top=3.045, half=.884;
+    const left=door-half,span=left+L/2-.14;
+    k.box(M.red,[span,.13,.035],[-L/2+.14+span/2,1.66,z+.02]);
+    k.box(M.dark,[half*2,top-bottom,.07],[door,(top+bottom)/2,z+.029],[],.037);
+    for(const direction of [-1,1]){
+     const x=door+direction*.427;
+     k.box(M.paint,[.817,1.87,.058],[x,bottom+.978,z+.075],[],.034);
+     k.box(M.dark,[.48,.46,.032],[x,2.52,z+.114],[],.034);
+     k.box(M.glass,[.425,.398,.018],[x,2.52,z+.137],[],.028);
+     k.box(M.red,[.785,.10,.018],[x,1.66,z+.112],[],.008);
+     k.rod(M.galva,[door+direction*.155,1.88,z+.157],[door+direction*.155,2.15,z+.157],.022);
+    }
+    for(const side of [-1,1])k.box(M.galva,[.045,top-bottom,.09],[door+side*half,(top+bottom)/2,z+.063]);
+    k.box(M.galva,[1.81,.065,.13],[door,top,z+.064]);
+    k.box(M.galva,[1.79,.047,.145],[door,bottom-.023,z+.062]);
+   }
    if(freight){
     k.box(M.galva,[1.8,2.25,.045],[0,2.25,side*(W/2+.03)]);
     k.box(M.paint,[1.65,2.08,.045],[0,2.25,side*(W/2+.06)]);
@@ -113,6 +133,41 @@ export function createMedicalRailcar(T,{length:L=8.4,width:W=3,height:H=4,locomo
   k.box(M.dark,[.36,.18,.20],[side*(L/2+.11),.83,0]);
   for(const z of [-.8,.8])k.cylinder(M.galva,.13,.23,[side*(L/2+.08),.97,z],[0,0,Math.PI/2]);
  }
+ return k.finish();
+}
+
+// The four feet sit on the fixed dock, not on the rails. Two scissor
+// linkages support the parked platform, and the deck touches the coach sill.
+export function createStretcherLift(T,M,{low=false}={}){
+ const D=LIFT,k=kit(T,M,low,'Gare / élévateur de brancard – quai B');
+ const cx=D.x,front=D.z2-.025,back=D.z1+.12;
+ const baseRear=D.z1+.204,baseFront=-93.552,mid=(baseFront+baseRear)/2;
+ k.box(M.dark,[D.x2-D.x1-.025,.112,D.z2-D.z1-.02],[cx,D.sill-.056,(D.z1+D.z2)/2],[],.027);
+ k.box(M.galva,[1.76,.025,.28],[cx,D.sill-.0125,D.z1+.145]);
+ k.box(M.yellow,[1.78,.046,.048],[cx,D.sill-.056,front]);
+ for(let i=0;i<5;i++)k.box(M.galva,[1.59,.01,.024],[cx,D.sill+.003,front-.16-i*.19],[],.003);
+ for(const side of [-1,1]){
+  const x=cx+side*.79;
+  k.box(M.galva,[.13,.075,baseFront-baseRear+.104],[x,D.base+.0375,mid],[],.022);
+  for(const z of [baseRear,baseFront])k.box(M.dark,[.24,.032,.104],[x,D.base+.016,z],[],.009);
+  for(const direction of [-1,1]){
+   const y0=D.base+.08,y1=D.sill-.09,z0=mid-direction*(baseFront-baseRear)/2,z1=mid+direction*.515;
+   const shift=direction*.033;
+   k.box(M.yellow,[.058,.096,Math.hypot(y1-y0,z1-z0)],[x+shift,(y0+y1)/2,(z0+z1)/2],[Math.atan2(y0-y1,z1-z0),0,0],.014);
+   for(const [y,z] of [[y0,z0],[y1,z1]])k.cylinder(M.galva,.054,.145,[x,y,z],[0,0,Math.PI/2]);
+  }
+  k.cylinder(M.dark,.051,.172,[x,(D.base+D.sill)/2,mid],[0,0,Math.PI/2]);
+  for(const z of [back,front])k.rod(M.galva,[x,D.sill-.04,z],[x,D.hullTop-.03,z],.029);
+  for(const y of [D.sill+.52,D.hullTop-.03])k.rod(M.galva,[x,y,back],[x,y,front],.026);
+ }
+ // Closed landing gate: it explains the physical stop without an invisible wall.
+ for(const y of [D.sill+.23,D.sill+.92])k.rod(M.yellow,[cx-.79,y,front],[cx+.79,y,front],.027);
+ for(const x of [cx-.48,cx,cx+.48])k.rod(M.dark,[x,D.sill+.23,front],[x,D.sill+.92,front],.020);
+ const x=cx+.77;
+ k.box(M.dark,[.185,.247,.097],[x,D.sill+.59,front-.034],[],.016);
+ k.cylinder(M.neonAmber,.018,.018,[x,D.sill+.645,front+.020],[Math.PI/2,0,0]);
+ k.rod(M.rubber,[x,D.sill+.48,front-.015],[x,D.sill+.21,front-.015],.013);
+ k.rod(M.rubber,[cx-.48,D.base+.07,back+.12],[cx-.48,D.sill-.12,front-.48],.026);
  return k.finish();
 }
 

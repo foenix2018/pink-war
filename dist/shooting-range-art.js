@@ -1,3 +1,5 @@
+import {attachRangeVentilation} from './range-ventilation.js';
+import {attachRangeVault} from './range-vault-structure.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {createRangeDebrief} from './range-aegis-debrief.js?v=rear-wall-v1';
 import {createFPSChapter} from './fps-environments.js';
@@ -176,16 +178,9 @@ export function createShootingRangeArt(T,scene,options={}){
     mesh.scale.set(r,delta.length(),r);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
     mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;
   }
-  // Curved utility conduits, flanged I-beams and enclosed ventilation give the
-  // building a readable construction instead of a featureless blue tunnel.
-  for(const side of [-1,1]){
-    pipe('Canalisation ventilation', [side*10.7,4.35,34],[side*10.7,4.35,-61],.16,mats.metal);
-    pipe('Conduite électrique', [side*11.35,4.55,34],[side*11.35,4.55,-61],.045);
-    for(let z=29;z>=-59;z-=16){
-      const collar=new T.Mesh(new T.TorusGeometry(.17,.022,6,16),mats.rust);collar.name='Collier de ventilation';collar.position.set(side*10.7,4.35,z);root.add(collar);
-      pipe('Suspente de ventilation',[side*10.7,4.5,z],[side*10.7,4.94,z],.018,mats.metal);
-    }
-  }
+  // The aft and lateral aisles have a flanged supply circuit above the player.
+  const ventilation=attachRangeVentilation(T,root,mats,{low:!!options.low});
+  for(const side of [-1,1])pipe('Conduite électrique', [side*11.35,4.55,34],[side*11.35,4.55,-61],.045);
   const controlGroups=[];
   for(const c of RANGE_CONTROLS){
     pipe('Pied de commande',[c.x,0,c.z],[c.x,c.y-.13,c.z],.045,mats.metal);
@@ -305,10 +300,9 @@ export function createShootingRangeArt(T,scene,options={}){
   solid('Retombée arrière du plafond',0,4.72,36,27,.44,.30,mats.wall);
   box('Traverse des cinq numéros',0,4.36,19.25,24,.13,.24,mats.metal);
   for(const x of [-9.2,0,9.2])box('Suspente de la traverse',x,4.68,19.25,.12,.58,.13,mats.trim);
+  const vault=attachRangeVault(T,root,mats);
   for(let z=31;z>=-59;z-=8){
-    box('Poutre du plafond',0,4.73,z,26.9,.23,.34,mats.metal);
-    for(const y of [4.60,4.87])box('Semelle de poutre en I',0,y,z,26.9,.045,.49,mats.trim);
-    box('Luminaires LED suspendus',0,4.57,z,23.4,.075,.12,mats.light);
+    box('Luminaire central de la travée',0,4.72,z,15.2,.06,.10,mats.light);
     for(const side of [-1,1]){
       box('Panneaux antibruit',side*13.24,2.50,z,.08,2.55,6.2,mats.padding);
       box('Liseré de balisage',side*12.95,.55,z,.05,.04,5.7,mats.cyan);
@@ -478,6 +472,7 @@ export function createShootingRangeArt(T,scene,options={}){
   }
   const fpsChapter=createFPSChapter(T,root,{chapter:'range',obstacles,areas:[{id:'armurerie',label:'ARMURERIE / CONFIGURATION',x1:-16,x2:16,z1:24,z2:40},{id:'pas-de-tir',label:'STAND / LIGNES DE TIR',x1:-16,x2:16,z1:-48,z2:24}],low:!!options.low,details:false});
   function update(sim){
+    ventilation.update(sim?.time||0);
     debrief.update(sim);
     fpsChapter.update(sim?.time||0,1/60,{x:sim?.player?.x||0,y:1.65,z:sim?.player?.z||0});
     siege.update(sim?.time||0,sim);
@@ -518,12 +513,12 @@ export function createShootingRangeArt(T,scene,options={}){
     for(const [id,item] of targetGroups)if(!existing.has(id)){releaseTarget(item);targetGroups.delete(id);}
   }
   function dispose(){
-    debrief.dispose();fpsChapter.dispose();
+    ventilation.dispose();debrief.dispose();fpsChapter.dispose();
     rackFixture?.dispose();controlGroups.forEach(control=>control.dispose());neons.dispose();surfaces.dispose();siege.dispose();outlineMat.dispose();hoverGeometry.dispose();armoryHover.material.dispose();
     clearArmoryModels();displayModels.removeFromParent();shadows.dispose();pbr.dispose();for(const item of targetGroups.values())releaseTarget(item);
     targetGroups.clear();numberInk?.dispose();numberTexture?.dispose();root.removeFromParent();
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }

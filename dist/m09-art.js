@@ -1,3 +1,11 @@
+import {attachGardenRoomObjects} from './m09-room-objects.js';
+import {buildCollisions as gardenFurnitureSolids} from './m09-layout.js';
+import {createLocalAtmosphere} from './local-atmosphere-fx.js';
+import {attachM09PropagationBays} from './m09-propagation-bays.js';
+import {attachM09ServiceRoofline} from './m09-service-roofline.js';
+import {attachM09GateCrowns} from './m09-gate-crowns.js';
+import {shapeM09TerracePlinths} from './m09-terrace-plinths.js';
+import {shapeGardenControlTower} from './m09-control-tower-shape.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM09BotanicalVaults,stripM09CultureBoxes} from './m09-botanical-vaults.js';
 import {GARDEN_PHOTO_SKY,createHangingGardens} from './m09-garden-depth.js';
@@ -6,6 +14,7 @@ import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {gardenGatePlates} from './m09-sign-placements.js';
+import {stripGardenStairNosings,renderGardenStairNosings} from './m09-stair-nosings.js';
 import {stripGardenLinkGuide,renderGardenPassageServices} from './m09-passage-services.js';
 import { createWorldEffects } from './webgpu-world-fx.js';
 import { cascadeGeometry, createCascadeWater } from './water-detail.js';
@@ -38,9 +47,17 @@ const scans={
 // on WebGPU; the same model remains available with ordinary materials on WebGL.
 export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClose=()=>{},characterId='ghju',reunion=false}={}){
  const low=quality==='low',root=new T.Group();root.name='N09 · Les Jardins suspendus · Blender';scene.add(root);
+ const driftFX=createLocalAtmosphere(T,root,[
+  {kind:'mist',label:'Embruns du bassin de culture',at:[-62.8,17.1,-31.6],wind:[5.6,-4.7],rise:1.55,spread:2.1,size:6.8,count:5,range:89,opacity:.57},
+  {kind:'mist',label:'Embruns sous le pont central',at:[30.8,-8.6,29.3],wind:[5.0,5.2],rise:1.10,spread:2.6,size:8.6,count:5,range:122,opacity:.61}
+ ],{low});
  const conservatory=createReunionSet(T,root,{low});
- const botanics=createM09BotanicalVaults(T,root,{low});let oldCultureTriangles=0;
- const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
+ const propagationBays=attachM09PropagationBays(T,root,{low});
+ const botanics=createM09BotanicalVaults(T,root,{low});let oldCultureTriangles=0,controlTowerVertices=0,terracePlinthVertices=0,gateCrowns=null;
+ const servicePlan=midChapterSpaces();
+ const serviceRooms=renderMidChapter(T,root,{...servicePlan,furniture:[]},{low});
+ const objects=attachGardenRoomObjects(T,root,servicePlan,gardenFurnitureSolids());
+ const serviceRoofs=attachM09ServiceRoofline(T,root,servicePlan);
  const clock=T.TSL.uniform(0),materials=new Map(),devices=new Map(),portals=[],falls=[],waters=[],mist=[],beams=[];
  const ownedGeometry=new Set(),textures=new Set(),finePlants=[];
  let compiled=null,downloadBytes=0,janus=true,disposed=false,skyMap,photoSky=false,equipment,hanging,geometrySectors=0;
@@ -67,7 +84,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
 
  function addMesh(g,m,p=[0,0,0],parent=root){const mesh=new T.Mesh(g,m);mesh.position.set(...p);parent.add(mesh);return mesh;}
  const fittings=createGardenFittings(T,root,DOORS[0],low);
- const services=renderGardenPassageServices(T,root,low);let guideRemoved=0;
+ const services=renderGardenPassageServices(T,root,low);const stairNosings=renderGardenStairNosings(T,root);let guideRemoved=0,stairNosingsRemoved=0;
  // Architectural attachments on the existing planter footprints: drain collars,
  // metal corner protectors and irrigation inspection covers. Batched per material.
  const gardenTrim=new T.Group();gardenTrim.name='Jardins / finitions des jardinières';root.add(gardenTrim);
@@ -154,7 +171,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   const [asset,matResponse]=await Promise.all([compressedMesh(T,new URL(low?'gardens-low.pwm.gz':'gardens.pwm.gz',base)),fetch(new URL('materials.json',base))]);
   if(!matResponse.ok)throw Error('Matériaux des Jardins indisponibles');
   compiled=asset;downloadBytes=asset.downloadBytes;
-  for(const p of compiled.primitives)ownedGeometry.add(p.geometry);
+  for(const p of compiled.primitives){ownedGeometry.add(p.geometry);controlTowerVertices+=shapeGardenControlTower(p.geometry,p.material);terracePlinthVertices+=shapeM09TerracePlinths(p.geometry,p.material);}
   const defs=await matResponse.json(),cache=new Map();
   for(const [name,color,roughness,metalness] of [
    ['pavers',[.46,.55,.58],.83,.03],['serre',[.60,.58,.50],.77,.07],
@@ -180,6 +197,9 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    if(Kind===T.MeshStandardNodeMaterial){const {positionLocal,vec3,sin}=T.TSL;material.positionNode=positionLocal.add(vec3(sin(positionLocal.z.mul(.7).add(clock)).mul(.045),0,sin(positionLocal.x.mul(.5).add(clock.mul(.7))).mul(.035)));}
    materials.set(name,material);
   }));
+  const crowns=attachM09GateCrowns(T,root,{colliders:DATA.colliders,materials});
+  for(const m of crowns.group.children)ownedGeometry.add(m.geometry);
+  gateCrowns={crowns:crowns.crowns,triangles:crowns.triangles,batches:crowns.batches};
   hanging=createHangingGardens(T,root,materials,{low});
   const steel=materials.get('steel');
   fittings.paint.map=steel.map;fittings.paint.roughnessMap=steel.roughnessMap;fittings.paint.normalMap=steel.normalMap;fittings.paint.normalScale.set(.27,.27);fittings.paint.needsUpdate=true;
@@ -188,6 +208,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    if(p.material==='deck'||floorMaterialNames.has(p.material))floorTriangles[p.material]=p.triangles;
    if(p.material==='rose-halo')continue; // halo used only by the authored guide tubes
    if(p.material==='rose'){stripMeetingFloorLoops(T,p.geometry,meeting);stripExtractionFloorLoop(T,p.geometry,extraction);guideRemoved+=stripGardenLinkGuide(T,p.geometry);}
+   if(p.material==='ivory')stairNosingsRemoved+=stripGardenStairNosings(T,p.geometry);
    oldCultureTriangles+=stripM09CultureBoxes(T,p.geometry,p.material);
    const material=materials.get(p.material),smallStems=low&&p.material==='stem';
    const sectors=material.transparent?[p.geometry]:gardenGeometrySectors(T,p.geometry,smallStems?66:undefined);
@@ -219,7 +240,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  })();
  function openPortal(x,y,z,{charge=3.2,hold=2.2}={}){const fx=createElectricPortal(T,{height:3.6,low,webgpu,lights:!low});fx.group.position.set(x,y,z);root.add(fx.group);portals.push({fx,age:0,charge,hold,closing:false});}
  function update(t,dt,eye){
-  altitude.update(t);clock.value=t;fittings.update(t,dt,gateTarget,eye);
+  driftFX.update(t,eye);altitude.update(t);clock.value=t;fittings.update(t,dt,gateTarget,eye);
   if(eye?.position)for(const mesh of finePlants){
    // The thin fern stalks are subpixel at this range in the mobile profile.
    // Keep the foliage cards and all larger branches visible at every distance.
@@ -236,11 +257,11 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   for(let i=portals.length-1;i>=0;i--){const p=portals[i];p.age+=dt;const closingAge=p.age>p.charge+p.hold?p.age-p.charge-p.hold:null;if(closingAge!==null&&!p.closing){p.closing=true;onPortalClose(p.fx.group.position);}p.fx.update(t,{age:p.age,closingAge});if(eye?.position)p.fx.group.lookAt(eye.position.x,p.fx.group.position.y,eye.position.z);if(closingAge>=PORTAL_CLOSE_SECONDS&&closingAge!==null){p.fx.dispose();portals.splice(i,1);}}
  }
  return{root,sun,ready,partner,conservatory,build(){},update,openPortal,setDoor(id,open){if(id==='access')gateTarget=open?1:0;},setLine(on){janus=on;equipment?.setPowered(on);displays.setState(janus,devices.get('control').done);},adapt(){},markDone(id,done=true){const d=devices.get(id);if(d)d.done=done;if(id==='control')displays.setState(janus,done);},setAvailable(ids){const set=new Set(ids);for(const [id,d]of devices)d.available=set.has(id);},
-  stats:()=>({conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved}),
+  stats:()=>({roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},atmosphere:driftFX.stats(),propagationBays:propagationBays.stats,serviceRoofs:serviceRoofs.stats,controlTowerVertices,terracePlinthVertices,gateCrowns,conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved,stairNosingsRemoved,stairInserts:stairNosings.count}),
   dispose(){
-   if(disposed)return;disposed=true;conservatory.dispose();botanics.dispose();root.removeFromParent();
+   if(disposed)return;disposed=true;objects.dispose();conservatory.dispose();botanics.dispose();propagationBays.dispose();driftFX.dispose();root.removeFromParent();
    for(const p of gateSigns)p.userData.dispose?.();
-   for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();fittings.dispose();services.dispose();displays.dispose();equipment?.dispose();hanging?.dispose();altitude.dispose();partner?.dispose();
+   for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();fittings.dispose();serviceRoofs.dispose();services.dispose();stairNosings.dispose();displays.dispose();equipment?.dispose();hanging?.dispose();altitude.dispose();partner?.dispose();
    for(const p of portals)p.fx.dispose();
    for(const g of ownedGeometry)g.dispose();
    for(const m of materials.values())m.dispose();

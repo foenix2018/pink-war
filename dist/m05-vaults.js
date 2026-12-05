@@ -1,6 +1,8 @@
+import {attachM05InspectionBays} from './m05-p9-inspection-bays.js';
 // Original section profiles for Halles-Basses. Architectural shells only:
 // collision, traction power, water and objectives still come from ligne9-layout.
 export const LIGNE9_VAULTS=Object.freeze({
+  hall:Object.freeze({axis:'z',spring:4.15,crown:5.97,exponent:.49,interval:4.25,relief:.19,tile:true}),
   quai:Object.freeze({axis:'x', spring:4.83, crown:7.92, exponent:.65, interval:7.6, relief:.24, tile:true}),
   tunnel:Object.freeze({axis:'x', spring:2.61, crown:3.18, exponent:.72, interval:5.7, relief:.10}),
   voie:Object.freeze({axis:'x', spring:3.86, crown:5.92, exponent:.61, interval:3.45, relief:.19}),
@@ -9,7 +11,7 @@ export const LIGNE9_VAULTS=Object.freeze({
 const bounds=(r,axis)=>axis==='x'?[r.z1,r.z2,r.x1,r.x2]:[r.x1,r.x2,r.z1,r.z2];
 const section=(r,v,t,depth=0)=>{
   const [a,b]=bounds(r,v.axis);
-  return [(a+b)/2+(b-a)*.5*Math.cos(t),v.spring+(v.crown-v.spring)*Math.pow(Math.max(0,Math.sin(t)),v.exponent)-depth];
+  return [(a+b)/2+(b-a)*.5*Math.cos(t),v.spring+(v.crown-v.spring)*Math.pow(t<=0||t>=Math.PI?0:Math.sin(t),v.exponent)-depth];
 };
 export function ligne9VaultY(r,cross){
   const v=LIGNE9_VAULTS[r.id];
@@ -55,7 +57,7 @@ export function buildLigne9Vault(r,{M,quad,piece,low}){
     }
     ribs++;
   }
-  if(v.tile){
+  if(r.id==='quai'){
     // Spring-line cap and glazed wall frieze, above the signs and doorways.
     for(const z of [a+.24,b-.24]){
       piece(M.rust,(from+to)/2,4.50,z,to-from-.32,.145,.16);
@@ -68,6 +70,11 @@ export function buildLigne9Vault(r,{M,quad,piece,low}){
       piece(M.dark,(from+to)/2,y,z,to-from-.6,.095,.42);
       for(let x=from+1.6;x<to-.8;x+=4.5)piece(M.steel,x,y+.095,z,.16,.28,.19);
     }
+  }
+  if(r.id==='hall')for(const x of [a+.075,b-.075]){
+    const z=(from+to)/2,d=to-from-.10;
+    piece(M.dirtyTile,x,4.04,z,.16,.29,d);
+    piece(M.rust,x,4.29,z,.20,.07,d);
   }
   return {ribs,quads,bottom:v.spring-v.relief-.018};
 }
@@ -110,5 +117,5 @@ export function buildLigne9PumpGalleries(M,quad,piece){
       turn(M.dark,quad,{cx:x,cy:6.62,z:start+1.59,r:.52,length:.10});
     }
   }
-  return {catwalks:4,manifolds:4};
+  return {catwalks:4,manifolds:4,inspectionBays:attachM05InspectionBays(M,quad,piece)};
 }

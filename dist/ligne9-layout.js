@@ -1,3 +1,4 @@
+import {M05_P9_DESK} from './m05-p9-console.js';
 import {slabCollision} from './world-collision.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {chapterCovers} from './fps-level-layout.js';
@@ -170,7 +171,7 @@ function props() {
   add('fan', -20, 43, 1.4, 1.4, 2.6); add('fan', -15, 43, 1.2, 1.2, 2.4);
   // Pump hall: three pump volutes (high cover), the control desk (low), the main header pipe.
   for (const z of [26, 36, 46]) add('pump', -86, z, 2.4, 2.4, 4.2, 'metal', { pump: true });
-  add('desk', -72, 36, 2.2, .6, 1.1, 'metal'); add('header-pipe', -87.5, 50.4, 5.5, .7, 1.6, 'metal');
+  const p9=M05_P9_DESK;add('desk',p9.x,p9.z,p9.hx,p9.hz,p9.height,'metal',{desk:'p9'}); add('header-pipe', -87.5, 50.4, 5.5, .7, 1.6, 'metal');
   add('crates', -66, 46, .8, .8, 1.4, 'metal'); add('crates', -68, 27, .8, .8, 1.4, 'metal');
   // Lock chamber: winch blocks.
   add('winch', -84, 66, 1.4, .9, 2, 'metal'); add('winch', -84, 76, 1.4, .9, 2, 'metal');

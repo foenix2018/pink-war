@@ -1,3 +1,10 @@
+import {attachRoomWorkAreas,M04_WORK_AREAS} from './m04-m05-room-work-areas.js';
+import {attachIndustrialRoomObjects,M04_ROOM_OBJECTS} from './m04-m05-room-objects.js';
+import {attachM04HangarBenchKit} from './m04-hangar-bench-kit.js';
+import {attachM04ReactorMassing} from './m04-reactor-massing.js';
+import {attachM04CourtEntryProfiles} from './m04-court-entry-profiles.js';
+import {renderM04PassageCrowns} from './m04-janus-passage-crowns.js';
+import {renderM04EastEnvelopes} from './m04-east-envelopes.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM04StationDepth} from './m04-station-depth.js';
 import {M04_BASE_PANELS,finishM04Floors} from './m04-floor-finish.js';
@@ -24,9 +31,10 @@ import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces }
 import { createSignage } from './signage.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {JANUS_PLATES} from './m04-sign-plates.js';
-import {renderM04HangarRoof} from './m04-hangar-roof.js';
+import {renderM04HangarRoof,hangarEastClosure} from './m04-hangar-roof.js';
 import {m04AtelierRoofPlan,renderM04ServiceCeilings} from './m04-service-ceilings.js';
 import {createFunctionalProp} from './functional-props.js';
+import {createM04BadgeReader,createM04InspectionGate,M04_BADGE_READER} from './m04-inspection.js';
 import {createMedicalRailcar} from './m03-industrial-models.js';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { createStationKit } from './m04-station.js';
@@ -83,6 +91,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     ledBlue: glow(0x4aa8ff), ledCyan: glow(0x5fe0f0), ledYellow: glow(0xffc23a), ledMagenta: glow(0xff3fb4), ledRed: glow(0xff3328), ledWhite: glow(0xe8f2ff), screen: glow(0x2a7fd0)
   };
 
+  M.roofGlass=std(0x779eb9,.11,.21,{transparent:true,opacity:.27,depthWrite:false,forceSinglePass:true});
   M.platform=tiled(CC('concrete_floor'),0xb7bdc1,.87,.02,3.2);
   M.heavy=tiled(CC('concrete_floor'),0x68747a,.94,.06,2.4);
   M.resin=tiled(CC('concrete_floor'),0xafcdd6,.92,.035,3.4);
@@ -94,11 +103,11 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Merged geometry with world UVs ----------
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
-  function quad(m, o, U, V) {
+  function quad(m, o, U, V, triangle=false) {
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
-    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (const [a, b] of (triangle?[[0,0],[1,0],[0,1]]:[[0, 0], [1, 0], [1, 1], [0, 1]])) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
+    if(triangle)g.i.push(base,base+1,base+2);else g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -133,7 +142,16 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     for(const a of M04_BASE_PANELS)floorRect(FLOOR[a.id]||M.slab,a.x1,a.x2,a.z1,a.z2,.006);
     const relay=AREAS.find(a=>a.id==='relais-est');
     for(const a of AREAS)if(a.roof){
-      if(a.id==='hangar')stats.hangarGlazing=renderM04HangarRoof(a,M,{ceilRect,floorRect,piece});
+      if(a.id==='hangar'){
+        stats.hangarGlazing=renderM04HangarRoof(a,M,{ceilRect,floorRect,piece,quad});
+        const s=hangarEastClosure(a);
+        box(M.corrugated,s.x-s.hx,s.x+s.hx,s.y,s.y+s.height,a.z1,a.z2);
+        // Faceted cover at slab height, above the entire concrete wall.
+        const x=s.x+s.hx,y=s.y;
+        quad(M.plate,[x,y,a.z2],[0,0,a.z1-a.z2],[.52,.38,0]);
+        quad(M.dark,[x+.52,y+.38,a.z2],[0,0,a.z1-a.z2],[-.52,.35,0]);
+        for(let z=a.z1+2;z<a.z2;z+=4)piece(M.steel,x+.04,8.77,z,.105,3.10,.14);
+      }
       else if(a.id==='atelier'){
         for(const p of m04AtelierRoofPlan(a,relay))ceilRect(M.panel,p.x1,p.x2,p.z1,p.z2,a.roof);
         for(const p of m04AtelierRoofPlan(a,relay,.2))floorRect(M.concrete,p.x1,p.x2,p.z1,p.z2,a.roof+.3);
@@ -142,6 +160,8 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
         floorRect(M.concrete,a.x1-.2,a.x2+.2,a.z1-.2,a.z2+.2,a.roof+.3);
       }
     }
+    stats.eastEnvelopes=renderM04EastEnvelopes(AREAS,M,{quad,box});
+    stats.passageCrowns=renderM04PassageCrowns(AREAS,M,quad);
     stats.serviceCeilings=renderM04ServiceCeilings(M,piece);
     stats.floorFinish=finishM04Floors({M,floorRect,piece,low});
     // Yellow maintenance markings frame the reactor service lane.
@@ -193,11 +213,13 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
   // ---------- Props ----------
   const breach = { level: 1, target: 1 }, relays = new Map(), stabs = [];
   function dress(o) {
-    if(o.kind==='fps-cover'||o.kind==='vigie-shelf')return;
+    if(o.kind==='fps-cover'||o.kind==='vigie-shelf'||o.kind==='badge-reader')return;
+    if(o.kind==='scanner'){add(createM04InspectionGate(T,o,M,{low}));return;}
+    if(o.kind==='reactor'){stats.reactorMassing=attachM04ReactorMassing(T,o,{M,add,low});return;}
     if(!['crates'].includes(o.kind)&&station.dress(o)) return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     // All stages share the same hard-surface silhouettes, independent of PBR palette.
-    const shared={bench:'bench',scanner:'scanner',transformer:'transformer',
+    const shared={bench:'bench',transformer:'transformer',
       forklift:'forklift',generator:'generator',cabinet:'cabinet',
       rack:'rack',workbench:'workbench',batteries:'batteries',servers:'servers',
       terminal:'terminal',console:'console',crates:'crate-stack',piperack:'pipe-rack'};
@@ -209,7 +231,9 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
         w:isForklift?d:w,d:isForklift?w:d,h,low,M
       });
       if(isForklift)model.rotation.y=Math.PI/2;
-      model.position.set(o.x,0,o.z);add(model);return;
+      model.position.set(o.x,0,o.z);add(model);
+      if(o.kind==='workbench')stats.hangarBenchKit=attachM04HangarBenchKit(T,root,o,M,{low:low||compact});
+      return;
     }
     switch (o.kind) {
       case 'train': {
@@ -221,7 +245,7 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       case 'guard-post': box(M.white, x1, x2, 0, h, z1, z2); box(M.glass, x1 - .02, x2 + .02, 1.1, 2.2, z1 - .02, z1, { skip: ['top', 'bottom'] }); piece(M.ledBlue, o.x, h, o.z, w, .1, d); break;
       case 'crates': for (let k = 0; k < 4; k++) piece(k % 2 ? M.plate : M.yellow, o.x + (k % 2 - .5) * o.hx, Math.floor(k / 2) * h / 2, o.z, o.hx * .95, h / 2 - .02, d - .1); break;
       case 'bench': piece(M.steel, o.x, .45, o.z, w, .06, d); piece(M.dark, o.x - o.hx + .2, 0, o.z, .08, .45, d); piece(M.dark, o.x + o.hx - .2, 0, o.z, .08, .45, d); break;
-      case 'scanner': box(M.white, x1, x2, 0, h, z1, z2); piece(M.ledBlue, o.x, h - .2, o.z, w + .04, .12, d + .04); { const c = new T.Mesh(new T.PlaneGeometry(2.2, h - .3), worldFx.hologram({color:0x4aa8ff,opacity:.14,scanner:true})); c.position.set(o.x + (o.x < 0 ? 1.6 : -1.6), (h - .3) / 2, o.z); c.rotation.y = Math.PI / 2; add(c); animated.push(t => { c.material.opacity = .1 + .06 * Math.sin(t * 5 + o.x); }); } break;
+
       case 'transformer': box(M.dark, x1, x2, 0, h, z1, z2); for (let k = 0; k < 6; k++) piece(M.steel, x1 + .4 + k * (w - .8) / 5, h, o.z, .22, .9, d - .4); piece(M.ledYellow, o.x, h * .6, z2 + .01, w * .6, .1, .02); break;
       case 'tank': cylinder(M.white, o.x, h / 2, o.z, o.hx, h); cylinder(M.blue, o.x, h * .75, o.z, o.hx + .03, .3); piece(M.steel, o.x - o.hx - .4, 0, o.z, .2, h + 1, .2); break;
       case 'container': box(M.blue, x1, x2, 0, h, z1, z2); for (let k = 0; k < 9; k++) piece(M.dark, x1 - .01, .1, z1 + .3 + k * (d - .6) / 8, .02, h - .2, .05); break;
@@ -238,11 +262,6 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       case 'batteries': for (let k = 0; k < 4; k++) piece(M.dark, o.x, 0, o.z - o.hz + .6 + k * (d - 1.2) / 3, w, h, .9); piece(M.ledYellow, o.x + o.hx + .01, h * .7, o.z, .02, .1, d * .8); break;
       case 'servers': box(M.black, x1, x2, 0, h, z1, z2); { const leds = []; for (const face of [x1 - .01, x2 + .01]) for (let k = 0; k < 18; k++) leds.push([face, .3 + (k % 6) * .34, o.z - o.hz + .6 + Math.floor(k / 6) * (d - 1.2) / 2]); for (const [x, y, z] of leds) piece(rng() < .8 ? M.ledCyan : M.ledMagenta, x, y, z, .01, .03, .4); } break;
       case 'terminal': box(M.panel, x1, x2, 0, h, z1, z2); piece(M.screen, o.x, h + .1, z2 + .02, w * .8, .5, .02); break;
-      case 'reactor': {
-        cylinder(M.dark, o.x, 1.5, o.z, o.hx, 3, { segments: 32 }); cylinder(M.steel, o.x, 3.3, o.z, o.hx - .6, .6, { segments: 32 }); cylinder(M.blue, o.x, 6, o.z, o.hx - 1.2, 4.8, { segments: 32, r2: o.hx - 2 });
-        for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; piece(M.yellow, o.x + Math.cos(a) * (o.hx + .2), 0, o.z + Math.sin(a) * (o.hx + .2), .5, 3.2, .5, -a); }
-        break;
-      }
       case 'stabilizer': {
         const g = new T.Group(); g.position.set(o.x, 0, o.z); add(g);
         const base = new T.Mesh(new T.CylinderGeometry(o.hx, o.hx + .2, .6, 16), M.dark); base.position.y = .3; g.add(base);
@@ -318,7 +337,12 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       const gem = new T.Mesh(new T.OctahedronGeometry(.13, 0), glow(0xffb35c)); gem.position.y = 1.9; g.add(gem);
       if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
-      if(["scanner", "relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
+      if(it.id==='scanner'){
+        control=createM04BadgeReader(T,root,M,{low}).control;
+        const D=M04_BADGE_READER,plate=createMapInfoPanel(T,{title:'BADGE',subtitle:'ACCÈS JANUS',width:.385,height:.102,
+          style:'physical',sector:'NIVEAU 02',accent:'#a6dcff',wear:.31,low});
+        plate.position.set(D.x,1.355,D.z+.307);add(plate);
+      }else if(["relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
         const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
@@ -370,6 +394,37 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     // Light shafts and dust under the hangar high-bays and the court's sodium heads.
     try { shafts = createLightShafts(T, root, sources.map(s => ({ x: s.x, y: s.y, z: s.z, color: s.color.getHex() })), { low, max: low ? 12 : 36 }); } catch (error) { console.warn('M04 / faisceaux désactivés', error); }
   }
+  // Moist night air catches the wake directly above the existing extraction fans.
+  // Local opacity only; no new light and nothing is emitted by the rift itself.
+  const towerMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), cooling=[];
+  function buildCoolingPlumes(obstacles){
+    const size=32,pixels=new Uint8Array(size*size*4);
+    for(let i=0;i<size*size;i++){
+      const dx=((i%size)+.5)/size*2-1,dy=(Math.floor(i/size)+.5)/size*2-1;
+      const a=Math.max(0,1-Math.hypot(dx,dy));
+      pixels.set([255,255,255,Math.round(a*a*210)],i*4);
+    }
+    const atlas=new T.DataTexture(pixels,size,size);atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearFilter;atlas.needsUpdate=true;
+    for(const o of obstacles.filter(o=>o.kind==='coolant').slice(0,2)){
+      const x=o.x+o.hx*.5,z=o.z-o.hz*.5,y=o.height+.35;
+      for(let i=0;i<(low?2:3);i++){
+        const s=new T.Sprite(new T.SpriteMaterial({map:atlas,color:0xb6b8c5,transparent:true,opacity:0,depthWrite:false}));
+        s.position.set(x,y,z);s.visible=false;add(s);cooling.push({s,x,y,z,i});
+      }
+    }
+    stats.coolingMists={sources:cooling.length/(low?2:3),cards:cooling.length};
+  }
+  function updateCoolingMist(t,eye){
+    const fixed=towerMotion?.matches;
+    for(const {s,x,y,z,i} of cooling){
+      s.visible=Math.hypot(x-eye.x,y-eye.y,z-eye.z)<32;
+      if(!s.visible)continue;
+      const k=fixed?.34+i*.15:(t*.31+i*.39)%1;
+      s.position.set(x+.8*k,y+2.2*k,z-.65*k);
+      s.scale.set(1.05+2.5*k,.54+1.35*k,1);
+      s.material.opacity=fixed?.11:.41*Math.sin(Math.PI*k);
+    }
+  }
   let shafts = null;
 
   const POOL = low ? 3 : 6, pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); add(l, scene); return { l, s: null, level: 0 }; });
@@ -407,14 +462,16 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(); buildCoolingPlumes(obstacles);
+      stats.roomObjects=attachIndustrialRoomObjects(T,root,M04_ROOM_OBJECTS,M,{low}).stats;
+      stats.roomWorkAreas=attachRoomWorkAreas(T,root,M04_WORK_AREAS,{low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player) {
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
-      const e = eye.position; updatePool(dt, e); updateBreach(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; updateCoolingMist(t,e); updatePool(dt, e); updateBreach(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const [, r] of relays) { r.lamps.forEach((l, k) => l.material.color.set(r.on ? (Math.sin(t * 6 + k) > 0 ? 0x3dff8a : 0x1a6a3a) : 0x3a1414)); r.coil.material.color.set(r.on ? 0x5fe0f0 : 0x203040); r.coil.rotation.z += dt * (r.on ? 4 : 0); }
       for (const f of animated) f(t, dt); station.update(t, dt); shafts?.update(dt); signs.update(t);
     },

@@ -1,4 +1,6 @@
-import {m03WeatherStationHull} from './m03-weather-stations.js';
+import {M03_RECOVERY} from './m03-recovery.js';
+import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
+import {m03WeatherStationHull,m03WeatherStationInteraction} from './m03-weather-stations.js';
 import {STREET_EQUIPMENT} from './m03-streets-layout.js';
 // MISSION 03 — « Le Convoi des Absents » (Tome II M03: dispensaire → route haute → échangeur bloqué; « préparer
 // transport ; protéger convoi ; réparer une barrière ; rejoindre gare » ; sondes, traqueurs, embuscade lourde ;
@@ -58,8 +60,11 @@ function eastZone() {
   out.push(at('wreck', 70, -66, 4, 1.3, 3, { surface: 'metal', vehicle: 'truck' }), at('wreck', 92, -66, 1.3, 3.6, 3, { surface: 'metal', vehicle: 'van' }));
   for (const [x, z] of [[66, -52], [73, -55], [88, -48], [93, -58]]) out.push(at('barrier', x, z, 1.1, .35, 1.1, { surface: 'concrete' }));
   out.push(at('post', 70, -46, .45, .45, 1.3, { surface: 'metal', device: 'treuil' }));
+  const recovery=M03_RECOVERY;
+  out.push(at('recovery-capstan',recovery.x,recovery.z,recovery.hx,recovery.hz,recovery.height,{surface:'metal'}));
   // Gare de fret: track bed and the medical train (north edge), containers, the dispatch booth, gantry legs.
   out.push(box('train', 64, 96, -97.6, -94.4, 0, 4.2, { surface: 'metal', look: 'train' }));
+  out.push(box('stretcher-lift', LIFT.x1,LIFT.x2,LIFT.z1,LIFT.z2,LIFT.base,LIFT.hullTop-LIFT.base,{surface:'metal'}));
   for (const [x, z, w, d] of [[67, -80, 1.3, 3], [92, -82, 3, 1.3], [68, -88, 1.3, 2.4]]) out.push(at('container', x, z, w, d, x===67?5.4:2.7, { surface: 'metal' }));
   out.push(box('booth', 90, 96, -78, -72, 0, 3.2, { surface: 'metal', look: 'booth' }));
   for(const x of[FREIGHT_GANTRY.x1,FREIGHT_GANTRY.x2])out.push(at('gantry',x,FREIGHT_GANTRY.z,.6,.6,FREIGHT_GANTRY.height+1,{surface:'metal'}));
@@ -69,7 +74,7 @@ function eastZone() {
 }
 export const COMBAT_STATIONS=Object.freeze([
  Object.freeze(at('medical-island',-32,32,1.6,.55,1.05,{surface:'metal',prop:'stretcher'})),
- Object.freeze(at('medical-island',-38,43,1.2,.65,1.8,{surface:'metal',prop:'cabinet'})),
+ Object.freeze(at('medical-island',-40,43,1.2,.65,1.8,{surface:'metal',prop:'cabinet'})),
  Object.freeze(at('workshop-island',30,30,1.6,.65,1.05,{surface:'metal',prop:'workbench'}))
 ]);
 // Movable pieces: the ORDRE barrier across the avenue and the jack-knifed trailer at the interchange.
@@ -150,7 +155,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-atelier', 38, 24, 'LIRE LE BON DE COMMANDE DU DIRECTOIRE', { log: 'commande' }),
   it('doc-ravel', -10, -38, 'LIRE LE MESSAGE GLISSÉ SOUS LE PORTIQUE', { y: 5.06, log: 'ravel' }),
   it('doc-stabilisation', 66, -36, 'LIRE LA FICHE DE TRANSFERT', { log: 'stabilisation' })
-]);
+].map(m03WeatherStationInteraction));
 
 // AEGIS caches and ORDRE ammunition along the route.
 export const SUPPLIES = Object.freeze([['heal', -20, 30], ['cell', -32, 46], ['cell', 28, 36], ['heal', 2, -20], ['heal', -24, -36, 5.06],

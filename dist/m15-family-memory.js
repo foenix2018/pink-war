@@ -4,6 +4,22 @@ export const FAMILY_CONSOLE=Object.freeze({id:'m15-family-console',kind:'console
 const mix=(x,a,b)=>Math.max(a,Math.min(x,b));
 function ease(a,b,t){const u=mix((t-a)/(b-a),0,1);return u*u*(3-2*u);}
 export function familyPhase(t,seen){return seen?'trace':t<0?'attente':t<15.2?'parents':t<28?'signatures':'reconnaissance';}
+export const FAMILY_PRINT=Object.freeze({
+ width:.73,height:.466,tilt:-.145,zOffset:-.14,depth:.083
+});
+export function familyDrawingGeometry(T){
+ const p=[],uv=[],faces=[],cols=5,rows=4,w=.61,h=.43;
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const u=i/cols,v=j/rows,x=(u-.5)*w,y=(v-.5)*h;
+  const height=Math.abs(u-.52)*.010+Math.abs(v-.54)*.008+(u**3)*((1-v)**3)*.039;
+  p.push(x,y,height);uv.push(u,v);
+  if(i&&j){const k=j*(cols+1)+i,a=k-cols-2;faces.push(a,a+1,k,a,k,k-1);}
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ g.setIndex(faces);g.computeVertexNormals();return g;
+}
 export const PANE_REVEALS=Object.freeze([0,13.3,14.4]);
 export function createFamilyMemory(T,{root,light,compact}){
  const stage=new T.Group();stage.name='N15 / archives familiales de la Phase Enfants';root.add(stage);
@@ -40,15 +56,73 @@ export function createFamilyMemory(T,{root,light,compact}){
  monitor('Empreinte de Gabrielle',-36,34.9,-120.50,8.6,5.40,'rose');
  monitor('Empreinte de Carla',-13.95,34.9,-120.50,8.6,5.40,'bleu');
  const {x,y,z}=FAMILY_CONSOLE;
- box(graphite,x,y+.51,z,2.50,.97,.81);
+ // Domestic timber fronts show through the old laboratory cabinet frame.
+ box(graphite,x,y+.595,z,2.50,.785,.790);
  box(oak,x,y+1.05,z,2.56,.14,.86);
  for(const q of [-1,1]){
-  box(bronze,x+q*1.10,y+.17,z,.21,.21,.67);
-  box(steel,x+q*.96,y+.70,z+.436,.12,.28,.05);
+  for(const s of [-1,1]){
+   const hx=x+q*1.10,hz=z+s*.292;
+   box(bronze,hx,y+.143,hz,.224,.254,.165);
+   box(graphite,hx,y+.024,hz,.259,.048,.193);
+  }
+  box(oak,x+q*.624,y+.609,z+.408,1.165,.651,.044);
+  box(steel,x+q*.624,y+.864,z+.435,.285,.035,.01);
+  const a0=x+q*.624-.111,a1=x+q*.624+.111,yy=y+.754;
+  rod(bronze,[a0,yy,z+.425],[a0,yy,z+.443],.017);
+  rod(bronze,[a1,yy,z+.425],[a1,yy,z+.443],.017);
+  rod(bronze,[a0,yy,z+.445],[a1,yy,z+.445],.015);
  }
- monitor('Photographie familiale',x+.49,y+1.41,z-.31,.73,.47,'static');
- box(bronze,x+.49,y+1.41,z-.303,.96,.63,.089);
- box(oak,x+.49,y+1.385,z-.47,.86,.54,.097);
+ for(const v of [.368,.531,.677]){
+  // Not printed: the faint shallow boards follow the recovered timber.
+  for(const q of [-1,1])box(sand,x+q*.624,y+v,z+.431,1.084,.008,.003);
+ }
+ // The same photo atlas slot is printed in a supported frame, not
+ // displayed in another electronic monitor. It is an unchanged family asset.
+ const photo=new T.Group();
+ photo.name='Cadre familial / bois, ferrures et photographie imprimée';
+ photo.position.set(x+.505,y+1.430,z+FAMILY_PRINT.zOffset);
+ photo.rotation.x=FAMILY_PRINT.tilt;stage.add(photo);
+ const rails=new Assembly(),print=FAMILY_PRINT;
+ function photoPart(material,at,size){
+  rails.add(unit,material,matrix(at,[0,0,0],size),false);
+ }
+ photoPart(oak,[0,0,-.041],[.887,.622,.073]);
+ photoPart(graphite,[0,0,-.005],[.753,.476,.016]);
+ for(const s of [-1,1]){
+  photoPart(oak,[s*.416,0,.002],[.091,.617,print.depth]);
+  photoPart(oak,[0,s*.269,.002],[.768,.079,print.depth]);
+  photoPart(bronze,[s*.373,0,.041],[.016,.479,.022]);
+  for(const u of [-1,1]){
+   photoPart(bronze,[s*.408,u*.275,.044],[.082,.071,.036]);
+   photoPart(steel,[s*.411,u*.276,.064],[.019,.018,.012]);
+  }
+ }
+ for(const row of rails.build(photo))geo.push(row.geometry);
+ for(const item of rails.items)if(item.geometry!==unit)item.geometry.dispose();
+ const printGeo=new T.PlaneGeometry(print.width,print.height);geo.push(printGeo);
+ const printMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});mats.push(printMat);
+ const picture=new T.Mesh(printGeo,printMat);picture.name='Photographie familiale';
+ picture.position.z=.036;picture.visible=false;photo.add(picture);
+ displays.push({screen:picture,mat:printMat,kind:'static'});
+ const glaze=new T.MeshStandardMaterial({color:0xe8c2ac,metalness:.15,roughness:.27,opacity:.08,transparent:true,depthWrite:false,forceSinglePass:true});
+ mats.push(glaze);
+ const glass=new T.Mesh(printGeo,glaze);glass.name='Verre du cadre des souvenirs';glass.position.z=.038;photo.add(glass);
+ for(const side of [-1,1]){
+  const hx=x+.505+side*.327;
+  rod(bronze,[hx,y+1.47,z-.245],[hx,y+1.123,z-.379],.027);
+  box(oak,hx,y+1.128,z-.333,.148,.025,.166);
+ }
+ // Closed notebook and two short drawing pencils, in the clear strip behind
+ // the protective table lip, adjacent to the worn paper.
+ const nx=x-.28,nz=z-.225;
+ box(oak,nx,y+1.143,nz,.43,.048,.3,.04);
+ box(sand,nx,y+1.17,nz+.012,.394,.021,.285,.04);
+ box(bronze,nx-.078,y+1.184,nz+.068,.033,.011,.133,.05);
+ for(const j of [0,1]){
+  const u=x-.68+j*.116,v=z-.189+j*.039,at=y+1.146;
+  rod(j===0?pink:loden,[u,at,v],[u+.17,at,v+.081],.012);
+  rod(sand,[u+.17,at,v+.081],[u+.192,at,v+.092],.009);
+ }
  // A small cloth mascot and four colour highlights belong to the family, not the equipment.
  const tx=x-.73,tz=z+.16;
  for(const q of [-1,1]){
@@ -60,7 +134,7 @@ export function createFamilyMemory(T,{root,light,compact}){
  ball(fabric,[tx,y+1.462,tz],[.119,.10,.092]);
  ball(sand,[tx,y+1.433,tz+.071],[.067,.056,.04]);
  for(const q of [-1,1])ball(graphite,[tx+q*.044,y+1.474,tz+.080],[.014,.016,.012]);
- const paper=new T.PlaneGeometry(.61,.43);geo.push(paper);
+ const paper=familyDrawingGeometry(T);geo.push(paper);
  const paint=document.createElement('canvas');paint.width=256;paint.height=176;
  const ctx=paint.getContext('2d');ctx.fillStyle='#ddcaaa';ctx.fillRect(0,0,256,176);
  ctx.lineWidth=4;ctx.lineCap='round';

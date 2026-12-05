@@ -56,7 +56,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m03-layout.js';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Art} from './m03-art.js?v=vesper-sols-gris-v1';
+import {createM03Art} from './m03-art.js?v=amenagement-pieces-v1';
 import {createM03Mission} from './m03-mission.js';
 import {fetchSector,sectorObstacles,sectorTraversal} from './m03-sector.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';

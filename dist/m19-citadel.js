@@ -1,3 +1,5 @@
+import {citadelShoulderPlan} from './m19-citadel-shoulders.js';
+import {citadelWingProfile} from './m19-ordre-envelopes.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {createOrdreReflections} from './ordre-atmosphere.js';
 
@@ -68,7 +70,7 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
  for(const s of [-1,1]){
   for(let i=0;i<6;i++){
    const off=14.5+i*10.4,x=X+s*off,z=Z-2.55-i*.45,h=20.0+i%3*3-(i>3?5:0);
-   profile('obsidian',x,Y+3.0,z,[[-4.8,0],[4.8,0],[4.43,h*.64],[3.58,h*.84],[2.65,h],[-3.70,h],[-4.66,h*.56]],6.5,.18);
+   profile('obsidian',x,Y+3.0,z,citadelWingProfile(i,h,s),6.5,.18);
    profile('steel',x+s*2.15,Y+2.55,z+3.70,[[-1.60,0],[1.55,0],[.98,h*.60],[.37,h*.94],[-.50,h],[-1.13,h*.45]],1.35,.20);
    profile('ceramic',x-s*2.82,Y+3.00,z+3.54,[[-.55,0],[.72,0],[.35,h*.55],[.17,h*.77],[-.30,h*.69]],.66,.08);
    box('black',x,Y+3+h*.42,z+3.28,1.24,h*.77,.26);
@@ -78,6 +80,17 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
   }
   for(const [off,d,h,w] of [[45,-34,89,13],[25,-22,65,11],[61,-43,60,10],[34,-56,78,10],[56,-69,50,8],[73,-55,44,8],[18,-61,62,7]])
    spire(X+s*off,Z+d,h,w);
+ }
+ // Lower wings read as sloped ribs rooted in the original foundations.
+ const shoulderPlan=citadelShoulderPlan(CITADEL,citadelFoundations);
+ for(const p of shoulderPlan){
+  const front=p.z+p.depth*.5;
+  profile(p.material,p.x,p.y,p.z,p.section,p.depth,.11);
+  const [[l],[r],[c,ch],[e,eh],[f,fh],[g,gh],[j,jh]]=p.section;
+  const lined=[[l*.73,.28],[r*.67,.28],[c*.70,ch],[e*.85,eh-.25],[f,fh-.27],[g*.71,gh-.37],[j*.74,jh-.31]];
+  profile(p.outer?'steel':'graphite',p.x,p.y,front,lined,.12,0);
+  const foot=[p.x+g*.67,p.y+.29,front+.075],throat=[p.x+e*.72,p.y+eh-.44,front+.075];
+  strut(p.outer?'ceramic':'steel',foot,throat,.19,.075);
  }
  // Repeated paired buttresses slope inward, leaving a continuous 19 m opening.
  for(const s of [-1,1]){
@@ -164,6 +177,6 @@ export function createOrdreCitadel(T,parent,{compact=false,groundAt=()=>Y,claddi
   meshStats.triangles+=geom.attributes.position.count/3;meshStats.batches++;
  }
  boxGeo.dispose();cyl.dispose();
- return {root,stats:()=>({...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
+ return {root,stats:()=>({shoulders:shoulderPlan.length,...meshStats,spire:CITADEL.spire,foundations:citadelFoundations.length,passage:CITADEL.passage,crowns:3}),
   dispose(){reflections.dispose();root.removeFromParent();for(const g of fixed)g.dispose();for(const m of Object.values(M))m.dispose();moonGeo.dispose();moonMat.dispose();}};
 }

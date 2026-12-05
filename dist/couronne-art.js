@@ -1,3 +1,5 @@
+import {addM10ColonnadeProfile} from './m10-colonnade-profile.js';
+import {createHelixLobbyCrown} from './m10-lobby-crown.js';
 import {buildHelixCrownIcon,buildHelixLobbyCanopy} from './m10-crown-icon.js';
 import {createVesperAltitude} from './vesper-altitude.js';
 import {createHelixPlanting} from './helix-botanical.js';
@@ -341,8 +343,10 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   }
   // West colonnade roof with downlights.
   queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40); for (const z of [16, 22, 28, 34, 40, 46, 52]) queue(M.ice, -35.5, 5.55, z, 1.4, .05, 1.4);
+  const westColonnade=chapter===10&&floorFinishes?addM10ColonnadeProfile(T,root,M):null;
   // HELIX lobby: roof, canopy, warm interior, its sign.
   queue(M.white, 0, 15, -25, 40.4, .6, 18.4);
+  if(chapter===10&&floorFinishes)createHelixLobbyCrown(T,root,M,{low});
   const featureCanopy=helixCampaign&&floorFinishes?buildHelixLobbyCanopy(T,root,M,{low}):null;
   if(!featureCanopy)queue(M.white, 0, 13.6, -13.6, 14, .4, 5);
   if(chapter===10&&floorFinishes){
@@ -515,7 +519,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
-    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(), gatesOpen }; }
+    dispose() { westColonnade?.dispose();crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
+    stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(),westColonnade:westColonnade?.stats(), gatesOpen }; }
   };
 }

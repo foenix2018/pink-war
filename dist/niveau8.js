@@ -49,7 +49,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=m08-sols-v1';
-import {createM08Art} from './m08-art.js?v=m08-exfil-v2';
+import {createM08Art} from './m08-art.js?v=amenagement-pieces-v1';
 import {createM08Mission} from './m08-mission.js?v=m08-sols-v1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js';
 

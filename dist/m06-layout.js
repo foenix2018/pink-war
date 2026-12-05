@@ -1,3 +1,4 @@
+import {M06_N08_TERMINAL} from './m06-n08-archive.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {m06RoofSpans} from './m06-roof-spans.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -119,7 +120,7 @@ function props() {
   // The core: the N-08 coordination column, cover for the fight, the log terminal.
   add('core', 0, -70, 5, 5, 14, 'metal', { core: true });
   for (const [x, z] of [[-22, -40], [22, -44], [-34, -74], [34, -70], [-14, -88], [16, -90], [0, -36]]) add('mould-block', x, z, 2, 1.2, 1.6);
-  add('terminal', 0, -63.4, .8, .6, 1.1);
+  const archive=M06_N08_TERMINAL;add('terminal',archive.x,archive.z,archive.hx,archive.hz,archive.height,'metal',{archive:'n08'});
   // Loading dock: pallets.
   add('pallets', -88, -48, 1.6, 1.2, 1.2); add('pallets', -70, -90, 1.6, 1.2, 1.2);
   return out;

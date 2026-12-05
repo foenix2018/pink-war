@@ -1,3 +1,9 @@
+import {renderFurnitureList} from './m14-room-props.js';
+import {planLateRooms} from './m15-m20-room-program.js';
+import {createM15Source} from './m15-local-atmosphere.js?v=1';
+import {attachM15GlacierDome} from './m15-glacier-observatory.js';
+import {attachM15EntryPortals} from './m15-entry-portals.js';
+import {isM15ServiceFacade,attachM15ServiceFacades} from './m15-service-facades.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade,CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import {createC01Facade} from './m15-facade-c01.js?v=ciel';
 import {createBlueLab} from './m15-blue-lab.js?v=1';
@@ -135,11 +141,15 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const accessDoor=createIndustrialDoor(T,root,L.ACCESS_DOOR,{low:compact,materials:{steel:mats.steel,dark:mats.dark,paint:mats.yellowPaint}});
  box(-110,11.96,90,4.74,.61,.54,'steel');
  for(const q of [-1,1])mounted({title:q===1?'SAS B2 / CONTRÔLE ORDRE':'SORTIE DU SAS',sub:'LABORATOIRE PINK',x:-110,y:11.96,z:90+q*.308,yaw:q===1?0:Math.PI,w:3.64,h:.44,family:q===1?'restricted':'escape'});
- const authoredSpaces=spacePlan();renderM15Spaces(authoredSpaces,{box,beam,sign,light,compact});
+ const authoredSpaces=spacePlan(),roomPlans=planLateRooms(authoredSpaces,15),dressedIds=new Set(roomPlans.map(f=>f.id));
+ renderM15Spaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(f=>!dressedIds.has(f.id))},{box,beam,sign,light,compact});
+ const roomFurniture=renderFurnitureList(T,roomPlans,{geo,mats,mesh});
  // Functional equipment, no random objects in the path.
  geo.profiledCover=coverGeometry(T);
  for(const wall of L.WALLS)facadeTrim(box,wall,{compact});
- const exteriorBays=facadePlan();for(const p of exteriorBays)renderFacadeBay(p,{box,beam,compact});
+ const exteriorBays=facadePlan();for(const p of exteriorBays){if(!isM15ServiceFacade(p))renderFacadeBay(p,{box,beam,compact});}
+ const serviceFacades=attachM15ServiceFacades(T,exteriorBays,{mats,mesh});
+ const entryPortals=attachM15EntryPortals(T,root,L.ROOMS,mats);
  // Local ventilation ducts, trays and service labels fixed to existing wall segments.
  for(const p of L.WALLS){
   const along=p.w>p.d,len=along?p.w:p.d,side=p.id.includes('-n')?1:-1,y=p.y+p.h-.85;
@@ -195,6 +205,14 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   else if(k==='utility'){B(0,1.05,0,2.7,1.85,1.65,'dark');B(0,1.06,.84,2.45,1.63,.08,'steel');B(0,1.1,.90,.035,1.60,.04,'dark');for(const q of [-1,1]){B(q*.18,1.05,.95,.06,.25,.05,'rubber');for(let i=0;i<6;i++)B(q*.68,.54+i*.085,.91,.68,.035,.035,'dark');}}
   else{B(0,.83,0,3.05,1.4,2.35,'dark');for(const q of [-1,1]){B(q*1.30,.82,0,.17,1.5,2.4,'steel');B(0,1.29,q*1.19,2.95,.13,.055,'yellowPaint');for(let j=0;j<6;j++)B(-1.1+j*.44,.80,q*1.20,.075,.86,.065,'steel');}B(0,1.53,0,3.05,.16,2.35,'steel');}
  }
+ // Only the data-block exterior exhaust emits; never the family or body rooms.
+ const ventRoom=L.ROOMS.find(r=>r.id==='data');
+ const ventX=ventRoom.x-ventRoom.w*.29,ventZ=ventRoom.z-ventRoom.d*.25,ventY=alpineActualHeight(ventRoom,ventX,ventZ)+.94;
+ // Radiused brim and separate downward weather baffle around the existing grille.
+ ring(ventX,ventY-.15,ventZ,.70,.043,'dark',compact?16:28);
+ for(const q of [-1,1])box(ventX+q*.53,ventY-.20,ventZ,.10,.27,.15,'steel');
+ const localAtmosphere=createM15Source(T,root,[ventX,ventY+.04,ventZ],{compact});
+ const reducedAtmosphere=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  // The existing consoles and pods now have visible housings, cable connectors, fasteners and panel seams.
  for(const p of L.PROPS){const {x,y,z,w,d,material:k}=p;
   if(k==='pod'){for(const q of [-1,1]){pipe([x+q*1.32,y+.24,z-.55],[x+q*1.32,y+2.84,z-.55],.085);box(x+q*1.22,y+.48,z+.7,.27,.26,.20,'dark');}for(let i=0;i<8;i++){const a=i*Math.PI/4;box(x+Math.cos(a)*1.06,y+.51,z+Math.sin(a)*1.06,.16,.09,.16,'steel');}}
@@ -204,6 +222,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  // Four individually identified caissons with physical support, valves, glazing and symbolic holograms.
  const archivePods=L.PODS.slice(0,2);
+ const glacierDome=attachM15GlacierDome(T,root,mats,{compact});
  const blueLab=createBlueLab(T,{root,light,concrete:mats.concrete,floor:mats.steel,compact});
  const machine=createTranscendance(T,{root,pods:archivePods,compact}),children=new Map(blueLab.states),holographs=[];
  for(const p of archivePods){const {x,y,z}=p;
@@ -371,7 +390,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let j=0;j<=rings;j++){const z=caveZ-18+j*3.9;for(let i=0;i<=sides;i++){const a=.36+(Math.PI-.72)*i/sides,rough=1+.06*Math.sin(i*2.7+j*1.8)+.035*Math.cos(i*5.1-j*.8),x=caveX+caveR*Math.cos(a)*rough,y=caveY+1+25*Math.sin(a)*rough;caveP.push(x,y,z);caveUV.push(i*.3,j*.5);}}
  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){const a=j*(sides+1)+i,b=a+sides+1;caveI.push(a,b,a+1,a+1,b,b+1);}const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(caveP,3));cg.setAttribute('uv',new T.Float32BufferAttribute(caveUV,2));cg.setIndex(caveI);cg.computeVertexNormals();const cm=mats.rock.clone();cm.side=T.DoubleSide;mesh(cg,cm,0,0,0).name='Voûte rocheuse / chambre PINK';
  // Gallery roof arches: open walkable lanes between concrete portal jambs.
- const galleries=galleryPlan();for(const p of galleries)renderGallery(p,{box,beam,rail,pipe,sign,light,roofPanel:(x,y,z,w,h,d,m,rx)=>inst('box',m,x,y,z,w,h,d,rx),compact});
+ const galleries=galleryPlan();const galleryRoofs=galleries.map(p=>renderGallery(p,{box,beam,rail,pipe,sign,light,roofPanel:(x,y,z,w,h,d,m,rx)=>inst('box',m,x,y,z,w,h,d,rx),compact}));
 
  const outcrops=m15RockPlan({compact});
  for(const r of outcrops){inst('rock',r.tint,r.x,r.y+r.h*.35,r.z,r.size,r.h,r.size*.78,.10,r.rot,-.15);if(r.snow)inst('rock','snow',r.x,r.y+r.h*.74,r.z,r.size*.72,r.h*.30,r.size*.57,.10,r.rot,-.15);}
@@ -424,7 +443,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0,truthKnown=false,familyElapsed=null;
  const familyMemory=createFamilyMemory(T,{root,light,compact});
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;if(id==='truth')truthKnown=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=v.physical||!val;const status=val&&!v.physical?0x74ffb7:v.color;v.indicatorMat.color.setHex(status);v.indicatorMat.emissive.setHex(status);}}}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,machine.ready,blueLab.ready,familyMemory.ready]),setFamilyProgress(value){familyElapsed=value;},build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,machine.ready,blueLab.ready,familyMemory.ready]),setFamilyProgress(value){familyElapsed=value;},build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!reducedAtmosphere?.matches,powered:!purged&&!resonating});resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
  familyMemory.update(dt,resonating,truthKnown,familyElapsed);c01Facade.update(player);
  const frontWeather=player?Math.max(0,Math.min(1,(player.z-74)/27))*Math.max(0,Math.min(1,(91-Math.abs(player.x+110))/18)):0;
  sky.material.color.copy(clearSkyTint).lerp(c01SkyTint,frontWeather);
@@ -435,5 +454,5 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
   v.podLight.intensity=v.physical?(v.open?6:8)+rf.pulse*3:v.open?2+rf.pulse*9:16+rf.pulse*7;
  }
- reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({blueLab:blueLab.stats(),c01Facade:c01Facade.stats(),transcendance:{...machine.stats(),instances:L.PODS.length,archiveInstances:archivePods.length},familyMemory:familyMemory.stats(),photoSky,alpine:{...alpine,snowTriangles:snowPos.length/9},trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;machine.dispose();blueLab.dispose();c01Facade.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({roomFurniture,localAtmosphere:localAtmosphere.stats(),glacierDome:glacierDome.stats,blueLab:blueLab.stats(),c01Facade:c01Facade.stats(),transcendance:{...machine.stats(),instances:L.PODS.length,archiveInstances:archivePods.length},familyMemory:familyMemory.stats(),photoSky,alpine:{...alpine,snowTriangles:snowPos.length/9},trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,galleryRoofs,entryPortals:entryPortals.stats,serviceFacades:serviceFacades.stats,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();localAtmosphere.dispose();machine.dispose();blueLab.dispose();glacierDome.dispose();serviceFacades.dispose();entryPortals.dispose();c01Facade.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

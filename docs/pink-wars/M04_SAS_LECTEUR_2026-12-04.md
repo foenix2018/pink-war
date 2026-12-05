@@ -1,0 +1,4 @@
+# Niveau 4 · Contrôle des badges JANUS
+L’ancien lecteur sur un pied mince occupait l’axe des portes, alors que le mobilier latéral ressemblait à deux blocs pleins. La nouvelle borne se situe au bord droit de l’allée et repose sur un socle fixé au sol. Le panneau intégré indique où présenter le badge, puis confirme l’ouverture. Les appareils latéraux ont des épaules inclinées, des rails de détection et des optiques protégées ; ils conservent leurs emprises existantes. La Vigie-12 reste à sa place et conserve sa logique.
+
+Le point de guidage est conservé sur le chemin, à portée du lecteur. La porte côté quai reste automatique, la porte intérieure reste verrouillée tant que le badge n’a pas été présenté. Les tests parcourent le seuil à pied avec GHJU et LYLU ; le parcours de mission et la sécurité JANUS font également partie des vérifications. Aucune lumière dynamique ni ressource réseau ajoutée pour les portiques ; pas de validation sur matériel mobile physique.

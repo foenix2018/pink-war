@@ -1,3 +1,4 @@
+import {buildVesperLandmarks} from './m00-vesper-landmarks.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {VESPER_AVENUE as V} from './m00-vesper-plan.js';
 
@@ -164,7 +165,8 @@ export function createVesperArchitecture(T,root,{compact=false}={}){
   const solid=mergeGeometries(g);g.forEach(x=>x.dispose());if(!solid)continue;
   const mesh=new T.Mesh(solid,m);geometries.add(solid);mesh.name='Vesper / '+m.name;root.add(mesh);meshes.push(mesh);
  }
+ const landmarks=buildVesperLandmarks(T,root,{limestone,trim,steel,dusk,warm:windows[0],aqua:windows[2]},{compact});
  function update(state){windows.forEach((m,i)=>{m.emissiveIntensity=.1+1.18*state.district[i];});
   for(const [m,c] of lighting)m.color.copy(c).multiplyScalar(.14+.86*(1-state.worldCut*.74));}
- return{update,stats:()=>({towerCount:V.buildings.length,batches:meshes.length}),dispose(){disposed=true;for(const t of textures)t.dispose();for(const m of meshes)m.removeFromParent();for(const m of mats)m.dispose();for(const g of geometries)g.dispose();}};
+ return{update,stats:()=>({towerCount:V.buildings.length,batches:meshes.length,landmarks:landmarks.stats}),dispose(){disposed=true;landmarks.dispose();for(const t of textures)t.dispose();for(const m of meshes)m.removeFromParent();for(const m of mats)m.dispose();for(const g of geometries)g.dispose();}};
 }

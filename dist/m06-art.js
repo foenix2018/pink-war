@@ -1,3 +1,11 @@
+import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
+import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
+import {createLocalAtmosphere} from './local-atmosphere-fx.js';
+import {attachM06CastingLadle} from './m06-casting-ladle.js';
+import {renderM06ServiceFlanks} from './m06-service-flanks.js';
+import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
+import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
+import {createM06N08Archive} from './m06-n08-archive.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
 import {createM06Assembly,assemblyMotion} from './m06-assembly.js';
@@ -40,6 +48,11 @@ function canvasTexture(T, w, h, paint) { const c = document.createElement('canva
 export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(606);
   const root = new T.Group(); root.name = 'M06 / Le Cœur d’Acier'; scene.add(root);
+  const coolantFX=createLocalAtmosphere(T,root,[
+   {kind:'steam',label:'Vapeur du circuit de refroidissement',at:[-24,2.69,13.43],wind:[1.55,.53],size:1.28,count:4,opacity:.46},
+   {kind:'smoke',label:'Panache au-dessus de la tête du four',at:[-12,10.45,4.52],wind:[2.0,2.1],rise:2.55,size:2.38,count:3,opacity:.39},
+   {kind:'flame',label:'Languettes chaudes dans la bouche du four',at:[-12,3.10,7.83],size:.68,spread:.56,count:3,opacity:.81}
+  ],{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, lights: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -92,11 +105,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Merged geometry with world UVs ----------
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
-  function quad(m, o, U, V) {
+  function quad(m, o, U, V, triangle=false, reverse=false) {
+    if(reverse)[U,V]=[V,U];
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
-    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (const [a, b] of (triangle?[[0,0],[1,0],[0,1]]:[[0, 0], [1, 0], [1, 1], [0, 1]])) { const p = [o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b]; g.p.push(...p); g.n.push(n[0] / ln, n[1] / ln, n[2] / ln); g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile); }
+    if(triangle)g.i.push(base,base+1,base+2);else g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -143,6 +157,9 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }
       if(a.roof&&a.id!=='cabine')for(let x=a.x1+6;x<a.x2;x+=12)piece(M.rust,x,a.roof-1.2,(a.z1+a.z2)/2,.3,.3,a.z2-a.z1);
     }
+    stats.foundryEnvelope=renderM06FoundryEnvelope({AREAS,M,quad,box,brace,low});
+    stats.foundryAnnexes=renderM06FoundryAnnexes({areas:AREAS,M,quad,box});
+    stats.serviceFlanks=renderM06ServiceFlanks({areas:AREAS,M,quad});
     stats.roofTrim=renderM06RoofTrim({AREAS,M,low,piece,floorRect});
     // Cast hall maintenance lanes, grating and worn hazard paint flush with the existing floor.
     for(const x of [-17.5,-6.5]){floorRect(M.grid,x-.44,x+.44,9.3,24,.012);for(let z=10;z<23;z+=2.4)piece(M.yellow,x,.015,z,.10,.006,1.15);}
@@ -170,14 +187,18 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for(let x=-27;x<39;x+=5)brace(M.steel,[x,11.4,20],[x,11.4,24],.22);
     piece(M.yellow,16,11.1,22,3.2,.65,4.3);piece(M.dark,16,10.8,22,1.6,.32,1.9);
     const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
-    const shell=new T.Mesh(new T.CylinderGeometry(1.13,.79,1.52,low?16:28,1,true),M.oxidised);shell.position.y=-.76;bucket.add(shell);
-    const bottom=new T.Mesh(new T.CylinderGeometry(.81,.81,.17,20),M.soot);bottom.position.y=-1.5;bucket.add(bottom);
-    for(const q of [-1,1]){tube(M.steel,[q*.95,-.10,0],[0,1.5,0],.085,bucket);tube(M.dark,[0,1.5,0],[0,3.0,0],.065,bucket);}
-    const rim=new T.Mesh(new T.TorusGeometry(1.13,.10,6,24),M.steel);rim.rotation.x=Math.PI/2;bucket.add(rim);
+    stats.castingLadle=attachM06CastingLadle(T,bucket,M,{low});
     animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
+    const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
+    const outlet=new T.Mesh(collar,M.steel);outlet.position.set(-24,2.51,13.43);add(outlet);
+    const tip=new T.Mesh(new T.TorusGeometry(.144,.032,5,low?10:16),M.plate);
+    tip.rotation.x=Math.PI/2;tip.position.set(-24,2.70,13.43);add(tip);
+    const darkCap=new T.Mesh(new T.CircleGeometry(.114,low?10:16),M.soot);
+    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);
     stats.foundryStructure=true;
   }
   // Booth deck, crane deck, ramps.
+  const roomObjects=createFoundryRoomObjects(T,root,M,{low});
   function buildDecks() {
     for (const f of FLOORS) {
       if (f.ramp) {
@@ -186,7 +207,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
     }
     // Booth: glass front, consoles. Crane: the bridge beams and the cab where Kim hides.
-    box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); piece(M.dark, -23, HEIGHTS.cabine, 51.4, 8, 1, .8); piece(M.screen, -23, HEIGHTS.cabine + 1.02, 51.2, 6, .4, .05);
+    box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); roomObjects.build({x:-23,y:HEIGHTS.cabine,z:51.4,w:8,d:.8,h:1.42},'booth');
     piece(M.steel, -18, HEIGHTS.cabine + 1, 48, .06, .06, 8);
     for (const z of [-18.6, -11.4]) piece(M.yellow, 69, 12.6, z, 44, .6, .6);
     piece(M.steel, 69, HEIGHTS.pont + 1, -11.8, 38, .06, .06); for (let x = 50; x <= 88; x += 2) piece(M.steel, x, HEIGHTS.pont, -11.8, .05, 1, .05);
@@ -195,7 +216,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     box(M.glass,56.15,63.85,HEIGHTS.pont+.50,HEIGHTS.pont+2.42,-18,-17.90,{skip:['top','bottom']});
     for(const x of [56.15,59.9,63.85])piece(M.steel,x,HEIGHTS.pont,-17.93,.18,2.55,.18);
     for(const x of [56.15,63.85])piece(M.steel,x,HEIGHTS.pont,-15.25,.18,2.55,.18);
-    piece(M.dark,60,HEIGHTS.pont,-17.48,3.5,.9,.56);piece(M.screen,60,HEIGHTS.pont+.91,-17.43,2.1,.23,.07);
+    roomObjects.build({x:60,y:HEIGHTS.pont,z:-17.48,w:3.5,d:.56,h:1.20},'crane');
     for (const [x, z] of [[-27.4, 44.6], [-18.6, 44.6], [-27.4, 51.4], [-18.6, 51.4]]) piece(M.dark, x, 0, z, .5, HEIGHTS.cabine - .16, .5);
     for (let x = 52; x <= 86; x += 8.5) piece(M.dark, x, 0, -12.6, .6, HEIGHTS.pont - .16, .6);
   }
@@ -357,6 +378,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   function dress(o) {
     if(o.kind==='fps-cover')return;
+    if(FOUNDRY_OBJECT_EDITS.includes(o.kind)){roomObjects.build(o,o.kind);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     switch (o.kind) {
       case 'wagons': for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 4, low, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, 0, 97.5); add(car); } break;
@@ -413,7 +435,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'moulds': {for(let k=0;k<3;k++){const p=createFunctionalProp(T,'casting-mould',{w:w*.27,d:d*.94,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x+(k-1)*w/3,0,o.z);add(p);}break;}
       case 'slag': box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
-      case 'cabinet': case 'terminal': { const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
+      case 'cabinet': case 'terminal': { if(o.archive==='n08')break;const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'conveyor': {
         box(M.dark, x1+.26, x2-.26, .31, h - .1, z1, z2);
         box(M.black, x1 + .14, x2 - .14, h - .14, h, z1, z2, { skip: ['bottom'] });
@@ -439,19 +461,19 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   // Forge sparks, the line moving, the N-08 core breathing, the warning pulse on the N-08 column.
   function buildEffects() {
-    const smokeTex=canvasTexture(T,128,128,(c,w,h)=>{const g=c.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(155,133,123,.52)');g.addColorStop(.48,'rgba(126,120,128,.25)');g.addColorStop(1,'rgba(90,87,96,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
-    const plume=[];for(let i=0;i<(low?7:14);i++){const m=new T.SpriteMaterial({map:smokeTex,color:0x9c9398,transparent:true,opacity:.3,depthWrite:false});const o=new T.Sprite(m);add(o);plume.push(o);}forge.plume=plume;
-    const N = low ? 110 : 300, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
+    const sparkTex=canvasTexture(T,32,32,(c)=>{const g=c.createRadialGradient(16,16,1,16,16,15);
+      g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.42,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32);});
+    const N = low ? 64 : 160, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .14, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
+    const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .15, map:sparkTex, alphaTest:.03, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
     Object.assign(forge, { sparks, seeds, pos });
   }
   function updateEffects(t, dt) {
     const f = forge;
     if (f.mouth) { const k = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 3.1); f.glowPlane.material.opacity = .25 + .15 * k; f.light.intensity = 130 + 50 * k; }
     if(f.hotTex)f.hotTex.offset.y=-(t*.75)%1;
-    if(f.plume)f.plume.forEach((o,i)=>{const phase=(t*.12+i/f.plume.length)%1;o.position.set(-12+Math.sin(i*1.8+t*.14)*phase*2.4,4+phase*8,10+phase*5);o.scale.setScalar(2.3+phase*6);o.material.opacity=.35*Math.sin(phase*Math.PI);});
-    if (f.sparks) { f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
+
+    if (f.sparks) { f.sparks.visible=!lessMotion;if(!lessMotion)f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
     learnt.level=Math.max(0,learnt.level-dt*.24);
     if(f.eye){
       f.eye.scale.setScalar(1+.08*Math.sin(t*4)+learnt.level*(.17+.12*Math.sin(t*9)));
@@ -492,7 +514,15 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
+      const station=it.id==='noyau'?createM06N08Archive(T,root,M,{low,makeLabel:(lines,width,height,{accent})=>{
+        const paint=(c,w,h)=>{
+          c.fillStyle='#182328';c.fillRect(0,0,w,h);c.fillStyle=accent;c.font='700 41px '+DOTO_CANVAS;c.fillText(lines[0],14,54,352);
+          c.fillStyle='#bed2d2';c.font='700 23px '+DOTO_CANVAS;c.fillText(lines[1],14,93,352);
+        };
+        const map=canvasTexture(T,384,112,paint);
+        void refreshDoto(()=>{paint(map.image.getContext('2d'),384,112);map.needsUpdate=true;});
+        return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,toneMapped:false}));
+      }}):!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, done: false, available: false });
     }
   }
@@ -578,9 +608,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     root, M, sun, openPortal,get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
-      stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
+      const rooms=midChapterSpaces();
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
+      for(const fixture of rooms.furniture)roomObjects.build(fixture,SHOP_ROLES[fixture.room]);
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low}); buildFoundryStructure(); for (const o of obstacles) dress(o); loadModels();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad}); buildFoundryStructure(); for (const o of obstacles) dress(o); stats.roomObjects=roomObjects.finish(); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated });
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
@@ -591,7 +623,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu});
     },
     update(t, dt, eye, player) {
-      updateShafts(t,eye.position);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
+      coolantFX.update(t,eye);updateShafts(t,eye.position);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
       const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
@@ -602,6 +634,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-casting-shell-v3',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

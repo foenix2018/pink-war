@@ -1,3 +1,7 @@
+import {attachCascadeRoomObjects} from './m07-room-objects.js';
+import {attachCascadeEddies} from './m07-cascade-eddies.js';
+import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
+import {createM07CentreJournal} from './m07-centre-journal.js';
 import {createMedicalMemory} from './m07-medical-memory-art.js';
 import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -5,22 +9,36 @@ import {createObjectiveStation} from './physical-objectives.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
+  const ruin=scene.getObjectByName('ruines');
+  const stoneMap=ruin?.children.find(m=>m.material?.map)?.material.map;
+  const aqueductGallery=attachM07AqueductGallery(T,root,AQUEDUCTS[0],terrainHeight,waterAt,{low,map:stoneMap});
+  const eddies=attachCascadeEddies(T,root,{x:(riverX(CLIFF_Z-6)+POOL.x)*.5,z:CLIFF_Z+.2,y:waterY(POOL.z),low});
   const memory=createMedicalMemory(T,root,{floor:CENTRE.y,low,characterId});
   const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
-  const serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low});
+  const layoutRooms=midChapterSpaces();
+  const serviceRooms=renderMidChapter(T,root,{...layoutRooms,furniture:[]},{low});
+  const objects=attachCascadeRoomObjects(T,root,{floor:CENTRE.y,court:COURT.y,relay:world.grotte.relay.position,furniture:layoutRooms.furniture,ground:groundHeight});
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
   for (const it of INTERACTIONS) {
     const g = new T.Group(); g.position.set(it.x,it.id==='doc-dossier'||it.id==='doc-journal'?groundHeight(it.x,it.z):(it.y||0),it.z); root.add(g);
-    const station=createObjectiveStation(T,g,it,{chapter:7,low,local:true});
+    const station=it.id==='doc-journal'?createM07CentreJournal(T,root,{ground:CENTRE.y,low,makeLabel:(width,height)=>{
+      const canvas=document.createElement('canvas');canvas.width=384;canvas.height=170;
+      const c=canvas.getContext('2d');c.fillStyle='#182627';c.fillRect(0,0,384,170);
+      c.fillStyle='#b8d5d0';c.font='700 52px sans-serif';c.fillText('JOURNAL',22,66);
+      c.font='600 25px monospace';c.fillText('CENTRE DE LA CASCADE',22,111,343);
+      c.fillStyle='#709e9a';c.fillRect(22,137,156,4);
+      const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+      return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,toneMapped:false}));
+    }}):createObjectiveStation(T,g,it,{chapter:7,low,local:true});
     devices.set(it.id,{it,g,station,done:false,available:false});
   }
   // ---------- Portals of ORDRE ----------
@@ -39,6 +57,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
     build() {},
     update(t, dt, eye, player) {
       memory.update(t);
+      eddies.update(t,eye?.position);
       const cam = eye?.isCamera ? eye : null;
       if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
       const blink = .5 + .5 * Math.sin(t * 5);
@@ -56,11 +75,11 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       learnt.level=Math.max(0,learnt.level-dt*.24);
       for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
     },
-    setDoor() {}, setLine() {},
+    setDoor() {}, setLine() {}, dispose(){eddies.dispose();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return {roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:eddies.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

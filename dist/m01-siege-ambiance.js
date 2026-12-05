@@ -1,5 +1,6 @@
 import {createNeonFixtures} from './neon-fixtures.js';
-import {Assembly,matrix,bevelBox} from './geo.js';
+import {Assembly,matrix,bevelBox,loft,limb} from './geo.js';
+import {watchMastProfile} from './m01-watch-post-profile.js';
 import {segmentBox} from './game-logic.js';
 
 // Visual dressing for the existing chapter. No collider, enemy or objective is added.
@@ -84,11 +85,33 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   rod(dark,[d.at[0],d.at[1]-.3,d.at[2]],[d.at[0],d.at[1]-1.2,d.at[2]],.08);
   halo(d.at,2.3);beams.push({origin,mesh,mount,d,phase:i*1.7,end:new T.Vector3()});
  }
- // Watch posts remain outside the playable map; the campaign keeps its existing openings.
+ // Four static off-map silhouettes. Diagonal lattice and a faceted
+ // observation cabin replace the solid square shafts; no new light or collider.
  for(const [x,z,h] of [[-112,62,28],[108,56,33],[-28,113,30],[106,-55,32]]){
-  box(dark,[5,h,5],[x,h/2-1,z]);box(steel,[7,.45,7],[x,h-1,z]);box(dark,[6,2,6],[x,h,z]);
-  for(const side of [-1,1]){box(pink,[5.5,.65,.04],[x,h,z+side*3.02]);box(pink,[.04,.65,5.5],[x+side*3.02,h,z]);}
-  rod(steel,[x,h+1,z],[x,h+5,z],.065);halo([x,h+5,z],2.4);
+  const profile=watchMastProfile(h), place=q=>[q[0]+x,q[1],q[2]+z];
+  for(const [si,list] of [profile.legs,profile.braces,profile.rings].entries()){
+   for(const [p,q,r1,r2] of list){
+    const g=limb(place(p),place(q),r1,r2,low?4:6);
+    a.add(g,si===1?steel:dark,null,false);g.dispose();
+   }
+  }
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const g=new T.CylinderGeometry(.31,.43,.45,low?6:8);
+   a.add(g,steel,matrix([x+sx*2.52,-.54,z+sz*2.52]),false);g.dispose();
+  }
+  const rings=profile.cap.map(({y,r})=>[y,r,r*.86]);
+  const shell=loft(rings,8);
+  a.add(shell,dark,matrix([x,0,z],[0,Math.PI/8,0]),false);shell.dispose();
+  for(let i=0;i<8;i++){
+   const yaw=Math.PI*i/4,ss=Math.sin(yaw),cc=Math.cos(yaw);
+   const p=(r,y)=>[x+ss*r,y,z+cc*r*.87];
+   // Recessed-looking strips set inside a narrow casing; no emissive panel
+   // across the entire tower face.
+   box(steel,[1.09,.18,.07],p(2.94,h+.06),[0,yaw,0]);
+   box(pink,[.82,.047,.012],p(2.989,h+.07),[0,yaw,0]);
+   if(i%2===0)rod(steel,p(1.59,h+1.12),p(1.59,h+2.6),.052);
+  }
+  rod(steel,[x,h+1,z],[x,h+5,z],.072);halo([x,h+5,z],2.4);
  }
  neons.build();a.build(root);for(const item of a.items)item.geometry.dispose();a.items.length=0;
  const puddles=new T.Group();puddles.name='Reflets humides extérieurs';root.add(puddles);
@@ -111,6 +134,17 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
  const hazeMaterial=new T.SpriteMaterial({map:glow,color:0xa16b92,transparent:true,opacity:.15,depthWrite:false});owned.push(hazeMaterial);
  const haze=[];for(const [x,z,sx] of [[-45,88,25],[0,78,22],[0,36,18],[0,-12,18],[15,-42,18],[-89,35,15]]){
   const m=new T.Sprite(hazeMaterial);m.position.set(x,1.7,z);m.scale.set(sx,4.6,1);air.add(m);haze.push({m,x});}
+ // Two original Vesper gutter grilles breathe warm service air into cold rain.
+ // Fringed, low cards reuse the storm atlas; no light or floor geometry.
+ const streetVapour=[];
+ const staticAir=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ for(const [x,z] of [[-10.24,33.9],[10.24,34.9]])for(let i=0;i<(low?2:3);i++){
+  if(!glow)continue;
+  const mat=new T.SpriteMaterial({map:glow,color:0xbbc5c7,transparent:true,opacity:.1,depthWrite:false});
+  const cloud=new T.Sprite(mat);cloud.material.depthTest=true;cloud.position.set(x,.16,z);
+  cloud.scale.set(.8,.45,1);owned.push(mat);air.add(cloud);
+  streetVapour.push({cloud,x,z,i});
+ }
  const count=low?240:700,rainPositions=new Float32Array(count*3),rainGeo=new T.BufferGeometry();
  for(let i=0;i<count;i++){const yard=i%3===0;rainPositions[i*3]=yard?-53+(i*1.17%30):-4+(i*.71%8);rainPositions[i*3+1]=(i*.67)%17;rainPositions[i*3+2]=yard?78+(i*1.3%15):-42+(i*1.37%120);}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainPositions,3));const rainMaterial=new T.PointsMaterial({color:0xb5bccc,size:.026,transparent:true,opacity:.27,depthWrite:false});owned.push(rainMaterial);air.add(new T.Points(rainGeo,rainMaterial));
@@ -159,9 +193,16 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   search.visible=!covered&&weight>.03&&!!b&&distanceSquared(b.origin)<3600;
   if(b){search.position.copy(b.origin);search.target.position.copy(b.end);search.intensity=50*weight;}
   for(let i=0;i<haze.length;i++)haze[i].m.position.x=haze[i].x+Math.sin(time*.09+i)*1.6;
+  for(const {cloud,x,z,i} of streetVapour){
+   const fixed=staticAir?.matches, phase=fixed?.25+i*.12:(time*.32+i*.39)%1;
+   cloud.visible=air.visible&&Math.hypot(x-eye.x,z-eye.z)<24;
+   cloud.position.set(x+.80*phase,.12+.95*phase,z-.39*phase);
+   cloud.scale.set(.51+2.25*phase,.37+1.1*phase,1);
+   cloud.material.opacity=(fixed?.10:.56*Math.sin(phase*Math.PI))*weight;
+  }
   if(air.visible){for(let i=0;i<count;i++){rainPositions[i*3+1]-=dt*(8+i%4);if(rainPositions[i*3+1]<0)rainPositions[i*3+1]+=17;}rainGeo.attributes.position.needsUpdate=true;}
  }
- const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
+ const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,streetVapour:streetVapour.length,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
  root.traverse(o=>{if(o.isMesh){stat.meshes++;stat.triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);o.castShadow=false;o.receiveShadow=!o.material.isMeshBasicMaterial;}});
  return {root,update,stats:()=>({...stat,neons:neons.stats(),covered,duskWeight:weight,dynamicLights:pointLights.filter(l=>l.visible).length+Number(search.visible)}),
   dispose(){if(disposed)return;disposed=true;neons.dispose();root.removeFromParent();if(skySource){scene.background=skySource;scene.environment=environmentSource;}

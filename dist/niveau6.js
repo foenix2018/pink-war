@@ -50,7 +50,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v4';
-import {createM06Art} from './m06-art.js?v=casting-shell-v3';
+import {createM06Art} from './m06-art.js?v=amenagement-pieces-v1';
 import {createM06Mission} from './m06-mission.js?v=casting-shell-v3';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js';
 

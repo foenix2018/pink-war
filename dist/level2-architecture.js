@@ -1,3 +1,4 @@
+import {m02ResidentialCrownPlan,addM02ResidentialCrown} from './m02-residential-crowns.js';
 // W02 - Bas-Niveaux de Vesper. Modular district hard-surface art v2.
 // Decorative geometry deliberately does not change pathing. Collider hulls are
 // placed independently of detail: no false floors, no blockage from signage.
@@ -15,7 +16,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     cooler(x,z){thin(x,1.2,z,2.2,2.1,1.38,C.iron);},
     build(){return {hydrants:0,generators:0,coolers:0,batches:0,triangles:0};}
   };
-  const stats={buildings:0,recessedWindows:0,brokenWindows:0,masonryBays:0};
+  const stats={buildings:0,recessedWindows:0,brokenWindows:0,masonryBays:0,residentialCrowns:0,residentialCrownTriangles:0};
   const ringGeo=new T.TorusGeometry(1,.07,6,32);
   const prism=(x,y,z,w,h,d,mat,top=1)=>{
     const mesh=new T.Mesh(new T.CylinderGeometry(top,1,h,8,1,false,Math.PI/8),mat);
@@ -98,16 +99,17 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     thin(x,y,z,.22,h,.18,brushed);
     thin(x-side*.13,y,z,.08,h*.76,.08,accent);
   }
-  function roofSet(x,z,y,w,d){
-    thin(x,y,z,w*.79,.32,d*.85,brushed);
-    for(let i=0;i<4;i++){
-      const sx=x+(i%2?1:-1)*w*.17,sz=z+(i>1?1:-1)*d*.22;
-      cyl(sx,y+.65,sz,.58,1.2,stainless);
-      cyl(sx,y+1.3,sz,.65,.20,brushed);
-      beam([sx,y+1.4,sz],[sx,y+3.4,sz],.035,copper,8);
-    }
-    thin(x,y+.6,z-2,3.6,1.2,1.7,stainless);
-    for(let k=0;k<8;k++)thin(x-1.55+k*.43,y+1.35,z-2,.12,.1,1.76,brushed);
+  function roofSet(x,z,deck,w,d,side,index,wallHeight){
+    // Retain the old walkable slab exactly. The new profile is exterior
+    // dressing, not a second phantom floor for the navigation solver.
+    thin(x,deck+.27,z,w*.79,.32,d*.85,brushed);
+    if(!canBuildDetail||typeof T.BufferGeometry!=='function')return;
+    const plan=m02ResidentialCrownPlan({x,z,side,index,w,d,deck,wallHeight});
+    const result=addM02ResidentialCrown(T,root,plan,{cover:index%2?ceramic:brushed,ends:dirty,low});
+    stats.residentialCrowns++;stats.residentialCrownTriangles+=result.triangles;
+    const v=plan.vent,stem=low?8:12;
+    cyl(v.x,v.y+.36,v.z,.43,.72,stainless,stem);
+    cyl(v.x,v.y+.77,v.z,.53,.15,brushed,stem);
   }
   function techWrap(x,z,side,h,d){
     const front=x-side*.20;
@@ -194,7 +196,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     // Damaged parapet, services and supported rooftop plant finish the silhouette.
     const roof=storeys*3.2;fabric(x,roof+.14,z,w,.28,d,ceramic);
     for(let j=0;j<8;j++)if((j+idx)%5!==0)fabric(front,roof+.64,z-7+j*2,.5,.8,1.6,materialForRoof(idx));
-    roofSet(x,z,roof+.27,w,d);
+    roofSet(x,z,roof,w,d,side,idx,height);
     for(const zz of [z-6.7,z+6.7]){beam([front-side*.18,.5,zz],[front-side*.18,roof-.3,zz],.055,copper,8);}
     for(let n=0;n<7;n++)thin(front-side*.07,1.8+n*2.9,z+(n%3-1)*4.5,.025,2.3,.34,runoff);
     // One surviving notice at the district approach, not the same poster on every block.
@@ -304,6 +306,8 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     for(let z=38;z>-64;z-=13){
       const side=z%2?1:-1;
       for(let j=0;j<2;j++){
+        // The second duct at (-8.2, 13.5) would intersect the Gallery monitor.
+        if(z===12&&j===1)continue;
         thin(side*(7.5+j*.7),.85,z+j*1.5,1.05,1.7,1.5,j?copper:stainless);
         thin(side*(7.5+j*.7),1.75,z+j*1.5,1.08,.12,1.64,brushed);
       }

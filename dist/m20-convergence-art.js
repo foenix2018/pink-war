@@ -1,4 +1,5 @@
 import {DOTO_CANVAS} from './doto-canvas.js';
+import {mountQuietCabinet} from './m20-quiet-cabinets.js';
 import {solveChain} from './hero-posing.js';
 import {GRIP} from './hands.js';
 import {Assembly,matrix} from './geo.js';
@@ -137,14 +138,10 @@ export function createConvergenceArt(T,{scene,compact=false}){
  center.position.set(0,5.63,.395);center.name='CONVERGENCE / noyau logique';origin.add(center);
  // Outlying two locally operated maintenance units, placed on the existing terrain.
  const quietKit=new Assembly(),relays=[];
- const qbox=(m,p,size,rotation)=>quietKit.add(unit,m,matrix(p,rotation,size),false);
+ const quietCabinets=[];
  for(const [i,r] of QUIET_RELAYS.entries()){
   const {x,y,z}=r;
-  qbox(concrete,[x,y+.10,z],[.76,.20,.81]);
-  qbox(dark,[x,y+.72,z],[.64,1.18,.70]);
-  qbox(steel,[x,y+1.30,z],[.75,.19,.80],[0,0,.07*Math.sign(r.yaw)]);
-  qbox(copper,[x+Math.sign(r.yaw)*.326,y+1.15,z],[.032,.24,.63]);
-  for(let j=0;j<7;j++)qbox(dark,[x+Math.sign(r.yaw)*.354,y+.498+j*.069,z],[.041,.025,.51]);
+  quietCabinets.push(mountQuietCabinet(T,quietKit,r,{unit,dark,steel,copper,concrete,decking,compact}));
   const lever=new T.Group();lever.position.set(x+Math.sign(r.yaw)*.362,y+1.19,z);lever.rotation.y=r.yaw;root.add(lever);
   const hinge=new T.Mesh(new T.CylinderGeometry(.037,.037,.172,12),steel);geo.push(hinge.geometry);hinge.rotation.x=Math.PI/2;lever.add(hinge);
   const arm=new T.Group();lever.add(arm);
@@ -299,7 +296,7 @@ export function createConvergenceArt(T,{scene,compact=false}){
    spark.instanceMatrix.needsUpdate=true;
   }
  }
- return{root,ready,setFarewell,setRelays,mountHands,setActors,prepareActors:mountSpheres,update,stats:()=>({loaded,active:state.active,quiet:state.quiet,phase:state.phase??null,spheres:models?.filter(x=>x.rig.visible&&guides.visible).length||0,relays:local.index,actors:state.active?actors.filter(Boolean).length:0,staticDraws:staticMesh.meshes.length+quietKit.meshes.length}),dispose(){
+ return{root,ready,setFarewell,setRelays,mountHands,setActors,prepareActors:mountSpheres,update,stats:()=>({loaded,quietCabinets,active:state.active,quiet:state.quiet,phase:state.phase??null,spheres:models?.filter(x=>x.rig.visible&&guides.visible).length||0,relays:local.index,actors:state.active?actors.filter(Boolean).length:0,staticDraws:staticMesh.meshes.length+quietKit.meshes.length}),dispose(){
   dead=true;texture.dispose();root.removeFromParent();models?.forEach(x=>x.model.dispose());restoreActors();for(const a of actors)for(const h of a.gloves){if(h){h.removeFromParent();h.userData.dispose?.();}}
   for(const o of sparks)o.dispose();for(const g of geo)g.dispose();for(const m of own)m.dispose();
   meshModel?.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});

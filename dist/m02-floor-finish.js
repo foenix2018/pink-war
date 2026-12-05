@@ -14,7 +14,7 @@ export const M02_FLOOR_INLAYS=Object.freeze([
  bed('marche','aggregate',-4.1,3.8,80.18,83.24),
  bed('marche','aggregate',4.4,11.76,82,86.75),
  bed('dispensaire','clinic',13.5,26.8,83.12,87.93),
- bed('dispensaire','clinicInset',14.25,26.05,83.65,87.4),
+ bed('dispensaire','clinicInset',13.545,26.755,83.165,87.885),
  bed('couloir','frame',12.23,39.77,90.23,90.47),
  bed('couloir','brushed',12.27,39.73,90.265,90.435),
  bed('couloir','frame',39.18,39.9,90.55,93.45),

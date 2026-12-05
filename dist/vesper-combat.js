@@ -7,7 +7,7 @@ import {applyFPSCameraMotion} from './fps-motion.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import {createElectricPortalSet} from './electric-portal.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
-import {createM01SiegeAmbiance} from './m01-siege-ambiance.js';
+import {createM01SiegeAmbiance} from './m01-siege-ambiance.js?v=tours-vesper-20261204';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {walkingSurface} from './surface-steps.js';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
@@ -19,7 +19,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {WEAPONS,segmentBox,traceEnemyHit} from './game-logic.js';
 import {CampaignLevel1,LEVEL1} from './campaign-level1.js';
-import {createCampaignArt} from './campaign-art.js';
+import {createCampaignArt} from './campaign-art.js?v=amenagement-pieces-v1';
 import {LEVEL1_MAP} from './level1-layout.js';
 import {createM01Salvage} from './m01-salvage.js';
 import {missionJournal,showMissionJournal} from './m01-narrative.js';
@@ -53,7 +53,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=archives-silhouettes-20261204';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=amenagement-pieces-v1';
 import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -146,6 +146,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   else if(coreRestored)extension.resumeCore();
   else extension.start();
   extArt.build(game.obstacles);
+  for(const id of extension.opened) extArt.setDoor(id,true,true);
+  extArt.restoreLocker(extension.reads.includes('casier'));
   const ambiance=createM01SiegeAmbiance(T,scene,{obstacles:game.obstacles,performance:profile.phone||profile.headset||requestedQuality==='low'});
   // One simulation owns stairs, lifts, navigation, collisions and ballistics.
   collide.splice(0,collide.length,...obstacles.map(o=>({x1:o.x-o.hx,x2:o.x+o.hx,y1:o.y||0,y2:(o.y||0)+o.height,z1:o.z-o.hz,z2:o.z+o.hz,label:o.surface})));

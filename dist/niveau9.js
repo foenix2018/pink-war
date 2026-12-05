@@ -46,7 +46,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
-import {createM09Art} from './m09-art.js?v=m09-botanique-v1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1';
 import {createReunionFilm} from './m09-reunion-film.js';
 import {createM09Mission} from './m09-mission.js?v=m09-botanique-v1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js';

@@ -103,12 +103,8 @@ export function buildCrownDepth(T,root,{low,stone,steel,seal,frost}){
  // Make the east walkway read as a supported structure rather than a floating plane.
  // Every point ends below y=12 or within the existing solid building edge.
  const quay=FLOORS.find(f=>f.id==='quai-aegis');
- for(const z of [-55.5,-52.5]){
-  block(seal,38,11.38,z,13.2,.72,.26);
-  beam(steel,[31.8,6.32,z],[44.2,11.52,z],.38,.29);
-  beam(steel,[31.8,11.59,z],[44.2,6.32,z],.34,.27);
-  block(frost,32.01,8.2,z,.33,4.14,.72);
- }
+ // The liaison between the two structures is modelled by m10-room-bridge-profiles.
+ // Retain the quay’s own piers and brackets below, not the old bridge cross-beams.
  for(const z of [-74,-64,-54,-46]){
   block(seal,(quay.x1+quay.x2)*.5,10.80,z,27.7,1.65,.43);
   for(const x of [47.1,69.3]){

@@ -1,3 +1,14 @@
+import {createM02MarketNooks} from './m02-market-nooks.js';
+import {m02RoomsFixtures,m02FittingFor} from './m02-room-fittings.js';
+import {attachM02RadioBenchKit} from './m02-radio-bench-kit.js';
+import {attachM02DockFront} from './m02-quai-facade.js';
+import {attachM02DockSilhouette} from './m02-dock-silhouette-plan.js';
+import {buildM02DormitoryCanopies} from './m02-dormitory-canopies.js';
+import {buildM02AnnexRoofs} from './m02-enclave-annex-roofs.js';
+import {buildM02BuildingEnvelopes} from './m02-building-envelopes.js';
+import {createVaultWorkstation} from './m02-vault-workstation.js';
+import {createEnclaveReceiver} from './m02-enclave-receiver.js';
+import {createMarketFitting} from './m02-market-fittings.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {M02_DORMITORIES,drawCivilBuilding} from './rigid-civil-buildings.js';
 import {createM02DepthPass} from './m02-depth-pass.js';
@@ -99,7 +110,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     wood: flat(0x5e4630, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), woodDark: flat(0x392a1d, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), fabric: flat(0x3f5560, .95, 0, { phys: { sheen: 1, sheenRoughness: .75, sheenColor: 0x9fb4c0 } }), tarp: flat(0x2f6f78, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }), tarpAmber: flat(0x9a6a2a, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }),
     blanket: flat(0x8b3b4a, .95, 0, { phys: { sheen: 1, sheenRoughness: .7, sheenColor: 0xd99aa6 } }), cardboard: flat(0x8a7458, .95, 0), paper: flat(0xe4ddc8, .95, 0, { side: T.DoubleSide }), sheet: flat(0xd8dfdc, .95, 0, { phys: { sheen: .8, sheenRoughness: .8, sheenColor: 0xffffff } }),
     water: flat(0x13252c, .05, .2, { name: 'ruissellement', phys: { clearcoat: 1, clearcoatRoughness: .03 } }),
-    glass: flat(0x8fb1bb, .06, .5, { transparent: true, opacity: .18, depthWrite: false, side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3),
+    glass: flat(0x8fb1bb, .06, .5, { transparent: true, opacity: .18, depthWrite: false, side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3), transitGlazing:flat(0x41586b,.24,.28),
     amber: glow(0xffb35c), cyan: glow(0x5fe0f0), green: glow(0x3dff8a), redGlow: glow(0xff3328), helix: glow(0xff2f45), rose: glow(accent)
   };
 
@@ -112,7 +123,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   M.forecourt=pbr(pavement,{tile:2.6,color:0xb8c1c3,roughness:.91,label:'pavés de basalte du parvis',phys:{clearcoat:.22,clearcoatRoughness:.65}});
   M.aggregate=pbr({diff:'./assets/cc0/gravel_embedded_concrete_diff_512.jpg'},{tile:1.55,color:0xa9a89a,roughness:.97,label:'béton de reprise du marché'});
   M.clinicEdge=flat(0x35636a,.84,.03,{name:'soudure du revêtement sanitaire'});
-  M.clinicVinyl=pbr(CC('concrete_floor'),{tile:3.2,color:0xaed1c3,roughness:.96,label:'vinyle sanitaire mat'});
+  M.clinicVinyl=pbr(urbanScan('concrete_floor',URBAN_ALBEDO.concrete),{tile:3.2,color:0xaab7b6,roughness:.96,label:'vinyle sanitaire gris mat'});
   M.helixFloor=pbr(L9('worn_tile_floor'),{tile:1.65,color:0xbbc5c6,roughness:.87,label:'céramique du contrôle HELIX',phys:{clearcoat:.38,clearcoatRoughness:.52}});
   M.servicePlate=pbr(L9('metal_plate'),{tile:.86,color:0x9ca7a9,roughness:.79,metalness:.48,label:'plaque de visite vissée'});
   M.trenchFrame=flat(0x20272a,.96,.29,{name:'fonte du caniveau'});
@@ -140,6 +151,16 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       g.u.push((p[0] * uh[0] + p[1] * uh[1] + p[2] * uh[2]) / tile, (p[0] * vh[0] + p[1] * vh[1] + p[2] * vh[2]) / tile);
     }
     g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  function triangle(m,a,b,c) {
+    const g=bucket(m),tile=m.userData.tile||2,i=g.p.length/3;
+    const o=new T.Vector3(...a),u=new T.Vector3(...b).sub(o),v=new T.Vector3(...c).sub(o);
+    const n=u.clone().cross(v).normalize(),uh=u.normalize(),vh=n.clone().cross(uh);
+    for(const P of [a,b,c]) {
+      const p=new T.Vector3(...P);g.p.push(...P);g.n.push(...n.toArray());
+      g.u.push(p.dot(uh)/tile,p.dot(vh)/tile);
+    }
+    g.i.push(i,i+1,i+2);
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
@@ -352,9 +373,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         piece(M.helixBlack,x-side*.026,.13,z,.067,.08,d);
       }
     }
-    // Upper floors of the transit tower above the lobby, so the street sees a tower.
-    box(M.helixBlack, -14, 14, 8.3, 30, -94, -82.2, { skip: ['bottom'] });
-    for (let y = 10; y < 30; y += 3) piece(M.helix, 0, y, -82.15, 27.6, .06, .04);
+    stats.buildingEnvelopes=buildM02BuildingEnvelopes({M,rooms:ROOMS,quad,box,low,triangle});
+    stats.enclaveAnnexRoofs=buildM02AnnexRoofs({M,rooms:ROOMS,quad,box,triangle});
+    stats.dockSilhouette=attachM02DockSilhouette(T,{M,add});
   }
 
   // ---------- Walls from the colliders, lintels over doorways ----------
@@ -392,6 +413,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         }
       }
     }
+    stats.dockFront=attachM02DockFront(T,ROOMS,DOORS,obstacles,{M,add});
     // Market facade: rusty shutters of the closed shops on both sides of the gate.
     for(const x of [-24,-16,8]){
       piece(M.shutter,x,0,79.82,5,3.4,.06);
@@ -422,22 +444,35 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const clinic=createDispensaryDetails(T,root,{M,low,webgpu});
   const equipment=createM02EnclaveEquipment(T,root,{M,low:low||compact,sign,signTex});
   const helixLogo = (bg = null) => signTex(['DIRECTOIRE', 'SÉCURITÉ'], { bg, fg: '#ff2f45', w: 512, h: 256 });
+  const roomObjects=m02RoomsFixtures(T,root,M,{low:low||compact});
+  let vaultWorkstation=null;
   function dress(o) {
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
+    if(o.kind==='terminal'&&roomAt(o.x,o.z)==='coffre'){
+      const screenMaterial=new T.MeshBasicMaterial({map:signTex(['ARCHIVES HELIX','MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],{bg:'#091b20',fg:'#b6e4da',w:512,h:284}),toneMapped:false});
+      vaultWorkstation=createVaultWorkstation(T,{w,d,h,low:low||compact,M,screenMaterial});
+      vaultWorkstation.root.position.set(o.x,0,o.z);vaultWorkstation.root.rotation.y=Math.PI;
+      add(vaultWorkstation.root);stats.vaultWorkstations=(stats.vaultWorkstations??0)+1;return;
+    }
     // Reuse physically distinct functional props across the whole game.
+    if(o.kind==='kitchen'||o.kind==='school'){
+      const model=createMarketFitting(T,o.kind,{w,d,h,low,M});model.position.set(o.x,0,o.z);add(model);
+      stats.marketFittings=(stats.marketFittings??0)+1;return;
+    }
     // The obstacle/layout object remains the authority for physics and objectives.
     const replacements={bed:'bed',desk:'desk','radio-rack':'rack',
       console:'console','security-desk':'security-desk',
-      servers:'servers',terminal:'terminal',kitchen:'workbench',crates:'crate-stack',school:'desk',barricade:'security-barricade'};
+      servers:'servers',terminal:'terminal',crates:'crate-stack',barricade:'security-barricade'};
     const type=replacements[o.kind];
     if(type){
-      const model=createFunctionalProp(T,type,{w,d,h,low,M});
+      const model=createFunctionalProp(T,type,{w,d,h,low,M,clearTop:o.kind==='console'&&roomAt(o.x,o.z)==='radio'});
       model.position.set(o.x,0,o.z);add(model);
-      if(o.kind==='console')for(const k of [-1,1])
-        details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
-      else if(o.kind==='security-desk'){
+      if(o.kind==='console'){
+        for(const k of [-1,1])details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
+        if(roomAt(o.x,o.z)==='radio')stats.radioBenchKit=attachM02RadioBenchKit(T,root,o,M,{low:low||compact});
+      }else if(o.kind==='security-desk'){
         sign(helixLogo('#0b0d10'),o.x,h*.5+.25,z2+.02,0,1.2,.6);
         details.computer({x:o.x,y:h+.05,z:o.z,scale:.9,kind:'helix',power:'tower'});
       }else if(o.kind==='terminal'){
@@ -445,9 +480,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
           new T.MeshBasicMaterial({map:signTex(['MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],
           {bg:'#160307',fg:'#ff4d5e',w:512,h:300}),toneMapped:false}));
         info.position.set(x1-.02,h+.35,o.z);info.rotation.y=-Math.PI/2;add(info);
-      }else if(o.kind==='kitchen'){
-        for(const k of [-1,0,1])cylinder(M.dark,o.x+k*1.6,h+.15,o.z,.32,.25,{segments:low?9:16});
-        piece(M.amber,o.x-1.6,h-.02,z1-.01,.5,.06,.01);
       }
       return;
     }
@@ -462,9 +494,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         for(const x of [-1,1])piece(M.dark,o.x+x*(w/2+.17),2.56,o.z,.065,.13,d+.35);
         break;
       }
-      case 'kitchen': box(M.steel, x1, x2, 0, h, z1, z2); for (const k of [-1, 0, 1]) { cylinder(M.dark, o.x + k * 1.6, h + .22, o.z, .32, .44, { segments: 14 }); } piece(M.amber, o.x - 1.6, h - .02, z1 - .01, .5, .06, .01); break;
       case 'barricade': box(M.plate, x1, x2, 0, h, z1, z2); for (let k = 0; k < 4; k++) piece(M.helixRed, x1 + .3 + k * (w - .6) / 3, h * .4, z2 + .01, .5, .12, .01); break;
-      case 'school': box(M.wood, x1, x2, 0, h, z1, z2); for (let k = 0; k < 3; k++) piece(k % 2 ? M.rose : M.cyan, o.x, h, z1 + .3 + k * .9, .2, .04, .05); break;
       case 'bed': box(M.steel, x1, x2, .3, h - .2, z1, z2); piece(M.sheet, o.x, h - .2, o.z, w - .1, .2, d - .1); for (const sx of [-1, 1]) piece(M.steel, o.x + sx * (o.hx - .05), 0, o.z, .05, .3, d); piece(M.steel, x1 + .1, 0, z1 - .2, .04, 1.8, .04); break;
       case 'cabinet': {
         piece(M.white,x2-.035,0,o.z,.07,h,d);
@@ -537,10 +567,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const doors = new Map();
   const SPEED = { fire: 1.3, glass: 1.8, gate: .3, helix: 1.2, vault: .5, lift: .8 };
   function buildDormitories(){
+    stats.dormitoryCanopies=buildM02DormitoryCanopies({M,quad,triangle,box});
     const material={wall:M.slab,metal:M.paintedMetal,frame:M.steel,roof:M.corrugated,glass:M.glass,dark:M.dark,
       floor:M.floorTile,plinth:M.concrete,linen:M.sheet,edge:M.steel,lamp:M.amber};
     return M02_DORMITORIES.map(site=>drawCivilBuilding(site,{
-      box:(b,mat)=>box(material[mat]||M.steel,b.x-b.w*.5,b.x+b.w*.5,b.y-b.h*.5,b.y+b.h*.5,b.z-b.d*.5,b.z+b.d*.5,{skip:[]}),
+      box:(b,mat,id)=>{
+        if(/^(cot-base|cot-mattress|cot-headrest|equipment-rail)-/.test(id))return;
+        box(material[mat]||M.steel,b.x-b.w*.5,b.x+b.w*.5,b.y-b.h*.5,b.y+b.h*.5,b.z-b.d*.5,b.z+b.d*.5,{skip:[]});
+      },
       sign:(title,sub,[x,y,z],yaw)=>sign(signTex([title,sub],{bg:'#17232a',fg:'#dbebea',w:512,h:144}),x,y,z,yaw,2.02,.25)
     }));
   }
@@ -582,6 +616,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     let seed = 23;
     for (const it of INTERACTIONS) {
       const at = nearestFace(obstacles, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 };
+      if(it.id==='manifeste'&&vaultWorkstation){
+        devices.set(it.id,{it,control:vaultWorkstation,done:false,available:false,turn:0});
+        continue;
+      }
       if (it.id === 'commande-quai' && equipment.dockControl) {
         devices.set(it.id, { it, control: equipment.dockControl, done: false, available: false, turn: 0 });
         continue;
@@ -595,14 +633,31 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       else if (it.id === 'doc-dessins') { const b = new T.Mesh(new T.PlaneGeometry(.9, .68), new T.MeshStandardMaterial({ map: drawingTex, roughness: .9 })); b.position.set(0, 1.2, .02); g.add(b); lamp.position.set(.5, .9, .03); }
       else if (it.id === 'badge') { part(M.helixWhite, .1, .02, .15, 0, at.top + .01, -.2); part(M.helix, .1, .021, .03, 0, at.top + .012, -.25); lamp.position.set(.2, at.top + .03, -.2); lamp.scale.setScalar(.5); }
       else if (it.id === 'lecteur') { control=createModernSwitch(T,g,{y:1.4,z:.06,scale:.7,variant:switchVariant(it.id),id:it.id,label:'IDENTIFICATION',onLabel:'ACCÈS VALIDÉ',low});lamp.visible=false; }
-      else if (it.id === 'radio') { part(M.dark, .7, .4, .4, 0, at.top + .2, -.2); part(M.amber, .3, .07, .01, -.1, at.top + .28, .005); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, 1, 4), M.steel); ant.position.set(.25, at.top + .9, -.25); g.add(ant); lamp.position.set(.25, at.top + .35, .01); }
+      else if (it.id === 'radio') {
+        const top=at.o?.kind==='console'?Math.min(at.top,.93)+.04:at.top;
+        control=createEnclaveReceiver(T,{top,low:low||compact,M});
+        g.add(control.root);stats.meshes+=control.meshCount;
+        lamp.position.set(...control.indicator);lamp.scale.setScalar(.24);
+      }
       else if (it.id === 'batterie') {
         control=createModernSwitch(T,g,{y:.905,z:.024,scale:.38,variant:'breaker',id:it.id,label:'BANC DE BATTERIES',onLabel:'RACCORDÉ',offLabel:'HORS CIRCUIT',low});
         lamp.visible=false;
       }
       else if (it.log) {
         const paper = new T.Mesh(new T.PlaneGeometry(.34, .46), new T.MeshStandardMaterial({ map: paperTex(it.label.replace(/^(LIRE|REGARDER|CONSULTER) (LE |LA |L’|LES )?/, ''), seed++), roughness: .9, side: T.DoubleSide }));
-        if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
+        if(it.id==='registre-soins'&&table&&at.o.x===22&&at.o.z===82){
+          const top=at.top+.0325,z=-.255;
+          part(M.woodDark,.434,.020,.328,0,top+.011,z);
+          part(M.dark,.026,.035,.329,0,top+.021,z);
+          for(const s of [-1,1]){
+            const block=part(M.paper,.194,.028,.300,s*.108,top+.027,z);
+            block.rotation.z=-s*.065;
+            for(let k=0;k<2;k++)part(M.wood,.173,.002,.003,s*.109,top+.022+k*.009,z+.151);
+          }
+          paper.scale.set(.52,.63,1);paper.rotation.x=-Math.PI/2;paper.rotateOnWorldAxis(new T.Vector3(0,0,1),-.065);
+          paper.position.set(.109,top+.0421,z);
+          lamp.position.set(.211,top+.056,z);lamp.scale.setScalar(.38);
+        } else if (table) { paper.rotation.x = -Math.PI / 2; paper.rotation.z = rng() - .5; paper.position.set(0, at.top + .006, -.25); lamp.position.set(.22, at.top + .03, -.25); lamp.scale.setScalar(.5); }
         else { paper.position.set(0, 1.45, .012); lamp.position.set(.22, 1.62, .02); lamp.scale.setScalar(.5); }
         g.add(paper);
       }
@@ -651,7 +706,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   // ---------- Vesper 2196: neon, holograms, HELIX scanners (cyberpunk layer) ----------
   const additive = (color, opacity = .6, map = null) => new T.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const neon = (x1, y1, z1, x2, y2, z2, color) => add(createNeonFixture(T, new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2), color, M.steel));
-  const steam = [];
+  const steam = [], steamVolumes=[], steamMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   function buildCyber() {
     // Market: dirty-cyan neon outline of the gate, amber stall neons, a holographic « ÉPARS » koi over the kitchen.
     neon(-4, 4.4, 79.75, 4, 4.4, 79.75, 0x5fe0f0); neon(-4, 0, 79.75, -4, 4.4, 79.75, 0x5fe0f0); neon(4, 0, 79.75, 4, 4.4, 79.75, 0x5fe0f0);
@@ -663,9 +718,32 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     const notice = new T.Mesh(new T.PlaneGeometry(3.2, 1.6), worldFx.hologram({color:0xffffff,opacity:.5,map:signTex(['RECENSEMENT HELIX', 'PRÉSENTEZ-VOUS À LA TOUR DE TRANSIT', 'EAU · SOINS · ANNEAU LOGISTIQUE'], { bg: 'rgba(30,0,6,.4)', fg: '#ff4d5e', w: 512, h: 256, border: '#ff2f45' })}));
     notice.position.set(-8, 6.4, 81.2); add(notice);
     animated.push(t => { notice.material.opacity = (.4 + .1 * Math.sin(t * 2)) * (Math.sin(t * 19) > .94 ? .2 : 1); });
-    // Steam from the street gutters and the kitchen (W02: steam, runoff).
-    const puffMat = new T.SpriteMaterial({ map: glowDisc, color: 0xa9c4cc, transparent: true, opacity: .12, depthWrite: false });
-    for (const [x, y, z] of [[-1, .2, 79.4], [6, .2, 79.4], [-6, .2, -76], [4, .2, -76], [6, 1.6, 95.4]]) if(worldFx.native){worldFx.fog(root,{x,y:y+1,z,width:3,height:2.5,depth:3.5,opacity:.22});}else for (let k = 0; k < (low ? 2 : 4); k++) { const s = new T.Sprite(puffMat.clone()); s.position.set(x + (rng() - .5), y, z); s.userData = { x: s.position.x, y, z, phase: rng() * 6 }; add(s); steam.push(s); }
+    // Vented infrastructure, not free-floating fog. Two flush trench grilles
+    // are intentionally in street concrete; the other sources keep their alignment.
+    const wisps=canvasTexture(T,64,96,(ctx)=>{
+      for(const [x,y,r,a] of [[30,73,15,.42],[33,58,18,.48],[26,43,20,.36],[37,32,22,.30],[34,23,17,.22]]){
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.52,`rgba(255,255,255,${a*.43})`);g.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+      }
+    });
+    const puffMat = new T.SpriteMaterial({map:wisps,color:0xc2d6d7,transparent:true,opacity:0,depthWrite:false});
+    for(const [x,z] of [[-6,-77.2],[4,-77.2]]){
+      piece(M.dark,x,.007,z,.69,.022,1.05);
+      for(const q of [-.42,.42])piece(M.steel,x,.025,z+q,.71,.013,.065);
+      for(const q of [-.315,.315])piece(M.steel,x+q,.025,z,.042,.013,.86);
+      for(let j=0;j<7;j++)piece(M.steel,x,.022,z-.37+j*.123,.61,.012,.031,.13);
+    }
+    const emitters=[[-1,.2,79.4],[6,.2,79.4],[-6,.07,-77.2],[4,.07,-77.2],[6,1.6,95.4]];
+    for(const [x,y,z] of emitters){
+      const volume=worldFx.native&&!steamMotion?.matches&&worldFx.fog(root,{x:x+.24,y:y+.8,z:z-.13,width:1.55,height:1.70,depth:1.45,color:0xc2d6d7,opacity:.18});
+      if(volume){steamVolumes.push(volume);continue;}
+      for(let k=0;k<(low?2:3);k++){
+        const s=new T.Sprite(puffMat.clone());s.position.set(x,y+.22,z);s.visible=false;
+        s.userData={x,y,z,phase:k/(low?2:3)+((Math.abs(x)*.13)%1)};add(s);steam.push(s);
+      }
+    }
+    stats.serviceVapour={emitters:emitters.length,grates:2,cards:steam.length,volumes:steamVolumes.length};
+    puffMat.dispose();
     // Transit tower: red light curtains over the doorway, a sweeping HELIX scanner on the forecourt, the vault's data glow.
     const scanner = new T.Group(); scanner.position.set(0, 6.2, -82.4); add(scanner);
     const beam = worldFx.native?worldFx.fog(scanner,{y:-3.1,width:3.6,height:6.2,depth:3.6,color:0xff2f45,opacity:.12,beam:true}):new T.Mesh(new T.ConeGeometry(1.8, 6.2, 24, 1, true), additive(0xff2f45, .12)); beam.position.y = -3.1;if(!beam.parent)scanner.add(beam);
@@ -682,9 +760,12 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     for (let k = 0; k < streams.count; k++) flows.push({ x: [-36, -32, -28, -24][k % 4] + (rng() - .5) * .4, z: -94 + rng() * 8, y: rng() * 4.6, v: .6 + rng() * 1.2 });
     add(streams); stats.instances += streams.count;
     animated.push((t, dt) => { flows.forEach((f, k) => { f.y = (f.y + f.v * dt) % 4.6; streams.setMatrixAt(k, sm.compose(sp.set(f.x, f.y, f.z), sq, ss.set(.03, .25, .03))); }); streams.instanceMatrix.needsUpdate = true; });
-    // Billboards of Vesper seen from the street ends: HELIX's slogan over the tower, AEGIS graffiti over the market.
-    sign(signTex(['HELIX SECURITY', 'VOTRE SÉCURITÉ, NOTRE MÉMOIRE'], { bg: '#0b0d10', fg: '#ff2f45', w: 1024, h: 256, border: '#ff2f45' }), 0, 20, -82.05, 0, 14, 3.5, { lit: true });
-    sign(signTex(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], { bg: '#06161b', fg: '#ff6fb4', w: 1024, h: 256, border: '#5fe0f0' }), -14, 12, 79.75, Math.PI, 10, 2.5, { lit: true });
+    // Mounted service identification: the tower panel is fixed to a solid
+    // floor spandrel, the market plaque to its existing masonry, not the roof.
+    for(const x of [-3.02,1.42])piece(M.plate,x,17.67,-82.705,.16,.34,.19);
+    sign(signTex(['HELIX SECURITY', 'TOUR DE TRANSIT'], { bg: '#0b0d10', fg: '#ff2f45', w: 768, h: 192, border: '#ff2f45' }), -.8, 17.86, -82.584, 0, 5.20, 1.15, { lit: true });
+    piece(M.plate,-14,8.35,79.815,4.4,.15,.13);
+    sign(signTex(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], { bg: '#06161b', fg: '#ff6fb4', w: 768, h: 192, border: '#5fe0f0' }), -14, 8.44, 79.72, Math.PI, 4.65, 1.03, { lit: true });
   }
 
   const livedIn=createLivedInDressing(T,root,{chapter:2,low,materials:details.M});
@@ -699,6 +780,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     build(obstacles) {
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.extension),{low,style:'weathered',materials:{dark:M.dark,steel:M.steel,plate:M.plate,rust:M.rust}});
       placeFixtures(); buildRooms(); buildWalls(obstacles);stats.dormitories=buildDormitories();
+      stats.roomFittings={...roomObjects.wallFittings(),...roomObjects.dormitories()};
+      stats.marketNooks=createM02MarketNooks(T,root,M,{low:low||compact});
+      for(const o of obstacles){const furnishing=m02FittingFor(o);if(furnishing)stats.roomFittings[furnishing]=roomObjects.onHost(furnishing);}
       depthPass=createM02DepthPass(T,root,ROOMS,obstacles,MARKET_SKYLIGHT,{low:low||compact});
       for (const o of obstacles) if (o.extension && !o.civilBuilding && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
@@ -713,7 +797,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['bulb','highbay','panel'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power); life.update(t,dt,power);clinic.update(t,eye.position);
-      for (const s of steam) { const u = s.userData, k = (t * .25 + u.phase) % 1; s.position.set(u.x + Math.sin(t + u.phase) * .3, u.y + k * 3, u.z); s.scale.setScalar(.8 + k * 2.4); s.material.opacity = .14 * (1 - k); }
+      if(steamMotion?.matches)for(const volume of steamVolumes)volume.visible=false;
+      for(const s of steam){
+        const {x,y,z,phase}=s.userData, fixed=steamMotion?.matches,k=fixed?.28+(phase%1)*.28:(t*.32+phase)%1;
+        s.visible=Math.hypot(x-eye.position.x,y-eye.position.y,z-eye.position.z)<23;
+        if(!s.visible)continue;
+        s.position.set(x+.39*k,y+.31+.54*k,z-.21*k);s.scale.set(.54+1.23*k,.69+1.32*k,1);
+        s.material.opacity=fixed?.18:.68*Math.pow(Math.sin(k*Math.PI),1.15);
+      }
       for (const f of animated) f(t, dt, eye);
     },
     // Eased factor for the page's moon and hemisphere light (1 outdoors, lower under a roof).

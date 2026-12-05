@@ -1,3 +1,9 @@
+import {planM14Furniture,renderM14Furniture} from './m14-room-props.js';
+import {createM14Source,SOURCE_M14} from './m14-local-atmosphere.js?v=1';
+import {attachM14SpireMassing} from './m14-spire-massing.js';
+import {attachM14YardWallFolds,planM14YardWallFolds} from './m14-yard-wall-folds.js';
+import {attachM14YardShelters} from './m14-yard-shelters.js';
+import {renderM14SectorCrowns} from './m14-sector-crowns.js';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {renderCoreChamber} from './m14-core-chamber.js';
 import {CONVERGENCE_SKY,paintConvergenceDepth} from './m14-convergence-depth.js';
@@ -10,6 +16,7 @@ import {renderCampaignSpaces} from './campaign-space-render.js';
 import {createPatrolFleet,animatePatrolRotors} from './patrol-fleet.js';
 import {railDetail,pipeDetail,renderInfrastructure} from './infrastructure-detail.js';
 import {liftCabinParts} from './lift-cabin-parts.js';
+import {createConvergenceMachine} from './m14-convergence-machine.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {dressMechanical} from './mechanical-props.js';
 import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
@@ -139,28 +146,17 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
    if(c.m==='blue'||c.m==='warm')light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);
   }
  }
+ const sectorCrowns=renderM14SectorCrowns(T,root,mats);
  // Render actual solid walls rather than near-invisible glass shells.
  for(const p of L.WALLS){const {x,z,y,w,d,h}=p;box(x,y+h/2,z,w,h,d,'concrete');box(x,y+.24,z,w+.035,.38,d+.035,'dark');box(x,y+h-.24,z,w+.04,.28,d+.04,'steel');}
  // Functional equipment, no random objects in the path.
  geo.profiledCover=coverGeometry(T);
- for(const wall of L.WALLS)facadeTrim(box,wall,{compact});
- const authoredSpaces=L.chapterSpaces();renderCampaignSpaces(authoredSpaces,{box,beam,sign,light,compact,floors:L.FLOORS});
- // Dress the existing PINK server toward its actual door, inside the planned furniture footprint.
- const opticalRack=authoredSpaces.furniture.find(p=>p.room==='pink'&&p.kind==='server');
- if(opticalRack){
-  const {x,y,z,w,d,h}=opticalRack,left=x-w*.5-.006;
-  for(const dz of [-1,1])box(left,y+h*.51,z+dz*d*.405,.045,h*.91,.085,'steel');
-  for(let i=0;i<7;i++){
-   const ry=y+h*(.12+i*.105);
-   box(left-.018,ry,z,.026,.057,d*.68,'dark');
-   box(left-.036,ry,z-d*.24,.020,.034,.055,i%3===0?'pink':'blue');
-   for(const q of [-1,0,1])box(left-.034,ry,z+d*(.02+q*.11),.017,.020,.035,'steel');
-  }
-  box(left-.025,y+h*.88,z,.04,.14,d*.65,'steel');
-  box(left-.047,y+h*.88,z,.021,.032,d*.42,'pink');
-  light(left-.55,y+h*.83,z,0x6bbaff,22,6);
- }
-
+ const foldedWalls=new Set(planM14YardWallFolds(L.WALLS).map(p=>p.type));
+ for(const wall of L.WALLS)if(!foldedWalls.has(wall.id))facadeTrim(box,wall,{compact});
+ const yardWallFolds=attachM14YardWallFolds(T,root,L.WALLS,mats);
+ const authoredSpaces=L.chapterSpaces(),roomFurnitureIds=new Set(planM14Furniture(authoredSpaces).map(p=>p.id));
+ renderCampaignSpaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(p=>!roomFurnitureIds.has(p.id))},{box,beam,sign,light,compact,floors:L.FLOORS});
+ const roomFurniture=renderM14Furniture(T,authoredSpaces,{geo,mats,mesh});
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;
   if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
   else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
@@ -181,6 +177,14 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
   else if(k==='utility'){B(0,1.05,0,2.7,1.85,1.65,'dark');B(0,1.06,.84,2.45,1.63,.08,'steel');B(0,1.1,.90,.035,1.60,.04,'dark');for(const q of [-1,1]){B(q*.18,1.05,.95,.06,.25,.05,'rubber');for(let i=0;i<6;i++)B(q*.68,.54+i*.085,.91,.68,.035,.035,'dark');}}
   else{B(0,.83,0,3.05,1.4,2.35,'dark');for(const q of [-1,1]){B(q*1.30,.82,0,.17,1.5,2.4,'steel');B(0,1.29,q*1.19,2.95,.13,.055,'yellowPaint');for(let j=0;j<6;j++)B(-1.1+j*.44,.80,q*1.20,.075,.86,.065,'steel');}B(0,1.53,0,3.05,.16,2.35,'steel');}
  }
+ // The existing coolant pot carries a flanged pressure-relief outlet on its cap.
+ const [ventX,ventY,ventZ]=SOURCE_M14.at;
+ cyl(ventX,ventY-.035,ventZ,.23,.095,'steel');
+ cyl(ventX,ventY+.010,ventZ,.156,.013,'dark');
+ for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])cyl(ventX+Math.cos(a)*.193,ventY+.024,ventZ+Math.sin(a)*.193,.023,.024,'copper');
+ const localAtmosphere=createM14Source(T,root,SOURCE_M14.at,{compact});
+ let coolantLive=true;
+ const yardShelters=attachM14YardShelters(T,L.EQUIPMENT,{mats,mesh,beam,box});
  // The existing consoles and pods now have visible housings, cable connectors, fasteners and panel seams.
  for(const p of L.PROPS){const {x,y,z,w,d,material:k}=p;
   if(k==='pod'){for(const q of [-1,1]){pipe([x+q*1.32,y+.24,z-.55],[x+q*1.32,y+2.84,z-.55],.085);box(x+q*1.22,y+.48,z+.7,.27,.26,.20,'dark');}for(let i=0;i<8;i++){const a=i*Math.PI/4;box(x+Math.cos(a)*1.06,y+.51,z+Math.sin(a)*1.06,.16,.09,.16,'steel');}}
@@ -189,9 +193,7 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  // Central monumental tower. The huge central core, ribs, technical panels and illuminated rings are modelled, not painted.
  const sx=35,sz=-83;
- const spire=mesh(new T.CylinderGeometry(9.5,13,192,24),mats.dark,sx,66,sz);spire.name='Tour centrale ORDRE';spire.scale.z=.92;
- for(let i=0;i<16;i++){const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);beam([sx+dx*12,-29,sz+dz*11],[sx+dx*9.5,161,sz+dz*8.8],.72,'steel');for(let y=-10;y<155;y+=9){const rr=12-(y+30)/192*2.5;box(sx+dx*rr,y,sz+dz*rr*.92,.65,1.5,.65,'warm');}if(i%2===0)beam([sx+dx*12.2,-27,sz+dz*11.1],[sx+dx*9.8,159,sz+dz*9],.19,'pink','cyl');}
- const rings=[];for(const [yy,rr] of [[28,17],[73,22],[117,29],[151,41],[160,62]]){ring(sx,yy,sz,rr,.32,'steel');const g=ring(sx,yy+.42,sz,rr,.14,'pink');rings.push(g);for(let j=0;j<24;j++){const a=j*Math.PI/12;box(sx+rr*Math.cos(a),yy,sz+rr*Math.sin(a),.45,.55,.45,'steel');}}
+ const spireMassing=attachM14SpireMassing(T,root,mats,{compact});
  // The tower mark sits against cable ribs, not in front of the cylinder silhouette.
  const badgeZ=sz+10.91;
  for(const dx of [-3.35,3.35])beam([sx+dx,64,sz+9.34],[sx+dx,64,badgeZ],.26,'steel');
@@ -219,7 +221,8 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const coreChamber=renderCoreChamber(T,{root,mats,box,beam,light,compact});
  // Brain chamber / holographic core, segmented gantry and cooling circuits.
  const bx=105,bz=-134,by=68;box(bx,by+.4,bz,11,.8,8,'dark');ring(bx,by+1.1,bz,3.3,.25,'steel');
- const brain=new T.Group();brain.position.set(bx,by+4.8,bz);root.add(brain);const bm=new T.MeshBasicMaterial({color:0xff49a9,wireframe:true,toneMapped:false});for(const q of [-1,1]){let o=new T.Mesh(new T.IcosahedronGeometry(2.0,2),bm);o.position.x=q*1.05;o.scale.set(.82,1,1.18);brain.add(o);}for(let j=0;j<4;j++){const a=j*Math.PI/4,o=new T.Mesh(new T.TorusGeometry(3.1,.05,6,48),mats.pink);o.rotation.set(a,a*.6,0);brain.add(o);}
+ const convergenceMachine=createConvergenceMachine(T,root,mats,{compact});
+ const noMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  for(let j=0;j<=12;j++){const a=j*Math.PI/12;for(const q of [-1,1]){const b=(j+1)*Math.PI/12;if(j<12)beam([bx+5*Math.cos(a),by+1+8*Math.sin(a),bz+q*3.8],[bx+5*Math.cos(b),by+1+8*Math.sin(b),bz+q*3.8],.23,'steel');if(j%3===0)beam([bx+5*Math.cos(a),by+1+8*Math.sin(a),bz-3.8],[bx+5*Math.cos(a),by+1+8*Math.sin(a),bz+3.8],.16,'steel');}}
  light(bx,by+5,bz,0xff288f,35,15);
  box(bx,by+.47,bz+4.02,3.68,.54,.145,'steel');
@@ -263,6 +266,7 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const convergenceDepth=paintConvergenceDepth({box,beam,inst,cyl},{compact});
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:8,z:107}});let liftTarget=44;
- function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='lift')liftTarget=val?68:44;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);updateLights(t,player);brain.rotation.y=t*.28;lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='lift')liftTarget=val?68:44;
+  if(id==='pink')coolantLive=!val;if(id==='pink'||id==='disrupt')convergenceMachine.setState(!!markers.get('pink')?.done,!!markers.get('disrupt')?.done);}
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!noMotion?.matches,powered:coolantLive});updateLights(t,player);convergenceMachine.update(dt,!!noMotion?.matches);lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({roomFurniture,localAtmosphere:localAtmosphere.stats(),spireMassing:spireMassing.stats,yardWallFolds,yardShelters:yardShelters.stats,sectorCrowns:sectorCrowns.stats,photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,convergenceMachine:convergenceMachine.stats(),roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();localAtmosphere.dispose();spireMassing.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();sectorCrowns.dispose();yardShelters.dispose();convergenceMachine.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
