@@ -73,3 +73,31 @@ L’extraction du toit condense à froid ; elle se coupe lors de la purge ou de 
 ## N16 · Silencieux du générateur des archives
 
 Le raccord modélisé contient la source du faible échappement à l’extérieur de la cour. Cinq cartes maximum en Bas, 2 944 collisions inchangées. Sans ajout de lumière ou de traversée de route.
+
+## N01 · Curbs de Vesper
+
+Deux grilles existantes produisent une vapeur discrète au ras de la rue. Quatre plans transparents au plus en Bas ; aucun nouvel éclairage ni chemin changé.
+
+## N02 · Évents de la tour Transit
+
+Deux évents à fentes et profils en retrait ancrent des volutes courtes au béton. Les cinq sites de vapeur existants gardent leur fonctionnement ; dix plans maximum en profil Bas, aucun nouveau solide.
+
+## N03 · Fumée du convoi
+
+Une fumée localisée monte de l’épave, à deux plans maximum en Bas. Sur le véhicule mobile, l’effet de dégâts suit désormais son capot, et non son centre. Le parcours du convoi ne bouge pas.
+
+## N04 · Condensation des ventilateurs JANUS
+
+Deux faibles rejets apparaissent aux couronnes des ventilateurs en service, pas partout dans la cour. Quatre plans en profil Bas, sans règle de collision ou de lumière ajoutée.
+
+## N05 · Conduits et gouttes de la Ligne noyée
+
+Des évacuations moulées sont ancrées à la voûte, au-dessus de la voie réellement mouillée. Les gouttes donnent des rides au point de chute. Deux sources en Bas et aucune animation de gouttes en mouvement réduit.
+
+## N06 · Refroidissement et foyer de la fonderie
+
+Une sortie à collerette porte la vapeur autour du circuit. Dans la bouche du four, quelques languettes s’effacent dans la chaleur ; le panache du four remplace les anciennes cartes épaisses. Les étincelles passent de 110 à 64 en profil Bas, avec un bord adouci. Ni le tracé de la coulée ni ses collisions ne changent.
+
+## N17 · Poussière au ras des ruines
+
+Une bande de poussière suit le pied d’un mur éventré, sous le champ de vision normal. Elle disparaît lors des séquences d’objectif. Aucune lumière et 344 collisions inchangées.

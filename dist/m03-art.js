@@ -114,6 +114,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   stats.serviceEnvelopes=buildM03ServiceEnvelopes(T,root,{M,low:low||compact});
   stats.backOfHouse=attachM03BackOfHouse(T,root,sector.meta,extraObstacles(),M);
   const collapse=createInterchangeArt(T,scene,{low:low||compact,M,characterId});
+  const smokeEmitter=new T.Vector3();
   const collapseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const environmentDepth=installM03EnvironmentDepth(T,scene,root,M,{low:low||compact});
   let cc0=null;
@@ -169,7 +170,26 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
     // Wrecks: a car, a crashed truck, an AEGIS van from two days ago (the one ORDRE stopped), concrete barriers.
     car(68, -42, 0); car(90, -44, Math.PI / 2, M.rust);
-    truck(70, -66, 0, M.paint, 'TRANSPORTS VESPER'); aegisVan(92, -66, Math.PI / 2, true);
+    truck(70, -66, 0, M.paint, 'TRANSPORTS VESPER');
+    const wreck=aegisVan(92,-66,Math.PI/2,true);
+    const residual=Array.from({length:low?2:4},()=>new T.Sprite(new T.SpriteMaterial({
+      map:halo,color:0x85848a,transparent:true,opacity:0,depthWrite:false
+    })));
+    const from=new T.Vector3(), hood=-VAN.halfLength*.72;
+    for(const s of residual){s.visible=false;root.add(s);}
+    stats.wreckPlume={sources:1,cards:residual.length};
+    animated.push((t,dt,eye)=>{
+      const fixed=collapseMotion?.matches;wreck.g.updateWorldMatrix(true,false);
+      wreck.g.localToWorld(from.set(.28,1.66,hood));
+      for(const [i,s] of residual.entries()){
+        s.visible=Math.hypot(eye.x-from.x,eye.z-from.z)<28;
+        if(!s.visible)continue;
+        const age=fixed?.25+.14*i:(t*.24+i*.41)%1;
+        s.position.set(from.x+.46*age,from.y+age*2.35,from.z-.77*age);
+        s.scale.set(.55+1.65*age,.46+1.45*age,1);
+        s.material.opacity=fixed?.14:.43*Math.sin(Math.PI*age);
+      }
+    });
     for (const o of east.filter(o=>o.kind==='barrier')) {
       const model=createM03RoadBarrier(T,M,o.hx*2,o.height,o.hz*2,low);
       model.position.set(o.x,o.y,o.z);add(model);
@@ -584,7 +604,16 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         const flash = Math.sin(t * 9) > 0; for(const lamp of amb.lights)lamp.material.emissiveIntensity=flash?2.5:.12;
         amb.flash.intensity = low ? 0 : (van.moving || van.waiting === 'machines' ? 5 : 2) * (flash ? 1 : .2);
         const hurt = Math.max(0, 1 - van.hp / 60);
-        smoke.forEach((s, i) => { const k = (t * .4 + i / smoke.length) % 1; s.position.set(van.x + Math.sin(i) * .4, 2.2 + k * 3, van.z); s.scale.setScalar(.8 + k * 2.2); s.material.opacity = hurt * .35 * (1 - k); });
+        amb.g.updateWorldMatrix(true,false);
+        const hood=amb.g.localToWorld(smokeEmitter.set(.27,1.72,-VAN.halfLength*.73));
+        const fixed=collapseMotion?.matches;
+        smoke.forEach((s,i)=>{
+          const k=fixed?.2+i/smoke.length*.48:(t*.29+i/smoke.length)%1;
+          s.visible=hurt>.01&&hood.distanceTo(e)<36;
+          s.position.set(hood.x+.72*k,hood.y+2.6*k,hood.z-.48*k);
+          s.scale.set(.45+1.83*k,.62+1.48*k,1);
+          s.material.opacity=hurt*(fixed?.13:.41*Math.sin(Math.PI*k));
+        });
       }
       for (const f of animated) f(t, dt, e);
       city?.update(t, dt); shafts?.update(dt);

@@ -1,3 +1,4 @@
+import {Assembly,matrix} from './geo.js';
 import {renderM05StreetEnd,renderM05LiftApron} from './m05-street-end-and-lift.js';
 import {renderM05StreetSilhouettes} from './m05-street-silhouettes.js';
 import {M05_TECH_CHAMBERS,renderM05TechnicalChamber} from './m05-technical-chambers.js';
@@ -764,6 +765,54 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       }
     }
   }
+  // A leaking platform drain drips into permanent standing water, not through
+  // a walkable floor. One card per low-profile source or zero in reduced motion.
+  let platformDrips=null;
+  function buildPlatformDrips(){
+    const basin=waters.get('voies');
+    if(!basin)return;
+    const {w}=basin, count=low?2:4, geo=new T.BufferGeometry(),positions=new Float32Array(count*6);
+    geo.setAttribute('position',new T.BufferAttribute(positions,3));
+    const drop=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x9acae3,transparent:true,opacity:.45,depthWrite:false}));
+    drop.frustumCulled=false;drop.visible=false;add(drop);
+    const ripples=[],points=[];
+    const fixtures=new T.Group(),plumbing=new Assembly();
+    const outlet=(geo,mat,x,y,z)=>{plumbing.add(geo,mat,matrix([x,y,z]),false);geo.dispose();};
+    const ringGeo=new T.RingGeometry(.24,.27,20);ringGeo.rotateX(-Math.PI/2);
+    for(let i=0;i<count;i++){
+      const x=w.x1+5+i*3.2,z=w.z1+1.2+(i%2)*.24;
+      const mat=new T.MeshBasicMaterial({color:0x9bc7dc,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+      const ring=new T.Mesh(ringGeo,mat);ring.visible=false;add(ring);ripples.push(ring);
+      const top=5.96-(i%2)*.28, ceiling=ligne9VaultY(ROOM.quai,z)-.06;
+      outlet(new T.CylinderGeometry(.13,.095,ceiling-top,8,1,true),M.rail,x,(ceiling+top)/2,z);
+      for(const [y,r,h] of [[ceiling-.12,.19,.16],[top+.14,.147,.13],[top+.022,.108,.045]]){
+        outlet(new T.CylinderGeometry(r,r,h,8,1,true),M.steel,x,y,z);
+      }
+      points.push({x,z,top:top-.025});
+    }
+    plumbing.build(fixtures,{name:'L9 / descentes de condensats du quai'});add(fixtures);
+    platformDrips={basin,positions,drop,ripples,points,count};
+    stats.platformDrips={sources:count,draws:count+1,outletPieces:count*4,outletBatches:fixtures.children.length,addedLights:0};
+  }
+  function updatePlatformDrips(t,eye){
+    if(!platformDrips)return;
+    const {basin,positions,drop,ripples,points}=platformDrips,level=basin.level;
+    let visible=false;
+    for(const [i,{x,z,top}] of points.entries()){
+      const age=((t*.70+i*.63)%1+1)%1,near=Math.hypot(x-eye.x,z-eye.z)<22;
+      const dropOn=near&&!reducedMotion&&basin.mesh.visible&&age<.57;
+      const u=Math.min(1,age/.57),y=dropOn?level+.035+(top-level-.035)*(1-u*u):level-.7;
+      positions.set([x,y,z,x,y+(dropOn?.13:0),z],i*6);
+      const ring=ripples[i],p=Math.max(0,(age-.57)/.43);
+      ring.visible=near&&!reducedMotion&&basin.mesh.visible&&age>=.57;
+      ring.position.set(x,level+.031,z);
+      ring.scale.setScalar(.40+p*1.7);
+      ring.material.opacity=.32*Math.sin(Math.PI*p);
+      visible=visible||dropOn;
+    }
+    drop.visible=visible;
+    if(visible)drop.geometry.attributes.position.needsUpdate=true;
+  }
   function updateWater(t, dt) {
     waterNormal.offset.set(t * .012, t * .007);
     for (const v of waters.values()) {
@@ -1042,7 +1091,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
-      buildFixtureMeshes(); buildDoors(); buildWater(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
+      buildFixtureMeshes(); buildDoors(); buildWater(); buildPlatformDrips(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
     },
@@ -1052,7 +1101,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
 
-      updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updateDevices(t, dt);
+      updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updatePlatformDrips(t,eye.position); updateDevices(t, dt);
       updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);updateFlood(t,escape);
       for (const f of animated) f(t, dt, eye);
       let distance=Infinity,height=0;for(const v of waters.values()){const mesh=v.mesh;if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}}for(const mesh of floodPlanes)if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}worldFx.setReflectionHeight(height);

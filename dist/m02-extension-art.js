@@ -698,7 +698,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   // ---------- Vesper 2196: neon, holograms, HELIX scanners (cyberpunk layer) ----------
   const additive = (color, opacity = .6, map = null) => new T.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const neon = (x1, y1, z1, x2, y2, z2, color) => add(createNeonFixture(T, new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2), color, M.steel));
-  const steam = [];
+  const steam = [], steamVolumes=[], steamMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   function buildCyber() {
     // Market: dirty-cyan neon outline of the gate, amber stall neons, a holographic « ÉPARS » koi over the kitchen.
     neon(-4, 4.4, 79.75, 4, 4.4, 79.75, 0x5fe0f0); neon(-4, 0, 79.75, -4, 4.4, 79.75, 0x5fe0f0); neon(4, 0, 79.75, 4, 4.4, 79.75, 0x5fe0f0);
@@ -710,9 +710,32 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     const notice = new T.Mesh(new T.PlaneGeometry(3.2, 1.6), worldFx.hologram({color:0xffffff,opacity:.5,map:signTex(['RECENSEMENT HELIX', 'PRÉSENTEZ-VOUS À LA TOUR DE TRANSIT', 'EAU · SOINS · ANNEAU LOGISTIQUE'], { bg: 'rgba(30,0,6,.4)', fg: '#ff4d5e', w: 512, h: 256, border: '#ff2f45' })}));
     notice.position.set(-8, 6.4, 81.2); add(notice);
     animated.push(t => { notice.material.opacity = (.4 + .1 * Math.sin(t * 2)) * (Math.sin(t * 19) > .94 ? .2 : 1); });
-    // Steam from the street gutters and the kitchen (W02: steam, runoff).
-    const puffMat = new T.SpriteMaterial({ map: glowDisc, color: 0xa9c4cc, transparent: true, opacity: .12, depthWrite: false });
-    for (const [x, y, z] of [[-1, .2, 79.4], [6, .2, 79.4], [-6, .2, -76], [4, .2, -76], [6, 1.6, 95.4]]) if(worldFx.native){worldFx.fog(root,{x,y:y+1,z,width:3,height:2.5,depth:3.5,opacity:.22});}else for (let k = 0; k < (low ? 2 : 4); k++) { const s = new T.Sprite(puffMat.clone()); s.position.set(x + (rng() - .5), y, z); s.userData = { x: s.position.x, y, z, phase: rng() * 6 }; add(s); steam.push(s); }
+    // Vented infrastructure, not free-floating fog. Two flush trench grilles
+    // are intentionally in street concrete; the other sources keep their alignment.
+    const wisps=canvasTexture(T,64,96,(ctx)=>{
+      for(const [x,y,r,a] of [[30,73,15,.42],[33,58,18,.48],[26,43,20,.36],[37,32,22,.30],[34,23,17,.22]]){
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.52,`rgba(255,255,255,${a*.43})`);g.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+      }
+    });
+    const puffMat = new T.SpriteMaterial({map:wisps,color:0xc2d6d7,transparent:true,opacity:0,depthWrite:false});
+    for(const [x,z] of [[-6,-77.2],[4,-77.2]]){
+      piece(M.dark,x,.007,z,.69,.022,1.05);
+      for(const q of [-.42,.42])piece(M.steel,x,.025,z+q,.71,.013,.065);
+      for(const q of [-.315,.315])piece(M.steel,x+q,.025,z,.042,.013,.86);
+      for(let j=0;j<7;j++)piece(M.steel,x,.022,z-.37+j*.123,.61,.012,.031,.13);
+    }
+    const emitters=[[-1,.2,79.4],[6,.2,79.4],[-6,.07,-77.2],[4,.07,-77.2],[6,1.6,95.4]];
+    for(const [x,y,z] of emitters){
+      const volume=worldFx.native&&!steamMotion?.matches&&worldFx.fog(root,{x:x+.24,y:y+.8,z:z-.13,width:1.55,height:1.70,depth:1.45,color:0xc2d6d7,opacity:.18});
+      if(volume){steamVolumes.push(volume);continue;}
+      for(let k=0;k<(low?2:3);k++){
+        const s=new T.Sprite(puffMat.clone());s.position.set(x,y+.22,z);s.visible=false;
+        s.userData={x,y,z,phase:k/(low?2:3)+((Math.abs(x)*.13)%1)};add(s);steam.push(s);
+      }
+    }
+    stats.serviceVapour={emitters:emitters.length,grates:2,cards:steam.length,volumes:steamVolumes.length};
+    puffMat.dispose();
     // Transit tower: red light curtains over the doorway, a sweeping HELIX scanner on the forecourt, the vault's data glow.
     const scanner = new T.Group(); scanner.position.set(0, 6.2, -82.4); add(scanner);
     const beam = worldFx.native?worldFx.fog(scanner,{y:-3.1,width:3.6,height:6.2,depth:3.6,color:0xff2f45,opacity:.12,beam:true}):new T.Mesh(new T.ConeGeometry(1.8, 6.2, 24, 1, true), additive(0xff2f45, .12)); beam.position.y = -3.1;if(!beam.parent)scanner.add(beam);
@@ -763,7 +786,14 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['bulb','highbay','panel'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
       shafts?.update(dt); details.update(power); livedIn.update(t,dt,power); life.update(t,dt,power);clinic.update(t,eye.position);
-      for (const s of steam) { const u = s.userData, k = (t * .25 + u.phase) % 1; s.position.set(u.x + Math.sin(t + u.phase) * .3, u.y + k * 3, u.z); s.scale.setScalar(.8 + k * 2.4); s.material.opacity = .14 * (1 - k); }
+      if(steamMotion?.matches)for(const volume of steamVolumes)volume.visible=false;
+      for(const s of steam){
+        const {x,y,z,phase}=s.userData, fixed=steamMotion?.matches,k=fixed?.28+(phase%1)*.28:(t*.32+phase)%1;
+        s.visible=Math.hypot(x-eye.position.x,y-eye.position.y,z-eye.position.z)<23;
+        if(!s.visible)continue;
+        s.position.set(x+.39*k,y+.31+.54*k,z-.21*k);s.scale.set(.54+1.23*k,.69+1.32*k,1);
+        s.material.opacity=fixed?.18:.68*Math.pow(Math.sin(k*Math.PI),1.15);
+      }
       for (const f of animated) f(t, dt, eye);
     },
     // Eased factor for the page's moon and hemisphere light (1 outdoors, lower under a roof).

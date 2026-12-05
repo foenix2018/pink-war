@@ -389,6 +389,37 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
     // Light shafts and dust under the hangar high-bays and the court's sodium heads.
     try { shafts = createLightShafts(T, root, sources.map(s => ({ x: s.x, y: s.y, z: s.z, color: s.color.getHex() })), { low, max: low ? 12 : 36 }); } catch (error) { console.warn('M04 / faisceaux désactivés', error); }
   }
+  // Moist night air catches the wake directly above the existing extraction fans.
+  // Local opacity only; no new light and nothing is emitted by the rift itself.
+  const towerMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), cooling=[];
+  function buildCoolingPlumes(obstacles){
+    const size=32,pixels=new Uint8Array(size*size*4);
+    for(let i=0;i<size*size;i++){
+      const dx=((i%size)+.5)/size*2-1,dy=(Math.floor(i/size)+.5)/size*2-1;
+      const a=Math.max(0,1-Math.hypot(dx,dy));
+      pixels.set([255,255,255,Math.round(a*a*210)],i*4);
+    }
+    const atlas=new T.DataTexture(pixels,size,size);atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearFilter;atlas.needsUpdate=true;
+    for(const o of obstacles.filter(o=>o.kind==='coolant').slice(0,2)){
+      const x=o.x+o.hx*.5,z=o.z-o.hz*.5,y=o.height+.35;
+      for(let i=0;i<(low?2:3);i++){
+        const s=new T.Sprite(new T.SpriteMaterial({map:atlas,color:0xb6b8c5,transparent:true,opacity:0,depthWrite:false}));
+        s.position.set(x,y,z);s.visible=false;add(s);cooling.push({s,x,y,z,i});
+      }
+    }
+    stats.coolingMists={sources:cooling.length/(low?2:3),cards:cooling.length};
+  }
+  function updateCoolingMist(t,eye){
+    const fixed=towerMotion?.matches;
+    for(const {s,x,y,z,i} of cooling){
+      s.visible=Math.hypot(x-eye.x,y-eye.y,z-eye.z)<32;
+      if(!s.visible)continue;
+      const k=fixed?.34+i*.15:(t*.31+i*.39)%1;
+      s.position.set(x+.8*k,y+2.2*k,z-.65*k);
+      s.scale.set(1.05+2.5*k,.54+1.35*k,1);
+      s.material.opacity=fixed?.11:.41*Math.sin(Math.PI*k);
+    }
+  }
   let shafts = null;
 
   const POOL = low ? 3 : 6, pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); add(l, scene); return { l, s: null, level: 0 }; });
@@ -426,14 +457,14 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.panel}});
       stats.industrialFinish=industrialFinish(T,root,M,4,{compact:low||compact});
       cc0=installIndustrialAssets(T,root,4,{compact:low||compact});
-      buildGrounds(); buildDecks(); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
+      buildGrounds(); buildDecks(); buildWalls(obstacles); stats.courtEntryProfiles=attachM04CourtEntryProfiles(obstacles,M,quad); stationDepth.build(obstacles,M,box,{low:low||compact}); station.walls(obstacles); station.hangar(AREAS.find(a => a.id === 'hangar')); station.plantBeyond(); for (const o of obstacles) dress(o); gantryStabilizer(); buildRelays(); buildBreach(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(); buildCoolingPlumes(obstacles);
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); station.finish();
       fpsChapter=createFPSChapter(T,root,{chapter:'m04',obstacles:obstacles,areas:AREAS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player) {
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
-      const e = eye.position; updatePool(dt, e); updateBreach(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; updateCoolingMist(t,e); updatePool(dt, e); updateBreach(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const [, r] of relays) { r.lamps.forEach((l, k) => l.material.color.set(r.on ? (Math.sin(t * 6 + k) > 0 ? 0x3dff8a : 0x1a6a3a) : 0x3a1414)); r.coil.material.color.set(r.on ? 0x5fe0f0 : 0x203040); r.coil.rotation.z += dt * (r.on ? 4 : 0); }
       for (const f of animated) f(t, dt); station.update(t, dt); shafts?.update(dt); signs.update(t);
     },

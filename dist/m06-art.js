@@ -1,3 +1,4 @@
+import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js';
 import {renderM06ServiceFlanks} from './m06-service-flanks.js';
 import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
@@ -45,6 +46,11 @@ function canvasTexture(T, w, h, paint) { const c = document.createElement('canva
 export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(606);
   const root = new T.Group(); root.name = 'M06 / Le Cœur d’Acier'; scene.add(root);
+  const coolantFX=createLocalAtmosphere(T,root,[
+   {kind:'steam',label:'Vapeur du circuit de refroidissement',at:[-24,2.69,13.43],wind:[1.55,.53],size:1.28,count:4,opacity:.46},
+   {kind:'smoke',label:'Panache au-dessus de la tête du four',at:[-12,10.45,4.52],wind:[2.0,2.1],rise:2.55,size:2.38,count:3,opacity:.39},
+   {kind:'flame',label:'Languettes chaudes dans la bouche du four',at:[-12,3.10,7.83],size:.68,spread:.56,count:3,opacity:.81}
+  ],{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, lights: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -181,6 +187,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
     stats.castingLadle=attachM06CastingLadle(T,bucket,M,{low});
     animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
+    const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
+    const outlet=new T.Mesh(collar,M.steel);outlet.position.set(-24,2.51,13.43);add(outlet);
+    const tip=new T.Mesh(new T.TorusGeometry(.144,.032,5,low?10:16),M.plate);
+    tip.rotation.x=Math.PI/2;tip.position.set(-24,2.70,13.43);add(tip);
+    const darkCap=new T.Mesh(new T.CircleGeometry(.114,low?10:16),M.soot);
+    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);
     stats.foundryStructure=true;
   }
   // Booth deck, crane deck, ramps.
@@ -445,19 +457,19 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   // Forge sparks, the line moving, the N-08 core breathing, the warning pulse on the N-08 column.
   function buildEffects() {
-    const smokeTex=canvasTexture(T,128,128,(c,w,h)=>{const g=c.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(155,133,123,.52)');g.addColorStop(.48,'rgba(126,120,128,.25)');g.addColorStop(1,'rgba(90,87,96,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
-    const plume=[];for(let i=0;i<(low?7:14);i++){const m=new T.SpriteMaterial({map:smokeTex,color:0x9c9398,transparent:true,opacity:.3,depthWrite:false});const o=new T.Sprite(m);add(o);plume.push(o);}forge.plume=plume;
-    const N = low ? 110 : 300, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
+    const sparkTex=canvasTexture(T,32,32,(c)=>{const g=c.createRadialGradient(16,16,1,16,16,15);
+      g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.42,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32);});
+    const N = low ? 64 : 160, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push({ x: -12 + (rng() - .5) * 8, z: 9 + rng() * 14, y: rng() * 4, v: 1 + rng() * 3, a: rng() * TAU });
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .14, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
+    const sparks = new T.Points(geo, new T.PointsMaterial({ color: 0xffb050, size: .15, map:sparkTex, alphaTest:.03, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); add(sparks);
     Object.assign(forge, { sparks, seeds, pos });
   }
   function updateEffects(t, dt) {
     const f = forge;
     if (f.mouth) { const k = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 3.1); f.glowPlane.material.opacity = .25 + .15 * k; f.light.intensity = 130 + 50 * k; }
     if(f.hotTex)f.hotTex.offset.y=-(t*.75)%1;
-    if(f.plume)f.plume.forEach((o,i)=>{const phase=(t*.12+i/f.plume.length)%1;o.position.set(-12+Math.sin(i*1.8+t*.14)*phase*2.4,4+phase*8,10+phase*5);o.scale.setScalar(2.3+phase*6);o.material.opacity=.35*Math.sin(phase*Math.PI);});
-    if (f.sparks) { f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
+
+    if (f.sparks) { f.sparks.visible=!lessMotion;if(!lessMotion)f.seeds.forEach((s, i) => { s.y += s.v * dt; s.a += dt; if (s.y > 6) s.y = 0; f.pos[i * 3] = s.x + Math.cos(s.a) * .4; f.pos[i * 3 + 1] = s.y; f.pos[i * 3 + 2] = s.z + Math.sin(s.a) * .4; }); f.sparks.geometry.attributes.position.needsUpdate = true; }
     learnt.level=Math.max(0,learnt.level-dt*.24);
     if(f.eye){
       f.eye.scale.setScalar(1+.08*Math.sin(t*4)+learnt.level*(.17+.12*Math.sin(t*9)));
@@ -604,7 +616,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu});
     },
     update(t, dt, eye, player) {
-      updateShafts(t,eye.position);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
+      coolantFX.update(t,eye);updateShafts(t,eye.position);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
       const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
@@ -615,6 +627,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { revision:'m06-casting-shell-v3',...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:shaftVolumes.filter(m=>m.visible).length, fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

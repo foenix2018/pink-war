@@ -134,6 +134,17 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
  const hazeMaterial=new T.SpriteMaterial({map:glow,color:0xa16b92,transparent:true,opacity:.15,depthWrite:false});owned.push(hazeMaterial);
  const haze=[];for(const [x,z,sx] of [[-45,88,25],[0,78,22],[0,36,18],[0,-12,18],[15,-42,18],[-89,35,15]]){
   const m=new T.Sprite(hazeMaterial);m.position.set(x,1.7,z);m.scale.set(sx,4.6,1);air.add(m);haze.push({m,x});}
+ // Two original Vesper gutter grilles breathe warm service air into cold rain.
+ // Fringed, low cards reuse the storm atlas; no light or floor geometry.
+ const streetVapour=[];
+ const staticAir=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ for(const [x,z] of [[-10.24,33.9],[10.24,34.9]])for(let i=0;i<(low?2:3);i++){
+  if(!glow)continue;
+  const mat=new T.SpriteMaterial({map:glow,color:0xbbc5c7,transparent:true,opacity:.1,depthWrite:false});
+  const cloud=new T.Sprite(mat);cloud.material.depthTest=true;cloud.position.set(x,.16,z);
+  cloud.scale.set(.8,.45,1);owned.push(mat);air.add(cloud);
+  streetVapour.push({cloud,x,z,i});
+ }
  const count=low?240:700,rainPositions=new Float32Array(count*3),rainGeo=new T.BufferGeometry();
  for(let i=0;i<count;i++){const yard=i%3===0;rainPositions[i*3]=yard?-53+(i*1.17%30):-4+(i*.71%8);rainPositions[i*3+1]=(i*.67)%17;rainPositions[i*3+2]=yard?78+(i*1.3%15):-42+(i*1.37%120);}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainPositions,3));const rainMaterial=new T.PointsMaterial({color:0xb5bccc,size:.026,transparent:true,opacity:.27,depthWrite:false});owned.push(rainMaterial);air.add(new T.Points(rainGeo,rainMaterial));
@@ -182,9 +193,16 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   search.visible=!covered&&weight>.03&&!!b&&distanceSquared(b.origin)<3600;
   if(b){search.position.copy(b.origin);search.target.position.copy(b.end);search.intensity=50*weight;}
   for(let i=0;i<haze.length;i++)haze[i].m.position.x=haze[i].x+Math.sin(time*.09+i)*1.6;
+  for(const {cloud,x,z,i} of streetVapour){
+   const fixed=staticAir?.matches, phase=fixed?.25+i*.12:(time*.32+i*.39)%1;
+   cloud.visible=air.visible&&Math.hypot(x-eye.x,z-eye.z)<24;
+   cloud.position.set(x+.80*phase,.12+.95*phase,z-.39*phase);
+   cloud.scale.set(.51+2.25*phase,.37+1.1*phase,1);
+   cloud.material.opacity=(fixed?.10:.56*Math.sin(phase*Math.PI))*weight;
+  }
   if(air.visible){for(let i=0;i<count;i++){rainPositions[i*3+1]-=dt*(8+i%4);if(rainPositions[i*3+1]<0)rainPositions[i*3+1]+=17;}rainGeo.attributes.position.needsUpdate=true;}
  }
- const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
+ const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,streetVapour:streetVapour.length,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
  root.traverse(o=>{if(o.isMesh){stat.meshes++;stat.triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);o.castShadow=false;o.receiveShadow=!o.material.isMeshBasicMaterial;}});
  return {root,update,stats:()=>({...stat,neons:neons.stats(),covered,duskWeight:weight,dynamicLights:pointLights.filter(l=>l.visible).length+Number(search.visible)}),
   dispose(){if(disposed)return;disposed=true;neons.dispose();root.removeFromParent();if(skySource){scene.background=skySource;scene.environment=environmentSource;}
