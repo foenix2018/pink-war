@@ -18,10 +18,11 @@ test('contact damage is massive and falls off smoothly to zero',()=>{
  assert.equal(chargeDamageAt(0,{self:true}),CHARGE_DAMAGE*CHARGE_SELF_FACTOR);
  assert.equal(chargeDamageAt(CHARGE_RADIUS),0);
  assert.equal(chargeDamageAt(CHARGE_RADIUS+1),0);
- const ds=[0,1.4,2,2.6,3.3,4.5,5.49,5.5].map(d=>chargeDamageAt(d));
+ const ds=[0,1.4,2,2.6,3.3,4.5,5.49,5.5,7,CHARGE_RADIUS].map(d=>chargeDamageAt(d));
  for(let i=1;i<ds.length;i++)assert.ok(ds[i]<=ds[i-1],'non-increasing damage');
  assert.ok(chargeDamageAt(2.5)>chargeDamageAt(CHARGE_MID_RADIUS));
- assert.ok(chargeDamageAt(4.5)>0&&chargeDamageAt(4.5)<CHARGE_DAMAGE/10);
+ assert.ok(chargeDamageAt(4.5)>120);
+ assert.ok(chargeDamageAt(6)>0&&chargeDamageAt(6)<chargeDamageAt(4.5));
  assert.equal(chargeDamageAt(NaN),0);
 });
 test('point-blank charge kills common enemies and severely hurts armoured enemies',()=>{

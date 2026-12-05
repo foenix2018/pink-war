@@ -1,5 +1,5 @@
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
-import { ArenaGame, WEAPONS, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
+import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
 import { CHARGE_MAX } from './armor-combat.js';
 
 // Shooting range: target-only simulation with the unchanged Pink War weapon
@@ -117,7 +117,7 @@ export class ShootingRangeGame extends ArenaGame {
     }
     if(best)this.pendingHits.push({id:best.hit.target.id,due:this.time+best.travel,
       bulletId:b.id,hit:best.hit,weapon:'groza40',power:1,
-      contacts:[best],impulse:1.35});
+      contacts:[best],impulse:1.35,grenade:true});
     else {this.trainingCombo=0;this.event('training-miss',{});}
     return true;
   }
@@ -297,6 +297,7 @@ export class ShootingRangeGame extends ArenaGame {
       const bonus=Math.min(5,this.trainingCombo)*10;
       this.score+=pending.hit.points+bonus;
       const hit=pending.hit;
+      if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
         weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});

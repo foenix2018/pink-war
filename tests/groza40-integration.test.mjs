@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ArenaGame,WEAPONS} from '../dist/game-logic.js';
+import {ArenaGame,WEAPONS,GROZA_GRENADE} from '../dist/game-logic.js';
 import {ShootingRangeGame,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,traceRangeArmory} from '../dist/shooting-range.js';
 import {GROZA40_FRAME,GROZA40_GRENADE_COOLDOWN,createGroza40} from '../dist/groza40.js';
 test('GROZA–40 preserves the prior weapon indexes',()=>{
@@ -20,7 +20,7 @@ test('Arena grenade launcher is physical and blocked for full 30-second cooldown
  assert.equal(g.selectWeapon(10),true);
  const origin={x:0,y:1.5,z:22},dir={x:0,y:0,z:-1};
  assert.equal(g.throwCharge(origin,dir),true);assert.equal(g.grenade40ReadyAt,30);
- assert.equal(g.bullets[0].splash,3.5);assert.equal(g.throwCharge(origin,dir),false);
+ assert.equal(g.bullets[0].splash,GROZA_GRENADE.radius);assert.ok(g.bullets[0].splashDamage>85);assert.equal(g.throwCharge(origin,dir),false);
  g.time=29.99;assert.equal(g.throwCharge(origin,dir),false);
  g.time=30;assert.equal(g.throwCharge(origin,dir),true);
  const before=g.bullets.length;g.cooldown=0;

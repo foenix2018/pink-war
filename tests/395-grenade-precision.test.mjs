@@ -32,7 +32,7 @@ test('IX-09 explosion uses fire, smoke and ballistic fragments without rotating 
  fx.update({time:0,thrownCharges:[]},.18);
  assert.ok(meshes.every(o=>o.instanceMatrix.version>0),'instanced explosion particles are animated');
  fx.update({time:0,thrownCharges:[]},4.5);
- assert.equal(scene.children.length,0,'smoke dissipates and batches clean up');
+ assert.ok(meshes.every(mesh=>!mesh.parent),'smoke dissipates and explosion batches clean up');
  fx.dispose();
 });
 

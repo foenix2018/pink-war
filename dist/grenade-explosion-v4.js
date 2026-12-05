@@ -50,17 +50,28 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
   return b;
  }
  function renderOne(b){
-  const time=b.age,center=b.position,originY=center.y;
+  const time=b.age,center=b.position,originY=center.y,scaleByRadius=b.radius/5.5;
+  const reach=scaleByRadius*1.25;
   for(let i=0;i<smokeCount;i++){
+   // Reuse a subset of the smoke batch for low, short-lived pockets of dust.
+   // Their outer reach follows the gameplay radius without adding a HUD ring.
+   if(i%4===0){
+    const u=(time-.025-rand(i,40)*.11)/(.48+rand(i,41)*.37);
+    if(u<=0||u>=1){put(b.smoke,i,0,-100,0,.0001,.0001,.0001);continue;}
+    const r=b.radius*(.65+rand(i,42)*.24)*ease(u),a=rand(i,43)*Math.PI*2;
+    const size=reach*(.65+rand(i,44)*.37)*Math.sin(Math.PI*u);
+    put(b.smoke,i,center.x+Math.cos(a)*r,originY+.16+u*.32,center.z+Math.sin(a)*r,size*1.4,size*.61,1);
+    continue;
+   }
    const delay=.04+rand(i,9)*.95,age=time-delay,life=2.3+rand(i,11)*1.8;
    if(age<=0||age>=life){put(b.smoke,i,0,-100,0,.0001,.0001,.0001);continue;}
    const u=age/life,birth=clamp(age/.27),fade=(1-u)**.8;
    const a=rand(i,1)*Math.PI*2,rad=(.20+rand(i,2)*1.6)*(.25+.90*u);
    const drift=(rand(i,3)-.5)*.90*u;
-   const x=center.x+Math.cos(a)*rad+drift,z=center.z+Math.sin(a)*rad+Math.sin(u*8+i*1.4)*.08;
+   const x=center.x+(Math.cos(a)*rad+drift)*reach,z=center.z+(Math.sin(a)*rad+Math.sin(u*8+i*1.4)*.08)*reach;
    const y=originY+.12+.65*Math.pow(u,.78)+age*.48+Math.sin(i*2.3+u*5)*.16;
    const scale=(.30+rand(i,4)*.38)*(1+2.35*u)*birth*fade;
-   put(b.smoke,i,x,y,z,scale*1.65,scale*1.47,1);
+   put(b.smoke,i,x,originY+(y-originY)*reach,z,scale*1.65*reach,scale*1.47*reach,1);
   }
   for(let i=0;i<fireCount;i++){
    const life=.6+rand(i,20)*.60,u=time/life;
@@ -68,13 +79,13 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
    const angle=rand(i,22)*Math.PI*2,rad=(.12+rand(i,23)*.90)*ease(u);
    const lift=.07+u*(.28+rand(i,24)*.5);
    const size=(.38+rand(i,25)*.46)*(1+.72*ease(u))*Math.min(1,time/.065)*(1-u)**.75;
-   put(b.fire,i,center.x+Math.cos(angle)*rad,originY+lift,center.z+Math.sin(angle)*rad,size*2.0,size*2.08,1);
+   put(b.fire,i,center.x+Math.cos(angle)*rad*reach,originY+lift*reach,center.z+Math.sin(angle)*rad*reach,size*2.0*reach,size*2.08*reach,1);
   }
   for(let i=0;i<shardCount;i++){
    const delay=rand(i,30)*.075,age=time-delay,life=.75+rand(i,31)*.70;
    if(age<=0||age>=life){put(b.shards,i,0,-100,0,.0001,.0001,.0001,0,true);continue;}
    const a=rand(i,32)*Math.PI*2,speed=3.0+rand(i,33)*6.2;
-   const rad=speed*age,fade=1-age/life,x=center.x+Math.cos(a)*rad,z=center.z+Math.sin(a)*rad;
+   const rad=Math.min(b.radius,speed*age*scaleByRadius),fade=1-age/life,x=center.x+Math.cos(a)*rad,z=center.z+Math.sin(a)*rad;
    const y=Math.max(.04,originY+.30+(.8+rand(i,34)*4.2)*age-5.2*age*age);
    put(b.shards,i,x,y,z,.35*fade,.90*fade,.35*fade,a+age*9,true);
   }

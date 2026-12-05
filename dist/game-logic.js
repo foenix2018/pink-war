@@ -80,6 +80,7 @@ export function meleePack(enemies, player) {
 }
 export const REGEN_DELAY = 5;
 export const CATWALK = Object.freeze({ x: 22.4, halfWidth: 2, end: 20, landing: 8, height: 1.58 });
+export const GROZA_GRENADE=Object.freeze({radius:5.5,directDamage:145,splashDamage:120});
 export const WEAPONS = Object.freeze([
   Object.freeze({ id: 'r9', name: 'VX-9', label: 'Pistolet Orbital Defense', level: 1, damage: 24, capacity: 12, interval: .2, reload: 1.25, speed: 110, pellets: 1, spread: 0, chargeTime: 0, splash: 0 }),
   Object.freeze({ id: 'bloom', name: 'NEXUS V9', label: 'Mitraillette tactique numérique', level: 3, damage: 34, capacity: 24, interval: .11, reload: 1.7, speed: 135, pellets: 1, spread: .009, chargeTime: 0, splash: 0 }),
@@ -736,7 +737,7 @@ export class ArenaGame {
     this.bullets.push({id:bulletId,x:from.x,y:from.y,z:from.z,
       vx:dir.x*62,vy:dir.y*62,vz:dir.z*62,life:2.4,
       originX:from.x,originY:from.y,originZ:from.z,originElevation:this.player.elevation,
-      damage:85,splash:3.5,power:1,weapon:'groza40',hostile:false});
+      damage:GROZA_GRENADE.directDamage,splash:GROZA_GRENADE.radius,splashDamage:GROZA_GRENADE.splashDamage,grenade:true,power:1,weapon:'groza40',hostile:false});
     this.grenade40ReadyAt=this.time+30;
     this.emitNoise('shot',95,from);
     this.event('shot',{weapon:'groza40',launcher:true,bulletId,power:1,origin:{...from},direction:dir});
@@ -1164,6 +1165,7 @@ export class ArenaGame {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?collisionNormal(at,hitBox):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.partner?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
+        if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});

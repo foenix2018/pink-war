@@ -7,7 +7,7 @@ import {createNanoForgeFX} from './nano-forge-fx.js';
 // Feedback of the armour layer (armor-combat.js) shared by M01, M02, the Arena and the Range: synthesised sounds,
 // controller rumble, impulse charges in flight and their pulse, and the strike motion of the held weapon.
 // No dynamic light is added (a new light recompiles every material on Quest): additive meshes only.
-import { CHARGE_RADIUS, MELEE_COOLDOWN, MELEE_IMPACT_DELAY } from './armor-combat.js';
+import { MELEE_COOLDOWN, MELEE_IMPACT_DELAY } from './armor-combat.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {createGrenadeExplosionV4} from './grenade-explosion-v4.js';
 
@@ -100,7 +100,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   const coreMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   const flying=new Map();
   // Volumetric adaptation of the approved IX-09 WebGPU V4: fire, smoke, dust, flying fragments. No decorative rings.
-  const explosion=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:4});
+  const explosion=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:4,quality:low?'low':'normal'});
   const ensureCharge = id => {
     let g = flying.get(id); if (g) return g;
     g=new T.Group();g.name='Grenade à impulsion · blindage et émetteur';
@@ -193,7 +193,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'melee': play(event.hit ? 'melee-hit' : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
-        case 'charge-blast': play('charge-blast', distanceGain(event) * 1.6); blast(event); haptic('damage'); break;
+        case 'charge-blast': play('charge-blast', distanceGain(event) * (event.kind==='launcher'?1.25:1.6)); blast(event); haptic('damage'); break;
         case 'charge-gain': play('charge-gain'); break;
       }
     },
