@@ -43,7 +43,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Les portails du B2 et des archives sont refaits ; le laboratoire bleu et la séquence familiale sont préservés. Examiner encore les autres raccords au relief. |
 | 16 | Façades des cours des archives et du médical reprises. Trois nouvelles couvertures pour les halls techniques. La Salle des mémoires et le sas PINK gardent leur apparence. |
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Six façades remodelées côté abri des civils, relais et gare de fret, indépendamment du décor lointain. |
-| 18 | Six toits des dépendances lointaines repris. Examiner à hauteur du joueur les façades et ouvertures sous les sept couvertures principales. |
+| 18 | Six toits des dépendances lointaines repris. Sept accès des bâtiments principaux restructurés ; panneaux et parcours préservés. |
 | 19 | Pans sud de l’Anneau et des Sentinelles repris. Examiner les autres bâtiments annexes et l’arrière des autres ailes ; conserver la composition de la Citadelle. |
 | 20 | Deux derniers abris à toits et débords distincts ; revoir au sol les façades des autres volumes hors Chambre PINK. Préserver le sacrifice, l’aube et la scène post-générique. |
 

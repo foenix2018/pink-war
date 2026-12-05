@@ -953,3 +953,14 @@ quartier habité au N13, sans toucher aux commerces.
   et ornements sur ces pans. 335 obstacles avant et après. Trois avant/
   après appariés, géométrie vérifiée en WebGPU logiciel et dix tests ciblés.
 - Suite : les sept accès des bâtiments de HELIX au N18.
+
+## Revue des volumes jouables · N18 : les sept accès HELIX
+
+- Sept linteaux distincts renforcent la lecture des bâtiments accessibles,
+  en suivant les arrivées réelles de l’Atelier JANUS aux Ancrages. Chaque
+  extrémité s’appuie sur la maçonnerie et le panneau reste sous le linteau.
+- 252 triangles répartis en cinq lots. Avant/après dans le jeu sur trois
+  accès représentatifs ; les sept gabarits contrôlés par les tests. Les
+  474 obstacles et les objectifs n’ont pas changé. Rendu WebGPU logiciel
+  vérifié sur les trois ouvertures. Dix-sept tests ciblés passent.
+- Suite : les façades des trois relais du N19, hors de la Citadelle.
