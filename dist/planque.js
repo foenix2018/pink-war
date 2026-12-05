@@ -270,6 +270,11 @@ function chooseStation(id){const station=art?.layout.stations.find(s=>s.id===id)
 function element(tag,text,cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function primary(text,action){const b=element('button',text,'hub-primary');b.type='button';b.onclick=action;return b;}
 function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
+function stowLongGun(){
+ const packed=game?.hideoutLoadout?.find(isDorsalWeapon);
+ if(packed==null||!chooseDorsalWeapon(null))return false;
+ message(WEAPONS[packed].name+' reposé à l’armurerie. Rien dans le dos.');refreshRefugeHud();vrRefresh();return true;
+}
 function chooseDorsalWeapon(index){
  if(index===null){
   // Leave the long gun at the armory: the pistol alone, nothing on the back.
@@ -426,6 +431,8 @@ function openStation(id){
  }
  if(action==='weapons'){
   content.append(element('p','Arme longue à emporter en mission : elle se porte dans le dos tant qu’elle n’est pas en main. Par défaut, aucune. '+WEAPONS[game.hideoutLoadout[0]].name+' fait toujours partie de ton équipement.'));
+  const packed=game.hideoutLoadout.find(isDorsalWeapon);
+  if(packed!=null)content.append(primary('REPOSER L’ARME · '+WEAPONS[packed].name,()=>{if(stowLongGun())openStation(id);}));
   const list=element('div','','hub-list');for(const [i,w]of WEAPONS.entries()){
    if(!isDorsalWeapon(i))continue;
    const owned=armoryWeaponAvailable(game,i),chosen=i===game.hideoutLoadout[1];
@@ -611,6 +618,10 @@ function refreshRefugeHud(){
  const blocked=!!(paused||opened||leaving||vr?.active);
  $('refuge-hud').hidden=blocked;document.body.classList.toggle('refuge-ui-blocked',blocked);
  $('civil-outfit').disabled=(!rig&&!stagedRefuge)||!civil||armorTransferBusy();
+ // Put the packed long gun back at the armory, with or without the armour: nothing left on the back.
+ const packed=game.hideoutLoadout?.find(isDorsalWeapon),stow=$('stow-weapon');
+ if(stow.hidden!==(packed==null))stow.hidden=packed==null;
+ if(packed!=null&&stow.dataset.weapon!==String(packed)){stow.dataset.weapon=String(packed);stow.textContent='Reposer l’arme · '+WEAPONS[packed].name;}
  const interactive=!paused&&!opened&&!training&&!leaving&&!refugeMenuOpen()&&view!=='portrait'&&view!=='drone';
  const action=$('action'),returning=near?.id===returnStation?.id;
  action.hidden=!interactive||!near;
@@ -698,6 +709,7 @@ function bindWorld(){
   requestOutfitReturn();
  };
  $('civil-portrait').onclick=()=>{if(!civilMode)return;setView(view==='portrait'?lastPlayView:'portrait');};
+ $('stow-weapon').onclick=()=>{if(stowLongGun())setRefugeMenu(false);};
  const pointers=new Map();let pinch=0;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('pointerdown',e=>{if(opened||paused||refugeMenuOpen()||e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false});if(pointers.size>1){const p=[...pointers.values()];for(const q of p)q.moved=true;if(pointers.size===2)pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}});
@@ -980,7 +992,7 @@ function vrContext(){
    onFit:(kind,id,slot)=>{if(!fitNanoModule(game,kind,id,slot))return;art.workshop.select(kind,id,game.nano.profile.balance);art.workshop.pulse();saveCurrent();message('Module installé.');vrRefresh();}
   }),
   actions:{
-   selectWeapon:i=>{if(chooseDorsalWeapon(i))vrRefresh();},
+   selectWeapon:i=>{if(i===null?stowLongGun():chooseDorsalWeapon(i))vrRefresh();},
    equipTier:tier=>void equipVRSuit(tier),
    fabricateTier:tier=>{if(armorTransferBusy()||stagedRefuge&&!civilMode)return;if(!game.fabricateNano('suit:'+tier)){message(nanoRecipes(game).find(r=>r.id==='suit:'+tier)?.reason||'Plan et nanoparticules requis.',6);vrRefresh();return;}void equipVRSuit(tier);},
    heal:rest=>{if(!rest&&['charge-gaby','charge-cara'].includes(vrMenuId))vrDockPulse={id:vrMenuId,until:clock+1.8};game.player.shield=game.shieldCapacity;if(rest)game.player.hp=100;else{game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}saveCurrent();profile.rested=profile.rested||rest;profile.recharged=profile.recharged||!rest;saveHideoutProfile(characterId,profile);message(rest?'Santé et bouclier régénérés.':'Équipement rechargé.');vrRefresh();},

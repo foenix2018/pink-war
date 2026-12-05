@@ -43,5 +43,17 @@ test('armory, screen and VR: an explicit “no long gun” choice',()=>{
  let m=stationMenu('weapons',ctx(false)),none=m.buttons.at(-1);
  assert.equal(none.label,'Aucune arme longue');assert.equal(none.active,true);assert.match(m.body[0],/aucune/);
  m=stationMenu('weapons',ctx(true));none=m.buttons.at(-1);assert.equal(none.active,false);assert.match(m.body[0],/NEXUS V9, dans le dos/);
+ assert.equal(none.label,'Reposer l’arme');assert.match(none.sub,/NEXUS V9 · rien dans le dos/);
  none.onSelect();assert.deepEqual(calls,[null]);
+});
+
+test('a “Reposer l’arme” button, with or without the armour: refuge menu and armory',()=>{
+ const html=readFileSync(new URL('../dist/planque.html',import.meta.url),'utf8'),src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(html,/<button id="stow-weapon" type="button" hidden>Reposer l’arme<\/button>/);
+ assert.match(src,/function stowLongGun\(\)\{/);
+ assert.match(src,/\$\('stow-weapon'\)\.onclick=\(\)=>\{if\(stowLongGun\(\)\)/);
+ assert.match(src,/primary\('REPOSER L’ARME · '/);
+ // The button only depends on the packed long gun, never on the civil/armour mode.
+ const hud=src.slice(src.indexOf('function refreshRefugeHud'),src.indexOf('function refreshRefugeHud')+1400);
+ assert.match(hud,/stow\.hidden=packed==null/);assert.doesNotMatch(hud.slice(hud.indexOf('stow-weapon'),hud.indexOf('stow-weapon')+300),/civilMode/);
 });
