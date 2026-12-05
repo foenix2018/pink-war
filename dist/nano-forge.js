@@ -1,3 +1,4 @@
+import {creatorSuit} from './creator-mode.js';
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
 import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
@@ -89,11 +90,16 @@ export function configureNanoForge(game,{storage=browserStorage()}={}){
  const campaign=game.mode==='campaign',hero=game.characterId==='lylu'?'lylu':'ghju',previous=game.nano;
  if(previous?.hero===hero&&previous.campaign===campaign&&previous.level===game.missionLevel)return previous;
  const profile=campaign?readNanoProfile(hero,storage):freshNanoProfile();
+ const creatorStage=campaign?creatorSuit():null;
+ if(creatorStage){
+  profile.suitStage=MAX_SUIT_STAGE;profile.equippedSuit=creatorStage;
+  for(const s of ARMOR_STAGES.slice(1))if(!profile.discovered.includes('tenue-'+s.level))profile.discovered.push('tenue-'+s.level);
+ }
  if(!campaign){profile.balance=1500;profile.discovered=NANO_BLUEPRINTS.map(b=>b.id);profile.suitStage=5;profile.equippedSuit=5;}
  const level=game.missionLevel||1;
- game.nano={hero,campaign,level,profile,storage:campaign?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
- // Usage réel de la mission (tirs, coups reçus, grappin…) : il use les pièces au retour à la planque.
- game.maintenanceUse=campaign&&!game.inHideout?freshMaintenanceUse():null;
+ game.nano={hero,campaign,level,profile,creator:!!creatorStage,storage:campaign&&!creatorStage?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
+ // Mission wear applies to the actual equipment, outside Creator test runs.
+ game.maintenanceUse=campaign&&!game.inHideout&&!creatorStage?freshMaintenanceUse():null;
  applyNanoLoadout(game);return game.nano;
 }
 // Sauvegarde explicite (terminal de l’atelier) : même écriture que les fabrications, puis effets réappliqués.
@@ -115,7 +121,7 @@ export function recordMaintenanceWear(game,weapons){
 }
 function persist(game){
  const n=game.nano;if(!n)return false;n.profile.revision++;
- if(!n.campaign)return true;
+ if(!n.campaign||n.creator)return true;
  if(!n.storage){n.saveOK=false;return false;}
  try{n.storage.setItem(NANO_STORAGE_PREFIX+n.hero,JSON.stringify(n.profile));n.saveOK=true;return true;}catch{n.saveOK=false;return false;}
 }

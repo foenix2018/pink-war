@@ -1,3 +1,4 @@
+import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {buildGalleryCover,GALLERY_FRAMES} from './m02-gallery-cover.js';
@@ -99,7 +100,8 @@ const characterId=new URLSearchParams(location.search).get('character')==='lylu'
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const main=$('game'),shade=$('shade'),startButton=$('start'),status=$('status');
 const autoMission=new URLSearchParams(location.search).get('manual')!=='1';
-const inspectMission=autoMission&&new URLSearchParams(location.search).get('drone')==='1';
+const creatorInspection=creatorMode()==='control';
+const inspectMission=creatorInspection||autoMission&&new URLSearchParams(location.search).get('drone')==='1';
 let inspection=null;
 const missionLoading=autoMission?(window.__PINKWAR_MISSION_LOADING||createMissionLoading({mission:2,characterId})):null;
 const quality=$('quality'),hud=$('hud');
@@ -1037,6 +1039,16 @@ async function boot(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.08,640);
   scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});createEnvironment(profile);
   missionLoading?.set(.52,'Quartier et voies de transit prêts');
+  if(creatorInspection){
+   resize();extArt?.setPower('enclave',true);
+   const {startCreatorInspection}=await import('./creator-inspection.js');
+   const {M02_INSPECTION_SECTORS}=await import('./m02-inspection.js');
+   startCreatorInspection({T,scene,camera,renderer,chapter:2,characterId,waypoints:M02_INSPECTION_SECTORS,art:{update(time,dt,eye,point){
+    extArt?.update(time,dt,eye,point);fpsDistrict?.update(time,dt,eye.position);atmosphere?.update(time,eye.position);
+   }},onError:onRenderFailure});
+   await missionLoading?.finish();return;
+  }
+
   bootStep='jouabilité';status.textContent='Installation des commandes et des armes…';
   setupPlayer();resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});

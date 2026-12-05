@@ -3,6 +3,7 @@ import {CLINIC_POSTS,clinicPostById,createClinicControls,clinicPostMenu,clinicKe
 import {RADIO_ID,RADIO_STATION,createRadioPost,radioPostMenu,radioKeyPosition} from './aegis-radio-post.js';
 import {createRadioPostArt} from './aegis-radio-post-art.js';
 import {apartmentPoint,ROOM_MOVES,APARTMENT_SALON,APARTMENT_GYM,apartmentRoomLocal} from './aegis-apartment-v3.js?v=operator-bench-v1';
+import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -49,7 +50,7 @@ import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=civil-fit-431';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
-import {createFitnessProps} from './hideout-fitness-props.js?v=gym-operations-v1';
+import {createFitnessProps} from './hideout-fitness-props.js?v=gym-board-v2';
 import {drawGymActivity} from './hideout-gym-equipment.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
@@ -643,8 +644,13 @@ function depart(level){
  if(leaving)return;
  const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume:!profile.completed.includes(level)&&level===profile.lastChapter});
  if(!url)return;
- saveCurrent();if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
- return travel('aegis-mission',url,'Ouverture du sas de surface…');
+ const launch=dest=>{
+  saveCurrent();
+  if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
+  return travel('aegis-mission',dest,'Ouverture du sas de surface…');
+ };
+ if(chooseCreatorLaunch(url,{onPlay:dest=>launch(dest.href),onControl:dest=>travel('aegis-mission',dest.href,'Ouverture du contrôle du niveau…')}))return;
+ return launch(url);
 }
 let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeCrouch=false,refugeJump=false,lastRefugeWeapon=null;
 const heroAudio=createHeroCapabilityAudio(()=>refugeContext?.state==='running'?refugeContext:null);
@@ -773,6 +779,7 @@ function bindWorld(){
  $('pause-help').onclick=()=>{$('pause-commands').open=true;$('pause-commands').scrollIntoView({block:'nearest'});};
  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
  $('hideout-music').checked=settings.music!==false;$('hideout-music').onchange=()=>{settings.music=$('hideout-music').checked;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}setMusicEnabled(settings.music);};
+ mountCreatorSetting($('hideout-settings'));
  $('hideout-quality').value=savedQuality;$('hideout-quality').onchange=()=>{savedQuality=rememberMissionQuality($('hideout-quality').value)??savedQuality;settings.quality=savedQuality;history.replaceState(null,'',missionQualityURL(location.href,savedQuality));resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality));};
  $('civil-outfit').onclick=()=>{
   if(civilMode||!returnStation){setRefugeMenu(false);chooseStation('outfits');return;}

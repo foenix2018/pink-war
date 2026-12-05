@@ -1,4 +1,4 @@
-import {createGymEquipment} from './hideout-gym-equipment.js?v=gym-operations-v1';
+import {createGymEquipment} from './hideout-gym-equipment.js?v=gym-board-v2';
 import {bevelBox,merge} from './geo.js';
 // Physical training props in the same scene as the animated LYLU rig.
 export function createFitnessProps(T,scene,materials,gymSetup){

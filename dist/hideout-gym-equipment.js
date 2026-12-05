@@ -1,40 +1,97 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
-import {Assembly} from './geo.js';
+import {Assembly,bevelBox,matrix} from './geo.js';
 import {GYM_ACTIVITY_WALL} from './hideout-district-layout.js?v=access-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,TREADMILL_SIZE,TREADMILL_SPEED,fitnessBonuses,fitnessTime} from './hideout-fitness.js';
 
-const TAU=Math.PI*2;
-
+export const GYM_BOARD=Object.freeze({
+ width:1.846,height:.956,screenW:1.586,screenH:.793,screenY:.029,screenZ:.102,
+ wallFace:4.56
+});
 export function drawGymActivity(canvas,hero,fitness,session=null){
- const ctx=canvas.getContext('2d'),accent=hero==='lylu'?'#65caff':'#ff73aa',w=canvas.width,h=canvas.height;
- ctx.save();ctx.scale(w/640,h/320);
- ctx.fillStyle='#0a1721';ctx.fillRect(0,0,640,320);
- ctx.fillStyle='#101f2c';ctx.fillRect(0,0,640,64);
- ctx.fillStyle=accent;ctx.fillRect(29,25,4,22);
- ctx.font='700 25px '+DOTO_CANVAS;ctx.fillStyle='#e6f4fa';ctx.fillText('ACTIVITÉ AEGIS',45,43);
- ctx.font='600 15px '+DOTO_CANVAS;ctx.fillStyle=accent;ctx.textAlign='right';ctx.fillText(hero.toUpperCase(),610,42);
- ctx.lineWidth=12;ctx.lineCap='round';
- const ring=(radius,progress,track,color)=>{
-  ctx.strokeStyle=track;ctx.beginPath();ctx.arc(139,181,radius,0,TAU);ctx.stroke();
-  if(progress>0){ctx.strokeStyle=color;ctx.beginPath();ctx.arc(139,181,radius,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,progress));ctx.stroke();}
- };
- ring(88,fitness.sessions/FITNESS_TARGET,'#273b48',accent);
- if(session)ring(67,session.elapsed/(FITNESS_PROGRAMS[session.id].reps*FITNESS_PROGRAMS[session.id].duration),'#25313d','#83ebdb');
- ctx.textAlign='center';ctx.fillStyle='#eff7fb';ctx.font='750 45px '+DOTO_CANVAS;
- ctx.fillText(Math.min(FITNESS_TARGET,fitness.sessions)+'/100',139,189);
- ctx.fillStyle='#b8cbd7';ctx.font='600 15px '+DOTO_CANVAS;ctx.fillText(fitness.sessions>FITNESS_TARGET?fitness.sessions+' AU TOTAL':'SÉANCES',139,215);
- ctx.textAlign='left';ctx.fillStyle='#eaf3f9';ctx.font='700 20px '+DOTO_CANVAS;
- ctx.fillText(session?FITNESS_PROGRAMS[session.id].label:'Dossier '+hero.toUpperCase(),267,109);
- ctx.fillStyle='#b8cbd7';ctx.font='17px '+DOTO_CANVAS;
- ctx.fillText('Temps cumulé   '+fitnessTime(fitness.seconds),267,144);
- if(session){ctx.fillStyle='#83ebdb';ctx.fillText('En séance        '+fitnessTime(session.elapsed),267,172);}
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const accent=hero==='lylu'?'#81d8ff':'#ffb0ca',ink='#e7f2ef',muted='#a9bec6';
+ const plan=FITNESS_PROGRAMS[session?.id],live=!!plan;
+ const progress=live?session.elapsed/(plan.reps*plan.duration):fitness.sessions/FITNESS_TARGET;
+ const ratio=Math.max(0,Math.min(1,progress||0));
  const {melee,movement,resistance}=fitnessBonuses(fitness);
- ctx.fillStyle='#7593a1';ctx.fillRect(267,194,336,1);
- for(const [i,[name,value]] of [['Force',melee-1],['Agilité',movement-1],['Résistance',1-resistance]].entries()){
-  const y=224+i*30;ctx.fillStyle='#d5e5ee';ctx.fillText(name,267,y);
-  ctx.textAlign='right';ctx.fillStyle=accent;ctx.fillText('+'+(Math.round(value*1000)/10).toLocaleString('fr-FR')+' %',602,y);ctx.textAlign='left';
+ const clock=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds)%60).padStart(2,'0');
+ ctx.save();ctx.scale(canvas.width/640,canvas.height/320);
+ const rect=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+ const text=(message,x,y,px,color=ink,weight=700,align='left',max)=>{
+  ctx.font=weight+' '+px+'px '+(px>=50?DOTO_CANVAS:'system-ui, sans-serif');ctx.fillStyle=color;ctx.textAlign=align;
+  if(max)ctx.fillText(message,x,y,max);else ctx.fillText(message,x,y);
+ };
+ rect('#0b161a',0,0,640,320);
+ rect('#182b32',0,0,640,48);
+ rect(accent,17,14,4,20);
+ text('AEGIS  /  ENTRAÎNEMENT',31,31,20);
+ text(hero.toUpperCase(),618,31,20,accent,800,'right');
+ rect('#111f24',16,61,608,148);
+ text(live?plan.label.toUpperCase():'SÉANCES VALIDÉES',30,86,20,muted,760,'left',410);
+ text(live?clock(session.elapsed):String(fitness.sessions).padStart(2,'0'),30,150,55,ink,800,'left',358);
+ if(live){
+  text(plan.timed?'OBJECTIF TEMPS':'RÉPÉTITIONS',603,119,15,muted,700,'right');
+  text(plan.timed?fitnessTime(plan.reps*plan.duration):session.reps+' / '+plan.reps,603,150,26,accent,800,'right');
+ }else{
+  text('OBJECTIF  '+FITNESS_TARGET,603,115,16,muted,700,'right');
+  text('CUMUL  '+fitnessTime(fitness.seconds),603,149,22,accent,800,'right');
+ }
+ for(let i=0;i<24;i++)rect('#2e4149',30+i*24,174,21,12);
+ for(let i=0;i<24;i++){
+  const fill=Math.min(1,Math.max(0,ratio*24-i));
+  if(fill)rect(accent,30+i*24,174,21*fill,12);
+ }
+ const stats=[['FORCE',melee-1],['AGILITÉ',movement-1],['RÉSISTANCE',1-resistance]];
+ for(const [i,[name,value]] of stats.entries()){
+  const x=16+i*205;
+  rect('#19292e',x,221,198,82);rect('#344651',x,221,198,2);
+  text(name,x+13,246,16,muted);
+  text('+'+(Math.round(value*1000)/10).toLocaleString('fr-FR')+' %',x+13,282,27,ink,800);
  }
  ctx.restore();
+}
+
+export function buildGymBoard(T,monitor,materials,{apartment=false}={}){
+ const steel=materials.get('Métal brossé'),rubber=materials.get('Cuir et joints');
+ const charcoal=new T.MeshStandardMaterial({name:'AEGIS / coque du tableau',color:0x394b52,metalness:.40,roughness:.65});
+ const ceramic=new T.MeshStandardMaterial({name:'AEGIS / flasques du tableau',color:0x998e69,metalness:.36,roughness:.69});
+ const status=new T.MeshBasicMaterial({name:'AEGIS / témoin de séance',color:0x586365,toneMapped:false});
+ const a=new Assembly(),at=(m,d,p,r=.008)=>{
+  const geometry=r&&Math.min(...d)>=.026?bevelBox(...d,r,1):new T.BoxGeometry(...d);
+  a.add(geometry,m,matrix(p,[0,0,0]),false);geometry.dispose();
+ };
+ const peg=(x,y,z,material=steel)=>a.limb(material,[x,y,z-.013],[x,y,z+.004],.015,.013,false);
+ const rear=apartment?-.014:-.111;
+ // Two load-bearing wall cleats and visible lower captive screws.
+ for(const side of [-1,1]){
+  const x=side*.70;
+  at(steel,[.129,.496,.031],[x,0,rear],.010);
+  at(charcoal,[.074,.34,.044],[x,0,(rear+.014)/2],.013);
+  for(const yy of [-.202,.202])peg(x,yy,rear+.022);
+ }
+ at(charcoal,[1.846,.956,.118],[0,0,.026],.043);
+ at(steel,[1.711,.868,.040],[0,.020,.071],.023);
+ at(rubber,[1.616,.821,.016],[0,.029,.092],.012);
+ for(const side of [-1,1]){
+  const x=side*.872;
+  for(const yy of [-.404,.404]){
+   at(ceramic,[.096,.125,.047],[x,yy,.078],.014);peg(x,yy,.109,rubber);
+  }
+  for(let i=0;i<8;i++)at(rubber,[.034,.012,.014],[x,-.185+i*.049,.087],0);
+ }
+ at(steel,[.48,.016,.026],[0,-.418,.095],.003);
+ at(rubber,[.094,.029,.024],[.634,-.426,.087],.005);
+ at(status,[.062,.013,.012],[.634,-.426,.103],.002);
+ // Cable leaves the underside, then runs against the plaster in a closed raceway.
+ if(apartment){
+  const u=-.538;
+  at(charcoal,[.054,.598,.034],[u,-.745,.012],.006);
+  for(const yy of [-.593,-.803,-.994])at(steel,[.076,.023,.042],[u,yy,.014],.004);
+  at(ceramic,[.129,.075,.038],[u,-1.025,.016],.009);
+  for(let i=0;i<3;i++)at(rubber,[.034,.008,.015],[u,-.477-i*.016,.032],.002);
+ }
+ a.build(monitor);for(const q of a.items)q.geometry.dispose();a.items.length=0;
+ return status;
 }
 
 export function createGymEquipment(T,root,materials,{matPose,monitorPose}={}){
@@ -86,24 +143,12 @@ export function createGymEquipment(T,root,materials,{matPose,monitorPose}={}){
  const monitor=new T.Group();monitor.name='Gym / écran d’activité mural';root.add(monitor);
  const mountPose=monitorPose??GYM_ACTIVITY_WALL.mount;
  monitor.position.set(mountPose.x,mountPose.y,mountPose.z);monitor.rotation.y=mountPose.yaw;
- const mount=new Assembly();
- if(monitorPose){
-  // Screw-fixed trunking and strain relief on the new north partition.
-  box(mount,frame,[.051,.91,.042],[-.44,-.68,.016],.009);
-  for(const yy of [-1.03,-.74,-.45])box(mount,steel,[.071,.029,.044],[-.44,yy,.027],.004);
-  box(mount,rubber,[.143,.101,.027],[-.44,-1.16,.025],.010);
-  mount.limb(steel,[-.44,-.24,.032],[-.28,-.35,.067],.012,.012,false);
- }
- box(mount,steel,[.91,.56,.14],[0,0,-.077],.031);
- box(mount,frame,[1.52,.83,.094],[0,0,.014],.037);
- box(mount,rubber,[1.42,.73,.027],[0,0,.065],.029);
- for(const side of [-1,1])for(const y of [-.349,.349])mount.limb(steel,[side*.672,y,.080],[side*.672,y,.089],.014,.014,false);
- for(let i=0;i<6;i++)box(mount,steel,[.044,.009,.005],[.30+i*.052,-.382,.061],.002);
- mount.build(monitor);
+ const lamp=buildGymBoard(T,monitor,materials,{apartment:!!monitorPose});
  const display=document.createElement('canvas');display.width=640;display.height=320;
  const displayTexture=new T.CanvasTexture(display);displayTexture.colorSpace=T.SRGBColorSpace;
- const screen=new T.Mesh(new T.PlaneGeometry(1.34,.67),new T.MeshBasicMaterial({map:displayTexture,toneMapped:false}));
- screen.position.z=.081;monitor.add(screen);
+ displayTexture.generateMipmaps=false;displayTexture.minFilter=T.LinearFilter;
+ const screen=new T.Mesh(new T.PlaneGeometry(GYM_BOARD.screenW,GYM_BOARD.screenH),new T.MeshBasicMaterial({map:displayTexture,toneMapped:false}));
+ screen.name='Gym / dalle du tableau d’entraînement';screen.position.set(0,GYM_BOARD.screenY,GYM_BOARD.screenZ);monitor.add(screen);
  let key='',beltPhase=0;
  refreshDoto(()=>{key='';});
  function update(hero,fitness,session,dt){
@@ -111,8 +156,8 @@ export function createGymEquipment(T,root,materials,{matPose,monitorPose}={}){
    beltPhase=(beltPhase+11*TREADMILL_SPEED*dt/(d-.29))%1;
    beltTexture.offset.y=beltPhase;
   }
-  const clock=session?Math.floor(session.elapsed):0,state=[hero,fitness.sessions,fitness.seconds,session?.id,clock].join('/');
-  if(state!==key){key=state;drawGymActivity(display,hero,fitness,session);displayTexture.needsUpdate=true;}
+  const clock=session?Math.floor(session.elapsed):0,state=[hero,fitness.sessions,fitness.seconds,session?.id,session?.reps,clock].join('/');
+  if(state!==key){key=state;lamp.color.setHex(session?(hero==='lylu'?0x81d8ff:0xffb0ca):0x586365);drawGymActivity(display,hero,fitness,session);displayTexture.needsUpdate=true;}
  }
  return {update,screen:display,snapshot:()=>({treadmill:treadmill.position.toArray(),mat:mat.position.toArray(),monitor:monitor.position.toArray(),belt:beltPhase})};
 }

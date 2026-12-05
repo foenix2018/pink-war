@@ -1,3 +1,4 @@
+import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createM04JanusSecurity} from './m04-janus-security.js';
@@ -549,6 +550,12 @@ async function boot(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,820);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
   await art.ready;
+  if(creatorMode(params)==='control'){
+   resize();
+   const {startCreatorInspection}=await import('./creator-inspection.js');
+   startCreatorInspection({T,scene,camera,renderer,chapter:4,characterId,layout:L,art,onError:onRenderFailure});
+   return;
+  }
   // WebGPU finish: rounded edges, rounder parts, clear-coated surfaces (again once late textures/models are in).
   const finishWebGPU=()=>{if(!(renderer?.backend?.isWebGPUBackend||params.get('finish')==='1')||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M04 WebGPU finish skipped:',error);return null;}};
   finishWebGPU();setTimeout(finishWebGPU,8000);

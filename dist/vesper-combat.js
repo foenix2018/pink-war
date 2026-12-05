@@ -1,3 +1,4 @@
+import {creatorMode,creatorSuit} from './creator-mode.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {readMissionQuality,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {m01GroundSound} from './m01-floor-spec.js';
@@ -109,6 +110,7 @@ export function buildVesperGeometry(source,{art=false}={}){
 export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas,collide,stairs,decks,interactions,getState,setPlayer,notify,onCanvas,onFailure,onMenuChange=()=>{},onProgress=()=>{},onPauseRequest=()=>{},onResumeRequest=()=>{},onHeading=()=>{},onControl=()=>{}}){
   const params=new URLSearchParams(location.search),characterId=params.get('character')==='lylu'?'lylu':'ghju';
   document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
+  const creatorInspection=creatorMode(params)==='control';
   const requestedQuality=readMissionQuality(params);
   const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
   onProgress(.22,'Initialisation du rendu');
@@ -135,12 +137,12 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const obstacles=missionArt.obstacles;obstacles.push(...salvage.colliders);
   const game=new CampaignLevel1(obstacles,Math.random,characterId);game.campaignArrivalPolicy=true;
   // Chapter 1 moves the player with its own controller (vesper-level1-v7.html), which the grappling hook cannot drive: no hook here.
-  Object.defineProperty(game,'grappleEnabled',{get:()=>false,set(){}});
+  if(!creatorSuit(params))Object.defineProperty(game,'grappleEnabled',{get:()=>false,set(){}});
   let combatHud=null;game.enableArmorShield();game.enableProjectedShields();
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 opening and Archives végétales epilogue around the original quarter.
-  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>doorAudio.update(d,progress)});
+  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:creatorInspection?undefined:(d,progress)=>doorAudio.update(d,progress)});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
@@ -162,6 +164,24 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   setPlayer?.(game.player);
   await missionArt.ready;
   onProgress(.76,'Surfaces et équipements chargés');
+  if(creatorInspection){
+    const {startCreatorInspection}=await import('./creator-inspection.js');
+    const resize=()=>{
+      camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+      renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,requestedQuality),devicePixelRatio,innerWidth,innerHeight));
+      renderer.setSize(innerWidth,innerHeight,false);
+    };
+    resize();window.addEventListener('resize',resize);
+    startCreatorInspection({T,scene,camera,renderer,chapter:1,characterId,
+      layout:{START:game.player,INTERACTIONS:EXTENSION_INTERACTIONS},
+      art:{update(t,dt,eye,point){
+        atmosphere.update(t,eye,{shadows:profile.shadows,day:getState().day,focus:point});
+        extArt.update(t,dt,eye,point);extArt.adapt(atmosphere,eye.position,dt);
+        ambiance.update(t,dt,eye,{atmosphere,renderer,day:getState().day});
+      }},onError:onFailure});
+    return {creatorInspection:true};
+  }
+
   const standard=(color,roughness=.6,metalness=.45)=>new T.MeshStandardMaterial({color,roughness,metalness});
   const materials={wall:standard(0x697886),black:standard(0x101820),dark:standard(0x202936),iron:standard(0x7b8991,.3,.85),
     cyan:new T.MeshBasicMaterial({color:0x75dfff}),rose:new T.MeshBasicMaterial({color:0xff70b9}),blue:new T.MeshBasicMaterial({color:0x65aaff}),white:standard(0xb4c6cb)};

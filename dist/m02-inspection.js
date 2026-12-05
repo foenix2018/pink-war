@@ -1,5 +1,7 @@
+import {createCompanionModel} from './companion-model.js';
+
 // Fly through the playable M02 scene with mission simulation paused.
-const sectors = [
+export const M02_INSPECTION_SECTORS = [
   ['Vue aérienne', [95,105,135], [0,0,0]],
   ['Marché des Épars', [5.3,1.82,86.7], [8.55,1.26,84.1]],
   ['Dispensaire', [23.65,1.86,85.25], [24.92,1.05,82.15]],
@@ -8,15 +10,17 @@ const sectors = [
   ['Pupitre du quai', [41.4,1.78,-85.35], [44.55,1.02,-84.6]],
 ];
 
-export function mountM02Inspection({view, renderer, chapter=2, waypoints=sectors}) {
+export function mountM02Inspection({view, renderer, chapter=2, waypoints=M02_INSPECTION_SECTORS, T, scene, characterId}) {
   const canvas = renderer.domElement;
   const panel = document.createElement('aside');
   panel.id = 'm02-inspection';
+  const creator=!!(T&&scene);
+  panel.dataset.creator=String(creator);
   panel.setAttribute('aria-label', `Inspection du niveau ${chapter}`);
   panel.innerHTML = `
     <style>
       #m02-inspection {color:#ebedf1;font:14px system-ui;isolation:isolate;position:fixed;inset:0;pointer-events:none;z-index:100}
-      #m02-inspection header {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;max-width:max-content;background:#141923ed;border:1px solid #576173;border-radius:8px;margin:max(10px,env(safe-area-inset-top)) 10px 0}
+      #m02-inspection header {font-family:var(--pw-digital-font,system-ui);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;max-width:max-content;background:#141923ed;border:1px solid #576173;border-radius:8px;margin:max(10px,env(safe-area-inset-top)) 10px 0}
       #m02-inspection select,#m02-inspection button,#m02-inspection a {background:#212935;border:1px solid #69788a;color:#fff;border-radius:5px;font:inherit;padding:5px 8px;pointer-events:auto}
       #m02-inspection input {pointer-events:auto;width:90px;vertical-align:middle;accent-color:#e35a94}
       #m02-inspection .m02-drone-mobile {display:none;position:absolute;inset:auto 12px max(14px,env(safe-area-inset-bottom)) 12px;justify-content:space-between;align-items:end}
@@ -26,10 +30,12 @@ export function mountM02Inspection({view, renderer, chapter=2, waypoints=sectors
       @media (pointer:coarse) {#m02-inspection .m02-drone-mobile{display:flex}}
     </style>
     <header>
+      ${creator?'<select aria-label="Piloter"><option value="lylu">CAR-14 · Cara</option><option value="ghju">GAB-1 · Gaby</option></select>':''}
       <select aria-label="Secteur du niveau ${chapter}"></select>
       <label>Vitesse <input type="range" min="2" max="28" step="2" value="6"></label>
       <button type="button" class="m02-drone-capture">Capture</button>
-      <a>Jouer</a>
+      <a class="m02-drone-play">Jouer</a>
+      ${creator?'<button type="button" class="m02-drone-lamp" aria-pressed="false">Lampe</button><a href="./index.html?screen=chapters">Chapitres</a>':''}
       <output aria-live="polite"></output>
     </header>
     <div class="m02-drone-mobile">
@@ -40,11 +46,29 @@ export function mountM02Inspection({view, renderer, chapter=2, waypoints=sectors
   for (const id of ['pwMission','pwSettings']) document.getElementById(id)?.style.setProperty('display','none');
   const play = new URL(location.href);
   play.searchParams.delete('drone');
-  panel.querySelector('a').href = play.href;
-  const sector = panel.querySelector('select'), speed = panel.querySelector('input');
+  if(creator)play.searchParams.set('creator','play');
+  panel.querySelector('.m02-drone-play').href = play.href;
+  const sector = panel.querySelector('select[aria-label^="Secteur"]'), speed = panel.querySelector('input');
   const state = panel.querySelector('output');
   const keys = new Set(), touch = {x:0,z:0,up:0,down:0};
   let yaw = 0, pitch = 0, drag = null, capture = false;
+  let drone, body, age=0, nextPilot=null, switchPilot;
+  if(creator){
+    const pilot=panel.querySelector('[aria-label="Piloter"]');
+    pilot.value=characterId==='lylu'?'lylu':'ghju';
+    scene.add(view);
+    switchPilot=()=>{
+      drone?.dispose();body?.removeFromParent();
+      body=new T.Group();body.name=pilot.value==='lylu'?'CAR-14 · contrôle':'GAB-1 · contrôle';
+      body.position.set(0,-.34,-1.13);body.rotation.y=Math.PI;view.add(body);
+      drone=createCompanionModel(T,body,pilot.value==='ghju');
+    }
+    pilot.onchange=()=>{nextPilot=pilot.value;};switchPilot();
+    const lamp=new T.SpotLight(0xe4efff,0,20,.48,.64,1.3);
+    lamp.target.position.set(0,0,-6);view.add(lamp,lamp.target);
+    const button=panel.querySelector('.m02-drone-lamp');
+    button.onclick=()=>{lamp.intensity=lamp.intensity?0:38;button.setAttribute('aria-pressed',String(!!lamp.intensity));};
+  }
 
   function pose(index) {
     const [,eye,look] = waypoints[index];
@@ -104,14 +128,21 @@ export function mountM02Inspection({view, renderer, chapter=2, waypoints=sectors
   panel.querySelector('.m02-drone-capture').onclick = ()=>{capture=true;state.textContent='Capture en cours';};
   return {
     update(dt) {
-      const x = touch.x + pressed('KeyD','ArrowRight') - pressed('KeyQ','KeyA','ArrowLeft');
-      const z = touch.z + pressed('KeyZ','KeyW','ArrowUp') - pressed('KeyS','ArrowDown');
-      const y = touch.up - touch.down + pressed('Space') - pressed('ControlLeft','ControlRight');
+      if(nextPilot!==null){switchPilot();nextPilot=null;}
+      const pad=creator?Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected):null;
+      const axis=index=>Math.abs(pad?.axes[index]||0)>.16?pad.axes[index]:0;
+      yaw-=axis(2)*dt*1.9;
+      pitch=Math.max(-1.55,Math.min(1.55,pitch-axis(3)*dt*1.6));
+      const x = axis(0) + touch.x + pressed('KeyD','ArrowRight') - pressed('KeyQ','KeyA','ArrowLeft');
+      const z = -axis(1) + touch.z + pressed('KeyZ','KeyW','ArrowUp') - pressed('KeyS','ArrowDown');
+      const y = (pad?.buttons[7]?.value||0) - (pad?.buttons[6]?.value||0) + touch.up - touch.down + pressed('Space') - pressed('ControlLeft','ControlRight');
       const distance = Number(speed.value)*dt*(pressed('ShiftLeft','ShiftRight')?2.5:1)/Math.max(1,Math.hypot(x,z));
       view.position.x += (x*Math.cos(yaw)-z*Math.sin(yaw))*distance;
       view.position.z -= (x*Math.sin(yaw)+z*Math.cos(yaw))*distance;
       view.position.y += y*distance;
       view.rotation.set(pitch,yaw,0,'YXZ');
+      if(drone){age+=dt;body.position.y=-.34+Math.sin(age*3)*.008;body.rotation.z=.12*x;drone.update(dt);}
+      if(creator)panel.dataset.position=view.position.toArray().map(n=>n.toFixed(2)).join(',');
     },
     afterRender() {
       if (!capture) return;
