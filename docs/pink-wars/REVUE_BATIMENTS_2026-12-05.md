@@ -883,3 +883,17 @@ Avant : `6a7bdf0cacb99aac959df7a91d3716ac9b0bbae1`.
 vues appariées gardent 320 obstacles. Les reliefs seuls totalisent
 150 triangles et ont aussi été rendus en WebGPU logiciel isolé.
 Suite : retours de façade du refuge au N12.
+
+## Revue des façades jouables · N12 : baies latérales du refuge
+
+Les blocs placés devant les murs sont remplacés par douze baies
+encastrées et divisées par des montants sur quatre retours de
+façade, du côté des logements et de la Brèche Est. Les châssis
+sont dessinés différemment dans les deux secteurs. Les façades sud,
+les portes, le dôme et la scène de Résonance restent intacts.
+Avant : `b9a51a33b8c42f66ed42fd776d7aac8961f99137`.
+
+22 tests ciblés réussis. Les deux vues conservent 611 obstacles.
+Les quatre nouvelles peaux et leurs baies cumulent 340 triangles,
+rendus aussi en WebGPU logiciel isolé. Suite : passages couverts du
+quartier habité au N13, sans toucher aux commerces.

@@ -37,7 +37,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 09 | Sas biotech et trois toitures de service (recherche, contrôle, extraction) repris sans déplacer ouvertures ni signalétique. Examiner encore les parois de service et les liaisons, distinctes des serres et du pavillon. |
 | 10 | Colonnade ouest et rives latérales des laboratoires et archives reprises. Examiner les autres façades et détails de l’esplanade sans changer la liaison AEGIS. |
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises. Revue en jeu des principales volées et des paliers, parcours entier vérifié sous collisions. Deux façades du quartier civil reprises au-dessus des vitrages. Examiner les autres façades encore visibles depuis les parcours secondaires. |
-| 12 | Les quatorze silhouettes et leurs façades sud ont été reprises. Contrôler les retours des autres façades et les liaisons au relief, sans toucher au dôme ou aux abris jouables. |
+| 12 | Les quatorze silhouettes et façades sud sont reprises, ainsi que quatre retours du secteur civil et de la Brèche Est. Examiner les autres retours et leurs liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |
 | 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
