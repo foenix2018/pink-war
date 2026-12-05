@@ -624,3 +624,17 @@ quatre sentiers. Deux vues d’inspection dans le moteur WebGL,
 moins avec 3 à 7 appels de plus sur ces vues. Les quatre lots de
 matériaux sont vérifiés en WebGPU logiciel isolé.
 Suite : façades des cours de service des archives et du médical (N16).
+
+## Troisième passe · Ce qui reste de nous : façades des cours de service
+
+Deux corniches à pans sur les murs des archives côté cour, et deux
+retours plus bas en acier au bâtiment médical. Les plis s’ancrent
+dans les maçonneries existantes et s’arrêtent avant les passages.
+Les vraies fenêtres, le sas, les terrasses et la Salle des mémoires
+ne changent pas. Avant : `252803f5920990a55accc71d6dc810cfb70215b0`.
+
+Dix-huit tests réussis, notamment parcours et ouvertures réelles.
+Deux vues d’inspection au même cadrage dans le moteur WebGL,
+avec les mêmes 2 945 obstacles. Les 288 triangles des parements
+hors supports s’affichent en WebGPU logiciel isolé.
+Suite : les abris de quartier au niveau 17.

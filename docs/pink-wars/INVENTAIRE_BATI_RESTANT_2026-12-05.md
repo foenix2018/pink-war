@@ -42,7 +42,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |
 | 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |
 | 15 | Ailes Données et Effacement reprises dans leurs 36 travées. Examiner les autres façades et leurs raccords au relief ; conserver le laboratoire bleu et la séquence familiale. |
-| 16 | Façades des bâtiments accessibles depuis les cours de service, puis raccord avec le relief ; conserver la Salle des mémoires. |
+| 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
 | 17 | Tissu proche de la Rue des ateliers et de la Place de la résistance, distinct du décor lointain déjà revu. |
 | 18 | Façades et ouvertures à hauteur du joueur sous les sept couvertures déjà livrées ; six dépendances lointaines à contrôler ensuite. |
 | 19 | Bâtiments annexes et arrière des ailes, distincts des contreforts ; conserver la composition de la Citadelle. |
