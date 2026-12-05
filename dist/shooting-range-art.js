@@ -1,3 +1,4 @@
+import {attachRangeVault} from './range-vault-structure.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {createRangeDebrief} from './range-aegis-debrief.js?v=rear-wall-v1';
 import {createFPSChapter} from './fps-environments.js';
@@ -305,10 +306,9 @@ export function createShootingRangeArt(T,scene,options={}){
   solid('Retombée arrière du plafond',0,4.72,36,27,.44,.30,mats.wall);
   box('Traverse des cinq numéros',0,4.36,19.25,24,.13,.24,mats.metal);
   for(const x of [-9.2,0,9.2])box('Suspente de la traverse',x,4.68,19.25,.12,.58,.13,mats.trim);
+  const vault=attachRangeVault(T,root,mats);
   for(let z=31;z>=-59;z-=8){
-    box('Poutre du plafond',0,4.73,z,26.9,.23,.34,mats.metal);
-    for(const y of [4.60,4.87])box('Semelle de poutre en I',0,y,z,26.9,.045,.49,mats.trim);
-    box('Luminaires LED suspendus',0,4.57,z,23.4,.075,.12,mats.light);
+    box('Luminaire central de la travée',0,4.72,z,15.2,.06,.10,mats.light);
     for(const side of [-1,1]){
       box('Panneaux antibruit',side*13.24,2.50,z,.08,2.55,6.2,mats.padding);
       box('Liseré de balisage',side*12.95,.55,z,.05,.04,5.7,mats.cyan);
@@ -525,5 +525,5 @@ export function createShootingRangeArt(T,scene,options={}){
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }

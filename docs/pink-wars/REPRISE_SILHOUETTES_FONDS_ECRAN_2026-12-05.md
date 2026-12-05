@@ -52,3 +52,14 @@ Le trafic et l’écran de transmission restent dégagés. La structure
 reste la même dans les tableaux avant la Chute et sept ans plus tard.
 Trois avant/après en jeu au même temps et au même cadrage. Seize tests
 ciblés réussis, nouveau maillage vérifié en WebGPU logiciel isolé.
+
+## Stand AEGIS — Le volume de la voûte, du sas aux travées
+
+Référence : `dist/art/loading/stand-de-tir-hq.avif`. La dalle
+étanche est conservée, mais douze nervures pliées et les retours
+acoustiques dessinent une voûte à l’échelle de la salle. Les chiffres
+des cinq travées restent seuls sur leurs pancartes. Les 87 collisions
+sont strictement inchangées. Le décor statique du profil Bas passe de
+156 708 à 150 816 triangles. Onze tests ciblés et rendu de la scène
+complète en WebGL et WebGPU logiciels réussis ; le parcours interactif
+complet du stand après modification n’a pas été confirmé.
