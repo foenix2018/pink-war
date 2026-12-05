@@ -1,9 +1,9 @@
-import {createGymEquipment} from './hideout-gym-equipment.js';
+import {createGymEquipment} from './hideout-gym-equipment.js?v=gym-operations-v1';
 import {bevelBox,merge} from './geo.js';
 // Physical training props in the same scene as the animated LYLU rig.
-export function createFitnessProps(T,scene,materials){
+export function createFitnessProps(T,scene,materials,gymSetup){
  const root=new T.Group();root.name='Gym / appareils interactifs';scene.add(root);
- const gym=createGymEquipment(T,root,materials);
+ const gym=createGymEquipment(T,root,materials,gymSetup);
  const steel=materials.get('Métal brossé'),rubber=materials.get('Cuir et joints'),black=materials.get('Cadres anthracite'),pink=materials.get('Tissu rose');
  const add=(parent,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o;};
  const group=()=>{const o=new T.Group();root.add(o);return o;};

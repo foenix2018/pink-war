@@ -35,6 +35,18 @@ export function createGymFinish(T,materials,{low=false}={}){
   box(sage,x,.031,z,.608,.016,.537);
   for(const s of [-1,1])box(pad,x+s*.270,.041,z,.022,.006,.42);
  }
+ // Open wall rack over the new mobility bay: tied rolls, visible ends and brackets.
+ for(const x of [5.50,6.30]){
+  box(steel,x,1.31,3.535,.12,.34,.075);
+  brace(steel,[x,1.18,3.56],[x,1.36,3.88],.022);
+  round(dark,x,1.36,3.57,.026,.042,'z');
+ }
+ box(wood,5.90,1.37,3.71,.96,.044,.32);
+ for(const [x,r,m] of [[5.62,.078,sage],[5.90,.087,pad],[6.17,.071,orange]]){
+  round(m,x,1.398+r,3.71,r,.26,'z');
+  round(rubber,x,1.398+r,3.71,r+.006,.032,'z');
+  round(dark,x,1.398+r,3.849,r*.34,.009,'z');
+ }
  const [bench,cab]=GYM_SERVICE_FURNITURE;
  for(const z of [9.91,10.77]){
   box(rubber,bench.x,.05,z,.49,.079,.095);
@@ -87,5 +99,5 @@ export function createGymFinish(T,materials,{low=false}={}){
   const g=merge(list);for(const q of list)q.dispose();parts.push(g);triangles+=g.attributes.position.count/3;
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
  }
- return{root,snapshot:()=>({revision:2,triangles,batches:groups.size,footStraps:2,mobilityMats:2,trainingControls:3}),dispose(){root.removeFromParent();parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
+ return{root,snapshot:()=>({revision:2,triangles,batches:groups.size,footStraps:2,mobilityMats:2,trainingControls:3,mobilityRack:1}),dispose(){root.removeFromParent();parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

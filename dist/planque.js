@@ -1,4 +1,4 @@
-import {apartmentPoint,ROOM_MOVES,APARTMENT_SALON} from './aegis-apartment-v3.js?v=salon-v1';
+import {apartmentPoint,ROOM_MOVES,APARTMENT_SALON,APARTMENT_GYM,apartmentRoomLocal} from './aegis-apartment-v3.js?v=gym-operations-v1';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -22,7 +22,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=planque-seuils-salon-20261205';
+import {loadHideoutArt} from './hideout-art.js?v=gym-operations-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=mission-arrival-v1';
@@ -40,7 +40,7 @@ import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=civil-fit-431';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
-import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
+import {createFitnessProps} from './hideout-fitness-props.js?v=gym-operations-v1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
@@ -174,7 +174,7 @@ async function boot(){
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,location:apartmentPoint('atelier',{x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision){
    const gymFrame=new T.Group(),m=ROOM_MOVES.gym;gymFrame.position.set(m.x,0,m.z);gymFrame.scale.z=m.sz;scene.add(gymFrame);
-   const p=createFitnessProps(T,gymFrame,art.materials);
+   const p=createFitnessProps(T,gymFrame,art.materials,{matPose:apartmentRoomLocal('gym',APARTMENT_GYM.mat),monitorPose:apartmentRoomLocal('gym',APARTMENT_GYM.monitor)});
    fitnessProps={...p,update:(id,pose)=>p.update(id,pose&&Object.fromEntries(['left','right','pelvis'].map(key=>{
     const v=pose[key];return [key,new T.Vector3(v.x-m.x,v.y,(v.z-m.z)/m.sz)];
    })))};
@@ -707,7 +707,10 @@ function bindWorld(){
  $('action').onclick=interactRefuge;$('fitness-stop').onclick=()=>stopTraining();
  window.addEventListener('resize',()=>resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality)));
 }
-const fitnessAnchor=id=>id==='dumbbells'?{...FITNESS_PROGRAMS[id].anchor,x:-8.63,z:8.18}:apartmentPoint('gym',FITNESS_PROGRAMS[id].anchor);
+const fitnessAnchor=id=>{
+ const a=FITNESS_PROGRAMS[id].anchor;
+ return id==='dumbbells'||id==='mat'?{...a,...APARTMENT_GYM[id]}:apartmentPoint('gym',a);
+};
 function updatePlayerCamera(){
  if(view==='third'){
   const p=training?fitnessAnchor(training.id):game.player,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;

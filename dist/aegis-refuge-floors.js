@@ -80,7 +80,7 @@ export async function makeRefugeFloors(T,materials,{low=false,apartmentV3=false}
  const [pavers,tile,operations]=await Promise.all([
   scans('ligne9/l9-worn_tile_floor_{map}_512.jpg',concrete),
   scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
-  scans('cc0/concrete_floor_{map}_512.jpg',concrete,'normal'),
+  scans('cc0/vesper-concrete_{map}_512.jpg',existing('Béton sombre',{normal:false})),
  ]);
  const oak=woodMap(T),rubber=rubberMap(T);tex.push(oak,rubber);
  const mk=(name,color,roughness,metalness,maps,u,v)=>({u,v,material:new T.MeshStandardMaterial({name:'AEGIS / '+name,color,roughness,metalness,...maps,normalScale:new T.Vector2(.43,.43)})});

@@ -37,7 +37,7 @@ export function drawGymActivity(canvas,hero,fitness,session=null){
  ctx.restore();
 }
 
-export function createGymEquipment(T,root,materials){
+export function createGymEquipment(T,root,materials,{matPose,monitorPose}={}){
  const steel=materials.get('Métal brossé'),frame=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const red=materials.get('Tissu rose'),body=new Assembly();
  const treadmill=new T.Group();treadmill.name='Gym / tapis de course';root.add(treadmill);
@@ -73,7 +73,7 @@ export function createGymEquipment(T,root,materials){
  belt.name='Bande antidérapante';belt.rotation.x=-Math.PI/2;belt.position.set(0,h,.019);treadmill.add(belt);
 
  const mat=new T.Group();mat.name='Gym / tapis d’exercices';root.add(mat);
- const anchor=FITNESS_PROGRAMS.mat.anchor;mat.position.set(anchor.x,anchor.elevation-.019,anchor.z);
+ const anchor={...FITNESS_PROGRAMS.mat.anchor,...matPose};mat.position.set(anchor.x,anchor.elevation-.019,anchor.z);
  const pad=new Assembly(),foam=new T.MeshStandardMaterial({color:0x284651,roughness:.93});
  box(pad,rubber,[.77,.013,1.94],[0,.0065,0],.006);
  box(pad,foam,[.73,.012,1.90],[0,.012,0],.005);
@@ -84,9 +84,16 @@ export function createGymEquipment(T,root,materials){
  pad.build(mat);
 
  const monitor=new T.Group();monitor.name='Gym / écran d’activité mural';root.add(monitor);
- const mountPose=GYM_ACTIVITY_WALL.mount;
+ const mountPose=monitorPose??GYM_ACTIVITY_WALL.mount;
  monitor.position.set(mountPose.x,mountPose.y,mountPose.z);monitor.rotation.y=mountPose.yaw;
  const mount=new Assembly();
+ if(monitorPose){
+  // Screw-fixed trunking and strain relief on the new north partition.
+  box(mount,frame,[.051,.91,.042],[-.44,-.68,.016],.009);
+  for(const yy of [-1.03,-.74,-.45])box(mount,steel,[.071,.029,.044],[-.44,yy,.027],.004);
+  box(mount,rubber,[.143,.101,.027],[-.44,-1.16,.025],.010);
+  mount.limb(steel,[-.44,-.24,.032],[-.28,-.35,.067],.012,.012,false);
+ }
  box(mount,steel,[.91,.56,.14],[0,0,-.077],.031);
  box(mount,frame,[1.52,.83,.094],[0,0,.014],.037);
  box(mount,rubber,[1.42,.73,.027],[0,0,.065],.029);

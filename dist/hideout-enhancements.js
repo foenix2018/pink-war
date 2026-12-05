@@ -75,10 +75,12 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
   if(goal){c.fillStyle='#7ed6cc';c.fillRect(24,194,462*Math.min(1,reps/goal),13);}
   screenMap.needsUpdate=true;
  }
- const screenMap=new T.CanvasTexture(cv);screenMap.colorSpace=T.SRGBColorSpace;const screenMat=mat({map:screenMap,toneMapped:false});const screen=mesh(new T.PlaneGeometry(1.25,.625),screenMat,root,10.53,1.95,4.8);screen.rotation.y=-Math.PI/2;
- const frame=mesh(new T.BoxGeometry(.08,.69,1.31),black,root,10.59,1.95,4.8);
- if(layout.apartmentV3)for(const o of [screen,frame]){
-  const p=apartmentPoint('gym',{x:o.position.x,z:o.position.z});o.position.set(p.x,o.position.y,6.40);
+ const screenMap=new T.CanvasTexture(cv);screenMap.colorSpace=T.SRGBColorSpace;
+ // V3 has a single wall screen, mounted and updated by the fitness runtime.
+ if(!layout.apartmentV3){
+  const screenMat=mat({map:screenMap,toneMapped:false});
+  const screen=mesh(new T.PlaneGeometry(1.25,.625),screenMat,root,10.53,1.95,4.8);screen.rotation.y=-Math.PI/2;
+  mesh(new T.BoxGeometry(.08,.69,1.31),black,root,10.59,1.95,4.8);
  }
  // Original refuge art: small printed plates and personal keepsakes, all
  // positioned against existing partitions (no new collider or navigation change).
@@ -150,6 +152,6 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  // Closed fabric pouch and folded repair cloth on the workbench.
  mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,layout.apartmentV3?6.88:-1.32);
  mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,layout.apartmentV3?6.88:-1.32);
- redraw(null);
- return{root,update(_time,training){redraw(training);}, snapshot(){return{speakers:speakers.length,vortices:0,trainingDisplay:1,trainingDisplayState:screenState,physicalRoomSigns:lived.children.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
+ if(!layout.apartmentV3)redraw(null);
+ return{root,update(_time,training){if(!layout.apartmentV3)redraw(training);}, snapshot(){return{speakers:speakers.length,vortices:0,trainingDisplay:layout.apartmentV3?0:1,trainingDisplayState:screenState,physicalRoomSigns:lived.children.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
 }

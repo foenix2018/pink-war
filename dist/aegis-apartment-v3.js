@@ -36,6 +36,15 @@ export const ROOM_MOVES=Object.freeze({
  tenues:{x:15.30,z:-14.04,sz:.86},
  salon:{x:0,z:-2.50,sz:1}
 });
+// World coordinates shared by the action prompt and the visible exercise setup.
+export const APARTMENT_GYM=Object.freeze({
+ mat:Object.freeze({x:-9.40,z:5.76}),
+ dumbbells:Object.freeze({x:-8.63,z:8.18}),
+ monitor:Object.freeze({x:-8.01,y:1.75,z:4.584,yaw:0})
+});
+export function apartmentRoomLocal(id,p){
+ const m=ROOM_MOVES[id];return m?{...p,x:p.x-m.x,z:(p.z-m.z)/m.sz}:p;
+}
 export function apartmentPoint(id,p){
  const m=ROOM_MOVES[id];return m?{...p,x:p.x+m.x,z:p.z*m.sz+m.z}:p;
 }
@@ -146,7 +155,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  layout.colliders.push({id:'apartment-tv-shelf',kind:'Salon V3',x:tv.x-.1625,z:tv.z,y:.72,hx:.1625,hz:.63,height:.37});
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
  layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
- layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
+ layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'||e.id==='mat'?{...e,...APARTMENT_GYM[e.id]}:apartmentPoint('gym',e));
  for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a));
  layout.apartmentV3=true;return layout;
 }

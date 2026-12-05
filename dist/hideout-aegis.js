@@ -2,7 +2,7 @@ import {attachApartmentPortals} from './aegis-apartment-portals.js';
 import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
-import {createOperationsArt,CLINIC_PARTITIONS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=coherence-v1';
+import {createOperationsArt,CLINIC_PARTITIONS,CLINIC_BEDS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=gym-operations-v1';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},
@@ -47,7 +47,7 @@ function equipment(layout,add){
  for(const x of [-24.7,-13.2])for(const z of [4.7,6.7,8.7,10.25])obj('AEGIS / baie réseau','Cadres anthracite',x,z,.85,.95,2.35);
 
  for(const p of CLINIC_PARTITIONS)solid(layout,p.id,p.x,p.z,p.w,p.d,p.h);
- for(const x of [14.2,18.5,22.8])obj('AEGIS / lit médical','Peinture médicale',x,-8.8,1.15,2.4,.72);
+ for(const b of CLINIC_BEDS)solid(layout,'AEGIS / lit médical',b.x,b.z,b.w,b.d,b.h);
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
  for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
  for(const z of [5.1,8.0])obj('AEGIS / cellule technique','Cadres anthracite',25.4,z,1.4,1.4,2.45);
@@ -85,7 +85,7 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
  const add=(m,x,y,z,w,h,d,hidden=false)=>{const k=m+'|'+hidden;if(!batches.has(k))batches.set(k,{m,hidden,items:[]});batches.get(k).items.push([x,y,z,w,h,d]);};
  const ghost={colliders:[]};architecture(ghost,add);
  const functionalTemplates=new Map(),functionalGeometries=new Set();
- const functionalKinds={'AEGIS / baie réseau':'servers','AEGIS / lit médical':'bed','AEGIS / établi':'workbench','AEGIS / armoire médicale':'cabinet','AEGIS / cellule technique':'generator','AEGIS / pupitre':'console','AEGIS / console transmissions':'console','AEGIS / table tactique':'desk'};
+ const functionalKinds={'AEGIS / baie réseau':'servers','AEGIS / établi':'workbench','AEGIS / armoire médicale':'cabinet','AEGIS / cellule technique':'generator','AEGIS / pupitre':'console','AEGIS / console transmissions':'console','AEGIS / table tactique':'desk'};
  equipment(ghost,(m,x,y,z,w,h,d,kind)=>{
   const type=functionalKinds[kind];if(!type){add(m,x,y,z,w,h,d);return;}
   // Front panels face the working aisle. Fit after rotation, not before.

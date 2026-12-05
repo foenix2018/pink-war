@@ -181,3 +181,18 @@ test('one sofa faces the TV, with a walkable gap, usable remote and no invisible
  assert.ok(n.path(l.spawn,station)?.length,'TV remains interactable');
  assert.ok(n.clear({x:-.92,z:.22,y:0},{x:-.92,z:-3.10,y:0}),'player has clear passage between sofa and table');
 });
+
+test('V3 mobility pad, weight rack and single monitor use reachable positions in the real gym',async()=>{
+ const {APARTMENT_GYM,APARTMENT_V3_WALLS,apartmentPoint,apartmentRoomLocal}=await import('../dist/aegis-apartment-v3.js');
+ const l=layout('ghju'),n=createHideoutNavigation(l),s=l.fitnessEquipment.find(a=>a.id==='mat'),d=l.fitnessEquipment.find(a=>a.id==='dumbbells');
+ assert.deepEqual([s.x,s.z],[APARTMENT_GYM.mat.x,APARTMENT_GYM.mat.z]);
+ assert.ok(Math.hypot(s.x-d.x,s.z-d.z)>2,'the two exercise prompts no longer compete');
+ for(const e of l.fitnessEquipment) assert.ok(n.free(e.x,e.z,0)&&n.path(l.spawn,{...e,y:0})?.length,e.id);
+ for(const q of [APARTMENT_GYM.mat,APARTMENT_GYM.monitor]){
+  const placed=apartmentPoint('gym',apartmentRoomLocal('gym',q));
+  assert.ok(Math.hypot(placed.x-q.x,placed.z-q.z)<1e-8);
+ }
+ const w=APARTMENT_V3_WALLS.find(w=>w.id.startsWith('mur-ouest')&&w.z===4.45);
+ assert.ok(w&&Math.abs(APARTMENT_GYM.monitor.z-w.z-w.d/2)<.03,'screen attached to the solid north partition');
+ assert.ok(n.clear({x:-8.48,z:7.78,y:0},{x:-8.48,z:5.72,y:0}),'mat leaves the central connection clear');
+});

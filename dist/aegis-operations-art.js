@@ -3,6 +3,7 @@ import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 
 export const PLAN_TABLE=Object.freeze({x:-19,z:-7.5,w:3.85,d:1.75,h:.91});
+export const CLINIC_BEDS=Object.freeze([14.2,18.5,22.8].map(x=>Object.freeze({x,z:-8.8,w:1.15,d:2.4,h:.842})));
 export const OFFICE_DESKS=Object.freeze([
  ...[-24.5,-21.7,-18.9,-16.1,-13.3].map(x=>({x,z:-10.55,w:1.62,d:.72,seatZ:-9.75})),
  ...[-20.62,-19,-17.38].map(x=>({x,z:8.48,w:1.43,d:.73,seatZ:9.26}))
@@ -55,10 +56,23 @@ export function createOperationsArt(T,materials,{low=false}={}){
   box(dark,X,1.207,Z+side*.82,4.11,.032,.06);
   for(const x of [-1.76,-.88,0,.88,1.76])cylinder(steel,X+x,1.229,Z+side*.81,.017,.013);
  }
+ // Relief structures use recognizable roof profiles instead of identical blocks.
  for(let i=0;i<15;i++){
   const x=X-1.48+(i%5)*.51,z=Z-.51+Math.floor(i/5)*.47,h=.07+(i*7%5)*.047;
-  box(i%3===0?porcelain:i%3===1?body:steel,x,1.208+h*.5,z,.23+(i%2)*.08,h,.15+(i%4)*.04);
-  if(i%4===0)box(cyan,x+.049,1.208+h+.015,z,.057,.020,.041);
+  const w=.23+(i%2)*.08,d=.15+(i%4)*.04,y=1.208;
+  box(i%3===0?porcelain:i%3===1?body:steel,x,y+h*.32,z,w,h*.64,d);
+  if(i%5===0){
+   const cap=new T.SphereGeometry(w*.44,low?8:12,low?3:5,0,Math.PI*2,0,Math.PI/2);
+   cap.scale(1,.80,.83);put(hygiene,cap,x,y+h*.63,z);
+   cylinder(steel,x,y+h*.64,z,w*.437,.019,'y',8);
+  }else if(i%5===2){
+   const g=new T.CylinderGeometry(.70,1,.088,4).rotateY(Math.PI*.25);
+   g.scale(w*.75,1,d*.75);put(steel,g,x,y+h*.64+.044,z);
+  }else{
+   box(dark,x,y+h*.68,z,w+.016,.023,d+.016);
+   box(hygiene,x-w*.18,y+h*.79,z,w*.39,.039,d*.66);
+   if(i%4===0)box(cyan,x+.049,y+h*.53,z+d*.52,.056,.022,.005);
+  }
  }
  for(const s of [-1,1]){
   rod(cyan,[X-1.70,1.226,Z+s*.266],[X+.61,1.226,Z+s*.266],.012);
@@ -126,7 +140,31 @@ export function createOperationsArt(T,materials,{low=false}={}){
    rod(hygiene,[x-.009,1.669,zz],[x-.009,1.734,zz],.013);
   }
  }
- for(const [i,x] of [14.2,18.5,22.8].entries()){
+ for(const [i,{x,z:bz}] of CLINIC_BEDS.entries()){
+  // Real bed frame: casters in forks, scissor lift, separate mattress sections.
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const bx=x+a*.415,zz=bz+b*.898;
+   cylinder(rubber,bx,.086,zz,.061,.045,'x',low?8:12);
+   cylinder(steel,bx+.026,.087,zz,.027,.02,'x',8);
+   box(body,bx,.156,zz,.076,.085,.082);
+  }
+  for(const a of [-1,1]){
+   box(steel,x+a*.413,.215,bz,.055,.092,1.88);
+   rod(steel,[x+a*.35,.267,bz-.63],[x+a*.35,.55,bz+.48],.029);
+   rod(body,[x+a*.32,.268,bz+.57],[x+a*.32,.55,bz-.55],.024);
+   cylinder(steel,x+a*.372,.412,bz-.025,.040,.021,'x',8);
+  }
+  box(body,x,.565,bz,1.04,.115,2.24);
+  box(fabric,x,.674,bz+.38,1.03,.134,1.45);
+  box(porcelain,x,.690,bz-.71,1.02,.165,.67);
+  box(porcelain,x,.788,bz-.79,.68,.102,.41);
+  box(hygiene,x,.744,bz+.60,.946,.015,.90);
+  for(const a of [-1,1]){
+   const xx=x+a*.508;
+   rod(steel,[xx,.60,bz-.82],[xx,.765,bz-.71],.019);
+   rod(steel,[xx,.60,bz-.18],[xx,.765,bz-.28],.019);
+   rod(steel,[xx,.765,bz-.71],[xx,.765,bz-.28],.020);
+  }
   // Bed fixtures are mounted above the head with visible connectors.
   box(dark,x,1.55,-10.39,1.11,.30,.15);
   box(porcelain,x,1.563,-10.296,1.025,.218,.048);
@@ -142,6 +180,11 @@ export function createOperationsArt(T,materials,{low=false}={}){
     [xx-.102,.93,-9.93],[xx-.132,.904,-9.90]],.019,.051);
   box(steel,xx-.132,.879,-9.90,.071,.075,.08);
   const mx=x+.80;
+  box(body,mx,1.44,-11.383,.19,.28,.09);
+  for(const h of [1.357,1.521])cylinder(steel,mx,h,-11.330,.027,.032,'z',8);
+  rod(steel,[mx,1.515,-11.33],[mx+.12,1.51,-10.51],.028);
+  rod(steel,[mx+.12,1.51,-10.51],[mx,1.44,-9.54],.029);
+  cylinder(body,mx+.12,1.51,-10.51,.051,.056,'y',8);
   box(steel,mx,1.442,-9.511,.321,.302,.044);
   box(dark,mx,1.442,-9.480,.277,.248,.028);
   for(let k=0;k<8;k++){
@@ -156,12 +199,37 @@ export function createOperationsArt(T,materials,{low=false}={}){
   cylinder(body,x+.08,2.456,-9.79,.179,.088);cylinder(lamp,x+.08,2.402,-9.79,.149,.032);
  }
  const q=CLINIC_PARTITIONS[2],{x,z}=q;
- box(hygiene,x,.424,z,.96,.78,.62);box(porcelain,x,.859,z,1.02,.08,.652);
- box(dark,x,.903,z,.555,.025,.362);box(porcelain,x,.906,z+.197,.633,.041,.045);
- box(steel,x,.891,z-.238,.58,.032,.048);cylinder(steel,x+.23,.936,z-.19,.041,.061);
- lead(steel,[[x+.23,.963,z-.19],[x+.22,1.047,z-.174],[x+.116,1.057,z-.128],
-  [x+.057,1.031,z-.109]],.018);
- box(dark,x,.456,z+.319,.45,.076,.029);rod(steel,[x-.21,.544,z+.341],[x+.21,.544,z+.341],.014);
+ // An actual recessed basin, with visible trap, quarter-turn valves and tap.
+ for(const a of [-1,1]){
+  const bx=x+a*.438;
+  box(body,bx,.481,z,.076,.742,.574);
+  box(rubber,bx,.07,z+.21,.083,.086,.090);
+  box(rubber,bx,.07,z-.22,.083,.086,.090);
+ }
+ box(hygiene,x,.253,z,.88,.056,.57);
+ box(body,x,.404,z-.273,.88,.655,.065);
+ const worktop=new T.Shape();
+ worktop.moveTo(-.47,-.327);worktop.lineTo(.47,-.327);worktop.quadraticCurveTo(.51,-.327,.51,-.287);
+ worktop.lineTo(.51,.287);worktop.quadraticCurveTo(.51,.327,.47,.327);
+ worktop.lineTo(-.47,.327);worktop.quadraticCurveTo(-.51,.327,-.51,.287);
+ worktop.lineTo(-.51,-.287);worktop.quadraticCurveTo(-.51,-.327,-.47,-.327);
+ const hole=new T.Path();hole.absellipse(0,0,.33,.204,0,Math.PI*2,true);worktop.holes.push(hole);
+ put(porcelain,new T.ExtrudeGeometry(worktop,{depth:.052,bevelEnabled:false,curveSegments:low?5:9}).rotateX(-Math.PI/2),x,.843,z);
+ const basin=new T.LatheGeometry([[.00,.020],[.074,.020],[.13,.027],[.218,.069],[.265,.142],[.335,.163],[.348,.178],[.332,.188],[.295,.184],[.25,.134],[.185,.073],[.104,.050],[0,.050]].map(p=>new T.Vector2(...p)),low?18:30);
+ basin.scale(1,1,.63);put(porcelain,basin,x,.711,z);
+ cylinder(steel,x,.765,z,.044,.008,'y',low?8:12);
+ for(const a of [-1,1]){
+  box(dark,x+a*.21,.641,z-.278,.12,.126,.041);
+  cylinder(hygiene,x+a*.21,.639,z-.224,.040,.035,'z',8);
+  rod(steel,[x+a*.21,.624,z-.204],[x+a*.21,.477,z-.19],.012);
+ }
+ lead(steel,[[x,.735,z],[x,.53,z],[x,.455,z-.027],[x,.462,z-.114],[x,.536,z-.159],[x,.536,z-.287]],.025);
+ box(dark,x,.536,z-.289,.117,.102,.063);
+ cylinder(steel,x+.23,.925,z-.188,.042,.065);
+ lead(steel,[[x+.23,.946,z-.188],[x+.22,1.038,z-.17],[x+.116,1.066,z-.128],
+  [x+.057,1.037,z-.082]],.018);
+ box(steel,x+.327,.889,z-.207,.112,.025,.052);
+ box(hygiene,x-.29,.302,z+.128,.22,.036,.189);
  plate('HYGIÈNE','POINT D’EAU  /  FOURNITURES',x,1.53,-11.36,1.03,.30);
  let triangles=0,batches=0;
  for(const [name,map] of byRoom){
@@ -184,6 +252,6 @@ export function createOperationsArt(T,materials,{low=false}={}){
    taskLight.color.setHex(command?0xffd5aa:0xd9f4e8);taskLight.intensity=command?17:24;
   }
  }
- return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
+ return{root,update,snapshot:()=>({batches,triangles,clinicalStations:CLINIC_BEDS.length,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
  dispose(){root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

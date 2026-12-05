@@ -223,15 +223,14 @@ function makeFixtures(T,id,b,low){
   caseKit('salvage',[4.98,.552,10.32],.39,.18,Math.PI/2);
   break;
  case 'aegis-command':
-  // The added quarter material goes on the end of the briefing table,
-  // away from the mapped sector volumes and old command console.
-  folio('wine',[-17.45,1.207,-7.50],.54,.35,-.10,.067);
-  folio('salvage',[-17.49,1.294,-7.50],.50,.32,.08,.048);
-  slab('ink',[-18.15,1.207,-6.85],.49,.31,.033,.1);
-  housing('salvage',[-18.15,1.302,-6.85],.442,.145,.265,.1);
-  for(const s of [-1,1])housing('ink',[-18.15+s*.149,1.391,-6.88],.12,.09,.135);
-  tube('ink',[-18.28,1.403,-6.88],[-18.02,1.403,-6.88],.039);
-  elbow('ink',[[-17.99,1.326,-6.77],[-17.83,1.289,-6.731],[-17.93,1.220,-6.705],[-18.08,1.217,-6.717]],.014);
+  // The phone and quarter books sit on the middle desk, not on the map.
+  folio('wine',[-19.300,0.782,-10.390],.54,.35,-.10,.067);
+  folio('salvage',[-19.340,0.869,-10.390],.50,.32,.08,.048);
+  slab('ink',[-18.560,0.782,-10.350],.49,.31,.033,.1);
+  housing('salvage',[-18.560,0.877,-10.350],.442,.145,.265,.1);
+  for(const s of [-1,1])housing('ink',[-18.56+s*.149,.966,-10.38],.12,.09,.135);
+  tube('ink',[-18.690,0.978,-10.380],[-18.430,0.978,-10.380],.039);
+  elbow('ink',[[-18.400,0.901,-10.270],[-18.240,0.864,-10.231],[-18.340,0.795,-10.205],[-18.490,0.792,-10.217]],.014);
   break;
  case 'aegis-intel':
   // Front faces the seated operator in the transmissions room.
@@ -395,7 +394,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false}={}){
   // nearby two sets per frame, on the same deck. No render-target allocation.
   const nearby=[];
   for(const def of AEGIS_ROOM_FIXTURES){
-   if(apartmentV3&&['dortoir','bain'].includes(def.id))continue;
+   if(apartmentV3&&['dortoir','bain','aegis-medical'].includes(def.id))continue;
    const place=apartmentV3?apartmentPoint(def.id,def):def;if(apartmentV3&&def.id==='tenues')place.x+=4.95;
    const distance=visible&&player&&Math.abs((player.elevation??0)-def.y)<1.55?Math.hypot(player.x-place.x,player.z-place.z):Infinity;
    const item=rendered.get(def.id);
