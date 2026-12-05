@@ -20,8 +20,9 @@ export const APARTMENT_V3_DOORS=Object.freeze([
  entry('tenues','Salle des tenues',4.55,-9.20)
 ]);
 export const APARTMENT_V3_SUITE_DOORS=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds})=>{
- const z=bounds[1];return [['bath','Salle de bain',3.08],['wc','Sanitaires',4.68],['dressing','Dressing',6.32]]
- .map(([key,title,dz])=>entry(id+'-'+key,title,-8.2,z+dz,1.40));
+ const z=bounds[1];return [['bath','Salle de bain',3.08],['wc','Sanitaires',4.59],['dressing','Dressing',6.32]]
+ // Three adjacent apertures only have narrow jambs; their panels retract into the lintel.
+ .map(([key,title,dz])=>({...entry(id+'-'+key,title,-8.2,z+dz,1.40),retract:'up'}));
 }));
 export const ROOM_MOVES=Object.freeze({
  gym:{x:-15.3,z:1.55,sz:.87},
@@ -104,7 +105,7 @@ export const APARTMENT_V3_FIXTURES=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).f
   [who,'shower',-10.09,z+1.83,.98,1.28,1.95],
   [who,'vanity',-9.16,z+1.42,1.03,.47,.86],
   // The cistern is against the west wall (x=-10.75); the seat faces the doorway.
-  [who,'wc',-10.33,z+4.68,.64,.84,.83,1],
+  [who,'wc',-10.33,z+4.59,.64,.84,.83,1],
   [who,'wardrobe',-10.39,z+6.53,.59,1.88,2.25],
   [who,'wardrobe',-9.70,z+7.61,.80,.42,2.25]
  ].map(([hero,kind,x,z,w,d,h,turn=0])=>Object.freeze({hero,kind,x,z,w,d,h,turn}));

@@ -92,3 +92,56 @@ test('both headboards meet the solid wall and both WC face an unobstructed door'
   assert.ok(!n.free(wc.x,wc.z,0)&&!n.free(bed.x,bed.z,0));
  }
 });
+test('each suite threshold remains clear when its neighboring doors are also open',()=>{
+ const l=layout('ghju');
+ for(const hero of ['ghju','lylu']){
+  const doors=APARTMENT_V3_SUITE_DOORS.filter(d=>d.id.startsWith('suite-'+hero+'-'));
+  const state=createHideoutDoorState(l);
+  doors.forEach(d=>state.open(d.id));
+  for(let i=0;i<30;i++) state.update(1/60,{x:-7.05,z:doors[1].z,elevation:0});
+  const n=createHideoutNavigation({...l,colliders:[...l.colliders,...state.colliders]});
+  for(const d of doors){
+   const z=d.z;
+   assert.ok(n.clear({x:d.x+.68,z,y:0},{x:d.x-.68,z,y:0}),d.id+' blocked by a neighboring leaf');
+  }
+ }
+});
+test('the six wet-room and dressing doors clear above the player without opening into a neighboring room',()=>{
+ const l=layout('ghju'),state=createHideoutDoorState(l);
+ for(const d of APARTMENT_V3_SUITE_DOORS)state.open(d.id);
+ const dressing=APARTMENT_V3_SUITE_DOORS.at(-1),moving={x:dressing.x+.68,z:dressing.z,elevation:0};
+ for(let i=0;i<10;i++)state.update(1/60,moving);
+ for(const d of state.states.filter(d=>d.retract==='up'))for(const b of d.leaves){
+  assert.ok(b.y>0&&b.height>0&&b.height<2.6);
+  assert.ok(Math.abs(b.y+b.height-2.6)<1e-8,'never extends above the visible jamb');
+  assert.ok(Math.abs(b.z-d.z)+b.hz<=d.width/2+1e-8,'never overlaps neighbor');
+ }
+ for(let i=0;i<25;i++)state.update(1/60,moving);
+ const g=new ArenaGame([...l.colliders,...state.colliders],()=>.5,createRefugeTraversal(),'ghju');
+ g.inHideout=true;g.invulnerable=Infinity;g.nextWave=Infinity;g.toSpawn=0;
+ Object.assign(g.player,moving);
+ for(let i=0;i<75;i++){
+  state.update(1/60,g.player,{moving:true});
+  g.step(1/60,{x:0,z:-.65,yaw:Math.PI/2,moveYaw:Math.PI/2});
+ }
+ assert.ok(g.player.x<dressing.x-.4,'dressing doorway is physically traversable: '+JSON.stringify([g.player.x,g.player.z]));
+});
+test('the public walkway reaches the apartment door, not a bypass through the wings or frontage',()=>{
+ const l=layout('ghju'),n=createHideoutNavigation(l);
+ for(const x of [-10.90,10.90]){
+  const sign=Math.sign(x);
+  for(const z of [-8,-2,-.55,.45,1.40,6,9.5])
+   assert.ok(!n.clear({x:x+sign*1.25,z,y:0},{x:x-sign*1.25,z,y:0}),`side bypass at ${x},${z}`);
+ }
+ for(const x of [-10.6,-8,-5.7,-3.3,-2.4,2.4,3.3,5.7,8,10.6])
+  assert.ok(!n.clear({x,z:13,y:0},{x,z:10.7,y:0}),`front bypass at ${x}`);
+ const goal={x:0,z:13.6,y:0};
+ assert.ok(n.path(l.spawn,goal)?.length);
+ const g=new ArenaGame(l.colliders,()=>.5,createRefugeTraversal(),'ghju');
+ g.inHideout=true;g.invulnerable=Infinity;g.nextWave=Infinity;g.toSpawn=0;
+ for(const x of [-8,-3.4,3.4,8]){
+  Object.assign(g.player,{x,z:13.4,elevation:0,grounded:true});
+  for(let i=0;i<75;i++)g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0,sprint:true});
+  assert.ok(g.player.z>11.9,`solid facade physically stops sprint at ${x}`);
+ }
+});
