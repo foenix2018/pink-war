@@ -13,7 +13,10 @@
  animation:wt-flicker 7s steps(1) infinite
 }
 .wt-terminal *{box-sizing:border-box}
-:where(.wt-terminal) :where(button){font:inherit;color:inherit;text-shadow:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+/* Remise à zéro des boutons : même poids que les règles `button` de la page hôte (planque), chargée après elles,
+   et toujours plus faible que les classes du terminal. */
+:where(.wt-terminal) button{font:inherit;color:inherit;text-shadow:inherit;letter-spacing:inherit;background:none;border:0;border-radius:0;padding:0;cursor:pointer;touch-action:manipulation}
+:where(.wt-terminal) button:disabled{opacity:1;cursor:default}
 .wt-terminal button:focus-visible{outline:1px dashed var(--ink-hi);outline-offset:2px}
 /* Balayage, lignes de trame et vignette : au-dessus de tout, sans capter les gestes. */
 .wt-terminal::before{content:'';position:absolute;inset:0;z-index:20;pointer-events:none;
@@ -47,7 +50,7 @@
 .wt-family:not([aria-selected=true]):hover{color:var(--ink-hi)}
 
 /* Objets de la famille */
-.wt-items{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ink-faint);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--ink-dim) transparent}
+.wt-items{display:flex;gap:8px;padding:10px 12px;scroll-padding-inline:12px;border-bottom:1px solid var(--ink-faint);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--ink-dim) transparent}
 .wt-item{flex:0 0 auto;scroll-snap-align:start;min-width:132px;max-width:190px;padding:7px 10px 8px;border:1px solid var(--ink-dim);text-align:left;display:grid;gap:5px}
 .wt-item b{font:700 13px/1.35 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wt-item small{font-size:11px;color:var(--ink-mid);display:flex;justify-content:space-between;gap:6px}
@@ -184,3 +187,41 @@
  .wt-panel{padding:8px 12px 12px}.wt-h{font-size:18px}.wt-sub{margin-bottom:8px}
  .wt-foot{padding:4px 12px 5px;min-height:24px;font-size:11px}
 }
+
+/* ── Planque : le terminal remplace l’écran de l’atelier, en plein écran ─────────────────────────────────────────── */
+#panel.workshop-panel{background:#010509}
+#panel.workshop-panel>header{display:none}
+#panel.workshop-panel #panel-content{height:100%;box-sizing:border-box;background:#010509;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wt-quit{padding:6px 10px!important;border:1.5px solid var(--ink)!important;font:800 13px/1 Doto,var(--mono)!important;letter-spacing:.1em!important;min-height:32px}
+.wt-quit:hover,.wt-quit:active{background:var(--ink)!important;color:var(--bg)!important;text-shadow:none!important}
+
+/* Onglet 05 FORGE : fabrication des tenues, des armes et d’AURORA (module de la nano-forge), repeint en deux tons. */
+.wt-extra{grid-row:3/5;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 18px;scrollbar-width:thin;scrollbar-color:var(--ink-dim) transparent}
+.wt-extra[hidden]{display:none}
+.wt-foot{grid-row:5}
+.wt-terminal .wt-extra .pw-nano-forge{max-width:1100px;margin:0 auto;padding:0;color:var(--ink);font:500 13px/1.45 var(--mono)}
+.wt-terminal .wt-extra .pw-nano-heading{border:1px solid var(--ink-dim);border-radius:0;background:var(--bg2);padding:10px 12px}
+.wt-terminal .wt-extra .pw-nano-heading span{color:var(--ink-mid);letter-spacing:.18em;font-size:11px}
+.wt-terminal .wt-extra .pw-nano-heading strong{font:800 16px/1.1 Doto,var(--mono);letter-spacing:.08em;color:var(--ink-hi)}
+.wt-terminal .wt-extra .pw-nano-heading b{font:800 24px/1 Doto,var(--mono);color:var(--ink-hi)}
+.wt-terminal .wt-extra :is(.pw-nano-guide,.pw-nano-save){color:var(--ink-mid);font-size:12px}
+.wt-terminal .wt-extra a{color:var(--ink);text-decoration:underline dotted}
+.wt-terminal .wt-extra .pw-nano-outfit-roadmap>div{border:1px solid var(--ink-dim);border-radius:0;background:transparent}
+.wt-terminal .wt-extra .pw-nano-outfit-roadmap>div[data-equipped=true]{border:1.5px solid var(--ink);background:var(--bg2)}
+.wt-terminal .wt-extra .pw-nano-outfit-roadmap :is(strong,small){color:inherit}
+.wt-terminal .wt-extra .pw-nano-outfit-roadmap small{color:var(--ink-mid)}
+.wt-terminal .wt-extra .pw-nano-weapon{color:var(--ink-mid);font-size:12px}
+.wt-terminal .wt-extra .pw-nano-weapon select{border:1px solid var(--ink-dim);border-radius:0;background:var(--bg);color:var(--ink-hi);font:600 14px var(--mono)}
+.wt-terminal .wt-extra .pw-nano-config button{border:1px solid var(--ink-dim);border-radius:0;padding:8px 12px}
+.wt-terminal .wt-extra .pw-nano-config button[aria-pressed=true]{background:var(--ink);color:var(--bg);text-shadow:none;border-color:var(--ink)}
+.wt-terminal .wt-extra .pw-nano-recipes{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.wt-terminal .wt-extra .pw-nano-recipe{border:1px solid var(--ink-dim);border-radius:0;background:transparent}
+.wt-terminal .wt-extra .pw-nano-recipe[data-known=false]{border-style:dashed;color:var(--ink-mid)}
+.wt-terminal .wt-extra .pw-nano-recipe>small{color:var(--ink-mid);letter-spacing:.08em}
+.wt-terminal .wt-extra .pw-nano-recipe>strong{color:var(--ink-hi)}
+.wt-terminal .wt-extra .pw-nano-recipe p{color:var(--ink-mid)}
+.wt-terminal .wt-extra .pw-nano-recipe button{border:1.5px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:800 14px/1 Doto,var(--mono);letter-spacing:.1em;padding:11px}
+.wt-terminal .wt-extra .pw-nano-recipe button:not(:disabled):is(:hover,:active){background:var(--ink);color:var(--bg);text-shadow:none}
+.wt-terminal .wt-extra .pw-nano-forge button:disabled{opacity:.4;background:transparent;border-style:dashed;border-color:var(--ink-dim)}
+.wt-terminal .wt-extra :is(button,select,a):focus-visible{outline:1px dashed var(--ink-hi);outline-offset:2px}

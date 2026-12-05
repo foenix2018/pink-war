@@ -1,3 +1,4 @@
+import {RADIO_DESK,RADIO_STATION} from './aegis-radio-post.js';
 import {attachApartmentPortals} from './aegis-apartment-portals.js';
 import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -12,6 +13,7 @@ export const AEGIS_WINGS = [
 ];
 const gate={z:.45,half:1.3,height:2.65};
 const H=3.65;
+export const OPERATION_PILLAR_Z=Object.freeze([-10.8,-6.8,-2.3,2.3,6.8,10.8]);
 function solid(layout,kind,x,z,w,d,h=H,y=0){layout.colliders.push({kind,x,z,hx:w/2,hz:d/2,height:h,y});}
 function architecture(layout,add){
  const wall=(x,z,w,d,h=H,y=0,kind='AEGIS / cloison')=>{solid(layout,kind,x,z,w,d,h,y);add?.('Béton sombre',x,y+h/2,z,w,h,d);};
@@ -39,6 +41,10 @@ function architecture(layout,add){
 function equipment(layout,add){
  const obj=(kind,m,x,z,w,d,h,y=0)=>{solid(layout,kind,x,z,w,d,h,y);add?.(m,x,y+h/2,z,w,h,d,kind);};
  // Keep all circulation paths and room entrances clear of furniture.
+ const {x,z,w,d}=RADIO_DESK;
+ solid(layout,'AEGIS / plateau transmissions',x,z,d,w,.14,.776);
+ for(const shift of [-1.04,1.04])solid(layout,'AEGIS / pied transmissions',x-.09,z+shift,.87,.19,.78,0);
+ solid(layout,'AEGIS / écran transmissions',x-.273,z+.20,.154,1.72,.60,1.117);
  obj('AEGIS / table tactique','Acier patiné',PLAN_TABLE.x,PLAN_TABLE.z,PLAN_TABLE.w,PLAN_TABLE.d,PLAN_TABLE.h);
  for(const d of OFFICE_DESKS){
   solid(layout,'AEGIS / bureau assis',d.x,d.z,d.w,d.d,1.159);
@@ -57,7 +63,7 @@ export function extendAegisLayout(layout){
  layout.aegisRevision=1;layout.originalBounds={...layout.bounds};
  layout.bounds={x1:-26.7,x2:26.7,z1:-11.25,z2:11.35};
  layout.colliders=layout.colliders.filter(c=>!((c.kind==='Architecture'||c.kind==='Toiture complète')&&Math.abs(Math.abs(c.x)-10.9)<.01&&c.hz>11));
- architecture(layout);equipment(layout);
+ architecture(layout);equipment(layout);layout.stations.push(RADIO_STATION);
  for(const r of AEGIS_WINGS)layout.rooms.push({id:'aegis-'+r.id,name:r.name,bounds:r.bounds});
  return layout;
 }
@@ -113,7 +119,7 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
   for(let x=12;x<=26;x+=2)for(let z=-11;z<=11;z+=2)add('Sol graphite',side*x,-.035,z,1.98,.1,1.98);
   add('Sol graphite',side*10.95,-.035,gate.z,.75,.1,2.6);
   add('Toiture technique',side*19,3.72,0,16.2,.14,23.2,true);
-  for(const z of [-10.8,-6.8,-2.3,2.3,6.8,10.8]){
+  for(const z of OPERATION_PILLAR_Z){
    for(const x of [11.5,26.45]){add(steel,side*x,1.82,z,.48,3.64,.48);add(frame,side*x,3.38,z,.64,.18,.64);}
    add(steel,side*19,3.48,z,15.3,.24,.35,true);
    add(white,side*19,3.32,z,11,.035,.09,true);

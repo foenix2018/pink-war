@@ -12,6 +12,6 @@ test('the safe AEGIS HUD shares the campaign glass style, with no fire controls'
 });
 test('the armory offers a real route to the nano workshop, not a bypass for campaign progression',()=>{
  const src=read('planque.js');
- assert.match(src,/VISEURS ET CELLULES · ATELIER NANO',\(\)=>\{closePanel\(\);chooseStation\('workshop'\)/);
+ assert.match(src,/VISEURS ET CELLULES · ATELIER NANO',\(\)=>\{closePanel\(\);workshopFamily=workshopFocus='optic';chooseStation\('workshop'\)/);
  assert.match(src,/id==='workshop'[\s\S]+?createNanoForgePanel/);
 });

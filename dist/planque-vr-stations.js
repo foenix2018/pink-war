@@ -20,7 +20,7 @@ export function weaponsMenu(ctx){
     buttons.push({label:w.name,sub:owned?(current?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis',
       disabled:!owned,active:current,onSelect:()=>ctx.actions.selectWeapon(i)});
   });
-  buttons.push({label:'Aucune arme longue',sub:packed?'Laisser l’arme longue à l’armurerie':'RIEN DANS LE DOS',active:!packed,onSelect:()=>ctx.actions.selectWeapon(null)});
+  buttons.push({label:packed?'Reposer l’arme':'Aucune arme longue',sub:packed?weapons[slots.find(isDorsalWeapon)].name+' · rien dans le dos':'RIEN DANS LE DOS',active:!packed,onSelect:()=>ctx.actions.selectWeapon(null)});
   return{title:'Armes',body:['Arme longue emportée : '+(packed?weapons[slots.find(isDorsalWeapon)].name+', dans le dos':'aucune')+' · '+(weapons[missionSidearm(game.characterId)]?.name||'Pistolet de dotation')],buttons};
 }
 

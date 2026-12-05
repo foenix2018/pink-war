@@ -116,7 +116,7 @@ test('terminal : une mission use l’équipement emporté et rapporte des nanopa
 });
 
 test('terminal : chaque point de pièce est placé par la vue', ()=>{
- const view=read('workshop-terminal-view.js'),hero=read('apercu-terminal-atelier.js');
+ const view=read('workshop-terminal-view.js'),hero=read('workshop-terminal-hero-live.js');
  for(const f of TERMINAL_FAMILIES)for(const item of terminalItems(f.id))for(const p of item.parts){
   const known=item.model.kind==='weapon'?new RegExp('\\b'+p.anchor+':').test(view):hero.includes(`case'${p.anchor}'`);
   assert.ok(known,item.id+':'+p.id+' → '+p.anchor);
@@ -135,11 +135,22 @@ test('terminal : deux tons stricts, bleu et noir', ()=>{
  }
 });
 
-test('terminal : aperçu autonome, pas encore relié au jeu', ()=>{
+test('terminal : remplace l’écran de l’atelier de la planque, aperçu autonome conservé', ()=>{
  const page=read('apercu-terminal-atelier.html');
  assert.match(page,/<meta name="robots" content="noindex">/);
  assert.match(page,/apercu-terminal-atelier\.js/);
- const html=readdirSync(new URL('../dist/',import.meta.url)).filter(f=>f.endsWith('.html')&&f!=='apercu-terminal-atelier.html');
- for(const f of html)assert.ok(!/workshop-terminal|apercu-terminal-atelier/.test(read(f)),f);
- for(const f of ['planque.js','nano-workshop-panel.js'])assert.ok(!/workshop-terminal/.test(read(f)),f);
+ const planque=read('planque.js'),html=read('planque.html');
+ assert.match(html,/workshop-terminal\.css/);
+ const branch=planque.slice(planque.indexOf("}else if(id==='workshop'){"),planque.indexOf("}else if(action==='archive'){"));
+ assert.match(branch,/createWorkshopTerminal\(/);
+ assert.match(branch,/createGameTerminalProfile\(game,characterId\)/);
+ assert.match(branch,/createBakedHero\(/,'silhouettes capturées, aucune héroïne animée en plus');
+ assert.doesNotMatch(branch,/loadTerminalHero|installPinkWarsSoldier|createNanoWorkshopPanel/);
+ assert.match(branch,/id:'forge'[\s\S]+createNanoForgePanel/,'la forge reste accessible (onglet 05)');
+ assert.doesNotMatch(planque,/loadTerminalHero|workshop-terminal-hero-live/);
+ assert.doesNotMatch(read('workshop-terminal-models.js'),/hero-arm-module|installPinkWarsSoldier/);
+ // Plus de rendu de la planque derrière le terminal plein écran.
+ assert.match(planque,/if\(!workshopTerminal\|\|vr\?\.active\)await renderRefuge\(\)/);
+ for(const f of readdirSync(new URL('../dist/',import.meta.url)).filter(f=>f.endsWith('.html')&&!/^(planque|apercu-terminal-atelier)\.html$/.test(f)))
+  assert.ok(!/workshop-terminal|apercu-terminal-atelier/.test(read(f)),f);
 });

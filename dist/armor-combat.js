@@ -83,7 +83,7 @@ function resolveMelee(game, forward) {
   const push = Math.min(.8, Math.max(0, MELEE_RANGE + .6 - bestDistance));
   if (!best.defenceTurret && push > 0 && game.knockback) game.knockback(best, fx * push, fz * push);
   game.event('melee', { hit: true, back, id: best.id, ...at });
-  const damage=MELEE_DAMAGE*(game.fitnessStats?.melee??1);
+  const damage=MELEE_DAMAGE*(game.fitnessStats?.melee??1)*(game.nanoStats?.melee??1);
   if(best.defenceTurret)game.damageDefenseTurret(best,damage,{weapon:'melee',at});
   else game.damageEnemy(best, damage * (back ? MELEE_BACK_MULTIPLIER : 1), at, 'torso', 1, p);
   return true;

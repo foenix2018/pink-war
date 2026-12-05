@@ -187,10 +187,12 @@ export function createNanoWorkshopPanel({parent,getGame,initialFamily='laser',wo
  return {forge,refresh:refreshChoices,dispose(){root.remove();}};
 }
 
-export function nanoWorkshopVRMenu({game,family,slot,onFamily,onSlot,onFit}){
+// `repair` (facultatif) : remise à neuf de tout l’équipement, comme le terminal de maintenance de l’écran.
+export function nanoWorkshopVRMenu({game,family,slot,onFamily,onSlot,onFit,repair=null}){
  const p=game.nano.profile,choices=workshopSlots(game,family);
  const selected=choices.find(([key])=>key===slot)||choices.find(([key])=>key===(family==='suit'?p.equippedSuit:game.weaponIndex))||choices[0];
  const buttons=Object.entries(MODULE_FAMILIES).map(([key,{name}])=>({label:name,active:key===family,onSelect:()=>onFamily(key)}));
+ if(repair)buttons.unshift({label:'Tout réparer',sub:repair.count?repair.count+' objet'+(repair.count>1?'s':'')+' · '+repair.cost+' NP':'Équipement à 100 %',disabled:!repair.count||!repair.affordable,onSelect:repair.onSelect});
  if(selected){
   const next=choices[(choices.indexOf(selected)+1)%choices.length];
   if(choices.length>1)buttons.push({label:'Changer d’équipement',sub:selected[1],onSelect:()=>onSlot(next[0])});

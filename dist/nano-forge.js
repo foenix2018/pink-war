@@ -1,6 +1,9 @@
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
 import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
+import {normaliseMaintenance,weaponMaintenance,isNeutralWeaponMaintenance,suitMaintenance,freshMaintenanceUse,applyMissionWear} from './nano-maintenance.js';
+import {GRAPPLE} from './grapple-logic.js';
+import {JETPACK_RULES} from './locomotion.js';
 
 export const NANO_STORAGE_PREFIX='pink-wars-nanoforge-v1-';
 export const NANO_BLUEPRINTS=Object.freeze([
@@ -41,7 +44,7 @@ const SITE={
 };
 const integer=(v,max=1e8)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
 export const nanoCompanion=hero=>hero==='lylu'?'Cara · CAR-14':'Gaby · GAB-1';
-export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},fabricatedModules:[],suitModules:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
+export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},fabricatedModules:[],suitModules:{},maintenance:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
 export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
  let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,MAX_SUIT_STAGE)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
@@ -65,6 +68,7 @@ export function normaliseNanoProfile(value){
   }
   if(Object.keys(parts).length)p.weaponParts[i]=parts;
  }
+ p.maintenance=normaliseMaintenance(value.maintenance);
  for(let stage=1;stage<=p.suitStage;stage++){
   const id=value.suitModules?.[stage],part=Object.hasOwn(SUIT_MODULES,id)?SUIT_MODULES[id]:null;
   if(part&&stage>=part.minStage&&p.fabricatedModules.includes(id)&&!mounts.has(id)){p.suitModules[stage]=id;mounts.add(id);}
@@ -88,7 +92,26 @@ export function configureNanoForge(game,{storage=browserStorage()}={}){
  if(!campaign){profile.balance=1500;profile.discovered=NANO_BLUEPRINTS.map(b=>b.id);profile.suitStage=5;profile.equippedSuit=5;}
  const level=game.missionLevel||1;
  game.nano={hero,campaign,level,profile,storage:campaign?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
+ // Usage réel de la mission (tirs, coups reçus, grappin…) : il use les pièces au retour à la planque.
+ game.maintenanceUse=campaign&&!game.inHideout?freshMaintenanceUse():null;
  applyNanoLoadout(game);return game.nano;
+}
+// Sauvegarde explicite (terminal de l’atelier) : même écriture que les fabrications, puis effets réappliqués.
+export function saveNanoProfile(game){
+ if(!persist(game))return false;
+ applyNanoLoadout(game);return true;
+}
+// Retour de mission : l’usage réel use les pièces emportées. Appliqué une seule fois par mission.
+export function recordMaintenanceWear(game,weapons){
+ const n=game?.nano,use=game?.maintenanceUse;if(!n?.campaign||!use)return[];
+ game.maintenanceUse=freshMaintenanceUse();
+ const weaponIds={};
+ for(const [index,w] of (weapons||[]).entries())if(w)weaponIds[w.id]={melee:!!w.melee,chargeTime:w.chargeTime||0,laser:weaponSupportsPart(index,'laser'),magazine:weaponSupportsPart(index,'magazine')};
+ const before=structuredClone(n.profile.maintenance||{});n.profile.maintenance||={};
+ const changes=applyMissionWear(n.profile.maintenance,use,{suitStage:game.suitStage||n.profile.equippedSuit,weaponIds});
+ if(changes.length&&!persist(game)){n.profile.maintenance=before;return[];}
+ if(changes.length)applyNanoLoadout(game);
+ return changes;
 }
 function persist(game){
  const n=game.nano;if(!n)return false;n.profile.revision++;
@@ -183,8 +206,13 @@ function applyNanoStats(game){
  const equipped=game.inHideout&&game.refugeSuitWorn===false?null:p.suitModules?.[game.suitStage];
  const part=SUIT_MODULES[equipped],bonus=stat=>part?.stat===stat?part.value:stat==='shieldBonus'?0:1;
  game.player.suitModule=part?equipped:null;
- game.nanoStats={shieldBonus:10*(u.shield||0)+bonus('shieldBonus'),shieldRate:(1+.15*(u.regen||0))*bonus('shieldRate'),
-  grappleSpeed:1+.1*(u.grapple||0),armor:(1-.05*(u.armor||0))*bonus('armor'),salvage:.15*(u.salvage||0),movement:bonus('movement')};
+ const activeStage=game.inHideout&&game.refugeSuitWorn===false?1:game.suitStage;
+ const jet=game.player.jetpackDuration>0?game.player.jetpackDuration:JETPACK_RULES.maxDuration;
+ const wear=suitMaintenance(p.maintenance,activeStage,{shield:game.suitStats?.shield||0,grappleRange:GRAPPLE.range,jetpackDuration:game.player.jetpackEnabled?jet:0});
+ game.nanoStats={shieldBonus:10*(u.shield||0)+bonus('shieldBonus')+wear.shieldBonus,shieldRate:(1+.15*(u.regen||0))*bonus('shieldRate')*wear.shieldRate,
+  grappleSpeed:1+.1*(u.grapple||0),armor:(1-.05*(u.armor||0))*bonus('armor')*wear.armor,salvage:.15*(u.salvage||0),movement:bonus('movement')*wear.movement,
+  shieldArmor:wear.shieldArmor,grappleRange:wear.grappleRange,arcDamage:wear.arcDamage,melee:wear.melee};
+ if(game.player.jetpackEnabled)game.player.jetpackDuration=wear.jetpackDuration;
  game.shieldCapacity=game.baseShieldCapacity>0?game.baseShieldCapacity+game.nanoStats.shieldBonus:0;
  game.player.shield=Math.min(game.player.shield||0,game.shieldCapacity);
 }
@@ -205,12 +233,16 @@ export function nanoMagazineCapacity(game,index){
 export function nanoWeapon(game,base){
  const n=game.nano;if(!n)return base;const key=game.weaponIndex+':'+n.profile.revision;if(n.weaponCache?.key===key)return n.weaponCache.value;
  const u=n.profile.upgrades,i=game.weaponIndex,parts=n.profile.weaponParts?.[i],precision=n.profile.configurations[i]==='precision';
- if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length)return base;
+ // Crans et usure du terminal de l’atelier (nano-maintenance.js).
+ const care=weaponMaintenance(n.profile.maintenance,base);
+ if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length&&isNeutralWeaponMaintenance(care)){n.weaponCache={key,value:base};return base;}
  const laser=WEAPON_PARTS.laser[parts?.laser],barrel=WEAPON_PARTS.barrel[parts?.barrel],magazine=WEAPON_PARTS.magazine[parts?.magazine];
  const value={...base,...parts,capacity:nanoMagazineCapacity(game,i),
-  damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1)*(barrel?.damage||1),
-  interval:base.interval*(barrel?.interval||1),reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1),
-  spread:base.spread*(precision?.6:1)*(laser?.spread||1)};
+  damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1)*(barrel?.damage||1)*care.damage,
+  interval:base.interval*(barrel?.interval||1)*care.interval,reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1)*care.reload,
+  spread:base.spread*(precision?.6:1)*(laser?.spread||1)*care.spread,chargeTime:base.chargeTime*care.chargeTime};
+ if(care.stunSeconds!==undefined)value.stunSeconds=care.stunSeconds;
+ if(care.launcherCooldown!==undefined)value.launcherCooldown=care.launcherCooldown;
  n.weaponCache={key,value};return value;
 }
 // Keep salvage physical, with the same authoritative surface model as the

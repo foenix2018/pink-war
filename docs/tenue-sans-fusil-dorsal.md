@@ -31,3 +31,18 @@ Tests : `tests/390-heros-blender.test.mjs` (plus de fusil par défaut, captures 
 `tests/412-jetpack-deux-secondes.test.mjs` (le jetpack seul dans le dos). Rendus contrôlés dans Chromium sans tête
 (SwiftShader) : mannequins avant/après, page tenue et hologramme du terminal vus de dos. **Aucun essai sur iPhone, Dell
 ou Quest réels.**
+
+## Bouton « Reposer l’arme » (5 décembre 2026, suite)
+
+Demande : « Rajoute bien un bouton reposer l'arme également pour pas qu'en mode sans armure j'ai une arme sur le dos. »
+
+- **Menu de la planque** : bouton « Reposer l’arme · <nom> », affiché seulement quand une arme longue est emportée,
+  avec ou sans armure. Il la rend à l’armurerie : le paquetage ne garde que le pistolet, le dos est vide, la sauvegarde
+  est mise à jour et un message le confirme.
+- **Armurerie** : même action en tête du panneau (« REPOSER L’ARME · <nom> ») ; en VR, le dernier bouton devient
+  « Reposer l’arme » quand une arme longue est emportée (« Aucune arme longue » sinon).
+- Une seule fonction (`stowLongGun` dans `planque.js`) sert aux trois accès.
+
+Test : `tests/439-dos-sans-arme-par-defaut.test.mjs`. Contrôlé dans la vraie planque (Chromium sans tête, LYLU sans
+armure, NEXUS V9 emporté) : paquetage `[0,1]` → `[0]`, bouton masqué ensuite, sauvegarde `[0]`, aucune erreur de page.
+**Aucun essai sur iPhone, Dell ou Quest réels.**

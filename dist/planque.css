@@ -129,7 +129,7 @@ body[data-view=drone] #stick{display:block}
  min-height:44px; padding:7px 9px; font-size:12px; text-align:center;
 }
 #refuge-menu a {display:grid; place-items:center; border-radius:9px; border:1px solid #a6b9d344;}
-#civil-outfit {grid-column:1 / -1;}
+#civil-outfit,#stow-weapon {grid-column:1 / -1;}
 #refuge-menu-toggle,#refuge-menu button,#refuge-menu a,#action,#panel-return-outfit {-webkit-tap-highlight-color:transparent;}
 #refuge-menu-toggle:active,#refuge-menu button:active,#action:active,#panel-return-outfit:active {background:#29415a;}
 #refuge-menu button[aria-pressed=true],#refuge-menu button[aria-current=true],#civil-outfit {border-color:var(--accent);}

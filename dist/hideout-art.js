@@ -17,7 +17,7 @@ import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private
 import {makeRefugeFloors} from './aegis-refuge-floors.js?v=gym-operations-v1';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=gym-operations-v1';
-import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=gym-operations-v1';
+import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=radio-station-v1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=operator-bench-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=reserves-handoff-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-v1';
