@@ -668,3 +668,18 @@ Deux vues d’inspection dans le moteur WebGL, mêmes 474 obstacles,
 ces vues. 186 triangles des six nouvelles formes, vérifiés en WebGPU
 logiciel isolé.
 Suite : façades des ailes de service de l’Anneau et des Sentinelles, N19.
+
+### N19 — Ailes de service de l’Anneau et des Sentinelles
+
+Quatre pans sud reçoivent deux profils distincts : refends profonds
+sur l’Anneau de données et capots nervurés sur la salle des
+Sentinelles. Les ouvertures centrales, les volumes praticables,
+le cœur de la Citadelle et les accès ne bougent pas.
+Avant : `40127428b6df40b57c1a512c05b86b489222e67e`.
+
+Quinze tests ciblés réussis. Deux prises dans le moteur WebGL, à
+cadrage constant : 547 obstacles inchangés, −32 et −332 triangles
+affichés, respectivement +3 et 0 appels sur ces prises. Les quatre
+nouveaux pans totalisent 240 triangles, vérifiés en WebGPU logiciel
+isolé. Ces prises ne mesurent pas la fluidité sur iPhone.
+Suite : couvertures des deux derniers abris au N20.

@@ -44,7 +44,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 16 | Façades des cours des archives et du médical reprises ; examiner les raccords au relief. La Salle des mémoires et le sas gardent leur apparence. |
 | 17 | Trois abris visitables de la Rue des ateliers, de la Place AEGIS et de la Place de la Résistance repris. Examiner les autres façades et le tissu proche, indépendamment du décor lointain. |
 | 18 | Six toits des dépendances lointaines repris. Examiner à hauteur du joueur les façades et ouvertures sous les sept couvertures principales. |
-| 19 | Bâtiments annexes et arrière des ailes, distincts des contreforts ; conserver la composition de la Citadelle. |
+| 19 | Pans sud de l’Anneau et des Sentinelles repris. Examiner les autres bâtiments annexes et l’arrière des autres ailes ; conserver la composition de la Citadelle. |
 | 20 | Vérifier les derniers volumes hors de la Chambre PINK au sol ; ne pas changer le sacrifice, l’aube ou la scène post-générique. |
 
 ## Règle de clôture
