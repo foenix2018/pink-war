@@ -11,7 +11,7 @@ import {createOrdreReflections} from './ordre-atmosphere.js';
 import {CORE_MOON,renderCoreDepth,coreWearPatches} from './m19-core-depth.js';
 import {coreRoomDoor,coreCeiling,coreTrailPlaque} from './m19-core-fixtures.js';
 import {renderSentinelBays} from './m19-sentinel-bays.js';
-import {createOrdreProjection} from './m19-projection.js?v=m19-visage-calibre';
+import {createOrdreProjection} from './m19-projection.js?v=m19-visage-face';
 import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE,ordreAisle,renderOrdreChamber} from './m19-ordre-chamber.js';
 import {createSeparationChannel,separationPlaque} from './m19-separation-channel.js';
 import {createCoreShowpiece} from './m19-core-showpiece.js';

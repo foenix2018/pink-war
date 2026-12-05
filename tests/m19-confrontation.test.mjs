@@ -23,13 +23,13 @@ test('canonical reply precedes the game’s reinforcement window without changin
 });
 test('the hologram takes independent speech, listening and loss-of-control states',()=>{
  const d=createOrdreProjection(T,{low:true});
- const {position:positions,uv}=d.root.children[0].geometry.attributes;
+ const {position:positions}=d.root.children[0].geometry.attributes;
  const resting=positions.array.slice();
  d.update(2,ordreEncounter(arena(2)),{near:true});assert.equal(d.stats().phase,'parole');assert.ok(d.stats().open>.01);
  const changed=[];
  for(let i=0;i<positions.count;i++)if(positions.getY(i)!==resting[i*3+1]||positions.getZ(i)!==resting[i*3+2])changed.push(i);
  assert.ok(changed.length>0&&changed.length<positions.count/4);
- assert.ok(changed.every(i=>uv.getX(i)>.49&&uv.getX(i)<.67&&uv.getY(i)>.46&&uv.getY(i)<.62));
+ assert.ok(changed.every(i=>Math.abs(resting[i*3]*ORDRE_DISPLAY_SCALE[0])<2&&resting[i*3+1]*ORDRE_DISPLAY_SCALE[1]>-2.6&&resting[i*3+1]*ORDRE_DISPLAY_SCALE[1]<-.9));
  assert.ok(positions.updateRanges[0].count<positions.array.length/2);
  d.update(2,ordreEncounter(arena(2),true),{near:true,reduced:true});assert.equal(d.stats().open,0);
  assert.deepEqual(positions.array,resting);
