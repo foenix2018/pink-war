@@ -1,3 +1,4 @@
+import {attachM03FreightUpperFaces} from './m03-freight-upper-faces.js';
 import {buildM03BuildingPorticos} from './m03-building-porticos.js';
 import {addDepotLoad} from './m03-depot-loads.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -209,6 +210,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z - 2.4, L.z - 2.3); for (let x = F.x1 + 1; x < F.x2 - 1; x += 1.6) solid(M.yellow, x, x + .8, .012, .016, L.z + 2.3, L.z + 2.4);
 
   stats.buildingPorticos=buildM03BuildingPorticos(T,group,{M,low});
+  stats.freightUpperFaces=attachM03FreightUpperFaces(T,group,{M});
 
   // ---------- Substation under the viaduct ----------
   const tr = INTERACTIONS.find(i => i.id === 'transfo'), tx = tr.x, tz = tr.z;

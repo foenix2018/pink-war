@@ -434,3 +434,17 @@ cadrage, depuis le parvis et à l’intérieur : mêmes obstacles,
 charpente validées en WebGPU logiciel isolé. Suite : vérifier les
 façades du quai visibles depuis le parcours, et reprendre les accès
 du dépôt et de l’usine au N03 sans gêner le convoi.
+
+## Troisième passe · Convoi : façades hautes des édifices de fret
+
+Deux habillages pliés en saillie sur la maçonnerie, au-dessus des
+marquises existantes : pli long en tôle nervurée pour le dépôt,
+décroché à ressaut pour la longue façade de l’usine. Les deux
+culées de toiture, les portiques, les portes et le passage du convoi
+ne changent pas. Avant : `b980f954a71b3d2a1c58c4187c004586ef2cee15`.
+
+Vingt-quatre tests réussis, notamment placement, franchissement et
+parcours. Comparaisons au même cadrage dans le moteur WebGL ; le
+lot de 148 triangles et trois maillages s’affiche en WebGPU logiciel
+isolé. Aucune mesure sur appareil physique. Suite : couvertures du
+sas d’inspection et du passage de maintenance à JANUS.

@@ -85,6 +85,7 @@
       "chapter": 3,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m03-freight-upper-faces.test.mjs",
         "tests/m03-service-envelopes.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M03_SOL_ANNEXE_2026-12-04.md",
