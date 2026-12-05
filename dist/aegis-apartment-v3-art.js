@@ -1,6 +1,6 @@
 import {bevelBox,limb,merge} from './geo.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
-import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
+import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES,APARTMENT_SALON} from './aegis-apartment-v3.js?v=salon-v1';
 
 export function createApartmentV3Art(T,materials,{low=false}={}){
  const root=new T.Group();root.name='AEGIS / appartement V3 · suites et cloisons';
@@ -107,6 +107,42 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
   }
  }
  fixture=null;
+ const {sofa,table}=APARTMENT_SALON;
+ const fabric=color(0x656c77,.91,.02),stitched=color(0x9ca6a6,.93,.01),leather=color(0x41404a,.79),rug=color(0x3c5a62,.98,.01);
+ const {x:sx,z:sz}=sofa,{x:tx,z:tz}=table;
+ // Three separately stuffed seat backs with exposed frame and textile piping.
+ slab(ink,sx,.18,sz,.90,.12,2.49,.045);
+ for(const a of [-1,1])for(const b of [-1,1]){
+  rod(metal,[sx+a*.38,.143,sz+b*1.10],[sx+a*.435,.026,sz+b*1.17],.026);
+  pin(ink,sx+a*.435,.016,sz+b*1.17,.039,.025);
+ }
+ slab(leather,sx-.36,.49,sz,.27,.68,2.52,.083);
+ for(let i=-1;i<=1;i++){
+  const z=sz+i*.778;
+  slab(fabric,sx+.076,.375,z,.83,.225,.755,.102);
+  slab(fabric,sx-.291,.699,z,.254,.526,.753,.116);
+  rod(stitched,[sx+.446,.433,z-.313],[sx+.446,.433,z+.313],.008);
+ }
+ for(const a of [-1,1]){
+  const z=sz+a*1.225;
+  slab(leather,sx,.449,z,1.04,.454,.26,.092);
+  slab(darkWood,sx+.015,.688,z,.81,.062,.194,.028);
+  slab(a<0?pink:blue,sx-.114,.537,sz+a*.874,.33,.31,.405,.071);
+ }
+ // Rounded timber top over an open welded trestle, not a blocking plinth.
+ slab(darkWood,tx,.404,tz,.82,.083,1.41,.074);
+ slab(wood,tx,.441,tz,.808,.016,1.397,.006);
+ for(const a of [-1,1]){
+  const z=tz+a*.48;
+  for(const b of [-1,1])rod(metal,[tx+b*.253,.362,z],[tx+b*.335,.029,z+a*.085],.022);
+  rod(ink,[tx-.32,.139,z],[tx+.32,.139,z],.022);
+ }
+ rod(ink,[tx,.139,tz-.48],[tx,.139,tz+.48],.021);
+ slab(rug,-.64,.017,-1.45,3.80,.018,3.46,.004);
+ for(const a of [-1,1]){
+  slab(stitched,-.64,.027,-1.45+a*1.65,3.62,.004,.014,0);
+  slab(stitched,-.64+a*1.81,.027,-1.45,.014,.004,3.30,0);
+ }
  let triangles=0;
  for(const [m,parts] of batches){
   const g=merge(parts);parts.forEach(p=>p.dispose());compactFixedVertices(T,g);g.computeBoundingSphere();geo.push(g);

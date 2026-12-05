@@ -145,3 +145,39 @@ test('the public walkway reaches the apartment door, not a bypass through the wi
   assert.ok(g.player.z>11.9,`solid facade physically stops sprint at ${x}`);
  }
 });
+
+test('the exported Blender panels have been removed from the actual V3 apertures',async()=>{
+ const T=await import('../dist/vendor/three.webgpu.min.js');
+ const {gunzipSync}=await import('node:zlib');
+ const {parsePWM}=await import('../dist/blender-models.js');
+ const {redistributeApartmentMesh}=await import('../dist/aegis-apartment-v3.js');
+ const raw=gunzipSync(fs.readFileSync(new URL('../dist/assets/hideout/planque.pwm.gz',import.meta.url)));
+ const {primitives}=parsePWM(T,raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
+ const mat=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const meshes=primitives.map(p=>new T.Mesh(p.geometry,mat));
+ const collisions=()=>{
+  const results=[];
+  for(const d of [...APARTMENT_V3_DOORS,...APARTMENT_V3_SUITE_DOORS])for(const offset of [-.54,0,.54])for(const y of [.35,.72,1.3,1.88,2.38]){
+   const ray=new T.Raycaster(new T.Vector3(d.x-.34,y,d.z+offset),new T.Vector3(1,0,0),0,.68);
+   for(const hit of ray.intersectObjects(meshes,false))results.push({door:d.id,y,offset,material:primitives[meshes.indexOf(hit.object)].material});
+  }
+  return results;
+ };
+ assert.ok(collisions().some(x=>x.door==='suite-ghju'&&x.material==='Acier patiné'),'original issue reproduced on real Blender asset');
+ redistributeApartmentMesh(T,primitives);
+ assert.deepEqual(collisions(),[],'no legacy surfaces remain across the 12 sliding thresholds');
+ meshes.forEach(m=>m.geometry.dispose());mat.dispose();
+});
+
+test('one sofa faces the TV, with a walkable gap, usable remote and no invisible former sofa',async()=>{
+ const {APARTMENT_SALON:{tv,sofa,table}}=await import('../dist/aegis-apartment-v3.js');
+ const l=layout('ghju'),n=createHideoutNavigation(l),station=l.stations.find(s=>s.id==='apartment-tv');
+ assert.ok(Math.abs(sofa.z-tv.z)<.06);
+ assert.ok(table.x-table.w/2-(sofa.x+sofa.w/2)>.8,'walkable gap ahead of the sofa');
+ assert.ok(tv.x-.325-(table.x+table.w/2)>1.85,'media shelf is not touching seating or table');
+ assert.equal(l.colliders.filter(c=>c.id==='apartment-sofa').length,1);
+ assert.ok(!l.colliders.some(c=>c.kind==='Salon central'));
+ assert.ok(n.free(1.75,sofa.z,0),'old sofa no longer blocks the right side');
+ assert.ok(n.path(l.spawn,station)?.length,'TV remains interactable');
+ assert.ok(n.clear({x:-.92,z:.22,y:0},{x:-.92,z:-3.10,y:0}),'player has clear passage between sofa and table');
+});

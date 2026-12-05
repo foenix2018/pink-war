@@ -1,5 +1,10 @@
 // Plan V3 in the same world coordinates as the Blender refuge. North is -Z.
 // The foyer and the archive desk are not part of any relocation.
+export const APARTMENT_SALON=Object.freeze({
+ tv:Object.freeze({x:2.741,y:0,z:-1.45,yaw:-Math.PI/2}),
+ sofa:Object.freeze({id:'apartment-sofa',x:-2.22,z:-1.50,w:1.04,d:2.71,h:.97}),
+ table:Object.freeze({id:'apartment-coffee-table',x:.10,z:-1.50,w:.82,d:1.41,h:.449})
+});
 const room=(id,name,x1,z1,x2,z2)=>Object.freeze({id,name,access:'interior',y:0,bounds:[x1,z1,x2,z2]});
 export const APARTMENT_V3_ROOMS=Object.freeze([
  room('suite-ghju','Suite de GHJU',-10.75,-11.35,-4.55,-3.45),
@@ -62,7 +67,7 @@ export const APARTMENT_V3_STATIONS=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).f
 }));
 const bounds=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 function buildWalls(){
- const ret=[{id:'support-tv-appartement',kind:'AEGIS / cloison intérieure V3',x:2.86,z:-1.45,w:.22,d:2.37,y:0,h:2.26}];
+ const ret=[{id:'support-tv-appartement',kind:'AEGIS / cloison intérieure V3',x:2.86,z:APARTMENT_SALON.tv.z,w:.22,d:2.37,y:0,h:3.26}];
  function part(id,axis,c,lo,hi,y=0,h=3.55){
   if(hi-lo<.005)return;
   ret.push({id:id+'-'+ret.length,kind:'AEGIS / cloison intérieure V3',x:axis==='x'?c:(lo+hi)/2,z:axis==='x'?(lo+hi)/2:c,w:axis==='x'?.22:hi-lo,d:axis==='x'?hi-lo:.22,y,h});
@@ -128,13 +133,17 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
   if(structural.has(c.kind)||c.kind==='mur carrelé de la salle de bain')return [];
   if(c.kind==='AEGIS / réserve des accessoires')return [{...c,x:10.35,z:-6.90,hz:1.75}];
   if(c.kind==='Gym rack haltères'){const q=apartmentPoint('gym',c);return [{...q,x:q.x-4.56,z:q.z,hz:c.hz*.87}];}
-  if(c.kind==='Salon central')return [apartmentPoint('salon',c)];
+  if(c.kind==='Salon central')return [];
   if(Math.abs(c.x)<4.58)return [c];
   if(['Architecture','Toiture complète','limite de planque','Montant du sas AEGIS','baie panoramique'].includes(c.kind))return [c];
   const id=oldWing(c.x,c.z);
   if(id==='dortoir'||id==='bain')return [];
   return [{...apartmentPoint(id,c),hz:c.hz*(ROOM_MOVES[id]?.sz??1)}];
  });
+ const {tv,sofa,table}=APARTMENT_SALON;
+ layout.colliders.push(...[sofa,table].map(({w,d,h,...a})=>({...a,kind:'Salon V3',y:0,hx:w/2,hz:d/2,height:h})));
+ // The anchored media shelf projects 32.5 cm from the wall at waist height.
+ layout.colliders.push({id:'apartment-tv-shelf',kind:'Salon V3',x:tv.x-.1625,z:tv.z,y:.72,hx:.1625,hz:.63,height:.37});
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
  layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
  layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
@@ -142,10 +151,23 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  layout.apartmentV3=true;return layout;
 }
 
-const partitions=new Set(['Cloisons hautes','Béton sombre','Cadres anthracite','Métal brossé','Néon blanc','Toiture technique','Verre dépoli des portes']);
+const partitions=new Set(['Cloisons hautes','Béton sombre','Cadres anthracite','Métal brossé','Néon blanc','Toiture technique','Verre dépoli des portes','Acier patiné','Cuir et joints','Néon bleu','Néon rose']);
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
+ const inside=(xmin,xmax,ymin,ymax,zmin,zmax)=>ids.every(j=>p.getX(j)>=xmin&&p.getX(j)<=xmax&&p.getY(j)>=ymin&&p.getY(j)<=ymax&&p.getZ(j)>=zmin&&p.getZ(j)<=zmax);
+ // The Blender lower steel wall was left behind when its collider moved.
+ // Retire that partition and the old frames, panels and portal stencils.
+ if(partitions.has(material)&&ids.every(j=>Math.abs(Math.abs(p.getX(j))-4.55)<.332&&p.getY(j)>-.006&&p.getY(j)<4.87&&Math.abs(p.getZ(j))<11.49))return 'retire';
+ if(partitions.has(material)&&ids.every(j=>Math.abs(Math.abs(p.getX(j))-2.95)<.105&&p.getY(j)>-.006&&p.getY(j)<4.87&&p.getZ(j)>-5.01&&p.getZ(j)<3.21))return 'retire';
+ // The old outer-wall panels followed the room translation, landing on the
+ // new wing thresholds. Their old supports no longer exist in those rooms.
+ if(['Cadres anthracite','Acier patiné','Métal brossé'].includes(material)&&
+  [-10.65,10.65].some(side=>[-7,5].some(zz=>inside(side-.12,side+.12,.49,2.01,zz-.62,zz+.62))))return 'retire';
+ if(['Cadres anthracite','Néon blanc','Néon rose'].includes(material)&&inside(10.49,10.65,1.8,2.71,5.93,8.77))return 'retire';
+ if(['Cadres anthracite','Néon blanc','Néon rose'].includes(material)&&inside(4.20,4.36,1.42,2.24,3.43,4.57))return 'retire';
  if(material==='Tissu rose'&&y<.12&&Math.abs(x)<1.86&&Math.abs(z+3.2)<1.86)return 'retire';
+ // Only the old furniture and rug have these original salon bounds.
+ if(!['Sol graphite','Néons de plafond','Cloisons hautes','Panorama Vesper'].includes(material)&&inside(-2.78,2.78,.0001,1.38,-1.01,3.01))return 'retire';
  if(y<.027||y>3.52||!inPrivate(x,z)||material==='Panorama Vesper'||material==='Sol graphite'||material==='Néons de plafond')return '';
  if(partitions.has(material)&&ids.every(j=>Math.abs(Math.abs(p.getX(j))-4.55)<.17))return 'retire';
  if(partitions.has(material)&&ids.every(j=>Math.abs(p.getZ(j)-3.2)<.17||Math.abs(p.getZ(j)+5)<.17)&&ids.every(j=>Math.abs(p.getX(j))<10.72))return 'retire';
@@ -155,8 +177,6 @@ function assignment(p,ids,material){
   if(spot==='gym'&&x>=9.59&&z>=6.16&&z<=9.16&&y<1.46)return 'gym-rack';
   return spot==='bain'||spot==='dortoir'?'retire':spot;
  }
- // Sofa, table and planted textile details only; keep the book and old docks.
- if(Math.abs(x)<3.12&&z>-.95&&z<2.94&&y<1.38)return 'salon';
  return '';
 }
 // Remap by triangle rather than whole material: the Blender batch can contain

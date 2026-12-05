@@ -1,4 +1,4 @@
-import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
+import {apartmentPoint,ROOM_MOVES,APARTMENT_SALON} from './aegis-apartment-v3.js?v=salon-v1';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -22,7 +22,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=recette-collisions-20261205';
+import {loadHideoutArt} from './hideout-art.js?v=planque-seuils-salon-20261205';
 import {createHideoutNavigation} from './hideout-navigation.js?v=access-v2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=mission-arrival-v1';
@@ -170,7 +170,7 @@ async function boot(){
   art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:stagedRefuge,hero:characterId,onProgress:progress,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
-  apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:{x:2.741,y:0,z:-1.45,yaw:-Math.PI/2}});art.root.add(apartmentMedia.root);
+  apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_SALON.tv});art.root.add(apartmentMedia.root);
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,location:apartmentPoint('atelier',{x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision){
    const gymFrame=new T.Group(),m=ROOM_MOVES.gym;gymFrame.position.set(m.x,0,m.z);gymFrame.scale.z=m.sz;scene.add(gymFrame);
@@ -360,7 +360,7 @@ function roomStationModel(id){
  const change=f=>(...args)=>{f(...args);refreshImmersionPanel();vrRefresh();};
  const soundAt=(spot,kind)=>playWorldControl(refugeContext,{...spot,id,kind},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  if(id==='lounge-tv'||id==='apartment-tv'){
-  const media=id==='apartment-tv'?apartmentMedia:loungeMedia,spot=id==='apartment-tv'?{x:2.46,y:1.55,z:-1.45}:AEGIS_MEDIA_AREA;
+  const media=id==='apartment-tv'?apartmentMedia:loungeMedia,spot=id==='apartment-tv'?{x:APARTMENT_SALON.tv.x-.28,y:1.55,z:APARTMENT_SALON.tv.z}:AEGIS_MEDIA_AREA;
   return loungeTVMenu(media,{
    power:change(()=>{const before=media?.snapshot().powered;const after=media?.togglePower();if(after&&before!==after.powered)soundAt(spot,'switch');}),
    channel:change(()=>{if(!media?.snapshot().powered)return;media.nextChannel();soundAt(spot,'console');}),watch:()=>watch(spot)

@@ -15,7 +15,7 @@ test('26 authored areas include all original and extension rooms, plus freight a
  const physical=[...layout.rooms.map(r=>r.id),...AEGIS_WINGS.map(r=>'aegis-'+r.id),...REFUGE_ROOMS.map(r=>r.id),DISTRICT_PLACES[0].room,'fret','palier'];
  assert.deepEqual([...physical].sort(),[...ids].sort());
  const reboot=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
- assert.match(reboot,/createAegisRoomFixtures\(T,\{low\}\)/);
+ assert.match(reboot,/createAegisRoomFixtures\(T,\{low,apartmentV3:true\}\)/);
  assert.match(reboot,/refuge\.update\(t,player,complete\);roomProps\.update\(player\)/);
  assert.match(reboot,/roomProps\.dispose\(\)/);
 });
