@@ -435,7 +435,10 @@
         "tests/m20-last-outpost-roofs.test.mjs",
         "tests/m20-skyline.test.mjs",
         "docs/pink-wars/M20_HAUTEUR_ET_SILHOUETTES_2026-12-05.md",
-        "docs/pink-wars/M20_HAUTEUR_AVANT_APRES.jpg"
+        "docs/pink-wars/M20_HAUTEUR_AVANT_APRES.jpg",
+        "tests/m20-lab.test.mjs",
+        "docs/pink-wars/M20_GRAND_LABORATOIRE_2026-12-05.md",
+        "docs/pink-wars/M20_GRAND_LABORATOIRE_AVANT_APRES.jpg"
       ],
       "reviewer": null
     },
