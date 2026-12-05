@@ -448,3 +448,18 @@ parcours. Comparaisons au même cadrage dans le moteur WebGL ; le
 lot de 148 triangles et trois maillages s’affiche en WebGPU logiciel
 isolé. Aucune mesure sur appareil physique. Suite : couvertures du
 sas d’inspection et du passage de maintenance à JANUS.
+
+## Troisième passe · JANUS : toits du sas et du passage de maintenance
+
+Le sas d’inspection reçoit une couverture à double pente inversée,
+avec un creux central. Celle du passage de maintenance suit un
+profil compact en tôle nervurée. Les deux coiffent les dalles
+existantes : les plafonds équipés, la verrière du hangar, les portes,
+le lecteur du sas et le passage au réacteur gardent leur géométrie.
+Avant : `49f7e8f2175a89729b597451ca762d9c060fd85f`.
+
+Vingt et un tests réussis, notamment progression, station et vitrage.
+Deux comparatifs au même cadrage dans le moteur WebGL ; 64 triangles
+insérés dans les lots de matériaux existants, sans nouvelle texture.
+Deux profils vérifiés en WebGPU logiciel isolé. Suite : le bâti visible
+depuis la rue des Tanneurs au-dessus de la Ligne 9.

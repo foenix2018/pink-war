@@ -115,6 +115,7 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m04-passage-crowns.test.mjs",
         "tests/m04-east-envelopes.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",
         "docs/pink-wars/M04_SAS_LECTEUR_2026-12-04.md",

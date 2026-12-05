@@ -31,7 +31,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 01 | Façades basses de la Caserne et autres pignons jouables. Les deux façades hautes de l’atelier ouest et de l’îlot est ont été reprises. |
 | 02 | Priorité suivante : couverture et façades visibles du quai de chargement, distinctes du marché couvert et sans gêner le convoi. |
 | 03 | Façades hautes du dépôt et de l’usine reprises sans doubler les marquises. Reste à examiner les volumes arrière de la clinique et du dépôt depuis le trajet du convoi. |
-| 04 | Cour et bâtiments périphériques distincts de l’atelier serveur et du relais déjà revus. |
+| 04 | Toits du sas et du passage de maintenance repris indépendamment de l’atelier et du relais. Examiner encore les façades des bâtiments périphériques depuis la cour. |
 | 05 | Bâtiments de sortie et émergences de la Ligne 9 ; préserver les zones inondables, vidanges et pompes. |
 | 06 | Façades visibles de la fonderie derrière le quai ; garder les baies, rampes et ouverture des travées. |
 | 07 | Locaux périphériques du centre médical ; protéger les accès de l’aqueduc et la structure des archives. |
