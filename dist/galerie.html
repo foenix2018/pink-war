@@ -53,9 +53,12 @@ button{transition:background .16s ease,border-color .16s ease,box-shadow .16s ea
 .companion-voice-controls[data-identity="CAR-14"]{border-color:#57baff99;background:#162337}\n.companion-voice-controls[data-identity="CAR-14"] label{color:#9ce4ff}\n.companion-voice-controls select{border:1px solid #ba7fa8;border-radius:8px;color:white;background:#171b2b;padding:10px;min-height:44px;flex:1 1 130px}
 #companion-voice-status{width:100%;font-size:11px;color:#d6bbd2}
 
-.dossier-portrait{width:100%;aspect-ratio:3/4;position:relative;overflow:hidden;border-radius:12px;border:1px solid #9faab77a;margin:8px 0 2px}
-.dossier-portrait img{position:absolute;width:200%;height:300%;max-width:none;object-fit:fill;left:calc(var(--portrait-x)*-100%);top:calc(var(--portrait-y)*-100%)}
-.dossier-portrait.crew-portrait img{width:300%;height:300%}
+.dossier-portrait{width:100%;aspect-ratio:24/17;position:relative;overflow:hidden;border-radius:12px;border:1px solid #9faab77a;margin:8px 0 2px}
+.dossier-portrait img{position:absolute;width:200%;height:auto;max-width:none;left:calc(var(--portrait-x)*-100%);top:calc(var(--portrait-y)*-100%)}
+.dossier-portrait.crew-portrait{aspect-ratio:900/887}
+.dossier-portrait.crew-portrait img{width:300%;height:auto}
+.dossier-portrait.crew-split{aspect-ratio:450/887;max-width:210px;align-self:center}
+.dossier-portrait.crew-split img{width:600%;height:auto}
 .archive-note{color:#b4cad3;font-size:11px;margin-top:auto}
 .mara-card .mara-portrait{display:block;width:100%;height:auto;max-height:340px;object-fit:cover;object-position:center 25%;border:1px solid #9faab77a;border-radius:12px;margin:8px 0 2px}
 .mara-card .mara-biography{margin-top:auto;border:1px solid #a1c9e36b;border-radius:12px;background:#10203385}
@@ -129,8 +132,8 @@ const dossiers=[
  ['QUENTIN','AMBULANCE 07','Membre de l’équipage de l’ambulance 07 inscrit au tableau de service.','e5'],
  ['AUBRY','AMBULANCE 07','Membre de l’équipage de l’ambulance 07 inscrit au tableau de service.','e6'],
  ['LENOIR','ÉQUIPE TECHNIQUE 07','Technicien de l’équipe réseaux de la caserne 07.','e7'],
- ['OKAFOR','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8'],
- ['HADDAD','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8'],
+ ['OKAFOR','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8a'],
+ ['HADDAD','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8b'],
  ['LES PARENTS · VEILLE-4','ARCHIVES FAMILIALES','Chercheurs des Tilleuls et parents de GHJU, LYLU, Gabrielle et Carla. Leur indicatif VEILLE-4 réapparaît des années après la Chute.',null],
  ['GABRIELLE ET CARLA','ARCHIVES FAMILIALES','Les deux cadettes de la famille se trouvaient au complexe médical des Tilleuls pendant la Chute.',null]
 ];
@@ -141,8 +144,8 @@ function archiveCard(name,type,desc,portrait){
  const tag=document.createElement('div');tag.className='tag';tag.textContent=type;
  let img;
  if(portrait!==null){
-  const crew=typeof portrait==='string',index=crew?Number(portrait.slice(1)):portrait,columns=crew?3:2;
-  const frame=document.createElement('div');frame.className='dossier-portrait';frame.classList.toggle('crew-portrait',crew);frame.style.setProperty('--portrait-x',index%columns);frame.style.setProperty('--portrait-y',Math.floor(index/columns));
+  const crew=typeof portrait==='string',split=crew&&/^e8[ab]$/.test(portrait),index=crew?parseInt(portrait.slice(1),10):portrait,columns=crew?3:2;
+  const frame=document.createElement('div');frame.className='dossier-portrait';frame.classList.toggle('crew-portrait',crew);frame.classList.toggle('crew-split',split);frame.style.setProperty('--portrait-x',split?(portrait.endsWith('a')?4:5):index%columns);frame.style.setProperty('--portrait-y',Math.floor(index/columns));
   img=document.createElement('img');img.src=crew?'./art/portraits-equipe-07.webp':'./art/portraits-aegis.webp';img.alt='Portrait imaginé de '+name;img.loading='lazy';frame.append(img);card.append(tag,frame);
  }else{
   img=document.createElement('img');img.className='mara-portrait';img.src=contextImages[name]||'./art/prologue/caserne-avant-la-chute.webp';img.alt=contextImages[name]?'Illustration associée à '+name:'Illustration de la caserne AEGIS 07';img.loading='lazy';card.append(tag,img);
