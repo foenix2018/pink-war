@@ -40,7 +40,7 @@ déjà faits ni la certitude qu’un bâtiment à vérifier est défectueux.
 | 11 | Façades de la sortie HELIX et du bâtiment des vannes reprises ; parcours et volée près de l’annexe validés par les tests. Repasser en jeu au pied et au palier des autres escaliers. |
 | 12 | Les quatorze silhouettes et leurs façades sud ont été reprises. Contrôler les retours des autres façades et les liaisons au relief, sans toucher au dôme ou aux abris jouables. |
 | 13 | Quatre socles remodelés, raccords des rampes et huit abris inchangés. Examiner les bâtiments visibles depuis la jonction au quartier habité sans toucher à ses vitrines. |
-| 14 | Les cinq bâtiments principaux ont un nouveau toit ; examiner les stations secondaires hors parcours à part. |
+| 14 | Cinq toits principaux et quatre abris des postes secondaires repris ; contrôler les façades des cours restantes sans changer l’ascenseur et le noyau. |
 | 15 | Bâtiments et raccords de façade extérieurs aux trois galeries ; le laboratoire bleu et la séquence familiale ne sont pas un chantier de façade. |
 | 16 | Façades des bâtiments accessibles depuis les cours de service, puis raccord avec le relief ; conserver la Salle des mémoires. |
 | 17 | Tissu proche de la Rue des ateliers et de la Place de la résistance, distinct du décor lointain déjà revu. |

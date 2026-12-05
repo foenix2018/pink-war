@@ -594,3 +594,17 @@ mêmes 648 obstacles. La roche masque une partie des assises, surtout
 près de l’Unité de transfert. Les 368 triangles des surfaces
 porteuses sont vérifiés en WebGPU logiciel isolé. Suite : abris
 des postes techniques extérieurs à CONVERGENCE (N14).
+
+## Troisième passe · CONVERGENCE : postes techniques extérieurs
+
+Deux abris bas sur le parvis administratif et deux couvertures plus
+hautes et bombées au-dessus des transformateurs. Les seize pieds
+restent dans l’emprise des équipements existants ; les cours, leurs
+accès et les circulations ne changent pas. Le noyau et l’ascenseur
+restent intacts. Avant : `4f69ab5955b726fe1123ba045fece5304f8c0f8c`.
+
+Seize tests réussis, notamment ascenseur, cœur et balisage. Deux
+prises d’inspection dans le moteur WebGL, mêmes 788 obstacles et
+192 triangles pour les quatre enveloppes hors supports. Enveloppes
+vérifiées en WebGPU logiciel isolé. Suite : parements des ailes
+Données et Effacement au N15, sans retoucher le laboratoire bleu.
