@@ -16,11 +16,11 @@ import {createHideoutDistrictArt} from './hideout-district-art.js?v=access-v2';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
 import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-versant-v1';
 import {parsePWM} from './blender-models.js';
-import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=private-audit-v1';
+import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=salon-net-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-versant-v1';
-import {createApartmentDetail} from './aegis-apartment-detail.js?v=ghju-chambre-1';
+import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true,deferExterior=false,hero='ghju'}={}){
@@ -67,8 +67,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const domestic=createApartmentDetail(T,materials,{low,apartmentV3:true}),privateRooms=createPrivateRoomArt(T,materials,{low});root.add(domestic.root,privateRooms.root);
  for(const child of [...privateRooms.root.children]){
   const id=child.name.split(' / ').at(-1);
-  if(['dortoir','bain'].includes(id))child.removeFromParent();
-  else if(id==='salon')child.position.z-=2.5;
+  if(['dortoir','bain','salon'].includes(id))child.removeFromParent();
  }
  const roomProps=createAegisRoomFixtures(T,{low,apartmentV3:true});root.add(roomProps.root);
  const docks=createCompanionDockArt(T,materials,{low}),gymFinish=createGymFinish(T,materials,{low});root.add(docks.root);const gymFrame=attachRoomTransform(T,root,gymFinish.root,'gym');
