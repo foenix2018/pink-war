@@ -45,16 +45,18 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  // Tall segmented concrete shaft, with staggered bracing and five ring galleries.
  const n=low?20:28;
  for(let j=0;j<n;j++){
-  const a=j*tau/n,b=(j+1)*tau/n,k=(a+b)*.5;
+  const a=j*tau/n,b=(j+1)*tau/n,k=(a+b)*.5,portal=Math.abs(Math.atan2(Math.sin(k+.13),Math.cos(k+.13)))<.31;
   for(let i=0;i<6;i++){
    const lowY=floor+i*12.01;
    if(i===0&&Math.abs(k-Math.PI-.14)<.31)continue;
-   sector(i%2?'coal':'concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,11.93);
-   sector('steel',a+.016,b-.016,radius-.44,radius+.18,lowY+10.20,1.21);
+   if(portal&&i===4)sector('concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,LIFT_HIGH-.47-lowY);
+   else if(portal&&i===5)sector('coal',a+.007,b-.007,radius-.16,radius+1.23,LIFT_HIGH+5.33,Math.max(1,lowY+11.93-LIFT_HIGH-5.33));
+   else sector(i%2?'coal':'concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,11.93);
+   if(!(portal&&i===4))sector('steel',a+.016,b-.016,radius-.44,radius+.18,lowY+10.20,1.21);
   }
-  if(Math.abs(k-Math.PI-.14)>.27)rod('steel',at(b,radius-.61,floor+.12),at(b,radius-.61,top-.10),.178,.122);
+  if(!portal&&Math.abs(k-Math.PI-.14)>.27)rod('steel',at(b,radius-.61,floor+.12),at(b,radius-.61,top-.10),.178,.122);
   for(const [i,y] of [1.50,13.50,26.50,39.50,53.35].entries()){
-   const omit=Math.abs(k-Math.PI-.14)<.28&&i===0;
+   const omit=(Math.abs(k-Math.PI-.14)<.28&&i===0)||(portal&&i===4);
    if(omit)continue;
    sector('steel',a,b,radius-3.1,radius-.05,y-.22,.39);
    rod('iron',at(a,radius-3.08,y+.95),at(b,radius-3.08,y+.95),.051);
@@ -74,7 +76,14 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   }
  }
  for(const y of [floor+.71,8.35,20.7,33.6,46.6,59.75]){
-  ring('steel',radius-.62,.243,cx,y,cz);ring('dark',radius-.25,.150,cx,y+.72,cz);
+  if(y===46.6){
+   for(let j=0;j<n;j++){
+    const a=j*tau/n,b=(j+1)*tau/n,k=(a+b)*.5;
+    if(Math.abs(Math.atan2(Math.sin(k+.13),Math.cos(k+.13)))<.31)continue;
+    rod('steel',at(a,radius-.62,y),at(b,radius-.62,y),.230);
+    rod('dark',at(a,radius-.25,y+.72),at(b,radius-.25,y+.72),.148);
+   }
+  }else{ring('steel',radius-.62,.243,cx,y,cz);ring('dark',radius-.25,.150,cx,y+.72,cz);}
  }
  for(const y of [floor+1.88,59.8])ring('coal',radius-1.42,.421,cx,y,cz);
  // Central energy column: nested rings, segmented longitudinal supports,
@@ -130,11 +139,11 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   for(const h of [.48,1.14])rod('steel',[p.x-w,p.y+h,p.z],[p.x+w,p.y+h,p.z],h>.7?.053:.039);
   for(let k=0,n=Math.ceil(2*w/1.94);k<=n;k++){const x=p.x-w+2*w*k/n;rod('iron',[x,p.y+.09,p.z],[x,p.y+1.15,p.z],.053);}
  }
- const sx=LIFT_END.x+1.41,sz=LIFT_END.z+.90;
+ const sx=LIFT_END.x+1.41,sz=LIFT_END.z+1.49;
  box('coal',[sx,LIFT_HIGH+.54,sz],[.70,1.14,.65],0,.14);
  const screen=new T.Mesh(new T.PlaneGeometry(.76,.38),label(T,'QUAI 50 M','VALIDER L’ARRIVÉE'));screen.position.set(sx,LIFT_HIGH+1.28,sz+.24);screen.rotation.x=-.48;root.add(screen);
- box('steel',[65.69,LIFT_HIGH+2.52,c.z],[.63,5.1,6.58],0,.24);
- box('rose',[65.34,LIFT_HIGH+2.30,c.z],[.08,.97,.20],0,0);
+ for(const s of [-1,1])box('steel',[65.69,LIFT_HIGH+2.52,c.z+s*2.85],[.63,5.1,.55],0,.16);
+ box('steel',[65.69,LIFT_HIGH+5.08,c.z],[.63,.43,6.32],0,.16);
  const plinth=new T.Mesh(new T.CircleGeometry(radius-.08,low?32:48),mats.coal);plinth.position.set(cx,floor+.01,cz);plinth.rotation.x=-Math.PI/2;root.add(plinth);
  const archBatches=(batch.build(root),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  // The actual open lift cabin. Portillons are independent render parts kept

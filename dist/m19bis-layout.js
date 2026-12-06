@@ -1,3 +1,4 @@
+import {dataCollisionParts,dataWalkSurface} from './m19bis-data-plan.js';
 import {shaftGrade,liftCollisionParts,liftDeckSurface} from './m19bis-lift-plan.js';
 import {tunnelGrade,tunnelCollisionParts,tunnelWalk} from './m19bis-tunnel-plan.js';
 import {basinGrade,basinCollisionParts,basinWalkSurface} from './m19bis-basin-plan.js';
@@ -6,7 +7,7 @@ import {railGrade,railCollisionParts} from './m19bis-rail-plan.js';
 import {frontGrade,frontTrench,frontCollisions} from './m19bis-front-plan.js';
 import {heightfieldHit} from './world-collision.js';
 export const START=Object.freeze({x:-2,z:23.5,yaw:-.065});
-export const GRID=Object.freeze({min:-352,max:256,step:2,n:305});
+export const GRID=Object.freeze({min:-368,max:256,step:2,n:313});
 export const CITADEL_OFFSET=-186;
 export const CITADEL=Object.freeze({x:20,z:-361,base:-6,width:172,height:114});
 export const SEQUENCE=Object.freeze([
@@ -62,16 +63,17 @@ export const COLLISIONS=Object.freeze([
  ...basinCollisionParts(),
  ...tunnelCollisionParts(),
  ...liftCollisionParts(),
+ ...dataCollisionParts(),
  ...PIERS.map(([x,z])=>({x,z,y:height(x,z)-.35,hx:.97,hz:1.55,height:8,kind:'concrete',surface:'concrete'})),
  ...OUTCROPS.map(([x,z,w,h,d])=>({x,z,y:height(x,z)-.65,hx:w*.35,hz:d*.36,height:h*.82,kind:'rock',surface:'gravel'})),
  {x:11.5,z:10.4,y:height(11.5,10.4)+.04,hx:1.55,hz:2.46,height:1.62,kind:'épave',surface:'metal'},
  {x:END.x+2.7,z:END.z,y:height(END.x+2.7,END.z),hx:.36,hz:.43,height:1.36,kind:'console',surface:'metal'}
 ]);
-const LIMITS=Object.freeze({x1:-43,x2:69,z1:-352,z2:29,min:-352,max:46});
+const LIMITS=Object.freeze({x1:-43,x2:141,z1:-367,z2:29,min:-352,max:46});
 export function createTraversal(){
  const on=(x,z)=>x>=LIMITS.x1&&x<=LIMITS.x2&&z>=LIMITS.z1&&z<=LIMITS.z2;
- return{routes:[],lifts:[],bounds:{min:-352,max:69},height:(x,z)=>on(x,z)?height(x,z):-64,
-  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||basinWalkSurface(x,z)||tunnelWalk(x,z)||liftDeckSurface(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
-  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-352,max:69}};
+ return{routes:[],lifts:[],bounds:{min:-367,max:141},height:(x,z)=>on(x,z)?height(x,z):-64,
+  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||basinWalkSurface(x,z)||tunnelWalk(x,z)||liftDeckSurface(x,z)||dataWalkSurface(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
+  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-367,max:141}};
 }
 export function isNearEnd(p){return Math.hypot(p.x-END.x,p.z-END.z)<END.radius;}

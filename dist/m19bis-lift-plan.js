@@ -34,8 +34,7 @@ export function liftCollisionParts(){
   box('haut-garde-corps-sud',54.0,z-2.08,8.05,.13,LIFT_HIGH,1.34),
   box('sortie-garde-corps-nord',62.8,z+3.32,2.88,.13,LIFT_HIGH,1.34),
   box('sortie-garde-corps-sud',62.8,z-3.32,2.88,.13,LIFT_HIGH,1.34),
-  box('fond-ascension',65.70,z,.33,3.31,LIFT_HIGH,5.1),
-  box('terminal-haut',LIFT_END.x+1.41,LIFT_END.z+.90,.49,.39,LIFT_HIGH,1.40)
+  box('terminal-haut',LIFT_END.x+1.41,LIFT_END.z+1.49,.49,.39,LIFT_HIGH,1.40)
  ];
 }
 export function makeAscentLift(){
