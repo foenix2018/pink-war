@@ -2,6 +2,8 @@
 import bpy, sys, math
 from pathlib import Path
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from m20_material_atlas import uv_atlas,packed_preview
 from math import pi,cos,sin
 out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
@@ -86,8 +88,17 @@ for x in [1.035,1.22,1.405]:
     cyl('Molette',(x,-1.16,1.20),(x,-1.23,1.20),.047,.047,brass if x==1.405 else dark,10)
 for x in [-1.67,-1.49,-1.31]:
     box('Repère maintenance',(x,-1.049,.23),(.075,.018,.12),brass,.009)
-# Keep editable assembly in the .blend, join by surface only for the GLB.
+# Keep editable assembly and packed PBR materials in the .blend only.
+for o in parts:
+    uv_atlas(o,o.data.materials[0].name)
+materials=[steel,dark,paint,brass,glow]
+original={m:set(m.node_tree.nodes) for m in materials}
+for m in materials: packed_preview(m)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'turbine-relais.blend'))
+for m in materials:
+    for node in list(m.node_tree.nodes):
+        if node not in original[m]:m.node_tree.nodes.remove(node)
+
 batches=[[o for o in parts if o.data.materials[0]==m] for m in [steel,dark,paint,brass,glow]]
 for group in batches:
     bpy.ops.object.select_all(action='DESELECT')

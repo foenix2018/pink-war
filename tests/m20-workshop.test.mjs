@@ -16,6 +16,7 @@ test('Blender replacements stay inside the nine original prop envelopes',()=>{
   const g=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12))),p=g.meshes.flatMap(m=>m.primitives);
   assert.equal(g.images?.length??0,0);assert.equal(p.length,1);assert.equal(g.materials.length,1);
   assert.ok(p[0].attributes.COLOR_0>=0);
+  assert.ok(p[0].attributes.TEXCOORD_0>=0,kind+' has an atlas unwrap');
   assert.ok(g.accessors[p[0].indices].count/3<2800);
   const a=g.accessors[p[0].attributes.POSITION],epsilon=.002;
   for(const [dim,size,origin] of [[0,extents.w,-extents.w/2],[1,extents.h,0],[2,extents.d,-extents.d/2]]){
@@ -24,7 +25,7 @@ test('Blender replacements stay inside the nine original prop envelopes',()=>{
   assert.ok(a.min[1]<epsilon,id+' anchors to the existing floor');
  }
  assert.equal(sectors.size,9);assert.equal(byteCounts.size,14);
- assert.ok([...byteCounts.values()].reduce((a,b)=>a+b,0)<155000);
+ assert.ok([...byteCounts.values()].reduce((a,b)=>a+b,0)<205000);
 });
 test('loaded-by-distance equipment uses world horizontal position',()=>{
  const p={x:22,z:24};

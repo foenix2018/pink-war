@@ -23,7 +23,7 @@ export const M20_WORKSHOP=Object.freeze({
 export const M20_WORKSHOP_RADIUS=76;
 export const workshopDistance=(eye,p)=>Math.hypot(eye.x-p.x,eye.z-p.z);
 
-export function createM20Workshop(T,parent){
+export function createM20Workshop(T,parent,{metalAtlas}={}){
  const props=[],cached=new Map(),loadQueue=[];
  let disposed=false,loading=false;
  const fallbackMaterial=new T.MeshStandardMaterial({color:0x345360,roughness:.65,metalness:.22});
@@ -46,7 +46,7 @@ export function createM20Workshop(T,parent){
   props.push({p,spec,root,placeholder,state:'idle'});return {root};
  }
  async function model(kind){
-  const path=new URL('./assets/m20-workshop/'+kind+'.glb.gz',import.meta.url);
+  const path=new URL('./assets/m20-workshop/'+kind+'.glb.gz?v=pbr-metal-1',import.meta.url);
   const [res,{GLTFLoader}]=await Promise.all([fetch(path),import('./vendor/s19-gltf-loader.js')]);
   if(!res.ok)throw Error('Équipement N20 : '+res.status);
   const raw=await res.arrayBuffer(),bytes=new Uint8Array(raw);
@@ -55,6 +55,7 @@ export function createM20Workshop(T,parent){
    :raw;
   const result=await new GLTFLoader().parseAsync(buf,new URL('.',path).href);
   result.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+  await metalAtlas?.apply(result.scene);
   return result.scene;
  }
  function pump(){

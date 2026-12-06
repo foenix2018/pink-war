@@ -3,10 +3,12 @@ import bpy, sys, math
 from mathutils import Vector
 from pathlib import Path
 from math import sin,cos,pi
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from m20_material_atlas import uv_atlas,packed_preview
 
 out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 palette={
- 'steel':(.34,.40,.44),'carbon':(.064,.086,.099),'petrol':(.071,.23,.27),
+ 'steel':(.46,.51,.54),'carbon':(.096,.12,.134),'petrol':(.095,.215,.245),
  'olive':(.22,.29,.21),'sand':(.37,.34,.24),'rust':(.39,.17,.078),
  'amber':(.83,.43,.075),'ice':(.11,.59,.78),'pink':(.76,.14,.38),
  'paper':(.65,.61,.49),'rubber':(.038,.044,.049),'white':(.58,.65,.66)
@@ -73,6 +75,24 @@ def radio():
     cylinder('Antenne',(.7,.44,1.4),(.77,.48,2.79),.024,'steel',8,.012)
     fasteners(-.24,-.605,1.35,.67,.142,-.014)
 
+def volute():
+    verts=[];faces=[];N=20
+    # True asymmetric cast casing: the shell swells under its offset outlet
+    # rather than making a straight cylinder with a tube glued onto it.
+    rings=[(.28,.55),(.39,.66),(.69,.66),(1.00,.60),(1.17,.54)]
+    for x,r in rings:
+        for i in range(N):
+            a=2*pi*i/N
+            t=max(0,sin(a))**4
+            verts.append((x,cos(a)*r*(1+.11*t),1.07+sin(a)*r*(1+.24*t)))
+    for j in range(len(rings)-1):
+        for i in range(N):faces.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
+    faces.extend([tuple(reversed(range(N))),tuple(range((len(rings)-1)*N,len(rings)*N))])
+    data=bpy.data.meshes.new('Volute');data.from_pydata(verts,[],faces);data.update()
+    o=bpy.data.objects.new('Volute bombée et dissymétrique',data);bpy.context.collection.objects.link(o)
+    for f in data.polygons:f.use_smooth=len(f.vertices)==4
+    setpart(o,'Volute bombée et dissymétrique','petrol')
+
 def pump():
     sled(3.55,2.1);box('Lit de pompe',0,.04,.30,3.2,1.85,.29,'steel',.055)
     for x in [-.94,.76]:box('Semelle moteur',x,.04,.59,.66,1.15,.42,'petrol',.054)
@@ -82,7 +102,7 @@ def pump():
         a=k*pi/4; y=cos(a)*.52;z=1.07+sin(a)*.52
         o=box('Aile de refroidissement',-.96,y,z,1.0,.068,.12,'carbon',.013);o.rotation_euler.x=a
     cylinder('Accouplement isolé',(-.40,0,1.07),(.37,0,1.07),.28,'carbon',14)
-    cylinder('Volute moulée',(.28,0,1.07),(1.17,0,1.07),.66,'petrol',20,.58)
+    volute()
     for x,r in [(.29,.70),(1.12,.64),(1.60,.41)]:
         cylinder('Bride usinée',(x-.054,0,1.07),(x+.054,0,1.07),r,'steel',16)
         for k in range(8):
@@ -92,6 +112,8 @@ def pump():
     pipe('Col de refoulement',[(.61,0,1.5),(.61,0,1.94),(.59,.04,2.16),(.38,.13,2.34),(.03,.24,2.4),(-.38,.35,2.4)],.20,'petrol')
     cylinder('Bride haute',(-.40,.35,2.4),(-.47,.37,2.4),.26,'steel')
     box('Boîtier moteur',-.92,-.53,1.32,.56,.45,.37,'carbon',.041)
+    for x in [-1.17,-.67]:
+        cylinder('Bague de fixation du boîtier',(x,-.73,1.43),(x,-.78,1.43),.034,'steel',8)
     box('Étiquette pression',-.92,-.772,1.36,.40,.025,.135,'ice')
     pipe('Flexible de retour',[(1.43,-.02,1.11),(1.51,-.47,1.05),(1.31,-.85,.87),(.58,-.83,.56),(.31,-.65,.42)],.053,'rubber')
 
@@ -108,6 +130,8 @@ def archive():
             lamp(x+.39,-1.011,z,'ice' if i in (0,3) else 'amber',.068)
     box('Coiffe trapézoïdale',0,.05,2.93,2.81,1.63,.20,'olive',.066)
     box('Rail haut',0,-.786,2.68,2.63,.09,.08,'steel')
+    for x in [-1.34,1.34]:
+        box('Retour de tôle plié',x,-.85,1.54,.085,.12,2.24,'petrol',.028)
     for s in [-1,1]:
         for z in [.49,2.48]:box('Prise de levage',s*1.48,.12,z,.10,.42,.18,'carbon')
     fasteners(0,-.83,1.54,1.29,1.04)
@@ -118,6 +142,8 @@ def memorydesk():
     box('Plateau arrondi',0,0,1.22,3.34,2.10,.20,'carbon',.10)
     box('Châssis console courbe',.42,.35,1.63,2.05,.82,.65,'petrol',.10)
     box('Écran en retrait',.42,-.084,1.72,1.69,.060,.41,'carbon',.04)
+    for x in [-.52,1.36]:
+        box('Joue sertie de la console',x,-.11,1.68,.11,.08,.51,'steel',.035)
     box('Ligne de mémoire',.37,-.128,1.74,1.42,.020,.073,'ice',.01)
     for i in range(6):box('Touche',-.55+i*.24,-.43,1.33,.16,.17,.043,'steel',.020)
     box('Support de cartouche',-.99,.37,1.39,.64,.59,.21,'steel',.041)
@@ -253,12 +279,19 @@ def build(name, fn):
     p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Metallic'].default_value=.28;p.inputs['Roughness'].default_value=.50
     c=m.node_tree.nodes.new('ShaderNodeVertexColor');c.layer_name='Surface';m.node_tree.links.new(c.outputs['Color'],p.inputs['Base Color'])
     objects=list(bpy.context.scene.objects)
-    for o in objects:o.data.materials.append(m)
+    for o in objects:
+        o.data.materials.append(m)
+        uv_atlas(o,o['finish'])
+    original=set(m.node_tree.nodes)
+    packed_preview(m,use_vertex=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out/(name+'.blend')))
+    for node in list(m.node_tree.nodes):
+        if node not in original:m.node_tree.nodes.remove(node)
+    m.node_tree.links.new(c.outputs['Color'],p.inputs['Base Color'])
     bpy.ops.object.select_all(action='SELECT')
     bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join();o=bpy.context.object;o.name=name
     bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
-    bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_vertex_color='ACTIVE',export_texcoords=False,export_cameras=False,export_lights=False)
+    bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_vertex_color='ACTIVE',export_texcoords=True,export_cameras=False,export_lights=False)
 
 for name,fn in [('fielddesk',fielddesk),('bunk',bunk),('bench',bench),('spool',spool),('battery',battery),('display',display),('radio',radio),('pump',pump),('archive',archive),('memorydesk',memorydesk),('memorial',memorial),('barricade',barricade),('breaker',breaker),('workbench',workbench)]:
     if len(sys.argv)<=sys.argv.index('--')+2 or name in sys.argv[sys.argv.index('--')+2:]:build(name,fn)
