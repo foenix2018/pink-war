@@ -164,8 +164,37 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
 
 const partitions=new Set(['Cloisons hautes','Béton sombre','Cadres anthracite','Métal brossé','Néon blanc','Toiture technique','Verre dépoli des portes']);
 const keepJambSurfaces=new Set(['Sol graphite','Panorama Vesper','Néons de plafond']);
+const retiredSalonRails=new Set(['Acier patiné','Cadres anthracite','Cloisons hautes']);
+const retiredSalonBeams=new Set(['Néon rose','Néon blanc','Métal brossé','Cadres anthracite']);
+function legacySalonDetail(p,ids,material){
+ // Original enclosure, independent of the V3 TV support. These two planes
+ // and their low black rails span the aisle on each side of the current sofas.
+ if(retiredSalonRails.has(material)&&ids.every(j=>{
+  const x=p.getX(j);return Math.sign(x)===Math.sign(p.getX(ids[0]))&&Math.abs(Math.abs(x)-2.95)<.105&&
+   p.getZ(j)>-5.025&&p.getZ(j)<3.225&&p.getY(j)>-.015&&p.getY(j)<3.675;
+ }))return true;
+ // Leftover side strip of the former eastern doorway, deleted only
+ // within its original housing envelope. The active panel is elsewhere.
+ if(retiredSalonBeams.has(material)&&ids.every(j=>p.getX(j)>4.267&&p.getX(j)<4.378&&
+   p.getZ(j)>.438&&p.getZ(j)<2.06&&p.getY(j)>2.595&&p.getY(j)<2.723))return true;
+ // The tips of the old east-side grille beams protrude through the new
+ // hall face. Retire only the spans that were physically anchored there.
+ if(material==='Acier patiné'&&[-4.94,-4.06,2.82].some(z=>ids.every(j=>
+   p.getX(j)>4.26&&p.getX(j)<10.74&&Math.abs(p.getZ(j)-z)<.128&&
+   p.getY(j)>2.73&&p.getY(j)<2.85)))return true;
+ // Flying pink crossbars and their casings at the rear/entry of the old room.
+ return retiredSalonBeams.has(material)&&[-5,3.2].some(z=>ids.every(j=>
+  Math.abs(p.getX(j))<4.64&&Math.abs(p.getZ(j)-z)<.242&&p.getY(j)>2.601&&p.getY(j)<2.751));
+}
+
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
+ if(legacySalonDetail(p,ids,material))return 'retire';
+ // Every triangle of the original rug moves as a single piece, including
+ // the bevel and undersurface that the old centroid rule left behind.
+ if(material==='Tissu rose'&&ids.every(j=>Math.abs(p.getX(j))<2.755&&
+   p.getZ(j)>-1.007&&p.getZ(j)<3.007&&p.getY(j)>.005&&p.getY(j)<.049))return 'salon';
+
  // Legacy Blender partition at Z=-5: two large faces span to X=-10.75,
  // outside the old generic trim envelope. This left a floating wall at
  // head level, across the dressing and towards GHJU's entry.

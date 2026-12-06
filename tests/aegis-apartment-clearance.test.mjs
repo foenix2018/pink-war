@@ -90,3 +90,26 @@ test('GHJU north wall joins both sides, the bed and its plaque share a wall refe
   assert.ok(p.z>=GHJU_HEAD_WALL_FACE+.28);
  }
 });
+test('the salon clears its former railings and crossbars without moving the chairs or TV wall',()=>{
+ const b=gunzipSync(readFileSync(new URL('../dist/assets/hideout/planque.pwm.gz',import.meta.url)));
+ const p=parsePWM(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
+ const root=new T.Group();
+ for(const a of p.primitives){const o=new T.Mesh(a.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));o.name=a.material;root.add(o);}
+ root.updateMatrixWorld(true);
+ const cast=(x,y,z,dx,dz,max)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(dx,0,dz),0,max)
+   .intersectObject(root,true).map(h=>h.object.name);
+ assert.ok(cast(-2.78,.93,-1.7,-1,0,.4).includes('Acier patiné'));
+ assert.ok(cast(0,2.659,-4.65,0,-1,.7).includes('Néon rose'));
+ redistributeApartmentMesh(T,p.primitives);
+ for(const x of [-1,0,1]) for(const y of [2.623,2.659,2.718]){
+  assert.deepEqual(cast(x,y,-4.65,0,-1,.63),[]);
+  assert.deepEqual(cast(x,y,2.82,0,1,.76),[]);
+ }
+ for(const side of [-1,1])for(const z of [-4.6,-2.36,-1.7,1.35])for(const y of [.23,.93,2.8]){
+  assert.ok(!cast(side*2.79,y,z,side,0,.34).some(m=>['Acier patiné','Cadres anthracite','Cloisons hautes'].includes(m)));
+ }
+ assert.ok(cast(0,.52,-1.51,-1,0,2.77).includes('Tissu neutre'));
+ assert.ok(cast(0,.52,-1.51,1,0,2.77).includes('Tissu neutre'));
+ assert.ok(APARTMENT_V3_WALLS.some(c=>c.id==='support-tv-appartement'));
+ for(const o of root.children){o.geometry.dispose();o.material.dispose();}
+});

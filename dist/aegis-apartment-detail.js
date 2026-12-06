@@ -17,7 +17,7 @@ export const APARTMENT_FIXTURES=Object.freeze([
  {id:'bath-utility',room:'bain',x:4.66,y:2.28,z:-9.20,yaw:Math.PI/2,accent:'Néon blanc'}
 ]);
 export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}={}){
- const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}: {...f,z:f.z-2.50}):APARTMENT_FIXTURES;
+ const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}:i===2?{...f,x:-4.44,z:-1.55}:{...f,x:4.44,z:-1.95}):APARTMENT_FIXTURES;
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const pink=materials.get('Tissu rose'),blue=materials.get('Tissu bleu'),neutral=materials.get('Tissu neutre'),paper=materials.get('Papier ivoire');
@@ -106,7 +106,7 @@ export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}=
  }
  // Quiet field-repaired air recycler on the salon face of the east wall.
  // No movement collider changes: the casing remains behind the couch front.
- const air={x:2.850,y:1.55,z:apartmentV3?-2.25:-1.64,yaw:-Math.PI/2};
+ const air={x:apartmentV3?4.44:2.850,y:1.55,z:apartmentV3?-3.24:-1.64,yaw:-Math.PI/2};
  B(steel,air,0,0,.029,1.10,.66,.073);
  B(dark,air,0,.027,.093,1.02,.573,.118);
  B(enamel,air,0,.039,.159,.964,.527,.072);

@@ -55,11 +55,14 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const cap=new T.CylinderGeometry(.074,.079,.018,24);geo.push(cap);const led=new T.TorusGeometry(.065,.003,6,28);geo.push(led);
  const speakers=[[-2.73,1.34,.25,pink],[2.73,1.34,.25,blue],[10.42,1.78,6.05,pink],[10.42,1.78,9.45,blue]];
  for(const [x,y,z,color] of speakers){
-  const g=new T.Group();const p=layout.apartmentV3?apartmentPoint(x>4?'gym':'salon',{x,z}):{x,z};g.position.set(p.x,y,p.z);g.name='Enceinte connectée';root.add(g);
+  const g=new T.Group();const loungeMount=layout.apartmentV3&&Math.abs(x)<4;
+  const p=loungeMount?{x:Math.sign(x)*4.295,z:x<0?-1.95:-2.02}:layout.apartmentV3?apartmentPoint('gym',{x,z}):{x,z};
+  g.position.set(p.x,y,p.z);if(loungeMount)g.rotation.y=Math.sign(x)*Math.PI/2;g.name='Enceinte connectée';root.add(g);
   const m=new T.Mesh(body,fabricMat);g.add(m);const c=new T.Mesh(cap,black);c.position.y=.302;g.add(c);
   const ring=new T.Mesh(led,color);ring.rotation.x=-Math.PI/2;ring.position.y=.313;g.add(ring);
   mesh(new T.BoxGeometry(.29,.045,.30),steel,g,0,-.026,0);
   mesh(new T.BoxGeometry(.22,.14,.045),black,g,0,-.105,.11);
+  if(loungeMount)mesh(new T.BoxGeometry(.21,.22,.038),steel,g,0,-.06,.134);
  }
  // Dedicated training display, original vector UI rendered to canvas.
  const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');
