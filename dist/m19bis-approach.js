@@ -1,8 +1,10 @@
+import {buildRail} from './m19bis-rail-art.js';
+import {RAIL_ROUTE} from './m19bis-rail-plan.js';
 import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
 import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
 import {buildFront} from './m19bis-front-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,END,pathGrade} from './m19bis-layout.js';
+import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js';
 import {loadM15Scans} from './m15-scan-materials.js';
 const rand=(n)=>{const x=Math.sin(214.137+n*77.91)*43758.5453;return x-Math.floor(x);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -145,10 +147,10 @@ export function createApproach(T,scene,{low=false}={}){
    if(row<7&&col<8){const k=row*9+col;ix.push(k,k+1,k+9,k+1,k+10,k+9);}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
-  const flag=new T.Mesh(geo,cloth);flag.position.z=-32;root.add(flag);
+  const flag=new T.Mesh(geo,cloth);flag.position.z=CITADEL_OFFSET;root.add(flag);
   rod('iron',[x-ww*.54,y+.12,z],[x+ww*.54,y+.12,z],.13);
  }
- const fortGroup=new T.Group();fortGroup.name='19 bis / citadelle monumentale';fortGroup.position.z=-32;root.add(fortGroup);
+ const fortGroup=new T.Group();fortGroup.name='19 bis / citadelle monumentale';fortGroup.position.z=CITADEL_OFFSET;root.add(fortGroup);
  fort.build(fortGroup);for(const q of fort.items)q.geometry.dispose();fort.items.length=0;assembly=S;
  // Background low town encloses the valley without competing with the fortress.
  for(let i=0;i<(low?34:53);i++){
@@ -237,13 +239,13 @@ export function createApproach(T,scene,{low=false}={}){
   const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(k*13);
   positions.push(x,h[k],z);uv.push(x/4,z/4);
   const c=clay.clone().lerp(streak,n*.38).lerp(wet,d<3?.65:.10);
-  const nearFront=z<=-94&&z>=-154&&Math.abs(x)<=42;
-  if(nearFront)colors.push(...trenchShade(x,z,h[k],segmentDistance(x,z,FRONT_PATH)));
+  const nearFront=z<=-94&&z>=-195&&Math.abs(x)<=42;
+  if(nearFront)colors.push(...trenchShade(x,z,h[k],segmentDistance(x,z,z<-149?RAIL_ROUTE:FRONT_PATH)));
   else colors.push(c.r,c.g,c.b);
   if(i<w-1&&j<w-1){
    const f=(xx,zz)=>xx>-24&&xx<14&&zz<26&&zz>-96&&pathGrade(xx,zz)<2.13;
-   (z<-94&&z>-154&&Math.abs(x)<41?frontTris:f(x+GRID.step/3,z+GRID.step/3)?roadTris:rockTris).push(k,k+w,k+1);
-   (z<-94&&z>-154&&Math.abs(x)<41?frontTris:f(x+GRID.step*2/3,z+GRID.step*2/3)?roadTris:rockTris).push(k+1,k+w,k+w+1);
+   (z<-94&&z>-195&&Math.abs(x)<41?frontTris:f(x+GRID.step/3,z+GRID.step/3)?roadTris:rockTris).push(k,k+w,k+1);
+   (z<-94&&z>-195&&Math.abs(x)<41?frontTris:f(x+GRID.step*2/3,z+GRID.step*2/3)?roadTris:rockTris).push(k+1,k+w,k+w+1);
   }
  }
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(rockTris.concat(roadTris,frontTris));g.addGroup(0,rockTris.length,0);g.addGroup(rockTris.length,roadTris.length,1);g.addGroup(rockTris.length+roadTris.length,frontTris.length,2);g.computeVertexNormals();
@@ -273,7 +275,8 @@ export function createApproach(T,scene,{low=false}={}){
  }
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,y+2,END.z+1);root.add(glow);
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
+ const rail=buildRail(T,root,M,frontSurfaces,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats()})};
+ return {root,actors:front.actors,rail,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats()})};
 }

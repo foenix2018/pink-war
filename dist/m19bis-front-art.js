@@ -5,7 +5,7 @@ import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {makeOrdreDefenses} from './ordre-defense-models.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height} from './m19bis-layout.js';
+import {height,CITADEL_OFFSET} from './m19bis-layout.js';
 import {BUNKERS,WRECKS,BROKEN_COVERS,FRONT_PATH,FRONT_EXIT,bunkerWalls,segmentDistance} from './m19bis-front-plan.js';
 
 const hash=i=>{const x=Math.sin(31.3+i*78.23)*69577.4;return x-Math.floor(x);};
@@ -183,7 +183,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
   g.addColorStop(0,'rgba(145,198,255,0)');g.addColorStop(.5,`rgba(174,217,255,${a})`);g.addColorStop(1,'rgba(145,198,255,0)');ctx.fillStyle=g;ctx.fillRect(64-r*64,y,r*128,1);}
  const beamTex=new T.CanvasTexture(beamCanvas);beamTex.colorSpace=T.SRGBColorSpace;
  for(const [x,y,z,dx,dz] of [[-29,16,-174,16,31],[26,18,-184,-17,36],[56,20,-186,-25,43],[85,26,-188,-20,46]]){
-   const a=new T.Vector3(x,y,z), b=new T.Vector3(x+dx,4,z+dz),down=b.clone().sub(a);
+   const a=new T.Vector3(x,y,z+CITADEL_OFFSET+32), b=new T.Vector3(x+dx,4,z+dz),down=b.clone().sub(a);
    const spot=new T.Mesh(new T.PlaneGeometry(8,down.length()),new T.MeshBasicMaterial({map:beamTex,transparent:true,opacity:.85,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false,toneMapped:false}));
    spot.position.copy(a).lerp(b,.5);spot.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),down.normalize().negate());group.add(spot);
    const l=new T.Mesh(new T.SphereGeometry(.31,8,5),M.blue);l.position.copy(a);group.add(l);
