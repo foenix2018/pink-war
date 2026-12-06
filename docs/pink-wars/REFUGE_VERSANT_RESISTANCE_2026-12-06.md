@@ -15,4 +15,4 @@ Le modèle de référence est le commit `4a140ad8`. Les comparatifs utilisent le
 
 Les tests du refuge couvrent la marche entre les zones avec les vrais colliders, l’accès aux portes, les positions d’interaction, les surfaces et la réservation dans la roche. Les contrôles navigateur sont réalisés avec Chromium. Les performances sur iPhone 14 Pro et Apple M2 restent à mesurer sur les appareils concernés.
 
-Les 145 tests ciblés du refuge et de ses systèmes associés passent. Le parcours des quatre postes et la cour ont été contrôlés dans Chromium sous WebGL, avec un écran bureau et un profil mobile émulé. La suite générale a signalé des échecs hors du refuge, dont cinq reproduits à l’identique sur le commit de référence.
+Les 145 tests ciblés du refuge et de ses systèmes associés passent. Le parcours des quatre postes et la cour ont été contrôlés dans Chromium sous WebGL, avec un écran bureau et un profil mobile émulé. Le même contrôle a réussi sous WebGPU logiciel dans Chromium. La suite générale a signalé des échecs hors du refuge, dont cinq reproduits à l’identique sur le commit de référence.
