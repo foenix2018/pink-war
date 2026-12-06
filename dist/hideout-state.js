@@ -33,7 +33,7 @@ export const HIDEOUT_HISTORY=Object.freeze([
 ,
 {"level":17,"title":"Le soulèvement des hommes","text":"AEGIS a réuni les résistants de Vesper. La voie vers HELIX est ouverte."},
 {"level":18,"title":"Le prix de la liberté","text":"Les héros connaissent le prix d’un arrêt définitif d’ORDRE. Le protocole de séparation est prêt."},
-{"level":19,"title":"Débrancher un dieu","text":"Le contrôle central d’ORDRE est rompu. Le canal de séparation reste instable : la dernière veille commence."},
+{"level":19,"title":"Débrancher un dieu","text":"La citadelle a été franchie et la rencontre avec ORDRE consignée. Le canal de séparation reste instable : la dernière veille commence."},
 {"level":20,"title":"La dernière veille","text":"GAB-1 et CAR-14 ont maintenu le canal au prix de leur existence numérique. GHJU et LYLU survivent. Épilogue : dans un atelier silencieux, un laser dessine la première forme d’un enfant. Une lumière rose s’allume, puis une bleue."}
 ].map(x=>Object.freeze(x)));
 const heroOf=id=>id==='lylu'?'lylu':'ghju';

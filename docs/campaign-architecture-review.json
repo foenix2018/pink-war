@@ -398,6 +398,8 @@
       "chapter": 19,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m19-citadel-campaign.test.mjs",
+        "docs/pink-wars/N19_CITADELLE_CAMPAGNE_2026-12-06.md",
         "tests/m19-ordre-crown.test.mjs",
         "tests/m19-relay-buttresses.test.mjs",
         "tests/m19-citadel-shoulders.test.mjs",

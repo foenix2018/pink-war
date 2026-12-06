@@ -60,6 +60,33 @@
       ]
     },
     {
+      "source": "/niveau19bis.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/m19bis-:name.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/m19-checkpoint-index.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/niveau19.html",
       "headers": [
         {
@@ -3537,6 +3564,8 @@
   "git": {
     "deploymentEnabled": {
       "art/refuge-versant": false,
+      "handoff/n19bis-ouverture-20261206": false,
+      "integration/n19bis-campagne": false,
       "release/campagne-20261205": false,
       "handoff/planque-maillages-visibles-20261204": false,
       "handoff/immersion-son-decor-20261205": false,
