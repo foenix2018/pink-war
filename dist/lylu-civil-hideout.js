@@ -188,7 +188,19 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const rackBase=rackRoot.position.clone(),rackBack=new T.Vector3(0,0,1).multiply(rackRoot.scale).applyQuaternion(rackRoot.quaternion);
  function setFitness(level){shape.set(level);if(shape.backShift)rackRoot.position.copy(rackBase).addScaledVector(rackBack,shape.backShift(level));}
  setFitness(0);
- return {root,update,tablet,faceHeight,setFitness,portraitHeight:()=>eye?eye.getWorldPosition(scratch).y:root.position.y+faceHeight,setStowed(gun,slots,visible=true){
+ // Free the dressed civil model's GPU allocations while its armor is
+ // worn on mobile. Three.js uploads the same assets again on return.
+ function releaseRenderResources(){
+   root.visible=false;
+   const resources=new Set();
+   visual.traverse(o=>{
+     if(!o.isMesh)return;
+     resources.add(o.geometry);
+     for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m))if(v?.isTexture)resources.add(v);
+   });
+   for(const resource of resources)resource?.dispose();
+ }
+ return {root,update,releaseRenderResources,tablet,faceHeight,setFitness,portraitHeight:()=>eye?eye.getWorldPosition(scratch).y:root.position.y+faceHeight,setStowed(gun,slots,visible=true){
   rackRoot.visible=holsterRoot.visible=visible;
   if(visible)rack.update(gun,slots,null);
  }, setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;},playFitness(id=null){stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;fitnessRate=id==='treadmill'?TREADMILL_SPEED/4.2:1;if(preview){play(preview);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){stationary.reset();if(!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;play(name);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);},snapshot:()=>({ready:alive,characterId,visible:root.visible,athletic:shape.snapshot(),triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,motionSource:source?(source===motionRig?'skeleton-only':'armoured'):null,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){motionRig?.dispose();shape.dispose();rackRoot.removeFromParent();holsterRoot.removeFromParent();alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();tablet.removeFromParent();for(const mesh of tablet.children){mesh.geometry.dispose();mesh.material.dispose();}visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};

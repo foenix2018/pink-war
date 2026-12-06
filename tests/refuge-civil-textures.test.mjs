@@ -29,8 +29,8 @@ test('failed decode does not block the rest and failed resampling keeps usable a
 test('compact refuge shares one armor rig; ultra desktop and headset keep uncapped civilian textures',()=>{
  const g={pixelRatioCap:1.6,maxPixels:2000000};
  const phone=refugeStartupPolicy({...g,phone:true}),economy=refugeStartupPolicy({...g,mac:true,economy:true});
- assert.equal(phone.civilTextureEdge,768);assert.equal(economy.civilTextureEdge,1024);assert.ok(phone.staged&&economy.staged);
- assert.equal(refugeStartupPolicy(g,{safe:true}).civilTextureEdge,512);
+ assert.equal(phone.civilTextureEdge,512);assert.equal(economy.civilTextureEdge,1024);assert.ok(phone.staged&&economy.staged);
+ assert.equal(refugeStartupPolicy(g,{safe:true}).civilTextureEdge,384);
  assert.equal(refugeStartupPolicy({...g,headset:true}).civilTextureEdge,0);
  assert.equal(refugeStartupPolicy({...g,mac:true}).staged,false);
 });

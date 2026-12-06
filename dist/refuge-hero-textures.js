@@ -4,6 +4,13 @@ export function refugeHeroTextureSize(width,height,maxEdge){
  const scale=Math.min(1,maxEdge/Math.max(width,height));
  return [Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale))];
 }
+const compactMaps=new Set(['belt_ao', 'cloak_ghju', 'cloak_lylu', 'cloak_uc_ghju', 'cloak_uc_lylu', 'fabric', 'fabric_nor', 'face_ghju_skin', 'hips_ao', 'jetpack_ao', 'mantle_ao', 'plates_diff', 'plates_nor', 'plates_rough', 'suit_hex_ghju', 'suit_hex_glow_ghju', 'suit_hex_glow_lylu', 'suit_hex_lylu', 'suit_hex_nor', 'suit_hex_rough', 'tabard_uc', 'uc_carbon_diff', 'uc_carbon_nor', 'uc_carbon_rough']);
+export function refugeArmorMapURL(url,maxEdge){
+ if(maxEdge<384||maxEdge>512)return url;
+ const match=String(url).match(/\/assets\/heroes\/([^/]+)\.(?:jpg|png)$/);
+ if(!match||!compactMaps.has(match[1]))return url;
+ return url.replace(/[^/]+$/, 'refuge-384/'+match[1]+'.webp');
+}
 export function createRefugeHeroTextureLoader(T,maxEdge,{
  loadImage=url=>new T.ImageLoader().loadAsync(url),
  createCanvas=()=>document.createElement('canvas'),
@@ -12,7 +19,7 @@ export function createRefugeHeroTextureLoader(T,maxEdge,{
  function getSource(url){
   if(images.has(url))return images.get(url);
   const pending=queue.then(async()=>{
-   const im=await loadImage(url),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+   const im=await loadImage(refugeArmorMapURL(url,maxEdge)),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
    const [width,height]=refugeHeroTextureSize(w,h,maxEdge);
    if(width===w&&height===h)return new T.Source(im);
    const cv=createCanvas();cv.width=width;cv.height=height;

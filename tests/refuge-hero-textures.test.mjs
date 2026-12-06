@@ -31,3 +31,17 @@ test('one bad texture neither poisons the queue nor prevents a subsequent retry'
  assert.equal(first.status,'rejected');assert.equal(other.status,'fulfilled');
  assert.equal((await loader('/bad')).image.width,64);
 });
+
+test('compact refuge requests baked maps rather than decoding larger originals',async()=>{
+ const root=new URL('../dist/assets/heroes/',import.meta.url),seen=[];
+ const load=createRefugeHeroTextureLoader(T,384,{loadImage:async url=>{
+  seen.push(url);const bytes=await import('node:fs/promises').then(fs=>fs.readFile(new URL(url)));
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+  return {width:384,height:384};
+ }});
+ const original=new URL('uc_carbon_diff.jpg',root).href;
+ const [plate,visor]=await Promise.all([load(original),load(original,{tile:2})]);
+ assert.strictEqual(plate.source,visor.source);
+ assert.equal(plate.image.width,384);
+ assert.deepEqual(seen,[new URL('refuge-384/uc_carbon_diff.webp',root).href]);
+});

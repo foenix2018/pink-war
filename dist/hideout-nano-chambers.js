@@ -482,6 +482,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
  }
  function framePreview(hero,camera,angle=0){const c=cells.get(hero);if(!c?.rig)return false;camera.layers.set(hero==='ghju'?28:29);camera.position.set(c.base.position.x+Math.sin(angle)*3.8,1.42,c.base.position.z+Math.cos(angle)*3.8);camera.lookAt(c.base.position.x,1.25,c.base.position.z);camera.updateMatrixWorld();return true;}
  return{root,prepare,preview,framePreview,inject,recover,equip,store,close,phase,update,takeRig,returnRig,arriveWorn,setServiceSignal,
+  hasStoredRig:()=>{for(const c of cells.values())if(c.rig)return true;return false;},
   snapshot:()=>Object.fromEntries([...cells.keys()].map(id=>[id,phase(id,{details:true})])),
   dispose(){root.removeFromParent();previewLights.removeFromParent();for(const c of cells.values())dropRig(c);worn?.rig.dispose();worn=null;
    for(const geometry of [particleShape,ringGeo,tubeShape,doorShape])geometry.dispose();
