@@ -1,3 +1,4 @@
+import {buildForge} from './m19bis-forge-art.js';
 import {buildRail} from './m19bis-rail-art.js';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
 import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
@@ -276,7 +277,8 @@ export function createApproach(T,scene,{low=false}={}){
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,y+2,END.z+1);root.add(glow);
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
  const rail=buildRail(T,root,M,frontSurfaces,{low});
+ const forge=buildForge(T,root,M,frontSurfaces,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats()})};
+ return {root,actors:front.actors,rail,forge,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats()})};
 }
