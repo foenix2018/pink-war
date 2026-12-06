@@ -58,7 +58,7 @@ test('interactions, caches, machines and the van route stand clear; every place 
 test('the first part plays: Inès, the annex power, the convoy file, the resuscitation kits under attack, the workshop',()=>{
   const {g,m,log}=mission('lylu','proof');m.start();
   assert.equal(m.stageId,'arrivee');assert.deepEqual(log.said,['intro']);assert.ok(Math.hypot(g.player.x-L.START.x,g.player.z-L.START.z)<.1);
-  assert.equal(linesFor('ines','lylu','proof').at(-1).who,'ines');assert.match(linesFor('ines','ghju','escort').at(-1).text,/quatorze/);
+  assert.equal(linesFor('ines','lylu','proof').at(-1).who,'ines');assert.ok(linesFor('ines','ghju','escort').some(line=>line.who==='ines'&&/quatorze du conteneur 03/.test(line.text)));
   use(g,m,'ines');assert.equal(m.stageId,'alimentation');
   use(g,m,'alimentation');assert.equal(log.power.annexe,true);assert.equal(m.stageId,'dossier');
   assert.equal(use(g,m,'dossier').log,'dossier');assert.equal(m.stageId,'kit');assert.match(logFor('dossier','lylu').lines.join(' '),/lot à part/);
@@ -130,7 +130,7 @@ test('the story: both heroes, Inès and Ravel from chapter 02, Mara Voss and AEG
   assert.match(logFor('relais').lines.join(' '),/Ravel/);assert.match(logFor('dossier','ghju').lines.join(' '),/stabilisation/);
   // The first version's texts are kept.
   for(const [i,id] of ['dossier','manifeste','relais'].entries())assert.ok(logFor(id,'ghju').lines[0].includes(M03_STEPS[i].message.split(' — ')[1].slice(0,40)),id);
-  assert.match(ENDING.next,/Protocole Interdit/);assert.match(ENDING.text.ghju,/raison d’espérer que LYLU est vivant/);
+  assert.match(ENDING.next,/Protocole Interdit/);assert.match(ENDING.text.ghju,/signature bleue/);assert.match(ENDING.text.ghju,/L’identité de la personne n’est pas confirmée/);
   const all=JSON.stringify(SCRIPT)+JSON.stringify(Object.keys(LOGS).flatMap(k=>[logFor(k,'ghju'),logFor(k,'lylu')]));assert.doesNotMatch(all,/est mort|est morte/);
 });
 
