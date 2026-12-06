@@ -15,7 +15,7 @@ export function refugeWindowCrop(eye,overview=false){
  return {
   x:w.width*horizontal,y:w.height*vertical,
   u:.50+clamp(eye.x*.004,-.055,.055)+(w.left-eye.x)*horizontal,
-  v:.41+(w.bottom-eye.y)*vertical
+  v:.34+(w.bottom-eye.y)*vertical
  };
 }
 function setCrop(map,crop){
