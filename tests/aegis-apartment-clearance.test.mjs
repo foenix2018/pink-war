@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {parsePWM} from '../dist/blender-models.js';
-import {APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS,APARTMENT_V3_WALLS,redistributeApartmentMesh} from '../dist/aegis-apartment-v3.js';
+import {APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS,APARTMENT_V3_WALLS,GHJU_HEAD_WALL,GHJU_HEAD_WALL_FACE,APARTMENT_V3_FIXTURES,redistributeApartmentMesh} from '../dist/aegis-apartment-v3.js';
+import {GHJU_BEDROOM_MOUNTS} from '../dist/aegis-apartment-detail.js';
 import {createApartmentV3Art} from '../dist/aegis-apartment-v3-art.js';
 import {moveInArena} from '../dist/game-logic.js';
 import {createHideoutDoorState} from '../dist/hideout-doors.js';
@@ -51,4 +52,37 @@ test('The outfit door still blocks when closed, and clears both jamb leaves when
  for(let i=0;i<35;i++)door.update(1/60,p,{moving:true});
  moveInArena(p,1.88,0,.29,door.colliders);
  assert.ok(p.x>d.x+.6);
+});
+test('GHJU bedroom legacy half-wall never crosses the open aisle',()=>{
+ const b=gunzipSync(readFileSync(new URL('../dist/assets/hideout/planque.pwm.gz',import.meta.url)));
+ const p=parsePWM(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
+ const root=new T.Group();
+ for(const a of p.primitives){const o=new T.Mesh(a.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));o.name=a.material;root.add(o);}
+ root.updateMatrixWorld(true);
+ const cast=(x,y)=>new T.Raycaster(new T.Vector3(x,y,-5.45),new T.Vector3(0,0,1),0,.9).intersectObject(root,true);
+ assert.ok(cast(-6.60,1.9).some(h=>h.object.name==='Cloisons hautes'),'reproduce the floating legacy wall');
+ redistributeApartmentMesh(T,p.primitives);
+ for(const x of [-7.93,-6.60,-5.3])for(const y of [.17,1.15,1.7,2.4,3.10]){
+  const hits=cast(x,y);
+  assert.deepEqual(hits.map(h=>h.object.name),[],`legacy plate crossing room at ${x}/${y}`);
+ }
+ for(const o of root.children){o.geometry.dispose();o.material.dispose();}
+});
+
+test('GHJU north wall joins both sides, the bed and its plaque share a wall reference',()=>{
+ const bed=APARTMENT_V3_FIXTURES.find(f=>f.hero==='ghju'&&f.kind==='bed');
+ const end=APARTMENT_V3_WALLS.find(w=>w.id.startsWith('suite-ghju-')&&w.x===-8.2&&w.z-w.d/2 < -11.2);
+ const east=APARTMENT_V3_WALLS.find(w=>w.id.startsWith('mur-aile-')&&w.x===-4.55&&w.z-w.d/2 < -11.2);
+ assert.ok(end&&east);
+ assert.ok(GHJU_HEAD_WALL.x-GHJU_HEAD_WALL.w/2<end.x-end.w/2+.001);
+ assert.ok(GHJU_HEAD_WALL.x+GHJU_HEAD_WALL.w/2>east.x+east.w/2-.001);
+ assert.equal(GHJU_BEDROOM_MOUNTS.face,GHJU_HEAD_WALL_FACE);
+ assert.equal(GHJU_BEDROOM_MOUNTS.center,bed.x);
+ assert.ok(Math.abs((bed.z-bed.d/2)-GHJU_HEAD_WALL_FACE)<.001);
+ const wall={...GHJU_HEAD_WALL,hx:GHJU_HEAD_WALL.w/2,hz:GHJU_HEAD_WALL.d/2,height:GHJU_HEAD_WALL.h};
+ for(const x of [-7.90,-6.38,-4.95]){
+  const p={x,z:-10.44,elevation:0,bodyHeight:1.75};
+  moveInArena(p,0,-1.7,.29,[wall]);
+  assert.ok(p.z>=GHJU_HEAD_WALL_FACE+.28);
+ }
 });

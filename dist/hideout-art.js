@@ -19,7 +19,7 @@ import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhan
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-versant-v1';
-import {createApartmentDetail} from './aegis-apartment-detail.js?v=domestic-v2';
+import {createApartmentDetail} from './aegis-apartment-detail.js?v=ghju-chambre-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true,deferExterior=false,hero='ghju'}={}){

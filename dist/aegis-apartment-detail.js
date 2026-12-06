@@ -1,8 +1,14 @@
 import {bevelBox,merge} from './geo.js';
+import {GHJU_HEAD_WALL_FACE} from './aegis-apartment-v3.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 // Existing apartment retained. Details are mounted above the physical wall
 // colliders and on the safe sides of their surfaces, not in the walking aisle.
-export const APARTMENT_DETAIL_REV=2;
+export const APARTMENT_DETAIL_REV=3;
+export const GHJU_BEDROOM_MOUNTS=Object.freeze({
+ center:-6.38,face:GHJU_HEAD_WALL_FACE,
+ lightY:2.08,panelY:1.55,
+ radioX:-5.40,radioY:1.10
+});
 export const APARTMENT_FIXTURES=Object.freeze([
  {id:'ghju-reading',room:'dortoir',x:-9.0,y:2.18,z:-5.11,yaw:Math.PI,accent:'Néon rose'},
  {id:'lylu-reading',room:'dortoir',x:-6.45,y:2.18,z:-5.11,yaw:Math.PI,accent:'Néon bleu'},
@@ -11,7 +17,7 @@ export const APARTMENT_FIXTURES=Object.freeze([
  {id:'bath-utility',room:'bain',x:4.66,y:2.28,z:-9.20,yaw:Math.PI/2,accent:'Néon blanc'}
 ]);
 export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}={}){
- const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:-5.86,z:-11.22,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}: {...f,z:f.z-2.50}):APARTMENT_FIXTURES;
+ const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}: {...f,z:f.z-2.50}):APARTMENT_FIXTURES;
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const pink=materials.get('Tissu rose'),blue=materials.get('Tissu bleu'),neutral=materials.get('Tissu neutre'),paper=materials.get('Papier ivoire');
@@ -72,7 +78,9 @@ export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}=
  }
  // Name-specific personal textile panels on the shared bedroom's solid wall.
  for(const [x,cloth] of [[-9.0,pink],[-6.45,blue]]){
-  const o=apartmentV3?{x:-5.86,y:1.55,z:x<-8?-11.22:-3.32,yaw:0}:{x,y:1.55,z:-5.10,yaw:Math.PI};
+  const o=apartmentV3?(x<-8?
+   {x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.panelY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:
+   {x:-5.86,y:1.55,z:-3.32,yaw:0}):{x,y:1.55,z:-5.10,yaw:Math.PI};
   B(dark,o,0,0,.025,.84,.59,.055);
   B(cloth,o,0,0,.062,.76,.51,.035);
   B(steel,o,0,.29,.075,.89,.035,.065);
@@ -87,7 +95,9 @@ export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}=
  for(const x of [-.16,.09])B(blue,bath,x,-.34,.245,.018,.09,.013);
  // A bedside wall-mounted twin outlet for each occupant; no floor prop.
  for(const x of [-9,-6.45]){
-  const o=apartmentV3?{x:-5.86,y:.81,z:x<-8?-11.22:-3.32,yaw:0}:{x,y:.81,z:-5.10,yaw:Math.PI};
+  const o=apartmentV3?(x<-8?
+   {x:-5.24,y:.73,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:
+   {x:-5.86,y:.81,z:-3.32,yaw:0}):{x,y:.81,z:-5.10,yaw:Math.PI};
   B(dark,o,0,0,.028,.24,.14,.055);
   for(const q of [-1,1]){
    C(steel,o,q*.059,0,.064,.037,.018,Math.PI/2);
@@ -132,7 +142,7 @@ export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}=
  clip(air,.483,-.421,.044);
  // Personal intercom / audio receiver on the bedroom's solid head wall.
  // Wood cheeks, speaker ribs and jack cable rather than a flat dark square.
- const radio=apartmentV3?{x:-5.38,y:1.29,z:-11.22,yaw:0}:{x:-7.68,y:1.29,z:-5.108,yaw:Math.PI};
+ const radio=apartmentV3?{x:GHJU_BEDROOM_MOUNTS.radioX,y:GHJU_BEDROOM_MOUNTS.radioY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:{x:-7.68,y:1.29,z:-5.108,yaw:Math.PI};
  B(steel,radio,0,0,.045,.69,.32,.073);
  B(dark,radio,0,0,.113,.629,.273,.113);
  for(const q of [-1,1])B(walnut,radio,q*.281,0,.172,.051,.23,.055);

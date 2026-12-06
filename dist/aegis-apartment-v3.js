@@ -61,6 +61,13 @@ export const APARTMENT_V3_STATIONS=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).f
  ];
 }));
 const bounds=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
+// Continuous cross-wall behind the bed, tying into the west return and
+// the hall wall. South-facing surface used by the bed and its wall fixtures.
+export const GHJU_HEAD_WALL=Object.freeze({
+ id:'mur-nord-suite-ghju',kind:'AEGIS / cloison intérieure V3',x:-6.375,z:-11.25,w:3.87,d:.12,y:0,h:3.55
+});
+export const GHJU_HEAD_WALL_FACE=GHJU_HEAD_WALL.z+GHJU_HEAD_WALL.d/2;
+
 function buildWalls(){
  const ret=[{id:'support-tv-appartement',kind:'AEGIS / cloison intérieure V3',x:2.86,z:-1.45,w:.22,d:2.37,y:0,h:2.26}];
  function part(id,axis,c,lo,hi,y=0,h=3.55){
@@ -80,11 +87,11 @@ function buildWalls(){
  for(const z of [-3.45,4.45])part('mur-ouest','z',z,-10.90,-4.55);
  // Line the bedroom portion of the panoramic facade with a solid privacy wall.
  // LYLU already has a solid north partition separating the two suites.
- ret.push({id:'mur-nord-suite-ghju',kind:'AEGIS / cloison intérieure V3',x:-6.43,z:-11.25,w:3.54,d:.12,y:0,h:3.55});
+ ret.push(GHJU_HEAD_WALL);
  for(const z of [-4.05,3.10])part('mur-est','z',z,4.55,10.90);
  for(const r of APARTMENT_V3_ROOMS.slice(0,2)){
   const [x,z,,end]=r.bounds;
-  split(r.id,'x',-8.20,z+1.04,end,APARTMENT_V3_SUITE_DOORS.filter(d=>d.id.startsWith(r.id+'-')));
+  split(r.id,'x',-8.20,r.id==='suite-ghju'?-11.31:z+1.04,end,APARTMENT_V3_SUITE_DOORS.filter(d=>d.id.startsWith(r.id+'-')));
   // Each room is reached separately; no access via the adjacent suite.
   for(const dz of [1.04,3.80,5.34])part(r.id,'z',z+dz,x,-8.47);
   // The short ends belong to the jambs, not to the open half of either
@@ -102,7 +109,7 @@ function buildWalls(){
 export const APARTMENT_V3_WALLS=buildWalls();
 export const APARTMENT_V3_FIXTURES=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds:[,z]})=>{
  const who=id.endsWith('ghju')?'ghju':'lylu';
- const headWall=who==='ghju'?-11.19:z+.11;
+ const headWall=who==='ghju'?GHJU_HEAD_WALL_FACE:z+.11;
  return [
   // North is the top of the plan; pillows against the wall, feet toward the room.
   [who,'bed',-6.38,headWall+1.0695,1.65,2.14,.67],
@@ -159,6 +166,12 @@ const partitions=new Set(['Cloisons hautes','Béton sombre','Cadres anthracite',
 const keepJambSurfaces=new Set(['Sol graphite','Panorama Vesper','Néons de plafond']);
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
+ // Legacy Blender partition at Z=-5: two large faces span to X=-10.75,
+ // outside the old generic trim envelope. This left a floating wall at
+ // head level, across the dressing and towards GHJU's entry.
+ if(partitions.has(material)&&ids.every(j=>p.getX(j)>=-10.78&&p.getX(j)<=-4.42&&
+   Math.abs(p.getZ(j)+5)<.104&&p.getY(j)>=1.13&&p.getY(j)<=3.69))return 'retire';
+
  if(material==='Tissu rose'&&y<.12&&Math.abs(x)<1.86&&Math.abs(z+3.2)<1.86)return 'retire';
  // Retire the entire old side partition batch at its real X plane,
  // including the metal half-height parapets at y=0…1.15 and their trim.
