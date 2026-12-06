@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createAICompanion} from './ai-companions.js';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
@@ -407,7 +408,11 @@ async function boot(){
   doorAudio.update(ordreDoor,audition.access);
   const armed=canFight()&&game.state==='playing'&&mode==='walk'&&game.player.z<-93;
   combatHud(armed&&!paused&&!finished&&!xr.active);
-  $('restart').hidden=game.state==='playing';
+  $('restart').hidden=true;
+  if(game.state==='over'&&!document.getElementById('pw-mission-failure')){
+   document.exitPointerLock?.();if(xr.active)void xr.exit().catch(()=>{});
+   showMissionFailure({onResume:()=>begin(true)});
+  }
   $('pause-shield').hidden=(game.suitStats?.level??1)<2||paused||finished||xr.active;
   $('pause-shield').setAttribute('aria-pressed',String(!!game.player.shieldDeployed));
   if(xr.active){xr.update(dt,{},game.time-lastShot<.075?.075:0);xr.renderScope();}

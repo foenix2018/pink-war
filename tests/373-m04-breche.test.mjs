@@ -89,7 +89,7 @@ test('the story: chapter 4 « Le Protocole Interdit » — Mara Voss, the PINK a
 
 test('the level 4 page: shared engine and HUD, guardian bar, level screen, menu entry from chapter 03',()=>{
   const page=read('niveau4.js'),html=read('niveau4.html'),entry=read('entry.js'),game=read('game.js');
-  for(const part of ['mountCombatHud','ArenaGame','createMissionXR','createM04Mission','createM04Art','BLINDAGE SYNCHRONISÉ','Le Protocole Interdit','REPRENDRE AU POINT DE CONTRÔLE'])assert.ok(page.includes(part),part);
+  for(const part of ['mountCombatHud','ArenaGame','createMissionXR','createM04Mission','createM04Art','BLINDAGE SYNCHRONISÉ','Le Protocole Interdit','showMissionFailure'])assert.ok(page.includes(part),part);
   assert.match(html,/decorateShade\(document\.getElementById\('shade'\),\{mission:4/);assert.match(html,/import\('\.\/niveau4\.js/);
   assert.match(read('story-map-data.js'),/"mode":"campaign4","t":"LE PROTOCOLE INTERDIT"/);assert.match(entry,/mission===4\?'\.\/niveau4\.html'/);assert.match(game,/'campaign4'/);
   assert.match(read('niveau3.html'),/mode=campaign4/,'the end of chapter 03 leads to chapter 04');

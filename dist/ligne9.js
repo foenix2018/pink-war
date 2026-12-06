@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -237,11 +238,9 @@ function finishMission(){
 }
 function missionLost(){
  running=false;document.exitPointerLock?.();closeDocument();
- const drowned=mission.stage===L.STAGE_INDEX.fuite&&mission.escape===0;
- $('panel-title').innerHTML=drowned?'Ligne <em>réimmergée</em>':'Signal <em>perdu</em>';
- $('panel-text').textContent=drowned?'L’eau a repris la chambre JANUS-9 avant que tu atteignes le poste Orme. Reprends au dernier point de contrôle.':'ORDRE tient encore la Ligne 9. Reprends au dernier point de contrôle.';
- $('panel-small').textContent=L.STAGES[Math.min(mission.stage,L.STAGES.length-2)].label;
- startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('lost');document.body.classList.add('pw-shaded');
+ if(xr?.active)void xr.exit().catch(()=>{});
+ shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
+ showMissionFailure({onResume:()=>startButton.click()});
 }
 
 // ---------- Camera, weapon and rig ----------

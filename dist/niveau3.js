@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -201,7 +202,7 @@ function setupPlayer(){
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:3});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM03Mission({game,characterId,choice,base,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setMovable:(id,open)=>art.setMovable(id,open),setPower:(zone,state)=>art.setPower(zone,state),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,lost:()=>missionLost('van'),clear:clearVisuals,read:id=>{art.markDone('balise');openDocument(id);}}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,lost:missionLost,clear:clearVisuals,read:id=>{art.markDone('balise');openDocument(id);}}});
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec04?.hitbox(start,end,max):null;
  game.onCampaignPropImpact=target=>{if(target.id==='rec04')rec04?.impact(game);};
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -273,13 +274,11 @@ function finishMission(){
  };
  setTimeout(stage,700);
 }
-function missionLost(reason='over'){
+function missionLost(){
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
- const van=reason==='van';
- $('panel-title').innerHTML=van?'Ambulance <em>hors service</em>':'Signal <em>perdu</em>';
- $('panel-text').textContent=van?'Les machines ont saboté l’ambulance d’Inès. Reprends au dernier point de contrôle : elle y sera réparée.':'ORDRE tient encore le secteur 03. Reprends au dernier point de contrôle.';
- $('panel-small').textContent=L.STAGES[Math.min(mission.stage,L.STAGES.length-2)].label;
- startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('lost');document.body.classList.add('pw-shaded');
+ if(xr?.active)void xr.exit().catch(()=>{});
+ shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
+ showMissionFailure({onResume:()=>startButton.click()});
 }
 
 // ---------- Camera, weapon and rig ----------

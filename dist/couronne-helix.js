@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {walkingSurface} from './surface-steps.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -158,9 +159,9 @@ function finishMission(){
 }
 function missionLost(){
  running=false;document.exitPointerLock?.();
- $('panel-title').innerHTML='Signal <em>perdu</em>';$('panel-text').textContent='ORDRE tient encore la Couronne. Reprends au dernier point de contrôle.';
- $('panel-small').textContent=L.STAGES[Math.min(mission.stage,5)].label;
- startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;shade.style.display='grid';shade.classList.add('lost');
+ if(xr?.active)void xr.exit().catch(()=>{});
+ shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
+ showMissionFailure({onResume:()=>startButton.click()});
 }
 
 // ---------- Camera, weapon and rig ----------

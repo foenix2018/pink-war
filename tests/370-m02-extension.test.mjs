@@ -133,6 +133,6 @@ test('the story: both heroes, the Directoire, the decryption module, ORDRE hunti
 
 test('the M02 page drives the extension: start in the lift, journals, subtitles, HELIX look, resume after a defeat',()=>{
   const code=read('level2-test.js');
-  for(const part of ['createM02Extension','createM02ExtensionArt','createSubtitles','showMissionJournal','readM02Checkpoint','REPRENDRE AU POINT DE CONTRÔLE','extension.beginEpilogue','helixFactory'])assert.ok(code.includes(part),part);
+  for(const part of ['createM02Extension','createM02ExtensionArt','createSubtitles','showMissionJournal','readM02Checkpoint','showMissionFailure','extension.beginEpilogue','helixFactory'])assert.ok(code.includes(part),part);
   const art=read('m02-extension-art.js');for(const part of ['HELIX','MARCHÉ','DISPENSAIRE','CONVOI'])assert.ok(art.includes(part),part);
 });

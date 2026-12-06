@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -873,8 +874,10 @@ function gameTick(dt){
   if(e.type==='reloaded'&&enableAudio&&audioCtx)try{playWeaponAction(audioCtx,game.weapon.id,'reload-ready');}catch{}
   if(e.type==='impact'&&enableAudio&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='kill'){notice('CIBLE NEUTRALISÉE');}
-  if(e.type==='over'){running=false;if(xr?.active)void xr.exit().catch(()=>{});shade.style.display='grid';$('start').textContent=readM02Checkpoint(characterId)?'REPRENDRE AU POINT DE CONTRÔLE →':'RECOMMENCER LE NIVEAU 2 →';$('status').textContent='Intervention interrompue — santé épuisée';document.exitPointerLock?.();subtitles?.clear();holdBar.hidden=true;
-   const save=readM02Checkpoint(characterId);resumeButton.hidden=!save;if(save)resumeButton.textContent='RECOMMENCER DEPUIS LE DÉBUT →';}
+  if(e.type==='over'){
+   running=false;if(xr?.active)void xr.exit().catch(()=>{});document.exitPointerLock?.();subtitles?.clear();holdBar.hidden=true;
+   shade.style.display='none';showMissionFailure({onResume:()=>{audioReady();restartCheckpoint(false);}});
+  }
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera:xr?.active?renderer.xr.getCamera(camera):camera,active:running&&!paused,reloadGun:!paused?(xr?.active?xr.gun('right'):view==='third'?playerRig?.model.gun:weapon):null,assistance:true,tracked:!!xr?.active});

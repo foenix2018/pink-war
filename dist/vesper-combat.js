@@ -1,3 +1,4 @@
+import {showMissionFailure} from './mission-failure.js';
 import {creatorMode,creatorSuit} from './creator-mode.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {readMissionQuality,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
@@ -370,10 +371,8 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       if(event.type==='reloaded'&&sound&&audio)playWeaponAction(audio,game.weapon.id,'reload-ready');
       if(event.type==='over'){
         held=false;fireInput.reset();doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
-        if(xr?.active)onPauseRequest();const dialog=document.createElement('dialog');const saved=readExtensionCheckpoint(characterId)||readM01Checkpoint(characterId);
-        dialog.innerHTML='<h2>SIGNAL PERDU</h2><p>ORDRE a repris le secteur.</p>'+(saved?'<button data-resume>REPRENDRE AU POINT DE CONTRÔLE</button> ':'')+'<button data-restart>REJOUER LA MISSION</button> <a href="./index.html">RETOUR AU MENU</a>';
-        const go=resume=>{const url=new URL(location.href);if(resume)url.searchParams.set('resume','1');else url.searchParams.delete('resume');location.assign(url.href);};
-        dialog.querySelector('[data-resume]')?.addEventListener('click',()=>go(true));dialog.querySelector('[data-restart]').onclick=()=>go(false);document.body.append(dialog);dialog.showModal();
+        if(xr?.active)void xr.exit().catch(()=>{});
+        showMissionFailure({onResume:()=>{const url=new URL(location.href);url.searchParams.set('resume','1');location.assign(url.href);}});
       }
       if(event.type==='win')finishMission();
       if(event.type==='unlock')notify('ÉQUIPEMENT RÉCUPÉRÉ · '+event.name,3000);
