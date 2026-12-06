@@ -1,15 +1,18 @@
 export const GARDEN_REUNION=Object.freeze({x:0,y:34,z:-20,archHalfWidth:8.4,archSpring:2.48,archRise:6.16,bays:Object.freeze([-30.0,-25.15,-20.3,-15.45,-10.60]),impact:{x:6.38,z:-23.92,y:34}});
 export const REUNION_DURATION=22.4;
 export const REUNION_IMPACT=18.9;
-export const SPHERE_EXCHANGE_DURATION=7.6;
+export const SPHERE_EXCHANGE_DURATION=12.4;
+export const SPHERE_ECHO_AT=4.8;
 export const REUNION_DIALOGUE=Object.freeze([
  {at:4.7,until:7.7,who:'GHJU',text:'LYLU… T’es vraiment là.'},
  {at:8.4,until:12.15,who:'LYLU',text:'J’avais préparé un discours. Plus rien.'},
  {at:13.05,until:17.65,who:'GHJU',text:'Tu me le diras après. On sort les gens d’ici.'}
 ]);
 export const SPHERE_DIALOGUE=Object.freeze([
- {at:.55,until:3.85,who:'CAR-14',text:'C’est toi, le signal rose ? CAR-14.'},
- {at:4.18,until:7.06,who:'GAB-1',text:'GAB-1. Reste près de nous.'}
+ {at:.4,until:2.55,who:'CAR-14',text:'Le signal rose ? CAR-14.'},
+ {at:2.65,until:4.65,who:'GAB-1',text:'GAB-1. Enchantée.'},
+ {at:6.25,until:9.1,who:'CAR-14',text:'Tu m’as encore retrouvée.'},
+ {at:9.35,until:12.0,who:'GAB-1',text:'Comme toujours.'}
 ]);
 const lim=v=>Math.max(0,Math.min(1,v));
 export function ease(a,b,t){const p=lim((t-a)/(b-a));return p*p*(3-2*p);}

@@ -1,7 +1,7 @@
 import {createCompanionModel} from './companion-model.js';
 import {solveChain} from './hero-posing.js';
 import {GRIP,createGlove} from './hands.js';
-import {ease,reunionAt,reunionCamera,GARDEN_REUNION as G,REUNION_MARKS,REUNION_IMPACT,SPHERE_DIALOGUE} from './m09-reunion-rules.js';
+import {ease,reunionAt,reunionCamera,GARDEN_REUNION as G,REUNION_MARKS,REUNION_IMPACT,SPHERE_DIALOGUE,SPHERE_ECHO_AT,SPHERE_EXCHANGE_DURATION} from './m09-reunion-rules.js';
 
 const casting=['ghju','lylu'];
 export function createReunionFilm(T,scene,{createBrute,low=false}={}){
@@ -66,10 +66,11 @@ export function createReunionFilm(T,scene,{createBrute,low=false}={}){
     for(const [j,g] of gloves.entries())point(model,j,g,j===(isGhju?1:0)?greeting:0,Math.max(dt,.016),reaction,side);
     model.actor?.skeleton.update();
    }
-   const v=spheres[i],converge=exchange?ease(0,2.4,t)*(1-ease(5.4,7.6,t)):.22*greeting;
+   const v=spheres[i],converge=exchange?ease(2,SPHERE_ECHO_AT,t)*(1-ease(9.2,SPHERE_EXCHANGE_DURATION,t)):.22*greeting;
    v.object.visible=true;
    v.object.position.set(x+side*(.56-1.10*converge),36.02-.14*converge+Math.sin(t*2.35+i)*.047,z-.30+.51*converge);
-   v.object.lookAt(-side,36.03,-21.6);v.model.update(dt,{pulse:exchange?.2+.35*converge:.14*greeting});
+   v.object.lookAt(-side,36.03,-21.6);const echo=exchange?Math.sin(Math.PI*ease(SPHERE_ECHO_AT,SPHERE_ECHO_AT+1.25,t)):0;
+   v.model.update(dt,{pulse:exchange?.16+.16*converge+.54*echo:.14*greeting});
   }
   if(!exchange&&t>=REUNION_IMPACT){
    if(!machine){machine=createBrute?.();if(machine){machine.name='Brute / traversée de la verrière';root.add(machine);}}

@@ -5,7 +5,7 @@ import * as L from '../dist/m09-layout.js';
 import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 import {createM09Mission} from '../dist/m09-mission.js';
 import {createReunionSet} from '../dist/m09-reunion-set.js';
-import {GARDEN_REUNION as G,REUNION_IMPACT,REUNION_DURATION,SPHERE_EXCHANGE_DURATION,SPHERE_DIALOGUE,REUNION_RETURN,reunionAt,reunionCamera} from '../dist/m09-reunion-rules.js';
+import {GARDEN_REUNION as G,REUNION_IMPACT,REUNION_DURATION,SPHERE_EXCHANGE_DURATION,SPHERE_ECHO_AT,SPHERE_DIALOGUE,REUNION_RETURN,reunionAt,reunionCamera} from '../dist/m09-reunion-rules.js';
 
 const key=id=>'pink-wars-m09-checkpoint-v1-'+id;
 function fixture(id,{store,ready=()=>true}={}){
@@ -54,9 +54,11 @@ test('cinematic cues and camera have deterministic time stamps, reduced-motion s
  assert.notDeepEqual(reunionCamera(2),reunionCamera(17));
  assert.match(reunionAt(10).line.text,/j’avais préparé un discours/i);
  assert.match(reunionAt(14).line.text,/sort les gens/);
- assert.deepEqual(SPHERE_DIALOGUE.map(l=>l.who),['CAR-14','GAB-1']);
- for(const {text,who,until} of SPHERE_DIALOGUE){assert.ok(text.includes(who));assert.ok(until<SPHERE_EXCHANGE_DURATION);}
- assert.doesNotMatch(SPHERE_DIALOGUE.map(l=>l.text).join(' '),/encore retrouvée|comme toujours|Gabrielle|Carla/i);
+ assert.deepEqual(SPHERE_DIALOGUE.map(l=>l.who),['CAR-14','GAB-1','CAR-14','GAB-1']);
+ for(const {text,who,until} of SPHERE_DIALOGUE.slice(0,2)){assert.ok(text.includes(who));assert.ok(until<SPHERE_ECHO_AT);}
+ assert.ok(SPHERE_DIALOGUE[2].at>SPHERE_ECHO_AT&&SPHERE_DIALOGUE.at(-1).until<SPHERE_EXCHANGE_DURATION);
+ assert.deepEqual(SPHERE_DIALOGUE.slice(2).map(l=>l.text),['Tu m’as encore retrouvée.','Comme toujours.']);
+ assert.doesNotMatch(SPHERE_DIALOGUE.map(l=>l.text).join(' '),/Gabrielle|Carla/i);
 });
 for(const id of ['ghju','lylu']){
  test(id+' sees the impact, fights the real Brute, hears the exchange and exits with nine ordered objectives',()=>{
