@@ -33,5 +33,4 @@ export const RELAY_SOLIDS=Object.freeze([
  b('portique-canal-ouest',(left+slot0)/2,g.z,(slot0-left)/2,.57),
  b('portique-canal-est',(right+slot1)/2,g.z,(right-slot1)/2,.57),
  b('seuil-pink-ouest',-.58,-115.3,.20,4.90),b('seuil-pink-est',3.64,-115.3,.20,4.90),
- b('butée-pink-provisoire',1.55,-120.07,2.14,.20)
 ]);

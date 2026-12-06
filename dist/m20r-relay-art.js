@@ -81,10 +81,7 @@ export function buildRelay(T,scene,{low=false}={}){
   box('wall',1.55+s*2.32,2.91,-69.98,.60,5.81,5.28,.13);
   box('wall',1.55+s*2.32,2.97,-115.3,.57,5.91,9.7,.15);
  }
- box('wall',1.55,3.02,-120.19,4.67,6.08,.44,.17);
- box('iron',1.55,2.94,-120.01,3.84,5.17,.23,.22);
- box('dark',1.55,2.85,-119.815,3.67,4.90,.15,.25);
- box('white',1.55,3.48,-119.735,1.48,.083,.05,.02);
+ box('iron',1.55,5.25,-120.19,4.59,.48,.41,.13);
  // Flush steel service strips and recessed fasteners, aligned with the actual
  // circulation deck; no invisible collision area is added.
  for(const x of [-3.88,5.31]){
