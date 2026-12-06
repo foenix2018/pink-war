@@ -87,7 +87,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   rod('iron',[x+2.33,5.73,z-2.60],[x+2.33,5.73,z+2.60],.045);
   for(let j=0;j<4;j++)rod('iron',[x+2.33,5.06,z+(j-1.5)*1.34],[x+2.33,5.76,z+(j-1.5)*1.34],.047);
  }
- for(let i=0;i<9;i++){
+ for(let i=0;i<8;i++){
   const x=-19+i*5.70,z=-306.40+.48*Math.sin(i*.5);
   box('wetConcrete',[x,-4.0,z],[5.68,21.5,4.15],.024,.28);
   box('wetSteel',[x,6.32,z+.33],[5.81,.58,4.2],.02,.16);

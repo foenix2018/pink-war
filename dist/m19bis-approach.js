@@ -1,3 +1,4 @@
+import {buildTunnel} from './m19bis-tunnel-art.js';
 import {buildBasin} from './m19bis-basin-art.js';
 import {buildForge} from './m19bis-forge-art.js';
 import {buildRail} from './m19bis-rail-art.js';
@@ -280,7 +281,8 @@ export function createApproach(T,scene,{low=false}={}){
  const rail=buildRail(T,root,M,frontSurfaces,{low});
  const forge=buildForge(T,root,M,frontSurfaces,{low});
  const basin=buildBasin(T,root,M,frontSurfaces,{low});
+ const tunnel=buildTunnel(T,root,M,frontSurfaces,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,forge,basin,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats()})};
+ return {root,actors:front.actors,rail,forge,basin,tunnel,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats()})};
 }
