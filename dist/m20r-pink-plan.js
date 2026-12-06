@@ -35,6 +35,5 @@ export const PINK_SOLIDS=Object.freeze([
  b('mur-pink-ouest',left+.10,-143.40,.36,17.22),b('mur-pink-est',right-.10,-143.40,.36,17.22),
  b('sas-archives-ouest',(left+slot0)/2,g.z,(slot0-left)/2,.52),
  b('sas-archives-est',(right+slot1)/2,g.z,(right-slot1)/2,.52),
- b('seuil-archives-ouest',-.58,-162.48,.20,3.98),b('seuil-archives-est',3.64,-162.48,.20,3.98),
- b('butée-archives-provisoire',1.55,-166.26,2.13,.19)
+ b('seuil-archives-ouest',-.58,-162.48,.20,3.98),b('seuil-archives-est',3.64,-162.48,.20,3.98)
 ]);

@@ -100,10 +100,6 @@ export function buildPinkChamber(T,scene,{low=false}={}){
   box('wall',1.55+s*2.32,2.56,-123.22,.58,5.15,6.33,.14);
   box('wall',1.55+s*2.32,2.58,-162.48,.57,5.16,7.83,.15);
  }
- box('wall',1.55,2.54,-166.34,4.67,5.1,.44,.17);
- box('iron',1.55,2.49,-166.137,3.78,4.55,.27,.25);
- box('shadow',1.55,2.35,-165.965,3.64,4.19,.15,.23);
- box('white',1.55,2.91,-165.89,1.64,.077,.050,.016);
  const statusLights=[],coloredLights=[];
  for(const s of P.stations){
   const {x,z,side}=s,pink=side<0,l=pink?'litPink':'litBlue',trim=pink?'pinktrim':'bluetrim',lamp=pink?0xf46d9c:0x72b9ff;
