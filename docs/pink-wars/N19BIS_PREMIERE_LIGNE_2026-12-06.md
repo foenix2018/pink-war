@@ -9,3 +9,7 @@ Deuxième tranche de l'entrée indépendante `dist/niveau19bis.html`. Elle ne re
 - Tests ciblés : terrain et collisions par le moteur de jeu, jonction à pied sans saut, accès aux deux bunkers et solidité du mur arrière, plus régressions ciblées N19 et N20. Pas de mesure de performance sur iPhone physique.
 
 Le résultat est une tranche d'environnement traversable, pas une livraison de combat : les REC-04 et Bastion ne sont pas encore des adversaires actifs, il n'y a pas d'explosion scénarisée, de mix sonore de bataille, ni de GHJU/LYLU visibles en TPS dans cette tranche. La fidélité visuelle est à lire sur les vrais rendus, non sur la seule présence des éléments. La zone 03 / checkpoint ferroviaire n'est pas encore ouverte.
+
+## Passe textures après retour
+
+Trois matériaux PBR distincts dérivés des scans CC0 déjà embarqués : agrégats mouillés et sédiments dans la tranchée, béton gris froid fissuré avec traces de ruissellement sur les bunkers et la citadelle, acier noirci et piqué de rouille sur les épaves et les ferrailles. Neuf cartes locales de 512 px (moins de 610 ko) avec projections à l'échelle du monde sur les murs et éclats : une plaque étroite ne répète plus une carte entière. Le pied de tranchée est plus sombre que les talus, et les reflets roses plus discrets. Les collisions, les objectifs et la campagne ne changent pas.

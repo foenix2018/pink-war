@@ -1,3 +1,5 @@
+import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
+import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
 import {buildFront} from './m19bis-front-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,END,pathGrade} from './m19bis-layout.js';
@@ -38,16 +40,28 @@ export function createApproach(T,scene,{low=false}={}){
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
  const root=new T.Group();root.name='19 bis / découverte';scene.add(root);
  const mk=(c,r=.68,m=.16)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide});
- const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x454451,.94,.06),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xadb2bc,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
+ const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x5c6066,.87,.04),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xadb2bc,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
   rose:new T.MeshBasicMaterial({color:0xf63999,toneMapped:false}),hot:new T.MeshBasicMaterial({color:0xffa4da,toneMapped:false}),blue:new T.MeshBasicMaterial({color:0x9bd5f7,toneMapped:false})};
  const faded=m=>m.clone();
  const ground=faded(M.rock),roadGround=faded(M.road);ground.vertexColors=roadGround.vertexColors=true;ground.color.setHex(0xe4edff);roadGround.color.setHex(0xb4bdcd);
- const trenchGround=mk(0x9fa0a8,.91,.05);trenchGround.vertexColors=true;
- const scans=loadM15Scans(T,{concrete:[M.concrete,M.wall,trenchGround],road:[M.road,roadGround],mountain:[M.rock,ground],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
+ const trenchGround=mk(0x99999a,.87,.02);trenchGround.vertexColors=true;
+ const scans=loadM15Scans(T,{concrete:[M.concrete],road:[M.road,roadGround],mountain:[M.rock,ground],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
+ const frontSurfaces={
+   bunker:mk(0xc4c5c6,.93,.025),
+   rubble:mk(0xb0b3b5,.94,.035),
+   burnt:mk(0x85848f,.78,.20),
+   plate:mk(0x999fad,.73,.30)
+ };
+ const textures=loadFrontMaterials(T,{ground:[trenchGround],concrete:[frontSurfaces.bunker,frontSurfaces.rubble,M.wall],steel:[frontSurfaces.burnt,frontSurfaces.plate]},low);
  const sky=new T.Mesh(new T.PlaneGeometry(1510,720),new T.MeshBasicMaterial({map:clouds(T,low),toneMapped:false,fog:false,depthWrite:false}));
  sky.position.set(20,126,-435);sky.renderOrder=-10;root.add(sky);
  const S=new Assembly(),fort=new Assembly();let assembly=fort;
- const add=(g,m,p,ry=0)=>{assembly.add(g,M[m],p?matrix(p,[0,ry,0]):null,false);g.dispose();};
+ const add=(g,m,p,ry=0)=>{
+  const t=p?matrix(p,[0,ry,0]):null;
+  if(m==='wall'){const world=metricUvs(g,t,7.6);assembly.add(world,M[m],null,false);world.dispose();}
+  else assembly.add(g,M[m],t,false);
+  g.dispose();
+ };
  const block=(m,p,d,ry=0,c=.08)=>add(Math.min(...d)<.20||!c?new T.BoxGeometry(...d):bevelBox(...d,c,1),m,p,ry);
  const rod=(m,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?5:7),m);
  const oct=(x,y,z,wx,dz,jitter=0)=>[[-.34,-.5],[.32,-.5],[.5,-.29],[.5,.30],[.33,.5],[-.33,.5],[-.5,.28],[-.5,-.29]].map(([u,v],i)=>[x+wx*(u+jitter*(rand(i+wx)-.5)),y,z+dz*(v+jitter*(rand(i+dz)-.5))]);
@@ -223,7 +237,9 @@ export function createApproach(T,scene,{low=false}={}){
   const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(k*13);
   positions.push(x,h[k],z);uv.push(x/4,z/4);
   const c=clay.clone().lerp(streak,n*.38).lerp(wet,d<3?.65:.10);
-  colors.push(c.r,c.g,c.b);
+  const nearFront=z<=-94&&z>=-154&&Math.abs(x)<=42;
+  if(nearFront)colors.push(...trenchShade(x,z,h[k],segmentDistance(x,z,FRONT_PATH)));
+  else colors.push(c.r,c.g,c.b);
   if(i<w-1&&j<w-1){
    const f=(xx,zz)=>xx>-24&&xx<14&&zz<26&&zz>-96&&pathGrade(xx,zz)<2.13;
    (z<-94&&z>-154&&Math.abs(x)<41?frontTris:f(x+GRID.step/3,z+GRID.step/3)?roadTris:rockTris).push(k,k+w,k+1);
@@ -256,8 +272,8 @@ export function createApproach(T,scene,{low=false}={}){
   const water=new T.Mesh(geo,puddleMat);water.name='19bis / eau de ruissellement';water.renderOrder=2;root.add(water);
  }
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,y+2,END.z+1);root.add(glow);
- const front=buildFront(T,root,M,{low});
+ const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,ready:scans.ready.then(()=>{M.wall.normalScale.set(.07,.07);trenchGround.normalScale.set(.19,.19);}),update(t){front.update(t);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats()})};
+ return {root,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t){front.update(t);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats()})};
 }

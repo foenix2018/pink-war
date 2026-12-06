@@ -1,3 +1,4 @@
+import {metricUvs} from './m19bis-front-materials.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {makeOrdreDefenses} from './ordre-defense-models.js';
@@ -29,20 +30,23 @@ function brokenSection(T,x,y,z,w,h,d,seed){
    uv.push((x+w*off[0])*.48,(z+d*off[1])*.48+ring*h*.53);
   }
  }
- for(let k=0;k<8;k++){const n=(k+1)%8;indices.push(k,n,k+8,n,n+8,k+8);}
+ for(let k=0;k<8;k++){const n=(k+1)%8;indices.push(k,k+8,n,n,k+8,n+8);}
  for(let k=1;k<7;k++)indices.push(8,9+k,8+k);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 
-export function buildFront(T,root,M,{low=false}={}){
+export function buildFront(T,root,M,{low=false,surfaces}={}){
  const group=new T.Group();group.name='19 bis / 02 Première ligne de défense';root.add(group);
- const ash=new T.MeshStandardMaterial({color:0x202129,roughness:.93,side:T.DoubleSide});
- const ceramic=new T.MeshStandardMaterial({color:0x77717c,roughness:.88,side:T.DoubleSide});
- const FIRE=new T.MeshBasicMaterial({color:0xff9a55,toneMapped:false});
  const stripe=new T.MeshBasicMaterial({color:0x9b3264});
- const pallet={...M,ash,ceramic,FIRE,stripe};
+ const pallet={...M,concrete:surfaces.bunker,ceramic:surfaces.rubble,rust:surfaces.plate,ash:surfaces.burnt,stripe};
  const A=new Assembly();
- const add=(g,m,p,ry=0)=>{A.add(g,pallet[m],p?matrix(p,[0,ry,0]):null,false);g.dispose();};
+ const metre={concrete:2.55,ceramic:1.75,ash:1.70,rust:2.33};
+ const add=(g,m,p,ry=0)=>{
+  const t=p?matrix(p,[0,ry,0]):null;
+  if(metre[m]){const u=metricUvs(g,t,metre[m]);A.add(u,pallet[m],null,false);u.dispose();}
+  else A.add(g,pallet[m],t,false);
+  g.dispose();
+ };
  const box=(m,p,w,h,d,r=0,c=.08)=>add(Math.min(w,h,d)<.12?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,c,1),m,p,r);
  const rod=(m,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?5:7),m);
  const breakAt=(m,x,y,z,w,h,d,i)=>add(brokenSection(T,x,y,z,w,h,d,i),m);
@@ -162,7 +166,7 @@ export function buildFront(T,root,M,{low=false}={}){
   card.position.set(x,y,z);card.scale.set(12+hash(i)*14,4.3,1);group.add(card);patches.push([card,x,y,z,i,'mist']);
  }
  // Dark wet bottom with broken magenta reflections near the source. Never a single mirror plane.
- const wet=new T.MeshStandardMaterial({color:0x2d2330,metalness:.25,roughness:.28,emissive:0x9a1d6b,emissiveIntensity:.26,vertexColors:true,transparent:true,opacity:.61,depthWrite:false,side:T.DoubleSide});
+ const wet=new T.MeshStandardMaterial({color:0x2d2330,metalness:.25,roughness:.37,emissive:0x9a1d6b,emissiveIntensity:.15,vertexColors:true,transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide});
  for(let i=0;i<13;i++){
   const z=-101-i*3.1+hash(i*17),x=FRONT_PATH.reduce((a,b)=>Math.abs(a[1]-z)<Math.abs(b[1]-z)?a:b)[0]+(hash(i*9)-.5)*1.42;
   if(segmentDistance(x,z,FRONT_PATH)>2.0)continue;
