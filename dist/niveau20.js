@@ -51,7 +51,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-convergence-v2';
-import {createM20Art} from './m20-art.js?v=m20-pbr-metal-1';
+import {createM20Art} from './m20-art.js?v=m20-passage-libre-1';
 import {createM20Mission} from './m20-mission.js?v=m20-convergence-v2';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
@@ -507,7 +507,8 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);combatHud.setCompanionAvailable(!mission.inSilence);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([mission.quietTarget||{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(area?.label||'Complexe ORDRE'),detail:mission.quietTarget?.label||stageInfo?.label||''});
+ const quietTarget=mission.quietTarget;
+ combatHud.setObjective({guided:true,guidance:levelArrow([quietTarget?{...quietTarget,...quietTarget.face}:{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(area?.label||'Complexe ORDRE'),detail:quietTarget?.label||stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';

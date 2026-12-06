@@ -3,9 +3,9 @@ export function separationProfile(r,u,depth=0){
  const crown=(4.65+.35*Math.cos(depth*Math.PI))*(1-u*u);
  return [r.x+u*r.w/2,r.height+r.h-.03+crown,r.z+depth*r.d*.5];
 }
-const linkProfile=(f,u,z)=>{
+const linkProfile=(f,halfSpan,u,z)=>{
  const t=(z-(f.z+13.3))/-32.3;
- return [f.x+u*5.7,f.height+5.23+(1-u*u)*(1.37-.44*t)+.64*t*(u*.72+.55),z];
+ return [f.x+u*halfSpan,f.height+5.23+(1-u*u)*(1.37-.44*t)+.64*t*(u*.72+.55),z];
 };
 export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
  const room=L.ROOMS.find(p=>p.id==='sector-7'),link=L.BRIDGES.find(p=>p.id==='link-7');
@@ -75,7 +75,7 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
   }
  }
  // Outgoing canopy: same posts and clear span, taper/bank toward the first uncovered view of dawn.
- const route=[-74.2,-76,-85,-94,-103,-106.5],canopy=(u,z)=>linkProfile(link,u,z);
+ const route=[-74.2,-76,-85,-94,-103,-106.5],canopy=(u,z)=>linkProfile(link,L.EGRESS_CANOPY_HALF_SPAN,u,z);
  for(let i=1;i<route.length;i++)lid(canopy,compact?10:16,route[i-1],route[i],i%2?'dark':'steel','ceramic');
  for(const z of route.slice(1,-1)){
   strip('steel',canopy,compact?10:16,-1,1,z+.32,z-.32,-.22,true);

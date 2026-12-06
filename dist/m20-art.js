@@ -299,12 +299,12 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
  const gateParts=armoredGateParts({compact});
  for(const p of L.GATES){
   const g=new T.Group();g.position.set(p.x,12,p.z);g.rotation.y=p.axis==='x'?Math.PI/2:0;root.add(g);g.name=p.id;
-  const leaf=new T.Group();g.add(leaf);
+  const leaf=new T.Group(),widthScale=(p.halfWidth??4.2)/4.2;g.add(leaf);
   // Batch by material within each of the two independently moving assemblies.
   for(const [parent,parts] of [[g,gateParts.fixed],[leaf,gateParts.moving]]){
    const groups=new Map(),geom=new T.BoxGeometry(1,1,1),pose=new T.Object3D();
    for(const a of parts){if(!groups.has(a.m))groups.set(a.m,[]);groups.get(a.m).push(a);}
-   for(const [m,list] of groups){const mesh=new T.InstancedMesh(geom,mats[m],list.length);list.forEach((a,i)=>{pose.position.set(a.x,a.y,a.z);pose.scale.set(a.w,a.h,a.d);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;parent.add(mesh);}
+   for(const [m,list] of groups){const mesh=new T.InstancedMesh(geom,mats[m],list.length);list.forEach((a,i)=>{pose.position.set(a.x*widthScale,a.y,a.z);pose.scale.set(a.w*widthScale,a.h,a.d);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;parent.add(mesh);}
   }
   const lampMat=new T.MeshBasicMaterial({color:0xe65045,toneMapped:false});
   for(const q of [-1,1])localBox(g,0,4.82,q*.48,.45,.15,.06,lampMat);

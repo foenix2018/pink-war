@@ -29,7 +29,7 @@ test('mobile structure is batched, stays above the physical corridor, and respec
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);assert.ok([x,y,z].every(Number.isFinite));
    assert.ok(y>16.90);
-   if(z<-74){assert.ok(Math.abs(x-105)<6.25);roof.push(z);}
+   if(z<-74){assert.ok(Math.abs(x-105)<=L.EGRESS_CANOPY_HALF_SPAN+.54);roof.push(z);}
    else assert.ok(Math.abs(x-105)<=18);
   }
  }
