@@ -26,3 +26,9 @@ l’échange avec ORDRE, les checkpoints et le raccordement à la campagne.
 compactes reprennent le même repère local et le même champ autour du
 projecteur dans les deux salles. Elles comparent la projection principale
 et sa mise en scène dans la géométrie réellement jouable.
+
+Les 100 tests ciblés passent. La reprise du dernier poste, le dialogue
+complet, la validation dans la sauvegarde LYLU et les liens de sortie ont
+été vérifiés dans Chromium sous WebGL. Le démarrage et le HUD tactile ont
+aussi été contrôlés sous WebGL avec un iPhone 14 Pro émulé. Le mode
+Créateur a affiché la salle d’ORDRE sans modifier de checkpoint.

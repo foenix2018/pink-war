@@ -42,14 +42,17 @@ import {createApproach} from './m19bis-approach.js';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
 const characterId=q.get('character')==='lylu'?'lylu':'ghju',quality=readMissionQuality(q);
+let renderFailed=false;
 const loading=createMissionLoading({mission:19,characterId});
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 async function boot(){
  let audioEnabled=true;try{audioEnabled=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
  const p=compactAutoCanvas(graphicsProfile({userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,platform:navigator.platform},
-  quality,q.get('renderer')==='webgl'||q.get('vr')==='1'||await immersiveRendererPreferred()),quality);
+  quality,q.get('renderer')==='webgl'||q.get('vr')==='1'||(quality==='low'&&q.get('renderer')!=='webgpu')||await immersiveRendererPreferred()),quality);
  loading.set(.12,'Préparation du moteur');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:p});
+ renderer.onDeviceLost=info=>fail(Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(Error('Contexte WebGL perdu'));});
  loading.set(.27,'Construction de la citadelle');
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low'});
@@ -305,7 +308,6 @@ async function boot(){
  loading.set(.91,'Premier rendu');await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
  if(q.get('vr')==='1'&&!finished&&navigator.xr)pause.show();
- let renderFailed=false;
  function tick(now,frame){
   if(renderFailed)return;
   if(xr.active&&!frame)return;
@@ -444,8 +446,8 @@ async function boot(){
    hud.update(game);hud.setObjective({label:$('zone-title').textContent,detail:text});
    hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
-  Promise.resolve().then(draw).then(()=>frames++).catch(error=>{renderFailed=true;fail(error);}).finally(()=>busy=false);
-  }catch(error){renderFailed=true;fail(error);}
+  Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);
+  }catch(error){fail(error);}
  }
  window.__M19=Object.freeze({
   snapshot:()=>({ready,cleared,recon,railDone,forgeDone,basinDone,tunnelDone,ascentDone,cathedralDone,factoryDone,thresholdDone,hallDone,ordreDone,ordre:ordre.snapshot(),hall:{...sentinel.snapshot(game),network:sentry.snapshot(),actors:sentinel.snapshot(game).actors.map(a=>({id:a.id,released:a.released,body:a.body?{id:a.body.id,x:a.body.x,y:a.body.elevation,z:a.body.z,hp:a.body.hp,yaw:a.body.yaw}:null}))},threshold:{progress:threshold.progress,clear:threshold.clear,opening:threshold.opening},factory:{...factory.snapshot(game),units:factory.snapshot(game).units.map(u=>({id:u.id,released:u.released,charge:u.charge,body:u.body?{id:u.body.id,x:u.body.x,y:u.body.elevation,z:u.body.z,hp:u.body.hp}:null}))},cathedral:cathedral.snapshot(),ascent:ascent.snapshot(),tunnel:tunnel.snapshot(),basin:basin.snapshot(),forge:forge.snapshot(),gate:gate.snapshot(),chapter:19,characterId,zone:factoryDone&&game.player.x>=THRESHOLD.start?10:cathedralDone&&game.player.x>=137.65?9:ascentDone&&game.player.x>=71.4?8:tunnelDone&&game.player.x>34&&game.player.z<-342?7:basinDone&&game.player.z<-305.75?6:forgeDone&&game.player.z<-246?5:railDone&&game.player.z<-196?4:cleared&&game.player.z<-148?3:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats(),combat:combat.snapshot(),ammo:game.ammo[game.weaponIndex],lifeState:game.state}),
@@ -455,6 +457,7 @@ async function boot(){
  requestAnimationFrame(tick);
 }
 function fail(error){
+ if(renderFailed)return;renderFailed=true;
  console.error(error);
  const message='Chapitre 19 indisponible. Essaie le mode compatible.';
  loading.fail(message);
