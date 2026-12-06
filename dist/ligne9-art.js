@@ -31,7 +31,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 // few point lights moved to the fixtures nearest to the camera, so that hundreds of tubes, cages and battery
 // lamps light the scene with a fixed budget. Power states (off / emergency) drive tubes, ambient and fog.
 // Magenta stays reserved to the phase signature of the JANUS-9 anchor (Tome II §22).
-import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, roomAt, midChapterSpaces } from './ligne9-layout.js';
+import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, OBJECTIVE_STATIONS, roomAt, midChapterSpaces } from './ligne9-layout.js';
 
 import {createFunctionalProp} from './functional-props.js';
 import {createFareBarrier} from './m05-turnstiles.js';
@@ -865,7 +865,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     let seed = 1;
     for (const it of INTERACTIONS) {
       if(it.id==='pupitre-p9')continue;
-      const at = nearestWall(collisions, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group();
+      const fixed=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+      const at = fixed || nearestWall(collisions, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group();
+      if(fixed)g.name='Fixation / '+fixed.support;
       g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
       const part = (m, sx, sy, sz, px, py, pz) => { const mesh = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); mesh.position.set(px, py, pz); g.add(mesh); stats.meshes++; return mesh; };
       const lamp = new T.Mesh(new T.BoxGeometry(.07, .07, .04), new T.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false })); g.add(lamp);
@@ -897,7 +899,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
           const plate = new T.Mesh(new T.PlaneGeometry(.6, .22), new T.MeshStandardMaterial({ map: signTex('POMPE A', { bg: '#c9a227', fg: '#16181a', w: 256, h: 96 }) })); plate.position.set(0, 2.05, .23); g.add(plate);
         }
       }
-      if(!at.o&&!moving&&it.id!=='relais-orme'){
+      if(!fixed&&!at.o&&!moving&&it.id!=='relais-orme'){
         // Free-standing mount for controls/documents that have no existing wall or table.
         part(M.steel,.46,.075,.36,0,.038,0);part(M.dark,.09,1.18,.09,0,.63,-.055);
         part(M.plate,.48,.35,.075,0,1.32,-.045);

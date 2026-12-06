@@ -9,7 +9,13 @@ import {railCollision,rampCollision,slabCollision} from './world-collision.js';
 // Vesper West — V2 FPS metric layout, coordinates from the prototype.
 export const LEVEL_ID='m11-la-traversee',PLAN={chapter:11,title:'La Traversée'};
 export const START={x:-88,z:60,y:2,yaw:0};
-export const ROUTE=[[-88,2,60],[-88,2,43],[-69,8,35],[-68,8,24],[-68,8,6],[-60,12,3.2],[-51,12,-12],[-39,12,-17],[-35,18,-25],[-39,25,-28],[-33,25,-40],[-18,25,-43],[0,25,-43],[25,25,-43],[50,25,-43],[75,25,-43],[103,25,-43],[111,27,-48],[104,32,-55],[109,32,-63],[109,32,-65]];
+export const ROUTE=[[-88,2,60],[-88,2,43],[-69,8,35],[-68,8,24],[-68,8,6],[-60,12,3.2],[-51,12,-12],[-39,12,-17],[-23,18,-19],[-23,18,-28],[-39,25,-28],[-33,25,-40],[-18,25,-43],[0,25,-43],[25,25,-43],[50,25,-43],[75,25,-43],[103,25,-43],[111,27,-48],[104,32,-55],[109,32,-63],[109,32,-65]];
+// Nominal stair sizes use the full flight, never a new count per art tile.
+export function m11FlightTreads(a,b){
+ const run=Math.hypot(b[0]-a[0],b[2]-a[2]),rise=Math.abs(b[1]-a[1]);
+ const count=Math.ceil(rise/.152);
+ return run>0&&rise/run>.25&&run/count>=.25?count:0;
+}
 export const FLOORS=[
  ['helix',-89,53,2,48,36,'Sortie HELIX'],['civils',-72,17,8,44,35,'Zone civile'],['controle',-56,-12,12,38,29,'Poste de contrôle ORDRE'],['acces',-35,-40,25,24,22,'Accès au barrage'],['barrage',41,-45,25,128,23,'Barrage ORDRE'],['aegis',109,-70,32,28,28,'Extraction AEGIS']
 ].map(([id,x,z,height,w,d,label])=>({id,x,z,height,w,d,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2}));
@@ -23,6 +29,11 @@ export const BUILDINGS=[[-104,53,2,15,24,13],[-78,67,2,12,9,5],[-87,12,8,10,9,7]
 export const TOWERS=[[-110,62,2,10],[-68,62,2,10],[-72,-21,12,12],[-40,-3,12,10],[-48,-50,25,9],[70,-53,25,5],[92,-53,25,5]];
 export const COVER=[[66,-51,25],[74,-38,25],[86,-50,25],[93,-38,25],[-82,48,2],[-95,42,2],[-74,19,8],[-61,24,8],[-46,-7,12],[-29,-38,25],[117,-64,32]];
 export const RELAYS=[-8,11,30];
+const mountedControls=Object.freeze({
+ ...Object.fromEntries(RELAYS.map((x,i)=>['relais-'+'abc'[i],{x,z:-49.19,yaw:0,standOff:2.17,mount:'relay'}])),
+ vannes:{x:48.4,z:-39,yaw:Math.PI,standOff:1.14,mount:'valve'},
+});
+const operatorPoint=s=>({x:s.x+Math.sin(s.yaw)*s.standOff,z:s.z+Math.cos(s.yaw)*s.standOff});
 export const DOORS=[],OPEN_FOR={};
 const box=(kind,x,z,y,w,d,height)=>({kind,x,z,y,hx:w/2,hz:d/2,height,navPad:.45});
 // Exposed ramp segments are shared with the render mesh and rail art.
@@ -32,32 +43,52 @@ function clearRailAt(x,y,z,routeIndex){
   const a=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2];
   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)));
   const roadY=a[1]+(b[1]-a[1])*t;
-  return roadY>y-.02-1.8&&roadY<y+1.12&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<1;
+  return roadY>y-.02-1.8&&roadY<y+1.65&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<(routeIndex===8?2.45:1);
  });
 }
 export const ROAD_SPANS=[],BRIDGE_RAILS=[],CREST_RAILS=[];
 const roadSolids=[];
+function safeDeckOutside(x,y,z,ignored){
+ return FLOORS.some(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2&&Math.abs(f.height-y)<.27)||
+  ROUTE.slice(1).some((b,i)=>{
+   if(i===ignored)return false;
+   const a=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],d=dx*dx+dz*dz;
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/d));
+   return Math.abs(a[1]+(b[1]-a[1])*t-y)<.27&&Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t)<2.9;
+  });
+}
 for(let i=1;i<ROUTE.length;i++){
  const a=ROUTE[i-1],b=ROUTE[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
  const pos=(t,s=0)=>[a[0]+dx*t+dz/len*s,a[1]+(b[1]-a[1])*t,a[2]+dz*t-dx/len*s];
  const visible=(x,y,z)=>!FLOORS.some(f=>x>f.x1+.012&&x<f.x2-.012&&z>f.z1+.012&&z<f.z2-.012&&y<=f.height+.035);
- const across=[-2.895,-1.45,0,1.45,2.895],n=Math.ceil(len/1.1),railStarts=[null,null],laneStarts=Array(4).fill(null);
+ const across=[-2.895,-1.45,0,1.45,2.895],steps=m11FlightTreads(a,b),n=steps||Math.ceil(len/1.1),railStarts=[null,null],laneStarts=Array(4).fill(null);
+ let previous=null;
  for(let j=0;j<n;j++){
   const begin=j/n,end=(j+1)/n,mid=(begin+end)*.5;
-  const lanes=[];
+  const lanes=[];let mask=0;
   for(let m=1;m<across.length;m++){
    const l=across[m-1],r=across[m];
    const side=(l+r)/2;
    if(visible(...pos(mid,side))){
-    lanes.push([pos(begin,l),pos(begin,r),pos(end,l),pos(end,r)]);
+    lanes.push([pos(begin,l),pos(begin,r),pos(end,l),pos(end,r)]);mask|=1<<(m-1);
     laneStarts[m-1]??=begin;
    }else if(laneStarts[m-1]!==null){
     roadSolids.push(rampCollision(pos(laneStarts[m-1],side),pos(begin,side),(r-l)/2,.20));laneStarts[m-1]=null;
    }
   }
-  if(lanes.length)ROAD_SPANS.push({index:i,lanes});
+  if(lanes.length){
+   // Compact up to three metric treads into one batch section without
+   // changing the cadence or stitching across a hidden lane.
+   if(steps&&previous?.mask===mask&&previous.last===j-1&&previous.span.steps<3){
+    for(const [k,lane] of lanes.entries())previous.span.lanes[k].splice(2,2,lane[2],lane[3]);
+    previous.span.steps++;previous.last=j;
+   }else{
+    const span={index:i,lanes,steps:steps?1:0};ROAD_SPANS.push(span);previous={mask,last:j,span};
+   }
+  }else previous=null;
   for(const [edge,s] of [-2.9,2.9].entries()){
-   if(visible(...pos(mid,s))&&Math.abs(a[1]-b[1])>.45&&[begin,mid,end].every(t=>clearRailAt(...pos(t,s),i-1))){
+   const exposed=visible(...pos(mid,s))&&!safeDeckOutside(...pos(mid,s+Math.sign(s)*.27),i-1);
+   if(exposed&&[begin,mid,end].every(t=>clearRailAt(...pos(t,s),i-1))){
     railStarts[edge]??=begin;
    }
    else if(railStarts[edge]!==null){BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(begin,s)]);railStarts[edge]=null;}
@@ -69,6 +100,7 @@ for(let i=1;i<ROUTE.length;i++){
  }
  for(const [edge,s] of [-2.9,2.9].entries())if(railStarts[edge]!==null)BRIDGE_RAILS.push([pos(railStarts[edge],s),pos(1,s)]);
 }
+BRIDGE_RAILS.push([[-47,25,-29],[-43,25,-29]],[[-32,25,-29],[-23,25,-29]]);
 for(const z of [-34,-56])for(let i=0;i<4;i++)CREST_RAILS.push([[-22+i*32,25,z],[10+i*32,25,z]]);
 export const WALKWAY_CAPS=exposedRampCaps(ROUTE,FLOORS);
 const decks=[
@@ -94,25 +126,28 @@ const defs=[
  ['contre-attaque',81,-43,25,'Repousser la contre-attaque','Protège le corridor face aux unités lourdes.'],
  ['extraction',109,-64,32,'Rejoindre AEGIS','Suis la dernière rampe vers la navette.']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>({id,x,z,y,label,hint,radius:2.5,number:i+1}));
+export const INTERACTIONS=defs.map(([id,x,z,y,label,hint],i)=>{
+ const s=mountedControls[id];
+ return {id,x,z,y,label,hint,radius:2.5,number:i+1,...(s?{...operatorPoint(s),radius:1.15}:null)};
+});
 // Operator panels are on the shoulder; the established checkpoints and trigger centres stay clear.
 const stationDetails={
  access:[-1.6,0,Math.PI/2,'LIAISON HELIX','liaison','aegis'],
  civils:[1.6,0,-Math.PI/2,'SECOURS CIVILS','liaison','aegis'],
  surveillance:[-1.6,0,Math.PI/2,'SURVEILLANCE','data','ordre'],
  barrage:[0,1.7,Math.PI,'ACCÈS CRÊTE','data','ordre'],
- 'relais-a':[0,-1.7,0,'RELAIS A','isolation','ordre'],
- 'relais-b':[0,-1.7,0,'RELAIS B','isolation','ordre'],
- 'relais-c':[0,-1.7,0,'RELAIS C','isolation','ordre'],
- vannes:[0,1.7,Math.PI,'VANNES','hydraulic','ordre'],
+ 'relais-a':[0,0,0,'RELAIS A','isolation','ordre'],
+ 'relais-b':[0,0,0,'RELAIS B','isolation','ordre'],
+ 'relais-c':[0,0,0,'RELAIS C','isolation','ordre'],
+ vannes:[0,0,Math.PI,'VANNES','hydraulic','ordre'],
  'contre-attaque':[0,1.7,Math.PI,'DÉFENSE CRÊTE','data','aegis'],
  extraction:[1.6,0,-Math.PI/2,'EXTRACTION','liaison','aegis'],
 };
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(({id,x,y,z})=>{
  const [dx,dz,yaw,label,kind,faction]=stationDetails[id];
- return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction});
+ return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction,...mountedControls[id]});
 });
-const objectiveStationCollisions=OBJECTIVE_STATIONS.map(({x,y,z})=>box('objective-station',x,z,y,.84,.84,1.56));
+const objectiveStationCollisions=OBJECTIVE_STATIONS.flatMap(({x,y,z,mount})=>mount==='relay'?[]:[box('objective-station',x,z,y,mount==='valve' ? .64:.84,mount==='valve' ? .64:.84,mount==='valve'?1.43:1.56)]);
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Le corridor de Vesper est libéré',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'relais-a':8,'relais-b':8,'relais-c':8,vannes:15,'contre-attaque':18,extraction:12};
 export const SUPPLIES=[{kind:'heal',x:-91,z:49,y:2},{kind:'cell',x:-65,z:23,y:8},{kind:'heal',x:-52,z:-8,y:12},{kind:'cell',x:-31,z:-43,y:25},{kind:'heal',x:18,z:-46,y:25},{kind:'cell',x:54,z:-41,y:25},{kind:'heal',x:96,z:-43,y:25}];

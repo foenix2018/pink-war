@@ -6,12 +6,13 @@ import {createMedicalMemory} from './m07-medical-memory-art.js';
 import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
+import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
 import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
-import { INTERACTIONS, midChapterSpaces } from './m07-layout.js';
+import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
@@ -30,6 +31,29 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
   const devices = new Map();
   for (const it of INTERACTIONS) {
     const g = new T.Group(); g.position.set(it.x,it.id==='doc-dossier'||it.id==='doc-journal'?groundHeight(it.x,it.z):(it.y||0),it.z); root.add(g);
+    const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+    if(face){
+      const fix=new T.Group();fix.name='Fixation / '+face.support;
+      fix.position.set(face.x-it.x,face.y-(it.y||0),face.z-it.z);fix.rotation.y=face.yaw;g.add(fix);
+      const steel=new T.MeshStandardMaterial({color:0x54666a,roughness:.7,metalness:.65});
+      const paint=new T.MeshStandardMaterial({color:0x554d35,roughness:.85,metalness:.42});
+      const part=(material,w,h,d,x,y,z)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);fix.add(mesh);return mesh;};
+      if(it.id==='treuil'){
+        const [m]=M07_CONTROL_MACHINES;
+        const dy=m.y-face.y,d=m.hz*2,w=m.hx*2,z=-m.hz-.02;
+        part(steel,w,.13,d,0,dy+.065,z);
+        part(paint,w*.94,1.05,d*.94,0,dy+.62,z);
+        for(const x of [-.53,.53])part(steel,.17,1.40,d*.98,x,dy+.70,z);
+        const drum=new T.Mesh(new T.CylinderGeometry(.20,.20,.89,low?10:16),steel);
+        drum.rotation.z=Math.PI/2;drum.position.set(0,dy+1.23,z);fix.add(drum);
+        for(const x of [-.39,.39]){const cheek=new T.Mesh(new T.CylinderGeometry(.28,.28,.065,low?10:16),steel);cheek.rotation.z=Math.PI/2;cheek.position.set(x,dy+1.23,z);fix.add(cheek);}
+      }
+      const height=it.id==='treuil'?.76:it.id==='liaison'?1.03:1.27;
+      part(steel,.39,.27,.078,0,height,.009);
+      const control=createModernSwitch(T,fix,{y:height,z:.048,scale:.60,variant:it.id==='turbine'?'breaker':it.id==='liaison'?'touch':'rotary',id:it.id,label:it.label,low});
+      devices.set(it.id,{it,g,station:{setState:(done,available)=>control.setState(done,{available})},done:false,available:false});
+      continue;
+    }
     const station=it.id==='doc-journal'?createM07CentreJournal(T,root,{ground:CENTRE.y,low,makeLabel:(width,height)=>{
       const canvas=document.createElement('canvas');canvas.width=384;canvas.height=170;
       const c=canvas.getContext('2d');c.fillStyle='#182627';c.fillRect(0,0,384,170);

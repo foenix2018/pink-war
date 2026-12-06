@@ -250,7 +250,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  buildM11Aircraft(T,kit,low);
  for(const station of L.OBJECTIVE_STATIONS){
-  const panel=buildM11ObjectiveStation(T,root,kit,station,{low});
+  const panel=station.mount?null:buildM11ObjectiveStation(T,root,kit,station,{low});
   markers.set(station.id,{panel,done:false,active:false});
  }
  const crossingDepth=paintCrossingDepth(kit,{low}),crestLanding=buildM11CrestLanding(kit,{low});
@@ -259,7 +259,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-91,y:2,z:57}});
  function markDone(id,value=true){
   const marker=markers.get(id);
-  if(marker){marker.done=value;marker.panel.setState(value,marker.active);}
+  if(marker){marker.done=value;marker.panel?.setState(value,marker.active);}
   relays.get(id)?.setState(value,marker?.active);
  }
  return {
@@ -284,7 +284,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}
    skyMap?.dispose();
    partner.dispose();
-   neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel.dispose();for(const relay of relays.values())relay.dispose();
+   neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel?.dispose();for(const relay of relays.values())relay.dispose();
    sunlight.dispose();kit.dispose();fitoutKit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    spillMist.dispose();windMist.dispose();stormTrace.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();

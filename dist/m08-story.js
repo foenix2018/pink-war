@@ -22,7 +22,7 @@ export const SCRIPT = Object.freeze({
   entree: {
     lylu: L(['nira', 'Ici Nira. Tu es devant l’entrée de service du complexe JANUS. Les relais disent que l’archive est encore là, quelque part sous la tour.'],
       ['cara', 'Une usine HELIX qui tourne encore, en pleine nuit, sans un humain dedans. Rassurant.'], ['lylu', 'Kessler, la mise à jour du 17 novembre… On va savoir.']),
-    ghju: L(['voss', 'Ici Voss. LYLU est passé par la forêt et a suivi l’archive JANUS jusqu’ici. Les relais l’ont perdu à l’entrée. Suis la même piste.'],
+    ghju: L(['voss', 'Ici Voss. L’empreinte de LYLU a été enregistrée à l’entrée de JANUS. Depuis, son canal ne répond plus. Suis la même piste.'],
       ['gaby', 'JANUS. Ce nom me fait froid. Je ne sais pas pourquoi.'])
   },
   quai: {
@@ -83,8 +83,8 @@ export const SCRIPT = Object.freeze({
   },
   ascenseur: { all: L(['helix', 'ASCENSEUR DE SERVICE · APPEL EN COURS · TRENTE SECONDES']) },
   fin: {
-    lylu: L(['nira', 'AEGIS organise une rencontre dans les anciennes serres d’altitude. Quelqu’un t’y attend, LYLU. Quelqu’un avec des marques roses.'], ['cara', 'Les jardins suspendus. Enfin.']),
-    ghju: L(['voss', 'Les réseaux d’AEGIS organisent une rencontre aux jardins suspendus. LYLU y sera.'], ['gaby', 'LYLU… Ton frère. Cette fois, on ne le rate pas.'])
+    lylu: L(['nira', 'AEGIS a retrouvé le canal de GHJU. Elle a répondu elle-même. On vous organise un rendez-vous dans les anciennes serres d’altitude.'], ['cara', 'Les jardins suspendus. Enfin.']),
+    ghju: L(['voss', 'On a retrouvé le canal de LYLU. C’est bien lui qui a répondu. AEGIS vous fixe rendez-vous aux Jardins suspendus.'], ['gaby', 'LYLU… Ton frère. Cette fois, on ne le rate pas.'])
   }
 });
 export function linesFor(id, characterId = 'ghju') {

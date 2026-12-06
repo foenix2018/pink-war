@@ -61,7 +61,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   start({resume=false}={}){
    done.clear();stage=0;completed=false;scene=null;breached=false;
    if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<9&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);breached=done.has('meeting')||(stage===L.STAGE_INDEX.meeting&&p.breached===true);}}catch{}
-   fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say('intro');
+   fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say(done.has('meeting')?'reunion-resume':'intro');
   },
   restoreCheckpoint(){completed=false;scene=null;fresh(L.STAGES[Math.min(stage,8)].checkpoint);setStage(Math.min(stage,8));if(stage===L.STAGE_INDEX.meeting&&breached)fight();h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
   available(id){return !completed&&!hold&&!scene&&id===L.STAGES[stage].id&&!done.has(id)&&(id==='access'||id==='meeting'||alive(id)===0);},

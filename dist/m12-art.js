@@ -1,3 +1,4 @@
+import {Assembly} from './geo.js';
 import {drawM12OpenRail} from './m12-open-rails.js';
 import {rainCoverHeight} from './weather-world-audio.js';
 import {attachRefugeNightObjects} from './m12-room-objects.js';
@@ -124,7 +125,10 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const side of sides.length?[]:[-1,1])for(let zz=z-d/2+1;zz<z+d/2-.6;zz+=2.65){const xx=x+side*(w/2-.02);box(xx,y+h/2,zz,.13,h-.5,.12,'steel');for(let yy=y+2.35;yy<y+h-.6;yy+=2.65){box(xx+side*.06,yy,zz,.13,1.1,1.54,'dark');box(xx+side*.13,yy,zz,.055,.88,1.30,'glass');}}
   const f=z+d/2-.04;box(x,y+1.48,f-.38,2.25,2.96,.12,'dark');for(const side of [-1,1]){box(x+side*1.10,y+1.48,f-.19,.13,2.95,.08,'steel');box(x+side*.055,y+1.45,f-.296,.045,2.7,.03,'steel');}
   box(x,y+3.02,f,2.6,.18,.15,'steel');box(x,y+2.88,f-.28,1.1,.065,.035,accent);box(x+1.36,y+1.25,f+.07,.26,.43,.12,'dark');box(x+1.36,y+1.34,f+.14,.16,.13,.03,accent);
-  if(!distant){for(let k=0;k<8;k++)box(x+w*.32,y+.75+k*.12,f+.08,Math.min(1.18,w*.23),.055,.10,'rubber');for(const side of [-1,1]){const xx=x+side*w*.39;beam([xx,y+.25,f+.03],[xx,y+h-.4,f+.03],.10,'rust','cyl');for(let yy=y+.65;yy<y+h-.5;yy+=1.8)box(xx,yy,f+.08,.18,.085,.15,'steel');}
+  if(!distant){
+   // Flush wall louver, not floating false footholds or a ladder.
+   const ventX=x+w*.33;box(ventX,y+1.37,f+.017,Math.min(1.13,w*.21),.88,.085,'dark');
+   for(let k=0;k<5;k++)box(ventX,y+1.08+k*.145,f+.068,Math.min(.92,w*.175),.033,.036,'steel');for(const side of [-1,1]){const xx=x+side*w*.39;beam([xx,y+.25,f+.03],[xx,y+h-.4,f+.03],.10,'rust','cyl');for(let yy=y+.65;yy<y+h-.5;yy+=1.8)box(xx,yy,f+.08,.18,.085,.15,'steel');}
 
   }
  }
@@ -160,16 +164,25 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  // Jointed road ribbon with a shared miter at each bend.
  const strips=new Map();let distance=0;
- for(let i=1;i<L.ROUTE.length;i++){
-  const a=L.ROUTE[i-1],b=L.ROUTE[i],ea=edge(i-1),eb=edge(i),mid=a.map((v,j)=>(v+b[j])*.5),de=L.FLOORS.filter(f=>mid[0]>=f.x1&&mid[0]<=f.x2&&mid[2]>=f.z1&&mid[2]<=f.z2&&Math.abs(f.height-mid[1])<.4).sort((x,y)=>y.height-x.height)[0];
+ for(const {a,b,panels,edges} of L.ROAD_DECKS){
+  const mid=a.map((v,j)=>(v+b[j])*.5),de=L.FLOORS.find(f=>mid[0]>=f.x1&&mid[0]<=f.x2&&mid[2]>=f.z1&&mid[2]<=f.z2&&Math.abs(f.height-mid[1])<.4);
   const material=de?M12_FLOOR_BY_AREA[de.id]:'serviceFloor',tile=M12_FLOOR_METRIC[material].tile;
   if(!strips.has(material))strips.set(material,{pos:[],uv:[],idx:[]});
-  const {pos,uv,idx}=strips.get(material),k=pos.length/3,span=Math.hypot(...b.map((v,j)=>v-a[j]));
-  for(const [p,e,along] of [[a,ea,distance],[b,eb,distance+span]])for(const side of [1,-1]){
-   const x=p[0]+e[0]*side,z=p[2]+e[1]*side;
-   pos.push(x,p[1]+.055,z);uv.push(de?x/tile:Math.hypot(...e)*side/tile,de?-z/tile:along/tile);
+  const {pos,uv,idx}=strips.get(material),span=Math.hypot(...b.map((v,j)=>v-a[j]));
+  for(const [i,panel]of panels.entries()){
+   const k=pos.length/3,across=i===0?[1,0]:[0,-1];
+   for(const [j,[x,y,z]] of panel.entries()){
+    const end=j%2,side=j<2?across[0]:across[1],center=end?b:a;
+    pos.push(x,y+.008,z);
+    uv.push(de?x/tile:Math.hypot(x-center[0],z-center[2])*side/tile,de?-z/tile:(distance+span*end)/tile);
+   }
+   idx.push(k,k+1,k+2,k+2,k+1,k+3);
   }
-  idx.push(k,k+2,k+1,k+1,k+2,k+3);distance+=span;
+  for(const [p,q] of edges){
+   if(floorAt((p[0]+q[0])/2,(p[2]+q[2])/2)>=(p[1]+q[1])/2-.16)continue;
+   beam([p[0],p[1]-.20,p[2]],[q[0],q[1]-.20,q[2]],.42,'steel');
+  }
+  distance+=span;
  }
  for(const [material,{pos,uv,idx}] of strips){
   const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(pos,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ribbon.setIndex(idx);ribbon.computeVertexNormals();const m=mats[material].clone();m.side=T.DoubleSide;mesh(ribbon,m,0,0,0).name='AEGIS / liaison '+material;
@@ -190,7 +203,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   if(Math.abs(p[1]-q[1])>.1)box(x,y-5,z,.8,10,.8,'steel');
  }
  // Route finish: separate lane paint, wet patches, bridge anti-slip plates, drainage and edge strips.
- const wetPos=[],wetIndices=[];
+ const wetPos=[],wetIndices=[],rampGrip=new Assembly();
  function pool(x,y,z,w,d,yaw){
   const k=wetPos.length/3,sections=11,c=Math.cos(yaw),s=Math.sin(yaw);
   wetPos.push(x,y,z);
@@ -205,8 +218,20 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  function flatPatch(x,y,z,w,d,m,ang=0){const p=mesh(new T.PlaneGeometry(w,d),mats[m],x,y,z);p.rotation.x=-Math.PI/2;p.rotation.z=ang;return p;}
  for(let i=0;i<L.ROUTE.length-1;i++){const a=L.ROUTE[i],b=L.ROUTE[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len,slope=(b[1]-a[1])/len,ang=Math.atan2(dx,dz);
   for(let k=1.2;k<len-1.2;k+=4){const t=k/len,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;if(Math.abs(slope)<.04&&floorAt(x,z)>=y-.1){box(x,y+.068,z,.085,.018,1.9,'paint',ang);for(const side of [-1,1]){const xx=x+nx*2.65*side,zz=z+nz*2.65*side;if(floorAt(xx,zz)>=y-.1){box(xx,y+.064,zz,.14,.018,2.8,'gold',ang);if(Math.floor(k/4)%3===0)box(xx,y+.071,zz,.40,.018,.60,'grate',ang);}}if(Math.floor(k/4)%4===0){const off=(rnd()-.5)*2.6;pool(x+nx*off,y+.067,z+nz*off,.72+rnd()*.82,1.45+rnd()*1.5,ang);}}}
-  if(Math.abs(slope)>.04){for(let k=1;k<len-1;k+=1.7){const t=k/len,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;if(floorAt(x,z)<y-.1){inst('box','grate',x,y+.075,z,5.1,.018,.38,-Math.atan(slope)*Math.cos(ang),ang,Math.atan(slope)*Math.sin(ang));}}}
+  if(Math.abs(slope)>.04){for(let k=1;k<len-1;k+=1.7){const t=k/len,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;if(floorAt(x,z)<y-.1){
+   const laneSurface=(x,z)=>L.walkSurfaces(x,z).find(p=>p.id==='route-'+i)?.height;
+   const corners=[[-2.52,-.095],[-2.52,.095],[2.52,.095],[2.52,-.095]].map(([u,v])=>{
+    const xx=x+nx*u+dx/len*v,zz=z+nz*u+dz/len*v,h=laneSurface(xx,zz);
+    return [xx,h==null?null:h+.024,zz];
+   });
+   if(corners.every(p=>p[1]!=null)){
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(corners.flat(),3));
+    g.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,1,1,1,1,0],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+    rampGrip.add(g,mats.grate,null,false);g.dispose();
+   }
+  }}}
  }
+ rampGrip.build(root);for(const {geometry} of rampGrip.items)geometry.dispose();
  if(wetPos.length){
   const wet=new T.BufferGeometry();wet.setAttribute('position',new T.Float32BufferAttribute(wetPos,3));
   wet.setIndex(wetIndices);wet.computeVertexNormals();mesh(wet,mats.puddle,0,0,0).name='AEGIS / flaques à contours irréguliers';
@@ -230,7 +255,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  for(let i=0;i<18;i++){let x=-88+rnd()*175,z=-155+rnd()*16,h=14+rnd()*35;building(x,z,17,6+rnd()*9,9,h);}
  box(68,46,-169,16,57,14,'dark');box(68,77,-169,4,22,5,'pink');sign('ORDRE',68,46,-161.85,15,5,'#ff389c');for(const r of [13,22,31]){let ring=mesh(new T.TorusGeometry(r,.13,6,72),mats.pink,68,77,-169);ring.rotation.x=Math.PI/2;}
- for(const b of L.BUILDINGS)building(...b);const refugeFronts=attachM12RefugeFronts(T,frontPlans,{mats,mesh});for(const t of L.TOWERS.slice(2))tower(...t);
+ for(const b of L.LOCKED_BUILDINGS)building(...b);const refugeFronts=attachM12RefugeFronts(T,frontPlans,{mats,mesh});for(const t of L.TOWERS.slice(2))tower(...t);
  const portalGuardrooms=attachM12PortalGuardrooms(T,root,L.TOWERS,mats);
  for(const [x,y,z] of portalGuardrooms.roofCaps){
   beam([x,y,z],[x+.28,y+1.93,z],.085,'steel');
@@ -328,7 +353,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  // Architectural identity, facade paneling and external service walkways (outside the navigation centreline).
  for(const f of L.FLOORS){for(let x=f.x1+1.8;x<f.x2-1.8;x+=4.5){if(floorAt(x,f.z2+.45)>=f.height-.1)continue;box(x,f.height-3.2,f.z2+.38,2.8,.25,.32,'steel');box(x,f.height-3.55,f.z2+.4,.13,1.1,.25,'steel');} }
- for(const [x,z,y,w,d,h] of L.BUILDINGS){for(let j=0;j<Math.ceil(w/2.5);j++){const xx=x-w/2+.7+j*2.5;if(xx>=x+w/2-.35)continue;box(xx,y+.32,z+d/2+.13,.07,.45,.09,'steel');box(xx,y+h-.24,z+d/2+.14,.14,.18,.13,'steel');}for(let j=0;j<Math.floor(h/2.5);j++){box(x,y+1.9+j*2.5,z+d/2+.08,w-.1,.065,.1,'dark');}}
+ for(const [x,z,y,w,d,h] of L.LOCKED_BUILDINGS){for(let j=0;j<Math.ceil(w/2.5);j++){const xx=x-w/2+.7+j*2.5;if(xx>=x+w/2-.35)continue;box(xx,y+.32,z+d/2+.13,.07,.45,.09,'steel');box(xx,y+h-.24,z+d/2+.14,.14,.18,.13,'steel');}for(let j=0;j<Math.floor(h/2.5);j++){box(x,y+1.9+j*2.5,z+d/2+.08,w-.1,.065,.1,'dark');}}
  for(const p of refugeFacadePlates(L.BUILDINGS))fixed(p);
  const foam=[];for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){for(let j=0;j<(compact?3:6);j++){const o=new T.Sprite(new T.SpriteMaterial({map:smokeTex,color:0xc0e0e8,transparent:true,opacity:.55,depthWrite:false}));o.position.set(x+(rnd()-.5)*w,-24,z+4+rnd()*2);o.scale.set(w*.8,3,1);root.add(o);foam.push({o,x,z,w,phase:rnd()*6});}}
  for(const o of REFUGE_OUTPOSTS){
@@ -360,5 +385,5 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  if(rain&&player){const roofs=L.M12_RAIN_ROOFS.filter(r=>Math.abs(player.x-r.x)<16+r.hx&&Math.abs(player.z-r.z)<16+r.hz);for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);const sheltered=rainCoverHeight(x,z,player.elevation+.2,roofs);tmp.scale.setScalar(Number.isFinite(sheltered)&&y<sheltered+.2?0:1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
  partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,sideFacades,revision:'m12-art-v5',photoSky,facilityCrowns,refugeFronts,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,batches:shell.batches,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ },stats:()=>({roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,sideFacades,revision:'m12-art-v5',photoSky,facilityCrowns,refugeFronts,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,entryRoom:shell.entryRoom,batches:shell.batches,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }

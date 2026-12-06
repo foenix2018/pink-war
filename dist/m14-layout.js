@@ -61,23 +61,29 @@ const defs=[
  ['lift',35,-125,44,'Activer l’ascenseur central'],['arrival',35,-125,68,'Sécuriser le palier supérieur'],['pink',105,-125,68,'Insérer le code PINK'],['disrupt',105,-117,68,'Perturber CONVERGENCE'],
  ['arena',105,-50,56,'Résister à la contre-offensive'],['wave-b',105,-40,56,'Repousser les unités lourdes'],['transfer',105,25,44,'Rejoindre la baie de transmission'],['upload',105,35,44,'Transférer les données vers AEGIS'],['evac',105,111,8,'Sécuriser l’héliport'],['extract',105,120,8,'Embarquer et évacuer']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1}));
+const mountedControls=Object.freeze({
+ 'lock-a':{x:-44.5,z:-134.02,yaw:0,mount:'machine',kind:'breaker'},
+ 'lock-b':{x:-36.6,z:-140.42,yaw:0,mount:'wall',kind:'breaker'},
+ 'lock-c':{x:-15.5,z:-134.02,yaw:0,mount:'machine',kind:'breaker'},
+});
+export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.25:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1}));
 const shoulder={admin:[-1.52,.63],'lock-a':[.63,1.52],'lock-c':[.63,1.52],arrival:[.63,1.52]};
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const mount=mountedControls[it.id];if(mount)return {...it,...mount};
  const [dx,dz]=shoulder[it.id]??[1.65,0];
  return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m14-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
+const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m14-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Tour évacuée',checkpoint:INTERACTIONS.at(-1)}];STAGES[13].checkpoint={...INTERACTIONS[13],yaw:0};
 export const HOLDS={scan:18,badge:16,'admin-exit':10,'lab-scan':22,'data-copy':25,'lock-a':15,'lock-b':15,'lock-c':15,lift:12,pink:28,disrupt:32,arena:40,'wave-b':35,upload:30,extract:22};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0&&i!==12).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
 const combatIds=new Set(['access','admin','badge','lab','lab-scan','data','data-copy','lock-a','lock-b','lock-c','arrival','pink','disrupt','arena','wave-b','transfer','upload','evac','extract']);
-export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combatIds.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:p.x+q*3,z:p.z,y:p.y})):[]]));
+export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combatIds.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(defs[p.number-1]?.[1]??p.x)+q*3,z:defs[p.number-1]?.[2]??p.z,y:p.y})):[]]));
 export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['data-copy','pink','disrupt','arena','wave-b','upload','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:p.x+q*3,z:p.z+3,y:p.y}))]));
 const way=[
  [[-100,88]], [[-100,69]], [[-100,61],[-100,32],[-100,14]], [[-92,14]], [[-100,14],[-100,2]], [[-100,-4],[-100,-36],[-100,-50]], [[-100,-62]], [[-100,-55],[-30,-55]], [[-30,-64]], [[-30,-74],[-30,-105],[-30,-125],[-42,-125]], [[-30,-125],[-30,-133]], [[-30,-125],[-18,-125]], [[35,-125]], [[35,-125]], [[105,-125]], [[105,-117]], [[105,-105],[105,-72],[105,-50]], [[105,-40]], [[105,-28],[105,5],[105,25]], [[105,35]], [[105,45],[105,75],[105,95],[105,111]], [[105,120]]
 ];
-export const GUIDES=way.map((nodes,i)=>{const p=INTERACTIONS[i],prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const list=walkSurfaces(x,z);let v=list.sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];if(i===13)v={height:68};if(i===14&&x>=35)v={height:68};y=v?.height??p.y;return{x,z,y};})];});
+export const GUIDES=way.map((nodes,i)=>{const p=INTERACTIONS[i],prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const list=walkSurfaces(x,z);let v=list.sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];if(i===13)v={height:68};if(i===14&&x>=35)v={height:68};y=v?.height??p.y;return{x,z,y};}),...(mountedControls[INTERACTIONS[i].id]?[INTERACTIONS[i]]:[])];});
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
 export function guideTarget(i,p){const a=GUIDES[i]||[];let k=0,best=Infinity;a.forEach((v,j)=>{const d=Math.hypot(p.x-v.x,p.z-v.z,2*(p.elevation-v.y));if(d<best){best=d;k=j;}});return a[Math.min(k+1,a.length-1)];}
 export const DURATION_TARGET_MIN=30;

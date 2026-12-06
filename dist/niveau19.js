@@ -1,7 +1,8 @@
 import {mountCombatHud} from './combat-hud.js';
 import {createAICompanion} from './ai-companions.js';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
-import {chapterURL,hideoutURL,recordHideoutArrival} from './hideout-state.js';
+import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
+import {playWorldControl,preloadWorldControls} from './world-controls-audio.js';
 import {createMissionLoading} from './mission-loading.js';
 import {readMissionQuality,compactAutoCanvas} from './mission-quality.js';
 import {creatorMode} from './creator-mode.js';
@@ -125,7 +126,7 @@ async function boot(){
  }
  function sound(){
   if(!audioEnabled)return;
-  if(!audio){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;try{audio=new Audio();loadCombatSamples(audio).catch(()=>{});loadDoorSamples(audio).catch(()=>{});
+  if(!audio){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;try{audio=new Audio();loadCombatSamples(audio).catch(()=>{});loadDoorSamples(audio).catch(()=>{});void preloadWorldControls(audio);
    ascentAudio=createMotorAudio(audio,{rotor:false,servo:true});
    const sources=FAN_SITES.map((p,i)=>({...p,id:'entrailles-vent-'+i,room:6,kind:'vent',y:4.83,r:16,gain:.14}));
    ventAudio=createRecordedZoneAudio(audio,{sourceCount:sources.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3'},
@@ -175,65 +176,58 @@ async function boot(){
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
   yaw=ascentDone?-Math.PI/2:START.yaw;pitch=.06;mode='walk';paused=false;finished=false;
   $('restart').hidden=true;
-  if($('result').open)$('result').close();
+  if($('result').open)$('result').close();clearHideoutDebrief($('result'));
   if(ordreDone)finishMission(false);else pause.setVisible(ready);
   updateCamera();
  }
  function finishMission(record=true){
   finished=true;pause.setVisible(false);setPaused(true);document.exitPointerLock?.();
-  if(record){
-   recordHideoutArrival({level:19,characterId,game,completed:true});
-   try{localStorage.setItem('pink-wars-last-cleared',String(Math.max(Number(localStorage.getItem('pink-wars-last-cleared'))||0,19)));}catch{}
-  }
-  $('result-text').textContent='Rencontre consignée. Le canal de séparation reste instable. GAB-1 et CAR-14 se préparent pour la dernière veille.';
-  const rendererChoice=q.get('renderer');
-  const next=chapterURL(20,{characterId,renderer:rendererChoice,quality});
-  const exit=hideoutURL({level:19,entrance:'mission',characterId,renderer:rendererChoice,quality});
-  const destination=new URL(next,location.href);
-  if(xr.active){destination.searchParams.set('vr','1');void xr.exit();}
-  $('next-chapter').href=destination.href;$('return-refuge').href=exit;
+  if(xr.active)void xr.exit();
+  addHideoutDebrief($('result'),{level:19,characterId,game,record});
   if(!$('result').open)$('result').showModal();
  }
  function interact(){
   sound();
   if(paused||mode!=='walk'||game.state!=='playing')return false;
+  let control=null;
   if(!recon&&isNearEnd(game.player)){recon=true;arm();}
   else if(recon&&!cleared&&isNearFrontExit(game.player)){
    if(combat.remaining()>0){notice='La défense verrouille le poste. Neutraliser les unités restantes.';noticeUntil=t+2.6;return false;}
    cleared=true;
   }else if(cleared&&!railDone&&railNear(game.player,RAIL_PANEL)&&gate.start()){
-   notice='Moteurs enclenchés. Laisser les vantaux se dégager.';noticeUntil=t+2.7;
+   control={...RAIL_PANEL,kind:'breaker'};notice='Moteurs enclenchés. Laisser les vantaux se dégager.';noticeUntil=t+2.7;
   }else if(cleared&&!railDone&&gate.snapshot().open&&railNear(game.player,RAIL_END))railDone=true;
   else if(railDone&&!forgeDone&&forgeNear(game.player,FORGE_CONSOLE)&&forge.start()){
-   notice='Dérivation en cours : les bras adaptent leur cycle de coulée.';noticeUntil=t+2.7;
+   control={...FORGE_CONSOLE,kind:'breaker'};notice='Dérivation en cours : les bras adaptent leur cycle de coulée.';noticeUntil=t+2.7;
   }else if(railDone&&!forgeDone&&forge.snapshot().safe&&forgeNear(game.player,FORGE_EXIT))forgeDone=true;
   else if(forgeDone&&!basinDone&&basinNear(game.player,BASIN_VALVE)&&basin.start()){
-   notice='Équilibrage en cours. La herse se libère.';noticeUntil=t+2.7;
+   control={...BASIN_VALVE,kind:'valve'};notice='Équilibrage en cours. La herse se libère.';noticeUntil=t+2.7;
   }else if(forgeDone&&!basinDone&&basin.snapshot().open&&basinNear(game.player,BASIN_OUT))basinDone=true;
   else if(basinDone&&!tunnelDone&&tunnelNear(game.player,TUNNEL_PANEL)&&tunnel.start()){
-   notice='Purge activée. La porte blindée se déverrouille.';noticeUntil=t+2.7;
+   control={...TUNNEL_PANEL,kind:'breaker'};notice='Purge activée. La porte blindée se déverrouille.';noticeUntil=t+2.7;
   }else if(basinDone&&!tunnelDone&&tunnel.snapshot().open&&tunnelNear(game.player,TUNNEL_END))tunnelDone=true;
   else if(tunnelDone&&!ascentDone&&ascent.start(game.player)){
-   notice='Plateforme en mouvement. Rester dans la cabine.';noticeUntil=t+2.7;
+   control={...LIFT_CONTROL,kind:'access'};notice='Plateforme en mouvement. Rester dans la cabine.';noticeUntil=t+2.7;
   }else if(tunnelDone&&!ascentDone&&ascent.snapshot().complete&&liftNear(game.player,LIFT_END,LIFT_HIGH))ascentDone=true;
   else if(ascentDone&&!cathedralDone&&dataNear(game.player,DATA_CONTROL)&&cathedral.start()){
-   notice='GAB-1 : « J’ai retrouvé le nœud. CAR-14, recoupe les flux. »';noticeUntil=t+3.1;
+   control={...DATA_CONTROL,kind:'data'};notice='GAB-1 : « J’ai retrouvé le nœud. CAR-14, recoupe les flux. »';noticeUntil=t+3.1;
   }else if(ascentDone&&!cathedralDone&&cathedral.snapshot().readable&&dataNear(game.player,DATA_END))cathedralDone=true;
   else if(cathedralDone&&!factoryDone&&factoryNear(game.player,FACTORY_CONSOLE)){
    if(!factory.activateConsole(game)){notice=factory.remaining(game)?'Chaîne verrouillée. Neutraliser les châssis actifs.':'Arrêt de la chaîne déjà engagé.';noticeUntil=t+2.25;return false;}
-   notice='Chaîne isolée. La herse se dégage.';noticeUntil=t+2.7;
+   control={...FACTORY_CONSOLE,kind:'breaker'};notice='Chaîne isolée. La herse se dégage.';noticeUntil=t+2.7;
   }else if(cathedralDone&&!factoryDone&&factory.snapshot(game).open&&factoryNear(game.player,FACTORY_EXIT))factoryDone=true;
   else if(factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control)){
-   threshold.open();notice='Verrou libéré. Éloigne-toi de la herse.';noticeUntil=t+2;
+   control={...THRESHOLD.control,kind:'access'};threshold.open();notice='Verrou libéré. Éloigne-toi de la herse.';noticeUntil=t+2;
   }else if(factoryDone&&!thresholdDone&&threshold.clear&&thresholdNear(game.player,THRESHOLD.landing))thresholdDone=true;
   else if(thresholdDone&&!hallDone&&sentinelNear(game.player,SENTINEL_HALL.console)){
    if(!sentinel.unlock(game,sentry.snapshot())){notice='Passage verrouillé tant que la défense est active.';noticeUntil=t+2.25;return false;}
-   notice='Défense isolée. Le sas s’ouvre.';noticeUntil=t+2.4;
+   control={...SENTINEL_HALL.console,kind:'breaker'};notice='Défense isolée. Le sas s’ouvre.';noticeUntil=t+2.4;
   }else if(thresholdDone&&!hallDone&&sentinel.snapshot(game).open&&sentinelNear(game.player,SENTINEL_HALL.landing))hallDone=true;
   else if(hallDone&&!ordreDone&&ordreNear(game.player,ORDRE_ROOM.relay)&&ordre.start()){
-   notice='Canal d’ORDRE ouvert.';noticeUntil=t+1.6;
+   control={...ORDRE_ROOM.relay,kind:'terminal'};notice='Canal d’ORDRE ouvert.';noticeUntil=t+1.6;
   }else if(hallDone&&!ordreDone&&ordreNear(game.player,ORDRE_ROOM.journal)&&ordre.close())ordreDone=true;
   else return false;
+  if(control)playWorldControl(audio,{...control,y:game.player.elevation},{player:game.player,yaw});
   saveM19Checkpoint(characterId,{recon,front:cleared,rail:railDone,forge:forgeDone,basin:basinDone,tunnel:tunnelDone,ascent:ascentDone,cathedral:cathedralDone,factory:factoryDone,threshold:thresholdDone,hall:hallDone,ordre:ordreDone});
   if(ordreDone)finishMission();
   return true;
@@ -280,7 +274,7 @@ async function boot(){
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  $('restart').onclick=()=>begin(true);$('clean').onclick=cameraMode;$('use').onclick=interact;
  $('pause-shield').onclick=()=>game.toggleProjectedShield();
- $('replay').onclick=()=>begin(false);$('result').addEventListener('cancel',e=>e.preventDefault());
+ $('result').addEventListener('cancel',e=>e.preventDefault());
  function aimRay(){
   if(xr.active)return xr.aim();
   const pp=game.player;

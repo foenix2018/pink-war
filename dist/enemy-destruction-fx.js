@@ -107,19 +107,19 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  for(const mesh of [scorches,chunks,rings,flashes]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);}
  scorches.renderOrder=2;rings.renderOrder=9;flashes.renderOrder=10;
  const burst=[],flatAxis=new T.Vector3(1,0,0);
- function push(kind,x,y,z,size,life,xv=0,yv=0,zv=0,floor=0){
+ function push(kind,x,y,z,size,life,xv=0,yv=0,zv=0,floor=0,impact=null){
   const cap=kind==='scorch'?(low?6:12):burstBudget;
   if(burst.filter(b=>b.kind===kind).length>=cap){const i=burst.findIndex(b=>b.kind===kind);if(i>=0)burst.splice(i,1);}
-  burst.push({kind,x,y,z,size,life,age:0,xv,yv,zv,floor,angle:rnd()*Math.PI*2,spin:(rnd()-.5)*18});
+  burst.push({kind,x,y,z,size,life,age:0,xv,yv,zv,floor,impact,angle:rnd()*Math.PI*2,spin:(rnd()-.5)*18});
  }
  // Everything that leaves the chassis at once: flash, ring, sparks and plating thrown along (dx,dz).
- function rupture(x,y,z,floor,dx,dz,power=1,count=10){
+ function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null){
   push('flash',x,y,z,2.1*power,.11);push('ring',x,floor+.04,z,3.4*power,.32);
   const n=low?Math.ceil(count*.55):count;
   for(let i=0;i<n;i++){
    const a=rnd()*Math.PI*2,side=1.6+rnd()*3.4,along=2.5+rnd()*5.5;
    push('chunk',x+(rnd()-.5)*.4,y+(rnd()-.3)*.7,z+(rnd()-.5)*.4,.7+rnd()*1.3,1.5+rnd()*.9,
-     dx*along+Math.cos(a)*side,2.2+rnd()*4.6,dz*along+Math.sin(a)*side,floor);
+     dx*along+Math.cos(a)*side,2.2+rnd()*4.6,dz*along+Math.sin(a)*side,floor,impact);
   }
   for(let i=0;i<(low?6:14);i++){
    if(particles.length>=budget)break;
@@ -215,14 +215,19 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
    dir:(Math.random()>.5?1:-1),nextCue:0,seed:Number.isFinite(id)?id:Math.round(rnd()*100),
   };
+  // The cutout cannot disappear before the visible downward travel reaches
+  // its authored landing plane, especially on airborne chassis.
+  const altitude=record.startY-record.y;
+  if(altitude>.001){
+   const gravity=form==='probe'?16:19;
+   record.duration=Math.max(record.duration,(kb.lift+Math.sqrt(kb.lift**2+2*gravity*altitude))/gravity+.02);
+  }
   // Thrown away from whoever fired (the camera unless the level says otherwise).
   const origin=from||camera?.position||null;let dx=0,dz=0;
   if(origin&&Number.isFinite(origin.x)&&Number.isFinite(origin.z)){dx=record.x-origin.x;dz=record.z-origin.z;const len=Math.hypot(dx,dz);if(len>.01){dx/=len;dz/=len;}else dx=dz=0;}
   Object.assign(record,{dx,dz,vx:dx*kb.speed,vz:dz*kb.speed,vy:kb.lift,tumble:kb.tumble,landed:false});
   model.position.set(record.x,record.startY,record.z);
   deaths.push(record);
-  sound('rupture',{id,x:record.x,y:record.startY+1,z:record.z,form,damage:1});
-  sound('shutdown',{id,x:record.x,y:record.startY+1,z:record.z,form,damage:1,duration:record.duration});
   electricBurst({form,x:record.x,z:record.z,elevation:record.startY,yaw:model.rotation.y||0},low?5:9,.12,model);
   const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
   rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,heavy?1.35:form==='probe'?.75:1,kb.chunks);
@@ -240,7 +245,14 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    const drag=Math.exp(-delta*(d.landed?9:1.6));d.vx*=drag;d.vz*=drag;d.vy-=(flying?16:19)*delta;
    d.x+=d.vx*delta;d.z+=d.vz*delta;
    let height=d.model.position.y+d.vy*delta;
-   if(height<=d.y){height=d.y;if(!d.landed){d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);}d.vy=0;}
+   if(height<=d.y){
+    height=d.y;
+    if(!d.landed){
+     d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);
+     for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);
+    }
+    d.vy=0;
+   }
    const twitch=(1-fall)*Math.sin(d.age*61+d.seed*.8)*.04;
    d.model.rotation.x=d.initialX-fall*d.tumble+twitch;
    d.model.rotation.z=d.initialZ+d.dir*fall*(flying?.9:.38)-twitch*.65;
@@ -250,10 +262,6 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    while(d.nextCue<SHUTDOWN_CUES.length&&t>=SHUTDOWN_CUES[d.nextCue].at){
      const cue=SHUTDOWN_CUES[d.nextCue++];
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
-     if(cue.at===.30||cue.at===.81)
-       sound('glitch',{id:d.seed,x:d.x,y:d.model.position.y+1,z:d.z,form:d.form,damage:1});
-     if(cue.at===.965)
-       sound('terminal',{id:d.seed,x:d.x,y:d.model.position.y+1,z:d.z,form:d.form,damage:1});
    }
    if(d.age<d.duration){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
@@ -265,9 +273,9 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     powerEyes(d.model,.035);
     const size=d.form==='sentinel'?7.2:['brute','bulwark'].includes(d.form)?5.0:flying?3.0:3.8;
     explosions.spawn({x:d.x,y:d.y+.7,z:d.z,radius:size});
-    rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8));
+    sound('blast',{id:d.seed,x:d.x,y:d.y+.7,z:d.z,form:d.form});
+    rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0});
     push('scorch',d.x,d.y+.03,d.z,size*.62,9);
-    sound('rupture',{id:d.seed,x:d.x,y:d.y+.6,z:d.z,form:d.form,damage:1});
     for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
     scene.remove(d.model);deaths.splice(i,1);
    }
@@ -296,7 +304,13 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    const b=burst[i];b.age+=delta;if(b.age>=b.life){burst.splice(i,1);continue;}
    if(b.kind!=='chunk')continue;
    b.yv-=17*delta;b.x+=b.xv*delta;b.y+=b.yv*delta;b.z+=b.zv*delta;b.angle+=b.spin*delta;
-   if(b.y<b.floor+.03){b.y=b.floor+.03;if(Math.abs(b.yv)>1.2){b.yv=-b.yv*.34;b.xv*=.55;b.zv*=.55;b.spin*=.5;}else{b.yv=0;b.xv*=.8;b.zv*=.8;b.spin=0;}}
+   if(b.y<b.floor+.03){
+    const impact=b.impact;b.impact=null;
+    if(impact&&impact.hits<3&&elapsed>=impact.nextAt){
+     impact.hits++;impact.nextAt=elapsed+.075;
+     sound('debris',{id:impact.id,x:b.x,y:b.floor+.03,z:b.z,form:impact.form});
+    }
+    b.y=b.floor+.03;if(Math.abs(b.yv)>1.2){b.yv=-b.yv*.34;b.xv*=.55;b.zv*=.55;b.spin*=.5;}else{b.yv=0;b.xv*=.8;b.zv*=.8;b.spin=0;}}
   }
   for(const [type,mesh] of [['flash',flashes],['ring',rings],['chunk',chunks],['scorch',scorches]]){
    let k=0;

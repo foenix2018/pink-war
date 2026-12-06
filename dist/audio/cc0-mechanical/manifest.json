@@ -1,0 +1,52 @@
+[
+  {
+    "file": "contact-fin.wav",
+    "author": "Joseph Sardin",
+    "license": "CC0 / public domain equivalent",
+    "source": "https://bigsoundbank.com/thermostat-1-s2191.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/2191.mp3",
+    "original_sha256": "a3f181296f458e5a25f251cfbe8572d414d3742e2213dba31220fbe0138a09f1",
+    "sha256": "640a6e05bbc729f5aec2566f065ec1ce08ecb4611edf850e2a8a13f549c9ebff",
+    "transform": "0.026–0.111 s, mono PCM 24 kHz. Bandpass 125–3800 Hz, peak 0.4, short anti-click fades."
+  },
+  {
+    "file": "contact-ferme-a.wav",
+    "author": "Joseph Sardin",
+    "license": "CC0 / public domain equivalent",
+    "source": "https://bigsoundbank.com/electric-circuit-breaker-s1092.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/1092.mp3",
+    "original_sha256": "0f0b09b546ccc57ecdcb79e0e00ae6f2f29f7b5eb4a55c0300b8cd5b74b85bbc",
+    "sha256": "b67ecfe00b9b4c5f067994bd5b148dd52e3686e9d836372073effb91710cf8b0",
+    "transform": "0.27–0.367 s, mono PCM 24 kHz. Bandpass 105–2950 Hz, peak 0.44, short anti-click fades."
+  },
+  {
+    "file": "contact-ferme-b.wav",
+    "author": "Joseph Sardin",
+    "license": "CC0 / public domain equivalent",
+    "source": "https://bigsoundbank.com/electric-circuit-breaker-s1092.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/1092.mp3",
+    "original_sha256": "0f0b09b546ccc57ecdcb79e0e00ae6f2f29f7b5eb4a55c0300b8cd5b74b85bbc",
+    "sha256": "6c609991a7c945fc888aaa3575fb96313dfd991072ae084a5824afce13215275",
+    "transform": "4.022–4.131 s, mono PCM 24 kHz. Bandpass 100–2950 Hz, peak 0.44, short anti-click fades."
+  },
+  {
+    "file": "servo-coupure.wav",
+    "author": "Joseph Sardin",
+    "license": "CC0 / public domain equivalent",
+    "source": "https://bigsoundbank.com/drill-s0184.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0184.mp3",
+    "original_sha256": "86ad2f3428bfdfc2e157aada1c834ec4567bbbcd41b76a2084703b4701d1aa9f",
+    "sha256": "02e8127fbfeb9c9ae4956a6b3866fcfa61851635c14fe1b730ec7f102f50c386",
+    "transform": "9.185–9.715 s, mono PCM 24 kHz. Bandpass 95–1950 Hz, peak 0.43, short anti-click fades. Declining-speed resampling and a shaped motor run-down envelope."
+  },
+  {
+    "file": "rotor-coupure.wav",
+    "author": "Joseph Sardin",
+    "license": "CC0 / public domain equivalent",
+    "source": "https://bigsoundbank.com/electric-fan-2-s0079.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0079.mp3",
+    "original_sha256": "6498b16fd1f51f3db68c46b9f0f8755b6172f232010bbf480a9331f2d9b80a7c",
+    "sha256": "9b18772cd2039961085f193351fa8d10c03f128d69dc75c82ca4012770ff28a7",
+    "transform": "3.65–4.16 s, mono PCM 24 kHz. Bandpass 100–2200 Hz, peak 0.38, short anti-click fades. Declining-speed resampling and a shaped motor run-down envelope."
+  }
+]

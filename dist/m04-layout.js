@@ -147,12 +147,22 @@ const physicalSurfaces=[
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...physicalSurfaces,...chapterCovers('m04'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
+  const controls=[at('relay cabinet',-91.2,28,.4,1.3,2.6),at('relay cabinet',91.2,28,.4,1.3,2.6),
+    {...at('gantry stabilizer',0,-92.4,1.4,1.4,3.75),y:HEIGHTS.gantry}];
+  return [...physicalSurfaces,...controls,...chapterCovers('m04'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 
 // ---------- Interactions ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.4, label, ...extra });
+// Physical face, distinct from the clear standing point used for guidance and interaction.
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['relais-ouest',-90.78,27.18,Math.PI/2,'armoire du relais ouest'],
+ ['relais-est',90.78,28.82,-Math.PI/2,'armoire du relais est'],
+ ['stab-1',-29.25,-58.63,0,'montant du stabilisateur 1'],
+ ['stab-2',30.75,-58.63,0,'montant du stabilisateur 2'],
+ ['stab-3',.65,-91.20,0,'montant du stabilisateur 3',HEIGHTS.gantry]
+].map(([id,x,z,yaw,support,y=0])=>Object.freeze({id,x,y,z,yaw,support,kind:'breaker'})));
 export const INTERACTIONS = Object.freeze([
   it('poste', 18, 77.6, 'PRENDRE LE BADGE DU POSTE DE GARDE'),
   it('scanner', 0, 70, 'PASSER LE BADGE AU SCANNER DU SAS'),
@@ -160,7 +170,7 @@ export const INTERACTIONS = Object.freeze([
   it('relais-est', 89.6, 28, 'RÉACTIVER LE RELAIS EST'),
   it('stab-1', -30, -57.6, 'NEUTRALISER LE STABILISATEUR 1'),
   it('stab-2', 30, -57.6, 'NEUTRALISER LE STABILISATEUR 2'),
-  it('stab-3', 0, -92, 'NEUTRALISER LE STABILISATEUR 3', { y: HEIGHTS.gantry }),
+  it('stab-3', .60, -89.85, 'NEUTRALISER LE STABILISATEUR 3', { y: HEIGHTS.gantry }),
   it('console', 0, -75.6, 'LIRE LE JOURNAL DU RÉACTEUR', { log: 'journal-reacteur' }),
   // Documents (always readable).
   it('doc-billet', -8, 80, 'LIRE LA FEUILLE DE ROUTE DU TRAIN', { log: 'feuille-route' }),

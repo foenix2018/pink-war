@@ -57,7 +57,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
 import {createM01ExtensionArt} from './m01-extension-art.js?v=amenagement-pieces-v1';
-import {linesFor as extensionLines,ENDING as M01_ENDING} from './m01-extension-story.js';
+import {linesFor as extensionLines} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
 
@@ -413,11 +413,9 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function finishMission(){
     portalAudio.closeAll();
     if(completed)return;completed=true;held=false;doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
-    const dialog=document.createElement('dialog');dialog.id='end-dialog';
-    const p=document.createElement('p');p.textContent=M01_ENDING.text[characterId];clearExtensionCheckpoint(characterId);
-    dialog.innerHTML='<h2>LE DERNIER SIGNAL</h2><button id="retry-button">RETOUR AU MENU</button>';dialog.insertBefore(p,dialog.querySelector('#retry-button'));
-    document.body.append(dialog);attachCampaignStory(dialog,{level:1,characterId,game});
-    dialog.querySelector('#retry-button').onclick=()=>location.assign('./index.html');dialog.showModal();
+    const dialog=document.createElement('dialog');dialog.id='end-dialog';dialog.setAttribute('aria-label','Compte rendu de la mission 01');
+    dialog.addEventListener('cancel',e=>e.preventDefault());clearExtensionCheckpoint(characterId);
+    document.body.append(dialog);attachCampaignStory(dialog,{level:1,characterId,game});dialog.showModal();
   }
   function openJournal(entry,then){
     if(!entry)return;

@@ -6,7 +6,7 @@ export function m11RailParts(a,b,style){
  const span=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(1,Math.ceil(span/(crest?3.2:3)));
  const tube=(p,q,r,material='edge')=>({a:p,b:q,r,material,surface:'metal'});
  const raised=(p,h)=>[p[0],p[1]+h,p[2]];
- const parts=(crest?[[.48,.032,'gold'],[1.08,.052]]:[[-.10,.137],[1.04,.045]])
+ const parts=(crest?[[.48,.032,'gold'],[1.08,.052]]:[[-.10,.137],[1.04,.045],[.46,.032,'gold']])
   .map(([h,r,m])=>tube(raised(a,h),raised(b,h),r,m));
  for(let i=0;i<=n;i++){
   const p=a.map((v,j)=>v+(b[j]-v)*i/n),[x,y,z]=p;

@@ -76,3 +76,59 @@ test('recorded dome machinery has local, stage-aware sources',()=>{
  assert.ok(sourceAt(optics,['noyau']).level>0);
  assert.equal(sourceAt({...optics,z:optics.z+17},['noyau']),undefined);
 });
+
+test('N12 boots looking through the real entrance, and the first lateral building is a level walk-through',async()=>{
+ const {ENTRY_CONTROL_ROOM}=await import('../dist/m12-refuge-shell-plan.js');
+ const game=new ArenaGame(obs,()=>.5,t);
+ game.nextWave=-1;game.configureWeaponAccess({mode:'campaign',level:12});
+ const place=(x,z)=>Object.assign(game.player,{x,z,elevation:4,grounded:true,verticalSpeed:0});
+ function travel(z){
+  for(let i=0;i<800&&game.player.z>z;i++){
+   game.step(1/60,{x:0,z:-1,yaw:START.yaw,moveYaw:START.yaw});
+   assert.ok(game.player.grounded&&Math.abs(game.player.elevation-4)<.035,'no crevasse or raised threshold');
+  }
+  assert.ok(game.player.z<=z,JSON.stringify([game.player.x,game.player.z,z]));
+ }
+ place(START.x,START.z);travel(54);
+ place(ENTRY_CONTROL_ROOM.x,ENTRY_CONTROL_ROOM.z+ENTRY_CONTROL_ROOM.d/2+1);travel(ENTRY_CONTROL_ROOM.z-ENTRY_CONTROL_ROOM.d/2-1);
+ assert.ok(blocked(ENTRY_CONTROL_ROOM.x-ENTRY_CONTROL_ROOM.w/2+.108,4,ENTRY_CONTROL_ROOM.z),'side wall is still solid');
+});
+
+test('both rendered half-panels support the player at the visible deck height; no hidden crevasses across the width',async()=>{
+ const {ROAD_DECKS}=await import('../dist/m12-layout.js');
+ for(const [i,{panels}] of ROAD_DECKS.entries())for(const [a,b,c,d] of panels)for(const tri of [[a,b,c],[c,b,d]]){
+  for(const [u,v] of [[.33,.33],[.82,.12],[.08,.82],[.08,.08]]){
+   const f=tri[0].map((x,j)=>x*(1-u-v)+tri[1][j]*u+tri[2][j]*v);
+   const [x,y,z]=f;
+   assert.ok(t.surfaces(x,z).some(s=>s.id==='route-'+i&&Math.abs(s.height-y)<1e-6),'visible pavement unsupported '+JSON.stringify([i,x,y,z]));
+  }
+ }
+ for(const [x,z] of [[-21.072,-65.0446079],[-20.7236,-66.12635],[-3.69971,-73.71577]]){
+  const y=t.height(x,z);
+  assert.ok(y>=8.4,'former fall-through point has support');
+ }
+});
+
+test('actual N12 movement follows the steep turns away from the centerline, without jumping',async()=>{
+ const {ROAD_DECKS}=await import('../dist/m12-layout.js');
+ const game=new ArenaGame(obs,()=>.5,t);
+ game.nextWave=-1;game.configureWeaponAccess({mode:'campaign',level:12});
+ const at=(d,u,s)=>{
+  const panel=d.panels[s>0?0:1],mix=(a,b,f)=>a.map((v,j)=>v+(b[j]-v)*f);
+  return s>0?mix(mix(panel[2],panel[3],u),mix(panel[0],panel[1],u),s):mix(mix(panel[0],panel[1],u),mix(panel[2],panel[3],u),-s);
+ };
+ for(const i of [9,13,17,18,19,20])for(const s of [-.40,.40]){
+  const d=ROAD_DECKS[i],start=at(d,.19,s),end=at(d,.72,s);
+  const y=t.surfaces(start[0],start[2]).find(p=>p.id==='route-'+i)?.height??start[1];
+  Object.assign(game.player,{x:start[0],z:start[2],elevation:y,grounded:true,verticalSpeed:0});
+  let reached=false;
+  for(let f=0;f<450;f++){
+   const dx=end[0]-game.player.x,dz=end[2]-game.player.z,dist=Math.hypot(dx,dz);
+   if(dist<.22){reached=true;break;}
+   const yaw=Math.atan2(-dx,-dz);
+   game.step(1/60,{x:0,z:-Math.min(1,dist*3),yaw,moveYaw:yaw});
+   assert.ok(game.player.grounded&&game.player.elevation>-1,JSON.stringify({i,s,p:game.player.elevation}));
+  }
+  assert.ok(reached,JSON.stringify({i,s,end,actual:[game.player.x,game.player.elevation,game.player.z]}));
+ }
+});

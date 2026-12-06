@@ -26,7 +26,7 @@ test('M14 existing PINK service room and all 22 physical consoles leave the face
  }
 });
 
-test('M14 real movement and collision radius clear all 61 guided points apart from the intentional lift transfer',()=>{
+test('M14 real movement and collision radius clear every guided point apart from the intentional lift transfer',()=>{
  const game=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal());
  game.nextWave=-1;game.configureWeaponAccess({mode:'campaign',level:14});
  Object.assign(game.player,{x:L.START.x,z:L.START.z,elevation:L.START.y,grounded:true,verticalSpeed:0});

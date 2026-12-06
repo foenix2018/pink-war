@@ -7,7 +7,7 @@ function place(a,b,t,s=0,dy=0){
 export function m11ClimbSpans(){
  return BRIDGE_RAILS.filter(([a,b])=>{
   const y=(a[1]+b[1])/2,length=Math.hypot(b[0]-a[0],b[2]-a[2]);
-  return y>=12.1&&y<25.1&&Math.min(a[0],b[0])>-51&&Math.max(a[0],b[0])<-29&&length>1.5;
+  return y>=12.1&&y<25.1&&Math.abs(a[1]-b[1])>.50&&Math.min(a[0],b[0])>-51&&Math.max(a[0],b[0])<-18&&length>1.5;
  }).map(([a,b])=>({a,b,length:Math.hypot(b[0]-a[0],b[2]-a[2])}));
 }
 export function buildM11ClimbFrame(k,{low=false}={}){

@@ -12,6 +12,15 @@ export const REFUGE_GALLERY=Object.freeze([[96.6,42.56],[102.32,44.56],[108.05,4
  outside:[[-5.04,0],[-5.04,3.15],[-4.36,4.62],[-2.9,5.7],[2.9,5.7],[4.36,4.62],[5.04,3.15],[5.04,0]],
  inside:[[-3.97,0],[-3.97,2.88],[-3.56,3.92],[-2.58,4.6],[2.58,4.6],[3.56,3.92],[3.97,2.88],[3.97,0]],
 })));
+// The first lateral building was a solid block with a fake raised doorway.
+export const ENTRY_CONTROL_ROOM=Object.freeze({
+ id:'m12-access-post',x:-112,y:4,z:53,w:5,d:14,title:'POSTE D’ACCÈS',sub:'AEGIS / FILTRAGE',
+ profile:'stores',heading:0,clearWidth:2.35,through:true,ceiling:3.20
+});
+export const ENTRY_CONTROL_SUPERSTRUCTURE=Object.freeze({
+ x:ENTRY_CONTROL_ROOM.x,z:ENTRY_CONTROL_ROOM.z,y:7.39,
+ w:4.70,d:13.74,h:4.61
+});
 export const REFUGE_CAMP=Object.freeze([
  {id:'m12-triage',x:-87,y:4,z:36.8,w:5.54,d:5.24,title:'INFIRMERIE',sub:'AEGIS / TRIAGE',profile:'medical',heading:0,clearWidth:2.18},
  {id:'m12-rest',x:-78,y:4,z:31,w:5.00,d:4.62,title:'REPOS / ACCUEIL',sub:'AEGIS / HÉBERGEMENT',profile:'sleep',heading:0},
@@ -35,5 +44,7 @@ export function refugeShellColliders(){
   out.push({kind:'linteau du refuge',x,y,z,hx:p.inside[3][0]*-1,hz:p.depth/2,
    height:p.outside[3][1]-p.inside[3][1],collisionYaw:p.yaw,navPad:0,surface:'concrete'});
  }
- return out.concat(m12CampFurnitureShots(REFUGE_CAMP,civilBuildingColliders(REFUGE_CAMP)));
+ const p=ENTRY_CONTROL_SUPERSTRUCTURE;
+ out.push({kind:'volume technique supérieur',x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,surface:'concrete'});
+ return out.concat(civilBuildingColliders([ENTRY_CONTROL_ROOM]),m12CampFurnitureShots(REFUGE_CAMP,civilBuildingColliders(REFUGE_CAMP)));
 }

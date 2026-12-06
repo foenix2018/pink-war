@@ -88,15 +88,19 @@ const defs=[
  ['evac',125,66,8,'Sécuriser l’héliport'],['extract',125,79,8,'Rejoindre AEGIS']
 ];
 const investigationSide={'lab-scan':-1,'archive-copy':-1,'archive-decode':1,upload:1};
-export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x,z,y,label,hint:label,radius:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
+const mountedControls=Object.freeze({
+ gate:{x:-114.1,z:90.39,yaw:0,mount:'wall',kind:'access'},
+});
+export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.66:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
 export const RESEARCH_STATIONS=INTERACTIONS.filter(p=>p.station).map(p=>({id:p.id+'-station',kind:'research-station',x:p.station.x,z:p.station.z,y:p.station.y,hx:.34,hz:.34,height:1.55,navPad:.08}));
 const fieldShoulder={truth:[-1.42,-1.92],archives:[1.34,1.34],pods:[1.34,1.34],data:[1.34,1.34],arena:[-1.52,.63],extract:[1.52,.63]};
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
+ const mount=mountedControls[it.id];if(mount)return {...it,...mount};
  if(it.station)return {...it,...it.station};
  const [dx,dz]=fieldShoulder[it.id]??[1.65,0],x=it.x+dx,z=it.z+dz;
  return {...it,x,z,y:groundSample(x,z),yaw:Math.atan2(-dx,-dz)};
 });
-export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station).map(s=>({id:'m15-console-'+s.id,kind:'console de mission',x:s.x,z:s.z,y:s.y,hx:.36,hz:.36,height:1.75,navPad:.35}));
+export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station).map(s=>({id:'m15-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Laboratoire évacué',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:35,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
 export const EXPLORATION_LOGS=[
@@ -114,7 +118,7 @@ export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['security
 const way=[
  [[-110,116]], [[-110,96]], [[-110,92],[-110,69],[-110,47]], [[-110,32]], [[-110,25],[-110,-1],[-110,-16]], [[-110,-34.145],[-121.8,-34.145]], [[-110,-34.145],[-110,-43],[-110,-78],[-110,-100]], [[-110,-112.645],[-121.8,-112.645]], [[-110,-112.645],[-110,-87.355],[-98.2,-87.355]], [[-110,-87.355],[-110,-100],[-25,-100]], [[-43,-100],[-43,-107]], [[-43,-101],[-31,-101],[-31,-107]], [[-31,-101],[-19,-101],[-19,-107]], [[-19,-101],[-7,-101],[-7,-107]], [[-7,-100],[-25,-100],[-25,-94]], [[-25,-100],[60,-100]], [[60,-112.645],[71.8,-112.645]], [[60,-112.645],[60,-100],[125,-100]], [[125,-91]], [[125,-79],[125,-49],[125,-25]], [[125,-15]], [[125,-1],[125,54],[125,66]], [[125,79]]
 ];
-export const GUIDES=way.map((nodes,i)=>{const prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const v=walkSurfaces(x,z).sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];y=v?.height??INTERACTIONS[i].y;return{x,z,y};})];});
+export const GUIDES=way.map((nodes,i)=>{const prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const v=walkSurfaces(x,z).sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];y=v?.height??INTERACTIONS[i].y;return{x,z,y};}),...(mountedControls[INTERACTIONS[i].id]?[INTERACTIONS[i]]:[])];});
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
 export function guideTarget(i,p){const a=GUIDES[i]||[];let k=0,best=Infinity;a.forEach((v,j)=>{const d=Math.hypot(p.x-v.x,p.z-v.z,2*(p.elevation-v.y));if(d<best){best=d;k=j;}});return a[Math.min(k+1,a.length-1)];}
 export const DURATION_TARGET_MIN=30;

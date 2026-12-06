@@ -110,8 +110,8 @@ export const SCRIPT = Object.freeze({
   },
   treuilOk: {
     all: L(['ines', 'Passage dégagé ! Attention, la bretelle nord s’effondre !']),
-    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. Une armure Shadow Unit. Des marques roses.'], ['lylu', 'GHJU…'], ['cara', 'Le convoi se sépare, LYLU. On ne peut pas la rejoindre. Pas maintenant.']),
-    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants… une signature bleue. Shadow Unit.'], ['ghju', 'LYLU ?'], ['gaby', 'Le pont est tombé entre vous. Il est vivant, GHJU. Garde ça.'])
+    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. Une armure Shadow Unit. Des marques roses.'], ['lylu', 'GHJU…'], ['cara', 'Le convoi se sépare. Le pont vient de tomber. Si c’est GHJU, on ne peut pas la rejoindre par ici.']),
+    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants… une signature bleue. Shadow Unit.'], ['ghju', 'LYLU ?'], ['gaby', 'Le pont vient de tomber. Je n’ai pas pu l’identifier, mais cette armure bougeait. Garde ça.'])
   },
   gare: {
     all: L(['gare', 'TRAIN SANITAIRE 7 · DÉPART PROGRAMMÉ · DESTINATION : ANNEAU LOGISTIQUE, CENTRE DE STABILISATION'], ['ines', 'Centre de stabilisation… C’est ça, leur « abri ».'])
@@ -170,7 +170,7 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Le train sanitaire s’en va. Inès a ses kits, AEGIS a sa route. Tu as fait ce qu’il fallait.'],
       ['ghju', 'Sur l’échangeur… la signature bleue. Tu es sûre de ce que tu as vu ?'],
       ['gaby', 'Une Shadow Unit, à quatre cents mètres. Je n’ai rien pu verrouiller, mais je garde l’image.'],
-      ['ghju', 'Sept ans, GAB. Sept ans sans une trace de lui.'],
+      ['ghju', 'Sept ans, GAB. Aux Bas-Niveaux, ce n’était qu’un signal. Cette fois, quelqu’un portait l’armure.'],
       ['gaby', 'Alors ne la lâche pas. On ira la comparer aux relevés de la station Est.'],
       ['ghju', 'Tu crois que c’est lui ?'],
       ['gaby', 'Je crois que tu as le droit d’espérer. Et j’aimerais tellement que tu aies raison.']),
@@ -251,7 +251,7 @@ export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === '
 
 export const ENDING = Object.freeze({
   title: 'Le Convoi des Oubliés',
-  text: { lylu: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Le docteur Hadi a été envoyé à la station énergétique Est. Et sur l’échangeur effondré, il y avait une armure Shadow Unit aux marques roses. Pour la première fois depuis sept ans, tu as une raison d’espérer que GHJU est vivante.',
-    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où Mara Voss t’attend. Et sur l’échangeur effondré, il y avait une signature bleue. Pour la première fois depuis sept ans, tu as une raison d’espérer que LYLU est vivant.' },
+  text: { lylu: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Le docteur Hadi a été envoyé à la station énergétique Est. Et sur l’échangeur effondré, il y avait une armure Shadow Unit aux marques roses. Cette fois, tu as vu quelqu’un, pas seulement une trace. L’identité de la personne n’est pas confirmée.',
+    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où Mara Voss t’attend. Et sur l’échangeur effondré, il y avait une signature bleue. Cette fois, tu as vu quelqu’un, pas seulement une trace. L’identité de la personne n’est pas confirmée.' },
   next: 'Suite : 04 — Le Protocole Interdit'
 });

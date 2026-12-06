@@ -179,14 +179,21 @@ function baseBuildCollisions({ open = [] } = {}) {
 
 // ---------- Interactions ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.4, label, ...extra });
+// Physical face, distinct from the clear standing point used for guidance and interaction.
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['badge',12,61.98,Math.PI,'guichet de la guérite'],
+ ['atelier',-5.27,24, -Math.PI/2,'mur du sas'],
+ ['surveillance',-82.8,-27.28,0,'pupitre de surveillance'],
+ ['appel',84.60,-1.52,Math.PI,'montant de l’ascenseur']
+].map(([id,x,z,yaw,support,y=0])=>Object.freeze({id,x,y,z,yaw,support,kind:id==='surveillance'?'breaker':'access'})));
 export const INTERACTIONS = Object.freeze([
   it('badge', 12, 61, 'PRENDRE UN BADGE DE CONTRÔLE DANS LA GUÉRITE'),
-  it('atelier', -12, 24, 'DÉVERROUILLER LE SAS DE MAINTENANCE'),
+  it('atelier', -6.7, 24, 'DÉVERROUILLER LE SAS DE MAINTENANCE'),
   it('noeud', 14, -6, 'SE CONNECTER AU NŒUD D’INTERCONNEXION'),
-  it('surveillance', -82, -26, 'COUPER LA SURVEILLANCE AU PUPITRE'),
+  it('surveillance', -82.8, -26, 'COUPER LA SURVEILLANCE AU PUPITRE'),
   it('extraction', -60, -60, 'COPIER LES ARCHIVES HELIX'),
   it('transmission', 88, -82, 'TRANSMETTRE LES PREUVES À AEGIS', { y: HEIGHTS.toit }),
-  it('appel', 84, -10, 'APPELER L’ASCENSEUR DE SERVICE'),
+  it('appel', 84.6, -3.1, 'APPELER L’ASCENSEUR DE SERVICE'),
   // Documents (always readable).
   it('doc-manifeste', 16, 61, 'LIRE LE MANIFESTE DE LIVRAISON', { log: 'manifeste' }),
   it('doc-plan', -40, 39, 'LIRE LE PLAN DE MAINTENANCE', { log: 'plan-ateliers', y: HEIGHTS.passerelle }),

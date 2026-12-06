@@ -28,7 +28,7 @@ import {createLevelNeons} from './level-neons.js';
 // with its catwalk, drone hangar, server workshop, maintenance passage, the stabiliser ring around the violet breach
 // and the guardian's gantry. Merged geometry with world UVs (CC0 sets already shipped), instanced pieces, a small pool
 // of point lights moved to the nearest fixtures, the breach (beam, rings, sparks) driven by breach(v), shared signage.
-import { AREAS, DOORS, INTERACTIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js?v=janus-securite-v1';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, areaAt, midChapterSpaces } from './m04-layout.js?v=janus-securite-v1';
 import { createSignage } from './signage.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {JANUS_PLATES} from './m04-sign-plates.js';
@@ -343,8 +343,11 @@ export function createM04Art(T, scene, { quality = 'normal', compact=false, webg
           style:'physical',sector:'NIVEAU 02',accent:'#a6dcff',wear:.31,low});
         plate.position.set(D.x,1.355,D.z+.307);add(plate);
       }else if(["relais-ouest", "relais-est", "stab-1", "stab-2", "stab-3"].includes(it.id)){
-        const mount=new T.Group();mount.rotation.y=Math.abs(it.x)>40?-Math.sign(it.x)*Math.PI/2:0;g.add(mount);
-        const post=new T.Mesh(new T.CylinderGeometry(.055,.085,1.12,8),M.dark);post.position.y=.56;mount.add(post);
+        const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+        const mount=new T.Group();mount.name='Fixation / '+face.support;
+        mount.position.set(face.x-it.x,face.y-(it.y||0),face.z-it.z);
+        mount.rotation.y=face.yaw;g.add(mount);
+        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,1.35,.014);mount.add(bracket);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!control?createObjectiveStation(T,g,it,{chapter:4,low,local:true}):null;

@@ -8,7 +8,7 @@ test('the upper rim joins the existing terrace, and its bearings are below the w
  const {front,y,faces}=crestLandingOutline();
  assert.equal(front,-29);assert.equal(y,25);assert.ok(faces.length>=7);
  assert.ok(faces.some(([,a,b])=>(a[2]-front)*(b[2]-front)<=0));
- assert.ok(faces.every(([centre])=>centre.every((value,i)=>value===ROUTE[9][i])));
+ assert.ok(faces.every(([centre])=>centre.every((value,i)=>value===ROUTE[10][i])));
  for(const b of WEST_BEARINGS)assert.ok(walkSurfaces(b.x,b.z).some(o=>o.height===25));
  const p=WEST_LANDING_SUPPORT;
  assert.ok(p.foot<-20.21&&p.head<24);
@@ -24,10 +24,11 @@ test('the upper rim joins the existing terrace, and its bearings are below the w
 
 test('the player reaches the upper landing and continues into the existing terrace',()=>{
  const t=createTraversal(),g=new ArenaGame(buildCollisions(),()=>.5,t);
- const [x,y,z]=[-37,21.5,-26.5];
+ const sample=f=>ROUTE[9].map((s,i)=>s+(ROUTE[10][i]-s)*f);
+ const [x,y,z]=sample(.48);
  Object.assign(g.player,{x,z,elevation:y,grounded:true,verticalSpeed:0});
  g.nextWave=-1;
- for(const [tx,ty,tz] of [[-38,23.25,-27.25],ROUTE[9],[-37.55,25,-30.9]]){
+ for(const [tx,ty,tz] of [sample(.75),ROUTE[10],[-37.55,25,-30.9]]){
   let ok=false;
   for(let f=0;f<1200;f++){
    const dx=tx-g.player.x,dz=tz-g.player.z,d=Math.hypot(dx,dz);

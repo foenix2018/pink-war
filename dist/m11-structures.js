@@ -2,7 +2,7 @@ import {drawM11OpenRail} from './m11-open-rails.js';
 import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface,URBAN_STREETS,urbanFloorPanels} from './m11-floor-spec.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS} from './m11-layout.js?v=vesper-sols-gris-v1';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS,m11FlightTreads} from './m11-layout.js?v=vesper-sols-gris-v1';
 
 export function buildM11Roads(k){
  const {box,rod,quad,sector}=k;
@@ -46,27 +46,26 @@ export function buildM11Roads(k){
  let lastIndex=-1;
  const raise=p=>[p[0],p[1]+.008,p[2]],traveled=[0];
  for(let i=1;i<ROUTE.length;i++)traveled[i]=traveled[i-1]+Math.hypot(...ROUTE[i].map((v,j)=>v-ROUTE[i-1][j]));
- for(const {index,lanes} of ROAD_SPANS){
+ for(const {index,lanes,steps} of ROAD_SPANS){
   if(index!==lastIndex){sector(index<4?'Passerelle civile':index<11?'Montée au barrage':'Rampe AEGIS');lastIndex=index;}
   const surface=rampSurface(index);
   const [ra,rb]=ROUTE.slice(index-1,index+1);
   const length=Math.hypot(rb[0]-ra[0],rb[2]-ra[2]);
-  const sloping=Math.abs(rb[1]-ra[1])/length>.25;
+  const sloping=m11FlightTreads(ra,rb)>0;
   const offset=p=>((p[0]-ra[0])*(rb[2]-ra[2])-(p[2]-ra[2])*(rb[0]-ra[0]))/length;
   const drop=(p,h)=>[p[0],p[1]-h,p[2]];
   for(const [a,laterA,b,laterB] of lanes){
    const points=[laterA,a,b,laterB].map(raise);
-   const middle=Math.abs(offset(a))<1.46&&Math.abs(offset(laterA))<1.46;
-   if(sloping&&middle){
-    for(const {tread,riser,close,cheeks} of m11TreadLane(points)){
+    if(sloping){
+    for(const {tread,riser,close,cheeks} of m11TreadLane(points,.179,steps)){
      quad(...tread,surface,metricRampUV(tread,ra,rb,traveled[index-1],FLOOR_SURFACES[surface].tile));
      const rise=riser[2][1]-riser[0][1];
      if(Math.abs(rise)>.004)quad(...(rise>0?riser:[...riser].reverse()),'steel');
      if(close&&Math.abs(close[2][1]-close[0][1])>.004)quad(...(close[2][1]>close[0][1]?close:[...close].reverse()),'steel');
-     // Only the two external edges meet an unfinished sloped lane. The
-     // centreline has the same tread on both sides and needs no filler.
+     // Only the outside skirts need closure. Full-width treads now
+     // share the same height on all four lanes of the flight.
      for(const [side,p] of [laterA,a].entries()){
-      if(Math.abs(Math.abs(offset(p))-1.45)>.015)continue;
+      if(Math.abs(Math.abs(offset(p))-2.895)>.015)continue;
       for(const f of cheeks[side]){
        quad(...f,'steel');
        quad(...[...f].reverse(),'steel');

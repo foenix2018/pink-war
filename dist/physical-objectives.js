@@ -27,17 +27,22 @@ export function objectiveFaction(it,chapter=0){
 }
 export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y||0,archive=false,chapter=0}={}){
  const root=new T.Group();root.name='Objectif physique / '+it.id;root.userData.objectiveId=it.id;
- root.userData.kind=objectiveKind(it);root.userData.faction=objectiveFaction(it,chapter);root.position.set(local?0:it.x,local?0:y,local?0:it.z);if(Number.isFinite(it.yaw))root.rotation.y=it.yaw;if(archive)root.scale.set(1.15,.80,1.1);parent.add(root);
+ root.userData.kind=it.mount&&it.kind?it.kind:objectiveKind(it);root.userData.faction=objectiveFaction(it,chapter);root.position.set(local?0:it.x,local?0:y,local?0:it.z);if(Number.isFinite(it.yaw))root.rotation.y=it.yaw;if(archive)root.scale.set(1.15,.80,1.1);parent.add(root);
  const kind=root.userData.kind,faction=root.userData.faction,metal=new T.MeshStandardMaterial({color:0x687986,roughness:.62,metalness:.68}),dark=new T.MeshStandardMaterial({color:0x202a32,roughness:.78,metalness:.35}),coat=new T.MeshStandardMaterial({color:kind==='breaker'||kind==='valve'?0x847034:faction==='AEGIS'?0x566c59:faction==='HELIX'?0x514660:0x384552,roughness:.68,metalness:.45}),status=new T.MeshBasicMaterial({color:0x526275,toneMapped:false});
  const accent=new T.MeshStandardMaterial({color:faction==='AEGIS'?0x9ab4a2:faction==='HELIX'?0xb54d88:0x9c3e41,metalness:.38,roughness:.63});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.receiveShadow=true;m.castShadow=false;root.add(m);return m;};
  const box=(m,w,h,d,x,y,z,rx=0)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,rx);
  const cyl=(m,r,h,x,y,z,rx=0)=>add(new T.CylinderGeometry(r,r,h,low?8:12),m,x,y,z,rx);
  const ring=(m,r,t,x,y,z)=>add(new T.TorusGeometry(r,t,5,low?12:20),m,x,y,z);
- // Small pedestal / anchor, two structural uprights, service enclosure with chamfered outline.
+ // The compact version bolts to real switchgear. No pedestal or floor obstruction.
+ if(it.mount){
+  box(dark,.64,.54,.32,0,1.15,-.18);
+  for(const x of [-.24,.24])for(const y of [.96,1.34])cyl(metal,.029,.035,x,y,.005,Math.PI/2);
+ }else{
  box(metal,.53,.075,.45,0,.038,0);
  for(const x of [-.15,.15]){cyl(metal,.042,.82,x,.45,-.06);box(dark,.10,.045,.14,x,.10,-.06);box(accent,.06,.22,.075,x,.30,-.06);const strut=box(metal,.046,.53,.046,x,.38,.085,-.34);}
  box(dark,.32,.075,.12,0,.23,-.12);box(metal,.22,.12,.075,0,.79,-.12);
+ }
  const shape=new T.Shape();for(const [i,p] of [[-.27,-.23],[.22,-.23],[.29,-.16],[.29,.17],[.21,.25],[-.21,.25],[-.29,.17],[-.29,-.16]].entries()){if(i)shape.lineTo(...p);else shape.moveTo(...p);}shape.closePath();
  const shell=new T.ExtrudeGeometry(shape,{depth:.22,steps:1,bevelEnabled:false});add(shell,coat,0,1.13,-.11);
  box(dark,.47,.35,.035,0,1.13,.125);

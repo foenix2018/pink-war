@@ -157,13 +157,20 @@ function baseBuildCollisions({ open = [] } = {}) {
 
 // ---------- Interactions ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.4, label, ...extra });
+// Physical face, distinct from the clear standing point used for guidance and interaction.
+export const OBJECTIVE_STATIONS=Object.freeze([
+ ['commande',4.70,66.22,0,'mur du portail'],
+ ['disj-1',49.48,60,-Math.PI/2,'armoire nord'],
+ ['disj-2',94.48,46,-Math.PI/2,'armoire est'],
+ ['disj-3',49.48,-14,-Math.PI/2,'armoire sud']
+].map(([id,x,z,yaw,support,y=0])=>Object.freeze({id,x,y,z,yaw,support,kind:id==='commande'?'access':'breaker'})));
 export const INTERACTIONS = Object.freeze([
   it('cle', -56, 58.6, 'PRENDRE LA CLÉ DE CHANTIER SUR LA PRESSE'),
-  it('commande', 6, 68.6, 'FORCER LA COMMANDE DE LA GRILLE'),
+  it('commande', 4.7, 67.65, 'FORCER LA COMMANDE DE LA GRILLE'),
   it('varenne', -23, 48, 'LIBÉRER VARENNE', { y: HEIGHTS.cabine }),
-  it('disj-1', 46, 60, 'COUPER LE DISJONCTEUR NORD DE LA CHAÎNE'),
-  it('disj-2', 92, 46, 'COUPER LE DISJONCTEUR EST DE LA CHAÎNE'),
-  it('disj-3', 46, -14, 'COUPER LE DISJONCTEUR SUD DE LA CHAÎNE'),
+  it('disj-1', 48.0, 60, 'COUPER LE DISJONCTEUR NORD DE LA CHAÎNE'),
+  it('disj-2', 93.3, 46, 'COUPER LE DISJONCTEUR EST DE LA CHAÎNE'),
+  it('disj-3', 48.0, -14, 'COUPER LE DISJONCTEUR SUD DE LA CHAÎNE'),
   it('kim', 60, -15, 'LIBÉRER KIM DE LA CABINE DU PONT', { y: HEIGHTS.pont }),
   it('noyau', 0, -61.4, 'LIRE LE JOURNAL D’APPRENTISSAGE N-08', { log: 'journal-n08' }),
   // Documents (always readable).

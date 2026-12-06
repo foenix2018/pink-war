@@ -13,14 +13,14 @@ function reach(game,x,z){for(let i=0;i<4600;i++){
  if(dist<.27&&Math.abs(game.player.elevation-L.groundSample(x,z))<.32)return true;
  const yaw=Math.atan2(-dx,-dz);game.step(1/60,{x:0,z:-Math.min(1,dist*2.7),yaw,moveYaw:yaw});
 }return false;}
-test('M15 all 76 route points and the four outdoor paths pass actual capsule movement',()=>{
+test('M15 all 77 route points and the four outdoor paths pass actual capsule movement',()=>{
  const g=walker(m15WorldCollisions());place(g,L.START.x,L.START.z);
  let visited=0;
  for(const [i,p] of L.INTERACTIONS.entries()){
   for(const {x,z} of [...L.GUIDES[i].slice(1),p]){assert.ok(reach(g,x,z),p.id+' : '+x+', '+z);visited++;}
   if(p.id==='gate')g.replaceObstacles(opened);
  }
- assert.equal(visited,76);
+ assert.equal(visited,77);
  for(const p of L.EXPLORATION){const g=walker(opened),[x,z]=p.points[0];place(g,x,z);for(const [x,z] of p.points.slice(1))assert.ok(reach(g,x,z),p.id+' : '+x+', '+z);}
 });
 test('M15 consoles stand on physical floor and remain usable from the correct side',()=>{

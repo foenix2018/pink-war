@@ -93,14 +93,14 @@ export const SCRIPT = Object.freeze({
       ['ghju', 'Tu me surveilles, maintenant ?'],
       ['gaby', 'Depuis toujours. C’est un peu mon travail. Les modules de décryptage sont chauds : on lit VEILLE-4 dès qu’on est à couvert.'],
       ['ghju', 'Et LYLU ?'],
-      ['gaby', 'Quelque part plus bas. Je capte des traces bleues. On le retrouvera.']),
+      ['gaby', 'Des traces bleues, plus bas. Ça pourrait être LYLU, mais je n’ai ni position fiable ni réponse radio.']),
     lylu: L(['cara', 'Convoi bloqué. Avoue, LYLU : sans moi, tu cherchais encore le bon bouton.'],
       ['lylu', 'Il y avait trois boutons. J’ai pris le bon.'],
       ['cara', 'Au deuxième essai. Et tu saignes à l’épaule. Ne dis pas « ce n’est rien ».'],
       ['lylu', 'Ce n’est rien.'],
       ['cara', 'Tu dis toujours ça. Et moi je fais toujours semblant de te croire. Les modules sont chauds : on lit VEILLE-4 à couvert.'],
       ['lylu', 'Et GHJU ?'],
-      ['cara', 'Une signature rose, très loin. Tiens bon. On la rattrapera.'])
+      ['cara', 'Une trace rose dans le signal. Ça pourrait être GHJU. Impossible de savoir où elle a été émise.'])
   },
   verrouOk: {
     lylu: L(['lylu', 'Porte bloquée. Le convoi ne part pas.'], ['cara', 'Les prisonniers dans le conteneur, les caisses d’archives HELIX sur le quai. On ne pourra pas tout sortir.']),
