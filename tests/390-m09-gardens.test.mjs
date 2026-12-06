@@ -131,7 +131,7 @@ test('the aqueduct starts at the upper basin outline and ends at the lip of the 
  }
 });
 test('chapter 9 launches from the story menu and its completed record returns to the actual hideout',()=>{
- assert.equal(CHAPTER_ROUTES[9],'niveau9.html');assert.match(chapterURL(9,{characterId:'lylu'}),/niveau9.html\?character=lylu/);assert.match(read('dist/index.html').toString(),/data-chapter="campaign9"/);
+ assert.equal(CHAPTER_ROUTES[9],'niveau9.html');assert.match(chapterURL(9,{characterId:'lylu'}),/niveau9.html\?character=lylu/);assert.match(read('dist/story-map-data.js').toString(),/"mode":"campaign9","t":"LES JARDINS SUSPENDUS"/);
  const store=storage();recordHideoutArrival({level:9,characterId:'lylu',completed:true,storage:store});const profile=readHideoutProfile('lylu',store);assert.deepEqual(profile.completed,[9]);assert.equal(historyForHero(profile)[0].title,'Les Jardins suspendus');
 });
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,statSync,readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import {PREQUEL} from '../dist/prequel-story.js';
+import {buildCards} from '../dist/story-map-model.js';
 import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire} from '../dist/enemy-squads.js';
 import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 const wall={x:0,z:12,hx:3,hz:.3,y:0,height:2.8};
@@ -40,7 +41,7 @@ test('Préquel appears before M01 and the opening station remains playable witho
  const index=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const m01=readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url),'utf8');
  const world=readFileSync(new URL('../dist/vesper-combat.js',import.meta.url),'utf8');
- assert.ok(index.indexOf('id="prequel-open"')<index.indexOf('data-chapter="campaign"'));
+ assert.ok(index.includes('id="story-map"'));assert.equal(buildCards()[0].kind,'prequel');assert.equal(buildCards()[1].map.mode,'campaign');assert.match(readFileSync(new URL('../dist/story-map.js',import.meta.url),'utf8'),/onPrequel/);
  assert.match(entry,/function openPrequel\(\).*location\.assign\('\.\/prologue\.html'\)/);
  assert.doesNotMatch(entry+m01,/showStoryPrologue|showVesperPrologue|story-prologue\.js/);
  assert.match(world,/else extension\.start\(\)/);

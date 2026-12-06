@@ -41,7 +41,7 @@ test('the level 1 canonical path remains distinct from the new M03 scene',()=>{
 });
 test('mission 03 can be launched from the story menu and the M02 finale',()=>{
  const entry=read('entry.js'),menu=read('index.html'),story=read('story-chapters.js');
- assert.match(menu,/data-chapter="campaign3"/);
+ assert.match(read('story-map-data.js'),/"mode":"campaign3"/);assert.ok(menu.includes('id="story-map"'));
  assert.match(entry,/if\(mode==='campaign3'\)/);
  assert.match(entry,/searchParams\.set\('chapter','3'\)/);
  // The M02 finale now goes through the hideout (planque), which routes on to chapter 3.

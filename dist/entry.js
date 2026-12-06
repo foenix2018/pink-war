@@ -2,7 +2,9 @@ import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
-import {readCampaignCheckpoint,updateChapterProgress} from './campaign-progress.js';
+import {readCampaignCheckpoint,readCampaignProgress} from './campaign-progress.js';
+import {createStoryMap} from './story-map.js';
+import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
@@ -16,7 +18,7 @@ import {mountViewControl,readPreferredView,savePreferredView} from './view-optio
 // This menu has no Three.js or character imports. It is usable before the user
 // chooses to download/build the 3D scene, including inside an iPhone web view.
 const $=id=>document.getElementById(id);
-let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null;
+let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null,startZone=null;
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
 try{character=localStorage.getItem('pink-war-character')==='lylu'?'lylu':'ghju';Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
 const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
@@ -44,6 +46,9 @@ function refresh(){
   $('sensitivity').value=settings.sensitivity;$('quality').value=['auto','low','balanced','high'].includes(settings.quality)?settings.quality:'auto';
   $('launch-status').textContent=loading?'Chargement du secteur…':`V. ${GAME_VERSION} · prêt à lancer`;
   $('resume-mission').hidden=true; // Replaced by the CONTINUER primary action when a checkpoint exists.
+  // Carte Histoire : une zone choisie n'est valable que pour son chapitre.
+  if(startZone&&chapterForMode(mode)!==startZone.level)startZone=null;
+  if(startZone&&!loading)$('play-label').textContent+=' · DÉPART : '+startZone.zone.toUpperCase();
 }
 const resumeButton=document.createElement('button');resumeButton.id='resume-mission';resumeButton.type='button';resumeButton.hidden=true;
 resumeButton.textContent='REPRENDRE AU POINT DE CONTRÔLE';resumeButton.style.cssText='margin-top:10px;padding:10px 0;background:none;border:0;border-bottom:1px solid #84958d;color:#dce8e1;font:600 11px system-ui;letter-spacing:.05em;cursor:pointer';
@@ -69,16 +74,29 @@ function openMission(mission,{resume=false,vr=false}={}){
 resumeButton.onclick=()=>{if(!loading)openMission(1,{resume:true});};
 for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!loading){character=b.dataset.character;save();refresh();}};
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{if(!loading){mode=b.dataset.mode;refresh();}};
-const lobby=$('lobby'),chapters=$('story-chapters');
-function showStory(show){if(show)updateChapterProgress(chapters);lobby.classList.toggle('story-page',show);chapters.hidden=!show;}
-window.addEventListener('pageshow',()=>{if(!chapters.hidden)updateChapterProgress(chapters);});
-window.addEventListener('storage',()=>{if(!chapters.hidden)updateChapterProgress(chapters);});
-$('story-open').onclick=()=>{if(!loading)showStory(true);};
-$('story-back').onclick=()=>showStory(false);
+const lobby=$('lobby'),chapters=$('story-map');
 function openPrequel(){if(!loading)location.assign('./prologue.html');}
-$('prequel-open').onclick=openPrequel;
+// Carte aérienne : balayage gauche/droite = chapitre, haut/bas = zone (story-map.js).
+let storyMap=null;
+function ensureStoryMap(){
+  return storyMap||=createStoryMap(chapters,{
+    hero:()=>character,startMode:()=>mode,
+    progress:()=>readCampaignProgress(),
+    save:level=>readCampaignCheckpoint(level,character),
+    onBack:()=>showStory(false),onPrequel:openPrequel,
+    onPlay:choice=>{
+      if(loading)return;
+      mode=choice.mode;
+      startZone=choice.startable&&choice.level?{level:choice.level,stage:choice.stage,ids:choice.ids,zone:choice.zone}:null;
+      showStory(false);refresh();
+    }
+  });
+}
+function showStory(show){if(show)ensureStoryMap().open();lobby.classList.toggle('story-page',show);chapters.hidden=!show;}
+window.addEventListener('pageshow',()=>{if(!chapters.hidden)storyMap?.refresh();});
+window.addEventListener('storage',()=>{if(!chapters.hidden)storyMap?.refresh();});
+$('story-open').onclick=()=>{if(!loading)showStory(true);};
 if(launchParams.get('screen')==='chapters')showStory(true);
-for(const b of document.querySelectorAll('[data-chapter]'))b.onclick=()=>{if(loading)return;mode=b.dataset.chapter;showStory(false);refresh();};
 function panel(id){for(const d of document.querySelectorAll('dialog[open]'))d.close();$(id).showModal();}
 $('how-button').onclick=()=>panel('help-dialog');$('lore-button').onclick=()=>panel('lore-dialog');$('settings-button').onclick=()=>panel('settings-dialog');$('pw-glass-settings').onclick=()=>panel('settings-dialog');
 for(const b of document.querySelectorAll('.close-dialog'))b.onclick=()=>b.closest('dialog').close();
@@ -95,11 +113,15 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
+  // Départ à une zone choisie sur la carte : écrit le point de contrôle de l'étape puis reprend.
+  const zonePrep=(intent==='play'||intent==='vr')&&startZone&&chapterForMode(mode)===startZone.level&&zoneStartSupported(startZone.level)
+    ?prepareZoneStart({level:startZone.level,hero:character,stage:startZone.stage,ids:startZone.ids,storage:localStorage}):null;
   if((intent==='play'||intent==='vr')&&(mode.startsWith('campaign')||mode==='ligne9'||mode==='foret')){
     const level=chapterForMode(mode),url=chapterURL(level,{characterId:character,renderer:launchParams.get('renderer'),quality:settings.quality,resume:!!readCampaignCheckpoint(level,character)});
     const launch=dest=>{loading=true;refresh();save();location.assign(dest.href);};
     if(chooseCreatorLaunch(url,{onPlay:dest=>{if(intent==='vr')dest.searchParams.set('vr','1');launch(dest);},onControl:launch}))return;
   }
+  if(zonePrep&&zonePrep.reason!=='unsupported'&&zonePrep.reason!=='storage'){openMission(startZone.level,{resume:zonePrep.resume,vr:intent==='vr'});return;}
   // Niveau 1 Vesper V7 — écran et tactile. La campagne classique et WebXR
   // restent accessibles par ?classic=1 ou via le lancement VR.
   if(mode==='campaign' && intent==='play' && (!launchParams.has('classic')||readCampaignCheckpoint(1,character))){

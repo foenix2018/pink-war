@@ -155,5 +155,5 @@ test('defeats: the stage restarts at its checkpoint; the flooded line drowns a s
 test('Ligne 9 is its own page on the production engine, listed as chapter 05 in Histoire',()=>{
   const page=read('ligne9.html'),code=read('ligne9.js');
   assert.match(page,/ligne9\.js/);assert.match(code,/new ArenaGame\(/);assert.match(code,/createLigne9Mission/);assert.match(code,/createMissionXR/);
-  assert.match(read('index.html'),/data-chapter="ligne9"/);
+  assert.match(read('story-map-data.js'),/"mode":"ligne9","t":"LA LIGNE NOYÉE"/);
 });

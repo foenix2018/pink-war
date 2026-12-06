@@ -68,12 +68,12 @@ test('the identity of the spheres stays secret until chapter 15, in the levels a
   assert.match(PREQUEL.find(s=>s.id==='tilleuls').paragraphs.join(' '),/Gabrielle et Carla/,'the sisters exist from the prologue');
 });
 
-test('the menu tells the twenty chapters in five acts; all shipped chapters are selectable',()=>{
-  const html=read('index.html'),section=html.slice(html.indexOf('<section id="story-chapters"'),html.indexOf('</section>',html.indexOf('<section id="story-chapters"')));
-  for(const act of ['ACTE I — LES CENDRES DE VESPER','ACTE II — LES ORIGINES DU SOULÈVEMENT','ACTE III — LA GUERRE DES SURVIVANTS','ACTE IV — LES ENFANTS DE LA TRANSCENDANCE','ACTE V — LE DERNIER ORDRE'])assert.ok(section.includes(act),act);
-  for(let n=1;n<=20;n++)assert.match(section,new RegExp('>'+String(n).padStart(2,'0')+' — '),`chapter ${n}`);
-  const playable=[...section.matchAll(/<button[^>]*data-chapter="([^"]+)"[^>]*>/g)];
-  assert.equal(new Set(playable.map(button=>button[1]).filter(mode=>mode!=='breach')).size,20);
-  assert.ok(playable.every(button=>!button[0].includes('disabled')));
+test('the menu tells the twenty chapters in five acts on an aerial map; all shipped chapters are selectable',async()=>{
+  const html=read('index.html'),{STORY_MAPS,STORY_ACTS}=await import('../dist/story-map-data.js');
+  assert.ok(html.includes('<section id="story-map"'),'the story section is the aerial map');
+  assert.deepEqual(STORY_ACTS.map(a=>a.title),['ACTE I — LES CENDRES DE VESPER','ACTE II — LES ORIGINES DU SOULÈVEMENT','ACTE III — LA GUERRE DES SURVIVANTS','ACTE IV — LES ENFANTS DE LA TRANSCENDANCE','ACTE V — LE DERNIER ORDRE']);
+  assert.equal(STORY_MAPS.length,20);
+  STORY_MAPS.forEach((map,i)=>{assert.equal(map.n,i+1);assert.ok(map.t&&map.u&&map.d.length>=3,`chapter ${map.n}`);});
+  assert.equal(new Set(STORY_MAPS.map(map=>map.mode)).size,20);
   assert.match(html,/<title>PINK WARS — LES HÉRITIERS DU SILENCE<\/title>/);assert.doesNotMatch(html,/LA FRACTURE|tenues de pompier/);
 });

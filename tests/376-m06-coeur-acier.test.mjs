@@ -101,6 +101,6 @@ test('the chapter 06 page: shared engine and HUD, N-08 bar, level screen, menu e
   const page=read('niveau6.js'),html=read('niveau6.html');
   for(const part of ['mountCombatHud','ArenaGame','createMissionXR','createM06Mission','createM06Art','CHAPITRE 06','REPRENDRE AU POINT DE CONTRÔLE'])assert.ok(page.includes(part),part);
   assert.match(html,/decorateShade\(document\.getElementById\('shade'\),\{mission:6/);assert.match(html,/import\('\.\/niveau6\.js/);assert.match(html,/mode=foret/,'the end leads to chapter 07');
-  assert.match(read('index.html'),/data-chapter="campaign6"[^>]*>06 — LE CŒUR D’ACIER/);assert.match(read('entry.js'),/'\.\/niveau6\.html'/);assert.match(read('game.js'),/'campaign6'/);
+  assert.match(read('story-map-data.js'),/"mode":"campaign6","t":"LE CŒUR D’ACIER"/);assert.match(read('entry.js'),/'\.\/niveau6\.html'/);assert.match(read('game.js'),/'campaign6'/);
   assert.match(read('m06-art.js'),/createSignage/);
 });

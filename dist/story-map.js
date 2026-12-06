@@ -1,0 +1,280 @@
+// Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
+// Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
+import {STORY_ACTS} from './story-map-data.js';
+import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary} from './story-map-model.js';
+
+const NS='http://www.w3.org/2000/svg';
+const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else n.setAttribute(k,v);}for(const c of kids)if(c)n.append(c);return n;};
+const sv=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
+const MEMORY='pink-wars-story-map-v1';
+
+/**
+ * @param {HTMLElement} root section #story-map
+ * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onBack:()=>void,startMode:()=>string}} api
+ */
+export function createStoryMap(root,api){
+ const cards=buildCards();
+ let pos={card:0,zone:0},cam={s:1,tx:0,ty:0},anim=0,overview=false,project=null,dotNodes=[],worldNode=null,routeNode=null,ghost=null,rectNodes=[];
+ const memory=()=>{try{return JSON.parse(localStorage.getItem(MEMORY)||'{}');}catch{return {};}};
+ const remember=()=>{try{localStorage.setItem(MEMORY,JSON.stringify({key:cards[pos.card].key}));}catch{}};
+
+ // ───────── Structure
+ const crumbs=el('nav',{class:'sm-crumbs','aria-label':'Actes de l’histoire'});
+ const ticks=el('div',{class:'sm-ticks',role:'presentation'});
+ const head=el('header',{class:'sm-head'});
+ const kicker=el('span',{class:'sm-kicker'}),title=el('h2',{class:'sm-title'}),sub=el('p',{class:'sm-sub'}),badge=el('span',{class:'sm-badge'});
+ head.append(el('div',{class:'sm-head-text'},kicker,title,sub),badge);
+ const stage=el('div',{class:'sm-stage',tabindex:'0',role:'application','aria-roledescription':'carte tactique','aria-label':'Carte de l’histoire. Flèches gauche et droite : chapitre. Flèches haut et bas : zone. Entrée : jouer.'});
+ const view=el('div',{class:'sm-view'});stage.append(view);
+ const nav=(cls,label,intent,glyph)=>{const b=el('button',{class:'sm-nav '+cls,type:'button','aria-label':label,text:glyph});b.addEventListener('click',()=>go(intent));return b;};
+ stage.append(nav('sm-left','Chapitre précédent','chapter-prev','‹'),nav('sm-right','Chapitre suivant','chapter-next','›'),nav('sm-up','Zone suivante','zone-next','▴'),nav('sm-down','Zone précédente','zone-prev','▾'));
+ const hud=el('div',{class:'sm-hud','aria-hidden':'true'});stage.append(hud);
+ const overBtn=el('button',{class:'sm-overview',type:'button','aria-pressed':'false',text:'ENSEMBLE'});stage.append(overBtn);
+ const card=el('div',{class:'sm-zone',role:'group','aria-label':'Zone choisie'});
+ const zIndex=el('span',{class:'sm-zone-index'}),zName=el('strong',{class:'sm-zone-name'}),zGoal=el('p',{class:'sm-zone-goal'}),zHint=el('p',{class:'sm-zone-hint'}),zNote=el('p',{class:'sm-zone-note'});
+ const play=el('button',{class:'sm-play',type:'button'});
+ card.append(el('div',{class:'sm-zone-row'},zIndex,zName),zGoal,zHint,zNote,play);
+ const legend=el('ul',{class:'pw-chapter-legend sm-legend','aria-label':'États des zones'});
+ for(const [k,t] of Object.entries(STATE_LABEL))legend.append(el('li',{'data-chapter-state':k,text:t}));
+ const tip=el('p',{class:'sm-tip',text:'Glisser ← → : chapitre · ↑ ↓ : zone · toucher le point : choisir'});
+ const back=el('button',{id:'story-back',class:'sm-back',type:'button',text:'← RETOUR ACCUEIL'});
+ const live=el('p',{class:'sm-live',role:'status','aria-live':'polite'});
+ root.replaceChildren(crumbs,ticks,head,stage,card,legend,tip,back,live);
+ back.addEventListener('click',()=>api.onBack());
+
+ // ───────── Fil d'Ariane : préquel · actes I–V · Brèche, et une graduation de 20 chapitres
+ const crumbButtons=[];
+ const crumb=(label,aria,idx,cls='')=>{const b=el('button',{class:'sm-crumb '+cls,type:'button','aria-label':aria,text:label});b.addEventListener('click',()=>jump(idx,0));crumbs.append(b);crumbButtons.push({b,idx});return b;};
+ crumb('PRÉQUEL','Préquel — le jour de la chute',0,'sm-crumb-side');
+ for(const act of STORY_ACTS)crumb(['I','II','III','IV','V'][act.n-1],act.title,cardIndexForAct(cards,act.n));
+ crumb('BRÈCHE','Opération Brèche',cards.length-1,'sm-crumb-side');
+ const tickNodes=new Map();
+ for(const act of STORY_ACTS){
+  const g=el('div',{class:'sm-tick-group'});
+  for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);}
+  ticks.append(g);
+ }
+
+ // ───────── Lecture de l'état
+ const hero=()=>api.hero?.()||'ghju';
+ function stateInfo(c){
+  if(c.kind!=='map')return {chapterState:'unplayed',save:null};
+  const progress=api.progress?.()||{},chapterState=chapterStateOf(progress,c.map.n);
+  return {chapterState,save:api.save?.(c.map.n)||null};
+ }
+
+ // ───────── Dessin d'un plan
+ function drawMap(c,info){
+  const map=c.map,P=project=projector(map);
+  const svg=sv('svg',{class:'sm-svg',viewBox:`0 0 ${P.W} ${P.H}`,preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':`Plan du chapitre ${pad2(map.n)} — ${map.t}`});
+  const defs=sv('defs');
+  const grad=sv('linearGradient',{id:'sm-route',x1:'0',y1:'1',x2:'0',y2:'0'});
+  grad.append(sv('stop',{offset:'0','stop-color':'var(--sm-a)'}),sv('stop',{offset:'1','stop-color':'var(--sm-b)'}));
+  defs.append(grad);svg.append(defs);
+  const world=worldNode=sv('g',{class:'sm-world'});
+  // Image aérienne du niveau (tools/build-story-map-images.mjs) : même emprise que le plan, points posés dessus.
+  const photo=sv('image',{href:`art/story-map/chapter-${pad2(map.n)}.webp?v=20261206`,x:0,y:0,width:P.W,height:P.H,preserveAspectRatio:'none',class:'sm-photo'});
+  svg.classList.add('has-photo');
+  photo.addEventListener('error',()=>{svg.classList.remove('has-photo');photo.remove();});
+  world.append(photo);rectNodes=[];
+  // Quadrillage tous les 20 m (repère du terrain).
+  const grid=sv('g',{class:'sm-grid'});
+  const gx0=Math.floor(map.b[0]/20)*20,gz0=Math.floor(map.b[1]/20)*20;
+  for(let x=gx0;x<=map.b[2]+20;x+=20)grid.append(sv('line',{x1:P.X(x),y1:0,x2:P.X(x),y2:P.H,class:x%100===0?'major':''}));
+  for(let z=gz0;z<=map.b[3]+20;z+=20)grid.append(sv('line',{x1:0,y1:P.Y(z),x2:P.W,y2:P.Y(z),class:z%100===0?'major':''}));
+  world.append(grid);
+  const order={b:0,a:1,r:2,f:3,l:4};
+  for(const r of [...map.r].sort((a,b)=>order[a[4]]-order[b[4]])){
+   const x=P.X(r[0]),y=P.Y(r[3]),w=P.X(r[2])-x,h=P.Y(r[1])-y;
+   const node=sv('rect',{x,y,width:w,height:h,rx:r[4]==='l'?2:6,class:'sm-rect sm-'+r[4]});node.__r=r;rectNodes.push(node);world.append(node);
+  }
+  for(const p of map.p){const pts=[];for(let i=0;i<p.length;i+=2)pts.push(`${P.X(p[i]).toFixed(1)},${P.Y(p[i+1]).toFixed(1)}`);world.append(sv('polyline',{points:pts.join(' '),class:'sm-trail'}));}
+  // Itinéraire du chapitre : de zone en zone, du bas (départ) vers le haut.
+  const pts=map.d.map(d=>`${P.X(d.x).toFixed(1)},${P.Y(d.z).toFixed(1)}`).join(' ');
+  routeNode=sv('polyline',{points:pts,class:'sm-route'});world.append(routeNode);
+  svg.append(world);
+  ghost=sv('g',{class:'sm-dots'});dotNodes=[];
+  map.d.forEach((d,i)=>{
+   const g=sv('g',{class:'sm-dot',tabindex:'-1',role:'button','aria-label':`Zone ${i+1} : ${d.n}`});
+   g.append(sv('circle',{r:30,class:'sm-dot-halo'}),sv('circle',{r:15,class:'sm-dot-core'}),sv('text',{class:'sm-dot-num','text-anchor':'middle',y:5}));
+   g.lastChild.textContent=String(i+1);
+   const label=sv('text',{class:'sm-dot-label',y:-26,'text-anchor':'middle'});label.textContent=d.n;g.append(label);
+   g.addEventListener('click',e=>{e.stopPropagation();if(pos.zone===i)confirm();else select(i);});
+   ghost.append(g);dotNodes.push(g);
+  });
+  svg.append(ghost);
+  // Rose des vents et échelle.
+  const compass=sv('g',{class:'sm-compass',transform:`translate(${P.W-58} 62)`});
+  compass.append(sv('circle',{r:22,class:'sm-compass-ring'}),sv('path',{d:'M0 -17 L6 4 L0 0 L-6 4 Z',class:'sm-compass-needle'}));
+  const n=sv('text',{y:-27,'text-anchor':'middle',class:'sm-compass-n'});n.textContent='N';compass.append(n);svg.append(compass);
+  const bar=sv('g',{class:'sm-scale',transform:`translate(${P.pad} ${P.H-30})`});
+  bar.append(sv('line',{x1:0,y1:0,x2:P.k*50,y2:0}),sv('line',{x1:0,y1:-6,x2:0,y2:6}),sv('line',{x1:P.k*50,y1:-6,x2:P.k*50,y2:6}));
+  const st=sv('text',{x:P.k*50+10,y:5});st.textContent='50 m';bar.append(st);svg.append(bar);
+  return svg;
+ }
+ function drawSpecial(c){
+  project=null;dotNodes=[];worldNode=null;ghost=null;
+  const svg=sv('svg',{class:'sm-svg sm-special',viewBox:'0 0 600 400',preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':c.title});
+  const g=sv('g',{class:'sm-grid'});for(let i=0;i<=600;i+=30)g.append(sv('line',{x1:i,y1:0,x2:i,y2:400}));for(let j=0;j<=400;j+=30)g.append(sv('line',{x1:0,y1:j,x2:600,y2:j}));svg.append(g);
+  if(c.kind==='prequel'){
+   // Dossier : une chemise, un tampon et trois pièces ; archive illustrée, pas un plan de terrain.
+   svg.append(sv('rect',{x:140,y:70,width:320,height:230,rx:12,class:'sm-rect sm-a'}),sv('path',{d:'M140 108 L228 108 L246 86 L460 86',class:'sm-trail',fill:'none'}));
+   for(let i=0;i<4;i++)svg.append(sv('rect',{x:176,y:140+i*34,width:i===0?190:250-i*18,height:10,rx:5,class:'sm-rect sm-r'}));
+   const stamp=sv('text',{x:300,y:350,'text-anchor':'middle',class:'sm-special-title'});stamp.textContent='LE JOUR DE LA CHUTE';svg.append(stamp);
+  }else{
+   svg.append(sv('rect',{x:70,y:110,width:150,height:170,rx:8,class:'sm-rect sm-a'}),sv('rect',{x:400,y:70,width:70,height:110,rx:8,class:'sm-rect sm-r'}),sv('rect',{x:470,y:260,width:90,height:70,rx:8,class:'sm-rect sm-f'}));
+   const pts=[[145,195],[435,125],[515,295]];
+   svg.append(sv('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'sm-route'}));
+   ghost=sv('g',{class:'sm-dots'});dotNodes=[];
+   pts.forEach((p,i)=>{const d=sv('g',{class:'sm-dot',transform:`translate(${p[0]} ${p[1]})`,role:'button','aria-label':c.stops[i]});
+    d.append(sv('circle',{r:30,class:'sm-dot-halo'}),sv('circle',{r:15,class:'sm-dot-core'}),sv('text',{class:'sm-dot-num','text-anchor':'middle',y:5}));d.lastChild.textContent=String(i+1);
+    const t=sv('text',{class:'sm-dot-label',y:-26,'text-anchor':'middle'});t.textContent=c.stops[i];d.append(t);d.addEventListener('click',e=>{e.stopPropagation();select(i);});ghost.append(d);dotNodes.push(d);});
+   svg.append(ghost);
+  }
+  return svg;
+ }
+
+ // ───────── Caméra
+ function applyCamera(){
+  if(!project||!worldNode)return;
+  worldNode.setAttribute('transform',`translate(${cam.tx.toFixed(2)} ${cam.ty.toFixed(2)}) scale(${cam.s.toFixed(4)})`);
+  const c=cards[pos.card];
+  c.map.d.forEach((d,i)=>{const x=project.X(d.x)*cam.s+cam.tx,y=project.Y(d.z)*cam.s+cam.ty;dotNodes[i]?.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(project.W/900).toFixed(3)})`);});
+  hud.dataset.zoom=cam.s.toFixed(2);
+ }
+ function targetCamera(){
+  const c=cards[pos.card];if(c.kind!=='map')return {s:1,tx:0,ty:0};
+  return cameraFor(c.map,project,c.map.d[pos.zone],{zoom:!overview});
+ }
+ function flyTo(target,instant){
+  cancelAnimationFrame(anim);
+  if(instant||reduced()||!project){cam=target;applyCamera();return;}
+  const from={...cam},t0=performance.now(),dur=520,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const tick=now=>{const p=clamp((now-t0)/dur,0,1),e=ease(p);cam={s:from.s+(target.s-from.s)*e,tx:from.tx+(target.tx-from.tx)*e,ty:from.ty+(target.ty-from.ty)*e};applyCamera();if(p<1)anim=requestAnimationFrame(tick);};
+  anim=requestAnimationFrame(tick);
+ }
+
+ // ───────── Rendu
+ function renderCard(direction=0){
+  const c=cards[pos.card],info=stateInfo(c);
+  root.dataset.card=c.key;root.dataset.kind=c.kind;
+  const act=c.kind==='map'?STORY_ACTS.find(a=>a.n===c.map.a):null;
+  crumbButtons.forEach(({b,idx})=>{const cur=c.kind==='map'?cards[idx]?.kind==='map'&&cards[idx].map.a===c.map.a:idx===pos.card;b.classList.toggle('on',cur);b.toggleAttribute('aria-current',cur);});
+  const progress=api.progress?.()||{};
+  for(const [n,t] of tickNodes){t.dataset.chapterState=chapterStateOf(progress,n);t.classList.toggle('on',c.kind==='map'&&c.map.n===n);}
+  if(c.kind==='map'){
+   kicker.textContent=`${act.title.split(' — ')[0]} · CHAPITRE ${pad2(c.map.n)}`;title.textContent=`${pad2(c.map.n)} — ${c.map.t}`;sub.textContent=c.map.u;
+   badge.textContent=STATE_LABEL[info.chapterState==='checkpoint'?'checkpoint':info.chapterState];badge.dataset.chapterState=info.chapterState;
+  }else{
+   kicker.textContent=c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent='';delete badge.dataset.chapterState;
+  }
+  const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
+  view.replaceChildren(svg);
+  view.classList.remove('sm-in-next','sm-in-prev');void view.offsetWidth;
+  if(direction&&!reduced())view.classList.add(direction>0?'sm-in-next':'sm-in-prev');
+  decorate();
+  if(c.kind!=='map'){cam={s:1,tx:0,ty:0};return;}
+  const target=targetCamera();
+  if(direction===0){flyTo(target,true);return;}
+  cam={s:1,tx:0,ty:0};applyCamera();flyTo(target);
+ }
+ function decorate(){
+  const c=cards[pos.card],info=stateInfo(c);
+  if(c.kind==='map'){
+   const map=c.map,d=map.d[pos.zone];
+   // Zone en surbrillance : la plus petite salle ou aire qui contient le point choisi.
+   let hot=null;for(const n of rectNodes){const r=n.__r;n.classList.remove('hot');if(d&&r[4]!=='l'&&r[4]!=='b'&&d.x>=r[0]&&d.x<=r[2]&&d.z>=r[1]&&d.z<=r[3]&&(!hot||(r[2]-r[0])*(r[3]-r[1])<(hot.__r[2]-hot.__r[0])*(hot.__r[3]-hot.__r[1])))hot=n;}hot?.classList.add('hot');
+   map.d.forEach((dot,i)=>{const st=dotState(map,dot,info);const n=dotNodes[i];if(!n)return;n.dataset.state=st;n.classList.toggle('on',i===pos.zone);});
+   if(d){
+    const st=dotState(map,d,info),startable=isStartable(map);
+    zIndex.textContent=`ZONE ${pos.zone+1}/${map.d.length}`;zName.textContent=d.n;
+    zGoal.textContent=d.g?'Objectif : '+d.g.toLowerCase().replace(/^./,m=>m.toUpperCase()):'';zHint.textContent=d.h||'';
+    card.dataset.state=st;
+    const objectives=d.c>1?`${d.c} objectifs dans cette zone`:'1 objectif';
+    zNote.textContent=`${STATE_LABEL[st]} · ${objectives}`;
+    if(startable){
+     play.textContent=pos.zone===0?'JOUER LE CHAPITRE · DÉPART : '+d.n.toUpperCase():'DÉPART À CETTE ZONE · '+d.n.toUpperCase();
+     const saved=info.save&&Number.isInteger(info.save.stage)?info.save.stage:-1;
+     if(saved>=0&&saved!==d.s)zNote.textContent+=` · remplace le checkpoint actuel (zone ${(map.d.findIndex(x=>x.s<=saved&&saved<=x.e)+1)||'?'})`;
+    }else{
+     play.textContent='JOUER LE CHAPITRE '+pad2(map.n);
+     zNote.textContent+=' · ce chapitre démarre à son début (pas de reprise par zone)';
+    }
+   }
+  }else if(c.kind==='breach'){
+   const name=c.stops[pos.zone];dotNodes.forEach((n,i)=>{n.dataset.state='unplayed';n.classList.toggle('on',i===pos.zone);});
+   zIndex.textContent=`LIEU ${pos.zone+1}/${c.stops.length}`;zName.textContent=name;zGoal.textContent='Mission bonus, sans plan détaillé.';zHint.textContent='';zNote.textContent='Départ au début de la mission';card.dataset.state='unplayed';play.textContent='JOUER L’OPÉRATION BRÈCHE';
+  }else{
+   zIndex.textContent='ARCHIVE';zName.textContent='Le dossier de Mara Voss';zGoal.textContent='Ouvrir l’archive illustrée.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='OUVRIR LE DOSSIER';
+  }
+  hud.textContent=c.kind==='map'?`${c.map.d.length} zones`:'';
+  overBtn.hidden=c.kind!=='map';
+  nav_state();
+  live.textContent=summary(c,pos.zone);
+ }
+ function nav_state(){
+  const c=cards[pos.card],n=c.kind==='map'?c.map.d.length:c.kind==='breach'?c.stops.length:0;
+  stage.querySelector('.sm-left').disabled=pos.card===0;stage.querySelector('.sm-right').disabled=pos.card===cards.length-1;
+  stage.querySelector('.sm-up').disabled=!n||pos.zone>=n-1;stage.querySelector('.sm-down').disabled=!n||pos.zone<=0;
+ }
+
+ // ───────── Navigation
+ const zoneOf=idx=>{const c=cards[idx];return c.kind==='map'?defaultZone(c.map,stateInfo(c)):0;};
+ function go(intent){
+  const prev=pos.card,next=step(cards,pos,intent,zoneOf);
+  if(!next.moved){bump(intent);return false;}
+  pos={card:next.card,zone:next.zone};
+  if(next.card!==prev){renderCard(next.card>prev?1:-1);remember();}
+  else{decorate();flyTo(targetCamera());}
+  return true;
+ }
+ function select(i){pos.zone=i;decorate();flyTo(targetCamera());}
+ function jump(idx,zone){if(idx<0)return;const dir=idx>pos.card?1:idx<pos.card?-1:0;pos={card:idx,zone:zone??zoneOf(idx)};renderCard(dir);remember();}
+ function bump(intent){stage.dataset.bump=intent;setTimeout(()=>{if(stage.dataset.bump===intent)delete stage.dataset.bump;},260);}
+ overBtn.addEventListener('click',()=>{overview=!overview;overBtn.setAttribute('aria-pressed',String(overview));flyTo(targetCamera());});
+
+ function confirm(){
+  const c=cards[pos.card];
+  if(c.kind==='prequel'){api.onPrequel();return;}
+  if(c.kind==='breach'){api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
+  const map=c.map,d=map.d[pos.zone];
+  api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map)});
+ }
+ play.addEventListener('click',confirm);
+
+ // ───────── Gestes : l'axe dominant décide ; un balayage ne déclenche pas de clic sur un point.
+ let drag=null;
+ stage.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),done:false};});
+ stage.addEventListener('pointerleave',e=>{if(drag&&drag.id===e.pointerId&&e.pointerType==='mouse')drag=null;});
+ stage.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||drag.done)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,intent=swipeIntent(dx,dy,{threshold:Math.min(46,stage.clientWidth*.12)});
+  if(intent){drag.done=true;drag.moved=true;go(intent);}
+ });
+ const endDrag=e=>{if(drag&&drag.id===e.pointerId){const moved=drag.moved;drag=null;if(moved){stage.dataset.swiped='1';setTimeout(()=>delete stage.dataset.swiped,60);}}};
+ stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+ stage.addEventListener('click',e=>{if(stage.dataset.swiped)e.stopImmediatePropagation();},true);
+ let wheelLock=0;
+ stage.addEventListener('wheel',e=>{
+  const intent=wheelIntent(e.deltaX,e.deltaY,{shift:e.shiftKey});if(!intent)return;
+  e.preventDefault();const now=performance.now();if(now<wheelLock)return;wheelLock=now+320;go(intent);
+ },{passive:false});
+ stage.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();confirm();return;}
+  const intent=keyIntent(e.key);if(intent){e.preventDefault();go(intent);}
+ });
+
+ // ───────── API publique
+ function open(){
+  // Ouverture : chapitre du mode choisi dans le lobby, sinon dernier chapitre vu, sinon premier non terminé.
+  let idx=cardIndexForMode(cards,api.startMode?.());
+  if(idx<0){const last=memory().key;idx=cardIndexForMode(cards,last);}
+  if(idx<0||cards[idx].kind!=='map'){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}
+  pos={card:idx,zone:zoneOf(idx)};overview=false;overBtn.setAttribute('aria-pressed','false');
+  renderCard(0);
+ }
+ function refresh(){decorate();for(const [n,t] of tickNodes)t.dataset.chapterState=chapterStateOf(api.progress?.()||{},n);}
+ return {open,refresh,go,select,jump,confirm,get position(){return {...pos};},get cards(){return cards;},get camera(){return {...cam};},stage,root};
+}
