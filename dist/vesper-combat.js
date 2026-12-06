@@ -419,7 +419,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function openJournal(entry,then){
     if(!entry)return;
     doorAudio.reset();combatHud?.reset();journalOpen=true;held=false;fireInput.reset();game.state='paused';document.exitPointerLock?.();
-    showMissionJournal(entry,{sound,onClose(){journalOpen=false;game.state='playing';if(then){subtitles.say(extensionLines(then,characterId));if(then==='copieOk')extension.say('depart');}}});
+    showMissionJournal(entry,{sound,onClose(){journalOpen=false;game.state='playing';if(then){extension.say(then);if(then==='copieOk')extension.say('depart');}}});
     if(xr?.active)xr.showJournal(entry,()=>document.getElementById('m01-journal')?.close());
   }
   // Short cues for mission beats. The door motor starts with the animated leaf.

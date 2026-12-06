@@ -83,7 +83,7 @@ export function installM01Extension(game, hooks = {}) {
     if (id === 'porte-remise') return s === 'x-remise';
     if (id === 'deverrouillage') return s === 'x-entree';
     if (id === 'bivouac') return true;
-    if (id === 'copie') return s === 'x-copie';
+    if (id === 'copie') return s === 'x-copie' || (['x-depart','x-fin'].includes(s) && reads.has('registre'));
     if (id === 'monte-charge') return s === 'x-depart' && alive('sortie') === 0;
     return false;
   }
@@ -144,7 +144,7 @@ export function installM01Extension(game, hooks = {}) {
   game.getInteraction = function () {
     if (this.state !== 'playing') return null;
     const it = nearInteraction();
-    if (it) return { id: it.id, label: it.label, position: { x: it.x, y: 0, z: it.z }, extension: true };
+    if (it) return { id: it.id, label: it.id === 'copie' && reads.has('registre') ? 'RELIRE LE MESSAGE VEILLE-4' : it.label, position: { x: it.x, y: 0, z: it.z }, extension: true };
     return isExtension(this.stage) ? null : core.getInteraction();
   };
   game.interact = function () {
@@ -181,6 +181,9 @@ export function installM01Extension(game, hooks = {}) {
     else if (id === 'demarreur') { done.add('demarreur'); startHold('groupe'); h.notice('GROUPE ÉLECTROGÈNE · MONTÉE EN CHARGE'); h.cue('engine'); }
     else if (id === 'porte-remise') { openDoor('portail'); deploy('rue'); say('portail'); setStage('x-sortie'); h.notice('PORTE DU HANGAR · OUVERTURE'); game.grantCharges(1); }
     else if (id === 'deverrouillage') { openDoor('accueil'); deploy('galerie', { alert: false }); deploy('serre', { alert: false }); setStage('x-bivouac'); h.notice('DÉVERROUILLAGE MANUEL · PORTES LIBÉRÉES'); }
+    else if (id === 'copie' && reads.has('registre')) {
+      lastJournal = 'registre'; afterJournal = 'copieOk'; h.cue('read'); return true;
+    }
     else if (id === 'copie') { say('copie'); startHold('copie'); h.cue('signal-start'); h.notice('COPIE DU REGISTRE · NE PAS INTERROMPRE'); }
     else if (id === 'monte-charge') { openDoor('monte-charge'); setStage('x-fin'); h.notice('MONTE-CHARGE · PORTES OUVERTES'); }
     else return false;

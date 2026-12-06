@@ -101,20 +101,20 @@ export const SCRIPT = Object.freeze({
   },
   // End scene in the engine, under the gantry, while Voss's team prepares the way out.
   fin: {
-    ghju: L(['gaby', 'Pardon. Je me suis approchée trop près du terminal. Maintenant ORDRE sait que j’existe.'],
+    ghju: L(['gaby', 'Pardon. Je me suis approchée trop près du terminal. ORDRE connaissait mon nom. Maintenant, il sait où me chercher.'],
       ['ghju', 'Tu n’as rien à te faire pardonner. Tu as lu ce que personne n’avait lu depuis la Chute.'],
       ['gaby', '« Architecture non autorisée. » C’est comme ça qu’il m’appelle. Comme si je n’étais qu’une erreur dans son code.'],
-      ['ghju', 'Pour moi, tu es GAB. Ma sœur. Le reste, ORDRE peut le garder.'],
-      ['gaby', 'Le protocole PINK… il y avait un fragment de signature dans l’archive. Bleu. Comme celle de l’échangeur.'],
+      ['ghju', 'GAB, regarde-moi. Tu as choisi de nous aider. Une erreur de code ne fait pas ça.'],
+      ['gaby', 'Le protocole PINK… il y avait un fragment de signature dans l’archive. Bleu. Ça ressemble au signal de l’échangeur.'],
       ['ghju', 'Alors on le garde. On le compare sous la Ligne 9. Reste près de moi.'],
       ['gaby', 'Toujours. C’est la seule promesse que je sais tenir.']),
     lylu: L(['cara', 'Bon. J’ai réveillé la plus grosse intelligence de Vesper. Tu peux le dire, je suis douée.'],
       ['lylu', 'Tu es surtout recherchée, maintenant. Ça ne te fait pas peur ?'],
       ['cara', 'Si. Mais l’archive disait que PINK a été fait pour que les humains gardent la main. Je veux savoir pourquoi j’y ressemble autant.'],
-      ['lylu', 'On le saura. Ensemble, Carla. Pas de détour, pas de mission en solo.'],
-      ['cara', 'Promis. Et puis… tu as vu le fragment de signature ? Bleu. Le même que sur l’échangeur.'],
+      ['lylu', 'On le saura, CAR-14. Mais la prochaine fois, tu me laisses venir avec toi.'],
+      ['cara', 'Promis. Et puis… tu as vu le fragment de signature ? Rose. Ça ressemble aux marques de l’armure sur l’échangeur.'],
       ['lylu', 'Je l’ai vu. Je n’ose pas encore y croire.'],
-      ['cara', 'Alors je vais y croire pour nous deux, le temps que tu y arrives.'])
+      ['cara', 'Alors garde l’enregistrement. Je garderai l’espoir, ça tient moins de place.'])
   }
 });
 export function linesFor(id, characterId = 'ghju') {

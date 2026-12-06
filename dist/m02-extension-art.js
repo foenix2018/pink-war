@@ -451,7 +451,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     if(o.kind==='terminal'&&roomAt(o.x,o.z)==='coffre'){
-      const screenMaterial=new T.MeshBasicMaterial({map:signTex(['ARCHIVES HELIX','MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],{bg:'#091b20',fg:'#b6e4da',w:512,h:284}),toneMapped:false});
+      const screenMaterial=new T.MeshBasicMaterial({map:signTex(['ARCHIVES HELIX','BORDEREAUX · CONVOIS 02 ET 03','ACCÈS BADGE NIVEAU 3'],{bg:'#091b20',fg:'#b6e4da',w:512,h:284}),toneMapped:false});
       vaultWorkstation=createVaultWorkstation(T,{w,d,h,low:low||compact,M,screenMaterial});
       vaultWorkstation.root.position.set(o.x,0,o.z);vaultWorkstation.root.rotation.y=Math.PI;
       add(vaultWorkstation.root);stats.vaultWorkstations=(stats.vaultWorkstations??0)+1;return;
@@ -477,7 +477,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         details.computer({x:o.x,y:h+.05,z:o.z,scale:.9,kind:'helix',power:'tower'});
       }else if(o.kind==='terminal'){
         const info=new T.Mesh(new T.PlaneGeometry(.9,.55),
-          new T.MeshBasicMaterial({map:signTex(['MANIFESTE · CONVOI 02','ACCÈS BADGE NIVEAU 3'],
+          new T.MeshBasicMaterial({map:signTex(['BORDEREAUX · CONVOIS 02 ET 03','ACCÈS BADGE NIVEAU 3'],
           {bg:'#160307',fg:'#ff4d5e',w:512,h:300}),toneMapped:false}));
         info.position.set(x1-.02,h+.35,o.z);info.rotation.y=-Math.PI/2;add(info);
       }
@@ -523,7 +523,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
         sign(helixLogo('#0b0d10'), o.x, h * .5 + .25, z2 + .02, 0, 1.2, .6); details.computer({x: o.x, y: h + .05, z: o.z, scale: .9, kind: 'helix', power: 'tower'}); break;
       case 'planter': box(M.helixWhite, x1, x2, 0, h, z1, z2); details.planting(o); break;
       case 'servers': cabinet(o,w,d,'helix'); break;
-      case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['MANIFESTE · CONVOI 02', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
+      case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['BORDEREAUX · CONVOIS 02 ET 03', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
       case 'truck': vehicle(o); break;
       case 'crates': for (let k = 0; k < 4; k++) {
           const cx = o.x + (k % 2 - .5) * o.hx, base = Math.floor(k / 2) * h / 2, cw = o.hx * .95, ch = h / 2 - .02;

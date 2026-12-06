@@ -20,9 +20,15 @@ Référence : *Les Héritiers du Silence*, bible V2. Dans cet audit, distinguer 
 
 ## Relais à vérifier dans les prochains chapitres
 
-- **02–03** : module de décryptage et avis de recherche sur les sphères, puis distinction entre le convoi 03 stoppé et le convoi 02 poursuivi, dans les deux choix d’extraction.
-- **03–08** : traces et signatures, puis contact authentifié ; aucun personnage ne peut déduire une mort ni connaître une position non confirmée.
+- **04–08** : vérifier les étapes entre le fragment de PINK et le contact JANUS, notamment les indices de la Ligne 9 et les souvenirs du centre médical.
 - **09, 12, 15** : retrouvailles physiques au 09 ; première Résonance complète au 12 ; identité des deux sphères confirmée au 15. Une fois les deux héros réunis, ajouter aussi les échanges entre eux, pas seulement avec leur sphère.
 - **20 et épilogue** : conserver le consentement, le sacrifice, l’absence jouable puis l’ambiguïté des deux pixels.
 
 Ces étapes sont des points de contrôle, pas un audit complet des vingt chapitres. Première passe intégrée dans les sous-titres du chapitre 01, sans refaire les voix enregistrées ni modifier les objectifs.
+
+## Deuxième passe : VEILLE-4, raccord N02–N03 et première alerte PINK
+
+- **N01** : le premier document ne confond plus la retransmission et la source. Une fois la copie restaurée, le vrai terminal permet de relire le registre après reprise au checkpoint, sans rejouer le compte à rebours. La réaction du duo se joue à la fermeture du registre une fois par session, sans bloquer le monte-charge.
+- **N02** : Kessler voulait charger les six caisses HELIX sur le 02. L’interception radio et le bordereau concordent : le 02 est parti avec ses prisonniers, et le lot A-1 à A-6 a été reporté sur le 03. L’écran du coffre référence les deux bordereaux. Le choix au quai et ses conséquences restent distincts.
+- **N03** : Inès répond différemment à GHJU et LYLU selon le choix du joueur. L’escorte du convoi 03 n’est pas assimilée à la poursuite du 02. Une entrée directe n’invente aucun choix préalable.
+- **N04** : ORDRE avait déjà une fiche sur les deux sphères au N02 ; la station révèle leur présence, pas leur existence. Le fragment repéré reste incertain, bleu vu par GHJU et rose vu par LYLU, comme les indices du N03. Les dialogues laissent la parenté des sphères au N15.

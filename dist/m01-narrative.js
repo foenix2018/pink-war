@@ -4,7 +4,7 @@ export function missionJournal(action,characterId='ghju'){
  const companion=characterId==='lylu'?'CAR-14':'GAB-1';
  if(action==='archive')return {
   title:'01 / UN INDICATIF FAMILIER',stamp:'VESPER · 2196 / MÉMOIRE HUMAINE HORS RÉSEAU',
-  lines:['ÉMISSION AUTOMATIQUE · INDICATIF VEILLE-4 · SOURCE : RELAIS INDÉPENDANT',
+  lines:['ÉMISSION AUTOMATIQUE · INDICATIF VEILLE-4 · RETRANSMISSION : RELAIS INDÉPENDANT · SOURCE NON LOCALISÉE',
    '« …ne faites confiance à aucun système… réseau principal… »',
    '« …les relais indépendants… »',
    `${companion} — « Le signal est dégradé. Mais l’indicatif est propre. »`],

@@ -31,8 +31,12 @@ export const SCRIPT = Object.freeze({
   },
   ines: {
     all: L(['ines', 'Mes patients tiennent, mais l’ambulance n’a ni oxygène ni défibrillateur. L’annexe en avait. Et elle est sans courant depuis la Chute.']),
-    escort: L(['ines', 'Les quatorze du conteneur sont à l’arrière. Ils ont tous vu partir le convoi 02. Ils veulent savoir où.']),
-    proof: L(['ines', 'Les caisses d’archives HELIX sont calées sous les brancards. Si le Directoire nous arrête avec ça, on ne repartira pas.'])
+    escort: L(['ines', 'Les quatorze du conteneur 03 sont à l’arrière. Ils ont vu partir le 02. Ils veulent savoir où.']),
+    proof: L(['ines', 'Les six caisses HELIX du 03 sont calées sous les brancards. Si le Directoire nous arrête avec ça, on ne repartira pas.']),
+    escortGhju: L(['ghju', 'Les quatorze ont un nom ?'], ['ines', 'Je les ai notés. Toi, ouvre-nous la route.']),
+    escortLylu: L(['lylu', 'Quatorze à bord. Le pont tiendra avec tout ce poids ?'], ['ines', 'C’est moi qui conduis. Trouve de quoi l’ouvrir.']),
+    proofGhju: L(['ghju', 'Promets-moi qu’on rouvrira le conteneur.'], ['ines', 'J’ai donné le numéro du quai aux Épars. Promettre plus, ce serait te mentir.']),
+    proofLylu: L(['lylu', 'S’il y a un nom dans ces caisses qui peut nous aider à les retrouver, je le veux.'], ['ines', 'Alors ramène-moi Hadi vivant. Il saura quoi chercher.'])
   },
   courant: {
     lylu: L(['cara', 'L’annexe se rallume. Les archives aussi : le dossier du convoi doit y être.']),
@@ -75,9 +79,9 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Le relais A3, là-haut. Il doit savoir qui nous piste.'])
   },
   relais: {
-    lylu: L(['ravel', 'Si vous lisez ça, vous avez le convoi 03. Ici Ravel, du Directoire. La balise d’ORDRE au pied du pylône suit chaque véhicule du secteur. La commande à droite du barrage peut la brouiller à distance. Coupez-la avant la gare.'],
+    lylu: L(['ravel', 'Si vous lisez ça, vous avez intercepté le convoi 03. Ici Ravel, du Directoire. La balise d’ORDRE au pied du pylône suit chaque véhicule du secteur. La commande à droite du barrage peut la brouiller à distance. Coupez-la avant la gare.'],
       ['lylu', 'Une agente du Directoire qui nous aide ?'], ['cara', 'Celle qui ne signait plus les bordereaux. On la croit. La commande de brouillage est en bas, à droite du barrage.']),
-    ghju: L(['ravel', 'Si vous lisez ça, vous avez le convoi 03. Ici Ravel, du Directoire. La balise d’ORDRE au pied du pylône suit chaque véhicule du secteur. La commande à droite du barrage peut la brouiller à distance. Coupez-la avant la gare.'],
+    ghju: L(['ravel', 'Si vous lisez ça, vous avez intercepté le convoi 03. Ici Ravel, du Directoire. La balise d’ORDRE au pied du pylône suit chaque véhicule du secteur. La commande à droite du barrage peut la brouiller à distance. Coupez-la avant la gare.'],
       ['ghju', 'Ravel… celle des consignes, à la tour.'], ['gaby', 'Elle prend des risques pour nous. Redescendons à la borne du barrage.'])
   },
   fracture: {
@@ -190,7 +194,9 @@ export const SCRIPT = Object.freeze({
 export function linesFor(id, characterId = 'ghju', choice = null) {
   const entry = SCRIPT[id]; if (!entry) return [];
   const hero = characterId === 'lylu' ? 'lylu' : 'ghju';
-  return [...(entry.all || []), ...(entry[hero] || []), ...(choice && entry[choice] || [])].map(([who, text]) => ({ who, speaker: SPEAKERS[who], text }));
+  const route = choice === 'escort' || choice === 'proof' ? choice : null;
+  const routeHero = route && route + (hero === 'lylu' ? 'Lylu' : 'Ghju');
+  return [...(entry.all || []), ...(entry[hero] || []), ...(route ? entry[route] || [] : []), ...(routeHero ? entry[routeHero] || [] : [])].map(([who, text]) => ({ who, speaker: SPEAKERS[who], text }));
 }
 export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 

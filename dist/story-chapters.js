@@ -10,7 +10,7 @@ export function chapterStory(level,characterId='ghju',choice='escort'){
  if(level===2)return {
    heading:choice==='proof'?'Les archives de la mise à jour':'Ceux qui réparaient les machines',
    text:choice==='proof'
-    ?'Les caisses HELIX contiennent des supports de 2189 sur la mise à jour du 17 novembre. Le module de décryptage est dans ta combinaison. Et ORDRE recherche deux systèmes autonomes, GAB-1 et CAR-14. Le convoi 02 est déjà parti vers l’Anneau logistique avec d’autres prisonniers du Directoire.'
+    ?'Les six caisses du convoi 03 contiennent des supports HELIX de 2189 sur la mise à jour du 17 novembre. Le module de décryptage est dans ta combinaison. Et ORDRE recherche deux systèmes autonomes, GAB-1 et CAR-14. Le convoi 02 est déjà parti vers l’Anneau logistique avec d’autres prisonniers du Directoire.'
     :'Les prisonniers du convoi 03 sont libres. Ils parlent du convoi 02, parti vers l’Anneau logistique avec d’autres prisonniers du Directoire. Le module de décryptage est dans ta combinaison, et ORDRE recherche deux systèmes autonomes, GAB-1 et CAR-14.',
    next:'03 — LE CONVOI DES OUBLIÉS',
    eyebrow:'FIN DE MISSION · LES PROFONDEURS'

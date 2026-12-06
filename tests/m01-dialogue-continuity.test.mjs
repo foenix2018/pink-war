@@ -50,6 +50,6 @@ test('dialogue hooks follow the fuel valve, the generator, then the saved surviv
 
 test('the restored recording is queued before the chapter transition in the actual game entry module',()=>{
  const src=readFileSync(new URL('../dist/vesper-combat.js',import.meta.url),'utf8');
- assert.match(src,/subtitles\.say\(extensionLines\(then,characterId\)\);if\(then==='copieOk'\)extension\.say\('depart'\)/);
+ assert.match(src,/extension\.say\(then\);if\(then==='copieOk'\)extension\.say\('depart'\)/);
  assert.match(src,/event\.type==='squad-call'\)subtitles\.say\(extensionLines\('renfort',characterId\)\)/);
 });
