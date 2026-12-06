@@ -434,6 +434,7 @@ async function boot(){
   const nearThreshold=factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control);
   const nearHall=thresholdDone&&!hallDone&&!hall.opening&&sentinelNear(game.player,SENTINEL_HALL.console);
   const nearOrdre=hallDone&&!audition.active&&ordreNear(game.player,ORDRE_ROOM.relay);
+  const nearJournal=hallDone&&!ordreDone&&audition.finished&&ordreNear(game.player,ORDRE_ROOM.journal);
   const close=game.state==='playing'&&(nearOrdre||nearJournal||nearHall||nearThreshold||nearFactoryPanel||nearDataControl||nearLift||nearTunnelPanel||nearBasinValve||nearForgePanel||nearRailPanel);
   $('use').hidden=!close||paused||mode!=='walk';
   $('use').textContent=nearOrdre?'F · Ouvrir le canal':nearJournal?'F · Consigner la rencontre':nearHall?'F · Isoler la défense':nearThreshold?'F · Déverrouiller la herse':nearFactoryPanel?'F · Isoler la chaîne':nearDataControl?'F · Lire le nœud de données':nearLift?'F · Démarrer l’ascension':nearTunnelPanel?'F · Purger la ventilation':nearBasinValve?'F · Équilibrer le bassin':nearForgePanel?'F · Dévier la coulée':nearRailPanel?'F · Ouvrir le portail ferroviaire':'';
