@@ -1,3 +1,4 @@
+import {buildBasin} from './m19bis-basin-art.js';
 import {buildForge} from './m19bis-forge-art.js';
 import {buildRail} from './m19bis-rail-art.js';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
@@ -237,7 +238,7 @@ export function createApproach(T,scene,{low=false}={}){
  const g=new T.BufferGeometry(),positions=[],colors=[],uv=[],rockTris=[],roadTris=[],frontTris=[],h=groundGrid();
  const clay=new T.Color(0xb6c4df),streak=new T.Color(0x869bb3),wet=new T.Color(0xa6b6cf);
  for(let j=0;j<w;j++)for(let i=0;i<w;i++){
-  const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(k*13);
+  const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(((x+256)/2+(z+256)/2*257)*13);
   positions.push(x,h[k],z);uv.push(x/4,z/4);
   const c=clay.clone().lerp(streak,n*.38).lerp(wet,d<3?.65:.10);
   const nearFront=z<=-94&&z>=-195&&Math.abs(x)<=42;
@@ -278,7 +279,8 @@ export function createApproach(T,scene,{low=false}={}){
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
  const rail=buildRail(T,root,M,frontSurfaces,{low});
  const forge=buildForge(T,root,M,frontSurfaces,{low});
+ const basin=buildBasin(T,root,M,frontSurfaces,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,forge,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats()})};
+ return {root,actors:front.actors,rail,forge,basin,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats()})};
 }

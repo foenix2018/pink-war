@@ -1,11 +1,12 @@
+import {basinGrade,basinCollisionParts,basinWalkSurface} from './m19bis-basin-plan.js';
 import {forgeGrade,forgeCollisionParts,forgeWalkSurface} from './m19bis-forge-plan.js';
 import {railGrade,railCollisionParts} from './m19bis-rail-plan.js';
 import {frontGrade,frontTrench,frontCollisions} from './m19bis-front-plan.js';
 import {heightfieldHit} from './world-collision.js';
 export const START=Object.freeze({x:-2,z:23.5,yaw:-.065});
-export const GRID=Object.freeze({min:-256,max:256,step:2,n:257});
-export const CITADEL_OFFSET=-132;
-export const CITADEL=Object.freeze({x:20,z:-307,base:-6,width:172,height:114});
+export const GRID=Object.freeze({min:-352,max:256,step:2,n:305});
+export const CITADEL_OFFSET=-186;
+export const CITADEL=Object.freeze({x:20,z:-361,base:-6,width:172,height:114});
 export const SEQUENCE=Object.freeze([
  'Découverte de la citadelle','Première ligne de défense','Checkpoint ferroviaire','Forge d’ORDRE',
  'Bassin de refroidissement','Entrailles de la citadelle','Ascension','Cathédrale numérique',
@@ -39,7 +40,7 @@ function raw(x,z){
  const left=(5.4+5.0*Math.sin(z*.043+.5)**2)*sm((-x-14)/27);
  const cliff=(18+10*Math.sin(x*.034+1.6)**2)*sm((Math.abs(x)-47)/50);
  const crater=(4.8*basin(x,z,23,-23,14)+3.6*basin(x,z,-31,-54,11)+2.2*basin(x,z,15,-67,8))*margin;
- return forgeGrade(x,z,railGrade(x,z,frontGrade(x,z,crest+noise*(2.5+along)+right+left+cliff-crater)));
+ return basinGrade(x,z,forgeGrade(x,z,railGrade(x,z,frontGrade(x,z,crest+noise*(2.5+along)+right+left+cliff-crater))));
 }
 let samples;
 export function groundGrid(){
@@ -47,7 +48,7 @@ export function groundGrid(){
  for(let j=0;j<GRID.n;j++)for(let i=0;i<GRID.n;i++)samples[j*GRID.n+i]=raw(GRID.min+i*GRID.step,GRID.min+j*GRID.step);return samples;
 }
 export function height(x,z){
- if(Math.abs(x)>256||Math.abs(z)>256)return raw(x,z);
+ if(x<GRID.min||x>GRID.max||z<GRID.min||z>GRID.max)return raw(x,z);
  const {min,step,n}=GRID,m=groundGrid(),u=(x-min)/step,v=(z-min)/step,i=Math.min(n-2,Math.floor(u)),j=Math.min(n-2,Math.floor(v)),fx=u-i,fz=v-j,k=i+j*n;
  return fx+fz<=1?m[k]+(m[k+1]-m[k])*fx+(m[k+n]-m[k])*fz:m[k+n+1]+(m[k+n]-m[k+n+1])*(1-fx)+(m[k+1]-m[k+n+1])*(1-fz);
 }
@@ -56,16 +57,17 @@ export const COLLISIONS=Object.freeze([
  ...frontCollisions(height),
  ...railCollisionParts(height),
  ...forgeCollisionParts(),
+ ...basinCollisionParts(),
  ...PIERS.map(([x,z])=>({x,z,y:height(x,z)-.35,hx:.97,hz:1.55,height:8,kind:'concrete',surface:'concrete'})),
  ...OUTCROPS.map(([x,z,w,h,d])=>({x,z,y:height(x,z)-.65,hx:w*.35,hz:d*.36,height:h*.82,kind:'rock',surface:'gravel'})),
  {x:11.5,z:10.4,y:height(11.5,10.4)+.04,hx:1.55,hz:2.46,height:1.62,kind:'épave',surface:'metal'},
  {x:END.x+2.7,z:END.z,y:height(END.x+2.7,END.z),hx:.36,hz:.43,height:1.36,kind:'console',surface:'metal'}
 ]);
-const LIMITS=Object.freeze({x1:-43,x2:43,z1:-249,z2:29,min:-249,max:46});
+const LIMITS=Object.freeze({x1:-43,x2:43,z1:-312,z2:29,min:-312,max:46});
 export function createTraversal(){
  const on=(x,z)=>x>=LIMITS.x1&&x<=LIMITS.x2&&z>=LIMITS.z1&&z<=LIMITS.z2;
- return{routes:[],lifts:[],bounds:{min:-249,max:43},height:(x,z)=>on(x,z)?height(x,z):-64,
-  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
-  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-249,max:43}};
+ return{routes:[],lifts:[],bounds:{min:-312,max:43},height:(x,z)=>on(x,z)?height(x,z):-64,
+  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||basinWalkSurface(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
+  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-312,max:43}};
 }
 export function isNearEnd(p){return Math.hypot(p.x-END.x,p.z-END.z)<END.radius;}

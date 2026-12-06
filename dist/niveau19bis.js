@@ -11,6 +11,7 @@ import {loadCombatSamples,playEnemyEvent,playLaserShot,playWeaponAction} from '.
 import {makeRailGate,railNear,RAIL_GATE,RAIL_PANEL,RAIL_END} from './m19bis-rail-plan.js';
 import {loadDoorSamples,createDoorAudioController} from './door-audio.js';
 import {createForgeCycle,forgeNear,forgeWalkSurface,FORGE_CONSOLE,FORGE_EXIT} from './m19bis-forge-plan.js';
+import {makeBasinHydraulics,basinNear,basinWalkSurface,BASIN_VALVE,BASIN_OUT,BASIN_DECK_Y,BASIN_GATE} from './m19bis-basin-plan.js';
 import {createApproach} from './m19bis-approach.js';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
@@ -21,8 +22,9 @@ async function boot(){
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:p});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low'});
- const gate=makeRailGate(height),forge=createForgeCycle();
- const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves],Math.random,createTraversal(),characterId);
+ const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics();
+ const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,basin.barrier],Math.random,createTraversal(),characterId);
+ const basinDoor={id:'basin-19bis',style:'gate',axis:'x',centre:BASIN_GATE.x,fixed:BASIN_GATE.z};
  const doorSpec={id:'rail-19bis',style:'gate',axis:'x',centre:RAIL_GATE.x,fixed:RAIL_GATE.z};
  const doorAudio=createDoorAudioController({getContext:()=>audio,getListener:()=>game.player,getYaw:()=>yaw,enabled:()=>!paused&&audio?.state==='running'});
  const combat=createFrontCombat({onHit:(id,time,dead)=>art.actors.hit(id,time,dead)});
@@ -53,16 +55,16 @@ async function boot(){
  }
  const readSave=()=>{try{return JSON.parse(localStorage.getItem(saveKey));}catch{return null;}};
  const keys=new Set(),pad=createPinkWarsInput();
- let yaw=START.yaw,pitch=.17,jumpPressed=false,crouch=false,paused=false,ready=false,cleared=false,recon=false,railDone=false,forgeDone=false,busy=false,lastTime=0,t=0,mode='walk',frames=0;
+ let yaw=START.yaw,pitch=.17,jumpPressed=false,crouch=false,paused=false,ready=false,cleared=false,recon=false,railDone=false,forgeDone=false,basinDone=false,busy=false,lastTime=0,t=0,mode='walk',frames=0;
  let thumb=null;
  const vec=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3();
  function begin(resume=false){
   game.mode=null;game.reset(characterId);game.mode='campaign';game.missionLevel=19;
   game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
-  const saved=resume?readSave():null;recon=saved?.recon===true;cleared=saved?.front===true&&recon;railDone=saved?.rail===true&&cleared;forgeDone=railDone&&saved?.forge===true;forge.reset(forgeDone);gate.reset(railDone);doorAudio.reset();art.rail.sync(gate);
-  const [x,z]=forgeDone?[FORGE_EXIT.x,FORGE_EXIT.z+1.32]:railDone?[RAIL_END.x,RAIL_END.z+1.35]:cleared?[FRONT_EXIT.x,FRONT_EXIT.z+1.4]:recon?FRONT_PATH[0]:[START.x,START.z];
+  const saved=resume?readSave():null;recon=saved?.recon===true;cleared=saved?.front===true&&recon;railDone=saved?.rail===true&&cleared;forgeDone=railDone&&saved?.forge===true;basinDone=forgeDone&&saved?.basin===true;basin.reset(basinDone);forge.reset(forgeDone);gate.reset(railDone);doorAudio.reset();art.rail.sync(gate);
+  const [x,z]=basinDone?[BASIN_OUT.x,BASIN_OUT.z+1.25]:forgeDone?[FORGE_EXIT.x,FORGE_EXIT.z+1.32]:railDone?[RAIL_END.x,RAIL_END.z+1.35]:cleared?[FRONT_EXIT.x,FRONT_EXIT.z+1.4]:recon?FRONT_PATH[0]:[START.x,START.z];
   combat.reset(cleared);art.actors.reset(cleared);fx.reset();mouseFire=mouseAim=pending=false;lastShot=lastHit=-99;noticeUntil=0;
-  game.player.x=x;game.player.z=z;game.player.elevation=forgeWalkSurface(x,z)?.height??height(x,z);
+  game.player.x=x;game.player.z=z;game.player.elevation=forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??height(x,z);
   game.player.grounded=true;game.player.verticalSpeed=0;game.player.airJumps=0;
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
   game.player.doubleJumpEnabled=false;game.player.jetpackEnabled=false;yaw=START.yaw;pitch=.17;mode='walk';paused=false;
@@ -83,8 +85,11 @@ async function boot(){
   else if(railDone&&!forgeDone&&forgeNear(game.player,FORGE_CONSOLE)&&forge.start()){
    notice='Dérivation en cours : les bras adaptent leur cycle de coulée.';noticeUntil=t+2.7;
   }else if(railDone&&!forgeDone&&forge.snapshot().safe&&forgeNear(game.player,FORGE_EXIT))forgeDone=true;
+  else if(forgeDone&&!basinDone&&basinNear(game.player,BASIN_VALVE)&&basin.start()){
+   notice='Équilibrage en cours. La herse se libère.';noticeUntil=t+2.7;
+  }else if(forgeDone&&!basinDone&&basin.snapshot().open&&basinNear(game.player,BASIN_OUT))basinDone=true;
   else return false;
-  try{localStorage.setItem(saveKey,JSON.stringify({zone:railDone?4:cleared?3:2,recon:true,front:cleared,rail:railDone,forge:forgeDone}));}catch{}
+  try{localStorage.setItem(saveKey,JSON.stringify({zone:forgeDone?5:railDone?4:cleared?3:2,recon:true,front:cleared,rail:railDone,forge:forgeDone,basin:basinDone}));}catch{}
   return true;
  }
  function cameraMode(){document.body.classList.toggle('clean');}
@@ -141,14 +146,15 @@ async function boot(){
    pending=false;
    game.step(dt,{x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:yaw,sprint:c.sprint||st.sprint,jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
    const leaf=gate.snapshot();
-   const minZ=railDone?-244:cleared?(leaf.open?-195:RAIL_GATE.z+.13):recon?-149:FRONT_ENTRY_Z+2;
+   const minZ=forgeDone?-305:railDone?-244:cleared?(leaf.open?-195:RAIL_GATE.z+.13):recon?-149:FRONT_ENTRY_Z+2;
    if(player.x<-38||player.x>38||player.z<minZ||player.z>27){
-    player.x=clamp(px,-38,38);player.z=clamp(pz,minZ,27);player.elevation=forgeWalkSurface(player.x,player.z)?.height??height(player.x,player.z);
+    player.x=clamp(px,-38,38);player.z=clamp(pz,minZ,27);player.elevation=forgeWalkSurface(player.x,player.z)?.height??basinWalkSurface(player.x,player.z)?.height??height(player.x,player.z);
    }
    if(c.interact)interact();
-   gate.step(dt);forge.step(dt);
+   gate.step(dt);forge.step(dt);basin.step(dt);
    if(railDone&&player.z<-198&&player.elevation<-6.8){
-    Object.assign(player,{x:12.4,z:-192,elevation:height(12.4,-192),verticalSpeed:0,grounded:true});
+    const basinFall=forgeDone&&player.z<-245;
+    Object.assign(player,{x:12.4,z:basinFall?-246.3:-192,elevation:basinFall?BASIN_DECK_Y:height(12.4,-192),verticalSpeed:0,grounded:true});
     game.planarVelocity.x=game.planarVelocity.z=0;
     notice='Retour au poste : rester sur les passerelles.';noticeUntil=t+2.4;
    }
@@ -165,7 +171,7 @@ async function boot(){
    jumpPressed=crouch=false;updateCamera();
   }
   if(!paused)t+=dt;
-  const status=combat.snapshot(),leaf=gate.snapshot();art.actors.sync(status,game.time);art.update(t,game.time);art.rail.sync(gate);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);
+  const status=combat.snapshot(),leaf=gate.snapshot();art.actors.sync(status,game.time);art.update(t,game.time);art.rail.sync(gate);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);
   const armed=recon&&!cleared&&game.state==='playing'&&mode==='walk'&&game.player.z<-93;
   combatHud(armed&&!paused);
   for(const b of combatButtons)b.hidden=!armed||paused;
@@ -181,23 +187,24 @@ async function boot(){
   $('health').textContent=Math.ceil(game.player.hp)+' PV';
   $('remaining').textContent=combat.remaining()+' / 4 défenses';
   const showRail=cleared&&game.player.z<-148.0,showFront=recon&&game.player.z<-93;
-  const showForge=railDone&&game.player.z<-196;
-  $('zone-title').textContent=showForge?'04 · La Forge d’ORDRE':showRail?'03 · Checkpoint ferroviaire':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
+  const showForge=railDone&&game.player.z<-196,showBasin=forgeDone&&game.player.z<-246;
+  $('zone-title').textContent=showBasin?'05 · Bassin de refroidissement':showForge?'04 · La Forge d’ORDRE':showRail?'03 · Checkpoint ferroviaire':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
   const nearRailPanel=cleared&&!leaf.open&&!leaf.moving&&railNear(game.player,RAIL_PANEL);
   const nearRailEnd=cleared&&leaf.open&&!railDone&&railNear(game.player,RAIL_END);
   const nearForgePanel=railDone&&!cycle.started&&forgeNear(game.player,FORGE_CONSOLE),nearForgeEnd=railDone&&!forgeDone&&cycle.safe&&forgeNear(game.player,FORGE_EXIT);
-  const close=game.state==='playing'&&(nearForgePanel||nearForgeEnd||nearRailPanel||nearRailEnd||(recon?!cleared&&isNearFrontExit(game.player):isNearEnd(game.player)));
+  const nearBasinValve=forgeDone&&!hyd.started&&basinNear(game.player,BASIN_VALVE),nearBasinEnd=forgeDone&&!basinDone&&hyd.open&&basinNear(game.player,BASIN_OUT);
+  const close=game.state==='playing'&&(nearBasinValve||nearBasinEnd||nearForgePanel||nearForgeEnd||nearRailPanel||nearRailEnd||(recon?!cleared&&isNearFrontExit(game.player):isNearEnd(game.player)));
   $('use').hidden=!close||paused||mode!=='walk';
-  $('use').textContent=nearForgePanel?'F · Dévier la coulée':nearForgeEnd?'F · Consigner la dérivation':nearRailPanel?'F · Ouvrir le portail ferroviaire':nearRailEnd?'F · Sécuriser le passage':recon?'F · Consigner la percée':'F · Consigner la reconnaissance';
-  const text=game.state!=='playing'?'Armure hors service. Reprendre au poste de reconnaissance.':paused?'En pause':forgeDone?'Forge traversée · bassin de refroidissement à venir.':
-   t<noticeUntil?notice:railDone?cycle.safe?'Coulée dérivée. Rejoindre le poste de sortie.':cycle.started?'Attendre la fin du cycle de dérivation.':'Entrer dans la forge et dévier la coulée depuis la passerelle.':cleared?leaf.open?'Traverser le portail et rejoindre le poste.':leaf.moving?'Ouverture du portail ferroviaire…':'Suivre les wagons jusqu’à la console du portail.':
+  $('use').textContent=nearBasinValve?'F · Équilibrer le bassin':nearBasinEnd?'F · Consigner le contrôle':nearForgePanel?'F · Dévier la coulée':nearForgeEnd?'F · Consigner la dérivation':nearRailPanel?'F · Ouvrir le portail ferroviaire':nearRailEnd?'F · Sécuriser le passage':recon?'F · Consigner la percée':'F · Consigner la reconnaissance';
+  const text=game.state!=='playing'?'Armure hors service. Reprendre au poste de reconnaissance.':paused?'En pause':basinDone?'Bassin traversé · réseau technique à venir.':
+   t<noticeUntil?notice:forgeDone?hyd.open?'Herse dégagée. Suivre la passerelle côté turbines.':hyd.started?'Équilibrage du bassin en cours.':'Suivre la passerelle et actionner la vanne du bassin.':railDone?cycle.safe?'Coulée dérivée. Rejoindre le poste de sortie.':cycle.started?'Attendre la fin du cycle de dérivation.':'Entrer dans la forge et dévier la coulée depuis la passerelle.':cleared?leaf.open?'Traverser le portail et rejoindre le poste.':leaf.moving?'Ouverture du portail ferroviaire…':'Suivre les wagons jusqu’à la console du portail.':
    recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Consigner la percée au poste.':'Rejoindre le poste de reconnaissance.';
   if($('state').value!==text)$('state').value=text;
   Promise.resolve().then(draw).then(()=>frames++).catch(e=>{console.error(e);$('load').hidden=false;$('load').textContent=e.message;}).finally(()=>busy=false);
  }
  window.__M19BIS=Object.freeze({
-  snapshot:()=>({ready,cleared,recon,railDone,forgeDone,forge:forge.snapshot(),gate:gate.snapshot(),chapter:'m19bis',zone:railDone&&game.player.z<-196?4:cleared&&game.player.z<-148?3:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats(),combat:combat.snapshot(),ammo:game.ammo[game.weaponIndex],lifeState:game.state}),
-  debug:q.has('debug')?{pose(eye,look){mode='drone';camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},walk(){mode='walk';updateCamera();},jumpTo(x,z){Object.assign(game.player,{x,z,elevation:forgeWalkSurface(x,z)?.height??height(x,z),grounded:true,verticalSpeed:0});updateCamera();},aimAt(x,y,z){const p=game.player,h=p.elevation+(p.crouched?.98:1.67);yaw=Math.atan2(p.x-x,p.z-z);pitch=Math.atan2(y-h,Math.hypot(x-p.x,z-p.z));updateCamera();},interact,begin}:null
+  snapshot:()=>({ready,cleared,recon,railDone,forgeDone,basinDone,basin:basin.snapshot(),forge:forge.snapshot(),gate:gate.snapshot(),chapter:'m19bis',zone:forgeDone&&game.player.z<-246?5:railDone&&game.player.z<-196?4:cleared&&game.player.z<-148?3:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats(),combat:combat.snapshot(),ammo:game.ammo[game.weaponIndex],lifeState:game.state}),
+  debug:q.has('debug')?{pose(eye,look){mode='drone';camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},walk(){mode='walk';updateCamera();},jumpTo(x,z){Object.assign(game.player,{x,z,elevation:forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??height(x,z),grounded:true,verticalSpeed:0});updateCamera();},aimAt(x,y,z){const p=game.player,h=p.elevation+(p.crouched?.98:1.67);yaw=Math.atan2(p.x-x,p.z-z);pitch=Math.atan2(y-h,Math.hypot(x-p.x,z-p.z));updateCamera();},interact,begin}:null
  });
  requestAnimationFrame(tick);
 }
