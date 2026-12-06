@@ -29,5 +29,4 @@ export const GALLERY_SOLIDS=Object.freeze([
  b('cloison-sortie-ouest',(left+slot0)/2,g.z,(slot0-left)/2,.46),
  b('cloison-sortie-est',(right+slot1)/2,g.z,(right-slot1)/2,.46),
  b('raccord-ouest',-.58,-64.85,.21,2.40),b('raccord-est',3.64,-64.85,.21,2.40),
- b('fond-provisoire',1.55,-67.12,2.14,.18),
 ]);

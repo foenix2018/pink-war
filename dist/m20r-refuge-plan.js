@@ -1,3 +1,4 @@
+import {RELAY,RELAY_DECKS,RELAY_FIXTURES,RELAY_SOLIDS} from './m20r-relay-plan.js';
 import {GALLERY,GALLERY_DECKS,GALLERY_FIXTURES,GALLERY_SOLIDS} from './m20r-gallery-plan.js';
 // The first room of the rebuild uses new coordinates and an independent save.
 export const REFUGE=Object.freeze({
@@ -34,34 +35,39 @@ export const SHELL=Object.freeze([
  obstruction('bride-seuil-ouest',-.57,-20.4,.15,3.98),
  obstruction('bride-seuil-est',3.65,-20.4,.15,3.98)
 ]);
-const floorZones=[...DECKS,...GALLERY_DECKS],solidZones=[...SHELL,...FIXTURES,...GALLERY_SOLIDS,...GALLERY_FIXTURES];
+const floorZones=[...DECKS,...GALLERY_DECKS,...RELAY_DECKS],solidZones=[...SHELL,...FIXTURES,...GALLERY_SOLIDS,...GALLERY_FIXTURES,...RELAY_SOLIDS,...RELAY_FIXTURES];
 export const cover=(x,z)=>floorZones.some(d=>x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1);
-function clear(x,z,open,galleryOpen,r=.29){
+function clear(x,z,open,galleryOpen,relayOpen,r=.29){
  const test=b=>Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r;
- return cover(x,z)&&!solidZones.some(test)&&(open||!test(obstruction('herse',gate.x,gate.z,gate.w*.5,.33)))&&(galleryOpen||!test(obstruction('herse-galerie',GALLERY.gate.x,GALLERY.gate.z,GALLERY.gate.w*.5,.41)));
+ return cover(x,z)&&!solidZones.some(test)&&(open||!test(obstruction('herse',gate.x,gate.z,gate.w*.5,.33)))&&(galleryOpen||!test(obstruction('herse-galerie',GALLERY.gate.x,GALLERY.gate.z,GALLERY.gate.w*.5,.41)))&&(relayOpen||!test(obstruction('herse-relais',RELAY.gate.x,RELAY.gate.z,RELAY.gate.w*.5,.60)));
 }
-export function moveRefuge(p,dx,dz,open,galleryOpen=false){
+export function moveRefuge(p,dx,dz,open,galleryOpen=false,relayOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.13));
  for(let k=0;k<n;k++){
-  if(clear(p.x+dx/n,p.z,open,galleryOpen))p.x+=dx/n;
-  if(clear(p.x,p.z+dz/n,open,galleryOpen))p.z+=dz/n;
+  if(clear(p.x+dx/n,p.z,open,galleryOpen,relayOpen))p.x+=dx/n;
+  if(clear(p.x,p.z+dz/n,open,galleryOpen,relayOpen))p.z+=dz/n;
  }
 }
 export function createRefuge(initial=0){
- let step=Number.isInteger(initial)&&initial>=0&&initial<=6?initial:0;
+ let step=Number.isInteger(initial)&&initial>=0&&initial<=9?initial:0;
  let progress=step>=2?1:0,powerProgress=step>=4?1:0,galleryProgress=step>=5?1:0;
+ let relayCharge=step>=7?1:0,relayGate=step>=8?1:0;
  const near=(p,site)=>!!site&&Math.hypot(p.x-site.x,p.z-site.z)<site.r;
  const target=()=>step===0?REFUGE.desk:step===1?REFUGE.panel:step===2&&progress>=.54?REFUGE.finish:
-   step===3?GALLERY.breaker:step===4&&powerProgress>=.97?GALLERY.release:step===5&&galleryProgress>=.54?GALLERY.checkpoint:null;
+   step===3?GALLERY.breaker:step===4&&powerProgress>=.97?GALLERY.release:step===5&&galleryProgress>=.54?GALLERY.checkpoint:
+   step===6?RELAY.console:step===7&&relayCharge>=.99?RELAY.channel:step===8&&relayGate>=.54?RELAY.checkpoint:null;
  return {
   tick(dt){const d=Math.max(0,dt||0);
    if(step>=2)progress=Math.min(1,progress+d/2.55);
    if(step>=4)powerProgress=Math.min(1,powerProgress+d/1.82);
    if(step>=5)galleryProgress=Math.min(1,galleryProgress+d/2.64);
+   if(step>=7)relayCharge=Math.min(1,relayCharge+d/3.15);
+   if(step>=8)relayGate=Math.min(1,relayGate+d/3.02);
   },
   interact(p){if(!near(p,target()))return false;++step;return true;},near(p){return near(p,target());},
   get progress(){return progress;},get stage(){return step;},get open(){return progress>=.54;},
   get powered(){return powerProgress>=.97;},get powerProgress(){return powerProgress;},
-  get galleryProgress(){return galleryProgress;},get galleryOpen(){return galleryProgress>=.54;}
+  get galleryProgress(){return galleryProgress;},get galleryOpen(){return galleryProgress>=.54;},
+  get relayCharge(){return relayCharge;},get relayReady(){return relayCharge>=.99;},get relayGate(){return relayGate;},get relayOpen(){return relayGate>=.54;}
  };
 }
