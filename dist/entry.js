@@ -3,7 +3,7 @@ import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {readCampaignCheckpoint,readCampaignProgress} from './campaign-progress.js';
-import {createStoryMap} from './story-map.js';
+import {createStoryMap} from './story-map.js?v=photo-20261206';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';

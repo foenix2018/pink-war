@@ -75,7 +75,7 @@ export function createStoryMap(root,api){
   defs.append(grad);svg.append(defs);
   const world=worldNode=sv('g',{class:'sm-world'});
   // Image aérienne du niveau (tools/build-story-map-images.mjs) : même emprise que le plan, points posés dessus.
-  const photo=sv('image',{href:`art/story-map/chapter-${pad2(map.n)}.webp?v=20261206`,x:0,y:0,width:P.W,height:P.H,preserveAspectRatio:'none',class:'sm-photo'});
+  const photo=sv('image',{href:`art/story-map/chapter-${pad2(map.n)}.webp?v=photo-20261206`,x:0,y:0,width:P.W,height:P.H,preserveAspectRatio:'none',class:'sm-photo'});
   svg.classList.add('has-photo');
   photo.addEventListener('error',()=>{svg.classList.remove('has-photo');photo.remove();});
   world.append(photo);rectNodes=[];

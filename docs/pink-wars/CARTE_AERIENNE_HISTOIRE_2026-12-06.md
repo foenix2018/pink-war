@@ -24,16 +24,30 @@ libre, les états sont affichés ; la carte **remplace** la liste des chapitres.
 | --- | --- |
 | `tools/build-story-map-data.mjs` | génère `dist/story-map-data.js` depuis les layouts de niveau (zones, salles, liaisons, étapes) ; `--check` via le test |
 | `dist/story-map-data.js` | **généré**, ne pas modifier à la main : emprise, rectangles, tracés, points `{étape, zone, objectif, position}` |
-| `tools/build-story-map-images.mjs` | dessine `dist/art/story-map/chapter-NN.webp` (≈ 13–64 Kio chacune, 0,66 Mo en tout) |
+| `tools/build-story-map-images.mjs` | rend `dist/art/story-map/chapter-NN.webp` (≈ 50–160 Kio chacune, ≈ 2 Mo en tout) ; sert `dist/` en local, pilote Chromium (WebGL logiciel) |
+| `tools/story-map-paint.js` | module navigateur du rendu : sol 2D texturé + volumes 3D vus du dessus (three, build WebGL local) |
 | `dist/story-map-model.js` | logique pure : cartes, états, caméra, interprétation des gestes (testée sous Node) |
 | `dist/story-start.js` | écriture du point de contrôle de départ de zone |
 | `dist/story-map.js`, `story-map.css` | interface SVG + images, remplace la section `#story-chapters` |
 
-Les images viennent de la **géométrie de collision réelle** du niveau (bâtiments, murs, dalles, passerelles, falaises, troncs) en vue
-du dessus oblique avec ombres, à la même emprise que les points : ils se posent exactement dessus. Elles ne sont pas générées par IA
-et ne sont pas des captures du moteur 3D. Chapitre 2 : seules les salles de l'enclave et de la tour sont dessinées (pas de géométrie
-de collision exploitable hors du jeu) ; chapitre 3 : obstacles ajoutés après l'ouverture des portes uniquement. Une image absente
-retombe sur le plan vectoriel. Régénérer : `node tools/build-story-map-data.mjs` puis `node tools/build-story-map-images.mjs`.
+Les images sont des **rendus aériens** de la **géométrie de collision réelle** du niveau (bâtiments, murs, dalles, passerelles,
+falaises, troncs), à la même emprise que les points : ils se posent exactement dessus au niveau du sol. Elles ne sont pas générées
+par IA et ne sont pas des captures du moteur du jeu. Le rendu combine :
+
+- un **sol peint** (bruit multi-échelle, taches, fissures, débris, joints de dalles, caillebotis des plateformes, bitume et axe
+  pointillé des routes, ombres de contact au pied des murs), de teinte propre à l'ambiance : urbain, forêt (7), jardins (9),
+  souterrain (2, 5), laboratoire (13 à 20) ;
+- des **volumes 3D** vus du dessus avec une légère inclinaison (16°) : soleil bas et ombres portées, ciel froid, lumière d'appoint,
+  toitures texturées avec acrotères et groupes techniques, façades à fenêtres (certaines éclairées), arbres en houppiers ;
+- une brume légère, un étalonnage, un halo discret aux points de zone, une vignette et un grain fin.
+
+Les points sont exacts **au niveau du sol** ; avec l'inclinaison, une plateforme haute de 10 m apparaît décalée d'environ 3 m vers le haut
+de l'image (le point reste sur son sol, pas sur le toit). Les volumes sous le niveau 0 sont ignorés.
+
+Chapitre 2 : seules les salles de l'enclave et de la tour sont dessinées (pas de géométrie de collision exploitable hors du jeu),
+d'où un grand vide entre les deux ; chapitre 3 : obstacles ajoutés après l'ouverture des portes uniquement. Une image absente
+retombe sur le plan vectoriel. Régénérer : `node tools/build-story-map-data.mjs` puis `NODE_PATH=$(npm root -g) node tools/build-story-map-images.mjs [chapitres]`
+(≈ 1 min par chapitre sous rendu logiciel ; `TILT=0` donne une vue strictement verticale).
 
 ## Départ à une zone — ce qui est possible
 
