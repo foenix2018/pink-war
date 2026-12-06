@@ -1,3 +1,4 @@
+import {buildSentinelHall} from './m19bis-sentinel-art.js';
 import {buildThreshold} from './m19bis-threshold-art.js';
 import {buildFactory} from './m19bis-factory-art.js';
 import {buildDataCathedral} from './m19bis-data-art.js';
@@ -290,8 +291,9 @@ export function createApproach(T,scene,{low=false}={}){
  const ascent=buildAscent(T,root,M,frontSurfaces,{low});
  const cathedral=buildDataCathedral(T,root,M,frontSurfaces,{low});
  const factory=buildFactory(T,root,M,frontSurfaces,{low});
+ const sentinel=buildSentinelHall(T,root,M,frontSurfaces,{low});
  const threshold=buildThreshold(T,root,M,frontSurfaces,sky.material,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats()})};
+ return {root,actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats()})};
 }
