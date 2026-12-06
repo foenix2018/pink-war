@@ -29,7 +29,7 @@ export const SCRIPT = Object.freeze({
       ['gaby', 'C’est calme. Trop vert pour ORDRE. J’aime bien.']),
     lylu: L(['nira', 'Ici Nira. Les archives de la Ligne 9 citent une antenne des Tilleuls dans la forêt des Sources. Tomas t’attend à la lisière.'],
       ['tomas', 'Une autre armure est passée hier. Des marques roses. Elle a pris le sentier de la cascade.'],
-      ['cara', 'Rose. Hier. Tu entends ça, LYLU ? On a un jour de retard. Pour une fois, ce n’est pas sept ans.'])
+      ['cara', 'Rose. Hier. Pour une fois, la piste n’a pas sept ans.'], ['lylu', 'Tomas, tu as vu son visage ?'], ['tomas', 'Non. Seulement l’armure. Mais le sentier est encore praticable.'])
   },
   sousBois: {
     ghju: L(['gaby', 'S-19 au-dessus des arbres. Reste sous le couvert, elle ne te verra pas.']),
@@ -43,7 +43,7 @@ export const SCRIPT = Object.freeze({
   treuil: { all: L(['tomas', 'Trente secondes de treuil. Ils montent par les roseaux, tenez la rive !']) },
   ruines: {
     all: L(['tomas', 'Le moulin et l’aqueduc. Trois cents ans de pierre. Les machines n’aiment pas ce qu’elles ne savent pas cartographier.']),
-    ghju: L(['gaby', 'Des remparts dans la cour du moulin. Et une unité qui recule quand tu la vises : elle a appris à la fonderie.']),
+    ghju: L(['gaby', 'Des remparts dans la cour du moulin. Et une unité qui recule quand tu la vises : elle fait comme celle de la fonderie.']),
     lylu: L(['cara', 'Une unité qui se met à couvert avant que tu tires. Elle a lu ton dossier. Moi aussi, d’ailleurs.'])
   },
   vanne: { all: L(['tomas', 'L’ancienne vanne de l’aqueduc. Si on détourne l’eau, la cascade baisse et le passage derrière s’ouvre.']) },
@@ -97,7 +97,7 @@ export const SCRIPT = Object.freeze({
   n08: { all: L(['reco', 'COMPORTEMENT DE LA CIBLE ENREGISTRÉ · ADAPTATION EN COURS']) },
   n08Ok: { all: L(['tomas', 'Elle est tombée ! Par l’aqueduc, vite, avant les suivantes !']) },
   fin: {
-    ghju: L(['voss', 'Transfert de structures cognitives… Tes parents travaillaient sur quoi, GHJU ?'], ['ghju', 'Je ne sais pas. Mais GAB-1 le sait, quelque part.'], ['gaby', 'Pardon.'], ['ghju', 'Ne t’excuse pas. On trouvera. Ensemble.']),
+    ghju: L(['voss', 'Transfert de structures cognitives… Tes parents travaillaient sur quoi, GHJU ?'], ['ghju', 'Je ne sais pas. Et je ne vais pas demander à GAB-1 de rouvrir le dossier. Pas comme ça.'], ['gaby', 'Pardon.'], ['ghju', 'Tu as le droit de dire non. Même à moi.']),
     lylu: L(['nira', 'Une archive JANUS vient de remonter par les relais. Kessler, la mise à jour du 17 novembre… C’est pour toi, LYLU.'], ['cara', 'Pour une fois, c’est moi qui te demande de partir vite d’un endroit.'])
   }
 });
@@ -109,20 +109,20 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 export const LOGS = Object.freeze({
   sentier: () => ({ title: 'SENTIER DES SOURCES — PANNEAU D’ACCUEIL, 2188', stamp: 'LISIÈRE · BOIS GRAVÉ',
-    lines: ['Boucle de la cascade : 6 km. Moulin et aqueduc du XXIIe siècle. Baignade interdite au bassin.', 'Antenne de recherche des Tilleuls : accès réservé au personnel.'],
+    lines: ['Boucle de la cascade : 6 km. Moulin de 1904. Aqueduc restauré au XXIIe siècle. Baignade interdite au bassin.', 'Antenne de recherche des Tilleuls : accès réservé au personnel.'],
     footer: 'Quelqu’un a gravé au couteau, sous le panneau : « ORDRE ne voit pas sous les feuilles. »', speech: 'Antenne de recherche des Tilleuls : accès réservé au personnel.' }),
   epars: () => ({ title: 'CARNET DES ÉPARS — GROUPE DE LA FORÊT', stamp: 'ABRI SOUS LES RACINES',
     lines: ['Règle 1 : jamais de feu à découvert. Règle 2 : traverser près de l’eau, les TR-15 n’entendent rien. Règle 3 : ne pas entrer dans le centre.',
       'Il y a deux saisons : une machine nouvelle passe le long de la rivière. Elle recule quand on la vise. Elle revient par un autre côté.'],
-    footer: 'Les SY-05 sont arrivées dans la forêt après la fonderie.', speech: 'Elle recule quand on la vise. Elle revient par un autre côté.' }),
+    footer: 'L’observation précède l’arrêt de la fonderie. Le carnet ne donne pas le modèle.', speech: 'Elle recule quand on la vise. Elle revient par un autre côté.' }),
   moulin: () => ({ title: 'PLAQUE DU MOULIN', stamp: 'RUINES · PIERRE',
     lines: ['Moulin de la Source, 1904. Restauré en 2161. L’aqueduc alimentait la vallée jusqu’à la construction de Vesper.'],
     footer: 'Les ruines les plus anciennes de la région. Aucune carte d’ORDRE ne les détaille.', speech: 'Moulin de la Source, mille neuf cent quatre.' }),
   'relais-grotte': c => ({ title: 'RELAIS INDÉPENDANT — GROTTE DE LA CASCADE', stamp: 'MÉMOIRE LOCALE · AUCUNE LIAISON AVEC LE RÉSEAU PRINCIPAL',
     lines: ['Installé en 2187 par l’équipe VEILLE. « Aucune donnée de ce site ne transite par ORDRE. »',
-      '17/11/2189, 05 h 51 — dernier accès : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
-      `Il y a deux jours — tentative d’accès externe : ORDRE, procédure de récupération. Refusée. (${ia(c)} : « Ils savaient qu’on viendrait. »)`],
-    footer: 'Six minutes avant le message enregistré du chapitre 01. Les parents sont passés par ici, ou leur badge.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
+      '17/11/2189, 05 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
+      `Il y a deux jours — tentative locale au port de maintenance : signature ORDRE, récupération refusée. (${ia(c)} : « Ils sont déjà venus chercher quelque chose. »)`],
+    footer: 'Sept minutes avant l’enregistrement de VEILLE-4 aux Archives végétales. Les parents sont passés par ici, ou leur badge.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
   dossier: () => ({ title: 'DOSSIER T — PROJET TRANSCENDANCE (EXTRAIT)', stamp: 'CENTRE DE LA CASCADE · PAPIER BRÛLÉ ET MÉMOIRE CHIFFRÉE',
     lines: ['Responsables : équipe VEILLE — [noms des parents, à moitié brûlés].',
       'Objet : transfert de structures cognitives humaines vers des supports artificiels. Statut : non validé pour l’usage humain.',
@@ -131,7 +131,7 @@ export const LOGS = Object.freeze({
     footer: 'Le dossier ne dit pas sur qui le transfert devait être fait.', speech: 'Transfert de structures cognitives humaines vers des supports artificiels.' }),
   toise: () => ({ title: 'MARQUES DANS LA ROCHE', stamp: 'SENTIER DERRIÈRE LA CASCADE',
     lines: ['Des traits gravés à hauteur d’enfant. « GHJU 2186 ». « LYLU 2186 ». Deux traits plus bas, sans nom, plus récents.'],
-    footer: 'L’été d’avant la Chute, la famille venait ici.', speech: 'GHJU, deux mille cent quatre-vingt-six. LYLU, deux mille cent quatre-vingt-six.' }),
+    footer: 'GHJU et LYLU venaient ici dès 2186. Les deux autres marques ne sont pas datées.', speech: 'GHJU, deux mille cent quatre-vingt-six. LYLU, deux mille cent quatre-vingt-six.' }),
   journal: () => ({ title: 'JOURNAL DU CENTRE — DERNIÈRE PAGE', stamp: 'BUREAU DE L’ÉQUIPE VEILLE',
     lines: ['16/11/2189 — Transfert du matériel principal vers le complexe des Tilleuls. Ici, on ne garde que les copies.',
       '« Les enfants ont adoré la cascade cet été. On reviendra. »'],
@@ -139,8 +139,7 @@ export const LOGS = Object.freeze({
 });
 export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === 'lylu' ? 'lylu' : 'ghju') || null;
 
-// Déroulé chronométré. walk : mètres parcourus (vitesse retenue : 3,5 m/s, la moitié de la course du moteur, pour
-// une forêt explorée à couvert) ; holds : secondes à tenir ; units : machines à neutraliser (9 s chacune) ;
+// Déroulé chronométré. walk : mètres parcourus (moyenne de 3,5 m/s, entre marche et sprint) ; holds : secondes à tenir ; units : machines à neutraliser (9 s chacune) ;
 // stealth / puzzle : secondes estimées ; lines : dialogues ; logs : documents lus. Le test additionne tout.
 const seg = (id, title, zone, o) => Object.freeze({ id, title, zone, walk: 0, holds: [], units: 0, stealth: 0, puzzle: 0, lines: [], logs: [], ...o });
 export const SEGMENTS = Object.freeze([
@@ -165,6 +164,6 @@ export const estimatedMinutes = (characterId = 'ghju') => SEGMENTS.reduce((t, s)
 export const ENDING = Object.freeze({
   title: 'Mémoires locales',
   text: { ghju: 'Dans la forêt des Sources, le Centre de la Cascade gardait la moitié d’un dossier au nom de tes parents : un transfert de structures cognitives humaines vers des supports artificiels, le projet TRANSCENDANCE. GAB-1 a refusé d’ouvrir le reste, malgré elle. Pour la première fois, elle a eu mal. « Je crois que je suis déjà venue ici. » Ses capacités avancées se sont réveillées au même moment.',
-    lylu: 'Dans la forêt des Sources, GHJU était passée un jour avant toi. Le Centre de la Cascade gardait le titre d’un dossier au nom de tes parents : projet TRANSCENDANCE. CAR-14 a refusé de lire la suite, et ne sait pas pourquoi. Une archive JANUS t’attend sur les relais.' },
+    lylu: 'Dans la forêt des Sources, Tomas a vu passer une armure rose la veille. Tu n’as pas encore pu confirmer que c’était GHJU. Le Centre de la Cascade gardait le titre d’un dossier au nom de tes parents : projet TRANSCENDANCE. CAR-14 a refusé de lire la suite, et ne sait pas pourquoi. Une archive JANUS t’attend sur les relais.' },
   next: 'Suite : 08 — Les Ordres de JANUS'
 });

@@ -36,3 +36,11 @@ Ces étapes sont des points de contrôle, pas un audit complet des vingt chapitr
 ## Chapitre 05 : La Ligne Noyée
 
 Le trait bleu est une habitude reconnue par GHJU, pas une preuve d’un passage récent. LYLU reconnaît son propre marquage. Le relais Orme apporte un document daté du 17 novembre 2189, pas une réponse actuelle. Les quatre personnages réagissent à l’absence d’accusé de réception sans conclure que le message était perdu ou que le frère et la sœur ne s’en parleront jamais.
+
+## Chapitres 06–08 : du témoignage au premier contact
+
+- N06 : même équipe de quatre sur les deux parcours. Varenne témoigne uniquement de la nuit de la Chute. Kim indique le bureau où le bon de réquisition peut être lu, sans remettre un document que le joueur n’a pas encore récupéré.
+- N07 : Tomas a vu une armure, pas un visage. Une observation ancienne dans la forêt ne peut pas être postérieure à l’arrêt de la fonderie. Le relais repousse un accès local non autorisé ; le badge VEILLE de 2189 précède l’enregistrement de VEILLE-4 de sept minutes.
+- N08 : GHJU et LYLU se répondent sur le canal vérifié par AEGIS pendant l’appel de l’ascenseur. Le dernier échange passait auparavant après le déclenchement de la fin de mission. La liaison passe avant les sous-titres en attente et peut rejouer après reprise, sans ajouter de délai à l’ascenseur. Les retrouvailles en personne restent au N09.
+
+Au N09, la verrière garde ses cadrages, son impact et ses temps de jeu. LYLU perd le discours qu’il avait préparé, GHJU le ramène aux gens à évacuer. CAR-14 et GAB-1 se présentent : elles ne parlent plus comme si elles s’étaient déjà rencontrées.

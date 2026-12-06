@@ -49,7 +49,7 @@ test('the whole mission: scrap yard key, gate, casting hall, Varenne, three brea
   Object.assign(g.player,{x:-56,z:58.6});assert.equal(m.nearInteraction(),null,'the scrap yard fight first');g.enemies.length=0;
   use(g,m,'cle');assert.equal(m.stageId,'portail');
   use(g,m,'commande');run(g,m,4+PORTAL_CHARGE+.2);assert.equal(m.groups().portail1.deployed,2);run(g,m,L.HOLDS.commande,{clear:true});
-  assert.equal(log.doors.portail,true);assert.ok(log.stages.includes('coulee'));assert.equal(m.groups().coulee.deployed,6);assert.ok(log.said.includes('coulee'));
+  assert.equal(log.doors.portail,true);assert.ok(log.stages.includes('coulee'));assert.equal(m.groups().coulee,undefined);go(g,m,0,60);assert.equal(m.groups().coulee.deployed,6);assert.ok(log.said.includes('coulee'));
   g.enemies.length=0;step(g,m);assert.equal(m.stageId,'varenne');assert.ok(log.said.includes('couleeOk'));use(g,m,'varenne');assert.equal(m.stageId,'chaine');
   go(g,m,60,30);assert.equal(m.groups().chaine.deployed,5);g.enemies.length=0;
   for(const id of ['disj-1','disj-2','disj-3']){g.enemies.length=0;use(g,m,id);run(g,m,L.HOLDS[id]+1,{clear:true});}
@@ -65,7 +65,7 @@ test('the whole mission: scrap yard key, gate, casting hall, Varenne, three brea
 test('the N-08 learns where the player shoots from: reduced damage until the player moves; the checkpoint restores it',()=>{
   const {g,m,log}=mission('lylu');m.start();
   for(const id of ['cle','commande']){g.enemies.length=0;if(id==='cle'){go(g,m,-40,84);g.enemies.length=0;}use(g,m,id);if(id==='commande')run(g,m,L.HOLDS.commande+1,{clear:true});}
-  g.enemies.length=0;step(g,m);use(g,m,'varenne');go(g,m,60,30);
+  go(g,m,0,60);g.enemies.length=0;step(g,m);use(g,m,'varenne');go(g,m,60,30);
   for(const id of ['disj-1','disj-2','disj-3']){g.enemies.length=0;use(g,m,id);run(g,m,L.HOLDS[id]+1,{clear:true});}
   g.enemies.length=0;step(g,m);use(g,m,'kim');g.enemies.length=0;go(g,m,10,-30);
   const boss=g.enemies.find(e=>e.n08);assert.ok(boss&&boss.boss);

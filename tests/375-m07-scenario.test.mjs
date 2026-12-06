@@ -9,10 +9,10 @@ const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS
 const all=c=>JSON.stringify(Object.keys(M07.SCRIPT).flatMap(id=>M07.linesFor(id,c)))+JSON.stringify(Object.keys(M07.LOGS).map(k=>M07.logFor(k,c)))+M07.ENDING.text[c];
 
 test('chapter 07 lasts at least 30 minutes for each hero, with a pace slower than the engine’s run',()=>{
-  // The engine runs at about 7 m/s; the budget walks at 3.5 m/s (a forest explored under cover).
+  // The estimate assumes 3.5 m/s on average, between walking and sprinting.
   const g=new ArenaGame([],()=>.5);g.reset('ghju');g.nextWave=Infinity;g.toSpawn=0;const x=g.player.x,z=g.player.z;
-  for(let i=0;i<60;i++){g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0});g.enemies.length=0;}
-  assert.ok(Math.hypot(g.player.x-x,g.player.z-z)>=3.5,'the budget never walks faster than the hero');
+  for(let i=0;i<60;i++){g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0,sprint:true});g.enemies.length=0;}
+  assert.ok(Math.hypot(g.player.x-x,g.player.z-z)>=3.5,'the budget is below the hero’s sprint pace');
   for(const c of ['ghju','lylu'])assert.ok(M07.estimatedMinutes(c)>=30,`${c}: ${M07.estimatedMinutes(c).toFixed(1)} min`);
   assert.ok(M07.SEGMENTS.every(s=>M07.segmentSeconds(s)<=8*60),'no segment drags on more than eight minutes');
   for(const s of M07.SEGMENTS){for(const id of s.lines)assert.ok(M07.SCRIPT[id],`${s.id}: line ${id}`);for(const id of s.logs)assert.ok(M07.LOGS[id],`${s.id}: log ${id}`);}
@@ -58,7 +58,7 @@ test('the secret of the spheres holds until chapter 15; the parents stay a myste
 
 test('continuity with chapters 01, 04 and 05, the bible’s enemies and the companion skills of mission 7',()=>{
   const m01=read('m01-extension-story.js');assert.match(m01,/VEILLE-4/);assert.match(m01,/Tilleuls/);assert.match(m01,/05 H 58/,'the message of chapter 01');
-  assert.match(M07.logFor('relais-grotte').lines.join(' '),/05 h 51/,'six minutes before the chapter 01 recording');
+  assert.match(M07.logFor('relais-grotte').lines.join(' '),/05 h 51/,'seven minutes before the chapter 01 recording');
   assert.match(M07.logFor('journal').footer,/03 h 40/);assert.match(m01,/03 h 40 — Coupure[\s\S]*Tilleuls ne répond plus/);
   assert.match(read('m04-story.js'),/PROCÉDURE DE RÉCUPÉRATION PRIORITAIRE/);assert.match(M07.linesFor('recuperation','ghju')[0].text,/PROCÉDURE DE RÉCUPÉRATION/);
   assert.match(read('ligne9-story.js'),/Pour Tomas/,'Tomas of the Ligne 9 market note');

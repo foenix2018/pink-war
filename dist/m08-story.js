@@ -22,7 +22,7 @@ export const SCRIPT = Object.freeze({
   entree: {
     lylu: L(['nira', 'Ici Nira. Tu es devant l’entrée de service du complexe JANUS. Les relais disent que l’archive est encore là, quelque part sous la tour.'],
       ['cara', 'Une usine HELIX qui tourne encore, en pleine nuit, sans un humain dedans. Rassurant.'], ['lylu', 'Kessler, la mise à jour du 17 novembre… On va savoir.']),
-    ghju: L(['voss', 'Ici Voss. L’empreinte de LYLU a été enregistrée à l’entrée de JANUS. Depuis, son canal ne répond plus. Suis la même piste.'],
+    ghju: L(['voss', 'Ici Voss. L’empreinte de l’armure de LYLU a été relevée à JANUS. Son canal ne répond pas. Suis la piste.'],
       ['gaby', 'JANUS. Ce nom me fait froid. Je ne sais pas pourquoi.'])
   },
   quai: {
@@ -37,9 +37,9 @@ export const SCRIPT = Object.freeze({
   },
   atelier: { all: L(['helix', 'SAS DE MAINTENANCE DÉVERROUILLÉ · CENTRE D’INTERCONNEXION']) },
   centre: {
-    lylu: L(['nira', 'Le centre d’interconnexion. Tout le réseau HELIX passe par là. Branche-toi sur le nœud, Cara fera le reste.'],
+    lylu: L(['nira', 'Le centre d’interconnexion. Tout le réseau HELIX passe par là. Branche-toi sur le nœud, CAR-14 fera le reste.'],
       ['cara', 'Si je me connecte, ils vont le sentir. Quarante-cinq secondes. Tiens-les loin de moi.']),
-    ghju: L(['voss', 'Le cœur réseau de HELIX. LYLU s’y est branché avant toi, on voit sa trace. Reconnecte le nœud.'], ['gaby', 'Quarante-cinq secondes. Ils vont arriver de partout.'])
+    ghju: L(['voss', 'Le cœur réseau de HELIX. On y retrouve l’empreinte de son armure. Reconnecte le nœud.'], ['gaby', 'Quarante-cinq secondes. Ils vont arriver de partout.'])
   },
   noeud: { all: L(['helix', 'CONNEXION NON AUTORISÉE · DÉPLOIEMENT DES UNITÉS DE SÉCURITÉ']) },
   noeudOk: {
@@ -83,8 +83,12 @@ export const SCRIPT = Object.freeze({
   },
   ascenseur: { all: L(['helix', 'ASCENSEUR DE SERVICE · APPEL EN COURS · TRENTE SECONDES']) },
   fin: {
-    lylu: L(['nira', 'AEGIS a retrouvé le canal de GHJU. Elle a répondu elle-même. On vous organise un rendez-vous dans les anciennes serres d’altitude.'], ['cara', 'Les jardins suspendus. Enfin.']),
-    ghju: L(['voss', 'On a retrouvé le canal de LYLU. C’est bien lui qui a répondu. AEGIS vous fixe rendez-vous aux Jardins suspendus.'], ['gaby', 'LYLU… Ton frère. Cette fois, on ne le rate pas.'])
+    all: L(['voss', 'Canal AEGIS vérifié. Rendez-vous aux Jardins suspendus.'],
+      ['lylu', 'GHJU ?'],
+      ['ghju', 'Je suis là. Aux Jardins, on se retrouve.'],
+      ['lylu', 'D’accord. Redis-le une fois, avant que ça coupe.']),
+    lylu: L(['ghju', 'Je suis là.'], ['cara', 'Tu entends ? Cette fois, c’est elle.']),
+    ghju: L(['ghju', 'Je suis là.'], ['gaby', 'Tu peux lâcher la radio. Je reste avec toi.'])
   }
 });
 export function linesFor(id, characterId = 'ghju') {

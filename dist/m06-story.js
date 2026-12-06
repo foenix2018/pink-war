@@ -28,7 +28,7 @@ export const SCRIPT = Object.freeze({
   intro: {
     ghju: L(['voss', 'Ici Voss. Les bons P-0 que Nira a sortis de la Ligne 9 mènent ici : la fonderie de Vesper-Nord. Varenne et Kim sont entrés avant toi, avec deux autres techniciens. Plus de nouvelles depuis une heure.'],
       ['gaby', 'Des sondes sur les rails. Et cette chaleur… La fonderie tourne encore. Pour qui ?'], ['ghju', 'Pour ORDRE. On les sort de là.']),
-    lylu: L(['voss', 'Ici Voss. Tes archives de la Ligne 9 ont parlé, LYLU : la commande P-0 sort de la fonderie de Vesper-Nord. Varenne et Kim y sont entrés il y a une heure. Silence radio depuis.'],
+    lylu: L(['voss', 'Ici Voss. Tes archives de la Ligne 9 ont parlé, LYLU : la commande P-0 sort de la fonderie de Vesper-Nord. Varenne, Kim et deux techniciens y sont entrés il y a une heure. Silence radio depuis.'],
       ['lylu', 'Varenne… Celui qui m’a emmené dans la Ligne 9, la nuit de la Chute.'], ['cara', 'Alors on va lui rendre la politesse. Discrètement, pour une fois.'])
   },
   ferraille: {
@@ -44,17 +44,17 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Trente secondes, et tout le quai va nous tomber dessus. Je tiens le bouclier.']),
     lylu: L(['cara', 'Trente secondes. Les remparts arrivent par les rails. Vise les jambes.'])
   },
-  portailOk: { all: L(['voss', 'Grille ouverte. La halle de coulée est juste derrière. Varenne s’est réfugié dans la cabine de contrôle, d’après son dernier message.']) },
+  portailOk: { all: L(['voss', 'Grille ouverte. La halle de coulée est juste derrière. Varenne s’est réfugié dans la cabine de contrôle, d’après son dernier message avant la coupure.']) },
   coulee: {
     ghju: L(['gaby', 'Le four tourne à plein. Ils coulent des blindages pendant qu’on parle.']),
     lylu: L(['cara', 'Ça sent le métal brûlé et les mauvaises décisions. Des remparts autour du four.'])
   },
   couleeOk: { all: L(['varenne', 'Ici Varenne ! Dans la cabine, au-dessus de la coulée. Kim est restée bloquée sur le pont roulant de la chaîne.']) },
   varenne: {
-    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. Je l’ai emmené dans la Ligne 9 cette nuit-là. Il est remonté vivant, je l’ai vu repartir vers le poste Orme.'],
-      ['ghju', 'Merci. Maintenant, on va chercher Kim.'], ['varenne', 'La chaîne lourde, à l’est. Trois disjoncteurs. Coupe-les, sinon elle sort une BR-11 toutes les quatre minutes.']),
+    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. La nuit de la Chute, je l’ai vu repartir vers Orme. Après ça, je ne l’ai plus revu.'],
+      ['ghju', 'J’ai trouvé son message à Orme. Merci de me dire où tu l’as vu. À nous de sortir Kim.'], ['varenne', 'La chaîne lourde, à l’est. Trois disjoncteurs. Coupe-les, sinon elle sort une BR-11 toutes les quatre minutes.']),
     lylu: L(['varenne', 'LYLU ? Le gamin qui portait les lampes… Tu as grandi. Tu m’as manqué, gamin.'],
-      ['lylu', 'Plus tard, Varenne. Où est Kim ?'], ['varenne', 'Sur le pont roulant, à la chaîne lourde. Coupe d’abord les trois disjoncteurs, ou tu auras une BR-11 de plus toutes les quatre minutes.'])
+      ['lylu', 'Tu m’as appris à ne laisser personne au fond. Où est Kim ?'], ['varenne', 'Sur le pont roulant, à la chaîne lourde. Coupe d’abord les trois disjoncteurs, ou tu auras une BR-11 de plus toutes les quatre minutes.'])
   },
   chaine: {
     ghju: L(['gaby', 'Regarde la chaîne. Des BR-11, une derrière l’autre. Certaines ont déjà les yeux allumés.']),
@@ -69,8 +69,8 @@ export const SCRIPT = Object.freeze({
   },
   pont: { all: L(['kim', 'Ici Kim, sur le pont roulant ! Les sondes tournent autour de la cabine. Je ne peux pas descendre.']) },
   kim: {
-    ghju: L(['kim', 'Tu es venue… Écoute : la SY-05 a regardé chacun de nos gestes. Elle ne se bat pas comme les autres. Elle répond.'], ['kim', 'J’ai pris un bon de réquisition dans le bureau du pont. Il parle des Tilleuls. Garde-le.']),
-    lylu: L(['kim', 'Enfin ! La SY-05 nous a observés pendant une heure. Elle ne se bat pas comme les autres : elle répond à ce que tu fais.'], ['kim', 'Il y a un bon de réquisition dans le bureau du pont. Il parle des Tilleuls.'])
+    ghju: L(['kim', 'Tu es venue… La SY-05 nous observait. Elle change de tactique dès qu’on répète un geste.'], ['kim', 'J’ai rangé un bon sur les Tilleuls dans le bureau du pont.'], ['ghju', 'Je le prendrai là-bas. D’abord, rejoins Varenne. Il t’attend.']),
+    lylu: L(['kim', 'Enfin ! La SY-05 nous observait. Répète un geste et elle change de tactique.'], ['kim', 'Le bon sur les Tilleuls est dans le bureau du pont.'], ['lylu', 'Je le prendrai là-bas. Montre-moi par où te faire descendre.'])
   },
   requisition: {
     ghju: L(['ghju', 'Les Tilleuls… L’équipe VEILLE. Mes parents. « Antenne de terrain, forêt des Sources. »'], ['gaby', '…'], ['gaby', 'On ira, GHJU. Après.']),

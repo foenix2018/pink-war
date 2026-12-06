@@ -82,6 +82,7 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     restoreCheckpoint() {
       const at = Math.min(stage, S.ascenseur), sid = L.STAGES[at].id;
       opened.clear(); for (const d of OPEN_AT[sid] || []) opened.add(d);
+      if (sid === 'ascenseur') { liftOpen = false; done.delete('appel'); said.delete('ascenseur'); said.delete('fin'); }
       if (sid === 'supervision') { done.delete('gardien'); reads.delete('maj-17-11'); reads.delete('autorisation-kessler'); }
       freshGame(L.STAGES[at].checkpoint); setStage(at);
       for (const name of RESTORE[sid] || []) deploy(name);
@@ -123,7 +124,7 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
       else if (key === 'surveillance') { done.add(key); say('surveillance'); openDoor('archives'); setStage(S.archives); deploy('archives', { alert: true }); say('archives'); game.grantCharges(1); }
       else if (key === 'extraction') { say('extraction'); startHold(key); h.notice('ARCHIVES HELIX · COPIE EN COURS'); }
       else if (key === 'transmission') { say('transmission'); startHold(key); h.notice('ANTENNE AEGIS · ÉMISSION EN COURS'); }
-      else if (key === 'appel') { say('ascenseur'); startHold(key); h.notice('ASCENSEUR · CABINE EN APPROCHE'); }
+      else if (key === 'appel') { say('ascenseur'); say('fin'); startHold(key); h.notice('ASCENSEUR · CABINE EN APPROCHE'); }
       else return null;
       return it;
     },
@@ -149,7 +150,7 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
       if (s === 'securite' && (room === 'securite' || room === 'couloir') && !groups.has('securite')) { deploy('securite', { alert: true }); say('securite'); }
       if (s === 'supervision' && room === 'supervision') say('supervision');
       if (s === 'supervision' && groups.has('gardien')) { adaptation(); if (alive('gardien') === 0) { done.add('gardien'); say('gardienOk'); openDoor('toit'); setStage(S.antenne); say('antenne'); game.grantCharges(1); } }
-      if (s === 'ascenseur' && liftOpen && Math.abs(p.x - L.LIFT.x) < L.LIFT.hx - .5 && Math.abs(p.z - L.LIFT.z) < L.LIFT.hz - .5) { completed = true; say('fin'); setStage(S.fin); h.finish(); }
+      if (s === 'ascenseur' && liftOpen && Math.abs(p.x - L.LIFT.x) < L.LIFT.hx - .5 && Math.abs(p.z - L.LIFT.z) < L.LIFT.hz - .5) { completed = true; setStage(S.fin); h.finish(); }
     }
   };
   return api;

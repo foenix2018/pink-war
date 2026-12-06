@@ -5,7 +5,7 @@ import * as L from '../dist/m09-layout.js';
 import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 import {createM09Mission} from '../dist/m09-mission.js';
 import {createReunionSet} from '../dist/m09-reunion-set.js';
-import {GARDEN_REUNION as G,REUNION_IMPACT,REUNION_DURATION,SPHERE_EXCHANGE_DURATION,REUNION_RETURN,reunionAt,reunionCamera} from '../dist/m09-reunion-rules.js';
+import {GARDEN_REUNION as G,REUNION_IMPACT,REUNION_DURATION,SPHERE_EXCHANGE_DURATION,SPHERE_DIALOGUE,REUNION_RETURN,reunionAt,reunionCamera} from '../dist/m09-reunion-rules.js';
 
 const key=id=>'pink-wars-m09-checkpoint-v1-'+id;
 function fixture(id,{store,ready=()=>true}={}){
@@ -17,8 +17,16 @@ function fixture(id,{store,ready=()=>true}={}){
  return {g,m,store,events};
 }
 const put=(g,p)=>Object.assign(g.player,{x:p.x,z:p.z,elevation:g.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0});
+function completeObjective(g,m,target){
+ const stage=m.stage;
+ put(g,target);m.update(.01); // entering the area starts its encounter
+ g.enemies=[];m.update(.01); // automatic goals can advance on clearing
+ if(m.stage===stage&&!m.hold)assert.equal(m.interact()?.id,target.id);
+ if(m.hold){g.time+=m.hold.remaining+.01;m.update(.01);}
+ assert.equal(m.stage,stage+1);
+}
 function approach(g,m){
- for(const target of L.INTERACTIONS.slice(0,4)){g.enemies=[];put(g,target);assert.equal(m.interact()?.id,target.id);}
+ for(const target of L.INTERACTIONS.slice(0,4))completeObjective(g,m,target);
  put(g,L.INTERACTIONS[4]);
 }
 test('real east bay stops a body/ray until the impact; neighboring bays remain intact',()=>{
@@ -44,6 +52,11 @@ test('cinematic cues and camera have deterministic time stamps, reduced-motion s
  assert.equal(reunionAt(22.39).glass,true);assert.equal(reunionAt(22.4).active,false);
  assert.equal(reunionAt(14).line.who,'GHJU');assert.deepEqual(reunionCamera(2,true),reunionCamera(17,true));
  assert.notDeepEqual(reunionCamera(2),reunionCamera(17));
+ assert.match(reunionAt(10).line.text,/j’avais préparé un discours/i);
+ assert.match(reunionAt(14).line.text,/sort les gens/);
+ assert.deepEqual(SPHERE_DIALOGUE.map(l=>l.who),['CAR-14','GAB-1']);
+ for(const {text,who,until} of SPHERE_DIALOGUE){assert.ok(text.includes(who));assert.ok(until<SPHERE_EXCHANGE_DURATION);}
+ assert.doesNotMatch(SPHERE_DIALOGUE.map(l=>l.text).join(' '),/encore retrouvée|comme toujours|Gabrielle|Carla/i);
 });
 for(const id of ['ghju','lylu']){
  test(id+' sees the impact, fights the real Brute, hears the exchange and exits with nine ordered objectives',()=>{
@@ -65,7 +78,7 @@ for(const id of ['ghju','lylu']){
   g.enemies=[];m.update(.01);assert.equal(m.reunion.phase,'sphere');assert.equal(m.stageId,'meeting');
   m.update(SPHERE_EXCHANGE_DURATION);assert.equal(m.stageId,'core');
   assert.deepEqual(events,['film','impact','combat','sphere','end']);
-  for(const p of L.INTERACTIONS.slice(5)){g.enemies=[];put(g,p);assert.ok(m.interact());if(L.HOLDS[p.id]){g.time+=L.HOLDS[p.id]+.01;m.update(.01);}}
+  for(const p of L.INTERACTIONS.slice(5))completeObjective(g,m,p);
   assert.equal(m.completed,true);assert.equal(m.done.length,9);
  });
 }

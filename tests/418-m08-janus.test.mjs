@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {ArenaGame} from '../dist/game-logic.js';
 import * as L from '../dist/m08-layout.js';
 import {createM08Mission,PORTAL_CHARGE} from '../dist/m08-mission.js';
-import {SCRIPT,LOGS,SEGMENTS,estimatedMinutes,ENDING} from '../dist/m08-story.js';
+import {SCRIPT,LOGS,SEGMENTS,estimatedMinutes,ENDING,linesFor,lineSeconds} from '../dist/m08-story.js';
 const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 
 function world(){
@@ -54,8 +54,12 @@ test('the whole chapter runs: badge, workshops, node 45 s, surveillance, archive
   go(55,-62);use('doc-maj');assert.ok(!m.n08);use('doc-kessler');assert.ok(m.n08,'the guardian wakes up when Kessler is read');
   run(10);assert.ok(m.n08.adaptations>=1);g.enemies=g.enemies.filter(e=>!e.n08);m.update();assert.equal(m.stageId,'antenne');assert.ok(m.opened.includes('toit'));
   g.enemies.length=0;assert.ok(use('transmission'));run(L.HOLDS.transmission+1,{clear:true});assert.equal(m.stageId,'ascenseur');g.enemies.length=0;
-  assert.ok(use('appel'));run(L.HOLDS.appel+1,{clear:true});assert.ok(m.opened.includes('ascenseur'));
-  go(L.LIFT.x,L.LIFT.z);assert.ok(m.completed);
+  assert.ok(!said.includes('fin'),'no radio confirmation before the lift is called');
+  assert.ok(use('appel'));assert.equal(said.at(-1),'fin');assert.ok(!m.opened.includes('ascenseur'));
+  m.restoreCheckpoint();g.enemies.length=0;
+  assert.ok(use('appel'));assert.equal(said.filter(id=>id==='fin').length,2,'a retry preserves the radio exchange');
+  run(L.HOLDS.appel+1,{clear:true});assert.ok(m.opened.includes('ascenseur'));
+  go(L.LIFT.x,L.LIFT.z);assert.ok(m.completed);assert.equal(said.filter(id=>id==='fin').length,2,'boarding does not enqueue a duplicate');
   for(const k of said)assert.ok(SCRIPT[k],k);for(const k of Object.keys(SCRIPT))assert.ok(said.includes(k),`line ${k} is played`);
 });
 
@@ -64,4 +68,14 @@ test('the chapter is in the game: page on the shared engine, menu, hideout route
   assert.match(read('niveau8.html'),/niveau8\.js/);assert.match(read('story-map-data.js'),/"mode":"campaign8","t":"LES ORDRES DE JANUS"/);
   assert.match(read('hideout-state.js'),/8:'niveau8\.html'/);assert.match(read('entry.js'),/campaign8/);
   for(const f of ['janus_tower','supervision_ring','dish','server_rack','robot_arm','semi_truck','cooling_unit'])assert.ok(existsSync(new URL(`../dist/assets/m08/models/${f}.pwm`,import.meta.url)),f);
+});
+
+test('both heroes hear the same confirmed radio exchange before boarding, with their own sphere',()=>{
+ for (const [hero,sphere] of [['ghju','gaby'],['lylu','cara']]) {
+  const lines=linesFor('fin',hero);
+  assert.deepEqual(lines.map(l=>l.who),['voss','lylu','ghju','lylu','ghju',sphere]);
+  assert.match(lines[0].text,/Canal AEGIS vérifié/);
+  assert.ok(lines.reduce((sum,line)=>sum+lineSeconds(line.text),0)+9<L.HOLDS.appel);
+ }
+ assert.match(read('niveau8.js'),/if\(id==='fin'\)subtitles\.unshift\(\.\.\.lines\)/);
 });

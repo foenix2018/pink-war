@@ -19,7 +19,8 @@ for(const [hero,other] of [['ghju','LYLU'],['lylu','GHJU']]){
   assert.doesNotMatch(dialogue(m03('treuilOk',hero)),/il est vivant|elle est vivante/i);
   assert.match(missionDebriefCopy(3,{characterId:hero}).learned,new RegExp(`pourrait être ${other}.*pas confirmée`));
   assert.match(dialogue(m04('stab2',hero)),/Varenne/);
-  assert.match(dialogue(m08('fin',hero)),new RegExp(`${other}.*répondu`));
+  assert.match(dialogue(m08('fin',hero)),/Canal AEGIS vérifié/);
+  assert.ok(m08('fin',hero).some(line=>line.who===other.toLowerCase()),'the authenticated sibling speaks directly');
   assert.match(missionDebriefCopy(8,{characterId:hero}).next,new RegExp(`confirmé le contact avec ${other}`));
  });
 
