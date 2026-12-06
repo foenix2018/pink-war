@@ -5,9 +5,9 @@ const names={'gab-1':'GAB-1','car-14':'CAR-14'};
 const moods={'gab-1':'Protection et assistance','car-14':'Reconnaissance et soutien'};
 export const ROBOT_PHASE=Object.freeze({standby:'EN VEILLE',arriving:'EN APPROCHE',docked:'AU POSTE',returning:'RETOUR AU BERCEAU'});
 
-export function loungeTVMenu(tv,acts){
+export function loungeTVMenu(tv,acts,{apartment=false}={}){
  const signal=tv?.snapshot()??{powered:false};
- return {title:'Télévision du refuge',kicker:'AEGIS · SALLE DE REPOS',
+ return {title:apartment?'Télévision du salon':'Télévision du refuge',kicker:apartment?'AEGIS · APPARTEMENT':'AEGIS · SALLE DE REPOS',
   body:[signal.powered?String(signal.title||'Signal intérieur AEGIS'):'Écran en veille. Les émissions du refuge ne révèlent pas les chapitres à venir.'],
   buttons:[
    {id:'tv-power',label:signal.powered?'Éteindre la télé':'Allumer la télé',active:!!signal.powered,disabled:!tv,onSelect:acts.power},
