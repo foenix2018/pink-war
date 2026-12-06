@@ -1,3 +1,4 @@
+import {REFUGE_WINDOW_PLATE,setupRefugeWindowMap,moveRefugeWindowMap} from './refuge-window-panorama.js';
 import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
 import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js';
 import {createApartmentV3Art} from './aegis-apartment-v3-art.js';
@@ -43,7 +44,10 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  }
  await Promise.all(Object.entries(definitions).map(async([name,m])=>{
   const color=new T.Color(...m.color),space=m.panorama||m.textureSpace==='hideout'?'hideout':'cc0',scale=m.uvScale||1;
-  const map=m.panorama||m.texture?await texture(m.panorama||m.texture,{space,color:true,scale,clamp:!!m.panorama||m.localUV}):null;
+  const map=m.panorama?
+   await texture(REFUGE_WINDOW_PLATE,{space,color:true,clamp:true}).catch(()=>texture(m.panorama,{space,color:true,clamp:true})):
+   m.texture?await texture(m.texture,{space,color:true,scale,clamp:m.localUV}):null;
+  if(m.panorama)setupRefugeWindowMap(map);
   // On phones retain the weave/tread relief. Smooth metal and ceramic keep their
   // authored normals, colour and roughness without an extra normal-map shader.
   const detailNormal=m.normalMap&&(!low||/^(fabric|deck)-/.test(m.normalMap));
@@ -73,11 +77,12 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const street=createStreetDressing(T,{low});root.add(street.root);
  const workshop=createNanoWorkshopArt(T,{low});const workshopFrame=attachRoomTransform(T,root,workshop.root,'atelier');
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=performance-20261204'),import('./hideout-doors.js?v=refuge-sectors-1')]);
- let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,windowLive=false;
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=vortex-v1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=refuge-sectors-1')]);
+ let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false;
+ const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
   if(city||cityPending||cityFailed||cityDisposed)return cityPending;
-  cityPending=createHideoutCity(materials,{low}).then(loaded=>{
+  cityPending=createHideoutCity(materials,{low,windowPass:false}).then(loaded=>{
    if(cityDisposed){loaded.dispose();return;}
    city=loaded;city.backdrop.visible=cityIsOverview;root.add(city.backdrop);
   }).catch(error=>{cityFailed=true;console.warn('Planque / panorama statique conservé',error);}).finally(()=>{cityPending=null;});
@@ -135,11 +140,9 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
   if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<12&&player.z>1.8)workshop.update(t);domestic.update(player);aegis.updateOperations(player);showcase.liftCompanions(docks.update(t,player,charging));district.update(t,player);street.update(player);refuge.update(t,player,complete);roomProps.update(player);
- },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},get exteriorSky(){return city?.exteriorSky??null;},async renderExterior(renderer,camera,t,{load=true,wideView=false}={}){
+ },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){moveRefugeWindowMap(windowMap,camera);applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},windowView:()=>({mode:'panorama',offscreenPasses:0,texture:windowMap?.image?.width||0}),get exteriorSky(){return city?.exteriorSky??null;},renderExterior(renderer,camera,t,{load=false}={}){
+  // Outside / aerial only. The apartment glass never samples this scene.
   if(load&&!city)void startExterior();
-  if(!city||(!wideView&&(camera.position.z>=22||camera.position.y<=-1)))return;
-  await city.render(renderer,camera,t);
-  if(!windowLive){const panorama=materials.get('Panorama Vesper');panorama.map=city.texture;panorama.needsUpdate=true;windowLive=true;}
  },get windowTarget(){return city?.target??null;},surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 

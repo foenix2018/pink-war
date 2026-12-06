@@ -11,7 +11,7 @@ export function windowFrustum(eye,{left=-10.8,right=10.8,bottom=1.2,top=4.65,z=-
  return{left:(left-eye.x)*near/distance,right:(right-eye.x)*near/distance,bottom:(bottom-eye.y)*near/distance,top:(top-eye.y)*near/distance,near,far};
 }
 
-export async function createHideoutCity(materials,{low=false}={}){
+export async function createHideoutCity(materials,{low=false,windowPass=true}={}){
  const response=await fetch(new URL('./assets/hideout/city.pwm.gz',import.meta.url));if(!response.ok)throw Error('Vue de Vesper indisponible');
  const packed=await response.arrayBuffer();let bytes;
  if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;
@@ -23,7 +23,7 @@ export async function createHideoutCity(materials,{low=false}={}){
  scene.add(new T.HemisphereLight(0x8b9fbf,0x281426,1.2));const moon=new T.DirectionalLight(0x91a4c8,1.8);moon.position.set(-25,40,0);scene.add(moon);
  for(const [color,x,z]of [[0xff4b93,-14,-22],[0x55bdff,14,-27]]){const light=new T.PointLight(color,100,35,2);light.position.set(x,3,z);scene.add(light);}
  const camera=new T.PerspectiveCamera();camera.name='Vue décentrée de la baie';
- const target=new T.RenderTarget(low?640:1280,low?160:256,{depthBuffer:true});target.texture.colorSpace=T.SRGBColorSpace;target.texture.generateMipmaps=false;target.texture.minFilter=T.LinearFilter;
+ const target=windowPass?new T.RenderTarget(low?640:1280,low?160:256,{depthBuffer:true}):null;if(target){target.texture.colorSpace=T.SRGBColorSpace;target.texture.generateMipmaps=false;target.texture.minFilter=T.LinearFilter;}
  const ownMaterials=[],ownGeometry=[],ownTextures=[];
  const infill=createVesperInfill(T,scene,{low});
  let photoSky=false,exteriorSky=null;
@@ -79,12 +79,12 @@ export async function createHideoutCity(materials,{low=false}={}){
   lastEye.copy(eye);lastTime=time;return true;
  }
  function render(renderer,view,time=now,force=false){
-  if(!prepare(view,time,force,renderer.coordinateSystem||T.WebGLCoordinateSystem))return;
+  if(!target||!prepare(view,time,force,renderer.coordinateSystem||T.WebGLCoordinateSystem))return;
   const previous=renderer.getRenderTarget();renderer.setRenderTarget(target);
   const restore=()=>{renderer.setRenderTarget(previous);frames++;};
   try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then)return Promise.resolve(result).finally(restore);restore();}
   catch(error){restore();throw error;}
  }
  update(0);
- return{target,texture:target.texture,exteriorSky,backdrop,render,update,snapshot:()=>({real3D:true,parallax:true,photoSky,depth:infill.stats(),mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){infill.dispose();backdrop.removeFromParent();target.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
+ return{target,texture:target?.texture??null,exteriorSky,backdrop,render,update,snapshot:()=>({real3D:true,parallax:true,photoSky,depth:infill.stats(),mode:viewMode,frames,time:now,triangles:parsed.triangles,batches:parsed.primitives.length,traffic:trafficCount,rain:rainCount,mist:mistCount,eye:lastEye.toArray(),vehicles:vehiclePositions.map(p=>[...p])}),dispose(){infill.dispose();backdrop.removeFromParent();target?.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const g of ownGeometry)g.dispose();for(const m of ownMaterials)m.dispose();for(const t of ownTextures)t.dispose();}};
 }
