@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n19bis-ouverture-20261206": false,
       "release/campagne-20261205": false,
       "handoff/planque-maillages-visibles-20261204": false,
       "handoff/immersion-son-decor-20261205": false,
