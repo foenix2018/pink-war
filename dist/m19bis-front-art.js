@@ -1,3 +1,5 @@
+import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js';
+import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
@@ -188,21 +190,58 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  }
  // Reuse the game's approved recon art, including its independent optic and rotor groups.
  const src=approvedRec04Vertices();
- const drones=[[-11,10,-114,2.4],[-14,11,-135,1.3],[21,12,-145,1.55]].slice(0,low?2:3).map(([x,y,z,scale])=>{
-  const model=buildCampaignRecMesh(T,group,{x,y,z,scale},src,{name:'ORDRE / REC-04 en patrouille',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
-  return {x,y,z,...model};
+ const drones=SCOUTS.map((site,i)=>{
+  const {x,y,z}=scoutRoot(site,0,i);
+  const model=buildCampaignRecMesh(T,group,{x,y,z,scale:site.scale},src,{name:'ORDRE / REC-04 en patrouille',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
+  return {site,...model};
  });
- const bastions=BUNKERS.map(b=>{
-  const prop=makeOrdreDefenses(T,['turret']);const model=prop.props[0];
-  model.root.position.set(b.x, height(b.x,b.z)+b.roof+.32,b.z+2.42);
-  model.root.rotation.y=b.x<0?.41:-.43;model.root.scale.setScalar(1.40);
-  group.add(prop.root);return prop;
+ const bastions=BASTIONS.map(site=>{
+  const prop=makeOrdreDefenses(T,['turret']),model=prop.props[0];
+  model.root.position.set(site.x,site.y,site.z);model.root.rotation.y=site.x<0?.41:-.43;model.root.scale.setScalar(site.scale);
+  batchOrdreHardware(T,model);group.add(prop.root);return {site,prop};
  });
+ const indicatorGeo=new T.SphereGeometry(.11,8,6),indicatorMat=new T.MeshBasicMaterial({color:0xff4b73,toneMapped:false});
+ const charges=[...SCOUTS,...BASTIONS].map(site=>{
+  const light=new T.Mesh(indicatorGeo,indicatorMat);light.visible=false;group.add(light);return {site,light};
+ });
+ let flight=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {group,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time){
+ const actors={
+  hit(id,t,dead){
+   const b=bastions.find(x=>x.site.id===id);if(!b)return;
+   b.prop.hit('turret',t);
+   if(dead)while(b.prop.hit('turret',t)){}
+   else if(b.prop.props[0].health===0)b.prop.props[0].health=1;
+  },
+  reset(cleared=false){
+   for(const a of bastions){a.prop.reset();if(cleared)while(a.prop.hit('turret',-1)){}}
+   flight=[];for(const d of drones){d.root.visible=!cleared;for(const o of d.bundles)o.visible=true;}
+  },
+  sync(snapshot,t){flight=snapshot.units;
+   for(const {site,light} of charges){
+    const d=flight.find(u=>u.id===site.id);
+    light.visible=!!(d&&d.at!==null&&d.hp>0&&snapshot.active);
+    if(light.visible){light.position.set(d.aim.x,d.aim.y+.13,d.aim.z+.51);light.scale.setScalar(.52+.70*(1-Math.min(1,d.at-t)));}
+   }
+  }
+ };
+ return {group,actors,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time,combatTime=time){
   const t=reduced?.matches?1:time;
-  for(const [i,d] of drones.entries()){const phase=t*.54+i*2.35;d.root.position.set(d.x+Math.sin(phase)*2.1,d.y+Math.cos(phase*1.6)*.52,d.z+Math.cos(phase)*1.3);d.root.rotation.set(.05*Math.cos(phase),Math.PI+.36*Math.sin(phase),.08*Math.sin(phase));d.rotate.rotation.y=t*1.3;d.head.rotation.x=.19*Math.cos(phase*1.4);}
-  for(const b of bastions)b.update(t);
+  for(const [i,d] of drones.entries()){
+   const u=flight.find(q=>q.id===d.site.id),body=u?.body||scoutRoot(d.site,t,i),phase=t*.54+i*2.35;
+   const down=u?.deadAt!==null&&u?.deadAt!==undefined,a=down?Math.max(0,combatTime-u.deadAt):0;
+   const y=down?Math.max(height(body.x,body.z)-.15,body.y-a*a*8.6):body.y;
+   d.root.visible=!(down&&u.deadAt===0);
+   d.root.position.set(body.x,y,body.z);
+   d.root.rotation.set(down?-.13:.05*Math.cos(phase),u?.alarm?u.yaw:Math.PI+.36*Math.sin(phase),down?Math.min(.34,a):.08*Math.sin(phase));
+   if(!down)d.rotate.rotation.y=combatTime*1.3;
+   d.head.rotation.x=.19*Math.cos(phase*1.4);for(const q of d.bundles)if(q.userData.glow)q.visible=!down;
+  }
+  for(const b of bastions){
+   b.prop.update(combatTime);
+   const u=flight.find(q=>q.id===b.site.id),p=b.prop.props[0];
+   if(u?.alarm&&u.hp>0)p.head.rotation.y=u.yaw-p.root.rotation.y;
+  }
   for(const [o,x,y,z,i,k] of patches){
    if(k==='light'){o.intensity=8+2*Math.sin(t*7.7+i)+1.2*Math.sin(t*12.7+i*2);continue;}
    if(k==='mist'){o.position.x=x+Math.sin(t*.19+i)*1.95;continue;}

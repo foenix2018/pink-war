@@ -13,3 +13,18 @@ Le résultat est une tranche d'environnement traversable, pas une livraison de c
 ## Passe textures après retour
 
 Trois matériaux PBR distincts dérivés des scans CC0 déjà embarqués : agrégats mouillés et sédiments dans la tranchée, béton gris froid fissuré avec traces de ruissellement sur les bunkers et la citadelle, acier noirci et piqué de rouille sur les épaves et les ferrailles. Neuf cartes locales de 512 px (moins de 610 ko) avec projections à l'échelle du monde sur les murs et éclats : une plaque étroite ne répète plus une carte entière. Le pied de tranchée est plus sombre que les talus, et les reflets roses plus discrets. Les collisions, les objectifs et la campagne ne changent pas.
+
+## Passe combat
+
+Deux Bastions et deux REC-04 déjà modélisés deviennent des adversaires actifs.
+Les défenseurs indiquent leur charge avant d'envoyer une impulsion, coupent la
+charge si le joueur se met à couvert, et utilisent le même moteur de collision
+(terrain, murs, munitions) que le joueur. Les REC-04 hors service tombent au sol.
+La console de sortie refuse la validation tant qu'une unité reste active.
+Après neutralisation, la sauvegarde indépendante conserve la percée.
+Reprendre après une défaite repart du poste de reconnaissance, sans modifier la campagne.
+
+Réutilisation des commandes FPS clavier/souris, tactiles et manette et du
+modèle d'arme de Pink Wars, avec le compteur de munitions et le retour de touche.
+Sons des tirs et effets d'impact via le moteur existant. Le checkpoint
+ferroviaire 03 et la mise en scène des autres tableaux ne font pas partie de cette passe.

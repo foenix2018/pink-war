@@ -4,6 +4,10 @@ import {ArenaGame,clamp} from './game-logic.js';
 import {graphicsProfile,rendererBackend,renderPixelRatio,createCompatibleRenderer} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {FRONT_ENTRY_Z,FRONT_PATH,FRONT_EXIT,isNearFrontExit} from './m19bis-front-plan.js';
+import {createFrontCombat} from './m19bis-front-combat.js';
+import {createCampaignCombatEffects} from './campaign-combat-effects.js';
+import {buildGun,attachViewmodelLight} from './weapons.js';
+import {loadCombatSamples,playEnemyEvent,playLaserShot,playWeaponAction} from './laser-sound.js';
 import {createApproach} from './m19bis-approach.js';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
@@ -14,16 +18,44 @@ async function boot(){
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:p});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low'});
- const game=new ArenaGame(COLLISIONS.map(b=>({...b})),()=>.5,createTraversal(),characterId);
+ const game=new ArenaGame(COLLISIONS.map(b=>({...b})),Math.random,createTraversal(),characterId);
+ const combat=createFrontCombat({onHit:(id,time,dead)=>art.actors.hit(id,time,dead)});
+ game.campaignPropTarget=combat.hitbox;
+ game.onCampaignPropImpact=target=>combat.impact(target,game);
+ const fx=createCampaignCombatEffects(T,scene,characterId);
+ scene.add(camera);
+ let gun=null,audio=null,lastShot=-99,lastHit=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
+ function arm(){
+  if(gun)return;
+  const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
+  const lylu=characterId==='lylu',rose=glow(lylu?0x4da8ff:0xff4fa1);
+  const mats={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),
+   white:glow(0xc2e5eb),armor:mat(lylu?0x356fa6:0xb64472),armorLight:mat(lylu?0xb6d9e8:0xdec3cf),steel:mat(0x3b4752,.45,.76),
+   rose,pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
+  const gloves={fabric:mat(0x222736,.9,.08),plate:mats.armor,trim:mats.armorLight,glow:rose,accent:mats.cyan,metal:mats.iron};
+  gun=buildGun({mats,gloves,sleeve:false,makeFlash:()=>new T.Mesh(new T.SphereGeometry(.055,8,6),rose)});
+  camera.add(gun);gun.position.set(.19,-.25,-.56);attachViewmodelLight(camera,{rim:lylu?0x5fb0ff:0xff6fb8});
+ }
+ function sound(){
+  if(!audio){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;try{audio=new Audio();loadCombatSamples(audio).catch(()=>{});}catch{return;}}
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+ }
+ function combatHud(on){
+  $('combat-hud').hidden=!on;$('reticle').hidden=!on;
+  if(gun)gun.visible=on&&!document.body.classList.contains('clean');
+  for(const light of Object.values(camera.userData.viewmodelLight||{}))light.visible=!!gun?.visible;
+ }
  const readSave=()=>{try{return JSON.parse(localStorage.getItem(saveKey));}catch{return null;}};
  const keys=new Set(),pad=createPinkWarsInput();
  let yaw=START.yaw,pitch=.17,jumpPressed=false,crouch=false,paused=false,ready=false,cleared=false,recon=false,busy=false,lastTime=0,t=0,mode='walk',frames=0;
  let thumb=null;
- const vec=new T.Vector3(),target=new T.Vector3();
+ const vec=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3();
  function begin(resume=false){
-  game.state='playing';game.mode='campaign';game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
+  game.mode=null;game.reset(characterId);game.mode='campaign';game.missionLevel=19;
+  game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
   const saved=resume?readSave():null;recon=saved?.recon===true;cleared=saved?.front===true&&recon;
-  const [x,z]=recon?FRONT_PATH[0]:[START.x,START.z];
+  const [x,z]=cleared?[FRONT_EXIT.x,FRONT_EXIT.z+1.4]:recon?FRONT_PATH[0]:[START.x,START.z];
+  combat.reset(cleared);art.actors.reset(cleared);fx.reset();mouseFire=mouseAim=pending=false;lastShot=lastHit=-99;noticeUntil=0;
   game.player.x=x;game.player.z=z;game.player.elevation=height(x,z);
   game.player.grounded=true;game.player.verticalSpeed=0;game.player.airJumps=0;
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
@@ -33,31 +65,41 @@ async function boot(){
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  function interact(){
-  if(paused||mode!=='walk')return false;
-  if(!recon&&isNearEnd(game.player))recon=true;
-  else if(recon&&!cleared&&isNearFrontExit(game.player))cleared=true;
+  sound();
+  if(paused||mode!=='walk'||game.state!=='playing')return false;
+  if(!recon&&isNearEnd(game.player)){recon=true;arm();}
+  else if(recon&&!cleared&&isNearFrontExit(game.player)){
+   if(combat.remaining()>0){notice='La défense verrouille le poste. Neutraliser les unités restantes.';noticeUntil=t+2.6;return false;}
+   cleared=true;
+  }
   else return false;
   try{localStorage.setItem(saveKey,JSON.stringify({zone:2,recon:true,front:cleared}));}catch{}
   return true;
  }
  function cameraMode(){document.body.classList.toggle('clean');}
- const touch=createPinkWarsTouch(canvas,{onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:()=>paused=!paused});
- for(const node of touch.root?.querySelectorAll('[data-m02]')||[])if(['aim','fire','next','reload'].includes(node.dataset.m02))node.hidden=true;
+ function togglePause(){paused=!paused;keys.clear();touch.reset();mouseFire=mouseAim=pending=false;}
+ const touch=createPinkWarsTouch(canvas,{onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(recon&&!cleared)game.reload();},
+  onNext:()=>{if(recon&&!cleared)game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
+ const combatButtons=Array.from(touch.root?.querySelectorAll('[data-m02]')||[]).filter(n=>['aim','fire','next','reload'].includes(n.dataset.m02));
  window.addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   keys.add(e.code);if(e.repeat)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyC')crouch=true;
-  if(e.code==='KeyV')cameraMode();if(e.code==='Escape'){paused=!paused;keys.clear();touch.reset();}
+  if(recon&&!cleared&&e.code==='KeyR')game.reload();if(recon&&!cleared&&e.code==='KeyE')game.cycleWeapon();
+  if(e.code==='KeyV')cameraMode();if(e.code==='Escape')togglePause();
   if(e.code==='Space'||e.code==='KeyJ')jumpPressed=true;
  });
- window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touch.reset();});
+ window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touch.reset();mouseFire=mouseAim=pending=false;});
  canvas.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse')return;thumb=e.pointerId;canvas.setPointerCapture?.(thumb);
+  if(e.pointerType!=='mouse')return;thumb=e.pointerId;canvas.setPointerCapture?.(thumb);sound();
+  if(e.button===0&&recon&&!cleared)mouseFire=pending=true;
+  if(e.button===2&&recon&&!cleared)mouseAim=true;
  });
  canvas.addEventListener('pointermove',e=>{
   if(thumb!==e.pointerId)return;yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.34,1.34);
  });
- for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>thumb=null);
+ for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{thumb=null;mouseFire=mouseAim=false;});
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
  $('restart').onclick=()=>begin(true);$('clean').onclick=cameraMode;$('use').onclick=interact;
  function updateCamera(){
   if(mode!=='walk')return;
@@ -69,31 +111,70 @@ async function boot(){
  function tick(now){
   requestAnimationFrame(tick);if(busy)return;
   const dt=Math.max(.001,Math.min(.045,(now-(lastTime||now-16))/1000));lastTime=now;busy=true;
-  if(!paused&&mode==='walk'){
-   const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),st=touch.state,orbit=touch.step(dt);
+  const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
+  if(c.pause)togglePause();
+  if(!paused&&mode==='walk'&&game.state==='playing'){
+   const st=touch.state,orbit=touch.step(dt);
    yaw-=c.lookX*dt+st.lookDX*.0034+orbit*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*.0032,-1.34,1.34);st.lookDX=st.lookDY=0;
    const player=game.player,px=player.x,pz=player.z;
+   const engaged=recon&&!cleared&&player.z<=-93;
+   combat.tick(game,engaged);
+   if(engaged){
+    arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
+    game.aimingPrecision=!!(mouseAim||c.aim||st.aim);
+    updateCamera();
+    const origin={x:camera.position.x,y:camera.position.y,z:camera.position.z};
+    camera.getWorldDirection(dir);
+    game.trigger(!!(mouseFire||st.fire||c.fire||pending),dt,origin,dir);
+   }
+   pending=false;
    game.step(dt,{x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:yaw,sprint:c.sprint||st.sprint,jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
    const minZ=recon?-149:FRONT_ENTRY_Z+2;
    if(player.x<-38||player.x>38||player.z<minZ||player.z>27){
     player.x=clamp(px,-38,38);player.z=clamp(pz,minZ,27);player.elevation=height(player.x,player.z);
    }
-   if(c.interact)interact();if(c.pause)paused=true;
+   if(c.interact)interact();
+   for(const e of game.drainEvents()){
+    fx.event(e);
+    if(e.type==='shot'){lastShot=game.time;if(audio?.state==='running')playLaserShot(audio,e,e.power||1);}
+    if(e.type==='enemy-shot'&&audio?.state==='running')playEnemyEvent(audio,e,{game,yaw});
+    if(e.type==='reload'&&audio?.state==='running')playWeaponAction(audio,game.weapon.id,'reload');
+    if(e.type==='front-hit'){
+     lastHit=game.time;if(e.killed){notice=e.label+' hors service.';noticeUntil=t+1.45;}
+    }
+   }
+   fx.update(game,dt,camera);
    jumpPressed=crouch=false;updateCamera();
   }
-  if(!paused)t+=dt;art.update(t);
+  if(!paused)t+=dt;
+  const status=combat.snapshot();art.actors.sync(status,game.time);art.update(t,game.time);
+  const armed=recon&&!cleared&&game.state==='playing'&&mode==='walk'&&game.player.z<-93;
+  combatHud(armed&&!paused);
+  for(const b of combatButtons)b.hidden=!armed||paused;
+  if(gun&&armed){
+   if(gun.userData.index!==game.weaponIndex)gun.userData.setVariant(game.weaponIndex);
+   const kicking=Math.max(0,1-Math.max(0,game.time-lastShot)*9);
+   gun.position.x=game.aimingPrecision?.07:.19;gun.position.z=-.56+.07*kicking;
+   const reloading=game.reloadRemaining>0;
+   gun.userData.setCombatState({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,charge:game.charge,reloading,reloadProgress:reloading?1-game.reloadRemaining/game.weapon.reload:0,weaponSpec:game.weapon,time:game.time,dualState:game.dual,impulse:kicking});
+  }
+  $('reticle').classList.toggle('hit',game.time-lastHit<.19);
+  $('rounds').textContent=game.ammo[game.weaponIndex]+' / '+game.weapon.capacity;
+  $('health').textContent=Math.ceil(game.player.hp)+' PV';
+  $('remaining').textContent=combat.remaining()+' / 4 défenses';
   const showFront=recon&&game.player.z<-93;
   $('zone-title').textContent=showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
-  const close=recon?!cleared&&isNearFrontExit(game.player):isNearEnd(game.player);
+  const close=game.state==='playing'&&(recon?!cleared&&isNearFrontExit(game.player):isNearEnd(game.player));
   $('use').hidden=!close||paused||mode!=='walk';
   $('use').textContent=recon?'F · Consigner la percée':'F · Consigner la reconnaissance';
-  const notice=paused?'En pause':cleared?'Percée consignée · checkpoint ferroviaire en construction.':recon?'Franchir la ligne de défense et atteindre la console du poste.':'Rejoindre le poste de reconnaissance.';
-  if($('state').value!==notice)$('state').value=notice;
+  const text=game.state!=='playing'?'Armure hors service. Reprendre au poste de reconnaissance.':paused?'En pause':cleared?'Percée consignée · checkpoint ferroviaire en construction.':
+   t<noticeUntil?notice:recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Consigner la percée au poste.':'Rejoindre le poste de reconnaissance.';
+  if($('state').value!==text)$('state').value=text;
   Promise.resolve().then(draw).then(()=>frames++).catch(e=>{console.error(e);$('load').hidden=false;$('load').textContent=e.message;}).finally(()=>busy=false);
  }
  window.__M19BIS=Object.freeze({
-  snapshot:()=>({ready,cleared,recon,chapter:'m19bis',zone:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats()}),
-  debug:q.has('debug')?{pose(eye,look){mode='drone';camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},walk(){mode='walk';updateCamera();},jumpTo(x,z){Object.assign(game.player,{x,z,elevation:height(x,z),grounded:true,verticalSpeed:0});updateCamera();},interact,begin}:null
+  snapshot:()=>({ready,cleared,recon,chapter:'m19bis',zone:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats(),combat:combat.snapshot(),ammo:game.ammo[game.weaponIndex],lifeState:game.state}),
+  debug:q.has('debug')?{pose(eye,look){mode='drone';camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},walk(){mode='walk';updateCamera();},jumpTo(x,z){Object.assign(game.player,{x,z,elevation:height(x,z),grounded:true,verticalSpeed:0});updateCamera();},aimAt(x,y,z){const p=game.player,h=p.elevation+(p.crouched?.98:1.67);yaw=Math.atan2(p.x-x,p.z-z);pitch=Math.atan2(y-h,Math.hypot(x-p.x,z-p.z));updateCamera();},interact,begin}:null
  });
  requestAnimationFrame(tick);
 }
