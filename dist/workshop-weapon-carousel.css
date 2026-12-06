@@ -72,3 +72,5 @@
 
 @media (orientation:portrait), (max-width:620px){.wt-camera-free .wt-foot{display:none}.wt-camera-free .wt-gallery-host{grid-row:3 / -1}.wt-camera-free .wt-gallery-role{margin:5px 0 8px}}
 .wt-terminal :is(.wt-items,.wt-main,.wt-gallery-host)[hidden]{display:none}
+
+@media (max-width:480px){.wt-camera-free .wt-head{gap:5px}.wt-camera-free .wt-meta{gap:7px}.wt-camera-free .wt-np{font-size:clamp(13px,4vw,16px)}.wt-camera-free .wt-brand{font-size:13px}}

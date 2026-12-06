@@ -34,7 +34,7 @@ import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
 import {createWorkshopTerminal,playTerminalBeep} from './workshop-terminal-ui.js?v=terminal-weapon-carousel-2';
 import {createTerminalView} from './workshop-terminal-view.js?v=terminal-integre-1';
 import {createGameTerminalProfile,equipmentRepairOffer,repairAllEquipment} from './workshop-terminal-game.js?v=terminal-integre-1';
-import {terminalItems} from './workshop-terminal-catalog.js?v=terminal-integre-1';
+import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v=terminal-carousel-2';
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-integre-1';
 import {createNanoForgeFX} from './nano-forge-fx.js';
@@ -510,7 +510,7 @@ function openStation(id){
    onAction(i){if(chooseDorsalWeapon(i)){refreshRefugeHud();vrRefresh();gallery.refresh();}},
    footnote:'Arme de base conservée : '+WEAPONS[game.hideoutLoadout[0]].name+'. Les valeurs affichées ne comptent pas les améliorations.',
    extraActions:[
-    {id:'options',label:'Ajouter des options',disabled:i=>!terminalItems('weapons').find(w=>w.model.index===i)?.parts.some(p=>p.live&&p.module&&p.variants?.some(v=>v.id!=='standard')),
+    {id:'options',label:'Ajouter des options',disabled:i=>!terminalItems('weapons').find(w=>w.model.index===i)?.parts.some(isWeaponOptionPart),
      run:i=>{gallery.dispose();opened='workshop';$('panel').classList.remove('armory-carousel-panel');$('panel').classList.add('workshop-panel');mountRefugeWorkshop(content,i);}},
     {id:'stow',label:'Reposer l’arme longue',disabled:()=>game.hideoutLoadout.length<2,run:()=>{if(stowLongGun())gallery.refresh();}}
    ]

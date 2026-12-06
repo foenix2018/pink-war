@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {workshopWeaponStats,carouselStep} from '../dist/workshop-weapon-carousel.js';
+import {terminalItems,isWeaponOptionPart} from '../dist/workshop-terminal-catalog.js';
 import {WEAPONS} from '../dist/game-logic.js';
 
 test('la galerie boucle dans les deux sens sans changer le nombre de fiches',()=>{
@@ -30,4 +31,12 @@ test('les onze armes ont un vrai portrait WebP distinct et léger',()=>{
   total+=file.length;seen.add(file.toString('base64'));
  }
  assert.equal(seen.size,WEAPONS.length);assert.ok(total<250_000);
+});
+
+test('les viseurs sont installables même sans systèmes d’usure et de crans',()=>{
+ const vortex=terminalItems('weapons').find(i=>i.id==='arme-vortex');
+ const optic=vortex.parts.find(p=>p.module==='optic');
+ assert.equal(optic.live,false);
+ assert.equal(isWeaponOptionPart(optic),true);
+ assert.equal(terminalItems('weapons').find(i=>i.id==='arme-aurora').parts.some(isWeaponOptionPart),false);
 });

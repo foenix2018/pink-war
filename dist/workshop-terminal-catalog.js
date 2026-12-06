@@ -91,6 +91,8 @@ const CANNONS=own([
 const part=(id,label,anchor,stat,extra={})=>({id,label,anchor,stat,variants:null,requires:null,module:null,...extra});
 // Groupe de règles (nano-maintenance.js) : une pièce est « opérationnelle » si ses crans et son usure agissent en mission.
 const grouped=(group,parts)=>parts.map(p=>Object.freeze({...p,group,live:isLivePart(group,p.id)}));
+// Un emplacement accepte des modules même si son usure ou ses crans ne sont pas simulés.
+export const isWeaponOptionPart=p=>!!p.module&&!!p.variants?.some(v=>v.id!=='standard');
 const F=(key,stat)=>LIVE_FORMULAS[key][stat];
 const opticMagnification=index=>index===2?[4,6,8,10,12]:index===0||index===7?[1,1.25,1.5,1.75,2]:[1.5,2,2.5,3,4];
 

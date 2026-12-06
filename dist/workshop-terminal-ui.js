@@ -1,7 +1,7 @@
 // Interface du terminal de l’atelier : familles sur la ligne du haut, objets de la famille en dessous, silhouette de
 // l’objet avec ses pièces repérées, panneau de pièce (état, réparation, amélioration, variantes). Tactile, souris,
 // clavier. La 3D est fournie par `view` (workshop-terminal-view.js) ; les règles par le catalogue.
-import {TERMINAL_FAMILIES,MARKS,MAX_MARK,UPGRADE_MIN_CONDITION,terminalItems,isLocked,lockLabel,isDormant,partState,partReading,itemSummary,
+import {TERMINAL_FAMILIES,MARKS,MAX_MARK,UPGRADE_MIN_CONDITION,terminalItems,isWeaponOptionPart,isLocked,lockLabel,isDormant,partState,partReading,itemSummary,
  repairCost,upgradeCost,variantStatus,installedVariant,repairPart,repairItem,upgradePart,installVariant,wearState,formatNP} from './workshop-terminal-catalog.js';
 
 import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
@@ -70,7 +70,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
    actionLabel:weaponSelection?(_,state)=>state.chosen?'Équipée':'Équiper':'Voir les pièces',
    onAction(i){beep('select');if(weaponSelection){weaponSelection.equip(i);gallery.refresh();}else showWeaponParts();},
    extraActions:weaponSelection?[
-    {id:'options',label:'Ajouter des options',disabled:i=>!list.find(w=>w.model.index===i)?.parts.some(optionPart),run:()=>{beep('select');showWeaponParts(true);}},
+    {id:'options',label:'Ajouter des options',disabled:i=>!list.find(w=>w.model.index===i)?.parts.some(isWeaponOptionPart),run:()=>{beep('select');showWeaponParts(true);}},
     {id:'maintenance',label:'Voir les pièces',run:()=>{beep('select');showWeaponParts();}}
    ]:[],
    footnote:'Valeurs de base, avant les améliorations. Balayer ne modifie pas ton équipement.'
@@ -79,7 +79,6 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
  function hideGallery(){
   galleryOpen=false;root.classList.remove('wt-camera-free');gallery?.dispose();gallery=null;galleryHost.hidden=true;
  }
- const optionPart=p=>p.live&&p.module&&p.variants?.some(v=>v.id!=='standard');
  function showWeaponParts(options=false){
   hideGallery();optionsMode=options;items.hidden=main.hidden=false;
   void selectItem(item.id);
@@ -219,7 +218,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
   if(!item){panel.innerHTML='';return;}
   const fam=TERMINAL_FAMILIES.find(f=>f.id===family).label,locked=isLocked(item.requires,profile);
   if(!part){
-   const s=itemSummary(profile,item),visibleParts=optionsMode?item.parts.filter(optionPart):item.parts;
+   const s=itemSummary(profile,item),visibleParts=optionsMode?item.parts.filter(isWeaponOptionPart):item.parts;
    panel.innerHTML=`<div class="wt-crumb">${photoWeapon()?'<button type="button" data-act="catalogue">‹ Catalogue visuel</button> / ':''}${fam} / ${esc(item.name)}</div>
     <h2 class="wt-h">${esc(item.name)}</h2><p class="wt-sub">${esc(item.subtitle)}</p>
     ${locked?`<p class="wt-state" data-level="3">${Number.isInteger(item.requires.weapon)?'VERROUILLÉ · ARME À FABRIQUER À LA FORGE OU À RÉCUPÉRER EN MISSION':'VERROUILLÉ · FABRIQUE LA TENUE '+item.requires.suit+' À LA NANO-FORGE'}</p>`:profile.liveOnly&&!s.live?`<p class="wt-state" data-level="1">EFFETS EN MISSION À VENIR · CONSULTATION SEULE</p>`:`
@@ -284,7 +283,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
   if(!galleryOpen&&photoWeapon()&&!part&&e.key==='Escape'){e.preventDefault();e.stopPropagation();showGallery();gallery?.focus();return;}
   if(galleryOpen)return;
   if(e.key==='Escape'&&part){e.preventDefault();beep('select');selectPart(null);return;}
-  const keyPart=(optionsMode?item?.parts.filter(optionPart):item?.parts)?.[+e.key-1];
+  const keyPart=(optionsMode?item?.parts.filter(isWeaponOptionPart):item?.parts)?.[+e.key-1];
   if(/^[1-9]$/.test(e.key)&&keyPart){beep('select');selectPart(keyPart.id);return;}
   if(!part||optionsMode)return;
   if(e.key==='r'||e.key==='R')act(()=>repairPart(profile,item,part));
@@ -328,7 +327,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
   wallet();renderFamilies();
   if(!skipBoot)await boot(['AEGIS NANO-OS 4.31 — TERMINAL DE MAINTENANCE','MÉMOIRE NANO ............ OK','BANC DE DIAGNOSTIC ...... OK','RÉSERVE : '+formatNP(profile.balance),'LIAISON ATELIER ......... ÉTABLIE','> CHARGEMENT DU CATALOGUE']);
   if(disposed)return;
-  setFamily(f,i);if(options&&photoWeapon()&&item.parts.some(optionPart))showWeaponParts(true);log('Terminal prêt. Choisis une famille puis un objet.');
+  setFamily(f,i);if(options&&photoWeapon()&&item.parts.some(isWeaponOptionPart))showWeaponParts(true);log('Terminal prêt. Choisis une famille puis un objet.');
   if(!partsOnly)raf=requestAnimationFrame(frame);
  }
  return{
