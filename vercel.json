@@ -3536,6 +3536,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "handoff/n20bis-reconstruction-20261206": false,
       "handoff/n20bis-convergence-20261206": false,
       "art/refuge-versant": false,
       "release/campagne-20261205": false,
