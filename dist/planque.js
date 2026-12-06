@@ -2,10 +2,10 @@ import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
-import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
-import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js';
+import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js?v=compact-1';
 import {prepareMissionQuality,rememberMissionQuality,missionQualityURL} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -24,7 +24,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=vesper-vue-1';
+import {loadHideoutArt} from './hideout-art.js?v=vesper-armures-3';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -39,14 +39,14 @@ import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-inte
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-integre-1';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=appartement-v3';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
 import {createRefugeSuitService,suitServiceAvailability} from './refuge-suit-service.js';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=canonical-lylu-1';
+import {createCivilHero} from './lylu-civil-hideout.js?v=canonical-lylu-compact-1';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
@@ -71,9 +71,9 @@ let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=nu
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
 let refugeShadowCoverage=null,syncRefugeShadows=()=>{},portraitFill=null,stagedRefuge=false,firstFrameDone=false,renderStopped=false,playerRigPending=null;
 const safeRefuge=params.get('safe')==='1';
-let refugeCivilTextureEdge=0;
+let refugeCivilTextureEdge=0,mobileRefuge=false;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
-function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
+function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;if(mobileRefuge&&!civilMode)civil?.releaseRenderResources();setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
 function setView(next){
  view=next;
  if(next==='visit'||next==='third')lastPlayView=next;
@@ -157,7 +157,8 @@ async function boot(){
  try{
   const quality=savedQuality,requested=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,safeRefuge||params.get('renderer')==='webgl'||await immersiveRendererPreferred());
   const startup=refugeStartupPolicy(requested,{safe:safeRefuge}),graphics=startup.render;stagedRefuge=startup.staged;refugeCivilTextureEdge=startup.civilTextureEdge;
-  const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,safeRefuge?384:512):undefined;
+  mobileRefuge=!!(graphics.phone||safeRefuge);
+  const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,mobileRefuge?384:512):undefined;
   graphics.orthographicBudget=true;outfitPreviewWidth=startup.previewWidth;
   const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:graphics});renderer=compatible.renderer;canvas=compatible.canvas;
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
@@ -522,6 +523,7 @@ function openStation(id){
   if(!past.length)content.append(element('p','Aucun chapitre terminé pour le moment. Le premier récit sera archivé à ton retour de mission.'));
   for(const event of past){const card=element('article','','hub-archive');card.dataset.historyLevel=String(event.level);card.append(element('h3',String(event.level).padStart(2,'0')+' · '+event.title),element('p',event.text));content.append(card);}
  }else if(action==='outfits'){
+  if(mobileRefuge)art.suspendExterior(true);
   mountSuitService(content,s);
   content.append(element('p','Choisis un stade pour voir sa tenue et ses capacités. Les nouveaux stades se fabriquent avec leurs plans et les nanoparticules.'));
   const controls=element('section','','hub-nano-controls');
@@ -993,9 +995,14 @@ async function renderRefuge(){
  visibleHero();
  const wideView=view==='overview'||view==='drone';
  const inspection=!!refugeCivilTextureEdge&&(opened==='outfits'||vr?.active&&vrMenuId==='outfits'||armorTransferBusy());
+ // The static Vesper panorama stays, but its separate 3D city does not
+ // coexist with a loaded armor on the most memory-sensitive profiles.
+ const compactArmor=mobileRefuge&&(inspection||!!rig||nanoChambers.hasStoredRig());
+ art.suspendExterior(compactArmor);
+ if(compactArmor)refreshExteriorSky();
  const load=(wideView||refugeSkyVisible(game?.player,view))&&canLoadRefugeExterior(camera,{staged:stagedRefuge,inspection,firstFrame:firstFrameDone,wideView});
  if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
- if(!inspection&&(firstFrameDone||!stagedRefuge))await art.renderExterior(renderer,camera,clock,{load,wideView});
+ if(!compactArmor&&!inspection&&(firstFrameDone||!stagedRefuge))await art.renderExterior(renderer,camera,clock,{load,wideView});
  art.applyRefugeCamera?.(camera);
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);
