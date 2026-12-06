@@ -2,7 +2,7 @@ import {createHeroPartner, PARTNER_WEAPONS} from './hero-partner.js';
 import {HERO_PARTNER_MOTION} from './hero-partner-motion-data.js';
 
 export function createHeroPartnerActor(T, scene, {
-  characterId, low = false, showcase, meeting, sphere = true,
+  characterId, low = false, showcase, meeting, sphere = true, loadHeroTexture,
 } = {}) {
   const id = characterId === 'ghju' ? 'lylu' : 'ghju';
   const logic = createHeroPartner({id, meeting}), cfg = PARTNER_WEAPONS[id];
@@ -23,7 +23,7 @@ export function createHeroPartnerActor(T, scene, {
         import('./level2-player.js'), import('./nano-forge.js'), import('./companion-model.js'),
       ]);
       if (disposed) return;
-      installed = await installPinkWarsSoldier(T, scene, id);
+      installed = await installPinkWarsSoldier(T, scene, id, undefined, {loadHeroTexture});
       const m = installed.model;
       await Promise.all([m.shadowUnit.gear.ready, m.shadowUnit.suit.ready]);
       if (disposed) { installed.dispose(); return; }

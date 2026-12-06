@@ -1,3 +1,5 @@
+import {m20CanvasProfile,m20CompactProfile} from './m20-render-budget.js';
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -49,7 +51,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-convergence-v2';
-import {createM20Art} from './m20-art.js?v=m20-mobilier-v1';
+import {createM20Art} from './m20-art.js?v=m20-budget-local-1';
 import {createM20Mission} from './m20-mission.js?v=m20-convergence-v2';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
@@ -189,9 +191,12 @@ function closeDocument(){
 }
 
 // ---------- World ----------
+let loadHeroTexture;
 function createWorld(profile){
+ const compact=m20CompactProfile(profile,activeQuality),inspection=params.has('aerial')||creatorMode(params)==='control';
+ if(compact&&!inspection)loadHeroTexture=createRefugeHeroTextureLoader(T,384);
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM20Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM20Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone||compact,detailLOD:compact&&!inspection,loadHeroTexture,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -342,7 +347,7 @@ function updateLamp(dt){
 async function loadAuthenticSoldier(){
  if(weaponReady)return;weaponReady=true;
  try{
-  const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials());
+  const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials(),{loadHeroTexture});
   playerRig=model;model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
   const canonicalGun=model.createGun();canonicalGun.userData.setVariant(game.weaponIndex);
   weapon.removeFromParent();weapon=canonicalGun;camera.add(weapon);weapon.position.set(.19,-.24,-.56);snapCamera();
@@ -457,11 +462,10 @@ function gameTick(dt){
  if(firePressQueued)fireInput.press(game.time);
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
- const aim=aimRay();
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0)game.trigger(firing,dt,aim.origin,aim.direction);
+ else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -525,7 +529,7 @@ function animation(t,frame){
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
- if(!renderer||!scene)return;
+ if(!renderer||!scene||document.hidden&&!xr?.active){last=0;return;}
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading&&!mission?.inSilence&&!mission?.farewell.active);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
@@ -551,7 +555,7 @@ function animation(t,frame){
  }
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
+ try{if(!epilogue)art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   // Shared overlays are updated only by the active film; retire GPU resources after its last frame.
@@ -580,7 +584,7 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ renderer.setPixelRatio(renderPixelRatio(m20CanvasProfile(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
 function pauseMission(){heroAudio.stop();cityBed?.mute();
  combatHud?.reset();touchSprinting=false;
