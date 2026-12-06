@@ -13,7 +13,7 @@ export function outfitReturnStation(layout,hero){
  const room=layout.stations.find(station=>station.id==='outfits')?.room;
  if(!cylinder||!room)return null;
  // The cylinder door opens towards +Z. Approach from the aisle in front.
- return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+(layout.apartmentV3?1.53:1.85),y:0,room,radius:1.15};
+ return{id:'return-outfit',name:'Cylindre de '+hero.toUpperCase(),action:'Reposer la tenue',x:cylinder.x,z:cylinder.z+(layout.apartmentV3?1.70:1.85),y:0,room,radius:1.15};
 }
 
 export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig=false,loadHeroTexture,onStatus=()=>{},installSoldier=null}){

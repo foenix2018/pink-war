@@ -47,7 +47,6 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
   for(const s of [-1,1]){
    const ox=along?0:s*(w/2+.011),oz=along?s*(d/2+.011):0;
    slab(ink,x+ox,.117,z+oz,along?span-.02:.025,.102,along?.025:span-.02,0);
-   slab(metal,x+ox,2.95,z+oz,along?span-.03:.017,.025,along?.017:span-.03,0);
   }
  }
  for(const f of APARTMENT_V3_FIXTURES){

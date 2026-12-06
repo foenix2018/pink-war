@@ -24,7 +24,7 @@ export function playTerminalBeep(audio,kind,destination=audio?.destination){
 
 // `extraFamilies` : onglets supplémentaires de la planque (forge) rendus par l’appelant : {id,label,code,mount(el)}.
 // `onClose` : bouton QUITTER de l’en-tête (planque) ; absent dans l’aperçu autonome.
-export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChange=()=>{},onClose=null,hero='lylu',extraFamilies=[]}){
+export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChange=()=>{},onClose=null,hero='lylu',extraFamilies=[],partsOnly=false}){
  const doc=parent.ownerDocument,root=doc.createElement('div');root.className='wt-terminal';
  root.innerHTML=`
  <header class="wt-head">
@@ -50,9 +50,18 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
  const families=$('.wt-families'),items=$('.wt-items'),extra=$('.wt-extra'),main=$('.wt-main'),stage=$('.wt-stage'),canvas=$('canvas'),pins=$('.wt-pins'),labels=$('.wt-labels'),panel=$('.wt-panel'),status=$('.wt-stage-status');
  let family='weapons',item=null,part=null,pending=null,narrow=false,shown=0,npShown=profile.balance,soundOn=true;
  const sides=new Map();
+ function setPartsOnly(on){
+  partsOnly=!!on;root.classList.toggle('wt-parts-only',partsOnly);
+  stage.setAttribute('aria-label',partsOnly?'Pièces de cet équipement':'Silhouette de l’objet');
+  canvas.hidden=pins.hidden=$('.wt-stage-hint').hidden=partsOnly;
+  if(partsOnly){shown++;status.hidden=true;renderPins();}
+ }
+ root.classList.toggle('wt-parts-only',partsOnly);
+ if(partsOnly){stage.setAttribute('aria-label','Pièces de cet équipement');canvas.hidden=pins.hidden=$('.wt-stage-hint').hidden=true;}
+
 
  // ── Journal et réserve ────────────────────────────────────────────────────────────────────────────────────────────
- let typing=null;
+ let typing=null,disposed=false;
  function log(text){const out=$('.wt-log');clearInterval(typing);let n=0;out.textContent='';typing=setInterval(()=>{n+=2;out.textContent=text.slice(0,n);if(n>=text.length)clearInterval(typing);},16);}
  function wallet(){
   const out=$('.wt-np'),from=npShown,to=profile.balance,t0=performance.now();npShown=to;
@@ -99,6 +108,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
   item=terminalItems(family).find(i=>i.id===id);part=null;pending=null;sides.clear();
   renderItems();renderPanel();renderPins();
   $('.wt-stage-title b').textContent=item.name;$('.wt-stage-title span').textContent=item.subtitle;
+  if(partsOnly){status.hidden=true;return;}
   const my=++shown;status.hidden=false;status.textContent=item.model.kind==='hero'?'CHARGEMENT DE LA SILHOUETTE':'BALAYAGE DE L’OBJET';
   try{const ok=await view.show(item);if(my!==shown||!ok)return;status.hidden=true;renderPins();}
   catch(error){if(my!==shown)return;status.hidden=false;status.textContent='SILHOUETTE INDISPONIBLE';console.warn('Terminal',error);}
@@ -107,7 +117,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
  // ── Repères des pièces sur la silhouette ──────────────────────────────────────────────────────────────────────────
  const NS='http://www.w3.org/2000/svg',marks2=new Map();
  function renderPins(){
-  labels.innerHTML='';pins.replaceChildren();marks2.clear();if(!item)return;
+  labels.innerHTML='';pins.replaceChildren();marks2.clear();if(!item||partsOnly)return;
   for(const p of item.parts){
    const g=doc.createElementNS(NS,'g'),line=doc.createElementNS(NS,'polyline'),dot=doc.createElementNS(NS,'circle'),ping=doc.createElementNS(NS,'circle');
    ping.setAttribute('class','wt-ping');ping.setAttribute('r','12');g.append(line,dot,ping);pins.append(g);marks2.set(p.id,{g,line,dot,ping});
@@ -255,7 +265,7 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
  observer?.observe(stage);
  function frame(now){
   raf=requestAnimationFrame(frame);
-  if(main.hidden)return;
+  if(main.hidden||partsOnly)return;
   if(!w0)sizeUp(stage.clientWidth,stage.clientHeight);
   view.render(Math.min(.05,(now-last)/1000));last=now;layout();
  }
@@ -271,15 +281,17 @@ export function createWorkshopTerminal({parent,view,profile,sound=()=>{},onChang
  async function start({family:f='weapons',item:i=null,skipBoot=false}={}){
   wallet();renderFamilies();
   if(!skipBoot)await boot(['AEGIS NANO-OS 4.31 — TERMINAL DE MAINTENANCE','MÉMOIRE NANO ............ OK','BANC DE DIAGNOSTIC ...... OK','RÉSERVE : '+formatNP(profile.balance),'LIAISON ATELIER ......... ÉTABLIE','> CHARGEMENT DU CATALOGUE']);
+  if(disposed)return;
   setFamily(f,i);log('Terminal prêt. Choisis une famille puis un objet.');
-  raf=requestAnimationFrame(frame);
+  if(!partsOnly)raf=requestAnimationFrame(frame);
  }
  return{
   root,start,log,
   refresh(){wallet();renderItems();renderPins();renderPanel();},
   select(f,i,p=null){setFamily(f,i);if(p)selectPart(p);},
   selectPart,
-  get state(){return{family,item:item?.id||null,part:part?.id||null,narrow,balance:profile.balance};},
-  dispose(){mounted?.dispose?.();mounted=null;clearInterval(clockTimer);cancelAnimationFrame(raf);clearInterval(typing);observer?.disconnect();doc.removeEventListener('keydown',onKey);root.remove();}
+  get state(){return{family,item:item?.id||null,part:part?.id||null,narrow,partsOnly,balance:profile.balance};},
+  setPartsOnly,
+  dispose(){disposed=true;shown++;mounted?.dispose?.();mounted=null;clearInterval(clockTimer);cancelAnimationFrame(raf);clearInterval(typing);observer?.disconnect();doc.removeEventListener('keydown',onKey);root.remove();}
  };
 }

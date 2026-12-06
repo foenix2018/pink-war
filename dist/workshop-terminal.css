@@ -225,3 +225,8 @@
 .wt-terminal .wt-extra .pw-nano-recipe button:not(:disabled):is(:hover,:active){background:var(--ink);color:var(--bg);text-shadow:none}
 .wt-terminal .wt-extra .pw-nano-forge button:disabled{opacity:.4;background:transparent;border-style:dashed;border-color:var(--ink-dim)}
 .wt-terminal .wt-extra :is(button,select,a):focus-visible{outline:1px dashed var(--ink-hi);outline-offset:2px}
+
+/* Mobile maintenance: keep the actual parts and actions, not a second 3D context. */
+.wt-parts-only .wt-main:not([hidden]){display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.wt-parts-only .wt-stage{display:none!important}
+.wt-parts-only .wt-panel{min-height:0;overflow:auto}

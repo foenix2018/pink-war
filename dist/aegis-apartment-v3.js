@@ -17,7 +17,7 @@ export const APARTMENT_V3_DOORS=Object.freeze([
  entry('gym','Gym',-4.55,8.14,1.88),
  entry('atelier','Atelier nano',4.55,9.10,1.88),
  entry('armurerie','Salle d’armes',4.55,-.37),
- entry('tenues','Salle des tenues',4.55,-9.20)
+ entry('tenues','Salle des tenues',4.55,-9.03,1.94)
 ]);
 export const APARTMENT_V3_SUITE_DOORS=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds})=>{
  const z=bounds[1];return [['bath','Salle de bain',3.08],['wc','Sanitaires',4.59],['dressing','Dressing',6.32]]
@@ -86,7 +86,13 @@ function buildWalls(){
   const [x,z,,end]=r.bounds;
   split(r.id,'x',-8.20,z+1.04,end,APARTMENT_V3_SUITE_DOORS.filter(d=>d.id.startsWith(r.id+'-')));
   // Each room is reached separately; no access via the adjacent suite.
-  for(const dz of [1.04,3.80,5.34])part(r.id,'z',z+dz,x,-8.20);
+  for(const dz of [1.04,3.80,5.34])part(r.id,'z',z+dz,x,-8.47);
+  // The short ends belong to the jambs, not to the open half of either
+  // adjacent portal. Use the same dimensions for art and physics.
+  // Bath/WC share a 0.11 m pier; the longer ends stop before the jamb face.
+  const bathEnd=z+3.835;
+  ret.push({id:r.id+'-jonction-bain',kind:'AEGIS / cloison intérieure V3',x:-8.35,z:bathEnd,w:.33,d:.10,y:0,h:3.55});
+  for(const dz of [1.04,5.34])part(r.id,'z',z+dz,-8.49,-8.20);
  }
  // Close the former service openings in the dividing party walls. No
  // exterior shortcut into either side of the private residence.
@@ -114,7 +120,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  if(layout.apartmentV3)return layout;
  layout.rooms=layout.rooms.filter(r=>!roomIds.has(r.id)).concat(APARTMENT_V3_ROOMS);
  layout.doors=layout.doors.filter(d=>!roomIds.has(d.id)).concat(APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS);
- layout.stations=layout.stations.filter(s=>!['rest','bath'].includes(s.id)).map(s=>s.id==='gym-access'?{...s,x:-5.93,z:8.14}:s.id==='outfit-lockers'?{...s,x:8.42,z:-6.78}:apartmentPoint(s.room,s));
+ layout.stations=layout.stations.filter(s=>!['rest','bath'].includes(s.id)).map(s=>s.id==='gym-access'?{...s,x:-5.93,z:8.14}:s.id==='outfit-lockers'?{...s,x:8.42,z:-6.78}:s.id==='outfits'?{...apartmentPoint(s.room,s),z:-8.32}:apartmentPoint(s.room,s));
  layout.stations.push(...APARTMENT_V3_STATIONS.map(s=>({...s,actionId:s.id.startsWith('rest')?'rest':'bath'})));
  for(const type of ['rest','bath']){
   const s=APARTMENT_V3_STATIONS.find(k=>k.id===type+'-'+hero);
@@ -126,6 +132,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
   const y=c.y??0;
   if(y<-.03||y>3.64||!inPrivate(c.x,c.z))return [c];
   if(structural.has(c.kind)||c.kind==='mur carrelé de la salle de bain')return [];
+  if(c.kind==='tenue exposée'||c.kind==='Tenues de combat'&&c.z>3.20&&c.x< -4.55)return [];
   if(c.kind==='AEGIS / réserve des accessoires')return [{...c,x:10.35,z:-6.90,hz:1.75}];
   if(c.kind==='Gym rack haltères'){const q=apartmentPoint('gym',c);return [{...q,x:q.x-4.56,z:q.z,hz:c.hz*.87}];}
   if(c.kind==='Salon central')return [apartmentPoint('salon',c)];
@@ -138,21 +145,43 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
  layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
  layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
- for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a));
+ for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>{const place=apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a);return family==='outfits'?{...place,x:place.x+.28}:place;});
+ for(const pos of layout.showcase.outfits){
+  // The retired display rack was rectangular. Physical body now follows
+  // the visible forge cylinder and the separate reservoir.
+  layout.colliders.push({kind:'Capsule nano · '+pos.hero,x:pos.x,z:pos.z,y:0,hx:1.04,hz:1.04,height:3.132,shape:'disc'});
+  layout.colliders.push({kind:'Réservoir nano · '+pos.hero,x:pos.x+.98,z:pos.z+.54,y:0,hx:.27,hz:.27,height:.59,shape:'disc'});
+ }
  layout.apartmentV3=true;return layout;
 }
 
 const partitions=new Set(['Cloisons hautes','Béton sombre','Cadres anthracite','Métal brossé','Néon blanc','Toiture technique','Verre dépoli des portes']);
+const keepJambSurfaces=new Set(['Sol graphite','Panorama Vesper','Néons de plafond']);
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
  if(material==='Tissu rose'&&y<.12&&Math.abs(x)<1.86&&Math.abs(z+3.2)<1.86)return 'retire';
+ // Retire the entire old side partition batch at its real X plane,
+ // including the metal half-height parapets at y=0…1.15 and their trim.
+ // Test all vertices; centroid-only selection leaves long plates through a new opening.
+ if(!keepJambSurfaces.has(material)&&ids.every(j=>Math.sign(p.getX(j))===Math.sign(x)&&
+   Math.abs(Math.abs(p.getX(j))-4.55)<.245&&Math.abs(p.getZ(j))<11.60&&p.getY(j)>-.015&&p.getY(j)<3.76))return 'retire';
  if(y<.027||y>3.52||!inPrivate(x,z)||material==='Panorama Vesper'||material==='Sol graphite'||material==='Néons de plafond')return '';
- if(partitions.has(material)&&ids.every(j=>Math.abs(Math.abs(p.getX(j))-4.55)<.17))return 'retire';
  if(partitions.has(material)&&ids.every(j=>Math.abs(p.getZ(j)-3.2)<.17||Math.abs(p.getZ(j)+5)<.17)&&ids.every(j=>Math.abs(p.getX(j))<10.72))return 'retire';
  if(material==='Cloisons hautes'||material==='Toiture technique'||Math.abs(x)>10.59||Math.abs(z)>11.28)return '';
  if(Math.abs(x)>4.56){
   const spot=oldWing(x,z);
   if(spot==='gym'&&x>=9.59&&z>=6.16&&z<=9.16&&y<1.46)return 'gym-rack';
+  // The old two rectangular outfit cases overlap the replacement forges.
+  // Leave the rest of the locker furniture and the cable runs outside this envelope.
+  if(spot==='tenues'&&ids.every(j=>p.getX(j)>-10.50&&p.getX(j)<-4.60&&p.getY(j)>-.015&&p.getY(j)<3.19&&p.getZ(j)>3.10&&p.getZ(j)<5.90))return 'retire';
+  // A wall-mounted plaque can be near the outer wall in the old room
+  // and land across the new opening after relocation (notably the gym).
+  const dest=APARTMENT_V3_DOORS.find(d=>d.id===spot),move=ROOM_MOVES[spot];
+  if(dest&&move&&ids.every(j=>Math.abs(p.getX(j)+move.x-dest.x)<.235)){
+   const zValues=ids.map(j=>p.getZ(j)*move.sz+move.z),yValues=ids.map(j=>p.getY(j));
+   if(Math.min(...zValues)<dest.z+dest.width/2&&Math.max(...zValues)>dest.z-dest.width/2&&
+      Math.min(...yValues)<2.64&&Math.max(...yValues)>.045)return 'retire';
+  }
   return spot==='bain'||spot==='dortoir'?'retire':spot;
  }
  // Sofa, table and planted textile details only; keep the book and old docks.

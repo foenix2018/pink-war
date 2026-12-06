@@ -108,8 +108,7 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const placements=[[-4.646,2.02,-9.45,-Math.PI/2],[-4.646,2.14,-3.175,-Math.PI/2],[-4.646,2.14,9.375,-Math.PI/2],[4.646,2.10,-2.55,Math.PI/2],[4.646,2.14,4.2125,Math.PI/2],[-4.454,2.08,-9.45,Math.PI/2],[-2.854,2.08,-.9,Math.PI/2],[4.454,2.08,10.3125,-Math.PI/2]];
  const lived=new T.Group();lived.name='Planque / mémoire et signalétique physique';lived.userData.interior=true;root.add(lived);
  placements.forEach(([x,y,z,yaw],i)=>{
-  if(layout.apartmentV3&&i<5)return; // new physical plaques above the actual sliding doors
-  if(layout.apartmentV3&&i===6)z-=2.5;
+  if(layout.apartmentV3)return; // only the current, wall-mounted door labels remain
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=yaw;lived.add(g);
   mesh(new T.BoxGeometry(.82,.43,.024),plateBack,g,0,0,-.006);
   const plane=new T.PlaneGeometry(.80,.41),uv=plane.attributes.uv;
