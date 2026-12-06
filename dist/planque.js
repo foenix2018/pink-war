@@ -70,6 +70,7 @@ let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=nu
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
 let refugeShadowCoverage=null,syncRefugeShadows=()=>{},portraitFill=null,stagedRefuge=false,firstFrameDone=false,renderStopped=false,playerRigPending=null;
 const safeRefuge=params.get('safe')==='1';
+let refugeCivilTextureEdge=0;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
 function setCivilMode(on){if(!on)stopTraining();civilMode=!!civil&&on;setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
 function setView(next){
@@ -154,7 +155,7 @@ function environment(){
 async function boot(){
  try{
   const quality=savedQuality,requested=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,safeRefuge||params.get('renderer')==='webgl'||await immersiveRendererPreferred());
-  const startup=refugeStartupPolicy(requested,{safe:safeRefuge}),graphics=startup.render;stagedRefuge=startup.staged;
+  const startup=refugeStartupPolicy(requested,{safe:safeRefuge}),graphics=startup.render;stagedRefuge=startup.staged;refugeCivilTextureEdge=startup.civilTextureEdge;
   const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,safeRefuge?384:512):undefined;
   graphics.orthographicBudget=true;outfitPreviewWidth=startup.previewWidth;
   const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:graphics});renderer=compatible.renderer;canvas=compatible.canvas;
@@ -236,7 +237,7 @@ function civilSpots(){
 }
 async function loadHero(){
  civilLoading=true;
- try{civil=await createCivilHero(scene,{characterId});civil.setSpots(civilSpots());}
+ try{civil=await createCivilHero(scene,{characterId,maxTextureEdge:refugeCivilTextureEdge});civil.setSpots(civilSpots());}
  catch(error){throw new Error('Tenue civile de '+characterId.toUpperCase()+' indisponible · '+(error?.message||error),{cause:error});}
  finally{civilLoading=false;}
  if(!stagedRefuge)await ensurePlayerRig();
@@ -963,9 +964,10 @@ async function paintOutfitPreview(){
 async function renderRefuge(){
  visibleHero();
  const wideView=view==='overview'||view==='drone';
- const load=canLoadRefugeExterior(camera,{staged:stagedRefuge,firstFrame:firstFrameDone,wideView});
+ const inspection=!!refugeCivilTextureEdge&&(opened==='outfits'||vr?.active&&vrMenuId==='outfits'||armorTransferBusy());
+ const load=canLoadRefugeExterior(camera,{staged:stagedRefuge,inspection,firstFrame:firstFrameDone,wideView});
  if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
- if(firstFrameDone||!stagedRefuge)await art.renderExterior(renderer,camera,clock,{load,wideView});
+ if(!inspection&&(firstFrameDone||!stagedRefuge))await art.renderExterior(renderer,camera,clock,{load,wideView});
  art.applyRefugeCamera?.(camera);
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);

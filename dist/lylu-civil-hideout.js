@@ -1,3 +1,4 @@
+import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
 import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=1';
@@ -27,9 +28,9 @@ export function lyluExpressionState(time,{moving=false,station=null}={}){
  const blinkPhase=((time%4.1)+4.1)%4.1;
  return {Blink:Math.max(pulse(blinkPhase,1.4,.19),pulse(phase,12.4,.19)),Smile:station==='rest'?.65:moving?0:.42*pulse(phase,2,4),Focus:moving?.38:station==='workshop'?.72:.40*pulse(phase,8,4),Surprise:station==='archive'?.42:.22*pulse(phase,14,1.3)};
 }
-export async function createCivilHero(scene,{characterId='lylu',load}={}){
+export async function createCivilHero(scene,{characterId='lylu',load,maxTextureEdge}={}){
  const ghju=characterId==='ghju',hero=ghju?'GHJU':'LYLU',asset=ghju?GHJU_CIVIL_ASSET:LYLU_CIVIL_ASSET;
- const gltf=await (load?load():import('./vendor/s19-gltf-loader.js?v=20261124b').then(({GLTFLoader})=>new GLTFLoader().loadAsync(asset)));
+ const gltf=await (load?load():import('./vendor/s19-gltf-loader.js?v=20261124b').then(({GLTFLoader})=>capRefugeGltfImages(new GLTFLoader(),maxTextureEdge).loadAsync(asset)));
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
