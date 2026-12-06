@@ -21,7 +21,7 @@ export function renderCampaignSpaces(plan,{box,beam,sign,light,compact=false,flo
   B(0,h+.075,0,gap+.35,.15,.38,'dark');
   B(0,h-.065,0,gap,.045,.12,'warm');
   const yaw=along?(p.side>0?0:Math.PI):(p.side>0?Math.PI/2:-Math.PI/2);
-  sign(p.title,x+(along?0:p.side*.24),y+h+.34,z+(along?p.side*.24:0),Math.min(3.4,gap-.25),.38,'#fff',{yaw,faction:p.room==='evac'?'aegis':'ordre',sub:'ACCÈS / '+(p.style==='main'?'SECTEUR':'SERVICE')});
+  sign?.(p.title,x+(along?0:p.side*.24),y+h+.34,z+(along?p.side*.24:0),Math.min(3.4,gap-.25),.38,'#fff',{yaw,faction:p.room==='evac'?'aegis':'ordre',sub:'ACCÈS / '+(p.style==='main'?'SECTEUR':'SERVICE')});
   if(p.style!=='main')light(x,y+h-.2,z,0xb5dfff,5.5,6);
  }
  for(const p of plan.furniture){

@@ -73,7 +73,7 @@ const CASE_SECTION=[
 export function createDawnOpticModel(T,compact){
  return new T.LatheGeometry(CASE_SECTION.map(([r,y])=>new T.Vector2(r,y)),compact?16:26);
 }
-export function renderDawnCradle(T,{x,y,z,geo,mats,inst,box,cyl,beam,mesh,sign,light,compact}){
+export function renderDawnCradle(T,{x,y,z,geo,mats,inst,box,cyl,beam,mesh,light,compact}){
  const shellId='dawnShell', hullId='dawnHull';
  mats.dawnCeramic=new T.MeshStandardMaterial({color:0xb0a59e,metalness:.34,roughness:.46});
  mats.dawnGraphite=new T.MeshStandardMaterial({color:0x33404d,metalness:.49,roughness:.51});
@@ -134,9 +134,6 @@ export function renderDawnCradle(T,{x,y,z,geo,mats,inst,box,cyl,beam,mesh,sign,l
   beam([bx,y+1.16,bz+.29],[bx+q*.25,y+1.29,bz+.31],.053,accent,'cyl');
   light(px,y+2.95,bz+.57,col,26,10);
  }
- // The nameplate and paired diffusers are bolted to the outside of the actual plinth.
- box(x,y+.78,z+2.03,4.04,.58,.26,'dawnGraphite');
- sign('AUBE NOUVELLE',x,y+.78,z+2.198,3.40,.41,'#ffe0bd',{sub:'AEGIS / DERNIER SIGNAL',family:'aegis',mounted:true});
  // Service cover and anchors are fixed to the plinth, not free-standing decoration.
  for(const q of [-1,1]){
   const bx=x+q*1.52;

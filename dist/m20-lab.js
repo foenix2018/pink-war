@@ -342,18 +342,6 @@ export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
   for(const s of [-1,1]){B(cx+s*(half+2.2),12+(P.top-12)/2,zi-.9,4.4,P.top-12,1.1,'shell');B(cx+s*(half+.25),12+(P.top-12)/2,zi-.2,.3,P.top-12,.3,'warm');}
   B(cx,P.top+1.4,zi+.1,P.x1-P.x0+6,1.6,.6,'steelDark');
  }
- // Enseigne du complexe au-dessus du portail, côté aube : lettres rétroéclairées sur bandeau sombre.
- if(typeof document!=='undefined'){
-  const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');
-  g.fillStyle='#000';g.fillRect(0,0,1024,128);g.fillStyle='#ff4aa0';g.font='700 92px "Doto", "Arial Black", sans-serif';g.textAlign='center';g.textBaseline='middle';
-  if('letterSpacing' in g)g.letterSpacing='18px';g.fillText('CONVERGENCE',512,68);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);
-  const m=material({color:0x15181d,emissive:0xffffff,emissiveMap:t,emissiveIntensity:1.4,roughness:.5,metalness:.2});
-  const w=(P.x1-P.x0)+6,sign=new T.Mesh(new T.PlaneGeometry(w,w/8),m);geos.push(sign.geometry);
-  sign.position.set((P.x0+P.x1)/2,P.top+4.6,z0-wall-.12);sign.rotation.y=Math.PI;sign.name='M20 / laboratoire / enseigne CONVERGENCE';
-  sign.matrixAutoUpdate=false;sign.updateMatrix();group.add(sign);stats.sign=1;
- }
- B((P.x0+P.x1)/2,P.top+4.6,z0-wall-.05,(P.x1-P.x0)+7,(P.x1-P.x0+6)/8+1,.1,'steelDark');
  // ---------- 7. Cœur de CONVERGENCE : de la fosse au plafond ----------
  const C=plan.core,ringMats=['flowPink','flowBlue'];
  I('drum','concrete',C.x,pit+1.5,C.z,C.plinth,3,C.plinth);

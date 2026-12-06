@@ -21,11 +21,12 @@ test('six finale thresholds follow the walk direction and each plate fits its li
   assert.ok((x-a.x)*Math.sin(a.yaw)+(z-a.z)*Math.cos(a.yaw)>1,r.id);
  }
 });
-test('the finale renders threshold and trail signs, not repetitive wall-bay slogans',()=>{
+test('N20 limits signage to two exit lintels and the memorial',()=>{
  const art=readFileSync(new URL('../dist/m20-art.js',import.meta.url),'utf8');
- assert.match(art,/finaleDoor\(r\)/);
- assert.match(art,/finaleTrailPlaque\(r,/);
- assert.doesNotMatch(art,/finaleWallPlaque|wallDecor|NE PAS ISOLER/);
+ assert.match(art,/essentialSign\(g,M20_GATE_SIGNS/);
+ assert.match(art,/essentialSign\(kit.root,M20_MEMORIAL_TEXT/);
+ assert.doesNotMatch(art,/finaleDoor|finaleTrailPlaque|finaleWallPlaque|wallDecor|AEGIS \/ INVENTAIRE|PASSAGE \/ ACCÈS LOCAL|wallPlaqueAtlases:[1-9]/);
+ assert.match(art,/ctx.fillText\(p.label/,'control labels remain');
 });
 test('lighting is held under both raised and flat roofs and the sweep stays open',()=>{
  const c=new Set(['pink','warm','blue']);

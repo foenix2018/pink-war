@@ -1,24 +1,24 @@
 export const M20_WORKSHOP=Object.freeze({
- 'story-0-0':{kind:'fielddesk',plate:['JOURNAL DE GARDE',1.80,-.335,1.10]},
+ 'story-0-0':{kind:'fielddesk'},
  'story-0-1':{kind:'bunk'},
  'story-1-0':{kind:'spool'},
- 'story-1-2':{kind:'breaker',plate:['DISTRIBUTION LOCALE',2.77,.744,1.41]},
- 'story-2-1':{kind:'battery',plate:['RÉSERVE / ÉNERGIE',2.08,.880,.95]},
- 'story-4-1':{kind:'display',plate:['ARCHIVES FAMILIALES',2.67,.020,1.59]},
+ 'story-1-2':{kind:'breaker'},
+ 'story-2-1':{kind:'battery'},
+ 'story-4-1':{kind:'display'},
  'story-4-2':{kind:'bench'},
  'story-5-1':{kind:'bench'},
- 'story-5-2':{kind:'fielddesk',plate:['JOURNAL DE GARDE',1.80,-.335,1.10]},
+ 'story-5-2':{kind:'fielddesk'},
  'story-6-2':{kind:'spool'},
- 'story-8-2':{kind:'battery',plate:['RÉSERVE / ÉNERGIE',2.08,.880,.95]},
- 'story-0-2':{kind:'radio',plate:['FRÉQUENCE AEGIS',1.57,.628,1.35]},
- 'story-1-1':{kind:'pump',plate:['CIRCUIT DE RETOUR',.33,1.016,1.50]},
- 'story-2-2':{kind:'archive',plate:['ARCHIVE / PINK',2.68,.846,1.38]},
- 'story-3-2':{kind:'memorydesk',plate:['SOUVENIRS / 04',1.98,.100,1.43]},
- 'story-4-0':{kind:'archive',plate:['ARCHIVE / PINK',2.68,.846,1.38]},
- 'story-5-0':{kind:'memorial',plate:['GABRIELLE / CARLA',2.65,-.269,2.4]},
+ 'story-8-2':{kind:'battery'},
+ 'story-0-2':{kind:'radio'},
+ 'story-1-1':{kind:'pump'},
+ 'story-2-2':{kind:'archive'},
+ 'story-3-2':{kind:'memorydesk'},
+ 'story-4-0':{kind:'archive'},
+ 'story-5-0':{kind:'memorial'},
  'story-6-1':{kind:'barricade'},
- 'story-7-2':{kind:'breaker',plate:['DISTRIBUTION LOCALE',2.77,.744,1.41]},
- 'story-8-0':{kind:'workbench',plate:['ATELIER / AUBE',2.46,-.744,1.66]},
+ 'story-7-2':{kind:'breaker'},
+ 'story-8-0':{kind:'workbench'},
 });
 export const M20_WORKSHOP_RADIUS=76;
 export const workshopDistance=(eye,p)=>Math.hypot(eye.x-p.x,eye.z-p.z);
@@ -43,7 +43,7 @@ export function createM20Workshop(T,parent){
   const h=tall?p.h*.83:Math.min(p.h*.43,1.22);
   const placeholder=new T.Mesh(shell,fallbackMaterial);
   placeholder.scale.set(p.w*.78,h,p.d*.55);root.add(placeholder);placeholder.receiveShadow=true;
-  props.push({p,spec,root,placeholder,state:'idle'});return spec;
+  props.push({p,spec,root,placeholder,state:'idle'});return {root};
  }
  async function model(kind){
   const path=new URL('./assets/m20-workshop/'+kind+'.glb.gz',import.meta.url);
