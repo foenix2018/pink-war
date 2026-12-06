@@ -115,7 +115,10 @@ export function buildRefuge(T,scene,{low=false}={}){
   }
   box('frame',5.4,18.42,z,43.8,.85,4.51,.18);
  }
- box('wall',5.2,2.18,-30.65,44,31.9,1.4,.33);box('wall',5.2,2.18,26.1,44,31.9,1.4,.33);
+ box('wall',-11.20,2.18,-30.65,11.20,31.9,1.4,.33);
+ box('wall',18.11,2.18,-30.65,18.19,31.9,1.4,.33);
+ box('wall',1.59,12.62,-30.65,14.61,12,1.4,.33);
+ box('wall',5.2,2.18,26.1,44,31.9,1.4,.33);
  // Secondary pipelines and lower mechanical galleries, all below play space.
  for(const k of [-1,1])for(let i=0;i<3;i++){
   const x=12+k*i*4.1,z=-29.3;
@@ -264,7 +267,7 @@ export function buildRefuge(T,scene,{low=false}={}){
  for(const s of [-1,1])box('wall',1.55+s*2.36,2.72,-20.56,.52,5.44,7.45,.17);
  box('iron',1.55,5.41,-20.58,5.3,.32,7.58,.15);
  fixture(1.55,5.19,-21.45);
- box('frame',1.55,2.76,-24.29,4.38,5.52,.37,.11);
+ box('frame',1.55,5.41,-24.24,4.70,.22,.46,.082);
  a=doorBatch;
  const door=P.door;
  for(let i=0;i<7;i++){
