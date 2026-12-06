@@ -29,10 +29,10 @@ export function createM13Mission({game,characterId='ghju',hooks={},storage=globa
   // Canonical spontaneous synchronisation at the dome; no button is required.
   if(!hold&&api.stageId==='verite'){const it=api.nearInteraction();if(it)begin(it);}
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
-  if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id),battle=!!L.REINFORCEMENTS[hold.id];
+  if(hold){const battle=!!L.REINFORCEMENTS[hold.id];
    if(battle&&!hold.reinforced&&game.time>=hold.until-L.HOLDS[hold.id]*.60){hold.reinforced=true;deploy(hold.id,L.REINFORCEMENTS[hold.id],true);h.notice('RENFORTS ORDRE EN APPROCHE');}
-   const dist=Math.hypot(game.player.x-it.x,game.player.z-it.z);if(dist>(battle?13:it.radius+2.5)||Math.abs(game.player.elevation-it.y)>1.6){if(battle&&hold.reinforced){hold.until=Math.max(hold.until,game.time+1);}else hold=null;if(it.id==='verite')setResonance(false);h.notice('REVIENS DANS LA ZONE DE MISSION');}
-   else if(game.time>=hold.until&&alive(hold.id)===0&&(!battle||hold.reinforced)){hold=null;advance();}
+   // La commande reste active en déplacement. Le délai et les renforts restent requis.
+   if(game.time>=hold.until&&alive(hold.id)===0&&(!battle||hold.reinforced)){hold=null;advance();}
   }
   if(game.player.elevation<-48){game.damage(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RETOUR AU POINT DE CONTRÔLE');}
   for(const e of [...game.enemies])if(e.m13Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);

@@ -41,7 +41,8 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
   interact(){if(game.state!=='playing')return null;const it=api.nearInteraction();if(!it)return null;if(L.HOLDS[it.id]){hold={id:it.id,until:game.time+L.HOLDS[it.id]};h.say(it.id);h.cue('hold');}else advance();return it;},
   update(){
    if(completed||game.state!=='playing')return;
-   if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id);if(Math.hypot(game.player.x-it.x,game.player.z-it.z)>it.radius+1||Math.abs(game.player.elevation-it.y)>1.2){hold=null;h.notice('REVIENS AU TERMINAL POUR TERMINER LA LIAISON');}else if(game.time>=hold.until){hold=null;advance();}}
+   // La portée ne sert qu’à déclencher la commande, pas à entretenir la liaison.
+   if(hold&&game.time>=hold.until){hold=null;advance();}
    if(game.player.elevation<-48){game.damage(18);place(L.STAGES[stage].checkpoint);h.notice('QUAI · RETOUR AU POINT DE CONTRÔLE');}
    // A machine falling into the ravine cannot make the current objective impossible.
    for(const e of [...game.enemies])if(e.m11Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);

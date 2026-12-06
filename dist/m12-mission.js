@@ -29,10 +29,10 @@ export function createM12Mission({game,characterId='ghju',hooks={},storage=globa
   // Canonical spontaneous synchronisation at the dome; no button is required.
   if(!hold&&api.stageId==='resonance'){const it=api.nearInteraction();if(it)begin(it);}
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
-  if(hold){const it=L.INTERACTIONS.find(i=>i.id===hold.id),battle=hold.id==='assaut'||hold.id==='breche';
+  if(hold){const battle=hold.id==='assaut'||hold.id==='breche';
    if(battle&&!hold.reinforced){hold.reinforced=true;const units=hold.id==='assaut'?[{form:'brute',x:48,z:-41},{form:'stalker',x:35,z:-36},{form:'probe',x:48,z:-36}]:[{form:'stalker',x:-93,z:-22},{form:'synth',x:-87,z:-27}];deploy(hold.id,units,true);h.notice('RENFORTS ORDRE EN APPROCHE');}
-   const dist=Math.hypot(game.player.x-it.x,game.player.z-it.z);if(dist>(battle?13:it.radius+1)||Math.abs(game.player.elevation-it.y)>1.6){hold=null;if(it.id==='resonance')setResonance(false);h.notice('REVIENS DANS LA ZONE DE MISSION');}
-   else if(game.time>=hold.until&&alive(hold.id)===0){hold=null;advance();}
+   // La commande reste active en déplacement. Le délai et les renforts restent requis.
+   if(game.time>=hold.until&&alive(hold.id)===0){hold=null;advance();}
   }
   if(game.player.elevation<-48){game.damage(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RETOUR AU POINT DE CONTRÔLE');}
   for(const e of [...game.enemies])if(e.m12Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);

@@ -33,6 +33,8 @@ S’inspirer de ces références en créant des ressources originales et en cons
 
 Chaque action de mission doit correspondre à un objet visible et interactif. Les cercles au sol de toute couleur sont proscrits comme substituts à ces équipements.
 
+La proximité est nécessaire au moment d’actionner un interrupteur, un terminal ou une autre commande physique. Une fois lancé, le cycle se poursuit même si le joueur quitte la zone ou change d’étage. Les délais, renforts et autres conditions de mission continuent de s’appliquer.
+
 | Action | Équipement |
 | --- | --- |
 | Activation | Interrupteur physique |
