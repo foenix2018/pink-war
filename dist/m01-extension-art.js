@@ -984,14 +984,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const additive = (color, opacity = .6, map = null) => new T.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const neon = (x1, y1, z1, x2, y2, z2, color) => add(createNeonFixture(T, new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2), color, M.steel));
   function buildCyber() {
-    // ORDRE seal projected on the apparatus-bay door: a red hologram that dies when the door opens.
-    const sealTex = canvasTexture(T, 512, 512, (c, w, h) => {
-      c.clearRect(0, 0, w, h); c.strokeStyle = '#ff3b4e'; c.lineWidth = 10; c.beginPath(); c.arc(w / 2, h / 2 - 30, 150, 0, TAU); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(w / 2, h / 2 - 30, 118, 0, TAU); c.stroke();
-      for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * 118, h / 2 - 30 + Math.sin(a) * 118); c.lineTo(w / 2 + Math.cos(a) * 150, h / 2 - 30 + Math.sin(a) * 150); c.stroke(); }
-      c.fillStyle = '#ff3b4e'; c.font = `900 64px ${FONT}`; c.textAlign = 'center'; c.fillText('ORDRE', w / 2, h / 2 - 8); c.font = `800 30px ${FONT}`; c.fillText('ZONE CONFISQUÉE', w / 2, h - 70); c.font = `700 22px ${FONT}`; c.fillText('VÉHICULES SAISIS · 17/11/2189', w / 2, h - 36);
-    });
-    const seal = new T.Mesh(new T.PlaneGeometry(4.2, 4.2), additive(0xffffff, .55, sealTex)); seal.position.set(-79.6, 2.2, 86); seal.rotation.y = Math.PI / 2; add(seal);
-    animated.push(t => { const open = doors.get('portail')?.open || 0; seal.visible = open < .15; seal.material.opacity = (.42 + .12 * Math.sin(t * 3)) * (Math.sin(t * 23) > .96 ? .3 : 1); seal.rotation.z = Math.sin(t * .4) * .02; });
+    // The station stays recognizably AEGIS. ORDRE's intervention is told in dialogue
+    // and in the original operational notes, not by a faction mark on the facade.
     // AEGIS neon on the station: a cyan « 07 » and a vertical « SECOURS » blade.
     const sevenTex = signTex(['07'], { bg: null, fg: '#7fe7ff', w: 256, h: 256 });
     sign(sevenTex, -79.8, 6.4, 79.6, Math.PI / 2, 1.6, 1.6, { lit: true, see: true });
