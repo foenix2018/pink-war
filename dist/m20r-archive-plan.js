@@ -34,6 +34,5 @@ export const ARCHIVE_SOLIDS=Object.freeze([
  wall('annexe-sud',11.1,-194.35,2.58,.26),wall('annexe-nord',11.1,-203,2.58,.26),
  wall('annexe-fond',13.6,-198.675,.21,4.35),
  wall('fascia-ouest',-2.9,A.back,2.3,.33),wall('fascia-est',6.15,A.back,2.45,.33),
- wall('sas-veille-ouest',-.59,-210.67,.18,3.06),wall('sas-veille-est',3.67,-210.67,.18,3.06),
- wall('butée-veille-provisoire',A.gate.x,-213.53,2.15,.20)
+ wall('sas-veille-ouest',-.59,-210.67,.18,3.06),wall('sas-veille-est',3.67,-210.67,.18,3.06)
 ]);
