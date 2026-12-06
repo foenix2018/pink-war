@@ -10,6 +10,7 @@
 export const SPEAKERS = Object.freeze({
   lylu: { name: 'LYLU', color: '#8fd0ff' }, ghju: { name: 'GHJU', color: '#ff9fcd' },
   cara: { name: 'CAR-14', color: '#56c8ff' }, gaby: { name: 'GAB-1', color: '#ff6fb4' },
+  epar: { name: 'ÉPAR · STATION 07', color: '#b5dbc9' },
   ordre: { name: 'ORDRE · ANNONCE', color: '#ff5a5a' }, radio: { name: 'RADIO · CANAL 07', color: '#d8c6a0' },
   veille: { name: 'VOIX ENREGISTRÉE · VEILLE-4', color: '#f4e3c2' }
 });
@@ -18,80 +19,114 @@ const L = (...lines) => lines;
 // Lines: [speaker, text]. Variants per hero: LYLU speaks with CAR-14, GHJU with GAB-1.
 export const SCRIPT = Object.freeze({
   intro: {
-    lylu: L(['cara', 'Station 07. La transmission part d’ici. Signal pourri, mais l’indicatif est propre : VEILLE-4.'],
-      ['lylu', 'VEILLE-4. C’est l’indicatif de mes parents. Personne d’autre ne l’a jamais utilisé.'],
-      ['cara', 'Alors on entre par la porte de service, génie, et on évite de réveiller tout le quartier.']),
-    ghju: L(['gaby', 'Station 07. La transmission vient d’ici. L’indicatif est lisible malgré le bruit : VEILLE-4.'],
-      ['ghju', 'C’était l’indicatif de mes parents, avant la Chute. Ils l’utilisaient pour nous appeler, LYLU et moi.'],
-      ['gaby', 'Alors on commence par ici. Doucement. Je reste au-dessus de ton épaule.'])
+    lylu: L(['cara', 'Canal 07. VEILLE-4 passe par cette station. Je n’ai pas encore la source.'],
+      ['lylu', 'C’était l’indicatif de mes parents. Je peux remonter le signal au standard.'],
+      ['cara', 'Par la porte de service, génie. Essaie de ne rien démonter avant qu’on soit entrés.']),
+    ghju: L(['gaby', 'Canal 07. J’ai isolé l’indicatif VEILLE-4, pas la source.'],
+      ['ghju', 'Papa et maman s’en servaient pour nous appeler. On vérifie le standard. Doucement.'],
+      ['gaby', 'D’accord. Mais si l’endroit est piégé, tu recules. Tu ne me laisses pas te le redire.'])
   },
   couloir: {
-    lylu: L(['cara', 'Pas de courant. Je t’éclaire, mais ne compte pas sur moi pour porter les extincteurs.']),
-    ghju: L(['gaby', 'Pas de courant. Je t’éclaire. Avance, je surveille derrière.'])
+    lylu: L(['cara', 'Pas de courant. Je t’éclaire.'],
+      ['lylu', 'Laisse le faisceau à gauche. Je veux suivre la gaine jusqu’au standard.']),
+    ghju: L(['gaby', 'Je ne vois aucun éclairage de secours.'],
+      ['ghju', 'Repère les sorties. S’il y a encore quelqu’un ici, il faudra le ramener.'])
   },
   main: {
-    lylu: L(['lylu', '4 h 12 : GHJU part avec les civils vers les plateformes hautes. Et 4 h 05… c’est moi. Les techniciens m’ont emmené dans la Ligne 9.'],
-      ['cara', 'Tu ne m’avais jamais dit que tu étais descendu avec eux.'], ['lylu', 'J’étais un gamin. Je portais les lampes.']),
-    ghju: L(['ghju', '4 h 05 : LYLU descend dans la Ligne 9 avec les techniciens. 4 h 12 : je pars avec les civils. On s’est croisés dans le hangar sans même se parler.'],
-      ['gaby', 'Tu ne pouvais pas savoir que c’était la dernière fois.'])
+    lylu: L(['lylu', '4 h 05. Ligne 9. On m’a mis des lampes dans les bras et j’ai suivi les techniciens.'],
+      ['cara', '4 h 12. GHJU est partie avec les civils. Le journal s’arrête là pour elle.'],
+      ['lylu', 'Alors je ne vais pas lui inventer une fin. Cherchons ce qu’il reste du signal.']),
+    ghju: L(['ghju', '4 h 12. Trente-quatre civils dans l’ambulance. Je comptais les enfants, pas les minutes.'],
+      ['gaby', 'LYLU était parti à 4 h 05. Le journal ne dit pas ce qui lui est arrivé ensuite.'],
+      ['ghju', 'Ça laisse une piste. Ça me suffit pour continuer.'])
   },
   casier: {
-    lylu: L(['cara', 'Un casier marqué VEILLE. Ouvert récemment : pas de poussière sur l’étagère.'], ['lylu', 'Une photo. Nous six, l’été d’avant. Mes parents, GHJU, moi… et les petites.'],
-      ['cara', '…'], ['cara', 'Range-la bien. On continue.']),
-    ghju: L(['gaby', 'Le casier marqué VEILLE. Quelqu’un l’a ouvert récemment. Pas pour voler : tout est resté.'], ['ghju', 'Une photo de nous six. Papa, maman, LYLU, moi… Gabrielle et Carla sur le capot de l’ambulance.'],
-      ['gaby', '…'], ['gaby', 'Elle est belle, cette photo. Garde-la sur toi.'])
+    lylu: L(['cara', 'Le casier VEILLE. La poussière est coupée au bord de la porte.'],
+      ['lylu', 'L’été d’avant. Regarde, les petites sur le capot. On devait faire cette photo vite.'],
+      ['cara', '…'],
+      ['cara', 'Ne la plie pas pour la faire rentrer. Tu as une poche plate, à gauche.']),
+    ghju: L(['gaby', 'Quelqu’un a ouvert ce casier, mais rien n’a été emporté.'],
+      ['ghju', 'On est tous les six. Gabrielle et Carla voulaient monter sur le capot.'],
+      ['gaby', '…'],
+      ['gaby', 'Prends-la si tu veux. Tu n’as pas besoin de me dire pourquoi.'])
   },
   groupe: {
-    lylu: L(['cara', 'Il y a des gens enfermés dans l’atelier de maintenance. ORDRE a verrouillé la porte. Sans courant, elle ne s’ouvrira pas.']),
-    ghju: L(['gaby', 'Des voix derrière la porte de l’atelier. Des survivants enfermés. Il faut relancer le groupe électrogène.'])
+    lylu: L(['lylu', 'Gazole ouvert. Encore le démarreur.'],
+      ['cara', 'ORDRE a verrouillé la porte de l’atelier. J’entends des voix derrière.'],
+      ['lylu', 'Alors je réveille le groupe, pas le réseau.']),
+    ghju: L(['ghju', 'Le gazole arrive. Je les entends derrière la porte.'],
+      ['gaby', 'Je garde l’atelier en vue. Tu peux lancer le groupe d’ici.'],
+      ['ghju', 'Tenez bon là-dedans. On vient vous ouvrir.'])
   },
   nid: {
-    lylu: L(['cara', 'Des rampants ! Ils nichaient sous les véhicules du hangar.']),
-    ghju: L(['gaby', 'Mouvement dans le hangar. Des rampants, sous les véhicules !'])
+    lylu: L(['cara', 'Rampants sous les véhicules. Ne les laisse pas atteindre le groupe !']),
+    ghju: L(['gaby', 'Rampants sous les véhicules. Garde libre l’accès à l’atelier !'])
   },
   groupeOk: {
-    lylu: L(['lylu', 'Groupe en charge. La porte de l’atelier lâche. Ils sont quatre, des Épars. Vivants.']),
-    ghju: L(['ghju', 'Le groupe tient. L’atelier s’ouvre : quatre survivants. Des Épars, enfermés depuis deux jours.'])
+    lylu: L(['lylu', 'Le groupe tient. La porte a lâché. Combien vous êtes ?'],
+      ['epar', 'Quatre. On est des Épars. On sort, mais pas par la rue : on a entendu des machines.'],
+      ['cara', 'Pour une fois, tu fais du bruit et quelqu’un est content de t’entendre.']),
+    ghju: L(['ghju', 'La porte est ouverte. Vous pouvez tous marcher ?'],
+      ['epar', 'Tous les quatre. Deux jours dedans. On attendait votre voix.'],
+      ['gaby', 'Ils respirent. Toi aussi, GHJU. Tu peux relâcher les épaules.'])
   },
   portail: {
-    lylu: L(['cara', 'Une S-19 et deux TR-15 devant la porte. ORDRE a entendu ton moteur.']),
-    ghju: L(['gaby', 'Machines de reconnaissance devant la porte : une S-19, deux TR-15. Je mets le bouclier en charge.'])
+    lylu: L(['cara', 'S-19 et deux TR-15 dehors. Évite de leur offrir la porte en t’annonçant.'],
+      ['lylu', 'Je sors dès que le tablier me laisse passer. Fais-moi signe si ça bouge.']),
+    ghju: L(['gaby', 'Une sonde et deux traqueurs devant la remise.'],
+      ['ghju', 'Les Épars restent derrière moi. Je sors quand le passage est libre.'])
   },
   quartier: {
-    lylu: L(['lylu', 'Les Épars disent que la transmission passe par un relais du quartier. Le relais A3, sur la terrasse des Archives.']),
-    ghju: L(['ghju', 'D’après les Épars, la transmission passe par le relais A3, sur la terrasse des Archives. On y va.'])
+    lylu: L(['epar', 'Cette émission n’est pas née au standard. Cherchez A3, sur la terrasse des Archives.'],
+      ['lylu', 'A3. Je vérifie d’où vient le signal, pas seulement où il rebondit.']),
+    ghju: L(['epar', 'On a entendu la même émission. Elle passe par A3, sur la terrasse des Archives.'],
+      ['ghju', 'Merci. Rentrez à couvert. On prend le relais.'])
   },
   relais: {
-    lylu: L(['lylu', 'Connexion manuelle il y a trois jours, identifiant ÉPARS-12. En remettant ce relais sous tension, ils ont réveillé le vieux message.'],
-      ['ordre', 'CONNEXION NON AUTORISÉE · RELAIS A3 · UNITÉS DÉPÊCHÉES'], ['cara', 'Et voilà, tu as sonné à la porte. La source est aux Archives végétales, accès sud. On file.']),
-    ghju: L(['ghju', 'Connexion manuelle il y a trois jours, identifiant ÉPARS-12. Ils ont rallumé ce relais… et le message de VEILLE-4 est reparti tout seul.'],
-      ['ordre', 'CONNEXION NON AUTORISÉE · RELAIS A3 · UNITÉS DÉPÊCHÉES'], ['gaby', 'ORDRE a vu la connexion. La source est aux Archives végétales, accès sud. Je reste avec toi.'])
+    lylu: L(['lylu', 'ÉPARS-12, il y a trois jours. A3 a retransmis le message. L’original est dans les Archives.'],
+      ['ordre', 'ÉMISSION LOCALE DÉTECTÉE · SECTEUR A3 · UNITÉS DÉPÊCHÉES'],
+      ['cara', 'Le relais est hors réseau, pas inaudible. Entrée sud. On file.']),
+    ghju: L(['ghju', 'A3 a répété le signal il y a trois jours. Le terminal qui le conserve est aux Archives.'],
+      ['ordre', 'ÉMISSION LOCALE DÉTECTÉE · SECTEUR A3 · UNITÉS DÉPÊCHÉES'],
+      ['gaby', 'Les patrouilles surveillent les ondes, même ici. Entrée sud. Je reste avec toi.'])
   },
   parvis: {
-    lylu: L(['cara', 'Portes verrouillées, pas de courant. Il y a une commande de déverrouillage manuel, comme sur tes vieilles portes.']),
-    ghju: L(['gaby', 'Les portes sont tombées en sécurité. Cherche la commande manuelle, à droite.'])
+    lylu: L(['cara', 'Pas de courant. La commande mécanique est à droite. Même toi, tu n’as pas besoin de tournevis.']),
+    ghju: L(['gaby', 'Les portes sont tombées en sécurité. La commande manuelle est à droite.'])
   },
   hall: {
-    lylu: L(['cara', 'Ça sent la terre mouillée et le papier. Quelqu’un a ouvert les vannes d’arrosage récemment.']),
-    ghju: L(['gaby', 'Les plantes ont été arrosées. Il y a quelques jours, pas sept ans.'])
+    lylu: L(['lylu', 'La terre est humide. Quelqu’un s’occupe encore des plantes.'],
+      ['cara', 'Regarde les traces près de la vanne. Pour une fois, quelqu’un est passé sans tout casser.']),
+    ghju: L(['gaby', 'La terre est encore humide. Quelqu’un vient ici arroser.'],
+      ['ghju', 'On ne fouille que ce qu’il faut. Quelqu’un doit encore tenir à cet endroit.'])
   },
   bivouac: {
-    lylu: L(['lylu', 'Un bivouac des Épars. Poêle tiède, deux rations, un carnet.'], ['cara', 'Ils ont noté : « terminal hors réseau, message ancien, on ne comprend pas ». Nous, on va comprendre.']),
-    ghju: L(['ghju', 'Les Épars ont dormi ici. Ils ont trouvé le terminal avant nous.'], ['gaby', 'Ils n’ont pas osé l’ouvrir. « Signature VEILLE-4, ne pas toucher. » Ils avaient peur d’ORDRE.'])
+    lylu: L(['lylu', 'Un carnet. Le terminal est dans la salle des copies. Une partie est chiffrée.'],
+      ['cara', 'Et c’est marqué « On n’y retourne pas ». Tu as sauté cette ligne, comme d’habitude.']),
+    ghju: L(['ghju', 'Deux rations ouvertes. Ils ont trouvé le terminal et laissé un carnet.'],
+      ['gaby', 'Message chiffré. Salle des copies. Les Épars ont préféré ne pas y retourner.'],
+      ['ghju', 'Alors on récupère le message et on sort sans fouiller leurs affaires.'])
   },
   copie: {
-    lylu: L(['cara', 'Le terminal reconstitue l’enregistrement. Ça prend du temps. ORDRE arrive par la serre, et ils ne viennent pas pour écouter.']),
-    ghju: L(['gaby', 'Le terminal reconstitue le message. ORDRE arrive par la serre. Je tiens le bouclier, tu tiens la salle.'])
+    lylu: L(['cara', 'La copie tourne. Des machines arrivent par la serre.']),
+    ghju: L(['gaby', 'La copie tourne. Des machines arrivent par la serre. Protège le terminal.'])
   },
   copieOk: {
     lylu: L(['veille', 'Si vous recevez ceci, ne faites confiance à aucun système connecté au réseau principal. Retrouvez les relais indépendants. Et surtout… ne perdez pas les deux unités.'],
-      ['lylu', 'C’est la voix de mon père. Les deux unités ? Quelles unités ?'], ['cara', '…'], ['lylu', 'CAR-14 ?'], ['cara', 'Rien. Une interférence. Le reste est chiffré, il faut un module de décryptage.']),
+      ['lylu', 'C’est mon père. « Les deux unités »… Tu comprends, toi ?'], ['cara', '…'],
+      ['lylu', 'CAR-14 ?'], ['cara', 'Je ne sais pas. Le reste est chiffré. Je ne vais pas t’inventer les mots qui manquent.']),
     ghju: L(['veille', 'Si vous recevez ceci, ne faites confiance à aucun système connecté au réseau principal. Retrouvez les relais indépendants. Et surtout… ne perdez pas les deux unités.'],
-      ['ghju', 'C’est papa. Les deux unités… GAB-1, tu sais de quoi il parle ?'], ['gaby', '…'], ['gaby', 'Non. Je ne sais pas. Le reste du message est chiffré.'])
+      ['ghju', 'C’est papa. « Les deux unités »… Pourquoi il nous dit ça ?'], ['gaby', '…'],
+      ['gaby', 'Je ne sais pas. Il reste du message, mais il est chiffré. On peut chercher la suite.'])
   },
   depart: {
-    lylu: L(['cara', 'Les Épars parlent d’un module de décryptage gardé par le Directoire, aux Bas-Niveaux. Monte-charge au fond de la serre.']),
-    ghju: L(['gaby', 'Le monte-charge descend aux Bas-Niveaux. Les Épars disent qu’on y trouvera de quoi déchiffrer la suite. On y va ensemble.'])
+    lylu: L(['cara', 'Le carnet des Épars parle d’un module dans la tour de transit. Direction les Bas-Niveaux.'],
+      ['lylu', 'Avec le monte-charge au fond de la serre. Cette fois, on ne démonte rien.']),
+    ghju: L(['gaby', 'Le carnet des Épars indique un module de décryptage aux Bas-Niveaux.'],
+      ['ghju', 'On prend le monte-charge au fond de la serre. Puis on va chercher la suite du message.'])
+  },
+  renfort: {
+    all: L(['ordre', 'SIGNAL DE RENFORT TRANSMIS'])
   }
 });
 export function linesFor(id, characterId = 'ghju') {
@@ -144,7 +179,7 @@ export const LOGS = Object.freeze({
       '21 h 09 — file d’attente purgée : émission automatique VEILLE-4 sur le canal 07, onze secondes, puissance minimale.',
       '21 h 12 — source de l’émission : terminal hors réseau, Archives végétales, salle des copies.',
       'Relais indépendant : aucune liaison avec le réseau principal depuis le 17/11/2189.'],
-    footer: 'Un relais indépendant, comme le dit le message. Ta propre connexion vient d’être enregistrée : alerte ORDRE.',
+    footer: 'Le relais n’est pas relié au réseau principal. Une patrouille peut tout de même détecter son émission locale.',
     speech: 'Source de l’émission : terminal hors réseau, Archives végétales.' }),
   visiteurs: () => ({ title: 'REGISTRE DES VISITEURS', stamp: 'ARCHIVES VÉGÉTALES · ACCUEIL',
     lines: ['16/11/2189 — Classe de CM2, école des Tanneurs. « Les plantes qui se souviennent ! »', '18/11/2189 — Famille Okafor, 4 personnes. Abri. Merci pour l’eau.',
@@ -153,7 +188,7 @@ export const LOGS = Object.freeze({
     footer: 'Sept ans sans visiteur entre l’avant-dernière ligne et la dernière.',
     speech: 'Le terminal du fond parle tout seul.' }),
   bivouac: () => ({ title: 'LE BIVOUAC DES ÉPARS', stamp: 'BUREAU DU CONSERVATEUR',
-    lines: ['Deux couvertures pliées au carré. Un poêle à alcool encore tiède. Deux rations ouvertes.',
+    lines: ['Deux couvertures pliées au carré. Un poêle à alcool, éteint. Deux rations ouvertes.',
       'Une carte de Vesper annotée : « Bas-Niveaux — marché couvert, dispensaire d’Inès », et une ligne tracée « Ligne 9 → poste Orme → relais indépendants ».',
       'Sur un carnet : « Terminal hors réseau, salle des copies. Message ancien, signature VEILLE-4. Une partie est chiffrée. Le Directoire stocke des modules de décryptage dans la tour de transit. On n’y retourne pas. »'],
     footer: 'Les Épars ne s’approchent pas de ce qu’ils ne comprennent pas. Ils ont survécu comme ça.',

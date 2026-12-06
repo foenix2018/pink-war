@@ -56,9 +56,9 @@ import {playFieldCue} from './m01-field-audio.js';
 import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './portal-laser-audio.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
+import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=voix-station-1';
 import {createM01ExtensionArt} from './m01-extension-art.js?v=station-aegis-1';
-import {linesFor as extensionLines} from './m01-extension-story.js';
+import {linesFor as extensionLines} from './m01-extension-story.js?v=voix-station-1';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
 
@@ -360,7 +360,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     for(const event of game.drainEvents()){
       effects.event(event);armorFx.handle(event);
       if(event.type==='weapon')feel.reset();
-      if(event.type==='squad-call')subtitles.say('ORDRE · UN SIGNAL DE RENFORT A ÉTÉ TRANSMIS');
+      if(event.type==='squad-call')subtitles.say(extensionLines('renfort',characterId));
       if(event.type==='companion-shot'&&sound&&audio)playLaserShot(audio,'r9',.35);
       if(sound&&audio&&['circuit-isolated','workshop-power'].includes(event.type))playFieldCue(audio,'isolate',{source:event,listener:p,yaw:-s.yaw});
       // Portal transitions are synchronized from game.activePortals by portalAudio.
@@ -419,7 +419,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   function openJournal(entry,then){
     if(!entry)return;
     doorAudio.reset();combatHud?.reset();journalOpen=true;held=false;fireInput.reset();game.state='paused';document.exitPointerLock?.();
-    showMissionJournal(entry,{sound,onClose(){journalOpen=false;game.state='playing';if(then)subtitles.say(extensionLines(then,characterId));}});
+    showMissionJournal(entry,{sound,onClose(){journalOpen=false;game.state='playing';if(then){subtitles.say(extensionLines(then,characterId));if(then==='copieOk')extension.say('depart');}}});
     if(xr?.active)xr.showJournal(entry,()=>document.getElementById('m01-journal')?.close());
   }
   // Short cues for mission beats. The door motor starts with the animated leaf.

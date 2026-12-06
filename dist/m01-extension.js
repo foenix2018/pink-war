@@ -177,8 +177,8 @@ export function installM01Extension(game, hooks = {}) {
       return true;
     }
     const id = it.id; lastJournal = null; afterJournal = null;
-    if (id === 'gazole') { done.add('gazole'); h.cue('valve'); h.notice('ARRIVÉE DE GAZOLE OUVERTE'); }
-    else if (id === 'demarreur') { done.add('demarreur'); say('groupe'); startHold('groupe'); h.notice('GROUPE ÉLECTROGÈNE · MONTÉE EN CHARGE'); h.cue('engine'); }
+    if (id === 'gazole') { done.add('gazole'); say('groupe'); h.cue('valve'); h.notice('ARRIVÉE DE GAZOLE OUVERTE'); }
+    else if (id === 'demarreur') { done.add('demarreur'); startHold('groupe'); h.notice('GROUPE ÉLECTROGÈNE · MONTÉE EN CHARGE'); h.cue('engine'); }
     else if (id === 'porte-remise') { openDoor('portail'); deploy('rue'); say('portail'); setStage('x-sortie'); h.notice('PORTE DU HANGAR · OUVERTURE'); game.grantCharges(1); }
     else if (id === 'deverrouillage') { openDoor('accueil'); deploy('galerie', { alert: false }); deploy('serre', { alert: false }); setStage('x-bivouac'); h.notice('DÉVERROUILLAGE MANUEL · PORTES LIBÉRÉES'); }
     else if (id === 'copie') { say('copie'); startHold('copie'); h.cue('signal-start'); h.notice('COPIE DU REGISTRE · NE PAS INTERROMPRE'); }
