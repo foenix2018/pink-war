@@ -30,7 +30,8 @@ export function factoryCollisionParts(){
   solid('chaîne-sud',169.72,z+17.02,30.73,.46,y,21.8),
   solid('façade-machine-nord',139.31,z-10.0,.53,7.17,y,21.8),
   solid('façade-machine-sud',139.31,z+10.0,.53,7.17,y,21.8),
-  solid('fond-machine',200.42,z,.63,17.1,y,21.8),
+  ...[-1,1].map(s=>solid('fond-machine-'+s,200.42,z+s*10.99,.63,6.11,y,21.8)),
+  solid('linteau-machine',200.42,z,.63,4.89,y+7.25,14.55),
   ...[-1,1].flatMap(s=>[
    solid('convoyeur-long-'+s,166.4,z+s*8.01,23.1,1.36,y,1.24),
    solid('retour-porte-'+s,FACTORY_GATE.x,z+s*10.67,.43,6.53,y,7.65)

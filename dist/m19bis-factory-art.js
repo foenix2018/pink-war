@@ -129,7 +129,11 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
   rod('rose',[gate.x-.61,y+.65,zz],[gate.x-.61,y+5.73,zz],.053);
  }
  box('coal',[gate.x,y+6.30,z],[1.37,.67,gate.half*2+1.36],0,.18);
- box('coal',[200.48,y+10.81,z],[1.05,21.55,34.52],0,.23);
+ for(const s of [-1,1]){
+  box('coal',[200.48,y+10.81,z+s*11.05],[1.05,21.55,12.42],0,.23);
+  box('steel',[200.26,y+3.68,z+s*4.92],[1.65,7.36,.41],0,.082);
+ }
+ box('coal',[200.48,y+14.43,z],[1.05,14.38,9.96],0,.23);
  const n=(batch.build(group),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  const gateModel=new T.Group();gateModel.position.set(gate.x,y,z);group.add(gateModel);batch=new Assembly();
  box('coal',[0,gate.h*.50,0],[.58,gate.h,2*gate.half-.05],0,.18);

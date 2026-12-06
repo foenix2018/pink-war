@@ -1,3 +1,4 @@
+import {buildThreshold} from './m19bis-threshold-art.js';
 import {buildFactory} from './m19bis-factory-art.js';
 import {buildDataCathedral} from './m19bis-data-art.js';
 import {buildAscent} from './m19bis-lift-art.js';
@@ -58,9 +59,9 @@ export function createApproach(T,scene,{low=false}={}){
    bunker:mk(0xc4c5c6,.93,.025),
    rubble:mk(0xb0b3b5,.94,.035),
    burnt:mk(0x85848f,.78,.20),
-   plate:mk(0x999fad,.73,.30)
+   plate:mk(0x999fad,.73,.30),thresholdConcrete:mk(0x777e89,.92,.035),thresholdDeck:mk(0x8c939b,.87,.09)
  };
- const textures=loadFrontMaterials(T,{ground:[trenchGround],concrete:[frontSurfaces.bunker,frontSurfaces.rubble,M.wall],steel:[frontSurfaces.burnt,frontSurfaces.plate]},low);
+ const textures=loadFrontMaterials(T,{ground:[trenchGround],concrete:[frontSurfaces.bunker,frontSurfaces.rubble,frontSurfaces.thresholdConcrete,frontSurfaces.thresholdDeck,M.wall],steel:[frontSurfaces.burnt,frontSurfaces.plate]},low);
  const sky=new T.Mesh(new T.PlaneGeometry(1510,720),new T.MeshBasicMaterial({map:clouds(T,low),toneMapped:false,fog:false,depthWrite:false}));
  sky.position.set(20,126,-435);sky.renderOrder=-10;root.add(sky);
  const S=new Assembly(),fort=new Assembly();let assembly=fort;
@@ -289,7 +290,8 @@ export function createApproach(T,scene,{low=false}={}){
  const ascent=buildAscent(T,root,M,frontSurfaces,{low});
  const cathedral=buildDataCathedral(T,root,M,frontSurfaces,{low});
  const factory=buildFactory(T,root,M,frontSurfaces,{low});
+ const threshold=buildThreshold(T,root,M,frontSurfaces,sky.material,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats()})};
+ return {root,actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats()})};
 }
