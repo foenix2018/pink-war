@@ -1,3 +1,4 @@
+import {buildFront} from './m19bis-front-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,END,pathGrade} from './m19bis-layout.js';
 import {loadM15Scans} from './m15-scan-materials.js';
@@ -32,25 +33,27 @@ function irregular(T,rings){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 export function createApproach(T,scene,{low=false}={}){
- scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x7e8189,.00315);
- const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xc2cfe7,0x818994,2.25));
+ scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x89909f,.00405);
+ const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
+ const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
  const root=new T.Group();root.name='19 bis / découverte';scene.add(root);
  const mk=(c,r=.68,m=.16)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide});
- const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xadb2bc,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
+ const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x454451,.94,.06),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xadb2bc,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
   rose:new T.MeshBasicMaterial({color:0xf63999,toneMapped:false}),hot:new T.MeshBasicMaterial({color:0xffa4da,toneMapped:false}),blue:new T.MeshBasicMaterial({color:0x9bd5f7,toneMapped:false})};
  const faded=m=>m.clone();
  const ground=faded(M.rock),roadGround=faded(M.road);ground.vertexColors=roadGround.vertexColors=true;ground.color.setHex(0xe4edff);roadGround.color.setHex(0xb4bdcd);
- const scans=loadM15Scans(T,{concrete:[M.concrete],road:[M.road,roadGround],mountain:[M.rock,ground],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
+ const trenchGround=mk(0x9fa0a8,.91,.05);trenchGround.vertexColors=true;
+ const scans=loadM15Scans(T,{concrete:[M.concrete,M.wall,trenchGround],road:[M.road,roadGround],mountain:[M.rock,ground],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
  const sky=new T.Mesh(new T.PlaneGeometry(1510,720),new T.MeshBasicMaterial({map:clouds(T,low),toneMapped:false,fog:false,depthWrite:false}));
  sky.position.set(20,126,-435);sky.renderOrder=-10;root.add(sky);
- const S=new Assembly();
- const add=(g,m,p,ry=0)=>{S.add(g,M[m],p?matrix(p,[0,ry,0]):null,false);g.dispose();};
+ const S=new Assembly(),fort=new Assembly();let assembly=fort;
+ const add=(g,m,p,ry=0)=>{assembly.add(g,M[m],p?matrix(p,[0,ry,0]):null,false);g.dispose();};
  const block=(m,p,d,ry=0,c=.08)=>add(Math.min(...d)<.20||!c?new T.BoxGeometry(...d):bevelBox(...d,c,1),m,p,ry);
  const rod=(m,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?5:7),m);
  const oct=(x,y,z,wx,dz,jitter=0)=>[[-.34,-.5],[.32,-.5],[.5,-.29],[.5,.30],[.33,.5],[-.33,.5],[-.5,.28],[-.5,-.29]].map(([u,v],i)=>[x+wx*(u+jitter*(rand(i+wx)-.5)),y,z+dz*(v+jitter*(rand(i+dz)-.5))]);
  const tower=(x,z,dims,seed)=>{
   const y=CITADEL.base,rs=dims.map(([h,a,b,ox,oz])=>oct(x+(ox||0),y+h,z+(oz||0),a,b,.040));
-  add(irregular(T,rs),'face');
+  add(irregular(T,rs),'wall');
   const top=dims.at(-1)[0],bw=dims[0][1],bd=dims[0][2],front=z+bd*.42;
   for(let k=0;k<6;k++){
    const off=(k-2.5)*bw*.113,dd=(.51+rand(seed+k)*.35)*top;
@@ -71,9 +74,23 @@ export function createApproach(T,scene,{low=false}={}){
  for(const [x,z,h,bw,dd,i] of [[-45,-173,39,42,30,1],[-19,-172,72,25,26,2],[8,-178,96,26,25,3],[34,-181,114,27,30,4],[60,-177,90,25,27,5],[86,-168,64,28,21,6],[112,-159,41,26,22,7]]){
   tower(x,z,[[0,bw,dd,0,0],[h*.47,bw*.86,dd*.82,0,-1],[h*.52,bw*.68,dd*.72,1,-1],[h*.87,bw*.62,dd*.69,-1,-1],[h,bw*.33,dd*.42,3,-2]],i);
  }
+ function boxBand(x,y,z,w,braces){
+  block('dark',[x,y,z+1.44],[w,.19,1.80],0,.045);
+  block('iron',[x,y+.20,z+2.19],[w,.13,.23],0,.035);
+  if(braces)for(const d of [-1,1])rod('iron',[x+d*w*.27,y-.86,z+.2],[x+d*w*.27,y,z+2.17],.12,.10);
+ }
  for(const q of [-1,1]){
   const x=20+q*58;
-  add(irregular(T,[oct(x,-8,-150,82,24),oct(x,19,-151,72,22),oct(x,35,-157,42,16)]),'dark');
+  add(irregular(T,[oct(x,-8,-150,82,24),oct(x,19,-151,72,22),oct(x,35,-157,42,16)]),'wall');
+  for(let i=0;i<13;i++){
+   const sx=x-39+i*6.4,zy=-137.8-Math.abs(i-6)*.22,hh=23+2.1*rand(i*19+q);
+   add(irregular(T,[oct(sx,-5,zy,6.6,6),oct(sx,hh*.78,zy-.82,5.6,5.2),oct(sx,hh,zy-1.6,5.15,4.1)]),'wall');
+   for(let j=0;j<4;j++){
+    const y=4.4+j*4.8;
+    boxBand(sx,y,zy,6.0,j%2===0);
+   }
+   if(i%3===0){block('iron',[sx,hh+.14,zy-2.25],[5.16,.43,3.8],0,.092);block('blue',[sx,hh-.40,zy+.026],[1.08,.14,.12],0,0);}
+  }
   for(let i=0;i<8;i++){
    const sx=x-36+i*10;
    rod('concrete',[sx,-8,-136],[sx+q*3,33-rand(i)*12,-153],2.65,1.12);
@@ -85,12 +102,43 @@ export function createApproach(T,scene,{low=false}={}){
   rod('dark',[x,9,z],[x,top,z-5],1.22,.72);rod('rose',[x,11,z+1],[x,top-5,z-3.8],.33,.35);
   if(x===31)rod('hot',[x,17,z+1.3],[x,top+1,z-3],.125,.24);
  }
- for(const p of [[-25,17,-151],[60,13,-157],[96,26,-156],[-46,12,-145]]){
-  rod('blue',p,[p[0]-(p[0]>25?18:-20),p[1]+24,p[2]+38],.105,.02);
+ // The crown and its ribbed galleries are readable from the floor of the trench.
+ const cx=29,cz=-176;
+ for(let i=0;i<32;i++){
+  const a=i/32*Math.PI*2,b=(i+1)/32*Math.PI*2;
+  const at=(rx,rz,y,t)=>[cx+Math.cos(t)*rx,y,cz+Math.sin(t)*rz];
+  rod('iron',at(29,13,91,a),at(29,13,91,b),.62);
+  rod('dark',at(30,14,89.2,a),at(30,14,89.2,b),.55);
+  if(i%5!==2)rod('rose',at(29.6,13.7,90.13,a),at(29.6,13.7,90.13,b),i%4?.17:.31);
+  if(i%2===0)rod('iron',at(30,14,89.2,a),at(24,11,86,b),.28);
  }
+ for(const [x,z,len,top] of [[-18,-148,43,43], [78,-152,42,45]]){
+  rod('dark',[x-len/2,top,z],[x+len/2,top,z],.74);
+  rod('iron',[x-len/2,top+2.6,z],[x+len/2,top+2.6,z],.28);
+  for(let i=0;i<9;i++){
+   const off=-len/2+i*len/9;
+   rod('iron',[x+off,top,z],[x+off+len/15,top+2.6,z],.21);
+   rod('concrete',[x+off,top-5.0,z-2],[x+off+2,top-.4,z],.48,.23);
+   if(i%2===0)block('blue',[x+off+1,top+.15,z+.71],[1.76,.17,.14],0,0);
+  }
+ }
+ const cloth=new T.MeshStandardMaterial({color:0x7d204d,roughness:.89,side:T.DoubleSide});
+ for(const [x,y,z,ww,hh] of [[-27,39,-137,9,25],[62,47,-147,10,32],[86,42,-145,8,27]]){
+  const pos=[],ix=[],uv=[];
+  for(let row=0;row<8;row++)for(let col=0;col<9;col++){
+   const u=col/8,v=row/7,tail=Math.max(0,(v-.71)/.29);
+   pos.push(x+(u-.5)*ww*(1-.27*tail),y-hh*v+(1-Math.abs(u-.5)*2)*2.8*tail,z+.17+Math.sin(u*19+.27*v)*(.16+.48*v)+v*.41);uv.push(u,v);
+   if(row<7&&col<8){const k=row*9+col;ix.push(k,k+1,k+9,k+1,k+10,k+9);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+  const flag=new T.Mesh(geo,cloth);flag.position.z=-32;root.add(flag);
+  rod('iron',[x-ww*.54,y+.12,z],[x+ww*.54,y+.12,z],.13);
+ }
+ const fortGroup=new T.Group();fortGroup.name='19 bis / citadelle monumentale';fortGroup.position.z=-32;root.add(fortGroup);
+ fort.build(fortGroup);for(const q of fort.items)q.geometry.dispose();fort.items.length=0;assembly=S;
  // Background low town encloses the valley without competing with the fortress.
  for(let i=0;i<(low?34:53);i++){
-  const x=-126+rand(i*4+10)*248,z=-100-rand(i*4+11)*46;if(Math.abs(x)<12&&z>-126)continue;
+  const x=-126+rand(i*4+10)*248,z=-100-rand(i*4+11)*46;if(x>-40&&x<41&&z>-151)continue;
   const y=height(x,z),h=1.8+rand(i*4+12)*11.5,d=4+rand(i*4+13)*7,ww=4+rand(i*17)*11;
   add(irregular(T,[oct(x,y-.8,z,ww,d),oct(x,y+h*.76,z,ww*.91,d*.95),oct(x+1.7,y+h,z,ww*.57,d*.72)]),i%4?'concrete':'dark');
   if(i%3===0)rod('iron',[x,y+h-.6,z],[x+.49,y+h+3.2,z],.085,.025);
@@ -169,7 +217,7 @@ export function createApproach(T,scene,{low=false}={}){
  block('dark',[consoleX,cy+1.22,END.z],[.80,.24,.77],0,.04);
  block('blue',[consoleX,cy+1.27,END.z+.385],[.55,.073,.020],0,0);
  S.build(root);for(const q of S.items)q.geometry.dispose();S.items.length=0;
- const g=new T.BufferGeometry(),positions=[],colors=[],uv=[],rockTris=[],roadTris=[],h=groundGrid();
+ const g=new T.BufferGeometry(),positions=[],colors=[],uv=[],rockTris=[],roadTris=[],frontTris=[],h=groundGrid();
  const clay=new T.Color(0xb6c4df),streak=new T.Color(0x869bb3),wet=new T.Color(0xa6b6cf);
  for(let j=0;j<w;j++)for(let i=0;i<w;i++){
   const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(k*13);
@@ -178,12 +226,12 @@ export function createApproach(T,scene,{low=false}={}){
   colors.push(c.r,c.g,c.b);
   if(i<w-1&&j<w-1){
    const f=(xx,zz)=>xx>-24&&xx<14&&zz<26&&zz>-96&&pathGrade(xx,zz)<2.13;
-   (f(x+GRID.step/3,z+GRID.step/3)?roadTris:rockTris).push(k,k+w,k+1);
-   (f(x+GRID.step*2/3,z+GRID.step*2/3)?roadTris:rockTris).push(k+1,k+w,k+w+1);
+   (z<-94&&z>-154&&Math.abs(x)<41?frontTris:f(x+GRID.step/3,z+GRID.step/3)?roadTris:rockTris).push(k,k+w,k+1);
+   (z<-94&&z>-154&&Math.abs(x)<41?frontTris:f(x+GRID.step*2/3,z+GRID.step*2/3)?roadTris:rockTris).push(k+1,k+w,k+w+1);
   }
  }
- g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(rockTris.concat(roadTris));g.addGroup(0,rockTris.length,0);g.addGroup(rockTris.length,roadTris.length,1);g.computeVertexNormals();
- const earth=new T.Mesh(g,[ground,roadGround]);earth.name='19bis / terrain de marche';root.add(earth);
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(rockTris.concat(roadTris,frontTris));g.addGroup(0,rockTris.length,0);g.addGroup(rockTris.length,roadTris.length,1);g.addGroup(rockTris.length+roadTris.length,frontTris.length,2);g.computeVertexNormals();
+ const earth=new T.Mesh(g,[ground,roadGround,trenchGround]);earth.name='19bis / terrain de marche';root.add(earth);
  const arc=[];
  function fork(a,b,seed,side=false){
   let p=a;
@@ -208,7 +256,8 @@ export function createApproach(T,scene,{low=false}={}){
   const water=new T.Mesh(geo,puddleMat);water.name='19bis / eau de ruissellement';water.renderOrder=2;root.add(water);
  }
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,y+2,END.z+1);root.add(glow);
+ const front=buildFront(T,root,M,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,ready:scans.ready,update(t){lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),batches:S.meshes.length})};
+ return {root,ready:scans.ready.then(()=>{M.wall.normalScale.set(.07,.07);trenchGround.normalScale.set(.19,.19);}),update(t){front.update(t);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats()})};
 }

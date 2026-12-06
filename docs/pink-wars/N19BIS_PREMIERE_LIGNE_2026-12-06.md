@@ -1,0 +1,11 @@
+# Pink Wars 19 bis · 02 — Première ligne de défense
+
+Deuxième tranche de l'entrée indépendante `dist/niveau19bis.html`. Elle ne remplace ni le niveau 19 canonique ni le niveau 20.
+
+- Référence : deuxième concept fourni par Antony. La silhouette de la citadelle ferme l'horizon, avec sa couronne annulaire, des passerelles à contreventement et les trois bannières suspendues. Les lueurs bleues latérales et les sources chaudes viennent de la citadelle et des épaves.
+- Le passage à la ligne de défense est continu après la console de reconnaissance. La tranchée en fond de vallée, ses dénivelés et les accès aux bunkers font partie du terrain collisionné : pas de plateau suspendu, ni de téléportation. Les portes de bunker sont ouvertes, bordées de jambages ; les plafonds et les murs d'enceinte ont leurs volumes de collision.
+- Trois épaves désossées, couverture fracturée, ferraillage exposé, incendies localisés, fumée portée par le vent, brume, sols minéraux humides et faisceaux de projecteurs. Les modèles REC-04 et Bastion sont ceux déjà présents dans le projet et les patrouilles sont visuelles à ce stade. Pas de nouveau fichier texture ; les matériaux réutilisent les scans locaux identifiés comme CC0 lors de l'ouverture.
+- Action sur la console en bout de tranchée, journal de progression réservé à `pink-wars-m19bis-recon-v1`. Une sauvegarde de la première tranche permet d'arriver directement à la ligne une fois la reconnaissance consignée.
+- Tests ciblés : terrain et collisions par le moteur de jeu, jonction à pied sans saut, accès aux deux bunkers et solidité du mur arrière, plus régressions ciblées N19 et N20. Pas de mesure de performance sur iPhone physique.
+
+Le résultat est une tranche d'environnement traversable, pas une livraison de combat : les REC-04 et Bastion ne sont pas encore des adversaires actifs, il n'y a pas d'explosion scénarisée, de mix sonore de bataille, ni de GHJU/LYLU visibles en TPS dans cette tranche. La fidélité visuelle est à lire sur les vrais rendus, non sur la seule présence des éléments. La zone 03 / checkpoint ferroviaire n'est pas encore ouverte.

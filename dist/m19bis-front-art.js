@@ -1,0 +1,216 @@
+import {approvedRec04Vertices} from './rec04-approved-mesh.js';
+import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
+import {makeOrdreDefenses} from './ordre-defense-models.js';
+import {Assembly,bevelBox,limb,matrix} from './geo.js';
+import {height} from './m19bis-layout.js';
+import {BUNKERS,WRECKS,BROKEN_COVERS,FRONT_PATH,FRONT_EXIT,bunkerWalls,segmentDistance} from './m19bis-front-plan.js';
+
+const hash=i=>{const x=Math.sin(31.3+i*78.23)*69577.4;return x-Math.floor(x);};
+const twopi=2*Math.PI;
+function roughBillboard(T,kind){
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const x=c.getContext('2d');x.globalCompositeOperation='lighter';
+ for(let i=0;i<36;i++){
+  const r=10+25*hash(6+i*7),u=64+(hash(i*7)-.5)*64,v=64+(hash(i*7+1)-.5)*(kind==='fire'?70:40);
+  const g=x.createRadialGradient(u,v,0,u,v,r);
+  const density=kind==='fire'? .23 :1;
+  g.addColorStop(0,kind==='fire'?`rgba(255,${75+Math.floor(hash(i)*125)},26,${density})`:`rgba(255,255,255,${.035+hash(i)*.055})`);
+  if(kind==='fire')g.addColorStop(.38,'rgba(250,61,9,.105)');
+  g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(u-r,v-r,r*2,r*2);
+ }
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
+function brokenSection(T,x,y,z,w,h,d,seed){
+ const p=[],indices=[],uv=[];
+ for(let ring=0;ring<2;ring++){
+  for(let k=0;k<8;k++){
+   const off=[[-.43,-.5],[.3,-.5],[.5,-.32],[.5,.30],[.33,.5],[-.37,.5],[-.5,.22],[-.5,-.27]][k];
+   p.push(x+w*(off[0]+(hash(seed+k*17)-.5)*.24*ring),y+ring*h*(.56+.43*hash(seed+6+k)),z+d*(off[1]+(hash(seed+k*2)-.5)*.32*ring));
+   uv.push((x+w*off[0])*.48,(z+d*off[1])*.48+ring*h*.53);
+  }
+ }
+ for(let k=0;k<8;k++){const n=(k+1)%8;indices.push(k,n,k+8,n,n+8,k+8);}
+ for(let k=1;k<7;k++)indices.push(8,9+k,8+k);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+
+export function buildFront(T,root,M,{low=false}={}){
+ const group=new T.Group();group.name='19 bis / 02 Première ligne de défense';root.add(group);
+ const ash=new T.MeshStandardMaterial({color:0x202129,roughness:.93,side:T.DoubleSide});
+ const ceramic=new T.MeshStandardMaterial({color:0x77717c,roughness:.88,side:T.DoubleSide});
+ const FIRE=new T.MeshBasicMaterial({color:0xff9a55,toneMapped:false});
+ const stripe=new T.MeshBasicMaterial({color:0x9b3264});
+ const pallet={...M,ash,ceramic,FIRE,stripe};
+ const A=new Assembly();
+ const add=(g,m,p,ry=0)=>{A.add(g,pallet[m],p?matrix(p,[0,ry,0]):null,false);g.dispose();};
+ const box=(m,p,w,h,d,r=0,c=.08)=>add(Math.min(w,h,d)<.12?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,c,1),m,p,r);
+ const rod=(m,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?5:7),m);
+ const breakAt=(m,x,y,z,w,h,d,i)=>add(brokenSection(T,x,y,z,w,h,d,i),m);
+ function rebar(m,x,y,z,seed){
+  const a=[x,y,z],b=[x+.24*(hash(seed)-.5),y+.21+hash(seed+26)*.34,z+.09+hash(seed+18)*.21],c=[b[0]+.37*(hash(seed+2)-.5),b[1]+.17+hash(seed+3)*.35,b[2]+.32];
+  rod(m,a,b,.023,.022);rod(m,b,c,.022,.021);
+ }
+ for(const [j,b] of BUNKERS.entries()){
+  const by=height(b.x,b.z),walls=bunkerWalls(b,by);
+  // Actual open volumes. Freight doors have jambs, roof lintels and no invisible collider across the opening.
+  for(const [i,w] of walls.entries()){
+   if(i===5)continue;
+   const cols=i===0||i>2?Math.ceil(w.hx):Math.ceil(w.hz);
+   for(let k=0;k<cols;k++){
+    const X=w.x+(i===0||i>2?(-1+(k+.5)*2/cols)*w.hx:0),Z=w.z+(i===1||i===2?(-1+(k+.5)*2/cols)*w.hz:0);
+    const ww=i===0||i>2?w.hx*2/cols:1.02,dd=i===1||i===2?w.hz*2/cols:1.02;
+    box('concrete',[X,by+b.roof*.5-.24,Z],ww-.025,b.roof-.19,dd,0,.115);
+    if(k%2===0)breakAt('ceramic',X,by-.46,Z,ww+.45,.57,dd+.31,k+i*9);
+   }
+  }
+  for(const sign of [-1,1]){
+   const x=b.x+sign*(b.opening/2+.24),z=b.z+b.hd+.55;
+   box('iron',[x,by+b.roof*.43,z],.41,b.roof*.9,.27,0,.11);
+   box('dark',[x,by+1.86,z+.16],.21,1.12,.15);
+   for(let y=.43;y<3.7;y+=1.03)rod('rust',[x,by+y,z-.12],[x,by+y,z+.30],.046);
+  }
+  box('concrete',[b.x,by+b.roof-.51,b.z+b.hd+.13],b.opening+.91,.95,1.21,0,.22);
+  box('dark',[b.x,by+b.roof-1.05,b.z+b.hd-.24],b.opening+.26,.16,.64,0,.05);
+  box('blue',[b.x,by+b.roof-1.12,b.z+b.hd-.22],1.22,.09,.13);
+  for(let k=0;k<5;k++){
+   const x=b.x+(k-2)*(b.hw*.4), y=by+b.roof;
+   breakAt('concrete',x,y-.35,b.z, b.hw*.47,.65+hash(k+j*9)*.35,b.hd*2.02,k+j*12);
+   box('iron',[x,y-.46,b.z],.34,.32,b.hd*1.94,0,.07);
+   rebar('rust',x,y+.01,b.z+b.hd,k*5+j);
+  }
+  rod('rust',[b.x-b.hw+.9,by+2.9,b.z-b.hd+.65],[b.x+b.hw-.9,by+2.9,b.z-b.hd+.65],.125);
+  for(const s of [-1,1]){
+   box('iron',[b.x+s*(b.hw-.83),by+.72,b.z-b.hd+1.35],.51,1.44,.74,0,.09);
+   box('blue',[b.x+s*(b.hw-.565),by+1.02,b.z-b.hd+1.34],.024,.20,.205);
+  }
+  const lamp=new T.PointLight(0xff9b58,5.5,8,1.8);lamp.position.set(b.x,by+2.5,b.z-.93);group.add(lamp);
+ }
+ for(const [i,[x,z,w,h]] of BROKEN_COVERS.entries()){
+   const y=height(x,z);
+   breakAt('concrete',x,y-.24,z,w,h+.39,1.42,i*7);
+   for(let k=0;k<4;k++)rebar('rust',x+(k-1.5)*w*.19,y+h*.54,z+.27,i*9+k);
+   if(i===0||i===2||i===7)box('stripe',[x-w*.1,y+h*.32,z+.70],.85,.13,.025,0,0);
+ }
+ // Cars are torn-down hulks, not painted solid cubes.
+ for(const [i,e] of WRECKS.entries()){
+  const {x,z,yaw}=e,y=height(x,z),w=1.38,d=2.28;
+  const local=(u,h,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+v*Math.cos(yaw)];
+  box('ash',local(0,.35,0),2.42,.65,4.43,yaw,.26);
+  for(const s of [-1,1]){
+   for(const v of [-1.4,1.42]){
+    rod('rubber',local(s*1.07,.42,v),local(s*w,.42,v),.44,.41);
+    rod('iron',local(s*w,.42,v),local(s*(w+.07),.42,v),.24,.23);
+    rod('dark',local(s*w,.42,v),local(s*(w+.12),.42,v),.11,.10);
+   }
+   rod('rust',local(s*1.14,.65,-d+.3),local(s*1.01,.71,d-.46),.12);
+   rod('iron',local(s*.99,.69,-1.23),local(s*.72,1.55,-.34),.075);
+   rod('rust',local(s*.92,.66,1.4),local(s*.65,1.54,.70),.08);
+   rod('iron',local(s*.73,1.54,-.34),local(s*.65,1.54,.70),.10);
+   box('dark',local(s*.82,.70,d-.13),.44,.29,.12,yaw,.035);
+  }
+  rod('rust',local(-.73,1.55,-.34),local(.73,1.55,-.34),.08);
+  rod('iron',local(-1.18,.34,d),local(1.09,.47,d-.15),.14);
+  box('rust',local(-.28,.76,-1.69),1.57,.14,.95,yaw+.14,.06);
+  box('ash',local(.30,.81,-1.51),.58,.40,.65,yaw,.08);
+ }
+ // Fractured aggregate piles are kept out of the clear center and the bunker mouths.
+ for(let i=0;i<(low?128:220);i++){
+  const z=-96-hash(i*4+21)*54,x=(hash(i*4+25)-.5)*62;
+  if(segmentDistance(x,z,FRONT_PATH)<2.2||BUNKERS.some(b=>Math.abs(x-b.x)<b.hw+1&&z>b.z-b.hd-.8&&z<b.z+b.hd+5.25))continue;
+  const q=.19+1.22*hash(i*4+26)**2,r=.23+hash(i*4+27)*.62,y=height(x,z);
+  breakAt(i%5===0?'rust':i%3?'concrete':'ash',x,y-.16,z,q*1.76,r*q,q*1.4,i+42);
+ }
+ // Contracted lengths of trench revetment with exposed anchors on the shoulders.
+ for(const [i,[x,z,s]] of [[-1.8,-103,-1],[9.2,-109,1],[-1.45,-118,-1],[-9,-128,-1],[2.5,-130,1],[5.7,-136,1]].entries()){
+  const y=height(x,z);
+  for(let k=0;k<3;k++){
+   const zz=z+(k-1)*1.3,xx=x+s*k*.17,yy=height(xx,zz);
+   breakAt('iron',xx,yy-.24,zz,.42,.80,1.32,i*3+k);
+   rod('rust',[xx+s*.34,yy-.13,zz+.66],[xx,yy+.78,zz+.49],.059,.046);
+  }
+  rebar('rust',x,y+.41,z,i);
+ }
+ const ex=FRONT_EXIT.x+2.35,ez=FRONT_EXIT.z+.15,ey=height(ex,ez);
+ box('iron',[ex,ey+.51,ez],.73,1.14,.68,0,.12);
+ box('dark',[ex,ey+1.13,ez],1.06,.24,.82,0,.082);
+ box('blue',[ex,ey+1.18,ez+.424],.65,.094,.026,0,0);
+ for(let i=0;i<3;i++)box(i?'blue':'rose',[ex+(i-1)*.164,ey+.77,ez+.352],.07,.042,.019,0,0);
+ A.build(group);for(const q of A.items)q.geometry.dispose();A.items.length=0;
+
+ // Local flame cards and lofted soot. The visual light is bounded to one visible wreck on low.
+ const smoke=roughBillboard(T,'smoke'),fire=roughBillboard(T,'fire'),patches=[];
+ const sources=[[12,-106,1.12],[-12,-122,1.3],[13,-141,1.4],[-16.3,-109,4.15],[19.1,-130,4.85]];
+ for(const [j,[x,z,dy]] of sources.entries()){
+  const y=height(x,z)+dy;
+  for(let k=0;k<(low?2:3);k++){
+   const flame=new T.Sprite(new T.SpriteMaterial({map:fire,color:0xffc299,transparent:true,opacity:.91,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+   flame.position.set(x+(k-1)*.48,y+.38,z);group.add(flame);patches.push([flame,x+(k-1)*.48,y,z,j*7+k,'fire']);
+  }
+  const n=low?3:6;
+  for(let k=0;k<n;k++){
+   const sprite=new T.Sprite(new T.SpriteMaterial({map:smoke,color:0x302a31,transparent:true,opacity:.45,depthWrite:false}));group.add(sprite);
+   patches.push([sprite,x,y,z,j*7+k,'smoke']);
+  }
+  if(j===0||!low&&j<3){
+   const f=new T.PointLight(0xff7632,9.0,12,1.8);f.position.set(x,y+.9,z);group.add(f);
+   patches.push([f,x,y,z,j,'light']);
+  }
+ }
+ for(let i=0;i<(low?9:17);i++){
+  const x=-34+hash(i*5)*68,z=-116-hash(i*5+1)*29,y=height(x,z)+.85;
+  const card=new T.Sprite(new T.SpriteMaterial({map:smoke,color:0xaeb4c6,transparent:true,depthWrite:false,opacity:.21}));
+  card.position.set(x,y,z);card.scale.set(12+hash(i)*14,4.3,1);group.add(card);patches.push([card,x,y,z,i,'mist']);
+ }
+ // Dark wet bottom with broken magenta reflections near the source. Never a single mirror plane.
+ const wet=new T.MeshStandardMaterial({color:0x2d2330,metalness:.25,roughness:.28,emissive:0x9a1d6b,emissiveIntensity:.26,vertexColors:true,transparent:true,opacity:.61,depthWrite:false,side:T.DoubleSide});
+ for(let i=0;i<13;i++){
+  const z=-101-i*3.1+hash(i*17),x=FRONT_PATH.reduce((a,b)=>Math.abs(a[1]-z)<Math.abs(b[1]-z)?a:b)[0]+(hash(i*9)-.5)*1.42;
+  if(segmentDistance(x,z,FRONT_PATH)>2.0)continue;
+  const p=[x,height(x,z)+.028,z],a=[],col=[1,.72,.92];
+  for(let k=0;k<12;k++){const ang=k*twopi/12,r=.49+hash(k+i*12)*.73,xx=x+Math.sin(ang)*r,zz=z+Math.cos(ang)*r*(.8+hash(i)*1.51);p.push(xx,height(xx,zz)+.026,zz);const q=.18+hash(i+k*7)*.29;col.push(q,q,q);a.push(0,k+1,(k+1)%12+1);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(a);g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();const m=new T.Mesh(g,wet);m.name='02 / reflet du circuit';group.add(m);
+ }
+ // Projector volume approximations: translucent tapered strips with soft radial fade.
+ const beamCanvas=document.createElement('canvas');beamCanvas.width=128;beamCanvas.height=128;
+ const ctx=beamCanvas.getContext('2d');
+ for(let y=0;y<128;y++){const r=.10+y/127*.88, g=ctx.createLinearGradient(64-r*64,0,64+r*64,0),a=.70*(1-y/128);
+  g.addColorStop(0,'rgba(145,198,255,0)');g.addColorStop(.5,`rgba(174,217,255,${a})`);g.addColorStop(1,'rgba(145,198,255,0)');ctx.fillStyle=g;ctx.fillRect(64-r*64,y,r*128,1);}
+ const beamTex=new T.CanvasTexture(beamCanvas);beamTex.colorSpace=T.SRGBColorSpace;
+ for(const [x,y,z,dx,dz] of [[-29,16,-174,16,31],[26,18,-184,-17,36],[56,20,-186,-25,43],[85,26,-188,-20,46]]){
+   const a=new T.Vector3(x,y,z), b=new T.Vector3(x+dx,4,z+dz),down=b.clone().sub(a);
+   const spot=new T.Mesh(new T.PlaneGeometry(8,down.length()),new T.MeshBasicMaterial({map:beamTex,transparent:true,opacity:.85,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false,toneMapped:false}));
+   spot.position.copy(a).lerp(b,.5);spot.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),down.normalize().negate());group.add(spot);
+   const l=new T.Mesh(new T.SphereGeometry(.31,8,5),M.blue);l.position.copy(a);group.add(l);
+ }
+ // Reuse the game's approved recon art, including its independent optic and rotor groups.
+ const src=approvedRec04Vertices();
+ const drones=[[-11,10,-114,2.4],[-14,11,-135,1.3],[21,12,-145,1.55]].slice(0,low?2:3).map(([x,y,z,scale])=>{
+  const model=buildCampaignRecMesh(T,group,{x,y,z,scale},src,{name:'ORDRE / REC-04 en patrouille',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
+  return {x,y,z,...model};
+ });
+ const bastions=BUNKERS.map(b=>{
+  const prop=makeOrdreDefenses(T,['turret']);const model=prop.props[0];
+  model.root.position.set(b.x, height(b.x,b.z)+b.roof+.32,b.z+2.42);
+  model.root.rotation.y=b.x<0?.41:-.43;model.root.scale.setScalar(1.40);
+  group.add(prop.root);return prop;
+ });
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ return {group,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time){
+  const t=reduced?.matches?1:time;
+  for(const [i,d] of drones.entries()){const phase=t*.54+i*2.35;d.root.position.set(d.x+Math.sin(phase)*2.1,d.y+Math.cos(phase*1.6)*.52,d.z+Math.cos(phase)*1.3);d.root.rotation.set(.05*Math.cos(phase),Math.PI+.36*Math.sin(phase),.08*Math.sin(phase));d.rotate.rotation.y=t*1.3;d.head.rotation.x=.19*Math.cos(phase*1.4);}
+  for(const b of bastions)b.update(t);
+  for(const [o,x,y,z,i,k] of patches){
+   if(k==='light'){o.intensity=8+2*Math.sin(t*7.7+i)+1.2*Math.sin(t*12.7+i*2);continue;}
+   if(k==='mist'){o.position.x=x+Math.sin(t*.19+i)*1.95;continue;}
+   if(k==='fire'){
+    const a=1+.22*Math.sin(t*9.5+i*4.3)+.19*Math.sin(t*5.2+i);
+    o.position.set(x+Math.sin(t*4.7+i)*.16,y+.43+a*.24,z+.15);
+    o.scale.set(1.8+a*.82,1.14+a*1.62,1);o.material.opacity=.64+.29*a;
+   }else{
+    const a=(t*.21+hash(i*9))%1;
+    o.position.set(x+a*4.7,y+.65+a*10.1,z-a*2.9);
+    const scale=1.95+a*6.4;o.scale.set(scale,scale*1.13,1);o.material.opacity=.63*Math.sin(Math.PI*a);
+   }
+  }
+ }};
+}
