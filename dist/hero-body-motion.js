@@ -1,0 +1,71 @@
+import * as T from './vendor/three.webgpu.min.js';
+import {solveChain} from './hero-posing.js';
+import {createHeroLocomotion} from './hero-locomotion.js';
+import {createHeroJump} from './hero-jump.js';
+
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+// Shared authored gait, jump and ground contacts, independent of render geometry.
+export function createHeroBodyMotion(model,options={}){
+  const {root,actor,hips,spine,body,legs,knees,feet}=model;
+  const locomotion=createHeroLocomotion(model),jump=createHeroJump(model,solveLegChain,locomotion.footFloor);
+  let low=0,gait=0,recoilBody=0;
+  function solveLegChain(upper,lower,end,target,pole,softness=0){
+    // The flight layer starts from the recorded pose and retains bone roll.
+    // Grounded locomotion never passes through this flight IK solver.
+    upper.updateWorldMatrix(true,true);const hip=upper.getWorldPosition(new T.Vector3()),delta=target.clone().sub(hip);
+    const reach=(lower.position.length()+end.position.length()-.004)*root.getWorldScale(new T.Vector3()).y;
+    const distance=delta.length(),start=reach-.10;
+    const soft=distance>start?start+.10*(1-Math.exp(-(distance-start)/.10)):distance;
+    const radius=T.MathUtils.lerp(Math.min(distance,reach),soft,clamp(softness));
+    if(radius<distance)target=hip.addScaledVector(delta.normalize(),radius);
+    return solveChain(upper,lower,end,target,pole);
+  }
+  let slideAmount=0;
+  // Slide: the pelvis drops to the ground and tips back, so the legs point forward, feet first; the spine folds half of it back forward
+  // (chest and rifle stay up, the head looks where it runs). Done in the root's frame, so it does not depend on the bones' own axes.
+  const SLIDE_POSE={drop:.58,pelvis:1.15,spine:.6};
+  function applySlidePose(k){
+    root.updateMatrixWorld(true);
+    const axis=new T.Vector3(1,0,0).transformDirection(root.matrixWorld),parentQ=hips.parent.getWorldQuaternion(new T.Quaternion()),
+      tilt=(angle,bone)=>{const wq=bone.getWorldQuaternion(new T.Quaternion()),pq=bone.parent.getWorldQuaternion(new T.Quaternion());
+        bone.quaternion.copy(pq.invert().multiply(new T.Quaternion().setFromAxisAngle(axis,angle).multiply(wq)));bone.updateMatrixWorld(true);};
+    hips.position.y-=SLIDE_POSE.drop*k;
+    tilt(SLIDE_POSE.pelvis*k,hips);
+    tilt(-SLIDE_POSE.spine*k,spine);
+    void parentQ;
+  }
+
+  function update(time,moving,recoil,dt,flight,{aiming=false,beforeJump=null,freeLeft=false}={}){
+      const motionState=locomotion.sample(moving,dt,flight,this._lastRootPosition);this._lastRootPosition=root.position.clone();this.locomotion=motionState;
+      this.jumpPose=jump.sample(dt,flight);
+      const speed=motionState.speed,travelling=moving&&speed>.08,forward=Math.abs(motionState.travelDirection.x)<.85&&!motionState.backward;
+      this._runMode=!flight.crouched&&forward&&(!!flight.sprint||speed>(this._runMode?3.2:3.8));
+      const run=this._runMode,motion=travelling&&!flight.airborne?(run?'run':aiming?'walkRifle':'walk'):aiming?'rifle':'idle';this.nativeMotion=motion;
+      const gaitCycle=locomotion.advanceGait(motion,dt,flight);this.nativeMotion=gaitCycle.motion;
+      actor.animateNative(time,dt,motion,1,gaitCycle);
+      low+=(Number(!!flight?.crouched)-low)*(1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
+      if(!flight.airborne){
+        root.updateMatrixWorld(true);
+        // The legacy skin is now a measurement-only source outside the scene.
+        // Retain its former root-local bind frame: world elevation/scale must
+        // never be subtracted from the pelvis when climbing stairs or lifts.
+        options.prepareGround?.();
+        const correction=locomotion.groundTarget();
+        hips.position.y-=locomotion.groundCorrection(correction,dt);
+      }else if(flight.airborne)hips.position.y-=locomotion.groundOffset();
+      root.updateMatrixWorld(true);const footTargets=feet.map(f=>f.getWorldPosition(new T.Vector3())),footQuats=feet.map(f=>f.getWorldQuaternion(new T.Quaternion()));
+      const nativeCrouch=!flight.airborne&&gaitCycle.motion.startsWith('crouch'),lower=nativeCrouch?0:low*.265;
+      hips.position.y-=lower;if(!nativeCrouch)spine.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),low*.25));
+      const recoilTarget=clamp(recoil/.16);recoilBody+=(recoilTarget-recoilBody)*(1-Math.exp(-dt*(recoilTarget>recoilBody?34:16)));this._recoilBody=recoilBody;
+      body.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),recoilBody*.025));
+      if(lower>.001&&!flight?.airborne)for(let i=0;i<2;i++){solveLegChain(legs[i],knees[i],feet[i],footTargets[i],root.localToWorld(new T.Vector3(i===0?-.12:.12,.55,-.55)));feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQuats[i]));}
+      locomotion.pose(dt,flight);locomotion.plant(dt,flight);
+      slideAmount+=(Number(!!flight.slide)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
+      if(slideAmount>.01)applySlidePose(slideAmount);
+      beforeJump?.(gaitCycle);
+      jump.pose(flight,motionState,freeLeft);
+    return motionState;
+  }
+  return {update,setSoles:locomotion.setSoles,get low(){return low;},get recoilBody(){return recoilBody;}};
+}

@@ -30,7 +30,8 @@ import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hide
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
-import {createWorkshopTerminal,playTerminalBeep} from './workshop-terminal-ui.js?v=terminal-catalogue-mobile-1';
+import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
+import {createWorkshopTerminal,playTerminalBeep} from './workshop-terminal-ui.js?v=terminal-weapon-carousel-2';
 import {createTerminalView} from './workshop-terminal-view.js?v=terminal-integre-1';
 import {createGameTerminalProfile,equipmentRepairOffer,repairAllEquipment} from './workshop-terminal-game.js?v=terminal-integre-1';
 import {terminalItems} from './workshop-terminal-catalog.js?v=terminal-integre-1';
@@ -45,7 +46,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=civil-fit-431';
+import {createCivilHero} from './lylu-civil-hideout.js?v=canonical-lylu-1';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
@@ -287,7 +288,7 @@ function terminalStart(family){
  const part={optic:'visee',laser:'laser',barrel:'canon',magazine:'chargeur'}[family];
  return{family:'weapons',item:weapon?.id||null,part:weapon?.parts.some(p=>p.id===part)?part:null};
 }
-function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
+function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel','armory-carousel-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
 function stowLongGun(){
  const packed=game?.hideoutLoadout?.find(isDorsalWeapon);
  if(packed==null||!chooseDorsalWeapon(null))return false;
@@ -428,6 +429,53 @@ function refreshImmersionPanel(){
 function tickImmersion(dt){
  loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.update(clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'||view==='drone'||!!vr?.active});
 }
+function refugeWeaponSelection(i){
+ const chosen=game.hideoutLoadout.includes(i),available=armoryWeaponAvailable(game,i);
+ return {chosen,disabled:chosen||!available||!isDorsalWeapon(i),
+  hint:chosen?'Équipée':!available?'Arme non disponible':!isDorsalWeapon(i)?'Arme de base réservée au personnage':null};
+}
+function mountRefugeWorkshop(content,focus){
+  // Terminal de maintenance AEGIS : remplace l’ancien écran de l’atelier. Réserve, tenues, armes et état des pièces
+  // viennent de la sauvegarde nano ; la forge (tenues, armes, AURORA) devient l’onglet 05. Silhouettes capturées
+  // hors ligne : aucune héroïne animée supplémentaire dans la planque.
+  const getGame=()=>game;
+  const sync=()=>{
+   const changed=armorLevel!==game.nano.profile.equippedSuit;
+   syncEquippedArmor();rig?.model.setWeapon(game.weaponIndex);saveCurrent();
+   if(changed)void nanoChambers.inject(characterId,armorLevel);
+  };
+  const start=typeof focus==='number'?{family:'weapons',item:'arme-'+WEAPONS[focus].id,options:true}:terminalStart(focus);
+  let view=null,modelCanvas=null;const partsOnly=stagedRefuge;
+  const terminal=createWorkshopTerminal({parent:content,hero:characterId,partsOnly,weaponCarousel:true,weaponSelection:{
+    read(i){return refugeWeaponSelection(i);},
+    equip(i){if(chooseDorsalWeapon(i)){sync();refreshRefugeHud();vrRefresh();}}
+   },profile:createGameTerminalProfile(game,characterId),onClose:closePanel,onChange:sync,
+   sound:kind=>{unlockRefugeAudio();playTerminalBeep(refugeContext,kind);},
+   extraFamilies:[{id:'forge',label:'FORGE',code:'05',mount(parent){
+    const forge=createNanoForgePanel({parent,getGame,showParts:false,onRefresh:()=>{sync();terminal.refresh();}});
+    forge.refresh();return forge;
+   }}],
+   view:{show:item=>ensureView()?.show(item),resize:(w,h)=>view?.resize(w,h),render:dt=>view?.render(dt),project:()=>view?.project()||[],
+    rotate:(x,y)=>view?.rotate(x,y),zoom:k=>view?.zoom(k),reset:()=>view?.reset(),compact:on=>view?.compact(on)}});
+  modelCanvas=terminal.root.querySelector('.wt-stage canvas');
+  const useCatalogue=()=>{const old=view;view=null;if(workshopTerminal?.terminal===terminal)workshopTerminal.view=null;terminal.setPartsOnly(true);old?.dispose();};
+  function ensureView(){
+   if(partsOnly||terminal.state.partsOnly)return null;
+   if(view)return view;
+   try{
+    view=createTerminalView({T,WebGLRenderer,canvas:modelCanvas,
+     loadWeapons:scene=>loadTerminalWeapons(T,scene),loadHero:scene=>Promise.resolve(createBakedHero(T,{hero:characterId,scene}))});
+    if(workshopTerminal?.terminal===terminal)workshopTerminal.view=view;
+    view.resize(modelCanvas.clientWidth,modelCanvas.clientHeight);
+    modelCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();useCatalogue();},{once:true});
+    return view;
+   }catch(error){useCatalogue();console.warn('Planque / aperçu 3D de l’atelier indisponible',error);return null;}
+  }
+  workshopTerminal={terminal,view};
+  void terminal.start({...start,skipBoot:terminalBooted}).then(()=>{if(start.part&&workshopTerminal?.terminal===terminal)terminal.selectPart(start.part);});
+  terminalBooted=true;
+  nanoPanel={dispose(){if(workshopTerminal?.terminal===terminal)workshopTerminal=null;terminal.dispose();view?.dispose();}};
+}
 function openStation(id){
  if(!ready||paused||leaving)return;if(training)stopTraining();
  if(id===returnStation?.id){if(nearbyReturnStation()&&canReturnArmor()){clearMotion();void returnArmor();}return;}
@@ -438,7 +486,7 @@ function openStation(id){
  if(['lounge-tv','robots','aegis-command','aegis-medical','aegis-engineering'].includes(id))playWorldControl(refugeContext,{...s,kind:'console'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  const otherSuite=s.hero&&s.hero!==characterId&&s.actionId==='rest';
  const action=otherSuite?'private-suite':s.actionId||refugeStationAction(id);if(civilMode&&!otherSuite)civil?.triggerAction(s.actionId||id);opened=action;openedStation=id;keys.clear();touch.x=touch.z=0;
- clearSuitService();nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
+ clearSuitService();nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');$('panel').classList.toggle('armory-carousel-panel',action==='weapons');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
  if(otherSuite){content.append(element('p','Quart privé de '+s.hero.toUpperCase()+'. Ta propre chambre reste accessible depuis le hall.'));return;}
  if(id==='gym-access'){mountGymActivity(content);return;}
@@ -451,51 +499,24 @@ function openStation(id){
   return;
  }
  if(action==='weapons'){
-  content.append(element('p','Arme longue à emporter en mission : elle se porte dans le dos tant qu’elle n’est pas en main. Par défaut, aucune. '+WEAPONS[game.hideoutLoadout[0]].name+' fait toujours partie de ton équipement.'));
-  const packed=game.hideoutLoadout.find(isDorsalWeapon);
-  if(packed!=null)content.append(primary('REPOSER L’ARME · '+WEAPONS[packed].name,()=>{if(stowLongGun())openStation(id);}));
-  const list=element('div','','hub-list');for(const [i,w]of WEAPONS.entries()){
-   if(!isDorsalWeapon(i))continue;
-   const owned=armoryWeaponAvailable(game,i),chosen=i===game.hideoutLoadout[1];
-   const b=element('button');b.dataset.hubWeapon=String(i);b.disabled=!owned;b.setAttribute('aria-pressed',String(chosen));b.append(element('strong',w.name),element('small',owned?(chosen?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis'));
-   b.onclick=()=>{if(chooseDorsalWeapon(i)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="'+i+'"]')?.focus();}};list.append(b);
-  }
-  const none=element('button');none.dataset.hubWeapon='none';none.setAttribute('aria-pressed',String(game.hideoutLoadout.length<2));
-  none.append(element('strong','Aucune arme longue'),element('small',game.hideoutLoadout.length<2?'RIEN DANS LE DOS':'Laisser l’arme longue à l’armurerie'));
-  none.onclick=()=>{if(chooseDorsalWeapon(null)){openStation(id);$('panel-content').querySelector('[data-hub-weapon="none"]')?.focus();}};list.append(none);
-  content.append(list);
-  content.append(primary('VISEURS ET CELLULES · ATELIER NANO',()=>{closePanel();workshopFamily=workshopFocus='optic';chooseStation('workshop');}));
+  const gallery=mountWeaponCarousel(content,{
+   indices:WEAPONS.map((_,i)=>i).filter(isDorsalWeapon),initial:game.hideoutLoadout[1],
+   readState(i){
+    const owned=armoryWeaponAvailable(game,i),chosen=i===game.hideoutLoadout[1];
+    return {locked:!owned,chosen,disabled:!owned||chosen,label:owned?(chosen?'Au dos · emportée en mission':'Disponible à l’armurerie'):
+     i===9&&game.missionLevel<10?'Verrouillée · chapitre 10':'Verrouillée · plan et fabrication requis'};
+   },
+   actionLabel:(i,state)=>state.chosen?'Équipée':'Équiper',
+   onAction(i){if(chooseDorsalWeapon(i)){refreshRefugeHud();vrRefresh();gallery.refresh();}},
+   footnote:'Arme de base conservée : '+WEAPONS[game.hideoutLoadout[0]].name+'. Les valeurs affichées ne comptent pas les améliorations.',
+   extraActions:[
+    {id:'options',label:'Ajouter des options',disabled:i=>!terminalItems('weapons').find(w=>w.model.index===i)?.parts.some(p=>p.live&&p.module&&p.variants?.some(v=>v.id!=='standard')),
+     run:i=>{gallery.dispose();opened='workshop';$('panel').classList.remove('armory-carousel-panel');$('panel').classList.add('workshop-panel');mountRefugeWorkshop(content,i);}},
+    {id:'stow',label:'Reposer l’arme longue',disabled:()=>game.hideoutLoadout.length<2,run:()=>{if(stowLongGun())gallery.refresh();}}
+   ]
+  });
  }else if(id==='workshop'){
-  // Terminal de maintenance AEGIS : remplace l’ancien écran de l’atelier. Réserve, tenues, armes et état des pièces
-  // viennent de la sauvegarde nano ; la forge (tenues, armes, AURORA) devient l’onglet 05. Silhouettes capturées
-  // hors ligne : aucune héroïne animée supplémentaire dans la planque.
-  const getGame=()=>game;
-  const sync=()=>{
-   const changed=armorLevel!==game.nano.profile.equippedSuit;
-   syncEquippedArmor();rig?.model.setWeapon(game.weaponIndex);saveCurrent();
-   if(changed)void nanoChambers.inject(characterId,armorLevel);
-  };
-  const start=terminalStart(workshopFocus);workshopFocus=null;
-  let view=null;const partsOnly=stagedRefuge;
-  const terminal=createWorkshopTerminal({parent:content,hero:characterId,partsOnly,profile:createGameTerminalProfile(game,characterId),onClose:closePanel,onChange:sync,
-   sound:kind=>{unlockRefugeAudio();playTerminalBeep(refugeContext,kind);},
-   extraFamilies:[{id:'forge',label:'FORGE',code:'05',mount(parent){
-    const forge=createNanoForgePanel({parent,getGame,showParts:false,onRefresh:()=>{sync();terminal.refresh();}});
-    forge.refresh();return forge;
-   }}],
-   view:{show:item=>view?.show(item),resize:(w,h)=>view?.resize(w,h),render:dt=>view?.render(dt),project:()=>view?.project()||[],
-    rotate:(x,y)=>view?.rotate(x,y),zoom:k=>view?.zoom(k),reset:()=>view?.reset(),compact:on=>view?.compact(on)}});
-  const modelCanvas=terminal.root.querySelector('.wt-stage canvas');
-  const useCatalogue=()=>{const old=view;view=null;if(workshopTerminal?.terminal===terminal)workshopTerminal.view=null;terminal.setPartsOnly(true);old?.dispose();};
-  if(!partsOnly)try{
-   view=createTerminalView({T,WebGLRenderer,canvas:modelCanvas,
-    loadWeapons:scene=>loadTerminalWeapons(T,scene),loadHero:scene=>Promise.resolve(createBakedHero(T,{hero:characterId,scene}))});
-   modelCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();useCatalogue();},{once:true});
-  }catch(error){useCatalogue();console.warn('Planque / aperçu 3D de l’atelier indisponible',error);}
-  workshopTerminal={terminal,view};
-  void terminal.start({...start,skipBoot:terminalBooted}).then(()=>{if(start.part&&workshopTerminal?.terminal===terminal)terminal.selectPart(start.part);});
-  terminalBooted=true;
-  nanoPanel={dispose(){if(workshopTerminal?.terminal===terminal)workshopTerminal=null;terminal.dispose();view?.dispose();}};
+  mountRefugeWorkshop(content,workshopFocus);workshopFocus=null;
  }else if(action==='archive'){
   const past=historyForHero(profile);content.append(element('p','Le livre conserve les événements déjà vécus. Aucune révélation des chapitres à venir.'));
   if(!past.length)content.append(element('p','Aucun chapitre terminé pour le moment. Le premier récit sera archivé à ton retour de mission.'));

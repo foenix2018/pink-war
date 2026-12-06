@@ -141,7 +141,9 @@ test('terminal : remplace l’écran de l’atelier de la planque, aperçu auton
  assert.match(page,/apercu-terminal-atelier\.js/);
  const planque=read('planque.js'),html=read('planque.html');
  assert.match(html,/workshop-terminal\.css/);
- const branch=planque.slice(planque.indexOf("}else if(id==='workshop'){"),planque.indexOf("}else if(action==='archive'){"));
+ const branch=planque.slice(planque.indexOf('function mountRefugeWorkshop('),planque.indexOf('function openStation('));
+ const entry=planque.slice(planque.indexOf("}else if(id==='workshop'){"),planque.indexOf("}else if(action==='archive'){"));
+ assert.match(entry,/mountRefugeWorkshop\(content,workshopFocus\)/);
  assert.match(branch,/createWorkshopTerminal\(/);
  assert.match(branch,/createGameTerminalProfile\(game,characterId\)/);
  assert.match(branch,/createBakedHero\(/,'silhouettes capturées, aucune héroïne animée en plus');

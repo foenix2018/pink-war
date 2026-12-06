@@ -1,3 +1,4 @@
+import {createHeroMotionActor} from './hero-motion-actor.js';
 import {naturalHeroClips} from './hero-motion.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {decompressSync} from './vendor/fflate.module.js';
@@ -7,8 +8,8 @@ export {solveChain,poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove,GRIP} from './hands.js';
 import {WEAPON_FRAME} from './weapons.js';
 import {createAegisArmor} from './aegis-v3.js';
-import {createHeroLocomotion,heroGaitReference} from './hero-locomotion.js';
-import {createHeroJump} from './hero-jump.js';
+import {heroGaitReference} from './hero-locomotion.js';
+import {createHeroBodyMotion} from './hero-body-motion.js';
 import {createJetpackFX} from './jetpack-fx.js';
 
 let cached,binaryRig=null,legacyGzip=null;
@@ -66,49 +67,18 @@ function militaryGeometry(part){
   militaryGeometries.set(part,geometry);return geometry;
 }
 export function createRLHFirefighterActor(kit,{includeGloves=true,military=false}={}){
-  const original=rlhFirefighterData(),data=military?{...original,clips:naturalHeroClips(original)}:original,root=new T.Group(),bones=data.bones.map(b=>{const bone=new T.Bone();bone.name=b.name;bone.position.fromArray(b.p);bone.quaternion.fromArray(b.q);return bone;});root.name='RLH pompier complet';
-  for(let i=0;i<bones.length;i++){const parent=data.bones[i].parent;(parent<0?root:bones[parent]).add(bones[i]);}
-  root.updateMatrixWorld(true);
+  const original=rlhFirefighterData(),data=military?{...original,clips:naturalHeroClips(original)}:original,api=createHeroMotionActor(data,{label:'RLH pompier complet',legacyIdle:military?original.clips.find(c=>c.name==='idle').animation:null}),{root,bones}=api;
   const skeleton=new T.Skeleton(bones,data.bones.map(b=>new T.Matrix4().fromArray(b.inverse))),m=materials(kit),parts=[];
   for(const part of data.parts){const mesh=new T.SkinnedMesh(military?militaryGeometry(part):part.geometry,m[part.key]);mesh.name='RLH '+part.key;root.add(mesh);mesh.bind(skeleton,new T.Matrix4());mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.boundingBox=new T.Box3(new T.Vector3(-1,-.2,-1),new T.Vector3(1,2.35,1));mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.8);parts.push(mesh);}
-  const byName=new Map(bones.map(b=>[b.name,b])),bone=name=>byName.get('mixamorig'+name);
-  const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(data.clips.map(c=>{const a=mixer.clipAction(c.animation);a.play();a.enabled=true;a.setEffectiveWeight(c.name==='idle'?1:0);return [c.name,a];}));
-  let state='idle';const weights=Object.fromEntries(Object.keys(actions).map(key=>[key,key==='idle'?1:0]));
-  const nativePose=bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}));
+  const {bone}=api;
   const gloves=includeGloves?[createGlove(kit.gloves,{mirror:true,sleeve:false}),createGlove(kit.gloves,{sleeve:false})]:[];
   for(const g of gloves)root.add(g);
   function attachGloves(){root.updateMatrixWorld(true);for(let i=0;i<gloves.length;i++){const b=bone((i===0?'Left':'Right')+'Hand'),g=gloves[i],p=root.worldToLocal(b.getWorldPosition(new T.Vector3()));g.quaternion.copy(root.getWorldQuaternion(new T.Quaternion()).invert().multiply(b.getWorldQuaternion(new T.Quaternion())).multiply(g.userData.rlh.quaternion.clone().invert()));g.userData.setBasePosition(p.sub(new T.Vector3(...GRIP.wrist).multiply(g.scale).applyQuaternion(g.quaternion)).toArray());}}
-  const api={root,bones,bone,skeleton,parts,gloves,mixer,actions,data,
-    animateNative(time,dt=.016,motion='idle',speed=1,gait=null){
-      const authored=!!gait?.authored,next=actions[authored?gait.motion:motion]?(authored?gait.motion:motion):'idle';
-      if(!authored&&next!==state&&['walk','walkRifle','run'].includes(next)){
-        const previous=actions[state],oldStrike=api.gaitReference?.[state]?.strike||0,nextStrike=api.gaitReference?.[next]?.strike||0;
-        actions[next].time=['walk','walkRifle','run'].includes(state)?((previous.time/previous.getClip().duration-oldStrike+nextStrike+1)%1)*actions[next].getClip().duration:nextStrike*actions[next].getClip().duration;
-      }
-      state=next;
-      for(const [key,a] of Object.entries(actions)){const target=authored?(gait.weights[key]||0):Number(key===state);weights[key]+=(target-weights[key])*(1-Math.exp(-dt*11));a.setEffectiveWeight(weights[key]);a.timeScale=key==='idle'||key==='rifle'?1:speed;}
-      if(authored)for(const c of data.clips){
-        if(!c.mocap?.moving)continue;
-        const a=actions[c.name],duration=c.duration,phase=gait.clock/c.mocap.cycles+c.mocap.offset;
-        a.timeScale=gait.frequency*duration/c.mocap.cycles;a.time=(phase-Math.floor(phase))*duration-dt*a.timeScale;
-      }
-      else if(gait)for(const key of ['walk','walkRifle','run']){
-        const a=actions[key],duration=a.getClip().duration,phase=gait.phase+(api.gaitReference?.[key]?.strike||0);
-        a.timeScale=gait.frequency*duration;a.time=(phase-Math.floor(phase))*duration-dt*a.timeScale;
-      }
-      for(const v of nativePose){v.b.position.copy(v.p);v.b.quaternion.copy(v.q);}
-      mixer.update(Math.max(0,dt));
-      for(const v of nativePose){v.p.copy(v.b.position);v.q.copy(v.b.quaternion);}
-      for(const g of gloves)g.userData.animate({relax:.65},dt);
-      attachGloves();
-    },
-    get motion(){return state;},
-    dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);skeleton.dispose();for(const g of gloves)g.userData.dispose();}
-  };
-  api.animateNative(0,.016);
-  // Fit canonical armour and sole probes in the established neutral frame,
-  // before any new source animation is allowed to pose the fitted character.
-  if(military){for(const track of original.clips.find(c=>c.name==='idle').animation.tracks){const [name,key]=track.name.split('.'),b=byName.get(name);if(b)b[key].fromArray(track.createInterpolant().evaluate(.016));}root.updateMatrixWorld(true);for(const v of nativePose){v.p.copy(v.b.position);v.q.copy(v.b.quaternion);}}
+  const animate=api.animateNative.bind(api),dispose=api.dispose.bind(api);
+  Object.assign(api,{skeleton,parts,gloves});
+  api.animateNative=(...args)=>{animate(...args);const dt=args[1]??.016;for(const g of gloves)g.userData.animate({relax:.65},dt);attachGloves();};
+  api.dispose=()=>{dispose();skeleton.dispose();for(const g of gloves)g.userData.dispose();};
+  attachGloves();
   return api;
 }
 
@@ -123,35 +93,11 @@ export function createRLHSoldier(kit,createGun,profile){
   const hips=bone('Hips'),spine=bone('Spine'),body=bone('Spine2'),headBone=bone('Head'),head=new T.Group();head.name='ClosedHelmet';headBone.add(head);
   root.updateMatrixWorld(true);head.position.copy(headBone.worldToLocal(new T.Vector3(0,1.751,.018)));
   const legs=['LeftUpLeg','RightUpLeg'].map(bone),knees=['LeftLeg','RightLeg'].map(bone),feet=['LeftFoot','RightFoot'].map(bone);
-  function solveLegChain(upper,lower,end,target,pole,softness=0){
-    // The flight layer starts from the recorded pose and retains bone roll.
-    // Grounded locomotion never passes through this flight IK solver.
-    upper.updateWorldMatrix(true,true);const hip=upper.getWorldPosition(new T.Vector3()),delta=target.clone().sub(hip);
-    const reach=(lower.position.length()+end.position.length()-.004)*root.getWorldScale(new T.Vector3()).y;
-    const distance=delta.length(),start=reach-.10;
-    const soft=distance>start?start+.10*(1-Math.exp(-(distance-start)/.10)):distance;
-    const radius=T.MathUtils.lerp(Math.min(distance,reach),soft,clamp(softness));
-    if(radius<distance)target=hip.addScaledVector(delta.normalize(),radius);
-    return solveChain(upper,lower,end,target,pole);
-  }
   const mount=new T.Group(),gun=createGun({sleeve:false}),rest=createGlove(kit.gloves,{mirror:true,sleeve:false});rest.name='Free RLH hand';root.add(mount,rest);mount.add(gun);gun.scale.setScalar(.88);
   const arms=['Left','Right'].map(side=>({side,shoulder:bone(side+'Arm'),upper:bone(side+'Arm'),fore:bone(side+'ForeArm'),hand:bone(side+'Hand'),elbow:new T.Vector3(),wrist:new T.Vector3()}));
   const armor=createAegisArmor(actor,kit,profile);
-  const chestRest=body.getWorldPosition(new T.Vector3());let slideAmount=0;
-  // Slide: the pelvis drops to the ground and tips back, so the legs point forward, feet first; the spine folds half of it back forward
-  // (chest and rifle stay up, the head looks where it runs). Done in the root's frame, so it does not depend on the bones' own axes.
-  const SLIDE_POSE={drop:.58,pelvis:1.15,spine:.6};
-  function applySlidePose(k){
-    root.updateMatrixWorld(true);
-    const axis=new T.Vector3(1,0,0).transformDirection(root.matrixWorld),parentQ=hips.parent.getWorldQuaternion(new T.Quaternion()),
-      tilt=(angle,bone)=>{const wq=bone.getWorldQuaternion(new T.Quaternion()),pq=bone.parent.getWorldQuaternion(new T.Quaternion());
-        bone.quaternion.copy(pq.invert().multiply(new T.Quaternion().setFromAxisAngle(axis,angle).multiply(wq)));bone.updateMatrixWorld(true);};
-    hips.position.y-=SLIDE_POSE.drop*k;
-    tilt(SLIDE_POSE.pelvis*k,hips);
-    tilt(-SLIDE_POSE.spine*k,spine);
-    void parentQ;
-  }
-  let level=1,weapon=0,anchor=new T.Vector3(),low=0,gait=0,recoilBody=0,carry=0,previewCarry=false;
+  const chestRest=body.getWorldPosition(new T.Vector3());
+  let level=1,weapon=0,anchor=new T.Vector3(),carry=0,previewCarry=false;
   // Canon à énergie du bras gauche (arc-logic.js) : la main gauche quitte l'arme, le fusil s'abaisse dans la main droite.
   let arcArm=false;
   const supported=()=>!arcArm&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
@@ -164,8 +110,9 @@ export function createRLHSoldier(kit,createGun,profile){
   }
   const soleMeshes=[...new Set(soleSamples.map(sample=>sample.mesh))];
   actor.gaitReference=heroGaitReference(data,soleSamples);
-  const locomotion=createHeroLocomotion({root,actor,hips,spine,body,legs,knees,feet});
-  const jump=createHeroJump({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},solveLegChain,locomotion.footFloor);
+  const motionDriver=createHeroBodyMotion({root,actor,hips,spine,body,legs,knees,feet,arms:arms.map(a=>a.upper)},{
+    prepareGround(){for(const mesh of soleMeshes)mesh.bindMatrixInverse.copy(root.matrixWorld).invert();}
+  });
   const jetpackFX=createJetpackFX(root,body,{masculine:!!profile?.masculine});
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
@@ -193,7 +140,7 @@ export function createRLHSoldier(kit,createGun,profile){
     if(i!==0||supported()){const pole=root.localToWorld(new T.Vector3(i===0?-.55:.55,1.05,.15));solveChain(arm.upper,arm.fore,arm.hand,targets[i],pole);const glove=i===0?gun.userData.support:gun.userData.hand;arm.hand.quaternion.copy(arm.hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(glove.getWorldQuaternion(new T.Quaternion())).multiply(glove.userData.rlh.quaternion));arm.hand.updateWorldMatrix(false,true);}
     arm.elbow.copy(arm.shoulder.worldToLocal(arm.fore.getWorldPosition(new T.Vector3())));arm.wrist.copy(arm.shoulder.worldToLocal(arm.hand.getWorldPosition(new T.Vector3())));arm.upper.userData.length=arm.fore.position.length();arm.fore.userData.length=arm.hand.position.length();}}
   const api={root,hips,spine,body,rig:root,head,hair:new T.Group(),legs,knees,feet,gun,freeHand:rest,arms,pennants:[],actor,armor,jetpackFX,nativeSkeleton:actor.skeleton,targetHeight,heightScale:targetHeight/2,measuredUnscaledHeight:2,weapon:0,
-    setFootSoles(points){locomotion.setSoles(points);},
+    setFootSoles(points){motionDriver.setSoles(points);},
     jointPositions(){root.updateWorldMatrix(true,true);const at=o=>o.getWorldPosition(new T.Vector3()),out={pelvis:at(hips),chest:at(body),head:at(head)};for(let i=0;i<2;i++){const side=i===0?'left':'right',prefix=i===0?'Left':'Right';out[side+'Hip']=at(legs[i]);out[side+'Knee']=at(knees[i]);out[side+'Ankle']=at(feet[i]);out[side+'Toe']=at(bone(prefix+'ToeBase'));out[side+'Shoulder']=at(arms[i].upper);out[side+'Elbow']=at(arms[i].fore);out[side+'Wrist']=at(arms[i].hand);}return out;},
     setWeapon(index){weapon=index;this.weapon=index;gun.userData.setVariant(index);rest.visible=!WEAPON_FRAME[index].support;
       anchor.set(.19,1.29,-.32);root.updateMatrixWorld(true);
@@ -205,36 +152,12 @@ export function createRLHSoldier(kit,createGun,profile){
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
-      const motionState=locomotion.sample(moving,dt,flight,this._lastRootPosition);this._lastRootPosition=root.position.clone();this.locomotion=motionState;
-      this.jumpPose=jump.sample(dt,flight);
-      const speed=motionState.speed,travelling=moving&&speed>.08,forward=Math.abs(motionState.travelDirection.x)<.85&&!motionState.backward;
-      this._runMode=!flight.crouched&&forward&&(!!flight.sprint||speed>(this._runMode?3.2:3.8));
-      const run=this._runMode,aiming=trigger>.1||!!flight?.firing||!!flight?.aim,motion=travelling&&!flight.airborne?(run?'run':aiming?'walkRifle':'walk'):aiming?'rifle':'idle';this.nativeMotion=motion;
+      const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
       rest.visible=!supported();gun.userData.support.visible=supported()&&gun.userData.showSupport;
-      const gaitCycle=locomotion.advanceGait(motion,dt,flight);this.nativeMotion=gaitCycle.motion;
-      actor.animateNative(time,dt,motion,1,gaitCycle);
-      low+=(Number(!!flight?.crouched)-low)*(1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
-      if(!flight?.airborne&&soleSamples.length){
-        root.updateMatrixWorld(true);
-        // The legacy skin is now a measurement-only source outside the scene.
-        // Retain its former root-local bind frame: world elevation/scale must
-        // never be subtracted from the pelvis when climbing stairs or lifts.
-        for(const mesh of soleMeshes)mesh.bindMatrixInverse.copy(root.matrixWorld).invert();
-        const correction=locomotion.groundTarget();
-        hips.position.y-=locomotion.groundCorrection(correction,dt);
-      }else if(flight.airborne)hips.position.y-=locomotion.groundOffset();
-      root.updateMatrixWorld(true);const footTargets=feet.map(f=>f.getWorldPosition(new T.Vector3())),footQuats=feet.map(f=>f.getWorldQuaternion(new T.Quaternion()));
-      const nativeCrouch=!flight.airborne&&gaitCycle.motion.startsWith('crouch'),lower=nativeCrouch?0:low*.265;
-      hips.position.y-=lower;if(!nativeCrouch)spine.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),low*.25));
-      const recoilTarget=clamp(recoil/.16);recoilBody+=(recoilTarget-recoilBody)*(1-Math.exp(-dt*(recoilTarget>recoilBody?34:16)));this._recoilBody=recoilBody;
-      body.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),recoilBody*.025));
-      if(lower>.001&&!flight?.airborne)for(let i=0;i<2;i++){solveLegChain(legs[i],knees[i],feet[i],footTargets[i],root.localToWorld(new T.Vector3(i===0?-.12:.12,.55,-.55)));feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQuats[i]));}
-      locomotion.pose(dt,flight);locomotion.plant(dt,flight);
-      slideAmount+=(Number(!!flight.slide)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
-      if(slideAmount>.01)applySlidePose(slideAmount);
-      if(!flight.unarmed)poseFreeArm(dt,gaitCycle,flight);
-      jump.pose(flight,motionState,!supported());
+      const motionState=motionDriver.update.call(this,time,moving,recoil,dt,flight,
+        {aiming,beforeJump:flight.unarmed?null:cycle=>poseFreeArm(dt,cycle,flight),freeLeft:!supported()});
+      const {low,recoilBody}=motionDriver;
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
       if(flight.unarmed){actor.skeleton.update();return;}

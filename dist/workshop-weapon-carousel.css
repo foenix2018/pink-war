@@ -1,0 +1,74 @@
+
+/* Fiches de l’arsenal AEGIS. Un seul visuel WebP en mémoire de l’interface, sans moteur 3D. */
+.wt-gallery-host{min-height:0;grid-row:4;overflow:auto;overscroll-behavior:contain}
+.wt-weapon-gallery{
+ --photo-ink:#e0f2ff;--photo-muted:#a1bacd;--photo-blue:#8ed6ff;--photo-line:#34516a;
+ min-height:100%;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+ align-items:center;gap:clamp(14px,3vw,42px);padding:clamp(10px,2.4vw,36px);
+ background:linear-gradient(124deg,#142334,#0a1422 59%,#060b15);color:var(--photo-ink);
+ font:500 14px/1.35 ui-monospace,Menlo,monospace;text-shadow:none;
+}
+.wt-gallery-visual{
+ position:relative;display:grid;align-items:center;min-width:0;min-height:152px;isolation:isolate;
+ aspect-ratio:2;border:1px solid var(--photo-line);border-radius:8px;
+ background:repeating-linear-gradient(90deg,transparent 0 42px,#73b8e016 43px,transparent 44px),
+ repeating-linear-gradient(0deg,transparent 0 30px,#73b8e016 31px,transparent 32px),radial-gradient(ellipse,#344c63,#111c2a 74%);
+ touch-action:pan-y;-webkit-user-select:none;user-select:none;overflow:hidden;
+}
+.wt-gallery-visual img{width:100%;height:auto;max-height:47dvh;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 10px 12px #02070a88)}
+.wt-gallery-visual img[hidden]{display:none}
+.wt-gallery-no-photo{justify-self:center;color:var(--photo-muted)}
+.wt-gallery-code,.wt-gallery-counter,.wt-gallery-hint{position:absolute;font-size:10px;letter-spacing:.13em;color:var(--photo-muted);pointer-events:none}
+.wt-gallery-code{top:12px;left:12px}.wt-gallery-code span{color:var(--photo-blue)}.wt-gallery-counter{top:12px;right:12px}
+.wt-gallery-hint{bottom:9px;justify-self:center;text-align:center;letter-spacing:.05em}
+.wt-weapon-gallery button{
+ background:#122437;color:var(--photo-ink);border:1px solid var(--photo-line);
+ border-radius:5px;font:700 12px/1.25 ui-monospace,Menlo,monospace;min-height:44px;
+}
+.wt-weapon-gallery button:focus-visible{outline:2px solid var(--photo-blue);outline-offset:2px}
+.wt-weapon-gallery button:hover:not(:disabled){background:#21435b;border-color:#85c9f0}
+.wt-weapon-gallery :is(.wt-gallery-prev,.wt-gallery-next){position:absolute;top:50%;transform:translateY(-50%);width:44px;padding:0;background:#0a1424dc;font-size:30px}
+.wt-gallery-prev{left:6px}.wt-gallery-next{right:6px}
+.wt-gallery-copy{min-width:0}
+.wt-gallery-eyebrow{margin:0 0 5px;color:var(--photo-blue);font-size:10px;letter-spacing:.13em}
+.wt-gallery-name{margin:0;color:var(--photo-ink);font:800 clamp(24px,4.2vw,56px)/1.02 Doto,ui-monospace,monospace;overflow-wrap:anywhere}
+.wt-gallery-role{margin:7px 0 12px;color:var(--photo-muted);font-size:clamp(11px,1.4vw,14px)}
+.wt-gallery-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.wt-gallery-stats div{padding:7px 8px;border:1px solid var(--photo-line);border-radius:4px;background:#0c1b2b}
+.wt-gallery-stats dt{color:var(--photo-muted);font-size:10px}.wt-gallery-stats dd{margin:2px 0 0;font-weight:700;font-size:16px}
+.wt-gallery-state{margin:10px 0;color:var(--photo-blue);font-size:11px}.wt-gallery-state.is-locked{color:#f3c28d}
+.wt-gallery-actions{display:flex;flex-wrap:wrap;gap:6px}
+.wt-gallery-actions button{padding:7px 10px}
+.wt-gallery-actions .wt-gallery-action{background:var(--photo-blue);border-color:var(--photo-blue);color:#071623}
+.wt-gallery-actions .wt-gallery-action:hover:not(:disabled){background:#bbeaff}
+.wt-gallery-actions .wt-gallery-action:disabled{background:#20384b;color:#b9cfde;border-color:var(--photo-line)}
+.wt-gallery-footnote{margin:7px 0 0;color:var(--photo-muted);font-size:10px}
+#panel.armory-carousel-panel{
+ inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;
+ border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:#0a1422;overflow:hidden;
+}
+#panel.armory-carousel-panel[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#panel.armory-carousel-panel>header{margin:0;padding:10px 16px}
+#panel.armory-carousel-panel #close{width:44px;height:44px}
+#panel.armory-carousel-panel #panel-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0}
+@media (orientation:portrait), (max-width:620px){
+ .wt-weapon-gallery{grid-template-columns:minmax(0,1fr);align-content:start;gap:10px}
+ .wt-gallery-visual{aspect-ratio:2.45}
+ .wt-gallery-visual img{max-height:28dvh}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .wt-weapon-gallery{gap:10px;padding:8px 11px}
+ .wt-gallery-visual img{max-height:52dvh}
+ .wt-gallery-name{font-size:clamp(20px,4vw,32px)}
+ .wt-gallery-role{margin:4px 0 7px}
+ .wt-gallery-stats div{padding:3px 6px}
+ .wt-gallery-state{margin:5px 0}
+ .wt-gallery-footnote{margin:3px 0}
+}
+
+.wt-terminal.wt-camera-free::before,.wt-terminal.wt-camera-free::after{display:none}
+.wt-terminal.wt-camera-free{animation:none}
+
+@media (orientation:portrait), (max-width:620px){.wt-camera-free .wt-foot{display:none}.wt-camera-free .wt-gallery-host{grid-row:3 / -1}.wt-camera-free .wt-gallery-role{margin:5px 0 8px}}
+.wt-terminal :is(.wt-items,.wt-main,.wt-gallery-host)[hidden]{display:none}

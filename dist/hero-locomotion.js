@@ -1,15 +1,16 @@
 import * as T from './vendor/three.webgpu.min.js';
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep,up=new T.Vector3(0,1,0),wrap=n=>n-Math.floor(n);
-let references;
+let references,motionOnlyReferences;
 
 // Imported poses are used to fit the boots, never to invent new steps.
 export function heroGaitReference(data,samples){
- if(references)return references;
+ const hasProbes=samples.length>0,existing=hasProbes?references:motionOnlyReferences;
+ if(existing)return existing;
  const root=new T.Group(),bones=data.bones.map(d=>{const b=new T.Bone();b.name=d.name;b.position.fromArray(d.p);b.quaternion.fromArray(d.q);return b;});
  bones.forEach((b,i)=>(data.bones[i].parent<0?root:bones[data.bones[i].parent]).add(b));root.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(bones,data.bones.map(d=>new T.Matrix4().fromArray(d.inverse))),meshes=new Map();
  for(const {mesh} of samples)if(!meshes.has(mesh)){const m=new T.SkinnedMesh(mesh.geometry);root.add(m);m.bind(skeleton,new T.Matrix4());meshes.set(mesh,m);}
- const feet=['Left','Right'].map(s=>bones.find(b=>b.name==='mixamorig'+s+'Foot')),point=new T.Vector3();references={};
+ const feet=['Left','Right'].map(s=>bones.find(b=>b.name==='mixamorig'+s+'Foot')),point=new T.Vector3(),result={};
  for(const c of data.clips){
   bones.forEach((b,i)=>{b.position.fromArray(data.bones[i].p);b.quaternion.fromArray(data.bones[i].q);});
   const clip=c.animation,tracks=clip.tracks.map(t=>{const [name,key]=t.name.split('.');return{bone:bones.find(b=>b.name===name),key,read:t.createInterpolant()};});
@@ -20,9 +21,10 @@ export function heroGaitReference(data,samples){
    poses.push(feet.map(f=>({p:f.getWorldPosition(new T.Vector3()),q:f.getWorldQuaternion(new T.Quaternion())})));
    if(c.name==='run')for(const s of samples)floor=Math.min(floor,meshes.get(s.mesh).getVertexPosition(s.index,point).y);
   }
-  references[c.name]={centres:z.map(v=>(v.min+v.max)/2),strike:c.mocap?.offset??z[0].strike,floor,poses};
+  result[c.name]={centres:z.map(v=>(v.min+v.max)/2),strike:c.mocap?.offset??z[0].strike,floor,poses};
  }
- for(const m of meshes.values())m.material.dispose();skeleton.dispose();return references;
+ for(const m of meshes.values())m.material.dispose();skeleton.dispose();
+ if(hasProbes)references=result;else motionOnlyReferences=result;return result;
 }
 export const runGroundReference=(data,samples)=>heroGaitReference(data,samples).run.floor;
 
