@@ -139,12 +139,6 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
   box('iron',345.45,y+3.32,z+s*4.13,2.26,6.64,.57,.17);
   box('soda',344.26,y+3.74,z+s*4.19,.08,4.30,.079,.019);
  }
- // The next room is a separate milestone. A closed bulkhead is visible
- // beyond this vestibule, not an invisible edge or the sacrifice set.
- box('steel',354.43,y+3.59,z,.36,7.20,8.56,.14);
- box('coal',354.18,y+3.22,z,.23,5.5,6.9,.13);
- for(let i=0;i<9;i++)box('iron',354.03,y+.59+i*.68,z,.18,.13,6.72,.031);
- box('soda',353.90,y+4.15,z,.052,.107,1.89,.016);
  a=top;
  box('coal',298.4,y+7.4,z,11.65,.72,9.78,.18);
  box('coal',350.85,y+7.8,z,8.45,.59,8.95,.18);

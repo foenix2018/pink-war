@@ -1,3 +1,4 @@
+import {ORDRE_STATIC,ordreWalk} from './m19bis-ordre-plan.js';
 import {HALL_STATIC,sentinelWalk} from './m19bis-sentinel-plan.js';
 import {THRESHOLD_STATIC,thresholdGrade,thresholdWalk} from './m19bis-threshold-plan.js';
 import {factoryCollisionParts,factoryWalk} from './m19bis-factory-plan.js';
@@ -70,16 +71,17 @@ export const COLLISIONS=Object.freeze([
  ...factoryCollisionParts(),
  ...THRESHOLD_STATIC,
  ...HALL_STATIC,
+ ...ORDRE_STATIC,
  ...PIERS.map(([x,z])=>({x,z,y:height(x,z)-.35,hx:.97,hz:1.55,height:8,kind:'concrete',surface:'concrete'})),
  ...OUTCROPS.map(([x,z,w,h,d])=>({x,z,y:height(x,z)-.65,hx:w*.35,hz:d*.36,height:h*.82,kind:'rock',surface:'gravel'})),
  {x:11.5,z:10.4,y:height(11.5,10.4)+.04,hx:1.55,hz:2.46,height:1.62,kind:'épave',surface:'metal'},
  {x:END.x+2.7,z:END.z,y:height(END.x+2.7,END.z),hx:.36,hz:.43,height:1.36,kind:'console',surface:'metal'}
 ]);
-const LIMITS=Object.freeze({x1:-43,x2:355,z1:-367,z2:29,min:-352,max:46});
+const LIMITS=Object.freeze({x1:-43,x2:401,z1:-367,z2:29,min:-352,max:46});
 export function createTraversal(){
  const on=(x,z)=>x>=LIMITS.x1&&x<=LIMITS.x2&&z>=LIMITS.z1&&z<=LIMITS.z2;
- return{routes:[],lifts:[],bounds:{min:-367,max:355},height:(x,z)=>on(x,z)?height(x,z):-64,
-  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||basinWalkSurface(x,z)||tunnelWalk(x,z)||liftDeckSurface(x,z)||dataWalkSurface(x,z)||factoryWalk(x,z)||thresholdWalk(x,z)||sentinelWalk(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
-  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-367,max:355}};
+ return{routes:[],lifts:[],bounds:{min:-367,max:401},height:(x,z)=>on(x,z)?height(x,z):-64,
+  surfaces:(x,z)=>on(x,z)?[forgeWalkSurface(x,z)||basinWalkSurface(x,z)||tunnelWalk(x,z)||liftDeckSurface(x,z)||dataWalkSurface(x,z)||factoryWalk(x,z)||thresholdWalk(x,z)||sentinelWalk(x,z)||ordreWalk(x,z)||{id:'m19bis-slope',height:height(x,z),surface:surface(x,z)}]:[],
+  traceGround:(a,b)=>heightfieldHit(a,b,height,GRID),routeForSurface:()=>null,navigation:{min:-367,max:401}};
 }
 export function isNearEnd(p){return Math.hypot(p.x-END.x,p.z-END.z)<END.radius;}

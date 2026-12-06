@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ArenaGame} from '../dist/game-logic.js';
+import {COLLISIONS,createTraversal} from '../dist/m19bis-layout.js';
+import {ORDRE_ROOM as P,createOrdreVisit,ordreNear,ordreWalk} from '../dist/m19bis-ordre-plan.js';
+import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE} from '../dist/m19-ordre-chamber.js';
+
+test('closed gate holds the player; the running collider releases the same continuous floor',()=>{
+ const visit=createOrdreVisit(),game=new ArenaGame([...COLLISIONS,visit.gate],()=>.5,createTraversal());
+ game.state='playing';game.mode='campaign';game.nextWave=game.spawnTimer=Infinity;
+ Object.assign(game.player,{x:351.2,z:P.z,elevation:P.y,grounded:true});
+ const walk=(x,z)=>{for(let i=0;i<2000;i++){
+  const dx=x-game.player.x,dz=z-game.player.z,d=Math.hypot(dx,dz);if(d<.28)break;
+  const yaw=Math.atan2(-dx,-dz);
+  game.step(.025,{x:0,z:-Math.min(1,d*3),yaw,moveYaw:yaw,sprint:false});
+ }};
+ walk(358,P.z);assert.ok(game.player.x<visit.gate.x);
+ for(let i=0;i<102;i++)visit.step(.025,true);
+ assert.equal(visit.snapshot().access,1);
+ walk(361,P.z);walk(P.relay.x-1.09,P.relay.z);assert.ok(ordreNear(game.player,P.relay));
+ walk(381,P.z);walk(P.checkpoint.x,P.checkpoint.z);assert.ok(ordreNear(game.player,P.journal));
+ assert.ok(Math.abs(game.player.elevation-P.y)<1e-8);
+});
+test('projection matches canonical height and scale and faces the real approach axis',()=>{
+ assert.ok(Math.abs(P.projection.y-P.y-ORDRE_DISPLAY_RISE)<1e-8);
+ assert.deepEqual(P.projection.scale,ORDRE_DISPLAY_SCALE);
+ assert.equal(P.projection.yaw,-Math.PI/2);
+ assert.ok(ordreWalk(P.checkpoint.x,P.checkpoint.z));
+});
+test('canonical subtitles run in order; closing and checkpoint restoration never replay them',()=>{
+ const v=createOrdreVisit();assert.equal(v.close(),false);
+ assert.equal(v.start(),true);assert.equal(v.start(),false);
+ v.step(.8);assert.equal(v.snapshot().cue.beat.speaker,'ORDRE');
+ v.step(11.9);assert.equal(v.snapshot().cue.beat.speaker,'GHJU');
+ v.step(3.2);assert.equal(v.snapshot().cue.beat.speaker,'LYLU');
+ assert.equal(v.close(),false);v.step(4);assert.equal(v.close(),true);
+ v.reset(true,true);assert.equal(v.snapshot().complete,true);assert.equal(v.snapshot().cue.beat,null);
+ assert.equal(v.snapshot().access,1);assert.equal(v.start(),false);
+});
