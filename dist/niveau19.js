@@ -459,9 +459,13 @@ async function boot(){
 function fail(error){
  if(renderFailed)return;renderFailed=true;
  console.error(error);
- const message='Chapitre 19 indisponible. Essaie le mode compatible.';
- loading.fail(message);
- const button=loading.root.querySelector('.pw-load-error');
- button.onclick=()=>{const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');location.assign(retry.href);};
+ const retry=new URL(location.href);
+ if(retry.searchParams.get('renderer')!=='webgl'){
+  if(window.__M19?.snapshot().ready)retry.searchParams.set('resume','1');
+  retry.searchParams.set('renderer','webgl');
+  location.replace(retry.href);
+  return;
+ }
+ loading.fail('Le rendu de la citadelle a été interrompu.');
 }
 boot().catch(fail);

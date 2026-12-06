@@ -32,3 +32,7 @@ complet, la validation dans la sauvegarde LYLU et les liens de sortie ont
 été vérifiés dans Chromium sous WebGL. Le démarrage et le HUD tactile ont
 aussi été contrôlés sous WebGL avec un iPhone 14 Pro émulé. Le mode
 Créateur a affiché la salle d’ORDRE sans modifier de checkpoint.
+Le WebGPU logiciel de Chromium a perdu son contexte. Une panne simulée
+démontre le redémarrage automatique sous WebGL avec le même personnage
+et le même checkpoint. Les appareils Apple physiques et le casque Quest
+restent à tester.
