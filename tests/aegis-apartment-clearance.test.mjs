@@ -66,6 +66,10 @@ test('GHJU bedroom legacy half-wall never crosses the open aisle',()=>{
   const hits=cast(x,y);
   assert.deepEqual(hits.map(h=>h.object.name),[],`legacy plate crossing room at ${x}/${y}`);
  }
+ for(const x of [-7.95,-7,-5.22])for(const z of [-5.06,-5,-4.92]){
+  const railHits=new T.Raycaster(new T.Vector3(x,.13,z),new T.Vector3(0,-1,0),0,.113).intersectObject(root,true);
+  assert.ok(!railHits.some(h=>['Cadres anthracite','Acier patiné'].includes(h.object.name)),`legacy rail crossing parquet ${x}/${z}`);
+ }
  for(const o of root.children){o.geometry.dispose();o.material.dispose();}
 });
 

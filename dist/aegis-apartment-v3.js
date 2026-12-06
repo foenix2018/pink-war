@@ -171,6 +171,11 @@ function assignment(p,ids,material){
  // head level, across the dressing and towards GHJU's entry.
  if(partitions.has(material)&&ids.every(j=>p.getX(j)>=-10.78&&p.getX(j)<=-4.42&&
    Math.abs(p.getZ(j)+5)<.104&&p.getY(j)>=1.13&&p.getY(j)<=3.69))return 'retire';
+ // The matching metal/black foot rails show through the newer parquet.
+ if((material==='Cadres anthracite'||material==='Acier patiné')&&ids.every(j=>
+   p.getX(j)>=-10.78&&p.getX(j)<=-4.42&&Math.abs(p.getZ(j)+5)<.217&&
+   p.getY(j)>=-.013&&p.getY(j)<.105))return 'retire';
+
 
  if(material==='Tissu rose'&&y<.12&&Math.abs(x)<1.86&&Math.abs(z+3.2)<1.86)return 'retire';
  // Retire the entire old side partition batch at its real X plane,
