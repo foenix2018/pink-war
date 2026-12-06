@@ -316,8 +316,8 @@ export function createVesperProps(T, parent, {low = false} = {}) {
 
   // Industrial door family. Hardware belongs to each moving leaf, never to
   // the fixed wall. Opening it fully also clears the *visible* doorway.
-  function door(d, materials = {}) {
-    const api=createIndustrialDoor(T,root,d,{low,batch:staticParts,materials:{steel:M.steel,dark:M.dark,paint:materials.paint||M.paint,glass:materials.glass||M.dark}});
+  function door(d, materials = {}, {batchFixed=true} = {}) {
+    const api=createIndustrialDoor(T,root,d,{low,batch:batchFixed?staticParts:null,materials:{steel:M.steel,dark:M.dark,paint:materials.paint||M.paint,glass:materials.glass||M.dark}});
     api.root.traverse(o=>{if(o.isMesh){stats.batches++;stats.triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}});
     stats.doors++;doors.push(api);return api;
   }

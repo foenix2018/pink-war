@@ -8,6 +8,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/m01-blender-bay.test.mjs",
+        "docs/pink-wars/M01_CASERNE_PORTAIL_BLENDER_2026-12-06.md",
         "tests/m01-rescue-marquee.test.mjs",
         "tests/m01-original-block-survey.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",

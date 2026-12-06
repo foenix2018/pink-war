@@ -57,7 +57,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=veille4-v2';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=amenagement-pieces-v1';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=blender-remise-1';
 import {linesFor as extensionLines} from './m01-extension-story.js';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -143,9 +143,9 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 opening and Archives végétales epilogue around the original quarter.
-  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:creatorInspection?undefined:(d,progress)=>doorAudio.update(d,progress)});
+  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>{extension.syncDoorMotion(d,progress);if(!creatorInspection)doorAudio.update(d,progress);}});
   const subtitles=createSubtitles({T,camera});
-  const extension=installM01Extension(game,{setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
+  const extension=installM01Extension(game,{syncBayMotion:true,setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
   if(extensionSave&&(!coreRestored||(extensionSave.savedAt||0)>(checkpoint.savedAt||0)))extension.restoreCheckpoint(extensionSave);
   else if(coreRestored)extension.resumeCore();

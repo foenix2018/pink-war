@@ -65,7 +65,7 @@ export function attachM01CasernePortals(T,doors,walls,{M,add}){
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
    g.computeVertexNormals();g.computeBoundingSphere();
    const o=new T.Mesh(g,M[mat]);o.name='N01 / Caserne 07 / '+portal.name;
-   o.receiveShadow=true;o.userData.noWorldShadow=true;add(o);
+   o.receiveShadow=true;o.userData.noWorldShadow=true;o.userData.portalId=portal.id;add(o);
    stats.triangles+=pos.length/9;stats.batches++;
   }
  }

@@ -217,5 +217,8 @@ export function extensionObstacles({ open = [] } = {}) {
   const openSet = new Set(open);
   const skylightGlass=ARCHIVES_SKYLIGHTS.map(p=>box('skylight-glazing',p.x-p.w/2,p.x+p.w/2,p.z-p.d/2,p.z+p.d/2,p.bottom,.038,{surface:'metal'}));
   const hallRoof=archivesHallRoof(.15).map(p=>box('hall-roof',p.x1,p.x2,p.z1,p.z2,p.y,.3,{surface:'concrete'}));
-  return [...chapterCovers('m01'), ...walls(), ...props(),...hallRoof,...skylightGlass, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  const bay=DOORS.find(d=>d.id==='portail'), half=bay.width*.5;
+  const bayLintel=box('bay-lintel',bay.fixed-T,bay.fixed+T,bay.centre-half,bay.centre+half,
+    bay.height,7.6-bay.height,{surface:'concrete'});
+  return [...chapterCovers('m01'), ...walls(), bayLintel, ...props(),...hallRoof,...skylightGlass, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
 }

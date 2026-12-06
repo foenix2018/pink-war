@@ -1,6 +1,7 @@
 // M01 extension flow: prologue (Caserne 07) before the original 'approach', epilogue (Archives végétales)
 // after the relay A3. Installed on a CampaignLevel1 instance by the M01 page; without it, CampaignLevel1 keeps
 // its original 'approach' → 'exit' chapter (and its tests). Rendering is supplied through hooks.
+import {bayPassageClear} from './m01-blender-bay.js';
 import {starterWeaponIndex,weaponAllowedForCharacter} from './game-logic.js';
 import {CHARGE_MAX} from './armor-combat.js';
 import * as X from './m01-extension-layout.js';
@@ -22,13 +23,13 @@ export function installM01Extension(game, hooks = {}) {
     objectiveTarget: proto.objectiveTarget.bind(game), campaign: Object.getOwnPropertyDescriptor(proto, 'campaign').get
   };
   const opened = new Set(), done = new Set(), said = new Set(), reads = new Set(), groups = new Map(), pending = [];
-  let hold = null, prologueDone = false;
+  let hold = null, prologueDone = false, bayMoving = false;
 
   // ---------- World: split fence, extension colliders kept in the shared obstacle array ----------
   function applyObstacles() {
     const list = game.obstacles;
     for (let i = list.length - 1; i >= 0; i--) if (list[i].extension) list.splice(i, 1);
-    list.push(...X.extensionObstacles({ open: [...opened] }));
+    list.push(...X.extensionObstacles({ open: [...opened].filter(id=>id!=='portail'||!bayMoving) }));
     game.replaceObstacles(list);
   }
   {
@@ -36,7 +37,7 @@ export function installM01Extension(game, hooks = {}) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].fence) { const split = X.splitFence(list[i]); if (split) { list.splice(i, 1); replaced.push(...split.map(b => ({ ...b, extension: false }))); } }
     list.push(...replaced);
   }
-  function openDoor(id) { if (opened.has(id)) return; opened.add(id); applyObstacles(); h.setDoor(id, true); }
+  function openDoor(id) { if (opened.has(id)) return; opened.add(id); if(id==='portail'&&hooks.syncBayMotion)bayMoving=true; applyObstacles(); h.setDoor(id, true); }
   const say = id => { if (said.has(id)) return; said.add(id); h.say(id); };
 
   // ---------- Encounters ----------
@@ -232,7 +233,7 @@ export function installM01Extension(game, hooks = {}) {
     // A stage's partial progress starts over; earlier stages stay achieved.
     const keepDone = (s.done || []).filter(id => !(s.stage === 'x-groupe' && ['gazole', 'demarreur', 'groupe'].includes(id)) && !(s.stage === 'x-copie' && id === 'copie'));
     opened.clear(); for (const id of s.opened || []) opened.add(id); done.clear(); for (const id of keepDone) done.add(id); reads.clear(); for (const id of s.reads || []) reads.add(id);
-    prologueDone = !!s.prologueDone || EPILOGUE_IDS.includes(s.stage); hold = null; pending.length = 0; groups.clear();
+    prologueDone = !!s.prologueDone || EPILOGUE_IDS.includes(s.stage); hold = null; bayMoving=false; pending.length = 0; groups.clear();
     if (EPILOGUE_IDS.includes(s.stage)) opened.add('portail');
     game.enemies = []; game.toSpawn = 0; game.nextSpawnAt = Infinity; game.activePortals = [];
     // The core chapter is complete when the epilogue runs.
@@ -255,6 +256,10 @@ export function installM01Extension(game, hooks = {}) {
   }
 
   const api = {
+    syncDoorMotion(d, amount) {
+      if(d.id!=='portail'||!bayMoving||!bayPassageClear(d.height,amount))return;
+      bayMoving=false; applyObstacles();
+    },
     get stage() { return game.stage; }, get extension() { return isExtension(game.stage); }, get prologueDone() { return prologueDone; },
     get stationPowered() { return done.has('groupe') || prologueDone; },
     get copyRestored() { return reads.has('registre'); },
@@ -264,13 +269,13 @@ export function installM01Extension(game, hooks = {}) {
     alive, available, nearInteraction,
     // Start of a new mission: the hero arrives in the station yard.
     start() {
-      opened.clear(); done.clear(); said.clear(); reads.clear(); groups.clear(); pending.length = 0; hold = null; prologueDone = false;
+      opened.clear(); done.clear(); said.clear(); reads.clear(); groups.clear(); pending.length = 0; hold = null; prologueDone = false; bayMoving=false;
       Object.assign(game.player, { x: X.CASERNE_START.x, z: X.CASERNE_START.z, elevation: 0, grounded: true, verticalSpeed: 0, yaw: X.CASERNE_START.yaw });
       applyObstacles(); for (const d of X.DOORS) h.setDoor(d.id, !!d.open);
       supplies(); setStage('x-cour'); say('intro');
     },
     // A saved core stage resumes the original chapter, with the prologue behind the player.
-    resumeCore() { supplies('archives'); prologueDone = true; opened.add('portail'); applyObstacles(); for (const d of X.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); },
+    resumeCore() { bayMoving=false; supplies('archives'); prologueDone = true; opened.add('portail'); applyObstacles(); for (const d of X.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); },
     restoreCheckpoint, writeCheckpoint,
     // Journal entry to show after an interaction (documents, relay log, registry copy), with its follow-up lines.
     takeJournal() { const id = lastJournal, then = afterJournal; lastJournal = afterJournal = null; return id ? { entry: logFor(id, game.characterId), id, then } : null; },
