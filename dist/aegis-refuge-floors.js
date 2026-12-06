@@ -1,15 +1,16 @@
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
-import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=access-v2';
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 
 // Physical floor finish and the recorded footstep family are defined together.
 const finishes=Object.freeze({
  operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
+ 'resistance-school':'oak','resistance-office':'operations','resistance-archives':'rubber','resistance-maintenance':'steel',
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
  'stand-access':'rubber',arsenal:'steel',equipement:'steel',logistique:'steel',depart:'steel'
 });
-const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete',services:'steel','palier-bas':'catwalk'});
+const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete','versant-resistance':'catwalk',services:'steel','palier-bas':'catwalk'});
 const apartmentFinishes=[
  ['dortoir','oak',-10.74,-11.34,-4.55,-5.02],['salon','oak',-2.94,-4.98,2.94,3.18],
  ['aegis-command','operations',-26.83,-11.38,-11.08,-2.36],['aegis-medical','clinical',11.08,-11.38,26.83,-2.36],

@@ -1,4 +1,4 @@
-import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=access-v2';
+import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 
 // A compact, precomputed navigation grid for the furnished refuge. World units = metres.
 export function createHideoutNavigation(layout,options={}){

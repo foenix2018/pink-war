@@ -1,6 +1,7 @@
+import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
-import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=access-v2';
-import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=access-v2';
+import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1';
+import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
@@ -68,7 +69,12 @@ export function mixRefuge(p,yaw=0,{obstacles=[],trace=null,apartmentV3=false}={}
 }
 // The existing CC0 generator and motor clips remain recordings, not synthetic
 // stand-ins. Generator locations match the machines in the engineering wing.
-export const REFUGE_MACHINES=Object.freeze([5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})));
+const treatment=RESISTANCE_ROOMS.find(r=>r.id==='resistance-maintenance');
+const [,pumpX,pumpZ]=treatment.props.find(([kind])=>kind==='water');
+export const REFUGE_MACHINES=Object.freeze([
+ ...[5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})),
+ {id:'resistance-water-pump',kind:'vent',x:pumpX,y:social+1.95,z:pumpZ,deck:social,room:treatment.id,r:7,gain:.047}
+]);
 export const REFUGE_STREET_WIND=Object.freeze([-15,0,15].map((x,i)=>({id:'passerelles-wind-'+i,kind:'wind',x,z:16.5,y:2.2,deck:upper,room:'district-street',r:15,gain:.047})));
 export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[],apartmentV3=false}={}){
  const base=mixRefuge(p,yaw,{obstacles,trace,apartmentV3});if(!p)return base;

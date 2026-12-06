@@ -1,6 +1,6 @@
 // A hand-shaped cherry in the original courtyard collision footprint.
-export function createCourTree(T,{low,bark,steel,pink,stone,soil,skyStone}){
- const root=new T.Group();root.name='AEGIS / Cerisier et versants';
+export function createCourTree(T,{low,bark,steel,pink,stone,soil}){
+ const root=new T.Group();root.name='AEGIS / Cerisier de la cour';
  const own=[],geo=[],tex=[],buckets=new Map();
  let seed=29705;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const v=a=>new T.Vector3(...a);
@@ -61,32 +61,6 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil,skyStone}){
   panel(steel,pt(j,.49,radius),pt(i,.49,radius),pt(i,.55,radius-.055),pt(j,.55,radius-.055));
   panel(soil,pt(j,.55,radius-.055),pt(i,.55,radius-.055),pt(i,.55,.014),pt(j,.55,.014));
   if(i%2===0)panel(pink,pt(j,.445,radius-.002),pt(i,.445,radius-.002),pt(i,.47,radius-.002),pt(j,.47,radius-.002));
- }
- // Continuous geological faces, always beyond the playable deck edge.
- for(const side of [-1,1]){
-  const ridge=(j,k)=>[side*(30.1+k*1.41+.55*Math.sin(j*.83+k*.6)), -10.2+k*3.6+Math.sin(j*.82+k*.75)*1.47, -38+j*2.97+k*.14+(k%2)*.36];
-  for(let j=0;j<23;j++)for(let k=0;k<6;k++){
-   const a=ridge(j,k),b=ridge(j+1,k),c=ridge(j+1,k+1),d=ridge(j,k+1);
-   if(side<0)panel(skyStone,b,a,d,c);else panel(skyStone,a,b,c,d);
-  }
- }
- // Distinct silhouettes on the far lip of the gorge, below the skyline.
- const distant=[0x554653,0x423e4c,0x4e4656].map(color=>{
-  const m=new T.MeshStandardMaterial({color,roughness:.93});own.push(m);return m;
- });
- for(let i=0;i<12;i++){
-  const cx=-34+i*6.05,cz=36.8+(i%3)*7.5,h=2.2+rnd()*5.2,w=2.7+rnd()*2.2,d=2.3+rnd()*3;
-  const a=[cx-w/2,-8,cz-d/2],b=[cx+w/2,-8,cz-d/2],c=[cx+w/2,-8,cz+d/2],e=[cx-w/2,-8,cz+d/2];
-  const high=(p,j)=>[p[0]+(cx-p[0])*(.12+(i%4)*.06),p[1]+h+(j>1?.49:0),p[2]+(cz-p[2])*.19];
-  const A=high(a,0),B=high(b,1),C=high(c,2),E=high(e,3),m=distant[i%3];
-  panel(m,b,a,A,B);panel(m,c,b,B,C);panel(m,e,c,C,E);panel(m,a,e,E,A);panel(m,A,E,C,B);
-  for(let j=0;j<Math.floor(h/.82)-1;j++){
-   const q=(j+1)*.82/h,y=-8+(j+1)*.82,xa=a[0]+(A[0]-a[0])*q,xb=b[0]+(B[0]-b[0])*q,z=a[2]+(A[2]-a[2])*q-.03;
-   for(let k=0;k<4;k++){
-    const x=xa+.16+(xb-xa)*k/4;
-    panel(distant[(i+1)%3],[x+.26,y,z],[x,y,z],[x,y+.20,z],[x+.26,y+.20,z]);
-   }
-  }
  }
  let triangles=0;
  for(const [m,g] of buckets){

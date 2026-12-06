@@ -5,15 +5,17 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {readFileSync} from 'node:fs';
 import {AEGIS_ROOM_FIXTURES,createAegisRoomFixtures,retireAegisRoomFixtures} from '../dist/aegis-room-fixtures.js';
+import {RESISTANCE_ROOMS} from '../dist/aegis-resistance-layout.js';
 import {REFUGE_ROOMS} from '../dist/aegis-refuge-layout.js';
 import {AEGIS_WINGS} from '../dist/hideout-aegis.js';
 import {DISTRICT_PLACES,APARTMENT_WINGS} from '../dist/hideout-district-layout.js';
 const layout=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
-test('26 authored areas include all original and extension rooms, plus freight and lower landing',()=>{
+test('original, extension and resistance rooms all have authored furnishings',()=>{
  const ids=AEGIS_ROOM_FIXTURES.map(d=>d.id);
  assert.equal(ids.length,26);assert.equal(new Set(ids).size,26);
  const physical=[...layout.rooms.map(r=>r.id),...AEGIS_WINGS.map(r=>'aegis-'+r.id),...REFUGE_ROOMS.map(r=>r.id),DISTRICT_PLACES[0].room,'fret','palier'];
- assert.deepEqual([...physical].sort(),[...ids].sort());
+ const furnished=[...ids,...RESISTANCE_ROOMS.filter(r=>r.props.length>0).map(r=>r.id)];
+ assert.deepEqual([...physical].sort(),furnished.sort());
  const reboot=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
  assert.match(reboot,/createAegisRoomFixtures\(T,\{low\}\)/);
  assert.match(reboot,/refuge\.update\(t,player,complete\);roomProps\.update\(player\)/);

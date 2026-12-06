@@ -13,12 +13,12 @@ import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
 import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js?v=access-v2';
 import {createHideoutDistrictArt} from './hideout-district-art.js?v=access-v2';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
-import {makeRefugeFloors} from './aegis-refuge-floors.js?v=access-v2';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-versant-v1';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=private-audit-v1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
-import {createRefugeArt} from './aegis-refuge-art.js?v=reserves-handoff-v1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-versant-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=domestic-v2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
@@ -140,7 +140,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(!city||(!wideView&&(camera.position.z>=22||camera.position.y<=-1)))return;
   await city.render(renderer,camera,t);
   if(!windowLive){const panorama=materials.get('Panorama Vesper');panorama.map=city.texture;panorama.needsUpdate=true;windowLive=true;}
- },get windowTarget(){return city?.target??null;},surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value){interior=!!value;aegis.setInterior(value);refuge.setInterior(value);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ },get windowTarget(){return city?.target??null;},surfaces:{normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where

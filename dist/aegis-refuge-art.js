@@ -1,3 +1,6 @@
+import {COURTYARD_SHAFT} from './aegis-resistance-layout.js';
+import {createRefugeCavern} from './aegis-refuge-cavern.js';
+import {furnishResistanceBank} from './aegis-resistance-art.js';
 import {isLegacyApartmentWall} from './aegis-apartment-v3.js';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
 import {createForumWelcome} from './aegis-forum-welcome.js';
@@ -7,7 +10,7 @@ import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.j
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {AEGIS_FREIGHT_BAY,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=access-v2';
+import {AEGIS_FREIGHT_BAY,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -101,6 +104,19 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
  }
  function wall(a){
   const {id,x,z,y,w,d,h}=a,span=Math.max(w,d),along=w>d;
+  if(/^resistance-.*-façade-(left|right)$/.test(id)){
+   const view=w*.67,cy=y+1.83;
+   slab(concrete,x,y+.51,z,w,1.02,d);
+   slab(concrete,x,y+3.26,z,w,1.24,d);
+   for(const side of [-1,1]){
+    slab(concrete,x+side*(w+view)*.25,cy,z,(w-view)/2,1.62,d);
+    box(steel,x+side*view*.5,cy,z,.13,1.73,d+.05);
+    box(dark,x,cy+side*.82,z,view,.082,d+.08);
+   }
+   slab(glazing,x,cy,z,view-.02,1.58,.060);
+   box(metal,x,cy,z,.067,1.61,d+.009);
+   return;
+  }
   const showroom=/^(archives|salon|cantine|armory|outfits|storage)-far(?:-(left|right))?$/.test(id);
   if(showroom&&span>1.3&&h>2.5){
    const cy=y+h/2,run=Math.ceil(w/2.1),pitch=w/run;
@@ -730,6 +746,9 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
   beam(dark,[-25.5,deck+3.43,13.28],[25.5,deck+3.43,13.28],.045);
   for(let x=-25;x<26;x+=2.5)box(metal,x,deck+3.50,13.25,.12,.32,.18);
  }
+ furnishResistanceBank({y:social,box,slab,beam,disc,fixture,sign,mat,
+  materials:{steel,dark,metal,concrete,wood,paper,rubber,warm,neutralWork}});
+ const cavern=createRefugeCavern(T,{low});root.add(cavern.root);
  // Porous rock shoulders continue around the visible cutaway. They sit outside
  // the playable outline and keep the refuge buried rather than floating.
  const rockGeos=Array.from({length:5},(_,style)=>{
@@ -740,18 +759,14 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
   }
   g.computeVertexNormals();geometries.push(g);return g;
  });
- for(let i=0;i<25;i++){
-  const x=(random()-.5)*61,z=-17-random()*9;
-  put(rockGeos[i%5],i%4?shale:fossil,x,-2+random()*4.7,z,2.9+random()*3.7,2+random()*3.4,4+random()*2.2,[0,random()*2,random()*.2]);
- }
  for(let i=0;i<46;i++){
   const x=(random()-.5)*57,z=25+random()*16,y=-14.5+random()*1.7;
   const sx=2.3+random()*3.7,sy=2.3+random()*2.0,sz=2.6+random()*3.1,yaw=random()*1.7;
   put(rockGeos[i%5],i%3?fossil:shale,x,lowBedRockCenterY(y,sx,sy,sz),z,sx,sy,sz,[.19,yaw,0]);
  }
- const cour=createCourTree(T,{low,bark,steel,pink,stone:trim,soil:barkLight,skyStone:shale});
- cour.root.position.set(0,social,29.7);root.add(cour.root);
- lamps.push({x:0,y:social+2,z:33,color:0xf56fad,intensity:32});
+ const cour=createCourTree(T,{low,bark,steel,pink,stone:trim,soil:barkLight});
+ cour.root.position.set(COURTYARD_SHAFT.x,social,COURTYARD_SHAFT.z);root.add(cour.root);
+ lamps.push({x:0,y:social+2,z:33,color:0xe9a9ac,intensity:12});
  // Refuge banners are fabric on a bolted rod; the cutaway reveals their folds.
  const emblems=document.createElement('canvas');emblems.width=192;emblems.height=256;
  const ctx=emblems.getContext('2d');ctx.fillStyle='#752b4d';ctx.fillRect(0,0,192,256);
@@ -845,7 +860,7 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
  ceilings.visible=false;
  // A small light pool follows a player or overview camera between sectors.
  const lights=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffcea5,0,15,2);root.add(l);return l;});
- const cutawayLights=[{x:0,y:social+3,z:32.3,color:0xff8dad,intensity:64},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:18.5,y:2.5,z:20,color:0xffcbab,intensity:56},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
+ const cutawayLights=[{x:-7,y:social+2.9,z:45,color:0xffd0af,intensity:80},{x:0,y:social+3,z:32.3,color:0xf7a4ae,intensity:21},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
   galleyExhaust.update(t,player);
@@ -871,8 +886,8 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
   }
  }
  update(0);
- return{root,update,ready:life.ready,setInterior(value){ceilings.visible=!!value;},snapshot:()=>({revision:7,galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
-  galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
+ return{root,update,ready:Promise.all([life.ready,cavern.ready]),setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+  galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();
  }};
