@@ -140,7 +140,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);
         if (game.time >= hold.until) {
           const name = hold.name; hold = null; done.add(name); h.cue('stage');
-          if (name === 'commande') { openDoor('portail'); say('portailOk'); setStage(S.coulee); deploy('coulee', { alert: true }); say('coulee'); h.cue('alarm'); }
+          if (name === 'commande') { openDoor('portail'); say('portailOk'); setStage(S.coulee); }
           if (BREAKERS.includes(name)) {
             const n = breakersDone(); h.setCircuit?.(BREAKERS.filter(b=>done.has(b))); say('disj' + (BREAKERS.indexOf(name) + 1)); h.notice('CHAÎNE · DISJONCTEUR ' + n + ' / 3'); game.grantCharges(1);
             if (n === 3) { h.setLine(false); say('chaineOk'); setStage(S.pont); deploy('pont', { alert: true }); say('pont'); }
@@ -150,6 +150,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       }
       // Places and events.
       if (s === 'voie' && room === 'ferraille') { setStage(S.ferraille); deploy('ferraille', { alert: true }); say('ferraille'); }
+      if (s === 'coulee' && room === 'coulee' && !groups.has('coulee')) { deploy('coulee', { alert: true }); say('coulee'); h.cue('alarm'); }
       if (s === 'coulee' && groups.has('coulee') && alive('coulee') === 0) { setStage(S.varenne); say('couleeOk'); }
       if (s === 'chaine' && room === 'chaine' && !groups.has('chaine')) { deploy('chaine', { alert: true }); say('chaine'); }
       if (s === 'coeur' && room === 'coeur' && !groups.has('n08')) { deploy('n08', { alert: true }); deploy('escorte', { alert: true }); nextAdapt = game.time + ADAPT_EVERY; say('coeur'); say('n08'); h.cue('alarm'); }

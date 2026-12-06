@@ -55,7 +55,7 @@ test('from the last checkpoint both relays and the terrace are reachable on foot
  }
  for(const id of ['s8-0','extract']){
   assert.ok(walk(g,station(id).face),id);
-  assert.equal(m.interact()?.id,id);
+  assert.equal(m.interact(),null);m.update();m.update();assert.ok(m.done.includes(id));
  }
  assert.equal(m.inSilence,true);
 });

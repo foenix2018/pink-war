@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {attachM11RoomFitouts,createM11FitoutKit} from './m11-room-fitouts.js';
 import {createLocalAtmosphere,createDistantStormTrace} from './local-atmosphere-fx.js';
 import {attachM11ControlTowers} from './m11-control-towers.js';
@@ -249,7 +250,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   cylinder([x,32.22,z],.074,.082,i===1||i===7?'pink':'warm');
  }
  buildM11Aircraft(T,kit,low);
- for(const station of L.OBJECTIVE_STATIONS){
+ for(const station of L.OBJECTIVE_STATIONS){if(automaticStage(11,station.id))continue;
   const panel=station.mount?null:buildM11ObjectiveStation(T,root,kit,station,{low});
   markers.set(station.id,{panel,done:false,active:false});
  }

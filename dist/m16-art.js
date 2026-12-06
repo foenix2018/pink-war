@@ -339,7 +339,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  const gateLamp=mesh(new T.BoxGeometry(.8,.055,.05),new T.MeshBasicMaterial({color:0xf093a2,toneMapped:false}),g.x,g.y+3.35,g.z+.47);
  let gateOpen=false,gateBlend=0;
  function setDoor(id,open){if(id!==g.id)return;gateOpen=!!open;gateLamp.material.color.setHex(gateOpen?0x65e9a1:0xf093a2);}
- for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:16,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.objectiveStations()){if(it.automatic)continue;const station=createObjectiveStation(T,root,it,{chapter:16,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:16,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const memoryDepth=paintMemoryDepth({box,beam,inst},{compact});
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}

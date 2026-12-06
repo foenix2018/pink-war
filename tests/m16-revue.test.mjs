@@ -30,6 +30,7 @@ test('M16 all 22 stations have physical colliders and stand reachable from their
  assert.equal(stations.length,22);
  for(const [i,s] of stations.entries()){
   const it=L.INTERACTIONS[i];assert.equal(it.id,s.id);
+  if(s.automatic){assert.ok(!cols.some(c=>c.id==='m16-console-'+s.id));continue;}
   assert.ok(cols.some(c=>c.id==='m16-console-'+s.id));
   at(g,it.x,it.z);assert.ok(walk(g,s.face.x,s.face.z,100),s.id);
   assert.equal(usesStation(g.player,s),true,s.id);
@@ -44,7 +45,7 @@ test('M16 physically blocks the sas until the control completes, and restores an
  assert.equal(g.obstacles.some(c=>c.id===gate.id),true);
  at(g,gate.x,gate.z+3);assert.equal(walk(g,gate.x,gate.z-2,180),false);
  for(const id of ['access','gate']){
-  const s=L.objectiveStations().find(s=>s.id===id);at(g,s.face.x,s.face.z);assert.equal(m.interact()?.id,id);
+  const s=L.objectiveStations().find(s=>s.id===id);at(g,s.face.x,s.face.z);if(id==='access'){assert.equal(m.interact(),null);m.update();}else assert.equal(m.interact()?.id,id);
   if(id==='gate'){g.time+=L.HOLDS.gate+1;m.update();}
  }
  assert.equal(m.stageId,'archives');

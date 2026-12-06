@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import {RESONANCE_BAYS,bayPoint,bayCollisionSpec} from '../dist/m12-resonance-bays.js';
 import {SOURCES,mix} from '../dist/m12-acoustics.js';
 import {ArenaGame} from '../dist/game-logic.js';
@@ -13,6 +14,7 @@ test('M12 twelve actions and their combat groups have a usable floor',()=>{asser
 test('the twelve new consoles and four dome emitters have physical footprints and accessible faces',()=>{
  assert.equal(OBJECTIVE_STATIONS.length,12);
  for(const s of OBJECTIVE_STATIONS){
+  if(automaticStage(12,s.id))continue;
   const approach={x:s.x+Math.sin(s.yaw)*.97,z:s.z+Math.cos(s.yaw)*.97},
    trigger=INTERACTIONS.find(i=>i.id===s.id);
   assert.equal(blocked(s.x,s.y,s.z),true,s.id+' footprint');

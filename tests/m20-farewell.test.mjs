@@ -58,7 +58,7 @@ test('quiet controls, progress and absence survive reloading a post-closure chec
   m=mk();m.start({resume:true});
   assert.equal(m.quietIndex,i+1);assert.equal(m.inSilence,true);assert.deepEqual(plays,[]);
  }
- at(ex);assert.equal(m.interact()?.id,'s8-0');assert.equal(m.stageId,'extract');
+ at(ex);assert.equal(m.interact(),null);m.update();assert.equal(m.stageId,'extract');
 });
 test('old saves that already reached the terrace do not repeat relays',()=>{
  const {set,mk,plays,g}=replaySetup();set('extract');

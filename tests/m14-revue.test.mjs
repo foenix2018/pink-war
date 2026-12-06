@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -18,6 +19,7 @@ test('M14 materials cover every deck, all seven terraces and both elevator floor
 test('M14 existing PINK service room and all 22 physical consoles leave the face-side interaction available',()=>{
  const obs=L.buildCollisions(),t=L.createTraversal();assert.ok(L.chapterSpaces().shelters.some(p=>p.room==='pink'));assert.equal(L.OBJECTIVE_STATIONS.length,22);
  for(const s of L.OBJECTIVE_STATIONS){
+  if(automaticStage(14,s.id))continue;
   const px=s.x+Math.sin(s.yaw)*1.35,pz=s.z+Math.cos(s.yaw)*1.35,trigger=L.INTERACTIONS.find(i=>i.id===s.id);
   assert.equal(t.height(px,pz,0,s.y+.04),s.y,s.id);
   assert.ok(obs.some(c=>c.id==='m14-console-'+s.id&&c.x===s.x&&c.z===s.z),s.id);

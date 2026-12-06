@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
@@ -13,6 +14,7 @@ for(let level=10;level<=20;level++){
   // Mission state-machine test: keep real collisions but skip recalculating the AI navigation grid each cycle.
   game.replaceObstacles=obstacles=>{game.obstacles=obstacles;};
   for(const [command,duration] of Object.entries(layout.HOLDS)){
+   if(automaticStage(level,command))continue;
    const stage=layout.INTERACTIONS.findIndex(s=>s.id===command);
    assert.ok(stage>=0,command);
    const saved={version:1,stage,done:layout.INTERACTIONS.slice(0,stage).map(s=>s.id),reads:[],quietIndex:2};
@@ -29,6 +31,7 @@ for(let level=10;level<=20;level++){
    assert.equal(mission.interact(),null,command);
    assert.equal(mission.hold,null);
    Object.assign(game.player,station?{...station.face,elevation:station.y}:{x:pos.x,z:pos.z,elevation:pos.y});
+   if(level!==19){mission.update();game.enemies=[];}
    assert.equal(mission.interact()?.id,command);
    const start=game.time;
    assert.equal(mission.hold.remaining,duration);

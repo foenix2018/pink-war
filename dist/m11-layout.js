@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {m11OpenRailCollision} from './m11-open-rails.js';
 import {M11_RESCUE_BUILDINGS,civilBuildingColliders} from './rigid-civil-buildings.js';
 import {m11OrdreDefenseBases} from './m11-ordre-defense-layout.js';
@@ -147,7 +148,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(({id,x,y,z})=>{
  const [dx,dz,yaw,label,kind,faction]=stationDetails[id];
  return Object.freeze({id,x:x+dx,y,z:z+dz,yaw,label,kind,faction,...mountedControls[id]});
 });
-const objectiveStationCollisions=OBJECTIVE_STATIONS.flatMap(({x,y,z,mount})=>mount==='relay'?[]:[box('objective-station',x,z,y,mount==='valve' ? .64:.84,mount==='valve' ? .64:.84,mount==='valve'?1.43:1.56)]);
+const objectiveStationCollisions=OBJECTIVE_STATIONS.filter(s=>!automaticStage(11,s.id)).flatMap(({x,y,z,mount})=>mount==='relay'?[]:[box('objective-station',x,z,y,mount==='valve' ? .64:.84,mount==='valve' ? .64:.84,mount==='valve'?1.43:1.56)]);
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Le corridor de Vesper est libéré',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'relais-a':8,'relais-b':8,'relais-c':8,vannes:15,'contre-attaque':18,extraction:12};
 export const SUPPLIES=[{kind:'heal',x:-91,z:49,y:2},{kind:'cell',x:-65,z:23,y:8},{kind:'heal',x:-52,z:-8,y:12},{kind:'cell',x:-31,z:-43,y:25},{kind:'heal',x:18,z:-46,y:25},{kind:'cell',x:54,z:-41,y:25},{kind:'heal',x:96,z:-43,y:25}];

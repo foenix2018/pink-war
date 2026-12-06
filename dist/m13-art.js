@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {m13BaseRailFixtures} from './infrastructure-shot-collisions.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachM13EverydayObjects,planM13EverydayObjects} from './m13-room-objects.js';
@@ -248,7 +249,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(let i=0;i<(compact?8:14);i++){const x=-165+i*330/(compact?7:13),z=-95+Math.sin(i*2.1)*34;const o=new T.Sprite(mistMat);o.position.set(x,-21,z);o.scale.set(45,11,1);root.add(o);mist.push({o,x,z,y:-21,phase:rnd()*6.28});}
  for(let i=0;i<65;i++){const x=(rnd()-.5)*380,z=-125-rnd()*100,h=12+rnd()*43;box(x,-23+h/2,z,5+rnd()*8,h,5+rnd()*8,'dark');for(let j=0;j<h-3;j+=4)box(x,-22+j,z+3.1,2,.3,.1,rnd()<.25?'pink':'warm');}
  for(let i=0;i<65;i++){const x=(rnd()-.5)*380,z=(rnd()-.5)*270;if(L.inside(x,z))continue;inst('rock','rock',x,-21,z,8+rnd()*13,12+rnd()*15,8+rnd()*12);}
- for(const it of L.OBJECTIVE_STATIONS){const station=createObjectiveStation(T,root,it,{chapter:13,low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(13,it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:13,low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  // Detailed workstations, coolant circuits and cabinets, bounded by shared physics footprints.
  function detailProp(s){
   if(s.id.includes('transformer')&&dressMechanical({...s,material:'transformer'},{box,cyl,beam,compact}))return;

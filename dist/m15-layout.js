@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {c01Collisions} from './m15-facade-c01.js?v=ciel';
 import {BLUE_PODS,LAB_COLLISIONS,blueLabSurfaces} from './m15-blue-lab-spec.js?v=1';
 import {FAMILY_CONSOLE} from './m15-family-memory.js';
@@ -100,7 +101,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const [dx,dz]=fieldShoulder[it.id]??[1.65,0],x=it.x+dx,z=it.z+dz;
  return {...it,x,z,y:groundSample(x,z),yaw:Math.atan2(-dx,-dz)};
 });
-export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station).map(s=>({id:'m15-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
+export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station&&!automaticStage(15,s.id)).map(s=>({id:'m15-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Laboratoire évacué',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:35,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
 export const EXPLORATION_LOGS=[

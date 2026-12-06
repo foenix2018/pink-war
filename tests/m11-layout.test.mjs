@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {m11TaskLamp} from '../dist/m11-lighting.js';
 import {START} from '../dist/m11-layout.js';
@@ -32,6 +33,7 @@ test('M11 physical console faces are in reach and their actual footprint blocks 
  assert.equal(OBJECTIVE_STATIONS.find(s=>s.id==='vannes').mount,'valve');
  assert.deepEqual(new Set(OBJECTIVE_STATIONS.map(s=>s.kind)), new Set(['liaison','data','isolation','hydraulic']));
  for(const station of OBJECTIVE_STATIONS){
+  if(automaticStage(11,station.id))continue;
   const access=INTERACTIONS.find(i=>i.id===station.id);
   const reach=station.standOff??.92;
   const x=station.x+Math.sin(station.yaw)*reach,z=station.z+Math.cos(station.yaw)*reach;

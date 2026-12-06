@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../dist/m15-layout.js';
@@ -24,8 +25,9 @@ test('M15 all 77 route points and the four outdoor paths pass actual capsule mov
  for(const p of L.EXPLORATION){const g=walker(opened),[x,z]=p.points[0];place(g,x,z);for(const [x,z] of p.points.slice(1))assert.ok(reach(g,x,z),p.id+' : '+x+', '+z);}
 });
 test('M15 consoles stand on physical floor and remain usable from the correct side',()=>{
- assert.equal(L.OBJECTIVE_STATIONS.length,23);assert.equal(L.FIELD_STATIONS.length,19);
+ assert.equal(L.OBJECTIVE_STATIONS.length,23);assert.equal(L.FIELD_STATIONS.length,L.OBJECTIVE_STATIONS.filter(s=>!s.station&&!automaticStage(15,s.id)).length);
  for(const s of L.OBJECTIVE_STATIONS){
+  if(automaticStage(15,s.id))continue;
   const p=L.INTERACTIONS.find(i=>i.id===s.id),px=s.x+Math.sin(s.yaw)*1.35,pz=s.z+Math.cos(s.yaw)*1.35;
   assert.ok(Math.abs(L.groundSample(px,pz)-p.y)<.22,s.id);
   assert.ok(Math.hypot(px-p.x,pz-p.z)<p.radius,s.id);

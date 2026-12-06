@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {detailedRailShots,m13BaseRailFixtures} from './infrastructure-shot-collisions.js';
 import {m13FurnitureShotCollisions} from './m13-room-objects.js';
 import {CONTAINMENT_ROWS,containmentColliders} from './m13-containment.js';
@@ -140,7 +141,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const [dx,dz]=diagonalConsole.has(it.id)?[1.1,1.1]:[1.55,0];
  return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.map(s=>({id:'m13-console-'+s.id,kind:'console de mission',
+const stationColliders=OBJECTIVE_STATIONS.filter(s=>!automaticStage(13,s.id)).map(s=>({id:'m13-console-'+s.id,kind:'console de mission',
  x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Complexe évacué',hint:'Fin de la préversion.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={security:18,'security-data':12,bio:12,'bio-scan':20,research:15,'research-data':22,archives:12,'archive-backup':25,'archive-exit':10,stase:12,'stase-power':20,quarantine:15,'quarantine-data':25,verite:28,'truth-data':15,noyau:12,regulation:20,'regulation-b':18,shutdown:35,evacuation:25};

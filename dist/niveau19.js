@@ -186,49 +186,56 @@ async function boot(){
   addHideoutDebrief($('result'),{level:19,characterId,game,record});
   if(!$('result').open)$('result').showModal();
  }
+ function saveProgress(){
+  saveM19Checkpoint(characterId,{recon,front:cleared,rail:railDone,forge:forgeDone,basin:basinDone,tunnel:tunnelDone,ascent:ascentDone,cathedral:cathedralDone,factory:factoryDone,threshold:thresholdDone,hall:hallDone,ordre:ordreDone});
+ }
+ function arrive(){
+  const p=game.player;
+  if(!recon&&isNearEnd(p)){recon=true;arm();}
+  else if(recon&&!cleared&&combat.remaining()===0&&isNearFrontExit(p))cleared=true;
+  else if(cleared&&!railDone&&gate.snapshot().open&&railNear(p,RAIL_END))railDone=true;
+  else if(railDone&&!forgeDone&&forge.snapshot().safe&&forgeNear(p,FORGE_EXIT))forgeDone=true;
+  else if(forgeDone&&!basinDone&&basin.snapshot().open&&basinNear(p,BASIN_OUT))basinDone=true;
+  else if(basinDone&&!tunnelDone&&tunnel.snapshot().open&&tunnelNear(p,TUNNEL_END))tunnelDone=true;
+  else if(tunnelDone&&!ascentDone&&ascent.snapshot().complete&&liftNear(p,LIFT_END,LIFT_HIGH))ascentDone=true;
+  else if(ascentDone&&!cathedralDone&&cathedral.snapshot().readable&&dataNear(p,DATA_END))cathedralDone=true;
+  else if(cathedralDone&&!factoryDone&&factory.snapshot(game).open&&factoryNear(p,FACTORY_EXIT))factoryDone=true;
+  else if(factoryDone&&!thresholdDone&&threshold.clear&&thresholdNear(p,THRESHOLD.landing))thresholdDone=true;
+  else if(thresholdDone&&!hallDone&&sentinel.snapshot(game).open&&sentinelNear(p,SENTINEL_HALL.landing))hallDone=true;
+  else return false;
+  saveProgress();return true;
+ }
  function interact(){
   sound();
   if(paused||mode!=='walk'||game.state!=='playing')return false;
+  if(arrive())return true;
   let control=null;
-  if(!recon&&isNearEnd(game.player)){recon=true;arm();}
-  else if(recon&&!cleared&&isNearFrontExit(game.player)){
-   if(combat.remaining()>0){notice='La défense verrouille le poste. Neutraliser les unités restantes.';noticeUntil=t+2.6;return false;}
-   cleared=true;
-  }else if(cleared&&!railDone&&railNear(game.player,RAIL_PANEL)&&gate.start()){
+  if(cleared&&!railDone&&railNear(game.player,RAIL_PANEL)&&gate.start()){
    control={...RAIL_PANEL,kind:'breaker'};notice='Moteurs enclenchés. Laisser les vantaux se dégager.';noticeUntil=t+2.7;
-  }else if(cleared&&!railDone&&gate.snapshot().open&&railNear(game.player,RAIL_END))railDone=true;
-  else if(railDone&&!forgeDone&&forgeNear(game.player,FORGE_CONSOLE)&&forge.start()){
+  }else if(railDone&&!forgeDone&&forgeNear(game.player,FORGE_CONSOLE)&&forge.start()){
    control={...FORGE_CONSOLE,kind:'breaker'};notice='Dérivation en cours : les bras adaptent leur cycle de coulée.';noticeUntil=t+2.7;
-  }else if(railDone&&!forgeDone&&forge.snapshot().safe&&forgeNear(game.player,FORGE_EXIT))forgeDone=true;
-  else if(forgeDone&&!basinDone&&basinNear(game.player,BASIN_VALVE)&&basin.start()){
+  }else if(forgeDone&&!basinDone&&basinNear(game.player,BASIN_VALVE)&&basin.start()){
    control={...BASIN_VALVE,kind:'valve'};notice='Équilibrage en cours. La herse se libère.';noticeUntil=t+2.7;
-  }else if(forgeDone&&!basinDone&&basin.snapshot().open&&basinNear(game.player,BASIN_OUT))basinDone=true;
-  else if(basinDone&&!tunnelDone&&tunnelNear(game.player,TUNNEL_PANEL)&&tunnel.start()){
+  }else if(basinDone&&!tunnelDone&&tunnelNear(game.player,TUNNEL_PANEL)&&tunnel.start()){
    control={...TUNNEL_PANEL,kind:'breaker'};notice='Purge activée. La porte blindée se déverrouille.';noticeUntil=t+2.7;
-  }else if(basinDone&&!tunnelDone&&tunnel.snapshot().open&&tunnelNear(game.player,TUNNEL_END))tunnelDone=true;
-  else if(tunnelDone&&!ascentDone&&ascent.start(game.player)){
+  }else if(tunnelDone&&!ascentDone&&ascent.start(game.player)){
    control={...LIFT_CONTROL,kind:'access'};notice='Plateforme en mouvement. Rester dans la cabine.';noticeUntil=t+2.7;
-  }else if(tunnelDone&&!ascentDone&&ascent.snapshot().complete&&liftNear(game.player,LIFT_END,LIFT_HIGH))ascentDone=true;
-  else if(ascentDone&&!cathedralDone&&dataNear(game.player,DATA_CONTROL)&&cathedral.start()){
+  }else if(ascentDone&&!cathedralDone&&dataNear(game.player,DATA_CONTROL)&&cathedral.start()){
    control={...DATA_CONTROL,kind:'data'};notice='GAB-1 : « J’ai retrouvé le nœud. CAR-14, recoupe les flux. »';noticeUntil=t+3.1;
-  }else if(ascentDone&&!cathedralDone&&cathedral.snapshot().readable&&dataNear(game.player,DATA_END))cathedralDone=true;
-  else if(cathedralDone&&!factoryDone&&factoryNear(game.player,FACTORY_CONSOLE)){
+  }else if(cathedralDone&&!factoryDone&&factoryNear(game.player,FACTORY_CONSOLE)){
    if(!factory.activateConsole(game)){notice=factory.remaining(game)?'Chaîne verrouillée. Neutraliser les châssis actifs.':'Arrêt de la chaîne déjà engagé.';noticeUntil=t+2.25;return false;}
    control={...FACTORY_CONSOLE,kind:'breaker'};notice='Chaîne isolée. La herse se dégage.';noticeUntil=t+2.7;
-  }else if(cathedralDone&&!factoryDone&&factory.snapshot(game).open&&factoryNear(game.player,FACTORY_EXIT))factoryDone=true;
-  else if(factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control)){
+  }else if(factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control)){
    control={...THRESHOLD.control,kind:'access'};threshold.open();notice='Verrou libéré. Éloigne-toi de la herse.';noticeUntil=t+2;
-  }else if(factoryDone&&!thresholdDone&&threshold.clear&&thresholdNear(game.player,THRESHOLD.landing))thresholdDone=true;
-  else if(thresholdDone&&!hallDone&&sentinelNear(game.player,SENTINEL_HALL.console)){
+  }else if(thresholdDone&&!hallDone&&sentinelNear(game.player,SENTINEL_HALL.console)){
    if(!sentinel.unlock(game,sentry.snapshot())){notice='Passage verrouillé tant que la défense est active.';noticeUntil=t+2.25;return false;}
    control={...SENTINEL_HALL.console,kind:'breaker'};notice='Défense isolée. Le sas s’ouvre.';noticeUntil=t+2.4;
-  }else if(thresholdDone&&!hallDone&&sentinel.snapshot(game).open&&sentinelNear(game.player,SENTINEL_HALL.landing))hallDone=true;
-  else if(hallDone&&!ordreDone&&ordreNear(game.player,ORDRE_ROOM.relay)&&ordre.start()){
+  }else if(hallDone&&!ordreDone&&ordreNear(game.player,ORDRE_ROOM.relay)&&ordre.start()){
    control={...ORDRE_ROOM.relay,kind:'terminal'};notice='Canal d’ORDRE ouvert.';noticeUntil=t+1.6;
   }else if(hallDone&&!ordreDone&&ordreNear(game.player,ORDRE_ROOM.journal)&&ordre.close())ordreDone=true;
   else return false;
   if(control)playWorldControl(audio,{...control,y:game.player.elevation},{player:game.player,yaw});
-  saveM19Checkpoint(characterId,{recon,front:cleared,rail:railDone,forge:forgeDone,basin:basinDone,tunnel:tunnelDone,ascent:ascentDone,cathedral:cathedralDone,factory:factoryDone,threshold:thresholdDone,hall:hallDone,ordre:ordreDone});
+  saveProgress();
   if(ordreDone)finishMission();
   return true;
  }
@@ -346,6 +353,7 @@ async function boot(){
    if(player.x<-38||player.x>maxX||player.z<minZ||player.z>27){
     player.x=clamp(px,-38,maxX);player.z=clamp(pz,minZ,27);player.elevation=factoryWalk(player.x,player.z)?.height??dataWalkSurface(player.x,player.z)?.height??liftDeckSurface(player.x,player.z)?.height??forgeWalkSurface(player.x,player.z)?.height??basinWalkSurface(player.x,player.z)?.height??tunnelWalk(player.x,player.z)?.height??thresholdWalk(player.x,player.z)?.height??sentinelWalk(player.x,player.z)?.height??ordreWalk(player.x,player.z)?.height??height(player.x,player.z);
    }
+   arrive();
    if(c.interact)interact();
    gate.step(dt);forge.step(dt);basin.step(dt);tunnel.step(dt);cathedral.step(dt);threshold.step(dt);
    ordre.step(document.hidden?0:Math.min(.75,elapsed),hallDone);
@@ -417,22 +425,21 @@ async function boot(){
   const showForge=railDone&&game.player.z<-196,showBasin=forgeDone&&game.player.z<-246,showTunnel=basinDone&&game.player.z<-305.75,showAscent=tunnelDone&&game.player.x>34&&game.player.z<-342,showCathedral=ascentDone&&game.player.x>=71.4,showFactory=cathedralDone&&game.player.x>=137.65;
   $('zone-title').textContent=hallDone&&game.player.x>=ORDRE_ROOM.entrance.x?'10 · Salle d’ORDRE':thresholdDone&&game.player.x>=SENTINEL_HALL.start?'10 · Hall des sentinelles':factoryDone&&game.player.x>=THRESHOLD.start?'10 · Le Dernier seuil':showFactory?'09 · La Naissance des machines':showCathedral?'08 · La Cathédrale numérique':showAscent?'07 · L’Ascension':showTunnel?'06 · Les Entrailles':showBasin?'05 · Bassin de refroidissement':showForge?'04 · La Forge d’ORDRE':showRail?'03 · Checkpoint ferroviaire':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
   const nearRailPanel=cleared&&!leaf.open&&!leaf.moving&&railNear(game.player,RAIL_PANEL);
-  const nearRailEnd=cleared&&leaf.open&&!railDone&&railNear(game.player,RAIL_END);
-  const nearForgePanel=railDone&&!cycle.started&&forgeNear(game.player,FORGE_CONSOLE),nearForgeEnd=railDone&&!forgeDone&&cycle.safe&&forgeNear(game.player,FORGE_EXIT);
-  const nearBasinValve=forgeDone&&!hyd.started&&basinNear(game.player,BASIN_VALVE),nearBasinEnd=forgeDone&&!basinDone&&hyd.open&&basinNear(game.player,BASIN_OUT);
-  const nearTunnelPanel=basinDone&&!vent.started&&tunnelNear(game.player,TUNNEL_PANEL),nearTunnelEnd=basinDone&&!tunnelDone&&vent.open&&tunnelNear(game.player,TUNNEL_END);
-  const nearLift=tunnelDone&&!lift.started&&ascent.inside(game.player)&&liftNear(game.player,LIFT_CONTROL,LIFT_LOW),nearLiftEnd=tunnelDone&&!ascentDone&&lift.complete&&liftNear(game.player,LIFT_END,LIFT_HIGH);
-  const nearDataControl=ascentDone&&!archive.active&&dataNear(game.player,DATA_CONTROL),nearDataEnd=ascentDone&&!cathedralDone&&archive.readable&&dataNear(game.player,DATA_END);
-  const nearFactoryPanel=cathedralDone&&!factoryDone&&!assembly.open&&!assembly.moving&&factoryNear(game.player,FACTORY_CONSOLE),nearFactoryEnd=cathedralDone&&!factoryDone&&assembly.open&&factoryNear(game.player,FACTORY_EXIT);
-  const nearThreshold=factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control),nearThresholdEnd=factoryDone&&!thresholdDone&&threshold.clear&&thresholdNear(game.player,THRESHOLD.landing);
-  const nearHall=thresholdDone&&!hallDone&&!hall.opening&&sentinelNear(game.player,SENTINEL_HALL.console),nearHallEnd=thresholdDone&&!hallDone&&hall.open&&sentinelNear(game.player,SENTINEL_HALL.landing);
-  const nearOrdre=hallDone&&!audition.active&&ordreNear(game.player,ORDRE_ROOM.relay),nearJournal=hallDone&&!ordreDone&&audition.finished&&ordreNear(game.player,ORDRE_ROOM.journal);
-  const close=game.state==='playing'&&(nearOrdre||nearJournal||nearHall||nearHallEnd||nearThreshold||nearThresholdEnd||nearFactoryPanel||nearFactoryEnd||nearDataControl||nearDataEnd||nearLift||nearLiftEnd||nearTunnelPanel||nearTunnelEnd||nearBasinValve||nearBasinEnd||nearForgePanel||nearForgeEnd||nearRailPanel||nearRailEnd||(recon?!cleared&&isNearFrontExit(game.player):isNearEnd(game.player)));
+  const nearForgePanel=railDone&&!cycle.started&&forgeNear(game.player,FORGE_CONSOLE);
+  const nearBasinValve=forgeDone&&!hyd.started&&basinNear(game.player,BASIN_VALVE);
+  const nearTunnelPanel=basinDone&&!vent.started&&tunnelNear(game.player,TUNNEL_PANEL);
+  const nearLift=tunnelDone&&!lift.started&&ascent.inside(game.player)&&liftNear(game.player,LIFT_CONTROL,LIFT_LOW);
+  const nearDataControl=ascentDone&&!archive.active&&dataNear(game.player,DATA_CONTROL);
+  const nearFactoryPanel=cathedralDone&&!factoryDone&&!assembly.open&&!assembly.moving&&factoryNear(game.player,FACTORY_CONSOLE);
+  const nearThreshold=factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control);
+  const nearHall=thresholdDone&&!hallDone&&!hall.opening&&sentinelNear(game.player,SENTINEL_HALL.console);
+  const nearOrdre=hallDone&&!audition.active&&ordreNear(game.player,ORDRE_ROOM.relay);
+  const close=game.state==='playing'&&(nearOrdre||nearJournal||nearHall||nearThreshold||nearFactoryPanel||nearDataControl||nearLift||nearTunnelPanel||nearBasinValve||nearForgePanel||nearRailPanel);
   $('use').hidden=!close||paused||mode!=='walk';
-  $('use').textContent=nearOrdre?'F · Ouvrir le canal':nearJournal?'F · Consigner la rencontre':nearHall?'F · Isoler la défense':nearHallEnd?'F · Consigner l’arrivée au sas':nearThreshold?'F · Déverrouiller la herse':nearThresholdEnd?'F · Consigner l’arrivée':nearFactoryPanel?'F · Isoler la chaîne':nearFactoryEnd?'F · Consigner l’arrêt':nearDataControl?'F · Lire le nœud de données':nearDataEnd?'F · Consigner le relevé':nearLift?'F · Démarrer l’ascension':nearLiftEnd?'F · Consigner l’arrivée':nearTunnelPanel?'F · Purger la ventilation':nearTunnelEnd?'F · Consigner l’accès':nearBasinValve?'F · Équilibrer le bassin':nearBasinEnd?'F · Consigner le contrôle':nearForgePanel?'F · Dévier la coulée':nearForgeEnd?'F · Consigner la dérivation':nearRailPanel?'F · Ouvrir le portail ferroviaire':nearRailEnd?'F · Sécuriser le passage':recon?'F · Consigner la percée':'F · Consigner la reconnaissance';
+  $('use').textContent=nearOrdre?'F · Ouvrir le canal':nearJournal?'F · Consigner la rencontre':nearHall?'F · Isoler la défense':nearThreshold?'F · Déverrouiller la herse':nearFactoryPanel?'F · Isoler la chaîne':nearDataControl?'F · Lire le nœud de données':nearLift?'F · Démarrer l’ascension':nearTunnelPanel?'F · Purger la ventilation':nearBasinValve?'F · Équilibrer le bassin':nearForgePanel?'F · Dévier la coulée':nearRailPanel?'F · Ouvrir le portail ferroviaire':'';
   const text=game.state!=='playing'?'Armure hors service. Reprendre au poste de reconnaissance.':paused?'En pause':ordreDone?'Rencontre consignée · fin du niveau indépendant.':hallDone?(audition.cue.beat?audition.cue.beat.speaker+' : « '+audition.cue.beat.text+' »':audition.finished?'Consigner la rencontre au registre.':audition.active?'Canal ouvert.':audition.access<.88?'Le dernier sas s’ouvre.':'Rejoindre le pupitre de projection d’ORDRE.'): thresholdDone?(t<noticeUntil?notice:hall.open?'Rejoindre le poste du sas.':hall.opening?'Le sas s’ouvre.':!hall.active?'Entrer dans le hall des sentinelles.':hall.remaining||network.turret.active||network.camera.active?'Neutraliser la sentinelle, son escorte et les défenses du hall.':'Défenses hors service. Isoler le hall au pupitre.'): factoryDone?(t<noticeUntil?notice:threshold.clear?'Franchir la herse et atteindre le poste.':threshold.opening?'La herse se lève.':'Traverser le gouffre et libérer la herse au pupitre.'):
    t<noticeUntil?notice:cathedralDone?assembly.open?'Chaîne isolée. Franchir la herse.':assembly.moving?'La herse s’ouvre.':assembly.remaining?'Des châssis s’éveillent. Rejoindre la console après leur neutralisation.':'Châssis hors service. Isoler la chaîne au pupitre.':ascentDone?archive.readable?'CAR-14 : « Flux recoupés. Le trajet vers l’atelier est confirmé. »':archive.active?'Lecture du nœud en cours.':'Entrer dans la cathédrale et consulter la première console.':tunnelDone?lift.complete?'La plateforme est arrimée. Rejoindre le poste du palier.':lift.moving?'Ascension : '+Math.round(lift.delta)+' / 50 m.':'Embarquer sur la plateforme et actionner la commande.':basinDone?vent.open?'Porte ouverte. Rejoindre le seuil de l’ascenseur.':vent.started?'Ventilation en cours de purge.':'Traverser les galeries et purger la ventilation.':forgeDone?hyd.open?'Herse dégagée. Suivre la passerelle côté turbines.':hyd.started?'Équilibrage du bassin en cours.':'Suivre la passerelle et actionner la vanne du bassin.':railDone?cycle.safe?'Coulée dérivée. Rejoindre le poste de sortie.':cycle.started?'Attendre la fin du cycle de dérivation.':'Entrer dans la forge et dévier la coulée depuis la passerelle.':cleared?leaf.open?'Traverser le portail et rejoindre le poste.':leaf.moving?'Ouverture du portail ferroviaire…':'Suivre les wagons jusqu’à la console du portail.':
-   recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Consigner la percée au poste.':'Rejoindre le poste de reconnaissance.';
+   recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Franchir le poste.':'Avancer vers le poste de reconnaissance.';
   if($('state').value!==text)$('state').value=text;
   const showHud=!finished&&!paused&&!xr.active&&mode==='walk';
   if(hudVisible!==showHud){hudVisible=showHud;hud.setVisible(showHud);}

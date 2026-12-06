@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {renderFurnitureList} from './m14-room-props.js';
 import {planLateRooms} from './m15-m20-room-program.js';
 import {createM15Source} from './m15-local-atmosphere.js?v=1';
@@ -435,7 +436,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
- for(const it of L.OBJECTIVE_STATIONS){const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(15,it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const explorationStops=renderTrailStops(T,{ground:L.groundSample,mats,geo,inst,box,beam,sign,cyl,light,compact});
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:15,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  const trailDepth=paintMountainTrailDepth({box,beam,inst},{compact});

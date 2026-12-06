@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {Assembly} from './geo.js';
 import {drawM12OpenRail} from './m12-open-rails.js';
 import {rainCoverHeight} from './weather-world-audio.js';
@@ -346,7 +347,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d');wctx.fillStyle='#507e99';wctx.fillRect(0,0,128,256);for(let i=0;i<180;i++){wctx.fillStyle='rgba(225,247,255,'+(.12+rnd()*.45)+')';wctx.fillRect(rnd()*128,rnd()*256,1+rnd()*4,12+rnd()*65);}const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(2,2);wt.colorSpace=T.SRGBColorSpace;textures.push(wt);
  for(const [x,z,y,w] of [[-55,45,4,6],[29,-23,16,4],[67,-16,12,5],[94,62,4,7],[128,59,4,5]]){const h=y+25,g=new T.PlaneGeometry(w,h,3,12),p=g.attributes.position;for(let j=0;j<p.count;j++){let t=(h/2-p.getY(j))/h;p.setZ(j,4.5*t*t);}g.computeVertexNormals();falls.push(mesh(g,new T.MeshStandardMaterial({map:wt,color:0xb8dfed,roughness:.36,side:T.DoubleSide}),x,y-h/2,z));}
  // The original trigger centre remains clear; each accessible face is on the shoulder.
- for(const it of L.OBJECTIVE_STATIONS){
+ for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(12,it.id))continue;
   const station=createObjectiveStation(T,root,it,{chapter:12,low:compact});
   station.root.traverse(o=>{if(o.isMesh&&o.material?.map)textures.push(o.material.map);});
   markers.set(it.id,{station,done:false,active:false});

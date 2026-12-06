@@ -30,6 +30,7 @@ test('M17 all 21 stations have physical colliders and stand reachable from their
  assert.equal(stations.length,21);
  for(const [i,s] of stations.entries()){
   const it=L.INTERACTIONS[i];assert.equal(it.id,s.id);
+  if(s.automatic){assert.ok(!cols.some(c=>c.id==='m17-console-'+s.id));continue;}
   assert.ok(cols.some(c=>c.id==='m17-console-'+s.id));
   at(g,it.x,it.z);assert.ok(walk(g,s.face.x,s.face.z,100),s.id);
   assert.equal(usesStation(g.player,s),true,s.id);

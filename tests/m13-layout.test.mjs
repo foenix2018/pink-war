@@ -1,3 +1,4 @@
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {existsSync} from 'node:fs';
 import {LAB_FLOOR_BY_AREA,baseM13Material,partitionM13Floors} from '../dist/m13-floor-spec.js';
@@ -33,6 +34,7 @@ test('M13 steps distinguish bridges and indoor decks and rocky mountain files ar
 test('the 22 relocated consoles are solid, clear of the route, and usable from the front',()=>{
  const t=L.createTraversal();assert.equal(L.OBJECTIVE_STATIONS.length,22);
  for(const s of L.OBJECTIVE_STATIONS){
+  if(automaticStage(13,s.id))continue;
   const px=s.x+Math.sin(s.yaw)*1.35,pz=s.z+Math.cos(s.yaw)*1.35;
   assert.equal(t.height(px,pz,0,s.y+.04),s.y,s.id);
   clear(px,pz);assert.ok(cols.some(c=>c.id==='m13-console-'+s.id&&c.x===s.x&&c.z===s.z));

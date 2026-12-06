@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {midRailParts} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachHelixRoomObjects} from './m10-room-objects.js';
@@ -155,7 +156,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Reuse the actual room hardware instead of putting a second pedestal in front of it.
  const integratedKinds={laboratoires:'terminal laboratoire',archives:'terminal archives',confinement:'terminal confinement',extraction:'terminal extraction'};
  const integratedLamps=[];
- for(const it of L.INTERACTIONS){
+ for(const it of L.INTERACTIONS){if(automaticStage(10,it.id))continue;
   if(it.id==='security')continue; // original reception desk, setConsole('securite') controls its lamp.
   const fixture=L.FIXTURES.find(f=>f.kind===integratedKinds[it.id]);
   if(fixture){

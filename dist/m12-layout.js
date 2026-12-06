@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {m12AnnexCotShots} from './m12-shelter-furniture.js';
 import {m12AnnexTableCollisions} from './m12-annex-tables.js';
 import {m12OpenRailCollision} from './m12-open-rails.js';
@@ -146,7 +147,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const mounted=GENERATOR_CONTROLS[it.id];if(mounted)return {...it,...mounted};
  const [dx,dz]=stationOffset[it.id];return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.map(s=>s.mount?{...box('commande de générateur',s.x,s.z,s.y+.89,.59,.56,.63),navPad:.08}:box('console de mission',s.x,s.z,s.y,.68,.68,1.75));
+const stationColliders=OBJECTIVE_STATIONS.filter(s=>!automaticStage(12,s.id)).map(s=>s.mount?{...box('commande de générateur',s.x,s.z,s.y+.89,.59,.56,.63),navPad:.08}:box('console de mission',s.x,s.z,s.y,.68,.68,1.75));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'AEGIS a évacué les survivants',hint:'Retour à la planque.',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={'gen-a':5,'gen-b':5,'gen-c':6,breche:12,noyau:6,resonance:9,assaut:15,relais:8,extraction:10,evacuation:10};
 export const SUPPLIES=[{kind:'heal',x:-100,z:52,y:4},{kind:'cell',x:-79,z:35,y:4},{kind:'heal',x:-93,z:13,y:4},{kind:'cell',x:-82,z:-25,y:10},{kind:'heal',x:-45,z:-36,y:0},{kind:'cell',x:10,z:-42,y:16},{kind:'heal',x:39,z:-44,y:16},{kind:'cell',x:86,z:-26,y:12},{kind:'heal',x:82,z:34,y:4}];

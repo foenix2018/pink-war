@@ -34,6 +34,7 @@ test('M20 all 22 stations have physical colliders and stand reachable from their
  assert.equal(stations.length,22);
  for(const [i,s] of stations.entries()){
   const it=L.INTERACTIONS[i];assert.equal(it.id,s.id);
+  if(s.automatic){assert.ok(!cols.some(c=>c.id==='m20-console-'+s.id));continue;}
   assert.ok(cols.some(c=>c.id==='m20-console-'+s.id||s.authored&&c.x===s.x&&c.z===s.z&&c.height===1.5));
   at(g,it.x,it.z);assert.ok(walk(g,s.face.x,s.face.z,100),s.id);
   assert.equal(usesStation(g.player,s),true,s.id);
@@ -70,6 +71,7 @@ test('M20 requires deliberate consent at the console; the exit remembers the clo
  for(const id of ['truth','s7-2']){
   g.enemies=[];const s=L.objectiveStations().find(p=>p.id===id);at(g,s.face.x,s.face.z);m.update();
   assert.equal(m.hold,null,'approaching the console does not grant consent');
+  assert.ok(m.alive(id)>0,'encounter waits for the area');g.enemies=[];
   assert.equal(m.interact()?.id,id);
   assert.equal(m.resonance,true);
   g.time+=L.HOLDS[id]+1;m.update();g.enemies=[];m.update();

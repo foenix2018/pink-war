@@ -1,3 +1,4 @@
+import {automaticStage} from './campaign-zone-progression.js';
 import {objectiveKind} from './physical-objectives.js';
 import {segmentBox,solidCollider,footprintContains,colliderBaseAt} from './world-collision.js';
 
@@ -32,6 +33,7 @@ export function planStations({interactions,guides,trails,obstacles,ground,chapte
  });
  const safe=(x,y,z,ring)=>![...obstacles,...solids].some(c=>c.y<y+1.85&&c.y+c.height>y+.10&&Math.hypot(Math.max(0,Math.abs(c.x-x)-c.hx),Math.max(0,Math.abs(c.z-z)-c.hz))<ring);
  for(const it of interactions){
+  if(automaticStage(chapter,it.id)){stations.push({...it,automatic:true,face:{x:it.x,z:it.z},yaw:0});continue;}
   // The synchronisation is still automatic, but it has a recognisable paired console.
   const angles=[0,8,2,14,6,10,4,12,1,3,5,7,9,11,13,15];
   const candidate=(x,z,i)=>{

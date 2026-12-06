@@ -1,9 +1,11 @@
+import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
 import {GARDEN_REUNION,REUNION_IMPACT,REUNION_DURATION,REUNION_RETURN,SPHERE_EXCHANGE_DURATION} from './m09-reunion-rules.js';
 const noop=()=>{};
 export function createM09Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
+ const zones=createZoneProgression(9,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,reunion:noop,canReunite:()=>true,...hooks};
  const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=8000,scene=null,breached=false;
  const key='pink-wars-m09-checkpoint-v1-'+characterId;
@@ -32,7 +34,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   }
   game.toSpawn=0;groups.set(id,ids);
  }
- function setStage(i){stage=i;const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);if(i<9){if(s.id!=='meeting')deploy(s.id);}save();}
+ function setStage(i){stage=i;const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(id!=='meeting')h.say(id);if(id==='access')h.cue('door');h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function fight(){
   breached=true;scene={phase:'combat',elapsed:0};world();place(REUNION_RETURN);
@@ -53,10 +55,11 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
    if(scene.elapsed>=SPHERE_EXCHANGE_DURATION){scene=null;advance();h.reunion('end');}
   }
  }
+ function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(9,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
  const api={
   get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return done.has('access')?['access']:[];},get pending(){return[];},get n08(){return null;},
   get reunion(){return scene?{...scene,broken:breached}:null;},get reunionBroken(){return breached;},get partnerStage(){return scene&&scene.phase!=='film'?L.STAGE_INDEX.meeting+1:stage;},
-  get hold(){return hold&&{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:L.HOLDS[hold.id]};},
+  get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},
   groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
   start({resume=false}={}){
    done.clear();stage=0;completed=false;scene=null;breached=false;
@@ -64,13 +67,17 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
    fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say(done.has('meeting')?'reunion-resume':'intro');
   },
   restoreCheckpoint(){completed=false;scene=null;fresh(L.STAGES[Math.min(stage,8)].checkpoint);setStage(Math.min(stage,8));if(stage===L.STAGE_INDEX.meeting&&breached)fight();h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
-  available(id){return !completed&&!hold&&!scene&&id===L.STAGES[stage].id&&!done.has(id)&&(id==='access'||id==='meeting'||alive(id)===0);},
-  nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
-  interact(){if(game.state!=='playing')return null;const it=api.nearInteraction();if(!it)return null;if(it.id==='meeting'){if(!h.canReunite()){h.notice('LES ARMURES SE SYNCHRONISENT');return null;}scene={phase:'film',elapsed:0};h.reunion('film');}else if(L.HOLDS[it.id]){hold={id:it.id,until:game.time+L.HOLDS[it.id]};h.say(it.id);h.cue('hold');}else advance();return it;},
+  available(id){return !completed&&!hold&&!scene&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&(id==='access'||id==='meeting'||alive(id)===0);},
+  nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
+  interact(){if(game.state!=='playing')return null;zones.enter(game.player,stage,id=>{if(id!=='meeting')deploy(id);});const it=api.nearInteraction();if(!it)return null;if(it.id==='meeting'){if(!h.canReunite()){h.notice('LES ARMURES SE SYNCHRONISENT');return null;}scene={phase:'film',elapsed:0};h.reunion('film');}else begin(it);return it;},
   update(dt=0){
    if(completed||game.state!=='playing')return;
    tickReunion(dt);
    if(scene?.phase==='film'||scene?.phase==='sphere')return;
+  zones.enter(game.player,stage,id=>{if(id!=='meeting')deploy(id);});
+  const objective=L.INTERACTIONS[stage];
+  if(zones.active()&&zones.automatic(objective)&&api.available(objective.id)){begin(objective);return;}
+
    if(hold&&game.time>=hold.until){hold=null;advance();}
    if(game.player.elevation<-48){game.damage(18);place(scene?.phase==='combat'?REUNION_RETURN:L.STAGES[stage].checkpoint);h.notice('RAVIN · RETOUR AU POINT DE CONTRÔLE');}
    // A machine falling into the ravine cannot make the current objective impossible.
