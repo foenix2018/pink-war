@@ -23,7 +23,7 @@ import {createM01StreetFixtures} from './m01-street-fixtures.js';
 import {createM01Dressing} from './m01-dressing.js';
 import {createCampaignCeilings} from './m01-ceilings.js?v=amenagement-pieces-v1';
 import {removeLegacyFurniture} from './m01-triage-workshop-models.js';
-import {createWorkshopArt} from './m01-workshop.js?v=amenagement-pieces-v1';
+import {createWorkshopArt} from './m01-workshop.js?v=tour-blender-1';
 import {createCourtyardArt} from './m01-courtyard.js?v=amenagement-pieces-v1';
 import {createArchiveTerminalFactory} from './archive-terminals.js';
 import {createMapInfoPanel} from './world-info-panel.js';

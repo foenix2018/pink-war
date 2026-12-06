@@ -1,3 +1,4 @@
+import {streamM01Lathe} from './m01-blender-lathe.js';
 import {addM01WorkbenchKit} from './m01-workbench-kit.js';
 import {buildWorkshopLathe,buildWorkshopBench,buildWorkshopRack} from './m01-triage-workshop-models.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
@@ -22,7 +23,14 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
  sign(-47,1.96,21.175,1.50,.34,['RÉSEAU HORS LIGNE','LIAISON LOCALE ←']);
  sign(-63,1.82,15.77,.92,.28,['ALIMENTATION','CIRCUIT LOCAL']);
  sign(-39.25,2.05,11.184,1.04,.28,['LIVRAISONS','SORTIE NORD →']);
- if(replacedFurniture.has('workshop-lathe'))buildWorkshopLathe(T,a,maps);
+ let lathe;
+ if(replacedFurniture.has('workshop-lathe')){
+  const group=new T.Group(),batch=new Assembly();root.add(group);
+  buildWorkshopLathe(T,batch,maps);batch.build(group);
+  for(const item of batch.items)item.geometry.dispose();
+  batch.items.length=0;
+  lathe=streamM01Lathe(root,group,{low:quality==='low'});
+ }
  else {
  // A manual lathe: connected rail, spindle, motor, tool carriage and handwheels.
  box(maps.rust,[3.24,.13,1.34],[-62,1.25,26]);
@@ -67,5 +75,5 @@ export function createWorkshopArt(T,parent,maps,{quality='auto',labels=true,equi
  const control=createCircuitSwitch(T,root,{x:-63,y:.78,z:15.78,materials:equipment,batch:a,variant:'rotary',label:'ATELIER / ÉNERGIE'});
  a.mount(root);a.setLevel(1);root.traverse(o=>{if(o.isMesh){o.castShadow=quality!=='low'&&!o.material.isMeshBasicMaterial;o.receiveShadow=true;}});
  let powered=false;
- return {root,update(game){const next=!!game.workshopReleased;if(next!==powered){powered=next;pilot.color.setHex(powered?0x69cbb0:0x9d6940);pilot.emissive.setHex(powered?0x4ab79d:0x91521e);pilot.emissiveIntensity=powered?.80:.42;}control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,kitGroups:kit.kitGroups,rackModel:replacedFurniture.has('workshop-rack'),benchModel:replacedFurniture.has('workshop-bench'),latheModel:replacedFurniture.has('workshop-lathe'),powered,triangles,draws};},dispose(){control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,update(game){lathe?.update(game.player);const next=!!game.workshopReleased;if(next!==powered){powered=next;pilot.color.setHex(powered?0x69cbb0:0x9d6940);pilot.emissive.setHex(powered?0x4ab79d:0x91521e);pilot.emissiveIntensity=powered?.80:.42;}control.setState(powered);},stats(){let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {revision:'3.63.9',approaches:2,localSwitch:1,kitGroups:kit.kitGroups,rackModel:replacedFurniture.has('workshop-rack'),benchModel:replacedFurniture.has('workshop-bench'),latheModel:replacedFurniture.has('workshop-lathe'),blenderLathe:lathe?.stats()??'legacy',powered,triangles,draws};},dispose(){lathe?.dispose();control.dispose();for(const panel of infoPanels){panel.userData.dispose?.();panel.removeFromParent();}root.removeFromParent();root.traverse(o=>o.geometry?.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
