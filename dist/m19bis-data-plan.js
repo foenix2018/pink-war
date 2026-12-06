@@ -17,7 +17,8 @@ export const DATA_WALLS=Object.freeze([
  {x:DATA_FLOOR.x,z:DATA_Z+19.58,w:60.5,d:.93,h:23.1},
  {x:75.0,z:DATA_Z-11.40,w:.91,d:16.48,h:23.1},
  {x:75.0,z:DATA_Z+11.40,w:.91,d:16.48,h:23.1},
- {x:135.56,z:DATA_Z,w:1.04,d:39.2,h:23.1},
+ {x:135.56,z:DATA_Z-11.19,w:1.04,d:16.80,h:23.1},
+ {x:135.56,z:DATA_Z+11.19,w:1.04,d:16.80,h:23.1},
 ]);
 const point=(p,site)=>Math.hypot(p.x-site.x,p.z-site.z);
 const solid=(id,x,z,hx,hz,y,height)=>({id,x,z,hx,hz,y,height,kind:'cathédrale',surface:'metal'});

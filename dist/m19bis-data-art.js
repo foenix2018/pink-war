@@ -103,6 +103,7 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  }
  // The back wall is a layered technical elevation rather than a blank box.
  for(let i=0;i<11;i++){
+  if(i===5)continue;
   const zz=z+(i-5)*3.49,x=134.62,top=y+18.19+Math.sin(i*.72)*1.45;
   box('coal',[x,(y+top)*.5,zz],[1.14,top-y,2.77],0,.21);
   rod('steel',[x-1.11,y+.52,zz-1.19],[x-.63,top,zz-1.16],.19,.13);
@@ -114,6 +115,8 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
   }
   rod(i%3?'blue':'rose',[x-.81,y+3.26,zz+.63],[x-.79,top-1.70,zz+.61],.04);
  }
+ box('steel',[135.5,y+5.25,z],[1.30,.64,5.63],0,.09);
+ box('blue',[134.8,y+5.14,z],[.08,.087,3.55],0,0);
  // Tiered server rows with vent recesses, cable loops and paired cold indicators.
  for(const [i,p] of DATA_RACKS.entries()){
   const {x,z:zz,w,d,h,side}=p,fac=zz-side*d*.51;

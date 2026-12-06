@@ -1,0 +1,221 @@
+import {Assembly,bevelBox,limb,matrix} from './geo.js';
+import {metricUvs} from './m19bis-front-materials.js';
+import {createEnemyFactory} from './enemies.js';
+import {FACTORY_Y,FACTORY_Z,FACTORY_GATE,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_FLOORS,SLEEPERS} from './m19bis-factory-plan.js';
+
+const tau=Math.PI*2;
+const rand=i=>{const n=Math.sin(282.19+i*70.87)*62791.88;return n-Math.floor(n);};
+function textMap(T,title,sub){
+ const cv=document.createElement('canvas');cv.width=256;cv.height=128;
+ const c=cv.getContext('2d');c.fillStyle='#18202a';c.fillRect(0,0,256,128);c.strokeStyle='#7faed7';c.strokeRect(4,4,248,120);
+ c.fillStyle='#f0e2f5';c.font='bold 22px monospace';c.fillText(title,13,35);
+ c.fillStyle='#eeadcb';c.font='15px monospace';c.fillText(sub,13,66);c.fillText('F  /  ACTION',13,95);
+ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,toneMapped:false,side:T.DoubleSide});
+}
+function hazeMap(T){
+ const cv=document.createElement('canvas');cv.width=cv.height=128;
+ const c=cv.getContext('2d');c.globalCompositeOperation='lighter';
+ for(let i=0;i<30;i++){
+  const x=27+rand(i*4)*73,y=34+rand(i*4+1)*62,r=8+rand(i*4+3)*21,g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'rgba(255,255,255,.085)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
+ }
+ return new T.CanvasTexture(cv);
+}
+export function buildFactory(T,scene,M,surfaces,{low=false}={}){
+ const group=new T.Group();group.name='19 bis / 09 La Naissance des machines';group.visible=false;scene.add(group);
+ const roof=new T.Group();roof.name='09 / toiture pour coupe';group.add(roof);
+ const rose=new T.MeshBasicMaterial({color:0xf461bc,toneMapped:false});
+ const blue=new T.MeshBasicMaterial({color:0x79cefc,toneMapped:false});
+ const white=new T.MeshBasicMaterial({color:0xffe6fc,toneMapped:false});
+ const amber=new T.MeshStandardMaterial({color:0xa4713e,metalness:.40,roughness:.65});
+ const wet=new T.MeshPhysicalMaterial({color:0x3e4555,metalness:.39,roughness:.31,clearcoat:.71,clearcoatRoughness:.24});
+ const glass=new T.MeshPhysicalMaterial({color:0xc96ab7,transparent:true,opacity:.32,depthWrite:false,roughness:.26,metalness:.15,emissive:0x743c75,emissiveIntensity:.42,side:T.DoubleSide});
+ const mats={...M,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,blue,white,wet,glass,amber};
+ const scales={steel:3.94,coal:3.07,concrete:5.7};
+ let batch=new Assembly();
+ const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
+ const box=(key,p,dim,r=0,c=.08)=>add(Math.min(...dim)<.12?new T.BoxGeometry(...dim):bevelBox(...dim,c,1),key,matrix(p,[0,r,0]));
+ const rod=(key,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?6:9),key);
+ const ring=(key,r,t,x,y,z,rot=[-Math.PI/2,0,0])=>add(new T.TorusGeometry(r,t,low?5:7,low?24:34),key,matrix([x,y,z],rot));
+ const y=FACTORY_Y,z=FACTORY_Z;
+ for(const p of FACTORY_FLOORS){box('coal',[p.x,y-.19,z],[2*p.hx,.38,2*p.hz],0,.16);}
+ const f=FACTORY_FLOORS[1];
+ for(let i=0;i<19;i++)for(let j=0;j<12;j++){
+  const w=f.hx*2/19,d=f.hz*2/12,xx=f.x-f.hx+(i+.50)*w,zz=z-f.hz+(j+.50)*d;
+  box((i+j)%4?'steel':'wet',[xx,y-.015,zz],[w-.064,.051,d-.057],0,0);
+ }
+ for(const s of [-1,1]){
+  const rz=z+s*8.01;
+  box('concrete',[169.7,y+10.76,z+s*17.27],[61.65,21.5,1.30],0,.25);
+  box('concrete',[139.34,y+10.81,z+s*10.0],[1.00,21.6,14.4],0,.22);
+  box('steel',[166.4,y+.63,rz],[46.15,1.22,2.63],0,.18);
+  for(const d of [-1,1]){
+   rod('wet',[143.5,y+1.29,rz+d*1.13],[189.45,y+1.29,rz+d*1.13],.116);
+   rod('rose',[143.8,y+.69,rz+d*1.37],[189.1,y+.69,rz+d*1.37],.053);
+  }
+  for(let i=0;i<27;i++){
+   const x=143.55+i*1.71;
+   rod('iron',[x,y+1.25,rz-1.10],[x,y+1.25,rz+1.12],.095);
+   if(i%3===0)box('coal',[x,y+.26,rz-s*1.49],[.68,.37,.31],0,.10);
+  }
+  for(let i=0;i<8;i++){
+   const x=140.8+i*8.00,zz=z+s*16.40;
+   box('coal',[x,y+10.72,zz],[1.97,21.23,1.97],0,.17);
+   rod('steel',[x,y+.45,zz-s*.30],[x-.49,y+16.2,zz-s*.66],.24,.15);
+   rod(i%3?'rose':'blue',[x+.26,y+12.26,zz-s*.89],[x+.26,y+17.54,zz-s*.90],.068);
+   if(i<7){
+    const zz2=z+s*15.51;
+    box('steel',[x+3.99,y+8.18,zz2],[8.02,.52,3.54],0,.13);
+    rod('iron',[x,y+9.33,zz2-s*1.84],[x+8.01,y+9.33,zz2-s*1.84],.047);
+    for(let n=0;n<4;n++)rod('iron',[x+n*2.0,y+8.47,zz2-s*1.84],[x+n*2.0,y+9.36,zz2-s*1.84],.046);
+    for(let n=0;n<3;n++)rod('steel',[x+n*2.46,y+6.01,zz2+s*.79],[x+n*2.46+1.51,y+8.0,zz2-s*1.56],.089);
+   }
+  }
+  // Skeleton conveyor rails above the work line; spare cable tangles hang from the columns.
+  for(const o of [-1.10,.99]){
+   const zz=rz+o;
+   rod('coal',[142.8,y+10.49,zz],[194.7,y+10.49,zz],.24);
+   rod('steel',[142.8,y+11.68,zz],[194.7,y+11.68,zz],.14);
+   for(let i=0;i<18;i++){
+    const x=143.1+i*2.81;
+    rod('steel',[x,y+10.61,zz],[x+2.35,y+11.63,zz],.100);
+    if(i%3===0)box('rose',[x+.50,y+10.37,zz],[.73,.087,.11],0,0);
+   }
+  }
+  for(let i=0;i<6;i++){
+   const xx=144+i*8.2,zz=rz+s*3;
+   const a=[xx,y+11.62,zz],b=[xx+1.54,y+9.32,zz-s*.94],c=[xx+3.62,y+10.43,zz-s*1.18];
+   rod('coal',a,b,.056);rod('coal',b,c,.054);
+   rod('iron',[xx,y+9.93,rz],[xx,y+17.2,rz+s*5.31],.13);
+  }
+ }
+ for(const [i,x] of [144.7,161.0,178.5,192.4].entries()){
+  const h=y+11.51+i*.40;
+  box('coal',[x,h,z],[2.25,.59,34.2],0,.17);
+  for(const s of [-1,1]){
+   rod('steel',[x,h-.82,z],[x,h-.81,z+s*16.84],.108);
+   rod('iron',[x+s*.91,h+1.06,z-16.85],[x+s*.91,h+1.06,z+16.85],.042);
+   for(let j=0;j<7;j++){
+    const off=s*(.38+j*2.43);
+    rod('steel',[x,h-.78,z+off],[x,h-.13,z+off+s*1.80],.092);
+    if(j%2)box(j%3?'rose':'blue',[x,h-.35,z+off],[.71,.075,.19],0,0);
+   }
+  }
+ }
+ // The main inspection vat and its glowing top ring sit at the rear,
+ // above the work line, clear of the center passage.
+ for(const [i,[x,zz,r,hh]] of [[185.8,z-11.78,3.02,9.3],[190.7,z+11.9,2.15,6.6]].entries()){
+  const CY=y+4.0+i*.20;
+  rod('coal',[x,CY-.18,zz],[x,CY+.47,zz],r*1.05,r*.98);
+  rod('glass',[x,CY+.50,zz],[x,CY+hh,zz],r*.91,r*.88);
+  for(const cy of [CY+.61,CY+hh-.16]){
+   ring('steel',r*.92,.215,x,cy,zz);ring('rose',r*.89,.074,x,cy+.15,zz);
+  }
+  for(let j=0;j<8;j++){
+   const a=j*tau/8,c=Math.cos(a),s=Math.sin(a);
+   rod('steel',[x+c*r,CY+.54,zz+s*r],[x+c*r*.94,CY+hh,zz+s*r*.94],.124);
+  }
+ }
+ for(const [i,p] of [FACTORY_CONSOLE,FACTORY_EXIT].entries()){
+  const zz=z+(i?1.56:1.65);
+  box('coal',[p.x,y+.55,zz],[.70,1.17,.69],Math.PI*.5,.13);
+  box('steel',[p.x,y+1.15,zz],[.98,.27,.68],Math.PI*.5,.08);
+  const m=new T.Mesh(new T.PlaneGeometry(.76,.38),textMap(T,i?'ATELIER 09':'ARRÊT CHAÎNE',i?'SEUIL SÉCURISÉ':'ISOLER LES BAIES'));m.position.set(p.x-.28,y+1.32,zz);m.rotation.y=-Math.PI*.5;group.add(m);
+ }
+ const gate=FACTORY_GATE;
+ for(const s of [-1,1]){
+  const zz=z+s*(gate.half+.26);
+  box('steel',[gate.x,y+3.21,zz],[1.12,6.43,1.13],0,.21);
+  rod('rose',[gate.x-.61,y+.65,zz],[gate.x-.61,y+5.73,zz],.053);
+ }
+ box('coal',[gate.x,y+6.30,z],[1.37,.67,gate.half*2+1.36],0,.18);
+ box('coal',[200.48,y+10.81,z],[1.05,21.55,34.52],0,.23);
+ const n=(batch.build(group),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ const gateModel=new T.Group();gateModel.position.set(gate.x,y,z);group.add(gateModel);batch=new Assembly();
+ box('coal',[0,gate.h*.50,0],[.58,gate.h,2*gate.half-.05],0,.18);
+ for(let i=0;i<7;i++)box('steel',[-.31,gate.h*.50,(i-3)*gate.half*.261],[.21,gate.h-.31,.29],0,.08);
+ box('rose',[-.43,gate.h*.45,0],[.065,.104,gate.half*.95],0,0);
+ batch.build(gateModel);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ batch=new Assembly();
+ for(let i=0;i<8;i++)box('coal',[142.9+i*7.58,y+21.74,z],[7.54,.56,34.59],0,.19);
+ batch.build(roof);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+
+ const enemyKit=createEnemyFactory({monster:mats.coal,monsterFace:mats.iron,cyan:mats.rose,rose:mats.rose,violet:mats.blue,pale:mats.white},{detail:low?'low':'medium'});
+ const dormant=[],hanging=[];
+ for(let i=0;i<(low?7:12);i++){
+  const x=145.35+i*(low?7.04:4.23),zz=z-7.87;
+  const r=enemyKit.create(false,true,'synth');r.name='SY-05 / châssis suspendu';r.position.set(x,y+5.63-(i%3)*.33,zz);r.rotation.set(-.04,-Math.PI*.5+Math.sin(i)*.089,.015);group.add(r);
+  r.userData.optics.color.setHex(0x571945);hanging.push({r,x,zz,y:r.position.y,i});
+  const chain=new T.Mesh(limb([x,y+10.38,zz],[x,y+7.61-(i%3)*.33,zz],.061,.049,low?5:7),mats.iron);group.add(chain);
+  const head=new T.Mesh(bevelBox(.47,.32,.49,.088,1),mats.steel);head.position.set(x,y+8.01-(i%3)*.33,zz);group.add(head);
+ }
+ for(const [i,s] of SLEEPERS.entries()){
+  const r=enemyKit.create(false,s.form==='synth',s.form);r.position.set(s.x,y+.28,s.z);r.rotation.y=s.z<z?.2:Math.PI-.2;group.add(r);
+  r.userData.optics.color.setHex(0x242c4e);
+  const cap=new T.Group();cap.position.set(s.x,y+.08,s.z-.54*Math.sign(s.z-z));group.add(cap);
+  const shell=new T.Mesh(bevelBox(1.71,2.88,.18,.19,1),mats.glass);shell.position.y=1.44;cap.add(shell);
+  const frame=new T.Mesh(new T.TorusGeometry(.92,.064,6,22),mats.steel);frame.scale.y=1.48;frame.position.y=1.47;cap.add(frame);
+  dormant.push({s,r,cap,i});
+ }
+ // Articulated welders; sparks are a bounded visual pool. They are manufacturing
+ // machines, not a fictional weapon or an enemy turret.
+ const welders=[];
+ for(const [i,[x,zz]] of [[151.4,z-11.90],[160.7,z+11.55],[177.4,z+11.71],[183.2,z-11.7]].entries()){
+  const b=new T.Group();b.position.set(x,y+1.04,zz);b.rotation.y=zz<z?Math.PI*.91:.11;group.add(b);
+  const arm=new T.Group(),fore=new T.Group();arm.position.y=.53;fore.position.y=2.50;b.add(arm);arm.add(fore);
+  for(const [r,m,p,d] of [[b,'coal',[0,.22,0],[1.68,.61,1.58]],[arm,'steel',[0,1.2,0],[.64,2.52,.62]],[fore,'steel',[0,.89,0],[.56,1.87,.52]],[fore,'amber',[.36,.96,.06],[.16,1.46,.24]],[fore,'iron',[0,1.99,.18],[.32,.42,.49]]]){
+   const mesh=new T.Mesh(bevelBox(...d,.10,1),mats[m]);mesh.position.set(...p);r.add(mesh);
+  }
+  for(const pivot of [arm,fore]){const m=new T.Mesh(new T.CylinderGeometry(.39,.39,.29,10),mats.amber);m.rotation.z=Math.PI/2;pivot.add(m);}
+  const tip=new T.Object3D();tip.position.set(0,2.18,.22);fore.add(tip);welders.push({b,arm,fore,tip,i});
+ }
+ const carriers=[];for(let i=0;i<(low?8:14);i++){
+  const r=new T.Group();const m=new T.Mesh(bevelBox(2.42,.65,2.05,.17,1),mats.steel);m.position.y=.32;r.add(m);
+  const blank=new T.Mesh(new T.SphereGeometry(.65,10,7,0,tau,0,Math.PI*.66),mats.coal);blank.position.y=.82;r.add(blank);
+  const light=new T.Mesh(new T.BoxGeometry(.83,.075,.041),i%2?mats.rose:mats.blue);light.position.set(0,.32,1.04);r.add(light);group.add(r);
+  carriers.push({r,offset:i*4.29,zz:z+(i%2?1:-1)*8.01});
+ }
+ const vatActors=[[185.8,z-11.78,y+6.31,1.31],[190.7,z+11.9,y+6.26,1.06]].map(([x,zz,h,scale],i)=>{
+  const r=enemyKit.create(false,true,'synth');r.name='SY-05 / inspection en cuve';r.position.set(x,h,zz);r.rotation.y=-Math.PI*.50+i*.47;r.scale.setScalar(scale);r.userData.optics.color.setHex(0xf694e5);group.add(r);return r;
+ });
+ for(const [i,[x,h,zz]] of [[152.9,y+8.20,z-5.62],[168.8,y+7.13,z-5.57],[181.5,y+7.9,z+8.34]].entries()){
+  if(low&&i===1)continue;
+  const lamp=new T.PointLight(i===2?0xec63b2:0xbadfff,i===2?31:38,19,1.43);lamp.position.set(x,h,zz);group.add(lamp);
+  const c=new T.Mesh(new T.SphereGeometry(.10,6,6),i===2?mats.rose:mats.blue);c.position.set(x,h,zz);group.add(c);
+ }
+ const tint=hazeMap(T),fog=[];
+ for(let i=0;i<(low?8:15);i++){
+  const x=144+rand(i*4)*51,zz=z+(rand(i*4+1)-.5)*22;
+  const s=new T.Sprite(new T.SpriteMaterial({map:tint,color:i%3===0?0xc477a5:0xbacee1,transparent:true,opacity:.57,depthWrite:false}));
+  group.add(s);fog.push({x,z:zz,s,phase:rand(i)*tau});
+ }
+ const sparks=new T.InstancedMesh(new T.IcosahedronGeometry(.034,0),mats.white,low?28:60),dummy=new T.Object3D(),tipWorld=new T.Vector3();
+ sparks.frustumCulled=false;group.add(sparks);
+ const lamp=new T.PointLight(0xff548e,37,23,1.55);lamp.position.set(184.0,y+6.45,z-6.0);group.add(lamp);
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ return {stats:()=>({sourceConcept:9,suspended:hanging.length,activeCapsules:dormant.length,welders:welders.length,batches:n}),update(time,state,{near=true,cutaway=false,gameTime=time}={}){
+  group.visible=near;roof.visible=!cutaway;if(!near)return;
+  const t=reduced?.matches?1:time;
+  gateModel.position.y=y+state.progress*5.50;
+  for(const h of hanging){h.r.position.y=h.y+.059*Math.sin(t*.92+h.i);h.r.rotation.z=.045*Math.sin(t*.72+h.i*.91);h.r.userData.optics.color.setHex(state.awake&&Math.sin(t+h.i)>.1?0x9b3b76:0x481733);}
+  for(const [i,r] of vatActors.entries()){r.rotation.z=.067*Math.sin(t*.73+i);r.userData.optics.color.setHex(state.awake?0xffa4ef:0xaf4b8e);}
+  for(const q of dormant){
+   const f=state.units.find(u=>u.id===q.s.id),e=f?.body;
+   q.cap.position.y=y+.08+(f?.charge||0)*3.11;q.cap.visible=!f?.released;
+   q.r.visible=!!e||!f?.released;
+   if(e){q.r.position.set(e.x,e.elevation,e.z);q.r.rotation.set(0,e.yaw||0,0);q.r.userData.animate(gameTime,e.phase,true,e,gameTime);}
+   else q.r.userData.optics.color.setHex(f?.charge>.50?0xff707a:0x282f52);
+  }
+  for(const w of welders){
+   const a=.87*t+w.i*1.59;w.arm.rotation.z=.53+Math.sin(a)*.39;w.fore.rotation.z=1.35+.45*Math.cos(a+.27);
+  }
+  for(const q of carriers)q.r.position.set(144+((.78*t+q.offset)%43),y+1.30,q.zz);
+  for(const e of fog){const v=.5+.5*Math.sin(t*.46+e.phase);e.s.position.set(e.x+v*1.38,y+.41+v*.78,e.z+v*1.39);e.s.scale.set(6.6+v*3.1,2.7+v*.94,1);e.s.material.opacity=.52*v;}
+  for(let i=0;i<sparks.count;i++){
+   const w=welders[i%welders.length],a=(t*(1.9+rand(i)*.7)+rand(i*3))%1,k=rand(i*9)*tau,R=a*(.39+rand(i*4)*1.70);
+   w.tip.getWorldPosition(tipWorld);dummy.position.set(tipWorld.x+Math.cos(k)*R,tipWorld.y+a*.58-a*a*1.8,tipWorld.z+Math.sin(k)*R);
+   const v=(1-a)*(.63+rand(i)*.8)*(.44+.56*Math.max(0,Math.sin(t*4+w.i)));dummy.scale.set(v,v*1.9,v);dummy.updateMatrix();sparks.setMatrixAt(i,dummy.matrix);
+  }
+  sparks.instanceMatrix.needsUpdate=true;
+ }};
+}
