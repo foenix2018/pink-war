@@ -32,7 +32,8 @@ export const TUNNEL_SHELL=Object.freeze([
  {x:33.92,z:-308.58,w:.61,d:8.30},
  {x:33.92,z:-323.26,w:.61,d:8.65},
  {x:22.45,z:-336.01,w:.71,d:19.79},
- {x:34.04,z:-336.96,w:.67,d:21.34},
+ {x:34.04,z:-333.76,w:.67,d:14.94},
+ {x:34.04,z:-347.47,w:.67,d:.33},
  {x:15.10,z:-322.83,w:.64,d:6.66},
  {x:18.36,z:-319.68,w:6.75,d:.67},
  {x:18.36,z:-325.93,w:6.75,d:.69},
@@ -51,7 +52,7 @@ export function tunnelCollisionParts(){
   solid('porte-technique-montant-g',gate.x-gate.half-.27,gate.z,.61,.49,TUNNEL_Y,6.42),
   solid('porte-technique-montant-d',gate.x+gate.half+.30,gate.z,.62,.49,TUNNEL_Y,6.42),
   solid('commande-ventilation',TUNNEL_PANEL.x+1.23,TUNNEL_PANEL.z,.51,.46,TUNNEL_Y,1.42),
-  solid('terminal-seuil',TUNNEL_END.x+1.55,TUNNEL_END.z,.43,.40,TUNNEL_Y,1.33),
+  solid('terminal-seuil',TUNNEL_END.x+.93,TUNNEL_END.z+1.6,.43,.40,TUNNEL_Y,1.33),
  ];
 }
 export function makeTunnelVentilation(){

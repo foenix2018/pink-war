@@ -1,3 +1,4 @@
+import {buildAscent} from './m19bis-lift-art.js';
 import {buildTunnel} from './m19bis-tunnel-art.js';
 import {buildBasin} from './m19bis-basin-art.js';
 import {buildForge} from './m19bis-forge-art.js';
@@ -141,6 +142,7 @@ export function createApproach(T,scene,{low=false}={}){
    if(i%2===0)block('blue',[x+off+1,top+.15,z+.71],[1.76,.17,.14],0,0);
   }
  }
+ const citadelFlags=new T.Group();root.add(citadelFlags);
  const cloth=new T.MeshStandardMaterial({color:0x7d204d,roughness:.89,side:T.DoubleSide});
  for(const [x,y,z,ww,hh] of [[-27,39,-137,9,25],[62,47,-147,10,32],[86,42,-145,8,27]]){
   const pos=[],ix=[],uv=[];
@@ -150,7 +152,7 @@ export function createApproach(T,scene,{low=false}={}){
    if(row<7&&col<8){const k=row*9+col;ix.push(k,k+1,k+9,k+1,k+10,k+9);}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
-  const flag=new T.Mesh(geo,cloth);flag.position.z=CITADEL_OFFSET;root.add(flag);
+  const flag=new T.Mesh(geo,cloth);flag.position.z=CITADEL_OFFSET;citadelFlags.add(flag);
   rod('iron',[x-ww*.54,y+.12,z],[x+ww*.54,y+.12,z],.13);
  }
  const fortGroup=new T.Group();fortGroup.name='19 bis / citadelle monumentale';fortGroup.position.z=CITADEL_OFFSET;root.add(fortGroup);
@@ -282,7 +284,8 @@ export function createApproach(T,scene,{low=false}={}){
  const forge=buildForge(T,root,M,frontSurfaces,{low});
  const basin=buildBasin(T,root,M,frontSurfaces,{low});
  const tunnel=buildTunnel(T,root,M,frontSurfaces,{low});
+ const ascent=buildAscent(T,root,M,frontSurfaces,{low});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,actors:front.actors,rail,forge,basin,tunnel,ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats()})};
+ return {root,actors:front.actors,rail,forge,basin,tunnel,ascent,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready]).then(()=>M.wall.normalScale.setScalar(.32)),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats()})};
 }

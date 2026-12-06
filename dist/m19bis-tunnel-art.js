@@ -123,7 +123,7 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
   if(!low||i===0){const glow=new T.PointLight(i?0x2d9be4:0xe657aa,12.5,8,1.47);glow.position.set(p.x,y+2.90,p.z+.22);root.add(glow);}
  }
  for(const [i,p] of [TUNNEL_PANEL,TUNNEL_END].entries()){
-  const x=p.x+(i?1.55:1.23),z=p.z;
+  const x=p.x+(i?.93:1.23),z=p.z+(i?1.6:0);
   box('coal',[x,y+.55,z],[.70,1.14,.67],0,.134);box('steel',[x,y+1.16,z],[1.03,.22,.75],0,.075);
   const m=new T.Mesh(new T.PlaneGeometry(.76,.38),monitor(T,i?'RÉSEAU 06':'VMC 06',i?'ACCÈS ASCENSEUR':'PURGER / DÉBLOQUER'));m.position.set(x,y+1.31,z+.24);m.rotation.x=-.48;root.add(m);
  }
