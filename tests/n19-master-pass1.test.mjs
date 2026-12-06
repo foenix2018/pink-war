@@ -28,3 +28,10 @@ test('real lift support carries a rider from the lower floor to the maintenance 
  }
  assert.equal(game.player.elevation,25);
 });
+test('citadel lightning is finite, sparse and steady in reduced-motion mode',async()=>{
+ const {stormPulse,stormForks}=await import('../dist/m19-storm.js');
+ assert.ok(stormForks().length>stormForks(true).length);
+ assert.ok(stormForks().every(Number.isFinite));
+ assert.ok(stormPulse(2.4)>.6&&stormPulse(5)<.2);
+ for(const t of [0,2.4,10.4,15.2,38.2])assert.equal(stormPulse(t,true),.08);
+});

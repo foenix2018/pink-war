@@ -9,7 +9,7 @@ Le niveau source a neuf secteurs et huit raccords sur le même terrain. Vingt et
 ## Travaux de première passe
 | Zone | Dans le moteur | Reste avant acceptation |
 |---|---|---|
-| 01 Découverte | Viaduc fracturé et wagon en hauteur, soutènements, épaves, faubourg de la citadelle | Tempête rose dédiée et chemins terrestres à renforcer |
+| 01 Découverte | Viaduc fracturé et wagon en hauteur, soutènements, épaves, faubourg et tempête électrique rose allégée | Projecteurs mobiles et chemins terrestres à renforcer |
 | 02 Première ligne | Deux bunkers ouverts, couvertures, épaves et fumée liée au vent | Relief de tranchée, cratères et défense mobile spécifiques |
 | 03 Checkpoint | Wagon accessible et tours, portail Alpha levé par le relais canonique | Écrans fonctionnels du poste et entraînement des patrouilles |
 | 04 Forge | Presse, bras, convoyeur chargé et matériau chaud ; arrêt par Bêta | Pont roulant et interaction individuelle avec les machines |
