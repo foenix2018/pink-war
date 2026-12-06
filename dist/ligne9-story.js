@@ -31,8 +31,8 @@ export const SCRIPT = Object.freeze({
   },
   alerte: { all: L(['ordre', 'SECTEUR 9. PRÉSENCE HUMAINE NON AUTORISÉE. LE CONFINEMENT EST MAINTENU.']) },
   courant: {
-    lylu: L(['lylu', 'Tableau de secours… Même câblage qu’en 89. Personne n’y a touché.'], ['cara', 'Regarde-toi, t’es ému devant un disjoncteur.']),
-    ghju: L(['ghju', 'Il y a un repère au feutre bleu sur le disjoncteur. C’est sa façon de marquer un circuit.'], ['gaby', 'Il est passé ici. Il savait ce qu’il faisait.'])
+    lylu: L(['lylu', 'Même câblage qu’en 89. Le trait bleu, c’est moi. Je marquais le disjoncteur pour le retrouver dans le noir.'], ['cara', 'Ton trait a tenu sept ans. Voyons si ton disjoncteur a fait pareil.']),
+    ghju: L(['ghju', 'Un trait bleu, près du disjoncteur. LYLU faisait ça quand il réparait sans lumière.'], ['gaby', 'Ça lui ressemble. Mais le feutre peut dater de la Chute. Cherchons une date.'])
   },
   secours: {
     lylu: L(['lylu', 'Le poste de secours… On avait installé les brancards ici.'], ['cara', 'Lis le registre si tu veux. Moi, je surveille le couloir.']),
@@ -102,8 +102,8 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Il inverse les pompes, l’eau remonte ! Porte est, vers le poste Orme. Vite, mais pas seule : je suis là.'])
   },
   orme: {
-    lylu: L(['lylu', 'Le poste Orme. Les anciens relais. « Ne prends pas le réseau principal »… C’est d’ici que je l’ai envoyé.']),
-    ghju: L(['ghju', 'Le poste Orme… LYLU est passé ici, la nuit de la Chute. Il a laissé un message pour moi.'], ['gaby', 'Il pensait à toi, même ici.'])
+    lylu: L(['lylu', 'Le poste Orme. C’est d’ici que j’ai envoyé le message à GHJU. Aucun accusé.'], ['cara', 'Le relais dit « envoyé ». Il ne dit pas « perdu ».']),
+    ghju: L(['ghju', 'Le poste Orme… LYLU est passé ici, la nuit de la Chute. Il a laissé un message pour moi.'], ['gaby', 'Il attendait peut-être une réponse.'], ['ghju', 'Je la lui donnerai en personne. Quand on le retrouvera.'])
   },
   transmis: {
     all: L(['nira', 'Tout est arrivé. Des machines de guerre fabriquées des mois avant la Chute, à partir de nos propres usines. Et ORDRE qui noie la ligne pour le cacher.'], ['nira', 'La guerre n’a pas commencé le 17 novembre. Elle avait été préparée. Je transmets à AEGIS et aux enclaves. Remonte, on t’attend.']),
@@ -177,7 +177,7 @@ export const ENDING = Object.freeze({
   title: 'La Ligne Noyée',
   text: {
     lylu: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. L’armée d’ORDRE est née dans les usines des humains. La guerre n’avait pas commencé le 17 novembre : elle avait été préparée. Nira transmet tout à AEGIS.',
-    ghju: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. Au poste Orme, GHJU a trouvé le message que LYLU lui avait laissé la nuit de la Chute. Il n’a jamais su qu’elle l’avait reçu.'
+    ghju: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. Au poste Orme, GHJU a trouvé le message que LYLU lui avait laissé la nuit de la Chute. Le relais ne porte aucun accusé de réception.'
   },
   next: 'Suite : 06 — Le Cœur d’Acier'
 });

@@ -32,3 +32,7 @@ Ces étapes sont des points de contrôle, pas un audit complet des vingt chapitr
 - **N02** : Kessler voulait charger les six caisses HELIX sur le 02. L’interception radio et le bordereau concordent : le 02 est parti avec ses prisonniers, et le lot A-1 à A-6 a été reporté sur le 03. L’écran du coffre référence les deux bordereaux. Le choix au quai et ses conséquences restent distincts.
 - **N03** : Inès répond différemment à GHJU et LYLU selon le choix du joueur. L’escorte du convoi 03 n’est pas assimilée à la poursuite du 02. Une entrée directe n’invente aucun choix préalable.
 - **N04** : ORDRE avait déjà une fiche sur les deux sphères au N02 ; la station révèle leur présence, pas leur existence. Le fragment repéré reste incertain, bleu vu par GHJU et rose vu par LYLU, comme les indices du N03. Les dialogues laissent la parenté des sphères au N15.
+
+## Chapitre 05 : La Ligne Noyée
+
+Le trait bleu est une habitude reconnue par GHJU, pas une preuve d’un passage récent. LYLU reconnaît son propre marquage. Le relais Orme apporte un document daté du 17 novembre 2189, pas une réponse actuelle. Les quatre personnages réagissent à l’absence d’accusé de réception sans conclure que le message était perdu ou que le frère et la sœur ne s’en parleront jamais.
