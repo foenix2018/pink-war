@@ -1,3 +1,7 @@
+import {addM19Threshold} from './m19-threshold-rebuild.js';
+import {addM19Approach} from './m19-approach-rebuild.js';
+import {addM19Industry} from './m19-industry-rebuild.js';
+import {addM19GrandHalls} from './m19-grand-halls.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {renderFurnitureList} from './m14-room-props.js';
 import {planLateRooms} from './m15-m20-room-program.js';
@@ -31,7 +35,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m19-layout.js?v=m19-visage-calibre';
+import * as L from './m19-layout.js?v=m19-master-pass1';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M19 — Débrancher un dieu';scene.add(root);
@@ -144,6 +148,7 @@ export function createM19Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Glass-walled offices, labs and data galleries. Doorways remain open.
  const roomDoors=[];
  for(const r of L.ROOMS){
+  if(r.id==='sector-1')continue;
   const y=r.height;box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');
   for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');
   const door=coreRoomDoor(r);roomDoors.push(door.housing);mount(door.housing);door.signs.forEach(mounted);
@@ -315,15 +320,19 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(const it of L.objectiveStations()){const station=createObjectiveStation(T,root,it,{chapter:19,low:compact,y:it.y??L.groundSample(it.x,it.z)});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:19,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
  depthBatch=true;const environmentDepth=renderCoreDepth(L,{box,beam,cyl,inst},compact);depthBatch=false;
+ const approach=addM19Approach({T,root,L,box,beam,inst,mats,compact,light});
+ const industry=addM19Industry({T,root,L,box,beam,inst,mats,compact,light});
+ const threshold=addM19Threshold({T,root,L,box,beam,inst,mats,compact,light});
+ const rebuiltHalls=addM19GrandHalls({T,root,L,box,beam,mats,compact,light});
  const sentinelBays=renderSentinelBays(T,{geo,mats,box,cyl,inst,beam,sign:()=>{},light,compact});
  let total=0;for(const [key,matrices] of batch){const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],matrices.length);matrices.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;root.add(o);total+=matrices.length;}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-145,y:12,z:110}});let alert=false;
- function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='s5-1')sentinelBays.setLocked(val);if(id==='arena')alert=val;
+ function markDone(id,val=true){approach.markDone?.(id,val);threshold.markDone(id,val);if(id==='s3-1'||id==='s4-1')industry.setPowered(id,!val);const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='s5-1')sentinelBays.setLocked(val);if(id==='arena')alert=val;
  if(id==='s7-2'){centralNeutralized=val;serverLooms.setCircuitPower('ordre-noyau',!val);serverLooms.setCircuitPower('ordre-alimentation-projection',!val);projection.phase(val);strips.emissiveIntensity=val?.12:.85;}
  if(id==='s7-2'||id==='extract')separationChannel.setPhase(centralNeutralized,channelHeld||!!markers.get('extract')?.done);
  const r=relays.get(id);if(r){r.done=val;for(const m of r.lamps)m.emissiveIntensity=val?.1:1.65;for(const l of r.sources)l.intensity=val?1.8:15;}
  }
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
+ return {root,sun,qaLights:()=>lightSources,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,projection.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{hold,time=t}={}){
  const held=hold?.name==='extract';
  if(held!==channelHeld){channelHeld=held;separationChannel.setPhase(centralNeutralized,held||!!markers.get('extract')?.done);}
  const reduced=!!noProjectionMotion?.matches,cue=ordreEncounter(hold,reduced,centralNeutralized);
@@ -334,5 +343,6 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  sourceGlass.opacity=centralNeutralized?.05:cue.speaking?.52:.36;
  chamberReflections.setIntensity(centralNeutralized?.10:cue.speaking?.78:.60);
  coreShowpiece.update(time,{neutralized:centralNeutralized,relays:[...relays.values()].filter(r=>r.done).length,reduced,player});
- updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({serverCables:serverLooms.stats,roomFurniture,atmosphere:rackLeak.stats(),ordreCrown:ordreCrown.stats,relayButtresses:relayButtresses.stats,outerWingRibs:outerWingRibs.stats,ordreRoofs:ordreRoofs.stats,environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,separationChannel:separationChannel.stats(),revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){disposed=true;serverLooms.dispose();roomFurniture.dispose();for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();chamberReflections.dispose();coreShowpiece.dispose();separationChannel.dispose();citadel.dispose();ordreRoofs.dispose();outerWingRibs.dispose();relayButtresses.dispose();ordreCrown.dispose();rackLeak.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ rebuiltHalls.update(time);approach.update?.(t,dt,camera);industry.update(t,dt,player);threshold.update(time,dt);
+ updateLights(t,player);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({grandHalls:rebuiltHalls.stats,approach:approach.stats,industry:industry.stats,threshold:threshold.stats(),serverCables:serverLooms.stats,roomFurniture,atmosphere:rackLeak.stats(),ordreCrown:ordreCrown.stats,relayButtresses:relayButtresses.stats,outerWingRibs:outerWingRibs.stats,ordreRoofs:ordreRoofs.stats,environmentDepth,citadel:citadel.stats(),ordreFace:projection.stats(),showpiece:coreShowpiece.stats(),depthBatches:[...batch.keys()].filter(k=>k.includes('|depth-')).length,photoSky,wearPatches:wear.length,mountedSignCount,ceilingFixtureCount,sentinelBays:sentinelBays.stats(),scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,relayOff:[...relays].filter(([,r])=>r.done).map(([id])=>id),centralNeutralized,separationChannel:separationChannel.stats(),revision:'m19-art-v3-core-depth',roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){rebuiltHalls.dispose();industry.dispose();approach.dispose?.();threshold.dispose();disposed=true;serverLooms.dispose();roomFurniture.dispose();for(const texture of textures)texture.dispose();textile.dispose();scanMaterials.dispose();projection.dispose();for(const mesh of root.children)if(mesh.name==='ORDRE / corps du projecteur')mesh.geometry.dispose();strips.dispose();mats.ordVoid.dispose();mats.faceAisle.dispose();sourceRays.geometry.dispose();sourceGlass.dispose();chamberReflections.dispose();coreShowpiece.dispose();separationChannel.dispose();citadel.dispose();ordreRoofs.dispose();outerWingRibs.dispose();relayButtresses.dispose();ordreCrown.dispose();rackLeak.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

@@ -56,10 +56,10 @@ export function insideSurface(x,z,s,inset=0) {
 export function liftHeightAt(lift,time) {
   const phase=((time+(lift.offset||0))%20+20)%20;
   const smooth=t=>t*t*(3-2*t);
-  if(phase<4)return 0;
-  if(phase<10)return lift.height*smooth((phase-4)/6);
-  if(phase<14)return lift.height;
-  return lift.height*(1-smooth((phase-14)/6));
+  if(phase<4)return lift.baseHeight||0;
+  if(phase<10)return (lift.baseHeight||0)+lift.height*smooth((phase-4)/6);
+  if(phase<14)return (lift.baseHeight||0)+lift.height;
+  return (lift.baseHeight||0)+lift.height*(1-smooth((phase-14)/6));
 }
 export function traversalSurfaces(x,z,time=0) {
   const found=[];

@@ -20,7 +20,11 @@ function walk(g,x,z,limit=4500){
 test('M19 both main and auxiliary routes pass actual controller physics',()=>{
  const g=game();at(g,L.START.x,L.START.z);
  let n=0;
- for(const [i,p] of L.GUIDES.entries())for(const {x,z} of p.slice(1)){assert.ok(walk(g,x,z),L.INTERACTIONS[i].id+' @ '+x+' '+z);n++;}
+ for(const [i,p] of L.GUIDES.entries()){
+  const complete=new Set(L.INTERACTIONS.slice(0,i).map(p=>p.id));
+  g.replaceObstacles(L.buildCollisions({approachGateOpen:complete.has('s2-1'),thresholdOpen:complete.has('s7-2')}));
+  for(const {x,z} of p.slice(1)){assert.ok(walk(g,x,z),L.INTERACTIONS[i].id+' @ '+x+' '+z);n++;}
+ }
  assert.equal(n,29);
  for(const r of L.EXPLORATION){at(g,...r.points[0]);for(const [x,z] of r.points.slice(1))assert.ok(walk(g,x,z),r.id+' @ '+x+' '+z);}
 });
