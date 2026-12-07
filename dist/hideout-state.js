@@ -33,8 +33,8 @@ export const HIDEOUT_HISTORY=Object.freeze([
 ,
 {"level":17,"title":"Le soulèvement des hommes","text":"AEGIS a réuni les résistants de Vesper. La voie vers HELIX est ouverte."},
 {"level":18,"title":"Le prix de la liberté","text":"Les héros connaissent le prix d’un arrêt définitif d’ORDRE. Le protocole de séparation est prêt."},
-{"level":19,"title":"Débrancher un dieu","text":"La citadelle a été franchie et la rencontre avec ORDRE consignée. Le canal de séparation reste instable : la dernière veille commence."},
-{"level":20,"title":"La dernière veille","text":"GAB-1 et CAR-14 ont maintenu le canal au prix de leur existence numérique. GHJU et LYLU survivent. Épilogue : dans un atelier silencieux, un laser dessine la première forme d’un enfant. Une lumière rose s’allume, puis une bleue."}
+{"level":19,"title":"Débrancher un dieu","text":"La citadelle a été franchie. La rencontre avec ORDRE est consignée. Le passage intérieur vers CONVERGENCE est confirmé, mais le réseau reste sous son contrôle."},
+{"level":20,"title":"La dernière veille","text":"Gabrielle et Carla ont choisi de maintenir le canal jusqu’à la séparation. Il ne répond plus. GHJU et LYLU ont quitté CONVERGENCE ensemble."}
 ].map(x=>Object.freeze(x)));
 const heroOf=id=>id==='lylu'?'lylu':'ghju';
 const chapter=n=>Number.isInteger(Number(n))&&CHAPTER_ROUTES[Number(n)]?Number(n):1;

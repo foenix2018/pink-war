@@ -18,7 +18,7 @@ const notes=Object.freeze({
  16:['GHJU, LYLU et les deux sphères ont échappé à la capture. AEGIS a assuré leur évacuation.','Gabrielle et Carla ont choisi leurs noms sans renoncer à ce qu’elles sont devenues.','Rassembler la résistance de Vesper.'],
  17:['Les forces d’AEGIS et les résistants de Vesper se sont réunis. La voie vers HELIX est ouverte.','Plusieurs quartiers ont reçu les preuves. La route est ouverte, mais Vesper reste en partie occupée.','Entrer dans HELIX et préparer l’arrêt d’ORDRE.'],
  18:['La liaison de séparation a été validée. Elle n’a pas été engagée.','Un arrêt brutal mettrait en danger l’eau et les soins. Même après isolation, l’issue reste incertaine pour les consciences connectées.','Atteindre le cœur par la citadelle et recueillir l’accord de Gabrielle et Carla avant toute coupure.'],
- 19:['Le contrôle central d’ORDRE est rompu.','Le canal de séparation reste instable : la coupure centrale ne suffit pas à clore l’opération.','Rejoindre CONVERGENCE pour stabiliser le canal et terminer la séparation.'],
+ 19:['Les défenses du dernier sas sont hors service. La rencontre avec ORDRE est consignée.','La citadelle donne accès à CONVERGENCE par l’intérieur. ORDRE contrôle toujours le réseau.','Rejoindre CONVERGENCE. Aucune coupure sans l’accord de Gabrielle et Carla.'],
  20:['GHJU et LYLU ont survécu. Le canal de CONVERGENCE ne répond plus.','Gabrielle et Carla l’ont maintenu ouvert jusqu’au bout, au prix de leur existence numérique.','Rentrer au refuge. Je consignerai leurs noms dans nos archives.'],
 });
 export function missionDebriefCopy(level,{characterId='ghju',choice}={}){

@@ -29,3 +29,12 @@ test('N18 : le protocole est validé, pas exécuté, ni autorisé par les deux s
  assert.match(missionDebriefCopy(18).next,/accord de Gabrielle et Carla avant toute coupure/);
  assert.equal(new Set(Object.values(log18).map(l=>l.title)).size,4);
 });
+
+test('N19 officiel : la rencontre donne accès à CONVERGENCE, pas le contrôle du réseau',()=>{
+ const next=missionDebriefCopy(19);
+ assert.match(next.learned,/par l’intérieur.*ORDRE contrôle toujours le réseau/);
+ assert.match(next.next,/Aucune coupure sans l’accord de Gabrielle et Carla/);
+ const n19=readFileSync(new URL('../dist/niveau19.js',import.meta.url),'utf8');
+ assert.match(n19,/L’accès à CONVERGENCE passe par l’intérieur/);
+ assert.doesNotMatch(n19,/fin du niveau indépendant/);
+});

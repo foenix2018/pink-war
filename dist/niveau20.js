@@ -133,7 +133,11 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null,farewellCursor=0,presentationHidden=false;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){if(!mission?.inSilence)for(const line of linesFor(id,characterId))subtitles.push(line);}
+function say(id){
+ if(mission?.inSilence)return;
+ if(id==='truth'){subtitles.length=0;subtitle=null;comms.clear();}
+ subtitles.push(...linesFor(id));
+}
 function onFarewellStart(){
  farewellCursor=0;subtitles.length=0;subtitle=null;comms.clear();ambience?.pause?.();cityBed?.mute();heroAudio.stop();
  heldFire=firePressQueued=meleeQueued=chargeQueued=jumpQueued=false; keys.clear();

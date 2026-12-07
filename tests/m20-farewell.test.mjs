@@ -65,3 +65,27 @@ test('old saves that already reached the terrace do not repeat relays',()=>{
  const m=mk();m.start({resume:true});assert.equal(m.quietIndex,2);assert.equal(m.inSilence,true);assert.equal(g.nanoEmitterUnavailable,true);
  assert.deepEqual(plays,[]);assert.ok(m.available('extract'));
 });
+
+test('the two sisters voice individual consent before the physical cutoff, without revealing the epilogue',async()=>{
+ const {linesFor,lineSeconds,LOGS}=await import('../dist/m20-story.js');
+ const {HIDEOUT_HISTORY}=await import('../dist/hideout-state.js');
+ const dialogue=linesFor('truth');
+ assert.deepEqual(dialogue.map(l=>l.who),['lylu','gaby','cara','ghju']);
+ assert.match(dialogue[1].text,/je choisis d’y aller/);
+ assert.match(dialogue[2].text,/Je choisis d’y aller aussi/);
+ assert.ok(dialogue.reduce((seconds,l)=>seconds+lineSeconds(l.text),0)<L.HOLDS.truth);
+ for(const id of ['s7-2','s8-0','extract'])assert.deepEqual(linesFor(id),[]);
+ assert.equal(new Set(Object.values(LOGS).map(l=>l.title)).size,4);
+ assert.doesNotMatch(HIDEOUT_HISTORY.find(c=>c.level===20).text,/laser|pixel|épilogue/i);
+ assert.equal(FAREWELL_DURATION,42);
+ const {g,plays,set,mk,at}=replaySetup();set('truth');
+ const m=mk();m.start({resume:true});
+ assert.deepEqual(plays,[]); // No starting radio at the consent checkpoint.
+ const truth=L.objectiveStations().find(p=>p.id==='truth');
+ at(truth);m.update();
+ assert.deepEqual(plays,[]); // Getting close is not consenting.
+ g.enemies=[];
+ assert.equal(m.interact()?.id,'truth');assert.deepEqual(plays,['truth']);
+ g.time+=L.HOLDS.truth+.1;m.update();g.enemies=[];m.update();
+ assert.equal(m.stageId,'s7-2');assert.equal(m.farewell.active,false);
+});
