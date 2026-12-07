@@ -1,5 +1,6 @@
 import {streamM01Bay} from './m01-blender-bay.js';
-import {M01_SERVICE_DOORS,streamM01ServiceDoors} from './m01-blender-service-doors.js?v=vesper-service-2';
+import {M01_SERVICE_DOORS,streamM01ServiceDoors} from './m01-blender-service-doors.js?v=vesper-service-3';
+import {M01_TECH_ASSEMBLIES,streamM01Technical} from './m01-blender-technical.js?v=caserne-tech-1';
 import {attachExtensionWorkstations} from './m01-extension-workstations.js';
 import {attachM01RoomFitting,roomFittingAt} from './m01-room-fittings.js';
 import {attachM01CasernePortals} from './m01-caserne-portails.js';
@@ -51,10 +52,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null;
+  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null;
   const baySurround=[],serviceSurround=[];
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
-  const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
+  const add = (o, parent = technicalScope?.root??root) => { parent.add(o); stats.meshes++; return o; };
 
   // ---------- Materials ----------
   const loader = new T.TextureLoader(), cache = new Map();
@@ -126,7 +127,11 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
 
   // ---------- Merged geometry (world-space UVs in metres / tile) ----------
   const geos = new Map();
-  const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
+  const bucket = m => {
+    const target=technicalScope?.geos??geos;
+    if (!target.has(m)) target.set(m, {p:[], n:[], u:[], i:[]});
+    return target.get(m);
+  };
   function quad(m, o, U, V) {
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv);
@@ -140,7 +145,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
   function box(m, x1, x2, y1, y2, z1, z2, { skip = ['bottom'], top = m } = {}) {
     const a = x2 - x1, b = y2 - y1, c = z2 - z1, s = new Set(skip);
-    if(top===m&&neons.box(m,[a,b,c],[(x1+x2)/2,(y1+y2)/2,(z1+z2)/2]))return;
+    if(!technicalScope&&top===m&&neons.box(m,[a,b,c],[(x1+x2)/2,(y1+y2)/2,(z1+z2)/2]))return;
     if (!s.has('+x')) quad(m, [x2, y1, z2], [0, 0, -c], [0, b, 0]);
     if (!s.has('-x')) quad(m, [x1, y1, z1], [0, 0, c], [0, b, 0]);
     if (!s.has('+z')) quad(m, [x1, y1, z2], [a, 0, 0], [0, b, 0]);
@@ -150,27 +155,32 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   }
   const floorRect = (m, x1, x2, z1, z2, y) => quad(m, [x1, y, z2], [x2 - x1, 0, 0], [0, 0, -(z2 - z1)]);
   const ceilRect = (m, x1, x2, z1, z2, y) => quad(m, [x1, y, z1], [x2 - x1, 0, 0], [0, 0, z2 - z1]);
-  function flushGeometry() {
-    for (const [m, g] of geos) {
+  function flushGeometry(target=geos) {
+    for (const [m, g] of target) {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3));
       geo.setAttribute('uv', new T.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(g.i, 1) : new T.Uint16BufferAttribute(g.i, 1));
       geo.computeBoundingSphere(); const mesh = new T.Mesh(geo, m); mesh.name = 'M01x / ' + (m.name || 'surface'); mesh.receiveShadow = true; mesh.castShadow = !low && !m.transparent; add(mesh);
     }
-    geos.clear();
+    target.clear();
   }
   const cube = new T.BoxGeometry(1, 1, 1), pieces = new Map();
-  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if (!pieces.has(m)) pieces.set(m, []); pieces.get(m).push([x, y, z, sx, sy, sz, ry]); };
+  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => {
+    if(!technicalScope&&neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return;
+    const target=technicalScope?.pieces??pieces;
+    if(!target.has(m))target.set(m,[]);
+    target.get(m).push([x,y,z,sx,sy,sz,ry]);
+  };
   // Thick pieces get rounded edges (soft-pieces.js); thin strips, rails and LEDs stay plain.
   const softSplit = all => { const { soft, plain } = splitPieces(all); return [[softCube(T), soft], [cube, plain]].filter(([, l]) => l.length); };
-  function flushPieces() {
+  function flushPieces(target=pieces) {
     const mat = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
-    for (const [m, all] of pieces) for (const [geo, list] of softSplit(all)) {
+    for (const [m, all] of target) for (const [geo, list] of softSplit(all)) {
       const mesh = new T.InstancedMesh(geo, m, list.length); mesh.name = 'M01x / ' + (m.name || 'pièces');
       list.forEach(([x, y, z, sx, sy, sz, ry], i) => mesh.setMatrixAt(i, mat.compose(p.set(x, y + sy / 2, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sx, sy, sz))));
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; mesh.castShadow = !low && !m.transparent; add(mesh); stats.instances += list.length;
     }
-    pieces.clear();
+    target.clear();
   }
   const cylinder = (m, x, y, z, r, h, { axis = 'y', segments = 16, r2 = r } = {}) => {
     const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z);
@@ -471,7 +481,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const veillePhotoMat = new T.MeshStandardMaterial({map:veillePhoto,roughness:.89});
   function dress(o) {
     const furnishing=roomFittingAt(o);
-    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,root,o,M,furnishing,{low});}
+    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,technicalScope?.root??root,o,M,furnishing,{low});}
 
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
@@ -894,6 +904,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         paint: d.style === 'wood' ? M.woodDark : d.style === 'helix' ? M.helixWhite : M.plate,
         accent: M.helixRed || M.red, glass: M.glass
       },{batchFixed:d.id!=='portail'&&!M01_SERVICE_DOORS.includes(d.id)});
+      // Swing into the room, not across the longitudinal corridor.
+      if(d.id==='technique')model.root.rotation.y=-Math.PI/2;
       if(d.id==='portail')bayKit=streamM01Bay(d,model,baySurround,{low});
       if(M01_SERVICE_DOORS.includes(d.id))service.push({d,model,surround:d.id==='service'?serviceSurround:[]});
       doors.set(d.id, {d, model, state: d.open ? 'auto' : 'closed', open: 0});
@@ -1039,12 +1051,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     root, M,
     build(obstacles) {
       placeFixtures(); buildRooms(); buildWalls(obstacles);
+      const technical=[];
       for (const o of obstacles) if (o.extension) {
-        dress(o);
+        if(Object.hasOwn(M01_TECH_ASSEMBLIES,o.kind)){
+          const fallback=new T.Group();fallback.name='Caserne 07 / décor de secours / '+o.kind;root.add(fallback);
+          technicalScope={root:fallback,geos:new Map(),pieces:new Map()};
+          try { dress(o);flushGeometry(technicalScope.geos);flushPieces(technicalScope.pieces); }
+          finally { technicalScope=null; }
+          technical.push({o,fallback});
+        }else dress(o);
         // New cupboard faces already include all their own locks, vents and handles;
         // avoid intersecting the legacy accessory strips behind those doors.
-        if (!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
+        if (!Object.hasOwn(M01_TECH_ASSEMBLIES,o.kind)&&!['bed','lockers','cabinet','rack','ari-rack','hose-rack'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
+      technicalKit=streamM01Technical(root,technical,{low,scan:M.paintedMetal});
       workstations=attachExtensionWorkstations(T,root,M,{low});stats.workstations=workstations.stats();
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); furnishings.finish(); archiveFurniture.finish(); greenhousePlanters.finish(); stationGear.finish(); equipment.finish(); details.finish(); livedIn.build(obstacles);
@@ -1052,6 +1072,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
+      technicalKit?.update(player,power.caserne);
       updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
@@ -1088,6 +1109,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

@@ -1,5 +1,5 @@
 const url=new URL('./assets/m01-workshop/service-doors.glb.gz?v=vesper-service-2',import.meta.url);
-export const M01_SERVICE_DOORS=Object.freeze(['service','remise']);
+export const M01_SERVICE_DOORS=Object.freeze(['service','technique','remise']);
 const M01_RADIUS=30;
 const SOURCE_H=2.4;
 
@@ -26,13 +26,13 @@ export function streamM01ServiceDoors(entries,{low=false,finishes={},load=loadKi
     return;
    }
    if(state!=='idle'||!active()||!player||!entries.some(({d})=>
-     Math.hypot(player.x-d.centre,player.z-d.fixed)<M01_RADIUS))return;
+     Math.hypot(player.x-(d.axis==='x'?d.centre:d.fixed),player.z-(d.axis==='x'?d.fixed:d.centre))<M01_RADIUS))return;
    state='loading';
    Promise.resolve().then(load).then(scene=>{
     const names=['Frame','Leaf','Canopy'];
     const parts=Object.fromEntries(names.map(name=>[name,scene.getObjectByName(name)]));
     if(names.some(name=>!parts[name])||!active()||
-       entries.some(({d,model})=>d.axis!=='x'||d.width!==3||model.leaves.length!==1))
+       entries.some(({d,model})=>!['x','z'].includes(d.axis)||d.width!==3||model.leaves.length!==1))
        throw Error('Kit de portes incomplet ou incompatible');
     const materials=new Set();
     scene.traverse(node=>{if(node.isMesh&&node.geometry.hasAttribute('uv'))

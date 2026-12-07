@@ -17,9 +17,11 @@ const settle=async job=>{
 };
 const make=()=>{
  const root=new T.Group();
- return DOORS.filter(d=>M01_SERVICE_DOORS.includes(d.id)).map(d=>({
-  d,model:createIndustrialDoor(T,root,d,{low:true}),surround:[new T.Group()],
- }));
+ return DOORS.filter(d=>M01_SERVICE_DOORS.includes(d.id)).map(d=>{
+  const model=createIndustrialDoor(T,root,d,{low:true});
+  if(d.id==='technique')model.root.rotation.y=-Math.PI/2;
+  return {d,model,surround:[new T.Group()]};
+ });
 };
 
 test('reusable Blender kit preserves the full-height openings and has a small bounded cost',async()=>{
@@ -31,12 +33,14 @@ test('reusable Blender kit preserves the full-height openings and has a small bo
  assert.ok(leaf.min.x>=-1.5&&leaf.max.x<=1.5&&leaf.min.y>=-1.2&&leaf.max.y<=1.2);
  assert.ok(canopy.min.z<-.70&&canopy.max.z<-.10&&canopy.min.y>=2.4);
  const sections=extensionObstacles().filter(o=>o.kind==='caserne-door-lintel');
- assert.equal(sections.length,2);
+ assert.equal(sections.length,3);
  for(const d of DOORS.filter(d=>M01_SERVICE_DOORS.includes(d.id))){
   const s=sections.find(o=>o.doorway===d.id);
-  assert.deepEqual([s.x,s.z,s.hx,s.y],[d.centre,d.fixed,d.width/2,d.height]);
-  assert.ok(Math.abs(s.hz-.15)<1e-8);
-  assert.equal(s.height+s.y,d.id==='service'?3.4:7.6);
+  const alongX=d.axis==='x';
+  assert.deepEqual([s.x,s.z,s.y],[alongX?d.centre:d.fixed,alongX?d.fixed:d.centre,d.height]);
+  assert.equal(alongX?s.hx:s.hz,d.width/2);
+  assert.ok(Math.abs((alongX?s.hz:s.hx)-.15)<1e-8);
+  assert.equal(s.height+s.y,d.id==='remise'?7.6:3.4);
  }
 });
 
@@ -51,9 +55,11 @@ test('one lazy download swaps only art, preserving both original animations and 
   assert.equal(!!model.root.getObjectByName('Canopy'),d.id==='service');
   assert.ok(model.root.getObjectByName('Ferme-porte / bras articulés'));
   const leaf=model.root.getObjectByName('Leaf'),start=new T.Box3().setFromObject(leaf);
-  assert.ok(start.min.x<d.centre-1.45&&start.max.x>d.centre+1.45);
+  const alongX=d.axis==='x',span=alongX?'x':'z';
+  assert.ok(start.min[span]<d.centre-1.45&&start.max[span]>d.centre+1.45);
   model.update(1);model.root.updateWorldMatrix(true,true);const end=new T.Box3().setFromObject(leaf);
-  assert.ok(end.max.x<d.centre-1.40&&end.max.z>d.fixed+2.9);
+  if(alongX)assert.ok(end.max.x<d.centre-1.40&&end.max.z>d.fixed+2.9);
+  else assert.ok(end.max.z<d.centre-1.40&&end.max.x<d.fixed+.12&&end.min.x<d.fixed-2.9);
   assert.equal(leaf.parent,model.leaves[0].root);
   assert.ok(model.root.getObjectByName('Poignée / déverrouillage'));
  }
