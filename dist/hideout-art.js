@@ -1,3 +1,4 @@
+import {loadOptionalAegisDecor} from './aegis-optional-decor.js';
 import {loadAegisArchiveKit} from './aegis-archive-blender.js';
 import {loadAegisLoungeKit} from './aegis-lounge-blender.js';
 import {loadAegisForumKit} from './aegis-forum-welcome.js?v=blender-1';
@@ -49,25 +50,43 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const retiredDoorControls=removeOldDoorControls(parsed.primitives,layout.doors);
  const retiredFacades=removeObsoleteDistrictFaces(T,parsed.primitives),materials=new Map(),textures=[],loader=new T.TextureLoader();
  const maps=new Map();
+ function configureTexture(t,{color=false,scale=1,clamp=false}={}){
+  t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
+  t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;
+  t.repeat.set(scale,scale);t.anisotropy=low?2:4;return t;
+ }
  async function texture(name,{space='hideout',color=false,scale=1,clamp=false}={}){
   const key=[space,name,color,scale,clamp].join('/');
-  if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;t.repeat.set(scale,scale);t.anisotropy=low?2:4;textures.push(t);return t;}));
+  if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{configureTexture(t,{color,scale,clamp});textures.push(t);return t;}));
   return maps.get(key);
  }
- const archiveTask=loadAegisArchiveKit().catch(()=>null);
- const loungeTask=loadAegisLoungeKit().catch(()=>null);
- const forumTask=loadAegisForumKit().catch(()=>null);
- const canteenTask=loadAegisCanteenKit().catch(()=>null);
- const commandTask=loadAegisCommandKit().catch(()=>null);
- const clinicTask=loadAegisClinicKit().catch(()=>null);
- const lockerTask=loadAegisLockerKit().catch(()=>null);
- const dockTask=loadAegisDockKit().catch(()=>null);
- const workshopTask=loadAegisWorkshopKit().catch(()=>null);
- const gymBytes=fetchBlenderGym().catch(()=>null);
- const salonBytes=fetchBlenderSalon().catch(()=>null);
- const doorTask=loadAegisDoorKit().catch(()=>null);
- const suiteTask=loadAegisSuiteKit().catch(()=>null);
- const finishTask=loadAegisFinishMaps(texture,{low});
+ const archiveTask=loadOptionalAegisDecor(loadAegisArchiveKit, {low});
+ const loungeTask=loadOptionalAegisDecor(loadAegisLoungeKit, {low});
+ const forumTask=loadOptionalAegisDecor(loadAegisForumKit, {low});
+ const canteenTask=loadOptionalAegisDecor(loadAegisCanteenKit, {low});
+ const commandTask=loadOptionalAegisDecor(loadAegisCommandKit, {low});
+ const clinicTask=loadOptionalAegisDecor(loadAegisClinicKit, {low});
+ const lockerTask=loadOptionalAegisDecor(loadAegisLockerKit, {low});
+ const dockTask=loadOptionalAegisDecor(loadAegisDockKit, {low});
+ const workshopTask=loadOptionalAegisDecor(loadAegisWorkshopKit, {low});
+ const gymBytes=loadOptionalAegisDecor(fetchBlenderGym, {low});
+ const salonBytes=loadOptionalAegisDecor(fetchBlenderSalon, {low});
+ const doorTask=loadOptionalAegisDecor(read=>loadAegisDoorKit({read}), {low});
+ const suiteTask=loadOptionalAegisDecor(read=>loadAegisSuiteKit({read}), {low});
+ async function finishTexture(name,{space,color}){
+  const t=await loadOptionalAegisDecor(async(_read,signal)=>{
+   const response=await fetch(new URL('./assets/'+space+'/'+name,import.meta.url),{signal});
+   if(!response.ok)throw Error('Optional finish unavailable');
+   const blob=await response.blob();
+   if(signal.aborted)return null;
+   const url=URL.createObjectURL(blob);
+   try{return configureTexture(await loader.loadAsync(url),{color});}
+   finally{URL.revokeObjectURL(url);}
+  }, {low});
+  if(!t)throw Error('Optional finish bypassed');
+  textures.push(t);return t;
+ }
+ const finishTask=loadAegisFinishMaps(finishTexture,{low});
  await Promise.all(Object.entries(definitions).map(async([name,m])=>{
   const color=new T.Color(...m.color),space=m.panorama||m.textureSpace==='hideout'?'hideout':'cc0',scale=m.uvScale||1;
   const map=m.panorama?

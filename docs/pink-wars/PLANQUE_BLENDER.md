@@ -90,3 +90,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Deux bureaux avec plateaux chanfreinés, châssis tubulaires, renforts, tiroirs et poignée. Les lampes, sièges, objets et terminal d’archives gardent leur place et leur fonction. Aucun changement de collision ou de navigation.
 - Trois modèles réutilisés pour huit poses, 42 ko compressés. Sur les trois vues mobiles simulées : +512 triangles et +2 appels de rendu. Trois comparatifs appariés depuis la vraie planque en profil mobile simulé. Accès au terminal vérifié en version Blender et avec le mobilier de secours. 15 tests ciblés. Téléphone physique non testé.
 - Suite : borner l’attente des packs décoratifs pour préserver l’entrée dans la planque sur connexion lente, puis reprendre les circulations restantes.
+
+## 13 — Démarrage avec décor en secours
+
+- L’attente des treize packs Blender et des cinq finitions est bornée à 4,5 secondes sur le profil mobile et 6,5 secondes sur le profil standard. Les transferts trop lents sont interrompus ; un modèle arrivé à la fin du délai ne remplace jamais le décor de secours. Les ressources essentielles ne sont pas concernées.
+- Les packs disponibles restent utilisés même si d’autres ne répondent pas. Les collisions, stations, portes et tenues suivent les mêmes règles et le décor de secours ne change pas la progression. Ce lot ne modifie aucun modèle.
+- Test dans la vraie planque en profil mobile simulé avec quatre packs et une texture bloqués : la version précédente reste sur le chargement après 25 secondes ; la nouvelle rend le refuge et permet d’ouvrir les archives. Sur réseau local normal, les treize packs et cinq finitions sont chargés. 26 tests ciblés. Téléphone physique non testé.
+- Suite : refaire les escaliers et les garde-corps des deux circulations principales, sans modifier la hauteur des marches ni les collisions.
