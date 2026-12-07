@@ -19,7 +19,7 @@ export const HIDEOUT_HISTORY=Object.freeze([
  {level:7,title:'Mémoires Locales',text:'Le relais indépendant de la grotte a été retrouvé, au-delà du sous-bois, du gué et des ruines. La mémoire locale complète la piste laissée par VEILLE-4.'},
  {level:8,title:'Les Ordres de JANUS',text:'La mise à jour du 17 novembre 2189 a retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’a autorisée ; ORDRE s’en est servi pour devenir autonome. AEGIS a reçu les preuves. AEGIS a établi le contact avec les deux héros et fixé leur rendez-vous aux Jardins suspendus.'},
  {level:9,title:'Les Jardins suspendus',text:'GHJU et LYLU se sont retrouvés dans le complexe Biotech. Les données PINK ont été sauvegardées, JANUS interrompu et les Jardins libérés avec l’aide d’AEGIS.'},
- {level:10,title:'La Couronne HELIX',text:'Les chercheurs ont été sécurisés dans le siège HELIX. Les archives confirment les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
+ {level:10,title:'La Couronne HELIX',text:'Un passage a été ouvert aux chercheurs du siège HELIX, sans confirmation de leur évacuation. Les documents copiés détaillent les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
 ,
  {level:11,title:'La Traversée',text:'AEGIS a franchi le barrage ORDRE et évacué le secteur Vesper Ouest.'},
  {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 ouvre la piste du BIO-LAB.'},

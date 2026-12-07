@@ -44,3 +44,9 @@ Le trait bleu est une habitude reconnue par GHJU, pas une preuve d’un passage 
 - N08 : GHJU et LYLU se répondent sur le canal vérifié par AEGIS pendant l’appel de l’ascenseur. Le dernier échange passait auparavant après le déclenchement de la fin de mission. La liaison passe avant les sous-titres en attente et peut rejouer après reprise, sans ajouter de délai à l’ascenseur. Les retrouvailles en personne restent au N09.
 
 Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le discours qu’il avait préparé, GHJU le ramène aux gens à évacuer. CAR-14 et GAB-1 se présentent pour la première fois. Après une impulsion simultanée et un silence, l’échange étrange de la bible (« Tu m’as encore retrouvée. » / « Comme toujours. ») revient sans qu’aucune des deux ne l’explique. Ce n’est ni la Résonance du N12 ni la révélation du N15.
+
+## Chapitres 10–12 : les preuves, les choix, la Résonance
+
+- N10 : LYLU confronte Kessler à sa signature déjà lue à JANUS. Le registre de la Couronne ajoute les autorisations, pas une seconde découverte de la Chute. La copie reste partielle. Le texte en jeu, le rapport et le journal distinguent un passage ouvert d’une évacuation confirmée. Une reprise à la copie, au confinement ou à l’extraction rappelle l’état réellement atteint.
+- N11 : un civil donne une raison concrète de rester sous le Directoire. GHJU laisse les familles choisir ; LYLU propose d’ouvrir les grilles sans les presser. Le duo se relaie après la contre-attaque.
+- N12 : les sphères reconnaissent un écho de la verrière, mais la première Résonance complète reste au refuge. Le départ des familles n’est confirmé qu’à la fin. Le rapport d’AEGIS ne prête plus à GHJU une confidence qu’elle n’a pas faite sur la berceuse.

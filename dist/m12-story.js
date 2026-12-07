@@ -7,11 +7,11 @@ const script={
  civils:[['civil','Il y a encore des familles dans les abris.'],['lylu','Restez ensemble. On va rétablir les générateurs.']],
  'gen-a':[['gaby','Premier circuit rétabli.']], 'gen-b':[['cara','Deuxième circuit. Encore un.']], 'gen-c':[['voss','Défenses AEGIS réalimentées. La brèche Est reste ouverte.']],
  breche:[['lylu','Ils envoient de nouvelles unités.'],['voss','Tenez la position. Il faut accéder au noyau de contrôle.']],
- noyau:[['gaby','Il existe une liaison que je ne comprends pas.'],['cara','Je la ressens aussi.']],
+ noyau:[['gaby','CAR-14, j’ai la même sensation qu’aux Jardins. Cette fois, elle ne retombe pas.'],['cara','Je la sens aussi. Attends. Ne coupe pas.']],
  resonance:[['gaby','CAR-14 ?'],['cara','GAB-1… je suis là.'],['voss','Deux signatures énergétiques se synchronisent. Protégez les civils !']],
  assaut:[['lylu','Nos armes sont plus puissantes !'],['ghju','Le bouclier tient. Il nous protège tous.']],
  relais:[['voss','Coupez leur coordination. AEGIS prépare l’extraction.']],
- extraction:[['civil','Les familles sont regroupées. Merci.']],
+ extraction:[['civil','Les familles sont regroupées. Il manque encore le dernier départ.'],['ghju','On reste ensemble jusqu’à la navette.']],
  evacuation:[['voss','Dernier départ. Tout le monde à bord !']],
  memory:[['gaby','Je me souviens d’une petite chambre.'],['cara','Et d’une voix qui chantait quand je n’arrivais pas à dormir.']],
  fin:[['voss','Tous les civils sont à bord. Le refuge est évacué.']]

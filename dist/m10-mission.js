@@ -26,6 +26,7 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   }
   game.toSpawn=0;groups.set(id,ids);
  }
+ function recap(){const id=L.STAGES[stage].id;h.say(id==='archives'?'archive-resume':id==='confinement'?'capture-resume':id==='extraction'?'escape-resume':stage===0?'intro':'route-resume');}
  function setStage(i){stage=i;const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(id==='archives')h.say('capture');if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(10,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
@@ -36,9 +37,9 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   start({resume=false}={}){
    done.clear();stage=0;completed=false;
    if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);}}catch{}
-   fresh(L.STAGES[stage].checkpoint);setStage(stage);h.say('intro');
+   fresh(L.STAGES[stage].checkpoint);setStage(stage);recap();
   },
-  restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
+  restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));recap();h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
   available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&(id==='access'||id==='kessler'||alive(id)===0);},
   nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
   interact(){if(game.state!=='playing')return null;zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;begin(it);return it;},
