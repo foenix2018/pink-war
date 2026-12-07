@@ -1,3 +1,4 @@
+import {loadCrowdPack} from './campaign-crowd.js';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
 
@@ -10,18 +11,22 @@ export const AEGIS_LIFE=Object.freeze({
 export function refugeLifePhase(completed=[]){
  return completed.includes(20)?'veille':completed.includes(17)?'reparation':completed.includes(12)?'accueil':'quotidien';
 }
-const floor=-4.6,variants=['M12_NEVE','M12_MILO','M12_SANA'];
+const floor=-4.6;
+export const REFUGE_CROWD_STAFF=Object.freeze({
+ 'canteen-operator-a':'H_CUISINE_A','canteen-operator-b':'H_CUISINE_B',
+ 'habitant-ouest':'H_OUEST','habitant-est':'H_EST','forum-intake':'H_FORUM',
+});
 const seat=id=>REFUGE_DINING_CHAIRS.find(c=>c.id===id);
 export const AEGIS_EXTRA_SEATS=Object.freeze([
- {id:'dining-neve',chair:'repas-0-chair--1-1',variant:0,role:'meal',phases:['quotidien','accueil','reparation','veille']},
- {id:'dining-milo',chair:'repas-1-chair-1--1',variant:1,role:'meal',phases:['quotidien','accueil','veille']},
- {id:'dining-guest',chair:'repas-4-chair--1-1',variant:2,role:'meal',phases:['accueil','reparation']},
- {id:'lounge-neve',x:-22.98,y:floor,z:34.60,yaw:Math.PI,variant:0,role:'lounge',phases:['quotidien','accueil','veille']},
- {id:'lounge-milo',x:-14.9,y:floor,z:34.60,yaw:Math.PI,variant:1,role:'lounge',phases:['quotidien','veille']},
- {id:'court-talk',x:-6.55,y:floor,z:25.89,yaw:1.04,variant:1,role:'chat',phases:['quotidien','accueil','reparation','veille']},
- {id:'court-guest',x:-4.90,y:floor,z:27.07,yaw:-2.06,variant:2,role:'chat',phases:['accueil','veille']},
- {id:'court-repair',x:-9.33,y:floor,z:35.0,yaw:-1.50,variant:2,role:'repair',phases:['reparation']},
- {id:'forum-visitor',x:-14.58,y:floor,z:22.71,yaw:-1.66,variant:0,role:'brief',phases:['accueil','reparation','veille']}
+ {id:'dining-neve',chair:'repas-0-chair--1-1',variant:'H_REPAS_1',role:'meal',phases:['quotidien','accueil','reparation','veille']},
+ {id:'dining-milo',chair:'repas-1-chair-1--1',variant:'H_REPAS_2',role:'meal',phases:['quotidien','accueil','veille']},
+ {id:'dining-guest',chair:'repas-4-chair--1-1',variant:'H_REPAS_3',role:'meal',phases:['accueil','reparation']},
+ {id:'lounge-neve',x:-22.98,y:floor,z:34.60,yaw:Math.PI,variant:'H_REPOS_1',role:'lounge',phases:['quotidien','accueil','veille']},
+ {id:'lounge-milo',x:-14.9,y:floor,z:34.60,yaw:Math.PI,variant:'H_REPOS_2',role:'lounge',phases:['quotidien','veille']},
+ {id:'court-talk',x:-6.55,y:floor,z:25.89,yaw:1.04,variant:'H_COUR_1',role:'chat',phases:['quotidien','accueil','reparation','veille']},
+ {id:'court-guest',x:-4.90,y:floor,z:27.07,yaw:-2.06,variant:'H_COUR_2',role:'chat',phases:['accueil','veille']},
+ {id:'court-repair',x:-9.33,y:floor,z:35.0,yaw:-1.50,variant:'H_REPARATION',role:'repair',phases:['reparation']},
+ {id:'forum-visitor',x:-14.58,y:floor,z:22.71,yaw:-1.66,variant:'H_VISITE',role:'brief',phases:['accueil','reparation','veille']}
 ].map(a=>{const b=a.chair&&seat(a.chair);return Object.freeze(b?{...a,x:b.x,y:b.y,z:b.z,yaw:b.side>0?Math.PI:0}:a);}));
 const isSeated=r=>r==='meal'||r==='lounge';
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
@@ -34,11 +39,11 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
   eat,work:role==='repair'?.4+u*.16:0};
 }
 
-export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
+export function createRefugeLife(T,root,{low=false}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let phase='quotidien',disposed=false,loaded=false,count=0;
- const assets=new Set(),mats=new Set(),rigs=[],riggedStaff=new Set();
+ const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
@@ -74,53 +79,49 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
    place(box,i%2?dark:bottle,group,x-.16+(i%3)*.06,y,13.353,.85-(i%3)*.16,.024,.016);
   }
  }
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('./assets/m12-resonance/civils-aegis.glb',import.meta.url).href))
+ let ready=null;
+ function start(){return ready??=(loadCrowdPack('planque')
  .then(glb=>{
   if(disposed){glb.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});return;}
   glb.scene.traverse(o=>{if(o.isMesh){assets.add(o.geometry);mats.add(o.material);}});
-  const people=REFUGE_STAFF.map((p,i)=>({...p,variant:i%variants.length,role:'staff-'+p.id,original:i})).concat(AEGIS_EXTRA_SEATS);
+  const people=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_CROWD_STAFF,p.id)).map(p=>({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id})).concat(AEGIS_EXTRA_SEATS);
   for(const [i,p] of people.entries()){
-   const id=variants[p.variant],body=glb.scene.getObjectByName(id)?.clone(true);
+   const id=p.variant,body=glb.scene.getObjectByName(id)?.clone(true);
    if(!body)continue;
    const bones=Object.fromEntries(keys.map(k=>[k,body.getObjectByName(id+'_'+k)]));
    if(Object.values(bones).some(b=>!b))continue;
-   body.name='AEGIS / '+p.id;body.userData.shadowActor={scale:.80};model.add(body);
-   const patch=mk(['#af9b74','#53868b','#95737d','#6d826f'][i%4],.9,.05);
-   const band=place(box,patch,bones.UpperL,0,-.096,0,.139,.075,.143);band.rotation.z=.062;
-   if(p.original!=null){
-    riggedStaff.add(p.id);
-    if(fallback[p.original]?.actor)fallback[p.original].actor.visible=false;
-   }
+   body.visible=false;body.name='AEGIS / '+p.id;body.userData.shadowActor={scale:.80};model.add(body);
    rigs.push({p,i,body,bones,hip:bones.Pelvis.position.y});
   }
   loaded=rigs.length===people.length;
- }).catch(error=>console.warn('AEGIS / habitants détaillés indisponibles',error));
+ }).catch(error=>console.warn('AEGIS / habitants détaillés indisponibles',error)));}
  function update(t,player,complete=[]){
+  if(!disposed&&t>0&&!ready)start();
   phase=refugeLifePhase(complete);count=0;
   featured.update(t,player);
-  for(const [i,p] of REFUGE_STAFF.entries()){
-   const proxy=fallback[i]?.actor;
-   if(proxy)proxy.visible=!riggedStaff.has(p.id)&&!featured.visible(p.id);
-  }
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
    const current=!p.phases||p.phases.includes(phase);
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
    body.visible=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
    if(!body.visible)continue;count++;
-   const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4),flex=c.sitting?(p.role==='lounge'?1.10:1.32):0;
+   const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4);
+   const cook=p.role.startsWith('staff-canteen');
+   // The two cooks work asynchronously: serving hand / steadying hand.
+   const serving=cook&&!reduced?.5+.5*Math.sin(t*.92+i*2.7):0;
+   const flex=c.sitting?(p.role==='lounge'?1.10:1.32):0;
    body.position.set(p.x,p.y-.004,p.z);body.rotation.y=p.yaw;
    b.Pelvis.position.y=hip-c.drop;
    b.Chest.rotation.x=c.body+c.work*.27+(c.sitting?.09:0);b.Head.rotation.y=c.look;b.Head.rotation.x=(p.role==='lounge'?-.04:.04)+c.eat*.08;
    for(const [side,k] of [[-1,'L'],[1,'R']]){
-    b['Upper'+k].rotation.x=-.19-c.gesture*(side<0?.58:1)-(side===1?c.eat*.48:0);
-    b['Elbow'+k].rotation.x=-.34-c.gesture*.58-(side===1?c.eat*.83:0);
+    b['Upper'+k].rotation.x=-.19-c.gesture*(side<0?.58:1)-(side===1?c.eat*.48+serving*.36:serving*.07);
+    b['Elbow'+k].rotation.x=-.34-c.gesture*.58-(side===1?c.eat*.83+serving*.32:0);
     b['Upper'+k].rotation.z=.085*side;
     b['Thigh'+k].rotation.x=-flex;b['Knee'+k].rotation.x=flex*(p.role==='lounge'?1.23:1.17);b['Foot'+k].rotation.x=-flex*.20;
    }
   }
  }
  update(0);
- return{ready,update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+ return{get ready(){return ready;},update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
   dispose(){disposed=true;featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

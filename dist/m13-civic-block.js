@@ -1,3 +1,4 @@
+import {loadCrowdPack} from './campaign-crowd.js';
 import {m13WalkwayCanopies,attachM13WalkwayCanopy} from './m13-walkway-canopies.js';
 import {buildCivicShop} from './m13-civic-shops.js';
 import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';
@@ -10,14 +11,14 @@ const STORES=Object.freeze([
  {id:'reparation',title:'ATELIER',sub:'Réparations et objets usuels',x:-33.2,w:10.4,color:'#c8c0aa',mat:'ochre'}
 ]);
 export const CIVIC_POSES=Object.freeze([
- {src:'M12_NEVE',x:-22.9,z:72.4,dx:.65,dz:0,yaw:1.55,task:'queue',color:0xb28466},
- {src:'M12_MILO',x:-24.85,z:72.6,dx:.40,dz:0,yaw:1.48,task:'queue',color:0x5e8784},
- {src:'M12_SANA',x:-27.1,z:72.65,dx:.26,dz:0,yaw:1.57,task:'queue',color:0x7d6a80},
- {src:'M12_NEVE',x:-25.55,z:72.13,dx:.34,dz:0,yaw:1.52,task:'queue',color:0x836b96,scale:.75},
- {src:'M12_MILO',x:-56.4,z:70.25,dx:-3.7,dz:2.33,yaw:1.4,task:'shop',color:0x58729b},
- {src:'M12_SANA',x:-49.1,z:75.7,dx:1.8,dz:-2.0,yaw:3.0,task:'shop',color:0xad8a4d},
- {src:'M12_NEVE',x:-38.1,z:67.9,dx:3.44,dz:.55,yaw:2.1,task:'street',color:0x5e9986},
- {src:'M12_MILO',x:-14.8,z:74.6,dx:4.22,dz:1.16,yaw:0.6,task:'street',color:0x8e6959}
+ {src:'C13_01',x:-22.9,z:72.4,dx:.65,dz:0,yaw:1.55,task:'queue',color:0xb28466},
+ {src:'C13_02',x:-24.85,z:72.6,dx:.40,dz:0,yaw:1.48,task:'queue',color:0x5e8784},
+ {src:'C13_03',x:-27.1,z:72.65,dx:.26,dz:0,yaw:1.57,task:'queue',color:0x7d6a80},
+ {src:'C13_04',x:-25.55,z:72.13,dx:.34,dz:0,yaw:1.52,task:'queue',color:0x836b96},
+ {src:'C13_05',x:-56.4,z:70.25,dx:-3.7,dz:2.33,yaw:1.4,task:'shop',color:0x58729b},
+ {src:'C13_06',x:-49.1,z:75.7,dx:1.8,dz:-2.0,yaw:3.0,task:'shop',color:0xad8a4d},
+ {src:'C13_07',x:-38.1,z:67.9,dx:3.44,dz:.55,yaw:2.1,task:'street',color:0x5e9986},
+ {src:'C13_08',x:-14.8,z:74.6,dx:4.22,dz:1.16,yaw:0.6,task:'street',color:0x8e6959}
 ].map(Object.freeze));
 export function civicCue(done=[],t=0,reduced=false){
  const changed=done.includes('security-data');
@@ -160,7 +161,7 @@ export function createCivicBlock(T,parent,{low=false}={}){
  box.dispose();cyl.dispose();chamfer.dispose();
  const residents=[];
  let call=null,disposed=false,cue=civicCue();
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('./assets/m12-resonance/civils-aegis.glb',import.meta.url).href))
+ const ready=loadCrowdPack('quartier')
  .then(glb=>{
   if(disposed){glb.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});return;}
   glb.scene.traverse(o=>{if(o.isMesh){assets.add(o.geometry);mats.add(o.material);}});
@@ -170,9 +171,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    if(!rig)continue;rig.name='Secteur 13 / '+spec.task;
    const b=Object.fromEntries(keys.map(k=>[k,rig.getObjectByName(spec.src+'_'+k)]));
    if(Object.values(b).some(v=>!v))continue;
-   const coat=create(spec.color,.9,.03);
-   const strap=new T.BoxGeometry(.245,.14,.11);assets.add(strap);
-   const patch=new T.Mesh(strap,coat);patch.position.set(0,.15,.18);b.Chest.add(patch);
    rig.scale.setScalar(spec.scale||1);world.add(rig);residents.push({i,rig,b,hip:b.Pelvis.position.y});
   }
  }).catch(error=>console.warn('Secteur 13 / modèles civils indisponibles',error));

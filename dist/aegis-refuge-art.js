@@ -36,7 +36,7 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
  const warm=mat(0xffdb9e,.4,.06,{emissive:0xffc478,emissiveIntensity:2});
  const neutralWork=mat(0xccedff,.42,.04,{emissive:0xb6daf2,emissiveIntensity:1.75});
  const glazing=mat(0x77939b,.24,.21,{transparent:true,opacity:.23,depthWrite:false});
- const trim=mat(0x5b4743,.53,.2),green=mat(0x486541,.89),skin=[0x9d6754,0x714b3e,0xb78064].map(c=>mat(c,.75));
+ const trim=mat(0x5b4743,.53,.2),green=mat(0x486541,.89);
 
  const bookColors=[cloth,wood,tan,olive,paper,wine,metal];
  const archiveAsh=mat(0x655745,.82,.05,{emissive:0x413125,emissiveIntensity:.23}),archivePage=mat(0xb9a894,.92,.01,{emissive:0x705952,emissiveIntensity:.11});
@@ -791,55 +791,7 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
   beam(steel,[x-.79,y+.95,z],[x+.79,y+.95,z],.038);box(metal,x,y+.96,z-.125,1.67,.17,.21);
   const flag=new T.Mesh(bannerG,bannerMat);flag.position.set(x,y,z+.03);root.add(flag);flags.push(flag);
  }
- // Each operator is anchored to a real workstation. Only small idle actions
- // update in view; the four figures share the same body geometries.
- function operator({x,y,z,yaw,id},index){
-  const actor=new T.Group(),joints=[];actor.position.set(x,y,z);actor.rotation.y=yaw;actor.name='AEGIS / '+id;actor.userData.shadowActor={scale:.80};root.add(actor);
-  const uniform=id==='habitant-ouest'?wine:id==='habitant-est'?olive:index===1?tan:index===2?olive:dark,skinMat=skin[index%3],hair=index%2?dark:bark;
-  function piece(g,m,x,y,z,w,h,d,parent=actor){const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;}
-  // Tailored torso, neck, collar, seams, belt, functional cargo pockets.
-  piece(ovoidG,uniform,0,1.26,0,.218,.298,.137);
-  piece(seatG,uniform,0,1.09,0,.35,.22,.21);
-  piece(seatG,rubber,0,1.055,0,.39,.066,.247);
-  piece(seatG,steel,0,1.055,-.132,.073,.05,.025);
-  piece(roundG,skinMat,0,1.515,0,.073,.125,.073);
-  piece(seatG,dark,0,1.49,-.008,.19,.076,.17);
-  piece(seatG,steel,0,1.30,-.138,.021,.34,.014);
-  for(const side of [-1,1]){
-   piece(seatG,uniform,side*.112,1.34,-.13,.14,.12,.038);
-   piece(seatG,dark,side*.112,1.39,-.156,.13,.025,.014);
-   piece(seatG,side===1?cloth:steel,side*.116,1.43,-.128,.085,.035,.015);
-  }
-  const head=new T.Group();head.position.y=1.65;actor.add(head);
-  piece(ovoidG,skinMat,0,0,0,.123,.155,.112,head);
-  piece(ovoidG,hair,0,.077,.022,.129,.100,.111,head);
-  piece(ovoidG,skinMat,0,-.045,-.098,.089,.073,.043,head);
-  piece(ovoidG,skinMat,0,-.008,-.118,.023,.032,.030,head);
-  for(const side of [-1,1]){
-   piece(ovoidG,skinMat,side*.122,-.005,.005,.024,.044,.024,head);
-   piece(ovoidG,ivory,side*.046,.016,-.105,.022,.010,.008,head);
-   piece(ovoidG,dark,side*.046,.015,-.112,.009,.009,.005,head);
-   piece(seatG,hair,side*.047,.037,-.103,.045,.009,.009,head);
-   piece(ovoidG,uniform,side*.105,.765,.015,.101,.265,.103);
-   piece(ovoidG,uniform,side*.111,.43,.005,.085,.218,.09);
-   piece(seatG,dark,side*.109,.55,-.075,.135,.17,.045);
-   piece(seatG,uniform,side*.161,.78,.02,.055,.18,.155);
-   piece(seatG,rubber,side*.111,.11,-.04,.178,.20,.27);
-   piece(seatG,rubber,side*.111,.026,-.058,.191,.046,.30);
-   const shoulder=new T.Group();shoulder.position.set(side*.209,1.443,0);shoulder.rotation.z=side*.095;actor.add(shoulder);
-   piece(ovoidG,uniform,0,-.127,0,.084,.162,.085,shoulder);
-   const elbow=new T.Group();elbow.position.y=-.258;shoulder.add(elbow);
-   piece(ovoidG,uniform,0,-.111,0,.065,.132,.066,elbow);
-   piece(roundG,dark,0,-.229,0,.060,.047,.060,elbow);
-   piece(ovoidG,skinMat,0,-.298,-.006,.049,.072,.036,elbow);
-   piece(ovoidG,skinMat,-side*.039,-.272,-.021,.017,.041,.018,elbow);
-   joints.push({shoulder,elbow});
-  }
-  piece(seatG,dark,0,-.062,-.134,.043,.008,.006,head);
-  return{actor,joints,head,index,x,y,z};
- }
- const people=REFUGE_STAFF.map(operator);
- const life=createRefugeLife(T,root,{low,fallback:people});
+ const life=createRefugeLife(T,root,{low});
  const canteen=createCanteenArt(T,materials,social,{low}),forum=createForumWelcome(T,materials,social,{low});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
@@ -874,19 +826,10 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
    lights.forEach((light,i)=>{const a=cutaway?cutawayLights[i]:ranked[i].info;light.position.set(a.x,a.y,a.z);light.color.setHex(a.color);light.intensity=cutaway||ranked[i].range<225?a.intensity:0;});
   }
   for(let i=0;i<flags.length;i++)flags[i].rotation.y=Math.sin(t*.68+i)*.047;
-  for(const p of people){
-   if(player&&Math.abs(player.elevation-p.y)>7)continue;
-   const idle=Math.sin(t*.84+p.index)*.05;
-   p.actor.position.y=p.y; // Keep boots on the floor; idle is articulated at the arms.
-   p.head.rotation.y=Math.sin(t*.38+p.index)*.12;
-   p.joints[0].shoulder.rotation.x=.24+idle;
-   p.joints[0].elbow.rotation.x=.58+Math.sin(t*.9+p.index)*.10;
-   p.joints[1].shoulder.rotation.x=.35+Math.sin(t*.85+p.index)*.06;
-   p.joints[1].elbow.rotation.x=.70+Math.sin(t*1.12+p.index)*.14;
-  }
+
  }
  update(0);
- return{root,update,ready:Promise.all([life.ready,cavern.ready]),setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:people.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:canteen.snapshot(),forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

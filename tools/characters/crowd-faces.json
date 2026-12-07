@@ -1,0 +1,10 @@
+{
+ "neve":{"gender":0,"ageYears":37,"african":0.55,"asian":0.10,"caucasian":0.35,"skin":"young_african_female","weight":0.43,"modifiers":{"head/head-oval":0.45,"nose/nose-scale-vert":0.24}},
+ "milo":{"gender":1,"ageYears":53,"african":0.10,"asian":0.15,"caucasian":0.75,"skin":"middleage_caucasian_male","weight":0.5,"modifiers":{"head/head-square":0.42}},
+ "sana":{"gender":0,"ageYears":32,"african":0.10,"asian":0.76,"caucasian":0.14,"skin":"young_asian_female","weight":0.42,"modifiers":{"head/head-angle":0.34}},
+ "woman":{"gender":0,"ageYears":28,"african":0.10,"asian":0.2,"caucasian":0.7,"skin":"young_caucasian_female","weight":0.40,"modifiers":{"head/head-oval":0.60}},
+ "elder":{"gender":0,"ageYears":68,"african":0.15,"asian":0.32,"caucasian":0.53,"skin":"old_caucasian_female","weight":0.55,"modifiers":{"head/head-oval":0.22}},
+ "man":{"gender":1,"ageYears":32,"african":0.75,"asian":0.1,"caucasian":0.15,"skin":"young_african_male","weight":0.47,"modifiers":{"head/head-square":0.22}},
+ "researcher":{"gender":1,"ageYears":39,"african":0.18,"asian":0.25,"caucasian":0.57,"skin":"middleage_caucasian_male","weight":0.50,"modifiers":{"head/head-oval":0.52,"nose/nose-scale-vert":0.25}},
+ "child":{"gender":0.3,"ageYears":12,"african":0.18,"asian":0.32,"caucasian":0.5,"skin":"young_caucasian_female","weight":0.37,"modifiers":{"head/head-oval":0.18}}
+}

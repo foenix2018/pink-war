@@ -1,4 +1,4 @@
-const URL_MODEL='./assets/m12-resonance/civils-aegis.glb';
+import {loadCrowdPack} from './campaign-crowd.js';
 const height=16;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
@@ -39,7 +39,7 @@ export function createRefugeCivilians(T,parent){
   const g=new Set(),m=new Set();
   scene?.traverse(o=>{if(o.isMesh){g.add(o.geometry);m.add(o.material);}});for(const x of g)x.dispose();for(const x of m)x.dispose();
  };
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL(URL_MODEL,import.meta.url).href))
+ const ready=loadCrowdPack('triage')
  .then(g=>{
   if(disposed){disposeModel(g.scene);return;}
   model=g.scene;root.add(model);

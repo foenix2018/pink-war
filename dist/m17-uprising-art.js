@@ -1,3 +1,4 @@
+import {loadCrowdPack} from './campaign-crowd.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {RALLY_RELAY,CIVIC_RELAY,ASSEMBLY,CIVIC_ASSEMBLY,assemblyPose,civicPose,uprisingAt} from './m17-uprising.js';
 
@@ -100,7 +101,7 @@ export function createUprisingArt(T,parent,{compact=false,ground=()=>0}={}){
  root.add(point,aura);point.computeBoundingSphere();aura.computeBoundingSphere();foot.computeBoundingSphere();tower.computeBoundingSphere();
  const rigKeys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
  const clear=()=>{for(const g of actorGeo)g.dispose();for(const m of actorMaterials)m.dispose();actorGeo.clear();actorMaterials.clear();};
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('./assets/m12-resonance/civils-aegis.glb',import.meta.url).href)).then(g=>{
+ const ready=loadCrowdPack('soulevement').then(g=>{
   g.scene.traverse(o=>{if(o.isMesh){actorGeo.add(o.geometry);actorMaterials.add(o.material);}});
   if(disposed){clear();return;}
   for(const [i,row] of [...ASSEMBLY,...CIVIC_ASSEMBLY].entries()){
@@ -108,8 +109,6 @@ export function createUprisingArt(T,parent,{compact=false,ground=()=>0}={}){
    body.name=row.role;root.add(body);
    const bone=Object.fromEntries(rigKeys.map(k=>[k,body.getObjectByName(row.id+'_'+k)]));
    if(Object.values(bone).some(o=>!o)){body.removeFromParent();continue;}
-   const patch=new T.MeshStandardMaterial({color:row.patch,roughness:.71});materials.push(patch);
-   const band=new T.Mesh(box,patch);band.scale.set(.16,.072,.16);band.position.set(-.03,-.104,0);bone.UpperL.add(band);
    actors.push({i,body,bone,hip:bone.Pelvis.position.y});
   }
   readyActors=actors.length===ASSEMBLY.length+CIVIC_ASSEMBLY.length;

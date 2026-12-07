@@ -1,3 +1,4 @@
+import {loadCrowdPack} from './campaign-crowd.js';
 const stages=[
  [-1,9.92,12,-32],
  [1,10.05,-5,-42],
@@ -6,19 +7,19 @@ const stages=[
  [-1,10.31,-13,-54],
  [1,9.98,-60,-22]
 ];
-const names=['M12_NEVE','M12_SANA','M12_MILO'];
+const names=['VESPER_01','VESPER_02','VESPER_03','VESPER_04','VESPER_05','VESPER_06'];
 export function createVesperLife(T,root,{compact=false,medical=null}={}){
  const group=new T.Group();group.name='Vesper / trajets piétons';root.add(group);
  let disposed=false,performers=[],geometries=new Set(),materials=new Set();
  let family=[];
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('./assets/m12-resonance/civils-aegis.glb',import.meta.url).href)).then(g=>{
+ const ready=loadCrowdPack('vesper').then(g=>{
   g.scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});
   if(disposed){clear();return;}
   const routes=compact?5:stages.length;
   if(medical){
-   for(const [i,n] of ['M12_SANA','M12_MILO'].entries()){
+   for(const [i,n] of ['VEILLE_MERE','VEILLE_PERE'].entries()){
     const o=g.scene.getObjectByName(n)?.clone(true);if(!o)continue;
-    o.name=i===0?'Mère / silhouette':'Père / silhouette';medical.add(o);
+    o.name=i===0?'Mère / VEILLE-4':'Père / VEILLE-4';medical.add(o);
     family.push({o,left:o.getObjectByName(n+'_ElbowL'),chest:o.getObjectByName(n+'_Chest')});
    }
   }

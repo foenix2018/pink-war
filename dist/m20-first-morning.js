@@ -1,3 +1,4 @@
+import {loadCrowdPack} from './campaign-crowd.js';
 import {dawnBuildingPlan,morningTowerGeometry} from './m20-dawn-buildings.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {Assembly,matrix} from './geo.js';
@@ -136,13 +137,23 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   const rear=new T.Mesh(unit,coral);rear.scale.set(.045,.07,.55);rear.position.x=-1.38;root.add(rear);
   return{root,i};
  });
- const childGeo=new T.CapsuleGeometry(.14,.40,3,7),headGeo=new T.SphereGeometry(.103,10,7);geo.push(childGeo,headGeo);
- const children=[0,1,2].map((i)=>{
-  const root=new T.Group();out.add(root);const body=new T.Mesh(childGeo,tier[i+2]);body.position.y=.43;root.add(body);
-  const head=new T.Mesh(headGeo,plank);head.position.y=.83;root.add(head);
-  const legs=[-1,1].map(q=>{const g=new T.Group();const l=new T.Mesh(unit,shade);g.position.set(.08*q,.34,0);l.scale.set(.07,.24,.082);l.position.y=-.12;g.add(l);root.add(g);return g;});
-  return {root,legs,i};
- });
+ const children=[],childGeometry=new Set(),childMaterials=new Set();
+ const childKeys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
+ const releaseChildren=()=>{
+  for(const g of childGeometry)g.dispose();
+  for(const m of childMaterials)m.dispose();
+  childGeometry.clear();childMaterials.clear();
+ };
+ const childReady=loadCrowdPack('epilogue').then(({scene:cast})=>{
+  cast.traverse(o=>{if(o.isMesh){childGeometry.add(o.geometry);childMaterials.add(o.material);}});
+  if(disposed){releaseChildren();return;}
+  for(let i=0;i<3;i++){
+   const id='AUBE_0'+(i+1),root=cast.getObjectByName(id);if(!root)continue;
+   const bones=Object.fromEntries(childKeys.map(k=>[k,root.getObjectByName(id+'_'+k)]));
+   if(Object.values(bones).some(v=>!v))continue;
+   root.visible=false;out.add(root);children.push({root,bones,i,hip:bones.Pelvis.position.y});
+  }
+ }).catch(error=>console.warn('Vesper / jeunes du quartier indisponibles',error));
  function tick(dt,camera){
   t=Math.min(MORNING_CREDITS_END,t+Math.max(0,dt||0));st=morningAt(t);
   const close=ease(4,17,t),wide=reduced?0:st.retract, angle=reduced?.28:.58-close*1.43+.75*ease(32.4,36,t)+wide*.38;
@@ -166,13 +177,27 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
    const f=((t*(4.4+i*.62)+i*49.97)%238)-119;
    root.position.set(i%2?-f:f,3.4+i*3.8,-60-i*15.3);root.rotation.y=i%2?Math.PI:0;
   }
-  for(const {root,legs,i} of children){
-   const p=(t*.52+i*.48)%6.2,jog=Math.sin(t*7.3+i);
-   root.position.set(4.05+p,-4.99+.04*Math.max(0,jog),-16.5+i*.40);root.rotation.y=Math.PI*.5;legs[0].rotation.x=.55*jog;legs[1].rotation.x=-.55*jog;
+  for(const {root,bones:b,i,hip} of children){
+   root.visible=st.city;
+   const distance=(t*1.17+i*1.32)%11.4,forward=distance<=5.7,p=forward?distance:11.4-distance;
+   const stride=reduced?0:Math.sin(t*7.9+i*.93);
+   root.position.set(reduced?4.6+i*.88:4.05+p,-4.975,-16.78+i*.43);
+   root.rotation.y=(forward?1:-1)*Math.PI*.5;
+   b.Pelvis.position.y=hip+.030*Math.abs(stride);
+   b.Chest.rotation.x=reduced?0:.10;
+   b.Head.rotation.y=.17*Math.sin(i+(reduced?0:t*.61));
+   for(const [side,k] of [[-1,'L'],[1,'R']]){
+    const swing=stride*side;
+    b['Thigh'+k].rotation.x=-.31*swing;
+    b['Knee'+k].rotation.x=.34*Math.max(0,swing);
+    b['Foot'+k].rotation.x=-.15*swing;
+    b['Upper'+k].rotation.x=.31*swing-.06;
+    b['Elbow'+k].rotation.x=reduced?-.22:-.62-.13*Math.abs(swing);
+   }
   }
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,city:st.city,credits:st.credit,done:st.done}),dispose(){
+  disposed=true;releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }

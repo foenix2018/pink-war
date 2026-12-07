@@ -3,15 +3,15 @@ const ease=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
 export const RALLY_RELAY=Object.freeze({x:-64.08,y:12,z:32.55,yaw:-.15});
 export const CIVIC_RELAY=Object.freeze({x:13.9,y:12,z:-31.35,yaw:-.48});
 export const ASSEMBLY=Object.freeze([
- {id:'M12_NEVE',x:-65.55,z:35.10,dx:.65,dz:-.56,role:'AEGIS · accueil',patch:0x9fe0e0},
- {id:'M12_MILO',x:-62.3,z:35.8,dx:-.58,dz:-.61,role:'Les Épars',patch:0xf9bd78},
- {id:'M12_SANA',x:-64.13,z:36.64,dx:.20,dz:-.52,role:'Services civils',patch:0xa5df9b},
- {id:'M12_NEVE',x:-62.56,z:38.13,dx:.82,dz:-.48,role:'Habitante',patch:0xdfa6bc},
- {id:'M12_MILO',x:-66.3,z:38.35,dx:-.22,dz:-.78,role:'Habitant',patch:0x9bb7df}
+ {id:'C17_01',x:-65.55,z:35.10,dx:.65,dz:-.56,role:'AEGIS · accueil',patch:0x9fe0e0},
+ {id:'C17_02',x:-62.3,z:35.8,dx:-.58,dz:-.61,role:'Les Épars',patch:0xf9bd78},
+ {id:'C17_03',x:-64.13,z:36.64,dx:.20,dz:-.52,role:'Services civils',patch:0xa5df9b},
+ {id:'C17_04',x:-62.56,z:38.13,dx:.82,dz:-.48,role:'Habitante',patch:0xdfa6bc},
+ {id:'C17_05',x:-66.3,z:38.35,dx:-.22,dz:-.78,role:'Habitant',patch:0x9bb7df}
 ].map(Object.freeze));
 export const CIVIC_ASSEMBLY=Object.freeze([
- {id:'M12_SANA',x:13.6,z:-29.27,dx:.04,dz:-.56,role:'Technicienne civile',patch:0x9fe0e0},
- {id:'M12_MILO',x:15.10,z:-29.45,dx:-.38,dz:-.46,role:'Guetteur des Épars',patch:0xf9bd78},
+ {id:'C17_06',x:13.6,z:-29.27,dx:.04,dz:-.56,role:'Technicienne civile',patch:0x9fe0e0},
+ {id:'C17_07',x:15.10,z:-29.45,dx:-.38,dz:-.46,role:'Guetteur des Épars',patch:0xf9bd78},
 ].map(Object.freeze));
 export const UPRISING_CUES=Object.freeze([
  {at:1.55,end:6.25,who:'VOSS',text:'Ici Vesper. Nous allons rendre publiques les preuves du projet PINK.'},

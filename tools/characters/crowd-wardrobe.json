@@ -1,0 +1,58 @@
+{
+ "triage": [
+ ["M12_NEVE","neve","parka","394740","584834","c8a05a",1.69,"hood"],
+ ["M12_MILO","milo","work","75543d","313940","a39478",1.81,"cap"],
+ ["M12_SANA","sana","medic","32616a","414f47","c6d3cc",1.63,"short"]
+ ],
+ "vesper": [
+ ["VESPER_01","woman","street","63757c","343b49","b5a893",1.67,"swept"],
+ ["VESPER_02","man","work","5e5143","364141","927e59",1.83,"crop"],
+ ["VESPER_03","elder","parka","6b4d51","58554c","c3a999",1.58,"hood"],
+ ["VESPER_04","researcher","street","535972","434650","aba3a1",1.76,"short"],
+ ["VESPER_05","neve","street","785750","3f4240","b49870",1.72,"wrap"],
+ ["VESPER_06","milo","parka","48534c","44403b","937358",1.79,"cap"],
+ ["VEILLE_MERE","woman","lab","aaa9a1","4f5458","587881",1.69,"swept"],
+ ["VEILLE_PERE","researcher","lab","8e9798","424950","365867",1.82,"short"]
+ ],
+ "quartier": [
+ ["C13_01","neve","street","625145","43484b","b28466",1.69,"wrap"],
+ ["C13_02","milo","work","3a5756","4a4540","71948d",1.81,"cap"],
+ ["C13_03","sana","parka","5c5268","4e4b46","ae9cb0",1.65,"hood"],
+ ["C13_04","child","street","645478","42455b","af9cbb",1.29,"swept"],
+ ["C13_05","man","work","485c71","4a4b41","7f91ae",1.86,"crop"],
+ ["C13_06","elder","street","7b5d38","4c443f","bf975a",1.59,"short"],
+ ["C13_07","woman","street","466052","3a4651","91a797",1.70,"swept"],
+ ["C13_08","researcher","parka","73544d","514842","a98273",1.77,"hood"]
+ ],
+ "soulevement": [
+ ["C17_01","sana","aegis","3f5150","4a5143","83bac0",1.64,"short"],
+ ["C17_02","man","epars","5a4a35","444745","c49256",1.85,"wrap"],
+ ["C17_03","woman","medic","486360","5b5c4d","adbb98",1.70,"swept"],
+ ["C17_04","elder","parka","694a54","505459","ae8897",1.59,"hood"],
+ ["C17_05","milo","street","535f6d","474943","8ea4bd",1.80,"cap"],
+ ["C17_06","neve","work","44605c","4b4b42","8ab8b4",1.73,"crop"],
+ ["C17_07","researcher","epars","705841","4b4a40","cfa260",1.78,"short"]
+ ],
+ "planque": [
+ ["H_CUISINE_A","neve","apron","665748","423f39","93836b",1.69,"wrap"],
+ ["H_CUISINE_B","milo","apron","535c58","4b473d","a69a87",1.81,"cap"],
+ ["H_OUEST","elder","street","6c525a","4c4749","ad8a9e",1.58,"short"],
+ ["H_EST","researcher","street","4b5c66","3f4851","849ea0",1.79,"short"],
+ ["H_FORUM","sana","aegis","495850","545b52","80a8a4",1.64,"swept"],
+ ["H_REPAS_1","woman","street","716053","44515c","9a957f",1.69,"swept"],
+ ["H_REPAS_2","man","street","405e65","484c46","79948e",1.82,"crop"],
+ ["H_REPAS_3","elder","parka","5b524f","564c43","a99280",1.60,"hood"],
+ ["H_REPOS_1","sana","street","576179","454c4c","859ab0",1.66,"short"],
+ ["H_REPOS_2","milo","street","6c5948","4a4640","958774",1.78,"cap"],
+ ["H_COUR_1","researcher","work","615f4a","435359","949775",1.81,"short"],
+ ["H_COUR_2","woman","street","585460","41474b","a58b9c",1.71,"wrap"],
+ ["H_REPARATION","neve","work","515f58","48504d","b8a566",1.72,"crop"],
+ ["H_VISITE","elder","street","5c6e71","4b4a46","92a6a4",1.60,"swept"]
+ ]
+,
+ "epilogue": [
+ ["AUBE_01","child","street","626b86","484f64","a798a3",1.24,"swept"],
+ ["AUBE_02","child","street","7b613a","494941","ccb178",1.17,"cap"],
+ ["AUBE_03","child","street","5a726e","494b57","a3a391",1.28,"wrap"]
+ ]
+}

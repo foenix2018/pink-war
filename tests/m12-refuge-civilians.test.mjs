@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {REFUGEE_PLAN,refugeePose} from '../dist/m12-refuge-civilians.js';
 import {buildCollisions,createTraversal} from '../dist/m12-layout.js';
 import {bodyOverlapsHeight,footprintContains} from '../dist/world-collision.js';
 
 test('Blender source exports three distinct pose-native civilian rigs in forty meshes or less',()=>{
- const bytes=readFileSync(new URL('../dist/assets/m12-resonance/civils-aegis.glb',import.meta.url));
- assert.equal(bytes.toString('ascii',0,4),'glTF');assert.ok(bytes.length<320000);
+ const packed=readFileSync(new URL('../dist/assets/campaign-crowd/triage.glb.gz',import.meta.url));
+ assert.ok(packed.length<190000);const bytes=gunzipSync(packed);
+ assert.equal(bytes.toString('ascii',0,4),'glTF');assert.ok(bytes.length<450000);
  const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
  assert.equal(json.materials.length,1);assert.ok(json.meshes.length<=40);
  for(const p of REFUGEE_PLAN){
