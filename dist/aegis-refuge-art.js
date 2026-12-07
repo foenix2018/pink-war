@@ -1,3 +1,4 @@
+import {mountAegisLogistics,LOGISTICS_RACKS} from './aegis-logistics-blender.js';
 import {mountAegisLandings} from './aegis-landing-blender.js';
 import {mountAegisStairs} from './aegis-stair-blender.js';
 import {mountAegisArchive} from './aegis-archive-blender.js';
@@ -22,7 +23,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -168,6 +169,11 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  }
  const archiveBlender=mountAegisArchive(T,root,archiveKit,{Walnut:wood,DarkWalnut:archiveAsh,Graphite:dark,Steel:metal},low);
  if(archiveBlender)geometries.push(...archiveBlender.geometries);
+ const bay=AEGIS_FREIGHT_BAY,tx=bay.x,tz=bay.z,ty=bay.y;
+ const graphite=mat(0x263344,.82,.22),panel=mat(0x687a80,.76,.35),hazard=mat(0xc58a44,.86,.04);
+ const charge=mat(0x8fe6bd,.44,.05,{emissive:0x5ef3a2,emissiveIntensity:1.6});
+ const logisticsBlender=mountAegisLogistics(T,root,logisticsKit,{Steel:metal,Graphite:graphite,SlateCoat:panel,Rubber:rubber,Amber:hazard,Charge:charge},low);
+ if(logisticsBlender)geometries.push(...logisticsBlender.geometries);
  function shelf(a){
   const {x,y,z,w,d,h,kind}=a;
   if(kind==='locker-side'){
@@ -183,7 +189,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
    }
    return;
   }
-  const meshStack=kind==='bookcase'&&archiveBlender;
+  const meshStack=(kind==='bookcase'&&archiveBlender)||(logisticsBlender&&LOGISTICS_RACKS.some(r=>r.id===a.id));
   if(!meshStack)for(const s of [-1,1])box(dark,x+s*(w/2-.035),y+h/2,z,.085,h,d);
   // The shelves face the readers and threshold on their negative-Z side.
   const archive=kind==='bookcase',front=archive?ARCHIVE_INDEX.front:1;
@@ -407,9 +413,6 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  }
  // The lower landing used to lead into an unlabelled blank wall. Park a
  // low electric logistics tug against the existing service-room wall, outside the return aisle.
- const bay=AEGIS_FREIGHT_BAY,tx=bay.x,tz=bay.z,ty=bay.y;
- const graphite=mat(0x263344,.82,.22),panel=mat(0x687a80,.76,.35),hazard=mat(0xc58a44,.86,.04);
- const charge=mat(0x8fe6bd,.44,.05,{emissive:0x5ef3a2,emissiveIntensity:1.6});
  // Narrow, flush parking edge paint and a wheel stop under the parked load.
  for(const side of [-1,1]){
   const xx=tx+side*.90;
@@ -417,6 +420,8 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   for(const end of [-1,1])slab(hazard,tx+side*.64,ty+.006,tz+end*1.57,.48,.009,.045);
  }
  box(rubber,tx,ty+.074,tz-1.22,1.42,.144,.23);
+ const cx=bay.chargerX,cz=bay.chargerZ;
+ if(!logisticsBlender){
  box(graphite,tx,ty+.37,tz,1.39,.36,2.38);
  box(panel,tx,ty+.586,tz-.13,1.31,.16,2.08);
  box(steel,tx,ty+.676,tz-.42,1.28,.074,1.02);
@@ -443,7 +448,6 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  box(charge,tx+.27,ty+.821,tz+.58,.14,.030,.102);
  for(let i=0;i<5;i++)box(dark,tx+(i-2)*.120,ty+.58,tz+1.395,.079,.050,.014);
  // Wall-mounted charging cabinet with split cover, fan slots and cable.
- const cx=bay.chargerX,cz=bay.chargerZ;
  box(steel,cx,ty+.911,cz,.65,1.25,.28);
  for(const side of [-1,1]){
   const bx=cx+side*.24;
@@ -458,6 +462,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  beam(steel,[cx,ty+.58,cz-.12],[cx,ty+.58,bay.wallZ],.056);
  const cable=[[cx+.21,ty+.56,cz+.14],[cx+.24,ty+.19,cz+.41],[tx+.39,ty+.28,tz-1.10],[tx+.39,ty+.49,tz-1.06]];
  for(let i=1;i<cable.length;i++)beam(rubber,cable[i-1],cable[i],.030);
+ }
  sign('QUAI TECHNIQUE','CHARIOT · POSTE DE CHARGE',cx,ty+2.35,bay.wallZ+.18,{w:2.36,h:.48});
  for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])chair(a.x,a.y,a.z,a.side);
  // The armory exhibits the same weapon meshes used by the game.

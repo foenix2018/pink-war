@@ -111,3 +111,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Emprises, hauteur des garde-corps, raccords aux deux escaliers et parcours de jeu inchangés. Assemblage par étage et retour à l’ancien rendu si le pack ne répond pas.
 - Trois comparatifs appariés dans la planque, profil mobile simulé. Montées et descentes des deux escaliers reproduites sans saut, avec et sans le pack. 18 tests ciblés. Téléphone physique non testé.
 - Suite : réserve et logistique du niveau inférieur, matériel de manutention et rangements identifiables, en conservant les zones de circulation.
+
+## 16 — Quai technique et réserve
+
+- Chariot électrique entièrement remodelé dans Blender : roues en appui sur la dalle, moyeux, plateau antidérapant, pare-chocs, timon et affichage. Borne de recharge revue avec ailettes, état de charge et câble continu, raccordé à l’arrière du chariot.
+- Trois rayonnages ouverts avec montants perforés, traverses et contreventements. Même hauteur de tablettes, mêmes caisses et accessoires ; emprises, collisions, places et interaction « Réserves AEGIS » inchangées.
+- Pack mutualisé de 81,5 ko sans texture ajoutée. Sur trois cadrages appariés dans le moteur, le profil iPhone émulé ajoute 7,0 à 7,5 k triangles et −1 à +2 appels de dessin. Pas de mesure de FPS sur téléphone physique.
+- 14 tests ciblés, dont le trajet jusqu’aux réserves. Affichage du menu vérifié dans le jeu, avec et sans le pack (HTTP 503 simulé).
+- Suite : vestiaire du niveau inférieur, préserver l’emprise des casiers et le dégagement des portes.
