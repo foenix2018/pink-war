@@ -54,3 +54,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Les moniteurs, prises, pauses de soin et la signalétique restent en place. Quatre pièces sources réutilisées sur sept poses, groupées sur six matériaux sans nouvelle texture ni lumière ; pack de 88 ko. Ancien mobilier maintenu de façon atomique si le fichier est indisponible.
 - Comparatifs en jeu en profil mobile simulé et ouverture du panneau de la clinique. 22 tests ciblés. Matériel physique non testé.
 - Suite : salle de commandement, consoles et pupitres, en gardant la carte tactique et les trajets.
+
+## 8 — Commandement et transmissions AEGIS
+
+- Les huit postes assis utilisent deux modèles Blender répétés : bureau à cadre incliné avec écran caréné, passe-câble, clavier et souris ; fauteuil avec vérin, patins et dossier gainé. Les câbles nord rejoignent les prises à l’arrière des cinq bureaux. Les deux largeurs de bureau, l'orientation et l'emprise de chaque assise sont conservées.
+- La carte tactique en relief, les écrans de situation muraux et les accès ne changent pas. Kit de 34 ko réutilisant les matériaux existants et l'ancien mobilier en secours ; aucune lumière ou texture ajoutée.
+- Trois comparatifs depuis l'entrée du vrai jeu en profil mobile simulé ; accès au panneau de commandement validé. 18 tests ciblés. Téléphone physique non testé.
+- Suite : cuisine et réfectoire, puis forum et circulations restantes. Priorité à la stabilité de la planque : limiter les nouveaux matériaux et ne pas attendre indéfiniment un pack de décor optionnel.

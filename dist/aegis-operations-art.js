@@ -1,8 +1,17 @@
+import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 
+export const COMMAND_BYTES=130720;
+export function loadAegisCommandKit(read){
+ return loadAegisAssemblyKit({
+  url:new URL('./assets/aegis-blender/commandement.glb.gz',import.meta.url),
+  size:COMMAND_BYTES,names:['aegis-command-desk','aegis-command-chair'],
+  finishes:['Graphite','Steel','Blanket','Mattress','Binding','Accent']
+ },read);
+}
 export const PLAN_TABLE=Object.freeze({x:-19,z:-7.5,w:3.85,d:1.75,h:.91});
 export const OFFICE_DESKS=Object.freeze([
  ...[-24.5,-21.7,-18.9,-16.1,-13.3].map(x=>({x,z:-10.55,w:1.62,d:.72,seatZ:-9.75})),
@@ -14,7 +23,7 @@ export const CLINIC_PARTITIONS=Object.freeze([
  {id:'clinique-lavage',x:24.51,z:-10.78,w:1.03,d:.67,h:1.075}
 ].map(Object.freeze));
 
-export function createOperationsArt(T,materials,{low=false,finishes,clinicBlender=false}={}){
+export function createOperationsArt(T,materials,{low=false,finishes,clinicBlender=false,commandKit}={}){
  const root=new T.Group();root.name='AEGIS / commandement et clinique';
  const byRoom=new Map(),parts=[],owned=[],panels=[];
  const standard=(color,roughness=.69,metalness=.1,emissive=0)=>{
@@ -77,7 +86,23 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
  }
  room='commandement';
  // Worktops use a seated 0.75 m datum, not the height of the monitors.
- for(const d of OFFICE_DESKS){
+ let commandBlender=null;
+ if(commandKit){
+  const anchors=[];
+  for(const d of OFFICE_DESKS){
+   const yaw=d.seatZ>=d.z?0:Math.PI;
+   const desk=new T.Group(),chair=new T.Group();
+   desk.position.set(d.x,0,d.z);desk.rotation.y=yaw;desk.scale.set(d.w/1.62,1,d.d/.72);
+   chair.position.set(d.x,0,d.seatZ);chair.rotation.y=yaw;root.add(desk,chair);
+   anchors.push(['aegis-command-desk',desk],['aegis-command-chair',chair]);
+  }
+  try{
+   commandBlender=commandKit.mount(T,root,anchors,{Graphite:dark,Steel:steel,Blanket:body,Mattress:rubber,Binding:warm,Accent:cyan},{low});
+   parts.push(...commandBlender.geometries);
+  }catch{/* Leave the original stations in place. */}
+  finally{for(const [,node] of anchors)node.removeFromParent();}
+ }
+ if(!commandBlender)for(const d of OFFICE_DESKS){
   const {x,z,w,seatZ}=d,dir=Math.sign(seatZ-z);
   box(body,x,.746,z,w,.071,d.d);
   for(const s of [-1,1]){
@@ -109,7 +134,15 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
  plate('LIAISONS','RELAIS 01  ·  VEILLE',-22.14,2.25,-11.295,2.05,.51);
  plate('ÉTAT DES SERVICES','EAU  ·  ÉNERGIE  ·  ABRIS',-15.67,2.25,-11.295,2.05,.51);
  box(dark,-19,1.84,-11.361,10.48,.14,.08);
- for(const x of [-23.12,-20.4,-17.6,-14.89]){
+ if(commandBlender)for(const {x:officeX} of OFFICE_DESKS.filter(d=>d.z<0)){
+  // Drops terminate into the rear I/O tray of the actual desk, not in mid-air.
+  const x=officeX+.19;
+  box(steel,x,1.843,-11.289,.16,.17,.061);
+  lead(rubber,[[x,1.825,-11.253],[x+.014,1.64,-11.251],[x+.021,1.18,-11.24],
+   [x+.023,.745,-11.228],[x+.009,.658,-11.154],[x,.656,-10.841]],.016,.031);
+  box(body,x,.660,-10.820,.09,.062,.071);
+ }
+ else for(const x of [-23.12,-20.4,-17.6,-14.89]){
   box(steel,x,1.843,-11.289,.16,.17,.061);
   lead(rubber,[[x,1.825,-11.253],[x+.014,1.64,-11.251],[x+.04,1.37,-11.24],
    [x+.04,1.23,-11.18],[x+.091,.782,-10.90]],.020,.046);
@@ -171,7 +204,7 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
  box(dark,x,.456,z+.319,.45,.076,.029);rod(steel,[x-.21,.544,z+.341],[x+.21,.544,z+.341],.014);
  }
  plate('HYGIÈNE','POINT D’EAU  /  FOURNITURES',x,1.53,-11.36,1.03,.30);
- let triangles=0,batches=0;
+ let triangles=commandBlender?.triangles??0,batches=commandBlender?.batches??0;
  for(const [name,map] of byRoom){
   const group=new T.Group();group.name='AEGIS / '+name;root.add(group);
   for(const [m,list] of map){
@@ -192,6 +225,6 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
    taskLight.color.setHex(command?0xffd5aa:0xd9f4e8);taskLight.intensity=command?17:24;
   }
  }
- return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length}),
+ return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length,commandBlender:commandBlender?{assemblies:commandBlender.assemblies,batches:commandBlender.batches,triangles:commandBlender.triangles}:null}),
  dispose(){root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }
