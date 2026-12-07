@@ -11,3 +11,9 @@
 ## Lot suivant
 
 Salon : séparer les assises et la table du lot Blender historique sans supprimer le livre ni déplacer la télé. Puis gym, atelier et vitrines ; ensuite clinique, commandement, réfectoire et mobilier des niveaux inférieurs. Ne pas supprimer le décor existant d’un secteur tant que le modèle de remplacement n’est pas chargé.
+
+## Lot 2 : salon
+
+Deux assises à coussins séparés et une table basse ouverte, avec traverses et tablette en noyer, remplacent les maillages historiques. L’empreinte des trois meubles, la télé murale et son interaction, le bureau d’archives, le tapis et le plateau à thé restent en place. Chaque maillage porte les matériaux de la passe précédente. Le fichier GLB compressé (48 421 octets, sans textures) est demandé en parallèle des autres kits ; le décor ancien ne peut être retiré qu’après validation des deux maillages Blender.
+
+Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain secteur : gym, en gardant les positions et interactions des exercices.

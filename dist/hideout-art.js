@@ -1,6 +1,7 @@
 import {REFUGE_WINDOW_PLATE,setupRefugeWindowMap,moveRefugeWindowMap} from './refuge-window-panorama.js';
 import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
 import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js';
+import {fetchBlenderSalon,makeBlenderSalon,retireLegacySalonFurniture} from './aegis-salon-blender.js';
 import {loadAegisDoorKit} from './aegis-door-blender.js';
 import {loadAegisSuiteKit} from './aegis-suite-blender.js';
 import {createApartmentV3Art} from './aegis-apartment-v3-art.js';
@@ -38,13 +39,14 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const parsed=parsePWM(T,bytes),retiredRoomProps=retireAegisRoomFixtures(parsed.primitives);const bathroomReplacement=replaceHideoutBathroom(parsed.primitives,layout),privateRemovals=removeObsoletePrivateDetails(parsed.primitives),dockRemovals=replaceDockFoyer(parsed.primitives,layout);
  const retiredOutfitCrates=replaceLooseOutfitCrates(parsed.primitives,layout);
  const retiredDoorControls=removeOldDoorControls(parsed.primitives,layout.doors);
- const retiredFacades=removeObsoleteDistrictFaces(T,parsed.primitives),oldPlan=redistributeApartmentMesh(T,parsed.primitives),materials=new Map(),textures=[],loader=new T.TextureLoader();
+ const retiredFacades=removeObsoleteDistrictFaces(T,parsed.primitives),materials=new Map(),textures=[],loader=new T.TextureLoader();
  const maps=new Map();
  async function texture(name,{space='hideout',color=false,scale=1,clamp=false}={}){
   const key=[space,name,color,scale,clamp].join('/');
   if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;t.repeat.set(scale,scale);t.anisotropy=low?2:4;textures.push(t);return t;}));
   return maps.get(key);
  }
+ const salonBytes=fetchBlenderSalon().catch(()=>null);
  const doorTask=loadAegisDoorKit().catch(()=>null);
  const suiteTask=loadAegisSuiteKit().catch(()=>null);
  const finishTask=loadAegisFinishMaps(texture,{low});
@@ -68,6 +70,10 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const brushed=materials.get('Métal brossé');
  if(finishes.get('brushed')){brushed.roughnessMap=null;brushed.normalMap=null;brushed.bumpMap=null;}
  finishMaterial(brushed,finishes,'brushed');
+ const salon=await makeBlenderSalon(T,materials,{low,finishes,bytesTask:salonBytes}).catch(()=>null);
+ const salonRetired=salon?retireLegacySalonFurniture(parsed.primitives):null;
+ if(salon)root.add(salon.root);
+ const oldPlan=redistributeApartmentMesh(T,parsed.primitives);
  for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Blender / '+p.material;mesh.castShadow=p.material!=='Verre'&&!definitions[p.material]?.emissive;mesh.receiveShadow=true;mesh.userData.interior=!!definitions[p.material]?.interior;mesh.visible=!mesh.userData.interior;root.add(mesh);}
  const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const aegis=createAegisExpansion(T,layout,materials,{low,finishes,apartmentDoors:APARTMENT_V3_DOORS});root.add(aegis.root);
  extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);installApartmentV3(layout,{hero});const privateV3=createApartmentV3Art(T,materials,{low,finishes,suiteKit});suiteKit?.dispose();root.add(privateV3.root);const refuge=createRefugeArt(T,materials,{low,finishes,apartmentV3:true});root.add(refuge.root);
@@ -146,7 +152,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   }
  }
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
- const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFrame,lockersFrame,workshopFrame,privateV3.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
+ const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFrame,lockersFrame,workshopFrame,privateV3.root,salon?.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
  let interior=false,showApartment=true;
  function syncVisibility(){
   for(const mesh of apartment)mesh.visible=showApartment&&(!mesh.userData.interior||interior);
@@ -159,10 +165,10 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
   if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<12&&player.z>1.8)workshop.update(t);domestic.update(player);aegis.updateOperations(player);showcase.liftCompanions(docks.update(t,player,charging));district.update(t,player);street.update(player);refuge.update(t,player,complete);roomProps.update(player);
- },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),blender:doors.root.userData.blender,retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){moveRefugeWindowMap(windowMap,camera);applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},windowView:()=>({mode:'panorama',offscreenPasses:0,texture:windowMap?.image?.width||0}),get exteriorSky(){return city?.exteriorSky??null;},suspendExterior,renderExterior(renderer,camera,t,{load=false}={}){
+ },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),salonBlender:salon?{...salon.stats(),retired:salonRetired}:null,retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:gymFinish.snapshot(),outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),blender:doors.root.userData.blender,retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera){moveRefugeWindowMap(windowMap,camera);applySectorCamera(camera);doors.applyDoorCamera?.(camera);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},windowView:()=>({mode:'panorama',offscreenPasses:0,texture:windowMap?.image?.width||0}),get exteriorSky(){return city?.exteriorSky??null;},suspendExterior,renderExterior(renderer,camera,t,{load=false}={}){
   // Outside / aerial only. The apartment glass never samples this scene.
   if(load&&!city&&!citySuspended)void startExterior();
- },get windowTarget(){return city?.target??null;},surfaces:{finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ },get windowTarget(){return city?.target??null;},surfaces:{finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();salon?.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where
