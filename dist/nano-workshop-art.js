@@ -5,7 +5,7 @@ import {MODULE_FAMILIES,SUIT_MODULES,WEAPON_PARTS} from './weapon-attachments.js
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
 import {drawNanoPlan} from './nano-workshop-panel.js';
 
-export function createNanoWorkshopArt(T,{low=false,finishes}={}){
+export function createNanoWorkshopArt(T,{low=false,finishes,workshopKit}={}){
  const root=new T.Group();root.name='Atelier AEGIS / établi de personnalisation';
  const accent=0x75dfed,materials=[],geometries=new Set(),textures=[];
  const standard=(color,metalness,roughness,other={})=>{
@@ -38,17 +38,20 @@ export function createNanoWorkshopArt(T,{low=false,finishes}={}){
    for(const g of baked)g.dispose();
   }
  }
+ const blenderPlacements=[];
  const contacts=new T.CylinderGeometry(.010,.010,.009,6),segments=low?20:32;
  const tank=new T.Group();tank.position.set(5.36,.95,-1.34);tank.name='Réserve nano / cuve graduée';root.add(tank);
- box(tank,dark,.435,.048,.44,0,.026,0);
- const baseGeo=new T.CylinderGeometry(.173,.186,.075,segments);
+ if(workshopKit)blenderPlacements.push(['atelier-cuve',tank]);
+ else box(tank,dark,.435,.048,.44,0,.026,0);
+ const baseGeo=workshopKit?null:new T.CylinderGeometry(.173,.186,.075,segments);
  const shellGeo=new T.CylinderGeometry(.153,.153,.52,segments,1,true);
- mesh(tank,baseGeo,metal,0,.083,0);
+ if(baseGeo)mesh(tank,baseGeo,metal,0,.083,0);
  mesh(tank,shellGeo,glass,0,.375,0).renderOrder=3;
- mesh(tank,baseGeo,metal,0,.656,0).rotation.z=Math.PI;
- mesh(tank,new T.CylinderGeometry(.109,.13,.06,segments),dark,0,.718,0);
+ if(baseGeo){mesh(tank,baseGeo,metal,0,.656,0).rotation.z=Math.PI;
+ mesh(tank,new T.CylinderGeometry(.109,.13,.06,segments),dark,0,.718,0);}
  const liquidGeo=new T.CylinderGeometry(.141,.141,1,segments);
  const fill=mesh(tank,liquidGeo,liquid,0,.116,0);fill.renderOrder=1;
+ if(!workshopKit){
  for(const y of [.123,.606]){
   const ring=mesh(tank,new T.TorusGeometry(.155,.006,5,segments),light,0,y,0);
   ring.rotation.x=Math.PI/2;
@@ -59,6 +62,7 @@ export function createNanoWorkshopArt(T,{low=false,finishes}={}){
  }
  for(let i=0;i<6;i++)box(tank,i%2?metal:light,.024+(i%2)*.018,.004,.006,-.074,.190+i*.067,.14,.001);
  const spout=mesh(tank,new T.CylinderGeometry(.041,.045,.086,12),metal,.175,.125,.011);spout.rotation.z=Math.PI/2;
+ }
  mesh(root,new T.TubeGeometry(new T.CatmullRomCurve3([
   new T.Vector3(5.56,1.08,-1.33),new T.Vector3(5.72,1,-1.40),new T.Vector3(5.78,.975,-1.65),new T.Vector3(6.99,.98,-1.69),new T.Vector3(7.21,1.09,-1.60)
  ]),low?18:26,.017,7,false),tube);
@@ -77,18 +81,20 @@ export function createNanoWorkshopArt(T,{low=false,finishes}={}){
  }
  function screen(x,title,family){
   const rack=new T.Group();rack.position.set(x,.95,-1.46);rack.name='Terminal tactile / '+title;rack.userData.nanoWorkshopFamily=family;root.add(rack);
-  box(rack,dark,.56,.05,.255,0,.028,-.025);
-  box(rack,metal,.21,.23,.095,0,.117,-.090);
+  if(workshopKit)blenderPlacements.push(['atelier-support',rack]);
+  else{box(rack,dark,.56,.05,.255,0,.028,-.025);box(rack,metal,.21,.23,.095,0,.117,-.090);}
   const tilt=new T.Group();tilt.position.set(0,.27,-.036);tilt.rotation.x=-.48;rack.add(tilt);
-  box(tilt,metal,.59,.36,.065,0,0,0,.026);
-  box(tilt,rubber,.552,.319,.018,0,0,.04,.021);
+  if(workshopKit)blenderPlacements.push(['atelier-cadre',tilt]);
+  else{box(tilt,metal,.59,.36,.065,0,0,0,.026);box(tilt,rubber,.552,.319,.018,0,0,.04,.021);}
   const {canvas,texture}=imageCanvas(low?256:512,low?144:288);
   const display=new T.MeshBasicMaterial({map:texture,toneMapped:false});materials.push(display);
   mesh(tilt,new T.PlaneGeometry(.496,.264),display,0,0,.051);
+  if(!workshopKit){
   for(const x of [-.244,.244])for(const y of [-.139,.139]){
    const bolt=mesh(tilt,contacts,metal,x,y,.048);bolt.rotation.x=Math.PI/2;
   }
   box(tilt,light,.088,.007,.004,0,-.146,.053,.001);
+  }
   batchOpaque(tilt);batchOpaque(rack);return{canvas,texture,title,family};
  }
  const screens=[screen(6.06,'ARMES','laser'),screen(7.17,'TENUES','suit')];
@@ -97,12 +103,18 @@ export function createNanoWorkshopArt(T,{low=false,finishes}={}){
  const paper=mesh(root,new T.PlaneGeometry(.54,.273),sheetMaterial,7.99,.977,-.63);
  paper.rotation.set(-Math.PI/2,0,.18);
  const stand=new T.Group();stand.position.set(8.82,.95,-.82);stand.name='Berceau de montage des modules';root.add(stand);
+ if(workshopKit)blenderPlacements.push(['atelier-berceau',stand]);
+ else{
  box(stand,dark,.39,.031,.24,0,.020,0);
  for(const x of [-.107,.107]){
   box(stand,metal,.062,.047,.155,x,.056,0);
   box(stand,rubber,.048,.066,.030,x,.092,-.005);
  }
+ }
  const plinth=new T.Group();plinth.position.set(0,.122,0);stand.add(plinth);batchOpaque(stand);
+ const authored=workshopKit?.mount(T,root,blenderPlacements,{Graphite:dark,Steel:metal,Blanket:rubber,Accent:light},{low});
+ for(const g of authored?.geometries??[])geometries.add(g);
+ if(workshopKit)contacts.dispose();
  function select(kind,id,balance){
   goal=balance===0?.025:Math.min(.94,.10+balance/1400);
   const key=kind+'|'+id+'|'+balance;
@@ -127,7 +139,7 @@ export function createNanoWorkshopArt(T,{low=false,finishes}={}){
  let disposed=false;
  select('laser','standard',0);
  refreshDoto(()=>{if(!disposed)paintScreens(displayBalance);});
- return{root,select,pulse(){burst=1;},update(time){
+ return{root,select,blender:authored?{assemblies:authored.assemblies,batches:authored.batches,triangles:authored.triangles}:null,pulse(){burst=1;},update(time){
   const dt=Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
   level+=(goal-level)*Math.min(1,dt*4);burst=Math.max(0,burst-dt*.72);
   fill.scale.y=Math.max(.002,.48*level);fill.position.y=.125+fill.scale.y/2;

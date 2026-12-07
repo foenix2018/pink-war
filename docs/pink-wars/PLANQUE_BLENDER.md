@@ -24,3 +24,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Le banc conserve son emplacement et reçoit un cadre tubulaire et une assise cousue. Le rangement ouvert se consulte depuis l'allée avec serviettes, gourdes et petits poids aux bonnes dimensions.
 - Les cinq exercices, leurs stations et collisions, l'écran mural et les rangements voisins sont inchangés. Aucun éclairage ni texture supplémentaire. Un seul GLB compressé, substitution atomique avec ancien décor en secours.
 - Comparatif dans la véritable planque, avec WebGL et profil mobile simulé. Démarrage du rameur et une répétition validés, avec position du siège et de la poignée inchangée à phase identique. Un fichier inaccessible ne bloque pas la planque. Les tests iPhone physique restent à faire.
+
+## 4 — Atelier nano : cuve, terminaux et berceau
+
+- Cuve à cerclages et pieds d’ancrage, poignée de service, graduations et raccord au flexible existant. Fluide et particules restent animés par le jeu.
+- Deux écrans tactiles avec cadres rainurés et supports articulés en apparence. Les contenus dynamiques, les plans et les commandes ne changent pas.
+- Berceau compact à deux appuis. Les six poses Blender sont fusionnées en quatre lots, sans texture ni éclairage ajouté. Pack compressé de 34 ko ; intégration de l'ancien décor si le pack ne répond pas.
+- Vérification dans la planque mobile simulée : trois caméras comparées ; 513 à 501 appels de rendu sur la vue d'ensemble, 617 173 à 616 489 triangles. Cinq ouvertures de l'atelier sans erreur JavaScript, 45 tests ciblés. Appareils physiques non testés.
+- Suite : stations des compagnons et rangement des tenues, puis espaces communs. Conserver la logique de déplacement de GAB-1 et CAR-14 et la stabilité au chargement des tenues.
