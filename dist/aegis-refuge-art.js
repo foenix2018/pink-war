@@ -1,3 +1,4 @@
+import {mountAegisLounge} from './aegis-lounge-blender.js';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {COURTYARD_SHAFT} from './aegis-resistance-layout.js';
 import {createRefugeCavern} from './aegis-refuge-cavern.js';
@@ -18,7 +19,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -261,9 +262,11 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   catch{/* keep original tables */}
   finally{for(const [,node] of anchors)node.removeFromParent();}
  }
+ const loungeBlender=mountAegisLounge(T,root,loungeKit,{Walnut:wood,DarkWalnut:piping,Graphite:coat,Steel:metal,Mattress:linen,Blanket:throwCloth,Linen:olive,Binding:tan},low);
+ if(loungeBlender)geometries.push(...loungeBlender.geometries);
  function table(a){
   const {x,y,z,w,d,h,kind}=a,industrial=['counter','armory','tactics','console'].includes(kind),m=industrial?metal:wood;
-  if(kind!=='dining'||!diningBlender){
+  if((kind!=='dining'||!diningBlender)&&(a.id!=='salon-table'||!loungeBlender)){
   for(const i of [-1,1])for(const j of [-1,1]){
    const xx=x+i*w*.41,zz=z+j*d*.38;
    box(dark,xx,y+(h-.10)/2,zz,industrial?.12:.07,h-.10,.095);
@@ -280,7 +283,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   }else if(kind==='coffee'){
    // Personal items arranged around the reading end of the lounge table.
    const y0=y+h;
-   for(let i=0;i<5;i++)box(wood,x+(i-2)*w*.14,y+.17,z,w*.115,.045,d*.68);
+   if(a.id!=='salon-table'||!loungeBlender)for(let i=0;i<5;i++)box(wood,x+(i-2)*w*.14,y+.17,z,w*.115,.045,d*.68);
    box(dark,x+w*.20,y0+.018,z-d*.05,.205,.035,.075,-.16);
    box(steel,x+w*.20,y0+.039,z-d*.05,.168,.008,.057,-.16);
    for(let i=0;i<4;i++)box(i===0?pink:dark,x+w*.20+(i-1.5)*.032,y0+.046,z-d*.05,.015,.006,.02);
@@ -339,6 +342,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  function seat(a){
   const {x,y,z,w,d,h,kind}=a;
   if(kind==='sofa'){
+   if(loungeBlender&&a.id.startsWith('salon-canape-'))return;
    for(const dx of [-.42,.42])for(const dz of [-.33,.33]){
     beam(steel,[x+w*dx,y+.035,z+d*dz],[x+w*dx*.92,y+.26,z+d*dz*.86],.031);
     disc(rubber,x+w*dx,y+.016,z+d*dz,.052,.030);

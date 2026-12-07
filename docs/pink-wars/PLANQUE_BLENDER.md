@@ -76,3 +76,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Réserve refaite avec montants, fiches, prises de main et couvertures pliées. Deux ensembles sans nouvelle texture ni lumière ; pack de 87 ko et mobilier d’origine en secours.
 - Trois comparatifs en jeu sur profil mobile simulé. Les quatre destinations et les phases du bulletin ont été vérifiées ; 15 tests ciblés. Téléphone physique non testé.
 - Suite : salles communes et circulations restantes. Ne pas déplacer les stations ; prévoir un délai borné sur les packs optionnels avant la fin de la passe.
+
+## 11 — Salle de repos commune (étage inférieur)
+
+- Deux canapés Blender : assises séparées, coutures visibles, accoudoirs rembourrés et châssis sur patins. Plateau chanfreiné, table basse à piétement tubulaire et tablette pour les objets. Télécommande, livres, tasses et tapis d’origine conservés.
+- Les trois modèles posés restent dans les emprises de collision existantes. Télévision, journal de Vesper, point de repos et habitants inchangés. Deux sources Blender réutilisées, 55 ko compressés, réemploi des matériaux existants.
+- Trois comparatifs appariés depuis la vraie planque en profil mobile simulé : environ 3 600 à 4 000 triangles de moins suivant l’angle, sans appels de rendu supplémentaires. Accès au repos et à la télévision vérifiés avec le pack et en secours HTTP 503. 17 tests ciblés. Téléphone physique non testé.
+- Suite : bibliothèque et archives, puis vérification des passages et du démarrage avec des packs de décor lents.
