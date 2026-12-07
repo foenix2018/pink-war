@@ -1,3 +1,5 @@
+import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
+import {finishMaterial} from './aegis-material-finishes.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {merge,limb,loft,ball,bevelBox} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
@@ -17,7 +19,15 @@ export const FORUM_DESTINATIONS=Object.freeze([
 
 const desk=FORUM_WELCOME.desk,sign=FORUM_WELCOME.board,locker=FORUM_WELCOME.locker;
 
-export function createForumWelcome(T,materials,floor,{low=false}={}){
+export const FORUM_BYTES=461480;
+export function loadAegisForumKit(read){
+ return loadAegisAssemblyKit({
+  url:new URL('./assets/aegis-blender/forum.glb.gz',import.meta.url),
+  size:FORUM_BYTES,names:['forum-desk','forum-storage'],
+  finishes:['Graphite','Steel','Blanket','Linen','Walnut','DarkWalnut']
+ },read);
+}
+export function createForumWelcome(T,materials,floor,{low=false,finishes,forumKit}={}){
  const root=new T.Group();root.name='AEGIS / accueil des habitants';root.position.y=floor;
  const materialsOwned=[],geo=[],pool=new Map();
  function mat(color,roughness=.74,metalness=.1,props={}){
@@ -29,6 +39,25 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
  const wood=mat(0x806454,.73),enamel=mat(0x5c776f,.65,.26),copper=mat(0xa48664,.53,.53);
  const paper=mat(0xd0c6a9,.85),fabric=mat(0x71624f,.94),boxBoard=mat(0x75634d,.94);
  const status=mat(0x90d9bd,.45,0,{emissive:0x90d9bd,emissiveIntensity:1.4});
+ if(finishes){
+  wood.color.setHex(0xb69b87);finishMaterial(wood,finishes,'walnut');
+  enamel.map=steel.map;enamel.metalness=.22;
+ }
+ let authored=null;
+ if(forumKit){
+  const anchors=[['forum-desk',desk],['forum-storage',locker]].map(([name,spec])=>{
+   const a=new T.Group();a.position.set(spec.x,0,spec.z);root.add(a);return [name,a];
+  });
+  try{
+   authored=forumKit.mount(T,root,anchors,{Graphite:dark,Steel:steel,Blanket:enamel,Linen:paper,Walnut:wood,DarkWalnut:boxBoard},{low});
+   for(const mesh of [...root.children])if(mesh.isMesh){
+    if(!pool.has(mesh.material))pool.set(mesh.material,[]);
+    pool.get(mesh.material).push(mesh.geometry);
+    mesh.removeFromParent();
+   }
+  }catch{/* use original counter and shelves */}
+  finally{for(const [,anchor] of anchors)anchor.removeFromParent();}
+ }
  const local=(x,z)=>[x+desk.x,z+desk.z];
  function add(m,g,x=0,y=0,z=0){
   if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
@@ -41,6 +70,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
  const cyl=(m,x,y,z,r,h)=>add(m,new T.CylinderGeometry(r,r,h,low?9:13),x,y,z);
  // The counter is a chamfered island with an accessibly low pass at the left.
  // All sides and the continuous kick rail are grounded within the collision base.
+ if(!authored){
  for(const [x,w,h] of [[-.965,1.90,.84],[.960,1.90,1.13]]){
   workBox(dark,x,.115,0,w-.15,.23,.70);
   workBox(enamel,x,(h-.10)/2,0,w-.027,h-.106,.89);
@@ -54,6 +84,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
   for(const yy of [.317,.57])workBox(steel,x,yy,.445,w-.13,.036,.027);
  }
  for(const s of [-1,1])for(const q of [-1,1])workBox(steel,s*1.59,.04,q*.351,.134,.075,.119);
+ }
  // Staff-facing register on an articulated stand. Cabling is routed down
  // through the worktop behind the public face, not across the approach lane.
  const [rx,rz]=local(.964,-.16);
@@ -71,6 +102,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
  for(let i=0;i<5;i++)workBox(enamel,1.24-.104+i*.052,1.177,.204,.038,.023,.102);
  // Wall-backed household stores, with a frame heavy enough to carry the
  // bins and folded blankets; three depth bands read from the approach.
+ if(!authored){
  const {x:lx,z:lz}=locker;
  box(enamel,lx,1.13,lz-.29,1.76,2.025,.16);
  for(const s of [-1,1]){
@@ -89,6 +121,7 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
   for(let f=0;f<3;f++)add(fabric,ball([0,0,0],[.203,.048,.213],[low?7:10,6]),x,.822+f*.092,lz+.02);
   add(enamel,loft([[0,.133,.125],[.06,.144,.139],[.204,.133,.125],[.251,.071,.061]],low?8:12),x,1.471,lz-.02);
   cyl(copper,x,1.733,lz-.02,.063,.029);
+ }
  }
  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=304;
  const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
@@ -125,6 +158,6 @@ export function createForumWelcome(T,materials,floor,{low=false}={}){
   const g=merge(pieces);pieces.forEach(g=>g.dispose());geo.push(g);triangles+=g.attributes.position.count/3;
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
  }
- return{root,update,snapshot:()=>({revision:1,headline,desk:true,receptionStock:true,guideLinks:FORUM_DESTINATIONS.length,triangles,draws:root.children.length}),
+ return{root,update,snapshot:()=>({revision:1,headline,desk:true,receptionStock:true,blender:authored?{assemblies:authored.assemblies,batches:authored.batches,triangles:authored.triangles}:null,guideLinks:FORUM_DESTINATIONS.length,triangles,draws:root.children.length}),
   dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());materialsOwned.forEach(m=>m.dispose());texture.dispose();}};
 }

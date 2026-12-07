@@ -69,3 +69,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Trois modèles réutilisés pour dix placements, 52 ko compressés, sans texture ni lumière ajoutée. Sur la vue de la cuisine en profil mobile simulé : +3 appels de rendu et environ +5 100 triangles. Profil physique non testé.
 - Trois avant/après en jeu, positions libres, service de repas et transitions du menu vérifiés, y compris si le fichier ne répond pas. 17 tests ciblés.
 - Suite : accueil du forum et mobilier commun restant ; maintenir le démarrage de la planque même si un pack optionnel tarde.
+
+## 10 — Accueil et réserve du forum
+
+- Banque d’accueil Blender à deux hauteurs : passage bas conservé, plateau bois, protections métalliques, plinthe dégagée et rangements côté personnel. Terminal, documents et opérateur gardent leurs emplacements.
+- Réserve refaite avec montants, fiches, prises de main et couvertures pliées. Deux ensembles sans nouvelle texture ni lumière ; pack de 87 ko et mobilier d’origine en secours.
+- Trois comparatifs en jeu sur profil mobile simulé. Les quatre destinations et les phases du bulletin ont été vérifiées ; 15 tests ciblés. Téléphone physique non testé.
+- Suite : salles communes et circulations restantes. Ne pas déplacer les stations ; prévoir un délai borné sur les packs optionnels avant la fin de la passe.

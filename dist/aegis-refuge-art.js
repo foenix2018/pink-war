@@ -4,7 +4,7 @@ import {createRefugeCavern} from './aegis-refuge-cavern.js';
 import {furnishResistanceBank} from './aegis-resistance-art.js';
 import {isLegacyApartmentWall} from './aegis-apartment-v3.js';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
-import {createForumWelcome} from './aegis-forum-welcome.js';
+import {createForumWelcome} from './aegis-forum-welcome.js?v=blender-1';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js';
 import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1';
@@ -18,7 +18,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -807,7 +807,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   const flag=new T.Mesh(bannerG,bannerMat);flag.position.set(x,y,z+.03);root.add(flag);flags.push(flag);
  }
  const life=createRefugeLife(T,root,{low});
- const canteen=createCanteenArt(T,materials,social,{low,finishes,canteenKit}),forum=createForumWelcome(T,materials,social,{low});root.add(canteen.root,forum.root);
+ const canteen=createCanteenArt(T,materials,social,{low,finishes,canteenKit}),forum=createForumWelcome(T,materials,social,{low,finishes,forumKit});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
   for(let k=0;k<10;k++){
