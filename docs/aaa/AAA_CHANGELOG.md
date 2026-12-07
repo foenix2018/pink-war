@@ -1,0 +1,11 @@
+# Journal AAA
+
+## 2026-12-07 — Phase 00
+- Audit du dépôt, de la production (empreintes identiques pour les fichiers du préquel), des outils disponibles ; création de `docs/aaa/`.
+- Constat majeur : scène 3D du préquel présente mais non branchée ; voir `AAA_KNOWN_ISSUES.md`.
+
+## 2026-12-07 — Phase 01, incrément 1 (prologue)
+- Scène 3D de Vesper branchée derrière le lecteur du préquel (chargement différé, repli, `?prologue3d=0`), dix entrées → six tableaux, mise en page vitrée (colonne / feuille basse).
+- Albédo des façades : béton neutre à la place du sable beige.
+- `story-map-data.js` régénéré (objectifs N19 / N20 reformulés en amont).
+- Détail : `AAA_PHASE_01_PROLOGUE.md`.

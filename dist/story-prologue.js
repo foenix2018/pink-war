@@ -1,4 +1,5 @@
 import {PREQUEL} from './prequel-story.js?v=archive-aegis';
+import {startPrologueWorld} from './story-prologue-world.js?v=prologue-3d';
 
 const byId = id => document.getElementById('prequel-' + id);
 const heading = byId('title');
@@ -16,6 +17,9 @@ let illustration = false;
 let typingFrame = 0;
 let finishTyping = null;
 let finishImage = null;
+const world = startPrologueWorld(byId('world'), {onLive: () => document.body.classList.add('prequel-3d')});
+window.__prequelWorld = world;
+addEventListener('pagehide', () => world.dispose(), {once: true});
 
 function clearTyping() {
   cancelAnimationFrame(typingFrame);
@@ -96,6 +100,7 @@ function show({animate = true, focus = true} = {}) {
   finishImage?.();
   finishImage = null;
   const entry = PREQUEL[index];
+  world.setEntry(index);
   byId('count').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(PREQUEL.length).padStart(2, '0');
   byId('source').textContent = illustration ? 'Illustration' : entry.source;
   byId('date').textContent = entry.date;

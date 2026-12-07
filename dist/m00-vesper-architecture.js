@@ -23,7 +23,10 @@ export function createVesperArchitecture(T,root,{compact=false}={}){
  const loader=new T.TextureLoader();
  for(const [m,name] of [[road,'asphalt_03'],[pavement,'concrete_floor'],[limestone,'concrete_floor']]){
   for(const [channel,slot] of [['diff','map'],['normal','normalMap'],['rough','roughnessMap']]){
-   const tex=loader.load(new URL('./assets/cc0/'+name+'_'+channel+'_512.jpg',import.meta.url).href,t=>{
+   // Le sable beige de concrete_floor donnait un aspect liège aux façades : l'albédo
+   // du calcaire et du trottoir vient du béton neutre déjà utilisé au niveau 3.
+   const file=channel==='diff'&&name==='concrete_floor'?'vesper-concrete_diff_512.jpg':name+'_'+channel+'_512.jpg';
+   const tex=loader.load(new URL('./assets/cc0/'+file,import.meta.url).href,t=>{
     if(disposed){t.dispose();return;}
     t.colorSpace=slot==='map'?T.SRGBColorSpace:T.NoColorSpace;m[slot]=t;
     if(slot==='normalMap')m.normalScale.set(.27,.27);m.needsUpdate=true;

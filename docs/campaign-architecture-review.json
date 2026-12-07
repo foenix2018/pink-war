@@ -1,5 +1,5 @@
 {
-  "prologueEvidence": ["tests/m00-vesper-landmarks.test.mjs"],
+  "prologueEvidence": ["tests/prologue-world-wiring.test.mjs", "docs/aaa/AAA_PHASE_01_PROLOGUE.md", "tests/m00-vesper-landmarks.test.mjs"],
   "rangeEvidence": ["tests/range-vault-structure.test.mjs"],
   "hideoutEvidence": ["tests/aegis-apartment-portals.test.mjs", "tests/aegis-refuge-resistance.test.mjs", "docs/pink-wars/REFUGE_VERSANT_RESISTANCE_2026-12-06.md"],
   "policy": "No empty playable zone; production approval requires real per-zone screenshots, navigation/combat review, and mobile review. Preview compilation is not acceptance.",
