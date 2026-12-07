@@ -149,7 +149,7 @@ function builder(T,low){
  return{pools,colors,put,plate,housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox};
 }
 
-function makeFixtures(T,id,b,low,clinicBlender){
+function makeFixtures(T,id,b,low,clinicBlender,sasBlender){
  const {housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox}=b;
  switch(id){
  case 'dortoir': {
@@ -350,7 +350,7 @@ function makeFixtures(T,id,b,low,clinicBlender){
   break;
  case 'depart': {
   radio('salvage',[25.5,1.231,23.75],.61,0);
-  housing('ivory',[25.5,1.117,23.955],.385,.145,.024);
+  if(!sasBlender)housing('ivory',[25.5,1.117,23.955],.385,.145,.024);
   elbow('ink',[[25.74,1.322,23.69],[25.86,1.14,23.695],[25.81,.744,23.702],[25.81,.17,23.746]],.022);
   break;
  }
@@ -371,7 +371,7 @@ function makeFixtures(T,id,b,low,clinicBlender){
  }
 }
 
-export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBlender=false}={}){
+export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBlender=false,sasBlender=false}={}){
  const root=new T.Group();root.name='AEGIS / objets quotidiens par pièce';
  const shared=[
   new T.MeshStandardMaterial({name:'AEGIS / matières mates',vertexColors:true,roughness:.80,metalness:.06}),
@@ -380,7 +380,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBle
  const rendered=new Map();
  function build(def){
   const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}group.name='Objets / '+def.id;
-  makeFixtures(T,def.id,b,low,clinicBlender);
+  makeFixtures(T,def.id,b,low,clinicBlender,sasBlender);
   let triangles=0;
   b.pools.forEach((g,i)=>{
    if(!g.length)return;

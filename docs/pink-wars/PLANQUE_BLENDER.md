@@ -127,3 +127,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Trois comparatifs capturés dans le moteur sur profil iPhone émulé. Sur ces cadrages : environ 4,1 à 4,7 k triangles et 4 à 6 appels de dessin supplémentaires. Pas de mesure de FPS sur téléphone physique.
 - 12 tests ciblés. Menu « Vestiaire et équipement » vérifié avec les modèles Blender et avec le décor de secours après un HTTP 503 simulé.
 - Suite : consoles et habillages des sas de départ et de retour, sans modifier la logique ou le débattement des portes.
+
+## 18 — Départ et retour
+
+- Deux cadres de sas refaits dans Blender (jambages, platines, linteaux) sans modifier les vantaux, les seuils, les automatismes, ni le volume de passage. Aucune signalétique ajoutée.
+- Pupitre du départ redessiné : boutons d’origine, afficheur dégagé, radio posée sur une tablette intégrée et panneau factice retiré. Le comptoir du stand conserve registre, casques et accessoires sur le plateau à la même altitude.
+- Pack de 44 ko sans nouvelle texture. Quatre vues appariées dans le moteur, profil iPhone émulé : environ 1,4 à 2,9 k triangles et 1 à 5 appels de dessin supplémentaires ; aucun FPS sur téléphone physique mesuré.
+- 17 tests ciblés. Point d’arrivée et menu du départ vérifiés dans la planque avec le pack, puis en mode de secours sur HTTP 503. Le chemin entre les services et l’appartement est testé sans déplacer les colliders.
+- Suite : vérifier la façade côté cour de l’appartement et reprendre en priorité les éléments qui dépassent ou n’ont pas de fonction.
