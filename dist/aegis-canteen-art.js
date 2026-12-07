@@ -1,9 +1,19 @@
+import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {merge,limb,loft,ball} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {canteenMenu,CANTEEN_COUNTER} from './aegis-canteen-service.js';
 
-export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
+export const CANTEEN_BYTES=255432;
+export const KITCHEN_UNITS=Object.freeze([[13.32,1.38],[15.51,2.77],[18.54,2.93],[21.5,2.73],[23.53,.92]].map(Object.freeze));
+export function loadAegisCanteenKit(read){
+ return loadAegisAssemblyKit({
+  url:new URL('./assets/aegis-blender/refectoire.glb.gz',import.meta.url),
+  size:CANTEEN_BYTES,names:['canteen-counter','canteen-wash','canteen-table'],
+  finishes:['Graphite','Steel','Blanket','Linen','Walnut']
+ },read);
+}
+export function createCanteenArt(T,materials,floor,{low=false,finishes,canteenKit}={}){
  const root=new T.Group();root.name='AEGIS / cuisine collective';root.position.set(0,floor,CANTEEN_COUNTER.z);
  const own=[],geo=[],pool=new Map();
  function mat(color,roughness=.7,metalness=.1,props={}){
@@ -55,6 +65,22 @@ export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
    tube(steel,[x+s*(r+.09),y+height*.68,z+.075],[x+s*r*.94,y+height*.68,z+.075],.014);
   }
  }
+ let kitchenBlender=null;
+ if(canteenKit){
+  const anchors=KITCHEN_UNITS.map(([x,w])=>{
+   const a=new T.Group();a.position.x=x;if(x!==21.5)a.scale.x=w/1.38;root.add(a);
+   return[x===21.5?'canteen-wash':'canteen-counter',a];
+  });
+  try{
+   kitchenBlender=canteenKit.mount(T,root,anchors,{Graphite:dark,Steel:steel,Blanket:apron,Linen:ivory},{low});
+   for(const mesh of [...root.children])if(mesh.isMesh){
+    if(!pool.has(mesh.material))pool.set(mesh.material,[]);
+    pool.get(mesh.material).push(mesh.geometry);
+    mesh.removeFromParent();
+   }
+  }catch{/* keep original cabinets and sinks */}
+  finally{for(const [,node] of anchors)node.removeFromParent();}
+ }
  // The washable backsplash follows the wall rather than standing in the aisle.
  box(dark,18.19,1.314,-1.046,11.86,.753,.043);
  for(let row=0;row<3;row++)for(let i=0;i<32;i++)
@@ -62,8 +88,10 @@ export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
  for(const y of [.945,1.684])box(steel,18.188,y,-1.020,11.87,.031,.034);
  const hot=[14.55,15.46,16.37],pans=[17.86,18.55,19.24];
  // Left to right: clean trays, cooker, serving pass, wash/water, return.
- for(const [x,w] of [[13.32,1.38],[15.51,2.77],[18.54,2.93],[21.5,2.73],[23.53,.92]])block(x,0,w,.92);
+ if(!kitchenBlender){
+ for(const [x,w] of KITCHEN_UNITS)block(x,0,w,.92);
  for(const x of [13.32,14.83,16.16,17.63,19.19,20.78,22.17,23.53])drawer(x,.66,.439,x===23.53?.70:1.12,.59);
+ }
  for(const x of hot){
   disk(dark,x,1.05,-.03,.339,.038);
   disk(copper,x,1.075,-.03,.274,.021);
@@ -82,7 +110,7 @@ export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
   disk(steel,x,2.768,-.13,.185,.049);
  }
  // Wash bench: inset bowls on top of sealed units, with real faucets and a stack of enamel cups.
- for(const x of [20.84,21.84]){
+ if(!kitchenBlender)for(const x of [20.84,21.84]){
   box(dark,x,1.041,.048,.654,.018,.524);
   for(const s of [-1,1]){
    box(steel,x+s*.31,1.057,.05,.043,.039,.538);
@@ -153,6 +181,6 @@ export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
  }
  update('quotidien');
- return{root,update,snapshot:()=>({revision:1,phase:current,dish:canteenMenu(current).dish,hotPositions:3,washBasins:2,trayReturn:true,triangles,draws:root.children.length}),
+ return{root,update,snapshot:()=>({revision:1,phase:current,dish:canteenMenu(current).dish,hotPositions:3,washBasins:2,trayReturn:true,kitchenBlender:kitchenBlender?{assemblies:kitchenBlender.assemblies,batches:kitchenBlender.batches,triangles:kitchenBlender.triangles}:null,triangles,draws:root.children.length}),
   dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());own.forEach(m=>m.dispose());map.dispose();}};
 }

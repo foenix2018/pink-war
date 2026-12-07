@@ -61,3 +61,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - La carte tactique en relief, les écrans de situation muraux et les accès ne changent pas. Kit de 34 ko réutilisant les matériaux existants et l'ancien mobilier en secours ; aucune lumière ou texture ajoutée.
 - Trois comparatifs depuis l'entrée du vrai jeu en profil mobile simulé ; accès au panneau de commandement validé. 18 tests ciblés. Téléphone physique non testé.
 - Suite : cuisine et réfectoire, puis forum et circulations restantes. Priorité à la stabilité de la planque : limiter les nouveaux matériaux et ne pas attendre indéfiniment un pack de décor optionnel.
+
+## 9 — Cuisine collective et réfectoire
+
+- Les cinq meubles du comptoir ont été refaits dans Blender, avec portes ventilées, poignées et pieds. Les deux anciennes surfaces planes ont été remplacées par de vraies cuves encastrées avec bondes et robinets. Les plaques, la hotte, les plateaux, le menu et l'activité du personnel sont conservés.
+- Les cinq tables reçoivent un plateau bois, des pieds métalliques raidis et des renforts ; les chaises, la vaisselle, les places assises et les passages ne bougent pas.
+- Trois modèles réutilisés pour dix placements, 52 ko compressés, sans texture ni lumière ajoutée. Sur la vue de la cuisine en profil mobile simulé : +3 appels de rendu et environ +5 100 triangles. Profil physique non testé.
+- Trois avant/après en jeu, positions libres, service de repas et transitions du menu vérifiés, y compris si le fichier ne répond pas. 17 tests ciblés.
+- Suite : accueil du forum et mobilier commun restant ; maintenir le démarrage de la planque même si un pack optionnel tarde.
