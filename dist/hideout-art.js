@@ -1,3 +1,4 @@
+import {loadAegisCourSidesKit} from './aegis-cour-sides-blender.js';
 import {loadAegisCourEntryKit} from './aegis-cour-entry-blender.js';
 import {loadAegisSasKit} from './aegis-service-sas-blender.js';
 import {loadAegisVestiaireKit} from './aegis-service-vestiaire-blender.js';
@@ -30,7 +31,7 @@ import {createPrivateRoomArt,removeObsoletePrivateDetails} from './aegis-private
 import {createAegisShell} from './aegis-environment-depth.js';
 import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
 import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js?v=access-v2';
-import {createHideoutDistrictArt} from './hideout-district-art.js?v=cour-entry-v1';
+import {createHideoutDistrictArt} from './hideout-district-art.js?v=cour-sides-v1';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
 import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-versant-v1';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
@@ -66,6 +67,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{configureTexture(t,{color,scale,clamp});textures.push(t);return t;}));
   return maps.get(key);
  }
+ const courSidesTask=loadOptionalAegisDecor(loadAegisCourSidesKit, {low});
  const courEntryTask=loadOptionalAegisDecor(loadAegisCourEntryKit, {low});
  const sasTask=loadOptionalAegisDecor(loadAegisSasKit, {low});
  const vestiaireTask=loadOptionalAegisDecor(loadAegisVestiaireKit, {low});
@@ -129,8 +131,8 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const oldPlan=redistributeApartmentMesh(T,parsed.primitives);
  for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Blender / '+p.material;mesh.castShadow=p.material!=='Verre'&&!definitions[p.material]?.emissive;mesh.receiveShadow=true;mesh.userData.interior=!!definitions[p.material]?.interior;mesh.visible=!mesh.userData.interior;root.add(mesh);}
  const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const [clinicKit,commandKit]=await Promise.all([clinicTask,commandTask]),aegis=createAegisExpansion(T,layout,materials,{low,finishes,apartmentDoors:APARTMENT_V3_DOORS,clinicKit,commandKit});clinicKit?.dispose();commandKit?.dispose();root.add(aegis.root);
- extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);installApartmentV3(layout,{hero});const privateV3=createApartmentV3Art(T,materials,{low,finishes,suiteKit});suiteKit?.dispose();root.add(privateV3.root);const [canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryKit]=await Promise.all([canteenTask,forumTask,loungeTask,archiveTask,stairTask,landingTask,logisticsTask,vestiaireTask,sasTask,courEntryTask]);
- const district=createHideoutDistrictArt(T,{low,facadeZ:11.9,courEntryKit});courEntryKit?.dispose();
+ extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);installApartmentV3(layout,{hero});const privateV3=createApartmentV3Art(T,materials,{low,finishes,suiteKit});suiteKit?.dispose();root.add(privateV3.root);const [canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryKit,courSidesKit]=await Promise.all([canteenTask,forumTask,loungeTask,archiveTask,stairTask,landingTask,logisticsTask,vestiaireTask,sasTask,courEntryTask,courSidesTask]);
+ const district=createHideoutDistrictArt(T,{low,facadeZ:11.9,courEntryKit,courSidesKit});courEntryKit?.dispose();courSidesKit?.dispose();
  const refuge=createRefugeArt(T,materials,{low,finishes,apartmentV3:true,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender:district.snapshot().courEntryBlender});canteenKit?.dispose();forumKit?.dispose();loungeKit?.dispose();archiveKit?.dispose();stairKit?.dispose();landingKit?.dispose();logisticsKit?.dispose();vestiaireKit?.dispose();sasKit?.dispose();root.add(refuge.root);
  const [floorFinishes,newShell]=await Promise.all([makeRefugeFloors(T,materials,{low,finishes,apartmentV3:true}),createAegisShell(T,materials,{low}),refuge.ready]);root.add(floorFinishes.root,floorFinishes.apartment,newShell.upper,newShell.lower);
  const screenArt=layout.enhancementRevision&&parsed.primitives.find(p=>p.material==='Écran sombre');const screens=screenArt?diversifyHideoutScreens(T,screenArt.geometry,materials.get('Écran sombre')):null;if(screens)textures.push(screens.map);

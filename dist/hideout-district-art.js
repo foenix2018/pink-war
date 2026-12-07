@@ -1,3 +1,4 @@
+import {mountAegisCourSides,COUR_SIDE_VENTS} from './aegis-cour-sides-blender.js';
 import {mountAegisCourEntry} from './aegis-cour-entry-blender.js';
 // Rue des Passerelles: the public high street between the private AEGIS apartment and its service wings.
 // All freestanding silhouettes are overhead; the three entrance clearances and promenade stay unobstructed.
@@ -40,7 +41,7 @@ function streetPoster(ctx,p){
  ctx.strokeStyle='#73848b';ctx.lineWidth=2;ctx.strokeRect(8,8,752,152);
 }
 
-export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit}={}){
+export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit,courSidesKit}={}){
  const root=new T.Group();root.name='AEGIS / Rue des Passerelles';
  root.userData.acousticDistrict=true;
  const batched=new Assembly(),materials=[],textures=[],panels=[],pulse=[];
@@ -56,6 +57,11 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit}
  trenchMetal=standard(0x333e43,.64,.65),drainInner=standard(0x181e24,.10,.9),whiteMark=standard(0x8e9b99,.05,.92),
  railLight=emission(0xbeccbd,.75);
  const courEntry=mountAegisCourEntry(T,root,courEntryKit,{Steel:steel,Graphite:insulator,SlateEnamel:repair,Copper:warmTrim,PorcelainLight:railLight},low);
+ const courSides=courSidesKit&&mountAegisCourSides(T,root,courSidesKit,{
+  Steel:steel,Graphite:insulator,CommandEnamel:standard(0x594b3d,.35,.54),
+  ClinicEnamel:standard(0x406177,.32,.46),SignalAmber:emission(0xf8bc74,.76),
+  SignalBlue:emission(0x8fc5ff,.76),PorcelainLight:railLight
+ },low);
  const box=(m,s,p,r=0,rot=[0,0,0])=>batched.add(r?bevelBox(...s,r,1):new T.BoxGeometry(...s),m,matrix(p,rot),false);
  const limb=(m,a,b,r1,r2=r1)=>batched.limb(m,a,b,r1,r2,false);
  const solidPanel=(p,x,y,z,w,h,paint,ry=0)=>{
@@ -90,6 +96,10 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit}
   const z=p.z,x=p.x, gap=p.width*.5;
   if(courEntry&&p.id==='apartment'){
    solidPanel({...p,title:'APPARTEMENT',sub:'GHJU  /  LYLU'},x,3.117,z+.811,2.52,.32,plate);
+   continue;
+  }
+  if(courSides&&p.id!=='apartment'){
+   solidPanel({...p,sub:p.id==='signal'?'TRANSMISSIONS AEGIS':'SOINS AEGIS'},x,2.953,z+(p.id==='signal'?.885:.769),2.72,.298,plate);
    continue;
   }
   const marker=emission(p.hex,.95);pulse.push(marker);
@@ -153,10 +163,12 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit}
   const x=p.x,y=2.14,z=facadeZ+.17-(Math.abs(x)>11.3?.35:0);
   // Slotted domestic return, access flap and numbered wiring run under each notice.
   // Mounts against the wall; only the 10 cm pressed fascia stands proud.
+  if(!courSides||!COUR_SIDE_VENTS.includes(x)){
   box(insulator,[1.18,.40,.085],[x,1.215,z-.005],.009);
   box(trenchMetal,[1.11,.34,.055],[x,1.215,z+.038],.010);
   for(let n=0;n<6;n++)box(insulator,[.94,.014,.025],[x,1.11+n*.043,z+.069],.003);
   box(warmTrim,[.11,.039,.012],[x+.414,1.337,z+.074],.007);
+  }
   box(insulator,[1.73,.49,.11],[x,y,z],.023);
   box(repair,[1.65,.43,.16],[x,y,z],.018);
   solidPanel(p,x,y,z+.087,1.58,.346,streetPoster);
@@ -185,11 +197,12 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit}
   next=t+.13;
   for(let i=0;i<pulse.length;i++)pulse[i].emissiveIntensity=.85+.12*Math.sin(t*(.91+i*.044)+i*1.32);
  }
- function snapshot(){return{revision:'rue-des-passerelles-2',courEntryBlender:!!courEntry,blocks:DISTRICT_PORTALS.map(p=>({id:p.id,x:p.x,width:p.width,title:p.title})),facadeZ,width:DISTRICT_WIDTH,walkway:[12.4,16.7],collision:streetFrameMembers(),communityNotices:boards.length,draws:root.children.length};}
+ function snapshot(){return{revision:'rue-des-passerelles-2',courEntryBlender:!!courEntry,courSidesBlender:!!courSides,blocks:DISTRICT_PORTALS.map(p=>({id:p.id,x:p.x,width:p.width,title:p.title})),facadeZ,width:DISTRICT_WIDTH,walkway:[12.4,16.7],collision:streetFrameMembers(),communityNotices:boards.length,draws:root.children.length};}
  function dispose(){
   if(disposed)return;disposed=true;root.removeFromParent();
   for(const mesh of [...batched.meshes,...panels])mesh.geometry.dispose();
   for(const geo of courEntry?.geometries??[])geo.dispose();
+  for(const geo of courSides?.geometries??[])geo.dispose();
   for(const m of materials)m.dispose();
   for(const t of textures)t.dispose();
  }

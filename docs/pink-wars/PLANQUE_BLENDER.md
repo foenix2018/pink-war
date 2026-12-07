@@ -143,3 +143,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Pack de 19 ko sans texture ajoutée. Sur trois cadrages appariés en jeu, profil iPhone émulé : 3 806 triangles et un appel de dessin en moins. Pas de mesure de FPS sur téléphone physique.
 - 20 tests ciblés. Transition entre passerelle et appartement et menu de la rue vérifiés dans la vraie Planque, avec et sans le pack (HTTP 503 simulé).
 - Suite : devantures latérales de la passerelle, notamment les habillages de ventilation autour de la clinique et du commandement, sans avancer sur la circulation.
+
+## 20 — Façades côté cour : commandement et clinique
+
+- Deux encadrements Blender conçus pour les usages du quartier : tôle pliée brun chaud au commandement, profil bleu plus lisse à la clinique. Les auvents en saillie sont remplacés par des enseignes intégrées d’une profondeur inférieure à 90 cm. Les deux accès publics restent séparés de l’appartement.
+- Quatre grilles de ventilation à ailettes inclinées ont été relevées au-dessus des panneaux de la passerelle, où elles restent visibles et ne franchissent pas le gabarit de circulation.
+- Pack mutualisé de 39 ko sans texture supplémentaire. Cinq comparatifs à caméras appariées, profil iPhone émulé. Volumes de passage contrôlés triangle par triangle ; trajet et deux menus vérifiés dans la vraie Planque, y compris si le pack renvoie HTTP 503. Pas de test sur téléphone physique.
+- Suite : mobiliers de la salle de briefing, notamment les trois bancs et la table de présentation, sans toucher à la salle de commandement.

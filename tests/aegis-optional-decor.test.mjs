@@ -34,8 +34,8 @@ test('errors and late parse completion never replace the fallback; late kits are
  assert.equal(await loadOptionalAegisDecor(()=>{throw Error('missing');}),null);
  assert.ok(AEGIS_DECOR_WAIT_MS.mobile<AEGIS_DECOR_WAIT_MS.desktop);
 });
-test('all 19 optional Blender downloads are guarded without wrapping the essential layout',()=>{
+test('all 20 optional Blender downloads are guarded without wrapping the essential layout',()=>{
  const source=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
- assert.equal([...source.matchAll(/=loadOptionalAegisDecor\(/g)].length,19);
+ assert.equal([...source.matchAll(/=loadOptionalAegisDecor\(/g)].length,20);
  assert.match(source,/'planque\.pwm\.gz','materials\.json','layout\.json'\]\.map\(f=>fetch/);
 });
