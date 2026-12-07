@@ -61,3 +61,33 @@ test('N05 distingue le marquage, le message daté et le contact actuel',()=>{
  assert.match(dialogue(m05('orme','ghju')),/Quand on le retrouvera/);
  assert.match(ligne9Ending.text.ghju,/aucun accusé de réception/);
 });
+
+test('Le livre du refuge distingue les deux choix au convoi 03, sans en inventer un',async()=>{
+ const {recordHideoutArrival,readHideoutProfile,historyForHero}=await import('../dist/hideout-state.js');
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const read=who=>historyForHero(readHideoutProfile(who,storage));
+ recordHideoutArrival({level:2,characterId:'ghju',choice:'escort',completed:true,storage});
+ recordHideoutArrival({level:2,characterId:'lylu',choice:'proof',completed:true,storage});
+ assert.match(read('ghju')[0].text,/convoi 02 est déjà parti.*prisonniers du convoi 03 ont été libérés/);
+ assert.doesNotMatch(read('ghju')[0].text,/caisses ont été sorties/);
+ assert.match(read('lylu')[0].text,/six caisses ont été sorties du convoi 03/);
+ assert.doesNotMatch(read('lylu')[0].text,/ont été libérés/);
+ const legacy=historyForHero({completed:[2],choice:null})[0].text;
+ assert.match(legacy,/convoi 02/);
+ assert.doesNotMatch(legacy,/convoi 03/);
+});
+
+test('Le livre ne révèle que les faits confirmés au terme du chapitre',async()=>{
+ const {historyForHero}=await import('../dist/hideout-state.js');
+ const read=(...completed)=>historyForHero({completed}).map(e=>e.text);
+ const [n11,n14]=read(11,14);
+ assert.match(n11,/ouvert un corridor d’évacuation/);
+ assert.doesNotMatch(n11,/évacué le secteur/);
+ assert.match(n14,/nœud de la Tour, pas l’ensemble de CONVERGENCE/);
+ assert.doesNotMatch(read(13,14).join(' '),/Gabrielle|Carla/);
+ const [n15,n16,n17,n18]=read(15,16,17,18);
+ assert.match(n15,/consciences de Gabrielle et Carla/);
+ assert.match(n16,/ont choisi la façon dont elles veulent être appelées/);
+ assert.match(n17,/Vesper reste en partie occupée/);
+ assert.match(n18,/validée, pas engagée.*Aucun accord/);
+});

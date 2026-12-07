@@ -67,3 +67,8 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 - **N19 officiel (Citadelle)** : les quatre répliques canoniques restent intactes. Le registre confirme un accès intérieur à CONVERGENCE, et non une victoire sur ORDRE. Le compte rendu de Voss distingue les défenses locales neutralisées du réseau toujours contrôlé par ORDRE.
 - **N20 officiel** : le relais sépare l’eau et les soins ; quatre archives facultatives distinguent mesures, souvenirs, essai du relais vide et consigne. À la console, LYLU cherche une alternative, Gabrielle et Carla donnent chacune leur accord, et GHJU refuse d’avancer avant qu’elles soient prêtes. Consigner leur accord ne déclenche pas la coupure. La radio d’arrivée ne se rejoue plus à une reprise au point de séparation.
 - La séquence d’adieu de 42 secondes, les deux relais de sortie, le silence jouable et le film des deux pixels restent inchangés. Le livre du refuge ne raconte plus la scène post-générique à la place du jeu.
+
+## Livre du refuge AEGIS
+- N02 distingue le convoi 02 déjà parti du choix au convoi 03 (évacuer les prisonniers ou sortir les archives HELIX). Une sauvegarde ancienne sans décision garde une note neutre. N03 décrit la piste vers la station Est sans identifier la Shadow Unit aperçue.
+- N11 consigne l’ouverture du corridor, pas l’évacuation de tout Vesper Ouest. N14 précise que seul le nœud de la Tour a été perturbé.
+- N15 consigne la parenté après la révélation jouée. N16 conserve le choix des noms par Gabrielle et Carla. N17 ne confond pas diffusion des preuves et libération de Vesper. N18 distingue la validation de la liaison de la coupure et du consentement.

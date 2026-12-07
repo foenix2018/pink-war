@@ -11,8 +11,8 @@ export const HIDEOUT_KEY='pink-wars-hideout-v1-';
 export const CHAPTER_ROUTES=Object.freeze({1:'vesper-level1-v7.html',2:'level2-test.html',3:'niveau3.html',4:'niveau4.html',5:'ligne9.html',6:'niveau6.html',7:'foret.html',8:'niveau8.html',9:'niveau9.html',10:'niveau10.html',11:'niveau11.html',12:'niveau12.html',13:'niveau13.html',14:'niveau14.html',15:'niveau15.html',16:'niveau16.html',17:'niveau17.html',18:'niveau18.html',19:'niveau19.html',20:'niveau20.html'});
 export const HIDEOUT_HISTORY=Object.freeze([
  {level:1,title:'Le Dernier Signal',text:'Les Archives végétales ont rendu une transmission VEILLE-4. Les parents ont demandé de suivre les relais indépendants et de ne jamais perdre les deux unités. La piste mène aux Bas-Niveaux.'},
- {level:2,title:'Les Profondeurs',text:'Le module de décryptage des Bas-Niveaux a été récupéré. Le Directoire recherche GAB-1 et CAR-14. Un convoi de prisonniers est parti vers l’Anneau logistique.'},
- {level:3,title:'Le Convoi des Oubliés',text:'Avec les Épars et AEGIS, le dossier du convoi a été reconstitué. L’annexe médicale, le relais A3 et le registre de régulation ont ouvert une nouvelle piste à la gare de fret.'},
+ {level:2,title:'Les Profondeurs',text:'Le module de décryptage a été récupéré. ORDRE recherche les deux sphères. Le convoi 02 est déjà parti vers l’Anneau logistique avec ses prisonniers.'},
+ {level:3,title:'Le Convoi des Oubliés',text:'Le train sanitaire est reparti avec l’ambulance d’Inès. Le manifeste mène à la station énergétique Est. Une Shadow Unit a été aperçue sur l’échangeur ; son identité n’est pas confirmée.'},
  {level:4,title:'Le Protocole Interdit',text:'La station JANUS Est et ses relais ont révélé une archive des anciens systèmes de secours. L’ancrage d’ORDRE a été désynchronisé.'},
  {level:5,title:'La Ligne Noyée',text:'Sous les Halles-Basses, le courant de secours, les pompes P9 et l’écluse ont ouvert la voie basse. Les supports récupérés pointent vers la fonderie de Vesper-Nord.'},
  {level:6,title:'Le Cœur d’Acier',text:'La fonderie, ses techniciens et le cœur des machines ont livré une nouvelle trace. La recherche des parents se poursuit dans la forêt des Sources.'},
@@ -21,18 +21,18 @@ export const HIDEOUT_HISTORY=Object.freeze([
  {level:9,title:'Les Jardins suspendus',text:'GHJU et LYLU se sont retrouvés dans le complexe Biotech. Les données PINK ont été sauvegardées, JANUS interrompu et les Jardins libérés avec l’aide d’AEGIS.'},
  {level:10,title:'La Couronne HELIX',text:'Un passage a été ouvert aux chercheurs du siège HELIX, sans confirmation de leur évacuation. Les documents copiés détaillent les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
 ,
- {level:11,title:'La Traversée',text:'AEGIS a franchi le barrage ORDRE et évacué le secteur Vesper Ouest.'},
+ {level:11,title:'La Traversée',text:'AEGIS a tenu le barrage et ouvert un corridor d’évacuation à Vesper Ouest. Les civils qui le souhaitent peuvent quitter les secteurs du Directoire.'},
  {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 ouvre la piste du BIO-LAB.'},
  {level:13,title:'Les vies sous contrôle',text:'Le noyau du BIO-LAB est neutralisé. Les archives PINK relient des sujets humains à CONVERGENCE, mais leurs identités restent scellées.'}
 ,
- {level:14,title:'La Tour de convergence',text:'AEGIS a reçu les données de CONVERGENCE. GHJU et LYLU ont neutralisé les trois verrous et perturbé le noyau avec le code PINK.'}
+ {level:14,title:'La Tour de convergence',text:'Le code PINK a perturbé le nœud de la Tour, pas l’ensemble de CONVERGENCE. AEGIS a reçu les coordonnées d’un laboratoire oublié.'}
 ,
- {level:15,title:'Les quatre enfants',text:'Les preuves de la Phase Enfants ont été récupérées dans le laboratoire oublié. Les registres PINK et la vérité sur GAB-1 et CAR-14 sont en sécurité chez AEGIS.'}
+ {level:15,title:'Les quatre enfants',text:'Les archives PINK confirment que GAB-1 et CAR-14 portent les consciences de Gabrielle et Carla. Les quatre enfants sont réunis. Le message des parents est en sécurité chez AEGIS.'}
 ,
- {level:16,title:'Ce qui reste de nous',text:'La famille a accepté la nouvelle identité de GAB-1 et CAR-14 et échappé à la capture par ORDRE.'}
+ {level:16,title:'Ce qui reste de nous',text:'Gabrielle et Carla ont choisi la façon dont elles veulent être appelées, sans renier leur vie de sphères. Les quatre ont échappé à la capture grâce à AEGIS.'}
 ,
-{"level":17,"title":"Le soulèvement des hommes","text":"AEGIS a réuni les résistants de Vesper. La voie vers HELIX est ouverte."},
-{"level":18,"title":"Le prix de la liberté","text":"Les héros connaissent le prix d’un arrêt définitif d’ORDRE. Le protocole de séparation est prêt."},
+{"level":17,"title":"Le soulèvement des hommes","text":"AEGIS, les Épars et des techniciens dissidents ont ouvert la voie vers HELIX. Plusieurs quartiers ont reçu les preuves, mais Vesper reste en partie occupée."},
+{"level":18,"title":"Le prix de la liberté","text":"La liaison a été validée, pas engagée. Un arrêt brutal menace l’eau et les soins. Aucun accord de Gabrielle ni de Carla n’a encore été donné pour la coupure."},
 {"level":19,"title":"Débrancher un dieu","text":"La citadelle a été franchie. La rencontre avec ORDRE est consignée. Le passage intérieur vers CONVERGENCE est confirmé, mais le réseau reste sous son contrôle."},
 {"level":20,"title":"La dernière veille","text":"Gabrielle et Carla ont choisi de maintenir le canal jusqu’à la séparation. Il ne répond plus. GHJU et LYLU ont quitté CONVERGENCE ensemble."}
 ].map(x=>Object.freeze(x)));
@@ -107,7 +107,7 @@ export function chapterURL(level,{characterId='ghju',renderer=null,resume=false,
  if(!CHAPTER_ROUTES[level])return null;
  const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
 }
-export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés.':''):e.text}));}
+export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées : les six caisses ont été sorties du convoi 03.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés. Les six caisses HELIX n’ont pas été emportées.':''):e.text}));}
 export function serviceRefugeSuitShield(game,{storage=storageOrNull()}={}){
  if(!game?.inHideout||game.refugeSuitWorn!==false||!(game.shieldCapacity>0)||
     !Number.isFinite(game.player?.shield)||game.player.shield>=game.shieldCapacity)return false;
