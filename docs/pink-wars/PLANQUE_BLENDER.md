@@ -164,3 +164,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Tous les nouveaux détails restent dans l’emprise existante. Les deux itinéraires de part et d’autre du bac et les collisions sont inchangés. Le décor et les tuyaux d’origine restent visibles si le pack facultatif échoue.
 - Pack de 32 ko sans texture supplémentaire. Avant/après dans le moteur, profil iPhone émulé, et 16 tests ciblés. Téléphone physique non testé.
 - Suite : contrôle transversal des trois étages de la planque, avec priorité aux accès encore gênés, aux chargements et aux éléments de décor parasites.
+
+## 23 — Contrôle transversal des trois étages
+
+- Branche de validation basée sur la jardinière et les 22 packs Blender de la passe. Deux démarrages neufs avec GHJU et LYLU dans le véritable jeu, sous Chromium avec profil iPhone 14 Pro simulé et WebGL logiciel. Les 22 packs ont répondu sur chacun des deux démarrages, première image et rendu des trois étages vérifiés, sans erreur JavaScript.
+- Huit interactions ouvertes avec chaque personnage : atelier des robots, bibliothèque, briefing, comptoir du réfectoire, télévision, vestiaire, réserves et départ en mission. Nouveau démarrage avec LYLU et les 22 packs forcés en HTTP 503 : les huit interactions restent utilisables grâce aux anciens décors. Le menu vestiaire a été ouvert ; chargement d’une armure et mesure des FPS sur appareil réel hors de cette validation.
+- 180 tests AEGIS, Refuge et Hideout passent. Un test ancien d’installations domestiques attendait toujours la révision 2 et ne montait pas l’appartement V3 ; il vérifie désormais les vraies limites de V3, ses huit faisceaux et la position de la liseuse de GHJU. Aucune modification du rendu ou de la physique au cours de ce contrôle.
+- Passe Blender prête pour un essai sur appareil physique. Branche de livraison uniquement ; ni fusion sur main ni publication Vercel dans cette passe.
