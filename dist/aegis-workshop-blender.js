@@ -5,10 +5,13 @@ const url=new URL('./assets/aegis-blender/atelier.glb.gz',import.meta.url);
 export const ATELIER_BYTES=163220;
 export const ATELIER_PARTS=Object.freeze(['atelier-cuve','atelier-support','atelier-cadre','atelier-berceau']);
 
-export async function loadAegisWorkshopKit(read=fetchPinkBinary){
+export function loadAegisWorkshopKit(read=fetchPinkBinary){
+ return loadAegisAssemblyKit({url,size:ATELIER_BYTES,names:ATELIER_PARTS,finishes:['Graphite','Steel','Blanket','Accent']},read);
+}
+export async function loadAegisAssemblyKit({url,size,names,finishes},read=fetchPinkBinary){
  const [{GLTFLoader},bytes]=await Promise.all([
   import('./vendor/s19-gltf-loader.js'),
-  read(url,{expectedBytes:ATELIER_BYTES,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})
+  read(url,{expectedBytes:size,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})
  ]);
  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),new URL('.',url).href);
  const geometries=new Set(),mats=new Set(),parts=new Map();
@@ -16,16 +19,16 @@ export async function loadAegisWorkshopKit(read=fetchPinkBinary){
  scene.updateMatrixWorld(true);
  let triangles=0;
  try{
-  for(const name of ATELIER_PARTS){
+  for(const name of names){
    const o=scene.getObjectByName(name),batches=new Map();if(!o)throw Error('Missing '+name);
    parts.set(name,batches);
    o.traverse(child=>{
     if(!child.isMesh)return;
     const finish=child.material.name;
-    if(!['Graphite','Steel','Blanket','Accent'].includes(finish))throw Error('Unknown atelier finish: '+finish);
+    if(!finishes.includes(finish))throw Error('Unknown assembly finish: '+finish);
     const g=child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone();
     g.applyMatrix4(child.matrixWorld);g.computeBoundingSphere();
-    if(batches.has(finish)){g.dispose();throw Error('Unbatched atelier mesh: '+finish);}
+    if(batches.has(finish)){g.dispose();throw Error('Unbatched assembly mesh: '+finish);}
     batches.set(finish,g);
    });
    if(!batches.size)throw Error('Empty '+name);
@@ -42,17 +45,17 @@ export async function loadAegisWorkshopKit(read=fetchPinkBinary){
    const fromWorld=root.matrixWorld.clone().invert();
    try{
     for(const [name,node] of placements){
-     if(!parts.has(name))throw Error('Unrecognized workshop placement '+name);
+     if(!parts.has(name))throw Error('Unrecognized assembly placement '+name);
      const transform=fromWorld.clone().multiply(node.matrixWorld);
      for(const [finish,g] of parts.get(name)){
-      const mat=materials[finish];if(!mat)throw Error('Unmapped atelier finish '+finish);
+      const mat=materials[finish];if(!mat)throw Error('Unmapped assembly finish '+finish);
       if(!items.has(mat))items.set(mat,[]);
       items.get(mat).push(g.clone().applyMatrix4(transform));
      }
     }
     for(const [m,source] of items){
      const g=merge(source);g.computeBoundingSphere();output.push(g);
-     const mesh=new T.Mesh(g,m);mesh.name='Atelier / Blender';mesh.receiveShadow=true;mesh.castShadow=!low;meshes.push(mesh);
+     const mesh=new T.Mesh(g,m);mesh.name='AEGIS / Blender';mesh.receiveShadow=true;mesh.castShadow=!low;meshes.push(mesh);
     }
     root.add(...meshes);
     return {assemblies:placements.length,batches:output.length,triangles:output.reduce((v,g)=>v+g.attributes.position.count/3,0),geometries:output};

@@ -32,3 +32,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Berceau compact à deux appuis. Les six poses Blender sont fusionnées en quatre lots, sans texture ni éclairage ajouté. Pack compressé de 34 ko ; intégration de l'ancien décor si le pack ne répond pas.
 - Vérification dans la planque mobile simulée : trois caméras comparées ; 513 à 501 appels de rendu sur la vue d'ensemble, 617 173 à 616 489 triangles. Cinq ouvertures de l'atelier sans erreur JavaScript, 45 tests ciblés. Appareils physiques non testés.
 - Suite : stations des compagnons et rangement des tenues, puis espaces communs. Conserver la logique de déplacement de GAB-1 et CAR-14 et la stabilité au chargement des tenues.
+
+## 5 — Entrée : raccords des bornes de recharge de Gaby et Cara
+
+- Deux jeux de pièces miroir en Blender : berceaux de cartouche, collerettes, coudes, gaines souples avec embouts sertis, boîtiers et buses. Les supports d'origine, leurs emplacements et les volumes de collision sont conservés.
+- Les deux fluides et voyants restent pilotés par l'état de charge du jeu. Vortex du sol, flottement et montée des anneaux inchangés ; aucune nouvelle lumière ou texture. Pack de moins de 78 ko, avec retour automatique à la géométrie d'origine si indisponible.
+- Comparatifs en jeu sur trois vues appariées, WebGL en profil mobile simulé. Activation séparée des deux états de charge et navigation autour des bornes. 19 tests ciblés. Téléphone physique non vérifié.
+- Suite : casiers et accessoires de la salle des tenues ; ne pas modifier le chargement, l'animation ou les menus des armures.
