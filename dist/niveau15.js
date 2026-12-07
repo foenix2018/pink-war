@@ -50,7 +50,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {createM15Art} from './m15-art.js?v=m15-mobilier-v1';
 import {createM15Mission} from './m15-mission.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m15-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -112,8 +112,21 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+let familyLine=null,familyActive=false;
+function say(id){
+ if(id==='truth'){subtitles.length=0;subtitle=null;familyLine=null;return;}
+ for(const line of linesFor(id,characterId))subtitles.push(line);
+}
 function updateSubtitles(dt){
+ const hold=mission?.hold,truth=hold?.name==='truth';
+ if(truth){
+  const line=reading?null:familyTruthLineAt(hold.total-hold.remaining);
+  if(line!==familyLine){familyLine=line;subtitle=line;if(line)drawSubtitle(line);}
+  familyActive=true;comms.update(dt,{xr:!!xr?.active,hidden:!line});
+  if(subtitlePlane)subtitlePlane.visible=!!(line&&xr?.active);
+  return;
+ }
+ if(familyActive){familyActive=false;familyLine=null;subtitle=null;}
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
  const box=$('subtitle');box.style.display='none';

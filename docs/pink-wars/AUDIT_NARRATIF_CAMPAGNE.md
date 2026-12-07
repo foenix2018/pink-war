@@ -50,3 +50,9 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 - N10 : LYLU confronte Kessler à sa signature déjà lue à JANUS. Le registre de la Couronne ajoute les autorisations, pas une seconde découverte de la Chute. La copie reste partielle. Le texte en jeu, le rapport et le journal distinguent un passage ouvert d’une évacuation confirmée. Une reprise à la copie, au confinement ou à l’extraction rappelle l’état réellement atteint.
 - N11 : un civil donne une raison concrète de rester sous le Directoire. GHJU laisse les familles choisir ; LYLU propose d’ouvrir les grilles sans les presser. Le duo se relaie après la contre-attaque.
 - N12 : les sphères reconnaissent un écho de la verrière, mais la première Résonance complète reste au refuge. Le départ des familles n’est confirmé qu’à la fin. Le rapport d’AEGIS ne prête plus à GHJU une confidence qu’elle n’a pas faite sur la berceuse.
+
+## Chapitres 13–15 : ce que le joueur peut savoir
+
+- N13 : le registre prouve des expériences de transfert mais ne nomme personne. Le déverrouillage des accès lance la prise en charge : il ne la confirme pas à lui seul.
+- N14 : le code PINK perturbe seulement le nœud de la Tour. Les deux sphères reconnaissent les coordonnées du laboratoire pendant le transfert, sans pouvoir expliquer pourquoi.
+- N15 : les registres 03 et 04 et l’objectif de l’archive ne donnent plus le dénouement à l’avance. Les répliques de la scène suivent le même compteur que les projections et laissent un silence après les parents. GHJU reconnaît la berceuse et nomme ses sœurs ; LYLU prend le temps de répondre à Carla. La durée d’origine de 35 s et la voie de progression sont conservées.

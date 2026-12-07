@@ -82,7 +82,7 @@ const defs=[
  ['security',-110,47,8,'Sécuriser le périmètre'],['security-scan',-110,32,8,'Neutraliser le contrôle ORDRE'],
  ['lab',-110,-16,14,'Accéder au bloc de recherche B2'],['lab-scan',-121.8,-34.145,14,'Analyser les bio-expériences'],
  ['archives',-110,-100,26,'Accéder aux archives PINK'],['archive-copy',-121.8,-112.645,26,'Copier le protocole Phase Enfants'],['archive-decode',-98.2,-87.355,26,'Déchiffrer les transferts de conscience'],
- ['pods',-25,-100,26,'Accéder aux caissons d’hibernation'],['pod-a',-43,-107,26,'Ouvrir le registre LISANDRU'],['pod-b',-31,-107,26,'Ouvrir le registre GHJULIA'],['pod-c',-19,-107,26,'Libérer le caisson GABRIELLE'],['pod-d',-7,-107,26,'Libérer le caisson CARLA'],['truth',-25,-94,26,'Découvrir la vérité sur GAB-1 et CAR-14'],
+ ['pods',-25,-100,26,'Accéder aux caissons d’hibernation'],['pod-a',-43,-107,26,'Ouvrir le registre LISANDRU'],['pod-b',-31,-107,26,'Ouvrir le registre GHJULIA'],['pod-c',-19,-107,26,'Lire le registre scellé 03'],['pod-d',-7,-107,26,'Lire le registre scellé 04'],['truth',-25,-94,26,'Lire l’archive familiale'],
  ['data',60,-100,26,'Récupérer les données complètes'],['upload',71.8,-112.645,26,'Transférer les preuves à AEGIS'],
  ['destruct',125,-100,26,'Déclencher l’effacement du programme'],['purge',125,-91,26,'Confirmer l’autodestruction'],
  ['arena',125,-25,14,'Résister à la contre-attaque'],['wave-b',125,-15,14,'Repousser les dernières unités ORDRE'],
