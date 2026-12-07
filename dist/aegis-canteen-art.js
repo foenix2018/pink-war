@@ -1,8 +1,9 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {merge,limb,loft,ball} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {canteenMenu,CANTEEN_COUNTER} from './aegis-canteen-service.js';
 
-export function createCanteenArt(T,materials,floor,{low=false}={}){
+export function createCanteenArt(T,materials,floor,{low=false,finishes}={}){
  const root=new T.Group();root.name='AEGIS / cuisine collective';root.position.set(0,floor,CANTEEN_COUNTER.z);
  const own=[],geo=[],pool=new Map();
  function mat(color,roughness=.7,metalness=.1,props={}){
@@ -12,6 +13,12 @@ export function createCanteenArt(T,materials,floor,{low=false}={}){
  const dark=materials.get('Cadres anthracite')||mat(0x26373b,.67,.40);
  const tile=mat(0x688078,.67,.05),apron=mat(0x506660,.69,.36),ivory=mat(0xbcb2a0,.67,.04);
  const copper=mat(0xb48257,.50,.63),wood=mat(0x795b43,.82),rubber=mat(0x272d2c,.85);
+ if(finishes){
+  tile.color.setHex(0x83a497);wood.color.setHex(0xc4ac94);
+  finishMaterial(tile,finishes,'enamel');finishMaterial(ivory,finishes,'enamel');finishMaterial(wood,finishes,'walnut');
+  // Powder-coated steel fronts, not the same finish as the stainless worktop.
+  apron.color.setHex(0x748681);apron.map=steel.map;apron.roughness=.69;apron.metalness=.22;
+ }
  const broth=mat(0xa67642,.73),bread=mat(0xc39561,.91,.01);
  const glass=mat(0xa6c8c0,.25,.13,{transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide});
  const live=mat(0x84e8c3,.58,.04,{emissive:0x84e8c3,emissiveIntensity:1.4});

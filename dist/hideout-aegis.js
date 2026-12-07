@@ -79,7 +79,7 @@ export function removeOriginalSideWalls(T,primitives){
  }
  return removed;
 }
-export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoors}={}){
+export function createAegisExpansion(T,layout,materials,{low=false,finishes,apartmentDoors}={}){
  const root=new T.Group(),interior=new T.Group();root.name='AEGIS / ailes opérationnelles';interior.name='AEGIS / plafonds';interior.visible=false;root.add(interior);
  const batches=new Map(),geo=new T.BoxGeometry(1,1,1),owned=[],textures=[],extraGeos=[];
  const add=(m,x,y,z,w,h,d,hidden=false)=>{const k=m+'|'+hidden;if(!batches.has(k))batches.set(k,{m,hidden,items:[]});batches.get(k).items.push([x,y,z,w,h,d]);};
@@ -151,6 +151,6 @@ export function createAegisExpansion(T,layout,materials,{low=false,apartmentDoor
  sign('AEGIS / ENGINEERING','NANO · SECTEUR 04',18.5,2.98,2.09,Math.PI);
  const apartmentPortals=attachApartmentPortals(T,root,materials,apartmentDoors);
  for(const p of apartmentPortals.plan){const {x,y,z,yaw,w,h}=p.plaque;sign(p.d.name.toUpperCase(),'',x,y,z,yaw,w*.79,h*.85);}
- const ops=createOperationsArt(T,materials,{low});root.add(ops.root);
+ const ops=createOperationsArt(T,materials,{low,finishes});root.add(ops.root);
  return{root,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:4,operations:ops.snapshot(),functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

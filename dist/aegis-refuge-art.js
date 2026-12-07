@@ -1,3 +1,4 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {COURTYARD_SHAFT} from './aegis-resistance-layout.js';
 import {createRefugeCavern} from './aegis-refuge-cavern.js';
 import {furnishResistanceBank} from './aegis-resistance-art.js';
@@ -17,7 +18,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -32,6 +33,11 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
  const fossil=mat(0x867169,.96,.04,{map:concrete.map,normalMap:concrete.normalMap}),shale=mat(0x514753,.96,.04,{map:concrete.map});
  const bark=mat(0x4e2f21,.88,.04),barkLight=mat(0x62402e,.93),wood=mat(0x664332,.72,.035,{map:floor.map});
  const linen=mat(0x8c766a,.97,.014),piping=mat(0x493c34,.86),throwCloth=mat(0x794858,.96),coat=mat(0x314251,.84,.11);
+ if(finishes){
+  fossil.color.setHex(0x858385);shale.color.setHex(0x555862);
+  wood.color.setHex(0xb99c83);finishMaterial(wood,finishes,'walnut',{fallback:floor.map});
+  for(const m of [linen,throwCloth,coat]){m.map=cloth.map;if(!low)m.normalMap=cloth.normalMap;}
+ }
  const tan=mat(0x867367,.92),ivory=mat(0xbbb2a1,.42,.04),olive=mat(0x66644b,.65,.18),wine=mat(0x84334f,.78,.08);
  const warm=mat(0xffdb9e,.4,.06,{emissive:0xffc478,emissiveIntensity:2});
  const neutralWork=mat(0xccedff,.42,.04,{emissive:0xb6daf2,emissiveIntensity:1.75});
@@ -792,7 +798,7 @@ export function createRefugeArt(T,materials,{low=false,apartmentV3=false}={}){
   const flag=new T.Mesh(bannerG,bannerMat);flag.position.set(x,y,z+.03);root.add(flag);flags.push(flag);
  }
  const life=createRefugeLife(T,root,{low});
- const canteen=createCanteenArt(T,materials,social,{low}),forum=createForumWelcome(T,materials,social,{low});root.add(canteen.root,forum.root);
+ const canteen=createCanteenArt(T,materials,social,{low,finishes}),forum=createForumWelcome(T,materials,social,{low});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
   for(let k=0;k<10;k++){

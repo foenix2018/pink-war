@@ -1,3 +1,4 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
@@ -12,12 +13,17 @@ export function installGymFurniture(layout){
  }
 }
 
-export function createGymFinish(T,materials,{low=false}={}){
+export function createGymFinish(T,materials,{low=false,finishes}={}){
  const root=new T.Group();root.name='AEGIS / gym · mobilité, rack et rameur';
  const groups=new Map(),parts=[],owned=[];
  const color=(x,r=.75,m=.1)=>{const a=new T.MeshStandardMaterial({color:x,roughness:r,metalness:m});owned.push(a);return a;};
  const steel=materials.get('Métal brossé')||color(0x788087,.55,.49),dark=materials.get('Cadres anthracite')||color(0x293133);
  const rubber=materials.get('Cuir et joints')||color(0x262b2c),pad=color(0x555c61,.88),sage=color(0x477579,.80),orange=color(0xc08b61,.71),wood=color(0x654b3f,.83);
+ if(finishes){
+  wood.color.setHex(0xac947d);finishMaterial(wood,finishes,'walnut');
+  pad.map=rubber.map;sage.map=rubber.map;
+  pad.metalness=sage.metalness=0;pad.roughness=.94;sage.roughness=.96;
+ }
  function put(m,g,x=0,y=0,z=0){
   if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
   if(!groups.has(m))groups.set(m,[]);groups.get(m).push(g);

@@ -1,16 +1,21 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {bevelBox,bake,merge} from './geo.js';
 import {MODULE_FAMILIES,SUIT_MODULES,WEAPON_PARTS} from './weapon-attachments.js';
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
 import {drawNanoPlan} from './nano-workshop-panel.js';
 
-export function createNanoWorkshopArt(T,{low=false}={}){
+export function createNanoWorkshopArt(T,{low=false,finishes}={}){
  const root=new T.Group();root.name='Atelier AEGIS / établi de personnalisation';
  const accent=0x75dfed,materials=[],geometries=new Set(),textures=[];
  const standard=(color,metalness,roughness,other={})=>{
   const m=new T.MeshStandardMaterial({color,metalness,roughness,...other});materials.push(m);return m;
  };
  const metal=standard(0x596573,.74,.36),dark=standard(0x26303d,.58,.58),rubber=standard(0x151d27,.08,.91);
+ if(finishes){
+  metal.color.setHex(0x91a0ad);finishMaterial(metal,finishes,'brushed');
+  dark.map=metal.map;dark.roughness=.62;dark.metalness=.25;
+ }
  const glass=standard(0xa6e9fa,.15,.25,{transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  const light=standard(accent,.24,.42,{emissive:accent,emissiveIntensity:.7});
  const liquid=standard(0x48cbeb,.1,.38,{transparent:true,opacity:.45,emissive:0x176577,emissiveIntensity:.55,depthWrite:false});

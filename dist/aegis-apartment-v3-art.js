@@ -1,8 +1,9 @@
+import {finishBoxUV,finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
 
-export function createApartmentV3Art(T,materials,{low=false}={}){
+export function createApartmentV3Art(T,materials,{low=false,finishes}={}){
  const root=new T.Group();root.name='AEGIS / appartement V3 · suites et cloisons';
  const own=[],geo=[],batches=new Map();
  const color=(c,r=.7,m=.08,e=0)=>{
@@ -13,6 +14,21 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
   tile=color(0x42636a,.51),salt=color(0xdfd7bd,.99),pad=color(0xa6a6a4,.92),pink=color(0x945574,.84),blue=color(0x446682,.85),
   rose=color(0xfa97a7,.5,.13,.47),cyan=color(0x87d6e0,.5,.13,.42),silk=color(0xe0c6a5,.73),
   mirror=color(0x849998,.17,.74);
+ const plaster=finishes?concrete.clone():concrete;
+ if(finishes){
+  plaster.name='Enduit minéral';plaster.color.setHex(0xa6a5a1);
+  // The concrete UV relief does not match the new paint film.
+  plaster.normalMap=null;plaster.roughnessMap=null;plaster.bumpMap=null;
+  finishMaterial(plaster,finishes,'plaster',{fallback:concrete.map});own.push(plaster);
+  wood.color.setHex(0xc8a78d);darkWood.color.setHex(0x9e877b);
+  finishMaterial(wood,finishes,'walnut');finishMaterial(darkWood,finishes,'walnut');
+  finishMaterial(porcelain,finishes,'enamel');finishMaterial(tile,finishes,'enamel');
+  const cloth=materials.get('Tissu neutre');
+  for(const material of [pad,pink,blue,salt]){
+   material.map=cloth?.map??null;
+   if(!low)material.normalMap=cloth?.normalMap??null;
+  }
+ }
  const glass=new T.MeshStandardMaterial({color:0x84b0b4,opacity:.38,transparent:true,roughness:.27,metalness:.18,depthWrite:false,side:T.DoubleSide});
  own.push(glass);
  let fixture=null;
@@ -26,7 +42,13 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
  }
  function slab(m,x,y,z,w,h,d,r=.023){
   if(w<=0||h<=0||d<=0)return;
-  put(m,Math.min(w,h,d)<.052?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,Math.min(r,Math.min(w,h,d)*.24),1),x,y,z);
+  const g=Math.min(w,h,d)<.052?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,Math.min(r,Math.min(w,h,d)*.24),1);
+  if(finishes){
+   if(m===plaster)finishBoxUV(g,1.22);
+   else if(m===wood||m===darkWood)finishBoxUV(g,1.35,.76);
+   else if(m===pink||m===blue||m===pad||m===salt)finishBoxUV(g,.58);
+  }
+  put(m,g,x,y,z);
  }
  function pin(m,x,y,z,r,h,axis='y'){
   const g=new T.CylinderGeometry(r,r,h,low?8:14);
@@ -40,7 +62,7 @@ export function createApartmentV3Art(T,materials,{low=false}={}){
  for(const a of APARTMENT_V3_WALLS){
   const {x,z,w,d,y,h}=a;
   // Same extents for the real partition and its collision prism.
-  slab(concrete,x,y+h/2,z,w,h,d,.012);
+  slab(plaster,x,y+h/2,z,w,h,d,.012);
   if(y!==0)continue;
   const along=w>d,span=along?w:d;
   if(span<.48)continue;

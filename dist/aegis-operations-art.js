@@ -1,3 +1,4 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -13,7 +14,7 @@ export const CLINIC_PARTITIONS=Object.freeze([
  {id:'clinique-lavage',x:24.51,z:-10.78,w:1.03,d:.67,h:1.075}
 ].map(Object.freeze));
 
-export function createOperationsArt(T,materials,{low=false}={}){
+export function createOperationsArt(T,materials,{low=false,finishes}={}){
  const root=new T.Group();root.name='AEGIS / commandement et clinique';
  const byRoom=new Map(),parts=[],owned=[],panels=[];
  const standard=(color,roughness=.69,metalness=.1,emissive=0)=>{
@@ -24,6 +25,11 @@ export function createOperationsArt(T,materials,{low=false}={}){
  const rubber=materials.get('Cuir et joints')||standard(0x272b2b,.91);
  const body=standard(0x2d3d44,.58,.32),cyan=standard(0x72bdbe,.45,.04,0x458f92),warm=standard(0xc8a16b,.65,.11,0x986725);
  const porcelain=standard(0xd0d8c8,.38,.20),hygiene=standard(0x638d87,.55,.09),fabric=standard(0x527b76,.97,.01);
+ if(finishes){
+  finishMaterial(porcelain,finishes,'enamel');finishMaterial(hygiene,finishes,'enamel');hygiene.roughness=.49;
+  fabric.map=materials.get('Tissu neutre')?.map??null;
+  body.map=steel.map;body.metalness=.24;
+ }
  const lamp=standard(0xd2e6df,.45,0,0xacc7c0);
  const slate=standard(0x45535e,.65,.08);
  let room='commandement';
