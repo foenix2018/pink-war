@@ -57,7 +57,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=voix-station-1';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=station-aegis-1';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=station-aegis-service-2';
 import {linesFor as extensionLines} from './m01-extension-story.js?v=voix-station-1';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';

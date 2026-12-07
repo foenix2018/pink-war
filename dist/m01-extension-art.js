@@ -1,4 +1,5 @@
 import {streamM01Bay} from './m01-blender-bay.js';
+import {M01_SERVICE_DOORS,streamM01ServiceDoors} from './m01-blender-service-doors.js?v=vesper-service-2';
 import {attachExtensionWorkstations} from './m01-extension-workstations.js';
 import {attachM01RoomFitting,roomFittingAt} from './m01-room-fittings.js';
 import {attachM01CasernePortals} from './m01-caserne-portails.js';
@@ -50,8 +51,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null,workstations=null,bayKit=null;
-  const baySurround=[];
+  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null;
+  const baySurround=[],serviceSurround=[];
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -431,7 +432,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     }
     // Caserne: white cornices above the two shaped door surrounds.
     piece(M.white, -80.2, 3.4, 59, .12, .3, 30); piece(M.white, -80.2, 7.6, 85, .12, .35, 22);
-    stats.casernePortals=attachM01CasernePortals(T,DOORS,obstacles,{M,add:o=>{if(o.userData.portalId==='portail')baySurround.push(o);add(o);}});
+    stats.casernePortals=attachM01CasernePortals(T,DOORS,obstacles,{M,add:o=>{if(o.userData.portalId==='portail')baySurround.push(o);
+      if(o.userData.portalId==='service')serviceSurround.push(o);add(o);}});
     // Archives: cornice, stone pilasters on the north facade.
     piece(M.stone, -8, 6.4, -68, 44.6, .4, .7); for (let x = -28; x <= 12; x += 5) if (Math.abs(x - 6) > 2.4) piece(M.stone, x, 0, -67.75, .6, 6.4, .3);
   }
@@ -886,17 +888,20 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const doors = new Map();
   const SPEED = { fire: 1.3, glass: 1.8, wood: 1.4, sectional: .22, lift: .8 };
   function buildDoors() {
+    const service=[];
     for (const d of DOORS) {
       const model = details.door(d, {
         paint: d.style === 'wood' ? M.woodDark : d.style === 'helix' ? M.helixWhite : M.plate,
         accent: M.helixRed || M.red, glass: M.glass
-      },{batchFixed:d.id!=='portail'});
+      },{batchFixed:d.id!=='portail'&&!M01_SERVICE_DOORS.includes(d.id)});
       if(d.id==='portail')bayKit=streamM01Bay(d,model,baySurround,{low});
+      if(M01_SERVICE_DOORS.includes(d.id))service.push({d,model,surround:d.id==='service'?serviceSurround:[]});
       doors.set(d.id, {d, model, state: d.open ? 'auto' : 'closed', open: 0});
     }
+    serviceKit=streamM01ServiceDoors(service,{low,finishes:{paint:M.paintedMetal,concrete:M.concrete,steel:M.plate}});
   }
   function updateDoors(dt, player) {
-    bayKit?.update(player);
+    bayKit?.update(player);serviceKit?.update(player);
     for (const door of doors.values()) {
       const { d } = door; let target = door.state === 'open' ? 1 : 0;
       if (door.state === 'auto') { const dx = d.axis === 'x' ? player.x - d.centre : player.x - d.fixed, dz = d.axis === 'x' ? player.z - d.fixed : player.z - d.centre; target = Math.hypot(dx, dz) < 3.8 ? 1 : 0; }
@@ -1083,6 +1088,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, blenderBay:bayKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
