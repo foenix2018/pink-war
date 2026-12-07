@@ -3,7 +3,7 @@ import {bevelBox,limb,merge} from './geo.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
 
-export function createApartmentV3Art(T,materials,{low=false,finishes}={}){
+export function createApartmentV3Art(T,materials,{low=false,finishes,suiteKit}={}){
  const root=new T.Group();root.name='AEGIS / appartement V3 · suites et cloisons';
  const own=[],geo=[],batches=new Map();
  const color=(c,r=.7,m=.08,e=0)=>{
@@ -31,7 +31,7 @@ export function createApartmentV3Art(T,materials,{low=false,finishes}={}){
  }
  const glass=new T.MeshStandardMaterial({color:0x84b0b4,opacity:.38,transparent:true,roughness:.27,metalness:.18,depthWrite:false,side:T.DoubleSide});
  own.push(glass);
- let fixture=null;
+ let fixture=null,blenderFixtures=0;
  function put(m,g,x=0,y=0,z=0){
   if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
   if(fixture){
@@ -74,6 +74,9 @@ export function createApartmentV3Art(T,materials,{low=false,finishes}={}){
  for(const f of APARTMENT_V3_FIXTURES){
   fixture=f;
   const {hero,kind,w,d}=f,x=0,z=0,skin=hero==='ghju'?pink:blue,light=hero==='ghju'?rose:cyan;
+  const palette={Walnut:wood,DarkWalnut:darkWood,Mattress:pad,Linen:salt,Blanket:skin,Binding:silk,
+   Steel:metal,Graphite:ink,Enamel:porcelain,Tile:tile,BathGlass:glass,Mirror:mirror,Accent:light,Soap:silk};
+  if(suiteKit?.append(f,key=>palette[key],put)){blenderFixtures++;continue;}
   if(kind==='bed'){
    for(const a of [-1,1])for(const b of [-1,1])pin(ink,x+a*.64,.12,z+b*.86,.058,.24);
    slab(darkWood,x,.26,z,w,.19,d,.08);
@@ -134,5 +137,5 @@ export function createApartmentV3Art(T,materials,{low=false,finishes}={}){
   triangles+=(g.index?.count??g.attributes.position.count)/3;
   const mesh=new T.Mesh(g,m);mesh.name='Appartement V3 / '+m.name;mesh.receiveShadow=true;mesh.castShadow=!low&&!m.transparent;root.add(mesh);
  }
- return{root,stats:()=>({revision:3,suites:2,triangles,batches:batches.size}),dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());own.forEach(m=>m.dispose());}};
+ return{root,stats:()=>({revision:4,suites:2,blenderFixtures,triangles,batches:batches.size}),dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());own.forEach(m=>m.dispose());}};
 }
