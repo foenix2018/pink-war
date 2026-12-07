@@ -76,3 +76,6 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 ## Prologue, réception VEILLE-4 et heure de JANUS
 - Dans le dossier de Voss, 21 h 09 en 2196 correspond à la réception de la retransmission automatique. La note des Épars donne une piste, et le relais A3 confirme le terminal source. Ni une émission récente des parents ni l’identité des sphères ne sont révélées. Le fragment enregistré le 17 novembre 2189 à 05 h 58 reste inchangé.
 - Au N08, le journal de sécurité JANUS ne situe plus le déclenchement à 23 h 41, après la Chute : le déploiement est à 03 h 17 comme dans la bible et le prologue. La signature de Kessler est enregistrée à 03 h 14 ; le premier refus d’arrêt manuel consigné survient onze minutes après le déploiement. La signature reste une révélation du N08.
+
+## Reprises aux points de contrôle N15–N18
+Les briefings d’arrivée jouent au début du chapitre, y compris si le joueur reprend son tout premier point de contrôle. Une reprise avancée affiche l’objectif du point atteint sans rembobiner la radio. Les révélations ou accords déjà validés ne sont pas rejoués, et une interaction encore en attente reste à effectuer. Aucun changement de format de sauvegarde, de déclencheur d’objectif ou de durée. N09 garde son rappel après les retrouvailles et N20 son silence après l’adieu.
