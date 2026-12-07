@@ -104,3 +104,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Les 27 marches par volée gardent la géométrie de passage existante. 162 points d’appui mesurés dans le maillage ; collisions, largeur et liaison aux paliers inchangées. Le décor précédent reste disponible si le pack ne répond pas.
 - Trois comparatifs du moteur à caméras appariées, profil mobile simulé. Montée et descente des deux escaliers vérifiées sans saut, y compris avec le décor de secours. 16 tests ciblés. Téléphone physique non testé.
 - Suite : paliers et passerelles, raccorder les garde-corps périphériques sans réduire le passage.
+
+## 15 — Passerelles et paliers
+
+- Neuf garde-corps horizontaux refaits dans Blender, dans la continuité des deux volées : traverses à profil carré adouci, pieds sur platines, goussets, finitions métalliques et profil d’habillage sous le bord. Deux modèles réutilisés pour neuf lignes et quatre-vingts montants ; pack de moins de 9 ko sans texture ajoutée.
+- Emprises, hauteur des garde-corps, raccords aux deux escaliers et parcours de jeu inchangés. Assemblage par étage et retour à l’ancien rendu si le pack ne répond pas.
+- Trois comparatifs appariés dans la planque, profil mobile simulé. Montées et descentes des deux escaliers reproduites sans saut, avec et sans le pack. 18 tests ciblés. Téléphone physique non testé.
+- Suite : réserve et logistique du niveau inférieur, matériel de manutention et rangements identifiables, en conservant les zones de circulation.
