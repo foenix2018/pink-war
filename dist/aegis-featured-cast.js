@@ -1,0 +1,71 @@
+import {fetchPinkBinary} from './pink-binary-payload.js';
+
+export const AEGIS_FEATURED_CAST=Object.freeze({
+ 'briefing-officer':Object.freeze({name:'Mara Voss',asset:'mara-voss',bytes:1089168,tempo:.77,offset:.29}),
+ 'logistics-operator':Object.freeze({name:'Technicien AEGIS',asset:'technicien-aegis',bytes:926812,tempo:.91,offset:1.6}),
+});
+export function featuredCastInRange(p,player,low=false){
+ return !!player&&Math.abs((player.elevation??0)-p.y)<2.2&&Math.hypot(p.x-player.x,p.z-player.z)<(low?11:17);
+}
+async function loadActor(spec){
+ const path=new URL('./assets/aegis-cast/'+spec.asset+'.glb.gz',import.meta.url);
+ const [{GLTFLoader},bytes]=await Promise.all([
+  import('./vendor/s19-gltf-loader.js'),
+  fetchPinkBinary(path,{expectedBytes:spec.bytes,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})
+ ]);
+ return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),new URL('.',path).href);
+}
+function releaseActor(scene){
+ const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set(),images=new Set();
+ scene.traverse(o=>{
+  if(o.geometry)geometries.add(o.geometry);
+  if(o.skeleton)skeletons.add(o.skeleton);
+  for(const mat of (Array.isArray(o.material)?o.material:o.material?[o.material]:[])){
+   materials.add(mat);
+   for(const value of Object.values(mat))if(value?.isTexture){textures.add(value);if(value.image?.close)images.add(value.image);}
+  }
+ });
+ for(const s of skeletons)s.dispose();
+ for(const entry of [...geometries,...materials,...textures])entry.dispose();
+ for(const image of images)image.close();
+}
+export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,load=loadActor}){
+ const slots=staff.filter(p=>Object.hasOwn(AEGIS_FEATURED_CAST,p.id)).map(p=>({p,spec:AEGIS_FEATURED_CAST[p.id],state:'idle',visible:false}));
+ let disposed=false;
+ const update=(t,player)=>{
+  for(const slot of slots){
+   const {p,spec}=slot,near=featuredCastInRange(p,player,low);
+   if(near&&slot.state==='idle'){
+    slot.state='loading';
+    Promise.resolve().then(()=>load(spec)).then(({scene,animations})=>{
+     if(disposed){releaseActor(scene);return;}
+     const clip=animations.find(a=>a.name==='Idle');
+     if(!clip||!scene.getObjectByName('Hips')||!scene.getObjectByName('Head')){
+      releaseActor(scene);throw Error('Missing featured cast rig or idle clip');
+     }
+     const pivot=new T.Group();pivot.name='AEGIS / '+spec.name;pivot.userData.shadowActor={scale:.79};
+     pivot.position.set(p.x,p.y,p.z);pivot.rotation.y=p.yaw+Math.PI;pivot.visible=false;
+     const bounds=new T.Box3().setFromObject(scene);scene.position.y-=bounds.min.y;
+     pivot.add(scene);root.add(pivot);
+     const mixer=new T.AnimationMixer(scene);mixer.clipAction(clip).play();
+     mixer.setTime(spec.offset);
+     Object.assign(slot,{state:'ready',pivot,scene,mixer});
+    }).catch(error=>{if(!disposed){slot.state='fallback';console.warn('AEGIS / '+spec.name+' indisponible',error);}});
+   }
+   if(!slot.pivot)continue;
+   slot.visible=slot.pivot.visible=near;
+   if(near&&!reduced)slot.mixer.setTime(t*spec.tempo+spec.offset);
+  }
+ };
+ return{
+  update,
+  visible:id=>slots.some(slot=>slot.p.id===id&&slot.visible),
+  stats:()=>Object.fromEntries(slots.map(({spec,state,visible})=>[spec.asset,{state,visible}])),
+  dispose(){
+   disposed=true;
+   for(const slot of slots)if(slot.pivot){
+    slot.mixer.stopAllAction();slot.mixer.uncacheRoot(slot.scene);slot.pivot.removeFromParent();releaseActor(slot.scene);
+   }
+  },
+ };
+}

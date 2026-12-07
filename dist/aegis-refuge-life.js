@@ -1,3 +1,4 @@
+import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
 
 export const AEGIS_LIFE=Object.freeze({
@@ -39,6 +40,7 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  let phase='quotidien',disposed=false,loaded=false,count=0;
  const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+ const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
  const mk=(c,r=.68,m=.35)=>{const a=new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});mats.add(a);return a;};
  const brass=mk(0x91806b,.54,.50),dark=mk(0x28313a,.62,.49),ivory=mk(0xc9c0a3,.87,.025),bottle=mk(0x637b71,.78,.08),paper=mk(0xa6a692,.89,.02);
@@ -92,11 +94,12 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  }).catch(error=>console.warn('AEGIS / habitants détaillés indisponibles',error));
  function update(t,player,complete=[]){
   phase=refugeLifePhase(complete);count=0;
+  featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
    const current=!p.phases||p.phases.includes(phase);
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
-   body.visible=current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
+   body.visible=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
    if(!body.visible)continue;count++;
    const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4),flex=c.sitting?(p.role==='lounge'?1.10:1.32):0;
    body.position.set(p.x,p.y-.004,p.z);body.rotation.y=p.yaw;
@@ -111,6 +114,6 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
   }
  }
  update(0);
- return{ready,update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.length,visible:count,repair:repair.visible,triage:triage.visible}),
-  dispose(){disposed=true;group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+ return{ready,update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+  dispose(){disposed=true;featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

@@ -1,0 +1,50 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "restPose": "A",
+    "rig": "game_lite",
+    "faceShapes": false,
+    "faceBones": false,
+    "shoes": "combat_boots",
+    "outfit": "none",
+    "jacket": "none",
+    "hat": "none",
+    "name": "technicien-aegis",
+    "gender": 1,
+    "ageYears": 36,
+    "height": 0.47,
+    "weight": 0.49,
+    "muscle": 0.5,
+    "african": 0.75,
+    "asian": 0.05,
+    "caucasian": 0.2,
+    "skin": "middleage_african_male",
+    "eyes": "darkbrown",
+    "hair": "buzz",
+    "hairColor": "#2e2928",
+    "eyebrows": "eyebrow003",
+    "facialHair": "stubble",
+    "beardColor": "#292622",
+    "top": "fatigue_shirt",
+    "bottom": "cargo_pants",
+    "accessories": [
+      "utility_belt",
+      "watch"
+    ],
+    "garmentStyles": {
+      "fatigue_shirt": {
+        "color": "#455e5c",
+        "color2": "#62796e"
+      },
+      "cargo_pants": {
+        "color": "#575247",
+        "color2": "#756e5b"
+      },
+      "utility_belt": {
+        "color": "#312d2b",
+        "color2": "#645c4c"
+      }
+    }
+  }
+}
