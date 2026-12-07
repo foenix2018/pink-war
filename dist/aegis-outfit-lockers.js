@@ -1,3 +1,4 @@
+import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {merge,limb,loft,ball,armorPanel} from './geo.js';
 
 export const OUTFIT_LOCKERS=Object.freeze({
@@ -5,6 +6,14 @@ export const OUTFIT_LOCKERS=Object.freeze({
  x:-9.05,z:8.12,elevation:0,y:0,room:'tenues',radius:1.55,
  categories:['Gants','Casques','Capes','Protections','Kits d’entretien']
 });
+export const LOCKERS_BYTES=306924;
+export function loadAegisLockerKit(read){
+ return loadAegisAssemblyKit({
+  url:new URL('./assets/aegis-blender/tenues.glb.gz',import.meta.url),
+  size:LOCKERS_BYTES,names:['tenues-casiers','tenues-bac'],
+  finishes:['Graphite','Steel','Blanket','Linen','DarkWalnut']
+ },read);
+}
 const OLD_CRATES=[[-9.8,7.45,1],[-5.6,7.5,.8],[-10,9.9,.8],[-8.4,10,.8],[-6.8,10,.8]];
 export function replaceLooseOutfitCrates(primitives,layout){
  let removed=0;
@@ -27,7 +36,7 @@ export function installOutfitLockers(layout){
  layout.colliders.push({kind:'AEGIS / réserve des accessoires',x:-10.32,z:8.1,hx:.35,hz:2.08,y:0,height:2.49});
  layout.stations.push({...OUTFIT_LOCKERS});
 }
-export function createOutfitLockerArt(T,materials,{low=false}={}){
+export function createOutfitLockerArt(T,materials,{low=false,lockerKit}={}){
  const root=new T.Group();root.name='AEGIS / réserve textile et protections';root.position.set(-10.32,0,8.1);root.rotation.y=Math.PI/2;
  const pools=new Map(),owned=[],geo=[];
  const mat=(color,roughness=.65,metalness=.1)=>{
@@ -42,6 +51,22 @@ export function createOutfitLockerArt(T,materials,{low=false}={}){
  function box(m,x,y,z,w,h,d){add(m,new T.BoxGeometry(w,h,d),x,y,z);}
  function round(m,x,y,z,r,h,s=10){add(m,new T.CylinderGeometry(r,r,h,s),x,y,z);}
  function tube(m,a,b,r1,r2=r1){add(m,limb(a,b,r1,r2,low?6:9));}
+ const cx=[1.63,.82,0,-.82,-1.63];
+ let authored=null;
+ if(lockerKit){
+  const anchors=[['tenues-casiers',new T.Group()],...cx.map(x=>{const a=new T.Group();a.position.x=x;return ['tenues-bac',a];})];
+  root.add(...anchors.map(a=>a[1]));
+  try{
+   authored=lockerKit.mount(T,root,anchors,{Graphite:frame,Steel:rail,Blanket:rubber,Linen:crate,DarkWalnut:belt},{low});
+   for(const mesh of [...root.children])if(mesh.isMesh){
+    if(!pools.has(mesh.material))pools.set(mesh.material,[]);
+    pools.get(mesh.material).push(mesh.geometry);
+    mesh.removeFromParent();
+   }
+  }catch{/* The existing cabinets and displays are the complete fallback. */}
+  finally{for(const [,anchor] of anchors)anchor.removeFromParent();}
+ }
+ if(!authored){
  // Metal-backed shelving with a real heel space and an open work ledge.
  box(frame,0,1.30,-.263,4.14,2.38,.162);
  for(const x of [-2.025,-1.23,-.41,.41,1.23,2.025]){
@@ -55,10 +80,8 @@ export function createOutfitLockerArt(T,materials,{low=false}={}){
  }
  box(frame,0,.112,-.04,4.16,.205,.52);
  box(rail,0,.083,.237,4.11,.084,.085);
- box(light,0,2.383,.244,3.985,.018,.019);
  // The five loose crates become the inventory bins: hinged lids with
  // recessed faceplates, carry grips and coded slot labels rather than piles.
- const cx=[1.63,.82,0,-.82,-1.63];
  for(const [i,x] of cx.entries()){
   box(crate,x,.506,-.022,.70,.515,.50);
   box(frame,x,.774,-.021,.731,.055,.527);
@@ -75,6 +98,8 @@ export function createOutfitLockerArt(T,materials,{low=false}={}){
   box(frame,x,1.847,-.024,.59,.22,.025); // reserve tray, clear of the display shelf
   box(belt,x-.239,1.87,-.004,.036,.057,.015);
  }
+ }
+ box(light,0,2.383,.244,3.985,.018,.019);
  // Accessory silhouettes on the inspection shelf, visible at FPS height.
  for(const s of [-1,1]){
   const x=1.63+s*.127,y=1.124;
@@ -139,6 +164,6 @@ export function createOutfitLockerArt(T,materials,{low=false}={}){
   const g=merge(items);items.forEach(q=>q.dispose());geo.push(g);triangles+=g.attributes.position.count/3;
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
  }
- return{root,snapshot:()=>({cases:5,displayed:OUTFIT_LOCKERS.categories,dedicatedStation:OUTFIT_LOCKERS.id,draws:root.children.length,triangles}),
+ return{root,snapshot:()=>({cases:5,blender:authored?{assemblies:authored.assemblies,batches:authored.batches}:null,displayed:OUTFIT_LOCKERS.categories,dedicatedStation:OUTFIT_LOCKERS.id,draws:root.children.length,triangles}),
   dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());tex.dispose();}};
 }

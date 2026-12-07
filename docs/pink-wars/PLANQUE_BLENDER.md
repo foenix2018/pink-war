@@ -39,3 +39,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Les deux fluides et voyants restent pilotés par l'état de charge du jeu. Vortex du sol, flottement et montée des anneaux inchangés ; aucune nouvelle lumière ou texture. Pack de moins de 78 ko, avec retour automatique à la géométrie d'origine si indisponible.
 - Comparatifs en jeu sur trois vues appariées, WebGL en profil mobile simulé. Activation séparée des deux états de charge et navigation autour des bornes. 19 tests ciblés. Téléphone physique non vérifié.
 - Suite : casiers et accessoires de la salle des tenues ; ne pas modifier le chargement, l'animation ou les menus des armures.
+
+## 6 — Salle des tenues : casiers et réserve d’accessoires
+
+- Mur de casiers assemblé dans Blender : montants, plinthes, rayonnages, charnières visibles, poignées et bacs supérieurs ouverts. Les deux gants reposent désormais sur des supports au lieu de flotter devant la tablette.
+- Le casque, la cape, les protections et les kits d’entretien restent aux mêmes places. Les libellés, le terminal, les collisions et la logique des tenues sont inchangés.
+- Un seul modèle de bac réutilisé cinq fois ; pack compressé de 48 ko. Le mobilier neuf partage les mêmes matériaux par lots, sans texture ni lumière ajoutée. Décor d’origine conservé si indisponible.
+- Trois comparatifs depuis le moteur réel en profil mobile simulé ; accès à la réserve et contenu du menu vérifiés, y compris si le fichier ne répond pas. 26 tests ciblés incluent l’équipement, le retour en capsule et la stabilité mobile. iPhone physique non testé.
+- Suite : clinique AEGIS et salle de commandement, sans déplacer leurs postes de jeu.

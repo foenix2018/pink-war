@@ -9,7 +9,7 @@ import {loadAegisSuiteKit} from './aegis-suite-blender.js';
 import {createApartmentV3Art} from './aegis-apartment-v3-art.js';
 import {shadowsEnabled,watchShadows} from './shadow-options.js';
 import {extendFitnessLayout} from './hideout-fitness.js';
-import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates} from './aegis-outfit-lockers.js';
+import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates,loadAegisLockerKit} from './aegis-outfit-lockers.js?v=blender-1';
 import {createGymFinish,installGymFurniture} from './aegis-gym-art.js';
 import {createCompanionDockArt,replaceDockFoyer,loadAegisDockKit} from './aegis-companion-docks.js?v=blender-v1';
 import {removeOldDoorControls} from './aegis-door-controls.js?v=nano-docks-v1';
@@ -48,6 +48,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;t.repeat.set(scale,scale);t.anisotropy=low?2:4;textures.push(t);return t;}));
   return maps.get(key);
  }
+ const lockerTask=loadAegisLockerKit().catch(()=>null);
  const dockTask=loadAegisDockKit().catch(()=>null);
  const workshopTask=loadAegisWorkshopKit().catch(()=>null);
  const gymBytes=fetchBlenderGym().catch(()=>null);
@@ -97,7 +98,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const roomProps=createAegisRoomFixtures(T,{low,apartmentV3:true});root.add(roomProps.root);
  const dockKit=await dockTask,docks=createCompanionDockArt(T,materials,{low,dockKit});dockKit?.dispose();
  const gymFinish=createGymFinish(T,materials,{low,finishes,blender:!!gymBlender});if(gymBlender)gymFinish.root.add(gymBlender.root);root.add(docks.root);const gymFrame=attachRoomTransform(T,root,gymFinish.root,'gym');
- const lockers=createOutfitLockerArt(T,materials,{low}),lockersFrame=lockers.root;lockersFrame.position.set(10.32,0,-6.90);lockersFrame.rotation.y=-Math.PI/2;lockersFrame.scale.x=.84;root.add(lockersFrame);
+ const lockerKit=await lockerTask,lockers=createOutfitLockerArt(T,materials,{low,lockerKit}),lockersFrame=lockers.root;lockerKit?.dispose();lockersFrame.position.set(10.32,0,-6.90);lockersFrame.rotation.y=-Math.PI/2;lockersFrame.scale.x=.84;root.add(lockersFrame);
  const district=createHideoutDistrictArt(T,{low,facadeZ:11.9});root.add(district.root);
  const street=createStreetDressing(T,{low});root.add(street.root);
  const workshopKit=await workshopTask;
