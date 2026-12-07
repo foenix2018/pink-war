@@ -150,3 +150,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Quatre grilles de ventilation à ailettes inclinées ont été relevées au-dessus des panneaux de la passerelle, où elles restent visibles et ne franchissent pas le gabarit de circulation.
 - Pack mutualisé de 39 ko sans texture supplémentaire. Cinq comparatifs à caméras appariées, profil iPhone émulé. Volumes de passage contrôlés triangle par triangle ; trajet et deux menus vérifiés dans la vraie Planque, y compris si le pack renvoie HTTP 503. Pas de test sur téléphone physique.
 - Suite : mobiliers de la salle de briefing, notamment les trois bancs et la table de présentation, sans toucher à la salle de commandement.
+
+## 21 — Salle de briefing du Forum
+
+- Les trois bancs ont maintenant des assises individuelles, des dossiers galbés et un piétement métallique ouvert. La table de présentation reçoit un plateau en bois et une carte en relief de Vesper, avec rivière, voies et îlots ; dossiers et gourde d’origine restent dans leurs emplacements.
+- Deux modèles réutilisés, pack de 49 ko sans nouvelle texture. Les objets respectent leurs enveloppes d’origine ; l’appui sous la gourde et les dossiers est contrôlé au rayon.
+- Trois vues appariées dans le moteur, profil iPhone émulé. 16 tests ciblés. Accès au menu « Forum AEGIS » vérifié avec et sans le pack (HTTP 503 simulé), sans toucher au commandement. Pas de test sur téléphone physique.
+- Suite : jardinière de la cour et raccords de son irrigation, sans modifier l’arbre ni réduire la circulation.
