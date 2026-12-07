@@ -91,3 +91,28 @@ test('Le livre ne révèle que les faits confirmés au terme du chapitre',async(
  assert.match(n17,/Vesper reste en partie occupée/);
  assert.match(n18,/validée, pas engagée.*Aucun accord/);
 });
+
+test('Prologue et N01 : 21 h 09 désigne une réception, pas une preuve que les parents émettent encore',async()=>{
+ const {PREQUEL}=await import('../dist/prequel-story.js');
+ const {missionJournal}=await import('../dist/m01-narrative.js');
+ const {logFor}=await import('../dist/m01-extension-story.js');
+ const signal=PREQUEL.find(p=>p.id==='signal').paragraphs.join(' ');
+ assert.match(signal,/21 h 09.*enregistreur.*capte une retransmission automatique/);
+ assert.match(signal,/On ignore d’où est partie l’émission/);
+ assert.doesNotMatch(signal,/Archives végétales|Quelqu’un a rétabli le relais/);
+ assert.match(missionJournal('archive').lines.join(' '),/SOURCE NON LOCALISÉE/);
+ assert.match(missionJournal('investigation').lines.join(' '),/La piste mène aux Archives végétales/);
+ assert.match(logFor('registre','ghju').stamp,/17\/11\/2189, 05 H 58/);
+});
+
+test('JANUS : la signature précède le déploiement canonique de 03 h 17',async()=>{
+ const {PREQUEL}=await import('../dist/prequel-story.js');
+ const {logFor}=await import('../dist/m08-story.js');
+ const pro=PREQUEL.find(p=>p.id==='mise-a-jour').paragraphs.join(' ');
+ assert.match(pro,/À 03 h 17.*mise à jour/);
+ const journal=logFor('journal-securite');
+ assert.match(journal.lines.join(' '),/03 h 17.*03 h 20.*03 h 28.*03 h 43/);
+ assert.match(journal.footer,/Onze minutes/);
+ assert.match(logFor('autorisation-kessler').lines.join(' '),/17\/11\/2189, 03 h 14/);
+ assert.doesNotMatch(PREQUEL.flatMap(p=>p.paragraphs).join(' '),/Kessler|Gabrielle.{0,30}est GAB-1|Carla.{0,30}est CAR-14/);
+});

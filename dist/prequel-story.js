@@ -136,9 +136,9 @@ export const PREQUEL = [
     alt: 'Un ancien terminal attend dans les rues abandonnées de Vesper au milieu de la végétation.',
     caption: 'Secteur 07. Sept années de silence prennent fin sur une fréquence oubliée.',
     paragraphs: [
-      'À 21 h 09, sept ans après la dernière relève, un relais indépendant se réveille du côté des Archives végétales de Vesper. Un ancien enregistreur du canal 07 conserve quelques mots, de longues coupures et un indicatif. VEILLE-4. Le même que celui noté dans le casier de la famille.',
-      'Une retransmission peut survivre longtemps à la personne qui l’a enregistrée. Je ne peux promettre ni une voix au bout du trajet ni une route libre pour la rejoindre. Ce que nous avons tient dans un faisceau d’indices. La fréquence de secours existe encore. Quelqu’un a rétabli le relais. Une partie du message attend d’être entendue.',
-      'À qui reprend ce dossier, prenez la route de la caserne 07. C’est là que la trace redevient lisible. Les miens y ont laissé le journal de bord et une fréquence de repli. Je vous laisse partir avec leurs mots. On ramène tout le monde.'
+      'À 21 h 09, sept ans après la Chute, l’enregistreur du canal 07 capte une retransmission automatique. On y distingue quelques mots, de longues coupures et un indicatif. VEILLE-4. Le même que celui noté dans le casier de la famille.',
+      'Une retransmission peut survivre longtemps à la personne qui l’a enregistrée. Je ne peux promettre ni une voix au bout du trajet ni une route libre pour la rejoindre. Ce que nous avons tient dans un faisceau d’indices. La fréquence de secours existe encore. On ignore d’où est partie l’émission. Le relais a pu se réveiller tout seul.',
+      'À qui reprend ce dossier, prenez la route de la caserne 07. C’est là qu’on a reçu le signal. Les miens y ont laissé le journal de bord et une fréquence de repli. Je vous laisse partir avec leurs mots. On ramène tout le monde.'
     ]
   }
 ];

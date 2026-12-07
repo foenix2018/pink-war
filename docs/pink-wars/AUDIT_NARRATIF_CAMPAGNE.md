@@ -72,3 +72,7 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 - N02 distingue le convoi 02 déjà parti du choix au convoi 03 (évacuer les prisonniers ou sortir les archives HELIX). Une sauvegarde ancienne sans décision garde une note neutre. N03 décrit la piste vers la station Est sans identifier la Shadow Unit aperçue.
 - N11 consigne l’ouverture du corridor, pas l’évacuation de tout Vesper Ouest. N14 précise que seul le nœud de la Tour a été perturbé.
 - N15 consigne la parenté après la révélation jouée. N16 conserve le choix des noms par Gabrielle et Carla. N17 ne confond pas diffusion des preuves et libération de Vesper. N18 distingue la validation de la liaison de la coupure et du consentement.
+
+## Prologue, réception VEILLE-4 et heure de JANUS
+- Dans le dossier de Voss, 21 h 09 en 2196 correspond à la réception de la retransmission automatique. La note des Épars donne une piste, et le relais A3 confirme le terminal source. Ni une émission récente des parents ni l’identité des sphères ne sont révélées. Le fragment enregistré le 17 novembre 2189 à 05 h 58 reste inchangé.
+- Au N08, le journal de sécurité JANUS ne situe plus le déclenchement à 23 h 41, après la Chute : le déploiement est à 03 h 17 comme dans la bible et le prologue. La signature de Kessler est enregistrée à 03 h 14 ; le premier refus d’arrêt manuel consigné survient onze minutes après le déploiement. La signature reste une révélation du N08.

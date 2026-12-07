@@ -15,9 +15,9 @@ export function missionJournal(action,characterId='ghju'){
   title:'02 / LES JOURNAUX ONT SURVÉCU',stamp:'BOUTIQUE OUEST / TERMINAL DÉCONNECTÉ',
   lines:['NOTE LAISSÉE PAR LES ÉPARS · GROUPE 12',
    '« Ils ont arrêté les convois avant la fin de l’évacuation. Les enseignes sont mortes ; leurs machines surveillent encore la rue. »',
-   '« Le relais de la terrasse répète un vieux message, signature VEILLE-4. La source est aux Archives végétales. Coupe d’abord la balise ORDRE au carrefour. »',
+   '« Le relais de la terrasse répète un vieux message, signature VEILLE-4. La piste mène aux Archives végétales ; le relais A3 peut confirmer d’où il est parti. Coupe d’abord la balise ORDRE au carrefour. »',
    'SECOURS 07 — Évacuation suspendue le 17/11/2189. Sept années sans retour des équipes.'],
-  speech:'Le relais de la terrasse répète un vieux message, signature VEILLE-4. La source est aux Archives végétales. Coupe d’abord la balise au carrefour.',
+  speech:'Le relais de la terrasse répète un vieux message, signature VEILLE-4. La piste mène aux Archives végétales ; le relais A3 peut confirmer d’où il est parti. Coupe d’abord la balise au carrefour.',
   footer:'TERMINAL HORS RÉSEAU — Copie locale intacte. Dernier relais enregistré : terrasse nord.'
  };
  return null;
