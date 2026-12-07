@@ -135,3 +135,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Pack de 44 ko sans nouvelle texture. Quatre vues appariées dans le moteur, profil iPhone émulé : environ 1,4 à 2,9 k triangles et 1 à 5 appels de dessin supplémentaires ; aucun FPS sur téléphone physique mesuré.
 - 17 tests ciblés. Point d’arrivée et menu du départ vérifiés dans la planque avec le pack, puis en mode de secours sur HTTP 503. Le chemin entre les services et l’appartement est testé sans déplacer les colliders.
 - Suite : vérifier la façade côté cour de l’appartement et reprendre en priorité les éléments qui dépassent ou n’ont pas de fonction.
+
+## 19 — Façade côté cour : entrée de l’appartement
+
+- La double marquise et l’enseigne suspendue ont cédé la place à un auvent plié d’un seul tenant, avec montants, renforts et éclairage intégré. Il ne reste qu’une plaque « Appartement · GHJU / LYLU ». Commandement et clinique gardent leurs propres accès et signalétiques.
+- La saillie est ramenée d’environ 1,36 m à 0,81 m. Le gabarit d’ouverture de 3,30 × 2,60 m est libre sur toute la saillie, contrôlé triangle par triangle. Vantaux, commandes, murs et volumes de collision conservés.
+- Pack de 19 ko sans texture ajoutée. Sur trois cadrages appariés en jeu, profil iPhone émulé : 3 806 triangles et un appel de dessin en moins. Pas de mesure de FPS sur téléphone physique.
+- 20 tests ciblés. Transition entre passerelle et appartement et menu de la rue vérifiés dans la vraie Planque, avec et sans le pack (HTTP 503 simulé).
+- Suite : devantures latérales de la passerelle, notamment les habillages de ventilation autour de la clinique et du commandement, sans avancer sur la circulation.

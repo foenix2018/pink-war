@@ -25,7 +25,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -634,7 +634,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   ['DÉPART MISSION','SAS VERS LA SURFACE',23.55,33.01,service,3.3]
  ])sign(text,sub,x,y+3.09,z,{w,yaw:z===16.79||z===28.28?Math.PI:0});
  sign('SORTIE AEGIS','MISSION / SURFACE',23.55,service+3.06,21.03,{w:3.58});
- sign('APPARTEMENT','GHJU & LYLU',0,3.11,12.11,{w:3.9});
+ if(!courEntryBlender)sign('APPARTEMENT','GHJU & LYLU',0,3.11,12.11,{w:3.9});
  sign('COUR CENTRALE','FORUM · RÉFECTOIRE',0,social+.29,32.055,{w:1.55,h:.29});
  // Reinforced steel uprights and ceiling luminaires between the three floors.
  // The old free-standing column row crossed four service doorway openings
