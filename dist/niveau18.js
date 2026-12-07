@@ -130,7 +130,12 @@ function showStage(index,s){
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
 let testimonyLine=null;
-function say(id){if(id==='s4-1'){subtitles.length=0;subtitle=null;comms.clear();return;}for(const line of linesFor(id,characterId))subtitles.push(line);}
+function say(id){
+ if(id==='s4-1'){subtitles.length=0;subtitle=null;comms.clear();return;}
+ const lines=linesFor(id,characterId);
+ if(id==='truth')subtitles.unshift(...lines);
+ else subtitles.push(...lines);
+}
 function renderTestimonySubtitle(){
  const hold=mission?.hold;
  const line=hold?.name==='s4-1'?convergenceChoiceAt(hold.total-hold.remaining).line:null;

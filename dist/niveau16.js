@@ -128,7 +128,11 @@ function showStage(index,s){
 }
 const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
-function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
+function say(id){
+ const lines=linesFor(id,characterId);
+ if(id==='truth')subtitles.unshift(...lines);
+ else subtitles.push(...lines);
+}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}

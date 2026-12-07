@@ -85,7 +85,7 @@ const defs=[
  ['memory',-45,0,'Rejoindre GAB-1 et CAR-14'],
  ['gab',-51,0,'Écouter Gabrielle'],
  ['car',-39,0,'Écouter Carla'],
- ['truth',-45,0,'Accepter leur nouvelle identité'],
+ ['truth',-45,0,'Parler tous les quatre'],
  ['maintenance',30,0,'Réactiver la galerie de service'],
  ['alarm',30,-9,'Identifier la tentative de capture ORDRE'],
  ['security',30,-65,'Rejoindre le sas de sécurité'],

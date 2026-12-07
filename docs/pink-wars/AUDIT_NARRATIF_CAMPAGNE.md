@@ -56,3 +56,9 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 - N13 : le registre prouve des expériences de transfert mais ne nomme personne. Le déverrouillage des accès lance la prise en charge : il ne la confirme pas à lui seul.
 - N14 : le code PINK perturbe seulement le nœud de la Tour. Les deux sphères reconnaissent les coordonnées du laboratoire pendant le transfert, sans pouvoir expliquer pourquoi.
 - N15 : les registres 03 et 04 et l’objectif de l’archive ne donnent plus le dénouement à l’avance. Les répliques de la scène suivent le même compteur que les projections et laissent un silence après les parents. GHJU reconnaît la berceuse et nomme ses sœurs ; LYLU prend le temps de répondre à Carla. La durée d’origine de 35 s et la voie de progression sont conservées.
+
+## Chapitres 16–18 : des choix, pas une fatalité
+
+- N16 : LYLU cherche un retour biologique, mais le transfert initial ne peut pas être inversé. Gabrielle et Carla choisissent leurs noms sans renier sept ans de vie comme GAB-1 et CAR-14. L’échange de la famille, avec la plaisanterie du « drone » de la bible, prend la priorité sur les vieux messages radio, sans nouvel objectif ni nouvelle attente.
+- N17 : AEGIS, les Épars et les techniciens dissidents ont des rôles distincts. Les preuves sont répliquées sans diffuser les noms des familles ; ouvrir le corridor ne libère pas tout Vesper. Les quatre archives de terrain ne répètent plus le même texte.
+- N18 : l’arrêt brutal d’ORDRE menacerait l’eau et les soins. Les deux signatures permettent de valider la liaison, mais ne garantissent pas la survie des consciences connectées. Carla pose la limite : la validation technique n’est pas une décision à leur place. Le rapport prépare la citadelle N19 et réserve le consentement au cœur de CONVERGENCE.
