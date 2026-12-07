@@ -12,7 +12,7 @@
     "hat": "none",
     "name": "mara-voss",
     "gender": 0,
-    "ageYears": 49,
+    "ageYears": 52,
     "height": 0.53,
     "weight": 0.4,
     "muscle": 0.5,
@@ -20,34 +20,46 @@
     "asian": 0.2,
     "caucasian": 0.7,
     "skin": "middleage_caucasian_female",
-    "eyes": "brown",
-    "hair": "short03",
-    "hairTint": "#6b625a",
+    "eyes": "brownlight",
+    "hair": "bob01",
+    "hairTint": "#998b80",
     "eyebrows": "eyebrow006",
     "facialHair": "none",
     "top": "techwear_jacket",
     "bottom": "techwear_pants",
     "accessories": [
-      "crossed_straps",
+      "epaulette_accent",
       "belt"
     ],
     "garmentStyles": {
       "techwear_jacket": {
-        "color": "#34363a",
-        "color2": "#404349"
+        "color": "#363433",
+        "color2": "#57504b"
       },
       "techwear_pants": {
-        "color": "#353638",
-        "color2": "#454850"
+        "color": "#333335",
+        "color2": "#494649"
       },
-      "crossed_straps": {
-        "color": "#742e29",
-        "color2": "#b87460"
+      "epaulette_accent": {
+        "color": "#873d35",
+        "color2": "#aa7668"
       },
       "belt": {
         "color": "#3d3432",
         "color2": "#3b3e40"
       }
-    }
+    },
+    "breastSize": 0.37,
+    "proportions": 0.46,
+    "modifiers": {
+      "head/head-age": 0.28,
+      "head/head-angle": 0.35,
+      "head/head-oval": 0.18,
+      "eyes/eye-scale": -0.24,
+      "eyes/eye-bag": 0.22,
+      "nose/nose-scale-vert": 0.19,
+      "nose/nose-hump": 0.24
+    },
+    "skinTint": "#e5cdb6"
   }
 }

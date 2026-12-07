@@ -38,7 +38,7 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let phase='quotidien',disposed=false,loaded=false,count=0;
- const assets=new Set(),mats=new Set(),rigs=[];
+ const assets=new Set(),mats=new Set(),rigs=[],riggedStaff=new Set();
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
@@ -87,7 +87,10 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
    body.name='AEGIS / '+p.id;body.userData.shadowActor={scale:.80};model.add(body);
    const patch=mk(['#af9b74','#53868b','#95737d','#6d826f'][i%4],.9,.05);
    const band=place(box,patch,bones.UpperL,0,-.096,0,.139,.075,.143);band.rotation.z=.062;
-   if(p.original!=null&&fallback[p.original]?.actor)fallback[p.original].actor.visible=false;
+   if(p.original!=null){
+    riggedStaff.add(p.id);
+    if(fallback[p.original]?.actor)fallback[p.original].actor.visible=false;
+   }
    rigs.push({p,i,body,bones,hip:bones.Pelvis.position.y});
   }
   loaded=rigs.length===people.length;
@@ -95,6 +98,10 @@ export function createRefugeLife(T,root,{low=false,fallback=[]}={}){
  function update(t,player,complete=[]){
   phase=refugeLifePhase(complete);count=0;
   featured.update(t,player);
+  for(const [i,p] of REFUGE_STAFF.entries()){
+   const proxy=fallback[i]?.actor;
+   if(proxy)proxy.visible=!riggedStaff.has(p.id)&&!featured.visible(p.id);
+  }
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
    const current=!p.phases||p.phases.includes(phase);

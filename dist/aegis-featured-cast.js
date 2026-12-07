@@ -1,8 +1,9 @@
+import {createPostActivity} from './aegis-post-activity.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 export const AEGIS_FEATURED_CAST=Object.freeze({
- 'briefing-officer':Object.freeze({name:'Mara Voss',asset:'mara-voss',bytes:1089168,tempo:.77,offset:.29}),
- 'logistics-operator':Object.freeze({name:'Technicien AEGIS',asset:'technicien-aegis',bytes:926812,tempo:.91,offset:1.6}),
+ 'briefing-officer':Object.freeze({name:'Mara Voss',asset:'mara-voss',bytes:1143752,tempo:.77,offset:.29,role:'briefing'}),
+ 'logistics-operator':Object.freeze({name:'Technicien AEGIS',asset:'technicien-aegis',bytes:1028236,tempo:.91,offset:1.6,role:'stock'}),
 });
 export function featuredCastInRange(p,player,low=false){
  return !!player&&Math.abs((player.elevation??0)-p.y)<2.2&&Math.hypot(p.x-player.x,p.z-player.z)<(low?11:17);
@@ -49,22 +50,27 @@ export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,lo
      pivot.add(scene);root.add(pivot);
      const mixer=new T.AnimationMixer(scene);mixer.clipAction(clip).play();
      mixer.setTime(spec.offset);
-     Object.assign(slot,{state:'ready',pivot,scene,mixer});
+     const activity=createPostActivity(T,pivot,scene,spec.role);
+     Object.assign(slot,{state:'ready',pivot,scene,mixer,activity});
     }).catch(error=>{if(!disposed){slot.state='fallback';console.warn('AEGIS / '+spec.name+' indisponible',error);}});
    }
    if(!slot.pivot)continue;
    slot.visible=slot.pivot.visible=near;
-   if(near&&!reduced)slot.mixer.setTime(t*spec.tempo+spec.offset);
+   if(near){
+    slot.activity?.prepare();
+    slot.mixer.setTime(reduced?spec.offset:t*spec.tempo+spec.offset);
+    slot.activityPhase=slot.activity?.update(t+spec.offset,player,reduced);
+   }
   }
  };
  return{
   update,
   visible:id=>slots.some(slot=>slot.p.id===id&&slot.visible),
-  stats:()=>Object.fromEntries(slots.map(({spec,state,visible})=>[spec.asset,{state,visible}])),
+  stats:()=>Object.fromEntries(slots.map(({spec,state,visible,activityPhase})=>[spec.asset,{state,visible,activity:visible?activityPhase:null}])),
   dispose(){
    disposed=true;
    for(const slot of slots)if(slot.pivot){
-    slot.mixer.stopAllAction();slot.mixer.uncacheRoot(slot.scene);slot.pivot.removeFromParent();releaseActor(slot.scene);
+    slot.activity?.dispose();slot.mixer.stopAllAction();slot.mixer.uncacheRoot(slot.scene);slot.pivot.removeFromParent();releaseActor(slot.scene);
    }
   },
  };

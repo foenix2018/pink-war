@@ -12,7 +12,7 @@
     "hat": "none",
     "name": "technicien-aegis",
     "gender": 1,
-    "ageYears": 36,
+    "ageYears": 45,
     "height": 0.47,
     "weight": 0.49,
     "muscle": 0.5,
@@ -22,28 +22,28 @@
     "skin": "middleage_african_male",
     "eyes": "darkbrown",
     "hair": "buzz",
-    "hairColor": "#2e2928",
+    "hairColor": "#524c47",
     "eyebrows": "eyebrow003",
     "facialHair": "stubble",
-    "beardColor": "#292622",
-    "top": "fatigue_shirt",
+    "beardColor": "#55504b",
+    "top": "techwear_jacket",
     "bottom": "cargo_pants",
     "accessories": [
       "utility_belt",
       "watch"
     ],
     "garmentStyles": {
-      "fatigue_shirt": {
-        "color": "#455e5c",
-        "color2": "#62796e"
+      "techwear_jacket": {
+        "color": "#52564c",
+        "color2": "#746f5a"
       },
       "cargo_pants": {
-        "color": "#575247",
-        "color2": "#756e5b"
+        "color": "#635b4b",
+        "color2": "#8b7b63"
       },
       "utility_belt": {
-        "color": "#312d2b",
-        "color2": "#645c4c"
+        "color": "#3d332d",
+        "color2": "#6d5f4e"
       }
     }
   }

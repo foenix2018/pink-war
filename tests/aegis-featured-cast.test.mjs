@@ -22,7 +22,7 @@ test('two distinct lightweight, clothed models with bones, facial detail and the
   const parts=d.meshes.flatMap(m=>m.primitives);
   assert.ok(parts.every(p=>Number.isInteger(p.attributes.JOINTS_0)&&Number.isInteger(p.attributes.WEIGHTS_0)));
   const triangles=parts.reduce((n,p)=>n+d.accessors[p.indices].count/3,0);
-  assert.ok(triangles>=15_000&&triangles<23_000);
+  assert.ok(triangles>=15_000&&triangles<24_000);
   assert.ok(d.animations.some(a=>a.name==='Idle'&&a.channels.length>10));
  }
  assert.notDeepEqual(voss.accessors,tech.accessors);
