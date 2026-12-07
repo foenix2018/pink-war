@@ -3,7 +3,7 @@
 | Phase | Chantier | Statut | Note /100 | Livraison |
 |---|---|---|---|---|
 | 00 | Audit général | Fait (`docs/aaa/`) | — | livré avec l'incrément 1 du prologue |
-| 01 | Prologue / préquel | Incrément 1 livré (3D branchée, façades) ; non validé | 58 (provisoire) | voir `AAA_CHANGELOG.md` |
+| 01 | Prologue / préquel | Incréments 1-2 livrés (3D branchée, façades encadrées, reflets) ; non validé | 63 (provisoire) | voir `AAA_CHANGELOG.md` |
 | 02–21 | Niveaux 1 à 20 | À faire (un par un) | — | — |
 | 22 | Épilogue | À faire | — | — |
 | 23 | Refuge AEGIS | À faire | — | — |

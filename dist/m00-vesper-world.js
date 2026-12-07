@@ -27,6 +27,10 @@ export function createVesperWorld(T,{compact=false}={}){
  const mat=(color,r=.7,m=.1)=>{const a=new T.MeshStandardMaterial({color,roughness:r,metalness:m});materials.push(a);return a;};
  const panorama=new T.TextureLoader().load(new URL('./assets/cc0/vesper-morning-sky.webp',import.meta.url).href,t=>{if(disposed)t.dispose();},undefined,()=>{});
  panorama.colorSpace=T.SRGBColorSpace;
+ // Reflets : le même panorama éclaire les vitrages, l'acier et les carrosseries
+ // (copie dédiée, le ciel affiché garde son mappage d'origine).
+ const reflections=panorama.clone();reflections.mapping=T.EquirectangularReflectionMapping;reflections.colorSpace=T.SRGBColorSpace;reflections.needsUpdate=true;
+ scene.environment=reflections;scene.environmentIntensity=compact?.55:.7;
  const skyGeometry=new T.SphereGeometry(650,40,22),skyUV=skyGeometry.attributes.uv;
  for(let i=0;i<skyUV.count;i++)skyUV.setX(i,1-skyUV.getX(i));
  const skyMat=new T.MeshBasicMaterial({map:panorama,color:0xffffff,side:T.BackSide,toneMapped:false,depthWrite:false,fog:false});
@@ -148,5 +152,5 @@ export function createVesperWorld(T,{compact=false}={}){
   return {scene,camera,frame:f};
  }
  return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();panorama.dispose();familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

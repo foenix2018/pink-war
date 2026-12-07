@@ -9,3 +9,7 @@
 - Albédo des façades : béton neutre à la place du sable beige.
 - `story-map-data.js` régénéré (objectifs N19 / N20 reformulés en amont).
 - Détail : `AAA_PHASE_01_PROLOGUE.md`.
+
+## 2026-12-07 — Phase 01, incrément 2 (prologue)
+- Façades : encadrement en saillie des baies (linteau, jambages, meneau, appui), calcaire éclairci, panorama du ciel en carte d'environnement pour les reflets.
+- Captures `apres-*` mises à jour ; note provisoire 63/100.

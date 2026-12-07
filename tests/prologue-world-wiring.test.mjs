@@ -43,3 +43,12 @@ test('les façades de Vesper n’utilisent plus le sable beige comme albédo', (
   const src = read('m00-vesper-architecture.js');
   assert.match(src, /vesper-concrete_diff_512\.jpg/);
 });
+
+test('incrément 2 : baies encadrées et reflets du ciel', () => {
+  const arch = read('m00-vesper-architecture.js');
+  assert.match(arch, /Encadrement en saillie/);
+  assert.match(arch, /Même encadrement et meneau central/);
+  const world = read('m00-vesper-world.js');
+  assert.match(world, /scene\.environment=reflections/);
+  assert.match(world, /reflections\.dispose\(\);scene\.environment=null/);
+});

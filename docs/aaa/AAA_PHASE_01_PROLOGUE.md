@@ -1,6 +1,6 @@
 # PROLOGUE — Le jour de la Chute (préquel `prologue.html`)
 
-**Statut : incrément 1 livré, chantier NON validé** (note provisoire 58/100, cible ≥ 90). Suite prévue : incrément 2 (qualité de la scène 3D).
+**Statut : incréments 1 et 2 livrés, chantier NON validé** (note provisoire 63/100, cible ≥ 90). Suite prévue : incrément 3 (rez-de-chaussée et mobilier, véhicules, son).
 
 ## État initial (7 décembre 2026, commit `016ae4e3`)
 - `prologue.html` = lecteur de dix archives de Mara Voss (texte à machine à écrire + illustration par entrée). Aucune 3D.
@@ -16,11 +16,13 @@
 5. **Dérive corrigée au passage** : `dist/story-map-data.js` régénéré (les objectifs des chapitres 19 et 20 ont été reformulés en amont ; le test « generated map data is current » échouait).
 6. Test `tests/prologue-world-wiring.test.mjs` (4 tests).
 
+7. **Incrément 2 — lecture des façades** : encadrement en saillie de chaque baie (linteau + deux jambages en acier sombre) sur les façades latérales, même encadrement + meneau central + appui de calcaire sur les façades de tête ; calcaire éclairci (`0xd8d1c4`, plus de teinte tan) ; reflets : le panorama du ciel est copié en carte d'environnement (`scene.environment`, intensité 0,7 / 0,55 en profil compact) pour que vitrages et acier reflètent le ciel. Ajouts = boîtes fusionnées par lot (aucun nouvel appel de dessin par fenêtre) ; nombre de triangles ajoutés non mesuré.
+
 ## Nouveaux assets
 Aucun (`story-prologue-world.js` est du code ; le béton neutre existait déjà).
 
 ## Comparatif avant / après (captures réelles du jeu qui tourne, Chromium + SwiftShader)
-Dossier `captures/phase01/` (23 images) : `avant-prologue-*` (lecteur seul, bureau 1440 × 900 et iPhone 393 × 852), `avant-3d-orphelin-*` (scène 3D non branchée, façades beige), `apres-prologue-*` (lecteur + scène : entrées 1, 4, 5, 6, 10).
+Dossier `captures/phase01/` (≈ 30 images) : `avant-prologue-*` (lecteur seul, bureau 1440 × 900 et iPhone 393 × 852), `avant-3d-orphelin-*` (scène 3D non branchée, façades beige), `apres-prologue-*` (lecteur + scène : entrées 1, 4, 5, 6, 10) et `apres-3d-i2-*` (sept tableaux de la scène après l’incrément 2).
 
 ## Performances (rendu logiciel, serveur local : ordres de grandeur, pas des cadences)
 | | Sans 3D (`?prologue3d=0`, = avant) | Avec 3D |
@@ -35,11 +37,11 @@ Contenu de la scène (état initial, inchangé) : 52 lots d'architecture, 2 648 
 - Tests : voir `AAA_TEST_REPORT.md`. Aucune erreur JavaScript ni requête échouée pendant les captures (bureau et iPhone émulés). Un test de la zone échoue déjà avant mes modifications (`374-heritiers-du-silence` : « Acte I and II follow the bible chapter by chapter »).
 - Non vérifié : appareil physique, WebGPU natif (aucun adaptateur ici), écoute, VR.
 
-## Note AAA provisoire : 58 / 100
-Direction artistique 6/10 · modélisation 7/15 (immeubles encore en volumes simples, fenêtres en aplats) · architecture 6/10 · textures 6/10 · éclairage 5/10 · level design 6/10 · gameplay 8/10 (lecteur intact, navigation inchangée) · son 2/5 (aucun travail) · narration 5/5 (texte et chronologie inchangés) · collisions 5/5 (sans objet) · optimisation 2/10 (+2,6 Mo pour la 3D, différée et désactivable, rien de mesuré sur appareil). Aucun bloquant constaté.
+## Note AAA provisoire : 63 / 100
+Direction artistique 6/10 · modélisation 9/15 (immeubles encore en volumes simples, fenêtres en aplats) · architecture 6/10 · textures 7/10 · éclairage 6/10 · level design 6/10 · gameplay 8/10 (lecteur intact, navigation inchangée) · son 2/5 (aucun travail) · narration 5/5 (texte et chronologie inchangés) · collisions 5/5 (sans objet) · optimisation 2/10 (+2,6 Mo pour la 3D, différée et désactivable, rien de mesuré sur appareil). Aucun bloquant constaté.
 
 ## Défauts résiduels
-Immeubles en boîtes chanfreinées, vitrages sans reflet, trottoirs et chaussée à motif répétitif, ciel gris uni (le panorama `vesper-morning-sky.webp` n'est pas utilisé ici), piétons et véhicules très simples, aucun son d'ambiance propre à la scène.
+Immeubles en boîtes chanfreinées (relief de façade limité aux encadrements), reflets discrets, trottoirs et chaussée à motif répétitif, ciel couvert très uniforme (panorama `vesper-morning-sky.webp` utilisé mais peu contrasté), piétons et véhicules très simples, aucun son d'ambiance propre à la scène.
 
 ## Prochaine action
-Incrément 2 : vitrages à reflet et menuiseries, enseignes et commerces de rez-de-chaussée, ciel et brume d'altitude, mobilier urbain, variété des véhicules ; puis ambiance sonore des six tableaux ; puis mesure avant / après.
+Incrément 3 : enseignes et commerces de rez-de-chaussée, balcons et corniches, brume d'altitude, mobilier urbain, variété des véhicules et des silhouettes ; ambiance sonore des six tableaux ; mesure de triangles avant / après.

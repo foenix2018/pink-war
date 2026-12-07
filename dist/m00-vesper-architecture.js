@@ -7,7 +7,7 @@ import {VESPER_AVENUE as V} from './m00-vesper-plan.js';
 export function createVesperArchitecture(T,root,{compact=false}={}){
  const batch=new Map(),tmp=new T.Object3D(),geometries=new Set(),meshes=[],textures=new Set();let disposed=false;
  const steel=new T.MeshStandardMaterial({color:0x5c757f,roughness:.43,metalness:.61});
- const limestone=new T.MeshStandardMaterial({color:0xc2b39e,roughness:.88});
+ const limestone=new T.MeshStandardMaterial({color:0xd8d1c4,roughness:.88});
  const vine=new T.MeshStandardMaterial({color:0x436748,roughness:.89});
  const dusk=new T.MeshStandardMaterial({color:0x34505c,roughness:.23,metalness:.36});
  const trim=new T.MeshStandardMaterial({color:0x333a40,roughness:.61,metalness:.45});
@@ -99,6 +99,10 @@ export function createVesperArchitecture(T,root,{compact=false}={}){
     const zz=z+(c/(zSlots-1)-.5)*d*.78,di=(f*7+c*5+j*3)%11;
     const g=di<4?windows[(j+c)%4]:dusk;
     box(inside-s*.045,h0,zz,.059,Math.min(slab*.63,1.76),d*.68/zSlots,g);
+    // Encadrement en saillie : linteau et deux jambages, pour que les baies lisent comme des ouvertures.
+    const wh=Math.min(slab*.63,1.76),wz=d*.68/zSlots;
+    box(inside-s*.105,h0+wh/2+.07,zz,.15,.14,wz+.20,trim);
+    for(const zOff of [-1,1])box(inside-s*.09,h0,zz+zOff*(wz/2+.045),.12,wh+.04,.09,trim);
     // Fine seams: mullions, sill drip edge and external louvers differ from
     // black recesses, even if an individual flat is switched off.
     box(inside-s*.082,h0-.82,zz,.104,.045,d*.68/zSlots,trim);
@@ -116,6 +120,12 @@ export function createVesperArchitecture(T,root,{compact=false}={}){
    for(let c=0;c<(compact?3:5);c++){
     const xx=x+((c+.5)/(compact?3:5)-.5)*w*.67;
     box(xx,h0,z+d*.500+.023,w*.094,1.48,.052,(j+f+c)%5===0?windows[(j+f)%4]:dusk);
+    // Même encadrement et meneau central sur la façade de tête.
+    const ww=w*.094,zf=z+d*.5+.04;
+    box(xx,h0+.81,zf,ww+.22,.14,.12,trim);
+    for(const xo of [-1,1])box(xx+xo*(ww/2+.05),h0,zf,.10,1.56,.12,trim);
+    box(xx,h0,zf,.05,1.48,.10,trim);
+    box(xx,h0-.80,zf+.02,ww+.26,.07,.18,limestone);
    }
   }
   for(const zSide of [-1,1])beam([inside-s*.14,0,z+zSide*d*.407],[inside-s*.14,stepped-.2,z+zSide*d*.407],.26,.38,steel);
