@@ -1,3 +1,4 @@
+import {mountAegisVestiaire,VESTIAIRE_POSES} from './aegis-service-vestiaire-blender.js';
 import {mountAegisLogistics,LOGISTICS_RACKS} from './aegis-logistics-blender.js';
 import {mountAegisLandings} from './aegis-landing-blender.js';
 import {mountAegisStairs} from './aegis-stair-blender.js';
@@ -23,7 +24,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -174,6 +175,11 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  const charge=mat(0x8fe6bd,.44,.05,{emissive:0x5ef3a2,emissiveIntensity:1.6});
  const logisticsBlender=mountAegisLogistics(T,root,logisticsKit,{Steel:metal,Graphite:graphite,SlateCoat:panel,Rubber:rubber,Amber:hazard,Charge:charge},low);
  if(logisticsBlender)geometries.push(...logisticsBlender.geometries);
+ const vestiaireBlender=vestiaireKit&&mountAegisVestiaire(T,root,vestiaireKit,{
+  Steel:metal,Graphite:dark,Blanket:wine,Linen:linen,SageEnamel:mat(0x52635d,.54,.18),
+  SlateEnamel:panel,Rubber:rubber,Aluminium:steel
+ },low);
+ if(vestiaireBlender)geometries.push(...vestiaireBlender.geometries);
  function shelf(a){
   const {x,y,z,w,d,h,kind}=a;
   if(kind==='locker-side'){
@@ -404,7 +410,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  for(const a of REFUGE_STRUCTURE){
   if(apartmentV3&&isLegacyApartmentWall(a.id))continue;
   if(a.kind==='wall')wall(a);else if(a.kind==='rail'){if(!landingBlender)railing(a);}
-  else if(a.kind==='canteen-counter'||a.kind==='forum-welcome')continue;
+  else if(a.kind==='canteen-counter'||a.kind==='forum-welcome'||(vestiaireBlender&&VESTIAIRE_POSES.some(p=>p.id===a.id)))continue;
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
   else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;

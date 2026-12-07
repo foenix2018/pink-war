@@ -119,3 +119,11 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Pack mutualisé de 81,5 ko sans texture ajoutée. Sur trois cadrages appariés dans le moteur, le profil iPhone émulé ajoute 7,0 à 7,5 k triangles et −1 à +2 appels de dessin. Pas de mesure de FPS sur téléphone physique.
 - 14 tests ciblés, dont le trajet jusqu’aux réserves. Affichage du menu vérifié dans le jeu, avec et sans le pack (HTTP 503 simulé).
 - Suite : vestiaire du niveau inférieur, préserver l’emprise des casiers et le dégagement des portes.
+
+## 17 — Vestiaire des services
+
+- Les trois piles de caisses identiques sont remplacées par de vrais vestiaires : portes ventilées en tôle, charnières, poignées, niches ouvertes et textiles pliés. Comptoir refait avec tiroirs côté préposé, panneau acier et tapis de préparation ; les accessoires existants restent sur le plateau.
+- Réutilisation de deux modèles pour quatre meubles. Pack de 53 ko sans texture supplémentaire. Gabarits et collisions d’origine, dégagement du comptoir et chemin jusqu’au vestiaire contrôlés. Le vestiaire de l’appartement est inchangé.
+- Trois comparatifs capturés dans le moteur sur profil iPhone émulé. Sur ces cadrages : environ 4,1 à 4,7 k triangles et 4 à 6 appels de dessin supplémentaires. Pas de mesure de FPS sur téléphone physique.
+- 12 tests ciblés. Menu « Vestiaire et équipement » vérifié avec les modèles Blender et avec le décor de secours après un HTTP 503 simulé.
+- Suite : consoles et habillages des sas de départ et de retour, sans modifier la logique ou le débattement des portes.
