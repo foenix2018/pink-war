@@ -31,12 +31,15 @@ function releaseActor(scene){
  for(const image of images)image.close();
 }
 export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,load=loadActor}){
- const slots=staff.filter(p=>Object.hasOwn(AEGIS_FEATURED_CAST,p.id)).map(p=>({p,spec:AEGIS_FEATURED_CAST[p.id],state:'idle',visible:false}));
- let disposed=false;
+ const slots=staff.filter(p=>Object.hasOwn(AEGIS_FEATURED_CAST,p.id)).map(p=>({p,spec:AEGIS_FEATURED_CAST[p.id],state:'idle',visible:false,failures:0,retryAt:0,backup:false}));
+ let disposed=false,time=0;
+ const byId=new Map(slots.map(slot=>[slot.p.id,slot]));
  const update=(t,player)=>{
+  if(disposed)return;
+  time=t;
   for(const slot of slots){
    const {p,spec}=slot,near=featuredCastInRange(p,player,low);
-   if(near&&slot.state==='idle'){
+   if(near&&(slot.state==='idle'||(slot.state==='fallback'&&slot.failures<2&&t>=slot.retryAt))){
     slot.state='loading';
     Promise.resolve().then(()=>load(spec)).then(({scene,animations})=>{
      if(disposed){releaseActor(scene);return;}
@@ -52,8 +55,9 @@ export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,lo
      mixer.setTime(spec.offset);
      const activity=createPostActivity(T,pivot,scene,spec.role);
      Object.assign(slot,{state:'ready',pivot,scene,mixer,activity});
-    }).catch(error=>{if(!disposed){slot.state='fallback';console.warn('AEGIS / '+spec.name+' indisponible',error);}});
+    }).catch(error=>{if(!disposed){slot.state='fallback';slot.retryAt=time+2.5;slot.failures++;console.warn('AEGIS / '+spec.name+' indisponible',error);}});
    }
+   slot.backup=near&&!slot.pivot&&slot.failures>0;
    if(!slot.pivot)continue;
    slot.visible=slot.pivot.visible=near;
    if(near){
@@ -65,7 +69,8 @@ export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,lo
  };
  return{
   update,
-  visible:id=>slots.some(slot=>slot.p.id===id&&slot.visible),
+  visible:id=>byId.get(id)?.visible===true,
+  useBackup:id=>byId.get(id)?.backup===true,
   stats:()=>Object.fromEntries(slots.map(({spec,state,visible,activityPhase})=>[spec.asset,{state,visible,activity:visible?activityPhase:null}])),
   dispose(){
    disposed=true;

@@ -39,13 +39,17 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
   eat,work:role==='repair'?.4+u*.16:0};
 }
 
-export function createRefugeLife(T,root,{low=false}={}){
+// Clone existing lightweight rig geometry only for a post whose detailed file fails.
+export const REFUGE_BACKUP_CAST=Object.freeze({
+ 'briefing-officer':'H_FORUM','logistics-operator':'H_REPARATION'
+});
+export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadFeatured}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let phase='quotidien',disposed=false,loaded=false,count=0;
  const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced});
+ const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced,load:loadFeatured});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
  const mk=(c,r=.68,m=.35)=>{const a=new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});mats.add(a);return a;};
  const brass=mk(0x91806b,.54,.50),dark=mk(0x28313a,.62,.49),ivory=mk(0xc9c0a3,.87,.025),bottle=mk(0x637b71,.78,.08),paper=mk(0xa6a692,.89,.02);
@@ -79,29 +83,32 @@ export function createRefugeLife(T,root,{low=false}={}){
    place(box,i%2?dark:bottle,group,x-.16+(i%3)*.06,y,13.353,.85-(i%3)*.16,.024,.016);
   }
  }
- let ready=null;
- function start(){return ready??=(loadCrowdPack('planque')
+ let ready=null,crowdAttempts=0,retryAt=0,lastUpdate=0;
+ function start(){crowdAttempts++;return ready=Promise.resolve().then(()=>loadCrowd('planque'))
  .then(glb=>{
   if(disposed){glb.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});return;}
   glb.scene.traverse(o=>{if(o.isMesh){assets.add(o.geometry);mats.add(o.material);}});
   const people=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_CROWD_STAFF,p.id)).map(p=>({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id})).concat(AEGIS_EXTRA_SEATS);
-  for(const [i,p] of people.entries()){
+  const backups=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_BACKUP_CAST,p.id)).map(p=>({...p,variant:REFUGE_BACKUP_CAST[p.id],role:'staff-'+p.id,backup:true}));
+  for(const [i,p] of [...people,...backups].entries()){
    const id=p.variant,body=glb.scene.getObjectByName(id)?.clone(true);
    if(!body)continue;
    const bones=Object.fromEntries(keys.map(k=>[k,body.getObjectByName(id+'_'+k)]));
    if(Object.values(bones).some(b=>!b))continue;
-   body.visible=false;body.name='AEGIS / '+p.id;body.userData.shadowActor={scale:.80};model.add(body);
+   body.visible=false;body.name='AEGIS / '+p.id+(p.backup?' / secours':'');body.userData.shadowActor={scale:.80};model.add(body);
    rigs.push({p,i,body,bones,hip:bones.Pelvis.position.y});
   }
-  loaded=rigs.length===people.length;
- }).catch(error=>console.warn('AEGIS / habitants détaillés indisponibles',error)));}
+  loaded=rigs.filter(r=>!r.p.backup).length===people.length;
+ }).catch(error=>{if(!disposed){ready=null;retryAt=lastUpdate+2.5;console.warn('AEGIS / habitants détaillés indisponibles',error);}});}
  function update(t,player,complete=[]){
-  if(!disposed&&t>0&&!ready)start();
+  if(disposed)return;
+  lastUpdate=t;
+  if(t>0&&!ready&&crowdAttempts<2&&t>=retryAt)start();
   phase=refugeLifePhase(complete);count=0;
   featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
-   const current=!p.phases||p.phases.includes(phase);
+   const current=p.backup?featured.useBackup(p.id):!p.phases||p.phases.includes(phase);
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
    body.visible=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
    if(!body.visible)continue;count++;
@@ -122,6 +129,6 @@ export function createRefugeLife(T,root,{low=false}={}){
   }
  }
  update(0);
- return{get ready(){return ready;},update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+ return{get ready(){return ready;},update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
   dispose(){disposed=true;featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }
