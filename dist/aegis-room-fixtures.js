@@ -149,7 +149,7 @@ function builder(T,low){
  return{pools,colors,put,plate,housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox};
 }
 
-function makeFixtures(T,id,b,low,clinicBlender,sasBlender){
+function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
  const {housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox}=b;
  switch(id){
  case 'dortoir': {
@@ -289,6 +289,7 @@ function makeFixtures(T,id,b,low,clinicBlender,sasBlender){
   flask('ivory',[-18.93,1.024,21.67],.071,.24);
   break;
  case 'cour':
+  if(planterBlender)break;
   // Hoses clipped to inner planter edge, never across a circulation axis.
   for(const [x,z] of [[-1.6,28.10],[-.72,27.47],[.72,27.47],[1.6,28.10]]){
    housing('ochre',[x,.563,z],.161,.159,.037,Math.sign(x)*.63);
@@ -371,7 +372,7 @@ function makeFixtures(T,id,b,low,clinicBlender,sasBlender){
  }
 }
 
-export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBlender=false,sasBlender=false}={}){
+export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBlender=false,sasBlender=false,planterBlender=false}={}){
  const root=new T.Group();root.name='AEGIS / objets quotidiens par pièce';
  const shared=[
   new T.MeshStandardMaterial({name:'AEGIS / matières mates',vertexColors:true,roughness:.80,metalness:.06}),
@@ -380,7 +381,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBle
  const rendered=new Map();
  function build(def){
   const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}group.name='Objets / '+def.id;
-  makeFixtures(T,def.id,b,low,clinicBlender,sasBlender);
+  makeFixtures(T,def.id,b,low,clinicBlender,sasBlender,planterBlender);
   let triangles=0;
   b.pools.forEach((g,i)=>{
    if(!g.length)return;

@@ -1,3 +1,4 @@
+import {mountAegisCourPlanter} from './aegis-cour-planter-blender.js';
 import {mountAegisBriefing,BRIEFING_PROPS} from './aegis-briefing-blender.js';
 import {mountAegisSas,SAS_DOOR_IDS} from './aegis-service-sas-blender.js';
 import {mountAegisVestiaire,VESTIAIRE_POSES} from './aegis-service-vestiaire-blender.js';
@@ -14,7 +15,7 @@ import {isLegacyApartmentWall} from './aegis-apartment-v3.js';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
 import {createForumWelcome} from './aegis-forum-welcome.js?v=blender-1';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
-import {createCourTree} from './aegis-cour-tree.js';
+import {createCourTree} from './aegis-cour-tree.js?v=planter-1';
 import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
@@ -26,7 +27,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -825,7 +826,11 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   const sx=2.3+random()*3.7,sy=2.3+random()*2.0,sz=2.6+random()*3.1,yaw=random()*1.7;
   put(rockGeos[i%5],i%3?fossil:shale,x,lowBedRockCenterY(y,sx,sy,sz),z,sx,sy,sz,[.19,yaw,0]);
  }
- const cour=createCourTree(T,{low,bark,steel,pink,stone:trim,soil:barkLight});
+ const planterBlender=planterKit&&mountAegisCourPlanter(T,root,planterKit,{
+  Steel:metal,Graphite:dark,StoneArmor:trim,Zinc:steel,AgedCopper:rangeCopper,GardenHose:rubber,Marking:hazard
+ },low);
+ if(planterBlender)geometries.push(...planterBlender.geometries);
+ const cour=createCourTree(T,{low,bark,steel,pink,stone:trim,soil:barkLight,hasBlenderPlanter:!!planterBlender});
  cour.root.position.set(COURTYARD_SHAFT.x,social,COURTYARD_SHAFT.z);root.add(cour.root);
  lamps.push({x:0,y:social+2,z:33,color:0xe9a9ac,intensity:12});
  // Refuge banners are fabric on a bolted rod; the cutaway reveals their folds.
@@ -890,7 +895,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
 
  }
  update(0);
- return{root,update,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

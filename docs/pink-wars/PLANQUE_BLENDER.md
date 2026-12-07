@@ -157,3 +157,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Deux modèles réutilisés, pack de 49 ko sans nouvelle texture. Les objets respectent leurs enveloppes d’origine ; l’appui sous la gourde et les dossiers est contrôlé au rayon.
 - Trois vues appariées dans le moteur, profil iPhone émulé. 16 tests ciblés. Accès au menu « Forum AEGIS » vérifié avec et sans le pack (HTTP 503 simulé), sans toucher au commandement. Pas de test sur téléphone physique.
 - Suite : jardinière de la cour et raccords de son irrigation, sans modifier l’arbre ni réduire la circulation.
+
+## 22 — Jardinière et irrigation de la cour
+
+- Le cerisier d’origine, ses racines et sa terre sont conservés. Le bac reçoit une assise sombre, une paroi minérale et une bordure métallique continue. La distribution d’eau est refaite dans Blender : boîtier, vanne, deux flexibles, brides et raccords de fin de ligne.
+- Tous les nouveaux détails restent dans l’emprise existante. Les deux itinéraires de part et d’autre du bac et les collisions sont inchangés. Le décor et les tuyaux d’origine restent visibles si le pack facultatif échoue.
+- Pack de 32 ko sans texture supplémentaire. Avant/après dans le moteur, profil iPhone émulé, et 16 tests ciblés. Téléphone physique non testé.
+- Suite : contrôle transversal des trois étages de la planque, avec priorité aux accès encore gênés, aux chargements et aux éléments de décor parasites.
