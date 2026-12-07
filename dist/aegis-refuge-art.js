@@ -1,3 +1,4 @@
+import {mountAegisStairs} from './aegis-stair-blender.js';
 import {mountAegisArchive} from './aegis-archive-blender.js';
 import {mountAegisLounge} from './aegis-lounge-blender.js';
 import {finishMaterial} from './aegis-material-finishes.js';
@@ -20,7 +21,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -94,7 +95,9 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   beam(metal,p(-l/2,1.10),p(l/2,1.10),.049);
   beam(dark,p(-l/2,.72),p(l/2,.72),.024);beam(dark,p(-l/2,.34),p(l/2,.34),.025);
  }
- for(const s of REFUGE_STAIRS){
+ const stairBlender=stairKit&&mountAegisStairs(T,root,stairKit,{Steel:metal,Graphite:dark,Fastener:steel,Traction:rubber,SafetyPaint:mat(0xb18447,.83,.03)},low);
+ if(stairBlender)geometries.push(...stairBlender.geometries);
+ else for(const s of REFUGE_STAIRS){
   const run=(s.z1-s.z0)/s.steps,rise=(s.high-s.low)/s.steps;
   for(let i=0;i<s.steps;i++){
    const z=s.z0+(i+.5)*run,y=stairY(s,z);
@@ -855,7 +858,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
 
  }
  update(0);
- return{root,update,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
+ return{root,update,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);},snapshot:()=>({revision:8,shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

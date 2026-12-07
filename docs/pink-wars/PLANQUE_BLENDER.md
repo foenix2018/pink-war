@@ -97,3 +97,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Les packs disponibles restent utilisés même si d’autres ne répondent pas. Les collisions, stations, portes et tenues suivent les mêmes règles et le décor de secours ne change pas la progression. Ce lot ne modifie aucun modèle.
 - Test dans la vraie planque en profil mobile simulé avec quatre packs et une texture bloqués : la version précédente reste sur le chargement après 25 secondes ; la nouvelle rend le refuge et permet d’ouvrir les archives. Sur réseau local normal, les treize packs et cinq finitions sont chargés. 26 tests ciblés. Téléphone physique non testé.
 - Suite : refaire les escaliers et les garde-corps des deux circulations principales, sans modifier la hauteur des marches ni les collisions.
+
+## 14 — Les deux escaliers principaux
+
+- Volées de la cour et des services refaites dans Blender avec marches pliées à bords chanfreinés, bandes antidérapantes, limons, ancrages, montants et mains courantes avec retours. Un modèle à l’échelle réelle réutilisé deux fois et rendu séparément par volée ; pas de texture ou de lumière ajoutée.
+- Les 27 marches par volée gardent la géométrie de passage existante. 162 points d’appui mesurés dans le maillage ; collisions, largeur et liaison aux paliers inchangées. Le décor précédent reste disponible si le pack ne répond pas.
+- Trois comparatifs du moteur à caméras appariées, profil mobile simulé. Montée et descente des deux escaliers vérifiées sans saut, y compris avec le décor de secours. 16 tests ciblés. Téléphone physique non testé.
+- Suite : paliers et passerelles, raccorder les garde-corps périphériques sans réduire le passage.
