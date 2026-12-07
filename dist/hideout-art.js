@@ -1,3 +1,4 @@
+import {loadAegisClinicKit} from './aegis-clinic-blender.js';
 import {loadAegisWorkshopKit} from './aegis-workshop-blender.js';
 import {fetchBlenderGym,makeBlenderGym,retireLegacyRower} from './aegis-gym-blender.js';
 import {REFUGE_WINDOW_PLATE,setupRefugeWindowMap,moveRefugeWindowMap} from './refuge-window-panorama.js';
@@ -23,11 +24,11 @@ import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-versant-v1';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=salon-net-1';
-import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=quartier-1';
+import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=clinic-blender-v1';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-versant-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
-import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js';
+import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=clinic-cushions-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true,deferExterior=false,hero='ghju'}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
@@ -48,6 +49,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;t.repeat.set(scale,scale);t.anisotropy=low?2:4;textures.push(t);return t;}));
   return maps.get(key);
  }
+ const clinicTask=loadAegisClinicKit().catch(()=>null);
  const lockerTask=loadAegisLockerKit().catch(()=>null);
  const dockTask=loadAegisDockKit().catch(()=>null);
  const workshopTask=loadAegisWorkshopKit().catch(()=>null);
@@ -85,7 +87,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  if(salon)root.add(salon.root);
  const oldPlan=redistributeApartmentMesh(T,parsed.primitives);
  for(const p of parsed.primitives){const mesh=new T.Mesh(p.geometry,materials.get(p.material));mesh.name='Blender / '+p.material;mesh.castShadow=p.material!=='Verre'&&!definitions[p.material]?.emissive;mesh.receiveShadow=true;mesh.userData.interior=!!definitions[p.material]?.interior;mesh.visible=!mesh.userData.interior;root.add(mesh);}
- const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const aegis=createAegisExpansion(T,layout,materials,{low,finishes,apartmentDoors:APARTMENT_V3_DOORS});root.add(aegis.root);
+ const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const clinicKit=await clinicTask,aegis=createAegisExpansion(T,layout,materials,{low,finishes,apartmentDoors:APARTMENT_V3_DOORS,clinicKit});clinicKit?.dispose();root.add(aegis.root);
  extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);installApartmentV3(layout,{hero});const privateV3=createApartmentV3Art(T,materials,{low,finishes,suiteKit});suiteKit?.dispose();root.add(privateV3.root);const refuge=createRefugeArt(T,materials,{low,finishes,apartmentV3:true});root.add(refuge.root);
  const [floorFinishes,newShell]=await Promise.all([makeRefugeFloors(T,materials,{low,finishes,apartmentV3:true}),createAegisShell(T,materials,{low}),refuge.ready]);root.add(floorFinishes.root,floorFinishes.apartment,newShell.upper,newShell.lower);
  const screenArt=layout.enhancementRevision&&parsed.primitives.find(p=>p.material==='Écran sombre');const screens=screenArt?diversifyHideoutScreens(T,screenArt.geometry,materials.get('Écran sombre')):null;if(screens)textures.push(screens.map);
@@ -95,7 +97,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
   const id=child.name.split(' / ').at(-1);
   if(['dortoir','bain','salon'].includes(id))child.removeFromParent();
  }
- const roomProps=createAegisRoomFixtures(T,{low,apartmentV3:true});root.add(roomProps.root);
+ const roomProps=createAegisRoomFixtures(T,{low,apartmentV3:true,clinicBlender:!!aegis.snapshot().clinicBlender});root.add(roomProps.root);
  const dockKit=await dockTask,docks=createCompanionDockArt(T,materials,{low,dockKit});dockKit?.dispose();
  const gymFinish=createGymFinish(T,materials,{low,finishes,blender:!!gymBlender});if(gymBlender)gymFinish.root.add(gymBlender.root);root.add(docks.root);const gymFrame=attachRoomTransform(T,root,gymFinish.root,'gym');
  const lockerKit=await lockerTask,lockers=createOutfitLockerArt(T,materials,{low,lockerKit}),lockersFrame=lockers.root;lockerKit?.dispose();lockersFrame.position.set(10.32,0,-6.90);lockersFrame.rotation.y=-Math.PI/2;lockersFrame.scale.x=.84;root.add(lockersFrame);

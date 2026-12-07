@@ -17,7 +17,7 @@ test('original, extension and resistance rooms all have authored furnishings',()
  const furnished=[...ids,...RESISTANCE_ROOMS.filter(r=>r.props.length>0).map(r=>r.id)];
  assert.deepEqual([...physical].sort(),furnished.sort());
  const reboot=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
- assert.match(reboot,/createAegisRoomFixtures\(T,\{low,apartmentV3:true\}\)/);
+ assert.match(reboot,/createAegisRoomFixtures\(T,\{low,apartmentV3:true,clinicBlender:[^}]*\}\)/);
  assert.match(reboot,/refuge\.update\(t,player,complete\);roomProps\.update\(player\)/);
  assert.match(reboot,/roomProps\.dispose\(\)/);
 });

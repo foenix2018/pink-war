@@ -14,7 +14,7 @@ export const CLINIC_PARTITIONS=Object.freeze([
  {id:'clinique-lavage',x:24.51,z:-10.78,w:1.03,d:.67,h:1.075}
 ].map(Object.freeze));
 
-export function createOperationsArt(T,materials,{low=false,finishes}={}){
+export function createOperationsArt(T,materials,{low=false,finishes,clinicBlender=false}={}){
  const root=new T.Group();root.name='AEGIS / commandement et clinique';
  const byRoom=new Map(),parts=[],owned=[],panels=[];
  const standard=(color,roughness=.69,metalness=.1,emissive=0)=>{
@@ -117,7 +117,7 @@ export function createOperationsArt(T,materials,{low=false,finishes}={}){
  }
  // Clinical curtains are backed by colliders using the same dimensions.
  room='clinique';
- for(const p of CLINIC_PARTITIONS.slice(0,2)){
+ if(!clinicBlender)for(const p of CLINIC_PARTITIONS.slice(0,2)){
   const {x,z,d}=p;
   for(const s of [-1,1]){
    const zz=z+s*(d/2-.048);
@@ -162,12 +162,14 @@ export function createOperationsArt(T,materials,{low=false,finishes}={}){
   cylinder(body,x+.08,2.456,-9.79,.179,.088);cylinder(lamp,x+.08,2.402,-9.79,.149,.032);
  }
  const q=CLINIC_PARTITIONS[2],{x,z}=q;
+ if(!clinicBlender){
  box(hygiene,x,.424,z,.96,.78,.62);box(porcelain,x,.859,z,1.02,.08,.652);
  box(dark,x,.903,z,.555,.025,.362);box(porcelain,x,.906,z+.197,.633,.041,.045);
  box(steel,x,.891,z-.238,.58,.032,.048);cylinder(steel,x+.23,.936,z-.19,.041,.061);
  lead(steel,[[x+.23,.963,z-.19],[x+.22,1.047,z-.174],[x+.116,1.057,z-.128],
   [x+.057,1.031,z-.109]],.018);
  box(dark,x,.456,z+.319,.45,.076,.029);rod(steel,[x-.21,.544,z+.341],[x+.21,.544,z+.341],.014);
+ }
  plate('HYGIÈNE','POINT D’EAU  /  FOURNITURES',x,1.53,-11.36,1.03,.30);
  let triangles=0,batches=0;
  for(const [name,map] of byRoom){

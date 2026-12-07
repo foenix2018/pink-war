@@ -47,3 +47,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Un seul modèle de bac réutilisé cinq fois ; pack compressé de 48 ko. Le mobilier neuf partage les mêmes matériaux par lots, sans texture ni lumière ajoutée. Décor d’origine conservé si indisponible.
 - Trois comparatifs depuis le moteur réel en profil mobile simulé ; accès à la réserve et contenu du menu vérifiés, y compris si le fichier ne répond pas. 26 tests ciblés incluent l’équipement, le retour en capsule et la stabilité mobile. iPhone physique non testé.
 - Suite : clinique AEGIS et salle de commandement, sans déplacer leurs postes de jeu.
+
+## 7 — Clinique AEGIS
+
+- Trois lits Blender avec matelas, oreillers, rails et châssis à roulettes, deux paravents à tissu plissé et nouettes, armoire médicale à poignées et lavabo avec cuve creuse. Chaque objet conserve ses coordonnées, son orientation et son volume de collision.
+- Les moniteurs, prises, pauses de soin et la signalétique restent en place. Quatre pièces sources réutilisées sur sept poses, groupées sur six matériaux sans nouvelle texture ni lumière ; pack de 88 ko. Ancien mobilier maintenu de façon atomique si le fichier est indisponible.
+- Comparatifs en jeu en profil mobile simulé et ouverture du panneau de la clinique. 22 tests ciblés. Matériel physique non testé.
+- Suite : salle de commandement, consoles et pupitres, en gardant la carte tactique et les trajets.
