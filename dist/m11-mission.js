@@ -36,7 +36,7 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
   start({resume=false}={}){
    done.clear();stage=0;completed=false;
    if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);}}catch{}
-   fresh(L.STAGES[stage].checkpoint);setStage(stage);h.say('intro');
+   fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===0)h.say('intro');
   },
   restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
   available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&(alive(id)===0);},

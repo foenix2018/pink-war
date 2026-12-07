@@ -79,3 +79,7 @@ Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le 
 
 ## Reprises aux points de contrôle N15–N18
 Les briefings d’arrivée jouent au début du chapitre, y compris si le joueur reprend son tout premier point de contrôle. Une reprise avancée affiche l’objectif du point atteint sans rembobiner la radio. Les révélations ou accords déjà validés ne sont pas rejoués, et une interaction encore en attente reste à effectuer. Aucun changement de format de sauvegarde, de déclencheur d’objectif ou de durée. N09 garde son rappel après les retrouvailles et N20 son silence après l’adieu.
+
+
+## Reprises aux points de contrôle N11–N14
+Le briefing d’arrivée reste au tout premier point de contrôle. Les reprises avancées gardent l’objectif actif sans rejouer la radio : le barrage du N11, l’assaut après la première Résonance du N12, la lecture des données du N13 et l’arène après la perturbation du nœud local du N14. Les sauvegardes restent compatibles, y compris les emplacements séparés de la campagne et de l’aperçu pour les N13–N14. Aucun changement de récit, de collision, de durée ni de progression.
