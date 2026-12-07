@@ -83,3 +83,10 @@ Régénération : `blender -b -t 2 -P tools/blender/aegis_salon.py`. Prochain se
 - Les trois modèles posés restent dans les emprises de collision existantes. Télévision, journal de Vesper, point de repos et habitants inchangés. Deux sources Blender réutilisées, 55 ko compressés, réemploi des matériaux existants.
 - Trois comparatifs appariés depuis la vraie planque en profil mobile simulé : environ 3 600 à 4 000 triangles de moins suivant l’angle, sans appels de rendu supplémentaires. Accès au repos et à la télévision vérifiés avec le pack et en secours HTTP 503. 17 tests ciblés. Téléphone physique non testé.
 - Suite : bibliothèque et archives, puis vérification des passages et du démarrage avec des packs de décor lents.
+
+## 12 — Bibliothèque et archives
+
+- Six rayonnages Blender : montants, perçages matérialisés par points d’ancrage, traverses, bandeaux et supports sous les tablettes. Les livres, leur hauteur et l’éclairage d’origine sont conservés. Les faces de reliure sont intégrées au volume principal plutôt que dupliquées.
+- Deux bureaux avec plateaux chanfreinés, châssis tubulaires, renforts, tiroirs et poignée. Les lampes, sièges, objets et terminal d’archives gardent leur place et leur fonction. Aucun changement de collision ou de navigation.
+- Trois modèles réutilisés pour huit poses, 42 ko compressés. Sur les trois vues mobiles simulées : +512 triangles et +2 appels de rendu. Trois comparatifs appariés depuis la vraie planque en profil mobile simulé. Accès au terminal vérifié en version Blender et avec le mobilier de secours. 15 tests ciblés. Téléphone physique non testé.
+- Suite : borner l’attente des packs décoratifs pour préserver l’entrée dans la planque sur connexion lente, puis reprendre les circulations restantes.

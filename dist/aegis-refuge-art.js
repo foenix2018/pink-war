@@ -1,3 +1,4 @@
+import {mountAegisArchive} from './aegis-archive-blender.js';
 import {mountAegisLounge} from './aegis-lounge-blender.js';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {COURTYARD_SHAFT} from './aegis-resistance-layout.js';
@@ -19,7 +20,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -159,6 +160,8 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
    }
   }
  }
+ const archiveBlender=mountAegisArchive(T,root,archiveKit,{Walnut:wood,DarkWalnut:archiveAsh,Graphite:dark,Steel:metal},low);
+ if(archiveBlender)geometries.push(...archiveBlender.geometries);
  function shelf(a){
   const {x,y,z,w,d,h,kind}=a;
   if(kind==='locker-side'){
@@ -174,28 +177,32 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
    }
    return;
   }
-  for(const s of [-1,1])box(dark,x+s*(w/2-.035),y+h/2,z,.085,h,d);
+  const meshStack=kind==='bookcase'&&archiveBlender;
+  if(!meshStack)for(const s of [-1,1])box(dark,x+s*(w/2-.035),y+h/2,z,.085,h,d);
   // The shelves face the readers and threshold on their negative-Z side.
   const archive=kind==='bookcase',front=archive?ARCHIVE_INDEX.front:1;
-  box(archive?archiveAsh:steel,x,y+h*.54,z-front*(d/2-.04),w-.08,h-.09,.06);
+  if(!meshStack)box(archive?archiveAsh:steel,x,y+h*.54,z-front*(d/2-.04),w-.08,h-.09,.06);
   if(archive){
    libraryStacks++;
-   box(archiveAsh,x,y+.122,z+front*(d*.5+.013),w-.013,.147,.053);
-   box(dark,x,y+h-.112,z+front*d*.5,w-.069,.187,.055);
+   if(!meshStack){
+    box(archiveAsh,x,y+.122,z+front*(d*.5+.013),w-.013,.147,.053);
+    box(dark,x,y+h-.112,z+front*d*.5,w-.069,.187,.055);
+   }
    // Shared warm strip material, no separate lamp on every rack.
    box(warm,x,y+h-.212,z+front*(d*.5-.011),w-.29,.028,.023);
   }
   for(let j=0;j<=5;j++){
    const yy=y+.09+j*(h-.17)/5;
-   box(archive?archiveAsh:metal,x,yy,z,w,.057,d);
+   if(!meshStack)box(archive?archiveAsh:metal,x,yy,z,w,.057,d);
    if(j===5)continue;
    if(archive)for(let k=0;k<9;k++){
     const bh=.17+random()*.19,bw=w*(.073+.016*((j+k)%3)),px=x+((k+.65)/9-.5)*w;
     const binding=bookColors[(k+j+libraryStacks)%bookColors.length],spineZ=z+front*(d*.062);
-    box(binding,px,yy+.03+bh/2,spineZ,bw,bh,d*.66,(k===3?.08:0));
+    const coverZ=meshStack?z+front*(d*.085):spineZ;
+    box(binding,px,yy+.03+bh/2,coverZ,bw,bh,d*(meshStack?.684:.66),(k===3?.08:0));
     box(archivePage,px,yy+.015+bh,spineZ-front*.027,bw*.79,.025,d*.59);
-    box(binding,px,yy+.03+bh/2,z+front*d*.403,bw,.98*bh,.018);
-    box(archivePage,px,yy+bh*.70,z+front*d*.424,bw*.62,.018,.009);
+    if(!meshStack)box(binding,px,yy+.03+bh/2,z+front*d*.403,bw,.98*bh,.018);
+    if(!meshStack||!low||(k+j)%2===0)box(archivePage,px,yy+bh*.70,z+front*d*.428,bw*.62,.018,.009);
    }
    else if(a.id==='racks-0'&&j===0){
     // Emergency water canisters: shells, necks and folded handles share the
@@ -266,7 +273,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  if(loungeBlender)geometries.push(...loungeBlender.geometries);
  function table(a){
   const {x,y,z,w,d,h,kind}=a,industrial=['counter','armory','tactics','console'].includes(kind),m=industrial?metal:wood;
-  if((kind!=='dining'||!diningBlender)&&(a.id!=='salon-table'||!loungeBlender)){
+  if((kind!=='dining'||!diningBlender)&&(a.id!=='salon-table'||!loungeBlender)&&(!archiveBlender||!['archives-lecture','archives-index'].includes(a.id))){
   for(const i of [-1,1])for(const j of [-1,1]){
    const xx=x+i*w*.41,zz=z+j*d*.38;
    box(dark,xx,y+(h-.10)/2,zz,industrial?.12:.07,h-.10,.095);
