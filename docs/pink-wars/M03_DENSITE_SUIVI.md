@@ -5,8 +5,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 | Secteur | État | Contrôle à conserver |
 |---|---|---|
 | Avenue des Secours et arrivée d’Inès | Premier lot modélisé | Départ, ambulance, échange avec Inès, coffret de l’annexe |
-| Annexe médicale | Prochain lot | Équipement de soins, dossier et kits de réanimation accessibles |
-| Atelier technique | À revoir | Établi, manifeste et vérin ; accès de maintenance |
+| Annexe médicale | Mobilier mural posé | Équipement de soins, dossier et kits de réanimation accessibles |
+| Atelier technique | Prochain lot | Établi, manifeste et vérin ; accès de maintenance |
 | Dépôt et cour de rétention | À revoir | Stock organisé, cellules et chemin jusqu’aux soignants |
 | Relais A3, barrage et poste du viaduc | À revoir | Escalier, accès aux commandes et voie de l’ambulance |
 | Usine de reconditionnement | À revoir | Chaîne et pupitre fonctionnels, circulation entre postes |
@@ -33,3 +33,11 @@ Aucun nouvel actif à distribuer, aucun ajout de triangles ou de sources de lumi
 ### Ambulance d’Inès
 
 Le CMIA du convoi reprend la peinture vert olive camouflée et usée d’AEGIS. Les marquages jaune fluo et bleu de flotte sont remplacés par des bandes mates et une identification médicale lisible ; les gyrophares et les feux restent inchangés. L’épave conserve sa finition brûlée. Gabarit, nombre de triangles et animation de l’ambulance inchangés ; aucune texture à télécharger.
+
+## Lot 3 — Intérieur de l’annexe médicale
+
+Trois aménagements Blender adossés aux murs existants : rangement d’archives avec classeurs et tiroirs, réserve d’oxygène avec bouteilles sanglées et manomètres, lave-mains inox à cuve creusée et égouttoir. Les lits, l’armoire de mission et les ouvertures restent en place. Les nouveaux volumes de collision sont limités aux meubles, sans modification des objectifs ni des itinéraires d’entrée.
+
+Un GLB de 45 821 octets, 3 632 triangles, neuf maillages ; affichage de secours conservé si le modèle ne répond pas. Aucun ajout de textures à télécharger ou de lumières dynamiques.
+
+Source modifiable : `blender -b -t 2 -P tools/build-m03-annexe-equipements.py -- /tmp/m03-annexe-equipements.blend`.
