@@ -1,3 +1,4 @@
+import {loadM01ArchivesModel} from './m01-archives-model.js';
 const url=new URL('./assets/m01-workshop/archives-hall.glb.gz?v=n01-archives-hall-1',import.meta.url);
 export const M01_HALL_MODELS=Object.freeze({reception:'Counter',display:'Cabinet'});
 export const M01_ARCHIVES_DESK_LAMP=Object.freeze({x:7.13,y:1.55,z:-74.62,room:'hall',zone:'local',color:0xffe6c6,intensity:6.5,range:4.15});
@@ -6,17 +7,7 @@ export function m01HallContact(o){
  const isCounter=o.kind==='reception';
  return [{...o,hx:o.hx-(isCounter?.13:.070),hz:o.hz-.07,shadowStrength:isCounter?.16:.17}];
 }
-async function loadKit(){
- const [response,{GLTFLoader}]=await Promise.all([fetch(url),import('./vendor/s19-gltf-loader.js')]);
- if(!response.ok)throw Error('Mobilier du hall : '+response.status);
- const raw=await response.arrayBuffer(),magic=new Uint8Array(raw,0,2);
- const bytes=magic[0]===31&&magic[1]===139
-  ?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  :raw;
- return (await new GLTFLoader().parseAsync(bytes,'')).scene;
-}
-
-export function streamM01ArchivesHall(root,slots,{low=false,scan=null,load=loadKit}={}){
+export function streamM01ArchivesHall(root,slots,{low=false,scan=null,load=()=>loadM01ArchivesModel(url)}={}){
  let state='idle',triangles=0,meshes=0,fallbackTriangles=0,fallbackMeshes=0;
  const visit=(node,cb)=>node.traverse(m=>{if(m.isMesh)cb(m,(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1));});
  for(const {fallback} of slots)visit(fallback,(_m,t)=>{fallbackTriangles+=t;fallbackMeshes++;});
