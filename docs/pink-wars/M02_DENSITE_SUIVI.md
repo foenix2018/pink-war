@@ -10,8 +10,8 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Figurants du marché couvert et du dispensaire | Corrigé | Neuf mannequins sans rôle supprimés ; le dispensaire est vide comme l’indiquent les dialogues |
 | Rue commerçante | Trois devantures remodélisées | Pharmacie, atelier et dépôt ; trottoirs et parcours de mission conservés |
 | Parvis et hall de transit | Remodélisé | Bornes, portiques et poste d’accueil ; trajet du badge conservé |
-| Coffre de données | Prochain lot | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
-| Quai et convoi | À revoir | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
+| Coffre de données | Remodélisé | 24 baies en quatre rangées ; passage du badge au terminal conservé |
+| Quai et convoi | Prochain lot | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
 | Revue du chapitre | En attente | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
 
 ## Lot 1 : arrivée et dispensaire
@@ -75,3 +75,11 @@ Quatre bornes sur platines à l'extérieur encadrent l'ouverture de six mètres 
 Le kit Blender compressé est local au parvis, avec trois modèles, 2 076 triangles sources et huit maillages groupés. Les deux portiques et les quatre bornes réutilisent leurs géométries par instanciation. Aucun éclairage dynamique ni texture réseau supplémentaire. Les formes de secours gardent le poste lisible si le fichier ne répond pas.
 
 `blender -b -t 2 -P tools/build-m02-tour-controle.py -- /tmp/m02-tour-controle.blend`
+
+## Lot 9 : rangées du coffre de données
+
+Les trois anciens blocs de serveurs laissent place à 24 baies séparées, réparties en quatre rangées. Serveurs de calcul à tiroirs extractibles, baies d'alimentation aux extrémités, doubles chemins de câbles au-dessus des rangées : bleu pour la réserve, rouge pour l'alimentation principale. Les trois allées de maintenance font au moins 2,69 m de large. Les emprises suivent chaque armoire ; caches, terminal, porte et points d'arrivée des adversaires conservent leurs positions.
+
+Le GLB Blender partagé pèse 25 566 octets et ne charge qu'à l'approche du coffre. Géométries instanciées, six lots de modèles, pas de texture ou de lumière dynamique supplémentaire. La silhouette et les collisions des 24 baies subsistent si le GLB est indisponible.
+
+`blender -b -t 2 -P tools/build-m02-coffre-baies.py -- /tmp/m02-coffre-baies.blend`

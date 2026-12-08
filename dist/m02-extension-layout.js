@@ -1,3 +1,4 @@
+import {M02_VAULT_RACKS} from './m02-vault-rack-plan.js';
 import {M02_TRANSIT_SCAN,M02_TRANSIT_DESK,M02_TRANSIT_BOLLARDS} from './m02-transit-control-plan.js';
 import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
 import {M02_CLINIC_FITOUT} from './m02-clinic-fitout-plan.js';
@@ -135,7 +136,7 @@ function props() {
   for(const p of M02_TRANSIT_BOLLARDS)add('transit-bollard',p.x,p.z,p.hx,p.hz,p.height);
   add('planter', -11, -84.4, .9, .9, .9, 'concrete'); add('planter', 11, -84.4, .9, .9, .9, 'concrete');
   // Data vault: server rows (aisles on the navigation grid), copy terminal.
-  for (const x of [-34, -30, -26]) add('servers', x, -90, .45, 4, 2.6);
+  for(const p of M02_VAULT_RACKS)add('vault-rack',p.x,p.z,p.hx,p.hz,p.height,'metal',{vaultRow:p.row,vaultColumn:p.column});
   add('terminal', -18.6, -84, .6, .9, 1.1);
   // Loading dock: HELIX trucks, a civilian container, crate stacks, the dock control post.
   add('truck', 26, -91, 4, 1.4, 3.2, 'metal', { vehicle: 'truck' }); add('container', 35, -85, 1.4, 2.4, 2.8, 'metal'); add('crates', 20, -84.4, 1, .8, 1.6);
