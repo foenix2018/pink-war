@@ -2,6 +2,8 @@
 // No external viewer, iframe, downloaded GLB or surrogate armour: the meshes
 // are the same Shadow Unit soldiers installed by level2-player.js.
 import {ARMOR_STAGES} from './armor-progression.js';
+
+export const NANO_ASSEMBLY_DURATION=14;
 export const NANO_ARMOR_TIERS=Object.freeze(ARMOR_STAGES.map(s=>Object.freeze({tier:s.level,gameLevel:s.level,name:s.name,material:s.level===6?'Carbone ultime segmenté + Kevlar + céramique':s.level===5?'Carbonatium + Kevlar + céramique':s.name,planLevel:s.chapter,cost:s.cost})));
 
 const clamp01=x=>Math.min(1,Math.max(0,x));
@@ -324,14 +326,14 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
  }
  function close(hero){const c=cells.get(hero);if(!c)return;c.targetDoor=0;if(c.phase==='open')c.phase='ready';onStatus();}
  function phase(hero,{details=false}={}){const c=cells.get(hero);return c?{
-  hero,phase:c.phase,tier:c.tier,progress:c.phase==='injecting'?clamp01(c.age/14):['ready','open','retrieving'].includes(c.phase)?1:0,
+  hero,phase:c.phase,tier:c.tier,progress:c.phase==='injecting'?clamp01(c.age/NANO_ASSEMBLY_DURATION):['ready','open','retrieving'].includes(c.phase)?1:0,
   loaded:!!c.rig,visible:!!c.rig?.model.root.visible,outfit:details?c.rig?.model.shadowUnit?.outfits?.snapshot()||null:null,doorOpen:c.door>.95
  }:null;}
 
  function renderParticles(c,time){
   const active=c.phase==='injecting',idle=c.phase==='idle'||c.phase==='loading';
   c.cloud.count=active?Math.min(c.count,low?110:205):idle?Math.min(12,c.count):c.phase==='ready'?15:0;
-  const p=clamp01(c.age/14),turbulence=1-smooth((p-.42)/.55);
+  const p=clamp01(c.age/NANO_ASSEMBLY_DURATION),turbulence=1-smooth((p-.42)/.55);
   for(let i=0;i<c.cloud.count;i++){
    const h=c.partPositions[i],turn=time*(active?4.2:1.1)*(h.d>.5?1:-1)+h.a;
    const vortexY=active?.28+(h.b+.11*time*(.2+h.c))%1*2.56:.35+h.b*.16;
@@ -366,7 +368,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
 
  function assemblyFocus(c){
   if(c.phase!=='injecting')return null;
-  const p=clamp01(c.age/14);
+  const p=clamp01(c.age/NANO_ASSEMBLY_DURATION);
   if(p>.76&&c.cape.length){
    const f=smooth((p-.76)/.24),point=c.cape[0].focus;
    return{x:point.x,y:1.75-f*1.20,z:point.z};
@@ -376,7 +378,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
  }
 
  function renderVortex(c,time){
-  const injecting=c.phase==='injecting',p=clamp01(c.age/14);
+  const injecting=c.phase==='injecting',p=clamp01(c.age/NANO_ASSEMBLY_DURATION);
   const intensity=injecting?Math.min(1,(p+.035)*9)*Math.min(1,(1-p)*14):
    (c.phase==='idle'||c.phase==='loading') ? .13 : c.phase==='ready' ? .09 : 0;
   c.vortex.visible=intensity>.02;
@@ -403,7 +405,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
    xyz[i*3]=x;xyz[i*3+1]=y;xyz[i*3+2]=z;
   }
   c.vortexAttribute.needsUpdate=true;
-  const printing=injecting&&c.age>2.8&&c.age<14&&!!focus;
+  const printing=injecting&&c.age>2.8&&c.age<NANO_ASSEMBLY_DURATION&&!!focus;
   c.micro.visible=printing;
   if(!printing){for(const ring of c.orbit)ring.visible=false;return;}
   const local=c.microXYZ;
@@ -447,7 +449,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
     if(c.age>=.28){c.phase='ready';c.targetDoor=0;}
    }
    if(c.phase==='injecting'){
-    c.age=Math.min(14,c.age+dt);
+    c.age=Math.min(NANO_ASSEMBLY_DURATION,c.age+dt);
     const armor=smooth((c.age-3.1)/7.7);
     for(const r of c.records)r.mesh.visible=r.order<=armor;
     // Cape is deliberately the last stage; progressively reveal cloth rows
@@ -458,7 +460,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
      const triangleCount=Math.floor(r.drawCount*fabric/3)*3;
      r.mesh.geometry.setDrawRange(0,triangleCount);
     }
-    if(c.age>=14){
+    if(c.age>=NANO_ASSEMBLY_DURATION){
      for(const r of [...c.records,...c.cape])r.mesh.visible=true;
      for(const r of c.cape)r.mesh.geometry.setDrawRange(0,r.drawCount);
      c.phase='ready';onStatus();

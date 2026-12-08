@@ -1,3 +1,4 @@
+import {countdownText,createEventCountdown,paintEventCountdown} from './event-countdown.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
@@ -25,7 +26,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=hub-ios-ultra-1';
+import {loadHideoutArt} from './hideout-art.js?v=ceiling-1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -40,8 +41,8 @@ import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-inte
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-integre-1';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
-import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
-import {createRefugeSuitService,suitServiceAvailability} from './refuge-suit-service.js';
+import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation,NANO_ASSEMBLY_DURATION} from './hideout-nano-chambers.js?v=armor-timer-1';
+import {createRefugeSuitService,suitServiceAvailability,SUIT_SERVICE_DURATION} from './refuge-suit-service.js?v=timer-1';
 import {createPinkWarsInput,touchAnalogSprint} from './level2-input.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -346,7 +347,7 @@ function mountSuitService(content,station){
  const box=element('section','','hub-suit-service');box.dataset.suitService='';
  const label=element('h2','Entretien du bouclier');
  const note=element('p');note.setAttribute('role','status');
- const meter=element('progress');meter.max=1;meter.hidden=true;meter.setAttribute('aria-label','Contrôle du circuit');
+ const timer=createEventCountdown(document,'Temps restant pour le contrôle du circuit');
  const controls=element('div','','hub-suit-service-actions');
  const connect=primary('Brancher le banc',()=>{
   if(suitService.connect(suitServiceTarget()))sound('switch');
@@ -356,12 +357,13 @@ function mountSuitService(content,station){
  });
  const cancel=primary('Débrancher',()=>{suitService.reset();sound('switch');});
  connect.dataset.suitConnect='';run.dataset.suitRun='';cancel.dataset.suitCancel='';
- controls.append(connect,run,cancel);box.append(label,note,meter,controls);content.append(box);
+ controls.append(connect,run,cancel);box.append(label,note,timer,controls);content.append(box);
  const sound=kind=>playWorldControl(refugeContext,{...station,id:'aegis-suit-service',kind},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  let displayKey='';
  suitServiceRefresh=()=>{
   const {phase,progress}=suitService.snapshot(),target=suitServiceTarget(),why=suitServiceAvailability(target);
-  const key=[phase,Math.round(progress*100),why,Math.ceil(target.shield),target.capacity].join(':');
+  const remaining=SUIT_SERVICE_DURATION*(1-progress);
+  const key=[phase,countdownText(remaining),why,Math.ceil(target.shield),target.capacity].join(':');
   if(displayKey===key)return;displayKey=key;
   const text=phase==='done'?'Circuit opérationnel. Le bouclier est plein et la remise en service est sauvegardée.':
    phase==='failed'?'Sauvegarde impossible. Le bouclier n’a pas changé. Tu peux réessayer.':
@@ -373,7 +375,8 @@ function mountSuitService(content,station){
    why==='full'?'Bouclier opérationnel. Aucun entretien nécessaire.':
    Math.ceil(target.shield)+' / '+target.capacity+' points de bouclier. Branche le banc pour intervenir.';
   if(note.textContent!==text)note.textContent=text;
-  meter.hidden=phase!=='running';meter.value=progress;
+  timer.hidden=!['running','done','failed'].includes(phase);
+  if(!timer.hidden)paintEventCountdown(timer,phase==='running'?remaining:0);
   connect.hidden=!['idle','failed'].includes(phase)||why!=='available';
   run.hidden=phase!=='connected';cancel.hidden=!['connected','running'].includes(phase);
  };
@@ -570,7 +573,7 @@ function openStation(id){
   const material=element('p','','hub-nano-material'),capabilities=element('p','','hub-nano-capabilities'),status=element('p','','hub-nano-state');status.setAttribute('role','status');capabilities.dataset.forgeCapabilities='';
   const modelView=element('div','','hub-nano-preview'),modelCanvas=element('canvas'),modelHint=element('small','Glisse pour tourner la tenue');modelCanvas.width=outfitPreviewWidth;modelCanvas.height=outfitPreviewWidth*3/4;modelCanvas.dataset.forgeModel='';modelCanvas.setAttribute('aria-label','Aperçu 3D de la tenue sélectionnée · glisser pour tourner');modelView.append(modelCanvas,modelHint);outfitPreview={canvas:modelCanvas,hero:forgeHero,tier:forgeTier,angle:0,painted:''};
   let orbitPointer=null;modelCanvas.addEventListener('pointerdown',e=>{e.preventDefault();orbitPointer={id:e.pointerId,x:e.clientX};modelCanvas.setPointerCapture(e.pointerId);});modelCanvas.addEventListener('pointermove',e=>{if(orbitPointer?.id!==e.pointerId||outfitPreview?.canvas!==modelCanvas)return;outfitPreview.angle-=(e.clientX-orbitPointer.x)*.012;orbitPointer.x=e.clientX;});for(const ev of['pointerup','pointercancel','lostpointercapture'])modelCanvas.addEventListener(ev,()=>orbitPointer=null);
-  const meter=element('progress','','hub-progress');meter.max=1;meter.value=0;
+  const timer=createEventCountdown(document,'Temps restant pour la fabrication');
   const inject=primary('INJECTER & FABRIQUER',async()=>{
    const hero=forgeHero,tier=forgeTier;
    if(busy(hero)||wearing(hero))return;
@@ -590,23 +593,25 @@ function openStation(id){
    const actual=nanoChambers.phase(characterId);
    if(actual?.tier===forgeTier)equipCapsuleSuit(forgeTier);
   });
-  inject.dataset.nanoChamberInject='';recover.dataset.nanoChamberRecover='';controls.append(heroes,tiers,modelView,material,capabilities,meter,status,inject,recover);content.append(controls);
-  let outfitControlsKey='';
+  inject.dataset.nanoChamberInject='';recover.dataset.nanoChamberRecover='';controls.append(heroes,tiers,modelView,material,capabilities,timer,status,inject,recover);content.append(controls);
+  let outfitControlsKey='',assemblyTimerShown=false;
   nanoUI={refresh(){
    const state=nanoChambers.phase(forgeHero),selected=NANO_ARMOR_TIERS[forgeTier-1],phase=state?.phase||'idle';
-   const key=[forgeHero,forgeTier,phase,state?.tier,state?.doorOpen,Math.round((state?.progress||0)*100),civilMode,returningArmor,
+   const remaining=NANO_ASSEMBLY_DURATION*(1-(state?.progress||0));
+   const key=[forgeHero,forgeTier,phase,state?.tier,state?.doorOpen,countdownText(remaining),civilMode,returningArmor,
     game.nano.profile.revision,game.weaponIndex,suitService?.snapshot().phase,outfitPreviewUnavailable,!!playerRigPending,!!rig].join(':');
    if(outfitControlsKey===key)return;
    outfitControlsKey=key;
    modelCanvas.hidden=stagedRefuge||outfitPreviewUnavailable;if(stagedRefuge)modelCanvas.style.display='none';
-   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=stagedRefuge?'Aperçu dans le cylindre. Repose la tenue avant d’en charger une autre.':outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
+   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=stagedRefuge?'Aperçu dans le cylindre. Repose la tenue avant d’en charger une autre.':outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage de la tenue…':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
    for(const [id,b]of Object.entries(heroButtons)){b.setAttribute('aria-pressed',String(id===forgeHero));b.disabled=stagedRefuge&&busy(forgeHero);}
    const selectedProfile=forgeProfile();for(const [id,b]of Object.entries(tierButtons)){const stage=Number(id),spec=ARMOR_STAGES[stage-1];b.setAttribute('aria-pressed',String(stage===forgeTier));b.disabled=busy(forgeHero);b.querySelector('[data-forge-badge]').textContent=stage===selectedProfile.equippedSuit?(forgeHero===characterId&&civilMode?'EN CAPSULE':'ÉQUIPÉE'):stage<=selectedProfile.suitStage?'FABRIQUÉE':'PLAN NIVEAU '+spec.chapter;}
    const recipe=nanoRecipes(game).find(r=>r.id==='suit:'+forgeTier),owned=forgeTier<=selectedProfile.suitStage;
    material.textContent=selected.material+(owned?' · tenue fabriquée':' · plan niveau '+selected.planLevel+' · '+selected.cost+' NP');
    capabilities.textContent=ARMOR_STAGES[forgeTier-1].description;
-   meter.hidden=phase!=='injecting';meter.value=state?.progress||0;
-   status.textContent=phase==='preview'?(owned?'APERÇU · TENUE FABRIQUÉE':'APERÇU · '+(forgeHero===characterId?(recipe?.reason||'Plan et fabrication requis'):'Sélectionne '+forgeHero.toUpperCase()+' pour fabriquer cette tenue')):phase==='injecting'?'CENTRIFUGATION · '+Math.round((state?.progress||0)*100)+' %':
+   assemblyTimerShown=phase==='injecting'||phase==='ready'&&assemblyTimerShown;
+   timer.hidden=!assemblyTimerShown;if(assemblyTimerShown)paintEventCountdown(timer,phase==='injecting'?remaining:0);
+   status.textContent=phase==='preview'?(owned?'APERÇU · TENUE FABRIQUÉE':'APERÇU · '+(forgeHero===characterId?(recipe?.reason||'Plan et fabrication requis'):'Sélectionne '+forgeHero.toUpperCase()+' pour fabriquer cette tenue')):phase==='injecting'?'CENTRIFUGATION EN COURS':
      phase==='loading'?'CHARGEMENT DES MODÈLES SHADOW UNIT…':
      phase==='ready'?'ARMURE TERMINÉE · SAS DISPONIBLE':
      phase==='open'?'SAS OUVERT · ACCÈS À LA TENUE':
@@ -636,8 +641,8 @@ function openStation(id){
   if(meal){const menu=canteenMenu(refugeLifePhase(profile.completed));content.append(element('strong',menu.dish+' · '+menu.drink),element('p',menu.note));}
   content.append(element('p',rest?'Une pause à l’abri d’ORDRE régénère la santé et le bouclier. Les nanoparticules restent réservées à la fabrication.':'La station recharge le bouclier, les cellules des armes et les charges à impulsion.'));
   content.append(element('p','Santé '+Math.ceil(game.player.hp)+' / 100 · Bouclier '+Math.ceil(game.player.shield)+' / '+game.shieldCapacity));
-  const progress=element('progress','','hub-progress');progress.max=1;progress.value=0;progress.hidden=true;content.append(progress);
-  const b=primary(meal?'PRENDRE UN REPAS':rest?'SE REPOSER ET RÉGÉNÉRER':'RECHARGER L’ÉQUIPEMENT',()=>{b.disabled=true;progress.hidden=false;healing={rest,meal,age:0,life:rest?2.6:1.8,startHP:game.player.hp,startShield:game.player.shield,progress,button:b};$('close').disabled=true;});b.dataset.hubRecover=rest?'rest':'charge';content.append(b);
+  const timer=createEventCountdown(document,'Temps restant pour '+(meal?'le repas':rest?'la régénération':'la recharge'));content.append(timer);
+  const b=primary(meal?'PRENDRE UN REPAS':rest?'SE REPOSER ET RÉGÉNÉRER':'RECHARGER L’ÉQUIPEMENT',()=>{b.disabled=true;const life=rest?2.6:1.8;paintEventCountdown(timer,life);timer.hidden=false;healing={rest,meal,age:0,life,startHP:game.player.hp,startShield:game.player.shield,timer,button:b};$('close').disabled=true;});b.dataset.hubRecover=rest?'rest':'charge';content.append(b);
  }
 }
 async function travel(door,url,text){
@@ -914,7 +919,7 @@ function update(dt){
  if(!opened&&(view==='visit'||view==='third')){cameraYaw-=control.lookX*dt;cameraPitch=clamp(cameraPitch-control.lookY*dt,-.65,.3);}
  if(!opened&&control.interact){interactRefuge();}
  if(!opened&&!training&&!leaving&&['visit','third'].includes(view)){if(control.next)refugeHudAction('next');if(control.reload)refugeHudAction('reload');}
- if(healing){const h=healing;h.age+=dt;const u=Math.min(1,h.age/h.life);h.progress.value=u;if(h.rest)game.player.hp=h.startHP+(100-h.startHP)*u;game.player.shield=h.startShield+(game.shieldCapacity-h.startShield)*u;
+ if(healing){const h=healing;h.age+=dt;const u=Math.min(1,h.age/h.life);paintEventCountdown(h.timer,h.life-h.age);if(h.rest)game.player.hp=h.startHP+(100-h.startHP)*u;game.player.shield=h.startShield+(game.shieldCapacity-h.startShield)*u;
   if(u>=1){if(h.rest)profile.rested=true;else{profile.recharged=true;game.ammo=WEAPONS.map((_,i)=>nanoMagazineCapacity(game,i));game.dual.ammo={left:12,right:12};game.charges=4;}game.player.shield=game.shieldCapacity;saveCurrent();profile.rested=profile.rested||h.rest;profile.recharged=profile.recharged||!h.rest;saveHideoutProfile(characterId,profile);h.button.textContent=h.meal?'REPAS TERMINÉ':h.rest?'RÉGÉNÉRATION TERMINÉE':'ÉQUIPEMENT RECHARGÉ';$('close').disabled=false;healing=null;}
  }
  let x=control.moveX+touch.x,z=control.moveZ+touch.z,yaw=(view==='visit'||view==='third')?cameraYaw:0;

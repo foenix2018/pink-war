@@ -1,3 +1,4 @@
+import {createAegisCeilingKit} from './aegis-ceiling-kit.js';
 import {attachAegisClinic} from './aegis-clinic-blender.js';
 import {attachApartmentPortals} from './aegis-apartment-portals.js';
 import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
@@ -119,8 +120,6 @@ export function createAegisExpansion(T,layout,materials,{low=false,finishes,apar
   add('Toiture technique',side*19,3.72,0,16.2,.14,23.2,true);
   for(const z of [-10.8,-6.8,-2.3,2.3,6.8,10.8]){
    for(const x of [11.5,26.45]){add(steel,side*x,1.82,z,.48,3.64,.48);add(frame,side*x,3.38,z,.64,.18,.64);}
-   add(steel,side*19,3.48,z,15.3,.24,.35,true);
-   add(white,side*19,3.32,z,11,.035,.09,true);
   }
   for(const z of [-1.9,1.9]){add(frame,side*19,.026,z,15.6,.028,.15);add(side<0?pink:blue,side*19,.047,z,15.4,.02,.045);}
 
@@ -153,8 +152,13 @@ export function createAegisExpansion(T,layout,materials,{low=false,finishes,apar
  sign('AEGIS / INTEL','RÉSEAU · SECTEUR 02',-18.5,2.98,2.09,Math.PI);
  sign('AEGIS / MEDICAL','SOINS · SECTEUR 03',18.5,2.98,-2.09,0);
  sign('AEGIS / ENGINEERING','NANO · SECTEUR 04',18.5,2.98,2.09,Math.PI);
+ const wingCeilings=createAegisCeilingKit(T,materials,[
+  ...AEGIS_WINGS.map(r=>({...r,top:3.64})),
+  ...[-1,1].map(side=>({id:'liaison-'+side,top:3.64,bounds:side<0?[-26.8,-2.25,-11.15,2.25]:[11.15,-2.25,26.8,2.25]}))
+ ],{low});
+ interior.add(wingCeilings.root);
  const apartmentPortals=attachApartmentPortals(T,root,materials,apartmentDoors);
  for(const p of apartmentPortals.plan){const {x,y,z,yaw,w,h}=p.plaque;sign(p.d.name.toUpperCase(),'',x,y,z,yaw,w*.79,h*.85);}
  const ops=createOperationsArt(T,materials,{low,finishes,clinicBlender:!!clinic,commandKit});root.add(ops.root);
- return{root,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,revision:4,operations:ops.snapshot(),clinicBlender:clinic?.stats()??null,functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();ops.dispose();clinic?.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
+ return{root,updateCeilings:wingCeilings.applyPlayer,updateOperations:ops.update,setInterior(v){interior.visible=!!v;},snapshot:()=>({apartmentPortals:apartmentPortals.stats,ceilings:wingCeilings.stats(),revision:4,operations:ops.snapshot(),clinicBlender:clinic?.stats()??null,functionalTemplates:functionalTemplates.size,rooms:AEGIS_WINGS.length,batches:batches.size,instances:[...batches.values()].reduce((n,b)=>n+b.items.length,0)}),dispose(){root.removeFromParent();wingCeilings.dispose();ops.dispose();clinic?.dispose();apartmentPortals.dispose();geo.dispose();for(const g of functionalGeometries)g.dispose();for(const g of extraGeos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}};
 }

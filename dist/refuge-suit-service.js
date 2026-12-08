@@ -1,3 +1,4 @@
+export const SUIT_SERVICE_DURATION=2;
 // The refuge workbench operates a single deposited suit. Nothing changes until
 // the player connects the bench, confirms the test, and the save succeeds.
 const NONE=()=>({phase:'idle',progress:0});
@@ -10,7 +11,7 @@ export function suitServiceAvailability({civil=false,level=1,selected=level,cell
  return 'available';
 }
 
-export function createRefugeSuitService({onChange=()=>{},commit=()=>false,duration=2}={}){
+export function createRefugeSuitService({onChange=()=>{},commit=()=>false,duration=SUIT_SERVICE_DURATION}={}){
  let state=NONE(),identity=null;
  const change=next=>{state=next;onChange({...next});return true;};
  function reset(){identity=null;return change(NONE());}

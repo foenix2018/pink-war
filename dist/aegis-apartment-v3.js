@@ -190,6 +190,12 @@ function legacySalonDetail(p,ids,material){
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
  if(legacySalonDetail(p,ids,material))return 'retire';
+ // Legacy upper partitions were segmented at door lintels. Their long end
+ // faces survived the old 10.72m filter and crossed the V3 suit room at -5m
+ // and the workshop/central passage at +3.2m without current colliders.
+ if(material==='Cloisons hautes'&&[-5,3.2].some(at=>ids.every(j=>
+   Math.abs(p.getX(j))<=10.77&&Math.abs(p.getZ(j)-at)<.102&&
+   p.getY(j)>=1.13&&p.getY(j)<=3.68)))return 'retire';
  // Every triangle of the original rug moves as a single piece, including
  // the bevel and undersurface that the old centroid rule left behind.
  if(material==='Tissu rose'&&ids.every(j=>Math.abs(p.getX(j))<2.755&&
