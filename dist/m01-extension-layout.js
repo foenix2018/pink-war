@@ -1,4 +1,4 @@
-import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES} from './m01-archive-occupancy.js';
+import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES,M01_PROPAGATION_BENCHES} from './m01-archive-occupancy.js';
 import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
@@ -148,6 +148,8 @@ function props() {
   for (const z of [-94, -88]) add('cabinet', -8, z, 4, .45, 2, 'wood');
   // Greenhouse: raised beds, a dry basin, the old tree's trunk.
   for (const [x, z] of [[20, -91], [36, -91], [20, -75], [36, -75]]) add('bed', x, z, 2.6, 3, .8, 'concrete');
+  for(const {x,z,hx,hz,yaw} of M01_PROPAGATION_BENCHES)
+    add('propagation-bench',x,z,hx,hz,1.11,'metal',{yaw});
   add('basin', 28, -83, 2, 2, .6, 'concrete'); add('trunk', 30.5, -88.5, .5, .5, 6, 'wood');
   return out;
 }

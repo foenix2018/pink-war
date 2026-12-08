@@ -10,6 +10,8 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_SERRE_SEMIS_BLENDER.md",
+        "tests/m01-blender-archives-serre.test.mjs",
         "docs/pink-wars/DENSITE_UTILE.md",
         "docs/pink-wars/M01_ARCHIVES_DENSITE.md",
         "docs/pink-wars/M01_ARCHIVES_COPIES_BLENDER.md",

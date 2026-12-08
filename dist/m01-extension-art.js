@@ -34,7 +34,7 @@ import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createHardSurfaceFurniture} from './realistic-furniture.js';
 import {M01_CURATOR_LAMP,m01BivouacModel,m01BivouacContact,streamM01Bivouac} from './m01-blender-archives-bivouac.js';
 import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_SERVER_CABLES} from './m01-archive-occupancy.js';
-import {M01_COPY_RACK_LIGHT,isM01CopyRack,m01CopyRackContact,streamM01CopyRacks,isM01RegisterStack,streamM01RegisterStacks,streamM01Herbarium} from './m01-blender-archives-copies.js';
+import {M01_COPY_RACK_LIGHT,isM01CopyRack,m01CopyRackContact,streamM01CopyRacks,isM01RegisterStack,streamM01RegisterStacks,streamM01Herbarium,streamM01Propagation} from './m01-blender-archives-copies.js';
 import {createArchiveFurniture} from './m01-archive-furniture.js';
 import {buildGreenhouseBasin} from './m01-greenhouse-basin.js';
 import {createGreenhousePlanters} from './m01-greenhouse-planters.js';
@@ -63,7 +63,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null,dispatchKit=null,lockerKit=null,hangarKit=null,benchKit=null,yardKit=null,hallKit=null,bivouacKit=null,copyRackKit=null,registerKit=null,herbariumKit=null;
+  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null,dispatchKit=null,lockerKit=null,hangarKit=null,benchKit=null,yardKit=null,hallKit=null,bivouacKit=null,copyRackKit=null,registerKit=null,herbariumKit=null,propagationKit=null;
   const dispatchSlots={};
   const baySurround=[],serviceSurround=[];
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
@@ -1155,10 +1155,10 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       // Only fixed footprints. A moving or open leaf never leaves a dark rectangle.
       const fixed=obstacles.filter(o=>o.extension&&!o.door&&!o.fence&&o.look!=='glass'&&o.surface!=='glass');
       softContacts=['caserne','archives'].map(zone=>createGroundOcclusion(T,root,
-        fixed.filter(o=>zone==='caserne'?o.z>0:o.z<0).flatMap(m01HangarContactFootprints).flatMap(m01WorkbenchFootprints).flatMap(m01DrillYardFootprints).flatMap(m01HallContact).flatMap(m01BivouacContact).flatMap(m01CopyRackContact).map(o=>o.kind==='herbarium-prep'?{...o,hx:.90,hz:.385,shadowStrength:.14}:o),{compact:true}));
+        fixed.filter(o=>zone==='caserne'?o.z>0:o.z<0).flatMap(m01HangarContactFootprints).flatMap(m01WorkbenchFootprints).flatMap(m01DrillYardFootprints).flatMap(m01HallContact).flatMap(m01BivouacContact).flatMap(m01CopyRackContact).map(o=>o.kind==='herbarium-prep'?{...o,hx:.90,hz:.385,shadowStrength:.14}:o.kind==='propagation-bench'?{...o,hx:.39,hz:1.37,shadowStrength:.17}:o),{compact:true}));
 
       placeFixtures(); buildRooms(); buildWalls(obstacles);
-      const technical=[],lockerSlots=[],hangarSlots=[],yardSlots=[],hallSlots=[],bivouacSlots=[],copyRackSlots=[],registerSlots=[],herbariumSlots=[];let benchSlot=null;
+      const technical=[],lockerSlots=[],hangarSlots=[],yardSlots=[],hallSlots=[],bivouacSlots=[],copyRackSlots=[],registerSlots=[],herbariumSlots=[],propagationSlots=[];let benchSlot=null;
       for (const o of obstacles) if (o.extension) {
         if(Object.hasOwn(M01_HANGAR_RACKS,o.kind))hangarSlots.push(o);
         if(isM01HangarWorkbench(o))benchSlot=o;
@@ -1177,6 +1177,23 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
           try { dress({...o,x:0,z:0,hx:.6,hz:.5});flushGeometry(technicalScope.geos);flushPieces(technicalScope.pieces); }
           finally { technicalScope=null; }
           copyRackSlots.push({o,fallback});
+        }else if(o.kind==='propagation-bench'){
+          const fallback=new T.Group();fallback.name='Archives / semis de secours';root.add(fallback);
+          fallback.position.set(o.x,o.y||0,o.z);fallback.rotation.y=o.yaw;
+          technicalScope={root:fallback,geos:new Map(),pieces:new Map()};
+          try {
+            piece(M.paintedMetal,0,.724,0,3.18,.134,.95);
+            for(const x of [-1.35,1.35])for(const z of [-.359,.359])piece(M.steel,x,.012,z,.088,.725,.088);
+            piece(M.paintedMetal,0,.29,.06,2.69,.048,.60);
+            piece(M.dark,0,.861,.365,2.88,.032,.042);
+            for(const x of [-1,-.345,.31,.968]){
+              piece(M.dark,x,.836,-.041,.574,.062,.64);
+              piece(M.soil,x,.891,-.041,.54,.026,.55);
+              for(const dx of [-.14,0,.14])piece(M.foliage,x+dx,.914,-.03,.095,.105,.17,dx);
+            }
+            flushGeometry(technicalScope.geos);flushPieces(technicalScope.pieces);
+          }finally { technicalScope=null; }
+          propagationSlots.push({o,fallback});
         }else if(o.kind==='herbarium-prep'){
           const fallback=new T.Group();fallback.name='Archives / presse de secours';root.add(fallback);
           fallback.position.set(o.x,o.y||0,o.z);fallback.rotation.y=o.yaw;
@@ -1254,11 +1271,12 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       copyRackKit=streamM01CopyRacks(T,root,copyRackSlots,{low,scan:M.paintedMetal});
       registerKit=streamM01RegisterStacks(T,root,registerSlots,{low,scan:M.paintedMetal});
       herbariumKit=streamM01Herbarium(T,root,herbariumSlots,{low,scan:M.paintedMetal});
+      propagationKit=streamM01Propagation(T,root,propagationSlots,{low,scan:M.paintedMetal});
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
-      technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);lockerKit?.update(player);hangarKit?.update(player);benchKit?.update(player);yardKit?.update(player);hallKit?.update(player);bivouacKit?.update(player);copyRackKit?.update(player);registerKit?.update(player);herbariumKit?.update(player);
+      technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);lockerKit?.update(player);hangarKit?.update(player);benchKit?.update(player);yardKit?.update(player);hallKit?.update(player);bivouacKit?.update(player);copyRackKit?.update(player);registerKit?.update(player);herbariumKit?.update(player);propagationKit?.update(player);
       updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Never draw the transparent garage cones during a blackout or from
       // outside; the Archives keep their own daylight shaft batch.
@@ -1314,6 +1332,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), blenderDispatch:dispatchKit?.stats(), blenderLockers:lockerKit?.stats(),blenderHangar:hangarKit?.stats(),blenderWorkbench:benchKit?.stats(),blenderDrillYard:yardKit?.stats(),blenderArchivesHall:hallKit?.stats(),blenderBivouac:bivouacKit?.stats(),blenderCopyRacks:copyRackKit?.stats(),blenderRegisterStacks:registerKit?.stats(),blenderHerbarium:herbariumKit?.stats(),equipment:equipment.stats,shaftsVisible:shafts?Object.values(shafts).reduce((n,s)=>n+(s.group.visible?s.count:0),0):0, veilleAngle:veilleLocker?.rotation.y, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lightingRoom:activeLightingRoom,contacts:softContacts.map(x=>x.stats()),lights: pool.filter(s => s.light.intensity>.01).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), blenderDispatch:dispatchKit?.stats(), blenderLockers:lockerKit?.stats(),blenderHangar:hangarKit?.stats(),blenderWorkbench:benchKit?.stats(),blenderDrillYard:yardKit?.stats(),blenderArchivesHall:hallKit?.stats(),blenderBivouac:bivouacKit?.stats(),blenderCopyRacks:copyRackKit?.stats(),blenderRegisterStacks:registerKit?.stats(),blenderHerbarium:herbariumKit?.stats(),blenderPropagation:propagationKit?.stats(),equipment:equipment.stats,shaftsVisible:shafts?Object.values(shafts).reduce((n,s)=>n+(s.group.visible?s.count:0),0):0, veilleAngle:veilleLocker?.rotation.y, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lightingRoom:activeLightingRoom,contacts:softContacts.map(x=>x.stats()),lights: pool.filter(s => s.light.intensity>.01).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
