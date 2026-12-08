@@ -23,3 +23,12 @@
 - `node art/m03-reconstruction/check-logistics-walk.mjs dist/assets/m03-reconstruction/ouverture.json dist/assets/m03-reconstruction/logistique.json` : marche et reprise pour GHJU et LYLU ; neutralisation des unités simulée pour le test.
 - `node art/m03-reconstruction/check-logistics-glb.mjs dist/assets/m03-reconstruction dist/assets/m03-reconstruction` : décodage Meshopt et disparition/rétablissement des objets récupérables.
 - La carte de validation s’ouvre par `index.html?mode=campaign3&screen=chapters&m03=reconstruction`. Elle place les premiers objectifs sur le nouveau tracé ; « Voir l’ancien chapitre » préserve le point de comparaison. Sans ce paramètre, la carte et la route en production gardent leur comportement. Le bouton de fin du futur chapitre conserve le personnage et le profil de rendu vers le niveau 4, mais le dernier objectif et la sortie restent à raccorder au quai.
+
+## Raccordement complet et coordonnées
+
+- Exporter `--relay-only` et `--terminal-only` depuis la scène d’ouverture. Le lot terminal ajoute une rampe de quai au modèle Blender pour rendre la cabine accessible à pied. Compresser avec Meshopt en gardant les noms et UV (`-cc -kn -km -ke -kv -vt 16`).
+- Les noms `PW_*` isolent les portes, bras du barrage, remorque, tablier, rampe ferroviaire et train. Le moteur anime ces groupes en suivant les états de mission ; la position de l’ambulance suit la pente pendant les 45 secondes.
+- Le chapitre utilise sa propre sauvegarde par personnage. L’ancienne partie n’est pas écrasée ; le retour au chapitre historique conserve un accès séparé.
+- `node art/m03-reconstruction/check-mission-full.mjs dist/assets/m03-reconstruction/{ouverture,logistique,relais,terminus}.json` parcourt la mission avec GHJU et LYLU, y compris les cinq compteurs, la sauvegarde, l’escorte dans la physique et le registre. Le harnais neutralise les unités avec une commande QA ; ce n’est ni une mesure de difficulté ni un test matériel.
+- `node art/m03-reconstruction/check-terminus-glb.mjs dist/assets/m03-reconstruction dist/assets/m03-reconstruction dist/assets/m03-reconstruction` contrôle les transformations des GLB après décodage, sans simuler un rendu.
+- L’entrée d’essai demeure disponible sur la branche avant publication pour contrôler carte, captures et lien de fin.

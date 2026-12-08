@@ -11,7 +11,8 @@ test('la carte d’essai affiche le tracé reconstruit et conserve un accès à 
   assert.equal(m03ChapterURL(new URLSearchParams(),'bis'),'./niveau3bis.html');
   const staged=m03PreviewMaps(STORY_MAPS);
   assert.equal(staged.length,STORY_MAPS.length);
-  assert.equal(staged.find(c=>c.n===3).d.at(-1).id,'depot');
+  assert.equal(staged.find(c=>c.n===3).d.length,12);
+  assert.equal(staged.find(c=>c.n===3).d.at(-1).id,'arrimage');
   assert.equal(staged.find(c=>c.n===3).photo,false);
   assert.equal(staged.find(c=>c.n===4),STORY_MAPS.find(c=>c.n===4));
 });

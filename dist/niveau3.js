@@ -60,6 +60,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as originalLayout from './m03-layout.js';
+import {readM03ReconstructionSave,writeM03ReconstructionSave} from './m03-reconstruction-save.js';
+import {reconstructionTarget} from './m03-reconstruction-layout.js';
 import {m03NextChapterURL} from './m03-reconstruction-campaign.js';
 import {isM03bis,m03bisGraphicsProfile,M03BIS_REVISION} from './m03bis-profile.js';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
@@ -77,7 +79,7 @@ const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstru
  : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
  : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
-let inspection=null;
+let inspection=null, loadingCheckpoint=false;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 const choice=(()=>{try{const v=localStorage.getItem('pink-wars-m02-choice');return v==='proof'||v==='escort'?v:null;}catch{return null;}})();
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
@@ -146,11 +148,11 @@ function cue(kind){
 // ---------- Text: notices, objective, subtitles ----------
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
+ if(reconstruction&&mission&&!loadingCheckpoint)writeM03ReconstructionSave(characterId,mission.exportCheckpoint());
  const total=L.STAGES.length-1;
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
- if(reconstruction&&s.id==='detenus')notice('FIN DU LOT JOUABLE · PROCHAIN SECTEUR : COUR DE RÉTENTION',8);
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
@@ -239,9 +241,15 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m03-mission.js) ----------
-function startMission(){
+function startMission({resume=false}={}){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ const save=reconstruction&&resume?readM03ReconstructionSave(characterId):null;
+ loadingCheckpoint=true;
+ mission.start();
+ const resumed=save&&mission.loadCheckpoint(save);
+ loadingCheckpoint=false;
+ if(reconstruction&&!resumed)writeM03ReconstructionSave(characterId,null);
+ art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(resumed?L.STAGES[mission.stage].checkpoint:L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  collapseAudio.stop();
@@ -263,6 +271,7 @@ function syncDevices(){
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id)||(it.id==='ines'&&mission.stage>0)||(it.id==='treuil'&&done.has('treuil'))||(it.id==='barriere'&&done.has('barriere')));
 }
 function finishMission(){
+ if(reconstruction)writeM03ReconstructionSave(characterId,null);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,3)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
@@ -501,8 +510,8 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  // Path-following arrow (doors, stairway, around containers), refreshed five times a second; bearing follows the view.
- if(!m03Guide)m03Guide=createM03Guidance({traversal});
- if(clock>=m03GuideAt||!m03Waypoint){m03GuideAt=clock+.2;const target=reconstruction?L.INTERACTIONS.find(i=>mission.available(i.id)&&(!i.log||!mission.reads.includes(i.log))):m03Target(mission,game);m03Waypoint=target&&{target,point:m03Guide.waypoint(game.player,target,collisions)||target};}
+ if(!m03Guide)m03Guide=createM03Guidance({traversal,...(reconstruction?{grid:{x0:-57,z0:-227,w:117,h:249,cell:1}}:{})});
+ if(clock>=m03GuideAt||!m03Waypoint){m03GuideAt=clock+.2;const target=reconstruction?reconstructionTarget(mission,game.player):m03Target(mission,game);m03Waypoint=target&&{target,point:m03Guide.waypoint(game.player,target,collisions)||target};}
  const guidance=m03Waypoint?{...arrowGuidance(game.player,m03Waypoint.point,yaw),route:Math.ceil(Math.hypot(m03Waypoint.target.x-game.player.x,m03Waypoint.target.z-game.player.z))+' m',title:m03Waypoint.target.label}:levelArrow(L.INTERACTIONS,mission,game.player,yaw);
  combatHud.setObjective({guided:true,guidance,label:'MISSION 03 · '+(area?.label||'Le Convoi des Oubliés'),detail:stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
@@ -538,7 +547,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,inspectMission?null:game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,inspectMission?null:game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',hold:mission?.hold,missionId:mission?.stageId,attached:mission?.done.includes('arrimage'),departure:completed()&&!reading,collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
@@ -616,7 +625,14 @@ async function boot(){
     {x:-14,y:1.75,z:-19.4,yaw:Math.PI/2,label:'Annexe médicale'},
     {x:-7,y:3,z:-18.5,yaw:Math.PI/2,label:'Ambulance d’Inès'},
     {x:15,y:1.75,z:-19.4,yaw:-Math.PI/2,label:'Atelier technique'},
-    {x:14,y:1.75,z:-32.1,yaw:-Math.PI/2,label:'Dépôt logistique'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
+    {x:14,y:1.75,z:-32.1,yaw:-Math.PI/2,label:'Dépôt logistique'},
+    {x:38,y:1.75,z:-19.4,yaw:-Math.PI/2,label:'Cour de rétention'},
+    {x:10,y:5,z:-81.8,yaw:-Math.PI/2,label:'Relais A3'},
+    {x:-14,y:1.75,z:-71.3,yaw:Math.PI/2,label:'Poste électrique'},
+    {x:-14,y:1.75,z:-84.2,yaw:Math.PI/2,label:'Usine du Directoire'},
+    {x:1.50,y:1.77,z:-117.04,yaw:0,label:'Échangeur effondré'},
+    {x:0.36,y:3.54,z:-168.23,yaw:0,label:'Train sanitaire et arrimage'},
+    {x:5.70,y:2.82,z:-190.2,yaw:-Math.PI/2,label:'Cabine du registre'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
    inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
     ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
     ...L.AREAS.map(area=>{
@@ -628,7 +644,7 @@ async function boot(){
    started=true;requestAnimationFrame(animation);
    return;
   }
-  startMission();snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
+  startMission({resume:params.get('resume')==='1'});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);

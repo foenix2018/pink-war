@@ -38,5 +38,5 @@ test('la reconstruction conserve les étapes, les chronos et les deux parcours d
     assert.equal(mission.completed,false);
   }
   assert.notDeepEqual(layout.START,Canon.START);
-  assert.ok(Canon.INTERACTIONS.length > layout.INTERACTIONS.length);
+  assert.deepEqual(layout.INTERACTIONS.map(i=>i.id),Canon.INTERACTIONS.map(i=>i.id));
 });

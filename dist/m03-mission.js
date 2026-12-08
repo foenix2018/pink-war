@@ -103,7 +103,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   }
 
   // Stage-specific world state for a checkpoint: what has been achieved stays achieved.
-  function setWorld() { h.setPower('annexe', done.has('alimentation')); h.setPower('viaduc', done.has('transfo')); for (const name of Object.keys(L.MOVABLE)) h.setMovable(name, opened.has(name)); }
+  function setWorld() { h.setPower('annexe', done.has('alimentation')); if(L.ESCORT_TRIGGERS){h.setPower('viaduc',done.has('transfo'));h.setPower('usine',!done.has('chaine'));} h.setPower('viaduc', done.has('transfo')); for (const name of Object.keys(L.MOVABLE)) h.setMovable(name, opened.has(name)); }
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
@@ -117,6 +117,21 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
     start() {
       opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false;
       placeVan(0); freshGame(L.START); setStage(S.arrivee); setWorld(); say('intro');
+    },
+    exportCheckpoint() {
+      if(!L.ESCORT_TRIGGERS||completed) return null;
+      return {stage,stageId:id(),done:[...done],opened:[...opened],reads:[...reads],said:[...said]};
+    },
+    loadCheckpoint(save) {
+      if(!L.ESCORT_TRIGGERS||!Number.isInteger(save?.stage)||save.stage<1||save.stage>S.regulation||
+        L.STAGES[save.stage]?.id!==save.stageId||!['done','opened','reads','said'].every(k=>Array.isArray(save[k]))) return false;
+      const interactable=new Set(L.INTERACTIONS.map(i=>i.id));
+      for(const [target,key,allow] of [[done,'done',id=>interactable.has(id)],
+        [opened,'opened',id=>Object.hasOwn(L.MOVABLE,id)],[reads,'reads',id=>id==='balise'||L.INTERACTIONS.some(i=>i.log===id)],
+        [said,'said',id=>typeof id==='string']]){
+        target.clear();for(const id of save[key])if(allow(id))target.add(id);
+      }
+      stage=save.stage;completed=false;api.restoreCheckpoint();return true;
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.regulation), sid = L.STAGES[at].id;
@@ -186,9 +201,9 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       else if (key === 'kit') { done.add(key); deploy('annexe', { alert: true }); say('kit'); h.cue('alarm'); h.notice('KITS DE RÉANIMATION RÉCUPÉRÉS · MACHINES EN APPROCHE'); }
       else if (key === 'verin') { done.add(key); say('verin'); setStage(S.depot); h.cue('valve'); h.notice('VÉRIN DÉMONTÉ · IL MANQUE DES CELLULES D’ÉNERGIE'); game.grantCharges(1); }
       else if (key === 'cellules') { done.add(key); say('cellules'); setStage(S.detenus); h.cue('console'); h.notice('CELLULES CHARGÉES · DES SOIGNANTS SONT RETENUS DERRIÈRE L’ATELIER'); game.grantCharges(1); release('depot2'); }
-      else if (key === 'chaine') { done.add(key); say('chaine'); setStage(S.barriere); h.cue('console'); h.notice('CHAÎNE COUPÉE · RETOUR À LA BARRIÈRE'); game.grantCharges(1); release('usine2'); }
+      else if (key === 'chaine') { done.add(key); if(L.ESCORT_TRIGGERS)h.setPower('usine',false); say('chaine'); setStage(S.barriere); h.cue('console'); h.notice('CHAÎNE COUPÉE · RETOUR À LA BARRIÈRE'); game.grantCharges(1); release('usine2'); }
       else if (key === 'transfo') { say('transfo'); startHold('transfo'); h.notice('POSTE ÉLECTRIQUE · RÉARMEMENT EN COURS'); }
-      else if (key === 'cellule') { done.add(key); say('detenus'); setStage(S.escorte); say('escorte'); h.cue('door'); h.notice('SOIGNANTS LIBÉRÉS · L’AMBULANCE DÉMARRE'); game.grantCharges(1); release('detention2'); }
+      else if (key === 'cellule') { done.add(key); if(L.MOVABLE.cellule)open('cellule'); say('detenus'); setStage(S.escorte); say('escorte'); h.cue('door'); h.notice('SOIGNANTS LIBÉRÉS · L’AMBULANCE DÉMARRE'); game.grantCharges(1); release('detention2'); }
       else if (key === 'balise') { say('balise'); startHold('balise'); h.notice('BALISE ORDRE · BROUILLAGE EN COURS'); }
       else if (key === 'barriere') { say('barriere'); startHold('barriere'); h.notice('BARRIÈRE · LEVÉE EN COURS'); }
       else if (key === 'treuil') { say('treuil'); startHold('treuil'); h.notice('TREUIL DE DÉPANNAGE · TRACTION'); }
@@ -216,16 +231,16 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       driveVan(dt); if (DRIVING.has(s) || hold) sabotage(dt);
       const stopHere = L.VAN_PATH[van.index]?.stop;
       if (s === 'escorte') {
-        if (van.z < 22 && !groups.has('route1')) deploy('route1', { alert: true });
-        if (van.z < -6 && !groups.has('route2')) deploy('route2', { alert: true });
+        if (van.z < (L.ESCORT_TRIGGERS?.route1??22) && !groups.has('route1')) deploy('route1', { alert: true });
+        if (van.z < (L.ESCORT_TRIGGERS?.route2??-6) && !groups.has('route2')) deploy('route2', { alert: true });
         if (stopHere === 'barriere') { setStage(S.a3); say('barrage'); deploy('a3'); say('a3'); h.cue('alarm'); }
       }
       if (s === 'escorte2') {
-        if (van.x > 18 && !groups.has('voie')) { deploy('voie', { alert: true }); say('voie'); }
+        if ((L.ESCORT_TRIGGERS?van.z<L.ESCORT_TRIGGERS.voie:van.x>18) && !groups.has('voie')) { deploy('voie', { alert: true }); say('voie'); }
         if (stopHere === 'remorque') { setStage(S.echangeur); deploy('echangeur', { alert: true }); say('echangeur'); }
       }
       if (s === 'gare') {
-        if (van.z < -62 && !groups.has('gare')) { deploy('gare', { alert: true }); say('gare'); }
+        if (van.z < (L.ESCORT_TRIGGERS?.gare??-62) && !groups.has('gare')) { deploy('gare', { alert: true }); say('gare'); }
         if (stopHere === 'quai') setStage(S.arrimage);
       }
       // Places and events.

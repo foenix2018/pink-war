@@ -17,6 +17,8 @@ assert root.parent is None, 'Generate the opening blend without --rail'
 car_nodes = {root, *root.children_recursive}
 lights = []
 logistics_only='--logistics-only' in sys.argv
+relay_only='--relay-only' in sys.argv
+terminal_only='--terminal-only' in sys.argv
 manifest = {'basis': 'glTF Y-up, metres; Blender (x,y,z) → game (x,z,-y)', 'bundles': {}}
 def game_co(v):
     return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
@@ -47,7 +49,12 @@ def export(name, nodes):
         'Dépôt · mur arrière du quai', 'Poteau de dépôt · patin', 'Rack · poteau',
         'Rack · traverse de charge', 'Caisse · panneau assemblé',
         'Transpalette · bloc de pompe', 'Cellules · chariot de transfert',
-        'Poste expéditions · bureau abrité')
+        'Poste expéditions · bureau abrité',
+        'Module · tôle latérale','Module · cloison arrière','Module · joue de façade','Cour · soubassement','Clôture soudée','Guérite · paroi latérale','Guérite · fond','Guérite · soubassement',
+        'Relais · poteau','Relais · pilier','Barrage · butée','Barrage · socle',
+        'Poste · mur','Transformateur · cuve','Usine · mur','Usine · poteau','Usine · voile extérieur','Usine · façade basse',
+        'Halle · allège béton','Cabine · paroi latérale','Cabine · mur arrière',
+        'Cabine · soubassement','Portique · socle','Treuil · massif','Treuil · bâti')
     dynamic_prefixes = ('Coffret de réarmement · levier','Kit médical · valise rose',
                          'Kit médical · poignée','Kit médical · loquet','Vérin ·','Cellule ·')
     triangles = 0
@@ -85,9 +92,18 @@ def export(name, nodes):
                 for i in p.loop_indices:
                     co=mesh.vertices[mesh.loops[i].vertex_index].co
                     uv.data[i].uv=(co[a]/2.8,co[b]/2.8)
-        key = o.name if o.name.startswith(dynamic_prefixes) else (
+        group=o.parent.name if o.parent else ''
+        node_id=('PW_Door_'+group[:4]+'_'+o.name) if 'Porte coulissante' in group else (
+            'PW_Bras_'+group.split()[-1]+'_'+o.name if group.startswith('Barrage · pivot') else None)
+        if not node_id and o.parent:
+            for prefix,kind in [('Train sanitaire 7','Train'),('Arrimage · rampe sur','Rampe'),
+                ('Remorque du barrage','Remorque'),('Bretelle nord · tronçon basculant','Bretelle')]:
+                if group.startswith(prefix):
+                    node_id='PW_'+kind+'_'+'_'.join(m.name if m else 'none' for m in mesh.materials)
+                    break
+        key = node_id or (o.name if o.name.startswith(dynamic_prefixes) else (
             math.floor(matrix.translation.x/18), math.floor(matrix.translation.y/18),
-            *(m.name if m else '' for m in mesh.materials))
+            *(m.name if m else '' for m in mesh.materials)))
         buckets[key].append((o.name,mesh))
     print(f'{name}: {sum(map(len,buckets.values()))} sources, {len(buckets)} batches, {triangles} triangles',flush=True)
     batched=[]
@@ -115,7 +131,7 @@ def export(name, nodes):
                 p.use_smooth=smooth
                 p.material_index=material
             for _,m in group:bpy.data.meshes.remove(m)
-        obj=bpy.data.objects.new(name0 if isinstance(key,str) else 'Tuilage '+name,result)
+        obj=bpy.data.objects.new(key if isinstance(key,str) else 'Tuilage '+name,result)
         scene.collection.objects.link(obj)
         batched.append(obj)
     bpy.context.view_layer.update()
@@ -124,12 +140,44 @@ def export(name, nodes):
     path=out/(name+'.glb')
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_animations=False,
                              export_cameras=False, export_lights=False)
-    assert path.is_file() and triangles>0 and colliders
+    assert path.is_file() and triangles>0 and (colliders or relay_only or terminal_only)
     manifest['bundles'][name]={'meshes':len(batched),'triangles':triangles,'bytes':path.stat().st_size,
                                'colliders':colliders}
 
 # Freeze original selection before creating any runtime meshes.
 street = [o for o in scene.objects if avenue(o)]
+if terminal_only:
+    gare=bpy.data.collections['03.10 Gare de fret et train sanitaire']
+    # Le quai longitudinal est haut de 96 cm : liaison douce pour parvenir au registre à pied.
+    points=[(x,y,z+d) for d in (-.11,0) for x,y,z in
+        [(-1.32,165.40,.016),(2.18,165.40,.016),(2.18,169.55,.962),(-1.32,169.55,.962)]]
+    rampmesh=bpy.data.meshes.new('Accès de quai central chanfreiné')
+    rampmesh.from_pydata(points,[],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
+    slab=next(o for o in gare.objects if o.name.startswith('Quai · dalle sur soutènement'))
+    rampmesh.materials.append(slab.data.materials[0])
+    access=bpy.data.objects.new('Accès voyageurs · plan incliné du quai central',rampmesh);gare.objects.link(access)
+    bpy.context.view_layer.update()
+    export('echangeur',set(bpy.data.collections['03.09 Échangeur effondré'].objects))
+    export('gare',set(gare.objects))
+    manifest['lights']=lights
+    manifest['landmarks']={key:game_co(scene[anchor]) for key,anchor in {
+        'treuil':'echangeur_treuil_ancre','regulation':'gare_registre_ancre','shadow':'echangeur_shadow_repere'}.items()}
+    (out/'terminus.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    print({name:{k:v for k,v in item.items() if k!='colliders'} for name,item in manifest['bundles'].items()})
+    sys.exit(0)
+
+if relay_only:
+    for name,collection in [('cour','03.05 Cour de rétention'),('relais','03.06 Relais A3 et barrage'),
+                            ('poste','03.07 Poste électrique'),('usine','03.08 Usine de reconditionnement')]:
+        export(name,set(bpy.data.collections[collection].objects))
+    manifest['lights']=lights
+    manifest['landmarks']={key:game_co(scene[anchor]) for key,anchor in {
+        'relais':'A3_manifeste_ancre','balise':'A3_brouillage_ancre','barriere':'barrage_verin_ancre',
+        'transfo':'poste_ressource_ancre','chaine':'usine_arret_ancre'}.items()}
+    (out/'relais.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    print({name:{k:v for k,v in item.items() if k!='colliders'} for name,item in manifest['bundles'].items()})
+    sys.exit(0)
+
 if logistics_only:
     export('atelier',set(bpy.data.collections['03.03 Atelier technique'].objects))
     export('depot',set(bpy.data.collections['03.04 Dépôt logistique'].objects))
