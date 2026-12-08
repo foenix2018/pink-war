@@ -1,3 +1,4 @@
+import {LASER_PUNCH,playerPunch,enemyPunch,laserPunchBuffer,clearLaserPunch,laserPeakCurve} from './laser-punch.js';
 import {enemySignature,MELEE_VOICES,REC03_ALERT} from './enemy-signatures.js';
 import {enemyDischargeKind} from './enemy-discharge.js';
 import {enemyAudioProfile,enemyWeaponAudioProfile,enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
@@ -52,8 +53,11 @@ function recorded(ctx,space,id,output,volume,{at=ctx.currentTime,rate=1,limit=.7
 const spaces=new WeakMap();
 function spaceFor(ctx){
   if(spaces.has(ctx))return spaces.get(ctx);
-  const master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);
-  const state={master,enabled:true,nodes:[master],reflections:null,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
+  const master=ctx.createGain();master.gain.value=1;
+  const guard=ctx.createWaveShaper?.();
+  if(guard){guard.curve=laserPeakCurve();master.connect(guard);guard.connect(ctx.destination);}
+  else master.connect(ctx.destination);
+  const state={master,enabled:true,nodes:guard?[master,guard]:[master],reflections:null,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
   if(ctx.createDelay){
     const send=ctx.createGain(),filter=ctx.createBiquadFilter();send.gain.value=1;
     filter.type='lowpass';filter.frequency.value=1850;filter.Q.value=.35;send.connect(filter);
@@ -83,7 +87,7 @@ export function disposeLaserAudio(ctx){
   const state=spaces.get(ctx);if(!state)return;
   for(const entry of [...state.voices]){try{entry.source.stop();}catch{}entry.cleanup();}
   state.voices.clear();state.charge=null;
-  for(const node of state.nodes)node.disconnect();spaces.delete(ctx);
+  for(const node of state.nodes)node.disconnect();spaces.delete(ctx);clearLaserPunch(ctx);
 }
 export const LASER_SAMPLES=Object.freeze(Object.fromEntries(
   ['r9','bloom','vortex','lance','thorn','nova'].map(id=>[id,globalThis.__PINKWAR_AUDIO_SAMPLES?.[id]||`audio/kenney/${id}.wav`])
@@ -216,14 +220,11 @@ export function playLaserShot(ctx,shot='r9',power=1,fallback='r9'){
     oscillator(ctx,tail,t+.20,'triangle',1120,370,.055,.022*strength,space);
     oscillator(ctx,output,t+.43,'triangle',1350,510,.065,.028*strength,space);
   }
-  const noise=ctx.createBufferSource(),band=ctx.createBiquadFilter(),ng=ctx.createGain();
-  noise.buffer=noiseBuffer(ctx);
-  band.type='bandpass';band.Q.value=1.25;
-  band.frequency.setValueAtTime(3800,t);band.frequency.exponentialRampToValueAtTime(Math.max(500,p.pitch),t+p.duration);
-  env(ng,t,p.volume*p.noise*strength,p.duration*.9);
-  noise.connect(band);band.connect(ng);ng.connect(tail);
-  noise.start(t);noise.stop(t+Math.min(.18,p.duration+.015));
-  remember(space,noise,[noise,band,ng]);
+  const punch=playerPunch(weapon),bodyGain=punch==='sidearm'?.42:punch==='burst'?.50:punch==='rail'?.65:
+    punch==='heavy'||punch==='plasma'?.68:punch==='scatter'?.58:.52;
+  // The actual shot mixes its cached signature through the local weapon
+  // listener lane, so the DUO keeps left/right placement, even without WAVs.
+  playPunch(ctx,space,destination,punch,bodyGain*strength,t);
   // A quiet 'capacitor' click gives the start of each shot definition in a busy battle mix.
   oscillator(ctx,tail,t,'triangle',p.mechanism*2.1,p.mechanism,.016,p.volume*.38,space);
   // Receiver/chamber returns after discharge; the timings make automatic fire tangible.
@@ -235,6 +236,17 @@ export function playLaserShot(ctx,shot='r9',power=1,fallback='r9'){
   return true;
 }
 
+
+// A single short mono voice per shot uses a reused computed buffer, not
+// a new oscillator graph or downloads on the firing frame.
+function playPunch(ctx,space,output,key,gain,t,enemy=false){
+ if(space.voices.size>=96)return false;
+ const source=ctx.createBufferSource(),level=ctx.createGain();
+ source.buffer=laserPunchBuffer(ctx,key);level.gain.value=gain;
+ source.connect(level);level.connect(output);
+ remember(space,source,[source,level]).enemy=enemy;
+ source.start(t);source.stop(t+LASER_PUNCH[key].length+.006);return true;
+}
 
 // A source-bound, low-cost stereo projection with height, distance and cover.
 export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon,discharge=enemyDischargeKind(form,weapon)}={}){
@@ -257,6 +269,13 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
  const length=pulse?(rail?Math.max(.26,profile.tail):burst?Math.min(.135,profile.tail):profile.tail):
   melee?Math.max(.12,voice?.seconds??0):windup?.115:.23;
  const pitch=pulse?profile.pitch:melee?profile.pitch*.52:profile.pitch*1.35;
+ // Keep existing spatial filtering: the stronger attack is no louder
+ // through walls or behind the closed acoustic range cutoff.
+ if(pulse){
+   const attack=enemyPunch(discharge,form,weapon);
+   const accent=attack==='heavy'||attack==='plasma'?.79:attack==='rail'?.77:attack==='probe'?.50:.65;
+   playPunch(ctx,space,output,attack,accent,now,true);
+ }
  const sample=rail?'sniper-shot':pulse?profile.sample:melee?(profile.step==='heavy'?'metal-heavy':profile.step==='light'?'metal-light':'metal-medium'):'rifle-mechanism';
  const real=recorded(ctx,space,sample,output,pulse?(rail?.51:burst?.67:.73):windup?.31:.44,{rate,limit:length+(burst?.014:.07),enemy:true});
  if(!windup)oscillator(ctx,output,now,pulse?'triangle':'sine',pitch,pulse?pitch*.27:pitch*.66,length,real?(pulse?.065:.12):.20,space,true);
