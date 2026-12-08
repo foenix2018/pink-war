@@ -1,4 +1,4 @@
-import {installRenderBudget} from './render-budget.js';
+import {installRenderBudget} from './render-budget.js?v=hub-ultra-1';
 // The wrapper's class is not its backend: WebGPURenderer can fall back to WebGL2.
 export function rendererBackend(renderer){
  if(!renderer)return 'unavailable';
@@ -52,7 +52,7 @@ function deadline(promise,milliseconds,label){
 
 export async function createCompatibleRenderer({canvas,WebGPU,WebGL,profile,timeout=6000}){
   let renderer,initialFailure=null,retired=false;
-  const present=async r=>{if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js');installFPSGrade(r,profile);}installRenderBudget(r,profile);return r;};
+  const present=async r=>{if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}installRenderBudget(r,profile);return r;};
   const make=Renderer=>new Renderer({canvas,antialias:profile.antialias,alpha:false,powerPreference:profile.phone?'default':'high-performance'});
   if(!profile.preferWebGL){
     try{

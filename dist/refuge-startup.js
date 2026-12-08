@@ -7,7 +7,7 @@ export function refugeStartupPolicy(graphics,{safe=false,quality='auto',preferCo
   civilTextureEdge:safe?384:graphics.phone?512:graphics.economy?768:0,
   startInFirstPerson:!!safe,
   render:staged?{...renderProfile,antialias:false,shadows:false,
-   pixelRatioCap:Math.min(graphics.pixelRatioCap,mobileBudget ? .82 : 1),maxPixels:Math.min(renderProfile.maxPixels,mobileBudget?550000:690000)}:graphics};
+   pixelRatioCap:Math.min(graphics.pixelRatioCap,mobileBudget ? .82 : 1),maxPixels:Math.min(renderProfile.maxPixels,mobileBudget?550000:690000)}:renderProfile};
 }
 export function canLoadRefugeExterior(camera,{staged=false,inspection=false,firstFrame=true,wideView=false}={}){
  if(!camera||inspection||!firstFrame)return false;

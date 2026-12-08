@@ -124,3 +124,12 @@ test('Mac automatic rendering enforces its shadow budget even when a world shado
  f.renderer.shadowMap.enabled=true;f.advance(16);assert.equal(f.renderer.shadowMap.enabled,false);
  f.budget.configure({adaptive:false,economy:false});assert.equal(f.renderer.shadowMap.enabled,true);
 });
+
+test('hub Ultra reduces only internal scene resolution, leaving shadow maps and grading enabled',()=>{
+ const f=fixture({adaptive:true,frameTargetMs:25,frameMinimumScale:.72,preserveFrameEffects:true});
+ frames(f,100,66);
+ assert.equal(f.budget.stats().scale,.72);
+ assert.equal(f.budget.stats().shadowsSuppressed,false);
+ assert.equal(f.renderer.shadowMap.enabled,true);
+ assert.equal(f.grade,true);
+});

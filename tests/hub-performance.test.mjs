@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {graphicsProfile} from '../dist/renderer-policy.js';
-import {hubMacProfile,refugeCameraClearance} from '../dist/hub-performance.js';
+import {hubMacProfile,refugeCameraClearance,createRefugeShadowCadence} from '../dist/hub-performance.js';
 import {refugeStartupPolicy} from '../dist/refuge-startup.js';
 import {segmentBox} from '../dist/game-logic.js';
 import {ShootingRangeGame} from '../dist/shooting-range.js';
@@ -13,7 +13,12 @@ test('Mac hub presets cap the 3D canvas, preserve High and keep mobile unchanged
  assert.equal(hubMacProfile(auto,'auto').preferWebGL,true);
  assert.equal(hubMacProfile(auto,'auto',{preferCompatible:false}).preferWebGL,false);
  const high=graphicsProfile(browser,'high');
- assert.equal(hubMacProfile(high,'high'),high);
+ const ultra=hubMacProfile(high,'high');
+ assert.equal(ultra.maxPixels,1450000);assert.equal(ultra.artQuality,'high');
+ assert.equal(ultra.shadows,true);assert.equal(ultra.antialias,high.antialias);
+ assert.equal(ultra.preserveFrameEffects,true);assert.equal(ultra.gradeSceneSamples,2);
+ assert.equal(refugeStartupPolicy(high,{quality:'high'}).staged,false);
+ const pc=graphicsProfile({platform:'Win32',gpu:{}},'high');assert.equal(hubMacProfile(pc,'high'),pc);
  assert.equal(refugeStartupPolicy(auto,{quality:'performance'}).render.maxPixels,300000);
  assert.equal(refugeStartupPolicy(graphicsProfile({...browser,maxTouchPoints:5},'auto')).render.maxPixels,550000);
 });
@@ -45,4 +50,14 @@ test('range clock and movement do not slow down at 10 fps; single press is not r
  assert.ok(Math.abs(low.displacement-normal.displacement)<1e-8);
  const g=new ShootingRangeGame([],()=>.5);g.step(.1,{crouchToggle:true});
  assert.equal(g.player.crouched,true);
+});
+
+test('refuge shadow maps keep resolution and refresh promptly on actual transitions',()=>{
+ const cadence=createRefugeShadowCadence();
+ assert.equal(cadence.due(0,{key:'fps'}),true);
+ assert.equal(cadence.due(17,{key:'fps'}),false);
+ assert.equal(cadence.due(90,{key:'fps',moving:true}),true);
+ assert.equal(cadence.due(100,{key:'fps'}),false);
+ assert.equal(cadence.due(101,{key:'overview'}),true);
+ cadence.reset();assert.equal(cadence.due(120,{key:'overview'}),true);
 });

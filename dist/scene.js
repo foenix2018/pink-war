@@ -1,6 +1,6 @@
 import {hubMacProfile} from './hub-performance.js';
 import {shadowsEnabled} from './shadow-options.js';
-import { rangeDynamicShadows } from './range-shadows.js';
+import { rangeDynamicShadows } from './range-shadows.js?v=hub-ultra-1';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
@@ -26,7 +26,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=ombres-douces-v1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ultra-1';
 import { createMoon } from './moon.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
 import { VESPER_SUN } from './vesper-art.js';
@@ -333,7 +333,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(arenaRoot.visible)city?.sync?.(sim);
     if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive)rangeArt.update(sim);
-    if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim);}
+    if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);
       if(event.type==='probe-rotor-destroyed')burst(event.x,event.y,event.z,palette.violet,8);
@@ -389,7 +389,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.frameBudget?.configure(current);
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-    if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality)});
+    renderer.shadowMap.autoUpdate=!(rangeActive&&current.hubUltra);
+    if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
     else renderer.shadowMap.enabled=shadowsEnabled()&&current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
@@ -431,7 +432,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     });
     try{await classicPreparation;}finally{classicPreparation=null;}
   }
-  const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset});
+  const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra});
   const rangeObstacles=[...rangeArt.obstacles];
   let campaignActive=false,rangeActive=false;
   resize();
@@ -469,7 +470,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
     rangeArt.root.visible=rangeActive;
-    rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality)});
+    rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
     sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
     if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.

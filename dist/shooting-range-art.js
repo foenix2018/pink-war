@@ -14,7 +14,7 @@ import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
 import {createRangeSiegeArt} from './range-siege-art.js';
 
-import {createRangeShadows} from './range-shadows.js';
+import {createRangeShadows} from './range-shadows.js?v=hub-ultra-1';
 import {applyWorldShadows} from './world-shadows.js';
 
 // Deterministic, locally generated PBR detail. Five shared 512px maps keep Quest
@@ -434,9 +434,12 @@ export function createShootingRangeArt(T,scene,options={}){
   const staticNames=new Set(['Collier de ventilation','Suspente de ventilation',
     'Raidisseur pare-balles','Caisson absorbeur balistique','Pilier de protection',
     'Support de tablette']);
+  if(options.ultraMac)for(const name of ['Panneaux antibruit','Marquage de pas de tir','Rail de cible',
+   'Crochet de maintien réglable','Compartiment individuel élargi','Cloison verticale de rangement',
+   'Poteau de la ligne de feu'])staticNames.add(name);
   const architectureBatch=batchStaticGeometry(T,root,{
     sector:28,minParts:2,name:'Stand / architecture groupée par travée',
-    include:o=>staticNames.has(o.name),onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
+    include:o=>staticNames.has(o.name)&&!o.children.length,onMerge:o=>{if(o.geometry!==cylinderGeo)o.geometry.dispose();}
   });
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}
   const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,casters:shadowCasters,low:!!options.low});
@@ -526,5 +529,5 @@ export function createShootingRangeArt(T,scene,options={}){
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  return {root,obstacles,update,dispose,shadows,get armoryRevision(){return armoryVersion;},setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }

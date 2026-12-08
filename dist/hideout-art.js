@@ -185,7 +185,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  // The original opaque furniture meshes span walls and entire rooms.
  // Mobile submits only the sector bounds in view, using identical faces.
  const sectors=[],sectorGroups=[];
- if(low){
+ if(low||macCompact){
   const dense=new Set(['Métal brossé','Cadres anthracite','Tissu rose','Acier patiné']);
   for(const p of parsed.primitives){
    const original=root.children.find(m=>m.isMesh&&m.geometry===p.geometry);

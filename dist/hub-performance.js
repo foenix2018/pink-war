@@ -1,9 +1,29 @@
-// Specialize only the Retina Mac scene buffer. HUD, console UI and textures
-// stay at their own resolutions; explicit High and immersive modes are untouched.
+// Retina Mac hubs can keep the requested assets, maps and grading while the
+// scene buffer tracks available frame time. Never use Economy art in Ultra.
 export function hubMacProfile(profile,quality,{preferCompatible=true}={}){
+ if(profile.mac&&!profile.ios&&!profile.headset&&quality==='high'){
+  return {...profile,hubUltra:true,artQuality:'high',maxPixels:Math.min(profile.maxPixels,1450000),
+   preferWebGL:profile.preferWebGL||preferCompatible,adaptive:true,frameTargetMs:25,frameMinimumScale:.72,
+   preserveFrameEffects:true,gradeSceneSamples:2};
+ }
  const limits={auto:380000,balanced:470000,low:330000,performance:300000};
  if(!profile.economy||!limits[quality])return profile;
  return {...profile,maxPixels:Math.min(profile.maxPixels,limits[quality]),preferWebGL:profile.preferWebGL||preferCompatible};
+}
+
+// Keep full-quality shadow maps, but do not rebuild them at display rate.
+// New viewpoints/transfers are invalidated immediately; running actors get
+// a more frequent update than the background animation of the refuge.
+export function createRefugeShadowCadence(){
+ let last=-Infinity,previous=null;
+ return {
+  reset(){last=-Infinity;previous=null;},
+  due(ms,{key,moving=false}){
+   if(!Number.isFinite(ms))return false;
+   if(key===previous&&ms>=last&&ms-last<(moving?83:170))return false;
+   previous=key;last=ms;return true;
+  }
+ };
 }
 
 // Avoid thousands of widened-box copies each second for a short camera boom.

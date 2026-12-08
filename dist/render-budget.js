@@ -25,7 +25,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
  if(renderer.frameBudget||!renderer.render||!renderer.setPixelRatio)return renderer.frameBudget;
  const render=renderer.render.bind(renderer),renderAsync=renderer.renderAsync?.bind(renderer);
  const setRatio=renderer.setPixelRatio.bind(renderer),dispose=renderer.dispose?.bind(renderer);
- let activeProfile=profile,budget=createFrameBudget({enabled:!!profile.adaptive,slowFrame:profile.frameTargetMs??(profile.economy?30:36)}),baseRatio=renderer.getPixelRatio?.()||1;
+ let activeProfile=profile,budget=createFrameBudget({enabled:!!profile.adaptive,minScale:profile.frameMinimumScale,slowFrame:profile.frameTargetMs??(profile.economy?30:36)}),baseRatio=renderer.getPixelRatio?.()||1;
  let last=null,busy=false,disposed=false,savedShadows=null,savedGrade=null,pendingProfile=null,pendingRatio=false;
  const foreground=()=>!renderer.domElement?.ownerDocument?.hidden;
  function effects(degraded){
@@ -38,7 +38,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
   }
  }
  renderer.setPixelRatio=value=>{baseRatio=value;if(busy){pendingRatio=true;return;}return setRatio(value*budget.snapshot().scale);};
- function configure(next){effects(false);activeProfile=next;budget=createFrameBudget({enabled:!!next.adaptive,slowFrame:next.frameTargetMs??(next.economy?30:36)});last=null;setRatio(baseRatio);}
+ function configure(next){effects(false);activeProfile=next;budget=createFrameBudget({enabled:!!next.adaptive,minScale:next.frameMinimumScale,slowFrame:next.frameTargetMs??(next.economy?30:36)});last=null;setRatio(baseRatio);}
  const main=(scene,camera)=>!busy&&!disposed&&scene?.isScene&&(camera?.isPerspectiveCamera||activeProfile.orthographicBudget&&camera?.isOrthographicCamera)
   &&!renderer.xr?.isPresenting&&!renderer.getRenderTarget?.()&&!renderer.getScissorTest?.();
  function draw(original,scene,camera,args){
@@ -49,7 +49,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
   if(foreground()){
    const previous=budget.snapshot();
    if(last!==null){const next=budget.sample(time-last);if(next.scale!==previous.scale)setRatio(baseRatio*next.scale);}
-   last=time;effects(budget.snapshot().degraded||activeProfile.economy);
+   last=time;effects(!activeProfile.preserveFrameEffects&&(budget.snapshot().degraded||activeProfile.economy));
   }else{last=null;budget.reset();}
   busy=true;
   try{
@@ -60,7 +60,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
  }
  renderer.render=(scene,camera,...args)=>draw(render,scene,camera,args);
  if(renderAsync)renderer.renderAsync=(scene,camera,...args)=>draw(renderAsync,scene,camera,args);
- const api={stats:()=>({...budget.snapshot(),baseRatio,pixelRatio:baseRatio*budget.snapshot().scale,shadowsSuppressed:activeProfile.economy||budget.snapshot().degraded}),configure(next){
+ const api={stats:()=>({...budget.snapshot(),baseRatio,pixelRatio:baseRatio*budget.snapshot().scale,shadowsSuppressed:!activeProfile.preserveFrameEffects&&(activeProfile.economy||budget.snapshot().degraded)}),configure(next){
   if(busy){pendingProfile=next;return;}configure(next);
  }};
  if(dispose)renderer.dispose=()=>{disposed=true;dispose();};

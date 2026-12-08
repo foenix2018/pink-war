@@ -54,3 +54,18 @@ test('contact shadow stays in the lightweight range with no map passes, and High
  assert.equal(renderer.shadowMap.enabled,true,'leave the next scene in control of the renderer');
  art.dispose();
 });
+
+test('Mac Ultra keeps 1024² range maps but skips unchanged caster poses',()=>{
+ const a=createShootingRangeArt(T,new T.Scene(),{low:false,ultraMac:true}),s=a.shadows,r={shadowMap:{}};
+ s.setActive(true,r,{dirtyOnly:true});
+ const sim={player:{x:0,z:22},targets:[{id:1,born:0,x:0,y:1.22,z:7,kind:'fixed-near',speed:1,range:0,radius:.62}]};
+ const fps={playerCaster:false};a.update({...sim,time:1});s.update(1,sim,false,fps);
+ const initial=s.stats().passes;assert.equal(initial,4);assert.equal(s.stats().size,1024);
+ s.update(1.25,sim,false,fps);assert.equal(s.stats().passes,initial);
+ sim.player.z+=.6;s.update(1.5,sim,false,fps);assert.equal(s.stats().passes,initial,'invisible FPS body never dirties the maps');
+ sim.targets[0].x+=.5;s.update(1.75,sim,false,fps);assert.ok(s.stats().passes>initial);
+ const changed=s.stats().passes;
+ sim.targets=[];s.update(2,sim,false,fps);assert.ok(s.stats().passes>changed,'removing a target clears its existing shadow');
+ const removed=s.stats().passes;s.update(2.2,sim,false,{...fps,armoryRevision:'ready'});assert.ok(s.stats().passes>removed,'armory model replacement invalidates the rear map');
+ a.dispose();
+});

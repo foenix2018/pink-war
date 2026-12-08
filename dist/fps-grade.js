@@ -46,7 +46,7 @@ export function installFPSGrade(renderer,profile={}){
    col=col.mul(tint).mul(S.float(1).sub(edge));
    post=new T.PostProcessing(renderer);post.outputNode=S.vec4(col,image.a);
   }else{
-   if(!target){target=new WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:profile.antialias?4:0});quadScene=new T.Scene();quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
+   if(!target){target=new WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:profile.antialias?(profile.gradeSceneSamples??4):0});quadScene=new T.Scene();quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
     material=new T.ShaderMaterial({uniforms:{image:{value:target.texture},texel:{value:texel}},depthTest:false,depthWrite:false,toneMapped:true,
      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
      fragmentShader:`uniform sampler2D image;uniform vec2 texel;varying vec2 v;
@@ -74,5 +74,5 @@ export function installFPSGrade(renderer,profile={}){
  const api={async renderToTarget(s,c,output){
   setup(s,c);cameraUniforms(c);renderer.getDrawingBufferSize(size);texel.set(1/Math.max(1,size.x),1/Math.max(1,size.y));const previous=renderer.getRenderTarget();busy=true;
   try{if(native){renderer.setRenderTarget(output);await post.renderAsync();}else{if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);renderer.setRenderTarget(target);raw(s,c);renderer.setRenderTarget(output);raw(quadScene,quadCamera);}}finally{renderer.setRenderTarget(previous);busy=false;}
- },setOcclusionEnabled(value){if(aoStrength)aoStrength.value=value?1.15:0;},setEnabled(value){enabled=!!value&&policy.enabled;},stats:()=>({enabled,native,frames,bloomSamples:policy.samples,contactOcclusion:enabled&&native&&aoStrength.value>0,occlusionSamples:enabled&&native?8:0,sceneSamples:native?0:undefined,edgeFilter:enabled&&native,xrBypass:true})};renderer.fpsPresentation=api;return api;
+ },setOcclusionEnabled(value){if(aoStrength)aoStrength.value=value?1.15:0;},setEnabled(value){enabled=!!value&&policy.enabled;},stats:()=>({enabled,native,frames,bloomSamples:policy.samples,contactOcclusion:enabled&&native&&aoStrength.value>0,occlusionSamples:enabled&&native?8:0,sceneSamples:native?0:profile.antialias?(profile.gradeSceneSamples??4):0,edgeFilter:enabled&&native,xrBypass:true})};renderer.fpsPresentation=api;return api;
 }
