@@ -1,0 +1,143 @@
+"""Fresh scene for Vesper. Run: blender -b -t 8 -P build_avenue.py -- OUTPUT_DIRECTORY."""
+import bpy, math, sys, random, json
+from pathlib import Path
+from mathutils import Vector
+out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S=bpy.context.scene
+random.seed(3)
+def mat(name,c,r=.64,m=0,e=0,bump=0):
+ a=bpy.data.materials.new(name); a.use_nodes=True; p=a.node_tree.nodes.get('Principled BSDF')
+ a.diffuse_color=(*c,1);p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
+ if e:p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=e
+ if bump:
+  nodes=a.node_tree.nodes;links=a.node_tree.links
+  tex=nodes.new('ShaderNodeTexNoise');tex.inputs['Scale'].default_value=26
+  coord=nodes.new('ShaderNodeTexCoord');links.new(coord.outputs['Object'],tex.inputs['Vector'])
+  bu=nodes.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.38;bu.inputs['Distance'].default_value=bump;links.new(tex.outputs['Fac'],bu.inputs['Height']);links.new(bu.outputs['Normal'],p.inputs['Normal'])
+  remap=nodes.new('ShaderNodeMapRange');remap.inputs['To Min'].default_value=r*.44;remap.inputs['To Max'].default_value=min(1.,r*1.65);links.new(tex.outputs['Fac'],remap.inputs['Value']);links.new(remap.outputs[0],p.inputs['Roughness'])
+ return a
+asph=mat('Asphalte humide, granulat',(.036,.039,.046),.39,bump=.027)
+stone=mat('Trottoir béton gris',(.22,.234,.246),.67,bump=.018)
+walls=[mat('Plaque béton fumé',(.16,.18,.22),bump=.035),mat('Façade pierre sombre',(.23,.18,.16),bump=.023),mat('Enduit minéral froid',(.16,.21,.23),bump=.025)]
+steel=mat('Acier anthracite',(.073,.086,.093),.35,.72)
+grill=mat('Volet nervuré',(.15,.16,.17),.34,.66)
+glass=mat('Verre fumé',(.014,.028,.040),.32,.17)
+lit=mat('Fenêtre occupée, faible',(.56,.39,.24),.32,e=.43)
+pink=mat('Enseigne médicale',(.85,.055,.25),.34,e=2.8)
+warm=mat('Vasques sodium',(.99,.48,.16),.32,e=4)
+white=mat('Peinture routière usée',(.45,.46,.43),.69,bump=.009)
+wet=mat('Poches d’eau',(.037,.041,.046),.19)
+sign=mat('Caisson de signalétique',(.12,.047,.061),.48,.33)
+def box(n,x,y,z,w,d,h,m,bevel=0):
+ verts=[(i*w/2,j*d/2,k*h/2) for k in (-1,1) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+ faces=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+ me=bpy.data.meshes.new(n);me.from_pydata(verts,[],faces);me.materials.append(m)
+ o=bpy.data.objects.new(n,me);S.collection.objects.link(o);o.location=(x,y,z)
+ if bevel:
+  mod=o.modifiers.new('Arêtes usinées','BEVEL');mod.width=bevel;mod.segments=2
+ return o
+def bar(n,p,q,th,m):
+ p,q=Vector(p),Vector(q);o=box(n,*((p+q)/2),th,th,(q-p).length,m);o.rotation_euler=(q-p).to_track_quat('Z','Y').to_euler();return o
+def face(o,target):o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
+def lamp(name,xyz,target,power,c,size):
+ data=bpy.data.lights.new(name,'AREA');data.energy=power;data.color=c;data.shape='DISK';data.size=size
+ obj=bpy.data.objects.new(name,data);S.collection.objects.link(obj);obj.location=xyz;face(obj,target)
+def typeface(body,xyz,size,material,normal):
+ cu=bpy.data.curves.new(body,'FONT');cu.body=body;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=size;cu.extrude=.013;cu.bevel_depth=.005;cu.materials.append(material)
+ o=bpy.data.objects.new(body,cu);S.collection.objects.link(o);o.location=xyz;o.rotation_euler=Vector(normal).to_track_quat('Z','Y').to_euler()
+ return o
+box('Chaussée neuve, axe ambulance',0,33,-.105,16,112,.2,asph)
+for side in [-1,1]:
+ for i in range(24):
+  y=-15+4.4*i;box('Dalle de trottoir',side*9.5,y,.067,3.0,4.36,.134,stone)
+  box('Bordure chanfreinée',side*8.01,y,.08,.19,4.37,.19,stone)
+ for i in range(8):
+  y=-6+12.7*i; width=11.85; n=4+(i*3+side)%5; front=side*11; loc=side*15.25
+  wm=walls[(i+(side>0))%3]
+  box('Enveloppe porteuse',loc,y,1.9,8.35,width,3.8,wm)
+  upper=loc+.52*side
+  box('Volume étage en retrait',upper,y,3.8+n*1.48,7.44,width-.5,n*2.96,wm)
+  high=3.8+n*2.96
+  box('Corniche et acrotère',upper,y,high,7.69,width,.34,steel)
+  box('Bandeau structurel bas',front,y,3.64,.34,width,.48,steel,.045)
+  for edge in [-1,1]:
+   box('Jambage de façade',front,y+edge*(width/2-.23),1.82,.38,.43,3.64,wm)
+  for floor in range(n):
+   z=5.1+floor*2.96
+   for slot in [-1,0,1]:
+    yy=y+3.45*slot
+    box('Encadrement fenêtre en tableau',front+side*.57,yy,z,.18,2.44,1.63,steel)
+    box('Vitrage',front+side*.46,yy,z,.04,2.20,1.42,lit if random.random()<.083 else glass)
+    box('Montant vitré',front+side*.42,yy,z,.04,.063,1.42,steel)
+    box('Appui fenêtre à goutte d’eau',front+side*.40,yy,z-.83,.37,2.53,.14,wm)
+  if side==-1 and i==2:
+   # Clear opening onto future clinic; this facade is built from its opening.
+   next(o for o in reversed(list(S.objects)) if o.name.startswith('Enveloppe porteuse') and abs(o.location.y-y)<.01).location.x=-17.5
+   for edge in [-1,1]:
+    box('Mur de part et d’autre de l’accès',-11.18,y+edge*3.97,1.81,.44,3.68,3.63,wm)
+   for yy in [y-2.27,y+2.27]:
+    box('Châssis de baie latérale',-10.89,yy,1.55,.18,.81,3.10,steel)
+    box('Baie dépolie',-10.783,yy,1.55,.035,.65,2.94,glass)
+   box('Auvent médical',-9.83,y,3.43,2.54,8.4,.31,steel,.07)
+   for yy in [-3.6,3.6]:
+    bar('Tirant de suspension',(-8.66,y+yy,3.48),(-11.48,y+yy,4.31),.075,steel)
+    box('Réglette sous auvent',-9.12,y+yy,3.24,.75,.19,.075,warm)
+   box('Caisson annexe médicale',-8.51,y,3.82,.14,6.42,.60,sign,.05)
+   typeface('ANNEXE MÉDICALE',(-8.424,y+.36,3.82),.385,pink,(1,0,0))
+   box('Croix médicale horizontale',-8.416,y-2.68,3.82,.049,.42,.125,pink,.013)
+   box('Croix médicale verticale',-8.416,y-2.68,3.82,.05,.125,.42,pink,.013)
+   lamp('Lève-jour du sas',(-9.1,y,3.17),(-10.6,y,.15),330,(1,.57,.31),1.4)
+  else:
+   for off in [-2.9,2.9]:
+    yy=y+off
+    box('Encadrement rideau commercial',front-side*.13,yy,1.41,.2,4.55,2.81,steel)
+    for k in range(12):
+     box('Lame de rideau métallique',front-side*.245,yy,.29+k*.19,.11,4.27,.14,grill)
+    box('Linteau au-dessus du commerce',front-side*.30,yy,2.92,.76,4.9,.27,wm,.05)
+ for i in range(5):
+  y=5+18*i; xx=side*8.54
+  box('Socle de candélabre',xx,y,.28,.31,.32,.49,stone,.04)
+  bar('Mât de voirie', (xx,y,.29),(xx,y,5.75),.12,steel)
+  bar('Console de candélabre', (xx,y,5.75),(side*6.86,y,6.22),.10,steel)
+  box('Capot de luminaire',side*6.82,y,6.22,.47,.77,.15,steel,.039)
+  box('Verre diffusant',side*6.82,y,6.132,.33,.51,.035,warm,.016)
+  lamp('Éclairage public', (side*6.82,y,6.08),(side*4.4,y,.0),950,(1,.56,.27),1.05)
+for y in range(-12,89,6):box('Repère peinture discontinue',0,y,.003,.11,2.3,.005,white)
+for x in [-5,-4,-3,-2,-1,0,1,2,3,4,5]:box('Bande du passage piéton',x,12,.006,.56,3.0,.008,white)
+for i in range(39):
+ x=random.uniform(-7.2,7.2); y=random.uniform(-8,72);a=random.uniform(.07,1.65);b=random.uniform(.14,1.7)
+ count=11
+ coords=[(x+a*random.uniform(.63,1)*math.cos(t*2*math.pi/count),y+b*random.uniform(.70,1)*math.sin(t*2*math.pi/count),.005) for t in range(count)]
+ me=bpy.data.meshes.new('Nappe irrégulière');me.from_pydata(coords,[],[list(range(count))]);ob=bpy.data.objects.new('Eau en creux',me);S.collection.objects.link(ob);me.materials.append(wet)
+for x in [-10.2,10.2]:
+ box('Pile du viaduc',x,70,4.45,1.56,2,8.9,stone,.12)
+ box('Chevêtre élargi',x,70,8.33,2.6,2.9,1.05,stone,.15)
+box('Tablier continu du viaduc',0,70,9.30,32,5.1,1.1,stone,.12)
+for y in [67.47,72.52]:
+ box('Garde-corps viaduc',0,y,10.09,32,.16,.11,steel)
+ for x in range(-14,15,2):box('Potelet garde-corps',x,y,9.90,.12,.12,.8,steel)
+for j,(x,y,h,w) in enumerate([(-23,96,39,11),(-15,108,32,14),(-6,116,29,8),(3,122,23,9),(16,100,34,11),(24,107,43,12)]):
+ box('Silhouette lointaine dans la trouée du viaduc',x,y,h/2,w,6,h,walls[j%3])
+ box('Couronnement technique en retrait',x,y,h+.87,w*.78,5,1.74,steel)
+ for k in range(5):
+  xx=x+random.uniform(-w*.37,w*.37);z=h*random.uniform(.27,.94)
+  box('Faible lueur dans le lointain',xx,y-3.02,z,.34,.036,.68,lit)
+S.world=bpy.data.worlds.new('Nuit bleue');S.world.use_nodes=True
+bg=S.world.node_tree.nodes.get('Background');bg.inputs[0].default_value=(.105,.18,.35,1);bg.inputs[1].default_value=.25
+lamp('Ciel froid et lumière diffuse', (0,25,26),(0,28,0),7800,(.48,.62,1),30)
+lamp('Reflet cyan de la ville', (7,55,14),(0,14,0),1400,(.39,.62,1),14)
+def camera(n,xyz,aim,focal):
+ cam=bpy.data.cameras.new(n); cam.lens=focal;cam.clip_end=160
+ o=bpy.data.objects.new(n,cam);S.collection.objects.link(o);o.location=xyz;face(o,aim);return o
+c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
+c1=camera('Avenue, vue aérienne',(28,-16,33),(-4,28,2.8),35)
+S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=64;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
+S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
+S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
+S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3 ou 3bis.'
+S['portee']='Rue, façades et ouverture de l’annexe. Ambulance, intérieur, collisions et mission non intégrés.'
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
+for c,n in [(c0,'joueur'),(c1,'aerien')]:
+ S.camera=c;S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=93;S.render.filepath=str(out/('vesper-avenue-'+n+'.jpg'));bpy.ops.render.render(write_still=True)
