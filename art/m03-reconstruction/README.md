@@ -131,3 +131,21 @@ lignes de la chaussée dans chacun des deux états de la barrière. Les points
 d'interaction sont placés mais ne sont pas encore reliés à la mission. Ordre
 canonique à conserver : relais, brouillage, poste électrique, arrêt de
 l'usine, réparation de la barrière. La branche ne modifie pas le jeu en ligne.
+
+## Lot 07 · Poste électrique sous le viaduc
+
+Le poste remplace un immeuble de fond à l'ouest. Il est relié au trottoir
+par un seuil affleurant et couvert par le prolongement du tablier, avec
+joint, longerons, piles et chevêtres. Deux transformateurs distincts ont
+leurs propres cuves, brides, radiateurs et isolateurs ; les gaines longent
+la clôture. L'allée conduit au véritable coffret modélisé, sans ornement
+qui bloque la circulation. Le témoin rouge/vert représente l'état de la
+séquence ; le réarmement et la défense de 28 s restent à câbler au jeu.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-poste --power
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-poste --power-only
+```
+
+Dix rayons contrôlent le trajet à deux hauteurs, trois la couverture et deux
+états le témoin. Les vues sont issues de Blender, pas du moteur de jeu.
