@@ -1,11 +1,12 @@
 import { Assembly, bevelBox, limb, matrix } from './geo.js';
+import {isM01HangarWorkbench} from './m01-blender-workbench.js';
 import { drainGrate } from './vesper-drain-grate.js';
 
-export function createM01Equipment(T, root, { M, low, sign, signTex, computer }) {
+export function createM01Equipment(T, root, { M, low, sign, signTex, computer, workbenchFallback=null }) {
   // Batch within each room so distant interiors can be frustum culled independently.
   const rooms = new Map();
   const fans = [];
-  const stats = { props: 0, meshes: 0, triangles: 0 };
+  const stats = { props: 0, meshes: 0, triangles: 0, benchTriangles: 0, benchMeshes: 0 };
   const getBatch = room => {
     if (!rooms.has(room)) rooms.set(room, new Assembly());
     return rooms.get(room);
@@ -271,7 +272,7 @@ export function createM01Equipment(T, root, { M, low, sign, signTex, computer })
   }
 
   function bayWorkbench(o) {
-    const { box, pipe, ring, plate } = builder(o, 'remise');
+    const { box, pipe, ring, plate } = builder(o, workbenchFallback&&isM01HangarWorkbench(o)?'etabli-hangar':'remise');
     const w = 2 * o.hx, d = 2 * o.hz, h = o.height;
     box(M.wood, [w, .075, d], [0, h - .038, 0], .023);
     box(M.steel, [w - .045, .043, .045], [0, h - .052, -o.hz + .023], .006);
@@ -360,9 +361,12 @@ export function createM01Equipment(T, root, { M, low, sign, signTex, computer })
     finish() {
       bayServices();
       for (const [room, batch] of rooms) {
-        const meshes = batch.build(root, { name: `M01 / équipements / ${room}` });
+        const isBench=room==='etabli-hangar';
+        const meshes = batch.build(isBench?workbenchFallback:root, { name: `M01 / équipements / ${room}` });
         stats.meshes += meshes.length;
-        stats.triangles += meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+        const tris=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0);
+        stats.triangles+=tris;
+        if(isBench){stats.benchTriangles=tris;stats.benchMeshes=meshes.length;}
         for (const { geometry } of batch.items) geometry.dispose();
         batch.items.length = 0;
       }
