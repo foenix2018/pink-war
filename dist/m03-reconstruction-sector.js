@@ -41,24 +41,53 @@ export function sectorObstacles(meta){
     {kind:'rive du palier A3',x:8.86,z:-82.36,hx:.049,hz:2.47,y:3.40,height:1.04},
     {kind:'rive du palier A3',x:15.43,z:-82.64,hx:.049,hz:2.18,y:3.40,height:1.04}];
 }
+const modelFiles=[
+  ['avenue','avenue.glb'],['annexe','annexe.glb'],['ambulance','ambulance.glb'],
+  ['atelier','atelier.glb'],['depot','depot.glb'],['cour','cour.glb'],
+  ['relais','relais.glb'],['poste','poste.glb'],['usine','usine.glb?v=motion-1'],
+  ['echangeur','echangeur.glb'],['gare','gare.glb'],['perimetre','perimetre.glb?v=soutenement-1',true]
+];
+
+// Two network slots, exactly one glTF decode at a time. Include the last
+// decoration in the initial scene so even a checkpoint or drone view has it.
+export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=console.warn}={}){
+  const roots={},pending=new Map(),controller=new AbortController();
+  const prefetch=i=>{
+    if(i>=modelFiles.length)return;
+    const [,file]=modelFiles[i],address=new URL(file,url);
+    // Record rejection immediately; a fast error must not escape while parsing a previous file.
+    pending.set(i,(async()=>{
+      try{
+        const res=await fetchFile(address,{signal:controller.signal});
+        if(!res.ok)throw Error('Modèle '+file+' introuvable ('+res.status+')');
+        return {buffer:await res.arrayBuffer()};
+      }catch(error){return {error};}
+    })());
+  };
+  prefetch(0);prefetch(1);
+  try{
+    for(const [i,[name,,optional]] of modelFiles.entries()){
+      const data=await pending.get(i);pending.delete(i);
+      prefetch(i+2);
+      try{
+        if('error' in data)throw data.error;
+        roots[name]=(await loader.parseAsync(data.buffer,url.href)).scene;
+      }catch(error){
+        if(!optional)throw error;
+        warn('Périmètre de Vesper momentanément indisponible',error);
+      }
+    }
+    return roots;
+  }catch(error){controller.abort();throw error;}
+}
+
 export async function fetchSector(){
   const json=async name=>{const req=await fetch(new URL(name,url));if(!req.ok)throw Error('Manifeste '+name+' introuvable ('+req.status+')');return req.json();};
-  const opening=await json('ouverture.json'), logistics=await json('logistique.json'),middle=await json('relais.json'),last=await json('terminus.json');
+  const [opening,logistics,middle,last]=await Promise.all(['ouverture.json','logistique.json','relais.json','terminus.json'].map(json));
   const meta={...opening,bundles:{...opening.bundles,...logistics.bundles,...middle.bundles,...last.bundles},
     lights:[...opening.lights,...logistics.lights,...middle.lights,...last.lights],landmarks:{...opening.landmarks,...logistics.landmarks,...middle.landmarks,...last.landmarks}};
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  // One loader at a time avoids accumulating decode/upload peaks on phones.
-  const avenue=(await loader.loadAsync(new URL('avenue.glb',url).href)).scene;
-  const annexe=(await loader.loadAsync(new URL('annexe.glb',url).href)).scene;
-  const ambulance=(await loader.loadAsync(new URL('ambulance.glb',url).href)).scene;
-  const atelier=(await loader.loadAsync(new URL('atelier.glb',url).href)).scene;
-  const depot=(await loader.loadAsync(new URL('depot.glb',url).href)).scene;
-  const mid={};
-  for(const name of ['cour','relais','poste','usine','echangeur','gare'])mid[name]=(await loader.loadAsync(new URL(name+'.glb'+(name==='usine'?'?v=motion-1':''),url).href)).scene;
-  // Decorative retaining wall matches the existing envelope; no gameplay collider is added or moved.
-  try{
-    mid.perimetre=(await loader.loadAsync(new URL('perimetre.glb?v=soutenement-1',url).href)).scene;
-  }catch(error){console.warn('Périmètre de Vesper momentanément indisponible',error);}
+  const {avenue,annexe,ambulance,atelier,depot,...mid}=await loadSectorModels(loader);
   const surfaces=new TextureLoader(),maps=new Map();
   function addRelief(root){
     root.traverse(o=>{

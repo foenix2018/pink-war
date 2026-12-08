@@ -46,3 +46,24 @@ Le parement incliné en béton, les drains, le couronnement et l’accotement re
 - Usine : 107 450 triangles contre 121 232, 2 204 176 octets contre 2 337 772. Le découpage passe de 49 à 66 maillages ; ce bilan ne mesure pas les FPS sur appareil physique.
 - L’arrêt physique fige la navette, replie les bras, coupe l’ambiance mécanique et garde les balises de secours. Reprendre le chapitre conserve l’arrêt grâce à l’état de mission existant. Les sons sont les enregistrements déjà attribués dans `dist/audio/cc0-machinery`.
 - `node art/m03-reconstruction/check-factory-motion.mjs` vérifie les GLB réels et leur réaction au pupitre. Les collisions, le chemin du convoi et les durées des objectifs restent inchangés.
+
+## Chargement d’entrée
+
+Les quatre manifestes démarrent ensemble. Au plus deux GLB sont téléchargés en
+parallèle, puis décodés un par un dans le même ordre. Les 12 modèles (dont le
+mur rampant) sont disponibles avant le premier rendu ; le mur n’a pas été
+différé pour éviter un décor incomplet à la reprise ou au drone. Sa tolérance
+aux erreurs est inchangée. Les 332 collisions des manifestes et les limites
+additionnelles restent identiques.
+
+Test à froid dans Chromium, serveur local avec délai de 180 ms sur chaque
+requête des manifestes et modèles, trois essais par version en alternant les
+ordres : médiane de 3 496 ms à 1 437 ms entre l’appel de chargement du décor
+et le retour des scènes (16 requêtes, mêmes octets). Ce n’est ni le temps
+complet d’ouverture du niveau sur Vercel, ni une mesure sur iPhone ou Mac.
+`node --test tests/m03-reconstruction-preload.test.mjs` vérifie les limites
+de concurrence et les erreurs réseau/décodage.
+
+Les douze destinations du drone de la reconstruction sont converties au
+format `[libellé, position, cible]` du panneau partagé, sans toucher aux
+destinations du niveau historique et du 3bis.

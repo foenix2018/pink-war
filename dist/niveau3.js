@@ -76,7 +76,7 @@ const reconstruction=location.pathname.endsWith('/niveau3-reconstruction.html')|
   location.pathname.endsWith('/niveau3.html')&&m03CampaignPreview(params);
 const variant=isM03bis(location.pathname);
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstruction
- ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=usine-1'),import('./m03-reconstruction-sector.js?v=usine-1')])
+ ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=usine-1'),import('./m03-reconstruction-sector.js?v=pipeline-1')])
  : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
  : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
@@ -631,7 +631,8 @@ async function boot(){
     {x:-14,y:1.75,z:-84.2,yaw:Math.PI/2,label:'Usine du Directoire'},
     {x:1.50,y:1.77,z:-117.04,yaw:0,label:'Échangeur effondré'},
     {x:0.36,y:3.54,z:-168.23,yaw:0,label:'Train sanitaire et arrimage'},
-    {x:5.70,y:2.82,z:-190.2,yaw:-Math.PI/2,label:'Cabine du registre'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
+    {x:5.70,y:2.82,z:-190.2,yaw:-Math.PI/2,label:'Cabine du registre'}
+   ].map(({label,x,y,z,yaw})=>[label,[x,y,z],[x-8*Math.sin(yaw),y,z-8*Math.cos(yaw)]]):survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
    inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
     ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
     ...L.AREAS.map(area=>{
