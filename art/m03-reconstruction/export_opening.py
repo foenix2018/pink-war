@@ -16,6 +16,7 @@ root = bpy.data.objects['Ambulance d’Inès · Tevy CC0 LOD1']
 assert root.parent is None, 'Generate the opening blend without --rail'
 car_nodes = {root, *root.children_recursive}
 lights = []
+logistics_only='--logistics-only' in sys.argv
 manifest = {'basis': 'glTF Y-up, metres; Blender (x,y,z) → game (x,z,-y)', 'bundles': {}}
 def game_co(v):
     return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
@@ -37,9 +38,18 @@ def export(name, nodes):
         'Admission · meuble bas', 'Admission · retour latéral', 'Réserve · caisson bas',
         'Archives · tablette', 'Attente · assise rembourrée', 'Pile du viaduc',
         'Brancard · plateau support', 'Bureau de consultation des dossiers',
-        'Coffret de réarmement · enveloppe')
+        'Coffret de réarmement · enveloppe',
+        'Atelier · mur de refend', 'Atelier · mur de fond', 'Atelier · montant de sas arrière',
+        'Atelier · jambage sur avenue', 'Atelier · montant de porte sectionnelle',
+        'Pupitre du manifeste · châssis', 'Banc de levage · longeron jaune',
+        'Banc de levage · pied mécanosoudé', 'Groupe hydraulique · bâti',
+        'Dépôt · voile latéral', 'Dépôt · jambage sur avenue','Dépôt · rail de porte',
+        'Dépôt · mur arrière du quai', 'Poteau de dépôt · patin', 'Rack · poteau',
+        'Rack · traverse de charge', 'Caisse · panneau assemblé',
+        'Transpalette · bloc de pompe', 'Cellules · chariot de transfert',
+        'Poste expéditions · bureau abrité')
     dynamic_prefixes = ('Coffret de réarmement · levier','Kit médical · valise rose',
-                         'Kit médical · poignée','Kit médical · loquet')
+                         'Kit médical · poignée','Kit médical · loquet','Vérin ·','Cellule ·')
     triangles = 0
     for o in sorted(nodes, key=lambda a:a.name):
         if o.type == 'LIGHT':
@@ -120,6 +130,17 @@ def export(name, nodes):
 
 # Freeze original selection before creating any runtime meshes.
 street = [o for o in scene.objects if avenue(o)]
+if logistics_only:
+    export('atelier',set(bpy.data.collections['03.03 Atelier technique'].objects))
+    export('depot',set(bpy.data.collections['03.04 Dépôt logistique'].objects))
+    manifest['lights']=lights
+    manifest['landmarks']={key:game_co(scene[anchor]) for key,anchor in {
+        'manifeste':'atelier_manifest_anchor','verin':'atelier_verin_anchor',
+        'cellules':'depot_cellules_anchor'}.items()}
+    (out/'logistique.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    print({name:{k:v for k,v in item.items() if k!='colliders'} for name,item in manifest['bundles'].items()})
+    sys.exit(0)
+
 export('avenue',street)
 export('annexe',clinic_nodes)
 # Preserve the separate doors/rig. Export at the model origin; the mission owns the game-world pose.

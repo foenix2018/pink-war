@@ -79,9 +79,9 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <div class="kicker">PINK WARS / ACTE I · LES CENDRES DE VESPER · CHAPITRE 03</div>
   <h1 id="panel-title">Le Convoi <em>des Oubliés</em></h1>
   <p id="panel-text">Vesper, 2196. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique. Mara Voss et AEGIS veulent les sortir de là cette nuit. Inès Varga a récupéré une ambulance : il faut la conduire de nuit à travers le secteur 03, sous le couvre-feu, jusqu’à la gare de fret.</p>
-  <p class="small" id="panel-small">Reconstruction · lot jouable : avenue des Secours et annexe médicale. Le chapitre actuel de la campagne reste inchangé.</p>
+  <p class="small" id="panel-small">Reconstruction · lot jouable : avenue, annexe médicale, atelier et dépôt. Le chapitre actuel de la campagne reste inchangé.</p>
   <div class="chars"><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a></div>
-  <button id="start" class="primary">TESTER L’AVENUE ET L’ANNEXE →</button>
+  <button id="start" class="primary">TESTER LA RECONSTRUCTION →</button>
   <button id="home" class="primary" hidden onclick="location.assign('./index.html?mode=campaign4')" style="margin-top:0;background:#1c2733;color:#e8eef2">CHAPITRE 04 →</button>
   <a href="./niveau3-reconstruction.html?renderer=webgl" id="compat" style="display:inline-block;color:#ffc890;font-size:13px;margin-bottom:12px">Mode compatibilité WebGL (si écran noir)</a>
   <a href="./vesper-level1-v7.html?chapter=3" style="display:inline-block;color:#8fa3b3;font-size:12px;margin:0 0 12px 14px">Version découverte (visite libre)</a>
@@ -93,7 +93,7 @@ decorateShade(document.getElementById('shade'),{mission:3,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu){document.getElementById('panel-text').textContent='Vesper, 2196. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique, dont le docteur Hadi, un ancien chercheur de HELIX. Inès Varga a récupéré une ambulance : il faut la conduire de nuit à travers le secteur 03, sous le couvre-feu, jusqu’à la gare de fret.';document.getElementById('compat').href='./niveau3-reconstruction.html?character=lylu&renderer=webgl';}
-import('./niveau3.js?v=m03-reconstruction-opening-1').catch(error=>{
+import('./niveau3.js?v=m03-reconstruction-logistics-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER →';button.addEventListener('click',()=>location.reload());}

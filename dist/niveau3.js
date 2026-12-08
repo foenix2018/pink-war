@@ -60,6 +60,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as originalLayout from './m03-layout.js';
+import {m03NextChapterURL} from './m03-reconstruction-campaign.js';
 import {isM03bis,m03bisGraphicsProfile,M03BIS_REVISION} from './m03bis-profile.js';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
 import {createM03Art as baseArt} from './m03-art.js?v=amenagement-pieces-v1';
@@ -149,7 +150,7 @@ function showStage(index,s){
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
- if(reconstruction&&s.id==='atelier')notice('FIN DU LOT JOUABLE · PROCHAIN SECTEUR : ATELIER',8);
+ if(reconstruction&&s.id==='detenus')notice('FIN DU LOT JOUABLE · PROCHAIN SECTEUR : COUR DE RÉTENTION',8);
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
@@ -195,7 +196,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM03Art(T,scene,{compact:/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',sector,characterId,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM03Art(T,scene,{compact:low()||/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',sector,characterId,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build();
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -270,7 +271,9 @@ function finishMission(){
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Ambulance ${Math.ceil(mission.van.hp)} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 3 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
-  $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});};
+  $('home').hidden=false;
+  if(reconstruction)$('home').onclick=()=>location.assign(m03NextChapterURL(location.href,{characterId,quality:activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href);
+  addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});};
  // In-engine end scene on the quay (the hero and her sphere, their exchange in the transmission panel), once the
  // regulation register has been read and closed. The headset goes straight to the end panel.
  const stage=()=>{
@@ -611,7 +614,9 @@ async function boot(){
    const layoutWaypoints=reconstruction?[
     {x:0,y:2,z:-1,yaw:0,label:'Avenue des Secours'},
     {x:-14,y:1.75,z:-19.4,yaw:Math.PI/2,label:'Annexe médicale'},
-    {x:-7,y:3,z:-18.5,yaw:Math.PI/2,label:'Ambulance d’Inès'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
+    {x:-7,y:3,z:-18.5,yaw:Math.PI/2,label:'Ambulance d’Inès'},
+    {x:15,y:1.75,z:-19.4,yaw:-Math.PI/2,label:'Atelier technique'},
+    {x:14,y:1.75,z:-32.1,yaw:-Math.PI/2,label:'Dépôt logistique'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
    inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
     ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
     ...L.AREAS.map(area=>{

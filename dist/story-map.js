@@ -15,7 +15,7 @@ const MEMORY='pink-wars-story-map-v1';
  * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onBack:()=>void,startMode:()=>string}} api
  */
 export function createStoryMap(root,api){
- const cards=buildCards();
+ const cards=buildCards(api.maps);
  let pos={card:0,zone:0},cam={s:1,tx:0,ty:0},anim=0,overview=false,project=null,dotNodes=[],worldNode=null,routeNode=null,ghost=null,rectNodes=[];
  const memory=()=>{try{return JSON.parse(localStorage.getItem(MEMORY)||'{}');}catch{return {};}};
  const remember=()=>{try{localStorage.setItem(MEMORY,JSON.stringify({key:cards[pos.card].key}));}catch{}};
@@ -35,7 +35,7 @@ export function createStoryMap(root,api){
  const card=el('div',{class:'sm-zone',role:'group','aria-label':'Zone choisie'});
  const zIndex=el('span',{class:'sm-zone-index'}),zName=el('strong',{class:'sm-zone-name'}),zGoal=el('p',{class:'sm-zone-goal'}),zHint=el('p',{class:'sm-zone-hint'}),zNote=el('p',{class:'sm-zone-note'});
  const play=el('button',{class:'sm-play',type:'button'});
- const variant=el('button',{class:'sm-play sm-play-variant',type:'button',text:'JOUER LE 3 BIS'});variant.hidden=true;
+ const variant=el('button',{class:'sm-play sm-play-variant',type:'button',text:api.variantLabel||'JOUER LE 3 BIS'});variant.hidden=true;
  variant.addEventListener('click',()=>api.onVariant?.(3));
  card.append(el('div',{class:'sm-zone-row'},zIndex,zName),zGoal,zHint,zNote,play,variant);
  const legend=el('ul',{class:'pw-chapter-legend sm-legend','aria-label':'États des zones'});
@@ -77,10 +77,13 @@ export function createStoryMap(root,api){
   defs.append(grad);svg.append(defs);
   const world=worldNode=sv('g',{class:'sm-world'});
   // Image aérienne du niveau (tools/build-story-map-images.mjs) : même emprise que le plan, points posés dessus.
+  if(map.photo!==false){
   const photo=sv('image',{href:`art/story-map/chapter-${pad2(map.n)}.webp?v=photo-20261206`,x:0,y:0,width:P.W,height:P.H,preserveAspectRatio:'none',class:'sm-photo'});
   svg.classList.add('has-photo');
   photo.addEventListener('error',()=>{svg.classList.remove('has-photo');photo.remove();});
-  world.append(photo);rectNodes=[];
+  world.append(photo);
+  }
+  rectNodes=[];
   // Quadrillage tous les 20 m (repère du terrain).
   const grid=sv('g',{class:'sm-grid'});
   const gx0=Math.floor(map.b[0]/20)*20,gz0=Math.floor(map.b[1]/20)*20;
