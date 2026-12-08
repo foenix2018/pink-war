@@ -1,9 +1,15 @@
-// Fictional shot families for Pink Wars. The launch event and the moving bolt
-// carry the same tag so the speed, pulse silhouette and sound agree.
+// The same fictional family drives the moving pulse and its discharge audio.
 export const enemyDischargeKind=(form,weapon)=>{
-  if(weapon==='bastion-pulse'||weapon==='nova'||['brute','bulwark','bastion'].includes(form))return 'heavy';
+  if(weapon==='bastion-pulse'||form==='bastion')return 'bastion';
+  if(form==='rec02')return 'support';
+  if(form==='turret')return 'sentry';
+  if(weapon==='rec04-ion'||form==='rec04')return 'scout';
+  if(weapon==='probe'||form==='probe')return 'rotor';
+  if(weapon==='nova'||form==='brute'||form==='bulwark')return 'heavy';
   if(weapon==='thorn'||weapon==='lance'||form==='listener')return 'rail';
-  if(weapon==='rec04-ion'||weapon==='probe'||['probe','seer','scuttler','rec04','rec02'].includes(form))return 'pulse';
+  if(form==='seer'||form==='scuttler')return 'pulse';
   return 'burst';
 };
-export const ENEMY_FLIGHT_SCALE=Object.freeze({burst:1.13,rail:1.48,pulse:1,heavy:.72});
+export const ENEMY_FLIGHT_SCALE=Object.freeze({
+  burst:1.13,rail:1.48,pulse:1,heavy:.72,rotor:1,scout:1,support:1,sentry:1,bastion:1
+});

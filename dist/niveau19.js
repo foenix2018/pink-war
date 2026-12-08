@@ -37,6 +37,9 @@ import {makeBasinHydraulics,basinNear,basinWalkSurface,BASIN_VALVE,BASIN_OUT,BAS
 import {makeTunnelVentilation,tunnelNear,tunnelWalk,TUNNEL_PANEL,TUNNEL_END,TUNNEL_GATE,FAN_SITES} from './m19bis-tunnel-plan.js';
 import {createRecordedZoneAudio,zoneMix} from './recorded-zone-audio.js';
 import {makeAscentLift,liftDeckSurface,liftNear,LIFT_CAR,LIFT_CONTROL,LIFT_END,LIFT_LOW,LIFT_HIGH} from './m19bis-lift-plan.js';
+import {createEnemyFoley} from './enemy-foley.js';
+import {enemyListener} from './enemy-audio-profiles.js';
+import {walkingSurface} from './surface-steps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
@@ -108,7 +111,7 @@ async function boot(){
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
  const fx=createCampaignCombatEffects(T,scene,characterId),companion=createAICompanion(T,scene,characterId);
  scene.add(camera);
- let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,lastShot=-99,lastHit=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
+ let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,enemyFoley=null,lastShot=-99,lastHit=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
  let viewReady=null,loadRig=null;
  function arm(){
   if(gun)return;
@@ -128,6 +131,7 @@ async function boot(){
  function sound(){
   if(!audioEnabled)return;
   if(!audio){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;try{audio=new Audio();loadCombatSamples(audio).catch(()=>{});loadDoorSamples(audio).catch(()=>{});void preloadWorldControls(audio);
+   enemyFoley=createEnemyFoley(audio);
    ascentAudio=createMotorAudio(audio,{rotor:false,servo:true});
    const sources=FAN_SITES.map((p,i)=>({...p,id:'entrailles-vent-'+i,room:6,kind:'vent',y:4.83,r:16,gain:.14}));
    ventAudio=createRecordedZoneAudio(audio,{sourceCount:sources.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3'},
@@ -145,7 +149,7 @@ async function boot(){
  let yaw=START.yaw,pitch=.17,jumpPressed=false,crouch=false,paused=false,ready=false,cleared=false,recon=false,railDone=false,forgeDone=false,basinDone=false,tunnelDone=false,ascentDone=false,cathedralDone=false,factoryDone=false,thresholdDone=false,hallDone=false,ordreDone=false,cutaway=false,busy=false,lastTime=0,t=0,mode='walk',frames=0;
  let thumb=null,finished=false,touchSprint=false,meleeQueued=false,chargeQueued=false,hudVisible=false;
  const vec=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3();
- function setPaused(on){paused=on;keys.clear();touch?.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;}
+ function setPaused(on){paused=on;if(on)enemyFoley?.mute();keys.clear();touch?.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;}
  const xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon:gun,soldier:rig?.model.root,obstacles:game.obstacles,
   accent:characterId==='lylu'?'#78baff':'#ff4fa1',createGun:()=>rig.createGun({sleeve:false}),createHand:()=>createGlove(rig?.kit.gloves??gloveMaterials,{sleeve:false})}),
   getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:tick,isPaused:()=>paused||finished||game.state!=='playing',
@@ -280,6 +284,8 @@ async function boot(){
  });
  for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{thumb=null;mouseFire=mouseAim=false;});
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)enemyFoley?.mute();});
+ window.addEventListener('pagehide',e=>{if(!e.persisted)enemyFoley?.dispose();});
  $('restart').onclick=()=>begin(true);$('clean').onclick=cameraMode;$('use').onclick=interact;
  $('pause-shield').onclick=()=>game.toggleProjectedShield();
  $('result').addEventListener('cancel',e=>e.preventDefault());
@@ -375,7 +381,7 @@ async function boot(){
    for(const e of game.drainEvents()){
     fx.event(e);armor.handle(e);
     if(e.type==='shot'){lastShot=game.time;if(audio?.state==='running')playLaserShot(audio,e,e.power||1);}
-    if(['enemy-shot','turret-shot'].includes(e.type)&&audio?.state==='running')playEnemyEvent(audio,e,{game,yaw});
+    if(audio?.state==='running'&&!document.hidden)playEnemyEvent(audio,e,{game,yaw,head:xr.active?renderer.xr.getCamera(camera).position:null});
     if(e.type==='reload'&&audio?.state==='running')playWeaponAction(audio,game.weapon.id,'reload');
     if(e.type==='hit'&&(assemblerEngaged||hallEngaged)&&e.playerSource)lastHit=game.time;
     if(e.type==='front-hit'){
@@ -396,7 +402,19 @@ async function boot(){
    jumpPressed=crouch=false;updateCamera();
   }
   if(!paused)t+=dt;
-  const status=combat.snapshot(),leaf=gate.snapshot();art.actors.sync(status,game.time);art.update(t,game.time);art.rail.sync(gate);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);const vent=tunnel.snapshot();art.tunnel.update(t,vent,{near:camera.position.z<-275,cutaway:mode==='drone'&&cutaway});doorAudio.update(tunnelDoor,vent.position);const lift=ascent.snapshot();art.ascent.update(t,lift,camera.position.z<-312);art.showSkyline(!(camera.position.x>32.6&&camera.position.z<-326.0));const archive=cathedral.snapshot();art.cathedral.update(t,archive,{near:camera.position.x>65&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway});
+  const status=combat.snapshot(),leaf=gate.snapshot();
+  if(enemyFoley){
+   const foley={
+    listener:enemyListener(game.player,xr.active?renderer.xr.getCamera(camera).position:null),yaw,
+    actors:game.enemies,extras:status.active?status.units.filter(u=>u.type==='rec04'&&u.hp>0)
+      .map(u=>({id:u.id,form:'rec04',hp:u.hp,x:u.body.x,z:u.body.z,elevation:u.body.y})):[],
+    enemyContext:{now:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor})}
+   };
+   if(audioEnabled&&!paused&&!document.hidden&&mode==='walk'&&game.state==='playing'){
+    const {enemyContext,...actors}=foley;enemyFoley.update({...actors,...enemyContext});
+   }else enemyFoley.mute();
+  }
+  art.actors.sync(status,game.time);art.update(t,game.time);art.rail.sync(gate);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);const vent=tunnel.snapshot();art.tunnel.update(t,vent,{near:camera.position.z<-275,cutaway:mode==='drone'&&cutaway});doorAudio.update(tunnelDoor,vent.position);const lift=ascent.snapshot();art.ascent.update(t,lift,camera.position.z<-312);art.showSkyline(!(camera.position.x>32.6&&camera.position.z<-326.0));const archive=cathedral.snapshot();art.cathedral.update(t,archive,{near:camera.position.x>65&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway});
   ascentAudio?.update({active:!paused&&mode==='walk'&&lift.moving,listener:game.player,listenerY:game.player.elevation+1.55,yaw,lift:{x:LIFT_CAR.x,y:lift.y,z:LIFT_CAR.z,moving:lift.moving,speed:5.4}});
   ventAudio?.update(dt,{active:basinDone&&!paused&&mode==='walk'&&game.player.z<-305.75,player:game.player,yaw,obstacles:game.obstacles,trace:segmentBox});
   const assembly=factory.snapshot(game);art.factory.update(t,assembly,{near:camera.position.x>128&&camera.position.x<255&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway,gameTime:game.time});doorAudio.update(factoryDoor,assembly.progress);art.threshold.update(t,threshold,camera.position.x>177&&camera.position.z<-265);doorAudio.update(thresholdDoor,threshold.progress);

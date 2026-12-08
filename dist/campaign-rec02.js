@@ -7,7 +7,7 @@ export function createCampaignRec02(T,scene,site,{notice=()=>{}}={}){
  const {root,rotate,head,bundles}=geometry;
  const collision={x:site.x,y:site.y+.07,z:site.z,hx:site.scale*1.35,hz:site.scale*1.45,height:site.scale*2.15};
  let health=4,next=0,active=false,pulses=0,until=0;
- const flash=new T.Mesh(new T.IcosahedronGeometry(.15,0),new T.MeshBasicMaterial({color:0xff9ecb,toneMapped:false}));
+ const flash=new T.Mesh(new T.IcosahedronGeometry(.15,0),new T.MeshBasicMaterial({color:0x98efff,toneMapped:false}));
  flash.position.set(0,-.055,1.42);flash.visible=false;head.add(flash);
  const reset=()=>{health=4;next=0;active=false;pulses=0;until=0;head.rotation.z=0;head.position.y=1.64;rotate.rotation.y=site.yaw;for(const m of bundles)m.visible=true;flash.visible=false;};
  reset();
@@ -41,8 +41,8 @@ export function createCampaignRec02(T,scene,site,{notice=()=>{}}={}){
   if(game.time<next)return;
   const len=Math.hypot(dx,dy,dz)||1;
   const bulletId=game.nextId++;
-  game.bullets.push({id:bulletId,...origin,vx:dx/len*39,vy:dy/len*39,vz:dz/len*39,life:.65,damage:13,hostile:false,companion:true,weapon:'r9',power:.6});
-  game.event?.('turret-shot',{...origin,bulletId,hostile:false,id:'rec02',form:'rec02',weapon:'r9'});
+  game.bullets.push({id:bulletId,discharge:'support',...origin,vx:dx/len*39,vy:dy/len*39,vz:dz/len*39,life:.65,damage:13,hostile:false,companion:true,weapon:'r9',power:.6});
+  game.event?.('turret-shot',{...origin,bulletId,discharge:'support',hostile:false,id:'rec02',form:'rec02',weapon:'r9'});
   pulses++;next=game.time+2.35;until=game.time+.14;
  }
  return{root,reset,hitbox,impact,update,snapshot:()=>({health,active,pulses,batches:bundles.length}),

@@ -35,15 +35,12 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
   return {spec,model,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
  });
  models.root.name='Défenses ORDRE · équipements de mission';scene.add(models.root);
- const trace=new T.Mesh(new T.CylinderGeometry(.026,.013,1,7,1),new T.MeshBasicMaterial({color:0xfa698d,toneMapped:false,transparent:true,opacity:.67,depthWrite:false}));
- trace.name='ORDRE · impulsion de zone';trace.visible=false;scene.add(trace);
- const beamTop=new T.Vector3(),beamEnd=new T.Vector3(),delta=new T.Vector3(),up=new T.Vector3(0,1,0);
- let locked=false,enabled=false,detected=false,chargeAt=Infinity,readyAt=0,beamUntil=-1,revision=0;
+ let locked=false,enabled=false,detected=false,chargeAt=Infinity,readyAt=0,revision=0;
  function setPhase({active=false,neutralized=false}={}){
   enabled=active&&!neutralized;locked=neutralized;
-  if(!enabled){detected=false;chargeAt=Infinity;trace.visible=false;beamUntil=-1;}
+  if(!enabled){detected=false;chargeAt=Infinity;}
  }
- function reset(){models.reset();locked=enabled=detected=false;readyAt=0;chargeAt=Infinity;beamUntil=-1;trace.visible=false;revision=0;}
+ function reset(){models.reset();locked=enabled=detected=false;readyAt=0;chargeAt=Infinity;revision=0;}
  function findHit(start,end,near=1){
   let target=null;
   for(const entry of entries){
@@ -70,7 +67,8 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
   const eye={x:p.x,y:p.elevation+.95,z:p.z};
   const alert=enabled&&game.state==='playing'&&entries.some(({spec,model})=>spec.id!=='turret'&&model.health>0&&Math.abs(spec.y-p.elevation)<1.9&&
    Math.hypot(spec.x-p.x,spec.z-p.z)<8.6&&!game.blocked({x:spec.x,y:spec.y+1.15,z:spec.z},eye));
-  const canPulse=alert&&a&&Math.hypot(a.spec.x-p.x,a.spec.z-p.z)<8.9&&!game.blocked({x:a.spec.x,y:a.spec.y+.88,z:a.spec.z},eye);
+  const source=a&&{x:a.spec.x,y:a.spec.y+.86,z:a.spec.z};
+  const canPulse=alert&&source&&Math.hypot(source.x-p.x,source.z-p.z)<8.9&&!game.blocked(source,eye);
   if(alert&&!detected){
    notice('ORDRE · SURVEILLANCE ACTIVE',1.9);
    const watcher=entries.find(({spec,model})=>spec.id!=='turret'&&model.health>0&&Math.abs(spec.y-p.elevation)<1.9&&
@@ -78,20 +76,14 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
    if(watcher)game.event?.('sensor-alert',{x:watcher.x,y:watcher.y+1.15,z:watcher.z,id:watcher.id,form:'sensor'});
   }
   detected=alert;
-  if(!canPulse){chargeAt=Infinity;trace.visible=false;return;}
+  if(!canPulse){chargeAt=Infinity;return;}
   if(chargeAt===Infinity&&t>=readyAt){chargeAt=t+.95;notice('BASTION · IMPULSION EN CHARGE',.9);}
   if(t>=chargeAt){
-   const source={x:a.spec.x,y:a.spec.y+.86,z:a.spec.z};
-   game.event?.('turret-shot',{...source,id:'bastion',form:'bastion',weapon:'bastion-pulse'});
-   game.damage(7,source,{at:eye});chargeAt=Infinity;readyAt=t+3.1;beamUntil=t+.115;
-   beamTop.set(source.x,source.y,source.z);beamEnd.set(eye.x,eye.y,eye.z);
-   delta.subVectors(beamEnd,beamTop);
-   const length=delta.length();
-   if(length>.01){trace.position.copy(beamTop).lerp(beamEnd,.5);trace.quaternion.setFromUnitVectors(up,delta.normalize());trace.scale.y=length;}
+   game.event?.('turret-shot',{...source,id:'bastion',form:'bastion',weapon:'bastion-pulse',discharge:'bastion',beamTo:eye});
+   game.damage(7,source,{at:eye});chargeAt=Infinity;readyAt=t+3.1;
   }
-  trace.visible=t<beamUntil;
  }
  return{reset,setPhase,findHit,impact,update,snapshot:()=>({
   ...models.snapshot(),network:{enabled,locked,detected,charging:Number.isFinite(chargeAt),revision,batches:batching.length},
- }),dispose(){trace.removeFromParent();models.root.removeFromParent();trace.geometry.dispose();trace.material.dispose();for(const b of batching)b.dispose();}};
+ }),dispose(){models.root.removeFromParent();for(const b of batching)b.dispose();}};
 }

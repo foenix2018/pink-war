@@ -250,7 +250,7 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
  if(pan){pan.pan.value=mix.pan;pan.connect(filter);}
  const output=pan||filter;
  const pulse=cue==='shot',rate=profile.rate*(1+.035*Math.sin((Number(source.id)||0)+now*18));
- const rail=pulse&&discharge==='rail',burst=pulse&&discharge==='burst';
+ const rail=pulse&&discharge==='rail',burst=pulse&&(discharge==='burst'||discharge==='sentry');
  const length=pulse?(rail?Math.max(.26,profile.tail):burst?Math.min(.135,profile.tail):profile.tail):cue==='melee'?.12:.23;
  const pitch=pulse?profile.pitch:cue==='melee'?profile.pitch*.52:profile.pitch*1.35;
  const sample=rail?'sniper-shot':pulse?profile.sample:cue==='melee'?(profile.step==='heavy'?'metal-heavy':'metal-medium'):'rifle-mechanism';
@@ -263,6 +263,16 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
    oscillator(ctx,output,now,'triangle',2480,505,.122,.16,space,true);
    oscillator(ctx,output,now+.017,'sine',176,61,length*.94,.11,space,true);
  }else if(burst)oscillator(ctx,output,now,'triangle',1350,320,.055,.10,space,true);
+ // Per-device electronic transients ride the same spatialized mix and fire
+ // only when the simulation emits a discharge, never on a lock-on warning.
+ if(pulse){
+   if(discharge==='rotor')oscillator(ctx,output,now,'sine',2280,1060,.078,.115,space,true);
+   if(discharge==='scout')oscillator(ctx,output,now+.006,'triangle',3120,740,.127,.13,space,true);
+   if(discharge==='support')oscillator(ctx,output,now,'sine',1110,630,.089,.092,space,true);
+   if(discharge==='sentry')oscillator(ctx,output,now+.009,'square',790,184,.072,.062,space,true);
+   if(discharge==='bastion')oscillator(ctx,output,now+.014,'sine',126,43,.27,.15,space,true);
+ }
+
 
  const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;
  end.connect(silent);silent.connect(output);end.start(now+length+.105);end.stop(now+length+.115);

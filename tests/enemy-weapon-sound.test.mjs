@@ -41,3 +41,19 @@ test('weapon tag chooses the correct recorded layer; walls retain the low-pass f
   stopEnemyShots(f.ctx);
  }
 });
+
+test('drones, scout, support, sentry and Bastion have distinct notes and warnings never play a firing layer',()=>{
+ const mock=audioMock(),game={player:{x:0,z:0},blocked:()=>false};
+ for(const [form,weapon,pitch] of [
+  ['probe','probe',2280],['rec04','rec04-ion',3120],['rec02','r9',1110],['turret','enemy',790],['bastion','bastion-pulse',126]
+ ]){
+  const n=mock.nodes.length,event={x:4,y:1.55,z:0,form,weapon};
+  assert.ok(playEnemyEvent(mock.ctx,{...event,type:'turret-lock'},{game}));
+  const signature=xs=>xs.some(x=>x.kind==='oscillator'&&x.frequency.automation.some(a=>a.value===pitch));
+  assert.equal(signature(mock.nodes.slice(n)),false);
+  const started=mock.nodes.length;
+  assert.ok(playEnemyEvent(mock.ctx,{...event,type:'turret-shot'},{game}));
+  assert.ok(signature(mock.nodes.slice(started)),form);
+  stopEnemyShots(mock.ctx);
+ }
+});
