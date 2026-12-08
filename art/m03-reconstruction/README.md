@@ -92,3 +92,23 @@ Dix rayons de contrôle vérifient le seuil, les allées et l'accès aux cellule
 quatre autres vérifient la présence d'une couverture. Le point de collecte est
 repéré dans la scène mais pas raccordé à un objectif jouable. Cette passe ne
 modifie pas le jeu en production.
+
+## Lot 05 · Cour de rétention
+
+La cour prolonge réellement l'allée de l'atelier par une ouverture de plain-pied
+dans son mur arrière. Deux modules indépendants en acier ardoise, R-01 et R-02,
+possèdent un rail, un vantail séparé et un pupitre latéral. La guérite, les
+clôtures, l'armoire électrique et les projecteurs sont modélisés. Les larges
+passages restent lisibles dans les reflets du béton humide.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-cour --cour
+# Même revue, sans dépendance au modèle d'ambulance :
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-cour --cour-only
+```
+
+Dix rayons à deux hauteurs contrôlent le retour des deux modules dans
+l'atelier ; huit vérifient que chaque porte bloque ou libère le passage selon
+son état. Les voyants passent au vert à l'ouverture. Ces deux états sont des
+aperçus Blender : la libération des quatre soignants et l'escorte restent
+à raccorder au scénario existant. Aucun changement de production.

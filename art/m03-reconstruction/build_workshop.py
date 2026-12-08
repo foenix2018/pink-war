@@ -55,7 +55,13 @@ def build_workshop(S,y0,box,bar,mat,lamp,typeface):
     for y in (-5.78,5.78):
         b('Atelier · mur de refend',21.23,y,2.61,20.32,.27,5.00,masonry)
         b('Atelier · plinthe anti-choc',21.23,y-math.copysign(.16,y),.43,20.29,.102,.41,roof)
-    b('Atelier · mur de fond',31.36,0,2.61,.34,11.58,5.00,masonry)
+    # Actual opening to the yard; it shares the central work aisle.
+    for y in (-3.50,3.50):
+        b('Atelier · mur de fond côté cour',31.36,y,2.61,.34,4.58,5.00,masonry)
+    b('Atelier · linteau de la porte de cour',31.36,0,3.97,.34,2.48,2.28,masonry)
+    for y in (-1.18,1.18):b('Atelier · montant de sas arrière',31.34,y,1.48,.26,.12,2.69,steel,.026)
+    b('Atelier · rail de l’accès cour',31.33,0,2.79,.27,2.44,.115,steel,.02)
+    b('Atelier · seuil continu vers la cour',31.39,0,.123,.45,2.35,.028,steel,.008)
     b('Atelier · plafond sous immeuble',15.17,0,3.69,8.48,11.64,.25,masonry)
     for y in (-3.95,3.95):b('Atelier · jambage sur avenue',11.19,y,1.91,.35,3.25,3.57,masonry,.055)
     b('Atelier · traverse haute du porche',11.19,0,3.51,.35,4.90,.39,masonry,.04)

@@ -161,7 +161,7 @@ def camera(n,xyz,aim,focal):
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
 c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
 # Depot-only review doesn't need to load the pinned ambulance asset.
-if '--depot-only' not in sys.argv:
+if not {'--depot-only','--cour-only'}.intersection(sys.argv):
  # Detailed CC0 Tevy ambulance, converted by prepare_ambulance.cjs.
  ambulance_file=Path(__file__).with_name('ambulance-tevy-v1-blender.glb')
  assert hashlib.sha256(ambulance_file.read_bytes()).hexdigest()=='1ccdfaab9b6650efe1d62ce6c861ccd90abf4bca27c31d9125ab1bc48d0e79c6', 'Run prepare_ambulance.cjs on the pinned original'
@@ -247,6 +247,9 @@ atelier['validate_workshop'](S,workshop_origin)
 depot=runpy.run_path(str(Path(__file__).with_name('build_depot.py')))
 depot['build_depot'](S,depot_origin,box,bar,mat,lamp,typeface)
 depot['validate_depot'](S,depot_origin)
+cour=runpy.run_path(str(Path(__file__).with_name('build_cour.py')))
+cour_state=cour['build_cour'](S,workshop_origin,box,bar,mat,lamp,typeface)
+cour['validate_cour'](S,workshop_origin,cour_state)
 # Validate actual first surfaces with a ray from the street into each opening.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
@@ -267,6 +270,8 @@ c5=camera('Atelier · lecture depuis le porche',(13.72,workshop_origin-1.42,1.67
 c6=camera('Atelier · vérin du convoi',(24.08,workshop_origin-.94,1.59),(27.36,workshop_origin+1.24,1.18),35)
 c7=camera('Dépôt · axe du quai',(13.58,depot_origin-.84,1.78),(32.4,depot_origin+.45,3.10),22)
 c8=camera('Dépôt · cellules de transfert',(32.03,depot_origin+.30,1.66),(36.08,depot_origin+2.94,1.48),33)
+c9=camera('Cour · entrée depuis l’atelier',(33.25,workshop_origin-1.11,1.71),(46.00,workshop_origin+.54,1.77),21)
+c10=camera('Cour · modules ouverts',(39.45,workshop_origin+.05,1.70),(46.4,workshop_origin+.04,1.66),21)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
@@ -274,7 +279,10 @@ S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3
 S['portee']='Rue, façades et ouverture de l’annexe. Annexe et ambulance à l’arrêt ; collisions et mission non intégrées.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
-if '--depot' in sys.argv or '--depot-only' in sys.argv:
+if '--cour' in sys.argv or '--cour-only' in sys.argv:
+ S.cycles.samples=32
+ views=[(c9,'cour-fermee',True),(c10,'cour-ouverte',True)]
+elif '--depot' in sys.argv or '--depot-only' in sys.argv:
  S.cycles.samples=32
  views=[(c7,'depot-quai',True),(c8,'depot-cellules',True)]
 elif '--workshop' in sys.argv:
@@ -287,4 +295,5 @@ elif not views:
  views=[(c0,'joueur',True),(c2,'ambulance',True)]
 for c,n,active in views:
  clinic_power(active)
+ cour_state(n=='cour-ouverte')
  S.camera=c;S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=93;S.render.filepath=str(out/('vesper-avenue-'+n+'.jpg'));bpy.ops.render.render(write_still=True)
