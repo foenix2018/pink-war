@@ -69,9 +69,11 @@ import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
+const reconstruction=location.pathname.endsWith('/niveau3-reconstruction.html');
 const variant=isM03bis(location.pathname);
-const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=variant
- ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
+const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstruction
+ ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js'),import('./m03-reconstruction-sector.js')])
+ : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
  : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null;
@@ -147,6 +149,7 @@ function showStage(index,s){
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
+ if(reconstruction&&s.id==='atelier')notice('FIN DU LOT JOUABLE · PROCHAIN SECTEUR : ATELIER',8);
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
@@ -496,7 +499,7 @@ function updateHUD(){
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  // Path-following arrow (doors, stairway, around containers), refreshed five times a second; bearing follows the view.
  if(!m03Guide)m03Guide=createM03Guidance({traversal});
- if(clock>=m03GuideAt||!m03Waypoint){m03GuideAt=clock+.2;const target=m03Target(mission,game);m03Waypoint=target&&{target,point:m03Guide.waypoint(game.player,target,collisions)||target};}
+ if(clock>=m03GuideAt||!m03Waypoint){m03GuideAt=clock+.2;const target=reconstruction?L.INTERACTIONS.find(i=>mission.available(i.id)&&(!i.log||!mission.reads.includes(i.log))):m03Target(mission,game);m03Waypoint=target&&{target,point:m03Guide.waypoint(game.player,target,collisions)||target};}
  const guidance=m03Waypoint?{...arrowGuidance(game.player,m03Waypoint.point,yaw),route:Math.ceil(Math.hypot(m03Waypoint.target.x-game.player.x,m03Waypoint.target.z-game.player.z))+' m',title:m03Waypoint.target.label}:levelArrow(L.INTERACTIONS,mission,game.player,yaw);
  combatHud.setObjective({guided:true,guidance,label:'MISSION 03 · '+(area?.label||'Le Convoi des Oubliés'),detail:stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
@@ -597,15 +600,18 @@ async function boot(){
   $('renderer').textContent=rendererLabel(renderer);
   // WebGPU finish (outside Performance; phones run Performance): rounder shapes and physical surfaces everywhere,
   // again once the soldier and the first machines are in.
-  const finishWebGPU=()=>{if(!(renderer?.backend?.isWebGPUBackend||new URLSearchParams(location.search).get('finish')==='1')||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M03 WebGPU finish skipped:',error);return null;}};
+  const finishWebGPU=()=>{if(reconstruction||!(renderer?.backend?.isWebGPUBackend||new URLSearchParams(location.search).get('finish')==='1')||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M03 WebGPU finish skipped:',error);return null;}};
   finishWebGPU();if(!inspectMission)setTimeout(finishWebGPU,8000);
   bootStep='premier rendu';status.textContent='Premier rendu…';
   await arrivalPresentation.prepare(renderer,camera);
   if(inspectMission){
    const {mountM02Inspection}=await import('./m02-inspection.js');
-   const survey=variant||params.has('reference');
+   const survey=variant||reconstruction||params.has('reference');
    if(survey){art.setPower('annexe',true);art.setPower('viaduc',true);}
-   const layoutWaypoints=survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
+   const layoutWaypoints=reconstruction?[
+    {x:0,y:2,z:-1,yaw:0,label:'Avenue des Secours'},
+    {x:-14,y:1.75,z:-19.4,yaw:Math.PI/2,label:'Annexe médicale'},
+    {x:-7,y:3,z:-18.5,yaw:Math.PI/2,label:'Ambulance d’Inès'}]:survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
    inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
     ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
     ...L.AREAS.map(area=>{
@@ -693,7 +699,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M03=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:variant?M03BIS_REVISION:'m03-convoi-sol-v3',variant:variant?'3bis':'3',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:variant?M03BIS_REVISION:'m03-convoi-sol-v3',variant:reconstruction?'reconstruction':variant?'3bis':'3',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

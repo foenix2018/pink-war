@@ -82,7 +82,7 @@ def build_clinic(S, origin, box, bar, mat, lamp, typeface):
         b('Admission · dalle du terminal',-13.824,y,1.365,.016,.455,.257,crt,.009)
         b('Admission · clavier',-13.49,y,1.11,.21,.36,.035,graphite,.011)
     for i in range(4):
-        x=-11.95-i*.67;y=-2.77
+        x=-13.63-i*.67;y=1.05
         b('Attente · assise rembourrée',x,y,.49,.59,.56,.13,teal,.052)
         b('Attente · dossier rembourré',x,y-.22,.76,.58,.13,.43,teal,.052)
         for dx in (-.22,.22): b('Attente · pied métallique',x+dx,y,.24,.055,.43,.42,trim,.014)

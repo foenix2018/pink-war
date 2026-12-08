@@ -1,0 +1,152 @@
+"""Export the authored Avenue and Clinic as the first two runtime scene bundles.
+blender -b vesper-avenue.blend -P export_opening.py -- OUTPUT_DIRECTORY
+The input is built by build_avenue.py --validate-only (not --rail).
+"""
+import collections, json, math, sys
+from pathlib import Path
+import bpy
+from mathutils import Vector
+
+out = Path(sys.argv[sys.argv.index('--') + 1])
+out.mkdir(parents=True, exist_ok=True)
+scene = bpy.context.scene
+clinic = bpy.data.collections['03.02 Annexe médicale']
+clinic_nodes = set(clinic.objects)
+root = bpy.data.objects['Ambulance d’Inès · Tevy CC0 LOD1']
+assert root.parent is None, 'Generate the opening blend without --rail'
+car_nodes = {root, *root.children_recursive}
+lights = []
+manifest = {'basis': 'glTF Y-up, metres; Blender (x,y,z) → game (x,z,-y)', 'bundles': {}}
+def game_co(v):
+    return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
+
+def avenue(o):
+    x, y = o.matrix_world.translation[:2]
+    return (any(c == scene.collection for c in o.users_collection) and
+            o not in clinic_nodes and o not in car_nodes and abs(x) <= 31 and -23 <= y <= 123)
+
+def export(name, nodes):
+    buckets = collections.defaultdict(list)
+    evaluated = bpy.context.evaluated_depsgraph_get()
+    colliders = []
+    collision_prefixes = (
+        'Enveloppe porteuse', 'Mur de part et d’autre', 'Châssis de baie latérale',
+        'Mur porteur latéral', 'Mur arrière du dispensaire', 'Montant du sas d’entrée',
+        'Vantail vitré coulissant ouvert', 'Allège de cloison médicale', 'Vantail ouvert sur soins',
+        'Cloison archives · soubassement', 'Archives · porte coulissante ouverte',
+        'Admission · meuble bas', 'Admission · retour latéral', 'Réserve · caisson bas',
+        'Archives · tablette', 'Attente · assise rembourrée', 'Pile du viaduc',
+        'Brancard · plateau support', 'Bureau de consultation des dossiers',
+        'Coffret de réarmement · enveloppe')
+    dynamic_prefixes = ('Coffret de réarmement · levier','Kit médical · valise rose',
+                         'Kit médical · poignée','Kit médical · loquet')
+    triangles = 0
+    for o in sorted(nodes, key=lambda a:a.name):
+        if o.type == 'LIGHT':
+            target = o.matrix_world.translation + o.matrix_world.to_quaternion() @ Vector((0,0,-1))
+            lights.append({'id':o.name, 'position':game_co(o.matrix_world.translation),
+                           'aim':game_co(target), 'color':list(o.data.color), 'watts':o.data.energy,
+                           'circuit':'annexe' if 'luminaire circuit' in o.name else None})
+            continue
+        if o.type not in ('MESH', 'FONT', 'CURVE'):
+            continue
+        eo = o.evaluated_get(evaluated)
+        matrix = eo.matrix_world.copy()
+        mesh = bpy.data.meshes.new_from_object(eo, preserve_all_data_layers=True, depsgraph=evaluated)
+        mesh.transform(matrix)
+        mesh.calc_loop_triangles()
+        if not mesh.polygons:
+            bpy.data.meshes.remove(mesh)
+            continue
+        triangles += len(mesh.loop_triangles)
+        xyz = [matrix @ Vector(v) for v in eo.bound_box]
+        lo = [min(v[i] for v in xyz) for i in range(3)]
+        hi = [max(v[i] for v in xyz) for i in range(3)]
+        if o.name.startswith(collision_prefixes):
+            colliders.append({'kind':o.name,'x':(lo[0]+hi[0])/2,'z':-(lo[1]+hi[1])/2,
+                              'hx':(hi[0]-lo[0])/2,'hz':(hi[1]-lo[1])/2,
+                              'y':max(0,lo[2]),'height':hi[2]-max(0,lo[2]),'blocksInteraction':True})
+        # World-space UVs carry the game’s tiling maps without adding per-instance texture payload.
+        if not mesh.uv_layers:
+            uv = mesh.uv_layers.new(name='SurfaceUV')
+            for p in mesh.polygons:
+                axis=max(range(3),key=lambda j: abs(p.normal[j]))
+                a,b=[j for j in range(3) if j!=axis]
+                for i in p.loop_indices:
+                    co=mesh.vertices[mesh.loops[i].vertex_index].co
+                    uv.data[i].uv=(co[a]/2.8,co[b]/2.8)
+        key = o.name if o.name.startswith(dynamic_prefixes) else (
+            math.floor(matrix.translation.x/18), math.floor(matrix.translation.y/18),
+            *(m.name if m else '' for m in mesh.materials))
+        buckets[key].append((o.name,mesh))
+    print(f'{name}: {sum(map(len,buckets.values()))} sources, {len(buckets)} batches, {triangles} triangles',flush=True)
+    batched=[]
+    for key, group in buckets.items():
+        name0, first=group[0]
+        if len(group)==1:
+            result=first
+        else:
+            verts=[];faces=[];uvs=[];styles=[]
+            for _,m in group:
+                offset=len(verts)
+                verts.extend(v.co[:] for v in m.vertices)
+                faces.extend(tuple(offset+i for i in p.vertices) for p in m.polygons)
+                styles.extend((p.use_smooth,p.material_index) for p in m.polygons)
+                if m.uv_layers:uvs.extend(loop.uv[:] for loop in m.uv_layers.active.data)
+                else:uvs.extend([(0,0)]*len(m.loops))
+            result=bpy.data.meshes.new('Tuilage '+name)
+            result.from_pydata(verts,[],faces)
+            for m in first.materials:
+                if m is not None:result.materials.append(m)
+            uv=result.uv_layers.new(name='SurfaceUV')
+            flat=[v for coords in uvs for v in coords]
+            uv.data.foreach_set('uv',flat)
+            for p,(smooth,material) in zip(result.polygons,styles):
+                p.use_smooth=smooth
+                p.material_index=material
+            for _,m in group:bpy.data.meshes.remove(m)
+        obj=bpy.data.objects.new(name0 if isinstance(key,str) else 'Tuilage '+name,result)
+        scene.collection.objects.link(obj)
+        batched.append(obj)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in batched:o.select_set(True)
+    path=out/(name+'.glb')
+    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_animations=False,
+                             export_cameras=False, export_lights=False)
+    assert path.is_file() and triangles>0 and colliders
+    manifest['bundles'][name]={'meshes':len(batched),'triangles':triangles,'bytes':path.stat().st_size,
+                               'colliders':colliders}
+
+# Freeze original selection before creating any runtime meshes.
+street = [o for o in scene.objects if avenue(o)]
+export('avenue',street)
+export('annexe',clinic_nodes)
+# Preserve the separate doors/rig. Export at the model origin; the mission owns the game-world pose.
+original_location=root.location.copy()
+root.location=(0,0,0)
+# The procedural paint blend cannot be represented directly in glTF.
+# Keep the authored CAM tint as a metallic base until the atlas pass is baked.
+paint=bpy.data.materials['Carrosserie CAM délavée · atlas Tevy']
+p=next(n for n in paint.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+for i in ('Base Color','Normal','Roughness'):
+    socket=p.inputs[i]
+    for link in list(socket.links):
+        paint.node_tree.links.remove(link)
+p.inputs['Base Color'].default_value=(.17,.205,.087,1)
+p.inputs['Roughness'].default_value=.57
+p.inputs['Metallic'].default_value=.48
+bpy.ops.object.select_all(action='DESELECT')
+for ob in car_nodes:ob.select_set(True)
+bpy.context.view_layer.update()
+bpy.ops.export_scene.gltf(filepath=str(out/'ambulance.glb'), use_selection=True,
+                         export_animations=False, export_lights=False)
+root.location=original_location
+bpy.context.view_layer.update()
+manifest['lights']=lights
+manifest['landmarks']={
+    'start':[-4.3,0,-1.2], 'ambulance':game_co(root.matrix_world.translation),
+    'ines':[-4,0,-19.4], 'clinicDoor':[-11.01,.13,-19.4],
+    'power':[-11.76,1.45,-15.67], 'dossier':[-15.19,.91,-15.03], 'kit':[-18.54,1.18,-14.01]}
+(out/'ouverture.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+print({name:{k:v for k,v in item.items() if k!='colliders'} for name,item in manifest['bundles'].items()})
