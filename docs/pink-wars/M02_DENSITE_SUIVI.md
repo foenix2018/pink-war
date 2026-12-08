@@ -7,6 +7,7 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Sas du monte-charge, couloir de service, dispensaire | Premier lot modélisé et testé | Cadre de seuil, réserve médicale, porte de 3 m et registre |
 | Local radio | Modélisé et testé | Tableau de répartition, goulottes et réserve équipée ; accès et mise sous tension depuis le vrai banc de batteries |
 | Marché couvert et seuil de l'enclave | Modélisé et testé | Deux postes de distribution et réserve de seuil ; manivelle et accès libres |
+| Figurants du marché couvert et du dispensaire | Corrigé | Neuf mannequins sans rôle supprimés ; le dispensaire est vide comme l’indiquent les dialogues |
 | Rue commerçante | Prochain lot | Façades utiles et services de proximité, accès aux objectifs et aux couverts |
 | Parvis et hall de transit | À revoir | Lanes de contrôle et signalétique attachée aux surfaces |
 | Coffre de données | À revoir | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
@@ -42,3 +43,7 @@ Le même GLB de 29 355 octets dessert les trois emplacements et réemploie le ma
 `blender -b -t 2 -P tools/build-m02-marche-distribution.py -- /tmp/m02-marche-distribution.blend`
 
 Les trois postes représentent 2 900 triangles en six maillages groupés. Sur le profil iPhone émulé, le passage du couloir à la manivelle a été effectué en contournant la couverture existante, sans sauter. La manœuvre de la grille s'est terminée et le personnage a franchi le seuil à pied. Cela ne mesure pas les FPS physiques.
+
+## Lot 4 : figurants génériques de l’enclave
+
+Retrait de neuf figurants décoratifs construits en sphères ou capsules : quatre assis et trois couchés dans le marché couvert, deux dans les lits du dispensaire. Ne pas les remplacer à ces emplacements : GAB-1 relève le silence de l’enclave et les deux parcours décrivent le dispensaire évacué. Inès et les dix-huit autres personnes sont signalées au poste de soins **dans la rue**, pas ici. Lits, mobilier, rationnement, personnages de l’histoire et rencontres inchangés. Aucun modèle, matériau ou effet supplémentaire.

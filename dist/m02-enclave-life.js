@@ -9,14 +9,13 @@ import {ENCLAVE_STACKS,ENCLAVE_BARRELS,ENCLAVE_SACKS,DOCK_PALLETS,RATION_BENCH_Z
 //  · laundry lines, crates, barrels, sacks, water cans and bedding along the walls and stalls;
 //  · the service corridor: cable tray with status LEDs, pipe run, painted guide line, notices;
 //  · the dispensary, radio room and tower lobby: curtains, drip stands, maps, notices, benches;
-//  · survivors: blanketed sleepers (they breathe) and hooded figures sitting by the lanterns.
 import {Assembly, matrix} from './geo.js';
 
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 
 export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {}) {
   const root = new T.Group(); root.name = 'M02 / vie de l’enclave'; parent.add(root);
-  const rng = seeded(20261107), owned = [], animated = [], stats = { lamps: 0, pools: 0, sleepers: 0, sitters: 0, props: 0, notices: 0 };
+  const rng = seeded(20261107), owned = [], animated = [], stats = { lamps: 0, pools: 0, props: 0, notices: 0 };
   let built = false, disposed = false;
   // On WebGPU (desktop), cloth gets a fibre sheen and varnished or painted parts a light coat; WebGL keeps the same colours.
   const rich = webgpu && !low;
@@ -27,7 +26,7 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     crate: std(0x6d5a42, .9, .05, coat(.1, .6)), crateDark: std(0x4a3d2e, .92, .05, coat(.1, .6)), barrel: std(0x39474c, .55, .6, coat(.35, .35)), rust: std(0x7a4d33, .8, .35), sack: std(0x8d7e5f, .95, .05, cloth(0xc9b98f)),
     can: std(0x5e6f45, .6, .35, coat(.4, .3)), blueTarp: std(0x4c7480, .9, 0, { side: T.DoubleSide, ...coat(.35, .45) }), clothA: std(0xd4cbb4, .95, 0, { side: T.DoubleSide, ...cloth(0xffffff) }), clothB: std(0x8f5d56, .95, 0, { side: T.DoubleSide, ...cloth(0xe0a49b) }),
     clothC: std(0x5d7a8c, .95, 0, { side: T.DoubleSide, ...cloth(0xa9c6d8) }), clothD: std(0xc2a15e, .95, 0, { side: T.DoubleSide, ...cloth(0xf3d590) }), wire: std(0x15191d, .6, .5), steel: std(0x59666d, .45, .75, coat(.25, .3)), pipe: std(0x6b5b4a, .5, .6, coat(.2, .4)),
-    blanketA: std(0x56707a, .95, .05, cloth(0xa3bcc6)), blanketB: std(0x7b5a52, .95, .05, cloth(0xd5a597)), blanketC: std(0x6c6c4f, .95, .05, cloth(0xbcbc90)), skin: std(0xb48a72, .8, .05, { phys: { sheen: .4, sheenRoughness: .5, sheenColor: 0xffd6c0 } }), hood: std(0x38424a, .95, .05, cloth(0x7d8a96)), seat: std(0x5a4a3a, .9, .05, coat(.12, .6)),
+    seat: std(0x5a4a3a, .9, .05, coat(.12, .6)),
     white: std(0xdfe6e8, .55, .05, coat(.6, .2)), plank: std(0x7d6648, .9, .05, coat(.12, .6))
   };
   const bulb = glow(0xffc88a), bulbCool = glow(0xcfeaff), ledGreen = glow(0x58ffb4), ledAmber = glow(0xffb347), ledRed = glow(0xff4d5e), lampCyan = glow(0x7beaf2);
@@ -96,35 +95,11 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     // A long bench and a table where the Épars share the evening ration.
     addRationFurniture(T,fixed,M,{x:-18.5,tableZ:RATION_TABLE_Z,benchZ:RATION_BENCH_Z,low});
     stats.props+=2;
-    // Sleeping bundles on mats along the south wall (breathing), and sitters by the lanterns.
-    const blankets = [M.blanketA, M.blanketB, M.blanketC];
-    for (const [x, z, yaw, m] of [[-22, 95.6, 0, 0], [-14, 95.7, .1, 1], [-5.5, 95.6, -.08, 2]]) sleeper(x, z, yaw, blankets[m], .12);
-    for (const [x, z, yaw] of [[-8.6, 85.6, 2.4], [-7.2, 86.8, 3.5], [-21.2, 86.2, 1.2], [-3.4, 90.2, -1.2]]) sitter(x, z, yaw);
     for (const [x, z, w] of [[-28, 96.9, 1.2], [-20, 97.1, 1.3], [-12, 96.9, 1.2]]) { box(M.blueTarp, [w, .04, 1.4], [x, 2.35, z - .2], [.5, 0, 0]); }
     notice(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], -14, 3.2, 97.84, Math.PI, 1.6, 1, { bg: '#06161b', fg: '#ff9bcf', w: 512, h: 320 });
     notice(['EAU', 'RATION · 1 / JOUR'], -29.84, 1.7, 90, Math.PI / 2, .9, .56);
     notice(['SOINS →', 'DISPENSAIRE'], 11.82, 2.3, 83.10, -Math.PI / 2, .9, .56, { fg: '#8dffd2' });
     notice(['TOUR ↗', 'COUVRE-FEU 22 H'], -29.84, 2.5, 84.4, Math.PI / 2, .9, .56, { fg: '#ff7b8a' });
-  }
-  function sleeper(x, z, yaw, blanket, headRoom = .1, y = .42, clinical = false) {
-    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; root.add(g);
-    const body = new T.Mesh(new T.SphereGeometry(1, 16, 10), blanket); body.scale.set(.9, .2, .34); body.position.set(.1, .0, 0); g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(.13, 12, 8), M.skin); head.position.set(-.78, .03 + headRoom * .1, 0); g.add(head);
-    if(!clinical){const pillow = new T.Mesh(new T.BoxGeometry(.34, .08, .3), M.clothA); pillow.position.set(-.8, -.05, 0); g.add(pillow);
-    const mat = new T.Mesh(new T.BoxGeometry(2.1, .06, .74), M.clothD); mat.position.set(0, -.16, 0); g.add(mat);}
-    animated.push(t => { body.scale.y = .2 + Math.sin(t * 1.25 + x) * .008; body.scale.z = .34 + Math.sin(t * 1.25 + x) * .006; });
-    stats.sleepers++; return g;
-  }
-  function sitter(x, z, yaw) {
-    // A hooded figure on a crate, hands round a bowl, facing the light.
-    box(M.crate, [.5, .42, .5], [x, .21, z], [0, yaw, 0]);
-    const g = new T.Group(); g.position.set(x, .42, z); g.rotation.y = yaw; root.add(g);
-    const torso = new T.Mesh(new T.SphereGeometry(1, 14, 10), M.hood); torso.scale.set(.26, .36, .22); torso.position.set(0, .34, 0); g.add(torso);
-    const hood = new T.Mesh(new T.SphereGeometry(.15, 12, 9), M.hood); hood.position.set(0, .8, .02); g.add(hood);
-    const face = new T.Mesh(new T.SphereGeometry(.105, 10, 8), M.skin); face.position.set(0, .79, -.07); g.add(face);
-    for (const s of [-1, 1]) { const knee = new T.Mesh(new T.CapsuleGeometry(.07, .34, 3, 8), M.hood); knee.rotation.x = Math.PI / 2; knee.position.set(s * .12, .08, -.3); g.add(knee); }
-    animated.push(t => { torso.scale.y = .36 + Math.sin(t * 1.1 + z) * .006; hood.rotation.x = Math.sin(t * .5 + x) * .05; });
-    stats.sitters++;
   }
 
   // ---------- Service corridor, dispensary, radio room ----------
@@ -142,7 +117,6 @@ export function createEnclaveLife(T, parent, { low = false, webgpu = false } = {
     // Detailed curtains, infusion stands and trolley are built by dispensary-details.js.
     fixed.add(new T.BoxGeometry(.5, .14, .02), glow(0xff5470), matrix([20, 2.6, 80.14]), false); fixed.add(new T.BoxGeometry(.14, .5, .02), glow(0xff5470), matrix([20, 2.6, 80.14]), false);
     notice(['DISPENSAIRE', 'DES ÉPARS'], 16.6, 2.3, 80.16, 0, 1, .62, { fg: '#8dffd2' });
-    sleeper(16.1, 82, 0, M.blanketA, .08, .86, true); sleeper(16.1, 88.2, Math.PI, M.blanketC, .08, .86, true);
     // Radio room x 28…40, z 80…90: map of the districts, coils of cable, a stool.
     notice(['CARTE DES ÉPARS', 'BAS-NIVEAUX · SECTEUR 7'], 34, 2.0, 80.17, 0, 1.5, .95, { fg: '#7beaf2', w: 384, h: 240 });
     for (const [x, z] of [[30.5, 82.2], [38.6, 88.6]]) { fixed.add(new T.TorusGeometry(.2, .05, 6, 14), M.wire, matrix([x, .06, z], [Math.PI / 2, 0, 0]), false); fixed.add(new T.TorusGeometry(.2, .05, 6, 14), M.wire, matrix([x, .13, z], [Math.PI / 2, 0, 0]), false); }

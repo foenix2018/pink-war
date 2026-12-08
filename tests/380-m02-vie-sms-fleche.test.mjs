@@ -39,16 +39,21 @@ test('the dialogue banner arrives like a text message: small, high on the left, 
   assert.match(js,/pw-comms-enter/);assert.match(js,/dataset\.leaving='true'/);assert.match(js,/setTimeout\(\(\)=>\{leaving=false/);
 });
 
-test('the enclave is lived in: lamps, light pools, survivors and props, all inside the rooms with shared solid-prop footprints',()=>{
+test('the enclave is lived in: lamps, light pools and props, all inside the rooms with shared solid-prop footprints',()=>{
   const parent=new T.Group(),life=createEnclaveLife(T,parent);life.build();const st=life.stats();
   assert.ok(st.lamps>=60,'strings of bulbs over the market: '+st.lamps);assert.ok(st.pools>=8,'warm light pools');
-  assert.equal(st.sleepers,5);assert.equal(st.sitters,4);assert.ok(st.props>=70,'clutter, benches, curtains, trays: '+st.props);
+ assert.ok(st.props>=70,'clutter, benches, curtains, trays: '+st.props);
   const box=new T.Box3().setFromObject(life.root),marche=ROOMS.find(r=>r.id==='marche'),tour=ROOMS.find(r=>r.id==='quai');
   assert.ok(box.min.x>=-41&&box.max.x<=47&&box.min.z>=-97&&box.max.z<=99&&box.max.y<=9,'nothing outside the built rooms');
   assert.ok(marche&&tour);
   life.update(1,.016,{enclave:false});life.update(2,.016,{enclave:true});
   const art=read('m02-extension-art.js');assert.match(art,/createEnclaveLife\(T,root,\{low,webgpu\}\)/);assert.match(art,/life\.build\(\)/);assert.match(art,/life\.update\(t,dt,power\)/);
   assert.match(read('m02-enclave-life.js'),/substantial props share positions with the colliders/);
+  assert.doesNotMatch(read('m02-enclave-life.js'),/function (sleeper|sitter)\(/,'do not regenerate mannequin surrogates');
+  const floatingAt=(x,z)=>life.root.children.some(o=>o.isGroup&&o.position.x===x&&o.position.z===z&&o.children.some(mesh=>mesh.geometry?.type==='SphereGeometry'));
+  for(const [x,z] of [[-8.6,85.6],[-7.2,86.8],[-21.2,86.2],[-3.4,90.2],[-22,95.6],[-14,95.7],[-5.5,95.6],[16.1,82],[16.1,88.2]]){
+    assert.ok(!floatingAt(x,z),'no sphere-based mannequin at '+x+','+z);
+  }
 });
 
 test('the opened conversation fits any phone, orientation or screen: insets and auto margins, never a transform',()=>{
