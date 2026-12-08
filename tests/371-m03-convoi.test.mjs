@@ -36,7 +36,7 @@ test('the baked Vesper sector decodes, stays in the arena and keeps the first ve
   // The first version’s steps: annex archive, workshop manifest, A3 relay (high), ORDRE beacon at the fracture.
   const near=(id,step)=>{const it=L.INTERACTIONS.find(i=>i.id===id);return Math.hypot(it.x-step.x,it.z-step.z)<8;};
   assert.ok(near('dossier',M03_STEPS[0])&&near('manifeste',M03_STEPS[1])&&near('relais',M03_STEPS[2]));
-  assert.equal(L.INTERACTIONS.find(i=>i.id==='relais').y>4,true);assert.ok(Math.hypot(L.INTERACTIONS.find(i=>i.id==='balise').x,L.INTERACTIONS.find(i=>i.id==='balise').z+34)<9,'the pylon uplink is controlled locally at the barrage');
+  assert.equal(L.INTERACTIONS.find(i=>i.id==='relais').y>4,true);const station=L.OBJECTIVE_STATIONS.find(s=>s.id==='balise');assert.ok(L.CHECKPOINT_POSTS.some(p=>Math.hypot(station.x-p.x,station.z-p.z)<.5),'the physical controller is attached to a barrier post');
 });
 
 test('interactions, caches, machines and the van route stand clear; every place is reachable, the A3 deck by its stairway',()=>{
@@ -138,7 +138,7 @@ test('the level 3 page: shared combat HUD and engine, the baked sector, the menu
   const page=read('niveau3.js'),html=read('niveau3.html'),entry=read('entry.js'),vercel=readFileSync(new URL('../vercel.json',import.meta.url),'utf8');
   for(const part of ['mountCombatHud','ArenaGame','createMissionXR','fetchSector','createM03Mission','createM03Art','logFor','showMissionFailure','AMBULANCE · '])assert.ok(page.includes(part),part);
   assert.match(html,/import\('\.\/niveau3\.js/);assert.match(html,/vesper-level1-v7\.html\?chapter=3/,'first version (free visit) linked');
-  assert.match(entry,/mission===3\?'\.\/niveau3\.html'/);assert.ok(!(JSON.parse(vercel).rewrites||[]).some(rule=>rule.source==='/niveau3.html'),'the page is served directly; cache headers are allowed');
+  assert.match(entry,/mission===3\?\(variant==='bis'\?M03BIS_URL:'\.\/niveau3\.html'\)/);assert.ok(!(JSON.parse(vercel).rewrites||[]).some(rule=>rule.source==='/niveau3.html'),'the page is served directly; cache headers are allowed');
   assert.doesNotMatch(read('index.html'),/LE CONVOI DES ABSENTS · DÉCOUVERTE/);
 });
 

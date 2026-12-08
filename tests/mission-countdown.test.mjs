@@ -41,9 +41,9 @@ test('defense can be at zero while waiting for the last foe; replacement and pau
 test('existing timed mission pages all feed remaining seconds into the shared clock, with no change in integrity bars',()=>{
  const d=new URL('../dist/',import.meta.url),read=n=>readFileSync(new URL(n,d),'utf8');
  const timed=readdirSync(d).filter(n=>n.endsWith('.html')&&read(n).includes('id="timer-track"'));
- assert.equal(timed.length,21);
+ assert.equal(timed.length,22);
  for(const page of timed){
-  const script=page==='foret.html'?'niveau7.js':page.replace('.html','.js');
+  const script=page==='foret.html'?'niveau7.js':page==='niveau3bis.html'?'niveau3.js':page.replace('.html','.js');
   assert.match(read(script),/missionCountdown\(timer,/);
   assert.doesNotMatch(read(script),/\$\('timer-bar'\)/);
  }

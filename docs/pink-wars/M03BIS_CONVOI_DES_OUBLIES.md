@@ -45,3 +45,14 @@ mesures de FPS sur des appareils physiques. Le profil Ultra plafonne par
 ailleurs la résolution interne 3D sur iPhone et Mac, sans réduire la géométrie
 ni la résolution du HUD. Aucune validation physique iPhone 14 Pro, MacBook M2,
 Dell ou Quest 3 n'est revendiquée.
+
+## Passe visuelle 01 · Avenue des Secours
+
+Fronton Blender plaqué sur la façade existante : lettrage extrudé, croix,
+panneaux métalliques et appliques. L'enseigne et les reflets associés suivent
+l'alimentation du dispensaire ; les trois sources sont gérées par le pool
+existant. Ombre de contact légère et désactivable, sans nouvelle carte d'ombre.
+Le GLB compressé pèse 27 kB (2 312 triangles, cinq matériaux). L'ajout est
+hors du volume de passage et ne modifie ni la chaussée de l'ambulance ni les
+collisions. Vérifié à hauteur du joueur et en vue aérienne dans le moteur.
+L'aspect de la rue reste une première passe : la planche reste la référence.

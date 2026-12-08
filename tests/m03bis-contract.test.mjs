@@ -63,3 +63,26 @@ test('factory arms follow the electrical supply and stay inactive after the chai
  m.update(9,{x:0,z:0},{powered:true});assert.equal(m.root.visible,false);
  m.dispose();assert.equal(scene.children.length,0);
 });
+
+test('Blender annex fascia stays above the walkway and its pooled lamps track power',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {ANNEX_FRONTON,createM03bisAnnexFacade}=await import('../dist/m03bis-annex-facade.js');
+ const buf=gunzipSync(readFileSync(new URL('../dist/assets/m03bis/annexe-fronton.glb.gz',import.meta.url)));
+ assert.equal(buf.toString('ascii',0,4),'glTF');assert.equal(buf.readUInt32LE(8),buf.length);
+ const binary=JSON.parse(buf.toString('utf8',20,20+buf.readUInt32LE(12)));
+ assert.equal(binary.materials.length,5);
+ const prim=binary.meshes.flatMap(m=>m.primitives);
+ assert.equal(prim.reduce((a,p)=>a+binary.accessors[p.indices].count/3,0),2312);
+ const scene=new T.Scene(),front=createM03bisAnnexFacade(T,scene,{
+  load:async()=>{const group=new T.Group();for(const name of ['Secours magenta','Diffusion ambre']){
+   const m=new T.MeshStandardMaterial({name});group.add(new T.Mesh(new T.BoxGeometry(),m));
+  }return group;},
+ });
+ const eye={x:0,z:ANNEX_FRONTON.z};
+ front.update(eye,false);await new Promise(r=>setImmediate(r));assert.equal(front.stats().state,'ready');
+ const box=new T.Box3().setFromObject(scene.children[0].children[0]);
+ assert.ok(box.min.y>3.7);assert.ok(front.points.every(p=>!p.enabled));
+ front.update(eye,true);assert.ok(front.points.every(p=>p.enabled));
+ front.update({x:100,z:100},true);assert.ok(front.points.every(p=>!p.enabled));
+ front.dispose();assert.equal(scene.children.length,0);
+});

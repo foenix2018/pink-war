@@ -1,3 +1,4 @@
+import {createM03bisAnnexFacade} from './m03bis-annex-facade.js';
 import {createM03bisFactoryMotion} from './m03bis-factory-motion.js';
 import {createM03bisFreight} from './m03bis-freight.js';
 import {FACTORY_CONTROL_FACE} from './m03-factory-equipment.js';
@@ -517,13 +518,14 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
   // ---------- Light pool, halos, rain ----------
   const lamps = [];
-  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) lamps.push({ x: s * 11.4, y: 6.4, z, color: new T.Color(s > 0 ? 0xf3c89d : 0xdbe4ec), intensity: 9, range: 18 });
+  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) lamps.push({ x: s * 11.4, y: 6.4, z, color: new T.Color(z>20 ? 0xffc28b : s>0 ? 0xf3c89d : 0xdbe4ec), intensity: z>20 ? 16 : 9, range: 18 });
   const sources = [...spots.slice(0, low ? 40 : 90).map(s => ({ x: s.x, y: s.y, z: s.z, color: new T.Color(s.r, s.g, s.b).multiplyScalar(1.2), intensity: 6 + Math.min(10, s.area * 2), range: 12 })), ...lamps,
     { x: 80, y: 9, z: -86, color: new T.Color(0xfff3dc), intensity: 30, range: 24 }, { x: 80, y: 9, z: -60, color: new T.Color(0xfff3dc), intensity: 20, range: 22 }, { x: 80, y: 9, z: -42, color: new T.Color(0xffc890), intensity: 16, range: 20 }];
+  const facade=createM03bisAnnexFacade(T,root);sources.push(...facade.points);
   const POOL = low ? 3 : 6;
   const pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.7); add(l, scene); return { l, s: null, level: 0 }; });
   function updatePool(dt, eye) {
-    const wanted = sources.map(s => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) / Math.sqrt(s.intensity / 8) })).filter(o => o.d < 26).sort((a, b) => a.d - b.d).slice(0, POOL).map(o => o.s);
+    const wanted = sources.filter(s=>s.enabled!==false).map(s => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) / Math.sqrt(s.intensity / 8) })).filter(o => o.d < 26).sort((a, b) => a.d - b.d).slice(0, POOL).map(o => o.s);
     const set = new Set(wanted);
     for (const slot of pool) { if (slot.s && !set.has(slot.s)) slot.level = Math.max(0, slot.level - dt * 6); else if (slot.s) slot.level = Math.min(1, slot.level + dt * 5); if (slot.level <= 0) slot.s = null; }
     for (const s of wanted) if (!pool.some(p => p.s === s)) { const free = pool.find(p => !p.s); if (free) { free.s = s; free.level = 0; } }
@@ -631,6 +633,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
+      facade.update(e,!!power.annexe);
       factoryMotion.update(t,e,{powered:power.viaduc,stopped:devices.get('chaine')?.done});
       aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);places?.equipment?.update(player||e);places?.viaductEquipment?.update(player||e);places?.factoryEquipment?.update(player||e);
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
@@ -663,6 +666,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, factoryMotion:factoryMotion.stats(),annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),viaductEquipment:places?.viaductEquipment?.stats(),factoryEquipment:places?.factoryEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats,annexFacade:facade.stats(),factoryMotion:factoryMotion.stats(),annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),viaductEquipment:places?.viaductEquipment?.stats(),factoryEquipment:places?.factoryEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }

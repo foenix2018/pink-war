@@ -103,7 +103,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   }
 
   // Stage-specific world state for a checkpoint: what has been achieved stays achieved.
-  function setWorld() { h.setPower('annexe', done.has('alimentation')); for (const name of Object.keys(L.MOVABLE)) h.setMovable(name, opened.has(name)); }
+  function setWorld() { h.setPower('annexe', done.has('alimentation')); h.setPower('viaduc', done.has('transfo')); for (const name of Object.keys(L.MOVABLE)) h.setMovable(name, opened.has(name)); }
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
