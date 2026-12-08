@@ -73,6 +73,18 @@ def build_interchange(S,box,bar,mat,lamp,typeface):
             for i in range(1,int(h/3.5)+1):
                 b('Fond urbain · baie technique',x+(j-1.5)*w*.213,y-4.451,i*3.26,.79,.037,1.012,dark,.015)
 
+    # Distant flanks frame the route to the future freight yard; no mass across it.
+    b('Horizon · sol continu sous les volumes',0,192,-.172,100,77.0,.307,concrete)
+    for i,(x,Y,w,d,h) in enumerate([(-15.9,173.5,10,9,23),(15.9,172.5,11,12,16),
+         (-22.4,194,12,9,29),(19,199,7,10,24),(-8.9,202,5,12,17),(10.9,213,6,9,33),
+         (32.8,214,11,9,30),(-38,217,14,13,35)]):
+        b('Horizon · bâtisse sur fondations',x,Y,h/2,w,d,h,dark)
+        b('Horizon · acrotère',x,Y,h,w+.14,d+.15,.23,metal)
+        for k in range(1,int(h/3.5)):
+            for j in range(4):
+                if (i*3+j+k*2)%7 not in (0,1):continue
+                xx=x+(j-1.5)*w*.19
+                b('Horizon · baie allumée',xx,Y-d/2-.022,k*3.46,.38,.034,.51,sodium if (k+j)%4==0 else blue)
     def pillar(x,y,top):
         b('Viaduc · semelle de rive',x,y,.211,2.34,2.54,.399,concrete,.107)
         b('Viaduc · fût de béton armé',x,y,top*.49,1.69,1.90,top-.24,concrete,.155)
@@ -135,6 +147,11 @@ def build_interchange(S,box,bar,mat,lamp,typeface):
         pts=[(x-r,yy-r*.53,.04),(x+r*.94,yy-r*.53,.06),(x+r*.63,yy+r*.62,.04),
              (x-r*.61,yy+r*.71,.04),(x-r*.14,yy-r*.39,.30+r*.19),(x+r*.61,yy+r*.41,.24+r*.28)]
         mesh('Gravats · éclat de béton',pts,[(3,2,1,0),(0,1,4),(1,2,5,4),(2,3,5),(3,0,4,5)],rubble)
+    for j in range(4):
+        x=-4.61-.23*j;yy=137.48+.38*j
+        pts=[(x-.63,yy-.39,.007),(x+.54,yy-.51,.007),(x+.61,yy+.49,.007),(x-.49,yy+.67,.007),
+             (x+.18,yy-.23,.46+.11*(j%3)),(x+.23,yy+.30,.29+.11*(j%2))]
+        mesh('Gravats · appui irrégulier du tablier basculé',pts,[(3,2,1,0),(0,1,4),(1,2,5,4),(2,3,5),(3,0,4,5)],rubble)
     # Separate tanker assembly: shell, wheels and supports share one moving anchor.
     ytr=126.65; x0=-.63
     trailer=group('Remorque du barrage · ancre treuil',(x0,ytr,0))
