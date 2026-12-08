@@ -5,7 +5,6 @@ import {attachM03LiftingBenchKit} from './m03-lifting-bench-kit.js';
 import {attachM03BackOfHouse} from './m03-back-of-house.js';
 import {buildM03ServiceEnvelopes} from './m03-service-envelopes.js';
 import {createAnnexCabinet} from './m03-annex-cabinet.js';
-import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {createM03WeatherStation} from './m03-weather-stations.js';
 import {createInterchangeArt} from './m03-interchange-art.js';
 import {installM03EnvironmentDepth} from './m03-environment-depth.js';
@@ -64,18 +63,18 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
   // ---------- Night: sky, fog, moon and sky light ----------
-  scene.background = new T.Color(0x070c16);
-  scene.fog = new T.FogExp2(0x0b1424, low ? .011 : .0095);applyExteriorAtmosphere(T,scene,3);
-  const sky = new T.HemisphereLight(0x6680b0, 0x2a2024, 1.2); scene.add(sky);
-  const moon = new T.DirectionalLight(0x9db6dc, 1.15); moon.position.set(-40, 70, 30); scene.add(moon);
+  scene.background = new T.Color(0x171c22);
+  scene.fog = new T.FogExp2(0x2d353d, low ? .011 : .0095);
+  const sky = new T.HemisphereLight(0xaeb9c4, 0x57524b, 1.27); scene.add(sky);
+  const moon = new T.DirectionalLight(0xd3dde6, 1.32); moon.position.set(-40, 70, 30); scene.add(moon);
   // Reflected radiance for every metal and lacquer of the level (sector, objects, machines, weapons): night sky,
-  // a band of neon city light at the horizon, the glow of the wet street below. Without it metal reads black.
+  // a low band of reflected street light at the horizon, the glow of the wet street below. Without it metal reads black.
   const reflection = canvasTexture(T, 512, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    for (const [at, col] of [[0, '#0b1222'], [.32, '#1b2338'], [.44, '#3a3150'], [.5, '#5a4256'], [.56, '#2a2c3a'], [.75, '#1a1c24'], [1, '#121318']]) g.addColorStop(at, col);
+    for (const [at, col] of [[0, '#1a1f26'], [.32, '#2d3740'], [.44, '#47515a'], [.50, '#5c6166'], [.56, '#33393e'], [.75, '#25282b'], [1, '#191b1d']]) g.addColorStop(at, col);
     c.fillStyle = g; c.fillRect(0, 0, w, h); const r = seeded(4401);
-    for (let i = 0; i < 260; i++) { const x = r() * w, y = h * (.36 + r() * .16), k = r(); c.globalAlpha = .25 + r() * .6; c.fillStyle = k > .7 ? '#ff4fa1' : k > .45 ? '#5fe0f0' : k > .25 ? '#ffb35c' : '#f2e2c0'; c.fillRect(x, y, 2 + r() * 8, 1 + r() * 4); }
-    c.globalAlpha = .5; for (let i = 0; i < 14; i++) { const x = r() * w, gg = c.createRadialGradient(x, h * .62, 0, x, h * .62, 30 + r() * 40); gg.addColorStop(0, ['#ff4fa1', '#5fe0f0', '#ffb35c'][i % 3]); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - 70, h * .5, 140, h * .3); }
+    for (let i = 0; i < 260; i++) { const x = r() * w, y = h * (.36 + r() * .16), k = r(); c.globalAlpha = .25 + r() * .6; c.fillStyle = k > .96 ? '#c57896' : k > .83 ? '#97b9c9' : k > .50 ? '#d9dece' : '#f0d7b6'; c.fillRect(x, y, 2 + r() * 8, 1 + r() * 4); }
+    c.globalAlpha = .24; for (let i = 0; i < 14; i++) { const x = r() * w, gg = c.createRadialGradient(x, h * .62, 0, x, h * .62, 30 + r() * 40); gg.addColorStop(0, ['#91838d', '#a8bbc5', '#ceb594'][i % 3]); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - 70, h * .5, 140, h * .3); }
     c.globalAlpha = 1;
   });
   reflection.mapping = T.EquirectangularReflectionMapping; scene.environment = reflection; scene.environmentIntensity = low ? .5 : .7;
@@ -500,7 +499,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
 
   // ---------- Light pool, halos, rain ----------
   const lamps = [];
-  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) lamps.push({ x: s * 11.4, y: 6.4, z, color: new T.Color(s > 0 ? 0xffb070 : 0x9fdcff), intensity: 9, range: 18 });
+  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) lamps.push({ x: s * 11.4, y: 6.4, z, color: new T.Color(s > 0 ? 0xf3c89d : 0xdbe4ec), intensity: 9, range: 18 });
   const sources = [...spots.slice(0, low ? 40 : 90).map(s => ({ x: s.x, y: s.y, z: s.z, color: new T.Color(s.r, s.g, s.b).multiplyScalar(1.2), intensity: 6 + Math.min(10, s.area * 2), range: 12 })), ...lamps,
     { x: 80, y: 9, z: -86, color: new T.Color(0xfff3dc), intensity: 30, range: 24 }, { x: 80, y: 9, z: -60, color: new T.Color(0xfff3dc), intensity: 20, range: 22 }, { x: 80, y: 9, z: -42, color: new T.Color(0xffc890), intensity: 16, range: 20 }];
   const POOL = low ? 3 : 6;
@@ -579,7 +578,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const contacts=createGroundOcclusion(T,root,sectorObstacles(sector.meta,extraObstacles()),{compact:low,floor:.025});stats.contactOcclusion=contacts.stats();
     const streets=createM03Streets(T,root,M,{low:low||compact,sign});
     stats.streets={equipment:streets.equipment.length,zones:streets.coverage};
-    root.add(createM03Puddles(T,worldFx.water({color:0x182c39,puddle:true,refraction:false,opacity:.62}),low));
+    root.add(createM03Puddles(T,worldFx.water({color:0x242a2e,puddle:true,refraction:false,opacity:.62}),low));
 
     const taskLights=[{position:[-29,7.7,31],size:[.8,.55,.8],color:0xa6dfff},{position:[29,6.5,27],size:[.8,.55,.8],color:0xffb47b},
       {position:[-39,7.7,27],size:[.64,.38,.55],color:0xd9e7ed},{position:[39,6.5,31],size:[.64,.38,.55],color:0xffc798}];

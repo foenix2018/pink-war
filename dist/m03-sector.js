@@ -1,3 +1,4 @@
+import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {M03_LOADING_FLOORS} from './m03-loading-ramp.js';
 import {createM03Fracture} from './m03-fracture.js';
 import {sectorPropOffset,AREAS,isDepotHull} from './m03-layout.js';
@@ -15,6 +16,23 @@ import { drawSignAtlas } from './signage.js';
 // Material indices of the visitor renderer (vesper-level1-v7.html, MAT and V4_MAT).
 export const MAT = Object.freeze({ CONCRETE: 0, METAL: 1, ROAD: 2, WINDOW: 3, PLANT: 4, PINK: 5, CYAN: 6, AMBER: 7, SOIL: 8, WET: 9, WHITE: 10, RIFT: 11, RED: 12, BRICK: 13, FABRIC: 14, HOLO: 15, CERAMIC: 16, SIGN: 30 });
 export const EMISSIVE = new Set([MAT.PINK, MAT.CYAN, MAT.AMBER, MAT.RIFT, MAT.RED, MAT.HOLO]);
+
+// The visitor-map hues were presentation colours, not physical albedo.
+const SURFACE_TINT = {
+  [MAT.CONCRETE]: [.13, 1.02, 1, .95],
+  [MAT.ROAD]: [.07, 1, 1, .995],
+  [MAT.WET]: [.07, 1, 1, 1.01],
+  [MAT.METAL]: [.46, .97, 1, 1.01],
+  [MAT.BRICK]: [.55, 1.12, .95, .83],
+};
+export function gradeVesperSurface(mat, r, g, b) {
+  const lum = .2126 * r + .7152 * g + .0722 * b;
+  if (mat === MAT.WINDOW) return [lum, lum, lum];
+  const tint = SURFACE_TINT[mat];
+  if (!tint) return [r, g, b]; // signage, safety colours, vegetation and emitters are not construction surfaces
+  const [chroma, R, G, B] = tint;
+  return [(lum + (r-lum)*chroma)*R, (lum + (g-lum)*chroma)*G, (lum + (b-lum)*chroma)*B];
+}
 
 export async function fetchSector(base = './assets/m03/') {
   const [meta, bin] = await Promise.all([fetch(base + 'vesper-sector.json').then(r => { if (!r.ok) throw new Error('vesper-sector.json ' + r.status); return r.json(); }),
@@ -95,11 +113,11 @@ export function createSectorMeshes(T, sector, { quality = 'normal', tile = {}, w
   const FAMILY = {
     [MAT.CONCRETE]: { m: std({ map: tex(l9('concrete_wall_006','diff')), roughness: .92, ...relief(l9('concrete_wall_006', 'nor'), l9('concrete_wall_006', 'rough'), .7) }), tile: 3.2, lift: 1.9 },
     [MAT.METAL]: { m: std({ map: tex(l9('metal_plate','diff')), roughness: .42, metalness: .62, normalMap: low ? null : tex(l9('metal_plate', 'nor'), false), ...(rich ? { roughnessMap: tex(l9('metal_plate', 'rough'), false) } : {}) }, { clearcoat: .3, clearcoatRoughness: .35 }), tile: 2.4, lift: 1.8 },
-    [MAT.ROAD]: { m: std({ map: tex(cc('asphalt_03_diff_'+scanRes+'.jpg')), roughness: .54, metalness: .025, ...relief(cc('asphalt_03_normal_'+scanRes+'.jpg'), cc('asphalt_03_rough_'+scanRes+'.jpg'), .55) }, { clearcoat: .55, clearcoatRoughness: .25 }), tile: 4, lift: 2.2 },
-    [MAT.WINDOW]: { m: std({ map: win.color, emissiveMap: win.emissive, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: .18, metalness: .55 }, { clearcoat: .8, clearcoatRoughness: .08 }), tile: 5.6, lift: 1.4 },
+    [MAT.ROAD]: { m: std({ map: tex('./assets/'+URBAN_ALBEDO.asphalt), roughness: .67, metalness: .025, ...relief(cc('asphalt_03_normal_'+scanRes+'.jpg'), cc('asphalt_03_rough_'+scanRes+'.jpg'), .55) }, { clearcoat: .30, clearcoatRoughness: .35 }), tile: 4, lift: 2.2 },
+    [MAT.WINDOW]: { m: std({ map: win.color, emissiveMap: win.emissive, emissive: 0xffffff, emissiveIntensity: .82, roughness: .29, metalness: .55 }, { clearcoat: .8, clearcoatRoughness: .08 }), tile: 5.6, lift: 1.4 },
     [MAT.PLANT]: { m: std({ roughness: 1, metalness: 0 }), tile: 2, lift: 1.25 },
     [MAT.SOIL]: { m: std({ roughness: 1, metalness:0 }), tile: 2.5, lift: 1.5 },
-    [MAT.WET]: { m: std({ map: tex(cc('asphalt_03_diff_'+scanRes+'.jpg')), roughness: .21, metalness: .025, ...relief(cc('asphalt_03_normal_'+scanRes+'.jpg'), null, .3) }, { clearcoat: 1, clearcoatRoughness: .04 }), tile: 3, lift: 1.6 },
+    [MAT.WET]: { m: std({ map: tex('./assets/'+URBAN_ALBEDO.asphalt), roughness: .34, metalness: .025, ...relief(cc('asphalt_03_normal_'+scanRes+'.jpg'), null, .3) }, { clearcoat: .66, clearcoatRoughness: .23 }), tile: 3, lift: 1.6 },
     [MAT.WHITE]: { m: std({ map: tex(cc('vesper-paint_diff_512.jpg')), roughness: .6, ...relief(cc('rusty_painted_metal_normal_512.jpg'), null, .35) }, { clearcoat: .35, clearcoatRoughness: .4 }), tile: 2, lift: 1.35 },
     [MAT.BRICK]: { m: std({ map: tex(cc('m01-brick-diff_512.jpg')), normalMap: low ? null : tex(cc('m01-brick-normal_512.jpg'), false), roughness: .9 }), tile: 2.2, lift: 2.1 },
     [MAT.FABRIC]: { m: std({ roughness: 1, side: T.DoubleSide }, { sheen: 1, sheenRoughness: .7, sheenColor: 0xbfc6cc }), tile: 1, lift: 1.4 },
@@ -135,10 +153,7 @@ export function createSectorMeshes(T, sector, { quality = 'normal', tile = {}, w
       const p = src.pos, b = q * 12;
       const ax = p[b], ay = p[b + 1], az = p[b + 2], ux = p[b + 3] - ax, uy = p[b + 4] - ay, uz = p[b + 5] - az, vx = p[b + 6] - ax, vy = p[b + 7] - ay, vz = p[b + 8] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
-      let cr = src.col[q * 3] / 255 * lift, cg = src.col[q * 3 + 1] / 255 * lift, cb = src.col[q * 3 + 2] / 255 * lift;
-      // The visitor map supplies coloured panes. Preserve their brightness and
-      // leave the original vertex colours on neon fixtures and signage.
-      if (src.mat[q] === MAT.WINDOW) cr = cg = cb = .2126 * cr + .7152 * cg + .0722 * cb;
+      const [cr,cg,cb] = gradeVesperSurface(src.mat[q], src.col[q*3]/255*lift, src.col[q*3+1]/255*lift, src.col[q*3+2]/255*lift);
       const off = src===sector.world?sectorFaceOffset(src,q,s):{x:0,z:0};
       for (let v = 0; v < 4; v++) {
         const x = p[b + v * 3] * s + off.x, y = p[b + v * 3 + 1] * s, z = p[b + v * 3 + 2] * s + off.z, o = k * 12 + v * 3;

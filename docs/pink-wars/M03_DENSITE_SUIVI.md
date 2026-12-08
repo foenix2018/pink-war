@@ -23,3 +23,9 @@ Un seul GLB de 25 869 octets, 1 932 triangles et neuf maillages. Aucun nouvel é
 `blender -b -t 2 -P tools/build-m03-avenue-secours.py -- /tmp/m03-avenue-secours.blend`
 
 Vérification en jeu sur profil iPhone émulé (Chromium/WebGL) : marche du départ jusqu’à l’ambulance, échange avec Inès, puis réarmement du coffret et passage à l’objectif du dossier. Les comparatifs utilisent les mêmes caméras. Sur la suite ciblée : 90 tests passent ; les quatre échecs (inventaire de la carte, deux contrôles de bretelle, séquence de destruction d’une machine) ont été reproduits sans ce lot. Les échecs de bretelle sont à reprendre avant la validation de l’échangeur.
+
+## Lot 2 — Palette urbaine de Vesper
+
+L’albédo chaud du tarmac de la carte visiteur est remplacé par le scan CC0 d’asphalte gris déjà présent dans le jeu, sur le sec comme sur le mouillé. Le béton et les métaux retrouvent une saturation basse ; les briques gardent leur teinte propre. Pas de changement sur le balisage, la végétation ni les sources narratives. Les façades hautes déclinent acier, vitrage fumé et bardages gris ; moins de bureaux allumés, lumière intérieure blanc chaud ou neutre, liserés architecturaux moins dominants. Brume gris ardoise et reflets du ciel couverts, sans bain rose sur les matériaux ; la faille et les enseignes conservent leurs accents.
+
+Aucun nouvel actif à distribuer, aucun ajout de triangles ou de sources de lumière. Contrôle sur trois cadrages du moteur, à pied et en hauteur, et parcours d’Inès au coffret de l’annexe sur profil mobile émulé. Pas de mesure de FPS sur iPhone physique.

@@ -214,7 +214,9 @@ function forestRidges(T, parent, profile, low) {
 
 export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = false, opening = null } = {}) {
   const base = CHAPTER_HORIZONS[chapter], detail=CAMPAIGN_EXTERIORS[chapter];
-  const profile={...base,sky:detail.sky,cloud:detail.cloud,ground:base.ground&&[base.ground[0],detail.sky[3]]};
+  // The Chapter 3 landscape profile describes the ravine, not the grey urban skyline.
+  const sky=chapter===3?[0x191f28,0x2d3742,0x46525b,0x242b31]:detail.sky;
+  const profile={...base,sky,cloud:chapter===3?0x838991:detail.cloud,ground:base.ground&&[base.ground[0],sky[3]]};
   const group = new T.Group(), original = scene.background;
   group.name = 'Horizon · ' + profile.id; group.userData.keepDynamic = true;
   if (profile.origin) group.position.set(profile.origin[0], 0, profile.origin[1]);
@@ -227,8 +229,8 @@ export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = 
     district = districtLayout(profile, chapter, low);
     createVesperBuildings(T,group,district,{
       floor:y-1, fogBase:y-15, clear:y+13, distance:[near*.55,far*1.18], mist:profile.sky[3], horizon:profile.sky[2],
-      facades: chapter===1?[0xa0a09b,0x908c8c,0xb1a094]:[0x718ba7,0x84768e,0x968393],
-      roofs: [0x495567,0x534d67,0x675767],
+      facades: chapter===1?[0xa0a09b,0x908c8c,0xb1a094]:chapter===3?[0x81878a,0x797875,0x667079]:[0x718ba7,0x84768e,0x968393],
+      roofs: chapter===3?[0x41494f,0x4c4a47,0x50565a]:[0x495567,0x534d67,0x675767],
     },webgpu);
   }
   if (profile.rail) railSilhouette(T,group,profile);

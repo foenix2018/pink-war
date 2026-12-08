@@ -12,7 +12,7 @@ import {bevelBox, Assembly} from './geo.js';
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const BAY = 3.2, FLOOR = 3.4, CELLS = 4;
-const FOG = [0x0b / 255, 0x14 / 255, 0x24 / 255];
+const FOG = [.023, .030, .037];
 
 function canvasTexture(T, w, h, paint, { srgb = true } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
@@ -23,21 +23,21 @@ function canvasTexture(T, w, h, paint, { srgb = true } = {}) {
 // half of them with neutral interior light, blinds, furniture shadows and a few shop strips.
 export function cityWindowAtlas(T, size = 1024) {
   const r = seeded(90317), cell = size / CELLS;
-  const lit = [], kinds = ['#f3efe7', '#f1f0ed', '#edf0f2', '#f5f2ec', '#e9e9e7', '#f3f5f6', '#f5f1e9'];
-  for (let i = 0; i < CELLS * CELLS; i++) lit.push(r() < .56 ? { c: kinds[Math.floor(r() * kinds.length)], level: .45 + r() * .55, blinds: r() < .4, split: r() < .5, shadow: r() < .6, strip: r() < .16 } : null);
+  const lit = [], kinds = ['#ded4bf', '#eadfc6', '#d2dde4', '#e6d3ab', '#c4c6bd', '#e2e8e8', '#e0cfac'];
+  for (let i = 0; i < CELLS * CELLS; i++) lit.push(r() < .38 ? { c: kinds[Math.floor(r() * kinds.length)], level: .40 + r() * .47, blinds: r() < .4, split: r() < .5, shadow: r() < .6, strip: r() < .16 } : null);
   const win = (x, y) => ({ x: x * cell + cell * .13, y: y * cell + cell * .17, w: cell * .74, h: cell * .62 });
   const color = canvasTexture(T, size, size, (c) => {
-    c.fillStyle = '#141a22'; c.fillRect(0, 0, size, size);
+    c.fillStyle = '#46494a'; c.fillRect(0, 0, size, size);
     for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) {
       const w = win(x, y), ox = x * cell, oy = y * cell;
-      c.fillStyle = (x + y) % 2 ? '#161d26' : '#12181f'; c.fillRect(ox, oy, cell, cell);
-      c.fillStyle = '#0d1117'; c.fillRect(ox, oy + cell * .86, cell, cell * .14);                     // spandrel
-      c.fillStyle = '#232c37'; c.fillRect(ox, oy + cell * .855, cell, cell * .012); c.fillRect(ox, oy, cell * .014, cell); // joints
-      c.fillStyle = '#2b3542'; c.fillRect(w.x - cell * .025, w.y - cell * .025, w.w + cell * .05, w.h + cell * .05);       // frame
-      c.fillStyle = '#0a0a0a'; c.fillRect(w.x, w.y, w.w, w.h);                                                        // glass
-      c.fillStyle = '#1b2530'; c.fillRect(w.x, w.y + w.h, w.w, cell * .03);                                             // sill
-      c.fillStyle = '#2b3542'; c.fillRect(w.x + w.w * .5 - cell * .008, w.y, cell * .016, w.h); c.fillRect(w.x, w.y + w.h * .3, w.w, cell * .012);
-      if (r() < .3) { c.fillStyle = '#1d242d'; c.fillRect(ox + cell * .62, oy + cell * .89, cell * .26, cell * .08); c.fillStyle = '#0a0d11'; for (let k = 0; k < 5; k++) c.fillRect(ox + cell * .635, oy + cell * (.9 + k * .014), cell * .23, cell * .006); } // unit
+      c.fillStyle = (x + y) % 2 ? '#515456' : '#474844'; c.fillRect(ox, oy, cell, cell);
+      c.fillStyle = '#333639'; c.fillRect(ox, oy + cell * .86, cell, cell * .14);                     // spandrel
+      c.fillStyle = '#5c5e5e'; c.fillRect(ox, oy + cell * .855, cell, cell * .012); c.fillRect(ox, oy, cell * .014, cell); // joints
+      c.fillStyle = '#4b5255'; c.fillRect(w.x - cell * .025, w.y - cell * .025, w.w + cell * .05, w.h + cell * .05);       // frame
+      c.fillStyle = '#20262b'; c.fillRect(w.x, w.y, w.w, w.h);                                                        // glass
+      c.fillStyle = '#373d40'; c.fillRect(w.x, w.y + w.h, w.w, cell * .03);                                             // sill
+      c.fillStyle = '#4b5255'; c.fillRect(w.x + w.w * .5 - cell * .008, w.y, cell * .016, w.h); c.fillRect(w.x, w.y + w.h * .3, w.w, cell * .012);
+      if (r() < .3) { c.fillStyle = '#4b5051'; c.fillRect(ox + cell * .62, oy + cell * .89, cell * .26, cell * .08); c.fillStyle = '#272c31'; for (let k = 0; k < 5; k++) c.fillRect(ox + cell * .635, oy + cell * (.9 + k * .014), cell * .23, cell * .006); } // unit
       const g = c.createLinearGradient(0, oy, 0, oy + cell); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = g; c.fillRect(ox, oy, cell, cell); // grime
     }
   });
@@ -89,7 +89,7 @@ function batch(T) {
 
 const hex = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const NEON = [0xff4fa1, 0x5fe0f0, 0xffb35c, 0xc06bff, 0x58ffb4, 0xff3b4e];
+const NEON = [0xff4fa1, 0x5fe0f0, 0xffb35c, 0xaf93a6, 0x9eb5b0, 0xff3b4e];
 
 // Towers standing on the existing buildings ([x1, x2, z1, z2, roof, height, tiers]) and the bridges between them.
 export const PODIUM_TOWERS = Object.freeze([
@@ -104,7 +104,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
   const rng = seeded(20261112), group = new T.Group(); group.name = 'M03 / ville : tours, passerelles, trafic'; root.add(group);
   const atlas = cityWindowAtlas(T, low ? 512 : 1024), animated = [], stats = { towers: 0, farTowers: 0, quads: 0, vehicles: 0, signs: 0, bridges: 0 };
   const Standard = rich ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
-  const facadeMat = new Standard({ map: atlas.color, emissiveMap: atlas.emissive, emissive: 0xffffff, emissiveIntensity: 1.7, vertexColors: true, roughness: .34, metalness: .55, ...(rich ? { clearcoat: .6, clearcoatRoughness: .12 } : {}) });
+  const facadeMat = new Standard({ map: atlas.color, emissiveMap: atlas.emissive, emissive: 0xffffff, emissiveIntensity: 1.02, vertexColors: true, roughness: .57, metalness: .18, ...(rich ? { clearcoat: .22, clearcoatRoughness: .35 } : {}) });
   const trimMat = new Standard({ vertexColors: true, roughness: .5, metalness: .7, ...(rich ? { clearcoat: .3, clearcoatRoughness: .35 } : {}) });
   // Far towers: unlit, no fog (the haze is baked in their colour), so their windows still read through the night.
   const farMat = new T.MeshBasicMaterial({ map: canvasTexture(T, low ? 256 : 512, low ? 256 : 512, (c, w, h) => {
@@ -115,13 +115,15 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const glowFar = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false });
   const facade = batch(T), trim = batch(T), far = batch(T), glow = batch(T), glowDistant = batch(T);
-  const DARK = hex(0x1a212b), STEEL = hex(0x2c3642), WHITE = [1, 1, 1];
+  const DARK = hex(0x272b2e), STEEL = hex(0x454c50), WHITE = [1, 1, 1];
   const beacons = [];
+  const towerCladding = [[.98,.96,.89],[.82,.91,.94],[.70,.71,.72],[.93,.89,.84]];
+  const serviceGlow = accent => mix(hex(accent), [.48,.48,.45], .75).map(c=>c*.55);
 
   // ---------- A detailed tower: tiers with setbacks, ledges, pilasters, light lines, crown ----------
   function tower(x1, x2, z1, z2, base, top, tiers = 3, { accent = NEON[Math.floor(rng() * NEON.length)], detail = true } = {}) {
     stats.towers++;
-    const tint = mix([.78, .78, .78], [.96, .96, .96], rng()), a = hex(accent);
+    const varied = .71 + rng() * .25, tint = towerCladding[stats.towers % towerCladding.length].map(c=>c*varied), a = serviceGlow(accent);
     const layers=[];let y = base, ax1 = x1, ax2 = x2, az1 = z1, az2 = z2;
     for (let t = 0; t < tiers; t++) {
       const frac = (tiers >= 3 ? [.5, .3, .2] : tiers === 2 ? [.62, .38] : [1])[t] || .2, y2 = t === tiers - 1 ? top : y + (top - base) * frac;
@@ -139,7 +141,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
           trim.box(ax2, ly - .16, az1, ax2 + .28, ly + .16, az2, DARK); trim.box(ax1 - .28, ly - .16, az1, ax1, ly + .16, az2, DARK);
         }
         trim.box(ax1 - .6, y - .5, az1 - .6, ax2 + .6, y + .5, az2 + .6, STEEL);
-        glow.box(ax1 - .62, y + .5, az1 - .62, ax2 + .62, y + .62, az2 + .62, mix(a, WHITE, .2), { top: false });
+        glow.box(ax1 - .62, y + .5, az1 - .62, ax2 + .62, y + .62, az2 + .62, mix(a, WHITE, .08), { top: false });
         // Service modules hung on the faces: units, ducts, balconies.
         if (!low) for (let k = 0; k < 10; k++) {
           const onX = rng() < .5, side = rng() < .5, hy = y + 3 + rng() * (y2 - y - 6), w = .9 + rng() * 1.6;
@@ -165,7 +167,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
     stats.farTowers++;
     // Towers of the first ring stand right behind the perimeter wall: they get the detailed window bays, a plinth
     // and floor ledges like the towers of the avenue; only the rings in the haze use the flat far texture.
-    if (haze < .2) { const tint = mix([.76, .76, .76], [.95, .95, .95], rng()), a = hex(NEON[Math.floor(rng() * NEON.length)]);
+    if (haze < .2) { const tint = mix([.76, .76, .76], [.95, .95, .95], rng()), a = serviceGlow(NEON[Math.floor(rng() * NEON.length)]);
       facade.box(x1, 4, z1, x2, h, z2, tint, { facade: true, seed: stats.farTowers }); trim.box(x1 - .3, 0, z1 - .3, x2 + .3, 4, z2 + .3, DARK); glow.box(x1 - .32, 4, z1 - .32, x2 + .32, 4.12, z2 + .32, a, { top: false });
       for (let ly = 4 + FLOOR * 4; ly < h - 2; ly += FLOOR * 4) { trim.box(x1 - .25, ly - .15, z2, x2 + .25, ly + .15, z2 + .25, DARK); trim.box(x1 - .25, ly - .15, z1 - .25, x2 + .25, ly + .15, z1, DARK); trim.box(x2, ly - .15, z1, x2 + .25, ly + .15, z2, DARK); trim.box(x1 - .25, ly - .15, z1, x1, ly + .15, z2, DARK); }
       trim.box(x1 - .4, h, z1 - .4, x2 + .4, h + .5, z2 + .4, STEEL); glow.box(x1, h + .5, z1, x2, h + .62, z2, a, { top: false }); if (rng() < .6) beacons.push([(x1 + x2) / 2, h + 2, (z1 + z2) / 2]); return; }
@@ -178,7 +180,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
     if(stats.farTowers%4===0)trim.box(x1+w*.52,h+crown,z1+d*.5,x1+w*.52+.32,h+crown+7,z1+d*.5+.32,mix(STEEL,FOG,haze));
     far.quad([x1, h, z2], [x2, h, z2], [x2, h, z1], [x1, h, z1], 0, 1, 0, mix([.03, .04, .06], FOG, haze), 0, 0, .001, .001);
     // A light line up one edge and a crown strip.
-    const c = mix(hex(NEON[Math.floor(rng() * NEON.length)]), FOG, haze * .6);
+    const c = mix(serviceGlow(NEON[Math.floor(rng() * NEON.length)]), FOG, haze);
     glowDistant.box(x1 - .3, h * .15, z2 - .3, x1 + .5, h, z2 + .5, c, { top: false }); glowDistant.box(x1, h - .8, z1, x2, h, z2, c, { top: false });
     if (rng() < .6) beacons.push([(x1 + x2) / 2, h + 2, (z1 + z2) / 2]);
   }
@@ -224,7 +226,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
   const soft = canvasTexture(T, 64, 64, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.3, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
   soft.wrapS = soft.wrapT = T.ClampToEdgeWrapping;
   function buildReflections() {
-    const list = reflections.slice(0, low ? 24 : 80), mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: soft, transparent: true, opacity: low ? .2 : .3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), list.length);
+    const list = reflections.slice(0, low ? 24 : 80), mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: soft, transparent: true, opacity: low ? .12 : .18, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), list.length);
     const m = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), p = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
     list.forEach((r, i) => { mesh.setMatrixAt(i, m.compose(p.set(r.x, .035 + i * .0004, r.z), q, s.set(r.size * (r.long || 1), r.size, 1))); mesh.setColorAt(i, c.set(r.color)); });
     mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.userData.webgpuShape = 'fx'; group.add(mesh); stats.reflections = list.length;
@@ -234,7 +236,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
   const built = PODIUM_TOWERS.map(([x1, x2, z1, z2, roof, top, tiers]) => tower(x1, x2, z1, z2, roof, top, tiers));
   // Skybridges: glazed box, trusses, a light strip underneath that paints the road.
   for (const b of SKYBRIDGES) {
-    stats.bridges++; const a = hex(b.glow);
+    stats.bridges++; const a = serviceGlow(b.glow);
     facade.box(b.x1, b.y, b.z - 2.2, b.x2, b.y + FLOOR, b.z + 2.2, [.9, .95, 1], { facade: true, bottom: true, seed: stats.bridges });
     trim.box(b.x1, b.y - .5, b.z - 2.5, b.x2, b.y, b.z + 2.5, STEEL, { bottom: true }); trim.box(b.x1, b.y + FLOOR, b.z - 2.5, b.x2, b.y + FLOOR + .4, b.z + 2.5, DARK);
     for (let x = b.x1 + 3; x < b.x2 - 2; x += 6) { trim.box(x - .15, b.y - .5, b.z - 2.6, x + .15, b.y + FLOOR + .4, b.z - 2.3, STEEL); trim.box(x - .15, b.y - .5, b.z + 2.3, x + .15, b.y + FLOOR + .4, b.z + 2.6, STEEL); }
@@ -265,7 +267,7 @@ export function createCyberCity(T, root, { low = false, rich = false, zoneOnly =
     }
   }
   // Light pools under the street lamps of the avenue (the sector's lamps, alternately warm and cold).
-  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) reflections.push({ x: s * 9.2, z, color: s > 0 ? 0xffb070 : 0x9fdcff, size: 8 });
+  for (let z = 58; z > -96; z -= 16) for (const s of [-1, 1]) reflections.push({ x: s * 9.2, z, color: s > 0 ? 0xf3c89d : 0xdbe4ec, size: 8 });
 
   // Lantern garlands across the avenue.
   for (const [z, y] of [[52, 7.4], [20, 7.8], [-54, 8.2], [-66, 7.6], [4, 8]].slice(0, low ? 2 : 5)) {
