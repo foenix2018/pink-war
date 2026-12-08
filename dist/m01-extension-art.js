@@ -1,3 +1,4 @@
+import {m01DetailInRange} from './m01-frame-work.js';
 import {M01_DRILL_YARD_MESH,M01_DRILL_YARD_LIGHT,m01DrillYardLightRoom,m01DrillYardFootprints,streamM01DrillYard} from './m01-blender-drill-yard.js';
 import {isM01HangarWorkbench,M01_HANGAR_BENCH_LIGHT,m01WorkbenchFootprints,streamM01Workbench} from './m01-blender-workbench.js';
 import {M01_HANGAR_RACKS,M01_HANGAR_PRACTICALS,m01HangarContactFootprints,m01CaserneShaftGroup,m01HangarDaylight,streamM01Hangar} from './m01-blender-hangar.js';
@@ -55,7 +56,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
   const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, renderer, webgpu=false, characterId='ghju', onDoorMotion=()=>{} } = {}) {
+export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVisibility=false, camera, renderer, webgpu=false, characterId='ghju', onDoorMotion=()=>{} } = {}) {
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
@@ -968,10 +969,12 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     }
     serviceKit=streamM01ServiceDoors(service,{low,finishes:{paint:M.paintedMetal,concrete:M.concrete,steel:M.plate}});
   }
-  function updateDoors(dt, player) {
+  function updateDoors(dt, player, eye) {
     bayKit?.update(player);serviceKit?.update(player);
     for (const door of doors.values()) {
-      const { d } = door; let target = door.state === 'open' ? 1 : 0;
+      const { d } = door;
+      if(compactVisibility)door.model.root.visible=m01DetailInRange(eye,d.axis==='x'?d.centre:d.fixed,d.axis==='x'?d.fixed:d.centre,55);
+      let target = door.state === 'open' ? 1 : 0;
       if (door.state === 'auto') { const dx = d.axis === 'x' ? player.x - d.centre : player.x - d.fixed, dz = d.axis === 'x' ? player.z - d.fixed : player.z - d.centre; target = Math.hypot(dx, dz) < 3.8 ? 1 : 0; }
       door.open += Math.sign(target - door.open) * Math.min(Math.abs(target - door.open), dt * (SPEED[d.style] || 1));
       door.model.update(door.open, door.state === 'closed');
@@ -1018,12 +1021,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       } else {
         control=createModernSwitch(T,g,{y:1.4,z:.08,scale:.75,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),low});lamp.visible=false;
       }
-      devices.set(it.id, { it, lamp, moving, control, done: false, available: false, turn: 0 });
+      devices.set(it.id, { it, root:g, lamp, moving, control, done: false, available: false, turn: 0 });
     }
   }
-  function updateDevices(t, dt) {
+  function updateDevices(t, dt, eye) {
     const blink = .5 + .5 * Math.sin(t * 5);
     for (const v of devices.values()) {
+      if(compactVisibility)v.root.visible=m01DetailInRange(eye,v.it.x,v.it.z,32);
       v.control?.setState(v.done,{available:v.available,dt});
       v.lamp.material.color.set(v.done ? 0x3dff8a : v.it.log ? (blink > .3 ? 0xfff2c8 : 0x6a6250) : v.available ? (blink > .5 ? 0xffb35c : 0x5a3a14) : 0x2a1a10);
       if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id === 'gazole') v.moving.rotation.z = -v.turn * TAU * 2; else if(v.it.id==='casier') v.moving.rotation.y=VEILLE_LOCKER_OPEN*(v.turn*v.turn*(3-2*v.turn)); }
@@ -1181,7 +1185,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
       technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);lockerKit?.update(player);hangarKit?.update(player);benchKit?.update(player);yardKit?.update(player);
-      updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
+      updateLights(t, dt, eye.position); updateDoors(dt, player, eye.position); updateDevices(t, dt, eye.position); lastSignal?.update(signalProgress,t);
       // Never draw the transparent garage cones during a blackout or from
       // outside; the Archives keep their own daylight shaft batch.
       if(shafts===undefined){
@@ -1192,6 +1196,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         }catch(error){shafts=null;console.warn('light shafts skipped',error);}
       }
       const shaftGroup=m01CaserneShaftGroup(activeLightingRoom,power.caserne);
+      if(compactVisibility)for(const o of cachesById.values())o.visible=m01DetailInRange(eye.position,o.position.x,o.position.z,30);
       if(shafts)for(const [id,pass] of Object.entries(shafts)){
         pass.group.visible=id===shaftGroup;if(pass.group.visible)pass.update(dt);
       }
@@ -1225,6 +1230,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
           o.position.set(p.x,p.y||0,p.z);
           root.add(o);cachesById.set(p.id,o);
         }
+        if(compactVisibility&&!o.visible)continue;
         o.userData.pulse?.(t);o.userData.gem.position.y = .75 + Math.sin(t * 2.4 + p.x) * .08; o.userData.gem.rotation.y = t * 1.8;
       }
       for (const [id, o] of cachesById) if (!live.has(id)) { o.removeFromParent(); o.userData.dispose?.(); cachesById.delete(id); }

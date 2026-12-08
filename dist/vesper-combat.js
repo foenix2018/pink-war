@@ -1,3 +1,4 @@
+import {m01CanvasProfile,stepM01Trigger} from './m01-frame-work.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode,creatorSuit} from './creator-mode.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -57,7 +58,7 @@ import {loadPortalSamples,createPortalLaserController,playPortalLaser} from './p
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {installM01Extension,readExtensionCheckpoint,clearExtensionCheckpoint} from './m01-extension.js?v=voix-station-1';
-import {createM01ExtensionArt} from './m01-extension-art.js?v=locker-room-1';
+import {createM01ExtensionArt} from './m01-extension-art.js?v=m01-frame-budget-1';
 import {linesFor as extensionLines} from './m01-extension-story.js?v=voix-station-1';
 import {INTERACTIONS as EXTENSION_INTERACTIONS} from './m01-extension-layout.js';
 import {createSubtitles} from './story-subtitles.js';
@@ -108,11 +109,7 @@ export function buildVesperGeometry(source,{art=false}={}){
   return {geometry,ids,triangles:index.length/3};
 }
 
-// The largest original level gets a tighter Mac canvas budget; keep explicit
-// High and VR unchanged and leave HUD resolution independent of the scene.
-const vesperCanvas=(profile,quality)=>profile.economy
- ?{...profile,maxPixels:Math.min(profile.maxPixels,quality==='performance'?460000:560000)}
- :compactAutoCanvas(profile,quality);
+const vesperCanvas=(profile,quality)=>m01CanvasProfile(compactAutoCanvas(profile,quality),quality);
 
 export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas,collide,stairs,decks,interactions,getState,setPlayer,notify,onCanvas,onFailure,onMenuChange=()=>{},onProgress=()=>{},onPauseRequest=()=>{},onResumeRequest=()=>{},onHeading=()=>{},onControl=()=>{}}){
   const params=new URLSearchParams(location.search),characterId=params.get('character')==='lylu'?'lylu':'ghju';
@@ -149,7 +146,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 opening and Archives végétales epilogue around the original quarter.
-  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>{extension.syncDoorMotion(d,progress);if(!creatorInspection)doorAudio.update(d,progress);}});
+  const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',compactVisibility:profile.economy&&!creatorInspection,camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>{extension.syncDoorMotion(d,progress);if(!creatorInspection)doorAudio.update(d,progress);}});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{syncBayMotion:true,setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
   const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
@@ -268,7 +265,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   const v=new T.Vector3(),forward=new T.Vector3(),origin=new T.Vector3(),end=new T.Vector3();
   function aim(){
     if(xr?.active)return xr.aim();
-    camera.updateMatrixWorld(true);camera.getWorldDirection(forward);
+    camera.updateWorldMatrix(true,false);camera.getWorldDirection(forward);
     const target=sightPoint(T,camera.position,forward,{obstacles:game.obstacles,enemies:activeCampaignEnemies(game)});
     const heldGun=effectiveView()==='third'?rig?.model.gun:gun;
     const muzzle=heldGun?.userData.flashFor?.(game.nextDualHand)||heldGun?.userData.flash;if(muzzle){muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}else origin.copy(camera.position).addScaledVector(forward,.28);
@@ -278,9 +275,9 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   }
   function syncCamera(s,dt){
     if(xr?.active){xr.syncPose();return;}
-    ads+=(Number(s.aiming)-ads)*(1-Math.exp(-dt*14));
-    game.precisionAiming=ads>.55;
-    camera.fov=magnifiedFov(64,1+((weaponOptic(game.weapon)?.magnification||1)-1)*ads);if(!xr?.active)camera.fov=firingView(camera.fov,game.weapon.melee?0:Math.min(1,feel.state.flash*4),ads).fov;camera.updateProjectionMatrix();
+    const scoped=magnifiedFov(64,1+((weaponOptic(game.weapon)?.magnification||1)-1)*ads);
+    const fov=firingView(scoped,game.weapon.melee?0:Math.min(1,feel.state.flash*4),ads).fov;
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     if(effectiveView()==='third'){
       const p=thirdPersonPosition(game.player,-s.yaw,s.pitch,obstacles,characterId==='lylu'?1.71:1.61);camera.position.set(p.x,p.y,p.z);
     }else camera.position.set(s.position.x,s.position.y-(s.crouching?.42:0),s.position.z);
@@ -298,10 +295,10 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     }
     if(rig)rig.model.root.visible=!s.free&&effectiveView()==='third';
     if(effectiveView()==='fps')applyFPSCameraMotion(camera,game,{tracked:!!xr?.active,active:!s.free});
-    camera.updateMatrixWorld(true);
+    camera.updateWorldMatrix(true,false);
   }
   function syncSoldier(dt,s){
-    if(!rig||xr?.active)return;const model=rig.model,p=game.player;
+    if(!rig||xr?.active||s.free||effectiveView()!=='third')return;const model=rig.model,p=game.player;
     model.root.position.set(p.x,p.elevation||0,p.z);model.root.rotation.y=p.yaw;
     if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
@@ -315,33 +312,43 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   let portalFrame=0;
   function update(dt,s){
     heroAudio.update(game,sound&&game.state==='playing'&&!s.free&&ready&&!completed&&!journalOpen&&!skillMenu.isOpen);
-    portalFrame+=dt;electricPortals.sync(completed?[]:campaignPortalSites(game,{includeAuthored:true}),game.time,portalFrame);
+    portalFrame+=dt;
     setScreenMusic(ready&&!completed&&!journalOpen&&!skillMenu.isOpen&&game.state==='playing'?'gameplay':'paused',1,undefined,{game,dialogue:!!subtitles.current});
-    if(!ready||completed||journalOpen||skillMenu.isOpen)return;
-    syncCamera(s,dt);
+    if(!ready||completed||journalOpen||skillMenu.isOpen){
+      electricPortals.sync(completed?[]:campaignPortalSites(game,{includeAuthored:true}),game.time,portalFrame);return;
+    }
+    if(!xr?.active){
+      ads+=(Number(s.aiming)-ads)*(1-Math.exp(-dt*14));
+      game.precisionAiming=ads>.55;
+    }
     const p=game.player;
     if(!s.free){
       if(!xr?.active)p.crouched=s.crouching;
       game.step(dt,{...(s.input||{}),yaw:-s.yaw,moveYaw:xr?.active?xr.controls?.moveYaw:undefined});
-      portalAudio.sync(campaignPortalSites(game,{includeAuthored:true}),game.time);
       setPlayer?.(p);
-      syncCamera(getState(),dt);
+    }
+    const moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.25;
+    feel.update(dt);
+    syncCamera(getState(),dt);
+    syncSoldier(dt,s);
+    if(!s.free){
       if(meleeQueued||s.input?.melee){camera.getWorldDirection(v);game.melee({x:v.x,z:v.z});}
-      if(chargeQueued||s.input?.charge){const view=xr?.active?renderer.xr.getCamera():camera;view.getWorldPosition(origin);view.getWorldDirection(v);
+      if(chargeQueued||s.input?.charge){const eye=xr?.active?renderer.xr.getCamera():camera;eye.getWorldPosition(origin);eye.getWorldDirection(v);
         game.throwCharge({x:origin.x+v.x*.45,y:origin.y-.18,z:origin.z+v.z*.45},v);}
     }
     meleeQueued=chargeQueued=false;
-    const moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.25;
-    feel.update(dt);syncSoldier(dt,s);
     if(xr?.active)xr.update(dt,feel.state,feel.state.flash);
-    const a=aim();
     const ammoBefore=game.ammo[game.weaponIndex],bladeBefore=game.bladeSlashAt;
-    if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const aim=xr.aim(hand);game.triggerHand(hand,hand==='right'?xr.controls?.fire:xr.controls?.leftFire,dt,aim.origin,aim.direction);}}
-    else game.trigger(xr?.active?!!xr.controls?.fire:fireInput.requested(held,game.weapon,game.time)&&!s.free,dt,a.origin,a.direction);
+    if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){
+      const firing=!!(hand==='right'?xr.controls?.fire:xr.controls?.leftFire);
+      const a=firing?xr.aim(hand):null;
+      game.triggerHand(hand,firing,dt,a?.origin??null,a?.direction??null);
+    }}
+    else stepM01Trigger(game,xr?.active?!!xr.controls?.fire:fireInput.requested(held,game.weapon,game.time)&&!s.free,dt,aim);
     if(game.ammo[game.weaponIndex]<ammoBefore||game.bladeSlashAt!==bladeBefore)fireInput.consume();
     if(game.weapon.melee)game.updateBlade((xr?.active?xr.gun():gun)?.userData.getBladeSegment?.(),dt,s.aiming,camera.getWorldPosition(new T.Vector3()));
-    const portal=campaignPortalSites(game,{includeAuthored:true})[0];
-    electricPortals.sync(campaignPortalSites(game,{includeAuthored:true}),game.time,portalFrame);portalMarker.hidden=!portal;
+    const sites=campaignPortalSites(game,{includeAuthored:true}),portal=sites[0];
+    electricPortals.sync(sites,game.time,portalFrame);if(!s.free)portalAudio.sync(sites,game.time);portalMarker.hidden=!portal;
     if(portal){
       const bearing=Math.atan2(portal.x-p.x,-(portal.z-p.z))-s.yaw;
       const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing));portalMarker.style.left=(50+Math.max(-42,Math.min(42,angle*30)))+'%';
@@ -358,11 +365,12 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     extArt.setAvailable(EXTENSION_INTERACTIONS.filter(i=>!i.log&&!i.core&&extension.available(i.id)).map(i=>i.id));
     const hold=extension.hold;extArt.setSignal(hold,extension.copyRestored);holdBar.hidden=!hold;
     if(hold){holdBar.querySelector('.pw-hold-label').textContent=(hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE')+' · '+Math.ceil(hold.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
-    for(const e of visibleCampaignEnemies(game)){
+    const visibleEnemies=visibleCampaignEnemies(game),visibleIds=new Set(visibleEnemies.map(e=>e.id));
+    for(const e of visibleEnemies){
       if(!enemyModels.has(e.id)){const model=enemyFactory.create(e.elite,e.ranged,e.form);model.traverse(o=>{if(o.isMesh){o.castShadow=profile.shadows;o.receiveShadow=true;}});enemyModels.set(e.id,model);scene.add(model);}
       const model=enemyModels.get(e.id);model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(game.time,e.phase,true,e,game.time);
     }
-    for(const [id,model] of enemyModels)if(!visibleCampaignEnemies(game).some(e=>e.id===id)){scene.remove(model);enemyModels.delete(id);}
+    for(const [id,model] of enemyModels)if(!visibleIds.has(id)){scene.remove(model);enemyModels.delete(id);}
     for(const event of game.drainEvents()){
       effects.event(event);armorFx.handle(event);
       if(event.type==='weapon')feel.reset();
@@ -517,7 +525,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     update(dt){update(dt,getState());},
     draw(t){
       if(xr.active)return;
-      if(pending||qaCaptureActive)return;const s=getState(),frameDt=Math.min(.05,t-lastTime||.016);syncCamera(s,frameDt);lastTime=t;gate.mesh.rotation.z=t*.052;
+      if(pending||qaCaptureActive)return;const s=getState(),frameDt=Math.min(.05,t-lastTime||.016);lastTime=t;gate.mesh.rotation.z=t*.052;
       skillMenu.setVisible(ready&&!completed&&!journalOpen&&game.player.hp>0);
       torch.visible=s.flashlight!==false;
       const shadows=s.shadows!==false;

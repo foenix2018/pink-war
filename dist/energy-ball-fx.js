@@ -44,7 +44,7 @@ export function createEnergyBall(T,{accent=0xff1f8f,radius=ENERGY_BALL.radius,se
  const haloOut=add(new T.Sprite(mats.haloOut),'halo large');haloOut.scale.setScalar(radius*7.5);
  const rings=[0,1].map(i=>{const m=add(new T.Mesh(plane,mats.ring),'anneau électrique '+(i+1));m.scale.setScalar(radius*(3.1+i*.5));return m;});
  const count=bolts*segments,boltCore=add(new T.InstancedMesh(segment,mats.boltCore,count),'éclairs');const boltHalo=add(new T.InstancedMesh(segment,mats.boltHalo,count),'éclairs / halo');
- const trailSprites=[];for(let i=0;i<trail;i++){const s=new T.Sprite(mats.trail);s.name='traînée';s.frustumCulled=false;s.renderOrder=4;trailSprites.push(s);}
+ const trailSprites=[];for(let i=0;i<trail;i++){const s=new T.Sprite(mats.trail);s.name='traînée';s.visible=false;s.frustumCulled=false;s.renderOrder=4;trailSprites.push(s);}
  const a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),seg=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3(),mid=new T.Vector3(),scale=new T.Vector3(),up=new T.Vector3(0,1,0),quat=new T.Quaternion(),matrix=new T.Matrix4();
  const axes=[new T.Vector3(),new T.Vector3()],spin=[random()*6,random()*6];
  let clock=0,next=0,reach=1,opacity=1;

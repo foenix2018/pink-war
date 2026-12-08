@@ -27,3 +27,23 @@ maintenant WebGL 2 par défaut sur Mac. Ce choix ne modifie pas les
 préréglages graphiques et ne change rien aux autres chapitres ni à l'iPhone.
 `renderer=webgpu` reste disponible pour un comparatif sur Mac compatible ;
 `renderer=webgl` conserve sa priorité d'explicite repli.
+
+## Mesure en jeu et seconde passe de fluidité
+
+- Au repos, le chapitre ne calcule plus de trajectoire de tir fictive. Une
+  pression et le relâchement d'un tir chargé conservent la visée ordinaire.
+  Un seul échantillon de caméra et d'arme par mise à jour ; le squelette
+  de troisième personne n'est plus animé en FPS.
+- Les petites fournitures et consoles lointaines ainsi que les vantaux
+  distants ne sont plus dessinés dans les préréglages Mac allégés. Aucune
+  collision n'est modifiée ; les décors et interactions sont inchangés à
+  proximité. Trente-six traînées en attente sont maintenant invisibles
+  jusqu'à l'émission d'un projectile.
+- En Automatique, le budget 3D Mac de Vesper passe de 560 000 à 360 000
+  pixels. Ne change pas l'interface ni la résolution iPhone. Le mode Haute
+  qualité conserve son plafond.
+- Moteur réel WebGL en Chromium logiciel : 634 → 424 soumissions au
+  départ (−33 %). Sur neuf caméras fixes, −12 % à −36 %. Trois séries
+  de cent mises à jour immobiles, même lieu et armure chargée : médiane
+  60 → 5,2 ms par pas de simulation et présentation, sans compter le
+  rendu. Ce ne sont pas des FPS mesurés sur un MacBook M2.

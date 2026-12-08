@@ -101,3 +101,15 @@ test('integrated at outfit 6: only the shared arc effect and the Shadow Unit ins
   assert.deepEqual(users.sort(),['apercu-bras-gauche.html','apercu-bras-gauche.js','arc-fx.js','shadow-unit-game.js','workshop-terminal-hero-live.js']);
   for(const page of ['apercu-bras-gauche.html','apercu-terminal-atelier.html'])assert.match(readFileSync(new URL(page,dist),'utf8'),/noindex/);
 });
+
+
+test('pooled arm-cannon trails are not submitted before a shot and retire again',()=>{
+ const scene=new T.Scene(),fx=createArmCannonFX(T,{scene});
+ assert.equal(scene.children.filter(o=>o.name==='traînée'&&o.visible).length,0);
+ const shot=fx.fire(new T.Vector3(),new T.Vector3(1,0,0));
+ fx.update(.025);
+ assert.ok(shot.ball.trail.some(o=>o.visible));
+ fx.retire(shot);
+ assert.ok(shot.ball.trail.every(o=>!o.visible));
+ fx.dispose();
+});
