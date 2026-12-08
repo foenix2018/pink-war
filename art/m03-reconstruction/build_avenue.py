@@ -56,7 +56,7 @@ for side in [-1,1]:
  for i in range(8):
   y=-6+12.7*i; width=11.85; n=4+(i*3+side)%5; front=side*11; loc=side*15.25
   wm=walls[(i+(side>0))%3]
-  if not (side==-1 and i==2): box('Enveloppe porteuse',loc,y,1.9,8.35,width,3.8,wm)
+  if i!=2: box('Enveloppe porteuse',loc,y,1.9,8.35,width,3.8,wm)
   upper=loc+.52*side
   # Full-depth masonry with real openings, checked in Blender below.
   face_x=upper-side*3.72
@@ -111,6 +111,8 @@ for side in [-1,1]:
    box('Croix médicale horizontale',-8.416,y-2.68,3.82,.049,.42,.125,pink,.013)
    box('Croix médicale verticale',-8.416,y-2.68,3.82,.05,.125,.42,pink,.013)
    lamp('Lève-jour du sas',(-9.1,y,3.17),(-10.6,y,.15),330,(1,.57,.31),1.4)
+  elif side==1 and i==2:
+   workshop_origin=y
   else:
    for off in [-2.9,2.9]:
     yy=y+off
@@ -234,6 +236,9 @@ for side in [-1,1]:
 clinic=runpy.run_path(str(Path(__file__).with_name('build_clinic.py')))
 clinic_power=clinic['build_clinic'](S,clinic_origin,box,bar,mat,lamp,typeface)
 clinic['validate_clinic'](S,clinic_origin)
+atelier=runpy.run_path(str(Path(__file__).with_name('build_workshop.py')))
+atelier['build_workshop'](S,workshop_origin,box,bar,mat,lamp,typeface)
+atelier['validate_workshop'](S,workshop_origin)
 # Validate actual first surfaces with a ray from the street into each opening.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
@@ -250,6 +255,8 @@ print(f'VALIDATION : {len(checks)} baies ; vitrages à 30,2 cm du plan des murs.
 c2=camera('Ambulance · vue rapprochée',(-.9,11.0,2.53),(-5.96,18.95,1.56),37)
 c3=camera('Annexe · accueil et soins',(-11.49,clinic_origin+.30,1.67),(-18.27,clinic_origin+.34,1.72),24)
 c4=camera('Annexe · salle de soins',(-17.18,clinic_origin-1.6,1.63),(-20.0,clinic_origin-.29,1.28),21)
+c5=camera('Atelier · lecture depuis le porche',(13.72,workshop_origin-1.42,1.67),(25.41,workshop_origin-.74,2.04),23)
+c6=camera('Atelier · vérin du convoi',(24.08,workshop_origin-.94,1.59),(27.36,workshop_origin+1.24,1.18),35)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
@@ -257,9 +264,13 @@ S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3
 S['portee']='Rue, façades et ouverture de l’annexe. Annexe et ambulance à l’arrêt ; collisions et mission non intégrées.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
+if '--workshop' in sys.argv:
+ views=[(c5,'atelier-depuis-entree',True),(c6,'atelier-verin',True)]
+else:
+ views=[]
 if '--clinic' in sys.argv:
  views=[(c3,'annexe-hors-tension',False),(c3,'annexe-eclairee',True),(c4,'annexe-soins',True)]
-else:
+elif not views:
  views=[(c0,'joueur',True),(c2,'ambulance',True)]
 for c,n,active in views:
  clinic_power(active)

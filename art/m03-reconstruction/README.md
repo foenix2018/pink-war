@@ -53,3 +53,21 @@ blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue --clinic
 ```
 
 Le mode annexe rend le hall à cadrage identique hors tension et éclairé après réarmement, puis la salle de soins. Hors tension, seul le circuit autonome reste allumé. Le script vérifie les passages géométriques du hall vers les soins et les archives à deux hauteurs, en plus des fenêtres et du stationnement de l’ambulance. Cela ne remplace pas un test de collisions dans le moteur. Les deux états lumineux sont de la prévisualisation Blender.
+
+## Lot 03 · Atelier technique du convoi
+
+Nouvelle entrée de plain-pied en face de l'annexe : porte sectionnelle en position haute,
+allée de manutention libre et extension couverte par une vraie charpente. Le pont roulant
+est constitué de ses chemins de roulement, d'une poutre ocre, d'un palan à tambour et
+d'un crochet. Le banc possède deux glissières, des mors, une tige chromée et deux flexibles.
+Le vérin est un groupe indépendant et le manifeste 02 a un pupitre accessible. Les
+servantes et les rayonnages restent sur les bords. Noms et points de raccordement sont
+enregistrés dans la scène ; les deux objectifs ne sont pas encore reliés au moteur.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue --workshop
+```
+
+Huit tests géométriques vérifient la porte, l'allée, l'accès au pupitre et au banc à deux
+hauteurs. Le script produit deux rendus Blender (intérieur dans l'axe du passage et détail
+du vérin), sans modification du niveau jouable ou du déploiement.
