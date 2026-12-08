@@ -1,3 +1,4 @@
+import {campaignFieldDocument} from './campaign-field-objectives.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -147,7 +148,7 @@ function drawSubtitle(line){
 
 // ---------- Documents ----------
 function openDocument(id){
- const log=logFor(id,characterId);if(!log)return;
+ const log=logFor(id,characterId)||campaignFieldDocument(15,id);if(!log)return;
  reading=id;heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
  if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:log.footer},()=>closeDocument());return;}
  $('doc-stamp').textContent=log.stamp;$('doc-title').textContent=log.title;const body=$('doc-body');body.innerHTML='';
@@ -221,7 +222,7 @@ function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);
+ if(it.log)openDocument(it.log);else if(campaignFieldDocument(15,it.id))openDocument(it.id);
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);

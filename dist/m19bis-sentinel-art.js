@@ -94,7 +94,7 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
    }
    box(i%2?'soda':'cold',p.x-.97*p.hx,y+h*.90,zz,.061,.092,.32,.022);
  }
- for(const spec of [{...P.console,lamp:'soda'},{...P.landing,lamp:'cold'}]){
+ for(const spec of [{...P.landing,lamp:'cold'}]){
   box('dark',spec.x,y+.16,spec.z,.84,.32,.92,.10);
   bar('steel',[spec.x+.23,y+.28,spec.z],[spec.x+.02,y+1.17,spec.z],.18,.15);
   box('coal',spec.x-.08,y+1.18,spec.z,.67,.47,.86,.12,[0,0,-.17]);

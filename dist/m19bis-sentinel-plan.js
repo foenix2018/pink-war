@@ -5,6 +5,8 @@ export const SENTINEL_HALL=Object.freeze({
  y,z,start:292.20,reveal:302.7,door:345.7,end:354.5,
  console:{x:342.0,z:z+3.45,radius:2.08},landing:{x:351.2,z:z-1.6,radius:2.0}
 });
+// The approach is on the centre passage and does not ask the player to seek the old panel.
+export const HALL_GATE_APPROACH=Object.freeze({x:342.0,z,radius:4.7});
 export const HALL_FLOORS=Object.freeze([
  {id:'seuil-intérieur',x:298.15,z,hx:5.95,hz:4.55},
  {id:'hall-des-sentinelles',x:324.875,z,hx:22.175,hz:15.9},
@@ -36,7 +38,6 @@ export const HALL_STATIC=Object.freeze([
  ]),
  ...HALL_COVERS.map(({x,dz,hx,hz,high},i)=>c('couvert-support-'+i,x,z+dz,hx*.92,hz*.92,y,high-.09)),
  ...HALL_DEFENSES.map((p)=>({...c('socle-'+p.id,p.x,p.z,p.halfX*.69,p.halfZ*.71,y,.25),ballistic:false})),
- c('pupitre-sentinelle',342,z+3.45,.42,.49,y,1.35),
  c('poste-hall',351.2,z-1.6,.38,.42,y,1.38)
 ]);
 export function sentinelWalk(x,zz){
@@ -87,5 +88,6 @@ export function createSentinelHall(){
   return {active,done,opening,open:progress===1,progress,height:door.y-y,remaining:remaining(game),clock,
    actors:HALL_ACTORS.map(a=>({id:a.id,released:done||actors.has(a.id),body:game.enemies.find(e=>e.id===actors.get(a.id))}))};
  }
- return {door,reset,step,unlock,snapshot};
+ function openOnApproach(game,network){return sentinelNear(game.player,HALL_GATE_APPROACH)&&unlock(game,network);}
+ return {door,reset,step,unlock,openOnApproach,snapshot};
 }

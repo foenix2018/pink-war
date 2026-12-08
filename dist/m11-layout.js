@@ -118,7 +118,7 @@ export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfa
 const defs=[
  ['access',-88,45,2,'Quitter HELIX','Rejoins le point de regroupement AEGIS.'],
  ['civils',-68,17,8,'Sécuriser la zone civile','Repousse les patrouilles et ouvre le corridor d’évacuation.'],
- ['surveillance',-53,-10,12,'Neutraliser la surveillance','Neutralise les défenses ou coupe leur réseau au terminal ORDRE.'],
+ ['surveillance',-53,-10,12,'Neutraliser la surveillance','Avance dans le secteur et neutralise les unités de surveillance.'],
  ['barrage',-27,-41,25,'Rejoindre la plateforme haute','Suis les rampes balisées.'],
  ['relais-a',-8,-43,25,'Désactiver le relais A','Neutralise les unités, puis utilise la console.'],
  ['relais-b',11,-43,25,'Désactiver le relais B','Poursuis sur la crête.'],

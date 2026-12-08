@@ -76,6 +76,12 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
    if(scene?.phase==='film'||scene?.phase==='sphere')return;
   zones.enter(game.player,stage,id=>{if(id!=='meeting')deploy(id);});
   const objective=L.INTERACTIONS[stage];
+  if(objective?.id==='meeting'&&api.available('meeting')){
+   const p=game.player;
+   if(p.grounded&&Math.abs(p.elevation-objective.y)<1.2&&Math.hypot(p.x-objective.x,p.z-objective.z)<objective.radius&&h.canReunite()){
+    scene={phase:'film',elapsed:0};h.reunion('film');return;
+   }
+  }
   if(zones.active()&&zones.automatic(objective)&&api.available(objective.id)){begin(objective);return;}
 
    if(hold&&game.time>=hold.until){hold=null;advance();}

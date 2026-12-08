@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachM03FactoryRackShots} from './m03-factory-rack-shots.js';
 import {M03_RECOVERY} from './m03-recovery.js';
 import {M03_STRETCHER_LIFT as LIFT} from './m03-loading-ramp.js';
@@ -165,7 +166,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-atelier', 38, 24, 'LIRE LE BON DE COMMANDE DU DIRECTOIRE', { log: 'commande' }),
   it('doc-ravel', -10, -38, 'LIRE LE MESSAGE GLISSÉ SOUS LE PORTIQUE', { y: 5.06, log: 'ravel' }),
   it('doc-stabilisation', 66, -36, 'LIRE LA FICHE DE TRANSFERT', { log: 'stabilisation' })
-].map(m03WeatherStationInteraction));
+].map(m03WeatherStationInteraction).map(it=>annotateField(3,it)));
 
 // AEGIS caches and ORDRE ammunition along the route.
 export const SUPPLIES = Object.freeze([['heal', -20, 30], ['cell', -32, 46], ['cell', 28, 36], ['heal', 2, -20], ['heal', -24, -36, 5.06],

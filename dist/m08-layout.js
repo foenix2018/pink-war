@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {janusRoofBands} from './m08-joint-roofs.js';
@@ -202,7 +203,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-maj', CHAMBER.x - 6, CHAMBER.z + 4, 'LIRE LA NOTE DE DÉPLOIEMENT DU 17/11/2189', { log: 'maj-17-11' }),
   it('doc-kessler', CHAMBER.x + 6, CHAMBER.z + 4, 'LIRE L’AUTORISATION D’ADRIAN KESSLER', { log: 'autorisation-kessler' }),
   it('doc-ordre', 84, -90, 'LIRE LE JOURNAL DES ÉMISSIONS', { log: 'ordre-continuite', y: HEIGHTS.toit })
-]);
+].map(it=>annotateField(8,it)));
 export const SUPPLIES = Object.freeze([['heal', -14, 80], ['cell', 30, 62], ['heal', 72, 90], ['cell', -40, 60], ['heal', -84, 36], ['cell', -60, 39, HEIGHTS.passerelle],
   ['heal', 0, 20], ['cell', 36, -20], ['heal', -60, -6], ['cell', -46, -90], ['heal', 0, -44], ['cell', 46, -50], ['heal', 92, -92, HEIGHTS.toit], ['cell', 92, -30], ['heal', 80, 14]]
   .map(([kind, x, z, y = 0]) => Object.freeze({ kind, x, z, y })));

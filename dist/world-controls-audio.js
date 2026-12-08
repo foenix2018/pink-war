@@ -26,7 +26,7 @@ export function preloadWorldControls(ctx,fetchFile=globalThis.fetch){
 }
 const physical={switch:'power',breaker:'power',power:'power',valve:'valve',isolation:'power',hydraulic:'valve',access:'light',console:'light',radio:'light',data:'light',terminal:'light','range-control':'power','range-terminal':'light'};
 export function resolveControl(it,layout={}){
- if(!it)return null;
+ if(!it||it.fieldMode)return null;
  const fromMap=layout.DEVICES?.find(x=>x.id===it.id)||
   layout.OBJECTIVE_STATIONS?.find(x=>x.id===it.id)||layout.objectiveStations?.()?.find(x=>x.id===it.id)||it.station||it;
  const kind=fromMap.kind||it.kind||objectiveKind(it);

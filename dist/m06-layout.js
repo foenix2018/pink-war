@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachMidRailShots,attachM06ChainLinkShots} from './mid-campaign-cover-shapes.js';
 import {M06_N08_TERMINAL} from './m06-n08-archive.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -181,7 +182,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-consigne', 52, 20, 'LIRE LA CONSIGNE DE LA CHAÎNE', { log: 'consigne' }),
   it('doc-requisition', 84, -15, 'LIRE LE BON DE RÉQUISITION', { log: 'requisition', y: HEIGHTS.pont }),
   it('doc-quai', -80, -52, 'LIRE LA FEUILLE DE DÉPART', { log: 'depart' })
-]);
+].map(it=>annotateField(6,it)));
 export const SUPPLIES = Object.freeze([['heal', 14, 90], ['cell', -24, 74], ['heal', -90, 90], ['cell', -40, 40], ['heal', -20, 60], ['cell', 34, 50],
   ['heal', 90, 60], ['cell', 52, -6], ['heal', 80, -15, 6], ['heal', -50, -30], ['cell', 50, -90], ['heal', -84, -90]].map(([kind, x, z, y = 0]) => Object.freeze({ kind, x, z, y })));
 

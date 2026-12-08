@@ -1,3 +1,4 @@
+import {createObjectiveStation} from './physical-objectives.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachGardenRoomObjects} from './m09-room-objects.js';
 import {buildCollisions as gardenFurnitureSolids} from './m09-layout.js';
@@ -115,7 +116,8 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
 
  const beaconBase=new T.CylinderGeometry(.098,.12,.12,12),beaconLens=new T.CylinderGeometry(.074,.083,.105,12);
  const beaconHousing=new T.MeshStandardMaterial({color:0x38434c,metalness:.67,roughness:.45});
- for(const it of INTERACTIONS){if(automaticStage(9,it.id))continue;
+ for(const it of INTERACTIONS){if(automaticStage(9,it.id)||it.fieldMode==='approach')continue;
+  if(it.fieldMode==='document'){createObjectiveStation(T,root,{...it,mount:'rack',x:it.x+(it.consoleOffset??2.6),z:it.z+.53},{chapter:9,low});continue;}
   const g=new T.Group();g.position.set(it.x,it.y,it.z);g.name='Objectif '+it.number;root.add(g);
   const beaconX=(it.consoleOffset??2.6)+.37;
   addMesh(beaconBase,beaconHousing,[beaconX,1.86,-.29],g);

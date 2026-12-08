@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {memoryRoofCollisions} from './m16-gallery-roof.js';
 import {memoryGalleryColliders} from './m16-memory-gallery.js';
@@ -98,7 +99,7 @@ const defs=[
  ['evac',135,110,'Sécuriser le point d’extraction'],
  ['extract',135,101,'Évacuer avec GAB-1 et CAR-14']
 ];
-export const INTERACTIONS=defs.map(([id,x,z,label],i)=>({id,x,z,y:12,label,hint:label,radius:3.2,number:i+1}));
+export const INTERACTIONS=defs.map(([id,x,z,label],i)=>({id,x,z,y:12,label,hint:label,radius:3.2,number:i+1})).map(it=>annotateField(16,it));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Famille évacuée',checkpoint:INTERACTIONS.at(-1)}];
 export const HOLDS={gate:12,'memory-log':24,scan:25,diagnosis:25,gab:20,car:20,truth:38,maintenance:15,alarm:15,seal:25,arena:55,'wave-b':55,relay:25,escape:20,evac:30,extract:35};
 export const EXPLORATION_LOGS=[

@@ -159,6 +159,9 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const it of L.INTERACTIONS){if(automaticStage(10,it.id))continue;
   if(it.id==='security')continue; // original reception desk, setConsole('securite') controls its lamp.
   const fixture=L.FIXTURES.find(f=>f.kind===integratedKinds[it.id]);
+  if(fixture&&it.fieldMode==='document'){
+   createObjectiveStation(T,root,{...it,mount:'rack',x:fixture.x-.28,y:fixture.y,z:fixture.z+.24},{chapter:10,low});continue;
+  }
   if(fixture){
    const parts=new Assembly(),x=fixture.x-.28,y=fixture.y+1.052,z=fixture.z+.219;
    const body=bevelBox(.21,.105,.052,.016,1);

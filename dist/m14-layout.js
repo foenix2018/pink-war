@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {detailedRailShots,m14HighRailFixtures} from './infrastructure-shot-collisions.js';
@@ -67,7 +68,7 @@ const mountedControls=Object.freeze({
  'lock-b':{x:-36.6,z:-140.42,yaw:0,mount:'wall',kind:'breaker'},
  'lock-c':{x:-15.5,z:-134.02,yaw:0,mount:'machine',kind:'breaker'},
 });
-export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.25:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1}));
+export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.25:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1})).map(it=>annotateField(14,it));
 const shoulder={admin:[-1.52,.63],'lock-a':[.63,1.52],'lock-c':[.63,1.52],arrival:[.63,1.52]};
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const mount=mountedControls[it.id];if(mount)return {...it,...mount};

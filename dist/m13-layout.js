@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {detailedRailShots,m13BaseRailFixtures} from './infrastructure-shot-collisions.js';
 import {m13FurnitureShotCollisions} from './m13-room-objects.js';
@@ -134,7 +135,7 @@ const mountedControls=Object.freeze({
 export const INTERACTIONS=defs.map(([id,x,z,label,hint],i)=>{
  const s=mountedControls[id];if(s){x=s.x;z=s.z+1.19;}
  return {id,x,z,y:createTraversal().height(x,z),label,hint,radius:s?1.12:3.2,number:i+1};
-});
+}).map(it=>annotateField(13,it));
 const diagonalConsole=new Set(['access','security','security-data','bridge','research','quarantine','quarantine-data']);
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const s=mountedControls[it.id];if(s)return {...it,...s};

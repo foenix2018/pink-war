@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachGardenRailShots} from './m09-rail-shots.js';
 import {cultureTubeCollisions} from './m09-botanical-plan.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -56,7 +57,7 @@ function baseBuildCollisions({open=[]}={}){
  gardenRailCache??=attachGardenRailShots(DATA,linkEnds,linkPoint);
  return[...gardenRailCache.map(b=>({...b})),...cultureTubeCollisions(),...terraceDecks,...bridgeDecks,...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
 }
-export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>({...i})));
+export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>annotateField(9,{...i})));
 const hints=[
  'Le lecteur d’accès est devant le sas rose. Ouvre-le pour infiltrer les Jardins.',
  'Suis les tubes roses à gauche. Entre dans la serre par la baie vitrée ouverte.',

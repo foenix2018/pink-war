@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {m04HangarRoofCollisions} from './m04-hangar-roof.js';
 import {M04_BADGE_READER} from './m04-inspection.js';
@@ -180,7 +181,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-serveur', 60, 6, 'LIRE LE REGISTRE DES TECHNICIENS', { log: 'signatures' }),
   it('doc-maintenance', 0, -38, 'LIRE LE RAPPORT DE MAINTENANCE', { log: 'maintenance' }),
   it('doc-badge', -46, -60, 'RAMASSER UN BRACELET D’IDENTIFICATION', { log: 'bracelet' })
-]);
+].map(it=>annotateField(4,it)));
 export const SUPPLIES = Object.freeze([['heal', -14, 90], ['cell', 6, 50], ['heal', -30, 20], ['cell', 30, 18], ['heal', -84, 40], ['cell', -48, 8],
   ['heal', 86, 36], ['cell', 52, 28], ['heal', -50, -90], ['cell', 50, -90], ['heal', 0, -46], ['cell', -8, 10, 4.5]].map(([kind, x, z, y = 0]) => Object.freeze({ kind, x, z, y })));
 

@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {HELIX_VIGIE_POST} from './m10-esplanade-camera-site.js';
 import {helixStepType} from './m10-floor-finishes.js';
@@ -69,7 +70,7 @@ export const INTERACTIONS=Object.freeze([
  {id:'archives',x:20,z:-68.3,y:12,label:'Copier les archives HELIX',hint:'Le sas est du laboratoire est déverrouillé. Les baies de données révèlent les autorisations de 2189.'},
  {id:'confinement',x:11,z:-44.2,y:12,label:'Couper le confinement',hint:'HELIX tente de capturer vos deux unités. Reviens au pupitre de sûreté, devant le noyau, puis rejoins la passerelle à l’est.'},
  {id:'extraction',x:56,z:-60,y:12,label:'Rejoindre AEGIS avec les archives',hint:'Franchis la porte à droite de la Couronne et traverse la passerelle vitrée jusqu’au quai d’extraction.'}
-].map((p,i)=>Object.freeze({...p,number:i+1,radius:2.5})));
+].map((p,i)=>Object.freeze(annotateField(10,{...p,number:i+1,radius:2.5}))));
 export const STAGES=Object.freeze([...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Les archives sont hors réseau',hint:'Retourne à la planque.',checkpoint:{...INTERACTIONS.at(-1),yaw:0}}]);
 export const HOLDS=Object.freeze({archives:12,confinement:10,extraction:15});
 export const OPEN_FOR=Object.freeze({access:['access'],security:['security','laboratoires'],kessler:['archives'],confinement:['evacuation']});

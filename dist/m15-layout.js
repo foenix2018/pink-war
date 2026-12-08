@@ -1,3 +1,4 @@
+import {annotateField} from './campaign-field-objectives.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {c01Collisions} from './m15-facade-c01.js?v=ciel';
 import {BLUE_PODS,LAB_COLLISIONS,blueLabSurfaces} from './m15-blue-lab-spec.js?v=1';
@@ -92,7 +93,7 @@ const investigationSide={'lab-scan':-1,'archive-copy':-1,'archive-decode':1,uplo
 const mountedControls=Object.freeze({
  gate:{x:-114.1,z:90.39,yaw:0,mount:'wall',kind:'access'},
 });
-export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.66:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})}));
+export const INTERACTIONS=defs.map(([id,x,z,y,label],i)=>({id,x:mountedControls[id]?mountedControls[id].x:x,z:mountedControls[id]?mountedControls[id].z+Math.cos(mountedControls[id].yaw)*1.66:z,y,label,hint:label,radius:mountedControls[id]?1.12:3.2,number:i+1,...(investigationSide[id]?{station:{x:x+investigationSide[id]*1.3,z,y,yaw:-investigationSide[id]*Math.PI/2}}:{})})).map(it=>annotateField(15,it));
 export const RESEARCH_STATIONS=INTERACTIONS.filter(p=>p.station).map(p=>({id:p.id+'-station',kind:'research-station',x:p.station.x,z:p.station.z,y:p.station.y,hx:.34,hz:.34,height:1.55,navPad:.08}));
 const fieldShoulder={truth:[-1.42,-1.92],archives:[1.34,1.34],pods:[1.34,1.34],data:[1.34,1.34],arena:[-1.52,.63],extract:[1.52,.63]};
 export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{

@@ -4,7 +4,9 @@ import {Assembly} from './geo.js';
 // position, interaction radius and F/touch input remain authoritative.
 export function objectiveKind(it){
  const id=String(it.id||'').toLowerCase(),s=(id+' '+(it.label||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- if(it.log)return 'data';
+ if(it.fieldMode==='item')return 'supply';
+ if(it.fieldMode==='document'||it.log)return 'data';
+ if(it.fieldMode==='approach')return 'checkpoint';
  if(/synchron|resonance|sacrifice|ancrage.*(gab|car)|separation|pod-[abcd]/.test(s))return 'resonance';
  if(/vanne|treuil|pression|hydraul/.test(s))return 'valve';
  if(/ecouter.*(signal|radio)|transmet|diffus|radio|liaison|appel|relais public/.test(s))return 'radio';
@@ -25,9 +27,64 @@ export function objectiveFaction(it,chapter=0){
  if(/ordre/.test(s))return 'ORDRE';
  return [4,8,9,10,13,14,15,18].includes(chapter)?'HELIX':[6,19].includes(chapter)?'ORDRE':'AEGIS';
 }
+// A dossier or crate on a side stand, never a keypad pretending to be loot.
+function createFieldObject(T,root,it){
+ const isItem=it.fieldMode==='item',material=(color,roughness=.84,metalness=.06)=>new T.MeshStandardMaterial({color,roughness,metalness});
+ const dark=material(0x303a3e,.66,.48),edge=material(0x687579,.65,.34),payload=material(isItem?0x607354:0x9a784e),paper=material(0xdacbaf);
+ const a=new Assembly(),object=new Assembly(),payloadRoot=new T.Group();payloadRoot.name=isItem?'Objet à prendre':'Document à lire';root.add(payloadRoot);
+ const box=(parts,m,w,h,d,x,y,z)=> {const geometry=new T.BoxGeometry(w,h,d);parts.add(geometry,m,new T.Matrix4().makeTranslation(x,y,z),false);geometry.dispose();};
+ const surface=it.mount?1.12:1.04;
+ if(!it.mount){
+  for(const x of [-.244,.244])for(const z of [-.235,.235])box(a,dark,.047,.97,.046,x,.49,z);
+  for(const x of [-.245,.245])box(a,dark,.043,.043,.49,x,.25,0);
+ }else box(a,dark,.47,.41,.09,0,1.14,-.12);
+ box(a,edge,.60,.093,.55,0,surface-.046,0);
+ if(it.fieldForm==='badge'||it.fieldForm==='key'){
+  const badge=it.fieldForm==='badge';
+  box(object,edge,badge?.128:.171,.014,badge?.188:.045,0,surface+.018,0);
+  box(object,paper,badge?.105:.052,.004,badge?.153:.057,.001,surface+.027,.002);
+  box(object,dark,badge?.086:.028,.003,badge?.026:.069,.001,surface+.030,.061);
+ }else if(it.fieldForm==='hydraulic'){
+  const cyl=(mat,rad,len,x)=>{
+   const geometry=new T.CylinderGeometry(rad,rad,len,10);
+   geometry.rotateZ(Math.PI/2);object.add(geometry,mat,new T.Matrix4().makeTranslation(x,surface+.115,0),false);geometry.dispose();
+  };
+  box(object,dark,.49,.055,.23,.012,surface+.029,0);cyl(payload,.080,.31,-.066);
+  cyl(edge,.079,.055,-.228);cyl(edge,.039,.18,.163);cyl(dark,.062,.047,.263);
+ }else if(it.fieldForm==='cells'){
+  box(object,dark,.50,.056,.29,0,surface+.031,0);
+  for(const x of [-.143,0,.143]){
+   box(object,payload,.122,.215,.218,x,surface+.16,0);
+   box(object,edge,.10,.045,.18,x,surface+.29,0);
+   box(object,paper,.023,.025,.048,x,surface+.315,.024);
+  }
+ }else if(isItem){
+  box(object,payload,.44,.177,.34,0,surface+.091,0);
+  box(object,edge,.455,.046,.355,0,surface+.196,0);
+  for(const x of [-.133,.133])box(object,edge,.049,.051,.035,x,surface+.153,.188);
+  for(const x of [-.071,.071])box(object,dark,.026,.057,.032,x,surface+.244,.008);
+  box(object,dark,.16,.026,.035,0,surface+.269,.008);
+  if(it.fieldForm==='medical'){
+   const red=material(0x9e413d);box(object,paper,.099,.071,.003,0,surface+.125,.174);
+   box(object,red,.067,.017,.004,0,surface+.125,.177);box(object,red,.017,.052,.004,0,surface+.125,.177);
+  }
+ }else{
+  box(object,payload,.382,.025,.296,0,surface+.015,0);
+  box(object,paper,.311,.015,.250,-.011,surface+.036,-.006);
+  for(let i=0;i<5;i++)box(object,dark,.20-i*.014,.0025,.005,-.032,surface+.044,-.068+i*.034);
+  box(object,edge,.074,.025,.035,-.01,surface+.047,-.125);
+ }
+ a.build(root,{name:'Support de terrain'});
+ object.build(payloadRoot,{name:isItem?'Mallette fermée':'Dossier papier'});
+ for(const p of [...a.items,...object.items])p.geometry.dispose();
+ root.userData.visualOnly=true;
+ return {root,lamp:null,setState(done){if(isItem)payloadRoot.visible=!done;}};
+}
 export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y||0,archive=false,chapter=0}={}){
  const root=new T.Group();root.name='Objectif physique / '+it.id;root.userData.objectiveId=it.id;
+ if(it.fieldMode==='approach'){if(!local)root.position.set(it.x,y,it.z);parent.add(root);return {root,lamp:null,setState(){}};}
  root.userData.kind=it.mount&&it.kind?it.kind:objectiveKind(it);root.userData.faction=objectiveFaction(it,chapter);root.position.set(local?0:it.x,local?0:y,local?0:it.z);if(Number.isFinite(it.yaw))root.rotation.y=it.yaw;if(archive)root.scale.set(1.15,.80,1.1);parent.add(root);
+ if(it.fieldMode==='document'||it.fieldMode==='item')return createFieldObject(T,root,it);
  const kind=root.userData.kind,faction=root.userData.faction,metal=new T.MeshStandardMaterial({color:0x687986,roughness:.62,metalness:.68}),dark=new T.MeshStandardMaterial({color:0x202a32,roughness:.78,metalness:.35}),coat=new T.MeshStandardMaterial({color:kind==='breaker'||kind==='valve'?0x847034:faction==='AEGIS'?0x566c59:faction==='HELIX'?0x514660:0x384552,roughness:.68,metalness:.45}),status=new T.MeshBasicMaterial({color:0x526275,toneMapped:false});
  const accent=new T.MeshStandardMaterial({color:faction==='AEGIS'?0x9ab4a2:faction==='HELIX'?0xb54d88:0x9c3e41,metalness:.38,roughness:.63});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.receiveShadow=true;m.castShadow=false;root.add(m);return m;};
