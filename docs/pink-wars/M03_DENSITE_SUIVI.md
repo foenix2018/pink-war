@@ -6,8 +6,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 |---|---|---|
 | Avenue des Secours et arrivée d’Inès | Premier lot modélisé | Départ, ambulance, échange avec Inès, coffret de l’annexe |
 | Annexe médicale | Mobilier mural posé | Équipement de soins, dossier et kits de réanimation accessibles |
-| Atelier technique | Prochain lot | Établi, manifeste et vérin ; accès de maintenance |
-| Dépôt et cour de rétention | À revoir | Stock organisé, cellules et chemin jusqu’aux soignants |
+| Atelier technique | Outillage et stock posés | Établi, manifeste et vérin ; accès de maintenance |
+| Dépôt et cour de rétention | Prochain lot | Stock organisé, cellules et chemin jusqu’aux soignants |
 | Relais A3, barrage et poste du viaduc | À revoir | Escalier, accès aux commandes et voie de l’ambulance |
 | Usine de reconditionnement | À revoir | Chaîne et pupitre fonctionnels, circulation entre postes |
 | Voie haute, échangeur et effondrement | À revoir | Trajet du convoi, treuil et séquence scénarisée |
@@ -41,3 +41,11 @@ Trois aménagements Blender adossés aux murs existants : rangement d’archives
 Un GLB de 45 821 octets, 3 632 triangles, neuf maillages ; affichage de secours conservé si le modèle ne répond pas. Aucun ajout de textures à télécharger ou de lumières dynamiques.
 
 Source modifiable : `blender -b -t 2 -P tools/build-m03-annexe-equipements.py -- /tmp/m03-annexe-equipements.blend`.
+
+## Lot 4 — Atelier de maintenance hydraulique
+
+Un établi à étau avec outils suspendus et bacs, et un rayonnage de pièces de pompe, de vérins et de boîtes d’inventaire. Les deux ensembles sont adossés aux murs ; ni les allées entre établis ni les emplacements du manifeste et du vérin ne bougent. Le banc de test existant n’est pas doublé.
+
+Le GLB groupé ajoute 2 504 triangles et six maillages pour 35 147 octets, sans carte ou lumière à charger ; il ne se charge qu’en approchant de l’aile est. La présentation de secours couvre les mêmes gabarits si le GLB manque.
+
+Source modifiable : `blender -b -t 2 -P tools/build-m03-atelier-equipements.py -- /tmp/m03-atelier-equipements.blend`.

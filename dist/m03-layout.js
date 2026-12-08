@@ -1,3 +1,4 @@
+import {M03_WORKSHOP_FIXTURE_SOLIDS} from './m03-workshop-equipment-plan.js';
 import {M03_ANNEX_FIXTURE_SOLIDS} from './m03-annex-equipment-plan.js';
 import {M03_AID_ARRIVAL_SOLIDS} from './m03-aid-arrival-plan.js';
 import {attachM03FactoryRackShots} from './m03-factory-rack-shots.js';
@@ -119,7 +120,7 @@ export const MOVABLE = Object.freeze({
 });
 export function extraObstacles({ open = [] } = {}) {
   const gone = new Set(open);
-  return [...sectorFixes(), ...M03_AID_ARRIVAL_SOLIDS, ...M03_ANNEX_FIXTURE_SOLIDS, ...depotZone(), ...factoryZone().map(attachM03FactoryRackShots), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS, ...INTERACTIONS.map(m03WeatherStationHull).filter(Boolean), ...STREET_EQUIPMENT,...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
+  return [...sectorFixes(), ...M03_AID_ARRIVAL_SOLIDS, ...M03_ANNEX_FIXTURE_SOLIDS, ...M03_WORKSHOP_FIXTURE_SOLIDS, ...depotZone(), ...factoryZone().map(attachM03FactoryRackShots), ...retentionZone(), ...eastZone(), ...COMBAT_STATIONS, ...INTERACTIONS.map(m03WeatherStationHull).filter(Boolean), ...STREET_EQUIPMENT,...WORKSHOP_EQUIPMENT.map(o=>({...o,y:0,kind:'workshop-machine',surface:'metal'})), ...(gone.has('remorque')?[at('trailer-parked',89,-60,1.4,6.5,3.6,{surface:'metal',parked:'remorque'})]:[]), ...Object.entries(MOVABLE).filter(([id]) => !gone.has(id)).map(([, o]) => o)].map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.3 }));
 }
 // Barrier posts of the ORDRE checkpoint stay; pedestrians pass along the pavements (x ±11).
 export const CHECKPOINT_POSTS = Object.freeze([at('post', -9.6, -34, .35, .35, 1.6, { surface: 'metal' }), at('post', 9.6, -34, .35, .35, 1.6, { surface: 'metal' })]);

@@ -1,3 +1,4 @@
+import {createM03WorkshopEquipment} from './m03-workshop-equipment.js';
 import {createM03AnnexEquipment} from './m03-annex-equipment.js';
 import {createM03AidArrival} from './m03-blender-aid-arrival.js';
 import {m03RainCover} from './m03-layout.js';
@@ -555,7 +556,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   let amb = null, smoke = null, city = null, shafts = null, aidArrival = null;
   const power = { annexe: false };
   const neons=createLevelNeons(T,root,{low,metal:M.galva,back:M.dark,materials:[M.neonCyan,M.neonPink,M.neonAmber,M.neonRed,M.neonWhite]});
-  let annexEquipment=null;
+  let annexEquipment=null,workshopEquipment=null;
   function build() {
     buildCity(); buildEast();
     aidArrival=createM03AidArrival(T,root,M,{low:low||compact});
@@ -564,6 +565,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     cc0=installIndustrialAssets(T,root,3,{compact:low||compact});
     createMedicalPartitions(T,root,M,{low});
     annexEquipment=createM03AnnexEquipment(T,root,M,{low:low||compact});
+    workshopEquipment=createM03WorkshopEquipment(T,root,M,{low:low||compact});
     stats.roomFittings=createM03RoomFittings(T,root,M,{low:low||compact});
     stats.interiorFinishes=createM03InteriorFinishes(T,root,M).pieces;
     for(const o of WORKSHOP_EQUIPMENT){const prop=createFunctionalProp(T,o.prop,{w:o.hx*2,d:o.hz*2,h:o.height,low,M});prop.position.set(o.x,0,o.z);root.add(prop);const face=o.prop==='pump'?.51:.75;box(M.dark,o.x,o.height*.5-.13,o.z+face,1.3,.26,.04);sign(o.prop==='pump'?'POMPE HYDRAULIQUE':'GROUPE DE SECOURS',o.x,o.height*.5,o.z+face+.025,0,1.25,.22,{w:512,h:96,bg:'#14212a',fg:'#ffc890'});}
@@ -608,7 +610,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
-      aidArrival?.update(player||e);annexEquipment?.update(player||e);
+      aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
       if (beacon) { beacon.off += ((beaconOff ? 1 : 0) - beacon.off) * Math.min(1, dt * 2); const on = 1 - beacon.off;
@@ -639,6 +641,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }
