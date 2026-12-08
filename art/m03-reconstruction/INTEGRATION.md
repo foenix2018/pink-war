@@ -32,3 +32,9 @@
 - `node art/m03-reconstruction/check-mission-full.mjs dist/assets/m03-reconstruction/{ouverture,logistique,relais,terminus}.json` parcourt la mission avec GHJU et LYLU, y compris les cinq compteurs, la sauvegarde, l’escorte dans la physique et le registre. Le harnais neutralise les unités avec une commande QA ; ce n’est ni une mesure de difficulté ni un test matériel.
 - `node art/m03-reconstruction/check-terminus-glb.mjs dist/assets/m03-reconstruction dist/assets/m03-reconstruction dist/assets/m03-reconstruction` contrôle les transformations des GLB après décodage, sans simuler un rendu.
 - L’entrée d’essai demeure disponible sur la branche avant publication pour contrôler carte, captures et lien de fin.
+
+## Mur rampant du périmètre
+
+`blender -b --python-exit-code 1 -P art/m03-reconstruction/build_perimeter.py -- SORTIE` produit le GLB et la source Blender éditable. Emballer le GLB avec gltfpack 1.3.0 (`-cc -kn -km -ke -kv -vt 16`) pour le placer dans `dist/assets/m03-reconstruction/perimetre.glb`.
+
+Le parement incliné en béton, les drains, le couronnement et l’accotement reprennent les limites existantes de la carte. La galerie nord couvre le faisceau sans boucher les trois voies : largeur libre de 23,45 m et passage d’au moins 5,25 m sous le portail. Les collisions, le chemin du véhicule et les états de mission ne changent pas. Le béton et le métal sont regroupés par tronçons pour conserver le découpage du rendu et réutiliser les textures du chapitre.

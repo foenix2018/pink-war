@@ -55,6 +55,10 @@ export async function fetchSector(){
   const depot=(await loader.loadAsync(new URL('depot.glb',url).href)).scene;
   const mid={};
   for(const name of ['cour','relais','poste','usine','echangeur','gare'])mid[name]=(await loader.loadAsync(new URL(name+'.glb',url).href)).scene;
+  // Decorative retaining wall matches the existing envelope; no gameplay collider is added or moved.
+  try{
+    mid.perimetre=(await loader.loadAsync(new URL('perimetre.glb?v=soutenement-1',url).href)).scene;
+  }catch(error){console.warn('Périmètre de Vesper momentanément indisponible',error);}
   const surfaces=new TextureLoader(),maps=new Map();
   function addRelief(root){
     root.traverse(o=>{
