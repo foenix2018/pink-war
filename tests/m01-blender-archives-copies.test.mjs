@@ -80,3 +80,24 @@ test('both backup wings face the open central aisle, and four register carts pre
  assert.ok(local.stats().triangles<9200);
  assert.ok(slots.every(({fallback})=>!fallback.visible));
 });
+
+test('two useful preparation benches flank the herbarium approach and preserve the document',async()=>{
+ const {streamM01Herbarium}=await import('../dist/m01-blender-archives-copies.js');
+ const benches=extensionObstacles().filter(o=>o.kind==='herbarium-prep');
+ assert.equal(benches.length,2);
+ assert.ok(benches[1].x-benches[1].hx-(benches[0].x+benches[0].hx)>5);
+ const doc=INTERACTIONS.find(i=>i.id==='doc-herbier');
+ assert.deepEqual([doc.x,doc.z,doc.log],[-8,-91,'herbier']);
+ const file=new URL('../dist/assets/m01-workshop/archives-herbiers.glb.gz',import.meta.url),raw=gunzipSync(readFileSync(file));
+ const load=()=>new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'').then(r=>r.scene);
+ const model=(await load()).getObjectByName('HerbariumBench'),b=new T.Box3().setFromObject(model);
+ assert.ok(b.max.x<=1.041&&b.min.x>=-1.041&&b.max.y<=1.18&&b.min.y>=0&&b.max.z<=.50&&b.min.z>=-.50,JSON.stringify(b));
+ const world=new T.Scene(),root=new T.Group();world.add(root);
+ const slots=benches.map(o=>{const fallback=new T.Group();root.add(fallback);return {o,fallback};});
+ const kit=streamM01Herbarium(T,root,slots,{low:true,load});
+ kit.update(benches[0]);await new Promise(r=>setImmediate(r));
+ assert.equal(kit.stats().state,'ready');
+ assert.equal(kit.stats().meshes,3);
+ assert.ok(kit.stats().triangles<=1400);
+ assert.ok(slots.every(({fallback})=>!fallback.visible));
+});

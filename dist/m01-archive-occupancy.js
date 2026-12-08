@@ -6,3 +6,5 @@ export const M01_COPY_BAYS=Object.freeze([
 ]);
 export const M01_REGISTER_STACKS=Object.freeze([-28,-24,-20,-16.80]);
 export const M01_SERVER_CABLES=Object.freeze({z:-68.82,x1:-14.9,x2:-3.1,y:2.55});
+
+export const M01_HERBARIUM_BENCHES=Object.freeze([-11.60,-4.40].map(x=>Object.freeze({x,z:-83.80,hx:1.04,hz:.50,yaw:Math.PI})));

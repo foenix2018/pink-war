@@ -1,8 +1,10 @@
-import {M01_COPY_BAYS,M01_REGISTER_STACKS} from './m01-archive-occupancy.js';
+import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES} from './m01-archive-occupancy.js';
 import {loadM01ArchivesModel} from './m01-archives-model.js';
 
 const rackURL=new URL('./assets/m01-workshop/archives-copies.glb.gz?v=n01-archives-copies-1',import.meta.url);
 const shelfURL=new URL('./assets/m01-workshop/archives-registres.glb.gz?v=n01-archives-registres-1',import.meta.url);
+const prepURL=new URL('./assets/m01-workshop/archives-herbiers.glb.gz?v=n01-archives-herbiers-1',import.meta.url);
+const PREP={url:prepURL,name:'HerbariumBench',count:M01_HERBARIUM_BENCHES.length,budget:2800,meshes:3,range:12};
 const RACKS={url:rackURL,name:'ArchiveRack',count:M01_COPY_BAYS.length,budget:11000,meshes:4,range:15};
 const STACKS={url:shelfURL,name:'RegistryStack',count:M01_REGISTER_STACKS.length,budget:9200,meshes:3,range:14};
 export const M01_COPY_RACK_LIGHT=Object.freeze({x:-9,y:3.112,z:-70.52,room:'serveur',zone:'day',axis:'x',color:0xb6e5f5,intensity:23,range:7.7});
@@ -12,6 +14,7 @@ export const m01CopyRackContact=o=>isM01CopyRack(o)?[{...o,hx:o.yaw ? .385 : .53
 export const isM01RegisterStack=o=>o.kind==='stack'&&o.look==='archive-registry';
 export const streamM01CopyRacks=(T,root,slots,opts)=>streamArchives(T,root,slots,RACKS,opts);
 export const streamM01RegisterStacks=(T,root,slots,opts)=>streamArchives(T,root,slots,STACKS,opts);
+export const streamM01Herbarium=(T,root,slots,opts)=>streamArchives(T,root,slots,PREP,opts);
 function streamArchives(T,root,slots,spec,{low=false,scan=null,load=()=>loadM01ArchivesModel(spec.url)}={}){
  let state='idle',triangles=0,meshes=0,fallbackTriangles=0,fallbackMeshes=0;
  const visit=(node,cb)=>node.traverse(m=>{if(m.isMesh)cb(m,(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1));});

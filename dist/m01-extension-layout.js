@@ -1,4 +1,4 @@
-import {M01_COPY_BAYS,M01_REGISTER_STACKS} from './m01-archive-occupancy.js';
+import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES} from './m01-archive-occupancy.js';
 import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
@@ -141,6 +141,9 @@ function props() {
   // Registers room: rolling archive stacks (aisles kept on the navigation grid), copy terminal desk.
   for (const x of M01_REGISTER_STACKS) add('stack',x,-91.5,.4,4.5,2.6,'metal',{look:'archive-registry'});
   add('terminal-desk', -16.6, -83.4, .8, 1.2, .9);
+  // The press and sorting table flank the room, leaving the central document route free.
+  for(const {x,z,hx,hz,yaw} of M01_HERBARIUM_BENCHES)
+    add('herbarium-prep',x,z,hx,hz,1.18,'wood',{yaw});
   // Herbarium cabinets.
   for (const z of [-94, -88]) add('cabinet', -8, z, 4, .45, 2, 'wood');
   // Greenhouse: raised beds, a dry basin, the old tree's trunk.

@@ -2,12 +2,15 @@
   "prologueEvidence": ["docs/aaa/AAA_PHASE_01_PROLOGUE.md", "tests/m00-vesper-landmarks.test.mjs"],
   "rangeEvidence": ["tests/range-vault-structure.test.mjs"],
   "hideoutEvidence": ["tests/aegis-apartment-portals.test.mjs", "tests/aegis-refuge-resistance.test.mjs", "docs/pink-wars/REFUGE_VERSANT_RESISTANCE_2026-12-06.md"],
+  "densityStandard": "docs/pink-wars/DENSITE_UTILE.md",
+  "densityInventory": "tools/campaign-density-inventory.mjs",
   "policy": "No empty playable zone; production approval requires real per-zone screenshots, navigation/combat review, and mobile review. Preview compilation is not acceptance.",
   "levels": [
     {
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/DENSITE_UTILE.md",
         "docs/pink-wars/M01_ARCHIVES_DENSITE.md",
         "docs/pink-wars/M01_ARCHIVES_COPIES_BLENDER.md",
         "tests/m01-blender-archives-copies.test.mjs",
