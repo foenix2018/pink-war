@@ -109,6 +109,10 @@ def build_power(S,box,bar,mat,lamp,typeface):
             tube('Sortie de cuve · câble en gaine dégagée',[(xx,yy,top+.72),(xx-.13,yy+side*.30,top+1.12),(xx-.32,yy+side*.70,top+1.02),(xx-.42,yy+side*.83,top+.48)],.033,rubber)
         b('Plaque de cuve',x+w/2+.016,y,.61+h*.48,.029,.42,.23,dark,.012)
         sign('T-0'+str(i),x+w/2+.038,y,.61+h*.48,.125)
+        terminal_y=y+(.29 if i==2 else -.10)+side*.83
+        b('Transformateur · capot de raccordement',x-.42,terminal_y,top+.226,1.66,.33,.365,dark,.027)
+        for dx in (-.68,0,.68):
+            cyl('Raccord de câble · bague sur capot',x-.42+dx,terminal_y,top+.447,.053,.085,zinc,12)
     for i,y in enumerate((67.97,69.22,71.79)):
         b('Armoire · socle',-23.55,y,.22,.85,.85,.16,concrete,.026)
         b('Armoire · enveloppe',-23.56,y,1.20,.67,.73,1.82,dark,.048)
@@ -124,7 +128,17 @@ def build_power(S,box,bar,mat,lamp,typeface):
     for dx in (0,.09,.18):
         tube('Chemin de câbles · faisceau',[
             (-12.11,75.72-dx,.485),(-16.5,75.69-dx,.502),(-20.7,75.67-dx,.506),(-22.72,75.58-dx,.564),(-23.19,75.51-dx,.93)],.031,rubber)
+    # The yard is tucked against the next infrastructure block, not a sky void.
+    b('Poste · sol de service en arrière-plan',-31.0,70.15,-.141,21.7,31.0,.246,concrete)
+    for n,(x,y,w,d,h) in enumerate([(-30.4,64.9,7.44,8.2,9.3),(-33.7,75.4,9.5,10.3,12.4),(-39.6,70.8,10.1,14.4,18.3)]):
+        b('Arrière-plan · infrastructure de service',x,y,h/2,w,d,h,concrete)
+        b('Arrière-plan · acrotère',x,y,h,w+.14,d+.16,.24,dark,.012)
+        for i in range(3):
+            b('Arrière-plan · grille technique',x+w/2+.011,y+(i-1)*d*.24,3.8+n*.70,.036,.75,1.16,dark,.007)
     for i,(x,y) in enumerate([(-13.11,72.0),(-18.72,69.62),(-22.84,71.45)]):
+        for dx in (-.30,.30):
+            rod('Poste · tige de suspension sous tablier',(x+dx,y,4.68),(x+dx,y,8.77),.036,dark)
+            b('Poste · patte d’ancrage sous tablier',x+dx,y,8.756,.14,.12,.038,zinc,.008)
         b('Poste · boîtier de réglette',x,y,4.64,.81,.29,.12,dark,.024)
         b('Poste · diffuseur',x,y,4.567,.75,.22,.047,diff if i==0 else cold,.016)
         lamp('Poste / éclairement local '+str(i),(x,y,4.52),(x-.8,y,.14),340 if i==1 else 235,(1,.72,.44) if i==0 else (.72,.86,1),.64)
