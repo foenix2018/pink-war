@@ -1,3 +1,4 @@
+import {enemyDischargeKind} from './enemy-discharge.js';
 import {enemyAudioProfile,enemyWeaponAudioProfile,enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
 import {duckScreenMusic} from './menu-music.js';
 // Pink War — local procedural weapon sound, with an optional bundled CC0 recording layer.
@@ -208,6 +209,7 @@ export function playLaserShot(ctx,shot='r9',power=1,fallback='r9'){
     oscillator(ctx,tail,t+.016,'square',1660,140,.20,.035*strength,space);
     oscillator(ctx,tail,t+.09,'triangle',1460,620,.16,.022*strength,space);
   }
+  if(weapon==='thorn')oscillator(ctx,tail,t+.004,'triangle',2460,455,.105,.094*strength,space);
   if(weapon==='lance'||weapon==='nova')oscillator(ctx,tail,t+.018,'sine',p.pitch*.64,p.end*.58,p.decay*.8,p.volume*strength*.34,space);
   if(weapon==='m12'){
     oscillator(ctx,tail,t+.20,'triangle',1120,370,.055,.022*strength,space);
@@ -234,7 +236,7 @@ export function playLaserShot(ctx,shot='r9',power=1,fallback='r9'){
 
 
 // A source-bound, low-cost stereo projection with height, distance and cover.
-export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon}={}){
+export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon,discharge=enemyDischargeKind(form,weapon)}={}){
  if(!ctx||ctx.state!=='running')return false;
  const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80||(space.enemyLive??0)>=9)return false;
  const eye=enemyListener(listener,Number.isFinite(listener.y)?listener:null);
@@ -248,12 +250,20 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
  if(pan){pan.pan.value=mix.pan;pan.connect(filter);}
  const output=pan||filter;
  const pulse=cue==='shot',rate=profile.rate*(1+.035*Math.sin((Number(source.id)||0)+now*18));
- const length=pulse?profile.tail:cue==='melee'?.12:.23;
+ const rail=pulse&&discharge==='rail',burst=pulse&&discharge==='burst';
+ const length=pulse?(rail?Math.max(.26,profile.tail):burst?Math.min(.135,profile.tail):profile.tail):cue==='melee'?.12:.23;
  const pitch=pulse?profile.pitch:cue==='melee'?profile.pitch*.52:profile.pitch*1.35;
- const sample=pulse?profile.sample:cue==='melee'?(profile.step==='heavy'?'metal-heavy':'metal-medium'):'rifle-mechanism';
- const real=recorded(ctx,space,sample,output,pulse?.83:.44,{rate,limit:length+.09,enemy:true});
+ const sample=rail?'sniper-shot':pulse?profile.sample:cue==='melee'?(profile.step==='heavy'?'metal-heavy':'metal-medium'):'rifle-mechanism';
+ const real=recorded(ctx,space,sample,output,pulse?(rail?.51:burst?.67:.73):.44,{rate,limit:length+(burst?.014:.07),enemy:true});
  oscillator(ctx,output,now,pulse?'triangle':'sine',pitch,pulse?pitch*.27:pitch*.66,length,real?(pulse?.065:.12):.20,space,true);
  if(pulse&&heavy)oscillator(ctx,output,now,'sine',profile.pitch*.60,49,length*.9,.09,space,true);
+ // Read the same fictional family as the optical effect. A shot never
+ // synthesizes a fake burst: each transient is tied to one launched bolt.
+ if(rail){
+   oscillator(ctx,output,now,'triangle',2480,505,.122,.16,space,true);
+   oscillator(ctx,output,now+.017,'sine',176,61,length*.94,.11,space,true);
+ }else if(burst)oscillator(ctx,output,now,'triangle',1350,320,.055,.10,space,true);
+
  const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;
  end.connect(silent);silent.connect(output);end.start(now+length+.105);end.stop(now+length+.115);
  space.enemyLive=(space.enemyLive??0)+1;
@@ -271,7 +281,7 @@ export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
  if(!cue||!game?.player)return false;
  const eye=enemyListener(game.player,head);
  const form=event.form||(event.type.startsWith('turret')?'turret':event.type==='probe-charge'?'probe':'sensor');
- return playEnemyShot(ctx,{form,source:event,listener:eye,yaw,cue,weapon:event.weapon,occluded:game.blocked?.(event,eye)});
+ return playEnemyShot(ctx,{form,source:event,listener:eye,yaw,cue,weapon:event.weapon,discharge:event.discharge,occluded:game.blocked?.(event,eye)});
 }
 
 // Contact sound follows the material hit, at the actual impact distance. Robots spark,

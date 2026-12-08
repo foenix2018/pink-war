@@ -586,6 +586,7 @@ function handleEvents() {
       const feel=weaponFeel.fire(event.weapon,event.power,game.player.crouched||aiming);
       lastShotAt=clock;recoil=feel.pitch;flashTimer=feel.flash;vr.haptic('shot', event.weapon,event.hand); weaponShotSound(event, event.power);
     }
+    if(event.type==='enemy-shot'||event.type==='turret-shot'||event.type==='partner-shot')world.laserShot?.(event);
     if(event.type==='companion-shot'){
       world.laserShot?.(event);
       if(settings.sound&&audioContext)playLaserShot(audioContext,'r9',.35);

@@ -375,7 +375,7 @@ async function boot(){
    for(const e of game.drainEvents()){
     fx.event(e);armor.handle(e);
     if(e.type==='shot'){lastShot=game.time;if(audio?.state==='running')playLaserShot(audio,e,e.power||1);}
-    if(e.type==='enemy-shot'&&audio?.state==='running')playEnemyEvent(audio,e,{game,yaw});
+    if(['enemy-shot','turret-shot'].includes(e.type)&&audio?.state==='running')playEnemyEvent(audio,e,{game,yaw});
     if(e.type==='reload'&&audio?.state==='running')playWeaponAction(audio,game.weapon.id,'reload');
     if(e.type==='hit'&&(assemblerEngaged||hallEngaged)&&e.playerSource)lastHit=game.time;
     if(e.type==='front-hit'){

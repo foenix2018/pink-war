@@ -49,9 +49,10 @@ export function createFrontCombat({onHit=()=>{}}={}){
    if(u.at===null||time<u.at)continue;
    // The committed pulse uses the engine's own swept collisions and cover.
    const speed=u.type==='rec04'?18:22;
-   game.bullets.push({id:game.nextId++,...from,vx:dx/len*speed,vy:dy/len*speed,vz:dz/len*speed,life:2.1,damage:u.type==='rec04'?9:13,
-    hostile:true,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse',power:1});
-   game.event('enemy-shot',{...from,form:u.type,id:u.site.id,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse'});
+   const bulletId=game.nextId++;
+  game.bullets.push({id:bulletId,...from,vx:dx/len*speed,vy:dy/len*speed,vz:dz/len*speed,life:2.1,damage:u.type==='rec04'?9:13,
+    hostile:true,discharge:u.type==='rec04'?'pulse':'heavy',weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse',power:1});
+   game.event('enemy-shot',{...from,bulletId,form:u.type,id:u.site.id,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse'});
    u.readyAt=time+(u.type==='rec04'?2.9:3.4);u.at=null;shots++;
   }
  }
