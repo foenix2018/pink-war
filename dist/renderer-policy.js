@@ -29,6 +29,15 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
     artQuality:phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 
+// Vesper's dense Blender scene favors the same mature backend as iPhone
+// on desktop macOS. A renderer override remains useful for an A/B run;
+// other levels, quality tiers and immersive compatibility rules are unchanged.
+export function vesperGraphicsProfile(environment={},quality='auto',{renderer=null,immersive=false}={}){
+ const profile=graphicsProfile(environment,quality,renderer==='webgl'||immersive);
+ if(profile.mac&&!profile.headset&&renderer!=='webgpu')return {...profile,preferWebGL:true};
+ return profile;
+}
+
 export function renderPixelRatio(profile,deviceRatio,width,height){
   const requested=Math.min(Math.max(.1,Number(deviceRatio)||1),profile.pixelRatioCap);
   const budget=Math.sqrt(profile.maxPixels/Math.max(1,width*height));

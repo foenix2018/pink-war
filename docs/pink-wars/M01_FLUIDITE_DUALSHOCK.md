@@ -16,3 +16,14 @@
 - Aucun changement des objectifs, des sauvegardes, des ennemis, du tir ou des
   valeurs de gameplay. Validation matérielle sur MacBook M2 / DualShock 4 à
   distinguer du test automatisé en navigateur.
+
+## Mac : même moteur que sur iPhone pour Vesper
+
+Après un essai utilisateur, les ralentissements persistaient sur MacBook M2
+alors que le niveau tournait de façon fluide sur iPhone. Sur iPhone, le
+chapitre choisit WebGL 2 ; sur Mac, la présence de l'API permettait de démarrer
+en WebGPU, même avec le préréglage Performance. Le chapitre 1 utilise
+maintenant WebGL 2 par défaut sur Mac. Ce choix ne modifie pas les
+préréglages graphiques et ne change rien aux autres chapitres ni à l'iPhone.
+`renderer=webgpu` reste disponible pour un comparatif sur Mac compatible ;
+`renderer=webgl` conserve sa priorité d'explicite repli.

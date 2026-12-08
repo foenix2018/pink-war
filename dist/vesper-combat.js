@@ -29,7 +29,7 @@ import {missionJournal,showMissionJournal} from './m01-narrative.js';
 import {readM01Checkpoint,writeM01Checkpoint,restoreM01Checkpoint} from './m01-checkpoint.js';
 import {createEnemyFactory} from './enemies.js';
 import {installPinkWarsSoldier} from './level2-player.js';
-import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {createCompatibleRenderer,vesperGraphicsProfile,renderPixelRatio} from './renderer-policy.js?v=m01-mac-renderer-1';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
 import {weaponOptic,buildGun,createWeaponModels} from './weapons.js';
 import {magnifiedFov,flatSightPose} from './optics.js';
@@ -119,7 +119,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
   const creatorInspection=creatorMode(params)==='control';
   const requestedQuality=readMissionQuality(params);
-  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,params.get('renderer')==='webgl'||await immersiveRendererPreferred());
+  const profile=vesperGraphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,{renderer:params.get('renderer'),immersive:await immersiveRendererPreferred()});
   onProgress(.22,'Initialisation du rendu');
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   if(prepared.initialFailure)console.warn('Vesper / initialisation WebGPU :',prepared.initialFailure);
@@ -511,7 +511,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){
       if(xr.active)return;
-      const current=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,renderer.isWebGLRenderer);
+      const current=vesperGraphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,{renderer:rendererBackend(renderer)});
       camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(vesperCanvas(current,requestedQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
     },
     update(dt){update(dt,getState());},
@@ -556,7 +556,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',localAcoustics:localAcoustics?.stats(),ambience:ambience?.stats,characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
       capacity:game.weapon.capacity,ownedWeapons:[...game.ownedWeapons],offers:game.weaponOffers.map(o=>({...o})),campaign:game.campaign,journalOpen,
       enemies:activeCampaignEnemies(game).length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
-      kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),triangles:terrain.triangles,
+      kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),frameBudget:renderer.frameBudget?.stats(),triangles:terrain.triangles,
       art:missionArt.stats(),dressing:dressing.stats,salvage:salvage.stats,shadowing:atmosphere.shadows.stats(),lighting:{exposure:renderer.toneMappingExposure,ambient:atmosphere.ambient.intensity,sun:atmosphere.sun.intensity},ambiance:ambiance.stats(),pbr:missionArt.stats().pbr,effects:effects.stats(),companion:companion.snapshot(),position:{...getState().position},
       skills:skills.snapshot(game),skillsMenuOpen:skillMenu.isOpen,
       extension:{stage:game.stage,active:extension.extension,prologueDone:extension.prologueDone,hold:extension.hold,opened:extension.opened,done:extension.done,reads:extension.reads,groups:extension.groups(),art:extArt.stats()},
