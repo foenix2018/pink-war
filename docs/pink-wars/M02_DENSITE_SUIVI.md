@@ -12,7 +12,7 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Parvis et hall de transit | Remodélisé | Bornes, portiques et poste d’accueil ; trajet du badge conservé |
 | Coffre de données | Remodélisé | 24 baies en quatre rangées ; passage du badge au terminal conservé |
 | Quai et convoi | Remodélisé | Six rayonnages et un pont roulant ; commande et choix de fin conservés |
-| Revue du chapitre | Prochain lot | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
+| Revue du chapitre | Validée en émulation | GHJU et LYLU du monte-charge aux deux choix ; iPhone physique à tester |
 
 ## Lot 1 : arrivée et dispensaire
 
@@ -99,3 +99,11 @@ Le quai ne se résume plus à trois objets isolés. Six rayonnages chargés occu
 Le kit Blender est chargé uniquement à l'approche du quai (56 479 octets). Les rayonnages réutilisent leurs maillages par instanciation ; neuf maillages dans le kit. Aucun éclairage dynamique ni texture supplémentaire. Collision individuelle des rayonnages, commande et vagues inchangées.
 
 `blender -b -t 2 -P tools/build-m02-quai-stock.py -- /tmp/m02-quai-stock.blend`
+
+## Revue de bout en bout
+
+Parcours automatisé dans le vrai moteur Chromium/WebGL sur profil iPhone émulé, sans téléportation dans les deux parcours : départ au monte-charge, registre, batterie, radio, grille, objectifs de rue, escalier est et passerelle à +12 m, descente ouest au sol, badge, module puis commande du convoi. Les déplacements et interactions ont été exercés par le moteur ; les combats ont été simulés en déclenchant puis en neutralisant les vagues pour isoler la progression. Ce contrôle ne mesure pas l'équilibrage des combats.
+
+Les deux options finales ont été actionnées dans des sessions de test isolées. GHJU : libération des prisonniers (`escort`). LYLU : récupération des archives (`proof`). Chaque choix est enregistré par le jeu. Les neuf nouveaux fichiers de modèles répondent dans les deux parcours. Des accessoires externes préexistants n'ont pas répondu ; leurs modèles de secours ont permis de continuer normalement.
+
+142 tests ciblés passent, dont les sauvegardes et reprises du niveau. Le test historique de la pluie vérifie désormais les bornes du volume utilisé par le moteur, au lieu de l'ancienne formule retirée. Pas de mesure de FPS sur iPhone physique ni de déploiement Vercel dans cette passe.

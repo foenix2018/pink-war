@@ -6,6 +6,7 @@ import * as X from '../dist/m02-extension-layout.js';
 import {createM02Extension,readM02Checkpoint,PORTAL_CHARGE} from '../dist/m02-extension.js';
 import {SCRIPT,SPEAKERS,linesFor,logFor,LOGS} from '../dist/m02-extension-story.js';
 import {chapterStory} from '../dist/story-chapters.js';
+import {M02_RAIN} from '../dist/m02-rain-mix.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
 const ALL=X.DOORS.map(d=>d.id);
@@ -40,8 +41,10 @@ test('the enclave and the transit tower close the two open ends of the street, o
     assert.ok(r.z1>=73.5||r.z2<=-75.5,`${r.id} beyond the street (z −75.5…73.5)`);
   }
   for(const o of X.extensionObstacles({open:ALL}))assert.ok(!STREET.some(c=>Math.abs(c.x-o.x)<c.hx+o.hx-.05&&Math.abs(c.z-o.z)<c.hz+o.hz-.05),`${o.kind} at ${o.x},${o.z} does not cut the street blocks`);
-  // The rain of the street stops at the covered market.
-  assert.match(read('level2-test.js'),/z=-82\+rng\(\)\*162/);
+  // The authored rain volume ends at the gate and the tower façade.
+  assert.equal(M02_RAIN.z2,X.DOORS.find(d=>d.id==='grille').fixed);
+  assert.equal(M02_RAIN.z1,X.DOORS.find(d=>d.id==='tour').fixed);
+  assert.match(read('level2-test.js'),/z=M02_RAIN\.z1\+rng\(\)\*\(M02_RAIN\.z2-M02_RAIN\.z1\)/);
 });
 
 test('corridors and doorways suit the machines’ navigation; every room is reachable from the street',()=>{
