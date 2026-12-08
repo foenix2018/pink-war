@@ -48,6 +48,7 @@ def typeface(body,xyz,size,material,normal):
  o=bpy.data.objects.new(body,cu);S.collection.objects.link(o);o.location=xyz;o.rotation_euler=Vector(normal).to_track_quat('Z','Y').to_euler()
  return o
 box('Chaussée neuve, axe ambulance',0,33,-.105,16,112,.2,asph)
+checks=[]
 for side in [-1,1]:
  for i in range(24):
   y=-15+4.4*i;box('Dalle de trottoir',side*9.5,y,.067,3.0,4.36,.134,stone)
@@ -57,20 +58,42 @@ for side in [-1,1]:
   wm=walls[(i+(side>0))%3]
   box('Enveloppe porteuse',loc,y,1.9,8.35,width,3.8,wm)
   upper=loc+.52*side
-  box('Volume étage en retrait',upper,y,3.8+n*1.48,7.44,width-.5,n*2.96,wm)
+  # Full-depth masonry with real openings, checked in Blender below.
+  face_x=upper-side*3.72
+  wall_depth=.68
+  span=width-.5
+  rise=2.96
+  open_w,open_h=2.36,1.58
+  total=n*rise
+  box('Corps de bâtiment derrière les embrasures',upper+side*wall_depth/2,y,3.8+total/2,7.44-wall_depth,span,total,wm)
+  def masonry(label,y0,y1,z0,z1):
+   box(label,face_x+side*wall_depth/2,(y0+y1)/2,(z0+z1)/2,wall_depth,y1-y0,z1-z0,wm)
+  apertures=[y+j*3.45 for j in (-1,0,1)]
   high=3.8+n*2.96
   box('Corniche et acrotère',upper,y,high,7.69,width,.34,steel)
   box('Bandeau structurel bas',front,y,3.64,.34,width,.48,steel,.045)
   for edge in [-1,1]:
    box('Jambage de façade',front,y+edge*(width/2-.23),1.82,.38,.43,3.64,wm)
   for floor in range(n):
-   z=5.1+floor*2.96
-   for slot in [-1,0,1]:
-    yy=y+3.45*slot
-    box('Encadrement fenêtre en tableau',front+side*.57,yy,z,.18,2.44,1.63,steel)
-    box('Vitrage',front+side*.46,yy,z,.04,2.20,1.42,lit if random.random()<.083 else glass)
-    box('Montant vitré',front+side*.42,yy,z,.04,.063,1.42,steel)
-    box('Appui fenêtre à goutte d’eau',front+side*.40,yy,z-.83,.37,2.53,.14,wm)
+   z=5.1+floor*rise
+   bottom=3.8+floor*rise
+   lo,hi=z-open_h/2,z+open_h/2
+   masonry('Façade · allège',y-span/2,y+span/2,bottom,lo)
+   masonry('Façade · linteau',y-span/2,y+span/2,hi,bottom+rise)
+   edge=y-span/2
+   for yy in apertures:
+    masonry('Façade · trumeau',edge,yy-open_w/2,lo,hi)
+    edge=yy+open_w/2
+    frame=face_x+side*.245
+    for dy in (-1,1):
+     box('Dormant · montant encastré',frame,yy+dy*(open_w/2-.068),z,.105,.13,open_h,steel,.016)
+    for dz in (-1,1):
+     box('Dormant · traverse encastrée',frame,yy,z+dz*(open_h/2-.065),.105,open_w-.26,.13,steel,.015)
+    box('Vitrage en fond de baie',face_x+side*.316,yy,z,.028,open_w-.24,open_h-.24,lit if random.random()<.083 else glass)
+    box('Montant vitré en retrait',face_x+side*.26,yy,z,.07,.07,open_h-.24,steel,.009)
+    box('Appui logé dans le tableau',face_x+side*.132,yy,lo+.018,.25,open_w-.02,.044,wm,.009)
+    checks.append((side,face_x,yy,z))
+   masonry('Façade · trumeau',edge,y+span/2,lo,hi)
   if side==-1 and i==2:
    # Clear opening onto future clinic; this facade is built from its opening.
    next(o for o in reversed(list(S.objects)) if o.name.startswith('Enveloppe porteuse') and abs(o.location.y-y)<.01).location.x=-17.5
@@ -131,8 +154,21 @@ def camera(n,xyz,aim,focal):
  cam=bpy.data.cameras.new(n); cam.lens=focal;cam.clip_end=160
  o=bpy.data.objects.new(n,cam);S.collection.objects.link(o);o.location=xyz;face(o,aim);return o
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
-c1=camera('Avenue, vue aérienne',(28,-16,33),(-4,28,2.8),35)
-S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=64;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
+c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
+# Validate actual first surfaces with a ray from the street into each opening.
+bpy.context.view_layer.update()
+deps=bpy.context.evaluated_depsgraph_get()
+for side,x,y,z in checks:
+ for offset,is_glass in ((.42,True),(1.36,False)):
+  ok,p,_n,_i,o,_m=S.ray_cast(deps,Vector((x-side*.025,y+offset,z)),Vector((side,0,0)),distance=2)
+  assert ok, (side,x,y,z,offset)
+  recess=(p.x-x)*side
+  if is_glass:
+   assert o.name.startswith('Vitrage en fond de baie') and abs(recess-.302)<.012,(o.name,recess)
+  else:
+   assert o.name.startswith('Façade · trumeau') and abs(recess)<.007,(o.name,recess)
+print(f'VALIDATION : {len(checks)} baies ; vitrages à 30,2 cm du plan des murs.')
+S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
 S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3 ou 3bis.'
