@@ -1,3 +1,4 @@
+import {M02_QUAI_STOCK} from './m02-quai-stock-plan.js';
 import {M02_QUAI_FRET,m02JackShotParts} from './m02-quai-fret-plan.js';
 import {M02_VAULT_RACKS} from './m02-vault-rack-plan.js';
 import {M02_TRANSIT_SCAN,M02_TRANSIT_DESK,M02_TRANSIT_BOLLARDS} from './m02-transit-control-plan.js';
@@ -145,6 +146,7 @@ function props() {
     const extra=p.kind==='dock-jack'?{shotParts:m02JackShotParts(p)}:{};
     add(p.kind,p.x,p.z,p.hx,p.hz,p.height,'metal',{dockLoad:p.name,...extra});
   }
+  for(const p of M02_QUAI_STOCK)add('dock-storage',p.x,p.z,p.hx,p.hz,p.height,'metal');
   add('control-post', 44.6, -84.6, .6, .8, 1.2);
   add('desk', 24.8, 82, .7, .35, .82, 'metal', { architectureC: true, interiorZone: 'dispensaire' });
   return out;

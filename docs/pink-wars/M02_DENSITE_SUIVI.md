@@ -11,7 +11,7 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Rue commerçante | Trois devantures remodélisées | Pharmacie, atelier et dépôt ; trottoirs et parcours de mission conservés |
 | Parvis et hall de transit | Remodélisé | Bornes, portiques et poste d’accueil ; trajet du badge conservé |
 | Coffre de données | Remodélisé | 24 baies en quatre rangées ; passage du badge au terminal conservé |
-| Quai et convoi | Remodélisé | Cage, malles et transpalette ; commande et choix de fin conservés |
+| Quai et convoi | Remodélisé | Six rayonnages et un pont roulant ; commande et choix de fin conservés |
 | Revue du chapitre | Prochain lot | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
 
 ## Lot 1 : arrivée et dispensaire
@@ -91,3 +91,11 @@ Les deux couvertures principales deviennent une cage de fret avec sa palette et 
 Le GLB Blender partagé pèse 45 937 octets (3 448 triangles et neuf maillages). Chargement à l'entrée du quai, sans texture ou lumière dynamique supplémentaire. Les objets de secours subsistent en cas de problème de téléchargement.
 
 `blender -b -t 2 -P tools/build-m02-quai-fret.py -- /tmp/m02-quai-fret.blend`
+
+## Lot 11 : zones de stockage et pont roulant
+
+Le quai ne se résume plus à trois objets isolés. Six rayonnages chargés occupent les rives du hall : cartons étiquetés, caisses de transport à grenouillères et bacs de fournitures. Un pont roulant au repos, sur deux voies réellement reprises par des consoles murales, couvre la zone de manutention. Le crochet est relevé au-dessus du camion ; aucune chaîne, palette ou étagère ne coupe l'allée centrale.
+
+Le kit Blender est chargé uniquement à l'approche du quai (56 479 octets). Les rayonnages réutilisent leurs maillages par instanciation ; neuf maillages dans le kit. Aucun éclairage dynamique ni texture supplémentaire. Collision individuelle des rayonnages, commande et vagues inchangées.
+
+`blender -b -t 2 -P tools/build-m02-quai-stock.py -- /tmp/m02-quai-stock.blend`
