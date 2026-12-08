@@ -1136,7 +1136,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       for (const f of animated) f(t, dt, eye);
     },
     // Scale the sun and sky light after the atmosphere has set them for the frame.
-    adapt(atmosphere, eye, dt) {
+    adapt(atmosphere, eye, dt, shadows = true) {
+      for(const pass of softContacts)pass.root.visible=shadows;
       const target = daylightAt(eye.x,eye.z,eye.y); adapt += (target - adapt) * Math.min(1, dt * 2.5);
       atmosphere.sun.intensity *= adapt; atmosphere.ambient.intensity *= .25 + .75 * adapt;
       return adapt;

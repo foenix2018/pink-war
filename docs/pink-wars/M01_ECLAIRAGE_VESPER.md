@@ -16,13 +16,13 @@ Elle ne change ni les objectifs, ni les collisions, ni les sauvegardes.
   serre sont portées par la structure de la verrière. Le monte-charge garde
   son circuit lié au déverrouillage.
 - **Budget** : pas de nouvelle lumière dynamique dans le pool, de passe plein
-  écran, de carte d'ombre ou de texture réseau supplémentaire. Les appuis
+  écran, de carte d'ombre dynamique ou de texture réseau supplémentaire. Les appuis
   statiques Caserne/Archives utilisent deux cartes de contact de 512², dessinées
-  depuis les empreintes des éléments fixes. Elles suivent « Ombres douces » et
-  ignorent les feuilles des portes. Les quatre lentilles extérieures partagent
+  depuis les empreintes des éléments fixes. Elles suivent les réglages global et
+  local des ombres et ignorent les feuilles des portes. Les quatre lentilles extérieures partagent
   un lot instancié. La pluie et les projecteurs de siège ne traversent plus
-  les zones couvertes de la Caserne dont le plafond est seulement visuel. Les couleurs des luminaires ne sont réenvoyées que quand
-  leur intensité change.
+  les zones couvertes de la Caserne dont le plafond est seulement visuel. Les
+  couleurs des luminaires ne sont réenvoyées que quand leur intensité change.
 
 ## Contrôle
 ```sh

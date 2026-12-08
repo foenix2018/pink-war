@@ -177,7 +177,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       layout:{START:game.player,INTERACTIONS:EXTENSION_INTERACTIONS},
       art:{update(t,dt,eye,point){
         atmosphere.update(t,eye,{shadows:profile.shadows,day:getState().day,focus:point});
-        extArt.update(t,dt,eye,point);extArt.adapt(atmosphere,eye.position,dt);
+        extArt.update(t,dt,eye,point);extArt.adapt(atmosphere,eye.position,dt,getState().shadows!==false);
         ambiance.update(t,dt,eye,{atmosphere,renderer,day:getState().day});extArt.tint(atmosphere,dt);
       }},onError:onFailure});
     return {creatorInspection:true};
@@ -460,10 +460,10 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     createGun:()=>rig?.createGun({sleeve:false})||buildGun({mats:starterMaterials,gloves:starterGloves,sleeve:false,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.06,8,6),heroGlow);parent.add(f);return f;}}),createHand:()=>createGlove(rig?.kit.gloves||starterGloves,{sleeve:false})}),
     getYaw:()=>-getState().yaw,setYaw:onHeading,isPaused:()=>!!getState().menuPaused||journalOpen||game.state!=='playing',
     onPause:onPauseRequest,onResume:onResumeRequest,onHome:()=>location.assign('./index.html'),onExit:()=>{},skillsInput:args=>skillMenu.xrInput(args),
-    onFrame:(ms,frame)=>{const dt=Math.min(.045,Math.max(0,(ms-lastTime*1000)/1000||.016));const c=xr.input(frame,dt);const s=getState();if(c.interact)onInteract();if(!s.menuPaused&&!journalOpen&&!skillMenu.isOpen)update(dt,{...s,free:false,yaw:-xr.yaw,aiming:c.aim,input:c});else xr.update(dt,feel.state,feel.state.flash);xr.renderScope();lastTime=ms/1000;atmosphere.update(lastTime,camera,{day:s.day,shadows:s.shadows!==false,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});const eye=renderer.xr.getCamera().getWorldPosition(new T.Vector3());extArt.update(lastTime,dt,{position:eye,quaternion:camera.quaternion},game.player);extArt.adapt(atmosphere,eye,dt);ambiance.update(lastTime,dt,{position:eye},{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,dt);try{renderer.render(scene,camera);}catch(error){onFailure(error);}}});
+    onFrame:(ms,frame)=>{const dt=Math.min(.045,Math.max(0,(ms-lastTime*1000)/1000||.016));const c=xr.input(frame,dt);const s=getState();if(c.interact)onInteract();if(!s.menuPaused&&!journalOpen&&!skillMenu.isOpen)update(dt,{...s,free:false,yaw:-xr.yaw,aiming:c.aim,input:c});else xr.update(dt,feel.state,feel.state.flash);xr.renderScope();lastTime=ms/1000;atmosphere.update(lastTime,camera,{day:s.day,shadows:s.shadows!==false,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});const eye=renderer.xr.getCamera().getWorldPosition(new T.Vector3());extArt.update(lastTime,dt,{position:eye,quaternion:camera.quaternion},game.player);extArt.adapt(atmosphere,eye,dt,s.shadows!==false);ambiance.update(lastTime,dt,{position:eye},{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,dt);try{renderer.render(scene,camera);}catch(error){onFailure(error);}}});
   // Validate a real terrain frame while the loading card is still displayed.
   // A published GPU API or a running simulation alone cannot prove rendering.
-  syncCamera(getState(),0);atmosphere.update(0,camera,{day:getState().day,shadows:profile.shadows});extArt.update(0,0,camera,game.player);extArt.adapt(atmosphere,camera.position,1);ambiance.update(0,0,camera,{atmosphere,renderer,day:getState().day});extArt.tint(atmosphere,1);
+  syncCamera(getState(),0);atmosphere.update(0,camera,{day:getState().day,shadows:profile.shadows});extArt.update(0,0,camera,game.player);extArt.adapt(atmosphere,camera.position,1,getState().shadows!==false);ambiance.update(0,0,camera,{atmosphere,renderer,day:getState().day});extArt.tint(atmosphere,1);
   renderer.setSize(innerWidth,innerHeight,false);
   onProgress(.90,'Préparation du premier rendu');
   try{
@@ -515,7 +515,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       torch.visible=s.flashlight!==false;
       const shadows=s.shadows!==false;
       atmosphere.update(t,camera,{shadows,day:s.day,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-      extArt.update(t,frameDt,camera,game.player);extArt.adapt(atmosphere,camera.position,frameDt);ambiance.update(t,frameDt,camera,{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,frameDt);
+      extArt.update(t,frameDt,camera,game.player);extArt.adapt(atmosphere,camera.position,frameDt,shadows);ambiance.update(t,frameDt,camera,{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,frameDt);
       try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){pending=true;result.then(()=>pending=false).catch(error=>{pending=false;onFailure(error);});}}
       catch(error){onFailure(error);}
     },

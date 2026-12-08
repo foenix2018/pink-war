@@ -37,8 +37,8 @@ const entries=[
  ['laboratory',-4.8,4.96,54.0,0xcceafa,22,6.8,'z'],
  ['laboratory',4.8,4.96,54.0,0xdff4fd,24,6.4,'z'],
  // Undamaged lamps above the irrigation aisle, high up on the greenhouse glazing.
- ['serre',18.5,8.9,-80,0xe6eee4,34,11.0,'z'],
- ['serre',37.5,8.9,-85,0xf9edd4,30,11.0,'z'],
+ ['serre',18.5,8.9,-80,0xe6eee4,36,13.2,'z'],
+ ['serre',37.5,8.9,-85,0xf9edd4,34,12.7,'z'],
 ];
 export const M01_ROOM_PRACTICALS=Object.freeze(entries.map(([room,x,y,z,color,intensity,range,axis,integrated=false])=>
  Object.freeze({room,x,y,z,color,intensity,range,axis,integrated})));
