@@ -241,13 +241,14 @@ export function createLaserFX(T,scene,palette={}) {
       contactPosition.set(mark.x,mark.y,mark.z);
       contactNormal.set(mark.nx,mark.ny,mark.nz);
       contactQuaternion.setFromUnitVectors(normalAxis,contactNormal);
-      for(const [mesh,radius,tint,brightness] of [
-        [contactOuter,mark.diameter*(1+.35*(1-fade)),mark.color==null?accent:tint.setHex(mark.color),.9*fade],
+      const impactColor=mark.color==null?accent:tint.setHex(mark.color);
+      for(const [mesh,radius,layerColor,brightness] of [
+        [contactOuter,mark.diameter*(1+.35*(1-fade)),impactColor,.9*fade],
         [contactInner,mark.diameter*.28,contactWhite,1.5*fade]]){
         contactScale.set(radius,radius,1);
         contactMatrix.compose(contactPosition,contactQuaternion,contactScale);
         mesh.setMatrixAt(countContacts,contactMatrix);
-        contactTint.copy(tint).multiplyScalar(brightness);
+        contactTint.copy(layerColor).multiplyScalar(brightness);
         mesh.setColorAt(countContacts,contactTint);
       }
       countContacts++;

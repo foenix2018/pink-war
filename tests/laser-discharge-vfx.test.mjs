@@ -87,3 +87,24 @@ test('the actual discharge event selects its attack sound; no sound on aim or wh
  assert.equal(playEnemyEvent(mock.ctx,{...rail.event,type:'targeting'},{game}),false);
  setLaserAudioEnabled(mock.ctx,false);assert.equal(playEnemyEvent(mock.ctx,rail.event,{game}),false);
 });
+
+test('colored enemy or ally impacts render their colored corona and fade without breaking the frame',()=>{
+ const scene=new T.Scene(),fx=createLaserFX(T,scene);
+ for(const event of [
+   {hostile:true,form:'se04',discharge:'burst',weapon:'r9',expected:0xff5d42},
+   {hostile:false,discharge:'support',weapon:'r9',expected:0x50e1ff},
+   {hostile:false,weapon:'r9',color:0x5daaff,expected:0x5daaff}
+ ]){
+  fx.reset();
+  fx.impact({...event,x:3,y:1.55,z:0,normal:{x:-1,y:0,z:0},surface:'metal'});
+  fx.update([],.016);
+  assert.equal(fx.stats().impactGlows,1);
+  const mark=scene.getObjectByName('Laser / point d impact lumineux coloré sur surface'),actual=new T.Color();
+  mark.getColorAt(0,actual);
+  const expected=new T.Color(event.expected).multiplyScalar(.9*(1-.016/.42));
+  assert.ok(Math.max(Math.abs(actual.r-expected.r),Math.abs(actual.g-expected.g),Math.abs(actual.b-expected.b))<1e-6);
+  for(let i=0;i<5;i++)fx.update([],.1);
+  assert.equal(fx.stats().impactGlows,0);
+ }
+ fx.dispose();
+});
