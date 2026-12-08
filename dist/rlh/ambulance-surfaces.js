@@ -66,9 +66,9 @@ export function bevelBox(T,w,h,d,r = .025) {
   g.computeBoundingBox(); g.computeBoundingSphere(); geometries.set(key,g); return g;
 }
 
-export function chevronTexture(T) {
+export function chevronTexture(T,{base='#e6ed26',stripe='#d7212e'}={}) {
   const c=document.createElement('canvas');c.width=256;c.height=256;const ctx=c.getContext('2d');
-  ctx.fillStyle='#e6ed26';ctx.fillRect(0,0,256,256);ctx.fillStyle='#d7212e';
+  ctx.fillStyle=base;ctx.fillRect(0,0,256,256);ctx.fillStyle=stripe;
   for(let y=-320;y<520;y+=85){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y+164);ctx.lineTo(256,y+204);ctx.lineTo(0,y+40);ctx.fill();}
   const t=new T.CanvasTexture(c);if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;else t.encoding=T.sRGBEncoding;return t;
 }

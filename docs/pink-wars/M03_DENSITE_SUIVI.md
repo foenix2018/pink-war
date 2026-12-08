@@ -29,3 +29,7 @@ Vérification en jeu sur profil iPhone émulé (Chromium/WebGL) : marche du dép
 L’albédo chaud du tarmac de la carte visiteur est remplacé par le scan CC0 d’asphalte gris déjà présent dans le jeu, sur le sec comme sur le mouillé. Le béton et les métaux retrouvent une saturation basse ; les briques gardent leur teinte propre. Pas de changement sur le balisage, la végétation ni les sources narratives. Les façades hautes déclinent acier, vitrage fumé et bardages gris ; moins de bureaux allumés, lumière intérieure blanc chaud ou neutre, liserés architecturaux moins dominants. Brume gris ardoise et reflets du ciel couverts, sans bain rose sur les matériaux ; la faille et les enseignes conservent leurs accents.
 
 Aucun nouvel actif à distribuer, aucun ajout de triangles ou de sources de lumière. Contrôle sur trois cadrages du moteur, à pied et en hauteur, et parcours d’Inès au coffret de l’annexe sur profil mobile émulé. Pas de mesure de FPS sur iPhone physique.
+
+### Ambulance d’Inès
+
+Le CMIA du convoi reprend la peinture vert olive camouflée et usée d’AEGIS. Les marquages jaune fluo et bleu de flotte sont remplacés par des bandes mates et une identification médicale lisible ; les gyrophares et les feux restent inchangés. L’épave conserve sa finition brûlée. Gabarit, nombre de triangles et animation de l’ambulance inchangés ; aucune texture à télécharger.

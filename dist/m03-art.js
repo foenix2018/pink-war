@@ -238,11 +238,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=yaw;add(g);
     const L=VAN.halfLength*2,W=VAN.halfWidth*2;
     const body=createRescueVehicle(T,{kind:'ambulance',length:L,width:W,low,burnt,
-      signTexture:burnt?null:()=>signTex(['AMBULANCE','AEGIS · 03'],
-        {bg:null,fg:'#a3241c',w:512,h:128}),
-      M:{...M,red:burnt?M.rust:M.red,white:burnt?M.rust:M.white,
-        dark:M.dark,steel:M.galva,black:M.black,glass:M.glass,
-        yellow:M.yellow,shutter:M.galva,redGlow:burnt?M.rust:M.neonRed}});
+      livery:burnt?'original':'aegis-worn',fieldMarkings:!burnt});
     // Model +X front -> mission vehicle -Z front.
     body.rotation.y=Math.PI/2;g.add(body);
     if(burnt){g.rotation.z=.12;return {g};}

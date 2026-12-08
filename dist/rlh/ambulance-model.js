@@ -1,6 +1,8 @@
 import {createMaterials,bevelBox,chevronTexture} from './ambulance-surfaces.js';
-export function createAmbulance({THREE}) {
+export function createAmbulance({THREE,fieldMarkings=false}) {
 const {white,trim,dark,glass,cabGlass,rubber,metal,blue,yellow,red,floor,orange,upholstery,mattress,whiteLens,blueLens,redLens,amberLens,mirror}=createMaterials(THREE);
+// AEGIS retains its medical markings and lenses, without modern high-visibility fleet vinyl.
+if(fieldMarkings){blue.color.setHex(0x535f49);yellow.color.setHex(0x777e60);}
 function box(parent,w,h,d,x,y,z,m){const a=new THREE.Mesh(bevelBox(THREE,w,h,d),m);a.position.set(x,y,z);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}function cyl(parent,r,h,x,y,z,m){const a=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32),m);a.rotation.x=Math.PI/2;a.position.set(x,y,z);a.castShadow=true;parent.add(a);return a}function label(parent,text,x,y,z,rot=0,size=1,color='#06749b'){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.font='bold 78px Arial';ctx.textAlign='center';ctx.fillText(text,256,92);const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;else t.encoding=THREE.sRGBEncoding;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size/4),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.1,roughness:.4,depthWrite:false}));mesh.position.set(x,y,z);mesh.rotation.y=rot;parent.add(mesh)}
 function rounded(parent,w,h,r,x,y,z,m){const shape=new THREE.Shape();let a=-w/2,b=-h/2;shape.moveTo(a+r,b);shape.lineTo(a+w-r,b);shape.quadraticCurveTo(a+w,b,a+w,b+r);shape.lineTo(a+w,b+h-r);shape.quadraticCurveTo(a+w,b+h,a+w-r,b+h);shape.lineTo(a+r,b+h);shape.quadraticCurveTo(a,b+h,a,b+h-r);shape.lineTo(a,b+r);shape.quadraticCurveTo(a,b,a+r,b);const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape,8),m);mesh.material.side=THREE.DoubleSide;mesh.position.set(x,y,z);parent.add(mesh);return mesh}
 function star(parent,x,y,z,scale){for(let i=0;i<3;i++){const a=box(parent,scale*.17,scale,.01,x,y,z,blue);a.rotation.z=i*Math.PI/3;}}
@@ -10,7 +12,7 @@ box(car,5.8,.28,1.45,0,.75,0,dark);box(car,3.45,.12,2.12,-1.06,1.03,0,floor);box
 // walls leave an opening for the side door on the visible side
 box(car,3.5,2.15,.1,-1.05,2.16,-1.04,white);box(car,1.85,2.15,.1,-1.88,2.16,1.04,white);box(car,.54,2.15,.1,.43,2.16,1.04,white);box(car,1.05,.32,.1,-.31,3.09,1.04,white);
 // Reflective markings and rounded, sealed side windows.
-for(const z of [-1.102,1.102]){const out=Math.sign(z);box(car,1.84,.43,.012,-1.88,1.66,z,yellow);box(car,1.84,.035,.015,-1.88,1.42,z,blue);box(car,1.84,.035,.015,-1.88,1.90,z,blue);rounded(car,1.21,.77,.12,-1.86,2.64,z+out*.008,dark);rounded(car,1.10,.66,.09,-1.86,2.64,z+out*.014,glass);label(car,'AMBULANCE',-1.86,1.67,z+out*.02,z<0?Math.PI:0,1.40,'#0065a0');}
+for(const z of [-1.102,1.102]){const out=Math.sign(z);box(car,1.84,.43,.012,-1.88,1.66,z,yellow);box(car,1.84,.035,.015,-1.88,1.42,z,blue);box(car,1.84,.035,.015,-1.88,1.90,z,blue);rounded(car,1.21,.77,.12,-1.86,2.64,z+out*.008,dark);rounded(car,1.10,.66,.09,-1.86,2.64,z+out*.014,glass);label(car,'AMBULANCE',-1.86,1.67,z+out*.02,z<0?Math.PI:0,1.40,fieldMarkings?'#f0ecd8':'#0065a0');}
 // Interior bed and cabinet
 box(car,2.25,.18,.62,-1.1,1.42,-.08,white);box(car,1.75,.12,.55,-1.15,1.55,-.08,mattress);for(const x of [-1.8,-.4]){box(car,.07,.4,.07,x,1.2,-.3,metal);box(car,.07,.4,.07,x,1.2,.14,metal)}box(car,2.55,.55,.42,-1.15,1.38,-.77,trim);box(car,.7,1.45,.34,-2.35,2.05,-.78,white);
 // Cab body: shaped bonnet and windscreen rather than a rectangular block.
@@ -56,7 +58,7 @@ for(const x of [-1.9,1.85])for(const sign of [-1,1]){
 }
 // hinged doors: pivots and all decorations live in the same group
 const doors={};function hinge(name,x,z){let g=new THREE.Group();g.position.set(x,0,z);g.userData.doorId=name;car.add(g);doors[name]=g;return g}
-const chevrons=chevronTexture(THREE);
+const chevrons=chevronTexture(THREE,fieldMarkings?{base:'#827d55',stripe:'#493a30'}:undefined);
 const reflective=new THREE.MeshPhysicalMaterial({map:chevrons,roughness:.3,clearcoat:.7,clearcoatRoughness:.2,side:THREE.DoubleSide});
 for(const [name,z,sign] of [['rearL',-1.04,1],['rearR',1.04,-1]]){
  const g=hinge(name,-2.81,z);
@@ -99,7 +101,7 @@ const oxygen=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.68,16),new THREE.M
 box(car,.55,.38,.36,.25,1.5,.72,blue);box(car,.3,.06,.03,.25,1.57,.92,white);box(car,.06,.25,.03,.25,1.57,.92,white);
 // Grille, number plate, wheel arches and wipers.
 for(let i=0;i<4;i++)box(car,.03,.023,1.25,2.97,1.14+i*.07,0,metal);
-box(car,.035,.14,.40,3.02,1.02,0,white);label(car,'RLH',3.045,1.02,0,Math.PI/2,.3,'#253c44');
+box(car,.035,.14,.40,3.02,1.02,0,white);label(car,fieldMarkings?'AEGIS':'RLH',3.045,1.02,0,Math.PI/2,.3,'#253c44');
 for(const z of [-.43,.43]) {const w=box(car,.035,.025,.71,2.32,1.81,z,dark);w.rotation.x=.12;}
 
 // Body joins, grab handles, glazing accents and medical identification.

@@ -81,16 +81,16 @@ function batchClosedBody(T,parent){
  for(const o of old)o.removeFromParent();a.build(parent,{name:'RLH / carrosserie fermée'});
  for(const i of a.items)i.geometry.dispose();
 }
-export function createRescueVehicle(T,{kind,length,width,low=false,burnt=false,livery='original'}={}){
+export function createRescueVehicle(T,{kind,length,width,low=false,burnt=false,livery='original',fieldMarkings=false}={}){
  kind=kind==='ambulance'?'vsav':kind;const info=RESCUE_VEHICLE_PROFILE[kind];
  if(!info)throw Error('Unknown rescue vehicle '+kind);
  if(!(length>4&&width>1.5))throw Error('Invalid rescue vehicle envelope');
- const model=kind==='vsav'?createAmbulance({THREE:T}):createCCRM({THREE:T,fusion:true,poste:false});
+ const model=kind==='vsav'?createAmbulance({THREE:T,fieldMarkings:fieldMarkings&&!burnt}):createCCRM({THREE:T,fusion:true,poste:false});
  const body=model.rig||model.root;
  const painted=new Set();
  const aged=!burnt&&livery==='aegis-worn'?ageExterior(T,body,kind==='vsav'?m=>m?.color?.getHex()===0xe9eef1:m=>m===model.materials.rouge,kind==='vsav'?'camo':'rust',low):null;
  if(kind==='vsav'){
-  const colors=new Set([0xe9eef1,0x0062a5,0xdce719,0xc31b24]);body.traverse(o=>{if(o.isMesh&&colors.has(o.material?.color?.getHex()))painted.add(o.material);});
+  const colors=new Set([0xe9eef1,0x0062a5,0xdce719,0xc31b24,0x535f49,0x777e60]);body.traverse(o=>{if(o.isMesh&&colors.has(o.material?.color?.getHex()))painted.add(o.material);});
   batchClosedBody(T,model.car);
   for(const wheel of model.wheels)batchClosedBody(T,wheel.roll);
  }else {for(const key of ['rouge','jaune','blanc','bandeJaune'])if(model.materials[key])painted.add(model.materials[key]);batchClosedBody(T,body);}
