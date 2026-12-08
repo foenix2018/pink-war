@@ -112,3 +112,22 @@ l'atelier ; huit vérifient que chaque porte bloque ou libère le passage selon
 son état. Les voyants passent au vert à l'ouverture. Ces deux états sont des
 aperçus Blender : la libération des quatre soignants et l'escorte restent
 à raccorder au scénario existant. Aucun changement de production.
+
+## Lot 06 · Relais A3 et barrage 03
+
+Le relais possède une volée de 19 marches avec limons, garde-corps et un palier
+joint sans ressaut à la dernière marche. Au-dessus : un banc de transmission,
+un rack de brouillage et une antenne. En bas, deux bras de barrière pivotent
+sur leurs bases ; corps et tige des vérins suivent l'ouverture. Une fracture
+rose ramifiée est visible à distance et ne touche aucun cheminement.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-relais --relay
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-relais --relay-only
+```
+
+Le script vérifie les 19 hauteurs de marche, quatre points du palier et quatre
+lignes de la chaussée dans chacun des deux états de la barrière. Les points
+d'interaction sont placés mais ne sont pas encore reliés à la mission. Ordre
+canonique à conserver : relais, brouillage, poste électrique, arrêt de
+l'usine, réparation de la barrière. La branche ne modifie pas le jeu en ligne.
