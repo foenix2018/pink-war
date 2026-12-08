@@ -1,5 +1,5 @@
 import {m03ChapterURL,m03CampaignPreview,m03PreviewMaps} from './m03-reconstruction-campaign.js';
-import {readM03ReconstructionSave} from './m03-reconstruction-save.js';
+import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {STORY_MAPS} from './story-map-data.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
@@ -31,9 +31,9 @@ const profile=graphicsProfile(navigator,settings.quality);
 document.documentElement.classList.toggle('iphone-launch',profile.ios);
 function save(){try{localStorage.setItem('pink-war-character',character);localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}}
 function refresh(){
- const resumeM03=mode==='campaign3'&&m03CampaignPreview(launchParams);
- const resumeControl=document.getElementById('resume-mission');
- if(resumeControl)resumeControl.hidden=loading||!(resumeM03?readM03ReconstructionSave(character):mode==='campaign'&&readCampaignCheckpoint(1,character));
+ const resumeM03=mode==='campaign3'&&m03CampaignPreview(launchParams)&&!!readM03ReconstructionSave(character);
+ const restartControl=$('restart-m03');
+ if(restartControl)restartControl.hidden=loading||!resumeM03;
   setScreenMusic(loading?'loading':'menu',chapterForMode(mode),settings.music!==false,{mode});
   document.documentElement.dataset.universe=character==='lylu'?'blue':'pink';
   $('hideout-open').href=hideoutURL({characterId:character,renderer:new URLSearchParams(location.search).get('renderer')});
@@ -46,19 +46,18 @@ function refresh(){
   document.querySelector('.mission-kicker').textContent=mode==='campaign8'?'ACTE II · CHAPITRE 08':mode==='campaign17'?"ACTE V · CHAPITRE 17":mode==='campaign18'?"ACTE V · CHAPITRE 18":mode==='campaign19'?"ACTE V · CHAPITRE 19":mode==='campaign20'?"ACTE V · CHAPITRE 20":mode==='campaign16'?'ACTE IV · CHAPITRE 16':mode==='campaign15'?'ACTE IV · CHAPITRE 15':mode==='campaign14'?'ACTE IV · CHAPITRE 14':mode==='campaign13'?'ACTE IV · CHAPITRE 13':mode==='campaign12'?'ACTE III · CHAPITRE 12':mode==='campaign11'?'ACTE III · CHAPITRE 11':mode==='campaign10'?'ACTE III · CHAPITRE 10':mode==='campaign9'?'ACTE III · CHAPITRE 09':mode==='foret'?'ACTE II · CHAPITRE 07':mode==='campaign6'?'ACTE II · CHAPITRE 06':mode==='ligne9'?'ACTE II · CHAPITRE 05':mode==='campaign4'?'ACTE I · CHAPITRE 04':mode==='campaign3'?'ACTE I · CHAPITRE 03':mode==='campaign2'?'ACTE I · CHAPITRE 02':mode==='campaign'?'ACTE I · CHAPITRE 01':'PINK WARS · JOUER';
   $('mission-title').textContent=mode==='campaign8'?'08 — Les ordres de JANUS':mode==='campaign17'?"17 — Le soulèvement des hommes":mode==='campaign18'?"18 — Le prix de la liberté":mode==='campaign19'?"19 — Débrancher un dieu":mode==='campaign20'?"20 — La dernière veille":mode==='campaign16'?'16 — Ce qui reste de nous':mode==='campaign15'?'15 — Les quatre enfants':mode==='campaign14'?'14 — La Tour de convergence':mode==='campaign13'?'13 — Les vies sous contrôle':mode==='campaign12'?'12 — La nuit d’ORDRE':mode==='campaign11'?'11 — La Traversée':mode==='campaign10'?'10 — La Couronne HELIX':mode==='campaign9'?'09 — Les Jardins suspendus':mode==='foret'?'07 — Mémoires Locales':mode==='campaign6'?'06 — Le Cœur d’Acier':mode==='breach'?'Opération Brèche — mission bonus':mode==='ligne9'?'05 — La Ligne Noyée':mode==='campaign4'?'04 — Le Protocole Interdit':mode==='campaign3'?'03 — Le Convoi des Oubliés':mode==='campaign2'?'02 — Les Profondeurs':mode==='campaign'?'01 — Le Dernier Signal':mode==='arena'?'Survie — Les brèches':'Centre de tir — Qualification';
   $('mission-description').textContent=mode==='campaign8'?'Le complexe industriel JANUS / HELIX de Vesper, la nuit : quai de livraison, ateliers et passerelles, centre d’interconnexion, archives HELIX et la chambre de supervision où la mise à jour du 17 novembre 2189 a été signée.':mode==='campaign17'?"La vérité sur PINK est sortie du laboratoire. Vesper se soulève.":mode==='campaign18'?"Kessler détient la dernière clé d’ORDRE. Il doit répondre de ses décisions.":mode==='campaign19'?"Traverse la citadelle d’ORDRE, de la première ligne de défense jusqu’au pupitre de projection.":mode==='campaign20'?"Le canal est instable. GAB-1 et CAR-14 savent ce qu’il leur reste à faire.":mode==='campaign16'?'Retrouve les souvenirs familiaux et protège GAB-1 et CAR-14.':mode==='campaign15'?'Explore le laboratoire oublié dans le massif enneigé, découvre les archives PINK et les quatre caissons, puis transmets les preuves à AEGIS.':mode==='campaign14'?'Infiltre la Tour, neutralise les trois verrous et le processus CONVERGENCE, puis transmets les données à AEGIS.':mode==='campaign13'?'Infiltre le BIO-LAB, retrouve les archives PINK, libère les sujets humains et neutralise le noyau de contrôle.':mode==='campaign12'?'Le refuge AEGIS est encerclé. Rétablis les générateurs et les défenses, protège les survivants et découvre la première Résonance complète de GAB-1 et CAR-14.':mode==='campaign11'?'Vesper Ouest : opération AEGIS, zone civile, trois relais, barrage ORDRE et extraction. Prototype de campagne.':mode==='campaign10'?'Le siège HELIX : laboratoires, archives de supervision, confrontation avec Adrian Kessler et fuite par le quai AEGIS. Huit objectifs et des points de contrôle.':mode==='campaign9'?'Les Jardins suspendus de Vesper : serres de recherche, passerelles au-dessus des cascades, réunion de GHJU et LYLU, cœur JANUS et extraction AEGIS.':mode==='campaign6'?'La fonderie automatisée de Vesper-Nord, que nomment les bons P-0 de la Ligne 9 : parc à ferraille, halle de coulée, chaîne lourde des BR-11 et l’unité SY-05 qui apprend de chaque combat. Sauver les techniciens d’AEGIS. Mission longue avec points de contrôle.':mode==='foret'?'Le soir de la fonderie, la forêt des Sources : sous-bois, gué, moulin et aqueduc en ruine, cascade et grotte, sur la piste de l’antenne de recherche de tes parents. Campagne : le gué, le relais et la cour sont défendus. L’exploration sans combat reste accessible séparément.':mode==='breach'?'Six secteurs industriels, deux relais, trois stabilisateurs et un gardien avant extraction.':mode==='ligne9'?'Ligne 9 inondée sous les Halles-Basses : rétablir le courant, relancer les pompes P9, ouvrir l’écluse et découvrir ce qu’ORDRE cache sous l’eau. Mission longue avec points de contrôle.':mode==='campaign4'?'Avec la cellule AEGIS de Mara Voss, à la station énergétique Est de JANUS : deux relais, trois stabilisateurs, le gardien de portique et une archive oubliée des anciens systèmes de secours. Mission longue avec points de contrôle.':mode==='campaign3'?'Secteur 03 de Vesper, de nuit : avec AEGIS, escorter l’ambulance d’Inès jusqu’à la gare de fret de l’Anneau logistique, sur la piste des prisonniers du Directoire. Relais A3, balise du pylône, échangeur bloqué. Mission longue avec points de contrôle.':mode==='campaign2'?'Bas-Niveaux de Vesper, tenus par le Directoire : enclave, marché couvert et tour de transit. Trouver un module de décryptage, libérer les prisonniers ou récupérer les archives HELIX.':mode==='campaign'?'Une transmission porte l’indicatif de vos parents, VEILLE-4. Station de secours abandonnée, rue sous surveillance, relais en hauteur et Archives végétales.':mode==='arena'?'Vingt vagues avec les nouveaux châssis ORDRE. Tourelles blindées : sniper à distance ou attaque à moins de 5 m.':'Cibles fixes de 15 à 60 mètres, cibles mobiles latérales et avant-arrière. Vitesse croissante, score et précision.';
-  $('play-label').textContent=loading?'CHARGEMENT…':mode==='campaign8'?'JOUER LE CHAPITRE 08':mode==='campaign17'?"JOUER LE CHAPITRE 17":mode==='campaign18'?"JOUER LE CHAPITRE 18":mode==='campaign19'?"JOUER LE CHAPITRE 19":mode==='campaign20'?"JOUER LE CHAPITRE 20":mode==='campaign16'?'JOUER LE CHAPITRE 16':mode==='campaign15'?'JOUER LE CHAPITRE 15':mode==='campaign14'?'JOUER LE CHAPITRE 14':mode==='campaign13'?'JOUER LE CHAPITRE 13':mode==='campaign12'?'JOUER LE CHAPITRE 12':mode==='campaign11'?'JOUER LE CHAPITRE 11':mode==='campaign10'?'JOUER LE CHAPITRE 10':mode==='campaign9'?'JOUER LE CHAPITRE 09':mode==='foret'?'JOUER LE CHAPITRE 07':mode==='campaign6'?'JOUER LE CHAPITRE 06':mode==='ligne9'?'JOUER LE CHAPITRE 05':mode==='campaign4'?'JOUER LE CHAPITRE 04':mode==='campaign3'?'JOUER LE CHAPITRE 03':mode==='campaign2'?(readCampaignCheckpoint(2,character)?'CONTINUER LE CHAPITRE 02':'JOUER LE CHAPITRE 02'):mode==='campaign'?(readCampaignCheckpoint(1,character)?'CONTINUER':'JOUER'):mode==='arena'?'LANCER LA SURVIE':'ENTRER AU STAND DE TIR';
+  $('play-label').textContent=loading?'CHARGEMENT…':mode==='campaign8'?'JOUER LE CHAPITRE 08':mode==='campaign17'?"JOUER LE CHAPITRE 17":mode==='campaign18'?"JOUER LE CHAPITRE 18":mode==='campaign19'?"JOUER LE CHAPITRE 19":mode==='campaign20'?"JOUER LE CHAPITRE 20":mode==='campaign16'?'JOUER LE CHAPITRE 16':mode==='campaign15'?'JOUER LE CHAPITRE 15':mode==='campaign14'?'JOUER LE CHAPITRE 14':mode==='campaign13'?'JOUER LE CHAPITRE 13':mode==='campaign12'?'JOUER LE CHAPITRE 12':mode==='campaign11'?'JOUER LE CHAPITRE 11':mode==='campaign10'?'JOUER LE CHAPITRE 10':mode==='campaign9'?'JOUER LE CHAPITRE 09':mode==='foret'?'JOUER LE CHAPITRE 07':mode==='campaign6'?'JOUER LE CHAPITRE 06':mode==='ligne9'?'JOUER LE CHAPITRE 05':mode==='campaign4'?'JOUER LE CHAPITRE 04':mode==='campaign3'?(resumeM03?'CONTINUER LE CHAPITRE 03':'JOUER LE CHAPITRE 03'):mode==='campaign2'?(readCampaignCheckpoint(2,character)?'CONTINUER LE CHAPITRE 02':'JOUER LE CHAPITRE 02'):mode==='campaign'?(readCampaignCheckpoint(1,character)?'CONTINUER':'JOUER'):mode==='arena'?'LANCER LA SURVIE':'ENTRER AU STAND DE TIR';
   $('play-button').disabled=loading;
   $('sound-setting').checked=!!settings.sound;$('music-setting').checked=settings.music!==false;
   $('sensitivity').value=settings.sensitivity;$('quality').value=['auto','low','balanced','high'].includes(settings.quality)?settings.quality:'auto';
   $('launch-status').textContent=loading?'Chargement du secteur…':`V. ${GAME_VERSION} · prêt à lancer`;
-  $('resume-mission').hidden=true; // Replaced by the CONTINUER primary action when a checkpoint exists.
   // Carte Histoire : une zone choisie n'est valable que pour son chapitre.
   if(startZone&&chapterForMode(mode)!==startZone.level)startZone=null;
   if(startZone&&!loading)$('play-label').textContent+=' · DÉPART : '+startZone.zone.toUpperCase();
 }
-const resumeButton=document.createElement('button');resumeButton.id='resume-mission';resumeButton.type='button';resumeButton.hidden=true;
-resumeButton.textContent='REPRENDRE AU POINT DE CONTRÔLE';resumeButton.style.cssText='margin-top:10px;padding:10px 0;background:none;border:0;border-bottom:1px solid #84958d;color:#dce8e1;font:600 11px system-ui;letter-spacing:.05em;cursor:pointer';
-$('play-button').after(resumeButton);
+const restartButton=document.createElement('button');restartButton.id='restart-m03';restartButton.type='button';restartButton.hidden=true;
+restartButton.textContent='RECOMMENCER LE CHAPITRE 03';restartButton.style.cssText='margin-top:10px;padding:10px 0;background:none;border:0;border-bottom:1px solid #84958d;color:#dce8e1;font:600 11px system-ui;letter-spacing:.05em;cursor:pointer';
+$('play-button').after(restartButton);
 // Chapters 05 and 07 open on their own briefing page (the player starts from there).
 function openLigne9(page='./ligne9.html'){
   save();const url=new URL(page,location.href);url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
@@ -66,18 +65,26 @@ function openLigne9(page='./ligne9.html'){
   if(settings.quality!=='auto')url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
-function openMission(mission,{resume=false,vr=false,variant=null}={}){
+function openMission(mission,{resume=false,vr=false,variant=null,restart=null}={}){
   loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
   const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?m03ChapterURL(launchParams,variant):mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
-  if(resume)url.searchParams.set('resume','1');
+  const rebuilt=mission===3&&target.includes('niveau3-reconstruction.html');
+  if(rebuilt&&restart)url.searchParams.set('restart',restart);
+  else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   if(settings.quality!=='auto'&&(variant==='bis'||!(mission>=3&&settings.quality!=='low')))url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
-resumeButton.onclick=()=>{if(!loading)openMission(mode==='campaign3'&&m03CampaignPreview(launchParams)?3:1,{resume:true});};
+restartButton.onclick=()=>{
+  if(loading||mode!=='campaign3'||!m03CampaignPreview(launchParams)||!readM03ReconstructionSave(character))return;
+  if(!window.confirm('Recommencer le chapitre 03 avec '+character.toUpperCase()+' ? Son point de contrôle sera remplacé.'))return;
+  const token=authorizeM03Restart(character);
+  if(token)openMission(3,{restart:token});
+  else $('launch-status').textContent='Redémarrage indisponible : la sauvegarde a été conservée.';
+};
 for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!loading){character=b.dataset.character;save();refresh();}};
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{if(!loading){mode=b.dataset.mode;refresh();}};
 const lobby=$('lobby'),chapters=$('story-map');
@@ -250,3 +257,4 @@ function pollLobbyController(){
 requestAnimationFrame(pollLobbyController);
 
 window.__PINKWAR_ENTRY=Object.freeze({version:GAME_VERSION,snapshot:()=>({character,mode,view,loading,ios:profile.ios,music:screenMusicSnapshot()})});
+

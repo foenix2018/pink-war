@@ -60,7 +60,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as originalLayout from './m03-layout.js';
-import {readM03ReconstructionSave,writeM03ReconstructionSave} from './m03-reconstruction-save.js';
+import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {reconstructionTarget} from './m03-reconstruction-layout.js';
 import {m03CampaignPreview,m03NextChapterURL} from './m03-reconstruction-campaign.js';
 import {isM03bis,m03bisGraphicsProfile,M03BIS_REVISION} from './m03bis-profile.js';
@@ -242,14 +242,12 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m03-mission.js) ----------
-function startMission({resume=false}={}){
+function startMission({restart=false}={}){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- const save=reconstruction&&resume?readM03ReconstructionSave(characterId):null;
+ const save=reconstruction&&!restart?readM03ReconstructionSave(characterId):null;
+ let resumed=false;
  loadingCheckpoint=true;
- mission.start();
- const resumed=save&&mission.loadCheckpoint(save);
- loadingCheckpoint=false;
- if(reconstruction&&!resumed)writeM03ReconstructionSave(characterId,null);
+ try{mission.start();resumed=Boolean(save&&mission.loadCheckpoint(save));}finally{loadingCheckpoint=false;}
  art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(resumed?L.STAGES[mission.stage].checkpoint:L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
@@ -645,8 +643,15 @@ async function boot(){
    started=true;requestAnimationFrame(animation);
    return;
   }
-  startMission({resume:params.get('resume')==='1'});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
+  const token=reconstruction?params.get('restart'):null;
+  const restart=m03RestartIsAuthorized(characterId,token);
+  startMission({restart});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  if(token){
+   if(restart)completeM03Restart(characterId,token);
+   const clean=new URL(location.href);clean.searchParams.delete('restart');
+   try{history.replaceState(history.state,'',clean.href);}catch{}
+  }
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
@@ -738,3 +743,4 @@ window.__PINK_M03=Object.freeze({
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){collapseAudio.stop();art?.collapse.dispose();arrivalPresentation?.dispose();rec04?.dispose();cityBed?.dispose();ambience?.dispose();}});
+
