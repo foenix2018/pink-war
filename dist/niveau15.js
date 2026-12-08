@@ -1,3 +1,4 @@
+import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -445,8 +446,7 @@ function updateHUD(){
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');art.setFamilyProgress?.(hold?.name==='truth'?hold.total-hold.remaining:null);
- if(hold){timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent=(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF')+' · '+Math.floor(hold.remaining/60)+':'+String(Math.floor(hold.remaining%60)).padStart(2,'0');$('timer-bar').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
- else timer.hidden=true;
+ missionCountdown(timer,hold?{key:hold.name,title:(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();

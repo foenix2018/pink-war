@@ -1,3 +1,4 @@
+import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {m20CanvasProfile,m20CompactProfile} from './m20-render-budget.js';
@@ -519,9 +520,10 @@ function updateHUD(){
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');art.setEngaged?.(hold?.name);art.setQuietRelays?.(mission.quietIndex,mission.quietRelay?.id);
- if(hold){timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent=(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF')+' · '+Math.floor(hold.remaining/60)+':'+String(Math.floor(hold.remaining%60)).padStart(2,'0');$('timer-bar').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
- else if(mission.quietRelay){const r=mission.quietRelay;timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent='PROCÉDURE LOCALE · '+Math.ceil(r.remaining)+' s';$('timer-bar').style.width=(100*(1-r.remaining/r.total)).toFixed(1)+'%';}
- else timer.hidden=true;
+ const relay=mission.quietRelay;
+ const countdown=hold?{key:hold.name,title:(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:
+  relay?{key:'quiet:'+mission.quietIndex,title:'PROCÉDURE LOCALE',remaining:relay.remaining}:null;
+ missionCountdown(timer,countdown,{now:game.time,complete:key=>key.startsWith('quiet:')?mission.quietIndex>Number(key.slice(6)):mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();

@@ -1,3 +1,4 @@
+import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
@@ -473,8 +474,7 @@ function updateHUD(){
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
- if(hold){timer.hidden=false;timer.classList.remove('danger');$('timer-label').textContent=HOLD_LABEL[hold.name]+' · '+Math.floor(hold.remaining/60)+':'+String(Math.floor(hold.remaining%60)).padStart(2,'0');$('timer-bar').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
- else timer.hidden=true;
+ missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The guardian of the gantry: health and phase shield.
  const g=mission.guardian,bar=$('van');
  bar.hidden=!g||completed();

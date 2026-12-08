@@ -13,8 +13,3 @@ sa vue en coupe. Les pièces statiques sont regroupées par matière et par
 secteur, sans ajout de lumière dynamique ni de maillage dans les passes d’ombre.
 Sur le profil mobile, les plafonds des autres étages ou trop éloignés sont
 masqués en jeu ; le mode drone conserve la vue d’ensemble.
-
-Dans la planque, un compte à rebours numérique Doto indique le temps restant
-pour la fabrication, l’entretien du bouclier, la recharge, le repos et le
-repas. Il utilise la durée et l’état réels de chaque action ; les indicateurs
-de chargement, de santé et d’exercice ne sont pas modifiés.

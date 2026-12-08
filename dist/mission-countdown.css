@@ -1,0 +1,13 @@
+/* Only objective clocks; ammo, escorted-object integrity and loading bars are unchanged. */
+#timer[data-mission-countdown],.pw-hold[data-mission-countdown]{
+ position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(275px,calc(100vw - 120px));box-sizing:border-box;z-index:6;
+ padding:5px 13px 6px;border-radius:8px;border:1px solid #65bfff70;
+ background:#08131eea;color:#a6e3ff;pointer-events:none;text-align:center;
+}
+[data-mission-countdown][hidden]{display:none!important}
+#timer[data-mission-countdown].danger,.pw-hold[data-mission-countdown].danger{color:#ffb6a4;border-color:#ff685c9c}
+.pw-mission-clock-label{font:650 10px/1.2 system-ui,sans-serif;letter-spacing:.07em;color:#e3eaf3;overflow-wrap:anywhere}
+.pw-mission-clock-digits{margin:4px auto 0;width:88px;height:26px}
+.pw-mission-clock-digits svg{display:block;width:100%;height:100%;fill:currentColor}
+#timer[data-mission-countdown]:not([hidden])~#van{top:max(72px,calc(env(safe-area-inset-top) + 60px))}

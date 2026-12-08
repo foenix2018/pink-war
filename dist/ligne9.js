@@ -1,3 +1,4 @@
+import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
@@ -438,10 +439,9 @@ function updateHUD(){
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  // Hold and escape countdowns.
  const hold=mission.hold,escape=mission.escape,timer=$('timer');
- if(hold||escape!==null){
-  const left=hold?hold.remaining:escape,total=hold?hold.total:ESCAPE_SECONDS,label=hold?{pompeA:'AMORÇAGE POMPE A',pompes:'DÉMARRAGE POMPES P9',ecluse:'OUVERTURE DE L’ÉCLUSE'}[hold.name]:'L’EAU REMONTE · POSTE ORME';
-  timer.hidden=false;timer.classList.toggle('danger',!hold);$('timer-label').textContent=label+' · '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');$('timer-bar').style.width=(100*left/total).toFixed(1)+'%';
- }else timer.hidden=true;
+ const title=hold?{pompeA:'AMORÇAGE POMPE A',pompes:'DÉMARRAGE POMPES P9',ecluse:'OUVERTURE DE L’ÉCLUSE'}[hold.name]:'L’EAU REMONTE · POSTE ORME';
+ missionCountdown(timer,hold||escape!==null?{key:hold?.name??'escape',title,remaining:hold?.remaining??escape,danger:!hold}:null,
+  {now:game.time,complete:key=>key==='escape'?game.state!=='playing':mission.done.includes(key)});
  const available=L.INTERACTIONS.filter(i=>!i.log&&mission.available(i.id)).map(i=>i.id),key=available.join(',')+'|'+mission.done.length+'|'+mission.reads.length+'|'+mission.stage;
  if(key!==lastDevices){lastDevices=key;art.setAvailable(available);syncDevices();
   art.setPumps(mission.done.includes('pompes')?'running':hold?.name==='pompes'?'starting':'off');}

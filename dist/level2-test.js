@@ -1,3 +1,4 @@
+import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
@@ -619,9 +620,7 @@ function extensionCue(kind){
   else if(kind==='stage'){tone('triangle',440,660,.25);tone('triangle',660,880,.3,.22);}
  }catch{}
 }
-const holdBar=document.createElement('div');holdBar.className='pw-hold';holdBar.hidden=true;
-holdBar.style.cssText='position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 120px));padding:7px 10px;background:rgba(9,14,22,.82);border:1px solid #ff2f4599;border-radius:9px;z-index:6;pointer-events:none;font:900 11px system-ui;letter-spacing:.12em;color:#eef1f6;text-align:center';
-holdBar.innerHTML='<div class="pw-hold-label"></div><div style="height:5px;margin-top:5px;background:#ffffff1f;border-radius:3px;overflow:hidden"><div class="pw-hold-fill" style="height:100%;background:#5fe0f0"></div></div>';document.body.append(holdBar);
+const holdBar=createMissionCountdown(document);
 const HOLD_LABEL={grille:'MANŒUVRE DE LA GRILLE',quai:'VERROUILLAGE DE LA PORTE DU CONVOI'};
 function checkpointLabel(save){return save?.stage==='x-rue'?M02_STREET_OBJECTIVES[save.streetStage||0]?.label:M02X_STAGE[save?.stage]?.label||'DÉBUT DU NIVEAU';}
 function updateCheckpointMenu(){const save=readM02Checkpoint(characterId);checkpointRestore.disabled=!save;checkpointDescription.textContent=checkpointStorageFailed?'Sauvegarde indisponible sur cet appareil.':save?'Sauvegarde automatique · '+checkpointLabel(save):'Sauvegarde automatique aux points de contrôle sécurisés.';}
@@ -641,8 +640,9 @@ pauseMenu.dialog.querySelector('.fracture-description').after(checkpointDescript
 function updateExtension(dt){
  if(!extension)return;
  extension.update();
- const h=extension.hold;holdBar.hidden=!h||!running;
- if(h){holdBar.querySelector('.pw-hold-label').textContent=HOLD_LABEL[h.name]+' · '+Math.ceil(h.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-h.remaining/h.total)).toFixed(1)+'%';}
+ const h=extension.hold;
+ missionCountdown(holdBar,h?{key:h.name,title:HOLD_LABEL[h.name],remaining:h.remaining}:null,
+  {now:game.time,complete:key=>extension.done.includes(key),reset:!running});
  // Retry the checkpoint once a stage's fight is over (a save needs no machine left).
  streetMission?.update();
  if((checkpointClock+=dt)>1){checkpointClock=0;saveCheckpoint();}
@@ -877,7 +877,7 @@ function gameTick(dt){
   if(e.type==='impact'&&enableAudio&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='kill'){notice('CIBLE NEUTRALISÉE');}
   if(e.type==='over'){
-   running=false;if(xr?.active)void xr.exit().catch(()=>{});document.exitPointerLock?.();subtitles?.clear();holdBar.hidden=true;
+   running=false;if(xr?.active)void xr.exit().catch(()=>{});document.exitPointerLock?.();subtitles?.clear();missionCountdown(holdBar,null,{reset:true});
    shade.style.display='none';showMissionFailure({onResume:()=>{audioReady();restartCheckpoint(false);}});
   }
  }
@@ -1129,7 +1129,7 @@ function resume({fresh=false}={}){
  combatEffects?.reset();companion?.reset();
  fireInput.reset();
  yaw=0;pitch=0;stage=0;lastMinimalHudStage=-1;combatHud?.reset();touchSprinting=false;meleeQueued=chargeQueued=false;heldFire=false;mouseAim=false;aimBlend=0;jumpQueued=false;crouchQueued=false;firePressQueued=false;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
- subtitles?.clear();holdBar.hidden=true;journalOpen=false;resumeButton.hidden=true;checkpointSaved=null;
+ subtitles?.clear();missionCountdown(holdBar,null,{reset:true});journalOpen=false;resumeButton.hidden=true;checkpointSaved=null;
  if(game&&extension){
   checkpointRestoring=true;checkpointDecisionMade=false;streetMission.start();
   if(fresh)clearM02Checkpoint(characterId);

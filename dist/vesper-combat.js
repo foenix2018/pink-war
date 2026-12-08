@@ -1,3 +1,4 @@
+import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {m01CanvasProfile,stepM01Trigger} from './m01-frame-work.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode,creatorSuit} from './creator-mode.js';
@@ -363,8 +364,9 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     subtitles.update(dt,{xr:!!xr?.active,hidden:journalOpen});
     extArt.setPower(extension.stationPowered);extArt.syncPickups(game.pickups,game.time,characterId==='lylu'?0x6fb8ff:0xff6fb4);
     extArt.setAvailable(EXTENSION_INTERACTIONS.filter(i=>!i.log&&!i.core&&extension.available(i.id)).map(i=>i.id));
-    const hold=extension.hold;extArt.setSignal(hold,extension.copyRestored);holdBar.hidden=!hold;
-    if(hold){holdBar.querySelector('.pw-hold-label').textContent=(hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE')+' · '+Math.ceil(hold.remaining)+' s';holdBar.querySelector('.pw-hold-fill').style.width=(100*(1-hold.remaining/hold.total)).toFixed(1)+'%';}
+    const hold=extension.hold;extArt.setSignal(hold,extension.copyRestored);
+    missionCountdown(holdBar,hold?{key:hold.name,title:hold.name==='groupe'?'MONTÉE EN CHARGE DU GROUPE':'COPIE DU REGISTRE',remaining:hold.remaining}:null,
+     {now:game.time,complete:key=>extension.done.includes(key)});
     const visibleEnemies=visibleCampaignEnemies(game),visibleIds=new Set(visibleEnemies.map(e=>e.id));
     for(const e of visibleEnemies){
       if(!enemyModels.has(e.id)){const model=enemyFactory.create(e.elite,e.ranged,e.form);model.traverse(o=>{if(o.isMesh){o.castShadow=profile.shadows;o.receiveShadow=true;}});enemyModels.set(e.id,model);scene.add(model);}
@@ -454,9 +456,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       else if(kind==='stage'){tone('triangle',440,660,.25);tone('triangle',660,880,.3,.22);}
     }catch{}
   }
-  const holdBar=document.createElement('div');holdBar.className='pw-hold';holdBar.hidden=true;
-  holdBar.style.cssText='position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 120px));padding:7px 10px;background:rgba(9,14,22,.82);border:1px solid #d8c6a099;border-radius:9px;z-index:6;pointer-events:none;font:900 11px system-ui;letter-spacing:.12em;color:#eef1f6;text-align:center';
-  holdBar.innerHTML='<div class="pw-hold-label"></div><div style="height:5px;margin-top:5px;background:#ffffff1f;border-radius:3px;overflow:hidden"><div class="pw-hold-fill" style="height:100%;background:#d8c6a0"></div></div>';document.body.append(holdBar);
+  const holdBar=createMissionCountdown(document);
   function onInteract(){
     if(completed||game.state!=='playing'||getState().free||journalOpen)return false;
     const terminal=game.getInteraction(),offer=game.nearbyWeapon();
