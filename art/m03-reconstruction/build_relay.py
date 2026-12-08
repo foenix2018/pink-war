@@ -46,6 +46,19 @@ def build_relay(S,box,bar,mat,lamp,typeface):
         p,q=Vector(p),Vector(q);e=q-p
         o.location=(p+q)*.5;o.rotation_euler=e.to_track_quat('Z','Y').to_euler();o.scale.z=e.length
 
+    # The playable avenue and the distant foundations meet a continuous ground.
+    # The overlapping low underlay sits beneath, never above the traversable slab.
+    street=bpy.data.materials['Asphalte humide, granulat']
+    b('A3 · assise urbaine continue',0,108.1,-.169,109,70.6,.310,walls)
+    b('A3 · chaussée prolongée derrière la barrière',0,109.0,-.106,16,40.02,.198,street)
+    for side in (-1,1):
+        for i in range(9):
+            b('A3 · trottoir vers le viaduc',side*9.5,91.13+i*4.4,.066,3,4.41,.132,walls,.008)
+    for x,y,w,h in [(25.2,87.6,12.9,5.1),(26.5,98.8,14.7,7.37),(31,109.6,18.3,10.6)]:
+        b('Fond du relais · bâtiment technique',x,y,h/2,w,9.78,h,walls)
+        b('Fond du relais · couronnement métallique',x,y,h,w+.18,10.05,.26,dark)
+        for dx in (-2.4,0,2.4):
+            b('Fond du relais · retrait de façade',x+dx,y-4.90,h*.62,1.77,.066,1.36,dark,.020)
     ground=.134; start=73.90; tread=.285; rise=.172; num=19; end=start+tread*num
     deck=ground+rise*num; cx=9.76; width=1.78
     # Lower shoe and two stringers, with separate grating treads.
@@ -136,11 +149,12 @@ def build_relay(S,box,bar,mat,lamp,typeface):
     lamp('A3 lumière du barrage',(8.59,77.13,3.86),(5.44,77.04,.31),175,(1,.78,.49),.57)
     # A distant fictional fracture; lightweight luminous geometry, not an obstruction.
     spine=[(-8.6,100.8,27.2),(-9.8,99.9,24.0),(-8.3,100.1,21.5),(-10.22,99.55,18.3),(-8.1,99.0,15.3),(-8.6,98.8,13.9)]
-    tube('Fracture lointaine · cœur',spine,.061,bright)
+    def distant(points):return [(x+6.6,y,z) for x,y,z in points]
+    tube('Fracture lointaine · cœur',distant(spine),.080,bright)
     for pts in [spine[:2]+[(-12.2,100.1,22.7),(-14.18,100.4,20.8)],spine[2:4]+[(-11.98,99.4,17.4),(-13.24,99.10,14.65)],
                 [spine[2],(-6.34,100.30,21.24),(-4.37,100.19,19.37),(-4.0,100.1,17.31)],
                 [spine[4],(-6.44,98.71,14.5),(-4.89,98.53,12.08)]]:
-        tube('Fracture lointaine · ramification',pts,.035,branch)
+        tube('Fracture lointaine · ramification',distant(pts),.043,branch)
     collection=bpy.data.collections.new('03.06 Relais A3 et barrage');S.collection.children.link(collection)
     for o in set(S.objects)-old:
         for c in list(o.users_collection):c.objects.unlink(o)

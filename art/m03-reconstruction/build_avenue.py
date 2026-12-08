@@ -276,7 +276,7 @@ c7=camera('Dépôt · axe du quai',(13.58,depot_origin-.84,1.78),(32.4,depot_ori
 c8=camera('Dépôt · cellules de transfert',(32.03,depot_origin+.30,1.66),(36.08,depot_origin+2.94,1.48),33)
 c9=camera('Cour · entrée depuis l’atelier',(33.25,workshop_origin-1.11,1.71),(46.00,workshop_origin+.54,1.77),21)
 c10=camera('Cour · modules ouverts',(39.45,workshop_origin+.05,1.70),(46.4,workshop_origin+.04,1.66),21)
-c11=camera('A3 · approche du barrage',(2.30,72.05,1.76),(7.02,81.89,3.54),22)
+c11=camera('A3 · approche du barrage',(1.05,72.00,1.76),(4.85,82.13,3.24),22)
 c12=camera('A3 · palier et transmission',(9.93,80.52,4.92),(13.81,83.37,4.42),24)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
