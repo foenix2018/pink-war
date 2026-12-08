@@ -47,3 +47,11 @@ Les trois postes représentent 2 900 triangles en six maillages groupés. Sur le
 ## Lot 4 : figurants génériques de l’enclave
 
 Retrait de neuf figurants décoratifs construits en sphères ou capsules : quatre assis et trois couchés dans le marché couvert, deux dans les lits du dispensaire. Ne pas les remplacer à ces emplacements : GAB-1 relève le silence de l’enclave et les deux parcours décrivent le dispensaire évacué. Inès et les dix-huit autres personnes sont signalées au poste de soins **dans la rue**, pas ici. Lits, mobilier, rationnement, personnages de l’histoire et rencontres inchangés. Aucun modèle, matériau ou effet supplémentaire.
+
+## Lot 5 : mobilier du dispensaire évacué
+
+Ajout d'un poste de lavage et de préparation : vasque creusée, robinet, tiroirs, plateau de compresses et flacons. Le mur technique possède prises obturées, bacs fermés et un coffret de soins. Le moniteur ne simule plus de constantes vitales sans patient ; les perfusions sont débranchées. Le chariot a été décalé contre le mur et sa collision suit le déplacement. Aucun figurant n'a été réintroduit.
+
+Un seul GLB de 25 959 octets, 1 878 triangles et six maillages ; aucune texture réseau ni lumière supplémentaire. Modèle de secours si le chargement échoue. Le registre conserve son emplacement et le meuble reste en dehors de l'ouverture du dispensaire.
+
+`blender -b -t 2 -P tools/build-m02-dispensaire-soins.py -- /tmp/m02-dispensaire-soins.blend`

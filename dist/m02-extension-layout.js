@@ -1,3 +1,4 @@
+import {M02_CLINIC_FITOUT} from './m02-clinic-fitout-plan.js';
 import {M02_DISTRIBUTION_POSTS} from './m02-market-distribution-plan.js';
 import {M02_RADIO_SPARES} from './m02-enclave-radio-plan.js';
 import {M02_CLINIC_RACK} from './m02-enclave-arrival-plan.js';
@@ -117,6 +118,8 @@ function props() {
   add('bed', 16, 82, 1.1, .5, .7, 'fabric'); add('bed', 16, 88.2, 1.1, .5, .7, 'fabric'); add('cabinet', 27.4, 85, .5, 1.6, 2.1); add('desk', 22, 82, 1.2, .55, .9, 'wood');
   const rack=M02_CLINIC_RACK;
   add('clinique-reserve',rack.x,rack.z,rack.hx,rack.hz,rack.height,'metal');
+  const wash=M02_CLINIC_FITOUT[0];
+  add('clinique-lavage',wash.x,wash.z,wash.hx,wash.hz,wash.height,'metal');
   // Radio room: rack and console, the battery bank.
   add('radio-rack', 39.4, 84, .5, 1.6, 2.2); add('console', 32, 80.6, 1.6, .5, .95); add('batteries', 29, 87.6, .8, .6, 1.1);
   const radioStock=M02_RADIO_SPARES;
