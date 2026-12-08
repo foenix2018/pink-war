@@ -13,3 +13,7 @@
 ## 2026-12-07 — Phase 01, incrément 2 (prologue)
 - Façades : encadrement en saillie des baies (linteau, jambages, meneau, appui), calcaire éclairci, panorama du ciel en carte d'environnement pour les reflets.
 - Captures `apres-*` mises à jour ; note provisoire 63/100.
+
+## 2026-12-08 — Décision du créateur : préquel en images fixes
+- Fond 3D animé du préquel retiré ; lecteur et images fixes rétablis à l'identique. Test `prologue-still-images` garde cette décision.
+- Priorité suivante : saut graphique du niveau 1 sur iPhone, sans perte de performances.

@@ -1,6 +1,6 @@
 # PROLOGUE — Le jour de la Chute (préquel `prologue.html`)
 
-**Statut : incréments 1 et 2 livrés, chantier NON validé** (note provisoire 63/100, cible ≥ 90). Suite prévue : incrément 3 (rez-de-chaussée et mobilier, véhicules, son).
+**Statut : clos par décision du créateur (8 décembre 2026).** Le préquel reste un récit illustré d'images fixes, sans scène 3D animée : le branchement des incréments 1–2 est retiré (`prologue.html`, `story-prologue.js`, `story-prologue.css` revenus à leur état du 7 décembre, `story-prologue-world.js` supprimé). Les améliorations de façades restent dans les modules `m00-vesper-*`, qui ne sont plus chargés par aucune page. Le paragraphe ci-dessous décrit l'historique.
 
 ## État initial (7 décembre 2026, commit `016ae4e3`)
 - `prologue.html` = lecteur de dix archives de Mara Voss (texte à machine à écrire + illustration par entrée). Aucune 3D.
