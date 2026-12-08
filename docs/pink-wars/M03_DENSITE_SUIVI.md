@@ -10,8 +10,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 | Dépôt et cour de rétention | Mobilier et appliques posés | Stock organisé, cellules et chemin jusqu’aux soignants |
 | Relais A3, barrage et poste du viaduc | Trémie et postes refaits | Escalier, accès aux commandes et voie de l’ambulance |
 | Usine de reconditionnement | Pupitre intégré | Chaîne et pupitre fonctionnels, circulation entre postes |
-| Voie haute, échangeur et effondrement | Prochain lot | Trajet du convoi, treuil et séquence scénarisée |
-| Gare de fret et train sanitaire | À revoir | Arrimage, train, refuge et registre ; parcours jusqu’à la fin |
+| Voie haute, échangeur et effondrement | Bretelle et treuil vérifiés | Trajet du convoi, treuil et séquence scénarisée |
+| Gare de fret et train sanitaire | Prochain lot | Arrimage, train, refuge et registre ; parcours jusqu’à la fin |
 | Revue du chapitre | En attente | Vérification du chapitre sur les deux trajets de campagne, métriques mobiles et captures en jeu |
 
 ## Lot 1 — Poste de préparation de l’avenue
@@ -75,3 +75,11 @@ Le GLB compressé (15 280 octets, 1 004 triangles, trois maillages) n’est char
 Source : `blender -b -t 2 -P tools/build-m03-usine-pupitre.py -- /tmp/N03-usine.blend`.
 
 Prochain secteur : voie haute, échangeur et effondrement.
+
+## Lot 8 — Voie haute et échangeur
+
+La bretelle garde sa fermeture au pied et son tracé. Les rambardes suivent désormais le relief en collision, sans volume plein entre leurs tubes pour les tirs. Le dessus passe en asphalte gris ; platines, réflecteurs, bandes latérales et joints suivent la même pente. En bas, le balisage matérialise les deux bords du passage de l’ambulance. La commande du treuil est plaquée sur son coffret existant au lieu de le doubler ; aucun changement à la remorque, au câble ou à la scène d’effondrement.
+
+Le sol reste distinct du tablier lorsqu’on passe dessous. Les essais désignent explicitement la dalle A3 remplacée au lot précédent et fournissent le matériau de balisage du portique ; ils contrôlent la surface réelle, les piliers et la trajectoire du convoi.
+
+Prochain secteur : gare de fret et train sanitaire.

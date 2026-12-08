@@ -6,6 +6,7 @@ import{classifySectorProps}from'../dist/m03-props.js';
 import{createCyberCity,PODIUM_TOWERS}from'../dist/m03-city.js';
 import{createServiceInfrastructure,rampPillars,SERVICE_RAMP,FREIGHT_GANTRY,retiredMachineHull,faceBounds,serviceRampHeight}from'../dist/m03-coherence.js';
 import{extraObstacles}from'../dist/m03-layout.js';
+import {a3SlabFace} from '../dist/m03-a3-landing.js';
 import {MEDICAL_PARTITIONS} from '../dist/m03-cleanup.js';
 const ctx=new Proxy({},{get:(o,k)=>o[k]??(k==='measureText'?()=>({width:10}):k.startsWith('create')?()=>({addColorStop(){},data:new Uint8ClampedArray(4)}):()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};T.TextureLoader.prototype.load=function(){return new T.Texture();};
@@ -23,7 +24,7 @@ test('retiring a small prop never deletes an entire wall, roof or road through i
   const depot=(b.x1+b.x2)/2>DEPOT.x1-.3&&(b.x1+b.x2)/2<DEPOT.x2+.3&&(b.z1+b.z2)/2>DEPOT.z1-.3&&(b.z1+b.z2)/2<DEPOT.z2+.3&&(b.y1+b.y2)/2<DEPOT.height+.3
    ||(b.x1+b.x2)/2>FACTORY.x1-.3&&(b.x1+b.x2)/2<FACTORY.x2-.7&&(b.z1+b.z2)/2>FACTORY.z1-.3&&(b.z1+b.z2)/2<FACTORY.z2+.3&&(b.y1+b.y2)/2<FACTORY.height+.3;
   const glazed=MEDICAL_PARTITIONS.some(p=>b.x1>=p.x-p.width/2-.01&&b.x2<=p.x+p.width/2+.01&&b.z1>=p.z-.16&&b.z2<=p.z+.16&&b.y2<=p.height);
-  if(Math.max(w*h,w*d,h*d)>60&&!depot&&!glazed){assert.equal(props.drop.has(q),false,'architectural face '+q);buildings++;}
+  if(Math.max(w*h,w*d,h*d)>60&&!depot&&!glazed&&!a3SlabFace(b)){assert.equal(props.drop.has(q),false,'architectural face '+q);buildings++;}
   if(retiredMachineHull(b)){assert.ok(props.drop.has(q));retired++;}
  }
  assert.ok(buildings>100&&retired>100);
@@ -41,7 +42,7 @@ test('every high city sign attaches to the actual tier and each tower starts on 
  for(const[x1,x2,z1,z2,roof]of PODIUM_TOWERS){let supported=false;for(let q=0;q<sector.world.n;q++){const b=faceBounds(sector.world,q,meta.scale);if(Math.abs(b.y1-roof)<.02&&Math.abs(b.y2-roof)<.02&&b.x1<=x1&&b.x2>=x2&&b.z1<=z1&&b.z2>=z2)supported=true;}assert.ok(supported,'roof supports tower '+x1+','+z1);}
 });
 test('ramp piers and gantry hulls occupy the actual supporting geometry',()=>{
- const M=Object.fromEntries(['concrete','galva','dark','yellow'].map(k=>[k,new T.MeshStandardMaterial()])),scene=new T.Scene(),infra=createServiceInfrastructure(T,scene,M);scene.updateMatrixWorld(true);
+ const M=Object.fromEntries(['concrete','galva','dark','yellow','neonRed'].map(k=>[k,new T.MeshStandardMaterial()])),scene=new T.Scene(),infra=createServiceInfrastructure(T,scene,M);scene.updateMatrixWorld(true);
  const ray=new T.Raycaster();
  for(const p of[...rampPillars(),...[FREIGHT_GANTRY.x1,FREIGHT_GANTRY.x2].map(x=>({x,z:FREIGHT_GANTRY.z,height:FREIGHT_GANTRY.height}))]){
   ray.set(new T.Vector3(p.x-2,Math.min(2,p.height/2),p.z),new T.Vector3(1,0,0));const hit=ray.intersectObject(infra.root,true)[0];assert.ok(hit&&hit.distance<2,p.x+','+p.z);
@@ -56,7 +57,7 @@ test('the parked trailer and stacked containers retain their complete physical e
  const stack=open.find(o=>o.kind==='container'&&o.x===67);assert.equal(stack.height,5.4);
 });
 test('the elevated road carries feet at its real surface, lets the convoy pass below and stops a shot crossing the deck',async()=>{
- const {segmentBox}=await import('../dist/game-logic.js'),M=Object.fromEntries(['concrete','galva','dark','yellow'].map(k=>[k,new T.MeshStandardMaterial()])),scene=new T.Scene();createServiceInfrastructure(T,scene,M);scene.updateMatrixWorld(true);const ray=new T.Raycaster(),hulls=extraObstacles();
+ const {segmentBox}=await import('../dist/game-logic.js'),M=Object.fromEntries(['concrete','galva','dark','yellow','neonRed'].map(k=>[k,new T.MeshStandardMaterial()])),scene=new T.Scene();createServiceInfrastructure(T,scene,M);scene.updateMatrixWorld(true);const ray=new T.Raycaster(),hulls=extraObstacles();
  for(let i=1;i<SERVICE_RAMP.length;i++)for(let j=1;j<10;j++){
   const a=SERVICE_RAMP[i-1],b=SERVICE_RAMP[i],t=j/10,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,h=serviceRampHeight(x,z);
   ray.set(new T.Vector3(x,15,z),new T.Vector3(0,-1,0));const hit=ray.intersectObject(scene,true)[0];assert.ok(hit&&Math.abs(hit.point.y-h)<.02);

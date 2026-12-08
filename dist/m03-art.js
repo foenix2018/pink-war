@@ -176,11 +176,11 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   function buildEast() {
     const ground = new T.Mesh(new T.PlaneGeometry(40, 70), M.asphalt); ground.rotation.x = -Math.PI / 2; ground.position.set(80, .006, -64); ground.receiveShadow = true; add(ground);
     // Lane markings: white/red (W03), the van lane x 78…82 kept clear.
-    for (let z = -96; z < -32; z += 4) box(M.white, 78, .012, z, .14, .005, 2);
+    for (let z = -96; z < -32; z += 4) for(const x of [78,82])box(M.white, x, .012, z, .12, .005, 1.65);
     for (let x = 64; x < 96; x += 3) box(M.red, x, .012, -72, 1.4, .005, .3);
     const east = extraObstacles();
     createM03SoundWalls(T,root,east.filter(o=>o.look==='noise'),M);
-    const infrastructure=createServiceInfrastructure(T,root,M,{low});stats.freightTruss=infrastructure.freightTruss;animated.push(t=>infrastructure.update(t));
+    const infrastructure=createServiceInfrastructure(T,root,M,{low});stats.freightTruss=infrastructure.freightTruss;stats.interchangeRamp=infrastructure.ramp;animated.push(t=>infrastructure.update(t));
 
     // Wrecks: a car, a crashed truck, an AEGIS van from two days ago (the one ORDRE stopped), concrete barriers.
     car(68, -42, 0); car(90, -44, Math.PI / 2, M.rust);
@@ -274,7 +274,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     for(const side of [-1,1])box(M.galva,side*.331,.645,.29,.052,.095,.055,g);
     const beacon=new T.Mesh(new T.CylinderGeometry(.032,.032,.018,8),M.neonAmber);
     beacon.rotation.x=Math.PI/2;beacon.position.set(.248,1.05,.31);g.add(beacon);
-    signs.hazard('TREUIL',{sub:'COMMANDE DÉPORTÉE',w:.58,h:.21,x,y:.96,z:z+.296,yaw:0});
   }
   function lampPost(x, z, k) {
     const pole = new T.Mesh(new T.CylinderGeometry(.09, .12, 7, 8), M.galva); pole.position.set(x, 3.5, z); add(pole);
@@ -473,7 +472,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         mount.rotation.y=face.yaw;g.add(mount);
         const cabinetMounted=it.id==='treuil'||it.id==='arrimage';
         const height=it.id==='chaine'?1.005:cabinetMounted?1.03:1.35;
-        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);if(it.id!=='chaine')mount.add(bracket);
+        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);if(it.id!=='chaine'&&it.id!=='treuil')mount.add(bracket);
         if(it.id==='balise'||it.id==='barriere'){
           // Retrofitted protective wings stay within the original post footprint.
           for(const x of [-.192,.192]){
@@ -483,7 +482,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
           box(M.galva,0,height-.197,.026,.072,.118,.074,mount);
           box(M.dark,0,height-.322,-.009,.032,.18,.042,mount);
         }
-        if(cabinetMounted){
+        if(it.id==='arrimage'){
           const cabinet=createFunctionalProp(T,'cabinet',{w:.90,d:.90,h:1.30,low,compact:true,M:{...M,paintedMetal:M.galva}});
           cabinet.position.set(0,0,-.47);mount.add(cabinet);
         }
@@ -493,7 +492,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
           box(M.dark,0,1.54,.097,.46,.24,.082,mount);
         }
 
-        control=createModernSwitch(T,mount,{y:height,z:it.id==='chaine'?.010:.06,scale:it.id==='chaine'?.32:cabinetMounted?.52:.72,variant:it.id==='chaine'?'breaker':it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='chaine'?'CHAÎNE ARRÊTÉE':it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
+        control=createModernSwitch(T,mount,{y:height,z:it.id==='chaine'?.010:it.id==='treuil'?.015:.06,scale:it.id==='chaine'?.32:it.id==='treuil'?.36:cabinetMounted?.52:.72,variant:it.id==='chaine'?'breaker':it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='chaine'?'CHAÎNE ARRÊTÉE':it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, sheltered, done: false, available: false });

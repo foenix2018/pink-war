@@ -17,7 +17,7 @@ import {STREET_EQUIPMENT} from './m03-streets-layout.js';
 // The four steps of the first version of this chapter (annex archive, workshop manifest, A3 relay, ORDRE beacon at
 // the fracture, controlled from the barrage) are kept as the spine of the mission.
 // Yaw as on the other three.js pages: 0 looks towards −z, π/2 towards −x.
-import {rampPillars,rampDeckHulls,FREIGHT_GANTRY,WORKSHOP_EQUIPMENT} from './m03-coherence.js';
+import {rampPillars,rampDeckHulls,rampGuardHulls,FREIGHT_GANTRY,WORKSHOP_EQUIPMENT} from './m03-coherence.js';
 
 export const LEVEL_ID = 'convoi-des-absents';
 export const START = Object.freeze({ x: 2, z: 62, yaw: 0 });
@@ -60,7 +60,7 @@ function eastZone() {
   out.push(box('wall', 62, 97, -30.6, -29.6, 0, 5, { surface: 'concrete', look: 'noise' }));
   // Piers and deck of the single closed service ramp, shared with the rendered structure.
   for(const p of rampPillars())out.push({...p,kind:'pillar',surface:'concrete'});
-  out.push(...rampDeckHulls());
+  out.push(...rampDeckHulls(),...rampGuardHulls());
   // Wrecks of the interchange: cover for the fights, the lane of the van kept clear (x 78…82).
   out.push(at('wreck', 68, -42, 2.1, 1, 1.6, { surface: 'metal', vehicle: 'car' }), at('wreck', 90, -44, 1, 2.2, 1.6, { surface: 'metal', vehicle: 'car' }));
   out.push(at('wreck', 70, -66, 4, 1.3, 3, { surface: 'metal', vehicle: 'truck' }), at('wreck', 92, -66, 1.3, 3.6, 3, { surface: 'metal', vehicle: 'van' }));
@@ -144,7 +144,7 @@ export const OBJECTIVE_STATIONS=Object.freeze([
  ['transfo',-69.50,-54.39,0,'transformateur du viaduc'],
  ['balise',9.60,-33.64,0,'montant est du barrage'],
  ['barriere',-9.60,-33.64,0,'montant ouest du barrage'],
- ['treuil',70,-45.53,0,'cabinet du treuil'],
+ ['treuil',70,-45.701,0,'cabinet du treuil'],
  ['arrimage',72,-85.53,0,'cabinet d’arrimage']
 ].map(([id,x,z,yaw,support,y=0])=>Object.freeze({id,x,y,z,yaw,support,kind:({alimentation:'breaker',transfo:'breaker',balise:'breaker',barriere:'access',treuil:'valve',arrimage:'access'})[id]})));
 export const INTERACTIONS = Object.freeze([
