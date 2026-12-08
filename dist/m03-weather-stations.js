@@ -90,6 +90,21 @@ export function createM03WeatherStation(T, it, { M, signTex }) {
     for(const x of [-.185,.185])b(M.white,.040,.034,.02,x,1.536,F-.022);
     b(M.yellow,.066,.025,.019,W*.35,1.000,F-.018);
   }
+  if(it.id==='relais'){
+    // Recessed patch bay at knee height, with a conduit terminating in the slab.
+    // These parts stay inside the station box, not in the standing area.
+    b(M.dark,.36,.19,.09,0,.575,.073,.014);
+    b(trim,.298,.128,.03,0,.576,.116,.006);
+    for(const x of [-.105,-.04,.04,.105]){
+      b(M.dark,.044,.035,.021,x,.582,.137,.004);
+      b(paint,.023,.023,.022,x,.579,.149,.003);
+    }
+    for(const x of [-.128,.128]){
+      b(M.dark,.034,.45,.035,x,.309,.092,.008);
+      b(trim,.059,.063,.065,x,.212,.088,.006);
+    }
+    b(trim,.34,.037,.086,0,.114,.09,.007);
+  }
   parts.build(unit);
   for(const i of parts.items)i.geometry.dispose();
 

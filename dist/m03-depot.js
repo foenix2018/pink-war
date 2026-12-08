@@ -1,3 +1,4 @@
+import {createM03ViaductEquipment} from './m03-viaduct-equipment.js';
 import {createM03LogisticsEquipment} from './m03-logistics-equipment.js';
 import {yardLuminaires} from './m03-logistics-plan.js';
 import {m03FactoryRackParts} from './m03-factory-rack-shots.js';
@@ -222,11 +223,11 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
   // ---------- Substation under the viaduct ----------
   const tr = INTERACTIONS.find(i => i.id === 'transfo'), tx = tr.x, tz = tr.z;
   solid(M.concrete, tx - 4.6, tx + 2.2, -.04, .12, tz - 4.4, tz - .9, 3);
-  solid(M.dark, tx + .9, tx + 1.9, .12, 2.1, tz - 3.6, tz - 2.9); solid(M.amber, tx + 1.1, tx + 1.2, 1.6, 1.7, tz - 2.9, tz - 2.88); solid(M.alarm, tx + 1.5, tx + 1.6, 1.6, 1.7, tz - 2.9, tz - 2.88);
+  const viaductEquipment=createM03ViaductEquipment(T,group,M,{low});
   for (let x = tx - 4.6; x <= tx + 2.21; x += 1.7) solid(M.steel, x - .03, x + .03, 0, 2.2, tz - .93, tz - .87);   // fence posts, open on the device side
   for (const y of [.5, 1.3, 2.1]) solid(M.steel, tx - 4.6, tx - 1.2, y, y + .03, tz - .92, tz - .88);
   solid(M.yellow, tx - 4.6, tx + 2.2, .12, .13, tz - .9, tz - .78); solid(M.dark, tx + 2.2, tx + 30, -.02, .02, tz - 2.6, tz - 2.2);          // cable trench cover toward the avenue
-  tag('POSTE DU VIADUC','DÉPART BARRAGE',tx+1.4,1.57,tz-2.855,0,.82,.29);
+  tag('POSTE DU VIADUC','DÉPART BARRAGE',tx+1.16,1.142,tz-2.853,0,.26,.097);
   lights.push({ x: tx - 1, y: 2.6, z: tz - 1.4, color: 0xffb35c, intensity: 10, range: 9 });
 
   // ---------- Holding yard ----------
@@ -261,5 +262,5 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     lib.place('barrier', [{ x: 0, z: MOVABLE.barriere.z }], group);
     fallback.removeFromParent(); fallback.traverse(o => o.geometry?.dispose()); blender = lib.stats; onBarrier();
   }).catch(error => { console.warn('M03 / modèles Blender indisponibles, modèles de repli', error); });
-  return { group, lights, lamps, ready, equipment, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
+  return { group, lights, lamps, ready, equipment, viaductEquipment, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
 }

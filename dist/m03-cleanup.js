@@ -1,3 +1,4 @@
+import {a3SlabFace} from './m03-a3-landing.js';
 // Retire complete visitor-map props, including their invisible hulls. The
 // architectural shell, authored beds/benches and all mission coordinates survive.
 const cache=new WeakMap();
@@ -52,6 +53,7 @@ export function createM03Cleanup(meta){
   return (b.mat===0||b.mat===undefined)&&x>=12.6&&x<=22.1&&z>-89&&z<55&&b.y1>=-.05&&b.y2>.12&&b.y2<1.8&&Math.max(b.x2-b.x1,b.z2-b.z1)<2&&!onStair(b);
  };
  const retiredFace=b=>{
+  if(a3SlabFace(b))return true;
   const w=b.x2-b.x1,h=b.y2-b.y1,d=b.z2-b.z1;
   if(Math.max(w*h,w*d,h*d)>60&&!partition(b))return false;
   return !!roomOf(b)||owns(b)||looseGround(b);

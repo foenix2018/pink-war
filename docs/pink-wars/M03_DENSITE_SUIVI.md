@@ -8,8 +8,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 | Annexe médicale | Mobilier mural posé | Équipement de soins, dossier et kits de réanimation accessibles |
 | Atelier technique | Outillage et stock posés | Établi, manifeste et vérin ; accès de maintenance |
 | Dépôt et cour de rétention | Mobilier et appliques posés | Stock organisé, cellules et chemin jusqu’aux soignants |
-| Relais A3, barrage et poste du viaduc | Prochain lot | Escalier, accès aux commandes et voie de l’ambulance |
-| Usine de reconditionnement | À revoir | Chaîne et pupitre fonctionnels, circulation entre postes |
+| Relais A3, barrage et poste du viaduc | Trémie et postes refaits | Escalier, accès aux commandes et voie de l’ambulance |
+| Usine de reconditionnement | Prochain lot | Chaîne et pupitre fonctionnels, circulation entre postes |
 | Voie haute, échangeur et effondrement | À revoir | Trajet du convoi, treuil et séquence scénarisée |
 | Gare de fret et train sanitaire | À revoir | Arrimage, train, refuge et registre ; parcours jusqu’à la fin |
 | Revue du chapitre | En attente | Vérification du chapitre sur les deux trajets de campagne, métriques mobiles et captures en jeu |
@@ -55,3 +55,13 @@ Source modifiable : `blender -b -t 2 -P tools/build-m03-atelier-equipements.py -
 Un établi de contrôle des colis remplace le quatrième empilement de l’entrée de l’entrepôt. Pieds ancrés, cassette à loquets, sangles et tapis antidérapant restent dans l’emprise existante. Les ouvertures sous la table sont considérées pour les tirs. Les deux modules reçoivent des appliques doubles et leurs câbles visibles ; pas de nouvelle lumière dynamique ni de changement du passage vers la porte.
 
 Voir [le détail du kit et de sa reprise Blender](../m03-logistique-20261208.md). La branche reprend le correctif MacBook M2 publié. Secteur suivant : relais A3, barrage et poste du viaduc.
+
+## Lot 6 — Escalier et relais A3, barrage, poste du viaduc
+
+La dalle du palier recouvrait les derniers mètres de la volée : on montait, mais en redescendant on marchait au-dessus des marches avant de tomber sur elles. La dalle de jonction est reconstruite avec une vraie ouverture, des garde-corps et un raccord court. La géométrie visible, les surfaces de marche et les collisions utilisent la même ouverture.
+
+Le relais reçoit un panneau de raccordement et le barrage des protections montées sur ses poteaux. Le coffret situé derrière la commande du viaduc est remplacé par une armoire Blender avec poignée, charnières, ouïes et câblage. Les interrupteurs et les emplacements du convoi restent en place. Le modèle de 19 346 octets, 1 260 triangles et trois maillages se charge seulement à proximité ; un modèle de secours occupe le même emplacement en cas d’échec.
+
+Source modifiable : `blender -b -t 2 -P tools/build-m03-viaduc-equipement.py -- /tmp/N03-viaduc.blend`.
+
+Prochain secteur : usine de reconditionnement.

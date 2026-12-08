@@ -1,3 +1,4 @@
+import {A3_LANDING_SLABS,A3_GUARD_X,A3_GUARD_POSTS,A3_GUARD_RAILS,A3_OPENING,A3_PAD_Y} from './m03-a3-landing.js';
 import {createM03WorkshopEquipment} from './m03-workshop-equipment.js';
 import {createM03AnnexEquipment} from './m03-annex-equipment.js';
 import {createM03AidArrival} from './m03-blender-aid-arrival.js';
@@ -125,6 +126,13 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   let cc0=null;
   // Thick boxes get rounded edges (soft-pieces.js); thin strips stay plain.
   const box = (m, x, y, z, w, h, d, parent = root, ry = 0) => { const o = new T.Mesh(softEnough(w, h, d) ? softCube(T).clone().scale(w, h, d) : new T.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.rotation.y = ry; o.castShadow = false; o.receiveShadow = true; return add(o, parent); };
+  // Visible steelwork matches the three physical landing slabs.
+  for(const p of A3_LANDING_SLABS)box(M.galva,(p.x1+p.x2)/2,p.y1,(p.z1+p.z2)/2,p.x2-p.x1,p.y2-p.y1,p.z2-p.z1);
+  for(const x of A3_GUARD_X){
+    for(const z of A3_GUARD_POSTS)box(M.galva,x,A3_PAD_Y,z,.067,1.04,.067);
+    for(const y of A3_GUARD_RAILS)box(M.galva,x,A3_PAD_Y+y,(A3_OPENING.z1+A3_OPENING.z2)/2,.073,.06,A3_OPENING.z2-A3_OPENING.z1);
+  }
+  box(M.galva,-9.0,5.035,A3_OPENING.z1-.015,3.015,.125,.095);
   const FONT = 'system-ui,"Segoe UI",Arial,sans-serif';
   const signTex = (lines, { bg = '#0b0d10', fg = '#f2f4f2', w = 512, h = 128, border = null } = {}) => canvasTexture(T, w, h, (c, W, H) => {
     if (bg) { c.fillStyle = bg; c.fillRect(0, 0, W, H); }
@@ -465,6 +473,15 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         const cabinetMounted=it.id==='treuil'||it.id==='arrimage';
         const height=cabinetMounted?1.03:1.35;
         const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);mount.add(bracket);
+        if(it.id==='balise'||it.id==='barriere'){
+          // Retrofitted protective wings stay within the original post footprint.
+          for(const x of [-.192,.192]){
+            box(M.galva,x,height,.045,.043,.31,.13,mount);
+            box(M.dark,x,height-.17,.04,.055,.022,.13,mount);
+          }
+          box(M.galva,0,height-.197,.026,.072,.118,.074,mount);
+          box(M.dark,0,height-.322,-.009,.032,.18,.042,mount);
+        }
         if(cabinetMounted){
           const cabinet=createFunctionalProp(T,'cabinet',{w:.90,d:.90,h:1.30,low,compact:true,M:{...M,paintedMetal:M.galva}});
           cabinet.position.set(0,0,-.47);mount.add(cabinet);
@@ -610,7 +627,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
-      aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);places?.equipment?.update(player||e);
+      aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);places?.equipment?.update(player||e);places?.viaductEquipment?.update(player||e);
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
       if (beacon) { beacon.off += ((beaconOff ? 1 : 0) - beacon.off) * Math.min(1, dt * 2); const on = 1 - beacon.off;
@@ -641,6 +658,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),viaductEquipment:places?.viaductEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }
