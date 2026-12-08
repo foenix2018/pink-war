@@ -1,9 +1,19 @@
+import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {merge,bevelBox} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
 export const COMPANION_DOCKS=Object.freeze([
  {id:'gaby',x:-2.15,z:7.30,accent:0xff6fa6},{id:'cara',x:2.15,z:7.30,accent:0x68d4ff}
 ].map(Object.freeze));
+
+export const DOCK_BYTES=317296;
+export function loadAegisDockKit(read){
+ return loadAegisAssemblyKit({
+  url:new URL('./assets/aegis-blender/bornes.glb.gz',import.meta.url),
+  size:DOCK_BYTES,names:COMPANION_DOCKS.map(d=>'dock-'+d.id),
+  finishes:['Graphite','Steel','Blanket','Linen']
+ },read);
+}
 
 export function replaceDockFoyer(primitives,layout){
  let pedestal=0,flexibles=0;
@@ -25,7 +35,7 @@ export function replaceDockFoyer(primitives,layout){
  return{pedestal,flexibles,retiredColliders:n-layout.colliders.length};
 }
 
-export function createCompanionDockArt(T,materials,{low=false}={}){
+export function createCompanionDockArt(T,materials,{low=false,dockKit}={}){
  const root=new T.Group();root.name='AEGIS / recharge des deux sphères';
  const pools=new Map(),owned=[],geo=[],fx=[];
  let previous=0;
@@ -46,6 +56,15 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   const g=new T.CylinderGeometry(r,r,h,s);if(axis==='z')g.rotateX(Math.PI/2);put(m,g,x,y,z);
  }
  function lead(m,path,r,bellows=0){put(m,domesticLine(T,path,r,{low,bellows}));}
+ // Mount the validated kit before retiring anything; if it fails the complete
+ // old physical fittings remain, along with the same live effects.
+ let authored=null;
+ if(dockKit){
+  const anchors=COMPANION_DOCKS.map(d=>{const a=new T.Group();a.position.set(d.x,0,d.z);root.add(a);return ['dock-'+d.id,a];});
+  try{authored=dockKit.mount(T,root,anchors,{Graphite:shell,Steel:steel,Blanket:rubber,Linen:ceramic},{low});geo.push(...authored.geometries);}
+  catch{/* keep legacy fittings */}
+  finally{for(const [,a] of anchors)a.removeFromParent();}
+ }
  const t=new T.Object3D();
  for(const d of COMPANION_DOCKS){
   const {x,z,accent}=d,lamp=mat(accent,.48,0);lamp.emissive.setHex(accent);lamp.emissiveIntensity=.76;
@@ -53,11 +72,12 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   // Its two circuits are distinct: a clamped supply at the top and the short
   // high-pressure return at the bottom. Neither enters the central aisle.
   const side=Math.sign(x),rx=x+side*.66,rz=z-.225;
+  const fluid=mat(accent,.3,.28);fluid.emissive.setHex(accent);
+  cylinder(fluid,rx,.906,rz,.101,.64,'y',low?12:20);
+  if(!authored){
   box(shell,rx,.88,rz-.076,.24,1.04,.135);
   cylinder(shell,rx,.48,rz,.139,.105);cylinder(steel,rx,.555,rz,.128,.10);
   cylinder(shell,rx,1.27,rz,.135,.16);cylinder(steel,rx,1.365,rz,.107,.04);
-  const fluid=mat(accent,.3,.28);fluid.emissive.setHex(accent);
-  cylinder(fluid,rx,.906,rz,.101,.64,'y',low?12:20);
   for(const yy of [.60,.81,1.22])cylinder(coupler,rx,yy,rz,.117,.037);
   for(const a of [-.90,.90,Math.PI]){
    const g=new T.CylinderGeometry(.013,.013,.64,6);
@@ -72,12 +92,13 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   cylinder(steel,tx,1.40,tz,.05,.077);
   lead(coupler,[[rx,.405,rz],[rx,.355,rz+.021],[rx,.323,rz+.105],[rx-side*.047,.309,rz+.18],[rx-side*.104,.309,rz+.196]],.025);
   cylinder(shell,rx-side*.105,.304,rz+.193,.049,.054);
+  }
   box(lamp,rx,1.276,rz+.132,.079,.023,.012);
   // Field coils power three light bands about the sphere. The solid emitter
   // shoes live at the edge of the pad; the field itself has no collision.
   for(const a of [-.95,.95,Math.PI]){
    const X=x+Math.sin(a)*.615,Z=z+Math.cos(a)*.615;
-   cylinder(steel,X,.345,Z,.06,.062);cylinder(shell,X,.388,Z,.043,.043);
+   if(!authored){cylinder(steel,X,.345,Z,.06,.062);cylinder(shell,X,.388,Z,.043,.043);}
    cylinder(lamp,X,.417,Z,.036,.014);
   }
   const ringsMaterial=new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.73,depthWrite:false,toneMapped:false});owned.push(ringsMaterial);
@@ -101,6 +122,7 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
    const ring=new T.Mesh(ringGeo,ringsMaterial);ring.name='AEGIS / onde montante '+d.id+' '+(i+1);
    ring.rotation.x=Math.PI/2;vortex.add(ring);rings.push(ring);
   }
+  if(!authored){
   // Both service returns begin in the dock backplate and end in the foot collar;
   // nothing is strung across the hall or attached to the floating companion.
   for(const s of [-1,1]){
@@ -121,15 +143,16 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   box(shell,x,1.055,z-.251,.487,.175,.064);
   box(steel,x,1.064,z-.210,.432,.132,.029);
   box(shell,x-.068,1.078,z-.184,.234,.065,.021);
-  box(lamp,x-.068,1.079,z-.171,.180,.031,.011);
   cylinder(coupler,x+.131,1.063,z-.181,.041,.035,'z');
+  }
+  box(lamp,x-.068,1.079,z-.171,.180,.031,.011);
   // Localised charging glow and timing rise with the actual charging state.
   const sparkMat=new T.MeshBasicMaterial({color:accent,opacity:.35,transparent:true,depthWrite:false,toneMapped:false});owned.push(sparkMat);
   const g=new T.SphereGeometry(1,6,4);geo.push(g);
   const points=low?16:25,mesh=new T.InstancedMesh(g,sparkMat,points);
   mesh.name='AEGIS / champ de charge '+d.id;mesh.position.set(x,.31,z);mesh.frustumCulled=false;root.add(mesh);fx.push({d,lamp,mesh,points,sparkMat,rings,ringsMaterial,trailMaterial,vortex,radius,fluid,last:-1,strength:0});
  }
- let triangles=0;
+ let triangles=authored?.triangles??0;
  for(const [m,list] of pools){
   const g=merge(list);for(const q of list)q.dispose();geo.push(g);triangles+=g.attributes.position.count/3;
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
@@ -167,5 +190,5 @@ export function createCompanionDockArt(T,materials,{low=false}={}){
   return lift;
  }
  update(0,null,null);
- return{root,update,snapshot:()=>({revision:4,triangles,systems:2,flexibles:4,reservoirs:2,nanoFeedLines:4,fieldRings:6,vortices:2,effects:fx.map(f=>({id:f.d.id,points:f.mesh.count,active:f.mesh.count>5,rings:f.rings.length,visible:f.vortex.visible,lift:f.lift}))}),dispose(){root.removeFromParent();fx.forEach(f=>f.mesh.dispose());geo.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
+ return{root,update,snapshot:()=>({revision:4,triangles,blender:authored?{assemblies:authored.assemblies,batches:authored.batches}:null,systems:2,flexibles:4,reservoirs:2,nanoFeedLines:4,fieldRings:6,vortices:2,effects:fx.map(f=>({id:f.d.id,points:f.mesh.count,active:f.mesh.count>5,rings:f.rings.length,visible:f.vortex.visible,lift:f.lift}))}),dispose(){root.removeFromParent();fx.forEach(f=>f.mesh.dispose());geo.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

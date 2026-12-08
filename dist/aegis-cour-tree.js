@@ -1,5 +1,5 @@
 // A hand-shaped cherry in the original courtyard collision footprint.
-export function createCourTree(T,{low,bark,steel,pink,stone,soil}){
+export function createCourTree(T,{low,bark,steel,pink,stone,soil,hasBlenderPlanter=false}){
  const root=new T.Group();root.name='AEGIS / Cerisier de la cour';
  const own=[],geo=[],tex=[],buckets=new Map();
  let seed=29705;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -57,10 +57,10 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil}){
  const pt=(i,y,r)=>[Math.cos((i+.5)*6.28318530718/n)*r,y,Math.sin((i+.5)*6.28318530718/n)*r];
  for(let i=0;i<n;i++){
   const j=i+1;
-  panel(stone,pt(j,0,radius-.16),pt(i,0,radius-.16),pt(i,.49,radius),pt(j,.49,radius));
-  panel(steel,pt(j,.49,radius),pt(i,.49,radius),pt(i,.55,radius-.055),pt(j,.55,radius-.055));
+  if(!hasBlenderPlanter)panel(stone,pt(j,0,radius-.16),pt(i,0,radius-.16),pt(i,.49,radius),pt(j,.49,radius));
+  if(!hasBlenderPlanter)panel(steel,pt(j,.49,radius),pt(i,.49,radius),pt(i,.55,radius-.055),pt(j,.55,radius-.055));
   panel(soil,pt(j,.55,radius-.055),pt(i,.55,radius-.055),pt(i,.55,.014),pt(j,.55,.014));
-  if(i%2===0)panel(pink,pt(j,.445,radius-.002),pt(i,.445,radius-.002),pt(i,.47,radius-.002),pt(j,.47,radius-.002));
+  if(!hasBlenderPlanter&&i%2===0)panel(pink,pt(j,.445,radius-.002),pt(i,.445,radius-.002),pt(i,.47,radius-.002),pt(j,.47,radius-.002));
  }
  let triangles=0;
  for(const [m,g] of buckets){

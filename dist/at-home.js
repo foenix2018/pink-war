@@ -43,7 +43,7 @@ const boundary=createBoundaryFence(THREE,scene,{material:homeFenceMaterial});
 let session=null,mode='idle',assets=null,assetsLoading=null,assetError='',audio=null,ambience=null,saberAudio=null,scope=null;
 let lastTime=0,startTime=0,roomCaptureAsked=false,decorEnabled=true,fullImmersion=true,roomDirty=true,navigation=null,navigationFloorY=null,lastRoomBuild=-99;
 let frames=0,fireBlocked=true,lastTrigger=false,scanMessage='',announcementUntil=0,muzzleUntil=0,refreshScan=false;
-const surfaces=new Map(),meshes=new Map(),bots=new Map(),bolts=new Map();
+const surfaces=new Map(),meshes=new Map(),bots=new Map();
 const mounts=[],controllerHandState={trigger:0,grip:0,offTrigger:0,offGrip:0},previousButtons=new Map();
 const feel=createWeaponFeel(),laser=createLaserFX(THREE,scene,hero.palette);
 const hitFeedback=createHitFeedback(THREE,camera);
@@ -51,7 +51,6 @@ const blockerMaterial=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:f
 blockerMaterial.visible=false; // Keep ray collisions without drawing an invisible occlusion screen.
 const outlineMat=new THREE.LineBasicMaterial({color:hero.palette.rose,transparent:true,opacity:.38,depthWrite:false});
 const bladeLight=new THREE.PointLight(hero.palette.rose,0,3.2,2);scene.add(bladeLight);
-const hostileGeo=new THREE.CylinderGeometry(.012,.012,1,6),hostileMat=new THREE.MeshBasicMaterial({color:0xff657f,toneMapped:false});
 const opticalEye=new THREE.PerspectiveCamera();opticalEye.matrixAutoUpdate=false;
 function info(text){scanMessage=text;status.textContent=text;}
 function detectedRecords(){return [...surfaces.values(),...meshes.values()];}
@@ -197,12 +196,10 @@ function startCombat(){
  const point=findPoint({purpose:'companion',head});if(point)assets.placeCompanion(new THREE.Vector3(point.x,point.y,point.z),head);else assets.companion.root.visible=false;
  info('INTRUSION DANS LE LABORATOIRE');announce('INTRUSION / '+hero.name);
 }
-function clearBots(){for(const model of bots.values())model.removeFromParent();bots.clear();for(const mesh of bolts.values())mesh.removeFromParent();bolts.clear();}
+function clearBots(){for(const model of bots.values())model.removeFromParent();bots.clear();}
 function syncModels(){
  for(const [id,model] of bots)if(!game.enemies.some(e=>e.id===id)){model.removeFromParent();bots.delete(id);}
  for(const e of game.enemies){let model=bots.get(e.id);if(!model){model=assets.makeEnemy(e.form,e.elite,e.ranged);model.scale.multiplyScalar(e.roomScale||1);scene.add(model);bots.set(e.id,model);}model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw;model.userData.animate(game.time,e.phase,e.moving,e,game.time);}
- for(const [id,model] of bolts)if(!game.bullets.some(b=>b.id===id&&b.hostile)){model.removeFromParent();bolts.delete(id);}
- for(const b of game.bullets)if(b.hostile){let model=bolts.get(b.id);if(!model){model=new THREE.Mesh(hostileGeo,hostileMat);scene.add(model);bolts.set(b.id,model);}model.position.set(b.x,b.y,b.z);model.scale.y=.28;model.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(b.vx,b.vy,b.vz).normalize());}
  assets.syncOffers(game.weaponOffers);for(const item of assets.offers.values())item.label.lookAt(head);
 }
 function processEvents(){
@@ -216,6 +213,7 @@ function processEvents(){
   if(event.type==='unlock')announce(event.name+' / ACQUISE');
   if(event.type==='weapon'){assets.setWeapon(event.index,Math.min(10,Math.max(1,game.wave)));feel.reset();scope?.release();cancelFire();}
   if(audio&&!document.hidden)playEnemyEvent(audio,event,{game,head,yaw:audioYaw(orientation)});
+  if(['enemy-shot','turret-shot','companion-shot','partner-shot'].includes(event.type))laser.shot(event);
   if(event.type==='shot'){feel.fire(event.weapon,event.power,controllerHandState.offGrip>.5);laser.shot(event);muzzleUntil=game.time+.075;try{playLaserShot(audio,event,event.power);}catch{}haptic('shot',event.weapon,event.hand);}
   if(event.type==='reload'){haptic('reload');try{playWeaponAction(audio,game.weapon.id,'reload-out');}catch{}}
   if(event.type==='reloaded'){haptic('reloaded');try{playWeaponAction(audio,game.weapon.id,'reload-in');}catch{}}

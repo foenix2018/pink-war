@@ -52,3 +52,11 @@ test('exterior rain and additional lights are disabled while the observer is und
  assert.equal(a.stats().covered,true);assert.equal(a.stats().dynamicLights,0);
  assert.equal(a.root.getObjectByName('Pluie et brume extérieures').visible,false);a.dispose();
 });
+
+test('rain and siege lights stay out of the Caserne even if its roof is visual-only',()=>{
+ const scene=new T.Scene(),a=createM01SiegeAmbiance(T,scene,{performance:true});
+ a.update(1,.016,{position:new T.Vector3(-82,1.7,58)});
+ assert.equal(a.stats().covered,true);
+ assert.equal(a.stats().dynamicLights,0);
+ a.dispose();
+});

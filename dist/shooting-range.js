@@ -300,7 +300,7 @@ export class ShootingRangeGame extends ArenaGame {
       const hit=pending.hit;
       if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
-        weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
+        bulletId:pending.bulletId,launcher:pending.grenade,weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});
     }
     // Safety officer's firing line: nobody can run or jump into the live lanes.

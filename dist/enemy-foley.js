@@ -71,7 +71,8 @@ export function createEnemyFoley(ctx,{fetchFile=globalThis.fetch,stepBank=null}=
     if(!q||q.actor!==enemy){q={actor:enemy,x:enemy.x,z:enemy.z,phase:0,offset:0,stamp};tracks.set(enemy.id,q);continue;}
     const moved=Math.hypot(enemy.x-q.x,enemy.z-q.z);q.x=enemy.x;q.z=enemy.z;q.stamp=stamp;
     if(moved>2.8){q.phase=0;continue;} // spawn/teleport, never a step
-    if(moved<.022)continue;
+    // Let slow chassis accumulate genuine travel even at high refresh rate.
+    if(moved<.003)continue;
     q.phase+=moved;
     if(q.phase>=f.stride){q.phase%=f.stride;feet.push({enemy,f,origin,mix,variant:q.offset++%4});}
    }

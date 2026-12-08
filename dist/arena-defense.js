@@ -50,8 +50,9 @@ export function updateArenaTurrets(game){
   t.lockAt=null;t.target=null;t.readyAt=game.time+2.7;
   if(game.blocked(from,to))continue;
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,n=Math.hypot(dx,dy,dz)||1;
-  game.bullets.push({id:game.nextId++,...from,vx:dx/n*48,vy:dy/n*48,vz:dz/n*48,life:2,
+  const bulletId=game.nextId++;
+  game.bullets.push({id:bulletId,discharge:'sentry',form:'turret',...from,vx:dx/n*48,vy:dy/n*48,vz:dz/n*48,life:2,
    damage:14,hostile:true,weapon:'enemy',splash:0,turretId:t.id});
-  game.event('turret-shot',{id:t.id,...from,form:'turret',weapon:'enemy'});
+  game.event('turret-shot',{id:t.id,...from,bulletId,discharge:'sentry',form:'turret',weapon:'enemy'});
  }
 }

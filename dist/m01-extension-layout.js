@@ -220,5 +220,12 @@ export function extensionObstacles({ open = [] } = {}) {
   const bay=DOORS.find(d=>d.id==='portail'), half=bay.width*.5;
   const bayLintel=box('bay-lintel',bay.fixed-T,bay.fixed+T,bay.centre-half,bay.centre+half,
     bay.height,7.6-bay.height,{surface:'concrete'});
-  return [...chapterCovers('m01'), ...walls(), bayLintel, ...props(),...hallRoof,...skylightGlass, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
+  // Match the visible masonry above the Caserne openings; never fill the opening below it.
+  const caserneLintels=DOORS.filter(d=>d.id==='service'||d.id==='remise'||d.id==='technique').map(d=>{
+    const cap=d.id==='remise'?7.6:3.4;
+    const span=[d.centre-d.width/2,d.centre+d.width/2],depth=[d.fixed-T,d.fixed+T];
+    const [x,z]=d.axis==='x'?[span,depth]:[depth,span];
+    return box('caserne-door-lintel',...x,...z,d.height,cap-d.height,{doorway:d.id,surface:'concrete'});
+  });
+  return [...chapterCovers('m01'), ...walls(), bayLintel, ...caserneLintels, ...props(),...hallRoof,...skylightGlass, ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider)].map(o => ({ ...o }));
 }

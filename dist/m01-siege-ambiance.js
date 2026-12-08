@@ -1,3 +1,4 @@
+import {m01LightingRoom} from './m01-lighting-plan.js';
 import {createNeonFixtures} from './neon-fixtures.js';
 import {Assembly,matrix,bevelBox,loft,limb} from './geo.js';
 import {watchMastProfile} from './m01-watch-post-profile.js';
@@ -73,6 +74,27 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   box(dark,[.48,.65,.25],at);box(ivory,[.33,.43,.04],[at[0],at[1],at[2]+.16]);
   practical.push({at:[at[0],at[1],at[2]+.30],color:0xffca91,intensity:40,distance:12});
  }
+ // Independent low-output service circuits follow the playable route: convoy,
+ // east workshop loading wall, north street and elevated relay handrail.
+ const routeLamps=[
+  {x:-34.88,y:2.70,z:76,face:[1,0],color:0xffcf9a,intensity:30,distance:11},
+  {x:-37.72,y:2.82,z:33.20,face:[1,0],color:0xffd5a5,intensity:24,distance:10},
+  {x:14.83,y:3.03,z:23.0,face:[-1,0],color:0xa9d2ec,intensity:25,distance:10},
+  {x:20.43,y:5.82,z:-40.55,face:[0,1],color:0xd9eaff,intensity:24,distance:8.8,post:true},
+ ];
+ const routeGlass=new T.MeshBasicMaterial({toneMapped:false});owned.push(routeGlass);
+ const routeLenses=new T.InstancedMesh(bevelBox(.29,.16,.026,.008,1),routeGlass,routeLamps.length);
+ routeLenses.name='M01 / verres des lampes de circulation';root.add(routeLenses);
+ for(const [i,{x,y,z,face:[nx,nz],color,intensity,distance,post}] of routeLamps.entries()){
+  const yaw=Math.atan2(nx,nz);
+  if(post)rod(steel,[x,y-1.02,z-.10],[x,y+.05,z-.10],.042);
+  box(dark,[.38,.29,.19],[x,y,z],[0,yaw,0]);
+  box(steel,[.43,.075,.27],[x,y+.14,z],[0,yaw,0]);
+  routeLenses.setMatrixAt(i,matrix([x+nx*.107,y,z+nz*.107],[0,yaw,0]));
+  routeLenses.setColorAt(i,new T.Color(color));
+  const at=[x+nx*.38,y-.11,z+nz*.38];practical.push({at,color,intensity,distance});
+ }
+ routeLenses.instanceMatrix.needsUpdate=true;routeLenses.instanceColor.needsUpdate=true;routeLenses.computeBoundingSphere();
  const beamMaterial=new T.MeshBasicMaterial({color:0xb8d3ff,transparent:true,opacity:.052,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});owned.push(beamMaterial);
  const alpha=canvas(128,128,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'black');g.addColorStop(.35,'#666');g.addColorStop(.65,'#666');g.addColorStop(1,'black');c.fillStyle=g;c.fillRect(0,0,w,h);});
  if(alpha){alpha.colorSpace=T.NoColorSpace;beamMaterial.alphaMap=alpha;}
@@ -177,7 +199,8 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
  }
  function update(time,dt,camera,{atmosphere=null,renderer=null,day=.43}={}){
   if(disposed)return;const eye=camera.position||camera;dt=lastTime===null?0:Math.max(0,Math.min(.08,time-lastTime));lastTime=time;
-  covered=m01Covered(eye,obstacles);lighting(atmosphere,renderer,day,eye);
+  const room=m01LightingRoom(eye.x,eye.y,eye.z);
+  covered=!!room||m01Covered(eye,obstacles);lighting(atmosphere,renderer,day,eye);
   beamMaterial.opacity=.052*weight;hazeMaterial.opacity=.10*weight;reflection.opacity=.22*weight;glowMat.opacity=.5*weight;rainMaterial.opacity=.27*weight;
   air.visible=!covered&&weight>.03;
   for(const [i,b] of beams.entries()){
@@ -202,7 +225,7 @@ export function createM01SiegeAmbiance(T,scene,{obstacles=[],performance=false}=
   }
   if(air.visible){for(let i=0;i<count;i++){rainPositions[i*3+1]-=dt*(8+i%4);if(rainPositions[i*3+1]<0)rainPositions[i*3+1]+=17;}rainGeo.attributes.position.needsUpdate=true;}
  }
- const stat={revision:'m01-siege-02-art-direction',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,puddles:pools.length,rainParticles:count,streetVapour:streetVapour.length,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
+ const stat={revision:'m01-siege-03-local-light',searchlights:beams.length,banners:banners.length,watchPosts:4,practicals:practical.length,routeLamps:routeLamps.length,puddles:pools.length,rainParticles:count,streetVapour:streetVapour.length,maxDynamicLights:pointLights.length+1,addedColliders:0,meshes:0,triangles:0};
  root.traverse(o=>{if(o.isMesh){stat.meshes++;stat.triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);o.castShadow=false;o.receiveShadow=!o.material.isMeshBasicMaterial;}});
  return {root,update,weather:()=>({rain:weight>.03?weight*.85:0,cover:covered?1:0}),stats:()=>({...stat,neons:neons.stats(),covered,duskWeight:weight,dynamicLights:pointLights.filter(l=>l.visible).length+Number(search.visible)}),
   dispose(){if(disposed)return;disposed=true;neons.dispose();root.removeFromParent();if(skySource){scene.background=skySource;scene.environment=environmentSource;}

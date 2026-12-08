@@ -1,3 +1,4 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
@@ -12,12 +13,17 @@ export function installGymFurniture(layout){
  }
 }
 
-export function createGymFinish(T,materials,{low=false}={}){
+export function createGymFinish(T,materials,{low=false,finishes,blender=false}={}){
  const root=new T.Group();root.name='AEGIS / gym · mobilité, rack et rameur';
  const groups=new Map(),parts=[],owned=[];
  const color=(x,r=.75,m=.1)=>{const a=new T.MeshStandardMaterial({color:x,roughness:r,metalness:m});owned.push(a);return a;};
  const steel=materials.get('Métal brossé')||color(0x788087,.55,.49),dark=materials.get('Cadres anthracite')||color(0x293133);
  const rubber=materials.get('Cuir et joints')||color(0x262b2c),pad=color(0x555c61,.88),sage=color(0x477579,.80),orange=color(0xc08b61,.71),wood=color(0x654b3f,.83);
+ if(finishes){
+  wood.color.setHex(0xac947d);finishMaterial(wood,finishes,'walnut');
+  pad.map=rubber.map;sage.map=rubber.map;
+  pad.metalness=sage.metalness=0;pad.roughness=.94;sage.roughness=.96;
+ }
  function put(m,g,x=0,y=0,z=0){
   if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
   if(!groups.has(m))groups.set(m,[]);groups.get(m).push(g);
@@ -36,6 +42,7 @@ export function createGymFinish(T,materials,{low=false}={}){
   for(const s of [-1,1])box(pad,x+s*.270,.041,z,.022,.006,.42);
  }
  const [bench,cab]=GYM_SERVICE_FURNITURE;
+ if(!blender){
  for(const z of [9.91,10.77]){
   box(rubber,bench.x,.05,z,.49,.079,.095);
   brace(steel,[bench.x-.15,.077,z],[bench.x-.13,.425,z],.024);
@@ -44,6 +51,7 @@ export function createGymFinish(T,materials,{low=false}={}){
  box(wood,bench.x,.451,bench.z,.535,.061,1.012);
  box(pad,bench.x,.507,bench.z,.508,.077,.968);
  for(const z of [9.99,10.69])box(sage,bench.x,.547,z,.433,.007,.036);
+ }
  // Adjacent wall hooks have bolted backs, with hanging loops not in the walkway.
  for(const [i,z] of [9.87,10.26,10.65].entries()){
   const m=i%2?sage:orange;
@@ -52,6 +60,7 @@ export function createGymFinish(T,materials,{low=false}={}){
   put(m,domesticLine(T,[[4.833,1.503,z-.031],[4.858,1.38,z-.093],[4.863,1.15,z-.085],
    [4.857,1.11,z],[4.858,1.16,z+.084],[4.853,1.37,z+.092],[4.828,1.501,z+.031]],.015,{low}));
  }
+ if(!blender){
  box(dark,cab.x,.525,cab.z,.51,1.01,.92);
  box(steel,cab.x,.234,cab.z,.552,.068,.95);
  for(const z of [3.59,4.36])box(dark,cab.x,.645,z,.544,.38,.082);
@@ -73,6 +82,7 @@ export function createGymFinish(T,materials,{low=false}={}){
   for(const step of [0,1,2])box(steel,7.577+step*.031,.377,z+.065,.018,.009,.023);
   round(steel,8.118,.623,10.14+s*.017,.020,.013,'x',8);
   round(orange,8.097,.622,10.14+s*.018,.011,.030,'x',8);
+ }
  }
  // Bench hinge / supports and stops stay on the existing rack footprint.
  for(const s of [-1,1]){

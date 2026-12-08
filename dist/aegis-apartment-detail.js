@@ -1,3 +1,4 @@
+import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,merge} from './geo.js';
 import {GHJU_HEAD_WALL_FACE} from './aegis-apartment-v3.js';
 import {domesticLine} from './aegis-domestic-lines.js';
@@ -16,7 +17,7 @@ export const APARTMENT_FIXTURES=Object.freeze([
  {id:'living-east',room:'salon',x:2.84,y:2.25,z:.95,yaw:-Math.PI/2,accent:'Néon bleu'},
  {id:'bath-utility',room:'bain',x:4.66,y:2.28,z:-9.20,yaw:Math.PI/2,accent:'Néon blanc'}
 ]);
-export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}={}){
+export function createApartmentDetail(T,materials,{low=false,finishes,apartmentV3=false}={}){
  const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}:i===2?{...f,x:-4.44,z:-1.55}:{...f,x:4.44,z:-1.95}):APARTMENT_FIXTURES;
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
@@ -26,6 +27,7 @@ export function createApartmentDetail(T,materials,{low=false,apartmentV3=false}=
  const panelBlue=new T.MeshStandardMaterial({name:'AEGIS domestique / afficheur de service',color:0x5ca7ac,emissive:0x66b2b2,emissiveIntensity:.41,roughness:.67});
  const enamel=new T.MeshStandardMaterial({name:'AEGIS domestique / émail usé',color:0xb9a98c,roughness:.78,metalness:.18});
  const walnut=new T.MeshStandardMaterial({name:'AEGIS domestique / noyer huilé',color:0x5e3d30,roughness:.86,metalness:.045});
+ if(finishes){walnut.color.setHex(0xb99c83);finishMaterial(walnut,finishes,'walnut');finishMaterial(enamel,finishes,'enamel');}
  const materialsOwned=[warmSignal,panelBlue,enamel,walnut];
  const devices=new T.Group();devices.name='AEGIS / machines domestiques montées';root.add(devices);
  let leadCount=0;

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {domesticLine} from '../dist/aegis-domestic-lines.js';
-import {createApartmentDetail} from '../dist/aegis-apartment-detail.js';
+import {createApartmentDetail,GHJU_BEDROOM_MOUNTS} from '../dist/aegis-apartment-detail.js';
 import {createHideoutBathroom,HIDEOUT_BATHROOM_COLLIDERS as fixtures} from '../dist/hideout-bathroom-renovation.js';
 
 test('a swept flexible is finite, smoothly closed around each ring and cheaper in compact mode',()=>{
@@ -25,15 +25,17 @@ test('a swept flexible is finite, smoothly closed around each ring and cheaper i
 test('salon and bedroom appliances are batched and their terminated leads stay in the apartment',()=>{
  const material=new Map();
  for(const k of ['Métal brossé','Acier patiné','Cadres anthracite','Cuir et joints','Tissu rose','Tissu bleu','Tissu neutre','Papier ivoire','Néon rose','Néon bleu','Néon blanc'])material.set(k,new T.MeshStandardMaterial());
- const a=createApartmentDetail(T,material,{low:true}),m=a.snapshot();
- assert.equal(m.revision,2);assert.equal(m.domesticMachines,2);assert.equal(m.leadCount,8);
+ const a=createApartmentDetail(T,material,{low:true,apartmentV3:true}),m=a.snapshot();
+ assert.equal(m.fixtures,5);assert.equal(m.domesticMachines,2);assert.equal(m.leadCount,8);
  assert.ok(m.batches<=28&&m.cableTriangles<1850);
  const b=new T.Box3().setFromObject(a.root);
- assert.ok(b.min.x>-10&&b.max.x<5&&b.min.y>.65&&b.max.y<2.6&&b.min.z>-11.5&&b.max.z<2);
+ assert.ok(b.min.x>-10.74&&b.max.x<4.55&&b.min.y>.65&&b.max.y<2.6&&b.min.z>-11.4&&b.max.z<0);
  const controller=a.root.children.find(x=>x.isPointLight);
- a.update({x:-2.7,z:.95,elevation:0});
+ const {center,face,lightY}=GHJU_BEDROOM_MOUNTS;
+ a.update({x:center,z:face+.31,elevation:0});
  assert.ok(controller.intensity>0);
- a.update({x:-2.7,z:.95,elevation:-4.6});
+ assert.ok(controller.position.distanceTo(new T.Vector3(center,lightY-.12,face+.28))<1e-6);
+ a.update({x:center,z:face+.31,elevation:-4.6});
  assert.equal(controller.intensity,0);
  a.dispose();material.forEach(m=>m.dispose());
 });

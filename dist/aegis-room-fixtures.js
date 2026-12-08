@@ -149,7 +149,7 @@ function builder(T,low){
  return{pools,colors,put,plate,housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox};
 }
 
-function makeFixtures(T,id,b,low){
+function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
  const {housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox}=b;
  switch(id){
  case 'dortoir': {
@@ -243,8 +243,10 @@ function makeFixtures(T,id,b,low){
   break;
  case 'aegis-medical':
   for(const [i,x] of (low?[18.50]:[14.2,18.5,22.8]).entries()){
-   slab('ivory',[x,.717,-9.43],.84,.70,.059);
-   slab('pale',[x,.777,-9.43],.79,.65,.082);
+   if(!clinicBlender){
+    slab('ivory',[x,.717,-9.43],.84,.70,.059);
+    slab('pale',[x,.777,-9.43],.79,.65,.082);
+   }
    housing('salvage',[x,1.02,-9.98],1.13,.39,.09);
    for(const u of [-.40,.40])tube('steel',[x+u,.59,-9.949],[x+u,1.177,-9.948],.034);
    housing('pale',[x,1.031,-9.913],.72,.14,.026);
@@ -287,6 +289,7 @@ function makeFixtures(T,id,b,low){
   flask('ivory',[-18.93,1.024,21.67],.071,.24);
   break;
  case 'cour':
+  if(planterBlender)break;
   // Hoses clipped to inner planter edge, never across a circulation axis.
   for(const [x,z] of [[-1.6,28.10],[-.72,27.47],[.72,27.47],[1.6,28.10]]){
    housing('ochre',[x,.563,z],.161,.159,.037,Math.sign(x)*.63);
@@ -348,7 +351,7 @@ function makeFixtures(T,id,b,low){
   break;
  case 'depart': {
   radio('salvage',[25.5,1.231,23.75],.61,0);
-  housing('ivory',[25.5,1.117,23.955],.385,.145,.024);
+  if(!sasBlender)housing('ivory',[25.5,1.117,23.955],.385,.145,.024);
   elbow('ink',[[25.74,1.322,23.69],[25.86,1.14,23.695],[25.81,.744,23.702],[25.81,.17,23.746]],.022);
   break;
  }
@@ -369,7 +372,7 @@ function makeFixtures(T,id,b,low){
  }
 }
 
-export function createAegisRoomFixtures(T,{low=false,apartmentV3=false}={}){
+export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBlender=false,sasBlender=false,planterBlender=false}={}){
  const root=new T.Group();root.name='AEGIS / objets quotidiens par pièce';
  const shared=[
   new T.MeshStandardMaterial({name:'AEGIS / matières mates',vertexColors:true,roughness:.80,metalness:.06}),
@@ -378,7 +381,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false}={}){
  const rendered=new Map();
  function build(def){
   const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}group.name='Objets / '+def.id;
-  makeFixtures(T,def.id,b,low);
+  makeFixtures(T,def.id,b,low,clinicBlender,sasBlender,planterBlender);
   let triangles=0;
   b.pools.forEach((g,i)=>{
    if(!g.length)return;

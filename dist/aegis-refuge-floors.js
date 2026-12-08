@@ -39,19 +39,37 @@ export function refugeFloorCells(){
 }
 export function floorMetricUV(x,z,metresU,metresV){return [x/metresU,-z/metresV];}
 
-function woodMap(T){
+function woodMap(T,veneer){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
- const c=canvas.getContext('2d'),img=c.createImageData(256,256);
- const hash=(a,b)=>{const n=Math.sin(a*121.17+b*317.33)*43758.5453;return n-Math.floor(n);};
- for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-  const row=y>>5,ry=y%32,sx=(x+64*(row%4))%256,board=sx>>7,bx=sx%128;
-  const seam=ry===0||bx===0,edge=ry===1||bx===1;
-  const base=(hash(row,board)-.5)*43;
-  const grain=4.5*Math.sin(ry*2.6+Math.sin(bx*.045+row)*1.3)+6*Math.sin(ry*.78+bx*.045)+3*Math.sin(ry*5.7+bx*.095);
-  const n=base+grain+(hash(x,y)-.5)*6+(seam?-27:edge?-12:0),i=(y*256+x)*4;
-  img.data[i]=140+n;img.data[i+1]=101+n*.83;img.data[i+2]=72+n*.69;img.data[i+3]=255;
+ const c=canvas.getContext('2d');
+ if(veneer?.image){
+  const image=veneer.image;
+  for(let row=0;row<8;row++){
+   c.save();c.beginPath();c.rect(0,row*32,256,32);c.clip();
+   const stagger=64*(row%4),light=[1.11,1.00,1.06,1.15,.94,1.04,.98,1.09][row];
+   for(let b=-1;b<3;b++){
+    const x=b*128+stagger;
+    c.filter='brightness('+light+') saturate(.80)';
+    c.drawImage(image,0,row*image.height/8,image.width,image.height/8,x,row*32,128,32);
+    c.filter='none';
+    c.fillStyle='rgba(55,40,31,.38)';c.fillRect(x,row*32,1,32);c.fillRect(x,row*32,128,1);
+    c.fillStyle='rgba(248,226,194,.13)';c.fillRect(x+1,row*32+1,127,1);
+   }
+   c.restore();
+  }
+ }else{
+  const img=c.createImageData(256,256);
+  const hash=(a,b)=>{const n=Math.sin(a*121.17+b*317.33)*43758.5453;return n-Math.floor(n);};
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+   const row=y>>5,ry=y%32,sx=(x+64*(row%4))%256,board=sx>>7,bx=sx%128;
+   const seam=ry===0||bx===0,edge=ry===1||bx===1;
+   const base=(hash(row,board)-.5)*43;
+   const grain=4.5*Math.sin(ry*2.6+Math.sin(bx*.045+row)*1.3)+6*Math.sin(ry*.78+bx*.045)+3*Math.sin(ry*5.7+bx*.095);
+   const v=base+grain+(hash(x,y)-.5)*6+(seam?-27:edge?-12:0),i=(y*256+x)*4;
+   img.data[i]=140+v;img.data[i+1]=101+v*.83;img.data[i+2]=72+v*.69;img.data[i+3]=255;
+  }
+  c.putImageData(img,0,0);
  }
- c.putImageData(img,0,0);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
 }
 function rubberMap(T){
@@ -65,7 +83,7 @@ function rubberMap(T){
  c.putImageData(img,0,0);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=2;return map;
 }
-export async function makeRefugeFloors(T,materials,{low=false,apartmentV3=false}={}){
+export async function makeRefugeFloors(T,materials,{low=false,finishes,apartmentV3=false}={}){
  const root=new T.Group(),apartment=new T.Group();root.name='AEGIS / surfaces adaptées par pièce';apartment.name='Appartement / parquet et sols spécialisés';
  const tex=[],loader=new T.TextureLoader();
  const scans=async(stem,defaults,normalFile='nor')=>{
@@ -73,14 +91,14 @@ export async function makeRefugeFloors(T,materials,{low=false,apartmentV3=false}
    const t=await loader.loadAsync(new URL('./assets/'+stem.replace('{map}',kind),import.meta.url).href).catch(()=>null);
    if(!t)return null;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:4;tex.push(t);return t;
   };
-  const [map,normalMap,roughnessMap]=await Promise.all([fetchMap('diff',true),low?null:fetchMap(normalFile,false),fetchMap('rough',false)]);
+  const [map,normalMap,roughnessMap]=await Promise.all([fetchMap('diff',true),low?null:fetchMap(normalFile,false),low?null:fetchMap('rough',false)]);
   return {...defaults,map:map||defaults.map,normalMap:normalMap||defaults.normalMap,roughnessMap:roughnessMap||defaults.roughnessMap};
  };
  const existing=(name,{normal=true}={})=>{const m=materials.get(name);return {map:m?.map,normalMap:normal?m?.normalMap:null,roughnessMap:m?.roughnessMap};};
  const concrete=existing('Béton sombre',{normal:!low}),deck=existing('Sol graphite');
  const [pavers,tile,operations]=await Promise.all([
   scans('ligne9/l9-worn_tile_floor_{map}_512.jpg',concrete),
-  scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
+  finishes?.get('tile')?{map:finishes.get('tile')}:scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
   scans('cc0/concrete_floor_{map}_512.jpg',concrete,'normal'),
  ]);
  const oak=woodMap(T),rubber=rubberMap(T);tex.push(oak,rubber);
@@ -88,13 +106,13 @@ export async function makeRefugeFloors(T,materials,{low=false,apartmentV3=false}
  const styles={
   catwalk:mk('platelage galvanisé',0xa2abb7,.75,.32,deck,2.7,2.7),
   pavers:mk('dalles minérales de cour',0xaab3b7,.91,0,pavers,2.4,2.4),
-  clinical:mk('sol clinique antidérapant',0x789592,.86,0,tile,1.8,1.8),
+  clinical:mk('sol clinique antidérapant',0x91a6a2,.80,0,tile,1.8,1.8),
   operations:mk('béton de commandement',0x9ca5a8,.88,.015,operations,2.1,2.1),
-  concrete:mk('chape de circulation',0xa7a4aa,.96,0,concrete,3,3),
+  concrete:mk('chape de circulation',0xa7afb4,.94,0,concrete,3,3),
   tile:mk('carrelage sanitaire antidérapant',0xb7b5af,.82,0,tile,1.8,1.8),
-  oak:mk('parquet chêne huilé',0xffe6ce,.81,0,{map:oak},2.52,1.68),
+  oak:mk('parquet chêne huilé',0xffe8da,.77,0,{map:oak},2.52,1.68),
   rubber:mk('dalles caoutchouc',0xaab0b9,.98,0,{map:rubber},.6,.6),
-  steel:mk('platelage acier de service',0x85909e,.84,.27,deck,2.25,2.25)
+  steel:mk('platelage acier de service',0xa2adb7,.69,.32,deck,2.25,2.25)
  };
  const geometry=[],cells=refugeFloorCells();
  function append(parent,rows){
