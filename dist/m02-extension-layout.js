@@ -1,3 +1,4 @@
+import {M02_CLINIC_RACK} from './m02-enclave-arrival-plan.js';
 import {M02_DORMITORIES,civilBuildingColliders} from './rigid-civil-buildings.js';
 import {chapterCovers} from './fps-level-layout.js';
 import {enclaveLifeSolids} from './m02-life-layout.js';
@@ -110,6 +111,8 @@ function props() {
   add('school', -27.4, 82.6, .8, 1.4, .8, 'wood');
   // Dispensary: beds, medicine cabinet, desk.
   add('bed', 16, 82, 1.1, .5, .7, 'fabric'); add('bed', 16, 88.2, 1.1, .5, .7, 'fabric'); add('cabinet', 27.4, 85, .5, 1.6, 2.1); add('desk', 22, 82, 1.2, .55, .9, 'wood');
+  const rack=M02_CLINIC_RACK;
+  add('clinique-reserve',rack.x,rack.z,rack.hx,rack.hz,rack.height,'metal');
   // Radio room: rack and console, the battery bank.
   add('radio-rack', 39.4, 84, .5, 1.6, 2.2); add('console', 32, 80.6, 1.6, .5, .95); add('batteries', 29, 87.6, .8, .6, 1.1);
   // Tower lobby: HELIX scanner gates (two lanes), security desk, planters.
