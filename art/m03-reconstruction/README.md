@@ -149,3 +149,25 @@ blender -b -t 8 -P build_avenue.py -- /tmp/vesper-poste --power-only
 
 Dix rayons contrôlent le trajet à deux hauteurs, trois la couverture et deux
 états le témoin. Les vues sont issues de Blender, pas du moteur de jeu.
+
+## Lot 08 · Usine de reconditionnement
+
+Une halle neuve prolonge le boulevard : structure en treillis, convoyeur
+à rouleaux, carters, trois bras articulés, postes de diagnostic et accès
+protégé au pupitre d'arrêt. Le châssis exposé sur le berceau est issu du
+vrai modèle SE-04 du dépôt ; le fichier source n'est pas modifié. Les
+pièces inactives sont en réserve le long de la chaîne.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-usine --factory
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-usine --factory-only
+```
+
+Le script retrouve le modèle canonique dans
+`dist/assets/enemies/se04-sentinel-v3.glb` du dépôt. Si les scripts sont
+copiés hors dépôt, passer `--sentinel /chemin/vers/se04-sentinel-v3.glb`.
+Les bras, la navette du convoyeur et les effets ont des images clés Blender. La vue active et la vue
+arrêtée reprennent exactement le même cadrage. Six rayons vérifient le
+passage jusqu'au pupitre ; la pose de travail change et les étincelles
+s'éteignent à l'arrêt. L'objectif et le son ne sont pas encore reliés au
+moteur. Production inchangée.

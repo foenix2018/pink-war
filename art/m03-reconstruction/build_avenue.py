@@ -55,7 +55,7 @@ for side in [-1,1]:
   box('Bordure chanfreinée',side*8.01,y,.08,.19,4.37,.19,stone)
  for i in range(8):
   y=-6+12.7*i; width=11.85; n=4+(i*3+side)%5; front=side*11; loc=side*15.25
-  if (side==1 and i==7) or (side==-1 and i==6): continue
+  if (side==1 and i==7) or (side==-1 and i in (6,7)): continue
   if side==1 and i==3:
    depot_origin=y
    continue
@@ -162,7 +162,7 @@ def camera(n,xyz,aim,focal):
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
 c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
 # Depot-only review doesn't need to load the pinned ambulance asset.
-if not {'--depot-only','--cour-only','--relay-only','--power-only'}.intersection(sys.argv):
+if not {'--depot-only','--cour-only','--relay-only','--power-only','--factory-only'}.intersection(sys.argv):
  # Detailed CC0 Tevy ambulance, converted by prepare_ambulance.cjs.
  ambulance_file=Path(__file__).with_name('ambulance-tevy-v1-blender.glb')
  assert hashlib.sha256(ambulance_file.read_bytes()).hexdigest()=='1ccdfaab9b6650efe1d62ce6c861ccd90abf4bca27c31d9125ab1bc48d0e79c6', 'Run prepare_ambulance.cjs on the pinned original'
@@ -257,6 +257,11 @@ relay['validate_relay'](S,relay_state,stairs)
 poste=runpy.run_path(str(Path(__file__).with_name('build_power.py')))
 poste_state=poste['build_power'](S,box,bar,mat,lamp,typeface)
 poste['validate_power'](S,poste_state)
+usine=runpy.run_path(str(Path(__file__).with_name('build_factory.py')))
+se04=Path(sys.argv[sys.argv.index('--sentinel')+1]) if '--sentinel' in sys.argv else Path(__file__).resolve().parents[2]/'dist/assets/enemies/se04-sentinel-v3.glb'
+usine_state,bras,fx_usine,lampes_usine,navette_usine=usine['build_factory'](S,box,bar,mat,lamp,typeface,se04)
+usine['validate_factory'](S,usine_state,bras,fx_usine,lampes_usine,navette_usine)
+usine['bake_factory_motion'](S,usine_state,bras,fx_usine,lampes_usine,navette_usine)
 # Validate actual first surfaces with a ray from the street into each opening.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
@@ -283,6 +288,8 @@ c11=camera('A3 · approche du barrage',(1.05,72.00,1.76),(4.85,82.13,3.24),22)
 c12=camera('A3 · palier et transmission',(9.93,80.52,4.92),(13.81,83.37,4.42),24)
 c13=camera('Poste · entrée sous le viaduc',(-12.72,71.87,1.79),(-21.0,70.09,2.14),21)
 c14=camera('Poste · transformateurs et coffret',(-17.18,70.56,2.05),(-22.3,71.41,1.86),24)
+c15=camera('Usine · chaîne de reconditionnement',(-15.27,84.17,1.77),(-30.8,87.29,2.50),22)
+c16=camera('Usine · soudure sur châssis SE-04',(-20.98,84.46,2.12),(-25.65,87.63,2.26),27)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
@@ -290,7 +297,10 @@ S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3
 S['portee']='Rue, façades et ouverture de l’annexe. Annexe et ambulance à l’arrêt ; collisions et mission non intégrées.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
-if '--power' in sys.argv or '--power-only' in sys.argv:
+if '--factory' in sys.argv or '--factory-only' in sys.argv:
+ S.cycles.samples=28
+ views=[(c16,'usine-active',True),(c16,'usine-arretee',True),(c15,'usine-ensemble',True)]
+elif '--power' in sys.argv or '--power-only' in sys.argv:
  S.cycles.samples=32
  views=[(c13,'poste-sous-viaduc',True),(c14,'poste-rearme',True)]
 elif '--relay' in sys.argv or '--relay-only' in sys.argv:
@@ -315,4 +325,6 @@ for c,n,active in views:
  cour_state(n=='cour-ouverte')
  relay_state(n in ('barrage-ouvert','relais-a3-palier'))
  poste_state(n=='poste-rearme')
+ S.frame_set(100 if n=='usine-arretee' else 1)
+ usine_state(n!='usine-arretee',0)
  S.camera=c;S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=93;S.render.filepath=str(out/('vesper-avenue-'+n+'.jpg'));bpy.ops.render.render(write_still=True)
