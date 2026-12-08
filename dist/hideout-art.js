@@ -45,7 +45,7 @@ import {createRefugeArt} from './aegis-refuge-art.js?v=planter-blender-v1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=planter-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
-export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true,deferExterior=false,hero='ghju',macCompact=false}={}){
+export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfits=true,deferExterior=false,hero='ghju',macCompact=false,iosUltra=false}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
  const [meshResponse,materialResponse,layoutResponse]=await Promise.all(['planque.pwm.gz','materials.json','layout.json'].map(f=>fetch(new URL('./assets/hideout/'+f,import.meta.url))));
  for(const response of [meshResponse,materialResponse,layoutResponse])if(!response.ok)throw Error('Ressource de la planque indisponible ('+response.status+')');
@@ -91,32 +91,41 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const salonBytes=loadOptionalAegisDecor(fetchBlenderSalon, {low});
  const doorTask=loadOptionalAegisDecor(read=>loadAegisDoorKit({read}), {low});
  const suiteTask=loadOptionalAegisDecor(read=>loadAegisSuiteKit({read}), {low});
- async function finishTexture(name,{space,color}){
+ async function finishTexture(name,{space,color=false,scale=1}){
   const t=await loadOptionalAegisDecor(async(_read,signal)=>{
    const response=await fetch(new URL('./assets/'+space+'/'+name,import.meta.url),{signal});
    if(!response.ok)throw Error('Optional finish unavailable');
    const blob=await response.blob();
    if(signal.aborted)return null;
    const url=URL.createObjectURL(blob);
-   try{return configureTexture(await loader.loadAsync(url),{color});}
+   try{return configureTexture(await loader.loadAsync(url),{color,scale});}
    finally{URL.revokeObjectURL(url);}
   }, {low});
   if(!t)throw Error('Optional finish bypassed');
   textures.push(t);return t;
  }
  const finishTask=loadAegisFinishMaps(finishTexture,{low});
+ const detailMaps=new Map();
+ function optionalDetail(name,space,scale){
+  const key=[name,space,scale].join('/');
+  if(!detailMaps.has(key))detailMaps.set(key,finishTexture(name,{space,scale}).catch(()=>null));
+  return detailMaps.get(key);
+ }
  await Promise.all(Object.entries(definitions).map(async([name,m])=>{
   const color=new T.Color(...m.color),space=m.panorama||m.textureSpace==='hideout'?'hideout':'cc0',scale=m.uvScale||1;
   const map=m.panorama?
    await texture(REFUGE_WINDOW_PLATE,{space,color:true,clamp:true}).catch(()=>texture(m.panorama,{space,color:true,clamp:true})):
    m.texture?await texture(m.texture,{space,color:true,scale,clamp:m.localUV}):null;
   if(m.panorama)setupRefugeWindowMap(map);
-  // On phones retain the weave/tread relief. Smooth metal and ceramic keep their
-  // authored normals, colour and roughness without an extra normal-map shader.
-  const detailNormal=m.normalMap&&(!low||/^(fabric|deck)-/.test(m.normalMap));
-  const [normalMap,roughnessMap]=await Promise.all([detailNormal?texture(m.normalMap,{space,scale}):null,m.roughnessMap&&!low?texture(m.roughnessMap,{space,scale}):null]);
+  // Mobile Ultra adds shared 512px steel/concrete detail; keep other mobile
+  // materials and meshes compact and allow missing maps to fall back cleanly.
+  const enhanced=iosUltra&&/^(steel|concrete)-/.test(m.normalMap||'');
+  const extra=path=>optionalDetail(path,space,scale);
+  const detailNormal=m.normalMap&&(!low||enhanced||/^(fabric|deck)-/.test(m.normalMap));
+  const [normalMap,roughnessMap]=await Promise.all([detailNormal?(enhanced?extra(m.normalMap):texture(m.normalMap,{space,scale})):null,m.roughnessMap&&(!low||enhanced)?(enhanced?extra(m.roughnessMap):texture(m.roughnessMap,{space,scale})):null]);
   const Kind=m.frost&&!low?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
-  const parameters={color:m.localUV?0xffffff:color,map,normalMap,normalScale:new T.Vector2(low?.35:.55,low?.35:.55),roughnessMap,bumpMap:!normalMap&&!low&&!m.localUV?map:null,bumpScale:.009,metalness:m.metalness,roughness:roughnessMap?1:m.roughness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide,emissive:m.localUV?0xffffff:m.emissive?new T.Color(...m.color):0,emissiveMap:m.localUV?map:null,emissiveIntensity:m.localUV?.55:m.emissive||0};
+  const normalStrength=low&&!enhanced ? .35 : .55;
+  const parameters={color:m.localUV?0xffffff:color,map,normalMap,normalScale:new T.Vector2(normalStrength,normalStrength),roughnessMap,bumpMap:!normalMap&&!low&&!m.localUV?map:null,bumpScale:.009,metalness:m.metalness,roughness:roughnessMap?1:m.roughness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide,emissive:m.localUV?0xffffff:m.emissive?new T.Color(...m.color):0,emissiveMap:m.localUV?map:null,emissiveIntensity:m.localUV?.55:m.emissive||0};
   if(m.frost)Object.assign(parameters,{roughness:.64,metalness:0,emissive:new T.Color(.30,.40,.44),emissiveIntensity:.12});
   if(m.frost&&!low)Object.assign(parameters,{clearcoat:1,clearcoatRoughness:.16,specularIntensity:1.1,transmission:0,thickness:.042});
   const material=m.panorama?new T.MeshBasicMaterial({map,color:0xffffff,toneMapped:false}):m.emissive>=2?new T.MeshBasicMaterial({color:color.multiplyScalar(1.35),toneMapped:false}):new Kind(parameters);materials.set(name,material);
@@ -236,7 +245,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  },enhancements:()=>({...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),salonBlender:salon?{...salon.stats(),retired:salonRetired}:null,retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:{...gymFinish.snapshot(),blender:gymBlender?{...gymBlender.stats(),retiredRower}:null},nanoWorkbenchBlender:workshop.blender,outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),blender:doors.root.userData.blender,retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera,{compactDisplayRange=0}={}){moveRefugeWindowMap(windowMap,camera);applySectorCamera(camera);doors.applyDoorCamera?.(camera);showcase.applyDisplayDistance(compactDisplayRange>0?camera:null,compactDisplayRange);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},windowView:()=>({mode:'panorama',offscreenPasses:0,texture:windowMap?.image?.width||0}),get exteriorSky(){return city?.exteriorSky??null;},suspendExterior,renderExterior(renderer,camera,t,{load=false}={}){
   // Outside / aerial only. The apartment glass never samples this scene.
   if(load&&!city&&!citySuspended)void startExterior();
- },get windowTarget(){return city?.target??null;},surfaces:{finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymBlender?.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();salon?.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ },get windowTarget(){return city?.target??null;},surfaces:{iosUltra,finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymBlender?.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();privateV3.dispose();salon?.dispose();district.dispose();street.dispose();newShell.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where

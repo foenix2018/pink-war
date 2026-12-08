@@ -1,6 +1,6 @@
-import {hubMacProfile} from './hub-performance.js';
+import {hubProfile} from './hub-performance.js?v=hub-ios-ultra-1';
 import {shadowsEnabled} from './shadow-options.js';
-import { rangeDynamicShadows } from './range-shadows.js?v=hub-ultra-1';
+import { rangeDynamicShadows } from './range-shadows.js?v=hub-ios-ultra-1';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 import {rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
@@ -26,7 +26,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ultra-1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1';
 import { createMoon } from './moon.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
 import { VESPER_SUN } from './vesper-art.js';
@@ -53,7 +53,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const palette={...character.palette},themeHalos=[];
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
     rendererHint:new URLSearchParams(location.search).get('renderer')};
-  const rangeProfile=q=>hubMacProfile(graphicsProfile(deviceEnvironment,q,forceWebGL),q,{preferCompatible:deviceEnvironment.rendererHint!=='webgpu'});
+  const rangeProfile=q=>hubProfile(graphicsProfile(deviceEnvironment,q,forceWebGL),q,{preferCompatible:deviceEnvironment.rendererHint!=='webgpu'});
   const profile=startInRange?rangeProfile(quality):graphicsProfile(deviceEnvironment,quality,forceWebGL);
   let activeProfile=profile;
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
@@ -432,7 +432,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     });
     try{await classicPreparation;}finally{classicPreparation=null;}
   }
-  const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra});
+  const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra,iosUltra:!!profile.iosUltra});
   const rangeObstacles=[...rangeArt.obstacles];
   let campaignActive=false,rangeActive=false;
   resize();

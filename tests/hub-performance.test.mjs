@@ -61,3 +61,40 @@ test('refuge shadow maps keep resolution and refresh promptly on actual transiti
  assert.equal(cadence.due(101,{key:'overview'}),true);
  cadence.reset();assert.equal(cadence.due(120,{key:'overview'}),true);
 });
+
+test('iOS Ultra is opt-in in the two hubs and keeps the safe refuge staged',()=>{
+ const ios={userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)',platform:'iPhone',maxTouchPoints:5,gpu:{}};
+ const raw=graphicsProfile(ios,'high');
+ assert.equal(raw.artQuality,'low','campaign policy unchanged');
+ assert.equal(raw.adaptive,false);
+ const ultra=hubMacProfile(raw,'high');
+ assert.deepEqual([ultra.iosUltra,ultra.hubUltra,ultra.artQuality,ultra.maxPixels],[true,true,'high',520000]);
+ assert.equal(ultra.preferWebGL,true);
+ assert.equal(ultra.preserveFrameEffects,true);
+ assert.equal(ultra.adaptive,true);
+ const refuge=refugeStartupPolicy(raw,{quality:'high'});
+ assert.equal(refuge.staged,true);
+ assert.equal(refuge.previewWidth,256);
+ assert.equal(refuge.civilTextureEdge,512);
+ assert.equal(refuge.render.iosUltra,true);
+ assert.equal(refuge.render.shadows,true);
+ const safe=refugeStartupPolicy(raw,{safe:true,quality:'high'});
+ assert.equal(safe.render.iosUltra,undefined);
+ assert.equal(safe.render.shadows,false);
+ assert.equal(safe.startInFirstPerson,true);
+ const compatible=graphicsProfile({...ios,rendererHint:'webgl'},'high');
+ assert.equal(hubMacProfile(compatible,'high'),compatible);
+ const auto=graphicsProfile(ios,'auto');
+ assert.equal(hubMacProfile(auto,'auto'),auto);
+ const android=graphicsProfile({userAgent:'Android Mobile',gpu:{}},'high');
+ assert.equal(hubMacProfile(android,'high'),android);
+});
+
+test('phone atlas keeps idle maps cached and responds to a different refuge sector',()=>{
+ const cadence=createRefugeShadowCadence({mobile:true});
+ assert.equal(cadence.due(0,{key:'entry'}),true);
+ assert.equal(cadence.due(180,{key:'entry'}),false);
+ assert.equal(cadence.due(181,{key:'stairs',moving:true}),true);
+ assert.equal(cadence.due(271,{key:'stairs',moving:true}),false);
+ assert.equal(cadence.due(281,{key:'stairs',moving:true}),true);
+});

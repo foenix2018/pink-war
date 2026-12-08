@@ -1,6 +1,13 @@
 // Retina Mac hubs can keep the requested assets, maps and grading while the
 // scene buffer tracks available frame time. Never use Economy art in Ultra.
-export function hubMacProfile(profile,quality,{preferCompatible=true}={}){
+export function hubProfile(profile,quality,{preferCompatible=true}={}){
+ // iOS keeps staged geometry/avatars and WebGL 2. Spend the mobile budget
+ // on textured surfaces and cached scene shadows, not a Retina-sized buffer.
+ if(profile.ios&&profile.phone&&!profile.headset&&!profile.compatible&&quality==='high'){
+  return {...profile,hubUltra:true,iosUltra:true,artQuality:'high',preferWebGL:true,
+   maxPixels:Math.min(profile.maxPixels,520000),pixelRatioCap:Math.min(profile.pixelRatioCap,1.15),
+   adaptive:true,frameTargetMs:29,frameMinimumScale:.70,preserveFrameEffects:true};
+ }
  if(profile.mac&&!profile.ios&&!profile.headset&&quality==='high'){
   return {...profile,hubUltra:true,artQuality:'high',maxPixels:Math.min(profile.maxPixels,1450000),
    preferWebGL:profile.preferWebGL||preferCompatible,adaptive:true,frameTargetMs:25,frameMinimumScale:.72,
@@ -11,16 +18,18 @@ export function hubMacProfile(profile,quality,{preferCompatible=true}={}){
  return {...profile,maxPixels:Math.min(profile.maxPixels,limits[quality]),preferWebGL:profile.preferWebGL||preferCompatible};
 }
 
+export const hubMacProfile=hubProfile; // Backward-compatible name for existing consumers.
+
 // Keep full-quality shadow maps, but do not rebuild them at display rate.
 // New viewpoints/transfers are invalidated immediately; running actors get
 // a more frequent update than the background animation of the refuge.
-export function createRefugeShadowCadence(){
+export function createRefugeShadowCadence({mobile=false}={}){
  let last=-Infinity,previous=null;
  return {
   reset(){last=-Infinity;previous=null;},
   due(ms,{key,moving=false}){
    if(!Number.isFinite(ms))return false;
-   if(key===previous&&ms>=last&&ms-last<(moving?83:170))return false;
+   if(key===previous&&ms>=last&&ms-last<(mobile?(moving?100:230):(moving?83:170)))return false;
    previous=key;last=ms;return true;
   }
  };

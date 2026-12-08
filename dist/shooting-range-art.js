@@ -14,7 +14,7 @@ import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
 import {createRangeSiegeArt} from './range-siege-art.js';
 
-import {createRangeShadows} from './range-shadows.js?v=hub-ultra-1';
+import {createRangeShadows} from './range-shadows.js?v=hub-ios-ultra-1';
 import {applyWorldShadows} from './world-shadows.js';
 
 // Deterministic, locally generated PBR detail. Five shared 512px maps keep Quest
@@ -130,8 +130,8 @@ export function createShootingRangeArt(T,scene,options={}){
   };
   // Indoor illumination: sunlight no longer reaches the range through the roof,
   // so a dedicated diffuse fill is necessary to see weapons and wall panels.
-  const pbr=createRangeMaterials(T,mats,textures,options);
-  const surfaces=createCombatSurfaceTextures(T,{low:!!options.low});
+  const pbr=createRangeMaterials(T,mats,textures,{low:!!options.low&&!options.iosUltra});
+  const surfaces=createCombatSurfaceTextures(T,{low:!!options.low&&!options.iosUltra});
   for(const [name,style] of [['metal','steel'],['trim','steel'],['partition','steel'],['canopy','corrugated']])surfaces.bind(mats[name],style);
   const indoorFill=new T.HemisphereLight(0xd0e2f5,0x54495b,1.48);
   indoorFill.name='Eclairage diffus du stand';
