@@ -1,3 +1,5 @@
+import {M01_LIGHT_PALETTES,M01_ROOM_PRACTICALS,m01LightingRoom,m01LocalScore} from './m01-lighting-plan.js';
+import {createGroundOcclusion} from './world-shadows.js';
 import {streamM01Bay} from './m01-blender-bay.js';
 import {M01_SERVICE_DOORS,streamM01ServiceDoors} from './m01-blender-service-doors.js?v=vesper-service-3';
 import {M01_TECH_ASSEMBLIES,streamM01Technical} from './m01-blender-technical.js?v=caserne-tech-1';
@@ -253,13 +255,27 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   // ---------- Fixtures and the light pool ----------
   let shafts;
   const fixtures = [], power = { caserne: false };
-  const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0, backup = 0 } = {}) => {
-    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room: roomAt(x, z), level: 0, phase: zone === 'guide' ? 0 : rng() * 100 }; fixtures.push(f); return f;
+  const fixture = (kind, x, y, z, { zone = 'caserne', color = 0xfff1d8, intensity = 12, range = 14, len = 1.2, axis = 'x', flicker = 0, backup = 0, room = roomAt(x, z), integrated = false } = {}) => {
+    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, backup, room, integrated, level: 0, phase: zone === 'guide' ? 0 : rng() * 100 }; fixtures.push(f); return f;
   };
   function placeFixtures() {
-    for (let z = 47; z <= 71; z += 4) fixture('tube', -82, 2.95, z, { axis: 'z', flicker: z === 63 ? .5 : .05 });
-    fixture('tube', -90.5, 3.35, 48.8, { intensity: 24, backup: .46 }); fixture('tube', -90.5, 2.95, 55, { intensity: 20, backup: .38 }); fixture('tube', -90.5, 2.95, 61, { flicker: .3 }); fixture('tube', -90.5, 2.95, 69, {});
-    for (const [x, z] of [[-91, 79], [-85, 79], [-91, 89], [-85, 89]]) fixture('highbay', x, 6.9, z, { intensity: 40, range: 20 });
+    for(const light of M01_ROOM_PRACTICALS){
+      fixture('tube',light.x,light.y,light.z,{...light,zone:'local'});
+      if(light.room==='serre'){
+        const side=light.x<28?14.16:41.84,span=Math.abs(side-light.x);
+        piece(M.frame,(side+light.x)/2,light.y+.09,light.z,span,.09,.13);
+        piece(M.dark,light.x,light.y+.02,light.z,.21,.17,.96);
+      }
+    }
+    // Dispatch task light and a separately fused bank over the lockers.
+    fixture('lamp',-88.31,1.31,62.91,{zone:'battery',color:0xffe2b5,intensity:9,range:4.15});
+    piece(M.dark,-88.31,.932,63.02,.27,.06,.22);
+    piece(M.steel,-88.31,1.11,63.02,.046,.33,.046);
+    piece(M.dark,-88.31,1.408,62.95,.19,.04,.24);
+    fixture('tube',-94.4,2.95,69,{color:0xc2e0f6,intensity:20,range:6.4,axis:'z',backup:.26});
+    for (let z = 47; z <= 71; z += 4) fixture('tube', -82, 2.95, z, { axis: 'z', color:z%8===7?0xc2dcf2:0xe6e9dc, intensity:16, range:5.7, backup:z%8===7?.22:0, flicker:z===63?.22:0 });
+    fixture('tube', -90.5, 3.35, 48.8, { color:0xffe2b4, intensity: 30, range:8.2, backup: .55 }); fixture('tube', -90.5, 2.95, 55, { color:0xd9f4ff, intensity: 23, range:7.8, backup: .46 }); fixture('tube', -90.5, 2.95, 61, {color:0xd3ebff,intensity:18,range:6.8,flicker:.15}); fixture('tube', -90.5, 2.95, 69, {color:0xf0e3c9,intensity:19,range:6.5});
+    for (const [x, z] of [[-91, 79], [-85, 79], [-91, 89], [-85, 89]]) fixture('highbay', x, 6.9, z, { color:x===-91?0xffead1:0xd5e7ff,intensity:52,range:13.6,backup:x===-85?.18:0 });
     fixture('tube', -86, 2.01, 95.48, { color: 0xffe3bd, intensity: 16, range: 7, backup: .55 });
     for (const [x, z] of [[-81.6, 45], [-81.6, 73], [-79.6, 92]]) fixture('emergency', x, 2.6, z, { zone: 'battery', color: 0x3dff8a, intensity: 2.5, range: 6 });
     // Battery-backed wall lights keep controls and thresholds readable during the blackout.
@@ -277,15 +293,16 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
       piece(M.steel,x,y+.095,z,alongZ?.143:.44,.042,alongZ?.44:.143);
     }
     // Archives: skylight shafts in the hall, a daylight slit in the gallery, the greenhouse is sunlit.
-    for (const z of [-71, -77]) fixture('skylight', 6, 5.95, z, { zone: 'day', color: 0xfff1df, intensity: 34, range: 16 });
-    for (const x of [-26, -16, -6]) fixture('slit', x, 3.3, -78, { zone: 'day', color: 0xfff1df, intensity: 16, range: 11 });
-    for (const [x, z] of [[-22, -88], [-8, -88], [-23, -72], [-9, -72]]) fixture('slit', x, z > -76 ? 3.1 : 4.9, z, { zone: 'day', color: 0xffeedd, intensity: 26, range: 14 });
-    fixture('lamp', -24.6, 1.3, -73.6, { zone: 'camp', color: 0xffa060, intensity: 5, range: 6, flicker: .12 });
-    fixture('tube', 45, 2.95, -80, { zone: 'lift', color: 0xe8f2ff, intensity: 8, range: 8 });
+    for (const z of [-71, -77]) fixture('skylight', 6, 5.95, z, { zone: 'day', color: 0xfff1df, intensity: 39, range: 12 });
+    for (const x of [-26, -16, -6]) fixture('slit', x, 3.3, -78, { zone: 'day', color: 0xfff1df, intensity: 18, range: 7 });
+    for (const [x, z] of [[-22, -88], [-8, -88], [-23, -72], [-9, -72]]) fixture('slit', x, z > -76 ? 3.1 : 4.9, z, { zone: 'day', color:z>-76?(x===-9?0xa9d7fe:0xffedd7):(x===-8?0xe1edcb:0xf3ecd8), intensity:29, range:8.8 });
+    fixture('lamp', -24.6, 1.3, -73.6, { zone: 'camp', color: 0xffa060, intensity: 14, range: 5.3, flicker: .06 });
+    fixture('tube', 45, 2.95, -80, { zone: 'lift', color: 0xe8f2ff, intensity: 22, range: 5.8 });
     stats.fixtures = fixtures.length;
   }
   const fixtureLevel = (f, t) => {
     if (f.zone === 'day') return 1;
+    if (f.zone === 'local') return f.room==='serre'?.58:.88;
     if (f.zone === 'battery') return power.caserne ? .3 : 1;
     if (f.zone === 'guide') return power.caserne ? .46 : .66;
     if (f.zone === 'camp') return .9 + .1 * Math.sin(t * 9 + f.phase);
@@ -298,7 +315,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   function buildFixtureMeshes() {
     const shapes = { tube: [1.2, .05, .14], highbay: [.7, .2, .7], emergency: [.3, .12, .1], slit: [.4, .04, 2.4], lamp: [.12, .2, .12] };
     // A daylight anchor feeds the light pool and shaft, not an opaque panel across the opening.
-    const byKind = new Map(); for (const f of fixtures) { if (f.kind === 'skylight') continue; if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
+    const byKind = new Map(); for (const f of fixtures) { if (f.kind === 'skylight' || f.integrated) continue; if (!byKind.has(f.kind)) byKind.set(f.kind, []); byKind.get(f.kind).push(f); }
     const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3();
     for (const [kind, list] of byKind) {
       const mesh = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ toneMapped: false }), list.length); mesh.name = 'M01x / luminaires ' + kind;
@@ -316,17 +333,40 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const POOL = low ? 2 : 3;
   const pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); l.castShadow = false; add(l, scene); return { light: l, fixture: null, level: 0 }; });
   const tmp = new T.Color();
+  let activeLightingRoom=null;
   function updateLights(t, dt, eye) {
     for (const f of fixtures) f.level = fixtureLevel(f, t) * flickerOf(f, t);
-    for (const { mesh, list } of fixtureMeshes) { list.forEach((f, i) => { tmp.copy(f.color).multiplyScalar(Math.max(.05, f.level)); mesh.setColorAt(i, tmp); }); mesh.instanceColor.needsUpdate = true; }
-    const here = roomAt(eye.x, eye.z);
-    // Outdoors the sun lights the scene: the pool only serves rooms (and the doorway the eye stands in).
-    const scored = here && roofed(ROOM[here]) || here === 'serre' ? fixtures.filter(f => f.intensity > 0 && f.level > .02 && (f.room === here || Math.hypot(f.x - eye.x, f.z - eye.z) < 10))
-      .map(f => ({ f, d: Math.hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) * (f.room === here ? 1 : 1.8) / Math.sqrt(f.intensity / 12) })).sort((a, b) => a.d - b.d).slice(0, POOL).map(s => s.f) : [];
-    const wanted = new Set(scored);
-    for (const slot of pool) { if (slot.fixture && !wanted.has(slot.fixture)) slot.level = Math.max(0, slot.level - dt * 10); else if (slot.fixture) slot.level = Math.min(1, slot.level + dt * 8); if (slot.level <= 0) slot.fixture = null; }
-    for (const f of scored) if (!pool.some(s => s.fixture === f)) { const free = pool.find(s => !s.fixture); if (free) { free.fixture = f; free.level = 0; } }
-    for (const slot of pool) { const f = slot.fixture, l = slot.light; if (!f) { l.intensity = 0; continue; } l.position.set(f.x, f.y - .3, f.z); l.color.copy(f.color); l.distance = f.range; l.intensity = f.intensity * f.level * slot.level; }
+    for (const { mesh, list } of fixtureMeshes) {
+      let changed=false;
+      list.forEach((f,i)=>{
+        const level=Math.round(Math.max(.05,f.level)*48)/48;
+        if(f.display===level)return;
+        f.display=level;tmp.copy(f.color).multiplyScalar(level);mesh.setColorAt(i,tmp);changed=true;
+      });
+      if(changed)mesh.instanceColor.needsUpdate=true;
+    }
+    const here=m01LightingRoom(eye.x,eye.y,eye.z);
+    activeLightingRoom=here?.id??null;
+    const scored=fixtures.filter(f=>f.level>.02).map(f=>({f,d:m01LocalScore(f,here,eye)*(pool.some(s=>s.fixture===f)?.82:1)}))
+      .filter(s=>Number.isFinite(s.d)).sort((a,b)=>a.d-b.d).slice(0,POOL).map(s=>s.f);
+    const wanted=new Set(scored);
+    for(const slot of pool){
+      if(slot.fixture?.room!==activeLightingRoom){slot.fixture=null;slot.level=0;}
+      if(slot.fixture&&!wanted.has(slot.fixture))slot.level=Math.max(0,slot.level-dt*7);
+      if(slot.level<=0&&!wanted.has(slot.fixture))slot.fixture=null;
+    }
+    for(const f of scored){
+      if(pool.some(s=>s.fixture===f))continue;
+      const slot=pool.find(s=>!s.fixture);
+      if(slot){slot.fixture=f;slot.level=0;}
+    }
+    for(const slot of pool){
+      const f=slot.fixture,l=slot.light;
+      if(!f){l.intensity=0;continue;}
+      if(wanted.has(f))slot.level=Math.min(1,slot.level+dt*6.5);
+      l.position.set(f.x,f.y-.22,f.z);l.color.copy(f.color);l.distance=f.range;
+      l.intensity=f.intensity*f.level*slot.level;
+    }
   }
 
   // ---------- Rooms: floors, ceilings, roofs ----------
@@ -1045,11 +1085,25 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
 
   // ---------- Daylight adaptation inside the buildings ----------
   let adapt = 1; const cachesById = new Map();
-  function daylightAt(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return 1; if (r.id === 'remise') return doors.get('portail')?.open > .5 ? .55 : DAYLIGHT.garage; return DAYLIGHT[r.look] ?? 1; }
+  function daylightAt(x,z,y=1.68) {
+    const r=m01LightingRoom(x,y,z);
+    if(!r)return 1;
+    if(r.id==='remise'&&doors.get('portail')?.open>.5)return .55;
+    return M01_LIGHT_PALETTES[r.id]?.daylight??DAYLIGHT[r.look]??1;
+  }
+  const shadeTint=new T.Color(0xffffff),roomTint=new T.Color();
+  let tintStrength=0;
+  let softContacts=[];
+
 
   return {
     root, M,
     build(obstacles) {
+      // Only fixed footprints. A moving or open leaf never leaves a dark rectangle.
+      const fixed=obstacles.filter(o=>o.extension&&!o.door&&!o.fence&&o.look!=='glass'&&o.surface!=='glass');
+      softContacts=['caserne','archives'].map(zone=>createGroundOcclusion(T,root,
+        fixed.filter(o=>zone==='caserne'?o.z>0:o.z<0),{compact:true}));
+
       placeFixtures(); buildRooms(); buildWalls(obstacles);
       const technical=[];
       for (const o of obstacles) if (o.extension) {
@@ -1083,9 +1137,16 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     // Scale the sun and sky light after the atmosphere has set them for the frame.
     adapt(atmosphere, eye, dt) {
-      const target = daylightAt(eye.x, eye.z); adapt += (target - adapt) * Math.min(1, dt * 2.5);
+      const target = daylightAt(eye.x,eye.z,eye.y); adapt += (target - adapt) * Math.min(1, dt * 2.5);
       atmosphere.sun.intensity *= adapt; atmosphere.ambient.intensity *= .25 + .75 * adapt;
       return adapt;
+    },
+    tint(atmosphere,dt){
+      const palette=M01_LIGHT_PALETTES[activeLightingRoom],f=Math.min(1,dt*4.5);
+      roomTint.setHex(palette?.tint??0xffffff);
+      shadeTint.lerp(roomTint,f);tintStrength+=((palette?.mix??0)-tintStrength)*f;
+      atmosphere.ambient.color.lerp(shadeTint,tintStrength*.6);
+      atmosphere.ambient.groundColor.lerp(roomTint.setHex(0x42424b),tintStrength*.29);
     },
     // AEGIS supply caches: a small case with the floating medkit or cell above it.
     syncPickups(list, t = 0, accent = 0xff6fb4) {
@@ -1109,6 +1170,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lightingRoom:activeLightingRoom,contacts:softContacts.map(x=>x.stats()),lights: pool.filter(s => s.light.intensity>.01).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
