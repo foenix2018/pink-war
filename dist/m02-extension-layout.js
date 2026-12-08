@@ -1,3 +1,4 @@
+import {M02_TRANSIT_SCAN,M02_TRANSIT_DESK,M02_TRANSIT_BOLLARDS} from './m02-transit-control-plan.js';
 import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
 import {M02_CLINIC_FITOUT} from './m02-clinic-fitout-plan.js';
 import {M02_DISTRIBUTION_POSTS} from './m02-market-distribution-plan.js';
@@ -129,7 +130,10 @@ function props() {
   const radioStock=M02_RADIO_SPARES;
   add('radio-reserve',radioStock.x,radioStock.z,radioStock.hx,radioStock.hz,radioStock.height,'metal');
   // Tower lobby: HELIX scanner gates (two lanes), security desk, planters.
-  for (const x of [-8, 8]) add('scanner', x, -86, .35, 1.6, 2.4); add('security-desk', 0, -91.4, 3, .7, 1.1); add('planter', -11, -84.4, .9, .9, .9, 'concrete'); add('planter', 11, -84.4, .9, .9, .9, 'concrete');
+  for(const p of M02_TRANSIT_SCAN)add('scanner',p.x,p.z,p.hx,p.hz,p.height);
+  const desk=M02_TRANSIT_DESK;add('security-desk',desk.x,desk.z,desk.hx,desk.hz,desk.height);
+  for(const p of M02_TRANSIT_BOLLARDS)add('transit-bollard',p.x,p.z,p.hx,p.hz,p.height);
+  add('planter', -11, -84.4, .9, .9, .9, 'concrete'); add('planter', 11, -84.4, .9, .9, .9, 'concrete');
   // Data vault: server rows (aisles on the navigation grid), copy terminal.
   for (const x of [-34, -30, -26]) add('servers', x, -90, .45, 4, 2.6);
   add('terminal', -18.6, -84, .6, .9, 1.1);

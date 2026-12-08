@@ -9,8 +9,8 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Marché couvert et seuil de l'enclave | Modélisé et testé | Deux postes de distribution et réserve de seuil ; manivelle et accès libres |
 | Figurants du marché couvert et du dispensaire | Corrigé | Neuf mannequins sans rôle supprimés ; le dispensaire est vide comme l’indiquent les dialogues |
 | Rue commerçante | Trois devantures remodélisées | Pharmacie, atelier et dépôt ; trottoirs et parcours de mission conservés |
-| Parvis et hall de transit | Prochain lot | Lanes de contrôle et signalétique attachée aux surfaces |
-| Coffre de données | À revoir | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
+| Parvis et hall de transit | Remodélisé | Bornes, portiques et poste d’accueil ; trajet du badge conservé |
+| Coffre de données | Prochain lot | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
 | Quai et convoi | À revoir | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
 | Revue du chapitre | En attente | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
 
@@ -67,3 +67,11 @@ Trois locaux en rez-de-chaussée ne sont plus de simples pans de mur : pharmacie
 Un seul GLB de 48 734 octets, 3 572 triangles et neuf maillages ; déclenché à l'approche de la rue, sans texture réseau ni lumière dynamique. Le fonds de fermeture et le cadre restent en place si le GLB manque.
 
 `blender -b -t 2 -P tools/build-m02-rue-devantures.py -- /tmp/m02-rue-devantures.blend`
+
+## Lot 8 : parvis et contrôle du Directoire
+
+Quatre bornes sur platines à l'extérieur encadrent l'ouverture de six mètres ; le chemin central reste libre. Dans le hall, le marquage peint sur la dalle conduit vers deux portiques dont les ouvertures optiques et l'animation d'origine sont conservées. Poste d'accueil en tôle pliée, caissons, trappes, zone de dépose et tablettes remodelés sur l'emprise du comptoir existant. Le badge reste sur la tablette basse, au même emplacement jouable ; le coffre et les rencontres ne sont pas modifiés.
+
+Le kit Blender compressé est local au parvis, avec trois modèles, 2 076 triangles sources et huit maillages groupés. Les deux portiques et les quatre bornes réutilisent leurs géométries par instanciation. Aucun éclairage dynamique ni texture réseau supplémentaire. Les formes de secours gardent le poste lisible si le fichier ne répond pas.
+
+`blender -b -t 2 -P tools/build-m02-tour-controle.py -- /tmp/m02-tour-controle.blend`
