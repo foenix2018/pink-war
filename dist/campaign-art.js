@@ -32,7 +32,7 @@ import {FENCE_GAPS,m01FenceShotShape,splitM01Fence,stripBakedM01Fence} from './m
 
 // Independent Blender-built map. The local binary pack retains all authored
 // geometry and surfaces; the standalone data is still available as a fallback.
-export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=false,webgpu=false}={}){
+export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=false,webgpu=false,compactGlass=false}={}){
  const root=new T.Group();root.name='VESPER / SECOURS 07 — carte narrative Blender';root.visible=false;scene.add(root);
  const obstacles=createLevel1Obstacles().map(b=>b.fence?m01FenceShotShape(b):b),geometries=[],materials=[],textures=[],screens=[],routes=[],terminalDisplays=[],mountedInfoPanels=[];
  let stage='approach',lastState='',disposed=false,currentObjective=null;
@@ -61,6 +61,7 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
  maps.foliage=ownM(new T.MeshStandardMaterial({color:0xffffff,map:surface('foliage','color'),alphaTest:.42,side:T.DoubleSide,roughness:.98,metalness:0}));
  maps.leaf=maps.foliage;
  maps.glass=ownM(new T.MeshStandardMaterial({color:0x6f827d,roughness:.34,metalness:.18,transparent:true,opacity:.36,side:T.DoubleSide,depthWrite:false}));
+ if(compactGlass)maps.glass.forceSinglePass=true;
  maps.amber=ownM(new T.MeshBasicMaterial({color:0xe2a65b,toneMapped:false}));
  // The canonical map can use the locally shipped scans. It never waits for
  // Poly Haven's CDN, and the original embedded maps remain the fallback.

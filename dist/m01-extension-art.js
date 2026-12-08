@@ -1,3 +1,4 @@
+import {campaignInstanceSectors} from './campaign-render-sectors.js';
 import {m01DetailInRange} from './m01-frame-work.js';
 import {M01_DRILL_YARD_MESH,M01_DRILL_YARD_LIGHT,m01DrillYardLightRoom,m01DrillYardFootprints,streamM01DrillYard} from './m01-blender-drill-yard.js';
 import {isM01HangarWorkbench,M01_HANGAR_BENCH_LIGHT,m01WorkbenchFootprints,streamM01Workbench} from './m01-blender-workbench.js';
@@ -184,12 +185,43 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
   };
   // Thick pieces get rounded edges (soft-pieces.js); thin strips, rails and LEDs stay plain.
   const softSplit = all => { const { soft, plain } = splitPieces(all); return [[softCube(T), soft], [cube, plain]].filter(([, l]) => l.length); };
+  const splitBatches=[],detailFrustum=new T.Frustum(),detailClip=new T.Matrix4(),detailBounds=new T.Sphere();
+  function cullDetailGeometry(eye) {
+    if(!splitBatches.length)return;
+    const valid=eye?.isCamera&&!eye.isArrayCamera;
+    if(valid){
+      eye.updateWorldMatrix(true,false);detailClip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse);
+      detailFrustum.setFromProjectionMatrix(detailClip,eye.coordinateSystem,eye.reversedDepth);
+    }
+    for(const {original,parts} of splitBatches){
+      let visible=original.count;
+      if(valid){
+        visible=0;original.parent.updateWorldMatrix(true,false);
+        for(const mesh of parts)if(detailFrustum.intersectsSphere(detailBounds.copy(mesh.boundingSphere).applyMatrix4(mesh.parent.matrixWorld)))visible+=mesh.count;
+      }
+      const split=original.count-visible>=Math.max(14,Math.ceil(original.count*.18));
+      original.visible=!split;for(const mesh of parts)mesh.visible=split;
+    }
+  }
   function flushPieces(target=pieces) {
     const mat = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
     for (const [m, all] of target) for (const [geo, list] of softSplit(all)) {
-      const mesh = new T.InstancedMesh(geo, m, list.length); mesh.name = 'M01x / ' + (m.name || 'pièces');
-      list.forEach(([x, y, z, sx, sy, sz, ry], i) => mesh.setMatrixAt(i, mat.compose(p.set(x, y + sy / 2, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sx, sy, sz))));
-      mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; mesh.castShadow = !low && !m.transparent; add(mesh); stats.instances += list.length;
+      const poses=list.map(([x,y,z,sx,sy,sz,ry])=>mat.compose(p.set(x,y+sy/2,z),q.setFromEuler(e.set(0,ry,0)),s.set(sx,sy,sz)).clone());
+      // A dense material batch can span opposite ends of the chapter. Use its
+      // sectors only when culling saves enough instances to justify extra draws.
+      const sectors=compactVisibility&&!technicalScope&&!m.transparent&&(geo.index?.count||0)*list.length>=10000
+        ?campaignInstanceSectors(poses,{size:26,minInstances:30,minimumPartitions:2,maxPartitions:12}):[poses];
+      const build=matrices=>{
+        const mesh=new T.InstancedMesh(geo,m,matrices.length);mesh.name='M01x / '+(m.name||'pièces');
+        matrices.forEach((value,i)=>mesh.setMatrixAt(i,value));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+        mesh.receiveShadow=true;mesh.castShadow=!low&&!m.transparent;add(mesh);return mesh;
+      };
+      const original=build(poses);
+      if(sectors.length>1){
+        const parts=sectors.map(build);for(const mesh of parts)mesh.visible=false;
+        splitBatches.push({original,parts});
+      }
+      stats.instances+=list.length;
     }
     target.clear();
   }
@@ -1121,7 +1153,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
 
 
   return {
-    root, M,
+    root, M, cullDetailGeometry,
     build(obstacles) {
       // Only fixed footprints. A moving or open leaf never leaves a dark rectangle.
       const fixed=obstacles.filter(o=>o.extension&&!o.door&&!o.fence&&o.look!=='glass'&&o.surface!=='glass');
@@ -1183,6 +1215,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
       fpsChapter=createFPSChapter(T,root,{chapter:'m01',obstacles:obstacles,areas:ROOMS,low,webgpu});
     },
     update(t, dt, eye, player = eye.position) {
+      cullDetailGeometry(eye);
       fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
       technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);lockerKit?.update(player);hangarKit?.update(player);benchKit?.update(player);yardKit?.update(player);
       updateLights(t, dt, eye.position); updateDoors(dt, player, eye.position); updateDevices(t, dt, eye.position); lastSignal?.update(signalProgress,t);

@@ -56,3 +56,17 @@ retour du stick au centre ou à l'ouverture d'un menu. Croix réalise
 l'interaction et valide/ferme la lecture ; R3 effectue le saut. Clavier,
 tactile, VR et les autres chapitres gardent leur réglage. Le pas de
 course analogique ne déclenche pas les règles sonores d'un sprint.
+
+## Secteurs de décor et vitrages (seconde mesure)
+
+Les groupes opaques denses de la Caserne et des Archives n'utilisent leurs
+sous-secteurs que si la caméra peut en écarter suffisamment ; sinon, ils
+gardent la soumission d'origine. Le vitrage léger du quartier reste visible
+des deux côtés en un seul passage. Les profils Mac allégés bénéficient de
+ces deux réglages ; le mode drone et le profil Haute qualité restent intacts.
+
+Dans le moteur WebGL de test, neuf caméras comparables donnent de 0 à 10 %
+de triangles en moins. La vue ouverte la plus chargée passe de 919 008 à
+854 632 triangles (−7 %, 737 → 739 appels) ; une vue des Archives passe de
+315 357 à 282 261 triangles (−10 %, 179 → 178 appels). Aucun objectif,
+collider ni contrôle n'a changé. À vérifier sur le Mac physique.
