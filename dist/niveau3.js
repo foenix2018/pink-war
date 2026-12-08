@@ -59,15 +59,20 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m03-layout.js';
+import * as originalLayout from './m03-layout.js';
+import {isM03bis,m03bisGraphicsProfile,M03BIS_REVISION} from './m03bis-profile.js';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Art} from './m03-art.js?v=amenagement-pieces-v1';
+import {createM03Art as baseArt} from './m03-art.js?v=amenagement-pieces-v1';
 import {createM03Mission} from './m03-mission.js';
-import {fetchSector,sectorObstacles,sectorTraversal} from './m03-sector.js';
+import * as baseSector from './m03-sector.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
+const variant=isM03bis(location.pathname);
+const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=variant
+ ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
+ : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
@@ -202,7 +207,7 @@ function enemyMaterials(){
 function setupPlayer(){
  const base=sectorObstacles(sector.meta);collisions=base;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:3});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM03Mission({game,characterId,choice,base,hooks:{
+ mission=createM03Mission({game,characterId,choice,base,layout:L,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setMovable:(id,open)=>art.setMovable(id,open),setPower:(zone,state)=>art.setPower(zone,state),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,lost:missionLost,clear:clearVisuals,read:id=>{art.markDone('balise');openDocument(id);}}});
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec04?.hitbox(start,end,max):null;
@@ -527,7 +532,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,inspectMission?null:game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
@@ -546,7 +551,8 @@ function onRenderFailure(error){
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
- const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
+ let profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
+ if(variant){profile=m03bisGraphicsProfile(profile,activeQuality);renderer.frameBudget?.configure(profile);}
  renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
 function pauseMission(){collapseAudio.stop();heroAudio.stop();
@@ -563,7 +569,8 @@ async function boot(){
  bootStep='rendu';status.textContent='Préparation du moteur…';startButton.disabled=true;
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
-  const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  let profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  if(variant)profile=m03bisGraphicsProfile(profile,activeQuality);
   compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
@@ -596,7 +603,10 @@ async function boot(){
   await arrivalPresentation.prepare(renderer,camera);
   if(inspectMission){
    const {mountM02Inspection}=await import('./m02-inspection.js');
-   inspection=mountM02Inspection({view:camera,renderer,chapter:3,waypoints:[
+   const survey=variant||params.has('reference');
+   if(survey){art.setPower('annexe',true);art.setPower('viaduc',true);}
+   const layoutWaypoints=survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
+   inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
     ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
     ...L.AREAS.map(area=>{
      const x=(area.x1+area.x2)*.5,z=(area.z1+area.z2)*.5,y=area.id==='a3'?5.06:0;
@@ -683,7 +693,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M03=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:'m03-convoi-sol-v3',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:variant?M03BIS_REVISION:'m03-convoi-sol-v3',variant:variant?'3bis':'3',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

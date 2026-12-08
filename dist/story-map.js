@@ -35,7 +35,9 @@ export function createStoryMap(root,api){
  const card=el('div',{class:'sm-zone',role:'group','aria-label':'Zone choisie'});
  const zIndex=el('span',{class:'sm-zone-index'}),zName=el('strong',{class:'sm-zone-name'}),zGoal=el('p',{class:'sm-zone-goal'}),zHint=el('p',{class:'sm-zone-hint'}),zNote=el('p',{class:'sm-zone-note'});
  const play=el('button',{class:'sm-play',type:'button'});
- card.append(el('div',{class:'sm-zone-row'},zIndex,zName),zGoal,zHint,zNote,play);
+ const variant=el('button',{class:'sm-play sm-play-variant',type:'button',text:'JOUER LE 3 BIS'});variant.hidden=true;
+ variant.addEventListener('click',()=>api.onVariant?.(3));
+ card.append(el('div',{class:'sm-zone-row'},zIndex,zName),zGoal,zHint,zNote,play,variant);
  const legend=el('ul',{class:'pw-chapter-legend sm-legend','aria-label':'États des zones'});
  for(const [k,t] of Object.entries(STATE_LABEL))legend.append(el('li',{'data-chapter-state':k,text:t}));
  const tip=el('p',{class:'sm-tip',text:'Glisser ← → : chapitre · ↑ ↓ : zone · toucher le point : choisir'});
@@ -209,6 +211,7 @@ export function createStoryMap(root,api){
   }else{
    zIndex.textContent='ARCHIVE';zName.textContent='Le dossier de Mara Voss';zGoal.textContent='Ouvrir l’archive illustrée.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='OUVRIR LE DOSSIER';
   }
+  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant;
   hud.textContent=c.kind==='map'?`${c.map.d.length} zones`:'';
   overBtn.hidden=c.kind!=='map';
   nav_state();

@@ -1,9 +1,10 @@
+import {M03BIS_URL} from './m03bis-profile.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {readCampaignCheckpoint,readCampaignProgress} from './campaign-progress.js';
-import {createStoryMap} from './story-map.js?v=photo-20261206';
+import {createStoryMap} from './story-map.js?v=m03-subroute-1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
@@ -60,15 +61,15 @@ function openLigne9(page='./ligne9.html'){
   if(settings.quality!=='auto')url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
-function openMission(mission,{resume=false,vr=false}={}){
+function openMission(mission,{resume=false,vr=false,variant=null}={}){
   loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
-  const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?'./niveau3.html':mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
+  const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?(variant==='bis'?M03BIS_URL:'./niveau3.html'):mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
   if(resume)url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
-  if(settings.quality!=='auto'&&!(mission>=3&&settings.quality!=='low'))url.searchParams.set('quality',settings.quality);
+  if(settings.quality!=='auto'&&(variant==='bis'||!(mission>=3&&settings.quality!=='low')))url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
 resumeButton.onclick=()=>{if(!loading)openMission(1,{resume:true});};
@@ -84,6 +85,7 @@ function ensureStoryMap(){
     progress:()=>readCampaignProgress(),
     save:level=>readCampaignCheckpoint(level,character),
     onBack:()=>showStory(false),onPrequel:openPrequel,
+    onVariant:level=>{if(!loading&&level===3)openMission(3,{variant:'bis'});},
     onPlay:choice=>{
       if(loading)return;
       mode=choice.mode;

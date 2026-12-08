@@ -5,10 +5,10 @@
 import {WEAPONS,weaponAllowedForCharacter,segmentBox} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m03-layout.js';
+import * as DEFAULT_LAYOUT from './m03-layout.js';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2;
-const S = L.STAGE_INDEX, noop = () => {};
+const noop = () => {};
 // Groups kept on the player by the encounter director, per stage.
 const ACTIVE = Object.freeze({ kit: ['annexe'], atelier: ['atelier'], verin: ['atelier'], depot: ['depot'], transfo: ['transfo', 'transfo1', 'transfo2'], detenus: ['depot2', 'detention'], usine: ['usine'], assaut: ['assaut'], escorte: ['detention2', 'route1', 'route2'], a3: ['a3', 'route2'], balise: ['fracture', 'balise1', 'balise2'],
   barriere: ['usine2', 'barriere1', 'barriere2'], escorte2: ['voie'], echangeur: ['echangeur', 'treuil1', 'treuil2'], gare: ['gare'], arrimage: ['gare', 'arrimage1', 'arrimage2', 'arrimage3'] });
@@ -18,7 +18,8 @@ const RESTORE = Object.freeze({ assaut: ['assaut'], a3: ['a3'], balise: ['fractu
 const VAN_AT = Object.freeze({ arrivee: 0, alimentation: 0, dossier: 0, kit: 0, atelier: 0, verin: 0, depot: 0, detenus: 0, escorte: 0, a3: 2, balise: 2, transfo: 2, usine: 2, barriere: 2, escorte2: 2, echangeur: 6, gare: 6, arrimage: 8, assaut: 8, regulation: 8, fin: 8 });
 const DRIVING = new Set(['escorte', 'escorte2', 'gare']);
 
-export function createM03Mission({ game, characterId = 'ghju', choice = null, base = [], hooks = {} }) {
+export function createM03Mission({ game, characterId = 'ghju', choice = null, base = [], hooks = {}, layout: L = DEFAULT_LAYOUT }) {
+  const S=L.STAGE_INDEX;
   const h = { setObstacles: noop, setMovable: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, lost: noop, clear: noop, setPower: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, waitNotice = 0, sabotageSaid = 0;
