@@ -75,8 +75,8 @@ def build_interchange(S,box,bar,mat,lamp,typeface):
 
     # Distant flanks frame the route to the future freight yard; no mass across it.
     b('Horizon · sol continu sous les volumes',0,192,-.172,100,77.0,.307,concrete)
-    for i,(x,Y,w,d,h) in enumerate([(-15.9,173.5,10,9,23),(15.9,172.5,11,12,16),
-         (-22.4,194,12,9,29),(19,199,7,10,24),(-8.9,202,5,12,17),(10.9,213,6,9,33),
+    for i,(x,Y,w,d,h) in enumerate([(-24.4,173.5,10,9,23),(23.9,172.5,11,12,16),
+         (-22.4,194,12,9,29),(19,199,7,10,24),(-20.9,202,5,12,17),(19.9,213,6,9,33),
          (32.8,214,11,9,30),(-38,217,14,13,35)]):
         b('Horizon · bâtisse sur fondations',x,Y,h/2,w,d,h,dark)
         b('Horizon · acrotère',x,Y,h,w+.14,d+.15,.23,metal)

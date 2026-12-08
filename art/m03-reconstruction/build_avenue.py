@@ -162,6 +162,8 @@ def camera(n,xyz,aim,focal):
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
 c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
 # Depot-only review doesn't need to load the pinned ambulance asset.
+rail_preview='--rail' in sys.argv
+vehicle=None
 if not {'--depot-only','--cour-only','--relay-only','--power-only','--factory-only','--interchange-only'}.intersection(sys.argv):
  # Detailed CC0 Tevy ambulance, converted by prepare_ambulance.cjs.
  ambulance_file=Path(__file__).with_name('ambulance-tevy-v1-blender.glb')
@@ -266,6 +268,10 @@ inter=runpy.run_path(str(Path(__file__).with_name('build_interchange.py')))
 inter_state,remorque,bretelle,cable_treuil=inter['build_interchange'](S,box,bar,mat,lamp,typeface)
 inter['validate_interchange'](S,inter_state)
 inter['bake_interchange'](S,inter_state,remorque,bretelle,cable_treuil)
+gare=runpy.run_path(str(Path(__file__).with_name('build_rail.py')))
+gare_state,gare_parts,gare_dimensions=gare['build_rail'](S,box,bar,mat,lamp,typeface,vehicle if rail_preview else None)
+gare['validate_rail'](S,gare_state,gare_parts,gare_dimensions)
+if rail_preview: gare['bake_rail'](S,gare_state,gare_parts)
 # Validate actual first surfaces with a ray from the street into each opening.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
@@ -296,6 +302,8 @@ c15=camera('Usine · chaîne de reconditionnement',(-15.27,84.17,1.77),(-30.8,87
 c16=camera('Usine · soudure sur châssis SE-04',(-20.98,84.46,2.12),(-25.65,87.63,2.26),27)
 c17=camera('Échangeur · axe de l’ambulance',(1.50,117.04,1.77),(-2.20,138.6,4.35),23)
 c18=camera('Échangeur · bretelles et passage bas',(8.6,113.5,14.4),(-4.3,136.3,3.8),25)
+c19=camera('Gare · train sanitaire et portique',(1.08,222.36,2.40),(-5.54,207.95,2.18),24)
+c20=camera('Gare · approche et arrimage',(.36,168.23,3.54),(-5.35,181.9,1.77),22)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
@@ -303,7 +311,11 @@ S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3
 S['portee']='Rue, façades et ouverture de l’annexe. Annexe et ambulance à l’arrêt ; collisions et mission non intégrées.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
-if '--interchange' in sys.argv or '--interchange-only' in sys.argv:
+if '--validate-only' in sys.argv: sys.exit(0)
+if rail_preview:
+ S.cycles.samples=24
+ views=[(c20,'gare-arrimage',True),(c19,'gare-train',True),(c20,'gare-approche',True)]
+elif '--interchange' in sys.argv or '--interchange-only' in sys.argv:
  S.cycles.samples=24
  views=[(c17,'echangeur-bloque',True),(c17,'echangeur-degage',True),(c18,'echangeur-aerien',True)]
 elif '--factory' in sys.argv or '--factory-only' in sys.argv:
@@ -334,7 +346,8 @@ for c,n,active in views:
  cour_state(n=='cour-ouverte')
  relay_state(n in ('barrage-ouvert','relais-a3-palier'))
  poste_state(n=='poste-rearme')
- S.frame_set(100 if n=='usine-arretee' else 153 if n in ('echangeur-degage','echangeur-aerien') else 1)
+ S.frame_set(100 if n in ('usine-arretee','gare-arrimage','gare-train') else 153 if n in ('echangeur-degage','echangeur-aerien') else 1)
+ gare_state(int(n in ('gare-arrimage','gare-train')),0)
  usine_state(n!='usine-arretee',0)
  inter_state(int(n in ('echangeur-degage','echangeur-aerien')),int(n in ('echangeur-degage','echangeur-aerien')))
  S.camera=c;S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=93;S.render.filepath=str(out/('vesper-avenue-'+n+'.jpg'));bpy.ops.render.render(write_still=True)

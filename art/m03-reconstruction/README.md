@@ -191,3 +191,25 @@ le .blend. Le compte à rebours de 30 s et l'apparition distante et non
 confirmée de l'autre armure restent canoniques ; un repère de mise en scène
 est placé, mais ni cette apparition ni l'escorte ne sont encore jouables
 dans cette reconstruction. Aucun déploiement.
+
+## Lot 10 · Gare de fret de l'Anneau logistique
+
+La voie basse de l'échangeur débouche sur la gare : voies ballastées,
+aiguillage, portiques, quai et cabine de régulation avec son registre.
+Le train sanitaire 7 comprend locomotive, wagon et plateau porte-véhicule.
+Dans la prévisualisation, le fourgon Tevy vert CAM suit le profil de la
+rampe, s'arrête sur le plateau puis reste solidaire du train au départ.
+Le système ne double pas l'ambulance : le mode gare déplace le modèle
+utilisé dans l'avenue. Sans ce mode, elle reste devant le dispensaire.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-gare --rail
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-gare --rail --validate-only
+```
+
+Le contrôle Blender vérifie le plan de rampe, la cabine, la largeur du
+véhicule sur le plateau, son assiette en pente et le départ du convoi.
+Les 45 s d'arrimage et le titre du chapitre suivant sont conservés comme
+repères ; ni le timer ni l'assaut ne sont jouables sur cette branche.
+La suite est le raccordement des décors et des objectifs sur un point
+d'entrée indépendant ; les versions publiques restent intactes.
