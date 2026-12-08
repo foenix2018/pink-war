@@ -6,7 +6,7 @@ import * as T from '../dist/vendor/three.webgpu.min.js';
 import {GLTFLoader} from '../dist/vendor/s19-gltf-loader.js';
 import {extensionObstacles,INTERACTIONS} from '../dist/m01-extension-layout.js';
 import {m01LightingRoom,m01LocalScore} from '../dist/m01-lighting-plan.js';
-import {isM01CopyRack,m01CopyRackContact,M01_COPY_RACK_LIGHT,streamM01CopyRacks} from '../dist/m01-blender-archives-copies.js';
+import {isM01CopyRack,isM01RegisterStack,m01CopyRackContact,M01_COPY_RACK_LIGHT,streamM01CopyRacks,streamM01RegisterStacks} from '../dist/m01-blender-archives-copies.js';
 
 const props=extensionObstacles().filter(isM01CopyRack);
 const data=readFileSync(new URL('../dist/assets/m01-workshop/archives-copies.glb.gz',import.meta.url));
@@ -16,13 +16,16 @@ const load=async()=> (await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byt
 test('one rack model fits each original collision footprint',async()=>{
  const rack=(await load()).getObjectByName('ArchiveRack');
  const b=new T.Box3().setFromObject(rack);
- assert.equal(props.length,3);
- for(const o of props)assert.ok(b.max.x<=o.hx+.001&&b.min.x>=-o.hx-.001&&b.max.y<=o.height+.001&&b.min.y>=-.005&&b.max.z<=o.hz+.001&&b.min.z>=-o.hz-.001,JSON.stringify(b));
+ assert.equal(props.length,11);
+ for(const o of props){
+  const bb=b.clone().applyMatrix4(new T.Matrix4().makeRotationY(o.yaw));
+  assert.ok(bb.max.x<=o.hx+.001&&bb.min.x>=-o.hx-.001&&bb.max.y<=o.height+.001&&bb.min.y>=-.005&&bb.max.z<=o.hz+.001&&bb.min.z>=-o.hz-.001,JSON.stringify(bb));
+ }
  assert.ok(data.byteLength<14500);
  assert.ok(props.every(o=>m01CopyRackContact(o)[0].hx<o.hx));
 });
 
-test('one request and four shared instanced meshes; a bad pack leaves all three fallback models visible',async()=>{
+test('one request and four shared instanced meshes; a bad pack leaves all eleven fallback models visible',async()=>{
  for(const success of [true,false]){
   const world=new T.Scene(),root=new T.Group();world.add(root);
   const slots=props.map(o=>{const fallback=new T.Group();fallback.add(new T.Mesh(new T.BoxGeometry()));root.add(fallback);return {o,fallback};});
@@ -35,11 +38,11 @@ test('one request and four shared instanced meshes; a bad pack leaves all three 
   if(!success)continue;
   const batch=root.children.at(-1),matrix=new T.Matrix4(),center=new T.Vector3();
   assert.equal(batch.children.length,4);
-  assert.ok(kit.stats().triangles<=3300);
+  assert.ok(kit.stats().triangles<=11000);
   for(const mesh of batch.children){
-   assert.ok(mesh.isInstancedMesh&&mesh.count===3&&mesh.geometry.hasAttribute('color'));
+   assert.ok(mesh.isInstancedMesh&&mesh.count===11&&mesh.geometry.hasAttribute('color'));
    assert.equal(mesh.castShadow,false);
-   for(let i=0;i<3;i++){mesh.getMatrixAt(i,matrix);center.setFromMatrixPosition(matrix);assert.ok(Math.abs(center.x-props[i].x)<.001);}
+   for(let i=0;i<props.length;i++){mesh.getMatrixAt(i,matrix);center.setFromMatrixPosition(matrix);assert.ok(Math.abs(center.x-props[i].x)<.001);}
   }
  }
 });
@@ -51,4 +54,29 @@ test('a mounted practical stays in the server room, and the objective remains wi
  assert.equal(m01LocalScore(M01_COPY_RACK_LIGHT,{id:'galerie'},eye),Infinity);
  const objective=INTERACTIONS.find(x=>x.id==='copie');
  assert.deepEqual([objective.x,objective.z],[-18.4,-83.4]);
+});
+
+test('both backup wings face the open central aisle, and four register carts preserve side aisles',async()=>{
+ const wings=props.filter(o=>o.yaw);
+ assert.equal(wings.length,4);
+ for(const o of wings){
+  const front=new T.Vector3(0,0,-1).applyAxisAngle(new T.Vector3(0,1,0),o.yaw);
+  assert.equal(Math.sign(front.x),Math.sign(-10-o.x));
+  assert.ok(o.x+o.hx<-11.5||o.x-o.hx>-8.5);
+ }
+ const shelves=extensionObstacles().filter(isM01RegisterStack);
+ assert.equal(shelves.length,4);
+ for(let i=1;i<shelves.length;i++)assert.ok(shelves[i].x-shelves[i-1].x-.8>=2.39);
+ const raw=gunzipSync(readFileSync(new URL('../dist/assets/m01-workshop/archives-registres.glb.gz',import.meta.url)));
+ const load=()=>new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'').then(r=>r.scene);
+ const registry=(await load()).getObjectByName('RegistryStack'),b=new T.Box3().setFromObject(registry);
+ assert.ok(b.max.x<=.4&&b.min.x>=-.4&&b.max.y<=2.6&&b.min.y>=0&&b.max.z<=4.5&&b.min.z>=-4.5,JSON.stringify(b));
+ const world=new T.Scene(),root=new T.Group();world.add(root);
+ const slots=shelves.map(o=>{const fallback=new T.Group();root.add(fallback);return {o,fallback};});
+ const local=streamM01RegisterStacks(T,root,slots,{low:true,load});
+ local.update(shelves[0]);await new Promise(r=>setImmediate(r));
+ assert.equal(local.stats().state,'ready');
+ assert.equal(local.stats().meshes,3);
+ assert.ok(local.stats().triangles<9200);
+ assert.ok(slots.every(({fallback})=>!fallback.visible));
 });

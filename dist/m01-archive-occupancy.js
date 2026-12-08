@@ -1,0 +1,8 @@
+// Canonical placement of room-scale props. These dimensions also author colliders.
+const bay=(x,z,yaw=0)=>Object.freeze({x,z,yaw,hx:yaw ? .50 : .60,hz:yaw ? .60 : .50});
+export const M01_COPY_BAYS=Object.freeze([
+ ...[-14.64,-13,-11,-9,-7,-5,-3.36].map(x=>bay(x,-69.2)),
+ ...[-74.12,-72.44].flatMap(z=>[bay(-13.36,z,-Math.PI/2),bay(-5.72,z,Math.PI/2)]),
+]);
+export const M01_REGISTER_STACKS=Object.freeze([-28,-24,-20,-16.80]);
+export const M01_SERVER_CABLES=Object.freeze({z:-68.82,x1:-14.9,x2:-3.1,y:2.55});

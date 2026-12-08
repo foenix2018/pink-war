@@ -8,6 +8,7 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_ARCHIVES_DENSITE.md",
         "docs/pink-wars/M01_ARCHIVES_COPIES_BLENDER.md",
         "tests/m01-blender-archives-copies.test.mjs",
         "docs/pink-wars/M01_ARCHIVES_BIVOUAC_BLENDER.md",

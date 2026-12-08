@@ -1,3 +1,4 @@
+import {M01_COPY_BAYS,M01_REGISTER_STACKS} from './m01-archive-occupancy.js';
 import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
@@ -136,9 +137,9 @@ function props() {
   add('reception', 6, -74.4, 2.6, .6, 1.1, 'wood'); add('display', 12.4, -70.2, .7, .7, 1.4, 'glass'); add('bench', 12.6, -77.5, .35, 1.6, .45, 'wood');
   // Curator's office (the bivouac), copy room (server racks).
   add('desk', -27.2, -70, 1.6, .6, .8, 'wood'); add('shelves', -23, -68.55, 5, .35, 2.4, 'wood'); add('stove', -18.6, -73.4, .3, .3, .5);
-  for (const x of [-13, -9, -5]) add('rack', x, -69.2, .6, .5, 2.2);
+  for (const {x,z,hx,hz,yaw} of M01_COPY_BAYS) add('rack',x,z,hx,hz,2.2,'metal',{look:'archive-backup',yaw});
   // Registers room: rolling archive stacks (aisles kept on the navigation grid), copy terminal desk.
-  for (const x of [-28, -24, -20]) add('stack', x, -91.5, .4, 4.5, 2.6, 'metal');
+  for (const x of M01_REGISTER_STACKS) add('stack',x,-91.5,.4,4.5,2.6,'metal',{look:'archive-registry'});
   add('terminal-desk', -16.6, -83.4, .8, 1.2, .9);
   // Herbarium cabinets.
   for (const z of [-94, -88]) add('cabinet', -8, z, 4, .45, 2, 'wood');
