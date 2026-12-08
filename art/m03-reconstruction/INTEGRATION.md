@@ -1,0 +1,34 @@
+# Chapitre 03 · intégration de la reconstruction Blender
+
+**But** : remplacer le chapitre 3 dans le parcours de campagne, sans superposer la reconstruction à l’ancien décor. Cette branche ne bascule pas encore le jeu public. L’entrée `niveau3-reconstruction.html` charge uniquement les deux premiers secteurs avec le moteur du chapitre. Le reste de la campagne n’est pas raccordé à cette géographie. Ne pas publier l’entrée normale avant les deux parcours complets.
+
+## Générer l’ouverture
+
+1. Préparer l’ambulance CC0 comme indiqué dans le README d’art. Construire la scène via `build_avenue.py -- SORTIE --validate-only` sans `--rail` (sinon l’ambulance serait attachée au train).
+2. `blender -b SORTIE/vesper-avenue.blend -P art/m03-reconstruction/export_opening.py -- GLB`
+3. Placer `ouverture.json` dans `dist/assets/m03-reconstruction`. Compresser séparément les trois GLB (avenue, annexe et ambulance) avec `gltfpack -cc -kn -km -ke`, puis placer les sorties du même nom dans ce dossier. Le moteur utilise son décodeur Meshopt existant. Les trois GLB et le manifeste versionnés peuvent être régénérés par ces commandes.
+4. Lancer le serveur local et visiter `niveau3-reconstruction.html?character=ghju` et `?character=lylu`. Les coordonnées de scène sont en mètres ; conversion Blender (x,y,z) vers Three (x,z,−y).
+
+## Vérifier
+
+- `node --test tests/m03-reconstruction-opening.test.mjs` : règles inchangées, réarmement et restauration, document, kit et déclenchement de l’embuscade pour les deux personnages.
+- `node art/m03-reconstruction/check-opening-walk.mjs dist/assets/m03-reconstruction/ouverture.json` : déplacement du personnage dans le moteur physique, du trottoir au coffret, puis archives et kit, sans saut.
+- Tester le rendu WebGPU et WebGL, le guidage, la lumière avant/après réarmement et les collisions en conditions réelles. Un test de logique seul ne valide pas les images, les performances ou un appareil réel.
+- Prochain lot : exporter l’atelier et le dépôt, placer le manifeste et le vérin, puis raccorder les prisonniers, l’escorte, les chronos et le train sanitaire. Conserver un retour au chapitre précédent jusqu’à validation des deux parcours et de la transition au chapitre 4.
+
+## Lot atelier et dépôt
+
+- `blender -b SORTIE/vesper-avenue.blend -P art/m03-reconstruction/export_opening.py -- GLB --logistics-only` exporte le nouveau lot, sans rebâtir les GLB de l’ouverture.
+- Préserver les UV avec `gltfpack -cc -kn -km -ke -kv -vt 16` pour la pierre, le béton et l’acier. Le dépôt peut emporter `-si 0.65 -se 0.002` pour alléger les rayonnages sans refaire les collisions. Le manifeste logistique garde les limites et les sources de lumière.
+- `node art/m03-reconstruction/check-logistics-walk.mjs dist/assets/m03-reconstruction/ouverture.json dist/assets/m03-reconstruction/logistique.json` : marche et reprise pour GHJU et LYLU ; neutralisation des unités simulée pour le test.
+- `node art/m03-reconstruction/check-logistics-glb.mjs dist/assets/m03-reconstruction dist/assets/m03-reconstruction` : décodage Meshopt et disparition/rétablissement des objets récupérables.
+- La carte de validation s’ouvre par `index.html?mode=campaign3&screen=chapters&m03=reconstruction`. Elle place les premiers objectifs sur le nouveau tracé ; « Voir l’ancien chapitre » préserve le point de comparaison. Sans ce paramètre, la carte et la route en production gardent leur comportement. Le bouton de fin du futur chapitre conserve le personnage et le profil de rendu vers le niveau 4, mais le dernier objectif et la sortie restent à raccorder au quai.
+
+## Raccordement complet et coordonnées
+
+- Exporter `--relay-only` et `--terminal-only` depuis la scène d’ouverture. Le lot terminal ajoute une rampe de quai au modèle Blender pour rendre la cabine accessible à pied. Compresser avec Meshopt en gardant les noms et UV (`-cc -kn -km -ke -kv -vt 16`).
+- Les noms `PW_*` isolent les portes, bras du barrage, remorque, tablier, rampe ferroviaire et train. Le moteur anime ces groupes en suivant les états de mission ; la position de l’ambulance suit la pente pendant les 45 secondes.
+- Le chapitre utilise sa propre sauvegarde par personnage. L’ancienne partie n’est pas écrasée ; le retour au chapitre historique conserve un accès séparé.
+- `node art/m03-reconstruction/check-mission-full.mjs dist/assets/m03-reconstruction/{ouverture,logistique,relais,terminus}.json` parcourt la mission avec GHJU et LYLU, y compris les cinq compteurs, la sauvegarde, l’escorte dans la physique et le registre. Le harnais neutralise les unités avec une commande QA ; ce n’est ni une mesure de difficulté ni un test matériel.
+- `node art/m03-reconstruction/check-terminus-glb.mjs dist/assets/m03-reconstruction dist/assets/m03-reconstruction dist/assets/m03-reconstruction` contrôle les transformations des GLB après décodage, sans simuler un rendu.
+- L’entrée d’essai demeure disponible sur la branche avant publication pour contrôler carte, captures et lien de fin.

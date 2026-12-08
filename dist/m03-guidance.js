@@ -34,9 +34,10 @@ export function m03Target(mission, game) {
   return { x: it.x, z: it.z, y: it.y || 0, label: it.label, id };
 }
 
-const GRID = { x0: -80, z0: -125, w: 182, h: 201, cell: 1 };
+const DEFAULT_GRID = { x0: -80, z0: -125, w: 182, h: 201, cell: 1 };
 const RADIUS = .7;
-export function createM03Guidance({ traversal = null } = {}) {
+export function createM03Guidance({ traversal = null, grid = DEFAULT_GRID } = {}) {
+  const GRID=grid;
   let solid = null, source = null, fields = new Map();
   const idx = (gx, gz) => gz * GRID.w + gx;
   const cellOf = (x, z) => [Math.max(0, Math.min(GRID.w - 1, Math.round((x - GRID.x0) / GRID.cell))), Math.max(0, Math.min(GRID.h - 1, Math.round((z - GRID.z0) / GRID.cell)))];
