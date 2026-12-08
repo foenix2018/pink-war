@@ -27,7 +27,7 @@ export function segmentGlyphs(time){
 function mount(panel){
  const doc=panel.ownerDocument;
  if(!doc.head.querySelector('link[data-mission-countdown]')){
-  const sheet=doc.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./mission-countdown.css',import.meta.url).href;sheet.dataset.missionCountdown='';doc.head.append(sheet);
+  const sheet=doc.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./mission-countdown.css?v=compass-clearance-1',import.meta.url).href;sheet.dataset.missionCountdown='';doc.head.append(sheet);
  }
  panel.dataset.missionCountdown='';
  panel.setAttribute('role','timer');panel.setAttribute('aria-live','off');
