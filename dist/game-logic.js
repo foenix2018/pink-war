@@ -901,7 +901,11 @@ export class ArenaGame {
     }
     p.jumpHeld = jumpDown;
     updateJetpack(p,dt,jumpDown);
-    const speed = (p.crouched ? PLAYER_SPEEDS.crouch : input.sprint ? PLAYER_SPEEDS.sprint : PLAYER_SPEEDS.walk)*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1), moveYaw = input.moveYaw ?? yaw;
+    // Analog run is deliberately separate from sprint (which changes the
+    // animation, slide and noise rules). Existing inputs omit this field.
+    const runBlend=input.gamepadMoving&&!input.touchMoving&&Number.isFinite(input.gamepadRunBlend)?clamp(input.gamepadRunBlend,0,1):0;
+    const walkingSpeed=PLAYER_SPEEDS.walk+(3.5-PLAYER_SPEEDS.walk)*runBlend;
+    const speed = (p.crouched ? PLAYER_SPEEDS.crouch : input.sprint ? PLAYER_SPEEDS.sprint : walkingSpeed)*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1), moveYaw = input.moveYaw ?? yaw;
     ix*=PLAYER_SPEEDS.side;if(iz>0)iz*=PLAYER_SPEEDS.back;
     // A sprint boosts forward travel. A full-speed sideways run cannot retain
     // a forward-facing, non-crossing combat stance.

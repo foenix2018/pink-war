@@ -22,7 +22,7 @@ import {sightPoint} from './sight-line.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {WEAPONS,segmentBox,traceEnemyHit} from './game-logic.js';
-import {CampaignLevel1,LEVEL1} from './campaign-level1.js';
+import {CampaignLevel1,LEVEL1} from './campaign-level1.js?v=m01-pad-gait-1';
 import {createCampaignArt} from './campaign-art.js?v=m01-sectors-1';
 import {LEVEL1_MAP} from './level1-layout.js';
 import {createM01Salvage} from './m01-salvage.js';
@@ -306,7 +306,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     const reload=!game.nanoReloading&&game.reloadRemaining>0?Math.sin((1-game.reloadRemaining/game.weapon.reload)*Math.PI):0;
     model.animate(game.time,Math.hypot(game.playerVelocity.x,game.playerVelocity.z)>.1,feel.state.pitch,reload,Number(held),dt,{
       velocity:game.playerVelocity,ground:(x,z,y)=>game.footGroundHeight(x,z,y),airborne:!p.grounded,verticalSpeed:p.verticalSpeed,
-      crouched:p.crouched,...heroFlightFlags({...p,sliding:!!s.sliding||p.sliding}),sprint:!!s.sprint,aim:!!s.aiming,firing:held
+      crouched:p.crouched,...heroFlightFlags({...p,sliding:!!s.sliding||p.sliding}),sprint:!!(s.sprint||s.gamepadRunning),aim:!!s.aiming,firing:held
     });
   }
   let portalFrame=0;

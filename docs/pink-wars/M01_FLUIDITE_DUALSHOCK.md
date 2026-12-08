@@ -47,3 +47,12 @@ préréglages graphiques et ne change rien aux autres chapitres ni à l'iPhone.
   de cent mises à jour immobiles, même lieu et armure chargée : médiane
   60 → 5,2 ms par pas de simulation et présentation, sans compter le
   rendu. Ce ne sont pas des FPS mesurés sur un MacBook M2.
+
+## Commandes manette au chapitre 1
+
+Le stick gauche dose la marche puis la course en avant et en arrière.
+Un clic sur L3 en mouvement active le sprint jusqu'au prochain clic, au
+retour du stick au centre ou à l'ouverture d'un menu. Croix réalise
+l'interaction et valide/ferme la lecture ; R3 effectue le saut. Clavier,
+tactile, VR et les autres chapitres gardent leur réglage. Le pas de
+course analogique ne déclenche pas les règles sonores d'un sprint.
