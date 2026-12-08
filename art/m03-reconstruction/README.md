@@ -171,3 +171,23 @@ arrêtée reprennent exactement le même cadrage. Six rayons vérifient le
 passage jusqu'au pupitre ; la pose de travail change et les étincelles
 s'éteignent à l'arrêt. L'objectif et le son ne sont pas encore reliés au
 moteur. Production inchangée.
+
+## Lot 09 · Échangeur effondré et voie d'approche
+
+La route basse est prolongée jusqu'à la voie de fret, sous deux bretelles
+superposées et leurs appuis. La rampe de service rejoint le tablier ouest ;
+béton fracturé, joints, glissières et armatures visibles sont modélisés.
+La remorque dégage la voie en suivant le câble du treuil, puis un tronçon
+du tablier nord bascule. Les gravats de bord ne ferment pas le passage bas.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-echangeur --interchange
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-echangeur --interchange-only
+```
+
+27 rayons contrôlent la voie basse obstruée, dégagée puis sous la bretelle
+affaissée. Le déplacement, le câble et le basculement ont des clés dans
+le .blend. Le compte à rebours de 30 s et l'apparition distante et non
+confirmée de l'autre armure restent canoniques ; un repère de mise en scène
+est placé, mais ni cette apparition ni l'escorte ne sont encore jouables
+dans cette reconstruction. Aucun déploiement.

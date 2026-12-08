@@ -146,7 +146,7 @@ box('Tablier continu du viaduc',0,70,9.30,32,5.1,1.1,stone,.12)
 for y in [67.47,72.52]:
  box('Garde-corps viaduc',0,y,10.09,32,.16,.11,steel)
  for x in range(-14,15,2):box('Potelet garde-corps',x,y,9.90,.12,.12,.8,steel)
-for j,(x,y,h,w) in enumerate([(-23,96,39,11),(-15,108,32,14),(-6,116,29,8),(3,122,23,9),(16,100,34,11),(24,107,43,12)]):
+for j,(x,y,h,w) in enumerate([(-23,96,39,11),(-15,108,32,14),(-13.45,116,29,8),(13.65,122,23,9),(16,100,34,11),(24,107,43,12)]):
  box('Silhouette lointaine dans la trouée du viaduc',x,y,h/2,w,6,h,walls[j%3])
  box('Couronnement technique en retrait',x,y,h+.87,w*.78,5,1.74,steel)
  for k in range(5):
@@ -162,7 +162,7 @@ def camera(n,xyz,aim,focal):
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
 c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
 # Depot-only review doesn't need to load the pinned ambulance asset.
-if not {'--depot-only','--cour-only','--relay-only','--power-only','--factory-only'}.intersection(sys.argv):
+if not {'--depot-only','--cour-only','--relay-only','--power-only','--factory-only','--interchange-only'}.intersection(sys.argv):
  # Detailed CC0 Tevy ambulance, converted by prepare_ambulance.cjs.
  ambulance_file=Path(__file__).with_name('ambulance-tevy-v1-blender.glb')
  assert hashlib.sha256(ambulance_file.read_bytes()).hexdigest()=='1ccdfaab9b6650efe1d62ce6c861ccd90abf4bca27c31d9125ab1bc48d0e79c6', 'Run prepare_ambulance.cjs on the pinned original'
@@ -262,6 +262,10 @@ se04=Path(sys.argv[sys.argv.index('--sentinel')+1]) if '--sentinel' in sys.argv 
 usine_state,bras,fx_usine,lampes_usine,navette_usine=usine['build_factory'](S,box,bar,mat,lamp,typeface,se04)
 usine['validate_factory'](S,usine_state,bras,fx_usine,lampes_usine,navette_usine)
 usine['bake_factory_motion'](S,usine_state,bras,fx_usine,lampes_usine,navette_usine)
+inter=runpy.run_path(str(Path(__file__).with_name('build_interchange.py')))
+inter_state,remorque,bretelle,cable_treuil=inter['build_interchange'](S,box,bar,mat,lamp,typeface)
+inter['validate_interchange'](S,inter_state)
+inter['bake_interchange'](S,inter_state,remorque,bretelle,cable_treuil)
 # Validate actual first surfaces with a ray from the street into each opening.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
@@ -290,6 +294,8 @@ c13=camera('Poste · entrée sous le viaduc',(-12.72,71.87,1.79),(-21.0,70.09,2.
 c14=camera('Poste · transformateurs et coffret',(-17.18,70.56,2.05),(-22.3,71.41,1.86),24)
 c15=camera('Usine · chaîne de reconditionnement',(-15.27,84.17,1.77),(-30.8,87.29,2.50),22)
 c16=camera('Usine · soudure sur châssis SE-04',(-20.98,84.46,2.12),(-25.65,87.63,2.26),27)
+c17=camera('Échangeur · axe de l’ambulance',(1.50,117.04,1.77),(-2.20,138.6,4.35),23)
+c18=camera('Échangeur · bretelles et passage bas',(8.6,113.5,14.4),(-4.3,136.3,3.8),25)
 S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
@@ -297,7 +303,10 @@ S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3
 S['portee']='Rue, façades et ouverture de l’annexe. Annexe et ambulance à l’arrêt ; collisions et mission non intégrées.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'vesper-avenue.blend'),compress=True)
-if '--factory' in sys.argv or '--factory-only' in sys.argv:
+if '--interchange' in sys.argv or '--interchange-only' in sys.argv:
+ S.cycles.samples=24
+ views=[(c17,'echangeur-bloque',True),(c17,'echangeur-degage',True),(c18,'echangeur-aerien',True)]
+elif '--factory' in sys.argv or '--factory-only' in sys.argv:
  S.cycles.samples=28
  views=[(c16,'usine-active',True),(c16,'usine-arretee',True),(c15,'usine-ensemble',True)]
 elif '--power' in sys.argv or '--power-only' in sys.argv:
@@ -325,6 +334,7 @@ for c,n,active in views:
  cour_state(n=='cour-ouverte')
  relay_state(n in ('barrage-ouvert','relais-a3-palier'))
  poste_state(n=='poste-rearme')
- S.frame_set(100 if n=='usine-arretee' else 1)
+ S.frame_set(100 if n=='usine-arretee' else 153 if n in ('echangeur-degage','echangeur-aerien') else 1)
  usine_state(n!='usine-arretee',0)
+ inter_state(int(n in ('echangeur-degage','echangeur-aerien')),int(n in ('echangeur-degage','echangeur-aerien')))
  S.camera=c;S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=93;S.render.filepath=str(out/('vesper-avenue-'+n+'.jpg'));bpy.ops.render.render(write_still=True)
