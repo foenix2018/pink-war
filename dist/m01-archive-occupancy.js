@@ -15,3 +15,8 @@ export const M01_PROPAGATION_BENCHES=Object.freeze([
  [16.82,-90.6,-Math.PI/2],[22.08,-83.45,-Math.PI/2],
  [34.85,-84.30,Math.PI/2],[39.24,-90.6,Math.PI/2],
 ].map(([x,z,yaw])=>Object.freeze({x,z,yaw,hx:.50,hz:1.60})));
+
+// The portal is static trim around the existing animated lift door. Only the
+// interior cabinet is new solid furniture; neither spans the 3 m opening.
+export const M01_LIFT_VISUAL=Object.freeze({x:42.24,y:0,z:-80,yaw:Math.PI/2});
+export const M01_LIFT_SERVICE=Object.freeze({x:44.986,z:-82.63,hx:.334,hz:.36,height:1.40});

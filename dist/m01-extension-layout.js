@@ -1,4 +1,4 @@
-import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES,M01_PROPAGATION_BENCHES} from './m01-archive-occupancy.js';
+import {M01_COPY_BAYS,M01_REGISTER_STACKS,M01_HERBARIUM_BENCHES,M01_PROPAGATION_BENCHES,M01_LIFT_SERVICE} from './m01-archive-occupancy.js';
 import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
@@ -151,6 +151,8 @@ function props() {
   for(const {x,z,hx,hz,yaw} of M01_PROPAGATION_BENCHES)
     add('propagation-bench',x,z,hx,hz,1.11,'metal',{yaw});
   add('basin', 28, -83, 2, 2, .6, 'concrete'); add('trunk', 30.5, -88.5, .5, .5, 6, 'wood');
+  const service=M01_LIFT_SERVICE;
+  add('lift-service-cabinet',service.x,service.z,service.hx,service.hz,service.height,'metal');
   return out;
 }
 

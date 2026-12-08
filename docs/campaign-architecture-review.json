@@ -10,6 +10,9 @@
       "chapter": 1,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/M01_SORTIE_MONTE_CHARGE.md",
+        "tests/m01-parcours-complet.test.mjs",
+        "tests/m01-blender-archives-monte-charge.test.mjs",
         "docs/pink-wars/M01_SERRE_SEMIS_BLENDER.md",
         "tests/m01-blender-archives-serre.test.mjs",
         "docs/pink-wars/DENSITE_UTILE.md",

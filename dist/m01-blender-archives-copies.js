@@ -5,6 +5,8 @@ const rackURL=new URL('./assets/m01-workshop/archives-copies.glb.gz?v=n01-archiv
 const shelfURL=new URL('./assets/m01-workshop/archives-registres.glb.gz?v=n01-archives-registres-1',import.meta.url);
 const prepURL=new URL('./assets/m01-workshop/archives-herbiers.glb.gz?v=n01-archives-herbiers-1',import.meta.url);
 const greenhouseURL=new URL('./assets/m01-workshop/archives-serre.glb.gz?v=n01-archives-serre-1',import.meta.url);
+const liftURL=new URL('./assets/m01-workshop/archives-monte-charge.glb.gz?v=n01-monte-charge-1',import.meta.url);
+const LIFT={url:liftURL,name:'LiftStation',count:1,budget:1250,meshes:3,range:13};
 const GREENHOUSE={url:greenhouseURL,name:'PropagationBench',count:M01_PROPAGATION_BENCHES.length,budget:6200,meshes:3,range:15};
 const PREP={url:prepURL,name:'HerbariumBench',count:M01_HERBARIUM_BENCHES.length,budget:2800,meshes:3,range:12};
 const RACKS={url:rackURL,name:'ArchiveRack',count:M01_COPY_BAYS.length,budget:11000,meshes:4,range:15};
@@ -18,6 +20,7 @@ export const streamM01CopyRacks=(T,root,slots,opts)=>streamArchives(T,root,slots
 export const streamM01RegisterStacks=(T,root,slots,opts)=>streamArchives(T,root,slots,STACKS,opts);
 export const streamM01Herbarium=(T,root,slots,opts)=>streamArchives(T,root,slots,PREP,opts);
 export const streamM01Propagation=(T,root,slots,opts)=>streamArchives(T,root,slots,GREENHOUSE,opts);
+export const streamM01LiftStation=(T,root,slots,opts)=>streamArchives(T,root,slots,LIFT,opts);
 function streamArchives(T,root,slots,spec,{low=false,scan=null,load=()=>loadM01ArchivesModel(spec.url)}={}){
  let state='idle',triangles=0,meshes=0,fallbackTriangles=0,fallbackMeshes=0;
  const visit=(node,cb)=>node.traverse(m=>{if(m.isMesh)cb(m,(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1));});
