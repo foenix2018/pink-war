@@ -1,3 +1,4 @@
+import {m01LockerAssembly,streamM01Lockers} from './m01-blender-lockers.js';
 import {streamM01Dispatch} from './m01-blender-dispatch.js';
 import {M01_LIGHT_PALETTES,M01_ROOM_PRACTICALS,m01LightingRoom,m01LocalScore} from './m01-lighting-plan.js';
 import {createGroundOcclusion} from './world-shadows.js';
@@ -55,7 +56,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
   const details = createVesperProps(T, root, {low});
-  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null,dispatchKit=null;
+  let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null,dispatchKit=null,lockerKit=null;
   const dispatchSlots={};
   const baySurround=[],serviceSurround=[];
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
@@ -523,7 +524,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
   const veillePhotoMat = new T.MeshStandardMaterial({map:veillePhoto,roughness:.89});
   function dress(o) {
     const furnishing=roomFittingAt(o);
-    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,technicalScope?.root??root,o,M,furnishing,{low});}
+    if(furnishing){stats.roomFittings??={};stats.roomFittings[furnishing]=attachM01RoomFitting(T,furnishing==='vestiaires'?root:(technicalScope?.root??root),o,M,furnishing,{low});}
 
     if(o.kind==='fps-cover')return;
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height, along = w >= d;
@@ -1110,9 +1111,17 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         fixed.filter(o=>zone==='caserne'?o.z>0:o.z<0),{compact:true}));
 
       placeFixtures(); buildRooms(); buildWalls(obstacles);
-      const technical=[];
+      const technical=[],lockerSlots=[];
       for (const o of obstacles) if (o.extension) {
-        if(Object.hasOwn(M01_TECH_ASSEMBLIES,o.kind)){
+        const lockerAnchor=m01LockerAssembly(o);
+        if(lockerAnchor){
+          const fallback=new T.Group();fallback.name='Vestiaires / décor de secours / '+lockerAnchor.name;root.add(fallback);
+          technicalScope={root:fallback,geos:new Map(),pieces:new Map()};
+          // dress() keeps the live Veille niche/leaf and the personal effects on root.
+          try { dress(o);flushGeometry(technicalScope.geos);flushPieces(technicalScope.pieces); }
+          finally { technicalScope=null; }
+          lockerSlots.push({anchor:lockerAnchor,fallback,y:o.y||0});
+        }else if(Object.hasOwn(M01_TECH_ASSEMBLIES,o.kind)){
           const fallback=new T.Group();fallback.name='Caserne 07 / décor de secours / '+o.kind;root.add(fallback);
           technicalScope={root:fallback,geos:new Map(),pieces:new Map()};
           try { dress(o);flushGeometry(technicalScope.geos);flushPieces(technicalScope.pieces); }
@@ -1132,6 +1141,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
         if (!Object.hasOwn(M01_TECH_ASSEMBLIES,o.kind)&&!['bed','lockers','cabinet','rack','ari-rack','hose-rack','radio-table'].includes(o.kind)) details.accessories(o.kind==='reception'?{...o,height:o.height+.05}:o);
       }
       technicalKit=streamM01Technical(root,technical,{low,scan:M.paintedMetal});
+      lockerKit=streamM01Lockers(root,lockerSlots,{low,scan:M.paintedMetal});
       workstations=attachExtensionWorkstations(T,root,M,{low});stats.workstations=workstations.stats();
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       dispatchKit=streamM01Dispatch(root,dispatchSlots,{low,scan:M.paintedMetal});
@@ -1140,7 +1150,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     },
     update(t, dt, eye, player = eye.position) {
       fpsChapter?.update(t,dt,eye.position);workstations?.update(eye.position);
-      technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);
+      technicalKit?.update(player,power.caserne);dispatchKit?.update(player,power.caserne);lockerKit?.update(player);
       updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt); lastSignal?.update(signalProgress,t);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['highbay','skylight'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
@@ -1185,6 +1195,6 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', camera, re
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     daylightAt,
-    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), blenderDispatch:dispatchKit?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lightingRoom:activeLightingRoom,contacts:softContacts.map(x=>x.stats()),lights: pool.filter(s => s.light.intensity>.01).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderBay:bayKit?.stats(), blenderService:serviceKit?.stats(), blenderTechnical:technicalKit?.stats(), blenderDispatch:dispatchKit?.stats(), blenderLockers:lockerKit?.stats(), veilleAngle:veilleLocker?.rotation.y, fps:fpsChapter?.stats(), neons:neons.stats(), furniture: {...furnishings.stats}, stationEquipment: {...stationGear.stats}, details: details.stats(), livedIn: livedIn.stats(), lastSignal:lastSignal?.stats(), power: power.caserne, adapt: +adapt.toFixed(2), lightingRoom:activeLightingRoom,contacts:softContacts.map(x=>x.stats()),lights: pool.filter(s => s.light.intensity>.01).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
