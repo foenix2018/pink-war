@@ -1,3 +1,4 @@
+import {FACTORY_CONTROL_FACE} from './m03-factory-equipment.js';
 import {A3_LANDING_SLABS,A3_GUARD_X,A3_GUARD_POSTS,A3_GUARD_RAILS,A3_OPENING,A3_PAD_Y} from './m03-a3-landing.js';
 import {createM03WorkshopEquipment} from './m03-workshop-equipment.js';
 import {createM03AnnexEquipment} from './m03-annex-equipment.js';
@@ -465,14 +466,14 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
       } else if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
-      if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage"].includes(it.id)){
-        const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+      if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage", "chaine"].includes(it.id)){
+        const face=it.id==='chaine'?FACTORY_CONTROL_FACE:OBJECTIVE_STATIONS.find(s=>s.id===it.id);
         const mount=new T.Group();mount.name='Fixation / '+face.support;
         mount.position.set(face.x-it.x,face.y-(it.y||0),face.z-it.z);
         mount.rotation.y=face.yaw;g.add(mount);
         const cabinetMounted=it.id==='treuil'||it.id==='arrimage';
-        const height=cabinetMounted?1.03:1.35;
-        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);mount.add(bracket);
+        const height=it.id==='chaine'?1.005:cabinetMounted?1.03:1.35;
+        const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,height,.014);if(it.id!=='chaine')mount.add(bracket);
         if(it.id==='balise'||it.id==='barriere'){
           // Retrofitted protective wings stay within the original post footprint.
           for(const x of [-.192,.192]){
@@ -492,7 +493,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
           box(M.dark,0,1.54,.097,.46,.24,.082,mount);
         }
 
-        control=createModernSwitch(T,mount,{y:height,z:.06,scale:cabinetMounted?.52:.72,variant:it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
+        control=createModernSwitch(T,mount,{y:height,z:it.id==='chaine'?.010:.06,scale:it.id==='chaine'?.32:cabinetMounted?.52:.72,variant:it.id==='chaine'?'breaker':it.id==='treuil'?'rotary':it.id==='arrimage'?'access':switchVariant(it.id),id:it.id,label:it.id==='treuil'?'TREUIL':it.id==='arrimage'?'ARRIMAGE':it.id.replaceAll('-',' '),onLabel:it.id==='chaine'?'CHAÎNE ARRÊTÉE':it.id==='treuil'?'TREUIL ACTIVÉ':it.id==='arrimage'?'ARRIMAGE LANCÉ':/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
       const station=!it.log&&!control?createObjectiveStation(T,g,it,{chapter:3,low,local:true}):null;
       devices.set(it.id, { it, g, gem, control, station, sheltered, done: false, available: false });
@@ -627,7 +628,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;
-      aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);places?.equipment?.update(player||e);places?.viaductEquipment?.update(player||e);
+      aidArrival?.update(player||e);annexEquipment?.update(player||e);workshopEquipment?.update(player||e);places?.equipment?.update(player||e);places?.viaductEquipment?.update(player||e);places?.factoryEquipment?.update(player||e);
       worldFx.update(t,e);sectorMeshes.update(t);sectorProps?.update(t,e); updatePool(dt, e); updateHalos(e); updateRain(dt, e); updatePortals(t, dt, e); updateDevices(t, e, dt);
       for (const m of movable.values()) { m.open += Math.sign(m.target - m.open) * Math.min(Math.abs(m.target - m.open), dt * .35); m.apply(m.open); }
       if (beacon) { beacon.off += ((beaconOff ? 1 : 0) - beacon.off) * Math.min(1, dt * 2); const on = 1 - beacon.off;
@@ -658,6 +659,6 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
     setPower(zone, on) { power[zone] = !!on; },
     markDone(id, done = true) { const d = devices.get(id); if (d) d.done = done; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),viaductEquipment:places?.viaductEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
+    stats() { return { ...stats, annexEquipment:annexEquipment?.stats(),workshopEquipment:workshopEquipment?.stats(),logisticsEquipment:places?.equipment?.stats(),viaductEquipment:places?.viaductEquipment?.stats(),factoryEquipment:places?.factoryEquipment?.stats(),aidArrival:aidArrival?.stats(), collapse:collapse.stats(),environmentDepth:environmentDepth.stats(),cc0:cc0?.stats,photo:photo.stats(),cleanup:propList.cleanup, worldEffects:worldFx.stats(),neons:neons.stats(), sector: sectorMeshes.stats, portals: portals.length, movable: Object.fromEntries([...movable].map(([k, v]) => [k, +v.open.toFixed(2)])), beacon: beacon ? +(1 - beacon.off).toFixed(2) : null }; }
   };
 }

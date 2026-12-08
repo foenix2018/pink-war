@@ -9,8 +9,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 | Atelier technique | Outillage et stock posés | Établi, manifeste et vérin ; accès de maintenance |
 | Dépôt et cour de rétention | Mobilier et appliques posés | Stock organisé, cellules et chemin jusqu’aux soignants |
 | Relais A3, barrage et poste du viaduc | Trémie et postes refaits | Escalier, accès aux commandes et voie de l’ambulance |
-| Usine de reconditionnement | Prochain lot | Chaîne et pupitre fonctionnels, circulation entre postes |
-| Voie haute, échangeur et effondrement | À revoir | Trajet du convoi, treuil et séquence scénarisée |
+| Usine de reconditionnement | Pupitre intégré | Chaîne et pupitre fonctionnels, circulation entre postes |
+| Voie haute, échangeur et effondrement | Prochain lot | Trajet du convoi, treuil et séquence scénarisée |
 | Gare de fret et train sanitaire | À revoir | Arrimage, train, refuge et registre ; parcours jusqu’à la fin |
 | Revue du chapitre | En attente | Vérification du chapitre sur les deux trajets de campagne, métriques mobiles et captures en jeu |
 
@@ -65,3 +65,13 @@ Le relais reçoit un panneau de raccordement et le barrage des protections mont�
 Source modifiable : `blender -b -t 2 -P tools/build-m03-viaduc-equipement.py -- /tmp/N03-viaduc.blend`.
 
 Prochain secteur : usine de reconditionnement.
+
+## Lot 7 — Usine de reconditionnement
+
+Le pupitre générique devient un poste de commande Blender : semelle ancrée, carénage incliné, trappe nervurée, poignée, évents et câbles sous la traverse. Le dispositif interactif de coupure de la chaîne est fixé sur sa face et non posé séparément dans l’allée. Le point d’interaction, la séquence de mission et les collisions de marche restent inchangés.
+
+Le GLB compressé (15 280 octets, 1 004 triangles, trois maillages) n’est chargé qu’en approchant de l’usine. Le secours garde le corps et la face de commande ; pas de texture téléchargée, pas de lumière dynamique supplémentaire.
+
+Source : `blender -b -t 2 -P tools/build-m03-usine-pupitre.py -- /tmp/N03-usine.blend`.
+
+Prochain secteur : voie haute, échangeur et effondrement.

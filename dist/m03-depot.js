@@ -1,3 +1,4 @@
+import {createM03FactoryEquipment} from './m03-factory-equipment.js';
 import {createM03ViaductEquipment} from './m03-viaduct-equipment.js';
 import {createM03LogisticsEquipment} from './m03-logistics-equipment.js';
 import {yardLuminaires} from './m03-logistics-plan.js';
@@ -7,7 +8,6 @@ import {buildM03BuildingPorticos} from './m03-building-porticos.js';
 import {addDepotLoad} from './m03-depot-loads.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {installWallFinish} from './architecture-finish.js';
-import {createFunctionalProp} from './functional-props.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import {Assembly,matrix} from './geo.js';
 // MISSION 03 — the three added places, drawn to match their collision boxes in m03-layout.js:
@@ -196,9 +196,7 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     for(let shelf=0;shelf<3;shelf++)for(let x=o.x-o.hx+.2;x<o.x+o.hx-.5;x+=.8)if(r()<.8){r();r();r();}
     for(const p of m03FactoryRackParts(o))solid(M[p.role],p.x1,p.x2,p.y1,p.y2,p.z1,p.z2);
   }
-  const pu = obstacles.find(o => o.look === 'factory-pulpit');
-  const pulpit = createFunctionalProp(T,'console',{w:pu.hz*2,d:pu.hx*2,h:pu.height,low,M:{...M,paintedMetal:M.trafo,cyan:M.cell,glass:M.dark}});
-  pulpit.position.set(pu.x,0,pu.z);pulpit.rotation.y=-Math.PI/2;group.add(pulpit);
+  const factoryEquipment=createM03FactoryEquipment(T,group,M,{low});
   for (let x = F.x1 + 3; x < F.x2 - 1; x += 6){
     const y=F.height-1.83;
     solid(M.steel,x-.14,x+.14,y-.17,y+.12,F.z1+.6,F.z2-.6);
@@ -262,5 +260,5 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     lib.place('barrier', [{ x: 0, z: MOVABLE.barriere.z }], group);
     fallback.removeFromParent(); fallback.traverse(o => o.geometry?.dispose()); blender = lib.stats; onBarrier();
   }).catch(error => { console.warn('M03 / modèles Blender indisponibles, modèles de repli', error); });
-  return { group, lights, lamps, ready, equipment, viaductEquipment, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
+  return { group, lights, lamps, ready, equipment, viaductEquipment, factoryEquipment, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
 }
