@@ -59,6 +59,18 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    }
    if(p.geometry.index.count)put(p.geometry,m,root);
   }
+  const distantPieces=stem==='showcase'?root.children.filter(o=>o.isMesh):[];
+  // A far cutaway does not need the fully detailed catalogue inside the rooms.
+  // Leave companion pivots alone and restore every display before approaching.
+  const sphere=new T.Sphere();
+  function applyDisplayDistance(camera,maxDistance){
+   for(const mesh of distantPieces){
+    if(!camera){mesh.visible=true;continue;}
+    const g=mesh.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+    mesh.updateWorldMatrix(true,false);sphere.copy(g.boundingSphere).applyMatrix4(mesh.matrixWorld);
+    mesh.visible=sphere.center.distanceToSquared(camera.position)<(maxDistance+sphere.radius)**2;
+   }
+  }
   const liftCompanions=offsets=>{for(const [id,orb] of lifting)orb.position.y=offsets[id]??0;};
   const benchBounds=stem==='showcase'?definitions.catalogue.weapons.find(w=>w.index===8&&w.bench)?.bounds:null;
   let benchIndices;
@@ -84,11 +96,11 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    for(const record of benchIndices)record.geometry.setIndex(visible?record.index:record.masked);
   }
   const snapshot={...definitions.catalogue,source:definitions.source,batches:parsed.primitives.length,triangles:parsed.triangles,downloadBytes:compressed.byteLength,static:true};
-  return{root,snapshot,setBenchWeaponVisible,liftCompanions,dispose(){root.removeFromParent();for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
+  return{root,snapshot,setBenchWeaponVisible,liftCompanions,applyDisplayDistance,dispose(){root.removeFromParent();for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
  }
  const root=new T.Group();root.name='Présentoirs officiels · cinq tenues fabriquées';const common=await load('showcase');root.add(common.root);const outfits=new Map(),requests=new Map();let disposed=false;
  async function setArmorLevel(hero,stage){if(!displayOutfits)return;stage=Math.min(5,suitStage(stage)); // prebuilt display outfits exist for stages 1–5
  const token=(requests.get(hero)||0)+1;requests.set(hero,token);if(outfits.get(hero)?.stage===stage)return;const p=await load('outfit-'+hero+'-'+stage);if(disposed||requests.get(hero)!==token){p.dispose();return;}outfits.get(hero)?.pack.dispose();if(layout?.apartmentV3)attachRoomTransform(T,root,p.root,'tenues');else root.add(p.root);outfits.set(hero,{stage,pack:p});}
  if(displayOutfits)await Promise.all(['ghju','lylu'].map(hero=>setArmorLevel(hero,readNanoProfile(hero).equippedSuit)));
- return{root,setArmorLevel,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
+ return{root,setArmorLevel,applyDisplayDistance:common.applyDisplayDistance,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
 }

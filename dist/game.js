@@ -14,7 +14,7 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=stand-demarrage-v1';
+import { createScene } from './scene.js?v=hub-fluidite-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
@@ -39,7 +39,7 @@ import {walkingSurface} from './surface-steps.js';
 import {BREACH_INSTALLATIONS,breachShelter} from './breach-dressing-layout.js';
 import {attachCampaignStory} from './story-chapters.js';
 import {clearHideoutDebrief} from './hideout-links.js';
-import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js';
+import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
 import {syncMenuArtwork} from './menu-art.js?v=hq-20261106b';
@@ -476,10 +476,11 @@ window.addEventListener('pagehide',event=>{jetpackAudio.stop();robotShutdownAudi
 window.addEventListener('resize', () => { world?.resize(settings.quality); resetInput(); });
 
 function updateCamera() {
-  world.camera.clearViewOffset();
+  const compactRange=game.mode==='training'&&vr?.mode==='off';
+  if(!compactRange||world.camera.view?.enabled)world.camera.clearViewOffset();
   if (vr?.mode === 'xr') { vr.positionRig(); return; }
   const { T, camera, soldier, weapon } = world, p = game.player;
-  const feel=weaponFeel.state,flatScreen=vr?.mode!=='stereo';
+  const oldFov=camera.fov,feel=weaponFeel.state,flatScreen=vr?.mode!=='stereo';
   const hold=game.mode==='training'&&flatScreen?rangeHoldOffset(game.time,{moving:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.25,aiming,crouched:p.crouched,heat:feel.heat}):{pitch:0,yaw:0,recoilScale:.2};
   const optic=world.fpsGun.userData.optics?.[game.weaponIndex]?.cfg||weaponOptic(game.weapon),normalFov=view==='fps'?72:64;
   const kickPose=recoilPose(game.weapon.id,feel,{aiming:aimBlend,dual:!!game.weapon.dual,magnification:optic?.magnification||1});
@@ -514,7 +515,8 @@ function updateCamera() {
   if(view==='fps'&&flatScreen)applyFPSCameraMotion(camera,game);
   // Trauma shake on top (hits taken, kills at close range, own shots); walk bob and landing come from fps-motion.
   if(view==='fps'&&flatScreen&&vr?.mode!=='xr'&&game.state==='playing')cameraFeel.apply(camera,{motion:false});
-  camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+  if(!compactRange||oldFov!==camera.fov)camera.updateProjectionMatrix();
+  if(compactRange)camera.updateWorldMatrix(true,false);else camera.updateMatrixWorld(true);
 }
 function reloadPose() {
   if (!game?.weapon || game.reloadRemaining <= 0) return 0;
@@ -527,13 +529,14 @@ function updateWeaponVisuals(dt, firing, moving) {
   const state = { ammo: game.ammo[game.weaponIndex], capacity: game.weapon.capacity, charge: game.weapon.chargeTime ? game.charge : 0,
     reloadProgress, reloading,nanoReload:game.nanoReloading,weaponSpec:game.weapon,time: game.time,heat:weaponFeel.state.heat,kick:weaponFeel.state.kick,impulse:weaponFeel.state.impulse,
     bladeHeld:!!game.weapon.melee&&!!firing,dualState:game.dual };
-  world.fpsGun.userData.setCombatState?.(state); world.soldier.gun.userData.setCombatState?.(state);
+  const hiddenRangeBody=game.mode==='training'&&view==='fps'&&vr?.mode==='off';
+  world.fpsGun.userData.setCombatState?.(state);
+  if(!hiddenRangeBody)world.soldier.gun.userData.setCombatState?.(state);
   const trigger = firing && !reloading && game.state === 'playing' ? 1 : 0;
-  // The actual shared LYLU/GHJU rig now receives locomotion on EVERY desktop/mobile view.
-  // In FPS it is invisible, but its cycle remains synchronized when the player switches to 3P.
-  // WebXR deliberately keeps the player mesh hidden: tracked controllers own the visible hands.
+  // In the range only, skip the invisible body in FPS but keep the hands live.
+  // TPS still updates before its shot ray; tracked controllers remain unchanged.
   if (vr?.mode !== 'xr') {
-    world.soldier.animate(clock, moving, recoil, reloadLift, trigger, dt, {
+    if(!hiddenRangeBody)world.soldier.animate(clock, moving, recoil, reloadLift, trigger, dt, {
       airborne: !game.player.grounded, verticalSpeed: game.player.verticalSpeed,...heroFlightFlags(game.player), // full on the ground, spent once released in the air,
       velocity:game.playerVelocity,
       ground:(x,z,y)=>game.footGroundHeight(x,z,y),
@@ -990,7 +993,8 @@ function stepFrame(timestamp, xrFrame) {
     else if (game.state==='playing' && (firing || game.charge>0)) { const target=aim(); game.trigger(firing,dt,target.origin,target.direction); }
     else if(game.weapon.melee){game.trigger(false,dt,null,null);}
     else {game.triggerHeld=false;game.semiPending=false;}
-    handleEvents(); updateCamera();
+    const presentationChanged=game.events.length>0;
+    handleEvents();if(game.mode!=='training'||vr.mode!=='off'||presentationChanged)updateCamera();
     if(game.weapon.melee){
       const gun=vr.mode==='xr'?vr.heldGun():view==='fps'?world.fpsGun:world.soldier.gun;
       if(vr.mode==='xr')gun?.userData.setCombatState?.({time:game.time,bladeHeld:!!game.triggerHeld});

@@ -1,3 +1,4 @@
+import {refugeCameraClearance} from './hub-performance.js';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
@@ -5,7 +6,7 @@ import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
-import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js?v=compact-1';
+import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js?v=hub-fluidite-1';
 import {prepareMissionQuality,rememberMissionQuality,missionQualityURL} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -13,7 +14,7 @@ import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
-import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=staged-rigs-v1';
+import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-versant-v1';
@@ -24,7 +25,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=blender-aegis-22';
+import {loadHideoutArt} from './hideout-art.js?v=hub-fluidite-1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -156,7 +157,7 @@ function environment(){
 async function boot(){
  try{
   const quality=savedQuality,requested=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},quality,safeRefuge||params.get('renderer')==='webgl'||await immersiveRendererPreferred());
-  const startup=refugeStartupPolicy(requested,{safe:safeRefuge}),graphics=startup.render;stagedRefuge=startup.staged;refugeCivilTextureEdge=startup.civilTextureEdge;
+  const startup=refugeStartupPolicy(requested,{safe:safeRefuge,quality,preferCompatible:params.get('renderer')!=='webgpu'}),graphics=startup.render;stagedRefuge=startup.staged;refugeCivilTextureEdge=startup.civilTextureEdge;
   mobileRefuge=!!(graphics.phone||safeRefuge);refugeMacEconomy=!!graphics.economy;
   const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,mobileRefuge?384:512):undefined;
   graphics.orthographicBudget=true;outfitPreviewWidth=startup.previewWidth;
@@ -178,11 +179,11 @@ async function boot(){
    scene.add(portraitFill,portraitFill.target);
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
-  art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:true,hero:characterId,onProgress:progress,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
+  art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:true,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
   apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_TV_WALL,variant:'apartment'});art.root.add(apartmentMedia.root);
-  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,location:apartmentPoint('atelier',{x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
+  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,idleDistance:refugeMacEconomy?6.5:11,location:apartmentPoint('atelier',{x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   if(art.layout.fitnessRuntimeRevision){
    const gymFrame=new T.Group(),m=ROOM_MOVES.gym;gymFrame.position.set(m.x,0,m.z);gymFrame.scale.z=m.sz;scene.add(gymFrame);
    const p=createFitnessProps(T,gymFrame,art.materials);
@@ -263,7 +264,7 @@ function ensurePlayerRig(){
  })();
  return playerRigPending;
 }
-function resize(graphics){if(!renderer)return;graphics=refugeStartupPolicy(graphics,{safe:safeRefuge}).render;syncRefugeShadows(graphics);const aspect=innerWidth/innerHeight,span=Math.max(53,88/aspect);overview.left=-span*aspect/2;overview.right=span*aspect/2;overview.top=span/2;overview.bottom=-span/2;overview.updateProjectionMatrix();for(const viewCamera of [visit,portrait,third,drone]){viewCamera.aspect=aspect;viewCamera.updateProjectionMatrix();}renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight);}
+function resize(graphics){if(!renderer)return;graphics=refugeStartupPolicy(graphics,{safe:safeRefuge,quality:savedQuality,preferCompatible:params.get('renderer')!=='webgpu'}).render;syncRefugeShadows(graphics);const aspect=innerWidth/innerHeight,span=Math.max(53,88/aspect);overview.left=-span*aspect/2;overview.right=span*aspect/2;overview.top=span/2;overview.bottom=-span/2;overview.updateProjectionMatrix();for(const viewCamera of [visit,portrait,third,drone]){viewCamera.aspect=aspect;viewCamera.updateProjectionMatrix();}renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight);}
 function navigate(point,station=null){
  if(!ready||opened||paused||leaving||refugeMenuOpen())return;if(training)stopTraining();const route=navigation.path(game.player,point);if(!route){message('Le passage est occupé. Approche par l’allée centrale.');return;}
  if(view==='drone'||view==='portrait')setView(lastPlayView);
@@ -428,7 +429,7 @@ function refreshImmersionPanel(){
  }
 }
 function tickImmersion(dt){
- loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.update(clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'||view==='drone'||!!vr?.active});
+ loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.update(clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'&&!refugeMacEconomy||view==='drone'||!!vr?.active});
 }
 function refugeWeaponSelection(i){
  const chosen=game.hideoutLoadout.includes(i),available=armoryWeaponAvailable(game,i);
@@ -804,8 +805,8 @@ const fitnessAnchor=id=>id==='dumbbells'?{...FITNESS_PROGRAMS[id].anchor,x:-8.63
 function updatePlayerCamera(){
  if(view==='third'){
   const p=training?fitnessAnchor(training.id):game.player,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
-  const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};let fraction=1;
-  for(const box of [...art.layout.colliders,...art.doorColliders]){if(box.noCollision||(training?.id==='rower'&&box.kind==='Gym rameur'))continue;const hit=segmentBox(start,end,{...box,hx:box.hx+.10,hz:box.hz+.10});if(hit!==null)fraction=Math.min(fraction,Math.max(.10,hit-.04));}
+  const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};
+  const fraction=refugeCameraClearance(start,end,art.layout.colliders,art.doorColliders,training?.id==='rower'?'Gym rameur':null,segmentBox);
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);
   const closeExercise=training&&['rower','mat','treadmill'].includes(training.id),lead=closeExercise?.12:.75;
   third.lookAt(p.x-sy*lead,y+(closeExercise?.95:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*lead);
@@ -915,10 +916,10 @@ function update(dt){
   visibleHero();
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
   m.gun.visible=false;m.freeHand.visible=false;
-  if(free)m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
+  if(free&&view!=='visit'&&view!=='portrait')m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
  if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout,!training);
- if(civil)civil.update(clock,dt,{position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
+ if(civil&&civilMode&&view!=='visit')civil.update(clock,dt,{position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
  if(training){
@@ -1004,7 +1005,7 @@ async function renderRefuge(){
  const load=(wideView||refugeSkyVisible(game?.player,view))&&canLoadRefugeExterior(camera,{staged:stagedRefuge,inspection,firstFrame:firstFrameDone,wideView});
  if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
  if(!compactArmor&&!panoramicOnly&&!inspection&&(firstFrameDone||!stagedRefuge))await art.renderExterior(renderer,camera,clock,{load,wideView});
- art.applyRefugeCamera?.(camera);
+ art.applyRefugeCamera?.(camera,{compactDisplayRange:refugeMacEconomy&&!vr?.active?(view==='overview'?32:view==='visit'||view==='third'?18:0):0});
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);
 }

@@ -1,3 +1,4 @@
+import { MAX_SIMULATION_STEP, simulationSlices } from './frame-timing.js';
 import {shotIntersection} from './world-collision.js';
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
 import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
@@ -271,7 +272,12 @@ export class ShootingRangeGame extends ArenaGame {
   }
   step(dt,input={}){
     if(this.state!=='playing'||this.rangeArmoryOpen)return;
-    dt=Math.max(0,Math.min(.05,Number(dt)||0));
+    if(dt>MAX_SIMULATION_STEP){
+      const {count,dt:sub}=simulationSlices(dt);
+      for(let i=0;i<count;i++)this.step(sub,i?{...input,jumpPressed:false,crouchToggle:false}:input);
+      return;
+    }
+    dt=Math.max(0,Math.min(MAX_SIMULATION_STEP,Number(dt)||0));
     const beforeStage=this.trainingLevel.number;
     this.nextWave=-1;this.toSpawn=0;this.wave=0;
     const arriving=[];

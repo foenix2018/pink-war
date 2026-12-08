@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {graphicsProfile} from '../dist/renderer-policy.js';
+import {hubMacProfile,refugeCameraClearance} from '../dist/hub-performance.js';
+import {refugeStartupPolicy} from '../dist/refuge-startup.js';
+import {segmentBox} from '../dist/game-logic.js';
+import {ShootingRangeGame} from '../dist/shooting-range.js';
+
+test('Mac hub presets cap the 3D canvas, preserve High and keep mobile unchanged',()=>{
+ const browser={platform:'MacIntel',gpu:{}};
+ const auto=graphicsProfile(browser,'auto');
+ assert.equal(hubMacProfile(auto,'auto').maxPixels,380000);
+ assert.equal(hubMacProfile(auto,'auto').preferWebGL,true);
+ assert.equal(hubMacProfile(auto,'auto',{preferCompatible:false}).preferWebGL,false);
+ const high=graphicsProfile(browser,'high');
+ assert.equal(hubMacProfile(high,'high'),high);
+ assert.equal(refugeStartupPolicy(auto,{quality:'performance'}).render.maxPixels,300000);
+ assert.equal(refugeStartupPolicy(graphicsProfile({...browser,maxTouchPoints:5},'auto')).render.maxPixels,550000);
+});
+
+test('planque camera rejects distant colliders without losing any door or wall stop',()=>{
+ const make=(x,z,opts)=>({x,z,hx:.12,hz:.2,y:0,height:2,...opts});
+ const start={x:0,y:1.4,z:0},end={x:.4,y:1.8,z:2.55};
+ const distant=Array.from({length:300},(_,i)=>make(-i-4,9+i)),door=make(.22,1.3);
+ const statics=[...distant,make(.03,.6,{kind:'Gym rameur'}),make(.39,2.2)],doors=[door];
+ const exact=(skip)=>[...statics,...doors].reduce((r,b)=>{
+  if(b.noCollision||b.kind===skip&&skip)return r;
+  const hit=segmentBox(start,end,{...b,hx:b.hx+.10,hz:b.hz+.10});return hit===null?r:Math.min(r,Math.max(.10,hit-.04));
+ },1);
+ let tested=0;
+ const actual=skip=>refugeCameraClearance(start,end,statics,doors,skip,(...args)=>{tested++;return segmentBox(...args);});
+ assert.equal(actual('Gym rameur'),exact('Gym rameur'));assert.ok(tested<4);
+ const closed=actual('Gym rameur');door.noCollision=true;
+ assert.equal(actual('Gym rameur'),exact('Gym rameur'));assert.ok(actual('Gym rameur')>closed);
+});
+
+test('range clock and movement do not slow down at 10 fps; single press is not repeated',()=>{
+ function run(hz){
+  const g=new ShootingRangeGame([],()=>.5);g.trainingActive=true;
+  for(let i=0;i<hz;i++)g.step(1/hz,{z:1});
+  return {elapsed:g.trainingElapsed,displacement:g.player.z-22};
+ }
+ const normal=run(60),low=run(10);
+ assert.ok(Math.abs(low.elapsed-normal.elapsed)<1e-8);
+ assert.ok(Math.abs(low.displacement-normal.displacement)<1e-8);
+ const g=new ShootingRangeGame([],()=>.5);g.step(.1,{crouchToggle:true});
+ assert.equal(g.player.crouched,true);
+});

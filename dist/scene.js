@@ -1,3 +1,4 @@
+import {hubMacProfile} from './hub-performance.js';
 import {shadowsEnabled} from './shadow-options.js';
 import { rangeDynamicShadows } from './range-shadows.js';
 import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
@@ -26,7 +27,6 @@ import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
 import { createShootingRangeArt } from './shooting-range-art.js?v=ombres-douces-v1';
-import {targetPosition} from './shooting-range.js';
 import { createMoon } from './moon.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
 import { VESPER_SUN } from './vesper-art.js';
@@ -53,7 +53,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const palette={...character.palette},themeHalos=[];
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
     rendererHint:new URLSearchParams(location.search).get('renderer')};
-  const profile=graphicsProfile(deviceEnvironment,quality,forceWebGL);
+  const rangeProfile=q=>hubMacProfile(graphicsProfile(deviceEnvironment,q,forceWebGL),q,{preferCompatible:deviceEnvironment.rendererHint!=='webgpu'});
+  const profile=startInRange?rangeProfile(quality):graphicsProfile(deviceEnvironment,quality,forceWebGL);
   let activeProfile=profile;
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;const renderer=prepared.renderer;
@@ -330,7 +331,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
     if(arenaRoot.visible)city?.sync?.(sim);
-    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);shadowTime=sim.time;shadowEntities=rangeActive?[sim.player,...sim.targets.map(t=>({...targetPosition(t,sim.time),radius:.28}))]:[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);
+    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive)rangeArt.update(sim);
     if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim);}
     for(const event of sim.events||[]){
@@ -383,7 +384,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   function setInspection(enabled){combatFX.setVisible?.(!enabled);for(const m of monsters.values())m.visible=!enabled;laserFX.setVisible(!enabled);for(const pool of sparkPools)pool.visible=!enabled&&pool.count>0;}
   function resize(nextQuality=quality){
-    quality=nextQuality;const current=activeProfile=graphicsProfile(deviceEnvironment,quality,forceWebGL);
+    quality=nextQuality;const current=activeProfile=rangeActive?rangeProfile(quality):graphicsProfile(deviceEnvironment,quality,forceWebGL);
     const ratio=renderPixelRatio(current,devicePixelRatio,innerWidth,innerHeight);
     renderer.frameBudget?.configure(current);
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
@@ -463,6 +464,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   function setRangeActive(enabled){
     const wasActive=rangeActive;rangeActive=!!enabled;
+    for(const light of [hemisphere,sun,rim])light.visible=!rangeActive;
+    if(wasActive!==rangeActive)resize();
+    if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
     rangeArt.root.visible=rangeActive;
     rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality)});

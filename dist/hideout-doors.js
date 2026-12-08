@@ -52,19 +52,28 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  const handleFrame=doorKit?.DoorGrip??merge([box([.10,.023,.025],[0,.098,0]),box([.10,.023,.025],[0,-.098,0]),box([.018,.17,.025],[-.041,0,0]),box([.018,.17,.025],[.041,0,0])]);
  const handles=[[handleFrame,materials.get('Métal brossé')],[doorKit?.DoorGripInlay??box([.066,.17,.012],[0,0,0]),materials.get('Cuir et joints')]].map(([g,m])=>{const mesh=new T.InstancedMesh(g,m,count*2);mesh.frustumCulled=false;root.add(mesh);return mesh;});
  const transform=new T.Object3D(),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Box3();
+ let previous=[];const shown=[],keys=[];
  function sync(camera=null){
   const limited=low&&camera?.isCamera&&!camera.isArrayCamera;
   if(limited){camera.updateMatrixWorld();clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth);}
-  let i=0;
+  shown.length=keys.length=0;
+  let index=0;
   for(const d of state.states)for(const leaf of d.leaves){
-   // Covers the visible leaf, glazing and both handles in their current pose.
-   // The physics leaves and panel controls above are never removed or shortened.
+   const id=index++;
+   // Display filtering never changes physics leaves or panel controls.
    if(leaf.noCollision)continue;
    if(limited){
     const x=(d.axis==='x'?leaf.hx:leaf.hx+.035)+.06,z=(d.axis==='x'?leaf.hz+.035:leaf.hz)+.06;
     bounds.min.set(leaf.x-x,leaf.y-.04,leaf.z-z);bounds.max.set(leaf.x+x,leaf.y+leaf.height,leaf.z+z);
     if(!frustum.intersectsBox(bounds))continue;
    }
+   shown.push(d,leaf);keys.push(id,d.open,leaf.x,leaf.z,leaf.y,leaf.height);
+  }
+  if(previous.length===keys.length&&keys.every((v,i)=>v===previous[i]))return;
+  previous=keys.slice();
+  let i=0;
+  for(let j=0;j<shown.length;j+=2){
+   const d=shown[j],leaf=shown[j+1];
    const exposed=Math.max(.0001,leaf.height/2.6);
    transform.position.set(leaf.x,leaf.y+1.29*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,exposed,1);transform.updateMatrix();
    for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));

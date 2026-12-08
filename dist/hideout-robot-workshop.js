@@ -11,7 +11,7 @@ export const ROBOT_WORKSHOP_UNITS=Object.freeze([
 const phaseLabels={standby:'EN VEILLE',arriving:'APPROCHE',docked:'EN DIAGNOSTIC',returning:'RETOUR AU SOCLE'};
 const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
 
-export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,onStatus=()=>{},location=ROBOT_WORKSHOP_LOCATION}){
+export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,idleDistance=11,onStatus=()=>{},location=ROBOT_WORKSHOP_LOCATION}){
  const root=new T.Group();root.name='AEGIS / atelier des compagnons';root.position.copy(location);
  const frame=new Assembly(),materials=[],panelTextures=[],units=[],tau=Math.PI*2;
  const std=(color,metalness=.52,roughness=.42)=>{
@@ -150,7 +150,7 @@ export function createHideoutRobotWorkshop(T,{scene,low=false,deferRigs=false,on
   if(disposed||!Number.isFinite(dt)||dt<=0)return;
   dt=Math.min(.10,dt);time+=dt;
   const near=!deferRigs||wideView||!!player&&(player.elevation??0)>-2.6
-   &&Math.hypot(player.x-location.x,player.z-location.z)<11;
+   &&Math.hypot(player.x-location.x,player.z-location.z)<idleDistance;
   for(const u of units){
    if(near)ensureModel(u);
    const active=u.phase!=='standby';
