@@ -1,3 +1,4 @@
+import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {m20CanvasProfile,m20CompactProfile} from './m20-render-budget.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -62,7 +63,8 @@ const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
-const low=()=>usesLightMissionArt(activeQuality);
+let compactByDefault=false;
+const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
@@ -201,7 +203,7 @@ function createWorld(profile){
  const compact=m20CompactProfile(profile,activeQuality),inspection=params.has('aerial')||creatorMode(params)==='control';
  if(compact&&!inspection)loadHeroTexture=createRefugeHeroTextureLoader(T,384);
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM20Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone||compact,detailLOD:compact&&!inspection,loadHeroTexture,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM20Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone||compact,detailLOD:compact&&!inspection,spatialBudget:profile.economy&&!inspection,loadHeroTexture,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -606,6 +608,7 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));

@@ -1,3 +1,4 @@
+import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -408,11 +409,10 @@ function gameTick(dt){
  if(firePressQueued)fireInput.press(game.time);
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
- const aim=aimRay();
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0)game.trigger(firing,dt,aim.origin,aim.direction);
+ else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -521,7 +521,7 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
-  compactByDefault=activeQuality==='auto'&&(profile.phone||profile.economy);
+  compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));

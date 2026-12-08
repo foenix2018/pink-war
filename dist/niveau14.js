@@ -1,3 +1,5 @@
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
+import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -58,7 +60,8 @@ const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
-const low=()=>usesLightMissionArt(activeQuality);
+let compactByDefault=false,compactHeroTextures;
+const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
@@ -166,7 +169,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM14Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM14Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -287,7 +290,7 @@ function updateLamp(dt){
 async function loadAuthenticSoldier(){
  if(weaponReady)return;weaponReady=true;
  try{
-  const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials());
+  const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials(),{loadHeroTexture:compactHeroTextures});
   playerRig=model;model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
   const canonicalGun=model.createGun();canonicalGun.userData.setVariant(game.weaponIndex);
   weapon.removeFromParent();weapon=canonicalGun;camera.add(weapon);weapon.position.set(.19,-.24,-.56);snapCamera();
@@ -396,11 +399,10 @@ function gameTick(dt){
  if(firePressQueued)fireInput.press(game.time);
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
- const aim=aimRay();
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0)game.trigger(firing,dt,aim.origin,aim.direction);
+ else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -509,6 +511,8 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  compactByDefault=compactMissionArt(profile,activeQuality);
+  if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));

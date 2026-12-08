@@ -40,6 +40,10 @@ export function prepareMissionQuality(select,search,storage){
  const quality=readMissionQuality(search,storage);showMissionQuality(select,quality);return quality;
 }
 export const usesLightMissionArt=quality=>quality==='low'||quality==='performance';
+// Keep one effective artwork tier across chapters irrespective of which page owns the renderer.
+export const compactMissionArt=(profile,quality)=>!profile.headset&&(
+ usesLightMissionArt(quality)||profile.economy||profile.phone&&quality==='auto'
+);
 // M01–M12 have historically used the smaller mobile canvas in Auto. Preserve
 // that behavior without misreporting Auto as a user's explicit Economy choice.
 export const compactAutoCanvas=(profile,quality)=>profile.phone&&quality==='auto'

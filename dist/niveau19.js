@@ -342,14 +342,21 @@ async function boot(){
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
     game.aimingPrecision=!!(mouseAim||c.aim||st.aim);
     updateCamera();
-    const {origin,direction}=aimRay();
-    if(meleeQueued||c.melee)game.melee(direction);
-    if(chargeQueued||c.charge)game.throwCharge({x:origin.x+direction.x*.45,y:origin.y-.18,z:origin.z+direction.z*.45},direction);
+    if(meleeQueued||c.melee||chargeQueued||c.charge){
+     const {origin,direction}=aimRay();
+     if(meleeQueued||c.melee)game.melee(direction);
+     if(chargeQueued||c.charge)game.throwCharge({x:origin.x+direction.x*.45,y:origin.y-.18,z:origin.z+direction.z*.45},direction);
+    }
     if(xrState&&game.weapon.dual){
      const left=xr.aim('left');
+     const {origin,direction}=aimRay();
      game.triggerHand('left',c.leftFire,dt,left.origin,left.direction);
      game.triggerHand('right',c.fire,dt,origin,direction);
-    }else game.trigger(!!(mouseFire||st.fire||c.fire||pending),dt,origin,direction);
+    }else{
+     const firing=!!(mouseFire||st.fire||c.fire||pending);
+     if(firing||game.charge>0){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}
+     else game.trigger(false,dt,null,null);
+    }
    }
    pending=meleeQueued=chargeQueued=false;
    ascent.step(dt,player);
