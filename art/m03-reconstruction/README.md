@@ -71,3 +71,24 @@ blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue --workshop
 Huit tests géométriques vérifient la porte, l'allée, l'accès au pupitre et au banc à deux
 hauteurs. Le script produit deux rendus Blender (intérieur dans l'axe du passage et détail
 du vérin), sans modification du niveau jouable ou du déploiement.
+
+## Lot 04 · Dépôt du Directoire
+
+Le dépôt remplace un immeuble de fond sur le côté est de l'avenue. Une porte
+sectionnelle relevée ouvre sur une allée de manutention libre, un quai à deux
+postes et des rangées de racks sur trois hauteurs. Les palettes ont patins,
+dés et planches ; les caisses ont panneaux, sangles et prises. Le transpalette
+est garé sur le côté. Les cellules ont une grille de protection et leurs
+témoins magenta restent localisés sur le chariot de transfert. La charpente,
+la toiture et les luminaires sont modélisés, pas peints sur un fond.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue --depot
+# Revue locale du dépôt sans charger le modèle d'ambulance :
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-depot --depot-only
+```
+
+Dix rayons de contrôle vérifient le seuil, les allées et l'accès aux cellules ;
+quatre autres vérifient la présence d'une couverture. Le point de collecte est
+repéré dans la scène mais pas raccordé à un objectif jouable. Cette passe ne
+modifie pas le jeu en production.
