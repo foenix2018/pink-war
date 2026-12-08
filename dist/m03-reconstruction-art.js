@@ -1,6 +1,8 @@
+import {createM03FactoryMotion} from './m03-factory-motion.js';
+
 export function createM03Art(T,scene,{sector,compact=false}){
   const {avenue,annexe,atelier,depot,ambulance,meta,mid={}}=sector;
-  let powered=false, room=false, selectionHash='';
+  let powered=false, room=false, selectionHash='',factory;
   const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
   const origins=new Map();
   const devices={kit:[],verin:[],cellules:[]},poweredMaterials=new Map();
@@ -28,6 +30,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
     });
     for(const [root,id,prefix] of [[atelier,'verin','Vérin ·'],[depot,'cellules','Cellule ·']])
       root.traverse(o=>{if(originalName(o).startsWith(prefix))devices[id].push(o);});
+    factory=createM03FactoryMotion(T,mid.usine);
     mid.cour?.traverse(o=>{if(/^PW_Door_R-0[12]_/.test(originalName(o))){doorNodes.push(o);origins.set(o,o.position.clone());}});
     mid.relais?.traverse(o=>{if(/^PW_Bras_-?1_/.test(originalName(o))){arms.push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}});
     for(const root of [mid.echangeur,mid.gare])root?.traverse(o=>{
@@ -39,6 +42,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
   function setPower(zone,on){
     if(!(zone in power)||power[zone]===on)return;
     power[zone]=on;selectionHash='';
+    if(zone==='usine')factory?.setPower(on);
     if(zone!=='annexe')return;
     powered=on;selectionHash='';
     for(const [m,intensity] of poweredMaterials)m.emissiveIntensity=on?intensity:0;
@@ -51,6 +55,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
   }
   function update(_time,dt,eye,player,{van,hold,missionId,attached=false,departure=false}={}){
     const view=player||eye.position;
+    factory?.update(dt,view.x,view.z);
     doorAngle=T.MathUtils.damp(doorAngle,Number(movable.cellule),8,dt);
     gateAngle=T.MathUtils.damp(gateAngle,Number(movable.barriere),5,dt);
     for(const o of doorNodes)o.position.z=origins.get(o).z+(originalName(o).includes('R-01')?-1:1)*2.08*doorAngle;
@@ -93,19 +98,26 @@ export function createM03Art(T,scene,{sector,compact=false}){
       view.x<-11&&view.x>-47.3&&view.z<-81&&view.z>-93.2?'Usine /':
       view.x>-16.5&&view.x<11.15&&view.z<-169.6&&view.z>-218.2?'Gare /':false;
     if(inside!==room){room=inside;hemisphere.intensity=inside ? .37 : 1.08;night.intensity=inside ? .06 : 1.36;}
-    const key=[Math.floor(view.x/2),Math.floor(view.z/2),powered,inside].join('/');
+    const weld=!!factory?.flash()&&(view.x+24.5)**2+(view.z+87.9)**2<45;
+    const emergency=l=>!power.usine&&l.id.startsWith('Usine / éclairage fixe ')&&
+      (l.position[0]>-15||l.position[0]<-42)&&l.position[2]<-88;
+    const key=[Math.floor(view.x/2),Math.floor(view.z/2),powered,inside,weld].join('/');
     if(key===selectionHash)return;
     selectionHash=key;
     const selected=meta.lights
-      .filter(l=>l.watts>0&&l.watts<2000&&(!l.circuit||powered)&&(!l.id.startsWith('Poste /')||power.viaduc||l.id.includes('secours'))&&(!l.id.startsWith('Usine /')||power.usine||l.id.includes('secours'))&&(!taken.has('cellules')||l.id!=='Dépôt / reflet des cellules')&&(!inside||l.id.startsWith(inside)))
+      .filter(l=>l.watts>0&&l.watts<2000&&(!l.circuit||powered)&&(!l.id.startsWith('Poste /')||power.viaduc||l.id.includes('secours'))&&(!l.id.startsWith('Usine /')||power.usine||emergency(l)||l.id.includes('secours'))&&(!taken.has('cellules')||l.id!=='Dépôt / reflet des cellules')&&(!inside||l.id.startsWith(inside)))
       .map(l=>({l,d:(l.position[0]-view.x)**2+(l.position[2]-view.z)**2}))
       .filter(d=>d.d<160).sort((a,b)=>a.d-b.d).slice(0,lamps.length);
     lamps.forEach((lamp,i)=>{
+      if(weld&&i===lamps.length-1){
+        lamp.color.set(0xa6c8ff);lamp.position.set(-24.57,2.1,-87.88);
+        lamp.intensity=18;lamp.distance=4;return;
+      }
       const source=selected[i]?.l;
       if(!source){lamp.intensity=0;return;}
       lamp.color.setRGB(...source.color);
       lamp.position.set(...source.position);
-      lamp.intensity=source.watts*(source.id.startsWith('Annexe /') ? .65 : .28);
+      lamp.intensity=source.watts*(emergency(source) ? .06 : source.id.startsWith('Annexe /') ? .65 : .28);
       lamp.distance=source.id.startsWith('Annexe /')?6:14;
     });
   }
@@ -115,5 +127,5 @@ export function createM03Art(T,scene,{sector,compact=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
+  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
 }

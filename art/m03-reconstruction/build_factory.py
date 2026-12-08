@@ -137,6 +137,8 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
         C=cylinder('Bras · articulation haute',.239,metal,18)
         D=cylinder('Bras · articulation du poignet',.136,metal,16)
         E=cylinder('Bras · tête de soudure',.068,dark,14)
+        for part,role in zip((A,B,C,D,E),("base","forearm","elbow","wrist","torch")):
+            part.name=f"PW_FactoryArm_{i}_{role}"
         rigs.append((x,y,z,(A,B,C,D,E)))
         aim=(x-2.64,yy+.25,2.02 if not i else 1.24)
         if i==0:

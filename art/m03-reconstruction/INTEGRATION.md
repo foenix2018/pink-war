@@ -38,3 +38,11 @@
 `blender -b --python-exit-code 1 -P art/m03-reconstruction/build_perimeter.py -- SORTIE` produit le GLB et la source Blender éditable. Emballer le GLB avec gltfpack 1.3.0 (`-cc -kn -km -ke -kv -vt 16`) pour le placer dans `dist/assets/m03-reconstruction/perimetre.glb`.
 
 Le parement incliné en béton, les drains, le couronnement et l’accotement reprennent les limites existantes de la carte. La galerie nord couvre le faisceau sans boucher les trois voies : largeur libre de 23,45 m et passage d’au moins 5,25 m sous le portail. Les collisions, le chemin du véhicule et les états de mission ne changent pas. Le béton et le métal sont regroupés par tronçons pour conserver le découpage du rendu et réutiliser les textures du chapitre.
+
+## Usine : animation de la chaîne dans le jeu
+
+- Générer la scène via `build_avenue.py -- SORTIE --factory-only --validate-only`, puis `blender -b SORTIE/vesper-avenue.blend -P art/m03-reconstruction/export_opening.py -- GLB --factory-only`. Emballer `usine.glb` avec gltfpack 1.3.0 (`-cc -kn -km -ke -kv -vt 16 -si 0.69 -se 0.003`).
+- Les noms `PW_Factory*` gardent les bras, la navette et les étincelles séparés des décors statiques. Les bras gardent des longueurs fixes. La chaîne n’est animée qu’à proximité ; l’éclair de soudure réutilise un emplacement du budget de lumières.
+- Usine : 107 450 triangles contre 121 232, 2 204 176 octets contre 2 337 772. Le découpage passe de 49 à 66 maillages ; ce bilan ne mesure pas les FPS sur appareil physique.
+- L’arrêt physique fige la navette, replie les bras, coupe l’ambiance mécanique et garde les balises de secours. Reprendre le chapitre conserve l’arrêt grâce à l’état de mission existant. Les sons sont les enregistrements déjà attribués dans `dist/audio/cc0-machinery`.
+- `node art/m03-reconstruction/check-factory-motion.mjs` vérifie les GLB réels et leur réaction au pupitre. Les collisions, le chemin du convoi et les durées des objectifs restent inchangés.

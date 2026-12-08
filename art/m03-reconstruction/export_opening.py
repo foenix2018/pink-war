@@ -12,9 +12,10 @@ out.mkdir(parents=True, exist_ok=True)
 scene = bpy.context.scene
 clinic = bpy.data.collections['03.02 Annexe médicale']
 clinic_nodes = set(clinic.objects)
-root = bpy.data.objects['Ambulance d’Inès · Tevy CC0 LOD1']
-assert root.parent is None, 'Generate the opening blend without --rail'
-car_nodes = {root, *root.children_recursive}
+factory_only='--factory-only' in sys.argv
+root = bpy.data.objects.get('Ambulance d’Inès · Tevy CC0 LOD1')
+assert factory_only or (root and root.parent is None), 'Generate the opening blend without --rail'
+car_nodes = {root, *root.children_recursive} if root else set()
 lights = []
 logistics_only='--logistics-only' in sys.argv
 relay_only='--relay-only' in sys.argv
@@ -101,6 +102,15 @@ def export(name, nodes):
                 if group.startswith(prefix):
                     node_id='PW_'+kind+'_'+'_'.join(m.name if m else 'none' for m in mesh.materials)
                     break
+        if name == 'usine':
+            if o.name.startswith('PW_FactoryArm_'):
+                node_id = o.name
+            elif group.startswith('Convoyeur · navette animée'):
+                node_id = 'PW_FactoryShuttle_'+'_'.join(m.name for m in mesh.materials)
+            elif o.name.startswith('Soudure · étincelle visible'):
+                node_id = 'PW_FactorySpark_'+'_'.join(m.name for m in mesh.materials)
+            elif o.name.startswith('Pupitre arrêt chaîne · témoin'):
+                node_id = 'PW_FactoryStopLens'
         key = node_id or (o.name if o.name.startswith(dynamic_prefixes) else (
             math.floor(matrix.translation.x/18), math.floor(matrix.translation.y/18),
             *(m.name if m else '' for m in mesh.materials)))
@@ -164,6 +174,11 @@ if terminal_only:
         'treuil':'echangeur_treuil_ancre','regulation':'gare_registre_ancre','shadow':'echangeur_shadow_repere'}.items()}
     (out/'terminus.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     print({name:{k:v for k,v in item.items() if k!='colliders'} for name,item in manifest['bundles'].items()})
+    sys.exit(0)
+
+if factory_only:
+    export('usine',set(bpy.data.collections['03.08 Usine de reconditionnement'].objects))
+    (out/'usine.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     sys.exit(0)
 
 if relay_only:

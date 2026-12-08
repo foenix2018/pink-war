@@ -50,7 +50,7 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createAICompanion} from './ai-companions.js';
 import {createAmbience} from './ambience.js';
-import {createM03RecordedAudio,m03RecordedMix} from './m03-recorded-audio.js';
+import {createM03RecordedAudio,m03RecordedMix} from './m03-recorded-audio.js?v=usine-1';
 import {createFireBuffer} from './fire-input.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
@@ -76,7 +76,7 @@ const reconstruction=location.pathname.endsWith('/niveau3-reconstruction.html')|
   location.pathname.endsWith('/niveau3.html')&&m03CampaignPreview(params);
 const variant=isM03bis(location.pathname);
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstruction
- ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js'),import('./m03-reconstruction-sector.js')])
+ ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=usine-1'),import('./m03-reconstruction-sector.js?v=usine-1')])
  : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
  : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
@@ -543,7 +543,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||endCine?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
+  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],reconstruction,obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  try{art.update(clock,dt,eye,inspectMission?null:game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',hold:mission?.hold,missionId:mission?.stageId,attached:mission?.done.includes('arrimage'),departure:completed()&&!reading,collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
