@@ -1,3 +1,4 @@
+import {M02_RADIO_SPARES} from './m02-enclave-radio-plan.js';
 import {M02_CLINIC_RACK} from './m02-enclave-arrival-plan.js';
 import {M02_DORMITORIES,civilBuildingColliders} from './rigid-civil-buildings.js';
 import {chapterCovers} from './fps-level-layout.js';
@@ -115,6 +116,8 @@ function props() {
   add('clinique-reserve',rack.x,rack.z,rack.hx,rack.hz,rack.height,'metal');
   // Radio room: rack and console, the battery bank.
   add('radio-rack', 39.4, 84, .5, 1.6, 2.2); add('console', 32, 80.6, 1.6, .5, .95); add('batteries', 29, 87.6, .8, .6, 1.1);
+  const radioStock=M02_RADIO_SPARES;
+  add('radio-reserve',radioStock.x,radioStock.z,radioStock.hx,radioStock.hz,radioStock.height,'metal');
   // Tower lobby: HELIX scanner gates (two lanes), security desk, planters.
   for (const x of [-8, 8]) add('scanner', x, -86, .35, 1.6, 2.4); add('security-desk', 0, -91.4, 3, .7, 1.1); add('planter', -11, -84.4, .9, .9, .9, 'concrete'); add('planter', 11, -84.4, .9, .9, .9, 'concrete');
   // Data vault: server rows (aisles on the navigation grid), copy terminal.

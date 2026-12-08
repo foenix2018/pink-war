@@ -1,3 +1,4 @@
+import {createM02RadioRefit} from './m02-blender-enclave-radio.js';
 import {createM02EnclaveArrival} from './m02-blender-enclave-arrival.js';
 import {createM02MarketNooks} from './m02-market-nooks.js';
 import {m02RoomsFixtures,m02FittingFor} from './m02-room-fittings.js';
@@ -773,7 +774,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const life=createEnclaveLife(T,root,{low,webgpu});
 
   // ---------- Night: how much of the moon and sky reaches the eye indoors ----------
-  let arrivalKit=null;
+  let arrivalKit=null,radioRefit=null;
   let shelter = 1; const cachesById = new Map();
   function shelterAt(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return 1; return SHELTER[r.look] ?? 1; }
 
@@ -786,16 +787,17 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       stats.marketNooks=createM02MarketNooks(T,root,M,{low:low||compact});
       for(const o of obstacles){const furnishing=m02FittingFor(o);if(furnishing)stats.roomFittings[furnishing]=roomObjects.onHost(furnishing);}
       depthPass=createM02DepthPass(T,root,ROOMS,obstacles,MARKET_SKYLIGHT,{low:low||compact});
-      for (const o of obstacles) if (o.extension && o.kind!=='clinique-reserve' && !o.civilBuilding && !equipment.dress(o)) { dress(o); details.accessories(o); }
+      for (const o of obstacles) if (o.extension && !['clinique-reserve','radio-reserve'].includes(o.kind) && !o.civilBuilding && !equipment.dress(o)) { dress(o); details.accessories(o); }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); equipment.finish(); livedIn.build(obstacles.filter(o=>!isTreatmentTable(o))); life.build();clinic.finish();
       arrivalKit=createM02EnclaveArrival(T,root,M,{low:low||compact});
+      radioRefit=createM02RadioRefit(T,root,M);
       cc0Interior=installInteriorAssets(T,root,{low:low||compact});
       fpsChapter=createFPSChapter(T,root,{chapter:'m02',obstacles:obstacles,areas:ROOMS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player = eye.position, { crank = false } = {}) {
-      fpsChapter?.update(t,dt,eye.position);arrivalKit?.update(player);
+      fpsChapter?.update(t,dt,eye.position);arrivalKit?.update(player);radioRefit?.update(player);
       worldFx.update(t,eye.position);updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt, crank);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['bulb','highbay','panel'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
@@ -834,10 +836,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       const active=!!on;
       if (power[zone] === active) return;
       power[zone]=active;
-      if (zone === 'enclave') equipment.setPower(active);
+      if (zone === 'enclave') {equipment.setPower(active);radioRefit?.setPower(active);}
     },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, blenderEnclaveArrival:arrivalKit?.stats(), depthPass:depthPass?.stats(), cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderEnclaveArrival:arrivalKit?.stats(),blenderRadioRefit:radioRefit?.stats(), depthPass:depthPass?.stats(), cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
