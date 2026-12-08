@@ -27,7 +27,7 @@ export function createCampaignRec03(T,scene,site,{notice=()=>{}}={}){
   rotate.rotation.y=network?Math.sin(t*.74)*.43:0;head.rotation.x=health===0?.37:0;head.rotation.z=health===0?-.24:0;head.position.y=health===0?1.54:1.64;
   revealed=!!(network&&p&&Math.abs(p.elevation-14)<.9&&p.z>=site.z&&Math.hypot(p.x-site.x,p.z-site.z)<7&&
    !game.blocked(sensor,{x:p.x,y:p.elevation+1,z:p.z}));
-  if(revealed&&t>=last){notice('ORDRE · REC-03 A REPÉRÉ UNE PRÉSENCE',1.8);game.event?.('sensor-alert',{...sensor,id:'rec03',form:'sensor'});last=t+6;}
+  if(revealed&&t>=last){notice('ORDRE · REC-03 A REPÉRÉ UNE PRÉSENCE',1.8);game.event?.('sensor-alert',{...sensor,id:'rec03',form:'rec03'});last=t+6;}
  }
  reset();
  return{root,reset,hitbox,impact,update,snapshot:()=>({health,network,revealed,batches:bundles.length}),dispose:mesh.dispose};

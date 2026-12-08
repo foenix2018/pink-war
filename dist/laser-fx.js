@@ -1,3 +1,4 @@
+import {enemySignature,ENEMY_SIGNATURES} from './enemy-signatures.js';
 import {enemyDischargeKind} from './enemy-discharge.js';
 import {createIEMEffects} from './iem-fx.js';
 // Actual projectile trails, with a fixed budget of two instanced draws and three
@@ -21,16 +22,17 @@ export const LASER_TRAILS=Object.freeze({
 });
 const launcherTrail={radius:.012,length:.7,light:80,color:0xffb16d};
 const TRACE_LIFE=.092, BASTION_BEAM_LIFE=.115, CAPACITY=96;
-const bastionBeamProfile={...LASER_TRAILS['bastion-pulse'],length:Infinity};
+const bastionBeamProfile={...ENEMY_SIGNATURES.bastion.trail,length:Infinity};
 const machineTrails=Object.freeze({
   rotor:LASER_TRAILS.probe,scout:LASER_TRAILS['rec04-ion'],support:LASER_TRAILS['rec02-support'],
   sentry:LASER_TRAILS['arena-sentry'],bastion:LASER_TRAILS['bastion-pulse'],
   heavy:LASER_TRAILS['enemy-heavy'],rail:LASER_TRAILS['enemy-rail'],pulse:LASER_TRAILS['enemy-pulse'],
 });
-function profileFor(weapon,hostile,launcher,kind=enemyDischargeKind(undefined,weapon)){
+function profileFor(weapon,hostile,launcher,discharge,form){
+  const kind=discharge??enemyDischargeKind(form,weapon);
   if(launcher)return launcherTrail;
-  if(kind==='support')return machineTrails.support;
-  if(hostile)return machineTrails[kind]||LASER_TRAILS.enemy;
+  if(kind==='support')return ENEMY_SIGNATURES.rec02.trail;
+  if(hostile)return enemySignature(form,weapon,kind)?.trail??machineTrails[kind]??LASER_TRAILS.enemy;
   return LASER_TRAILS[weapon]||LASER_TRAILS.r9;
 }
 const isPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z);
@@ -130,7 +132,7 @@ export function createLaserFX(T,scene,palette={}) {
     const hostile=event.hostile??machineShot;
     const origin=event.origin||(machineShot||hostile?event:null);
     if(disposed||!isPoint(origin))return;
-    const profile=profileFor(event.weapon,hostile,event.launcher,event.discharge??enemyDischargeKind(event.form,event.weapon));
+    const profile=profileFor(event.weapon,hostile,event.launcher,event.discharge,event.form);
     if(event.bulletId!=null)history.set(event.bulletId,{origin:{x:origin.x,y:origin.y,z:origin.z},at:clock,reflected:false});
     if(hostile&&event.discharge==='bastion'&&isPoint(event.beamTo)){
       queueResidual(origin,event.beamTo,bastionBeamProfile,{...event,hostile},BASTION_BEAM_LIFE);
@@ -140,7 +142,7 @@ export function createLaserFX(T,scene,palette={}) {
   }
   function impact(event) {
     if(disposed||!isPoint(event)||event.weapon==='arc')return;
-    const previous=history.get(event.bulletId),profile=profileFor(event.weapon,event.hostile,event.launcher,event.discharge);
+    const previous=history.get(event.bulletId),profile=profileFor(event.weapon,event.hostile,event.launcher,event.discharge,event.form);
     const from=event.reflected?event.trailStart:previous?.origin??event.trailStart;
     if(from&&event.type!=='blade-parry'){
       const to={x:event.x,y:event.y,z:event.z};
@@ -154,7 +156,7 @@ export function createLaserFX(T,scene,palette={}) {
       contactNormal.set(raw?.x??-event.direction?.x??0,raw?.y??-event.direction?.y??1,raw?.z??-event.direction?.z??0);
       if(!Number.isFinite(contactNormal.lengthSq())||contactNormal.lengthSq()<1e-5)contactNormal.set(0,1,0);
       contactNormal.normalize();
-      const diameter=(IMPACT_GLOW[event.weapon]||IMPACT_GLOW.r9)*
+      const diameter=(event.hostile?Math.min(.6,.11+profile.radius*9):(IMPACT_GLOW[event.weapon]||IMPACT_GLOW.r9))*
         Math.max(.68,Math.min(1.6,Number(event.power)||1))*
         (1+Math.min(5,Math.max(0,event.splash||0))*.075);
       contactMarks.push({x:event.x+contactNormal.x*.017,y:event.y+contactNormal.y*.017,z:event.z+contactNormal.z*.017,
@@ -190,7 +192,7 @@ export function createLaserFX(T,scene,palette={}) {
       const origin=Number.isFinite(bullet.originX)&&Number.isFinite(bullet.originY)&&Number.isFinite(bullet.originZ)
         ?{x:bullet.originX,y:bullet.originY,z:bullet.originZ}
         :previous?.reflected===!!bullet.reflected&&previous?.origin?previous.origin:{x:bullet.x,y:bullet.y,z:bullet.z};
-      const next=renderTrail(origin,bullet,profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge),count,1,bullet.color);
+      const next=renderTrail(origin,bullet,profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form),count,1,bullet.color);
       if(bullet.hostile)enemyTrails+=next-count;
       count=next;
       history.set(bullet.id,{origin,at:clock,reflected:!!bullet.reflected});
@@ -221,7 +223,7 @@ export function createLaserFX(T,scene,palette={}) {
       if(bullet.hostile||bullet.weapon==='arc'||bullet.grenade||!Number.isFinite(bullet.y)||bullet.y<0||projected>=footprintCapacity)continue;
       const height=Math.max(0,bullet.y);
       const diameter=Math.min(2.75,.8+height*.36+(bullet.weapon==='nova'?.5:0));
-      paint(bullet.x,bullet.z,diameter,Math.max(.22,1.4-height*.16),projectileTint(profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge),bullet.color));
+      paint(bullet.x,bullet.z,diameter,Math.max(.22,1.4-height*.16),projectileTint(profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form),bullet.color));
     }
     for(let i=groundAfterglow.length-1;i>=0;i--){
       const g=groundAfterglow[i];g.life-=dt;

@@ -1096,7 +1096,9 @@ export class ArenaGame {
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
       const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged';
+      const hadMeleeIntent=!!e.meleeIntent;
       const meleeHit=updateMeleeIntent(e,{time:this.time,seen,allowed:attackAllowed,player:this.player,blocked:(a,b)=>this.blocked(a,b)});
+      if(!hadMeleeIntent&&e.meleeIntent)this.event('enemy-melee-windup',{...enemySightPoint(e),form:e.form,id:e.id});
       if(meleeHit){
         this.event('enemy-melee',{...enemySightPoint(e),form:e.form,id:e.id});
         this.damage(e.elite?20+this.wave:10+Math.floor(this.wave/2),e);
@@ -1114,7 +1116,7 @@ export class ArenaGame {
           e.shotIntent=null;e.firedAt=this.time;
           if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04AttackAt=this.time-(e.se04Attack==='missile'?.50:.40);e.se04Volleys=(e.se04Volleys||0)+1;}
           const bulletId=this.nextId++;
-          this.bullets.push({id:bulletId,...muzzle,discharge,vx:(target.x-muzzle.x)/n*speed,
+          this.bullets.push({id:bulletId,...muzzle,discharge,form:e.form,vx:(target.x-muzzle.x)/n*speed,
             vy:(target.y-muzzle.y)/n*speed,vz:(target.z-muzzle.z)/n*speed,
             life:3,damage:volley.damage,hostile:true,weapon,splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
           if(e.form==='se04')e.se04ShotIndex=(e.se04ShotIndex||0)+1;
@@ -1174,7 +1176,7 @@ export class ArenaGame {
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?shotContactNormal(at,hitBox,start):{x:0,y:1,z:0};
-        this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
+        this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }

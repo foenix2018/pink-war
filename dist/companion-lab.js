@@ -9,16 +9,24 @@ import {createCompanionSkillFX} from './companion-skill-fx.js';
 import {createAICompanion} from './ai-companions.js';
 import {createEnemyFactory} from './enemies.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
-import {playLaserImpact,playLaserShot} from './laser-sound.js';
+import {createEnemyFoley} from './enemy-foley.js';
+import {playLaserImpact,playLaserShot,playEnemyEvent,stopEnemyShots,loadCombatSamples} from './laser-sound.js';
 
 const $=id=>document.getElementById(id),status=$('status');
 const params=new URLSearchParams(location.search),profile=graphicsProfile(navigator,'auto',params.get('renderer')==='webgl');
-let renderer,canvas=$('lab'),camera,scene,game,skills,menu,fx,orb,effects,audio;
+let renderer,canvas=$('lab'),camera,scene,game,skills,menu,fx,orb,effects,audio,enemyFoley;
 let sound=true;try{sound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 let yaw=0,pitch=-.035,last=0,pending=false,frames=0;const keys=new Set(),models=new Map();
 const obstacles=[{x:0,y:0,z:-9,hx:2.7,hz:.35,height:1.8},{x:-6,y:0,z:-19,hx:.35,hz:4,height:3},{x:7,y:0,z:-26,hx:3,hz:.35,height:2.7}];
 const mats={};
-function audioReady(){if(!sound)return;try{const C=window.AudioContext||window.webkitAudioContext;audio ||=new C();void audio.resume();}catch{}}
+function audioReady(){
+ if(!sound)return;
+ try{
+  if(!audio){const C=window.AudioContext||window.webkitAudioContext;audio=new C();enemyFoley=createEnemyFoley(audio);void loadCombatSamples(audio);}
+  if(audio.state==='suspended')void audio.resume();
+ }catch{}
+}
+function quietEnemies(){enemyFoley?.mute();stopEnemyShots(audio);}
 function aim(){camera.updateMatrixWorld(true);return {origin:camera.getWorldPosition(new T.Vector3()),direction:camera.getWorldDirection(new T.Vector3()),emitter:orb.root.position};}
 function reset(){
  menu?.dispose();fx?.dispose();orb?.dispose();effects?.dispose();skills?.reset();
@@ -33,7 +41,7 @@ function reset(){
   game.enemies.push(e);const model=factory.create(false,true,form);models.set(e.id,model);scene.add(model);
  }
  yaw=0;pitch=-.035;keys.clear();
- menu=createCompanionMenu({getStatus:()=>skills.snapshot(game),onUse:id=>{audioReady();const used=skills.use(id,{game,...aim()});if(used)orb.react({type:'companion-assist',name:skills.name});return used;},onChange(open){keys.clear();if(open)document.exitPointerLock?.();}});menu.setVisible(true);
+ menu=createCompanionMenu({getStatus:()=>skills.snapshot(game),onUse:id=>{audioReady();const used=skills.use(id,{game,...aim()});if(used)orb.react({type:'companion-assist',name:skills.name});return used;},onChange(open){keys.clear();if(open){quietEnemies();document.exitPointerLock?.();}}});menu.setVisible(true);
  camera.position.set(0,1.65,9);camera.rotation.set(pitch,0,0,'YXZ');
 }
 function resize(){if(!renderer)return;renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
@@ -46,7 +54,14 @@ function tick(t){
  }
  for(const e of game.enemies){const model=models.get(e.id);model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(game.time,e.phase,true,e,game.time);}
  for(const [id,model]of models)if(!game.enemies.some(e=>e.id===id)){model.removeFromParent();models.delete(id);}
- for(const event of game.drainEvents())effects.event(event);
+ const audiblyPlaying=audio?.state==='running'&&!document.hidden&&!menu.isOpen;
+ for(const event of game.drainEvents()){
+  effects.event(event);
+  if(audiblyPlaying)playEnemyEvent(audio,event,{game,yaw,head:camera.position});
+ }
+ if(audiblyPlaying)enemyFoley?.update({listener:camera.position,yaw,actors:game.enemies,now:game.time,
+  blocked:(a,b)=>game.blocked(a,b),surfaceAt:()=> 'metal'});
+ else enemyFoley?.mute();
  for(const event of skills.drainEvents())if(audio){if(event.type==='companion-phase')playLaserShot(audio,'nova',.55);if(event.type==='companion-explosion')playLaserImpact(audio,{...event,surface:'metal'});}
  fx.update();effects.update(game,dt,camera);menu.refresh();
  $('readout').textContent='G : '+skills.name.toUpperCase()+' · '+game.enemies.length+' robots · Boule d’énergie : '+Math.ceil(skills.snapshot(game).skills[0].remaining)+' s · Viser avec la souris ou un glissement. ZQSD / WASD : bouger. Simulation hors campagne.';
@@ -65,11 +80,13 @@ async function boot(){
  Object.assign(mats,{monster:iron,monsterFace:iron,cyan:new T.MeshBasicMaterial({color:0x5ab6d0}),rose:new T.MeshBasicMaterial({color:0xe84d9e}),violet:iron,pale:floorMat});
  $('hero').value=params.get('character')==='lylu'?'lylu':'ghju';$('hero').onchange=reset;$('reset').onclick=reset;
  reset();resize();window.addEventListener('resize',resize);
- document.addEventListener('keydown',e=>{if(e.target.closest?.('select,input'))return;keys.add(e.code);});document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
+ document.addEventListener('keydown',e=>{if(e.target.closest?.('select,input'))return;audioReady();keys.add(e.code);});document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
  let pointer=null,lx=0,ly=0;
- canvas.addEventListener('pointerdown',e=>{if(menu.isOpen)return;canvas.focus({preventScroll:true});pointer=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointerdown',e=>{audioReady();if(menu.isOpen)return;canvas.focus({preventScroll:true});pointer=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||menu.isOpen)return;yaw-=(e.clientX-lx)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>pointer=null);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)quietEnemies();});
+ window.addEventListener('pagehide',e=>{quietEnemies();if(!e.persisted)enemyFoley?.dispose();});
  status.hidden=true;requestAnimationFrame(tick);
  window.__PINKWAR_COMPANIONS={snapshot:()=>({hero:$('hero').value,frames,backend:rendererBackend(renderer),menu:menu.isOpen,skills:skills.snapshot(game),enemies:game.enemies.map(e=>({id:e.id,hp:e.hp,state:e.combatPose,crouch:e.coverCrouch||0})),projectiles:skills.projectiles.map(p=>({x:p.x,y:p.y,z:p.z}))}),reset};
 }

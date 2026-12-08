@@ -124,7 +124,7 @@ export function updateProbe(game, e, dt, segmentBox) {
       // A moved player can dodge. A new wall in the original line stops the shot.
       if (!game.blocked({x:e.x,y:e.elevation+PROBE.aimHeight,z:e.z},origin) && !game.blocked(origin, shot)) {
         const bulletId=game.nextId++;
-        game.bullets.push({id:bulletId,discharge:'rotor',...origin, vx: x / distance * speed, vy: y / distance * speed, vz: z / distance * speed,
+        game.bullets.push({id:bulletId,discharge:'rotor',form:'probe',...origin, vx: x / distance * speed, vy: y / distance * speed, vz: z / distance * speed,
           life: 3, damage: enemyVolley(game.wave,'probe').damage, hostile: true, weapon: 'probe', splash: 0});
         e.lastShotAt = game.time; game.event('enemy-shot', {...origin,bulletId,discharge:'rotor', form: 'probe', id:e.id,weapon:'probe'});
       }

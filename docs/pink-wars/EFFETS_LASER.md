@@ -11,3 +11,11 @@
 - Sentinelle d'arène : dard rouge plus long, claquement mécanique. Bastion : impulsion ambre à corps large et grave ; les versions fixes affichent un seul rayon du moteur sur le segment réellement dégagé.
 - Aucun changement des dégâts, cadences ou vitesses de simulation dans cette passe. Les avertissements ne déclenchent pas le son ni la trace du tir. Un obstacle entre le Bastion et le joueur annule l'impulsion.
 - Au niveau 19, les sons de moteurs et les pas mécaniques suivent les machines réellement présentes et sont atténués derrière les murs. Le mix se coupe en pause.
+
+## Registre par ennemi, commun à tous les modes
+Les 16 signatures de tir sont liées au châssis et au mode réellement émis. Aucune arme n'est inventée pour un ennemi sans tir.
+- REC-01 : pointe ambre et décharge fine ; SY-05 : impulsion magenta et balayage descendant ; PO-07 : trait court rouge avec claquement sec ; RPT-17 : trait très court orange pour sa variante armée.
+- R-11 : plasma ambre et basse lourde ; BR-11 : projectile rouge-orange ramassé et fracas bref ; SE-03 et SE-04 : deux rendus et attaques sonores chacun (rafale et plasma).
+- L'Écouteur, les drones, les tourelles et le Bastion gardent leurs signatures propres. Le Spectre conserve le corps à corps, avec pas et attaque légère distincts. La caméra REC-03 ne tire pas : elle émet une alerte aiguë reconnaissable.
+- Les bruits de préparation suivent le début réel d'une attaque de mêlée, même si le joueur l'esquive. Les pas mécaniques s'accumulent à partir du mouvement réel, même sur les écrans à haut taux de rafraîchissement. Le laboratoire de compagnons joue également ces événements, avec distance et couverture.
+- Campagne 1–20, arène, stand, jeu en réalité mixte et laboratoire de compagnons s'appuient sur les mêmes signatures. Le stand ne reçoit pas de nouveaux ennemis. Le silence narratif du niveau 20 reste en place. Aucun changement de dégâts, cadence ou vitesse de projectile dans cette passe.

@@ -51,7 +51,7 @@ export function createFrontCombat({onHit=()=>{}}={}){
    const speed=u.type==='rec04'?18:22;
    const bulletId=game.nextId++,discharge=u.type==='rec04'?'scout':'bastion';
    game.bullets.push({id:bulletId,...from,vx:dx/len*speed,vy:dy/len*speed,vz:dz/len*speed,life:2.1,damage:u.type==='rec04'?9:13,
-    hostile:true,discharge,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse',power:1});
+    hostile:true,discharge,form:u.type,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse',power:1});
    game.event('enemy-shot',{...from,bulletId,discharge,form:u.type,id:u.site.id,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse'});
    u.readyAt=time+(u.type==='rec04'?2.9:3.4);u.at=null;shots++;
   }

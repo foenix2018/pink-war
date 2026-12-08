@@ -158,7 +158,7 @@ export class RoomGame extends ArenaGame {
         if(!this.blocked(enemySightPoint(e),muzzle)&&!this.blocked(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const discharge=enemyDischargeKind(e.form,'enemy'),speed=Math.min(14,8+this.wave*.25)*ENEMY_FLIGHT_SCALE[discharge],dx=target.x-muzzle.x,dy=target.y-.15-muzzle.y,dz=target.z-muzzle.z,n=Math.hypot(dx,dy,dz)||1;
           const bulletId=this.nextId++;
-          this.bullets.push({id:bulletId,...muzzle,discharge,vx:dx/n*speed,vy:dy/n*speed,vz:dz/n*speed,life:2.5,damage:6+Math.floor(this.wave*.55),hostile:true,weapon:'enemy',splash:0});
+          this.bullets.push({id:bulletId,...muzzle,discharge,form:e.form,vx:dx/n*speed,vy:dy/n*speed,vz:dz/n*speed,life:2.5,damage:6+Math.floor(this.wave*.55),hostile:true,weapon:'enemy',splash:0});
           e.lastShotAt=this.time;if(e.tactics)e.tactics.shots++;e.aimPitch=Math.atan2(dy,Math.hypot(dx,dz));this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon:'enemy',bulletId,discharge});
           const volley=enemyVolley(this.wave,e.form);e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
           e.attackTimer=e.burstRemaining>0?.18:Math.max(1.35,3.1-this.wave*.06);
@@ -188,7 +188,7 @@ export class RoomGame extends ArenaGame {
       let nearest=wall?.t??1.01,target=null,zone='torso',multiplier=1;
       if(b.hostile&&playerHit!==null&&playerHit<nearest&&exposedImpact(this,a,end,playerHit,playerBody)){nearest=playerHit;target=this.player;}
       if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest&&exposedImpact(this,a,end,hit.t,enemySightPoint(e))){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
-      if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
+      if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,form:b.form,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
         if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
         if(!b.hostile&&b.splash>0)for(const e of [...this.enemies])if(e!==target){const c={x:e.x,y:e.elevation+e.aimHeight,z:e.z},d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d<b.splash&&!this.blocked(a,c))this.damageEnemy(e,b.damage*(1-d/b.splash*.65),c);}
         this.bullets.splice(i,1);
