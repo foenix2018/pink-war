@@ -17,8 +17,7 @@ construits dans des volumes distincts. L'éclairage orange vient de chaque
 candélabre. La lumière froide vient du ciel ; l'asphalte a une rugosité
 variable et les zones d'eau ont un matériau à part.
 
-Ce lot est du décor Blender, pas un niveau jouable. L’intérieur du dispensaire, l’animation et les collisions du convoi,
-et les optimisations de rendu
+Ce lot est du décor Blender, pas un niveau jouable. L’animation et les collisions du convoi ainsi que les optimisations de rendu
 restent à construire ou raccorder. Les objectifs, dialogues, sauvegardes
 et temporisations canoniques devront être reliés à la nouvelle géométrie
 sur un point d'entrée de test indépendant, sans modifier les pages actuelles.
@@ -44,3 +43,13 @@ blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue
 ```
 
 Le convertisseur vérifie les quatre fichiers par SHA-256, décompresse les maillages et convertit les textures KTX2 en PNG sans changer les UV ou les pivots. Le modèle d’origine compressé est plus adapté au moteur ; cet export sert au travail Blender. La livrée procédurale devra être cuite avant l’intégration jouable. Cette branche ne touche ni à la campagne publique ni à Vercel.
+
+## Lot 02 · Annexe médicale
+
+L’annexe n’est plus un volume plein. Le nouveau sas relie la chaussée à un hall avec admission et attente, à la salle de soins vitrée et aux archives. Plafond sur ossature, vinyle médical gris froid, brancards à roulettes, oxygène, défibrillateur et valises roses sont modélisés dans une collection indépendante. Le coffret, les kits et le dossier forment les futurs points d’interaction, non encore câblés au jeu.
+
+```sh
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue --clinic
+```
+
+Le mode annexe rend le hall à cadrage identique hors tension et éclairé après réarmement, puis la salle de soins. Hors tension, seul le circuit autonome reste allumé. Le script vérifie les passages géométriques du hall vers les soins et les archives à deux hauteurs, en plus des fenêtres et du stationnement de l’ambulance. Cela ne remplace pas un test de collisions dans le moteur. Les deux états lumineux sont de la prévisualisation Blender.
