@@ -1,3 +1,4 @@
+import {M02_DISTRIBUTION_POSTS} from './m02-market-distribution-plan.js';
 import {M02_RADIO_SPARES} from './m02-enclave-radio-plan.js';
 import {M02_CLINIC_RACK} from './m02-enclave-arrival-plan.js';
 import {M02_DORMITORIES,civilBuildingColliders} from './rigid-civil-buildings.js';
@@ -110,6 +111,8 @@ function props() {
   for (const [x, z] of [[-24, 84], [-24, 90], [-14, 84], [-14, 90], [4, 90]]) add('stall', x, z, 1.6, .7, 1.1, 'wood');
   add('kitchen', 6, 95.6, 2.6, .8, 1, 'metal'); add('tank', 8.6, 84, 1.1, 1.1, 2.6, 'metal'); add('barricade', -6, 82.2, 2, .4, 1.15, 'metal');
   add('school', -27.4, 82.6, .8, 1.4, .8, 'wood');
+  for(const entry of M02_DISTRIBUTION_POSTS)
+    add('distribution-epars',entry.x,entry.z,entry.hx,entry.hz,entry.height,'wood',{distribution:entry.id});
   // Dispensary: beds, medicine cabinet, desk.
   add('bed', 16, 82, 1.1, .5, .7, 'fabric'); add('bed', 16, 88.2, 1.1, .5, .7, 'fabric'); add('cabinet', 27.4, 85, .5, 1.6, 2.1); add('desk', 22, 82, 1.2, .55, .9, 'wood');
   const rack=M02_CLINIC_RACK;

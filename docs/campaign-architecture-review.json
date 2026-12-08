@@ -69,6 +69,7 @@
         "docs/pink-wars/M02_DENSITE_SUIVI.md",
         "tests/m02-blender-enclave-arrival.test.mjs",
         "tests/m02-blender-enclave-radio.test.mjs",
+        "tests/m02-blender-market-distribution.test.mjs",
         "tests/m02-transit-side-shafts.test.mjs",
         "tests/m02-dock-silhouette-plan.test.mjs",
         "docs/pink-wars/REVUE_BATIMENTS_2026-12-05.md",

@@ -6,8 +6,8 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | --- | --- | --- |
 | Sas du monte-charge, couloir de service, dispensaire | Premier lot modélisé et testé | Cadre de seuil, réserve médicale, porte de 3 m et registre |
 | Local radio | Modélisé et testé | Tableau de répartition, goulottes et réserve équipée ; accès et mise sous tension depuis le vrai banc de batteries |
-| Marché couvert et seuil de l'enclave | Prochain lot | Étals et fonctions civiles, sortie et espace de la manivelle libres |
-| Rue commerçante | À revoir | Façades utiles et services de proximité, accès aux objectifs et aux couverts |
+| Marché couvert et seuil de l'enclave | Modélisé et testé | Deux postes de distribution et réserve de seuil ; manivelle et accès libres |
+| Rue commerçante | Prochain lot | Façades utiles et services de proximité, accès aux objectifs et aux couverts |
 | Parvis et hall de transit | À revoir | Lanes de contrôle et signalétique attachée aux surfaces |
 | Coffre de données | À revoir | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
 | Quai et convoi | À revoir | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
@@ -32,3 +32,13 @@ Le kit Blender tient dans un seul GLB de 24 657 octets (1 332 triangles, quatre 
 `blender -b -t 2 -P tools/build-m02-enclave-radio.py -- /tmp/m02-enclave-radio.blend`
 
 Vérification en jeu : entrée depuis le couloir sans saut, voyant éteint avant le raccordement puis actif, et lecture de la radio qui avance bien vers les éclaireurs. Contrôle Chromium/WebGL sur profil iPhone émulé.
+
+## Lot 3 : marché et seuil de l'enclave
+
+Deux postes de distribution occupent la partie gauche du marché : réserves sous plateau, rations, gourde et jerrican à robinet. Au seuil, les coffres fermés à grenouillères sont surélevés sur patins pour garder les colis hors de l'humidité. Ce n'est pas un nouveau commerce : ces postes servent au ravitaillement des Épars et ne dupliquent pas l'école, la cuisine ou les lits.
+
+Le même GLB de 29 355 octets dessert les trois emplacements et réemploie le maillage des deux tables. Pas de nouvelle texture ni lumière dynamique. Le modèle de secours reste disponible en cas d'échec. Emprises vérifiées par rapport à la manivelle, au passage de la grille, aux ravitaillements et aux points d'arrivée des adversaires.
+
+`blender -b -t 2 -P tools/build-m02-marche-distribution.py -- /tmp/m02-marche-distribution.blend`
+
+Les trois postes représentent 2 900 triangles en six maillages groupés. Sur le profil iPhone émulé, le passage du couloir à la manivelle a été effectué en contournant la couverture existante, sans sauter. La manœuvre de la grille s'est terminée et le personnage a franchi le seuil à pied. Cela ne mesure pas les FPS physiques.
