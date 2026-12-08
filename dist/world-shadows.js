@@ -71,7 +71,7 @@ export function createGroundOcclusion(T,parent,boxes,{compact=false,floor=0}={})
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
    const wx=bounds.minX+(x+.5)/size*w,wz=bounds.minZ+(z+.5)/size*d;
    const outside=Math.hypot(Math.max(0,Math.abs(wx-b.x)-b.hx),Math.max(0,Math.abs(wz-b.z)-b.hz));
-   const a=.22*Math.exp(-outside*outside/.075),index=(size-1-z)*size+x;
+   const a=(b.shadowStrength??.22)*Math.exp(-outside*outside/.075),index=(size-1-z)*size+x;
    alpha[index]=Math.min(.32,1-(1-alpha[index])*(1-a));
   }
  }
