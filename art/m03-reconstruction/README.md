@@ -25,9 +25,22 @@ sur un point d'entrée de test indépendant, sans modifier les pages actuelles.
 Les matériaux procéduraux devront être cuits pour WebGPU/glTF : le rendu
 Blender n'est pas une mesure de performance du jeu.
 
-## Ambulance d’Inès · source et adaptations
+## Ambulance d’Inès · modèle détaillé
 
-- Source : [Ambulance (Hospital Wards and Clinic Operations), 3DAssets.dev](https://3dassets.dev/assets/hospital-wards-and-clinic-operations-ambulance-0f51f524), [GLB v1](https://cdn.3dassets.dev/assets/23651/v1/model.glb), [CC0 1.0 universel](https://creativecommons.org/publicdomain/zero/1.0/).
-- Original intact dans `ambulance-3dassets-v1.glb`, SHA-256 `c9a9eff12273fb06480f986001c8142531b34a9a9de96c046987365cba82c1ba`.
-- Dans Blender : palette CAM olive/kaki, peinture délavée, grain mat et marquage ivoire de secours. La géométrie d’origine garde les roues et les éléments arrière distincts.
-- Modèle source : 1 804 triangles, 75 656 octets, environ 6,60 × 2,48 × 3,04 m. Les pneus touchent la chaussée et le modèle est garé près de l’annexe sans empiéter sur l’axe central. Les adaptations de matériau sont à cuire avant une future intégration WebGPU/glTF.
+Le fourgon courant utilise [Ambulance par Tevy](https://tevy.dev/models/ambulance), [LOD1 v1](https://tevy.dev/models/ambulance/v1/lod1.glb), [CC0 1.0 universel](https://creativecommons.org/publicdomain/zero/1.0/). Le modèle 3DAssets.dev n’est plus utilisé dans la scène. Les portes avant, latérale et arrière ainsi que les roues gardent leurs pivots. Le fourgon mesure environ 7,28 × 2,54 × 3,00 m. Livrée d’Inès : CAM olive délavé, poussière, marquage ivoire de secours. Les textures d’origine et les équipements intérieurs restent présents, la teinte est ciblée sur la caisse extérieure.
+
+### Préparer le GLB compatible Blender
+
+Depuis ce dossier, avec Node.js :
+
+```sh
+curl -fL https://tevy.dev/models/ambulance/v1/lod1.glb -o tevy.glb
+base=https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs
+curl -fL "$base/basis/basis_transcoder.js" -o basis.cjs
+curl -fL "$base/basis/basis_transcoder.wasm" -o basis_transcoder.wasm
+curl -fL "$base/meshopt_decoder.module.js" -o meshopt.mjs
+node prepare_ambulance.cjs
+blender -b -t 8 -P build_avenue.py -- /tmp/vesper-avenue
+```
+
+Le convertisseur vérifie les quatre fichiers par SHA-256, décompresse les maillages et convertit les textures KTX2 en PNG sans changer les UV ou les pivots. Le modèle d’origine compressé est plus adapté au moteur ; cet export sert au travail Blender. La livrée procédurale devra être cuite avant l’intégration jouable. Cette branche ne touche ni à la campagne publique ni à Vercel.

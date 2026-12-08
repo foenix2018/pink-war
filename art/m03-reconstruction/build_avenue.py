@@ -155,71 +155,76 @@ def camera(n,xyz,aim,focal):
  o=bpy.data.objects.new(n,cam);S.collection.objects.link(o);o.location=xyz;face(o,aim);return o
 c0=camera('Avenue à hauteur de joueur',(-4.3,1.2,1.73),(-4.45,38,5.15),27)
 c1=camera('Avenue, vue aérienne',(1,-8,24),(0,28,4),33)
-# Licensed third-party model is stored beside this script; no network needed.
-ambulance_file=Path(__file__).with_name('ambulance-3dassets-v1.glb')
-assert hashlib.sha256(ambulance_file.read_bytes()).hexdigest()=='c9a9eff12273fb06480f986001c8142531b34a9a9de96c046987365cba82c1ba', 'Unexpected ambulance source'
+# Detailed CC0 Tevy ambulance, converted by prepare_ambulance.cjs.
+ambulance_file=Path(__file__).with_name('ambulance-tevy-v1-blender.glb')
+assert hashlib.sha256(ambulance_file.read_bytes()).hexdigest()=='1ccdfaab9b6650efe1d62ce6c861ccd90abf4bca27c31d9125ab1bc48d0e79c6', 'Run prepare_ambulance.cjs on the pinned original'
 before=set(S.objects)
 bpy.ops.import_scene.gltf(filepath=str(ambulance_file))
 imported=set(S.objects)-before
 vehicle=next(o for o in imported if o.parent is None)
-vehicle.name='Ambulance d’Inès · 3DAssets.dev CC0'
+vehicle.name='Ambulance d’Inès · Tevy CC0 LOD1'
 vehicle.location=(-5.9,19.4,.009)
-paint=bpy.data.materials['shell'];paint.name='Carrosserie CAM · olive usé'
+paint=bpy.data.materials['ambulance_body1'];paint.name='Carrosserie CAM délavée · atlas Tevy'
 paint.diffuse_color=(.17,.205,.087,1)
-nt=paint.node_tree;p=nt.nodes.get('Principled BSDF')
-def wire(out_socket, in_socket):
- nt.links.new(out_socket,in_socket)
+nt=paint.node_tree;p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED')
+albedo=p.inputs['Base Color'].links[0].from_socket
+def wire(a,b):nt.links.new(a,b)
+def noise(name,scale,detail):
+ n=nt.nodes.new('ShaderNodeTexNoise');n.label=name;n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail
+ wire(coord.outputs['Object'],n.inputs['Vector']);return n
+def remap(inp,lo,hi,out_lo,out_hi):
+ n=nt.nodes.new('ShaderNodeMapRange')
+ for k,x in [('From Min',lo),('From Max',hi),('To Min',out_lo),('To Max',out_hi)]:n.inputs[k].default_value=x
+ wire(inp,n.inputs['Value']);return n.outputs[0]
 coord=nt.nodes.new('ShaderNodeTexCoord');coord.object=vehicle
-cam=nt.nodes.new('ShaderNodeTexNoise');cam.inputs['Scale'].default_value=1.27;cam.inputs['Detail'].default_value=2.28;cam.inputs['Roughness'].default_value=.68
-wire(coord.outputs['Object'],cam.inputs['Vector'])
+cam=noise('Taches CAM irrégulières',1.45,1.8)
 palette=nt.nodes.new('ShaderNodeValToRGB')
-r=palette.color_ramp;r.interpolation='EASE'
-r.elements.remove(r.elements[1])
-r.elements[0].position=.25;r.elements[0].color=(.043,.056,.031,1)
-for t,c in [( .36,(.075,.096,.045,1)),(.43,(.159,.195,.086,1)),(.55,(.208,.239,.116,1)),(.61,(.31,.299,.164,1)),(.75,(.37,.337,.207,1))]:
- r.elements.new(t).color=c
+r=palette.color_ramp;r.interpolation='EASE';r.elements.remove(r.elements[1])
+r.elements[0].position=.24;r.elements[0].color=(.043,.056,.031,1)
+for t,c in [(.37,(.070,.092,.043,1)),(.43,(.149,.197,.080,1)),(.54,(.194,.231,.105,1)),(.61,(.289,.277,.145,1)),(.75,(.350,.325,.189,1))]:r.elements.new(t).color=c
 wire(cam.outputs['Fac'],palette.inputs[0])
-dirt=nt.nodes.new('ShaderNodeTexNoise');dirt.inputs['Scale'].default_value=24;dirt.inputs['Detail'].default_value=2
-wire(coord.outputs['Object'],dirt.inputs['Vector'])
-contrast=nt.nodes.new('ShaderNodeMapRange');contrast.inputs['From Min'].default_value=.50;contrast.inputs['From Max'].default_value=.80;contrast.inputs['To Max'].default_value=.49
-wire(dirt.outputs['Fac'],contrast.inputs['Value'])
-mix=nt.nodes.new('ShaderNodeMixRGB');mix.blend_type='MIX';mix.inputs[2].default_value=(.24,.202,.149,1)
-wire(contrast.outputs[0],mix.inputs[0]);wire(palette.outputs['Color'],mix.inputs[1]);wire(mix.outputs[0],p.inputs['Base Color'])
-grain=nt.nodes.new('ShaderNodeBump');grain.inputs['Strength'].default_value=.23;grain.inputs['Distance'].default_value=.011
-wire(dirt.outputs['Fac'],grain.inputs['Height']);wire(grain.outputs['Normal'],p.inputs['Normal'])
-rough=nt.nodes.new('ShaderNodeMapRange');rough.inputs['To Min'].default_value=.44;rough.inputs['To Max'].default_value=.76
-wire(dirt.outputs['Fac'],rough.inputs['Value']);wire(rough.outputs[0],p.inputs['Roughness']);p.inputs['Metallic'].default_value=.25
-def plain(name,color,roughness,metal=0):
- material=bpy.data.materials[name]
- material.diffuse_color=(*color,1)
- bs=material.node_tree.nodes.get('Principled BSDF')
- bs.inputs['Base Color'].default_value=(*color,1);bs.inputs['Roughness'].default_value=roughness;bs.inputs['Metallic'].default_value=metal
-plain('glass',(.022,.038,.049),.24,.05)
-plain('charcoal',(.043,.046,.048),.61,.12)
-plain('steel',(.115,.121,.121),.45,.50)
-rubber=mat('Pneus carbone, poussière de chaussée',(.025,.027,.024),.84,bump=.008)
-for wheel in imported:
- if wheel.type=='MESH' and wheel.name.startswith('wheel-') and not wheel.name.endswith('-steel'):
-  wheel.data.materials[0]=rubber
-plain('teal',(.071,.087,.048),.66,.25)
-plain('sun',(.57,.53,.35),.52,.08)
-plain('screen',(.032,.077,.14),.33,.16)
+dirt=noise('Poussière et peinture piquée',22,2.1)
+luma=nt.nodes.new('ShaderNodeRGBToBW');wire(albedo,luma.inputs[0])
+original_tone=remap(luma.outputs[0],.02,.58,.40,1.08)
+multiply=nt.nodes.new('ShaderNodeMixRGB');multiply.blend_type='MULTIPLY';multiply.inputs[0].default_value=1
+wire(palette.outputs[0],multiply.inputs[1]);wire(original_tone,multiply.inputs[2])
+dust=nt.nodes.new('ShaderNodeMixRGB');dust.inputs[2].default_value=(.24,.20,.14,1)
+wire(remap(dirt.outputs['Fac'],.54,.8,0,.4),dust.inputs[0]);wire(multiply.outputs[0],dust.inputs[1])
+# Tint the exterior, leave the central stretcher/cabin furniture in its original atlas.
+xyz=nt.nodes.new('ShaderNodeSeparateXYZ');wire(coord.outputs['Object'],xyz.inputs[0])
+def calc(op,a,b=None):
+ n=nt.nodes.new('ShaderNodeMath');n.operation=op;wire(a,n.inputs[0])
+ if isinstance(b,(float,int)):n.inputs[1].default_value=b
+ elif b is not None:wire(b,n.inputs[1])
+ return n.outputs[0]
+side=remap(calc('ABSOLUTE',xyz.outputs['X']),.80,1.04,0,1)
+roof=remap(xyz.outputs['Z'],2.27,2.66,0,1)
+nose=remap(calc('ABSOLUTE',xyz.outputs['Y']),2.77,3.04,0,1)
+mask=calc('MAXIMUM',calc('MAXIMUM',side,roof),nose)
+blend=nt.nodes.new('ShaderNodeMixRGB');wire(mask,blend.inputs[0]);wire(albedo,blend.inputs[1]);wire(dust.outputs[0],blend.inputs[2]);wire(blend.outputs[0],p.inputs['Base Color'])
+grain=nt.nodes.new('ShaderNodeBump');grain.inputs['Strength'].default_value=.21;grain.inputs['Distance'].default_value=.008
+wire(dirt.outputs['Fac'],grain.inputs['Height'])
+if p.inputs['Normal'].is_linked:wire(p.inputs['Normal'].links[0].from_socket,grain.inputs['Normal'])
+wire(grain.outputs['Normal'],p.inputs['Normal'])
+rough=p.inputs['Roughness']
+if rough.is_linked:wire(calc('MAXIMUM',rough.links[0].from_socket,remap(dirt.outputs['Fac'],.17,.79,.43,.70)),rough)
 bpy.context.view_layer.update()
 points=[o.matrix_world@Vector(v) for o in imported if o.type=='MESH' for v in o.bound_box]
 mins=[min(p[i] for p in points) for i in range(3)];maxs=[max(p[i] for p in points) for i in range(3)]
-assert mins[0]>-7.6 and maxs[0]<-4.1 and mins[2]>=0 and mins[2]<.02
-assert 6.5<maxs[1]-mins[1]<6.7 and maxs[0]-mins[0]<2.50
+assert mins[0]>-7.6 and maxs[0]<-4.1 and 0<=mins[2]<.02
+assert 7.24<maxs[1]-mins[1]<7.31 and maxs[0]-mins[0]<2.60
 tri=sum(len(o.data.loop_triangles) for o in imported if o.type=='MESH')
+assert 17000<tri<18500
+assert {'door_L','door_R','door_side','door_rear_L','door_rear_R'}<={o.name for o in imported}
 print('Ambulance CC0 au sol et hors de l’axe central',mins,maxs,tri,flush=True)
-# Painted aid mark on the outer side of the treatment box; position on real mesh.
-medical=mat('Marquage médical ivoire patiné',(.47,.45,.36),.66,bump=.004)
+medical=mat('Marquage médical ivoire patiné',(.45,.44,.33),.70,bump=.004)
 for side in [-1,1]:
- center_y=vehicle.location.y+1.11;z=1.98
+ center_y=vehicle.location.y+1.57;z=2.12
  hit,pt,_n,_id,body,_m=S.ray_cast(bpy.context.evaluated_depsgraph_get(),Vector((vehicle.location.x+side*2,center_y,z)),Vector((-side,0,0)),distance=1.4)
  assert hit and body in imported, (side,body)
- x=pt.x+side*.005
- a=box('Croix de secours ivoire',x,center_y,z,.006,.48,.139,medical,.008)
- b=box('Croix de secours ivoire',x,center_y,z,.007,.139,.48,medical,.008)
+ x=pt.x+side*.008
+ a=box('Croix de secours ivoire',x,center_y,z,.006,.48,.139,medical,.003)
+ b=box('Croix de secours ivoire',x,center_y,z,.006,.139,.48,medical,.003)
  mark=typeface('SECOURS', (x,center_y,z-.39),.23,medical,(side,0,0))
  for ob in (a,b,mark):
   bpy.context.view_layer.update()
@@ -239,8 +244,8 @@ for side,x,y,z in checks:
   else:
    assert o.name.startswith('Façade · trumeau') and abs(recess)<.007,(o.name,recess)
 print(f'VALIDATION : {len(checks)} baies ; vitrages à 30,2 cm du plan des murs.')
-c2=camera('Ambulance · vue rapprochée',(-1.3,12.05,2.50),(-5.95,19.05,1.56),40)
-S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=32;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
+c2=camera('Ambulance · vue rapprochée',(-.9,11.0,2.53),(-5.96,18.95,1.56),37)
+S.camera=c0;S.render.engine='CYCLES';S.cycles.samples=40;S.cycles.use_denoising=False;S.cycles.adaptive_threshold=.065
 S.render.resolution_x=960;S.render.resolution_y=540;S.render.resolution_percentage=100
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.72
 S['source']='Scène vierge : aucun maillage ni éclairage importé de chapitre 3 ou 3bis.'
