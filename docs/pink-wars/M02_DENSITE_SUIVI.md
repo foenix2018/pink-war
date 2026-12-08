@@ -55,3 +55,7 @@ Ajout d'un poste de lavage et de préparation : vasque creusée, robinet, tiroir
 Un seul GLB de 25 959 octets, 1 878 triangles et six maillages ; aucune texture réseau ni lumière supplémentaire. Modèle de secours si le chargement échoue. Le registre conserve son emplacement et le meuble reste en dehors de l'ouverture du dispensaire.
 
 `blender -b -t 2 -P tools/build-m02-dispensaire-soins.py -- /tmp/m02-dispensaire-soins.blend`
+
+## Lot 6 : capacité du dispensaire
+
+Quatre lits de soins au lieu de deux, en quatre box jointifs sur l'aile ouest. Les trois rideaux mitoyens remplacent les six panneaux séparés : le pied de chaque lit s'ouvre sur le même passage. Lits vides, deux pieds de perfusion débranchés et accès au registre conservé depuis la porte d'origine. Les emprises solides correspondent au nouvel alignement. Aucun téléchargement supplémentaire : réemploi des matériaux et regroupement des maillages ; petites pièces simplifiées sur le profil mobile.

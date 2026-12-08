@@ -46,7 +46,7 @@ test('fallback and Performance curtains have bounded geometry, fixed top stitche
 });
 
 test('level 2 care bays leave the foot access, main aisle, door and register clear',()=>{
- assert.equal(M02_CARE_CURTAINS.length,6);
+ assert.equal(M02_CARE_CURTAINS.length,3);
  const paths=[{x:20,z:89.5,hx:1.4,hz:1.4},{x:22,z:84,hx:1.3,hz:1.3},{x:19.1,z:85,hx:.8,hz:4.5}];
  for(const spec of M02_CARE_CURTAINS){
   assert.ok(spec.y-.13-spec.height>.45);assert.equal(spec.support,'ceiling');

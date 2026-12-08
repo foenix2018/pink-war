@@ -1,14 +1,14 @@
+import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 import {createCurtainFabric} from './fabric-surface.js';
 import {sampleCurtainPoint} from './fabric-motion.js';
 
-// Placement is restricted to the existing treatment beds. The open foot of a
-// bay stays on the aisle; no fabric is placed across a door, stair or objective.
-export const M02_CARE_CURTAINS=Object.freeze([82,88.2].flatMap(z=>[
- {x:16,z:z-1.14,width:2.9,yaw:0},
- {x:16,z:z+1.14,width:2.9,yaw:0},
- {x:14.55,z,width:2.28,yaw:Math.PI/2}
-]).map(p=>Object.freeze({...p,y:2.7,height:2.02,ceiling:3.387,support:'ceiling'})));
+// A single rail is shared between adjoining beds, instead of back-to-back
+// curtains; its end is set behind the dedicated aisle in front of the bays.
+export const M02_CARE_CURTAINS=Object.freeze(M02_CLINIC_BAYS.slice(1).map((b,i)=>Object.freeze({
+ x:b.x-.13,z:(b.z+M02_CLINIC_BAYS[i].z)*.5,width:3.1,yaw:0,
+ y:2.7,height:2.02,ceiling:3.387,support:'ceiling',
+})));
 
 export function medicalBedCurtains(p){
  const yaw=p.along==='z'?Math.PI/2:0,cos=Math.cos(yaw),sin=Math.sin(yaw);

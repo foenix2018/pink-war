@@ -1,3 +1,4 @@
+import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
 import {M02_CLINIC_FITOUT} from './m02-clinic-fitout-plan.js';
 import {M02_DISTRIBUTION_POSTS} from './m02-market-distribution-plan.js';
 import {M02_RADIO_SPARES} from './m02-enclave-radio-plan.js';
@@ -115,7 +116,10 @@ function props() {
   for(const entry of M02_DISTRIBUTION_POSTS)
     add('distribution-epars',entry.x,entry.z,entry.hx,entry.hz,entry.height,'wood',{distribution:entry.id});
   // Dispensary: beds, medicine cabinet, desk.
-  add('bed', 16, 82, 1.1, .5, .7, 'fabric'); add('bed', 16, 88.2, 1.1, .5, .7, 'fabric'); add('cabinet', 27.4, 85, .5, 1.6, 2.1); add('desk', 22, 82, 1.2, .55, .9, 'wood');
+  for(const bay of M02_CLINIC_BAYS){
+    add('bed',bay.x,bay.z,bay.hx,bay.hz,bay.height,'fabric',{clinicBay:bay.number});
+  }
+  add('cabinet', 27.4, 85, .5, 1.6, 2.1); add('desk', 22, 82, 1.2, .55, .9, 'wood');
   const rack=M02_CLINIC_RACK;
   add('clinique-reserve',rack.x,rack.z,rack.hx,rack.hz,rack.height,'metal');
   const wash=M02_CLINIC_FITOUT[0];

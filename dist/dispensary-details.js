@@ -1,3 +1,4 @@
+import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
 import {M02_CLINIC_CART} from './m02-clinic-fitout-plan.js';
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 import {createMedicalCurtains,M02_CARE_CURTAINS} from './medical-curtains.js';
@@ -5,7 +6,7 @@ import {createMedicalCurtains,M02_CARE_CURTAINS} from './medical-curtains.js';
 export function createDispensaryDetails(T,parent,{M,low=false,webgpu=false}={}){
  const root=new T.Group();root.name='Dispensaire / mobilier et box de soins';parent.add(root);
  const curtains=createMedicalCurtains(T,root,{webgpu,low,color:0x789792});
- const assembly=new Assembly(),owned=[],maps=[];let built=false;
+ const assembly=new Assembly(),owned=[],maps=[];let built=false,bedCount=0;
  const mat=(color,roughness=.6,metalness=.1,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness,metalness,...extra});owned.push(m);return m;};
  const steel=mat(0x8c9ea4,.34,.8),paint=mat(0x8c9b9a,.7,.25),rubber=mat(0x19262b,.87,.05),linen=mat(0x9daea7,.97),pillow=mat(0xb6bcb0,.94),blanket=mat(0x496e71,.95),glass=mat(0x9cd3ce,.17,.08,{transparent:true,opacity:.24,depthWrite:false}),fluid=mat(0x8fbbc4,.25,.05,{transparent:true,opacity:.48}),label=mat(0xdfddcb,.88);
  const weave=new Uint8Array(64*64*4);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4;weave[i]=128+(x%4<2?12:-12);weave[i+1]=128+(y%4<2?12:-12);weave[i+2]=252;weave[i+3]=255;}
@@ -22,22 +23,24 @@ export function createDispensaryDetails(T,parent,{M,low=false,webgpu=false}={}){
   for(const side of [-1,1])box([.025,.10,.018],[x+side*.048,y+.04,z],steel);cyl(.025,.12,[x,y+.105,z]);
  }
  function bed(o){
-  const x=o.x,z=o.z;
+  const x=o.x,z=o.z;bedCount++;
+  // Sub-centimetre hardware facets are invisible on the mobile preset.
+  const bedBox=(s,p,m,r=[0,0,0],bevel=.012)=>low&&bevel<.03?put(new T.BoxGeometry(...s),m,p,r):box(s,p,m,r,bevel);
   for(const sx of [-1,1])for(const sz of [-1,1])caster(x+sx*.88,.08,z+sz*.36);
   for(const sz of [-1,1]){rod([x-.94,.30,z+sz*.39],[x+.94,.30,z+sz*.39],.028);rod([x-.98,.49,z+sz*.41],[x+.98,.49,z+sz*.41],.03);}
   for(const sx of [-1,1]){rod([x+sx*.90,.22,z-.35],[x+sx*.90,.48,z+.35],.02);rod([x+sx*.90,.22,z+.35],[x+sx*.90,.48,z-.35],.02);}
-  box([2.03,.085,.88],[x,.51,z],rubber);box([1.99,.18,.84],[x,.625,z],linen,[],.06);
+  bedBox([2.03,.085,.88],[x,.51,z],rubber);bedBox([1.99,.18,.84],[x,.625,z],linen,[],.06);
   for(const sz of [-1,1])rod([x-.94,.664,z+sz*.414],[x+.94,.664,z+sz*.414],.006,pillow);
-  box([.36,.10,.60],[x-.69,.756,z],pillow,[0,0,-.06],.04);
+  bedBox([.36,.10,.60],[x-.69,.756,z],pillow,[0,0,-.06],.04);
   // A draped blanket has sagging side edges and folds instead of a flat slab.
   const cloth=new T.PlaneGeometry(1.15,1.02,low?8:22,low?8:18),p=cloth.attributes.position;
-  for(let i=0;i<p.count;i++){const xx=p.getX(i),zz=p.getY(i),edge=Math.max(0,Math.abs(zz)-.33);p.setXYZ(i,xx,.724-edge*1.15+Math.sin(xx*19+zz*5)*.014,zz);}cloth.computeVertexNormals();put(cloth,blanket,[x+.27,0,z]);
+  for(let i=0;i<p.count;i++){const xx=p.getX(i),zz=p.getY(i),edge=Math.max(0,Math.abs(zz)-.33);p.setXYZ(i,xx,.724-edge*1.15+Math.sin(xx*19+zz*5+(o.clinicBay||0)*.62)*.014,zz);}cloth.computeVertexNormals();put(cloth,blanket,[x+.27,0,z]);
   for(const sx of [-1,1]){
    const xx=x+sx*1.04;tube([[xx,.48,z-.40],[xx,.96,z-.40],[xx,1.02,z-.31],[xx,1.02,z+.31],[xx,.96,z+.40],[xx,.48,z+.40]],.024);
-   box([.045,.20,.65],[xx,.82,z],paint,[],.016);
+   bedBox([.045,.20,.65],[xx,.82,z],paint,[],.016);
   }
   for(const sz of [-1,1]){tube([[x-.56,.50,z+sz*.44],[x-.56,.88,z+sz*.44],[x-.48,.93,z+sz*.44],[x+.76,.93,z+sz*.44],[x+.84,.86,z+sz*.44],[x+.84,.50,z+sz*.44]],.018);for(const xx of [-.32,.06,.44])rod([x+xx,.54,z+sz*.44],[x+xx,.91,z+sz*.44],.011);}
-  box([.22,.08,.025],[x+.46,.81,z+.468],rubber);box([.12,.018,.011],[x+.46,.815,z+.486],glow);
+  bedBox([.22,.08,.025],[x+.46,.81,z+.468],rubber);bedBox([.12,.018,.011],[x+.46,.815,z+.486],glow);
  }
  function cabinet(o){
   const x=o.x,z=o.z;box([.96,.12,3.12],[x,.10,z],rubber);box([.045,1.96,3.12],[x+.455,1.11,z],paint);for(const side of [-1,1])box([.96,1.96,.045],[x,1.11,z+side*1.53],paint);for(const y of [.16,2.08])box([.96,.045,3.12],[x,y,z],paint);
@@ -61,7 +64,7 @@ export function createDispensaryDetails(T,parent,{M,low=false,webgpu=false}={}){
  function room(){
   for(const spec of M02_CARE_CURTAINS)curtains.span(spec);
   curtains.build();
-  for(const [x,z] of [[17.4,82.9],[17.4,87.4]]){
+  for(const {x,z} of M02_CLINIC_BAYS.flatMap(b=>b.stand?[b.stand]:[])){
    for(let i=0;i<5;i++){const a=i*Math.PI*2/5,xx=x+Math.cos(a)*.25,zz=z+Math.sin(a)*.25;rod([x,.14,z],[xx,.08,zz],.017);caster(xx,.044,zz,a);}
    rod([x,.12,z],[x,2.12,z],.013);cyl(.024,.12,[x,1.07,z],rubber);tube([[x-.19,2.02,z],[x-.19,2.12,z],[x+.19,2.12,z],[x+.19,2.04,z]],.01);
    box([.12,.23,.055],[x+.13,1.86,z],glass,[],.018);box([.10,.13,.041],[x+.13,1.82,z],fluid);box([.075,.07,.006],[x+.13,1.91,z+.03],label);cyl(.011,.07,[x+.13,1.70,z],glass);tube([[x+.13,1.66,z],[x+.18,1.4,z+.08],[x+.14,1.18,z+.045],[x+.09,1.25,z+.02]],.0035,fluid);
@@ -71,5 +74,5 @@ export function createDispensaryDetails(T,parent,{M,low=false,webgpu=false}={}){
   tube([[x-.40,.73,z-.20],[x-.40,.91,z-.20],[x+.40,.91,z-.20],[x+.40,.73,z-.20]],.016);
   for(let i=0;i<3;i++){cyl(.028,.11,[x-.25+i*.15,.84,z],i%2?glass:label);cyl(.029,.024,[x-.25+i*.15,.905,z],rubber);}box([.28,.045,.18],[x+.23,.815,z+.05],linen);box([.22,.05,.18],[x-.16,.28,z],blanket);
  }
- return{root,bed,cabinet,desk,update:(time,eye)=>curtains.update(time,eye),stats:()=>({curtains:curtains.stats()}),finish(){if(built)return;built=true;room();assembly.build(root);for(const item of assembly.items)item.geometry.dispose();assembly.items.length=0;},dispose(){curtains.dispose();root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of owned)m.dispose();for(const t of maps)t.dispose();}};
+ return{root,bed,cabinet,desk,update:(time,eye)=>curtains.update(time,eye),stats:()=>({beds:bedCount,curtains:curtains.stats()}),finish(){if(built)return;built=true;room();assembly.build(root);for(const item of assembly.items)item.geometry.dispose();assembly.items.length=0;},dispose(){curtains.dispose();root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(const m of owned)m.dispose();for(const t of maps)t.dispose();}};
 }
