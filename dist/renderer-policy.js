@@ -19,11 +19,13 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const fast=quality==='performance'&&!headset;
   const economy=mac&&['auto','balanced','low','performance'].includes(quality);
   const mobileLow=phone&&(fast||quality==='low');
+  // MacBooks share Apple GPU memory with the CPU. Budget the actual drawing buffer, not the CSS viewport.
+  const macPixels=({performance:580000,low:660000,auto:720000,balanced:840000})[quality];
   const adaptive=!headset&&['auto','balanced','low','performance'].includes(quality);
-  return {ios,mac,phone,headset,compatible,economy,adaptive,preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
+  return {ios,mac,phone,headset,compatible,economy,adaptive,frameTargetMs:economy?25:undefined,preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
     antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,
     pixelRatioCap:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
-    maxPixels:phone?(fast?550000:mobileLow?650000:750000):fast?850000:economy?900000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
+    maxPixels:phone?(fast?550000:mobileLow?650000:750000):economy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
     artQuality:phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 

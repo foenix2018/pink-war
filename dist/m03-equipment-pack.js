@@ -5,7 +5,7 @@ export function createM03EquipmentPack(T,parent,{name,kitName,fixtures,decorate,
  const root=new T.Group();root.name=name;parent.add(root);
  const fallback=new T.Group();root.add(fallback);
  const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,8);
- const place=(r,s)=>{const g=new T.Group();g.rotation.y=s.yaw;g.position.set(s.x,.046,s.z);r.add(g);return g;};
+ const place=(r,s)=>{const g=new T.Group();g.rotation.y=s.yaw;g.position.set(s.x,s.y??.046,s.z);r.add(g);return g;};
  for(const s of fixtures){
   const g=place(fallback,s);
   const piece=(mat,size,pos,geo=cube)=>{const v=new T.Mesh(geo,mat);v.scale.set(...size);v.position.set(...pos);g.add(v);};

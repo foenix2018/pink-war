@@ -8,7 +8,7 @@ import {addDepotLoad} from '../dist/m03-depot-loads.js';
 const M=Object.fromEntries(['cardboard','wood','dark','white','steel'].map(n=>[n,new T.MeshStandardMaterial()]));
 test('N03 depot load variants respect the original floor-cargo collision envelopes',()=>{
  const c=extraObstacles().filter(o=>o.look==='depot-crate');
- assert.equal(c.length,4);
+ assert.equal(c.length,3);
  for(const o of c)for(let variant=0;variant<3;variant++){
   const a=new Assembly(),root=new T.Group();
   addDepotLoad(T,a,M,{x:o.x,y:o.y,z:o.z,w:o.hx*2,d:o.hz*2,h:o.height,variant,low:true});

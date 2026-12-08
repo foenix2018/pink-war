@@ -1,3 +1,4 @@
+import {attachPackingTableShots} from './m03-logistics-plan.js';
 import {M03_WORKSHOP_FIXTURE_SOLIDS} from './m03-workshop-equipment-plan.js';
 import {M03_ANNEX_FIXTURE_SOLIDS} from './m03-annex-equipment-plan.js';
 import {M03_AID_ARRIVAL_SOLIDS} from './m03-aid-arrival-plan.js';
@@ -108,7 +109,7 @@ function depotZone() {
   out.push(box('wall', D.x1, D.x2, D.z2 - .6, D.z2, 0, D.height, w), box('wall', D.x1, D.x2, D.z1, D.z1 + .6, 0, D.height, w), box('wall', D.x2 - .6, D.x2, D.z1, D.z2, 0, D.height, w));
   for (const x of [30, 37, 44]) for (const z of [-24, -6]) out.push(at('rack', x, z, .6, 3.5, 4.2, { surface: 'metal', look: 'depot-rack' }));
   out.push(at('container', 47.5, -27, 3, 1.3, 2.7, { surface: 'metal' }), at('container', 47.5, -3, 3, 1.3, 2.7, { surface: 'metal' }));
-  for (const [x, z] of [[33.5, -15], [40.5, -13], [27, -8.5], [27, -22]]) out.push(at('crate', x, z, .8, .8, 1.1, { surface: 'metal', look: 'depot-crate' }));
+  for (const [x, z] of [[33.5, -15], [40.5, -13], [27, -8.5], [27, -22]]) out.push(attachPackingTableShots(at('crate', x, z, .8, .8, 1.1, { surface: 'metal', look: 'depot-crate' })));
   return out;
 }
 // Holding yard behind the workshop (north-east plot): two locked modules of the Directoire.

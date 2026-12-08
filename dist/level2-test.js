@@ -1,3 +1,4 @@
+import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -832,6 +833,11 @@ function gameTick(dt){
  // visible target; projectile origin is the ACTUAL held weapon muzzle.
  updateOriginalSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(xr?.active)xr.update(dt,weaponFeel.state,weaponFeel.state.flash);
+ if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;
+ firePressQueued=false;
+ const ammoBefore=game.ammo[game.weaponIndex],bladeBefore=game.bladeSlashAt;
+ if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);a.origin=muzzleBeforeCover(game.player,a.origin,collisions);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
+ else if(firing||game.charge>0){
  const forward=new T.Vector3();camera.getWorldDirection(forward);
  const target=sightPoint(T,camera.position,forward,{obstacles:collisions,enemies:activeCampaignEnemies(game)});
  const gun=view==='third'?playerRig?.model?.gun:weapon;
@@ -844,12 +850,8 @@ function gameTick(dt){
  const shotDirection=target.clone().sub(origin).normalize();
  const aim=xr?.active?xr.aim():{origin,direction:aimBlend>.3?shotDirection:new T.Vector3().copy(assistedAim({camera:camera.position,forward,origin,direction:shotDirection,enemies:activeCampaignEnemies(game),obstacles:collisions,touch:!!navigator.maxTouchPoints}))};
  aim.origin=muzzleBeforeCover(game.player,aim.origin,collisions);
- if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;
- firePressQueued=false;
- const ammoBefore=game.ammo[game.weaponIndex],bladeBefore=game.bladeSlashAt;
- if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);a.origin=muzzleBeforeCover(game.player,a.origin,collisions);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0)game.trigger(firing,dt,aim.origin,aim.direction);
- else if(game.weapon.melee)game.trigger(false,dt,aim.origin,aim.direction);
+  game.trigger(firing,dt,aim.origin,aim.direction);
+ }else if(game.weapon.melee)game.trigger(false,dt,null,null);
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore||game.bladeSlashAt!==bladeBefore)fireInput.consume();
  updateEnemies(dt);updateExtension(dt);
@@ -1031,7 +1033,7 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,new URLSearchParams(location.search).get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
-  compactByDefault=activeQuality==='auto'&&(profile.phone||profile.economy);
+  compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   missionLoading?.set(.28,'Construction des Bas-Niveaux');
   bootStep='création de la scène';status.textContent='Création du quartier cyberpunk…';

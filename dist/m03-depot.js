@@ -1,3 +1,5 @@
+import {createM03LogisticsEquipment} from './m03-logistics-equipment.js';
+import {yardLuminaires} from './m03-logistics-plan.js';
 import {m03FactoryRackParts} from './m03-factory-rack-shots.js';
 import {attachM03FreightUpperFaces} from './m03-freight-upper-faces.js';
 import {buildM03BuildingPorticos} from './m03-building-porticos.js';
@@ -100,6 +102,8 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
 
   // ---------- Depot ----------
   const D = DEPOT, obstacles = extraObstacles();
+  const equipment=createM03LogisticsEquipment(T,group,M,RETENTION_MODULES,{low});
+  const courtyardLights=yardLuminaires(RETENTION_MODULES);
   stats.architectureFinish=installWallFinish(T,group,obstacles.filter(o=>['depot','factory'].includes(o.look)),{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.clad}});
   for (const o of obstacles.filter(o => o.look === 'depot')) { // shell: cladding outside, lighter lining inside
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, y1 = o.y || 0, y2 = y1 + o.height;
@@ -234,7 +238,8 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     for (const sx of [-2.4, 2.4]) { solid(M.dark, cx + sx - .6, cx + sx + .6, 1.4, 2.1, zf, zf + .03); for (let b = 0; b < 6; b++) solid(M.steel, cx + sx - .5 + b * .2, cx + sx - .46 + b * .2, 1.4, 2.1, zf + .03, zf + .06); }
     solid(M.white, m.x1 + .3, m.x1 + 1.5, 2.3, 2.7, zf, zf + .02); solid(M.dark, m.x2 - .5, m.x2 - .2, 3, 3.5, m.z1 + .3, m.z1 + .6); solid(M.lamp, m.x2 - .55, m.x2 - .15, 3.5, 3.56, m.z1 + .2, m.z1 + .7);
     tag('MODULE '+(i?'02':'01'),'CONTRÔLE DE RÉTENTION',cx+1.43,1.67,zf+.065,0,1.05,.29,'#f9a4a0');
-    lights.push({ x: cx, y: 3.4, z: zf + 2, color: i ? 0xff6a5a : 0xfff1d8, intensity: 14, range: 12 });
+    const lamp=courtyardLights[i];
+    lights.push({ x: lamp.x, y: lamp.y+.21, z: lamp.z+.43, color: i ? 0xffb682 : 0xffe6c1, intensity: 17, range: 11 });
   });
   into = buckets;
   for (const [x, z] of [[45.5, 45.5], [75, 45.5], [45.5, 69.5], [75, 69.5]]) { solid(M.steel, x - .08, x + .08, 0, 7, z - .08, z + .08); solid(M.dark, x - .5, x + .5, 7, 7.2, z - .3, z + .3); solid(M.lamp, x - .44, x + .44, 6.97, 7, z - .24, z + .24); lamps.push({ x, y: 6.95, z, color: 0xdfeaff, radius: 3 }); lights.push({ x, y: 6.6, z, color: 0xdfeaff, intensity: 18, range: 16 }); }
@@ -256,5 +261,5 @@ export function createAddedPlaces(T, root, { low = false, rich = false, models =
     lib.place('barrier', [{ x: 0, z: MOVABLE.barriere.z }], group);
     fallback.removeFromParent(); fallback.traverse(o => o.geometry?.dispose()); blender = lib.stats; onBarrier();
   }).catch(error => { console.warn('M03 / modèles Blender indisponibles, modèles de repli', error); });
-  return { group, lights, lamps, ready, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
+  return { group, lights, lamps, ready, equipment, set onBarrier(f) { onBarrier = f; if (blender) f(); }, stats: () => ({ ...stats, meshes: buckets.size, blender }) };
 }

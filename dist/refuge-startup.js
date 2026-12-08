@@ -3,10 +3,10 @@
 export function refugeStartupPolicy(graphics,{safe=false}={}){
  const staged=!!(graphics.phone||graphics.economy||safe),mobileBudget=!!(graphics.phone||safe);
  return {staged,safe,previewWidth:staged?256:384,
-  civilTextureEdge:safe?384:graphics.phone?512:graphics.economy?1024:0,
+  civilTextureEdge:safe?384:graphics.phone?512:graphics.economy?768:0,
   startInFirstPerson:!!safe,
   render:staged?{...graphics,antialias:false,shadows:false,
-   pixelRatioCap:Math.min(graphics.pixelRatioCap,mobileBudget ? .82 : 1),maxPixels:Math.min(graphics.maxPixels,mobileBudget?550000:900000)}:graphics};
+   pixelRatioCap:Math.min(graphics.pixelRatioCap,mobileBudget ? .82 : 1),maxPixels:Math.min(graphics.maxPixels,mobileBudget?550000:690000)}:graphics};
 }
 export function canLoadRefugeExterior(camera,{staged=false,inspection=false,firstFrame=true,wideView=false}={}){
  if(!camera||inspection||!firstFrame)return false;

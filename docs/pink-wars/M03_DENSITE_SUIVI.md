@@ -7,8 +7,8 @@ Branche cumulative `handoff/m03-densite-20261208`, à partir du niveau 2 validé
 | Avenue des Secours et arrivée d’Inès | Premier lot modélisé | Départ, ambulance, échange avec Inès, coffret de l’annexe |
 | Annexe médicale | Mobilier mural posé | Équipement de soins, dossier et kits de réanimation accessibles |
 | Atelier technique | Outillage et stock posés | Établi, manifeste et vérin ; accès de maintenance |
-| Dépôt et cour de rétention | Prochain lot | Stock organisé, cellules et chemin jusqu’aux soignants |
-| Relais A3, barrage et poste du viaduc | À revoir | Escalier, accès aux commandes et voie de l’ambulance |
+| Dépôt et cour de rétention | Mobilier et appliques posés | Stock organisé, cellules et chemin jusqu’aux soignants |
+| Relais A3, barrage et poste du viaduc | Prochain lot | Escalier, accès aux commandes et voie de l’ambulance |
 | Usine de reconditionnement | À revoir | Chaîne et pupitre fonctionnels, circulation entre postes |
 | Voie haute, échangeur et effondrement | À revoir | Trajet du convoi, treuil et séquence scénarisée |
 | Gare de fret et train sanitaire | À revoir | Arrimage, train, refuge et registre ; parcours jusqu’à la fin |
@@ -49,3 +49,9 @@ Un établi à étau avec outils suspendus et bacs, et un rayonnage de pièces de
 Le GLB groupé ajoute 2 504 triangles et six maillages pour 35 147 octets, sans carte ou lumière à charger ; il ne se charge qu’en approchant de l’aile est. La présentation de secours couvre les mêmes gabarits si le GLB manque.
 
 Source modifiable : `blender -b -t 2 -P tools/build-m03-atelier-equipements.py -- /tmp/m03-atelier-equipements.blend`.
+
+## Lot 5 — Dépôt et cour de rétention
+
+Un établi de contrôle des colis remplace le quatrième empilement de l’entrée de l’entrepôt. Pieds ancrés, cassette à loquets, sangles et tapis antidérapant restent dans l’emprise existante. Les ouvertures sous la table sont considérées pour les tirs. Les deux modules reçoivent des appliques doubles et leurs câbles visibles ; pas de nouvelle lumière dynamique ni de changement du passage vers la porte.
+
+Voir [le détail du kit et de sa reprise Blender](../m03-logistique-20261208.md). La branche reprend le correctif MacBook M2 publié. Secteur suivant : relais A3, barrage et poste du viaduc.

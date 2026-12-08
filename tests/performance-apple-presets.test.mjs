@@ -9,7 +9,7 @@ test('Performance on Retina Mac renders fewer pixels than Auto with expensive pa
  const auto=graphicsProfile(mac),performance=graphicsProfile(mac,'performance'),low=graphicsProfile(mac,'low'),high=graphicsProfile(mac,'high');
  const size=(p)=>renderPixelRatio(p,2,1440,900);
  assert.ok(size(performance)<size(low)&&size(low)<=size(auto)&&size(auto)<size(high));
- assert.equal(performance.maxPixels,850000);assert.equal(performance.economy,true);
+ assert.equal(performance.maxPixels,580000);assert.equal(performance.economy,true);
  assert.equal(performance.shadows,false);assert.equal(performance.antialias,false);assert.equal(performance.artQuality,'low');assert.equal(performance.adaptive,true);
  assert.equal(performance.preferWebGL,false);assert.equal(high.shadows,true);assert.equal(high.maxPixels,3200000);
 });

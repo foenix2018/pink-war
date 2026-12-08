@@ -153,7 +153,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   extArt.build(game.obstacles);
   for(const id of extension.opened) extArt.setDoor(id,true,true);
   extArt.restoreLocker(extension.reads.includes('casier'));
-  const ambiance=createM01SiegeAmbiance(T,scene,{obstacles:game.obstacles,performance:profile.phone||profile.headset||requestedQuality==='low'});
+  const ambiance=createM01SiegeAmbiance(T,scene,{obstacles:game.obstacles,performance:profile.artQuality==='low'||profile.phone||profile.headset});
   // One simulation owns stairs, lifts, navigation, collisions and ballistics.
   collide.splice(0,collide.length,...obstacles.map(o=>({x1:o.x-o.hx,x2:o.x+o.hx,y1:o.y||0,y2:(o.y||0)+o.height,z1:o.z-o.hz,z2:o.z+o.hz,label:o.surface})));
   stairs.splice(0,stairs.length,...LEVEL1_MAP.stairs.map(s=>({x1:s.x-s.halfWidth,x2:s.x+s.halfWidth,zStart:s.bottomZ,zEnd:s.topZ,height:s.height})));

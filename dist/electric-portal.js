@@ -152,6 +152,10 @@ export function createElectricPortalSet(T,parent,options={}){
   // Called under the level's loading overlay: no extrusion or shader compilation on arrival.
   async prepare(renderer,camera){
    if(!pooled)return;
+   // A compact Mac already allocates the pooled portal meshes above. Let
+   // the playable camera upload what it actually sees instead of compiling
+   // and drawing every whole level once more from the boot camera.
+   if(renderer.frameBudget?.stats().shadowsSuppressed)return;
    const culling=[];
    try{for(const slot of slots){slot.effect.update(0,{age:4});slot.effect.group.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints){culling.push([o,o.frustumCulled]);o.frustumCulled=false;}});}
     if(renderer.compileAsync&&!renderer.isWebGLRenderer)await renderer.compileAsync(parent,camera);
