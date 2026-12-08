@@ -1,3 +1,4 @@
+import {M02_QUAI_FRET,m02JackShotParts} from './m02-quai-fret-plan.js';
 import {M02_VAULT_RACKS} from './m02-vault-rack-plan.js';
 import {M02_TRANSIT_SCAN,M02_TRANSIT_DESK,M02_TRANSIT_BOLLARDS} from './m02-transit-control-plan.js';
 import {M02_CLINIC_BAYS} from './m02-clinic-bays.js';
@@ -139,8 +140,12 @@ function props() {
   for(const p of M02_VAULT_RACKS)add('vault-rack',p.x,p.z,p.hx,p.hz,p.height,'metal',{vaultRow:p.row,vaultColumn:p.column});
   add('terminal', -18.6, -84, .6, .9, 1.1);
   // Loading dock: HELIX trucks, a civilian container, crate stacks, the dock control post.
-  add('truck', 26, -91, 4, 1.4, 3.2, 'metal', { vehicle: 'truck' }); add('container', 35, -85, 1.4, 2.4, 2.8, 'metal'); add('crates', 20, -84.4, 1, .8, 1.6);
-  add('crates', 32, -94.6, 1.2, .7, 1.4); add('control-post', 44.6, -84.6, .6, .8, 1.2);
+  add('truck', 26, -91, 4, 1.4, 3.2, 'metal', { vehicle: 'truck' }); add('container', 35, -85, 1.4, 2.4, 2.8, 'metal');
+  for(const p of M02_QUAI_FRET){
+    const extra=p.kind==='dock-jack'?{shotParts:m02JackShotParts(p)}:{};
+    add(p.kind,p.x,p.z,p.hx,p.hz,p.height,'metal',{dockLoad:p.name,...extra});
+  }
+  add('control-post', 44.6, -84.6, .6, .8, 1.2);
   add('desk', 24.8, 82, .7, .35, .82, 'metal', { architectureC: true, interiorZone: 'dispensaire' });
   return out;
 }

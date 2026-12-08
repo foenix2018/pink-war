@@ -11,8 +11,8 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Rue commerçante | Trois devantures remodélisées | Pharmacie, atelier et dépôt ; trottoirs et parcours de mission conservés |
 | Parvis et hall de transit | Remodélisé | Bornes, portiques et poste d’accueil ; trajet du badge conservé |
 | Coffre de données | Remodélisé | 24 baies en quatre rangées ; passage du badge au terminal conservé |
-| Quai et convoi | Prochain lot | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
-| Revue du chapitre | En attente | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
+| Quai et convoi | Remodélisé | Cage, malles et transpalette ; commande et choix de fin conservés |
+| Revue du chapitre | Prochain lot | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
 
 ## Lot 1 : arrivée et dispensaire
 
@@ -83,3 +83,11 @@ Les trois anciens blocs de serveurs laissent place à 24 baies séparées, répa
 Le GLB Blender partagé pèse 25 566 octets et ne charge qu'à l'approche du coffre. Géométries instanciées, six lots de modèles, pas de texture ou de lumière dynamique supplémentaire. La silhouette et les collisions des 24 baies subsistent si le GLB est indisponible.
 
 `blender -b -t 2 -P tools/build-m02-coffre-baies.py -- /tmp/m02-coffre-baies.blend`
+
+## Lot 10 : fret et manutention du quai
+
+Les deux couvertures principales deviennent une cage de fret avec sa palette et des malles de transport bridées. Un transpalette reste stationné hors de la voie principale, sur une aire marquée au sol ; ses fourches et son timon ont des volumes d'impact propres. Le camion, le conteneur, le pupitre de sécurité, la porte du convoi et le choix final sont conservés.
+
+Le GLB Blender partagé pèse 45 937 octets (3 448 triangles et neuf maillages). Chargement à l'entrée du quai, sans texture ou lumière dynamique supplémentaire. Les objets de secours subsistent en cas de problème de téléchargement.
+
+`blender -b -t 2 -P tools/build-m02-quai-fret.py -- /tmp/m02-quai-fret.blend`

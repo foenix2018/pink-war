@@ -1,3 +1,5 @@
+import {createM02QuaiFret} from './m02-blender-quai-fret.js';
+import {M02_QUAI_FRET} from './m02-quai-fret-plan.js';
 import {createM02VaultRacks} from './m02-blender-vault-racks.js';
 import {createM02TransitControl} from './m02-blender-transit-control.js';
 import {createM02ClinicFitout} from './m02-blender-clinic-fitout.js';
@@ -453,6 +455,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
   const roomObjects=m02RoomsFixtures(T,root,M,{low:low||compact});
   let vaultWorkstation=null;
   const transitControl=createM02TransitControl(T,root,{low:low||compact});
+  const dockFreight=createM02QuaiFret(T,root,{low:low||compact});
   function dress(o) {
     if(o.kind==='fps-cover')return;
     if(roomAt(o.x,o.z)==='dispensaire'&&['bed','cabinet','desk'].includes(o.kind)){clinic[o.kind](o);return;}
@@ -476,6 +479,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     if(type){
       const model=createFunctionalProp(T,type,{w,d,h,low,M,clearTop:o.kind==='console'&&roomAt(o.x,o.z)==='radio'});
       model.position.set(o.x,0,o.z);add(model);
+      if(o.dockLoad)dockFreight.add(o,model);
       if(o.kind==='console'){
         for(const k of [-1,1])details.computer({x:o.x+k*.9,y:h,z:o.z,scale:.82,kind:'radio',power:'enclave'});
         if(roomAt(o.x,o.z)==='radio')stats.radioBenchKit=attachM02RadioBenchKit(T,root,o,M,{low:low||compact});
@@ -539,6 +543,16 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       case 'planter': box(M.helixWhite, x1, x2, 0, h, z1, z2); details.planting(o); break;
       case 'servers': cabinet(o,w,d,'helix'); break;
       case 'terminal': box(M.helixWhite, x1, x2, 0, h, z1, z2); { const s = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({ map: signTex(['BORDEREAUX · CONVOIS 02 ET 03', 'ACCÈS BADGE NIVEAU 3'], { bg: '#160307', fg: '#ff4d5e', w: 512, h: 300 }), toneMapped: false })); s.position.set(x1 - .02, h + .35, o.z); s.rotation.y = -Math.PI / 2; add(s); piece(M.helixBlack, x1 + .1, h, o.z, .1, .7, 1); } break;
+      case 'dock-jack': {
+        const jackFallback=new T.Group();jackFallback.position.set(o.x,0,o.z);add(jackFallback);
+        const box=(m,s,p)=>{const a=new T.Mesh(new T.BoxGeometry(...s),m);a.position.set(...p);jackFallback.add(a);};
+        for(const z of [-.25,.25])box(M.dockSafety,[1.45,.085,.16],[.27,.105,z]);
+        box(M.steel,[.39,.26,.70],[-.53,.168,0]);
+        const arm=new T.Mesh(new T.CylinderGeometry(.026,.026,.81,8),M.steel);
+        arm.position.set(-.711,.745,0);arm.rotation.z=.42;jackFallback.add(arm);
+        box(M.dark,[.065,.047,.31],[-.884,1.12,0]);
+        dockFreight.add(o,jackFallback);break;
+      }
       case 'truck': vehicle(o); break;
       case 'crates': for (let k = 0; k < 4; k++) {
           const cx = o.x + (k % 2 - .5) * o.hx, base = Math.floor(k / 2) * h / 2, cw = o.hx * .95, ch = h / 2 - .02;
@@ -805,6 +819,10 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       for(const x of [-7.58,-5.04,5.04,7.58]){
         for(const z of [-83.57,-84.14,-84.71])piece(M.helixRed,x,.011,z,.075,.006,.42);
       }
+      const jack=M02_QUAI_FRET.find(site=>site.kind==='dock-jack');
+      for(const x of [jack.x-jack.hx-.13,jack.x+jack.hx+.13]){
+        for(const z of [jack.z-.43,jack.z+.43])piece(M.dockSafety,x,.014,z,.06,.008,.38);
+      }
       buildFixtureMeshes(); buildDoors(); buildDevices(obstacles); buildSigns(); buildCyber();
       stats.interiorDetailPieces=detailInterior({M,piece,low:low||compact});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces(); details.finish(); equipment.finish(); livedIn.build(obstacles.filter(o=>!isTreatmentTable(o))); life.build();clinic.finish();
@@ -817,7 +835,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
       fpsChapter=createFPSChapter(T,root,{chapter:'m02',obstacles:obstacles,areas:ROOMS,low,webgpu,worldFx});
     },
     update(t, dt, eye, player = eye.position, { crank = false } = {}) {
-      fpsChapter?.update(t,dt,eye.position);arrivalKit?.update(player);radioRefit?.update(player);marketDistribution?.update(player);clinicFitout?.update(player);transitControl.update(player);vaultRacks?.update(player);
+      fpsChapter?.update(t,dt,eye.position);arrivalKit?.update(player);radioRefit?.update(player);marketDistribution?.update(player);clinicFitout?.update(player);transitControl.update(player);vaultRacks?.update(player);dockFreight.update(player);
       worldFx.update(t,eye.position);updateLights(t, dt, eye.position); updateDoors(dt, player); updateDevices(t, dt, crank);
       // Volumetric light and dust under the big fixtures (built once the fixtures exist).
       if (shafts === undefined) { try { shafts = createLightShafts(T, root, fixtures.filter(f => ['bulb','highbay','panel'].includes(f.kind)).map(f => ({ x: f.x, y: f.y - .25, z: f.z, color: f.color.getHex() })), { low }); } catch (error) { shafts = null; console.warn('light shafts skipped', error); } }
@@ -860,6 +878,6 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     },
     markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats, blenderEnclaveArrival:arrivalKit?.stats(),blenderRadioRefit:radioRefit?.stats(),blenderMarketDistribution:marketDistribution?.stats(), blenderClinicFitout:clinicFitout?.stats(), blenderTransitControl:transitControl.stats(), blenderVaultRacks:vaultRacks?.stats(), depthPass:depthPass?.stats(), cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats, blenderEnclaveArrival:arrivalKit?.stats(),blenderRadioRefit:radioRefit?.stats(),blenderMarketDistribution:marketDistribution?.stats(), blenderClinicFitout:clinicFitout?.stats(), blenderTransitControl:transitControl.stats(), blenderVaultRacks:vaultRacks?.stats(), blenderDockFreight:dockFreight.stats(), depthPass:depthPass?.stats(), cc0Interior:cc0Interior?.stats, fps:fpsChapter?.stats(), neons:neons.stats(), details: details.stats(), livedIn: livedIn.stats(), life: life.stats(),clinic:clinic.stats(), authoredEquipment:{...equipment.stats}, dockControl:equipment.dockControl?.root.userData.controlState, worldEffects:worldFx.stats(), power: { ...power }, shelter: +shelter.toFixed(2), lights: pool.filter(s => s.fixture).length, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
