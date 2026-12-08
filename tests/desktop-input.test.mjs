@@ -70,3 +70,14 @@ test('desktop stick drift and invalid axes stay at zero without altering deliber
   assert.equal(desktopAxis(-.8), -.8); assert.equal(desktopAxis(.7), .7);
   const input = new DesktopGamepadInput(); assert.equal(input.select([pad({axes: [0, NaN, 0, 0]})]), null);
 });
+
+test('recognized raw DualShock 4 with or without optional buttons routes sticks, triggers and D-pad',()=>{
+ const input=new DesktopGamepadInput(), axes=[0,0,0,-1,-1,0,0,0,0,1.3];
+ const p=pad({id:'Sony DualShock 4 (Vendor: 054c Product: 09cc)',mapping:'',axes,buttons:pad().buttons.slice(0,12)});
+ let result=input.select([p]);assert.deepEqual(result.axes,[0,0,0,0]);assert.equal(result.buttons[7].pressed,false);
+ axes[2]=.88;axes[5]=.45;axes[3]=0;axes[4]=1;axes[9]=1/7;
+ p.buttons[9].pressed=true;p.buttons[11].pressed=true;
+ result=input.select([p]);assert.deepEqual(result.axes,[0,0,.88,.45]);
+ for(const index of [6,7,9,11,13])assert.equal(result.buttons[index].pressed,true);
+ assert.equal(input.select([{...p,id:'Unnamed gamepad'}]),null);
+});

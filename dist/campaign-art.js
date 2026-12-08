@@ -1,3 +1,4 @@
+import {splitM01RenderSectors} from './m01-render-sectors.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createM01EnvironmentPass} from './m01-environment-pass.js';
 import { extendPaving } from './chapter-horizon.js';
@@ -91,7 +92,12 @@ export function createCampaignArt(T,scene,_unused,{quality='auto',photographic=f
   for(const id of removeLegacyFurniture(g,name))replacedFurniture.add(id);
   if(name==='steel')stripBakedM01Fence(g,fenceBodies);
   cutFenceOpenings(g);
-  const mesh=new T.Mesh(g,maps[name]);mesh.name='Blender / '+name;mesh.castShadow=quality!=='low'&&name!=='amber';mesh.receiveShadow=true;root.add(mesh);
+  const sectorGeometries=quality==='low'&&name!=='amber'&&!maps[name].transparent?splitM01RenderSectors(T,g):[g];
+  if(sectorGeometries[0]!==g){geometries.splice(geometries.indexOf(g),1);g.dispose();}
+  for(const [i,sector] of sectorGeometries.entries()){
+   if(sector!==g)ownG(sector);
+   const mesh=new T.Mesh(sector,maps[name]);mesh.name='Blender / '+name+(sector===g?'':' / secteur '+i);mesh.castShadow=quality!=='low'&&name!=='amber';mesh.receiveShadow=true;root.add(mesh);
+  }
  }
  // Rebuild only the steel perimeter as one batch, with real breaks at
  // Caserne 07 and the archives. The warnings and movement logic are unchanged.

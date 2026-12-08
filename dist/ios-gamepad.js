@@ -1,8 +1,8 @@
 // Shared iPhone/iPad Safari + desktop controller discovery and on-screen guide.
 // Gamepad APIs require a connected device and may appear only after a button press.
 // Input semantics remain in desktop-input.js; this module never synthesizes presses.
-import {normalizeDesktopGamepad,DESKTOP_BUTTONS} from './desktop-input.js';
-export const gamepadsNow=()=>{try{return Array.from(navigator.getGamepads?.()||[]).filter(Boolean);}catch{return [];}};
+import {normalizeDesktopGamepad,readGamepadList} from './desktop-input.js';
+export const gamepadsNow=()=>readGamepadList().filter(Boolean);
 export const isDualShock4=pad=>!!pad&&/dualshock\s*4|wireless controller|054c.*(?:05c4|09cc|0ba0)/i.test(pad.id||'');
 export const controllerLabel=pad=>isDualShock4(pad)?'DUALSHOCK 4':pad?.id?.includes('DualSense')?'DUALSENSE':'MANETTE';
 export const PS4_CONTROLS=Object.freeze({

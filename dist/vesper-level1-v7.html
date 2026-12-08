@@ -1833,15 +1833,33 @@ function initCombatUI(){const sheet=document.createElement('style');sheet.textCo
  `;document.head.append(sheet);
   const c=document.createElement('div');c.id='combatHud';c.setAttribute('aria-label','Santé et munitions');c.innerHTML='<div class="combatBox"><div class="combSub">ARME / <span id="pwWeapon">R9</span></div><div id="pwAmmo" class="ammoBig">12 / 12</div></div><div class="combatBox"><div class="combSub">SANTÉ</div><div class="ammoBig"><span id="pwHealth">100</span></div><div class="combSub" hidden>POINTS <span id="pwScore">0</span></div></div>';
  document.body.append(c);const g=document.createElement('div');g.id='weaponVis';g.innerHTML='<div class="gunMag"></div><div class="gunBody"></div><div class="gunRail"></div><div class="gunBarrel"></div><div class="gunLed"></div><div id="gunFlash"></div>';document.body.append(g);const h=document.createElement('div');h.id='hitCross';h.textContent='×';document.body.append(h);updateWeaponUI();}
-let legacyPS4Input=null;
+let legacyPS4Input=null, readMissionGamepads=()=>[], missionPadKey=null;
 let padFiring=false,padJump=false;
-function pollGamepad(dt){const devices=navigator.getGamepads?.()||[],gp=combatWorld?combatWorld.gamepad(devices):legacyPS4Input?.select(devices,{focused:!document.hidden});gamepadMove.x=0;gamepadMove.y=0;padLook.x=0;padLook.y=0;padRun=false;gamepadAiming=false;padFiring=padJump=false;if(!gp){lastGamepadButtons=[];return;}
- const d=v=>Number.isFinite(v)&&Math.abs(v)>.20?v:0, btn=i=>!!gp.buttons[i]?.pressed||(gp.buttons[i]?.value||0)>.55,edge=i=>btn(i)&&!lastGamepadButtons[i];
- if(missionMenu?.isOpen){lastGamepadButtons=Array.from(gp.buttons,b=>!!b.pressed||(b.value||0)>.55);return;}
- gamepadMove.x=d(gp.axes[0]||0);gamepadMove.y=d(gp.axes[1]||0);padLook.x=d(gp.axes[2]||0);padLook.y=d(gp.axes[3]||0);padRun=btn(10);padJump=btn(0);gamepadAiming=btn(6);
- if(!combatWorld?.paused){yaw+=padLook.x*dt*1.9;pitch=clamp(pitch-padLook.y*dt*1.55,-1.46,1.46);}
- if(edge(12))combatWorld?.toggleSkills();padFiring=btn(7);if(edge(0))jumpQueued=true;if(edge(2))reloadWeapon();if(edge(3))changeWeapon(1);if(edge(1))toggleCrouch();if(edge(11)){document.getElementById('help').classList.remove('show');interact();}if(edge(9))toggleMissionPause();if(edge(5))combatWorld?.melee?.();if(edge(4))combatWorld?.throwCharge?.();
- lastGamepadButtons=Array.from(gp.buttons,b=>!!b.pressed||(b.value||0)>.55);
+function pollGamepad(dt){
+ const devices=readMissionGamepads(),gp=combatWorld?combatWorld.gamepad(devices):legacyPS4Input?.select(devices,{focused:!document.hidden});
+ gamepadMove.x=0;gamepadMove.y=0;padLook.x=0;padLook.y=0;padRun=false;gamepadAiming=false;padFiring=padJump=false;
+ if(!gp){lastGamepadButtons=[];missionPadKey=null;return;}
+ const d=v=>Number.isFinite(v)&&Math.abs(v)>.20?v:0, btn=i=>!!gp.buttons[i]?.pressed||(gp.buttons[i]?.value||0)>.55;
+ const current=Array.from(gp.buttons,(_,i)=>btn(i)),key=gp.index+':'+gp.id,edge=i=>!!current[i]&&!lastGamepadButtons[i];
+ if(key!==missionPadKey){missionPadKey=key;lastGamepadButtons=current;}
+ if(missionMenu?.isOpen){lastGamepadButtons=current;return;}
+ const journal=document.querySelector('#m01-journal[open]');
+ if(journal){
+  if(edge(0)||edge(1)||edge(11))journal.close();
+  if(d(gp.axes[3]))journal.scrollTop+=d(gp.axes[3])*dt*550;
+  lastGamepadButtons=current;return;
+ }
+ if($('help').classList.contains('show')){
+  if(edge(0)||edge(1)||edge(9)||edge(11))$('help').classList.remove('show');
+  lastGamepadButtons=current;return;
+ }
+ if(edge(9)){lastGamepadButtons=current;toggleMissionPause();return;}
+ if(combatWorld?.paused){if(edge(12))combatWorld.toggleSkills();lastGamepadButtons=current;return;}
+ gamepadMove.x=d(gp.axes[0]);gamepadMove.y=d(gp.axes[1]);padLook.x=d(gp.axes[2]);padLook.y=d(gp.axes[3]);
+ padRun=btn(10);padJump=btn(0);gamepadAiming=btn(6);
+ yaw+=padLook.x*dt*1.9;pitch=clamp(pitch-padLook.y*dt*1.55,-1.46,1.46);
+ if(edge(12))combatWorld?.toggleSkills();padFiring=btn(7);if(edge(0))jumpQueued=true;if(edge(2))reloadWeapon();if(edge(3))changeWeapon(1);if(edge(1))toggleCrouch();if(edge(11))interact();if(edge(5))combatWorld?.melee?.();if(edge(4))combatWorld?.throwCharge?.();
+ lastGamepadButtons=current;
 }
 
 const macModifierKeyboard=/Mac|iPhone|iPad|iPod|iOS/i.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||'');
@@ -2025,10 +2043,10 @@ function toggleMissionPause(){if(missionMenu){missionMenu.isOpen?missionMenu.hid
 let campaignQualityControls=null;
 async function boot(){try{
  if(!referenceVisit){campaignQualityControls=await import('./mission-quality.js');campaignQualityControls.prepareMissionQuality($('quality'),location.search);}
-  const [{DesktopGamepadInput},{createGamepadAid},{createTouchOrbit},timing,movement]=await Promise.all([import('./desktop-input.js?v=3.74.0'),import('./ios-gamepad.js?v=3.74.0'),import('./touch-orbit.js?v=1'),import('./frame-timing.js'),import('./locomotion.js')]);
+  const [{DesktopGamepadInput,readGamepadList},{createGamepadAid},{createTouchOrbit},timing,movement]=await Promise.all([import('./desktop-input.js?v=m01-ds4-1'),import('./ios-gamepad.js?v=m01-ds4-1'),import('./touch-orbit.js?v=1'),import('./frame-timing.js'),import('./locomotion.js')]);
   frameTiming=timing;mobileMovement=movement;
    touchOrbit=createTouchOrbit();
-  legacyPS4Input=new DesktopGamepadInput();createGamepadAid();
+  readMissionGamepads=readGamepadList;legacyPS4Input=new DesktopGamepadInput();createGamepadAid();
  if(!referenceVisit){const {createMissionLoading}=await import('./mission-loading.js?v=3.74.0');missionLoading=createMissionLoading({mission:1,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});missionLoading.set(.08,'Chargement du scénario');}
  $('bootInfo').textContent='Construction de la mégalopole, bâtiments, détails et navigation…';
  await new Promise(r=>setTimeout(r,80));
@@ -2041,9 +2059,9 @@ async function boot(){try{
  const atlas=createAtlas();const materialAtlas=referenceVisit?await v5LoadMaterial():null;
  $('bootInfo').textContent='Initialisation du moteur WebGPU…';
  if(!referenceVisit){
-  const {createPauseMenu}=await import('./fracture-menu.js?v=3.74.0');
+  const {createPauseMenu}=await import('./fracture-menu.js?v=m01-ds4-1');
   missionMenu=createPauseMenu({title:'HISTOIRE / LE DERNIER SIGNAL',canOpen:()=>started,settingsSelectors:['#controlsPanel','#audioToggle'],view:{getView:()=>combatWorld?.view||'fps',onSelect:next=>{isFree=false;combatWorld?.setView(next);},canChange:next=>!!combatWorld&&!combatWorld.xrActive&&(next==='fps'||combatWorld.viewReady)},onPause(){gamePaused=true;combatWorld?.pause();keys.clear();firing=false;setAimState(false);},onResume:resumeMission,onVR:()=>combatWorld?.enterVR(),onHome:async()=>{await combatWorld?.exitVR();location.assign('./index.html');}});missionMenu.setVisible(false);
-  const {createVesperCombat}=await import('./vesper-combat.js?v=mode-createur-v1-m01-tech-3');missionLoading?.set(.16,'Ressources du secteur chargées');
+  const {createVesperCombat}=await import('./vesper-combat.js?v=m01-perf-ds4-1');missionLoading?.set(.16,'Ressources du secteur chargées');
   let renderFailed=false;
   const fail=error=>{
    console.warn('Vesper / échec du rendu, repli compatible :',error);

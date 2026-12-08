@@ -1,3 +1,4 @@
+import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
 import {createShadowControl} from './shadow-options.js';
 import {createHudContrastControl} from './hud-appearance.js';
 import {createMusicControl} from './music-options.js';
@@ -18,10 +19,26 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  back.onclick=()=>showSettings(false);
  const actions=document.createElement('nav');actions.className='fracture-session-actions';actions.setAttribute('aria-label','Pause et réalité virtuelle');
  actions.innerHTML='<button data-session="vr" aria-label="Passer en VR" title="Passer en VR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l2 9-3 2h-4l-3-3-3 3H5l-3-2L4 7Z"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></svg><span>VR</span></button><button data-session="pause" aria-label="Menu pause" title="Menu pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>';
- document.body.append(actions,dialog);let open=false,padFrame=0,previous=[];
- function pollPad(){if(!open)return;viewControl?.refresh();pauseViewControl?.refresh();const p=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');const current=p?.buttons.map(b=>b.pressed)||[];const edge=i=>current[i]&&!previous[i];const choices=[...dialog.querySelectorAll(settingsOpen?'.fracture-settings button,.fracture-settings input,.fracture-settings select':'.fracture-choices button')].filter(node=>!node.disabled);let index=Math.max(0,choices.indexOf(document.activeElement));if(edge(12)||edge(13)){index=(index+(edge(13)?1:choices.length-1))%choices.length;choices[index].focus();}if(edge(0))choices[index].click();if(edge(1)){settingsOpen?showSettings(false):hide();}if(edge(9))hide();previous=current;if(open)padFrame=requestAnimationFrame(pollPad);}
- function show(){if(open||!canOpen())return;viewControl?.refresh();pauseViewControl?.refresh();open=true;document.dispatchEvent(new CustomEvent('pw-hud-overlay'));onPause();if(document.body.classList.contains('xr-mode')||document.body.classList.contains('in-xr'))return;document.exitPointerLock?.();dialog.showModal();previous=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')?.buttons.map(b=>b.pressed)||[];padFrame=requestAnimationFrame(pollPad);}
- function hide(resume=true){const wasOpen=open;open=false;cancelAnimationFrame(padFrame);if(dialog.open)dialog.close();if(settingsOpen)showSettings(false);if(resume&&wasOpen)onResume();}
+ document.body.append(actions,dialog);let open=false,padFrame=0,previous=[],padKey=null;
+ const menuPad=new DesktopGamepadInput();
+ function pollPad(){
+  if(!open)return;
+  viewControl?.refresh();pauseViewControl?.refresh();
+  const pad=menuPad.select(readGamepadList(),{focused:!document.hidden}),current=pad?Array.from(pad.buttons,desktopButtonPressed):[];
+  // A held OPTIONS that opened the dialog cannot immediately close it.
+  // Disconnection, refocus and controller changes all rearm from neutral.
+  if(padKey!==menuPad.activeKey){padKey=menuPad.activeKey;previous=current;}
+  const edge=i=>current[i]&&!previous[i];
+  const choices=[...dialog.querySelectorAll(settingsOpen?'.fracture-settings button,.fracture-settings input,.fracture-settings select':'.fracture-choices button')].filter(node=>!node.disabled&&node.getClientRects().length);
+  let index=Math.max(0,choices.indexOf(document.activeElement));
+  if(choices.length&&(edge(12)||edge(13))){index=(index+(edge(13)?1:choices.length-1))%choices.length;choices[index].focus();}
+  if(edge(9))hide();
+  else if(edge(1)){settingsOpen?showSettings(false):hide();}
+  else if(edge(0))choices[index]?.click();
+  previous=current;if(open)padFrame=requestAnimationFrame(pollPad);
+ }
+ function show(){if(open||!canOpen())return;viewControl?.refresh();pauseViewControl?.refresh();open=true;document.dispatchEvent(new CustomEvent('pw-hud-overlay'));onPause();if(document.body.classList.contains('xr-mode')||document.body.classList.contains('in-xr'))return;document.exitPointerLock?.();dialog.showModal();menuPad.reset();previous=[];padKey=null;padFrame=requestAnimationFrame(pollPad);}
+ function hide(resume=true){const wasOpen=open;open=false;cancelAnimationFrame(padFrame);menuPad.reset();if(dialog.open)dialog.close();if(settingsOpen)showSettings(false);if(resume&&wasOpen)onResume();}
  function status(message){dialog.querySelector('.fracture-status').textContent=message;}
  function enterVR(){show();try{Promise.resolve(onVR(status)).catch(error=>status(error?.message||'Le casque n’a pas pu démarrer.'));}catch(error){status(error.message);}}
  dialog.querySelector('[data-pause-action="settings"]').onclick=()=>showSettings(true);
@@ -30,5 +47,5 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  actions.querySelector('[data-session="pause"]').onclick=()=>open?hide():show();actions.querySelector('[data-session="vr"]').onclick=enterVR;
  dialog.addEventListener('cancel',e=>{e.preventDefault();settingsOpen?showSettings(false):hide();});
  const key=e=>{if(!open&&document.querySelector('.pw-actions-open'))return;if(e.code!=='Escape'||!canOpen()||document.querySelector('.pw-prologue')||(!open&&document.querySelector('dialog[open]')))return;e.preventDefault();e.stopImmediatePropagation();if(open&&settingsOpen)showSettings(false);else open?hide():show();};document.addEventListener('keydown',key,true);
- return{dialog,actions,show,hide,status,get isOpen(){return open;},setVisible(value){actions.hidden=!value;},dispose(){shadowControl.dispose();document.removeEventListener('keydown',key,true);for(const m of moved.reverse())m.parent.insertBefore(m.node,m.next?.parentNode===m.parent?m.next:null);dialog.remove();actions.remove();}};
+ return{dialog,actions,show,hide,status,get isOpen(){return open;},setVisible(value){actions.hidden=!value;},dispose(){hide(false);shadowControl.dispose();document.removeEventListener('keydown',key,true);for(const m of moved.reverse())m.parent.insertBefore(m.node,m.next?.parentNode===m.parent?m.next:null);dialog.remove();actions.remove();}};
 }

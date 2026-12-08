@@ -22,7 +22,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {WEAPONS,segmentBox,traceEnemyHit} from './game-logic.js';
 import {CampaignLevel1,LEVEL1} from './campaign-level1.js';
-import {createCampaignArt} from './campaign-art.js?v=tour-blender-1';
+import {createCampaignArt} from './campaign-art.js?v=m01-sectors-1';
 import {LEVEL1_MAP} from './level1-layout.js';
 import {createM01Salvage} from './m01-salvage.js';
 import {missionJournal,showMissionJournal} from './m01-narrative.js';
@@ -108,6 +108,12 @@ export function buildVesperGeometry(source,{art=false}={}){
   return {geometry,ids,triangles:index.length/3};
 }
 
+// The largest original level gets a tighter Mac canvas budget; keep explicit
+// High and VR unchanged and leave HUD resolution independent of the scene.
+const vesperCanvas=(profile,quality)=>profile.economy
+ ?{...profile,maxPixels:Math.min(profile.maxPixels,quality==='performance'?460000:560000)}
+ :compactAutoCanvas(profile,quality);
+
 export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas,collide,stairs,decks,interactions,getState,setPlayer,notify,onCanvas,onFailure,onMenuChange=()=>{},onProgress=()=>{},onPauseRequest=()=>{},onResumeRequest=()=>{},onHeading=()=>{},onControl=()=>{}}){
   const params=new URLSearchParams(location.search),characterId=params.get('character')==='lylu'?'lylu':'ghju';
   document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
@@ -169,7 +175,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     const {startCreatorInspection}=await import('./creator-inspection.js');
     const resize=()=>{
       camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-      renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,requestedQuality),devicePixelRatio,innerWidth,innerHeight));
+      renderer.setPixelRatio(renderPixelRatio(vesperCanvas(profile,requestedQuality),devicePixelRatio,innerWidth,innerHeight));
       renderer.setSize(innerWidth,innerHeight,false);
     };
     resize();window.addEventListener('resize',resize);
@@ -464,6 +470,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   // Validate a real terrain frame while the loading card is still displayed.
   // A published GPU API or a running simulation alone cannot prove rendering.
   syncCamera(getState(),0);atmosphere.update(0,camera,{day:getState().day,shadows:profile.shadows});extArt.update(0,0,camera,game.player);extArt.adapt(atmosphere,camera.position,1,getState().shadows!==false);ambiance.update(0,0,camera,{atmosphere,renderer,day:getState().day});extArt.tint(atmosphere,1);
+  renderer.setPixelRatio(renderPixelRatio(vesperCanvas(profile,requestedQuality),devicePixelRatio,innerWidth,innerHeight));
   renderer.setSize(innerWidth,innerHeight,false);
   onProgress(.90,'Préparation du premier rendu');
   try{
@@ -500,12 +507,12 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     select(index){game.selectWeapon(index);},
     interact:onInteract,
     pause(){heroAudio.stop();setScreenMusic('paused');combatHud?.reset();held=false;fireInput.reset();gamepadInput.reset();skillMenu.setOpen(false);doorAudio.reset();ambience?.pause();localAcoustics?.mute();saber?.update({active:false});},
-    resume(){held=false;fireInput.reset();if(game.state==='playing'){audioReady();}},
+    resume(){held=false;fireInput.reset();gamepadInput.reset();if(game.state==='playing'){audioReady();}},
     gamepad(devices){return gamepadInput.select(devices,{focused:!document.hidden});},
     resize(width,height){
       if(xr.active)return;
       const current=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},requestedQuality,renderer.isWebGLRenderer);
-      camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(current,requestedQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
+      camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(vesperCanvas(current,requestedQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
     },
     update(dt){update(dt,getState());},
     draw(t){
