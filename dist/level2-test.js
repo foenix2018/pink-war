@@ -975,6 +975,7 @@ function animation(t,frame){
   startButton.disabled=false;startButton.textContent='RECOMMENCER LE NIVEAU 2 →';
  }
  fpsDistrict?.update(clock,dt,camera.position);
+ architecture?.updateFrontages(inspection?camera.position:game?.player);
  if(extArt&&game)try{
   const eye=xr?.active?{position:renderer.xr.getCamera().getWorldPosition(new T.Vector3())}:camera;
   extArt.update(clock,dt,eye,inspection?eye.position:game.player,{crank:extension?.hold?.name==='grille'});extArt.syncPickups(game.pickups,clock);

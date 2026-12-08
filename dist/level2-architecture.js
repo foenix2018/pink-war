@@ -1,3 +1,5 @@
+import {createM02Frontages} from './m02-blender-frontages.js';
+import {M02_FRONTAGES,M02_FRONTAGE_Z,M02_FRONTAGE_WIDTH} from './m02-frontages-plan.js';
 import {m02ResidentialCrownPlan,addM02ResidentialCrown} from './m02-residential-crowns.js';
 // W02 - Bas-Niveaux de Vesper. Modular district hard-surface art v2.
 // Decorative geometry deliberately does not change pathing. Collider hulls are
@@ -10,6 +12,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
   // Some schematic-layout consumers supply a minimal Three interface for
   // collision validation rather than a complete 3D renderer.
   const canBuildDetail=typeof T.Vector3==='function'&&typeof T.Quaternion==='function';
+  const frontages=canBuildDetail?createM02Frontages(T,root,C,{low}):null;
   const utilities=canBuildDetail?createDistrictUtilities(T,{low,materials:C}):{
     hydrant(x,z){cyl(x,.56,z,.19,.96,C.rust||C.iron);},
     generator(x,z){thin(x,.72,z,1.5,1.42,.82,C.iron);},
@@ -124,11 +127,14 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     }
   }
   // Street-facing details kept within the facade silhouette and outside the walkable route.
-  function streetFront(side,front,z,idx){
+  function streetFront(side,front,z,idx,storefront){
     const x=front-side*.10,band=idx%2?brushed:ceramic;
     // Drainage sill, masonry plinth, weathered lintel and shutter guide rails.
-    fabric(x,.24,z,.16,.42,16.2,dirty);
-    for(const zz of [z-5.1,z+5.1]){
+    if(storefront){
+      const start=z-8.1,end=z+8.1,at=z+M02_FRONTAGE_Z,half=M02_FRONTAGE_WIDTH*.5;
+      for(const [a,b] of [[start,at-half],[at+half,end]])fabric(x,.24,(a+b)*.5,.16,.42,b-a,dirty);
+    }else fabric(x,.24,z,.16,.42,16.2,dirty);
+    for(const zz of storefront?[z-5.1]:[z-5.1,z+5.1]){
       fabric(x,3.22,zz,.19,.18,2.18,band);
       for(const d of [-.94,.94])fabric(x,1.72,zz+d,.14,2.2,.11,brushed);
       fabric(x-side*.06,1.02,zz,.06,.13,1.85,oxidation);
@@ -201,7 +207,9 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
     for(let n=0;n<7;n++)thin(front-side*.07,1.8+n*2.9,z+(n%3-1)*4.5,.025,2.3,.34,runoff);
     // One surviving notice at the district approach, not the same poster on every block.
     if(side===-1&&idx===0)advertisement(idx%3===0?'HELIX':idx%3===1?'ÉVACUATION':'AVIS DE RECHERCHE',front-side*.075,1.94,z+3.825,1.05,1.55,side);
-    streetFront(side,front,z,idx);
+    const storefront=frontages&&M02_FRONTAGES.find(p=>p.side===side&&p.index===idx&&p.z===z);
+    streetFront(side,front,z,idx,storefront);
+    if(storefront)collisions.push(frontages.attach(storefront,front));
   }
   function materialForRoof(idx){return idx%2?dirty:ceramic;}
   function occupiedMarket(side,z){
@@ -329,7 +337,7 @@ export function createDistrictArchitecture({T,root,materials,solid,beam,sign,col
       beam([-7,0,z],[-7,10.3,z],.09,C.iron);
     }
   }
-  return {residentialTower,occupiedMarket,stats,signs,pbrTargets:{ceramic,brushed,dirty,copper,darkTrim,pastel,masonry},decorate(){
+  return {residentialTower,occupiedMarket,stats,signs,updateFrontages(player){frontages?.update(player);if(frontages)stats.frontages=frontages.stats();},pbrTargets:{ceramic,brushed,dirty,copper,darkTrim,pastel,masonry},decorate(){
     neonMonorail();narrativeClutter();
     const furnished=furniture.finish();stats.furnitureCount=furnished.objects;
     stats.furnitureBatches=furnished.batches;stats.furnitureTriangles=furnished.triangles;

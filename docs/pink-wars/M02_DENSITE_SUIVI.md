@@ -8,8 +8,8 @@ Référence de départ : `1ec85718bbceed188e0a9b817d89d35e1636eb6b`. Branche de 
 | Local radio | Modélisé et testé | Tableau de répartition, goulottes et réserve équipée ; accès et mise sous tension depuis le vrai banc de batteries |
 | Marché couvert et seuil de l'enclave | Modélisé et testé | Deux postes de distribution et réserve de seuil ; manivelle et accès libres |
 | Figurants du marché couvert et du dispensaire | Corrigé | Neuf mannequins sans rôle supprimés ; le dispensaire est vide comme l’indiquent les dialogues |
-| Rue commerçante | Prochain lot | Façades utiles et services de proximité, accès aux objectifs et aux couverts |
-| Parvis et hall de transit | À revoir | Lanes de contrôle et signalétique attachée aux surfaces |
+| Rue commerçante | Trois devantures remodélisées | Pharmacie, atelier et dépôt ; trottoirs et parcours de mission conservés |
+| Parvis et hall de transit | Prochain lot | Lanes de contrôle et signalétique attachée aux surfaces |
 | Coffre de données | À revoir | Compléter les rangées selon le précédent du N01 ; préserver leur identité, le badge et le terminal |
 | Quai et convoi | À revoir | Stock organisé en zones de chargement, leviers et passage jusqu'au choix final |
 | Revue du chapitre | En attente | Progression sans blocage, captures en jeu et profil mobile, distinction émulation/appareil physique |
@@ -59,3 +59,11 @@ Un seul GLB de 25 959 octets, 1 878 triangles et six maillages ; aucune texture 
 ## Lot 6 : capacité du dispensaire
 
 Quatre lits de soins au lieu de deux, en quatre box jointifs sur l'aile ouest. Les trois rideaux mitoyens remplacent les six panneaux séparés : le pied de chaque lit s'ouvre sur le même passage. Lits vides, deux pieds de perfusion débranchés et accès au registre conservé depuis la porte d'origine. Les emprises solides correspondent au nouvel alignement. Aucun téléchargement supplémentaire : réemploi des matériaux et regroupement des maillages ; petites pièces simplifiées sur le profil mobile.
+
+## Lot 7 : devantures de la rue commerçante
+
+Trois locaux en rez-de-chaussée ne sont plus de simples pans de mur : pharmacie avec vitrines et rayonnages, atelier fermé par un rideau à lames sur rails, dépôt avec vantaux de livraison renforcés et lecteur hors tension. Les commerces restent fermés et n'ajoutent pas de faux accès. Les enseignes sont limitées au nom du lieu, non lumineuses et montées sur leur bandeau. Leurs volumes suivent la façade à moins de 30 cm, loin des escaliers et des quatre objectifs. Le chemin entre l'enclave et la rue n'est pas rétréci.
+
+Un seul GLB de 48 734 octets, 3 572 triangles et neuf maillages ; déclenché à l'approche de la rue, sans texture réseau ni lumière dynamique. Le fonds de fermeture et le cadre restent en place si le GLB manque.
+
+`blender -b -t 2 -P tools/build-m02-rue-devantures.py -- /tmp/m02-rue-devantures.blend`
