@@ -43,3 +43,11 @@ Comparatif jouable à l'adresse `niveau2bis.html`, distinct de `level2-test.html
 - Les sauvegardes 2 bis conservent le niveau de la marche/passerelle. Si le GLB manque, le passage ne s'ouvre pas et une reprise située derrière le seuil ou en hauteur retourne temporairement en lieu sûr, sans écraser sa sauvegarde. Aucun changement de route ou de sauvegarde dans la version campagne.
 - Modèles : `art/m02bis/build_transit.py` et fermeture provisoire séparée dans `build_street.py`. Export Blender puis mêmes options gltfpack ; ajout de 493 672 octets chargé après le terminal HELIX, sans nouvelles cartes de textures.
 - Vérification par tests Node et Chromium : parcours bas/haut, ouverture physique, reprise sur le tablier et dans le vestibule, repli après échec de chargement, clavier et tactile simulé selon le héros. Ni FPS sur appareil physique ni validation de tout le niveau.
+
+## 06 · Tour du Transit et poste de contrôle
+
+- Le sas extérieur déjà jouable débouche sur le vrai parvis. Façade à retraits, nervures porteuses, châssis de fenêtres en feuillure et deux vantaux depuis le parvis. Le passage est traversable à pied après l'ouverture physique.
+- Hall du Directoire : scanners profilés, îlots pare-éclats, éclairage froid et alerte latérale, bureau de contrôle avec son badge amovible. Entrée et objectifs aux cotes canoniques. Pas de nouveau véhicule.
+- Le contrôleur canonique `createM02Extension` réinstalle les quatre unités du poste au checkpoint si le combat n'a pas été gagné. Après victoire, prendre le badge fait disparaître l'objet physique et conserve l'étape. Le coffre ouest et le quai ne font pas encore partie de ce lot.
+- Modèles Blender via `art/m02bis/build_tower.py`, export GLB et compression meshopt : 277 572 octets, plus 720 octets pour le raccord du sas. Aucune nouvelle texture. Défaillance du GLB : le vestibule garde sa fermeture de chantier, sans écraser un checkpoint plus loin.
+- 17 tests Node, parcours GHJU clavier et LYLU tactile émulé dans Chromium. Tir et refus du badge avant victoire vérifiés ; la fin du combat est forcée par le test pour contrôler le badge et la reprise de façon déterministe. Aucun test de performance physique ni bascule de campagne.

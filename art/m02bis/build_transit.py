@@ -183,7 +183,9 @@ for x in [-7.19,-2.81]:
  box('Paroi du vestibule',x,2.18,-64.62,.15,4.36,7.7,beton,.026)
  lamp(x,3.08,-60.34,amber,'z')
 box('Plafond armé du vestibule',-5,4.27,-64.8,4.56,.36,7.25,wrought,.043)
+zone='TransitFond02'
 box('Panneau intérieur vers le prochain secteur',-5,1.99,-68.72,4.57,3.98,.38,wrought,.055)
+zone='SasTransit02'
 lamp(-5,3.97,-65.29,white)
 box('Console sur son piétement et fourreau',-5,.64,-58.59,.66,1.22,.58,wrought,.056)
 box('Écran rentrant de l’accès de transit',-5,1.15,-58.27,.48,.262,.074,cold,.019)
