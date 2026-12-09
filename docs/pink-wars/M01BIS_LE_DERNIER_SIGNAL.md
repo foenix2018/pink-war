@@ -29,7 +29,7 @@ l’ancienne passe.
 
 `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_station.py -- SORTIE`
 crée une scène éditable et un GLB depuis un document vide. Compresser avec
-gltfpack 1.3.0 (`-cc -kn -km -ke -vt 16`) pour produire
+gltfpack 1.3.0 (`-cc -kn -km -ke -kv -vtf`) pour produire
 `dist/assets/m01bis/aegis07-initial.glb`. La modélisation, les matériaux et
 le lettrage sont originaux ; aucune photo ou image de concept n’est incluse
 dans le niveau. Les textures granuleuses de surface sont générées au lancement.
@@ -39,3 +39,24 @@ personnages dans Chromium et contrôler les vues. Cette ouverture permet la
 visite à pied et la lecture, pas encore le combat ni le parcours complet. Elle
 ne remplace pas le chapitre 1 de campagne avant l’intégration des dix zones,
 des contrôles et rencontres prévus, et la validation de la finale.
+
+## Matériaux par usage
+
+La station n’utilise plus un grain uniforme. La cour et les caniveaux utilisent
+l’asphalte et les dalles ; la façade, un parement de brique, le béton et
+l’acier peint ; l’intérieur associe carrelage jointé, enduit mat, métal
+patiné, veinage bois et papier. Le plafond ne reçoit pas la finition humide
+du sol. L’acier nu, la peinture rouge et l’acier thermolaqué ont des réponses
+différentes à la lumière. Les baies, l’eau et les diffuseurs conservent leurs
+matériaux lisses ou émissifs.
+
+Les scans locaux de `dist/assets/cc0` (notamment [Asphalt 03](https://polyhaven.com/a/asphalt_03),
+[Concrete Floor](https://polyhaven.com/a/concrete_floor) et
+[Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal), plus les maps
+de brique et d’acier déjà intégrées à Pink Wars) ne réintroduisent aucun
+ancien décor. Carrelage, bois et papier sont générés pour cette scène. La
+palette est réutilisable en nommant les matériaux Blender selon le profil
+dans `m01bis-materials.js` ; albédo sRGB, normal et rugosité linéaires.
+Les éléments de drainage, les colliers, les plinthes et les plaquettes des
+casiers sont géométriques. Les textures peuvent se charger après le premier
+rendu si la connexion est lente ; en cas d’erreur la couleur Blender reste.

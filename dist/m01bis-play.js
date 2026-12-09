@@ -1,3 +1,4 @@
+import {attachM01bisMaterials} from './m01bis-materials.js?v=surfaces-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -66,34 +67,17 @@ const portal=new T.PointLight(0xff9d55,84,11,2);portal.position.set(0,3.01,4.59)
 const watch=new T.PointLight(0xffa456,62,11,2);watch.position.set(-8.1,2.89,-11.4);
 const lockers=new T.PointLight(0xf94785,52,10,2);lockers.position.set(9.8,2.95,-10.38);
 scene.add(hemi,sky,portal,watch,lockers);
-function grain(res,tone,frequency){
-  const c=document.createElement('canvas');c.width=c.height=res;const g=c.getContext('2d');
-  g.fillStyle=tone;g.fillRect(0,0,res,res);
-  let seed=1807;
-  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let i=0;i<frequency;i++){
-    const n=r(),gray=Math.floor(72+r()*151);g.fillStyle='rgba('+gray+','+gray+','+gray+','+(.10+n*.25)+')';
-    g.fillRect(r()*res,r()*res,.7+r()*3.5,.7+r()*3.5);
-  }
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=2;return t;
-}
 async function boot(){
  restore();
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=rebuild-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=surfaces-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
- const grit=grain(256,'#c7c9c7',4100),paving=grain(256,'#abb0b5',2700);
- model.traverse(o=>{
-   if(o.isMesh){const list=Array.isArray(o.material)?o.material:[o.material];
-    for(const m of list) {
-      if(/Asphalte|Béton humide/.test(m.name))m.map=paving;
-      else if(/Béton gris|Acier peint|Brique/.test(m.name))m.map=grit;
-    }
-   }
- });
+ const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
+ // A slow image must not hold the first playable frame indefinitely.
+ await Promise.race([surfaced.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
  scene.add(model);
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -135,7 +119,7 @@ async function boot(){
    applyCamera();draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,x:player.x,z:player.z,triangles:renderer.info.render.triangles||0,objects:model.children.length}),
+  snapshot:()=>({ready,backend,stage,hero,x:player.x,z:player.z,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){moveStation(player,x,z);stage=stepStation(stage,player);ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');

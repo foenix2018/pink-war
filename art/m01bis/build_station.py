@@ -17,6 +17,8 @@ tan=mat('Bois et papier',(.30,.224,.141),.87);paper=mat('Papier jauni',(.55,.41,
 glass=mat('Vitrage fumé',(.032,.070,.087),.21,.17);amber=mat('Diffuseur ambre',(.92,.44,.126),.48,.06,2.7);rose=mat('Tube de signalisation rose',(.63,.026,.148),.53,0,2.6)
 moss=[mat('Lierre '+str(i),c) for i,c in enumerate([(.095,.132,.061),(.14,.17,.077),(.062,.103,.057)])]
 greens=mat('Vigne sèche',(.095,.075,.039),.93)
+tiles=mat('Carrelage technique · station',(.33,.31,.29),.80)
+plaster=mat('Enduit plafond · sec',(.19,.178,.161),.97)
 def v(x,y,z):return (x,-z,y)
 def obj(name,verts,faces,m):
  g=bpy.data.meshes.new(name);g.from_pydata(verts,[],faces);g.update()
@@ -38,7 +40,7 @@ def text(name,message,x,y,z,size,m,fac=1):
  return o
 # Room volumes and large spans are deliberately not imported from the campaign.
 box('Cour · couche roulante',0,-.17,14.48,37,.34,23.24,asphalt)
-box('Station · dalle intérieure',0,-.17,-5.1,29,.34,16,concrete)
+box('Station · dalle intérieure',0,-.17,-5.1,29,.34,16,tiles)
 for x in (-18.1,18.1):
  box('Enceinte latérale · béton',x,1.52,10.1,.38,3.04,30.5,cement,.025)
  box('Enceinte · couvertine',x,3.08,10.1,.58,.16,30.7,dark,.018)
@@ -111,7 +113,7 @@ for x in (-1.97,1.97):
   box('Couloir · cloison',x,1.72,z,.27,3.44,h,cement,.026)
  box('Couloir · linteau',x,3.11,-2.14,.31,.67,4.02,cement,.021)
  for z in (.19,-4.49):box('Couloir · réservation renforcée',x,1.47,z,.39,2.94,.17,steel,.022)
-box('Station · plafond',0,3.50,-5.12,28.80,.23,16.0,concrete,.025)
+box('Station · plafond',0,3.50,-5.12,28.80,.23,16.0,plaster,.025)
 for z in (1.2,-3.8,-8.7):
  box('Couloir · barrette protégée',0,3.21,z,1.14,.17,.27,dark,.019)
  box('Couloir · témoin de veille',0,3.101,z,1.01,.04,.16,rose,.01)
@@ -178,6 +180,28 @@ bar('Vestiaires · ligne à attaches',(2.30,3.09,-12.75),(13.85,3.09,-12.75),.05
 for x in (4.8,8.75,12.7):
  box('Vestiaires · applique protégée',x,2.89,-11.93,.64,.18,.27,dark,.026)
  box('Vestiaires · verre prismatique',x,2.78,-11.93,.53,.06,.20,amber,.017)
+# Surface details that explain use: drainage along the rescue yard, conduit clamps and locker plinth.
+for x0 in (-11.6,11.6):
+ for z in (4.38,4.78,5.18,5.58):
+  box('Caniveau · empreinte noire',x0,.006,z,1.64,.011,.32,dark)
+  for j in range(13):box('Caniveau · barrette acier',x0-.75+j*.124,.016,z,.035,.01,.254,steel)
+  for t in (-.11,.11):box('Caniveau · longeron',x0,.018,z+t,1.56,.014,.028,steel)
+for x in (-9.8,-6.8,-3.7,3.7,6.8,9.8):
+ box('Canalisation · bride ancrée',x,3.09,-12.725,.08,.19,.09,steel,.012)
+ box('Canalisation · plaque boulonnée',x,3.16,-12.773,.24,.13,.067,dark,.01)
+for x in (-14.2,-2.14,2.14,14.2):
+ z=-5.97
+ box('Soubassement lavable · protection',x,.175,z,.071,.32,13.4,dark,.009)
+for x in (4.4,6.04,7.68,9.32,10.96,12.60):
+ box('Vestiaires · étiquette intégrée',x+.19,1.54,-11.893,.24,.057,.020,steel,.005)
+ for x1 in (-.63,.63):
+  box('Vestiaires · platine vissée',x+x1,.089,-11.95,.162,.09,.16,dark,.018)
+# Sun and emergency wiring leave small scratches and wet marks, not uniform noise.
+for i in range(38):
+ x=-16.0+random.random()*32; y=.45+random.random()*2.58
+ if abs(x)<3.4:continue
+ pts=[v(x,y,3.168),v(x+.013+random.random()*.028,y,3.171),v(x+.21*random.random(),y-.12-random.random()*.41,3.17)]
+ obj('Trace de ruissellement sous fixation',pts,[(0,1,2)],moss[i%3])
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}
