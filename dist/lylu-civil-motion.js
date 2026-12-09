@@ -2,7 +2,7 @@
 export const FITNESS_CLIPS=Object.freeze({squat:'fitnessSquat',dumbbells:'fitnessCurl',rower:'fitnessRow',treadmill:'civil_run',mat:'fitnessMat'});
 // Seated work: pelvis joint height above the floor for the workshop chair (seat ≈ 0,48 m).
 export const SIT=Object.freeze({pelvis:.57});
-export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false}={}){
+export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,locomotion=true}={}){
  const names=[...bones.keys()],V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
  const bone=n=>bones.get(n).bone,base=new Map(names.map(n=>[n,{q:bone(n).quaternion.clone(),p:bone(n).position.clone()}]));
  const reset=()=>{for(const n of names){bone(n).quaternion.copy(base.get(n).q);bone(n).position.copy(base.get(n).p);}visual.updateMatrixWorld(true);};
@@ -77,7 +77,8 @@ export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false}={
   if(crouch)bone('Pelvis').rotateX(.12);visual.updateMatrixWorld(true);
   const targets={};for(const s of ['L','R']){const lead=(s==='L')===(sign>0),p=(phase+(lead?0:.5))%1,swing=p<.5,f=swing?-.5+.5*(1-Math.cos(p*2*Math.PI)):.5-((p-.5)*2);targets[s]=footRest[s].clone().add(V(sign*stride*f,swing?(fast?.095:crouch?.04:.06)*Math.sin(p*2*Math.PI):0,0));}
   feet(targets);arms(name,u,{L:.025*Math.sin(u*Math.PI*2),R:-.025*Math.sin(u*Math.PI*2)});};
- for(const name of ['idle','walk','run','walkBack','runBack','crouchIdle','crouchWalk','crouchBack','walkLeft','walkRight','runLeft','runRight','crouchLeft','crouchRight']){
+ // Les GLB civils récents portent des captures de mouvement recibrées (locomotion=false) : seuls l'assise et le sport restent calculés ici.
+ for(const name of locomotion?['idle','walk','run','walkBack','runBack','crouchIdle','crouchWalk','crouchBack','walkLeft','walkRight','runLeft','runRight','crouchLeft','crouchRight']:[]){
   const source=original.find(c=>c.name===name);
   if(lateral.test(name)){const duration=name.startsWith('run')?.62:name.startsWith('crouch')?1.2:1.02;record('civil_'+name,duration,Math.ceil(duration*30)+1,(i)=>{sideStep(name,i/(Math.ceil(duration*30)),name.startsWith('crouch'));});continue;}
   const family=name.startsWith('run')?'run':name.startsWith('crouch')?'crouch':'walk',still=/Idle$|^idle$/.test(name),dir=/Back$/.test(name)?-1:1;

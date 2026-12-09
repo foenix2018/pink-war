@@ -1,16 +1,16 @@
 import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
-import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=1';
+import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=cargo-joggers-1';
 import {createBackRack} from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
-import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=aegis-motion-6';
+import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v6.glb?v=chest-drape-2',import.meta.url).href;
-export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v3.glb',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v7.glb',import.meta.url).href;
+export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v4.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const CIVIL_JOINTS={
  Hips:'Pelvis',Spine:'Spine',Spine2:'Chest',Neck:'Neck',Head:'Head',LeftEye:'Eye_L',
@@ -41,7 +41,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
- const shoes=ghju?['Shoes','Boot shafts']:['Sneaker outsole'];
+ const shoes=ghju?['Shoe outsole','Shoes','Boot shafts']:['Sneaker outsole'];
  visual.traverse(o=>{
    if(o.isBone){
      const name=CIVIL_JOINTS[o.name];
@@ -73,7 +73,13 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  let shape=!ghju&&hasLyluCivilGarments(visual)?createLyluCivilShape(T,visual):null;
  if(!shape?.fitted)shape=createAthleticShape(T,visual,{hero:characterId});
  shape.set(0);
- const civilClips=buildCivilMotion(T,visual,bones,gltf.animations,{fitDimensions:true});
+ // Captures de mouvement Mixamo recibrées dans le GLB (tools/bake_civil_mocap.py) : marche, course, pas chassés,
+ // marche arrière et accroupi au sol. Le calcul procédural ne garde que l'assise et le sport.
+ const mocap=gltf.animations.some(c=>c.name==='civil_walk');
+ // Les os principaux viennent d'être renommés (CIVIL_JOINTS) : les pistes suivent.
+ for(const clip of gltf.animations)for(const track of clip.tracks){const dot=track.name.indexOf('.'),node=track.name.slice(0,dot);if(CIVIL_JOINTS[node])track.name=CIVIL_JOINTS[node]+track.name.slice(dot);}
+ const mocapSpeed=new Map((gltf.parser?.json?.animations||[]).filter(a=>a.extras?.speed>0).map(a=>[a.name,a.extras.speed]));
+ const civilClips=buildCivilMotion(T,visual,bones,gltf.animations,{fitDimensions:true,locomotion:!mocap});
  visual.rotation.y=Math.PI;visual.position.y=.015;
  scene.add(root);
  const retarget=createCivilRetarget(T,root,bones);
@@ -87,7 +93,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  }
  setMotionSource(null);
  // The mixer plays seated, portrait and exercise poses fitted to each hero.
- const mixer=new T.AnimationMixer(visual),actions=new Map([...gltf.animations,...civilClips].map(c=>[c.name,mixer.clipAction(c)]));
+ const mixer=new T.AnimationMixer(visual),actions=new Map([...civilClips,...gltf.animations].map(c=>[c.name,mixer.clipAction(c)]));
  const requiredClips=['civil_idle','civil_walk','civil_run','civil_crouchIdle','civil_crouchWalk','civilSit',...Object.values(FITNESS_CLIPS)];
  if(requiredClips.some(n=>!actions.has(n)))throw new Error(hero+' : bibliothèque d’animations incomplète');
  const state={Blink:0,Smile:0,Focus:0,Surprise:0};
@@ -128,20 +134,22 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    const name=preview||(spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+select({moving,sprint,crouched,velocity,yaw,speed}));
    motion=preview|| (interact?'action':moving?(sprint?'run':'walk'):'idle');
    play(name,false);sourceWeight+=(Number(moving)-sourceWeight)*(1-Math.exp(-step*9));
-   if(current&&moving&&!preview&&!interact){const nominal=name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6;current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
+   if(current&&moving&&!preview&&!interact){const nominal=mocapSpeed.get(name)||(name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6);current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
    else current?.setEffectiveTimeScale(preview?fitnessRate:1);
    if(spotBlend>0&&lastSpot){
      const e=spotBlend*spotBlend*(3-2*spotBlend),sp=lastSpot;standP.copy(root.position);standQ.setFromAxisAngle(yAxis,yaw);
      targetP.set(sp.x,sp.y||0,sp.z);targetQ.setFromAxisAngle(yAxis,sp.yaw||0);if(sp.kind==='lie')targetQ.multiply(lieQ);
      root.position.lerpVectors(standP,targetP,e);root.quaternion.slerpQuaternions(standQ,targetQ,e);
    }
-   const useCampaign=!!source&&!preview&&!spot&&followCampaign;
+   // Avec les captures de mouvement, le squelette de campagne ne prend la main qu'en l'air (saut, réception).
+   const airborne=position?.grounded===false||(source?.jumpPose?.phase&&source.jumpPose.phase!=='grounded');
+   const useCampaign=!!source&&!preview&&!spot&&followCampaign&&(!mocap||!!airborne);
    if(preview)campaignBlend=0;
    else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*16));
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
    mixer.update(step);
-   if(useCampaign&&visible&&source===motionRig)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
+   if((useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
    if(visible&&campaignBlend)applySource(campaignBlend);
    if(useCampaign&&visible&&position){
      // Campaign soles belong to armoured boots. Correct the civil shoes'

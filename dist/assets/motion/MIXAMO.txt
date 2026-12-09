@@ -4,3 +4,6 @@ Terms and royalty-free use in games: https://helpx.adobe.com/creative-cloud/faq/
 The game embeds retargeted animation tracks, not the source FBX collection.
 Source archive revisions, file paths, hashes and transformations are recorded
 in mixamo-sources.json. Raw source files remain outside the release directory.
+
+Civil heroes (GHJU, LYLU): 13 unarmed Mixamo takes retargeted into their GLBs,
+see civil-mocap-sources.json and tools/bake_civil_mocap.py.

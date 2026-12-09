@@ -59,8 +59,10 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,load
   const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
-  gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);
+  // Planche des tenues (décembre 2026) : cape et tabard réservés à la tenue 6 ; les tenues 1 à 5 n'en ont pas.
+  const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;};
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.

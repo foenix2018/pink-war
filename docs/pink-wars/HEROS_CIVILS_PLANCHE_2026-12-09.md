@@ -1,0 +1,48 @@
+# GHJU et LYLU d'après les planches du créateur — 9 décembre 2026
+
+Demande : « Fais en sorte que les personnages GHJU et LYLU ressemblent à ça », avec trois planches (GHJU « Tenue 0 · Planque », GHJU tenues de combat 01 à 06, LYLU civil AEGIS), puis « perfection sur la modélisation » et « utilise Blender ».
+
+## Ce qui a changé
+
+### GHJU civile — `ghju-civil-v4.glb` (remplace la V3 dans la planque)
+Modélisée dans Blender par `tools/blender/ghju_civil_v4.py`, à partir de la V3 (corps, visage, squelette et 34 morphes conservés) :
+- veste de survêtement noire ouverte, col montant, doubles bandes roses sur les manches et passepoils roses, poignets et bas côtelés, logo « PW » rose sur la poitrine gauche ;
+- t-shirt blanc à **col rond plongeant devant** (la peau du cou est prolongée de 4 cm sous l'encolure : la V3 s'arrêtait sous un col roulé). Le bord bas d'origine, dentelé et coupé par les coutures de texture, est d'abord recoupé net à 1,348 m ; le prolongement est recalé horizontalement sur le corps, ses UV descendent dans l'île du corps de la texture MakeHuman, et il prend les poids du t-shirt qui le borde. Sans cela, la peau était doublée sur 1 à 2 mm (rectangles qui scintillent) et perçait le col en dents de scie. Le t-shirt est en simple face (il n'est visible que par l'ouverture de la veste) : l'intérieur blanc de son dos n'apparaît plus derrière le cou quand la tête tourne ;
+- jogging cargo noir, bandes roses sur les côtés, poches à rabat passepoilées, cordon de serrage, « PW » blanc sur la cuisse gauche, chevilles côtelées ;
+- baskets blanches à accents roses (reprises de LYLU V6), montre noire au poignet gauche ;
+- cheveux blonds tirés en arrière.
+
+Les vêtements sont simulés comme du tissu (Blender), plaqués sans traverser le corps ni la couche du dessous, puis les poids de peau sont repris du corps et lissés. `tools/glb_share_vertices.py` regroupe ensuite les sommets dans un seul tampon (format attendu par `lylu-civil-fit.js`). Jeu : 91 654 triangles, 24 appels de dessin (sous les plafonds de 230 000 / 30).
+
+### LYLU civil — `lylu-civil-v7.glb` (remplace la V6)
+`tools/blender/lylu_civil_v7.py` : jogging cargo anthracite fuselé à chevilles côtelées et poches à rabat (simulation de tissu), t-shirt gris chiné, sangles retirées, cheveux décoiffés plus longs sur le dessus ; baskets blanches et bleues conservées. 45 638 triangles, 17 appels de dessin.
+
+### Tenues de combat (`shadow-unit-game.js`, `hero-outfit-stages.js`, `shadow-helmet.js`)
+- La cape et le tabard ne s'affichent plus qu'à la tenue 6 (Ultimate Carbon), comme sur la planche ; les tenues 1 à 5 n'en ont pas.
+- Tenue 1 (tissu technique) : casque noir, plaques gris clair. Le casque a déjà ses propres matières (aucun appel de dessin ajouté) ; elles sont repérées par `userData.helmetShell`.
+
+## Mouvements des héros sans tenue (demande : « les animations ne sont pas bonnes, cherche des squelettes open source comme Mixamo »)
+Constat en jeu : en civil, les mouvements étaient soit calculés à la main (`lylu-civil-motion.js` : en pas chassé, mains levées devant le visage, jambes fléchies), soit recopiés du soldat en armure (pas chassé « fusil » de Mixamo, bras levés).
+
+Sources libres examinées :
+- **Quaternius Universal Animation Library** (CC0, miroir GitHub `J-Ponzo/gltf-universal-animation-library`, déjà utilisé par le jeu) : 46 mouvements, mais ni marche arrière ni pas chassés ;
+- **Mixamo** (Adobe, usage libre de droits dans un jeu) via le dépôt public `webaverse/app`, déjà référencé dans `dist/assets/motion/mixamo-sources.json` : série complète **sans arme**, retenue.
+
+Chaîne : FBX → glTF dans Blender, puis `tools/bake_civil_mocap.py` recible chaque os Mixamo sur l'os civil du même nom (alignement des poses de repos en T / en A, torsion de repos de la cible conservée, bassin mis à l'échelle de la hauteur de hanche, avancée retirée : le jeu déplace le héros). Les cycles commencent tous pied gauche en tête, pour que les fondus marche ↔ course ↔ pas chassés ne changent pas de pied. 14 animations par héros (repos, marche, course, marche et course arrière, pas chassés marchés et courus, accroupi : repos, avant, arrière, côtés), avec leur vitesse naturelle dans `extras.speed` ; la planque cale la cadence des pas dessus. Provenance et empreintes : `dist/assets/motion/civil-mocap-sources.json`.
+
+Cou et tête : le repos Mixamo garde la tête penchée d'environ 20° vers le sol ; recopiée telle quelle, elle faisait baisser les yeux du héros (et ouvrait le col de GHJU). Pour ces deux os, l'outil transfère l'écart à la posture moyenne du clip de repos (`NEUTRAL_BONES`) : au repos le héros regarde droit devant, et les hochements de la marche, de la course ou de l'accroupi restent ceux de la capture. Mesuré dans Blender : tête à −3° (sa pose de repos) au lieu de +20°.
+
+Dans la planque (`lylu-civil-hideout.js`) : les pistes sont renommées comme les os (Hips → Pelvis…), les captures remplacent les poses calculées au sol, et le squelette de campagne ne prend la main qu'en l'air (saut, réception). L'assise et le sport restent calculés.
+
+## Vérifications
+- Rendus Cycles dans Blender (face, trois-quarts, dos, buste) en pose bras le long du corps.
+- Captures dans le vrai jeu (planque, vue à la troisième personne et portrait) et page des tenues, en Chromium avec rendu logiciel.
+- Planches image par image dans Blender et images successives en jeu (marche, course, pas chassés, marche arrière) pour LYLU et GHJU.
+- Tests : `432-civil-mocap` (nouveau), `423-lylu-civil-poses`, `lylu-civil-gait`, `lylu-civil-retarget`, `431-lylu-civil-proportions`, `346-shadow-unit-game`, `428-ultimate-visor-face-cape`, `366-heroes-reference` passent. `390-heros-blender` échoue sur un test qui échouait déjà avant (expression régulière qui ne connaît pas l'argument `loadHeroTexture`, ligne non modifiée).
+
+## Limites
+- **Col de GHJU en gros plan (vue portrait)** : le col montant de la veste sort de la simulation de tissu en pièces irrégulières, et de petits éclats de la bande de col du t-shirt restent visibles près des revers. À la distance de jeu habituelle, cela ne se voit pas. Le corriger demande de reconstruire le col de la veste (simulation complète, environ 25 minutes).
+- Les mouvements accroupis de Mixamo sont très marqués (dos rond, bras en avant) ; le saut reste celui du squelette de campagne ; l'assise et les exercices restent calculés.
+- Aucun essai sur iPhone, Dell, Quest ou MacBook physiques.
+- Les épaules de la veste de GHJU gardent de légers plis quand les bras sont le long du corps (vêtement modélisé en pose de référence).
+- Les tenues 2 à 6 n'ont pas été remodélisées : seuls la cape et le casque de la tenue 1 ont été alignés sur la planche.

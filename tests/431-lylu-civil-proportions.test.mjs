@@ -79,7 +79,7 @@ test('LYLU civil : le t-shirt et les manches sont recoupés sur une silhouette m
 test('LYLU civil : la prise de muscle épaissit épaules, poitrine, bras, cou et jambes sans gonfler la taille',()=>{
  const lylu=loadLylu(),shape=createLyluCivilShape(T,lylu.root);
  const measure=()=>({chest:torso(lylu,1.26,1.34),waist:torso(lylu,1.06,1.12),sleeve:radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',0,.6),
-  forearm:radius(lylu,'Skin','ForeArm_L','Hand_L',.15,.45),thigh:radius(lylu,'Techwear pants','Thigh_L','Shin_L',.2,.45),calf:radius(lylu,'Techwear pants','Shin_L','Foot_L',.1,.35)});
+  forearm:radius(lylu,'Skin','ForeArm_L','Hand_L',.15,.45),thigh:radius(lylu,'Cargo joggers','Thigh_L','Shin_L',.2,.45),calf:radius(lylu,'Cargo joggers','Shin_L','Foot_L',.1,.35)});
  shape.set(0);const lean=measure();shape.set(1);const fit=measure();
  assert.ok(fit.chest.a-lean.chest.a>.015,'dorsaux et pectoraux élargissent le buste');
  assert.ok(fit.chest.f-lean.chest.f>.01,'les pectoraux avancent');
@@ -105,7 +105,7 @@ test('LYLU civil : visage, cheveux, mains et chaussures restent ceux du modèle 
 
 test('LYLU civil : les couches ne se traversent pas (t-shirt sur le pantalon, bras dans la manche, col sur le cou)',()=>{
  const lylu=loadLylu(),shape=createLyluCivilShape(T,lylu.root),p=lylu.position();
- const tee=group(lylu,'Oversized tee'),pants=group(lylu,'Techwear pants');
+ const tee=group(lylu,'Oversized tee'),pants=group(lylu,'Cargo joggers');
  const polar=(ids,select,cx,cz)=>{const m=new Map();for(const i of ids){const y=p.getY(i);if(!select(i))continue;const x=p.getX(i)-cx,z=p.getZ(i)-cz,k=Math.floor((y-.8)/.02)*64+Math.floor((Math.atan2(z,x)+Math.PI)/(2*Math.PI)*32);m.set(k,Math.max(m.get(k)??0,Math.hypot(x,z)));}return m;};
  for(const level of [0,.5,1]){
   shape.set(level);

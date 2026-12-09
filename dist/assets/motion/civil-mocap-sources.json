@@ -1,0 +1,99 @@
+{
+ "author": "Adobe Mixamo",
+ "license": "Adobe Mixamo terms — royalty-free use in games",
+ "terms": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+ "repository": "webaverse/app",
+ "revision": "561630539fe2055c117309c3d24c2cfc4d6763d5",
+ "directory": "public/animations",
+ "tool": "tools/bake_civil_mocap.py (FBX → glTF dans Blender, puis reciblage sur le squelette civil)",
+ "targets": [
+  "dist/assets/heroes/lylu-civil-v7.glb",
+  "dist/assets/heroes/ghju-civil-v4.glb"
+ ],
+ "clips": [
+  {
+   "name": "civil_idle",
+   "file": "idle.fbx",
+   "sha256": "8192dd34c470630436c329f0c1f30dfe773611103f9ff9cbeb932fc74438b82a",
+   "reverse": false
+  },
+  {
+   "name": "civil_walk",
+   "file": "walking.fbx",
+   "sha256": "934d626b3bfab27df2b658cc6f9b8f6b6f9a2b01f7b311660bf23de30959c4f2",
+   "reverse": false
+  },
+  {
+   "name": "civil_run",
+   "file": "running.fbx",
+   "sha256": "fd39dcbfdcb9bc322750b49118fead3df67ee3efadc83092ba1ee0e62f020f03",
+   "reverse": false
+  },
+  {
+   "name": "civil_walkBack",
+   "file": "walking backwards.fbx",
+   "sha256": "5e566706ecd9672bb195ee2a124db9c206a61d0b224246621ed004bbd3c0afe7",
+   "reverse": false
+  },
+  {
+   "name": "civil_runBack",
+   "file": "running backwards.fbx",
+   "sha256": "091a1b45451fe6c452b37900baee54d606187699d5e35ac14de3db7428ba037e",
+   "reverse": false
+  },
+  {
+   "name": "civil_walkLeft",
+   "file": "left strafe walking.fbx",
+   "sha256": "155e6023cc8d5de87557307e7fad362c9019d5eb978bb58d57704a22e0d4f9ec",
+   "reverse": false
+  },
+  {
+   "name": "civil_walkRight",
+   "file": "right strafe walking.fbx",
+   "sha256": "6f206c2a99523985cb1830ef5a271ac98a07135aa75f15d45f4cf007eb4fd1e1",
+   "reverse": false
+  },
+  {
+   "name": "civil_runLeft",
+   "file": "left strafe.fbx",
+   "sha256": "d8f1513fe39344b1659b10e1d391ebdff38453cce39cc06ae81033eabb5b4789",
+   "reverse": false
+  },
+  {
+   "name": "civil_runRight",
+   "file": "right strafe.fbx",
+   "sha256": "54a48fede3b8a004d0bd6fa5e328a201bab9d4596930aad8686052646e14a8e1",
+   "reverse": false
+  },
+  {
+   "name": "civil_crouchIdle",
+   "file": "Crouch Idle.fbx",
+   "sha256": "ccfcd075511f473b5e2132aa44a1cd8c8157bd27fe85a4a354dc1dce6044ef8c",
+   "reverse": false
+  },
+  {
+   "name": "civil_crouchWalk",
+   "file": "Sneaking Forward.fbx",
+   "sha256": "91abe5af51eca152ddec34e5d99b055b518c3ace6465fefa88c51c6b6a8e6a21",
+   "reverse": false
+  },
+  {
+   "name": "civil_crouchBack",
+   "file": "Sneaking Forward.fbx",
+   "sha256": "91abe5af51eca152ddec34e5d99b055b518c3ace6465fefa88c51c6b6a8e6a21",
+   "reverse": true
+  },
+  {
+   "name": "civil_crouchLeft",
+   "file": "Crouched Sneaking Left.fbx",
+   "sha256": "a1558575eaf27d3308e7331dd745a23f201fd6729743c79cd7d21f49b89de62f",
+   "reverse": false
+  },
+  {
+   "name": "civil_crouchRight",
+   "file": "Crouched Sneaking Right.fbx",
+   "sha256": "5770cba86f146fd593777b25c8c1fe42e3ed72e262a13e9d1376ef37221be414",
+   "reverse": false
+  }
+ ]
+}

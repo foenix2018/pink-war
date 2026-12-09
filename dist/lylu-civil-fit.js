@@ -31,7 +31,7 @@ const SLEEVE=table([-.2,0,.2,.4,.6,.8],[.064,.062,.059,.057,.056,.054],[.012,.01
 const FIT_TOP=[1.38,1.46];
 const CLEARANCE=.012;
 const CLASS={none:0,tee:1,pants:2,skin:3};
-const classOf=name=>/^(Oversized tee|Tee rib)$/.test(name)?CLASS.tee:/^(Techwear pants|Straps)$/.test(name)?CLASS.pants:name==='Skin'?CLASS.skin:CLASS.none;
+const classOf=name=>/^(Oversized tee|Tee rib)$/.test(name)?CLASS.tee:/^(Cargo joggers|Jogger rib|Techwear pants|Straps)$/.test(name)?CLASS.pants:name==='Skin'?CLASS.skin:CLASS.none;
 
 const tmp={t:0,x:0,z:0};
 // Polar occupancy map around an axis: `inner` vertices are kept outside (or inside) the

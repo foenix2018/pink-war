@@ -10,11 +10,13 @@ export function buildShadowHelmet(helmet,{part,shape,block,path,materials,dispos
   shellMaterial.name='Shadow / continuous helmet shell';
   shellMaterial.flatShading=false;shellMaterial.roughness=.52;shellMaterial.metalness=.48;
   shellMaterial.userData.studioReflection=.28;
+  // Tenue 01 (tissu technique) : casque noir sur la planche, plaques claires ; les clones héritent du repère.
+  shellMaterial.userData.helmetShell=true;
   const crownMaterial=graphite.clone();
   crownMaterial.name='Shadow / curved crown plates';crownMaterial.flatShading=false;
-  crownMaterial.color.setHex(0x30323a);crownMaterial.roughness=.47;
+  crownMaterial.color.setHex(0x30323a);crownMaterial.roughness=.47;crownMaterial.userData.helmetShell=true;
   const jawMaterial=graphite.clone();
-  jawMaterial.name='Shadow / integrated jaw';jawMaterial.color.setHex(0x25272f);
+  jawMaterial.name='Shadow / integrated jaw';jawMaterial.color.setHex(0x25272f);jawMaterial.userData.helmetShell=true;
   const panelMaterial=jawMaterial.clone();panelMaterial.flatShading=false;
   panelMaterial.name='Shadow / segmented helmet panels';
   const cheekMaterial=panelMaterial.clone();cheekMaterial.name='Shadow / continuous cheek armour';
