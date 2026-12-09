@@ -65,7 +65,7 @@ function openLigne9(page='./ligne9.html'){
   if(settings.quality!=='auto')url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
-function openMission(mission,{resume=false,vr=false,restart=null}={}){
+function openMission(mission,{resume=false,vr=false,restart=null,legacy=false}={}){
   loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
   const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?m03ChapterURL():mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
@@ -74,6 +74,7 @@ function openMission(mission,{resume=false,vr=false,restart=null}={}){
   if(rebuilt&&restart)url.searchParams.set('restart',restart);
   else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
+  if(mission===1&&(legacy||view==='third'))url.searchParams.set('legacy','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   if(settings.quality!=='auto'&&!(mission>=3&&settings.quality!=='low'))url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
@@ -140,7 +141,7 @@ async function begin(intent='play'){
     const launch=dest=>{loading=true;refresh();save();location.assign(dest.href);};
     if(chooseCreatorLaunch(url,{onPlay:dest=>{if(intent==='vr')dest.searchParams.set('vr','1');launch(dest);},onControl:launch}))return;
   }
-  if(zonePrep&&zonePrep.reason!=='unsupported'&&zonePrep.reason!=='storage'){openMission(startZone.level,{resume:zonePrep.resume,vr:intent==='vr'});return;}
+  if(zonePrep&&zonePrep.reason!=='unsupported'&&zonePrep.reason!=='storage'){openMission(startZone.level,{resume:zonePrep.resume,vr:intent==='vr',legacy:startZone.level===1});return;}
   // Niveau 1 Vesper V7 — écran et tactile. La campagne classique et WebXR
   // restent accessibles par ?classic=1 ou via le lancement VR.
   if(mode==='campaign' && intent==='play' && (!launchParams.has('classic')||readCampaignCheckpoint(1,character))){

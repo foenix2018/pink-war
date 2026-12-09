@@ -2,9 +2,10 @@ import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {createEnemyFactory} from './enemies.js';
 import {ENCOUNTERS,HOLDS,HOLD_WAVES} from './m01-extension-layout.js';
-import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,canOccupy} from './m01bis-world.js?v=veille-1';
+import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} from './m01bis-world.js?v=campagne-1';
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
+import {fieldRoster} from './m01bis-field-data.js?v=campagne-1';
 const locations=Object.freeze({
  nid:[[0,-7.2],[-4.0,-14.45],[2.65,-14.13]],
  nid2:[[-4.55,-30.6],[2.8,-30.3],[7.0,-29.3]],
@@ -28,14 +29,19 @@ const archiveCover=BIS_ARCHIVE_BALLISTICS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,h
 const CHARGE=3.2;
 export function createGeneratorDefense(options){return makeDefense('groupe',options);}
 export function createArchivesDefense(options){return makeDefense('copie',options);}
-function makeDefense(key,{T,hero,scene,done=()=>{},failed=()=>{}}){
- const area=key==='groupe'?bounds:archiveBounds;
- const game=new CampaignLevel1(key==='groupe'?[...cover,doorway]:archiveCover,Math.random,hero);
+export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
+function makeDefense(key,{T,hero,scene,fieldStage,done=()=>{},failed=()=>{}}){
+ const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
+ const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
+ const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
+ ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))].map(o=>fieldStage===18?{...o,y:0,height:8}:o):null;
+ const game=new CampaignLevel1(fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover),Math.random,hero);
  // Keep the legacy chapter's mission state machine out of this alternate route.
- game.traversal={height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
- game.player.worldBounds=area;game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
+ const height=(x,z)=>fieldStage===18?archiveGround(z):0;
+ game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
+ game.player.worldBounds=area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
  game.enableArmorShield();game.enableProjectedShields();
- let running=false,resolved=false,planned=[],end=0,over=false,pending=[];
+ let running=false,resolved=false,planned=[],end=0,over=false,pending=[],queue=[],refill=0;
  const flare=(c)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.55,roughness:.65});
  const shared=new T.MeshStandardMaterial({color:0x374150,metalness:.45,roughness:.63});
  const enemies=createEnemyFactory({monster:shared,monsterFace:new T.MeshStandardMaterial({color:0x161b23}),cyan:flare(0x82eaf6),rose:flare(0xeb416f),violet:flare(0x905ae1),pale:flare(0xe3e9ee)},{detail:'low'});
@@ -56,25 +62,38 @@ function makeDefense(key,{T,hero,scene,done=()=>{},failed=()=>{}}){
  }
  function start(){
   if(running||resolved)return false;
-  running=true;over=false;planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];
+  running=true;over=false;
+  if(field){queue=fieldRoster(fieldStage);refill=game.time;planned=[];end=Infinity;}
+  else {planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
   game.player.hp=100;game.invulnerable=0;game.state='playing';game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;
   return true;
  }
- function reset(){running=resolved=over=false;planned=[];pending=[];game.activePortals=[];game.enemies=[];game.bullets=[];game.player.hp=100;game.triggerHeld=false;game.state='playing';render();}
+ function reset(){running=resolved=over=false;planned=[];pending=[];queue=[];game.activePortals=[];game.enemies=[];game.bullets=[];game.player.hp=100;game.triggerHeld=false;game.state='playing';render();}
+ function addEnemy(site,id){
+   const e=game.makeEnemy(site.form,{...site,id:0,yaw:0});
+   e.extension=id;e.worldBounds=area;
+   if(site.elite){e.elite=true;e.hp*=1.8;e.maxHp=e.hp;e.radius=Math.max(e.radius,1.05);}
+   if(site.role){e.defense={x:site.x,z:site.z,role:site.role,facing:site.facing||0};e.awareness='patrol';}
+   game.enemies.push(e);
+ }
  function deploy(id){
   const before=game.encounter;game.encounter=(ENCOUNTERS[id].tier||1)-1;
   for(const site of generatorSites(id)){
-   const e=game.makeEnemy(site.form,{...site,id:0,yaw:0});
-   e.extension=id;e.worldBounds=area;if(site.elite){e.elite=true;e.hp*=1.8;e.maxHp=e.hp;e.radius=Math.max(e.radius,1.05);}game.enemies.push(e);
+   addEnemy(site,id);
   }
   game.encounter=before;
  }
  function update(p,dt,pressed,aim,clockDt=dt){
   if(over||!running&&!game.enemies.length)return;
-  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});
+  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z),verticalSpeed:0,grounded:true});
   if(clockDt>dt)game.time+=clockDt-dt;
   const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});
+  if(field&&queue.length&&game.time>=refill){
+   const count=game.enemies.length===0?Math.min(3,queue.length):Math.min(1,Math.max(0,4-game.enemies.length));
+   for(let i=0;i<count;i++)addEnemy(queue.shift(),'field-'+fieldStage);
+   if(count)refill=game.time+1.25;
+  }
   while(planned[0]?.at<=game.time){
    const id=planned.shift().key;
    if(key==='copie'){
@@ -86,12 +105,12 @@ function makeDefense(key,{T,hero,scene,done=()=>{},failed=()=>{}}){
   }
   while(pending[0]?.at<=game.time){deploy(pending.shift().id);if(!pending.length)game.activePortals=[];}
   if(game.state==='over'){over=true;failed();}
-  else if(running&&game.time>=end){running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
+  else if(running&&(field?!queue.length&&!game.enemies.length:game.time>=end)){running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
   render();
  }
  function resumeExit(){
   if(key!=='copie'||running||resolved)return false;
   resolved=true;game.state='playing';game.player.hp=100;game.invulnerable=0;game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;deploy('sortie');return true;
  }
- return {game,start,reset,update,resumeExit,get running(){return running;},get resolved(){return resolved;},get hold(){return running?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
+ return {game,start,reset,update,resumeExit,get running(){return running;},get resolved(){return resolved;},get hold(){return running&&!field?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
 }

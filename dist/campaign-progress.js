@@ -1,4 +1,4 @@
-import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
+import {readM01Checkpoint,readM01ExtensionCheckpoint,readRebuiltCheckpoint} from './checkpoint-index.js';
 import {readM19Checkpoint} from './m19-checkpoint-index.js';
 import {readM02Checkpoint} from './m02-checkpoint-index.js';
 import {CHAPTER_ROUTES,HIDEOUT_KEY,readHideoutProfile} from './hideout-state.js';
@@ -18,7 +18,7 @@ function readJSON(storage,key){
 export function readCampaignCheckpoint(level,hero,storage=localProgressStorage()){
  if(!storage)return null;
  level=Number(level);
- if(level===1)return readM01ExtensionCheckpoint(hero,storage)||readM01Checkpoint(hero,storage);
+ if(level===1)return readRebuiltCheckpoint(hero,storage)||readM01ExtensionCheckpoint(hero,storage)||readM01Checkpoint(hero,storage);
  if(level===2)return readM02Checkpoint(hero,storage);
  if(level===19)return readM19Checkpoint(hero,storage);
  // The early missions restore their checkpoints within the current session.

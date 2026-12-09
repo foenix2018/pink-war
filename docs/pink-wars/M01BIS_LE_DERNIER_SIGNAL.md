@@ -320,3 +320,30 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
   reprise avant lecture et accès au message après neutralisation.
   Diagnostic avec temps accéléré et vagues écourtées, pas de test
   manuel d'équilibrage ni sur appareil physique.
+
+## Branchement du chapitre 01
+
+- La campagne lance désormais le parcours FPS reconstruit en dix secteurs
+  depuis la route historique. La version classique est conservée pour
+  la troisième personne, les visites et la VR. Les chapitres 02 et 03 ne
+  changent pas : l'ascenseur final mène à la page officielle du 02,
+  en conservant le héros et les réglages d'affichage.
+- Les groupes d'origine sont replacés dans l'avenue des Secours, l'annexe,
+  la boutique, le carrefour, la descente, le parvis, la galerie et la
+  serre. Les vagues principales sont limitées à quatre ennemis actifs à
+  la fois. Trois armoires physiques relient alimentation, atelier,
+  et isolation du relais au déroulé du niveau. Aucun modèle de véhicule
+  supplémentaire, aucun remplacement des décors validés.
+- Les anciens checkpoints ne sont pas modifiés ni effacés. Si le joueur
+  n'a pas déjà de sauvegarde reconstruite pour ce héros, la reprise choisit
+  le checkpoint ancien le plus récent, adapte sa position à la géométrie
+  du chapitre et reprend les données d'équipement compatibles. Une
+  défaite ou une recharge pendant une vague reprend l'affrontement au
+  point de contrôle. Le 1 bis reste accessible en aperçu et ne marque pas
+  le chapitre complet hors du parcours officiel.
+- Clavier, tactile et correspondance DualShock simulée : Croix pour
+  l'action et L3 pour sprinter. Le profil de rendu desktop Mac garde le
+  chemin WebGL fiable de Vesper, sauf choix explicite de WebGPU. Les
+  mesures de l'émulation ne valent pas une validation physique.
+- Les tirs, impacts et décharges ennemies réutilisent le moteur sonore
+  du jeu. L'audio est activé au premier geste et suit le réglage de l'accueil.

@@ -18,3 +18,11 @@ export function readM01ExtensionCheckpoint(characterId,storage){
   return s?.version===1&&s.characterId===characterId&&M01_EXTENSION_STAGES.has(s.stage)?s:null;
  }catch{return null;}
 }
+
+export const M01_BIS_SAVE_PREFIX='pink-wars-edition-1bis-reconstruction-1-';
+export function readRebuiltCheckpoint(hero,storage){
+ try{
+  const s=JSON.parse((storage??globalThis.localStorage).getItem(M01_BIS_SAVE_PREFIX+hero)??'null');
+  return ['ghju','lylu'].includes(hero)&&Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<30&&Number.isFinite(s.x)&&Number.isFinite(s.z)?s:null;
+ }catch{return null;}
+}

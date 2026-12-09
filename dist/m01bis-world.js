@@ -181,6 +181,18 @@ function annexOccupancy(x,z,r,open,westOpen){
  if(open&&z <= -63.45+r&&westOpen&&z>-63.90&&x>26.99+r&&x<29.28-r)return true;
  return open&&x>21.91+r&&x<34.09-r&&z>-63.45+r&&!ANNEX_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
+// Meter-scale line-of-sight geometry for the reconstructed campaign encounters.
+// Floors/ramp visibility remain owned by the streamed sector assets.
+export const FIELD_SECTORS=Object.freeze({
+ 8:{props:RESCUE_PROPS,bounds:{minX:15.10,maxX:64.52,minZ:-48.53,maxZ:-34.84},start:[17.4,-41.65],label:'Sécurise l’avenue avant d’utiliser la radio des Épars.'},
+ 10:{props:ANNEX_PROPS,walls:[[22.9,-53.03,2.38,.13],[32.4,-53.03,1.92,.13]],bounds:{minX:22.10,maxX:33.92,minZ:-63.24,maxZ:-52.66},start:[28,-53.63],label:'Repousse les machines dans l’annexe avant de consulter le registre.'},
+ 12:{props:[...WEST_STOCK,...WEST_STREET],walls:[[22.3,-76.13,.77,.15],[32.97,-76.13,1.51,.15]],bounds:{minX:17.1,maxX:52.25,minZ:-95.83,maxZ:-66.3},start:[28.1,-67.35],label:'Sécurise la boutique et l’îlot ouest avant de poursuivre.'},
+ 15:{props:VIADUCT_PROPS,bounds:{minX:55.16,maxX:85.20,minZ:-97.44,maxZ:-74.76},start:[56.25,-87.5],label:'Dégage le carrefour et le passage vers le relais A3.'},
+ 18:{props:[],walls:[[117,-76.25,.16,9.3],[120.13,-76.25,.16,9.3]],bounds:{minX:117.26,maxX:119.90,minZ:-86,maxZ:-66.73},start:[118.55,-82.22],label:'Sécurise la descente jusqu’au parvis des Archives.'},
+ 19:{props:[],walls:[[117,-66,.15,1],[120.1,-66,.15,1]],bounds:{minX:117.25,maxX:119.9,minZ:-66.70,maxZ:-65.40},start:[118.55,-66.35],label:'Neutralise les sentinelles à l’entrée des Archives.'},
+ 20:{props:ARCHIVE_PROPS,bounds:{minX:111.18,maxX:127.13,minZ:-64.62,maxZ:-42.06},start:[118.55,-63.9],label:'Repousse la patrouille de la galerie avant de lire le carnet.'},
+ 25:{props:GREENHOUSE_PROPS,bounds:{minX:110.95,maxX:128.05,minZ:-40.84,maxZ:-18.40},start:[119.14,-39.8],label:'Sécurise la serre avant d’appeler le monte-charge.'}
+});
 function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;

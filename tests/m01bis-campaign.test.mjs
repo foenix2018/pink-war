@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {fieldStages,fieldRoster} from '../dist/m01bis-field-data.js';
+import {FIELD_SECTORS,canOccupy} from '../dist/m01bis-world.js';
+import {createFieldEncounter} from '../dist/m01bis-defense-play.js';
+import {migrateM01ToRebuilt,chapterOneNext} from '../dist/m01bis-integration.js';
+test('the reconstructed route has all canon field groups with traversable restart points',()=>{
+ assert.deepEqual(fieldStages,[8,10,12,15,18,19,20,25]);
+ assert.deepEqual(fieldStages.map(n=>fieldRoster(n).length),[11,8,8,8,3,2,3,3]);
+ for(const n of fieldStages){
+  const [x,z]=FIELD_SECTORS[n].start;
+  assert.ok(canOccupy(x,z,.29,...Array(10).fill(true)),n);
+ }
+});
+test('field missions retain the first wave and do not clear until the finite reinforcement queue empties',()=>{
+ let done=0;const api=createFieldEncounter(8,{T,hero:'lylu',scene:new T.Scene(),done:()=>done++});
+ assert.ok(api.start());
+ const p={x:22,z:-41.3,yaw:0};const aim=()=>({origin:{x:p.x,y:1.6,z:p.z},direction:{x:1,y:0,z:0}});
+ function pass(){api.game.time+=2;api.update(p,.016,false,aim);}
+ pass();assert.deepEqual(api.game.enemies.map(e=>e.form),['probe','stalker','stalker']);
+ api.game.enemies=[];pass();assert.equal(done,0);assert.ok(api.game.enemies.length===3);
+ let total=6;
+ for(let i=0;i<4;i++){api.game.enemies=[];pass();total+=api.game.enemies.length;}
+ assert.equal(total,11);assert.equal(done,1);
+});
+test('migration copies only the most recent matching hero and keeps protected special routes',()=>{
+ const old=Object.freeze({characterId:'ghju',stage:'power',savedAt:5,health:69,owned:[0,1]});
+ const newer=Object.freeze({characterId:'ghju',stage:'x-copie',savedAt:6});
+ assert.equal(migrateM01ToRebuilt(newer,old,'ghju').stage,21);
+ assert.equal(migrateM01ToRebuilt(newer,old,'lylu'),null);
+ const converted=migrateM01ToRebuilt(null,old,'ghju');
+ assert.equal(converted.carried.health,69);assert.notEqual(converted.carried.owned,old.owned);
+ assert.equal(chapterOneNext({hero:'lylu',official:true,search:new URLSearchParams('quality=high&renderer=webgl')}),'./level2-test.html?character=lylu&source=campaign&autostart=1&renderer=webgl&quality=high');
+ const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
+ const rules=config.redirects.filter(x=>x.source==='/vesper-level1-v7.html');
+ assert.deepEqual(rules.map(r=>r.destination),['/niveau3.html','/niveau1bis.html?official=1','/niveau1bis.html?official=1']);
+ for(const rule of rules.slice(1))assert.ok(['legacy','vr','drone','visit','view'].every(k=>rule.missing.some(v=>v.key===k)));
+});
