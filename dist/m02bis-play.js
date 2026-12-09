@@ -1,5 +1,6 @@
+import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint} from './locomotion.js';
-import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=glisse-1';
+import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
@@ -30,7 +31,7 @@ const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
 const padInput=createM02bisPad(),motion=createM02bisMobility(),mobilitySuit=rehearsalSuit(query);
 const feet=()=>p.y+motion.elevation, eyeDrop=()=>motion.crouched?CROUCH_DROP:0;
-let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false;
+let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSystem=null,grappleFX=null;
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
@@ -90,9 +91,9 @@ const dockFight=()=>dockReady&&(stage===19&&(encounter?.hold||encounter?.game.en
 const badgeAction=()=>towerReady&&stage===16&&Math.hypot(p.x-TOWER_BADGE.x,p.z-TOWER_BADGE.z)<1.50;
 const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
 function interact(){
- if(!ready||dialog.open||xr?.reading||!motion.grounded&&!combatFailed)return;
+ if(!ready||dialog.open||xr?.reading||(!motion.grounded||grappleAttached(grappleSystem?.game.grapple))&&!combatFailed)return;
  if(combatFailed&&encounter){
-  combatFailed=false;resetM02bisMobility(motion);clearMobilityInput();
+  combatFailed=false;resetM02bisMobility(motion);grappleSystem?.reset();clearMobilityInput();
   if(stage>=19){stage=19;Object.assign(p,{x:10,z:-88.8,y:0,yaw:-Math.PI*.5});encounter.towerStart(stage,p);}
   else if(stage===18){Object.assign(p,{x:-12.25,z:-88.05,y:0,yaw:Math.PI*.5});encounter.towerStart(stage,p);}
   else if(stage>=15){Object.assign(p,{x:0,z:-78.6,y:0,yaw:0});encounter.towerStart(stage,p);}
@@ -518,6 +519,15 @@ async function boot(){
   return controls;
  }
  const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady];
+ const canGrapple=()=>ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;
+ if(mobilitySuit>=4){
+  const [logic,fx]=await Promise.all([import('./m02bis-grapple.js?v=1'),import('./grapple-fx.js')]);
+  grappleSystem=logic.createM02bisGrapple(hero,p,motion,{stage:()=>stage,gates,enabled:canGrapple,hp:()=>combatFailed?0:encounter?.game.player.hp??100,event:type=>grappleFX?.handle({type})});
+  grappleFX=fx.createGrappleFX(T,{scene,camera,renderer,getGame:()=>grappleSystem.game,getModel:()=>rig?.model,
+   getLeftController:()=>xr?.entries?.find(e=>e.source?.handedness==='left'&&e.tracked)?.anchor,
+   canControl:canGrapple,audio:()=>audioContext,haptic:()=>xr?.haptic('weapon')});
+ }
+
  shoulderClear=()=>{
   const floor=p.y,[shutter,...doors]=gates();
   return (x,z,r)=>{
@@ -557,7 +567,16 @@ async function boot(){
    .catch(()=>{$('status').textContent='Équipement VR indisponible. Réessaie.';}).finally(()=>{xrButton.disabled=false;});};
   if(missionVRRequested())void loadRig().catch(()=>{});
  }
- function currentGame(){return encounter?.game??standby;}
+ function currentGame(){
+  const game=encounter?.game??standby;
+  // The canonical XR wrist UI dispatches the same request as the desktop
+  // control. The real combat game never receives the tether's movement state.
+  if(game&&grappleSystem&&!game.m02bisGrappleBound){
+   game.m02bisGrappleBound=true;game.grappleEnabled=true;
+   game.toggleGrapple=()=>grappleSystem.game.toggleGrapple();
+  }
+  return game;
+ }
  function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
  function frame(now,xrFrame){
   if(failed||xr?.active&&!xrFrame)return;
@@ -571,7 +590,7 @@ async function boot(){
    vrLow=xrCrouch(vrLow,localHeight);
    controls=xr.input(xrFrame,dt);
    if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
-   if(pausedXR||xr.reading){mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
+   if(pausedXR||xr.reading){grappleSystem?.tick(dt,{paused:true});grappleFX?.update(grappleSystem.game,dt);mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
   }
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(stage>=3&&!radioTask)void loadRadio();
@@ -604,10 +623,12 @@ async function boot(){
   const sprint=controls?.sprint??!!(pad?.sprint||held('ShiftLeft','ShiftRight')||touchSprint);
   const shooting=(controls?.fire??(firing||pad?.fire||held('KeyF')))&&!combatFailed&&!dialog.open;
   if(!dialog.open&&!combatFailed){
-   const oldCrouched=motion.crouched;
-   updateM02bisMobility(motion,p,dt,{
-    jump:controls?.jump??(!!pad?.jump||touchJump||held('KeyJ','Space')),
-    jumpPressed:controls?.jumpPressed??(!!pad?.jumpPressed||jumpPressed),
+   const oldCrouched=motion.crouched,ox=p.x,oz=p.z;
+   const jump=controls?.jump??(!!pad?.jump||touchJump||held('KeyJ','Space'));
+   const jumpEdge=controls?.jumpPressed??(!!pad?.jumpPressed||jumpPressed);
+   const tetherMoved=grappleSystem?.tick(dt,{jumpPressed:jumpEdge||jump&&!motion.jumpHeld});
+   if(!tetherMoved)updateM02bisMobility(motion,p,dt,{
+    jump,jumpPressed:jumpEdge,
     crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit
    });
    jumpPressed=crouchToggle=false;
@@ -616,15 +637,14 @@ async function boot(){
    const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z+pad.move.z);
    const v=motion.crouched?1.1:controls?.sprint||pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
    const speed=v*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
-   const slide=motion.slideTravel;
-   const ox=p.x,oz=p.z;
-   if(x||z||slide){
-    move(p,slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
-    moving=p.x!==ox||p.z!==oz;next();initFight();initStreet();
+   const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
+   if(!tetherMoved&&(x||z||slide||impulse)){
+    move(p,(slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed)+(impulse?.x??0),(slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed)+(impulse?.z??0),...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
    }
+   moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
-  }else if(dialog.open){
-   clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
+  }else if(dialog.open||combatFailed){
+   grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
    updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit});
   }
@@ -638,6 +658,7 @@ async function boot(){
    update();
   }
   if(xr?.active){xr.update(dt);xr.renderScope();}
+  if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
   const hold=encounter?.hold;
   if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);
   if(hold&&stage===8)setMarketExit(Math.min(.39,.39*(1-hold.remaining/hold.total)));
@@ -648,7 +669,7 @@ async function boot(){
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){

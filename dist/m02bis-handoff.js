@@ -3,6 +3,7 @@ import {HIDEOUT_KEY,applyHideoutPreparation,recordHideoutArrival} from './hideou
 import {configureNanoForge,readNanoProfile} from './nano-forge.js';
 import {planM02bisCheckpoint} from './m02bis-checkpoint-migration.js';
 import {JETPACK_RULES} from './locomotion.js';
+import {GRAPPLE} from './grapple-logic.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {captureM02bisKit,m02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 
@@ -48,7 +49,7 @@ export function rehearseM02bisPreparation(game,{hero,source}={}){
  const mobility=Object.freeze({
   stage:equipped,doubleJump:game.player.doubleJumpEnabled===true,jetpack:game.player.jetpackEnabled===true,
   jetpackDuration:game.player.jetpackEnabled?(game.player.jetpackDuration||JETPACK_RULES.maxDuration):0,
-  movement:game.nanoStats?.movement??1,grapple:game.grappleEnabled===true,arc:game.arcEnabled===true
+  movement:game.nanoStats?.movement??1,grapple:game.grappleEnabled===true,grappleRange:game.nanoStats?.grappleRange??GRAPPLE.range,grappleSpeed:game.nanoStats?.grappleSpeed??1,arc:game.arcEnabled===true
  });
  return {rehearsal:true,applied,kit:captureM02bisKit(game,hero),mobility,writes:storage.proposed()};
 }
@@ -62,7 +63,6 @@ export function rehearseM02bisLaunch(game,{hero,source,checkpoint=null}={}){
  const checkpointPlan=checkpoint===null?null:planM02bisCheckpoint(checkpoint,hero);
  const reasons=[];
  if(checkpoint!==null&&!checkpointPlan)reasons.push('checkpoint-unmapped');
- if(prep.mobility.grapple)reasons.push('grapple');
  if(prep.mobility.arc)reasons.push('arc');
  return {rehearsal:true,mobility:prep.mobility,kit:prep.kit,checkpoint:checkpointPlan,
   disposition:reasons.length?'keep-stable':'ready-to-rehearse',reasons,writes:prep.writes};

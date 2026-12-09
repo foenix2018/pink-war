@@ -1,3 +1,4 @@
+import {m02bisReboundWalls} from './m02bis-structure.js';
 import {ARMOR_STAGES,suitCapabilities} from './armor-progression.js';
 import {JETPACK_RULES,SLIDE_RULES,tryJump,updateJetpack,canSlide,startSlide,endSlide,slideVelocity,tickSlideCooldown} from './locomotion.js';
 import {transitSurface} from './m02bis-transit.js?v=transit-1';
@@ -5,7 +6,7 @@ import {transitSurface} from './m02bis-transit.js?v=transit-1';
 const RADIUS=.27;
 export const CROUCH_DROP=.55;
 export const bodyHeight=crouched=>crouched?1.24:1.80;
-export const createM02bisMobility=()=>({elevation:0,verticalSpeed:0,grounded:true,crouched:false,airJumps:0,jumpHeld:false,lastGroundedAt:-99,jetpackArmed:false,jetpackActive:false,jetpackElapsed:0,velocity:{x:0,z:0},elapsed:0,lastRunAt:-99,sliding:false,slideTime:0,slideCooldown:0,slideTravel:null});
+export const createM02bisMobility=()=>({elevation:0,verticalSpeed:0,grounded:true,crouched:false,airJumps:0,jumpHeld:false,lastGroundedAt:-99,jetpackArmed:false,jetpackActive:false,jetpackElapsed:0,velocity:{x:0,z:0},elapsed:0,lastRunAt:-99,sliding:false,slideTime:0,slideCooldown:0,slideTravel:null,jumpImpulseX:0,jumpImpulseZ:0,jumpKind:null});
 export function resetM02bisMobility(a){Object.assign(a,createM02bisMobility());}
 export function rehearsalSuit(query){
  const n=Number(query.get('essai-tenue'));
@@ -45,7 +46,7 @@ export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouch
  tickSlideCooldown(a,dt);
  if(sprinting||Math.hypot(a.velocity.x,a.velocity.z)>=SLIDE_RULES.runSpeed)a.lastRunAt=a.elapsed;
  const clearance=mobilityCeiling(p.x,p.z,p.y,stage)-p.y;
- if(blocked){endSlide(a);a.velocity.x=a.velocity.z=0;}
+ if(blocked){endSlide(a);a.velocity.x=a.velocity.z=a.jumpImpulseX=a.jumpImpulseZ=0;}
  if(a.sliding&&edge&&SLIDE_RULES.duration-a.slideTime>=SLIDE_RULES.jumpCancelAfter)endSlide(a);
  else if(a.sliding&&crouchToggle)endSlide(a);
  else if(!blocked&&a.grounded&&physicalCrouch===null&&crouchToggle&&canSlide(a,a.velocity,sprinting,a.elapsed))startSlide(a,a.velocity);
@@ -55,9 +56,18 @@ export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouch
  }
  a.slideTravel=slideVelocity(a,dt);
  if(clearance<bodyHeight(false)&&!a.sliding)a.crouched=true;
- const kind=edge?tryJump(a,[],0):null;
+ let kind=null;
+ if(edge){
+  a.x=p.x;a.z=p.z;
+  // The canonical test reads absolute top/bottom heights. Flight and
+  // checkpoint positions still use distinct offsets from the deck.
+  a.elevation+=p.y;
+  kind=tryJump(a,a.doubleJumpEnabled&&!a.grounded?m02bisReboundWalls(p,stage):[],0);
+  a.elevation-=p.y;
+  if(kind)a.jumpKind=kind;
+ }
  const ceiling=Math.max(0,clearance-bodyHeight(a.crouched));
- if(kind&&ceiling<=.015){a.verticalSpeed=0;a.grounded=true;a.jetpackArmed=a.jetpackActive=false;return null;}
+ if(kind&&ceiling<=.015){a.verticalSpeed=a.jumpImpulseX=a.jumpImpulseZ=0;a.grounded=true;a.jetpackArmed=a.jetpackActive=false;return null;}
  let remaining=Math.min(.066,Math.max(0,dt));
  while(remaining>1e-8){
   const step=Math.min(remaining,1/120);remaining-=step;
@@ -68,11 +78,18 @@ export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouch
   a.elevation+=a.verticalSpeed*step;
   if(a.elevation>ceiling){a.elevation=ceiling;a.verticalSpeed=Math.min(0,a.verticalSpeed);}
   if(a.elevation<=0&&a.verticalSpeed<=0){
-   a.elevation=a.verticalSpeed=a.airJumps=a.jetpackElapsed=0;
+   a.elevation=a.verticalSpeed=a.airJumps=a.jetpackElapsed=a.jumpImpulseX=a.jumpImpulseZ=0;
    a.grounded=true;a.jetpackArmed=a.jetpackActive=false;
   }
  }
  return kind;
+}
+export function m02bisImpulse(a,dt){
+ if(!a.jumpImpulseX&&!a.jumpImpulseZ)return null;
+ const decay=Math.exp(-Math.max(0,dt)*5),travel=(1-decay)/5;
+ const x=a.jumpImpulseX*travel,z=a.jumpImpulseZ*travel;
+ a.jumpImpulseX*=decay;a.jumpImpulseZ*=decay;
+ return {x,z};
 }
 export function recordM02bisTravel(a,dx,dz,dt){
  a.velocity.x=dt>0?dx/dt:0;a.velocity.z=dt>0?dz/dt:0;

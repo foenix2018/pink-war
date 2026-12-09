@@ -121,8 +121,27 @@ test('Cutover rehearsal takes abilities from the manufactured equipped suit, not
  const ultimate=launch('ghju');
  assert.equal(ultimate.mobility.stage,6);assert.ok(ultimate.mobility.jetpack);
  assert.equal(ultimate.mobility.jetpackDuration,3);
- assert.deepEqual(ultimate.reasons,['grapple','arc']);
+ assert.deepEqual(ultimate.reasons,['arc']);
  assert.equal(ultimate.disposition,'keep-stable');
  assert.equal(launch('ghju',old).reasons[0],'checkpoint-unmapped');
  assert.deepEqual([...values.entries()],before);
+});
+
+test('A genuinely equipped Carbonatium suit is sufficient for the isolated grapple rehearsal',async()=>{
+ const {rehearseM02bisLaunch}=await import('../dist/m02bis-handoff.js');
+ const {createM02bisGrapple}=await import('../dist/m02bis-grapple.js');
+ const {createM02bisMobility}=await import('../dist/m02bis-mobility.js');
+ const {source,values}=fixture(),hero='ghju',key=NANO_STORAGE_PREFIX+hero;
+ const profile=JSON.stringify({...freshNanoProfile(),suitStage:4,equippedSuit:4,discovered:['tenue-2','tenue-3','tenue-4']});
+ values.set(key,profile);
+ const result=rehearseM02bisLaunch(new ArenaGame([],Math.random,null,hero),{hero,source});
+ assert.equal(result.disposition,'ready-to-rehearse');
+ assert.equal(result.mobility.grapple,true);
+ const p={x:-20,z:93,y:0,yaw:0},motion=createM02bisMobility();
+ const w=createM02bisGrapple(hero,p,motion,{stage:()=>8,gates:()=>[true,true,true,false,true,false,false,false,false,false,false],enabled:()=>result.mobility.grapple,verified:result.mobility});
+ w.game.grappleAim={direction:{x:-1,y:0,z:0}};
+ assert.ok(w.game.toggleGrapple());
+ for(let i=0;i<120;i++)w.tick(1/60);
+ assert.ok(p.x< -28&&p.x> -29.5);
+ assert.equal(values.get(key),profile);
 });

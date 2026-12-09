@@ -66,3 +66,21 @@ test('Crouch while running slides with canonical cooldown but never goes through
  updateM02bisMobility(a,p,.02,{crouchToggle:true,sprinting:true});
  assert.ok(a.crouched&&!a.sliding);
 });
+
+test('Tenue 2 rebounds off the market concrete, not the grille, rails or a small crate',async()=>{
+ const {m02bisImpulse}=await import('../dist/m02bis-mobility.js');
+ const press=(a,p,stage,suit=2)=>updateM02bisMobility(a,p,.02,{jumpPressed:true,stage,suit});
+ const attempt=(p,stage,suit)=>{
+  const a=fresh();press(a,p,stage,suit);updateM02bisMobility(a,p,.032,{stage,suit});
+  const result=press(a,p,stage,suit);return {a,result};
+ };
+ const at={x:-29.36,z:90,y:0};
+ let {a,result}=attempt(at,8,2);
+ assert.equal(result,'wall');assert.ok(a.jumpImpulseX>6);assert.ok(!a.jetpackActive);
+ assert.ok(m02bisImpulse(a,.03).x>.16);
+ updateM02bisMobility(a,at,.01,{stage:8,suit:2});assert.equal(press(a,at,8),null);
+ assert.equal(attempt(at,8,1).result,null);
+ assert.equal(attempt({x:0,z:80.82,y:0},8,2).result,'double');
+ assert.equal(attempt({x:3.74,z:89.41,y:0},8,2).result,'double');
+ assert.equal(attempt({x:0,z:-17,y:12},12,2).result,'double');
+});
