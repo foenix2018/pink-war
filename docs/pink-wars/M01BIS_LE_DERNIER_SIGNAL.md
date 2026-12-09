@@ -215,3 +215,14 @@ statiques. Géométrie source conservée ; redimensionnement uniforme dans
 l’empreinte documentée. Le camion est monté séparément après la scène
 principale ; les véhicules de desserte et de rue chargent au levage du
 rideau. Aucun nouvel objectif ni nouvelle zone.
+
+### Concept 04 : porche et devantures
+Les fenêtres et vitrines sont reculées derrière des joues, meneaux,
+allèges et appuis. La maçonnerie varie entre brique, anthracite et
+béton, sans jeu de textures supplémentaire. Le porche reçoit une
+marquise suspendue, une imposte vitrée et une lumière chaude côté
+porte ; le magenta est réservé au contour de l’arche. Le GLB de la
+rue pèse 397 148 octets ; les quatre véhicules CC0 conservent leurs
+fichiers et leur patine. Les surfaces ajoutées restent au-dessus
+ou derrière la limite de marche. Parcours, sauvegarde et secteur
+suivant inchangés.

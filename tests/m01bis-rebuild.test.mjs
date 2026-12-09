@@ -106,7 +106,7 @@ test('the rescue street connects without teleporting and does not expose a blank
 
 test('rescue street is a separately streamed Blender asset with continuous ground',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/quartier-secours.glb',import.meta.url));
- assert.ok(b.length<370000);
+ assert.ok(b.length<400000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);

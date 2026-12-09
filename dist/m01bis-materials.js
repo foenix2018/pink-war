@@ -99,6 +99,8 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
       if(diff){
         m.map=diff;
         const tint=m.name.startsWith('Brique sombre · gris charbon')?0x878a93:
+          m.name.startsWith('Brique sombre · quartier anthracite')?0x7d8590:
+          m.name.startsWith('Béton gris · quartier érodé')?0x8e979b:
           m.name.startsWith('Jaune sécurité · marquage')?0xa78b49:
           m.name.startsWith('Jaune sécurité')?0xf5c54d:
           m.name.startsWith('Acier thermolaqué · tôle charbon')?0x525a63:spec.tint;

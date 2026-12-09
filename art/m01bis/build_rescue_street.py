@@ -43,7 +43,7 @@ road=mat('Asphalte humide · quartier',(.036,.044,.052),.41)
 wall=mat('Brique sombre · quartier Vesper',(.17,.14,.12),.9)
 st=mat('Acier thermolaqué · façade industrielle',(.08,.095,.102),.78,.45)
 light=mat('Fenêtre · verre bleu acier',(.09,.15,.20),.31,.17,.1)
-rose=mat('Liseré enseigne · magenta',(.51,.05,.16),.52,0,1.6)
+rose=mat('Liseré enseigne · magenta',(.46,.052,.154),.59,0,.91)
 gold=mat('Verre de lanterne ambre',(.83,.43,.134),.45,0,2.4)
 pale=mat('Ivoire vieilli · signal secours',(.49,.43,.34),.83,.07)
 suit=mat('Acier peint AEGIS · flanc secours',(.30,.072,.088),.75,.22)
@@ -55,26 +55,53 @@ for x in range(16,66,8):
   box('Trottoir · bordure de granit',x,.036,z,7.94,.075,.19,cement,.014)
  for z in (-42.65,-40.85):
   box('Chaussée · trait usé',x,.009,z,2.15,.008,.075,pale)
-# Hilots latéraux : implantation hors de l’axe et ouvertures avec tableaux.
+# Hauteurs et matériaux d'îlot différenciés : le nu du mur recule derrière
+# les vitrages ; les joues et les appuis donnent une embrasure visible.
+coal=mat('Brique sombre · quartier anthracite',(.104,.109,.114),.90)
+drab=mat('Béton gris · quartier érodé',(.16,.17,.176),.92)
+glaze=mat('Vitrine · vitrage plombé',(.115,.155,.16),.54,.20,.06)
+dimlight=mat('Vitrine · intérieur ambre voilé',(.38,.23,.098),.66,.08,.28)
 def shop(n,x,z,w,h,side):
  f=z+side*1.63
- box(n+' · maçonnerie',x,h*.5,z,w,h,3.2,wall,.062)
+ mode=2 if side<0 and 30<x<33 else (int(x)+(2 if side<0 else 0))%3
+ skin=(wall,coal,drab)[mode]
+ box(n+' · maçonnerie en retrait',x,h*.5,z,w,h,2.77,skin,.035)
  box(n+' · corniche',x,h+.01,z,w+.20,.27,3.38,st,.047)
  for sx in (-1,1):
   u=x+sx*(w*.5-.19)
   box(n+' · jambage porteur',u,h*.5,f,.32,h,.26,cement,.042)
  for y in range(4,int(h),3):
-  box(n+' · bandeau de plancher',x,y-.81,f,w-.52,.11,.21,cement)
+  box(n+' · bandeau de plancher',x,y-.85,f-side*.02,w-.52,.11,.21,cement)
+  box(n+' · allège',x,y-1.11,f-side*.08,w-.55,.56,.27,skin)
+  box(n+' · linteau filant',x,y+.77,f-side*.08,w-.52,.25,.28,skin)
   for off in (-.31,0,.31):
    u=x+off*w
-   box(n+' · embrasure',u,y,f,w*.22,1.32,.08,st)
-   box(n+' · vitrage en retrait',u,y,f+side*.046,w*.184,1.10,.018,light)
-   box(n+' · montant de vitrage',u,y,f+side*.068,.058,1.10,.036,st)
- for off in (-.24,.24):
-  u=x+off*w
-  box(n+' · rideau métallique de boutique',u,1.43,f,w*.40,2.74,.19,st,.025)
-  for i in range(10):
-   box(n+' · pli de rideau',u,.29+i*.241,f+side*.112,w*.377,.032,.032,steel)
+   ww=w*(.16 if mode==1 else .185)
+   box(n+' · vitrage en retrait',u,y,f-side*.178,ww,1.10,.035,light)
+   for si in (-1,1):
+    box(n+' · joue de tableau',u+si*(ww*.5+.074),y,f-side*.035,.146,1.21,.33,skin)
+   box(n+' · appui saillant',u,y-.575,f,ww+.35,.105,.375,cement)
+   box(n+' · montant de vitrage',u,y,f-side*.144,.058,1.10,.050,st)
+ if mode==2:
+  for off in (-.24,.24):
+   u=x+off*w
+   box(n+' · soubassement de boutique',u,.425,f,w*.40,.85,.27,skin)
+   box(n+' · tableau haut de vitrine',u,2.83,f,w*.40,.24,.31,st,.019)
+   box(n+' · fond sombre de boutique',u,1.77,f-side*.196,w*.39,1.81,.035,st)
+   for k in (-1,1):
+    uu=u+k*w*.094
+    box(n+' · vitrage reculé de boutique',uu,1.77,f-side*.078,w*.176,1.61,.045,glaze if k<0 else dimlight)
+    box(n+' · traverse de vitrine',uu,1.55,f-side*.044,w*.174,.041,.067,st)
+   for k in (-1,0,1):
+    box(n+' · meneau de vitrine',u+k*w*.19,1.77,f,.078,1.90,.34,st,.014)
+  box(n+' · panneau de fermeture de magasin',x,1.51,f-side*.005,w*.092,2.92,.28,skin,.027)
+ else:
+  for off in (-.24,.24):
+   u=x+off*w
+   box(n+' · cadre de rideau',u,1.43,f-side*.02,w*.417,2.88,.18,st,.022)
+   box(n+' · rideau métallique de boutique',u,1.43,f-side*.111,w*.37,2.70,.11,st,.019)
+   for i in range(10):
+    box(n+' · pli de rideau',u,.29+i*.241,f-side*.039,w*.357,.032,.031,steel)
 for x,z,w,h,side in [(19,-50.6,8.7,13.,1),(37.1,-50.6,8.2,13.2,1),(46.1,-50.6,8.7,15.2,1),(55.2,-50.6,8.4,11.8,1),(20,-32.95,10.8,10.4,-1),(31.4,-33,10.9,13.5,-1),(43,-33,11.1,14.7,-1),(54.6,-33,11.5,12.6,-1),(63.4,-34,5.1,14,-1)]:
  shop('Îlot de Vesper',x,z,w,h,side)
 # Le grand porche voûté est le repère du concept, avec linteau en pierre taillée.
@@ -95,7 +122,32 @@ box('Centre de secours · sas fermé derrière le porche',ax,1.56,-49.99,5.56,3.
 for x in (ax-1.42,ax+1.42):
  box('Centre de secours · panneau de porte',x,1.52,-49.89,2.63,2.88,.085,steel,.022)
  box('Centre de secours · oculus',x,2.23,-49.835,1.42,.61,.039,light,.014)
-text('Lettrage fonctionnel','SECOURS',ax,7.30,-49.95,.72,pale)
+# Porche : marquise et tirants fixés dans la maçonnerie, vitrage haut en retrait.
+# Tous les ajouts au sol restent derrière les piliers et ne changent pas le trajet.
+for s in (-1,1):
+ x=ax+s*3.11
+ box('Porche · pierre de rive du sas',x,1.69,-49.59,.43,3.38,.55,drab,.046)
+ bar('Porche · jambe de force de marquise',(x,3.58,-48.42),(x,4.02,-47.18),.055,st,7)
+ box('Porche · platine de marquise',x,4.02,-48.54,.26,.23,.111,steel,.016)
+ for y in (3.77,4.23):
+  bar('Porche · vis de platine',(x,y,-48.47),(x,y,-48.443),.024,steel,6)
+for x in (ax-2.95,ax-2.25,ax-1.50,ax-.75,ax,ax+.75,ax+1.5,ax+2.25,ax+2.95):
+ obj('Porche · rampant de marquise',[v(x-.38,4.18,-48.63),v(x+.38,4.18,-48.63),v(x+.38,3.94,-47.04),v(x-.38,3.94,-47.04)],[(0,1,2,3),(3,2,1,0)],st)
+ bar('Porche · raidisseur de marquise',(x,4.18,-48.63),(x,3.94,-47.04),.026,steel,7)
+box('Porche · égout de marquise',ax,3.94,-47.04,6.83,.123,.14,st,.021)
+for x in (ax-2.40,ax+2.4):
+ box('Porche · rail du diffuseur',x,3.845,-47.77,.67,.092,.29,st,.023)
+ box('Porche · lampe chaude sous marquise',x,3.789,-47.77,.43,.045,.18,gold,.013)
+for x in (ax-2.08,ax-1.05,ax,ax+1.05,ax+2.08):
+ h=1.18 if abs(x-ax)>2 else 1.68
+ box('Porche · baie d’imposte sombre',x,4.71+h*.23,-49.65,.90,h,.092,st,.023)
+ box('Porche · verre d’imposte',x,4.71+h*.23,-49.590,.72,h-.14,.023,glaze)
+ box('Porche · traverse vitrée',x,4.60,-49.562,.81,.065,.074,steel,.012)
+ box('Porche · meneau porteur',x+.49,4.71+h*.23,-49.553,.095,h,.13,st,.015)
+box('Centre de secours · cartouche peint',ax,7.75,-48.44,5.78,.74,.15,coal,.033)
+text('Lettrage fonctionnel','SECOURS',ax,7.55,-48.355,.62,pale)
+for x in (ax-2.40,ax+2.40):
+ bar('Centre de secours · support du cartouche',(x,7.74,-49.91),(x,7.74,-48.50),.065,st,7)
 for x in (21.9,38.2,54.2):
  z=-34.5
  bar('Rue · mât de lanterne',(x,.10,z),(x,6.2,z),.082,st,8)

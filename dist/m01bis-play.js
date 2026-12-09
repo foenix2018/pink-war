@@ -1,13 +1,13 @@
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=vehicules-cc0-1';
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=vehicules-cc0-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=vehicules-cc0-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-facades-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-facades-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-facades-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=vehicules-cc0-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-facades-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -127,8 +127,8 @@ let hangarWear,baseModel,rescueModel,rescueWeather;
 const licensedProps={};
 const rescueLight=new T.PointLight(0xffc98e,92,16,2);
 rescueLight.position.set(21.9,5.86,-36.05);rescueLight.visible=false;scene.add(rescueLight);
-const porchLight=new T.PointLight(0xd9689a,66,15,2);
-porchLight.position.set(27.93,4.0,-48.4);porchLight.visible=false;scene.add(porchLight);
+const porchLight=new T.PointLight(0xf3b695,52,14,2);
+porchLight.position.set(27.93,3.71,-47.6);porchLight.visible=false;scene.add(porchLight);
 const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
 const bayLight=new T.PointLight(0xc9588a,72,22,2);bayLight.position.set(5.42,4.38,-35.28);
 const fillLight=new T.PointLight(0xdce9f5,148,19,2);fillLight.position.set(.9,5.63,-29.2);
@@ -224,7 +224,7 @@ async function boot(){
     licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=vehicules-cc0-1');
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-facades-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
@@ -243,7 +243,7 @@ async function boot(){
  function loadRescue(){
    return rescueTask??=(async()=>{
      const [street]=await Promise.all([
-       loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=vehicules-cc0-1'),
+       loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-facades-1'),
        loadVehicle('ambulance'),loadVehicle('wreck')
      ]);
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
