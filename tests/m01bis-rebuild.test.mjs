@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<415000);
+ assert.ok(b.length<455000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);
@@ -18,6 +18,9 @@ test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  assert.ok(cast(0,1.68,-4,0,-1,0,1.7).length);
  assert.equal(cast(0,1.68,6,0,0,-1,6).length,0);
  assert.ok(cast(-4,1.68,6,0,0,-1,6).length);
+ assert.ok(cast(-12.25,1.35,16.0,0,0,-1,4).length);
+ assert.equal(canOccupy(-12.25,12.4),false);
+ assert.equal(canOccupy(-10.2,12.4),true);
 });
 test('new collision map reaches service door, journal and locker for both heroes',()=>{
   const move=(p,x,z)=>{moveStation(p,x-p.x,z-p.z);assert.ok(Math.hypot(p.x-x,p.z-z)<.15,JSON.stringify(p));};

@@ -202,6 +202,60 @@ for i in range(38):
  if abs(x)<3.4:continue
  pts=[v(x,y,3.168),v(x+.013+random.random()*.028,y,3.171),v(x+.21*random.random(),y-.12-random.random()*.41,3.17)]
  obj('Trace de ruissellement sous fixation',pts,[(0,1,2)],moss[i%3])
+# Cour 01 : masse du viaduc à gauche, véhicule de secours en contrepoint,
+# façade de trois-quarts à droite. Les objets ne chevauchent pas le trajet.
+rubber=mat('Caoutchouc sec',(.025,.027,.027),.92)
+olive=mat('Acier peint AEGIS · secours olive',(.159,.177,.104),.7,.21)
+ivory=mat('Béton gris · marquage patiné',(.45,.44,.39),.84)
+# Viaduc en biais, silhouette lisible au-dessus de l'enceinte latérale.
+for z in (-16,-3,10):
+ box('Viaduc ouest · pile à semelle',-26,5.6,z,2.1,11.2,2.6,cement,.17)
+ box('Viaduc ouest · chevêtre',-26,11.1,z,6.6,1.05,3.8,cement,.13)
+box('Viaduc ouest · tablier profond',-26,11.91,-8.4,6.45,1.30,42,cement,.16)
+for x in (-29.17,-22.83):
+ box('Viaduc ouest · corniche',x,12.58,-8.4,.31,.4,42,steel,.025)
+# Ancienne voiture d'intervention : carrosserie étagée, ailes,
+# vitrages inclinés, échelle, quatre roues et butoirs rapportés.
+vx,vz=-12.25,12.4
+def truck(n,x,y,z,w,h,d,m,b=0): return box(n,vx+x,y,vz+z,w,h,d,m,b)
+truck('Secours 07 · longerons',0,.52,0,1.98,.25,4.35,dark,.05)
+truck('Secours 07 · cellule',0,1.53,-.68,2.02,1.55,2.68,olive,.10)
+truck('Secours 07 · nez de capot',0,1.12,1.57,1.91,.54,1.28,olive,.07)
+truck('Secours 07 · cabine basse',0,1.2,.89,1.98,.46,1.15,olive,.07)
+truck('Secours 07 · toit de cabine',0,2.18,.88,1.78,.13,.98,olive,.04)
+g=[v(vx+x,y,vz+z) for x,y,z in [(-.82,1.45,1.42),(.82,1.45,1.42),(.78,2.115,1.16),(-.78,2.115,1.16)]]
+obj('Secours 07 · pare-brise incliné',g,[(0,1,2,3)],glass)
+truck('Secours 07 · pare-chocs',0,.62,2.24,2.09,.22,.21,dark,.042)
+truck('Secours 07 · calandre',0,1.06,2.226,1.01,.31,.07,dark,.019)
+for z in (-1.38,1.41):
+ for sx in (-1,1):
+  a=(vx+sx*.90,.46,vz+z);b=(vx+sx*1.13,.46,vz+z)
+  bar('Secours 07 · pneu',a,b,.43,rubber,14)
+  bar('Secours 07 · moyeu',b,(vx+sx*1.15,.46,vz+z),.19,steel,10)
+for sx in (-1,1):
+ truck('Secours 07 · optique',sx*.69,1.08,2.23,.29,.21,.062,glass,.021)
+ truck('Secours 07 · rideau de matériel',sx*1.026,1.53,-.68,.041,.86,1.88,dark,.016)
+ for y in range(7):
+  truck('Secours 07 · lame de rideau',sx*1.052,1.14+y*.126,-.68,.031,.039,1.80,steel)
+ for y in (1.36,):truck('Secours 07 · bande de secours',sx*1.015,y,-.68,.026,.13,2.45,ivory)
+truck('Secours 07 · rampe éteinte',0,2.31,.91,1.25,.13,.22,wine,.023)
+# Façade : contraste des plaques patinées et câbles appuyés sur des traverses.
+text('Numéro de caserne en façade','07',3.35,5.62,3.294,.94,ivory)
+for x in (-13.3,-7.2,7.2,13.3):
+ box('Applique de cour · boîtier',x,3.65,3.35,.35,.32,.28,dark,.023)
+ box('Applique de cour · vitre ambrée',x,3.57,3.53,.22,.145,.041,amber,.012)
+for x in (-14,-10,-6,4,8,12,16):
+ for k in range(2):
+  p=[(x+j*.92,4.32-k*.16-.24*math.sin(math.pi*j/4),3.49) for j in range(5)]
+  for a,b in zip(p,p[1:]):bar('Façade · câble à flèche basse',a,b,.027,dark,5)
+# Sol mouillé irrégulier plutôt que flaques géométriques isolées.
+for i in range(26):
+ x=random.uniform(-15,15);z=random.uniform(4.5,23);w=random.uniform(.38,1.88);d=random.uniform(.13,.41)
+ pts=[v(x,.009,z)]
+ for k in range(13):
+  a=math.tau*k/13;r=random.uniform(.64,1)
+  pts.append(v(x+w*r*math.cos(a),.009,z+d*r*math.sin(a)))
+ obj('Asphalte · voile d’eau irrégulier',pts,[(0,1+(k+1)%13,k+1) for k in range(13)],wet)
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

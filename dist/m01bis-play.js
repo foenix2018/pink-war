@@ -1,4 +1,4 @@
-import {attachM01bisMaterials} from './m01bis-materials.js?v=surfaces-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=cour-concept-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -59,21 +59,22 @@ function touchStick(e){
 $('stick').onpointerdown=e=>{joystick.pointer=e.pointerId;$('stick').setPointerCapture(e.pointerId);touchStick(e);};
 $('stick').onpointermove=e=>{if(joystick.pointer===e.pointerId)touchStick(e);};
 $('stick').onlostpointercapture=()=>{joystick.pointer=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='';};
-const scene=new T.Scene();scene.background=new T.Color(0x282e42);scene.fog=new T.FogExp2(0x3e4659,.022);
+const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T.FogExp2(0x464d60,.018);
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
 const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(-11,25,11);
 const portal=new T.PointLight(0xff9d55,84,11,2);portal.position.set(0,3.01,4.59);
 const watch=new T.PointLight(0xffa456,62,11,2);watch.position.set(-8.1,2.89,-11.4);
 const lockers=new T.PointLight(0xf94785,52,10,2);lockers.position.set(9.8,2.95,-10.38);
-scene.add(hemi,sky,portal,watch,lockers);
+const yard=new T.PointLight(0xff5291,58,18,2);yard.position.set(-10.2,4.39,4.1);
+scene.add(hemi,sky,portal,watch,lockers,yard);
 async function boot(){
  restore();
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=surfaces-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=cour-concept-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.

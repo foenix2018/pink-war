@@ -60,3 +60,14 @@ dans `m01bis-materials.js` ; albédo sRGB, normal et rugosité linéaires.
 Les éléments de drainage, les colliers, les plinthes et les plaquettes des
 casiers sont géométriques. Les textures peuvent se charger après le premier
 rendu si la connexion est lente ; en cas d’erreur la couleur Blender reste.
+
+### Fidélité à la planche : cour de la station
+La planche fournie devient la référence de composition, pas seulement de palette.
+La cour dispose d'un cadrage témoin en 16:9 (œil `[-12.6,1.68,22.0]`,
+cible `[-4.25,4.0,2.1]`, FOV vertical 64°) pour confronter la silhouette du viaduc,
+le véhicule de secours, les enseignes et les lumières de façade au premier concept.
+Le véhicule et son volume de collision sont hors de l'allée desservant la porte.
+L'augmentation mesurée du GLB est de 401 800 à 449 772 octets.
+Cette révision n'est pas un fac-similé : ciel, richesse de la façade, végétation
+et reflets restent à rapprocher du concept. La salle de veille et le hangar
+doivent faire l'objet de leur propre comparaison.
