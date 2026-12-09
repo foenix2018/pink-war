@@ -151,3 +151,12 @@ du groupe reprend les textures d’acier peint usé déjà présentes dans le je
 La lampe d’établi et l’applique d’avant-cour ne sont jamais actives en même
 temps. Pas de nouvelle texture téléchargée ; GLB compressé : 1 069 476
 octets. Aucun changement de collision, d’objectif ni d’autre zone.
+
+### Porte principale AEGIS 07
+Le fronton est plus large et plus lisible : lettrage et emblème en relief,
+bords pliés et reprises de charge. Le coffret de commande est protégé par
+un carter, avec boutons cerclés, vis captives et câbles raccordés. Le
+rideau conserve ses lames articulées : sa peinture gris acier est moins
+contrastée et les rayures sont plus discrètes. Ni le passage, ni la
+cinématique de levage, ni le checkpoint n’ont changé. Le GLB de toute
+la scène pèse 1 087 120 octets ; aucun téléchargement de texture ajouté.

@@ -336,7 +336,6 @@ for i,(x,z) in enumerate([(9.7,-27),(10.1,-28.3),(9.7,-29.4),(-10.4,-32.2)]):
  box('Hangar · couvercle nervuré',x,.75,z,1.07,.15,.71,steel,.043)
  for dx in (-.25,.25):box('Hangar · loquet de malle',x+dx,.65,z+.365,.11,.14,.08,dark,.01)
 box('Commande porte · coffret sur montant',5.49,1.49,-36.79,.32,.52,.21,dark,.025)
-for dy,m in ((-.09,rose),(.095,amber)):box('Commande porte · bouton',5.49,1.49+dy,-36.665,.089,.092,.057,m,.012)
 for x in (-3.9,6.5):
  for z in (-16,-20,-24,-28,-32,-36):
   box('Caniveau de hangar · cadre',x,.008,z,.29,.012,3.65,dark)
@@ -447,11 +446,39 @@ for i in range(6):
  x=5.28+i*.084;bar('Baie principale · ailettes du motoréducteur',(x,5.72,-36.73),(x+.032,5.72,-36.73),.261,gal,12)
 box('Baie principale · boîtier de fin de course',-.95,5.18,-36.53,.28,.24,.14,iron,.027)
 bar('Baie principale · alimentation du moteur',(5.78,5.71,-36.68),(5.78,2.01,-36.68),.040,gal,7)
-# Fronton intégré, segments et filet patiné, numéro de secteur du concept.
-box('Baie principale · fronton',2.15,6.43,-36.85,5.77,.76,.14,iron,.025)
-text('Lettrage intégré caserne 07','AEGIS 07',2.15,6.23,-36.766,.65,ivory)
-box('Repère secteur 3 · réserve peinte',6.26,3.71,-36.925,.66,1.24,.042,wine,.012)
-text('Repère secteur 3','3',6.26,3.37,-36.898,.71,ivory)
+# Fronton porteur de la grande baie : signalétique moulée et contreforts fixes,
+# au-delà de la largeur utile du rideau et de ses deux montants.
+box('Baie principale · fronton habillé',2.15,6.51,-36.79,7.23,1.10,.29,iron,.052)
+for y in (6.047,6.963):
+ box('Baie principale · bord replié du fronton',2.15,y,-36.628,7.04,.052,.09,gal,.013)
+for x in (-1.35,5.65):
+ box('Baie principale · oreille de liaison',x,6.47,-36.615,.21,.76,.10,iron,.028)
+ for y in (6.14,6.79):
+  bar('Baie principale · rivet du fronton',(x,y,-36.565),(x,y,-36.531),.032,gal,6)
+text('Lettrage intégré caserne 07','AEGIS 07',2.59,6.24,-36.630,.94,ivory)
+logo=[(-.36,6.24),(-.19,6.24),(.08,6.76),(.34,6.24),(.51,6.24),(.08,6.94)]
+obj('Baie principale · emblème AEGIS en acier émaillé',[v(x,y,-36.631) for x,y in logo],[(0,1,2,5),(5,2,3,4)],ivory)
+box('Baie principale · traverse de l’emblème',.08,6.345,-36.617,.33,.06,.021,ivory,.011)
+for x in (-1.23,5.53):
+ box('Baie principale · reprise de charge béton',x,4.24,-37.055,.43,3.98,.49,baywall,.044)
+ box('Baie principale · capot du contrefort',x,4.38,-36.78,.31,3.59,.094,iron,.032)
+ for y in (3.17,4.38,5.65):
+  box('Baie principale · agrafe du capot',x,y,-36.716,.37,.09,.07,gal,.013)
+box('Repère secteur 3 · réserve peinte',6.26,3.86,-36.903,.79,1.40,.065,wine,.023)
+text('Repère secteur 3','3',6.26,3.48,-36.865,.89,ivory)
+# Boîtier sous carter, côté droit : même centre d’interaction 5,49 / -36,30.
+box('Pupitre de porte · capot plié étanche',5.49,1.66,-36.662,.402,.138,.365,iron,.023)
+box('Pupitre de porte · plastron',5.49,1.462,-36.618,.30,.428,.071,gal,.019)
+for x in (5.382,5.598):
+ for y in (1.284,1.645):
+  bar('Pupitre de porte · vis captive',(x,y,-36.576),(x,y,-36.554),.017,iron,6)
+for x,y,m in [(5.43,1.516,greenlamp),(5.55,1.516,amber),(5.49,1.38,wine)]:
+ bar('Pupitre de porte · bague',(x,y,-36.59),(x,y,-36.538),.043,iron,10)
+ bar('Pupitre de porte · bouton protégé',(x,y,-36.538),(x,y,-36.513),.033,m,10)
+for x in (5.41,5.57):
+ bar('Pupitre de porte · entrée de câble',(x,1.265,-36.765),(x,1.152,-36.765),.049,iron,8)
+ bar('Pupitre de porte · descente',(x,1.15,-36.765),(x,.42,-36.79),.025,rubber,7)
+
 # Trames navales : gaines carrées suspendues, raccords boulonnés et kits de lumière.
 for x in (-10.75,8.28):
  box('Plafond · gaine rectangulaire',x,6.19,-24.76,.81,.54,22.03,iron,.045)

@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<1080000);
+ assert.ok(b.length<1100000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);
@@ -70,5 +70,13 @@ test('hangar has continuous floor, an open frame, clear exit and protected roof'
   assert.ok(cast(2.15,1.68,z,0,-1,0,1.69).length,z);
  assert.equal(cast(0,1.68,-11,0,0,-1,5).length,0);
  assert.equal(cast(2.15,1.68,-35,0,0,-1,6).length,0);
+ // Fixed fronton and operator panel are physical surfaces beside/above the opening.
+ for(const [x,y] of [[2.66,6.53],[5.49,1.46]]){
+   const [hit]=cast(x,y,-35,0,0,-1,2.1);
+   assert.ok(hit?.point.z>-36.80, 'fronton or operator panel is fixed in front of wall');
+ }
+ for(const x of [-.40,.75,2.15,3.55,4.74])
+   assert.ok(canOccupy(x,-37.15,.29,true),'full designed clear width remains clear');
+
  assert.ok(cast(1.33,1.68,-28,0,1,0,8).length);
 });

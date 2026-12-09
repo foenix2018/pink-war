@@ -1,11 +1,11 @@
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-eclairage-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-eclairage-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-fronton-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-fronton-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-eclairage-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-fronton-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -77,19 +77,19 @@ scene.add(hemi,sky,portal,watch,lockers,yard);
 // rubber weather seal. Only the part beneath the fixed lintel is submitted.
 const pitch=.235, maxLift=5.48, gateWidth=5.72, jamb=2.15;
 const curtainPaint=document.createElement('canvas');curtainPaint.width=256;curtainPaint.height=64;
-const gc=curtainPaint.getContext('2d');gc.fillStyle='#777b7e';gc.fillRect(0,0,256,64);
+const gc=curtainPaint.getContext('2d');gc.fillStyle='#61696c';gc.fillRect(0,0,256,64);
 let stripeSeed=733;
 const gateRandom=()=>((stripeSeed=(Math.imul(stripeSeed,1664525)+1013904223)>>>0)/4294967296);
-for(let i=0;i<980;i++){
+for(let i=0;i<240;i++){
  const y=gateRandom()*64,x=gateRandom()*256,shade=gateRandom()<.49?'16,18,19':'190,185,173';
- gc.fillStyle='rgba('+shade+','+(.03+gateRandom()*.18)+')';gc.fillRect(x,y,1+gateRandom()*47,.35+gateRandom()*1.7);
+ gc.fillStyle='rgba('+shade+','+(.03+gateRandom()*.085)+')';gc.fillRect(x,y,1+gateRandom()*47,.35+gateRandom()*1.7);
 }
 for(const [x,w] of [[5,17],[118,22],[230,19]]){
  const stain=gc.createLinearGradient(x,0,x+w,0);stain.addColorStop(0,'rgba(161,99,68,0)');stain.addColorStop(.4,'rgba(119,75,60,.49)');stain.addColorStop(1,'rgba(116,73,53,0)');
  gc.fillStyle=stain;gc.fillRect(x,0,w,64);
 }
-const curtainMap=new T.CanvasTexture(curtainPaint);curtainMap.colorSpace=T.SRGBColorSpace;
-const steelSlat=new T.MeshStandardMaterial({color:0xbfc4c8,map:curtainMap,roughness:.64,metalness:.43});
+const curtainMap=new T.CanvasTexture(curtainPaint);curtainMap.colorSpace=T.SRGBColorSpace;curtainMap.anisotropy=4;
+const steelSlat=new T.MeshStandardMaterial({color:0xbfc4c8,map:curtainMap,roughness:.73,metalness:.37});
 // Extrude the folded cross-section along the full horizontal width.
 const profileSlat=new T.Shape();
 const fold=[[-.117,-.056],[.117,-.056],[.117,.027],[.083,.062],[.035,.069],[-.046,.043],[-.101,.051],[-.117,.023]];
@@ -104,7 +104,7 @@ const shutter=new T.InstancedMesh(slatGeo,steelSlat,23);
 const matrix=new T.Matrix4(), slatTint=new T.Color(), frameTint=new T.Color();
 for(let i=0;i<23;i++){
  shutter.setMatrixAt(i,matrix.makeTranslation(0,.122+i*pitch,0));
- slatTint.setScalar(.76+gateRandom()*.22);shutter.setColorAt(i,slatTint);
+ slatTint.setScalar(.90+gateRandom()*.08);shutter.setColorAt(i,slatTint);
 }
 shutter.position.set(jamb,0,-37.15);scene.add(shutter);
 const gateFoot=new T.Group();gateFoot.position.set(jamb,0,-37.15);
@@ -194,7 +194,7 @@ async function boot(){
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-eclairage-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-fronton-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
