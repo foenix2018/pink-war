@@ -99,3 +99,30 @@ test('Switching carried weapons in the preview enforces slots without persisting
   assert.equal(activity,0);assert.equal(readHideoutProfile(hero,source).activeLoadout.selected,0);
  }finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}
 });
+
+test('Cutover rehearsal takes abilities from the manufactured equipped suit, not URL, old armor or another hero',async()=>{
+ const {rehearseM02bisLaunch}=await import('../dist/m02bis-handoff.js');
+ const {createM02bisMobility,updateM02bisMobility}=await import('../dist/m02bis-mobility.js');
+ const {source,values}=fixture();
+ const hero='lylu',keys={lylu:NANO_STORAGE_PREFIX+'lylu',ghju:NANO_STORAGE_PREFIX+'ghju'};
+ const save=(level,discovered)=>JSON.stringify({...freshNanoProfile(),suitStage:level,equippedSuit:level,discovered});
+ values.set(keys.lylu,save(6,['tenue-2','tenue-4']));
+ values.set(keys.ghju,save(6,['tenue-2','tenue-3','tenue-4','tenue-5','tenue-6']));
+ const before=[...values.entries()];
+ const launch=(key,checkpoint)=>rehearseM02bisLaunch(new ArenaGame([],Math.random,null,key),{hero:key,source,checkpoint});
+ const old={version:2,characterId:hero,stage:'x-rue',streetStage:2,armorLevel:6};
+ const lower=launch(hero,old);
+ assert.equal(lower.mobility.stage,2);assert.equal(lower.checkpoint.data.kit.armorLevel,6);
+ assert.ok(lower.mobility.doubleJump&&!lower.mobility.jetpack);
+ assert.equal(lower.disposition,'ready-to-rehearse');
+ const motion=createM02bisMobility(),at={x:0,z:30,y:0};
+ updateM02bisMobility(motion,at,.016,{jump:true,suit:6,verified:lower.mobility});
+ assert.equal(motion.jetpackEnabled,false);
+ const ultimate=launch('ghju');
+ assert.equal(ultimate.mobility.stage,6);assert.ok(ultimate.mobility.jetpack);
+ assert.equal(ultimate.mobility.jetpackDuration,3);
+ assert.deepEqual(ultimate.reasons,['grapple','arc']);
+ assert.equal(ultimate.disposition,'keep-stable');
+ assert.equal(launch('ghju',old).reasons[0],'checkpoint-unmapped');
+ assert.deepEqual([...values.entries()],before);
+});

@@ -1,6 +1,8 @@
 import {m02bisNextChapter} from './m02bis-journey.js';
 import {HIDEOUT_KEY,applyHideoutPreparation,recordHideoutArrival} from './hideout-state.js';
-import {configureNanoForge} from './nano-forge.js';
+import {configureNanoForge,readNanoProfile} from './nano-forge.js';
+import {planM02bisCheckpoint} from './m02bis-checkpoint-migration.js';
+import {JETPACK_RULES} from './locomotion.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {captureM02bisKit,m02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 
@@ -37,7 +39,31 @@ export function rehearseM02bisPreparation(game,{hero,source}={}){
  const storage=m02bisShadowStorage(source);
  game.mode='campaign';game.missionLevel=2;
  game.nanoWeapons=WEAPONS;game.nanoWeaponAllowed=i=>weaponAllowedForCharacter(i,hero);
- isolateM02bisSelection(game);configureNanoForge(game,{storage});game.enableArmorShield();game.enableProjectedShields();
+ const equipped=readNanoProfile(hero,storage).equippedSuit;
+ isolateM02bisSelection(game);configureNanoForge(game,{storage});
+ // Global Creator mode is for free testing, never a campaign entitlement.
+ if(game.nano.creator||game.suitStage!==equipped)return null;
+ game.enableArmorShield();game.enableProjectedShields();
  const applied=applyHideoutPreparation(game,{storage});
- return {rehearsal:true,applied,kit:captureM02bisKit(game,hero),writes:storage.proposed()};
+ const mobility=Object.freeze({
+  stage:equipped,doubleJump:game.player.doubleJumpEnabled===true,jetpack:game.player.jetpackEnabled===true,
+  jetpackDuration:game.player.jetpackEnabled?(game.player.jetpackDuration||JETPACK_RULES.maxDuration):0,
+  movement:game.nanoStats?.movement??1,grapple:game.grappleEnabled===true,arc:game.arcEnabled===true
+ });
+ return {rehearsal:true,applied,kit:captureM02bisKit(game,hero),mobility,writes:storage.proposed()};
+}
+
+// Test a campaign launch without mutating any of its keys. Use an explicitly
+// supplied detached game and a fixture; the public preview never calls this.
+export function rehearseM02bisLaunch(game,{hero,source,checkpoint=null}={}){
+ if(!source?.getItem||!heroes.includes(hero)||game?.characterId!==hero)return null;
+ const prep=rehearseM02bisPreparation(game,{hero,source});
+ if(!prep)return null;
+ const checkpointPlan=checkpoint===null?null:planM02bisCheckpoint(checkpoint,hero);
+ const reasons=[];
+ if(checkpoint!==null&&!checkpointPlan)reasons.push('checkpoint-unmapped');
+ if(prep.mobility.grapple)reasons.push('grapple');
+ if(prep.mobility.arc)reasons.push('arc');
+ return {rehearsal:true,mobility:prep.mobility,kit:prep.kit,checkpoint:checkpointPlan,
+  disposition:reasons.length?'keep-stable':'ready-to-rehearse',reasons,writes:prep.writes};
 }

@@ -47,3 +47,22 @@ test('XR crouch has hysteresis; training suit requires explicit debug and is bou
  assert.equal(rehearsalSuit(new URLSearchParams('debug=1&essai-tenue=6')),6);
  assert.equal(rehearsalSuit(new URLSearchParams('debug=1&essai-tenue=23')),1);
 });
+
+test('Crouch while running slides with canonical cooldown but never goes through a closed gate',async()=>{
+ const {recordM02bisTravel}=await import('../dist/m02bis-mobility.js');
+ const a=fresh(),p={x:41,z:92,y:0};
+ recordM02bisTravel(a,-.08,0,.02);
+ updateM02bisMobility(a,p,.02,{crouchToggle:true,sprinting:true});
+ assert.ok(a.sliding&&a.crouched&&a.slideTravel.x< -4);
+ let contacted=false;
+ for(let i=0;i<20&&a.sliding;i++){
+  const ox=p.x;move(p,a.slideTravel.x*.03,0,false);
+  recordM02bisTravel(a,p.x-ox,0,.03);
+  contacted||=!a.sliding;
+  updateM02bisMobility(a,p,.03);
+ }
+ assert.ok(contacted&&p.x>40.25&&!a.sliding&&a.slideCooldown>0);
+ recordM02bisTravel(a,-.08,0,.02);
+ updateM02bisMobility(a,p,.02,{crouchToggle:true,sprinting:true});
+ assert.ok(a.crouched&&!a.sliding);
+});
