@@ -1,3 +1,4 @@
+import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 import {towerBlocks} from './m02bis-tower.js?v=quai-1';
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js';
@@ -15,7 +16,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
  const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
- game.mode='campaign';game.missionLevel=2;
+ game.mode='campaign';game.missionLevel=2;isolateM02bisSelection(game);
  game.enableArmorShield();game.enableProjectedShields();
  let opened=false,initialized=false,over=false,streetInUse=false,towerInUse=false,towerDoor=false,vaultDoor=false,dockAvailable=false;
  const ext=createM02Extension(game,{characterId:hero,hooks:{
@@ -46,6 +47,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  }
  function towerStart(n,p){
   if(towerInUse&&!over)return;
+  const previous=captureM02bisKit(game,hero),recover=game.state==='over';
   towerInUse=true;towerDoor=false;vaultDoor=false;over=false;streetInUse=false;game.hideoutPreparationChecked=true;
   const envelope={minX:-40,maxX:dockAvailable?46:14,minZ:-96,maxZ:-62};
   game.traversal.bounds=envelope;game.player.worldBounds=envelope;
@@ -59,15 +61,18 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
    place();
   }
   game.replaceObstacles(epilogueBlocks(towerDoor,vaultDoor));
+  restoreM02bisKit(game,previous,{recover});
  }
  function streetStart(n,p,patrolCleared=false){
   if(streetInUse&&game.state==='playing')return;
+  const previous=captureM02bisKit(game,hero),recover=game.state==='over';
   streetInUse=true;over=false;game.hideoutPreparationChecked=true;
   game.traversal.bounds=streetBounds;game.player.worldBounds=streetBounds;
   game.replaceObstacles(streetBlocks());
   game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0,verticalSpeed:0,grounded:true});
   street.start({stage:n-10,patrolCleared});
+  restoreM02bisKit(game,previous,{recover});
  }
  function reset(n){
   initialized=false;over=false;opened=n>=9;streetInUse=false;towerInUse=false;game.traversal.bounds=bounds;game.player.worldBounds=bounds;game.hideoutPreparationChecked=true;
@@ -135,6 +140,6 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  }
  function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0});return street.interact();}
  reset(stage());
- return {game,update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
+ return {game,captureKit:()=>captureM02bisKit(game,hero),restoreKit:(kit,options)=>restoreM02bisKit(game,kit,options),update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
 
 }

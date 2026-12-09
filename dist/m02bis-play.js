@@ -1,3 +1,4 @@
+import {m02bisKit} from './m02bis-kit-data.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
@@ -5,7 +6,7 @@ import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {missionVRRequested} from './mission-view-continuity.js';
 import {createM02bisPad} from './m02bis-gamepad.js';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=quai-1';
-import {showBisFinale} from './m02bis-finale.js?v=quai-1';
+import {showBisFinale} from './m02bis-finale.js?v=kit-1';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=quai-1';
 import {TRANSIT_CONSOLE,transitRestore,transitSurface} from './m02bis-transit.js?v=transit-1';
 import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=rue-5';
@@ -29,7 +30,7 @@ let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedX
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
 
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
-let stage=0,gate=0,seenIntro=false,ready=false;
+let stage=0,gate=0,seenIntro=false,ready=false,checkpointKit=null;
 let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
 let marketReady=false,marketFailed=false,marketGate=0,marketExit=0,encounter=null,combatFailed=false,firing=false;
 let streetReady=false,streetFailed=false,patrolCleared=false,streetAtmosphere=null;
@@ -53,12 +54,16 @@ try{
  if(query.get('resume')!=='0'){
   const s=JSON.parse(localStorage.getItem(saveKey));
   if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&(canOccupy(s.x,s.z,true,.27,s.stage>=3,s.stage>=6,s.stage>=9,s.stage>=10,s.stage>=12,s.stage>=14,s.stage>=14,s.stage>=15,s.stage>=18,s.stage>=19)||validHighSave(s))&&Number.isFinite(s.yaw)){
-   Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw,y:s.stage>=12?transitRestore(s.x,s.z,s.y):0});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);patrolCleared=Boolean(s.patrolCleared);choice=['escort','proof'].includes(s.choice)?s.choice:null;if(stage===22&&!choice)stage=21;
+   Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw,y:s.stage>=12?transitRestore(s.x,s.z,s.y):0});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);patrolCleared=Boolean(s.patrolCleared);checkpointKit=m02bisKit(s.kit,hero);choice=['escort','proof'].includes(s.choice)?s.choice:null;if(stage===22&&!choice)stage=21;
   }
  }
 }catch{}
 function validHighSave(s){return s.stage>=12&&transitRestore(s.x,s.z,s.y)>0;}
-const save=()=>{if(preserveSave)return;try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,y:p.y,stage:stage===20?19:stage,seenIntro,patrolCleared,choice}));}catch{}};
+const save=()=>{
+ if(preserveSave||combatFailed)return;
+ if(encounter?.game.player.hp>0)checkpointKit=encounter.captureKit();
+ try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,y:p.y,stage:stage===20?19:stage,seenIntro,patrolCleared,choice,kit:checkpointKit}));}catch{}
+};
 window.addEventListener('pagehide',()=>{if(ready)save();});
 $('precedent').href='./niveau1bis.html?character='+hero;
 const action=$('action'),dialog=$('journal');
@@ -87,6 +92,7 @@ function interact(){
   else if(stage>=15){Object.assign(p,{x:0,z:-78.6,y:0,yaw:0});encounter.towerStart(stage,p);}
   else if(stage>=10){p.x=0;p.z=stage===10?74:50;p.yaw=0;encounter.streetStart(stage,p,patrolCleared);}
   else{p.x=10;p.z=92;p.yaw=Math.PI/2;encounter.reset(stage);}
+  encounter.restoreKit(checkpointKit,{recover:true});
   save();update();return;
  }
  if(encounter&&streetReady&&((stage===10&&near(p,STREET_CLINIC))||(stage===11&&patrolCleared&&near(p,STREET_TERMINAL)))){
@@ -137,6 +143,20 @@ function next(){
  if(i!==stage){stage=i;save();}
  update();
 }
+let audioContext=null,combatAudio=null,audioLoad=null;
+let combatSound=true;try{combatSound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
+function unlockCombatAudio(){
+ if(!combatSound)return;
+ try{
+  const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
+  audioContext??=new Context();if(audioContext.state==='suspended')void audioContext.resume().catch(()=>{});
+  if(combatAudio){combatAudio.wakeChapterAudio(audioContext);return;}
+  audioLoad??=import('./m01bis-combat-audio.js?v=campagne-1').then(m=>{combatAudio=m;m.wakeChapterAudio(audioContext);})
+   .catch(()=>{audioLoad=null;});
+ }catch{}
+}
+window.addEventListener('pointerdown',unlockCombatAudio,{passive:true});
+window.addEventListener('keydown',unlockCombatAudio,{passive:true});
 window.addEventListener('keydown',e=>{
  if(e.code==='KeyV'&&!e.repeat&&!dialog.open){changeView(screenView==='fps'?'third':'fps');return;}
  if(e.code==='KeyR'&&encounter){encounter.game.reload();return;}
@@ -228,6 +248,7 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
   model.root.visible=pose.showHero;model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.yaw;
   const game=encounter?.game;
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
+  if(game?.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
   if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire),dt,{sprint,firing:!!fire});
  }else{camera.position.set(p.x,1.68+p.y,p.z);if(model)model.root.visible=false;}
 }
@@ -314,10 +335,11 @@ async function boot(){
     finale(){if(stage===20){stage=21;save();update();}},
     towerStage(id){const n=({'x-tour':15,'x-badge':16,'x-coffre':17,'x-manifeste':18,'x-quai':19,'x-fin':20})[id];if(n&&stage<21){stage=n;dropBadge();save();update();}}
   }});
+  encounter.restoreKit(checkpointKit);
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=quai-1')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=kit-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -506,7 +528,7 @@ async function boot(){
    canEnter:()=>ready&&!!rig&&!dialog.open&&stage<21,
    getYaw:()=>p.yaw,setYaw:value=>{p.yaw=value;},onFrame:frame,
    isPaused:()=>pausedXR,onPause:()=>{pausedXR=true;firing=false;keys.clear();},
-   onResume:()=>{pausedXR=false;firing=false;keys.clear();document.exitPointerLock?.();},
+   onResume:()=>{pausedXR=false;firing=false;keys.clear();document.exitPointerLock?.();unlockCombatAudio();},
    onHome:()=>location.assign('./index.html'),
    onExit:()=>{pausedXR=false;time=0;viewUI.refresh();resize();cameraFor();queueFrame();},
   });
@@ -570,7 +592,12 @@ async function boot(){
    }
   }
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
-  if(!dialog.open&&encounter){encounter.update(p,dt,shooting,targetAim);update();}
+  if(!dialog.open&&encounter){
+   encounter.update(p,dt,shooting,targetAim);
+   const events=encounter.game.drainEvents();
+   if(events.length)combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);
+   update();
+  }
   if(xr?.active){xr.update(dt);xr.renderScope();}
   const hold=encounter?.hold;
   if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);

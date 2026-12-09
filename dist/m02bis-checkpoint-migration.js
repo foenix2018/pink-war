@@ -1,3 +1,4 @@
+import {m02bisKit} from './m02bis-kit-data.js';
 import {validM02Checkpoint} from './m02-checkpoint-index.js';
 import {M02_STREET_CHECKPOINTS} from './m02-street.js';
 import {STAGE as CANON} from './m02-extension-layout.js';
@@ -25,5 +26,5 @@ export function planM02bisCheckpoint(original,hero){
  if(!pos)return null;
  const y=street?stable.elevation||0:0;
  if(y===0&&!canOccupy(pos.x,pos.z,true,.27,stage>=3,stage>=6,stage>=9,stage>=10,stage>=12,stage>=14,stage>=14,stage>=15,stage>=18,stage>=19))return null;
- return {copyOnly:true,hero,sourceStage:original.stage,data:{x:pos.x,z:pos.z,y,yaw:stable.yaw,stage,seenIntro:stage>0,patrolCleared:street?(i>1||i===1&&!!original.patrolCleared):stage>=15,choice:null}};
+ return {copyOnly:true,hero,sourceStage:original.stage,data:{x:pos.x,z:pos.z,y,yaw:stable.yaw,stage,seenIntro:stage>0,patrolCleared:street?(i>1||i===1&&!!original.patrolCleared):stage>=15,choice:null,kit:m02bisKit(original,hero)}};
 }
