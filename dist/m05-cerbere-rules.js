@@ -1,4 +1,4 @@
-import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
+import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {moveInArena,segmentSphere} from './game-logic.js';
 
 export const CERBERE=Object.freeze({

@@ -1,4 +1,4 @@
-import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
+import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 // LIGNE 9 — mission flow, independent from rendering so that the whole mission runs in tests. Stages follow
 // Tome II M05: entrance → platform → pumps → control post (« pomper deux secteurs ; ouvrir écluse ; éviter
 // coupure totale »), extended into a full mission: power restoration, market relays, pump A hold, service

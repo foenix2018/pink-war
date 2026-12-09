@@ -1,4 +1,4 @@
-import {CERBERE_ARENA as C} from './m05-cerbere-arena.js?v=m05-arena-1';
+import {CERBERE_ARENA as C} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {attachM05PropShots} from './mid-campaign-cover-shapes.js';
 import {M05_P9_DESK} from './m05-p9-console.js';
 import {slabCollision} from './world-collision.js';
@@ -41,7 +41,7 @@ export const ROOMS = Object.freeze([
   room('chambre', -40, 20, 60, 96, 12, 'anchor', { label: 'Nœud JANUS-9' }),
   room('orme', 20, 44, 76, 96, 3.6, 'control', { label: 'Poste de commande Orme' }),
   room('cabine', 44, 50, 82, 90, 3, 'lift', { label: 'Monte-charge de service' }),
-  room(C.corridor,44,51,77.51,81.28,3.82,'service',{label:'Couloir de la cellule Orme'}),
+  room(C.corridor,44,51,76,80,3.82,'service',{label:'Couloir de la cellule Orme'}),
   room(C.room,C.minX,C.maxX,C.minZ,C.maxZ,C.ceiling,'technical',{label:'Cellule hydraulique Orme · CERBÈRE-Ω'})
 ]);
 
@@ -104,10 +104,10 @@ function walls() {
     ...wz(-40, 60, 96, 12, [[72, 8]], { surface: 'concrete' }), ...wx(60, -40, 20, 12, [], { surface: 'concrete' }), ...wx(96, -40, 20, 12, [], { surface: 'concrete' }),
     ...wz(20, 60, 96, 12, [[88, 3]], { surface: 'concrete' }),
     // Orme control post and the service lift.
-    ...wx(76, 20, 44, 3.6), ...wx(96, 20, 44, 3.6), ...wz(44, 76, 96, 3.6, [[79.4,3.6],[86, 3]]),
+    ...wx(76, 20, 44, 3.6), ...wx(96, 20, 44, 3.6), ...wz(44, 76, 96, 3.6, [[C.entryZ,4],[86, 3]]),
     ...wx(82, 44, 50, 3, [], { surface: 'metal' }), ...wx(90, 44, 50, 3, [], { surface: 'metal' }), ...wz(50, 82, 90, 3, [], { surface: 'metal' }),
-    ...wx(77.51,44,51,3.82,[],{surface:'concrete'}),...wx(81.28,44,51,3.82,[],{surface:'concrete'}),
-    ...wz(C.minX,C.minZ,C.maxZ,C.ceiling,[[C.entryZ,3.82]],{surface:'concrete'}),
+    ...wx(76,44,51,3.82,[],{surface:'concrete'}),...wx(80,44,51,3.82,[],{surface:'concrete'}),
+    ...wz(C.minX,C.minZ,C.maxZ,C.ceiling,[[C.entryZ,4]],{surface:'concrete'}),
     ...wz(C.maxX,C.minZ,C.maxZ,C.ceiling,[],{surface:'concrete'}),
     ...wx(C.minZ,C.minX,C.maxX,C.ceiling,[],{surface:'concrete'}),
     ...wx(C.maxZ,C.minX,C.maxX,C.ceiling,[],{surface:'concrete'})
@@ -132,7 +132,7 @@ export const DOORS = Object.freeze([
   door('ecluse', 'z', -62, 72, 8, 6, { label: 'Porte d’écluse', style: 'lock' }),
   door('orme', 'z', 20, 88, 3, 3, { label: 'Poste Orme', style: 'fire' }),
   door('cabine', 'z', 44, 86, 3, 2.6, { label: 'Monte-charge', style: 'lift' }),
-  door(C.gate,'z',C.entryX,C.entryZ,3.82,3.70,{label:'Cellule Orme',style:'fire'})
+  door(C.gate,'z',C.entryX,C.entryZ,4,3.70,{label:'Cellule Orme',style:'fire'})
 ]);
 export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };

@@ -1,8 +1,8 @@
 // Service test cell beyond Orme. World dimensions are shared with collision and combat rules.
 export const CERBERE_ARENA=Object.freeze({
  minX:51,maxX:81,minZ:69.5,maxZ:93.5,ceiling:7.1,
- entryX:51,entryZ:79.4,gate:'cerbere-airlock',room:'cerbere-arena',corridor:'cerbere-corridor',
- checkpoint:Object.freeze({x:54.76,z:79.4,yaw:-Math.PI/2}),
+ entryX:51,entryZ:78,gate:'cerbere-airlock',room:'cerbere-arena',corridor:'cerbere-corridor',
+ checkpoint:Object.freeze({x:54.76,z:78,yaw:-Math.PI/2}),
  cover:Object.freeze([
   Object.freeze({x:57.35,z:74.08,hx:1.04,hz:.55,height:1.16}),
   Object.freeze({x:57.44,z:86.44,hx:1.01,hz:.57,height:1.16}),
@@ -82,14 +82,14 @@ export function makeCerbereArena(T,merge){
  for(const x of [56.8,61.4,66,70.6,75.2]){
   for(const z of [77.12,83.10])box(x,.017,z,1.34,.009,.071,oldGold);
  }
- for(const z of [76.97,81.85]){
+ for(const z of [75.96,80.04]){
   bevel(51.24,2.06,z,.38,4.12,.295,steel);
   box(51.40,2.02,z,.087,.73,.079,orange);
   for(const y of [.41,1.89,3.32])pipe([51.4,y,z],[51.48,y,z],.045,graphite,small);
  }
- bevel(51.18,4.06,79.40,.41,.42,5.05,graphite);
+ bevel(51.18,4.06,78.00,.41,.42,5.05,graphite);
  for(let i=0;i<9;i++){
-  const g=box(51.414,4.06,77.46+i*.47,.029,.213,.17,oldGold);g.rotation.x=.41;
+  const g=box(51.414,4.06,76.06+i*.47,.029,.213,.17,oldGold);g.rotation.x=.41;
  }
  // Chamber landmarks darken under the roof, with warm test lights beneath them.
  const hot=new T.PointLight(0xffb978,31,16,2);hot.position.set(79.4,4.54,81.81);group.add(hot);

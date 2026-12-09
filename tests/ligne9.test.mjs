@@ -30,7 +30,7 @@ test('Ligne 9 fits the engine arena: rooms, colliders and route inside the playa
   for(const r of L.ROOMS)for(const v of [r.x1,r.x2,r.z1,r.z2])assert.ok(Math.abs(v)<=half,`${r.id} inside the arena`);
   for(const o of L.buildCollisions())assert.ok(Math.abs(o.x)+o.hx<=ARENA_SIZE/2&&Math.abs(o.z)+o.hz<=ARENA_SIZE/2,`${o.kind} inside`);
   for(const [x,z] of ROUTE)assert.ok(L.roomAt(x,z),`route point ${x},${z} lies in a room`);
-  assert.equal(L.STAGES.length,16);assert.equal(L.ROOMS.length,20);
+  assert.equal(L.STAGES.length,16);assert.equal(L.ROOMS.length,22,'twenty original rooms, plus the separate cell and its corridor');
 });
 
 test('corridors and doorways are wide enough for the machines’ navigation grid',()=>{

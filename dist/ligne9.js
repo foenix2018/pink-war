@@ -1,5 +1,5 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {makeCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
+import {makeCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {makeCerbereModel} from './m05-cerbere-model.js?v=cerbere-1';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
