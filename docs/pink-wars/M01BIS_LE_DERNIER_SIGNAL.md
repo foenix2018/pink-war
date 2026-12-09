@@ -191,3 +191,27 @@ sont dessinées en un lot, masquées hors de la rue. Une épave et des
 ou le passage au poste des Épars. Le GLB de la rue pèse 355 976 octets.
 Le hangar, le dialogue, le checkpoint et la fermeture de l’annexe restent
 inchangés.
+
+### Véhicules : sources et règle de production
+N’implanter que des véhicules tiers sous une licence permettant leur
+modification, leur redistribution et leur utilisation dans le jeu. Aucun
+véhicule modélisé maison ni provenance non vérifiée. Le 1 bis utilise :
+
+| Usage | Modèle d’origine Tevy | Licence | Fichier de jeu |
+|---|---|---|---|
+| Cour AEGIS | [Fire Engine](https://tevy.dev/models/fire-engine), v1 LOD2 | CC0 1.0 | fire-engine-cc0.glb |
+| Desserte du hangar | [Forklift](https://tevy.dev/models/forklift), v1 LOD2 | CC0 1.0 | forklift-cc0.glb |
+| Rue des secours | [Ambulance](https://tevy.dev/models/ambulance), v1 LOD2 | CC0 1.0 | ambulance-cc0.glb |
+| Épave de bordure | [Burnt-Out Sedan](https://tevy.dev/models/wrecked-sedan), v1 LOD2 | CC0 1.0 | wrecked-sedan-cc0.glb |
+
+Les fichiers d’origine sont à `https://tevy.dev/models/<slug>/v1/lod2.glb`.
+Télécharger ces fichiers en `<slug>-2.glb` dans le dossier SOURCE, puis
+`python art/m01bis/patina_cc0_vehicles.py SOURCE dist/assets/m01bis`.
+Formes, pièces et UV publics inchangés. Les albedos reçoivent poussière,
+oxydation et teintes atténuées (dont vert usé pour les marquages ambulance).
+Les textures natales JPEG embarquées sont décodées par le navigateur sans
+worker KTX2 ; optiques éteintes et transmission retirée pour des décors
+statiques. Géométrie source conservée ; redimensionnement uniforme dans
+l’empreinte documentée. Le camion est monté séparément après la scène
+principale ; les véhicules de desserte et de rue chargent au levage du
+rideau. Aucun nouvel objectif ni nouvelle zone.

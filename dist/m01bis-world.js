@@ -1,3 +1,4 @@
+import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
@@ -9,9 +10,9 @@ export const COLLIDERS=Object.freeze([
   [-7,-23.25,2.8,1.57],[5.91,-18.48,.61,.41],[4.86,-18.71,.23,.30],[-3.95,-39.55,.10,.10],[6.51,-39.55,.10,.10],[-8.48,-21.32,.60,.44],[11.14,-25.15,.69,1.34],[-10.45,-19.09,.71,.71],[8.4,-21,1.52,.48],
   [8.02,-34.04,.55,.55], // râtelier de rechange hors du débattement de la porte
   [9.7,-27,.55,.39],[10.1,-28.3,.55,.39],[9.7,-29.4,.55,.39],[-10.4,-32.2,.55,.39],
-  [8.5,-42.25,.95,.75],[5.84,-42.08,.96,1.91],[-8.1,-42.7,1.4,.75],[-9.8,-43.1,.825,.75],
+  [8.5,-42.25,.95,.75],CC0_VEHICLES.apron.footprint,[-8.1,-42.7,1.4,.75],[-9.8,-43.1,.825,.75],
   ...[-1.97,1.97].flatMap(x=>[[x,1.37,.135,1.56],[x,-7.93,.135,4.31],[x,.19,.195,.085],[x,-4.49,.195,.085]]),
-  [-12.25,12.4,1.15,2.32], // véhicule de secours, hors de la voie centrale
+  CC0_VEHICLES.yard.footprint, // véhicule de secours, hors de la voie centrale
   ...[-13.68,-12.2,-10.72].map(x=>[x,5.8,.65,.435]),
   ...[10.52,12.0].map(x=>[x,7,.65,.435]),
   ...[-12.15,-7.42,-3.83].flatMap(x=>[[x,-10.65,1.29,.59],[x,-11.77,.24,.28]]),
@@ -32,8 +33,8 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
- [23.55,-36.30,2.05,.90], // épave en bord de chaussée
- [24.44,-48.80,.46,.54],[31.42,-48.80,.46,.54],[34.42,-45.98,2.90,1.19],[25.2,-44.75,.72,.44],[24.12,-45.42,.72,.44],
+ CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
+ [24.44,-48.80,.46,.54],[31.42,-48.80,.46,.54],CC0_VEHICLES.ambulance.footprint,[25.2,-44.75,.72,.44],[24.12,-45.42,.72,.44],
  [38.4,-45.73,.72,.44],[48,-37.45,.72,.44],
  ...[21.9,38.2,54.2].map(x=>[x,-34.5,.11,.11]),
 ]);

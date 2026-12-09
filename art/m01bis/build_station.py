@@ -215,31 +215,7 @@ for z in (-16,-3,10):
 box('Viaduc ouest · tablier profond',-26,11.91,-8.4,6.45,1.30,42,cement,.16)
 for x in (-29.17,-22.83):
  box('Viaduc ouest · corniche',x,12.58,-8.4,.31,.4,42,steel,.025)
-# Ancienne voiture d'intervention : carrosserie étagée, ailes,
-# vitrages inclinés, échelle, quatre roues et butoirs rapportés.
-vx,vz=-12.25,12.4
-def truck(n,x,y,z,w,h,d,m,b=0): return box(n,vx+x,y,vz+z,w,h,d,m,b)
-truck('Secours 07 · longerons',0,.52,0,1.98,.25,4.35,dark,.05)
-truck('Secours 07 · cellule',0,1.53,-.68,2.02,1.55,2.68,olive,.10)
-truck('Secours 07 · nez de capot',0,1.12,1.57,1.91,.54,1.28,olive,.07)
-truck('Secours 07 · cabine basse',0,1.2,.89,1.98,.46,1.15,olive,.07)
-truck('Secours 07 · toit de cabine',0,2.18,.88,1.78,.13,.98,olive,.04)
-g=[v(vx+x,y,vz+z) for x,y,z in [(-.82,1.45,1.42),(.82,1.45,1.42),(.78,2.115,1.16),(-.78,2.115,1.16)]]
-obj('Secours 07 · pare-brise incliné',g,[(0,1,2,3)],glass)
-truck('Secours 07 · pare-chocs',0,.62,2.24,2.09,.22,.21,dark,.042)
-truck('Secours 07 · calandre',0,1.06,2.226,1.01,.31,.07,dark,.019)
-for z in (-1.38,1.41):
- for sx in (-1,1):
-  a=(vx+sx*.90,.46,vz+z);b=(vx+sx*1.13,.46,vz+z)
-  bar('Secours 07 · pneu',a,b,.43,rubber,14)
-  bar('Secours 07 · moyeu',b,(vx+sx*1.15,.46,vz+z),.19,steel,10)
-for sx in (-1,1):
- truck('Secours 07 · optique',sx*.69,1.08,2.23,.29,.21,.062,glass,.021)
- truck('Secours 07 · rideau de matériel',sx*1.026,1.53,-.68,.041,.86,1.88,dark,.016)
- for y in range(7):
-  truck('Secours 07 · lame de rideau',sx*1.052,1.14+y*.126,-.68,.031,.039,1.80,steel)
- for y in (1.36,):truck('Secours 07 · bande de secours',sx*1.015,y,-.68,.026,.13,2.45,ivory)
-truck('Secours 07 · rampe éteinte',0,2.31,.91,1.25,.13,.22,wine,.023)
+# Le véhicule de secours Tevy CC0 est posé par le moteur, hors de cette scène.
 # Façade : contraste des plaques patinées et câbles appuyés sur des traverses.
 text('Numéro de caserne en façade','07',3.35,5.62,3.294,.94,ivory)
 for x in (-13.3,-7.2,7.2,13.3):
@@ -538,28 +514,7 @@ for x in (-2.60,.14,2.88,5.62):
 for y in (1.17,2.23):box('Avant-cour · lisse de claire-voie',1.46,y,-45.12,8.75,.10,.10,iron,.013)
 for i in range(29):box('Avant-cour · claire-voie métallique',-2.83+i*.302,1.69,-45.10,.044,1.12,.059,gal)
 
-# Desserte du hangar, dans l'avant-cour existante (pas un nouveau secteur).
-# La voie x=-0.6..5.0 reste libre : le véhicule est dans la travée latérale.
-ux,uz=5.84,-42.08
-def mule(n,x,y,z,w,h,d,m,b=0):return box(n,ux+x,y,uz+z,w,h,d,m,b)
-mule('Tracteur de manutention · châssis',0,.52,0,1.56,.21,3.54,iron,.06)
-mule('Tracteur · plateau nervuré',0,.87,-.57,1.62,.21,1.73,olive,.07)
-for i in range(7):
- mule('Tracteur · lame de plateau',0,.99,-1.30+i*.232,1.48,.03,.063,gal,.013)
-mule('Tracteur · capot',0,1.05,1.01,1.47,.54,1.38,olive,.10)
-mule('Tracteur · toit de cabine',0,2.13,.49,1.55,.128,1.2,iron,.035)
-for x in (-.68,.68):
- for z in (-.13,1.01):
-  bar('Tracteur · montant de cabine',(ux+x,.98,uz+z),(ux+x,2.095,uz+z-.12),.071,iron,8)
-for x in (-.69,.69):
- for z in (-1.10,1.10):
-  sx=1 if x>0 else -1
-  bar('Tracteur · pneu',(ux+x,.39,uz+z),(ux+x+sx*.22,.39,uz+z),.369,rubber,14)
-  bar('Tracteur · roue à moyeu',(ux+x+sx*.22,.39,uz+z),(ux+x+sx*.24,.39,uz+z),.169,gal,10)
-for x in (-.49,.49):mule('Tracteur · optique latérale',x,1.064,1.709,.29,.118,.053,glass,.018)
-mule('Tracteur · pare-chocs',0,.58,1.79,1.72,.22,.21,iron,.04)
-mule('Tracteur · vitrage cabine',0,1.59,1.02,1.22,.81,.039,glass,.016)
-mule('Tracteur · bande de secteur',0,.78,1.896,1.56,.075,.025,worn,.008)
+# Le chariot Tevy CC0 est un modèle séparé, chargé à l’ouverture du rideau.
 for x in (-5.2,1.2,7.3):
  box('Avant-cour · applique de manœuvre',x,2.71,-44.71,.58,.23,.36,iron,.026)
  box('Avant-cour · diffuseur du luminaire',x,2.565,-44.64,.42,.056,.213,white,.014)
@@ -694,9 +649,6 @@ box('Desserte · larmier du mur',1.45,3.59,-45.15,15.0,.142,.402,iron,.025)
 for x in (-3.95,6.96):
  box('Desserte · évent de sous-face',x,2.52,-45.105,1.16,.65,.16,iron,.033)
  for j in range(5):box('Desserte · lamelle inclinée',x,2.30+j*.107,-45.011,1.03,.045,.086,gal,.01)
-for y in (1.31,1.64):mule('Tracteur · bande de visibilité sur portière',-.8,y,.15,.035,.075,.62,ivory,.009)
-for x in (-.58,.58):
- mule('Tracteur · feu de gabarit éteint',x,.69,-1.85,.21,.103,.057,wine,.023)
 box('Desserte · rail d’éclairage du mur',1.2,3.25,-44.78,1.48,.142,.334,iron,.031)
 for x in (.60,1.80):
  box('Desserte · luminaire sous capot',x,3.15,-44.63,.43,.12,.348,iron,.028)

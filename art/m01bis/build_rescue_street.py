@@ -105,44 +105,12 @@ for x in (21.9,38.2,54.2):
 for i in range(3):
  ps=[(15+j*2.7,6.75+.13*i-.88*math.sin(math.pi*j/6),-34.45-j*2.42) for j in range(7)]
  for a,b in zip(ps,ps[1:]):bar('Rue · réseau suspendu',a,b,.024+i*.006,st,6)
-# Cellule secours garée devant l’arcade, voie libre pour le joueur.
-vx,vz=34.42,-45.98
-def van(n,x,y,z,w,h,d,m,b=0): return box(n,vx+x,y,vz+z,w,h,d,m,b)
-van('Véhicule de secours · longerons',0,.52,0,5.0,.22,1.91,st,.046)
-van('Véhicule de secours · cellule sanitaire',.42,1.60,0,3.69,1.80,1.97,pale,.127)
-van('Véhicule de secours · capot',-2.03,1.05,0,1.57,.79,1.82,pale,.16)
-van('Véhicule de secours · pare-chocs',-2.79,.61,0,.22,.21,1.99,st,.058)
-van('Véhicule de secours · toit cabine',-1.64,2.27,0,1.20,.15,1.76,st,.075)
-for s in (-1,1):
- van('Véhicule de secours · bande de caisse',.42,1.26,s*1.003,3.43,.16,.024,suit,.012)
- van('Véhicule de secours · vitrage latéral',-1.76,1.82,s*.867,.68,.53,.045,light,.062)
- for px in (-1.88,1.40):
-  a=(vx+px,.47,vz+s*.88);b=(vx+px,.47,vz+s*1.17)
-  bar('Véhicule de secours · pneu',a,b,.443,rubber,14)
-  bar('Véhicule de secours · moyeu',b,(vx+px,.47,vz+s*1.193),.185,steel,10)
- van('Véhicule de secours · optique',-2.762,1.171,s*.69,.046,.16,.36,light,.022)
-van('Véhicule de secours · gyrophare éteint',-1.64,2.397,0,.31,.13,1.32,suit,.042)
-obj('Véhicule de secours · pare-brise incliné',[v(vx+x,y,vz+z) for x,y,z in [(-2.51,1.48,-.77),(-2.51,1.48,.77),(-2.08,2.19,.74),(-2.08,2.19,-.74)]],[(0,1,2,3)],light)
 for x,z in [(25.2,-44.75),(24.12,-45.42),(38.4,-45.73),(48,-37.45)]:
  box('Rue · barrière acier embouti',x,.59,z,1.44,.88,.15,suit,.046)
  for dx in (-.57,.57):
   box('Rue · pied de barrière',x+dx,.123,z,.13,.245,.88,st,.017)
  for dx in (-.52,-.18,.18,.52):
   b=box('Rue · marquage patiné',x+dx,.69,z+.088,.15,.38,.023,pale,.013)
-# Découpes, charnières et accessoires du véhicule, côtés exposés à la rue.
-for sx in (-1,1):
- for x in (-.92,.34,1.52):
-  van('Véhicule · rainure de battant',x,1.56,sx*1.004,.028,.98,.014,st,.005)
- for x in (-.51,.83,1.92):
-  van('Véhicule · poignée rapportée',x,1.49,sx*1.027,.192,.053,.042,steel,.016)
- for x in (-.92,1.52):
-  for y in (1.23,1.89):
-   van('Véhicule · charnière de coffre',x,y,sx*1.021,.099,.11,.050,st,.015)
- for x in (-1.88,1.40):
-  van('Véhicule · garde-boue de cellule',x,.981,sx*.976,1.03,.10,.46,st,.035)
-van('Véhicule · calandre face avant',-2.807,1.12,0,.058,.306,.91,st,.026)
-for z in (-.31,-.15,0,.15,.31):
- van('Véhicule · barre de calandre',-2.849,1.12,z,.027,.257,.038,steel,.006)
 # Ferme le périmètre actuel par une vraie clôture. L’annexe n’est pas encore accessible.
 for z in (-48.0,-34.9):
  box('Raccord de rue · paroi',14.03,1.7,z,2.64,3.4,.34,cement,.029)
@@ -197,30 +165,9 @@ for x,z,s in [(22.20,-48.83,1),(39.8,-48.82,1),(36.87,-34.75,-1),(50.27,-34.74,-
   q=.12*math.sin(j*.72)
   obj('Façade · fanion des secours',[v(l,7.05,z+s*(.22+q)),v(r,7.05,z+s*(.21+q)),v(r,4.93+j*.037,z+s*(.28+q)),v(l,4.91+j*.045,z+s*(.26+q))],[(0,1,2,3),(3,2,1,0)],suit if j in (0,4) else pale)
 
-# Side dressing only. Keep the centre line and the route to the radio clear.
+# L’ambulance et l’épave sont des modèles CC0 séparés, chargés par le moteur.
 scrap=mat('Acier thermolaqué · tôle froissée',(.079,.093,.092),.74,.44)
 salt=mat('Béton gris · éclat de bordure',(.155,.162,.167),.91)
-wx,wz=23.55,-36.30
-def wreck(n,x,y,z,w,h,d,m,b=0):return box(n,wx+x,y,wz+z,w,h,d,m,b)
-wreck('Épave · longerons abaissés',0,.30,0,3.98,.25,1.56,st,.063)
-wreck('Épave · caisse cabossée',.08,.64,0,3.67,.43,1.58,scrap,.103)
-wreck('Épave · coffre déformé',.94,.88,0,1.35,.20,1.52,scrap,.051)
-wreck('Épave · pavillon enfoncé',-.23,1.39,0,1.49,.115,1.36,st,.052)
-for s in (-1,1):
- for px in (-1.24,1.26):
-  a=(wx+px,.331,wz+s*.69);b=(wx+px,.331,wz+s*.857)
-  bar('Épave · pneu affaissé',a,b,.322,rubber,12)
-  bar('Épave · moyeu terni',b,(wx+px,.331,wz+s*.884),.142,steel,10)
- for a,b in [((-1.38,.86,s*.69),(-.91,1.42,s*.62)),((.76,.86,s*.69),(.46,1.42,s*.62)),((-.14,.85,s*.76),(-.14,1.40,s*.67))]:
-  bar('Épave · montant de caisse',(wx+a[0],a[1],wz+a[2]),(wx+b[0],b[1],wz+b[2]),.043,st,7)
- for u in (-.80,.25):
-  wreck('Épave · poignée de porte',u,.84,s*.8,.17,.052,.04,steel,.011)
-for s in (-1,1):
- wreck('Épave · optique sale',-1.865,.67,s*.54,.047,.151,.30,light,.016)
- wreck('Épave · optique arrière cassée',1.936,.699,s*.62,.049,.18,.23,suit,.012)
-obj('Épave · capot plié', [v(wx+x,y,wz+z) for x,y,z in
- [(-1.92,.723,-.76),(-1.92,.73,.77),(-1.48,1.01,.71),(-1.40,.924,-.72),(-1.0,.883,.71),(-1.0,.96,-.73)]],
- [(0,3,2,1),(3,5,4,2)],scrap)
 # Facettes irrégulières de béton; elles occupent les bords, pas l’itinéraire.
 for cx,cz,n in [(20.9,-36.92,16),(24.5,-37.43,18),(20.2,-46.61,18),(42.7,-36.79,15),(49.8,-47.18,13)]:
  for j in range(n):

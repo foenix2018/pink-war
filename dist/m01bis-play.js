@@ -1,12 +1,13 @@
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-pluie-1';
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-pluie-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-pluie-1';
+import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=vehicules-cc0-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=vehicules-cc0-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=vehicules-cc0-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-pluie-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=vehicules-cc0-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -123,6 +124,7 @@ gateFoot.add(caution);scene.add(gateFoot);
 let lift=0,liftStarted=0;
 const workshopMeshes=[],apronDressing=[];
 let hangarWear,baseModel,rescueModel,rescueWeather;
+const licensedProps={};
 const rescueLight=new T.PointLight(0xffc98e,92,16,2);
 rescueLight.position.set(21.9,5.86,-36.05);rescueLight.visible=false;scene.add(rescueLight);
 const porchLight=new T.PointLight(0xd9689a,66,15,2);
@@ -176,6 +178,9 @@ function sectorLighting(z,x){
  const street=x>16.2&&z<-31;
  const bay=z<-13.2&&!street;
  if(baseModel)baseModel.visible=!street;
+ if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
+ if(licensedProps.apron)licensedProps.apron.visible=bay&&z<-22&&lift>.55;
+ for(const k of ['ambulance','wreck'])if(licensedProps[k])licensedProps[k].visible=street;
  if(rescueModel)rescueModel.visible=x>10.9&&z<-34&&lift>2.2;
  rescueLight.visible=street;porchLight.visible=street;if(rescueWeather)rescueWeather.group.visible=street&&rescueReady;
  if(street){
@@ -213,7 +218,13 @@ async function boot(){
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-pluie-1');
+ const vehicleTasks={};
+ function loadVehicle(key){
+   return vehicleTasks[key]??=(mountLicensedVehicle(T,loader,CC0_VEHICLES[key]).then(prop=>{
+    licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
+   }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
+ }
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=vehicules-cc0-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
@@ -226,10 +237,15 @@ async function boot(){
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
  baseModel=model;scene.add(model);
+ if(stage<3)void loadVehicle('yard');
+ if(stage>=6)void loadVehicle('apron');
  let rescueTask=null;
  function loadRescue(){
    return rescueTask??=(async()=>{
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-pluie-1');
+     const [street]=await Promise.all([
+       loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=vehicules-cc0-1'),
+       loadVehicle('ambulance'),loadVehicle('wreck')
+     ]);
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
@@ -274,6 +290,8 @@ async function boot(){
    if(renderError)return;
    requestAnimationFrame(frame);
    const dt=T.MathUtils.clamp((now-time)/1000,0,.045);time=now;
+   if(player.z>-5&&!vehicleTasks.yard)void loadVehicle('yard');
+   if(stage>=SHUTTER_STAGE&&!vehicleTasks.apron)void loadVehicle('apron');
    if(stage>=SHUTTER_STAGE&&!rescueTask)void loadRescue();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(!$('journal').open){
@@ -287,7 +305,7 @@ async function boot(){
    applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){moveStation(player,x,z,clearShutter(),rescueReady);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');

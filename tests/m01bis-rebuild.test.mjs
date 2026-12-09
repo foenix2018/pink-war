@@ -1,3 +1,4 @@
+import {CC0_VEHICLES} from '../dist/m01bis-rescue-vehicles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,7 +19,8 @@ test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  assert.ok(cast(0,1.68,-4,0,-1,0,1.7).length);
  assert.equal(cast(0,1.68,6,0,0,-1,6).length,0);
  assert.ok(cast(-4,1.68,6,0,0,-1,6).length);
- assert.ok(cast(-12.25,1.35,16.0,0,0,-1,4).length);
+ // The court vehicle is a separately loaded CC0 GLB, not baked scenery.
+ assert.equal(cast(-12.25,1.35,16.0,0,0,-1,4).length,0);
  assert.equal(canOccupy(-12.25,12.4),false);
  assert.equal(canOccupy(-10.2,12.4),true);
 });
@@ -113,4 +115,19 @@ test('rescue street is a separately streamed Blender asset with continuous groun
    assert.ok(ray.intersectObject(scene,true).length,x);
  }
  assert.ok(scene.children.every(o=>o.name.startsWith('Quartier04_')));
+});
+
+
+test('vehicular props have pinned CC0 upstream provenance and reusable native textures',()=>{
+ const slugs=Object.values(CC0_VEHICLES).map(o=>o.asset);
+ assert.deepEqual(slugs,['fire-engine','forklift','ambulance','wrecked-sedan']);
+ for(const asset of slugs){
+   const b=readFileSync(new URL('../dist/assets/m01bis/'+asset+'-cc0.glb',import.meta.url));
+   assert.ok(b.length<280000);
+   const meta=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
+   assert.equal(meta.asset.extras.license,'CC0-1.0');
+   assert.equal(meta.asset.extras.source,'https://tevy.dev/models/'+asset+'/v1/lod2.glb');
+   assert.ok(meta.images.every(im=>im.mimeType==='image/jpeg'));
+   assert.ok(!meta.extensionsRequired.includes('KHR_texture_basisu'));
+ }
 });
