@@ -6,7 +6,7 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {attachM01bisMaterials} from './m01bis-materials.js';
 import {attachWestPatina} from './m01bis-west-weather.js';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,canOccupy,canRead,step,move} from './m02bis-world.js';
+import {START,STAGES,BATTERY,RADIO,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=radio-2';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -14,15 +14,16 @@ const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START}, keys=new Set(), stick={x:0,z:0};
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
 let stage=0,gate=0,seenIntro=false,ready=false;
+let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
 try{
  if(query.get('resume')!=='0'){
   const s=JSON.parse(localStorage.getItem(saveKey));
-  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&canOccupy(s.x,s.z,true)&&Number.isFinite(s.yaw)){
+  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&canOccupy(s.x,s.z,true,.27,s.stage>=3)&&Number.isFinite(s.yaw)){
    Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);
   }
  }
 }catch{}
-const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,stage,seenIntro}));}catch{}};
+const save=()=>{if(preserveSave)return;try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,stage,seenIntro}));}catch{}};
 window.addEventListener('pagehide',()=>{if(ready)save();});
 $('precedent').href='./niveau1bis.html?character='+hero;
 const action=$('action'),dialog=$('journal');
@@ -42,14 +43,21 @@ function interact(){
  if(stage>=2&&canRead(p)){
   const l=LOGS['registre-soins']();
   if(stage===2){stage=3;save();}
-  show(l.title,l.stamp,[...lines('dispensaire'),...l.lines,l.footer,...lines('registre')]);update();
+  show(l.title,l.stamp,[...lines('dispensaire'),...l.lines,l.footer,...lines('registre')]);update();return;
+ }
+ if(radioReady&&stage===4&&near(p,BATTERY)){stage=5;save();update();return;}
+ if(radioReady&&stage>=5&&near(p,RADIO)){
+  if(stage===5){stage=6;save();}
+  const l=LOGS.radio();
+  show(l.title,l.stamp,[...lines('radio'),...l.lines,l.footer]);update();
  }
 }
 action.onclick=interact;
 function update(){
  $('objective').textContent=STAGES[stage];
- action.hidden=seenIntro&&!(stage>=2&&canRead(p));
- action.textContent=seenIntro?'Lire le registre':'Écouter le briefing';
+ const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
+ action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio;
+ action.textContent=!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
 }
 function next(){
  const i=step(stage,p);
@@ -78,12 +86,16 @@ const cab=point(0xfad6a4,36,8,43,2.80,91.36);
 const tunnel=point(0xfbc1e6,51,9,38,2.65,92.03);
 const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
 const clinic=point(0xd0f9f1,41,12,20,2.24,85.10);
+const radioGlow=point(0xfaa965,25,9,33.2,2.25,85.94);
+const radioScreen=point(0x75e7c7,8,2.6,32,1.54,82.09);
 const camera=new T.PerspectiveCamera(63,1,.065,65);
 function lighting(x,z){
  cab.visible=x>34.5&&z>88;
  tunnel.visible=x>25&&z>88;
  hall.visible=x<29&&z>85;
  clinic.visible=x<28&&z<94;
+ radioGlow.visible=radioReady&&x>28&&z<91.8;
+ radioScreen.visible=radioGlow.visible&&stage>=6&&z<86.6;
  if(tunnel.visible)tunnel.position.x=x>34.2?37.1:29.3;
 }
 function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
@@ -92,13 +104,45 @@ async function boot(){
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
- const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=arrivee-1');
- scene.add(model);const kinematic=[];
- model.traverse(o=>{if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);});
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=radio-2');
+ scene.add(model);const kinematic=[],radioSas=[],plug=[],screens=[];
+ model.traverse(o=>{if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
  await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
  function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;}
+ let radioTask=null,plugProgress=0,powerPhase=-1;
+ function setRadioGate(n){radioGate=n;for(const [o,y] of radioSas)o.position.y=y+2.70*n;}
+ function showRadioPower(t){
+  const level=stage>=6?1:stage>=5?.24:.01;
+  if(t===plugProgress&&powerPhase===level)return;
+  plugProgress=t;powerPhase=level;
+  for(const [o,x] of plug)o.position.x=x-.20*t;
+  for(const [m,e] of screens)m.emissiveIntensity=e*level;
+ }
+ function loadRadio(){
+  return radioTask??=(async()=>{
+   const {scene:room}=await loader.loadAsync('./assets/m02bis/poste-radio.glb?v=radio-2');
+   room.traverse(o=>{
+    if(o.name.startsWith('Plug02_'))plug.push([o,o.position.x]);
+    if(o.name.startsWith('RadioEcrans02_'))o.traverse(f=>{if(f.isMesh&&f.material.emissive?.getHex()!==0&&f.material.emissiveIntensity>0&&!screens.some(q=>q[0]===f.material))screens.push([f.material,f.material.emissiveIntensity]);});
+   });
+   if(!radioSas.length||!plug.length||!screens.length)throw Error('Éléments cinématiques radio absents');
+   const surface=attachM01bisMaterials(T,room,{low:profile.artQuality==='low'});attachWestPatina(T,room);
+   await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   scene.add(room);radioReady=true;showRadioPower(stage>=5?1:0);
+  })().catch(error=>{
+    radioFailed=true;console.error('Local radio indisponible',error);
+    $('status').textContent='Local radio indisponible. Recharge la page pour réessayer.';
+  });
+ }
+ if(stage>=3){
+  await loadRadio();
+  if(radioReady&&stage>=4)setRadioGate(1);
+  if(radioFailed&&stage>=4){preserveSave=true;stage=3;p.x=34;p.z=91.4;}
+ }
+
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  let drag=null;
@@ -127,19 +171,22 @@ async function boot(){
   requestAnimationFrame(frame);
   const dt=time?Math.min(.066,Math.max(0,(now-time)/1000)):0;time=now;
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
+  if(stage>=3&&!radioTask)void loadRadio();
+  if(radioReady&&stage>=3&&radioGate<1&&Math.hypot(p.x-34,p.z-90)<3.05)setRadioGate(Math.min(1,radioGate+dt*1.35));
+  if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));
   if(!dialog.open){
    const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x;
    const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z;
    const speed=(held('ShiftLeft','ShiftRight')?4.3:2.9)*dt/Math.max(1,Math.hypot(x,z));
-   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97);next();}
+   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97);next();}
   }
   cameraFor();draw();
  }
  setGate(gate);cameraFor();draw();ready=true;update();
- $('status').textContent=hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
+ $('status').textContent=radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,gate,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
-  move(x,z){move(p,x-p.x,z-p.z,gate>.97);next();return this.snapshot();},
+  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97);next();return this.snapshot();},
   capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('Capture WebGL seulement');
    lighting(eye[0],eye[2]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);

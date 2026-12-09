@@ -1,0 +1,178 @@
+"""Poste radio des Épars, dimensions en mètres."""
+import bpy, math, sys, random
+from pathlib import Path
+from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S=bpy.context.scene
+random.seed(107)
+def mat(name,c,r=.88,m=0,e=0):
+ a=bpy.data.materials.new(name);a.diffuse_color=(*c,1);a.use_nodes=True
+ p=a.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
+ if e:p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=e
+ return a
+def v(x,y,z):return (x,-z,y)
+def obj(name,verts,faces,m):
+ g=bpy.data.meshes.new(name);g.from_pydata(verts,[],faces);g.update()
+ o=bpy.data.objects.new(name,g);S.collection.objects.link(o);g.materials.append(m);return o
+def box(name,x,y,z,w,h,d,m,b=0):
+ pts=[v(x+u*w*.5,y+q*h*.5,z+t*d*.5) for q in (-1,1) for u,t in ((-1,-1),(1,-1),(1,1),(-1,1))]
+ o=obj(name,pts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
+ if b:
+  be=o.modifiers.new('Chanfrein réel','BEVEL');be.width=b;be.segments=1
+ return o
+def bar(name,a,b,r,m,n=8):
+ a,b=Vector(v(*a)),Vector(v(*b));d=b-a
+ q=d.to_track_quat('Z','Y')
+ vs=[tuple(a+q@Vector((r*math.cos(j*2*math.pi/n),r*math.sin(j*2*math.pi/n),z))) for z in (0,d.length) for j in range(n)]
+ return obj(name,vs,[tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],m)
+def text(name,message,x,y,z,size,m,fac=1):
+ t=bpy.data.curves.new(name,'FONT');t.body=message;t.size=size;t.extrude=.003;t.align_x='CENTER';t.materials.append(m)
+ o=bpy.data.objects.new(name,t);S.collection.objects.link(o);o.location=v(x,y,z);o.rotation_euler=(math.pi/2,0,0 if fac==1 else math.pi)
+ return o
+zone='BasNiveaux'
+orig_obj=obj
+def obj(name,verts,faces,m):return orig_obj(zone+'|'+name,verts,faces,m)
+beton=mat('Patine du béton fracassé · béton des Bas-Niveaux',(.19,.198,.202),.89)
+seuil=mat('Patine du béton fracassé · dalle de service',(.135,.145,.150),.56)
+steel=mat('Acier brossé · inox d’hôpital',(.236,.265,.255),.48,.67)
+fer=mat('Acier thermolaqué · portiques',(.060,.078,.084),.60,.53)
+rust=mat('Métal nu rouille · conduites',(.23,.135,.075),.76,.41)
+cer=mat('Carrelage technique · faïence du dispensaire',(.35,.422,.406),.62)
+plast=mat('Résine technique vert-de-gris',(.094,.22,.21),.56)
+greige=mat('Enduit minéral du dispensaire',(.52,.56,.52),.92)
+cloth=mat('Tissu effiloché · matelas civil',(.382,.423,.389),.87)
+linen=mat('Toile blanche froissée',(.56,.60,.525),.92)
+blankets=[mat('Drap plié / '+str(i),c) for i,c in enumerate([(.197,.34,.31),(.28,.287,.208),(.245,.264,.296)])]
+rubber=mat('Caoutchouc des roues',(.031,.035,.038),.88)
+brass=mat('Laiton des volants',(.40,.28,.14),.60,.47)
+ochre=mat('Signalisation ocre patinée',(.42,.27,.11),.82)
+pink=mat('Diffuseur rose des gaines',(.74,.098,.255),.47,0,2.4)
+white=mat('Diffuseur givré',(.70,.81,.76),.49,0,1.9)
+amber=mat('Diffuseur jaune ancien',(.88,.52,.24),.53,0,2.1)
+green=mat('Diffuseur témoin réarmement',(.14,.79,.53),.53,0,1.2)
+glass=mat('Vitrage armé en feuillure',(.40,.54,.52),.40,.07)
+glass.surface_render_method='BLENDED'
+glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.31
+paper=mat('Papier jauni · registre',(.63,.51,.34),.87)
+wood=mat('Bois · vieux stratifié de dispensaire',(.22,.15,.09),.83)
+def slab(x,z,w,d,m):box('Dalle continue',x,-.128,z,w,.258,d,m,.007)
+def tube(name,ps,r,m,n=8):
+ for a,b in zip(ps,ps[1:]):bar(name,a,b,r,m,n)
+def pillar(x,z,h=3.0):
+ box('Pied renforcé et tête boulonnée',x,h*.5,z,.24,h,.28,fer,.025)
+ for y in (.22,h-.21):box('Ancrage à la maçonnerie',x,y,z,.39,.09,.43,steel,.025)
+def lamp(x,y,z,c,axis='x'):
+ w,d=(1.34,.19) if axis=='x' else (.19,1.34)
+ box('Corps de luminaire à joint',x,y,z,w,.145,d,fer,.026)
+ box('Diffuseur sous châssis',x,y-.068,z,w*.94,.032,d*.77,c,.010)
+def wax(x,y,z,w,h,d,m):
+ # Segmented profile for a padded pillow or mattress, with a lowered edge.
+ verts=[v(x+u*w*.5,y+q*h*.5,z+t*d*.5) for u,q,t in
+  [(-1,-1,-.82),(1,-1,-.82),(1,-1,.82),(-1,-1,.82),(-.86,1,-1),(.86,1,-1),(.86,1,1),(-.86,1,1)]]
+ o=obj('Coussin textile galbé',verts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
+ b=o.modifiers.new('Rembourrage','BEVEL');b.width=.065;b.segments=2
+zone='Radio02'
+slab(34,85,12,10,seuil)
+box('Voile côté dispensaire',28.0,1.63,85,.26,3.26,10.22,beton,.022)
+box('Voile côté monte-charge',40,1.63,85,.26,3.26,10.22,beton,.022)
+box('Mur de fond du poste',34,1.63,80,12.08,3.26,.27,beton,.024)
+box('Plafond raidisseur',34,3.28,85,12.11,.22,10.05,beton,.024)
+for x,z in [(28.21,81.1),(28.21,87.46),(39.8,81.1),(39.8,87.46)]:
+ pillar(x,z,3.10)
+for x in [29.38,34.14,37.99]:
+ lamp(x,3.01,85,amber,'z')
+for x in [28.26,39.73]:
+ for z in [80.52,84.63,89.07]:
+  box('Panneau d’absorption acoustique à cadre',x,1.80,z,.12,1.62,1.08,fer,.032)
+  for n in range(10):
+   box('Lamelle acoustique',x+(.07 if x<30 else -.07),1.08+n*.158,z,.037,.057,.96,plast,.005)
+ for y in [2.67,2.88]:
+  tube('Chemin de câble de service',[(x,y,89.72),(x,y,81.25),(x+(.23 if x<30 else -.23),y-.20,80.67)],.050,rust)
+for x in [30.07,36.64]:
+ box('Renfort traversant du plafond',x,3.04,85,.28,.22,9.64,fer,.016)
+ for z in [82,86.40,89.25]:box('Boulonnage de traverse',x,2.921,z,.19,.07,.29,steel,.012)
+# Recharge manuelle : cartouches prises en série, câbles fixés et isolés.
+for x in [29.63,30.85]:
+ for z in [86.85,87.99]:
+  bar('Jambe réglable du banc',(x,.02,z),(x,.77,z),.054,fer,8)
+box('Banc de batteries · plateau isolant',30.23,.816,87.42,1.49,.132,1.38,fer,.037)
+for j in range(4):
+ x=29.90+(j%2)*.61;z=87.06+(j//2)*.69
+ box('Cartouche de secours à poignées',x,1.014,z,.48,.27,.39,plast,.035)
+ for dx in [-.18,.18]:
+  bar('Borne de batterie',(x+dx,1.16,z),(x+dx,1.227,z),.036,brass)
+  bar('Poignée de cartouche',(x+dx,1.171,z+.068),(x+dx,1.171,z+.169),.025,rubber)
+ box('Étiquette papier d’entretien',x,1.03,z+.203,.233,.123,.014,paper,.003)
+ if j:
+  tube('Pont de batterie posé',[(x-.18,1.226,z),(x-.42,1.31,z+.1),(x-.55,1.23,z+.12)],.026,rubber)
+box('Prise accessible près du banc',31.041,1.013,87.44,.15,.23,.27,steel,.023)
+box('Manchon de prise',31.119,1.013,87.44,.041,.087,.094,fer,.012)
+zone='Plug02'
+box('Fiche isolante sur son câblage',31.38,1.013,87.44,.25,.115,.121,rubber,.025)
+bar('Fiche · embout laiton',(31.25,1.013,87.44),(31.165,1.013,87.44),.032,brass,10)
+zone='Radio02'
+tube('Câble d’alimentation depuis banc',[(31.42,1.013,87.44),(31.20,.77,87.77),(30.64,.45,88.24),(28.46,.38,88.24),(28.43,.39,80.58),(31.02,.37,80.58),(31.62,.83,81.31)],.033,rubber,8)
+# Poste opérateur, micro orientable, émetteur accordable et casques.
+box('Établi à bords arrondis',32, .91,81.59,3.36,.129,1.30,wood,.049)
+for x in [30.48,33.52]:
+ for z in [81.12,82.08]:
+  bar('Pied renforcé de console',(x,.025,z),(x,.876,z),.049,fer)
+  box('Semelle réglable',x,.067,z,.115,.081,.14,steel,.019)
+ bar('Traverse latérale de table',(x,.45,81.11),(x,.45,82.04),.037,steel)
+for x in [31.16,32.06,32.87]:
+ box('Face avant du récepteur',x,1.20,81.71,.78,.415,.72,fer,.042)
+ box('Capot d’accès radio',x,1.428,81.69,.75,.052,.64,steel,.018)
+ for j in range(7):
+  box('Aération du récepteur',x+.31,1.456,81.41+j*.086,.056,.025,.048,rubber,.006)
+ for dx in [-.245,.23]:
+  bar('Molette striée du récepteur',(x+dx,1.17,82.06),(x+dx,1.17,82.142),.049,steel,12)
+ for i in range(4):
+  box('Touche en résine',x-.09+i*.071,1.125,82.082,.041,.047,.033,plast,.009)
+ box('Cadre de fenêtre analogique',x,1.306,82.075,.445,.113,.048,steel,.013)
+zone='RadioEcrans02'
+for x in [31.16,32.06,32.87]:
+ box('Fenêtre analogique rétroéclairée',x,1.306,82.107,.419,.089,.015,green,.009)
+ for j in range(9):box('Repère d’accord',x-.16+j*.04,1.293,82.117,.009,.021,.005,paper,.001)
+zone='Radio02'
+bar('Base du microphone',(33.40,.976,81.92),(33.40,1.028,81.92),.119,steel,16)
+tube('Col orientable du microphone',[(33.40,1.028,81.92),(33.40,1.27,81.86),(33.44,1.424,81.96)],.022,steel)
+bar('Capsule micro gainée',(33.44,1.424,81.96),(33.44,1.422,82.10),.063,rubber,14)
+for x in [32,34.35,36.70]:
+ for y in [1.73,2.17]:
+  box('Étagère au fond du poste',x,y,80.38,2.05,.076,.57,steel,.014)
+  for k in range(4):
+   xx=x-.69+k*.44
+   box('Boîtier de pièces de rechange',xx,y+.138,80.33,.34,.188,.31,plast if k%2 else rust,.022)
+   box('Repère papier de boîtier',xx,y+.149,80.495,.173,.066,.015,paper,.005)
+for i in range(3):
+ x=38.67;z=82.02+i*1.29
+ box('Rack de pièces, casier profond',x,1.03,z,1.14,2.02,.87,fer,.034)
+ for y in [.44,.94,1.47]:
+  box('Caisson de récupération',x-.065,y,z,1.05,.37,.73,rust,.038)
+  bar('Tirette latérale',(x-.602,y,z-.18),(x-.602,y,z+.18),.019,steel)
+# Ventilation : cadre, volets à 45° et deux brides au plafond.
+for z in [82.45,87.39]:
+ box('Caison de reprise d’air',39.54,2.74,z,.73,.47,1.51,fer,.037)
+ for k in range(9):box('Persienne de retour',39.126,2.735,z-.59+k*.147,.087,.32,.067,steel,.012)
+# World UVs and batches: compact deterministic equal-material buckets.
+bpy.context.view_layer.update()
+deps=bpy.context.evaluated_depsgraph_get();buckets={}
+for o in sorted(list(S.objects),key=lambda p:p.name):
+ e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
+ if not m.polygons or not m.materials:continue
+ m.transform(o.matrix_world);m.calc_loop_triangles()
+ material=m.materials[0];chunk=(o.name.split('|',1)[0],material)
+ if chunk not in buckets:buckets[chunk]=[[],[]]
+ verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
+for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)
+for (section,material),(verts,faces) in sorted(buckets.items(),key=lambda i:(i[0][0],i[0][1].name)):
+ o=orig_obj(section+'_'+material.name,verts,faces,material);uv=o.data.uv_layers.new(name='SurfaceUV')
+ for p in o.data.polygons:
+  axis=max(range(3),key=lambda j:abs(p.normal[j]));a,b=[i for i in range(3) if i!=axis]
+  for l in p.loop_indices:
+   co=o.data.vertices[o.data.loops[l].vertex_index].co;uv.data[l].uv=(co[a]/2.4,co[b]/2.4)
+ o.select_set(True)
+out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'poste-radio.glb'),use_selection=True,export_animations=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'poste-radio.blend'),compress=True)
+

@@ -102,8 +102,18 @@ for side in [-1,1]:
 zone='BasNiveaux'
 # Corridors: service pipes, paired supports, molded plates and continuous lit walkway.
 box('Voile nord du couloir',26,1.62,94,28.30,3.24,.31,beton,.023)
-for x,w in [(15.19,6.43),(30.75,18.55)]:
+for x,w in [(15.19,6.43),(27.00,10.96),(37.78,4.52)]:
  box('Voile sud du couloir avec baie de soins',x,1.62,90,w,3.24,.27,beton,.022)
+box('Linteau de la radio',34,2.92,90,3.10,.64,.33,beton,.025)
+for x in [32.43,35.57]:
+ box('Dormant creusé du local radio',x,1.31,90,.16,2.61,.39,steel,.022)
+zone='RadioSas'
+box('Porte coulissante à double peau',34,1.271,89.98,3.014,2.57,.14,fer,.030)
+for y in [.29,1.05,2.04]:
+ box('Profil embouti de porte',34,y,90.078,2.82,.095,.073,steel,.016)
+for x in [33.7,34.3]:
+ box('Poignée de service encastrée',x,1.18,90.081,.21,.21,.027,rubber,.018)
+zone='BasNiveaux'
 box('Linteau du dispensaire',20,2.92,90,3.1,.64,.33,beton,.025)
 box('Pignon provisoirement clos côté marché',12,1.66,92,.27,3.32,4.14,beton,.027)
 box('Panneaux de plafond du couloir de service',26,3.27,92,28.3,.24,4.27,beton,.028)

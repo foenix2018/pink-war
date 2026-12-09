@@ -1,10 +1,15 @@
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
+export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});
+export const RADIO=Object.freeze({x:32,z:82.4,radius:1.04});
 export const STAGES=Object.freeze([
  'Sors du monte-charge des Archives.',
  'Suis le couloir vers le dispensaire des Épars.',
  'Consulte le registre sur le bureau du dispensaire.',
- 'Registre lu. Le local radio sera raccordé à la prochaine passe.'
+ 'Registre lu. Rejoins le local radio par le couloir de service.',
+ 'Raccorde la fiche au banc de batteries.',
+ 'Allume la radio sur l’établi, fréquence civile 147.3.',
+ 'Transmission d’Inès reçue. Le passage vers le marché reste fermé.'
 ]);
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
@@ -14,7 +19,7 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
-export function canOccupy(x,z,gate=false,r=.27){
+export function canOccupy(x,z,gate=false,r=.27,radioGate=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  if(x>=39.78-r&&x<=40.27+r)
   return gate&&inside(z,90.49+r,93.51-r);
@@ -22,23 +27,29 @@ export function canOccupy(x,z,gate=false,r=.27){
  if(x<=12.20+r)return false;
  const south=89.85-r,north=90.15+r;
  if(z>=south&&z<=north){
-  return inside(x,18.55+r,21.45-r);
+  return inside(x,18.55+r,21.45-r)||(radioGate&&inside(x,32.53+r,35.47-r));
+ }
+ if(z<south&&x>28){
+  if(!radioGate||!inside(x,28.19+r,39.77-r)||!inside(z,80.14+r,south))return false;
+  return ![[30.23,87.42,.78,.70],[32,81.59,1.68,.67],[38.67,83.31,.61,1.78]].some(([x0,z0,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-x0)-hx),Math.max(0,Math.abs(z-z0)-hz))<r);
  }
  const envelope=z>north?inside(z,north,93.76-r):
      inside(x,12.16+r,27.80-r)&&inside(z,80.14+r,south);
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate){
+export function move(p,dx,dz,gate,radioGate=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  for(let k=0;k<n;k++){
-  if(canOccupy(p.x+dx/n,p.z,gate))p.x+=dx/n;
-  if(canOccupy(p.x,p.z+dz/n,gate))p.z+=dz/n;
+  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate))p.x+=dx/n;
+  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate))p.z+=dz/n;
  }
 }
 export function step(i,p){
  if(i===0&&p.x<39)return 1;
  if(i===1&&p.z<89.35&&p.x<27.8)return 2;
+ if(i===3&&p.x>28.5&&p.z<89.35)return 4;
  return i;
 }
 export function canRead(p){return Math.hypot(p.x-REGISTER.x,p.z-REGISTER.z)<REGISTER.radius;}
+export const near=(p,o)=>Math.hypot(p.x-o.x,p.z-o.z)<o.radius;
