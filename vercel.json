@@ -4,6 +4,14 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/vesper-level1-v7.html",
+      "has": [{ "type": "query", "key": "chapter", "value": "3" }],
+      "destination": "/niveau3-reconstruction.html",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/niveau17.html",

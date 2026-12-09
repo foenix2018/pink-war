@@ -31,10 +31,10 @@ test('3bis retains both campaign paths with identical objectives, encounters, pa
   mission.restoreCheckpoint();assert.equal(mission.stageId,'alimentation');
  }
 });
-test('alternate entry is in the story map; original chapter route remains named and uses default art',()=>{
+test('archived variant URLs now forward to the rebuilt chapter',()=>{
  assert.ok(isM03bis('/niveau3bis.html'));assert.equal(isM03bis('/niveau3.html'),false);
- assert.match(read('story-map.js'),/JOUER LE 3 BIS/);
- assert.match(read('niveau3bis.html'),/niveau3\.js\?v=m03-shared-variant-1/);
+ assert.doesNotMatch(read('entry.js'),/onVariant/);
+ assert.match(read('niveau3bis.html'),/niveau3-reconstruction\.html/);
  assert.match(read('niveau3.js'),/layout:L/);
  assert.match(read('hideout-state.js'),/3:'niveau3\.html'/);
  assert.match(read('niveau3.js'),/level:3,characterId,game/);

@@ -1,13 +1,6 @@
-import {M03BIS_URL} from './m03bis-profile.js';
 import {reconstructionOpening as L} from './m03-reconstruction-layout.js';
 
-// The rebuilt level is the first choice on the official campaign card.
-export const m03CampaignPreview=params=>params.get('m03')!=='legacy';
-export function m03ChapterURL(params,variant=null){
-  if(variant==='legacy')return './niveau3.html?m03=legacy';
-  if(variant==='bis')return M03BIS_URL;
-  return m03CampaignPreview(params)?'./niveau3-reconstruction.html':'./niveau3.html';
-}
+export const m03ChapterURL=()=>'./niveau3-reconstruction.html';
 export function m03NextChapterURL(base,{characterId,quality,renderer,revision}={}){
   const next=new URL('./niveau4.html',base);
   next.searchParams.set('source','campaign');

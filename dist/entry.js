@@ -1,4 +1,4 @@
-import {m03ChapterURL,m03CampaignPreview,m03PreviewMaps} from './m03-reconstruction-campaign.js';
+import {m03ChapterURL,m03PreviewMaps} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {STORY_MAPS} from './story-map-data.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
@@ -31,7 +31,7 @@ const profile=graphicsProfile(navigator,settings.quality);
 document.documentElement.classList.toggle('iphone-launch',profile.ios);
 function save(){try{localStorage.setItem('pink-war-character',character);localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}}
 function refresh(){
- const resumeM03=mode==='campaign3'&&m03CampaignPreview(launchParams)&&!!readM03ReconstructionSave(character);
+ const resumeM03=mode==='campaign3'&&!!readM03ReconstructionSave(character);
  const restartControl=$('restart-m03');
  if(restartControl)restartControl.hidden=loading||!resumeM03;
   setScreenMusic(loading?'loading':'menu',chapterForMode(mode),settings.music!==false,{mode});
@@ -65,21 +65,21 @@ function openLigne9(page='./ligne9.html'){
   if(settings.quality!=='auto')url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
-function openMission(mission,{resume=false,vr=false,variant=null,restart=null}={}){
+function openMission(mission,{resume=false,vr=false,restart=null}={}){
   loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
-  const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?m03ChapterURL(launchParams,variant):mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
+  const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?m03ChapterURL():mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
   const rebuilt=mission===3&&target.includes('niveau3-reconstruction.html');
   if(rebuilt&&restart)url.searchParams.set('restart',restart);
   else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
-  if(settings.quality!=='auto'&&(variant==='bis'||!(mission>=3&&settings.quality!=='low')))url.searchParams.set('quality',settings.quality);
+  if(settings.quality!=='auto'&&!(mission>=3&&settings.quality!=='low'))url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
 }
 restartButton.onclick=()=>{
-  if(loading||mode!=='campaign3'||!m03CampaignPreview(launchParams)||!readM03ReconstructionSave(character))return;
+  if(loading||mode!=='campaign3'||!readM03ReconstructionSave(character))return;
   if(!window.confirm('Recommencer le chapitre 03 avec '+character.toUpperCase()+' ? Son point de contrôle sera remplacé.'))return;
   const token=authorizeM03Restart(character);
   if(token)openMission(3,{restart:token});
@@ -93,18 +93,16 @@ function openPrequel(){if(!loading)location.assign('./prologue.html');}
 let storyMap=null;
 function ensureStoryMap(){
   return storyMap||=createStoryMap(chapters,{
-    maps:m03CampaignPreview(launchParams)?m03PreviewMaps(STORY_MAPS):undefined,
-    variantLabel:m03CampaignPreview(launchParams)?'VOIR L’ANCIEN CHAPITRE':undefined,
+    maps:m03PreviewMaps(STORY_MAPS),
     hero:()=>character,startMode:()=>mode,
     progress:()=>{
       const progress=readCampaignProgress();
-      if(m03CampaignPreview(launchParams)&&progress[3]?.state!=='completed'&&readM03ReconstructionSave(character))
+      if(progress[3]?.state!=='completed'&&readM03ReconstructionSave(character))
         progress[3]={state:'checkpoint',heroes:[character]};
       return progress;
     },
-    save:level=>level===3&&m03CampaignPreview(launchParams)?readM03ReconstructionSave(character):readCampaignCheckpoint(level,character),
+    save:level=>level===3?readM03ReconstructionSave(character):readCampaignCheckpoint(level,character),
     onBack:()=>showStory(false),onPrequel:openPrequel,
-    onVariant:level=>{if(!loading&&level===3)openMission(3,{variant:m03CampaignPreview(launchParams)?'legacy':'bis'});},
     onPlay:choice=>{
       if(loading)return;
       mode=choice.mode;

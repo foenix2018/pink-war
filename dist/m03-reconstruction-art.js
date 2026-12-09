@@ -1,9 +1,10 @@
+import {createM03OrderProps,orderLightSpill} from './m03-order-props.js';
 import {createM03FactoryMotion} from './m03-factory-motion.js';
 import {createM03PerimeterLights} from './m03-perimeter-lights.js';
 
 export function createM03Art(T,scene,{sector,compact=false}){
   const {avenue,annexe,atelier,depot,ambulance,meta,mid={}}=sector;
-  let powered=false, room=false, selectionHash='',factory,perimeter;
+  let powered=false, room=false, selectionHash='',factory,perimeter,order;
   const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
   const origins=new Map();
   const devices={kit:[],verin:[],cellules:[]},poweredMaterials=new Map();
@@ -12,6 +13,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
   const hemisphere=new T.HemisphereLight(0xa6c5ed,0x514c4a,1.08);
   const night=new T.DirectionalLight(0xb9cafa,1.36);night.position.set(-11,27,6);
   const lamps=Array.from({length:compact?3:6},()=>new T.PointLight(0xffffff,0,12,2));
+  const localLights=[...meta.lights,...orderLightSpill.filter(l=>l.id.startsWith('Usine /')?!!mid.usine:!!meta.landmarks)];
   function build(){
     scene.background=new T.Color(0x0d1523);
     scene.fog=new T.FogExp2(0x1e2839,.011);
@@ -33,6 +35,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
       root.traverse(o=>{if(originalName(o).startsWith(prefix))devices[id].push(o);});
     factory=createM03FactoryMotion(T,mid.usine);
     if(mid.perimetre)perimeter=createM03PerimeterLights(T,scene);
+    order=createM03OrderProps(T,scene,{street:!!meta.landmarks,factory:!!mid.usine});
     mid.cour?.traverse(o=>{if(/^PW_Door_R-0[12]_/.test(originalName(o))){doorNodes.push(o);origins.set(o,o.position.clone());}});
     mid.relais?.traverse(o=>{if(/^PW_Bras_-?1_/.test(originalName(o))){arms.push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}});
     for(const root of [mid.echangeur,mid.gare])root?.traverse(o=>{
@@ -44,7 +47,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
   function setPower(zone,on){
     if(!(zone in power)||power[zone]===on)return;
     power[zone]=on;selectionHash='';
-    if(zone==='usine')factory?.setPower(on);
+    if(zone==='usine'){factory?.setPower(on);order?.setPower(on);}
     if(zone!=='annexe')return;
     powered=on;selectionHash='';
     for(const [m,intensity] of poweredMaterials)m.emissiveIntensity=on?intensity:0;
@@ -107,7 +110,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
     const key=[Math.floor(view.x/2),Math.floor(view.z/2),powered,inside,weld].join('/');
     if(key===selectionHash)return;
     selectionHash=key;
-    const selected=meta.lights
+    const selected=localLights
       .filter(l=>l.watts>0&&l.watts<2000&&(!l.circuit||powered)&&(!l.id.startsWith('Poste /')||power.viaduc||l.id.includes('secours'))&&(!l.id.startsWith('Usine /')||power.usine||emergency(l)||l.id.includes('secours'))&&(!taken.has('cellules')||l.id!=='Dépôt / reflet des cellules')&&(!inside||l.id.startsWith(inside)))
       .map(l=>({l,d:(l.position[0]-view.x)**2+(l.position[2]-view.z)**2}))
       .filter(d=>d.d<160).sort((a,b)=>a.d-b.d).slice(0,lamps.length);
@@ -130,5 +133,5 @@ export function createM03Art(T,scene,{sector,compact=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
+  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
 }

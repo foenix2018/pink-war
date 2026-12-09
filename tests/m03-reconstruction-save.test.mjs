@@ -56,17 +56,17 @@ test('l’ancienne version et une sauvegarde incompatible ne sont pas effacées'
   const invalid=starter(file('niveau3.js'),'ghju',saves,true,false);invalid.launch();
   assert.equal(invalid.mission.stage,0);assert.equal(readM03ReconstructionSave('ghju',saves).stage,3);
 });
-test('le bouton de campagne encode la reprise, jamais pour le chapitre historique',()=>{
+test('le bouton de campagne encode la reprise de l’unique chapitre',()=>{
   const source=file('entry.js'), saves=memory();
   writeM03ReconstructionSave('ghju',seed(3),saves);
   let launched;
   const context={refresh(){},save(){},document:{querySelectorAll:()=>[]},createMissionLoading:()=>({set(){}}),
     location:{href:'https://example.test/index.html?mode=campaign3',search:'?mode=campaign3',assign:url=>{launched=new URL(url);}},
     GAME_VERSION:'test',character:'ghju',launchParams:new URLSearchParams(),settings:{quality:'auto'},URL,URLSearchParams,
-    m03ChapterURL:(_params,variant)=>variant==='legacy'?'./niveau3.html?m03=legacy':'./niveau3-reconstruction.html',
+    m03ChapterURL:()=>'./niveau3-reconstruction.html',
     readM03ReconstructionSave:hero=>readM03ReconstructionSave(hero,saves)};
   runInNewContext(clip(source,'function openMission','restartButton.onclick='),context);
   context.openMission(3);assert.equal(launched.searchParams.get('resume'),'1');
-  context.openMission(3,{variant:'legacy'});assert.equal(launched.searchParams.has('resume'),false);
+  context.openMission(3,{variant:'legacy'});assert.equal(launched.searchParams.get('resume'),'1');
   context.openMission(3,{restart:'proof'});assert.equal(launched.searchParams.get('restart'),'proof');assert.equal(launched.searchParams.has('resume'),false);
 });

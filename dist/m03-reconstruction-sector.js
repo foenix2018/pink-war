@@ -1,3 +1,4 @@
+import {orderRackObstacles} from './m03-order-props.js';
 import {TextureLoader,RepeatWrapping} from './vendor/three.module.min.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -37,6 +38,7 @@ export function sectorTraversal(){
 export function sectorObstacles(meta){
   const barrier=(x,z,hx,hz)=>({x,z,hx,hz,y:0,height:4,kind:'Limite du lot de test'});
   return [...Object.values(meta.bundles).flatMap(b=>b.colliders),
+    ...(meta.bundles.usine?orderRackObstacles():[]),
     barrier(-53,-103,.2,124),barrier(56,-103,.2,124),barrier(1,19,56,.2),barrier(1,-226,56,.2),
     {kind:'rive du palier A3',x:8.86,z:-82.36,hx:.049,hz:2.47,y:3.40,height:1.04},
     {kind:'rive du palier A3',x:15.43,z:-82.64,hx:.049,hz:2.18,y:3.40,height:1.04}];

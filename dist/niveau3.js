@@ -59,26 +59,21 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as originalLayout from './m03-layout.js';
 import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {reconstructionTarget} from './m03-reconstruction-layout.js';
-import {m03CampaignPreview,m03NextChapterURL} from './m03-reconstruction-campaign.js';
-import {isM03bis,m03bisGraphicsProfile,M03BIS_REVISION} from './m03bis-profile.js';
+import {m03NextChapterURL} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Art as baseArt} from './m03-art.js?v=amenagement-pieces-v1';
 import {createM03Mission} from './m03-mission.js';
-import * as baseSector from './m03-sector.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-const reconstruction=location.pathname.endsWith('/niveau3-reconstruction.html')||
-  location.pathname.endsWith('/niveau3.html')&&m03CampaignPreview(params);
-const variant=isM03bis(location.pathname);
-const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstruction
- ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=perimetre-lumiere-1'),import('./m03-reconstruction-sector.js?v=pipeline-1')])
- : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
- : [originalLayout,{createM03Art:baseArt},baseSector];
+const reconstruction=true;
+const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
+ import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),
+ import('./m03-reconstruction-art.js?v=ordre-1'),
+ import('./m03-reconstruction-sector.js?v=ordre-1')
+]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
@@ -566,7 +561,6 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  let profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- if(variant){profile=m03bisGraphicsProfile(profile,activeQuality);renderer.frameBudget?.configure(profile);}
  renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
 function pauseMission(){collapseAudio.stop();heroAudio.stop();
@@ -584,7 +578,6 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   let profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
-  if(variant)profile=m03bisGraphicsProfile(profile,activeQuality);
   compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
@@ -617,9 +610,8 @@ async function boot(){
   await arrivalPresentation.prepare(renderer,camera);
   if(inspectMission){
    const {mountM02Inspection}=await import('./m02-inspection.js');
-   const survey=variant||reconstruction||params.has('reference');
-   if(survey){art.setPower('annexe',true);art.setPower('viaduc',true);}
-   const layoutWaypoints=reconstruction?[
+   art.setPower('annexe',true);art.setPower('viaduc',true);
+   const layoutWaypoints=[
     {x:0,y:2,z:-1,yaw:0,label:'Avenue des Secours'},
     {x:-14,y:1.75,z:-19.4,yaw:Math.PI/2,label:'Annexe médicale'},
     {x:-7,y:3,z:-18.5,yaw:Math.PI/2,label:'Ambulance d’Inès'},
@@ -632,14 +624,8 @@ async function boot(){
     {x:1.50,y:1.77,z:-117.04,yaw:0,label:'Échangeur effondré'},
     {x:0.36,y:3.54,z:-168.23,yaw:0,label:'Train sanitaire et arrimage'},
     {x:5.70,y:2.82,z:-190.2,yaw:-Math.PI/2,label:'Cabine du registre'}
-   ].map(({label,x,y,z,yaw})=>[label,[x,y,z],[x-8*Math.sin(yaw),y,z-8*Math.cos(yaw)]]):survey?(await import('./m03bis-camera-plan.js')).m03bisWaypoints():null;
-   inspection=mountM02Inspection({view:camera,renderer,chapter:variant?'3bis':3,waypoints:layoutWaypoints||[
-    ['Vue aérienne de Vesper',[0,82,61],[0,0,-49]],
-    ...L.AREAS.map(area=>{
-     const x=(area.x1+area.x2)*.5,z=(area.z1+area.z2)*.5,y=area.id==='a3'?5.06:0;
-     return [area.label,[x,y+2.55,z+4],[x,y+1,z-2]];
-    }),
-   ]});
+   ].map(({label,x,y,z,yaw})=>[label,[x,y,z],[x-8*Math.sin(yaw),y,z-8*Math.cos(yaw)]]);
+   inspection=mountM02Inspection({view:camera,renderer,chapter:3,waypoints:layoutWaypoints});
    weapon.visible=false;hud.hidden=true;shade.style.display='none';document.body.classList.remove('pw-shaded');
    started=true;requestAnimationFrame(animation);
    return;
@@ -727,7 +713,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M03=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:variant?M03BIS_REVISION:'m03-convoi-sol-v3',variant:reconstruction?'reconstruction':variant?'3bis':'3',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:'m03-ordre-1',variant:'reconstruction',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

@@ -134,11 +134,11 @@ test('the story: both heroes, Inès and Ravel from chapter 02, Mara Voss and AEG
   const all=JSON.stringify(SCRIPT)+JSON.stringify(Object.keys(LOGS).flatMap(k=>[logFor(k,'ghju'),logFor(k,'lylu')]));assert.doesNotMatch(all,/est mort|est morte/);
 });
 
-test('the level 3 page: shared combat HUD and engine, the baked sector, the menu entry; the first version stays reachable',()=>{
+test('the level 3 page: shared combat HUD and engine, the baked sector, the menu entry; only the reconstruction is reachable',()=>{
   const page=read('niveau3.js'),html=read('niveau3.html'),entry=read('entry.js'),vercel=readFileSync(new URL('../vercel.json',import.meta.url),'utf8');
   for(const part of ['mountCombatHud','ArenaGame','createMissionXR','fetchSector','createM03Mission','createM03Art','logFor','showMissionFailure','AMBULANCE · '])assert.ok(page.includes(part),part);
-  assert.match(html,/import\('\.\/niveau3\.js/);assert.match(html,/vesper-level1-v7\.html\?chapter=3/,'first version (free visit) linked');
-  assert.match(entry,/mission===3\?\(variant==='bis'\?M03BIS_URL:'\.\/niveau3\.html'\)/);assert.ok(!(JSON.parse(vercel).rewrites||[]).some(rule=>rule.source==='/niveau3.html'),'the page is served directly; cache headers are allowed');
+  assert.match(html,/import\('\.\/niveau3\.js/);assert.match(html,/niveau3-reconstruction\.html\?drone=1/,'free visit uses the current level');
+  assert.match(entry,/mission===3\?m03ChapterURL\(\)/);assert.ok(!(JSON.parse(vercel).rewrites||[]).some(rule=>rule.source==='/niveau3.html'),'the page is served directly; cache headers are allowed');
   assert.doesNotMatch(read('index.html'),/LE CONVOI DES ABSENTS · DÉCOUVERTE/);
 });
 

@@ -81,3 +81,18 @@ GLB n’est requis au démarrage.
 `node --test tests/m03-perimeter-lights.test.mjs tests/m03-reconstruction-perimetre.test.mjs`
 vérifie l’orientation des faisceaux, le dégagement du portail dans le GLB
 et l’inactivité de la lumière loin du mur.
+
+## Réseau d’ORDRE et retrait des versions précédentes
+
+Le menu et les anciens liens ouvrent le chapitre reconstruit, seul niveau 3
+jouable. L'ancien code de décor est conservé comme référence de fabrication ;
+il n’est plus chargé par la mission. Les points de contrôle de la
+reconstruction ne sont ni déplacés, ni réinitialisés.
+
+Deux avis publics, sur l’avenue et près d’A3, signalent le couvre-feu et le
+barrage. Deux baies dans l’usine disposent de tiroirs ventilés, connecteurs,
+six faisceaux ancrés et voyants raccordés à l’état de la chaîne. Les lignes
+bleues restent localisées. Les trois sources réutilisent les lampes de
+proximité déjà présentes dans le niveau plutôt que d’augmenter leur nombre.
+Seul le pied des deux baies, hors de l’allée de mission, reçoit un volume
+de collision. Aucun étage, point de contrôle ou objectif n’est déplacé.
