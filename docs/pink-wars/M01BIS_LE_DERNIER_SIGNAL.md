@@ -285,3 +285,20 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 - Appel au pupitre extérieur, entrée à pied, puis commande dans la cabine. Les portes se referment et le plateau descend de 5,8 m avec la caméra. On ne peut pas traverser la fosse ouverte ni marcher pendant le trajet. Une reprise pendant la descente repart dans la cabine en haut, une fin enregistrée recharge le point bas. La conclusion utilise les dialogues « départ » et le résumé canonique, sans lancer ni modifier le chapitre 02 de la campagne stable.
 - Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_greenhouse.py -- /tmp/build` (et `build_archives.py` pour le sas), puis `gltfpack -i /tmp/build/grande-serre.glb -o dist/assets/m01bis/grande-serre.glb -cc -kn -km -ke -kv -vtf -vp 15 -vn 7 -si 0.96 -se 0.0005 -slb`. Géométrie chargée séparément des Archives.
 - Contrôles : 26 tests du 1 bis, rayons de sol au seuil et en cabine, puis parcours depuis les Archives, appels, descente, dialogue et reprise pour GHJU au clavier et LYLU en profil tactile émulé sous Chromium WebGL. Pas de validation sur iPhone physique.
+
+## Parité de mission · défense du groupe électrogène
+
+- Le bouton de démarrage réel lance les 30 secondes de montée en charge. La
+  sortie du hangar reste fermée pendant ce temps, mais le joueur peut se
+  déplacer sans arrêter le compte à rebours. Affichage LCD décroissant.
+- Deux groupes d'origine (3 s et 16 s) utilisent les ennemis et la
+  balistique du moteur de la campagne ; seuls les emplacements ont été
+  adaptés au plan reconstruit. Les volumes de tir reprennent les murs et
+  les obstacles du secteur. Les décors Blender et les assets restent inchangés.
+- Tir par clavier/clic ou tactile, rechargement clavier. Le checkpoint
+  conserve une mise en charge terminée. Un échec pendant la défense
+  relance la séquence, sans modifier la campagne stable.
+- Tests Node et Chromium pour GHJU et LYLU : déclenchement, temporisation,
+  premier tir, apparition des deux groupes, sauvegarde et ouverture du
+  hangar. Avancement du temps en test ; équilibrage et appareil physique
+  non vérifiés. Ce lot ne termine pas le chantier des combats suivants.
