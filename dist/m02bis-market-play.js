@@ -105,7 +105,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   for(let i=0;i<Math.max(bullets.length,Math.min(game.bullets.length,70));i++){
    const bullet=game.bullets[i];let mesh=bullets[i];
    if(!mesh){mesh=new T.Mesh(orb,friendly);bullets[i]=mesh;scene.add(mesh);}
-   mesh.visible=!!bullet;if(!bullet)continue;
+   mesh.visible=!!bullet&&bullet.weapon!=='arc';if(!mesh.visible)continue;
    mesh.material=bullet.enemy||bullet.team==='enemy'?hostile:friendly;
    mesh.position.set(bullet.x,bullet.y,bullet.z);
   }
@@ -116,8 +116,9 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   return ext.interaction()?.id==='commande-quai'&&ext.interact();
  }
  function enableDock(p){if(dockAvailable)return;dockAvailable=true;over=true;towerStart(stage(),p);}
+ const activeAt=p=>!over&&((towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18));
  function update(p,dt,fire,aim,motion={elevation:0,verticalSpeed:0,grounded:true,crouched:false}){
-  if(!over&&((towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18))){
+  if(activeAt(p)){
    Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y+motion.elevation,verticalSpeed:motion.verticalSpeed,grounded:motion.grounded,crouched:motion.crouched});
    const facing=aim();game.trigger(fire,dt,facing.origin,facing.direction);
    game.step(dt,{yaw:p.yaw});if(streetInUse)street.update();else ext.update();
@@ -144,6 +145,6 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  }
  function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0});return street.interact();}
  reset(stage());
- return {game,captureKit:()=>captureM02bisKit(game,hero),restoreKit:(kit,options)=>restoreM02bisKit(game,kit,options),update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
+ return {game,activeAt,captureKit:()=>captureM02bisKit(game,hero),restoreKit:(kit,options)=>restoreM02bisKit(game,kit,options),update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
 
 }

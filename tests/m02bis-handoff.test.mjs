@@ -121,8 +121,8 @@ test('Cutover rehearsal takes abilities from the manufactured equipped suit, not
  const ultimate=launch('ghju');
  assert.equal(ultimate.mobility.stage,6);assert.ok(ultimate.mobility.jetpack);
  assert.equal(ultimate.mobility.jetpackDuration,3);
- assert.deepEqual(ultimate.reasons,['arc']);
- assert.equal(ultimate.disposition,'keep-stable');
+ assert.deepEqual(ultimate.reasons,[]);
+ assert.equal(ultimate.disposition,'ready-to-rehearse');
  assert.equal(launch('ghju',old).reasons[0],'checkpoint-unmapped');
  assert.deepEqual([...values.entries()],before);
 });
@@ -144,4 +144,32 @@ test('A genuinely equipped Carbonatium suit is sufficient for the isolated grapp
  for(let i=0;i<120;i++)w.tick(1/60);
  assert.ok(p.x< -28&&p.x> -29.5);
  assert.equal(values.get(key),profile);
+});
+
+test('All official checkpoint positions rehearse a reversible handoff for both heroes and both endings',async()=>{
+ const {rehearseM02bisLaunch}=await import('../dist/m02bis-handoff.js');
+ const table=[['x-arrivee',0],['x-dispensaire',1],['x-radio',3],['x-radio',5,undefined,['batterie']],
+  ['x-eclaireurs',7],['x-grille',8],...Array.from({length:4},(_,i)=>['x-rue',10+i,i]),
+  ['x-tour',15],['x-badge',16],['x-coffre',17],['x-manifeste',18],['x-quai',19],['x-fin',21]];
+ const {source,values}=fixture();
+ for(const hero of ['ghju','lylu']){
+  const official=M02_CHECKPOINT_KEY+hero;
+  for(const [stage,target,streetStage,done] of table){
+   const old={version:2,characterId:hero,stage,streetStage,done,health:43,ammo:[0,5],shield:10,charges:0};
+   values.set(official,JSON.stringify(old));
+   const next=rehearseM02bisLaunch(new ArenaGame([],Math.random,null,hero),{hero,source,checkpoint:old});
+   assert.equal(next.disposition,'ready-to-rehearse',stage);assert.equal(next.checkpoint.data.stage,target);
+   const p=next.checkpoint.data;
+   assert.equal(p.choice,null);assert.equal(p.kit.health,43);assert.equal(p.kit.ammo[0],0);
+   assert.ok(!Object.hasOwn(next.writes,official));
+   for(const choice of ['proof','escort']){
+    const end=rehearseM02bisExtraction({hero,stage:22,choice,source,kit:p.kit,search:'?renderer=webgl&quality=low'});
+    assert.equal(end.writes[M02_CANON_CHOICE],choice);
+    assert.ok(!Object.hasOwn(end.writes,official));
+    assert.equal(end.next,'./niveau3.html?character='+hero+'&renderer=webgl&quality=low');
+   }
+   assert.deepEqual(JSON.parse(values.get(official)),JSON.parse(JSON.stringify(old)));
+  }
+ }
+ assert.equal(values.has(M02_CANON_CHOICE),false);
 });

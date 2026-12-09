@@ -63,7 +63,6 @@ export function rehearseM02bisLaunch(game,{hero,source,checkpoint=null}={}){
  const checkpointPlan=checkpoint===null?null:planM02bisCheckpoint(checkpoint,hero);
  const reasons=[];
  if(checkpoint!==null&&!checkpointPlan)reasons.push('checkpoint-unmapped');
- if(prep.mobility.arc)reasons.push('arc');
  return {rehearsal:true,mobility:prep.mobility,kit:prep.kit,checkpoint:checkpointPlan,
   disposition:reasons.length?'keep-stable':'ready-to-rehearse',reasons,writes:prep.writes};
 }

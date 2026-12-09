@@ -1,3 +1,4 @@
+import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint} from './locomotion.js';
 import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2';
@@ -31,7 +32,7 @@ const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
 const padInput=createM02bisPad(),motion=createM02bisMobility(),mobilitySuit=rehearsalSuit(query);
 const feet=()=>p.y+motion.elevation, eyeDrop=()=>motion.crouched?CROUCH_DROP:0;
-let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSystem=null,grappleFX=null;
+let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSystem=null,grappleFX=null,arcFX=null,arcControl=null,bindArc=null;
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
@@ -268,7 +269,7 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
-  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags(motion)});
+  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive})});
  }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
 }
 function loadRig(){
@@ -359,7 +360,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=mobility-1')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=arc-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -520,9 +521,24 @@ async function boot(){
  }
  const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady];
  const canGrapple=()=>ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;
+ const arcActive=()=>mobilitySuit===6&&ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21&&!document.hidden&&encounter?.activeAt(p);
+ function syncArc(){
+  if(!bindArc||!encounter)return;
+  arcControl??=bindArc(encounter.game,{enabled:arcActive,tether:()=>grappleSystem?.game.grapple});
+  arcControl.sync();
+ }
+ if(mobilitySuit===6){
+  const [logic,fx]=await Promise.all([import('./m02bis-arc.js?v=1'),import('./arc-fx.js')]);
+  bindArc=logic.bindM02bisArc;
+  arcFX=fx.createArcFX(T,{scene,camera,renderer,getGame:()=>encounter?.game,getModel:()=>rig?.model,
+   getLeftController:()=>xr?.entries?.find(e=>e.source?.handedness==='left'&&e.tracked)?.anchor,
+   canControl:arcActive,audio:()=>audioContext,haptic:()=>xr?.haptic('weapon')});
+  void loadRig().then(r=>r.model.setLevel(6)).catch(()=>{});
+ }
+
  if(mobilitySuit>=4){
   const [logic,fx]=await Promise.all([import('./m02bis-grapple.js?v=1'),import('./grapple-fx.js')]);
-  grappleSystem=logic.createM02bisGrapple(hero,p,motion,{stage:()=>stage,gates,enabled:canGrapple,hp:()=>combatFailed?0:encounter?.game.player.hp??100,event:type=>grappleFX?.handle({type})});
+  grappleSystem=logic.createM02bisGrapple(hero,p,motion,{stage:()=>stage,gates,enabled:()=>canGrapple()&&!arcControl?.busy(),hp:()=>combatFailed?0:encounter?.game.player.hp??100,event:type=>grappleFX?.handle({type})});
   grappleFX=fx.createGrappleFX(T,{scene,camera,renderer,getGame:()=>grappleSystem.game,getModel:()=>rig?.model,
    getLeftController:()=>xr?.entries?.find(e=>e.source?.handedness==='left'&&e.tracked)?.anchor,
    canControl:canGrapple,audio:()=>audioContext,haptic:()=>xr?.haptic('weapon')});
@@ -590,7 +606,7 @@ async function boot(){
    vrLow=xrCrouch(vrLow,localHeight);
    controls=xr.input(xrFrame,dt);
    if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
-   if(pausedXR||xr.reading){grappleSystem?.tick(dt,{paused:true});grappleFX?.update(grappleSystem.game,dt);mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
+   if(pausedXR||xr.reading){syncArc();arcFX?.update(encounter?.game,dt);grappleSystem?.tick(dt,{paused:true});grappleFX?.update(grappleSystem.game,dt);mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
   }
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(stage>=3&&!radioTask)void loadRadio();
@@ -651,13 +667,15 @@ async function boot(){
   $('mobility').hidden=combatFailed||stage>=21;
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
+  syncArc();
   if(!dialog.open&&encounter){
    encounter.update(p,dt,shooting,targetAim,motion);
    const events=encounter.game.drainEvents();
-   if(events.length)combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);
+   if(events.length){combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);for(const event of events)arcFX?.handle(event);}
    update();
   }
   if(xr?.active){xr.update(dt);xr.renderScope();}
+  arcFX?.update(encounter?.game,dt);
   if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
   const hold=encounter?.hold;
   if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);
@@ -669,7 +687,8 @@ async function boot(){
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+   arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){
