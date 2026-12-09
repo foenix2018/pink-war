@@ -1,0 +1,254 @@
+"""Boutique ouest et îlot effondré, décor Blender autonome, dimensions en mètres."""
+import bpy, math, sys, random
+from pathlib import Path
+from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S=bpy.context.scene
+random.seed(107)
+def mat(name,c,r=.88,m=0,e=0):
+ a=bpy.data.materials.new(name);a.diffuse_color=(*c,1);a.use_nodes=True
+ p=a.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
+ if e:p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=e
+ return a
+cement=mat('Béton gris · façade',(.19,.20,.205));concrete=mat('Béton humide · sol',(.072,.078,.084),.59);asphalt=mat('Asphalte humide',(.034,.042,.049),.38)
+wet=mat('Nappes urbaines',(.052,.062,.073),.19,.15);brick=mat('Brique sombre',(.183,.114,.081));dark=mat('Acier thermolaqué',(.056,.067,.077),.59,.48)
+steel=mat('Acier brossé',(.245,.263,.273),.45,.64);wine=mat('Acier peint AEGIS',(.239,.062,.077),.74,.22)
+tan=mat('Bois et papier',(.30,.224,.141),.87);paper=mat('Papier jauni',(.55,.41,.26),.8)
+glass=mat('Vitrage fumé',(.032,.070,.087),.21,.17);amber=mat('Diffuseur ambre',(.92,.44,.126),.48,.06,2.7);rose=mat('Tube de signalisation rose',(.63,.026,.148),.53,0,2.6)
+moss=[mat('Lierre '+str(i),c) for i,c in enumerate([(.095,.132,.061),(.14,.17,.077),(.062,.103,.057)])]
+greens=mat('Vigne sèche',(.095,.075,.039),.93)
+tiles=mat('Carrelage technique · station',(.33,.31,.29),.80)
+plaster=mat('Enduit plafond · sec',(.19,.178,.161),.97)
+def v(x,y,z):return (x,-z,y)
+def obj(name,verts,faces,m):
+ g=bpy.data.meshes.new(name);g.from_pydata(verts,[],faces);g.update()
+ o=bpy.data.objects.new(name,g);S.collection.objects.link(o);g.materials.append(m);return o
+def box(name,x,y,z,w,h,d,m,b=0):
+ pts=[v(x+u*w*.5,y+q*h*.5,z+t*d*.5) for q in (-1,1) for u,t in ((-1,-1),(1,-1),(1,1),(-1,1))]
+ o=obj(name,pts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
+ if b:
+  be=o.modifiers.new('Chanfrein réel','BEVEL');be.width=b;be.segments=1
+ return o
+def bar(name,a,b,r,m,n=8):
+ a,b=Vector(v(*a)),Vector(v(*b));d=b-a
+ q=d.to_track_quat('Z','Y')
+ vs=[tuple(a+q@Vector((r*math.cos(j*2*math.pi/n),r*math.sin(j*2*math.pi/n),z))) for z in (0,d.length) for j in range(n)]
+ return obj(name,vs,[tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],m)
+def text(name,message,x,y,z,size,m,fac=1):
+ t=bpy.data.curves.new(name,'FONT');t.body=message;t.size=size;t.extrude=.003;t.align_x='CENTER';t.materials.append(m)
+ o=bpy.data.objects.new(name,t);S.collection.objects.link(o);o.location=v(x,y,z);o.rotation_euler=(math.pi/2,0,0 if fac==1 else math.pi)
+ return o
+zone='Viaduc07'
+orig_obj=obj
+def obj(name,verts,faces,m):return orig_obj(zone+'|'+name,verts,faces,m)
+# No vehicle is modeled here. The runtime can reuse the project's licensed wreck.
+black=mat('Isolant noir · câbles et consoles',(.032,.036,.046),.81)
+pink=mat('Source lumineuse · magenta sous verre',(.94,.046,.262),.48,0,3.6)
+pinkoff=mat('Acier émaillé · bordeaux',(.226,.045,.086),.76,.18)
+ivory=mat('Marquage urbain · ivoire usé',(.44,.411,.351),.78)
+amber=mat('Projecteur · blanc chaud derrière grille',(.84,.80,.69),.55,0,2.35)
+road=mat('Asphalte humide · carrefour',(.043,.047,.052),.48)
+steelcore=mat('Patine du béton fracassé · alliage de capotage',(.205,.205,.226),.75,.28)
+neutral=mat('Patine du béton fracassé · ciment froid',(.194,.208,.228),.91)
+joint=mat('Patine du béton fracassé · ciment de joints',(.138,.151,.166),.93)
+paint=mat('Peinture écaillée boîte · rouge balisage',(.25,.043,.063),.79)
+def prism(name,x,y,z,rx,rz,h,m,n=8,scale=1):
+ pts=[v(x+rx*k*math.cos(math.tau*(i+.5)/n),yy,z+rz*k*math.sin(math.tau*(i+.5)/n)) for yy,k in [(y,1),(y+h,scale)] for i in range(n)]
+ return obj(name,pts,[tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],m)
+def rail(name,points,r,m,n=7):
+ for a,b in zip(points,points[1:]):bar(name,a,b,r,m,n)
+def ac(name,a,b,w,h,m):
+ # Horizontal beam tracing a curve in successive engineered spans.
+ x,y,z=a;X,Y,Z=b;d=math.hypot(X-x,Z-z);nx=(Z-z)*w/2/d;nz=-(X-x)*w/2/d
+ pts=[v(px+nx*i,py+j*h/2,pz+nz*i) for j in [-1,1] for px,py,pz,i in [(x,y,z,1),(X,Y,Z,1),(X,Y,Z,-1),(x,y,z,-1)]]
+ return obj(name,pts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
+box('Raccord routier au portail, sans ressaut',54.1,-.114,-87.32,3.02,.246,3.43,road,.018)
+box('Carrefour · chaussée continue et raccordée',70.25,-.174,-86.05,31.25,.366,24.5,road)
+for x,z,n in [(55.72,-96.62,13),(55.72,-76.05,13)]:
+ for i in range(n):
+  xx=x+i*2.35
+  box('Trottoir · granit à joints décalés',xx,.045,z,2.32,.093,1.51,concrete,.021)
+  box('Trottoir · bordure de sécurité',xx,.06,z+(1 if z<-80 else -1)*.73,2.35,.116,.159,cement,.013)
+for x in [57.35,58.17,58.99,59.81,60.63,61.45]:
+ box('Bandes du passage piéton interrompu',x,.011,-86.21,.38,.007,4.35,ivory,.012)
+for x,z in [(57.35,-89.84),(60.92,-92.63),(78.35,-76.91),(73.31,-94.44),(82.9,-80.19)]:
+ box('Avaloir · cadre chanfreiné',x,.024,z,.63,.043,.34,dark,.014)
+ for i in range(8):box('Avaloir · lame de fonte',x-.25+i*.072,.049,z,.035,.019,.28,steel,.006)
+# Two separate decks on sculpted flared piles, bearing pads and staggered concrete joinery.
+for j,pts in enumerate([
+ [(37.5,8.05,-101.4),(53.5,8.48,-96.7),(60.3,8.65,-94.8),(68.5,8.86,-93.32),(76.7,9.24,-91.76),(87.6,9.67,-90.88),(102.8,10.05,-89.6),(117,10.58,-89.6)],
+ [(45.2,5.94,-71.7),(58.4,6.42,-75.1),(67.8,6.73,-76.83),(76.7,7.12,-79.01),(86.5,7.53,-81.12),(99.3,7.84,-82.64),(116.4,7.92,-84.80)]
+]):
+ for i,(a,b) in enumerate(zip(pts,pts[1:])):
+  ac('Tablier · dalle précontrainte',a,b,3.85,.66,neutral)
+  for sign in [-1,1]:
+   A=(a[0],a[1]-.57,a[2]+sign*1.27);B=(b[0],b[1]-.57,b[2]+sign*1.27)
+   ac('Tablier · poutre longitudinale',A,B,.49,.79,joint)
+   C=(a[0],a[1]+.88,a[2]+sign*1.98);D=(b[0],b[1]+.88,b[2]+sign*1.98)
+   rail('Tablier · main courante en acier oxydé',[C,D],.046,steel)
+   for k in range(6):
+    t=k/6;x,y,z=[u+(v-u)*t for u,v in zip(C,D)]
+    bar('Tablier · montant ancré',(x,y-.55,z),(x,y,z),.032,steel)
+  # Local cable saddles and red sheaths hang underneath the bridge, not in the traversal.
+  for u in [-.16,0,.16]:
+   q=[(a[0]+(b[0]-a[0])*k/6,a[1]+(b[1]-a[1])*k/6-1.11-.18*math.sin(math.pi*k/6),a[2]+(b[2]-a[2])*k/6+1.36+u) for k in range(7)]
+   rail('Gaine de réseau avec flèche et raccords',q,.039,pinkoff if u==0 else black)
+ for i,(x,y,z) in enumerate(pts[1:-1]):
+  # Thin pour-line stains and hanging caution bands break up the large concrete forms.
+  for h in [1.01,2.38,4.27]:
+   box('Pile · reprise de bétonnage et joint',x,h,z+.665,1.34,.026,.027,joint,.003)
+  if i%2==1:
+   pts2=[v(x+(k-4)*.109,2.24+h*.28-.024*math.cos(k*1.14+h),z+.762+.024*math.sin(k*1.4+h*.6)) for h in range(10) for k in range(9)]
+   faces=[]
+   for h in range(9):
+    for k in range(8):
+     if h==0 and (k==3 or k==7):continue
+     a=h*9+k;f=(a,a+1,a+10,a+9);faces.extend([f,tuple(reversed(f))])
+   obj('Repère textile d’un tablier, toile effrangée',pts2,faces,pinkoff)
+  
+  prism('Pile · fondation visible et chanfreinée',x,.01,z,1.38,1.0,.37,joint,8,.95)
+  prism('Pile · fût de béton',x,.38,z,.96,.78,y-2.02,neutral,8,.87)
+  prism('Pile · console évasée',x,y-1.64,z,.83,.68,.88,joint,8,1.65)
+  box('Pile · appui caoutchouc et platine',x,y-.63,z,1.97,.115,1.38,black,.012)
+  for s in [-1,1]:
+   box('Coffret fixé sur pile',x+s*.79,1.51,z+.49,.18,.51,.34,dark,.031)
+   rail('Gaine remontant vers le tablier',[(x+s*.78,1.29,z+.52),(x+s*.78,4.21,z+.52),(x+s*.38,y-1.26,z+.52)],.052,pinkoff)
+# Out-of-collision architectural centrepiece, with distinct cooling facets and bolted framing.
+tx,tz=74.4,-86.12
+prism('Relais optique · embase minérale',tx,.016,tz,3.78,3.37,.35,joint,10,.94)
+prism('Relais optique · soubassement lourd',tx,.36,tz,3.19,2.89,2.48,neutral,10,.80)
+prism('Relais optique · corps conique blindé',tx,2.84,tz,2.51,2.20,7.83,steelcore,10,.39)
+prism('Relais optique · tête à facettes',tx,10.67,tz,1.04,.92,1.45,dark,10,.80)
+for k in range(10):
+ a=(k+.5)*math.tau/10;c=math.cos(a);s=math.sin(a)
+ ac('Tour · raidisseur et sabot', (tx+c*2.77,.42,tz+s*2.42),(tx+c*2.44,.42,tz+s*2.26),.37,.45,steel)
+ rail('Tour · nervure inclinée',[(tx+c*2.86,1.19,tz+s*2.58),(tx+c*2.15,3.69,tz+s*1.85),(tx+c*1.21,8.82,tz+s*.99),(tx+c*.99,10.97,tz+s*.84)],.128,steel,8)
+ if k%2==0:
+  rail('Tour · conduite de puissance magenta',[(tx+c*2.45,3.21,tz+s*2.17),(tx+c*1.53,8.80,tz+s*1.34),(tx+c*1.16,10.7,tz+s*1.04)],.068,pink,8)
+ for y in [2.4,3.42,4.65]:
+  r=2.61-y*.127
+  bar('Tour · patte d’attache du conduit',(tx+c*r,y,tz+s*r*.88),(tx+c*r,y+.123,tz+s*r*.88),.14,dark,8)
+ # Inner plates around the luminous core leave cooling gaps instead of covering the stack.
+ if k%2==0:
+  ac('Tour · carter ajouré sur saillie',(tx+c*2.37,2.58,tz+s*2.06),(tx+c*1.76,5.58,tz+s*1.53),.31,.10,dark)
+  for yy in [1.22,1.48,1.74,2.0]:
+   r=2.94-yy*.23;cx=tx+c*r;cz=tz+s*r*.89
+   bar('Tour · volet de ventilation',(cx-s*.29,yy,cz+c*.29),(cx+s*.29,yy,cz-c*.29),.032,black)
+for y,r,m,sz in [(9.19,1.44,steel,.055),(10.02,1.67,steel,.067),(10.70,2.16,dark,.106),(10.83,2.19,pink,.042),(11.55,2.16,steel,.056)]:
+ pts=[(tx+r*math.cos(k*math.tau/22),y,tz+r*math.sin(k*math.tau/22))for k in range(23)]
+ rail('Anneau de maintenance · segment de ceinture',pts,sz,m)
+for i in range(0,22,2):
+ a=i*math.tau/22;x=tx+2.16*math.cos(a);z=tz+2.16*math.sin(a)
+ bar('Anneau · chandelle entre les lisses',(x,10.70,z),(x,11.55,z),.038,steel)
+bar('Antenne du carrefour · âme lumineuse',(tx,10.1,tz),(tx,18.3,tz),.135,pink,12)
+for i in range(3):
+ a=i*math.tau/3;x=tx+1.73*math.cos(a);z=tz+1.73*math.sin(a)
+ bar('Antenne secondaire arrimée à l’anneau',(x,10.73,z),(x,15.38+i*.29,z),.036,dark)
+ for h in [12.9,13.43,14.4]:
+  bar('Antenne secondaire · ailette',(x-.22,h,z),(x+.22,h,z),.028,steel)
+# Service-area fence outside the lone reachable east route; two lisses and real diagonals.
+for x0,x1,z in [(70.7,78.4,-89.9),(70.7,78.4,-82.33)]:
+ for j in range(5):
+  x=x0+(x1-x0)*j/4
+  box('Grillage · poteau noyé dans semelle',x,.86,z,.095,1.72,.108,steel,.014)
+  box('Grillage · semelle de pied',x,.073,z,.32,.14,.26,concrete,.016)
+ for h in [.22,1.14,1.62]:
+  bar('Grillage · lisse de grillage',(x0,h,z),(x1,h,z),.029,dark)
+ for j in range(23):
+  x=x0+.34*j
+  for s in [-1,1]:
+   end=min(x1,max(x0,x+s*.56))
+   bar('Grillage · fil diagonal tendu',(x,.23,z+.014*s),(end,1.58,z+.014*s),.007,steel,5)
+# Signal clusters, modeled armored housings, reflected pavements and location-specific fixtures.
+for x,z,s in [(58.19,-89.61,1),(66.89,-93.38,-1),(78.54,-94.2,-1),(82.32,-78.61,1)]:
+ prism('Pied scellé d’un lampadaire',x,.07,z,.29,.28,.21,concrete,8,.87)
+ bar('Lampadaire · mât et croix d’ancrage',(x,.20,z),(x,4.87,z),.074,dark,10)
+ rail('Lampadaire · potence tubulaire',[(x,4.84,z),(x,4.84,z+.63*s),(x,4.74,z+.95*s)],.057,steel)
+ box('Lampadaire · coffre et verre',x,4.69,z+.93*s,.45,.17,.48,dark,.038)
+ box('Lampadaire · diffuseur',x,4.588,z+.96*s,.34,.048,.33,pink if s>0 else amber,.013)
+for x,z in [(59.2,-90.43),(64.22,-91.99),(70.33,-86.1),(72.08,-88.65),(79.40,-88.33),(81.52,-80.5)]:
+ box('Balise sur coffret · acier patiné',x,.485,z,.42,.90,.48,dark,.045)
+ box('Balise sur coffret · verrou inox',x,.72,z+.248,.18,.07,.07,steel,.016)
+ box('Balise sur coffret · lentille magenta',x,.47,z+.258,.20,.073,.036,pink,.008)
+for x,z in [(61.25,-92.86),(61.98,-92.18),(60.0,-93.3),(80.37,-79.95),(82,-80.23),(84.1,-80.36)]:
+ p=[(x-.85,.09),(x+.83,.09),(x+.56,.91),(x+.40,1.03),(x-.47,1.03),(x-.64,.63)]
+ obj('Barrage · profils et plats d’un séparateur', [v(a,b,z+d) for d in [-.31,.31] for a,b in p],[(5,4,3,2,1,0),(6,7,8,9,10,11)]+[(j,(j+1)%6,(j+1)%6+6,j+6)for j in range(6)],concrete)
+ for i in [-1,1]:
+  xx=x+i*.31
+  obj('Barrage · marquage signalétique écaillé',[v(xx-.105,.24,z+.32),v(xx+.07,.24,z+.32),v(xx+.25,.79,z+.32),v(xx+.075,.79,z+.32)],[(3,2,1,0),(0,1,2,3)],paint)
+# Close-detail wiring lies along gutters and does not obstruct the walkable strip.
+for i in range(4):
+ rail('Faisceau noir et rouge déposé dans le caniveau',[(55+k*.79,.04+.066*math.sin(k*2),-95.51+i*.13+.24*math.sin(k*.47)) for k in range(22)],.028,pinkoff if i==1 else black)
+for i in range(24):
+ x=56.2+random.random()*27;z=-95.85+random.random()*19
+ if -88.6<z<-84.3:continue
+ r=.12+random.random()*.32
+ prism('Éclat de béton de rive',x,.022,z,r,r*.49,r*.33,cement,5,.73)
+# Facades with real frames and sheltered underside, no placeholder vehicles.
+for x0,z0,n,step in [(55.88,-98.6,11,2.74),(56.4,-73.72,10,2.74)]:
+ face=1 if z0<-90 else -1
+ for j in range(n):
+  x=x0+j*step;h=5.2+(j%4)*1.02
+  box('Quartier périphérique · maçonnerie',x,h*.50,z0,2.7,h,1.61,brick,.032)
+  box('Quartier périphérique · joint de dilatation',x-1.32,h*.5,z0+.67*face,.13,h,.33,concrete,.015)
+  for y in [2.03,4.36]:
+   if y>=h-.60:continue
+   zz=z0+.822*face
+   box('Baie · retrait obscur et meneau',x,y,zz,1.57,1.33,.047,black,.023)
+   for xx in [x-.81,x+.81]:
+    box('Baie · tableau et arête saillants',xx,y,zz+.105*face,.192,1.58,.35,cement,.022)
+   box('Baie · appui et larmier',x,y-.73,zz+.08*face,1.77,.14,.41,cement,.018)
+# Dense roadside clutter, anchored to the shoulder rather than the walkable strip.
+for x,z,n in [(56.29,-91.80,2),(61.03,-94.62,2),(79.56,-81.48,2),(80.55,-76.95,2)]:
+ for j in range(n):
+  X=x+.63*j
+  box('Armoires de garde · châssis de maintenance',X,.481,z,.58,.91,.50,pinkoff,.036)
+  box('Armoires de garde · capot nervuré',X,.93,z,.61,.09,.55,steel,.025)
+  for d in [-.165,.165]:
+   box('Armoires de garde · raidisseur de flanc',X+d,.47,z+.258,.058,.81,.065,dark,.012)
+  box('Armoires de garde · tiroir et poignée',X,.61,z+.29,.115,.07,.07,steel,.019)
+for x,z in [(57.1,-92.85),(59.42,-94.37),(72.3,-96.18),(80.3,-75.87)]:
+ for j in range(3):
+  a=(x+.11*j,.06,z+.084*j);b=(x+.54+.11*j,.11,z+.53+j*.08);d=(x+.81+j*.11,.18,z+.92+j*.09)
+  rail('Câble sectionné · goulotte en surplomb',[a,b,d],.028,pinkoff if j==1 else black)
+  box('Caniveau · bride en acier',x+.6+j*.11,.16,z+.6+.081*j,.064,.043,.12,steel,.007)
+# End of current scope: real retaining structure. The relay A3 will connect uphill on the next pass.
+for z in [-96.86,-93.42,-89.98,-86.54,-83.10,-79.66,-76.22]:
+ box('Lisière A3 · mur de soutènement épaissi',85.73,2.04,z,.59,4.13,3.39,cement,.04)
+ box('Lisière A3 · semelle et corniche',85.71,4.16,z,.77,.24,3.40,steel,.023)
+ for y in [.41,2.85]:
+  box('Lisière A3 · fixation d’un ancien chemin câble',85.37,y,z,.17,.23,.49,dark,.021)
+
+# Keep a continuation beyond the retaining wall and let weather separate it in depth.
+zone='Horizon07'
+far=[mat('Silhouette carrefour '+str(i),c,.96) for i,c in enumerate([(.072,.086,.102),(.092,.096,.117),(.101,.118,.145)])]
+for i in range(20):
+ x=98+(i%3)*7.5+random.random()*5.4;z=-117+i*3.23
+ w=3.0+random.random()*3.24;h=7.6+random.random()*17.3
+ box('Vesper · bâtiment à étages en retrait',x,h*.46,z,w,h*.92,2.83,far[i%3],.099)
+ box('Vesper · couronne irrégulière sur le toit',x-.39,h*.96,z,w*.65,h*.15,2.24,far[i%3],.077)
+ for j in range(2):
+  zz=z+(-1 if j==0 else 1)*.84
+  box('Vesper · montant de structure visible à distance',x-w*.50,h*.44,zz,.13,h*.87,.18,far[(i+1)%3],.018)
+box('Trame minérale au sol, derrière le carrefour',99,-.72,-87.1,43,.38,59,far[0])
+# World UVs and batches: compact deterministic equal-material buckets.
+bpy.context.view_layer.update()
+deps=bpy.context.evaluated_depsgraph_get();buckets={}
+for o in sorted(list(S.objects),key=lambda p:p.name):
+ e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
+ if not m.polygons or not m.materials:continue
+ m.transform(o.matrix_world);m.calc_loop_triangles()
+ material=m.materials[0];chunk=(o.name.split('|',1)[0],material)
+ if chunk not in buckets:buckets[chunk]=[[],[]]
+ verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
+for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)
+for (section,material),(verts,faces) in sorted(buckets.items(),key=lambda i:(i[0][0],i[0][1].name)):
+ o=orig_obj(section+'_'+material.name,verts,faces,material);uv=o.data.uv_layers.new(name='SurfaceUV')
+ for p in o.data.polygons:
+  axis=max(range(3),key=lambda j:abs(p.normal[j]));a,b=[i for i in range(3) if i!=axis]
+  for l in p.loop_indices:
+   co=o.data.vertices[o.data.loops[l].vertex_index].co;uv.data[l].uv=(co[a]/2.4,co[b]/2.4)
+ o.select_set(True)
+out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'carrefour-viaduc.glb'),use_selection=True,export_animations=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'carrefour-viaduc.blend'),compress=True)

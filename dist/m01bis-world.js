@@ -34,7 +34,9 @@ export const OPENING=[
  {id:'sortie-annexe',label:'Rejoins la boutique par la sortie ouest de l’annexe.'},
  {id:'vitrine-ouest',label:'Traverse la boutique et rejoins la chaussée par la vitrine ouverte.'},
  {id:'traversee-ilot',label:'Contourne le barrage par la droite, jusqu’au pied du mur de soutènement.'},
- {id:'attente-viaduc',label:'La route du viaduc continue à l’est. Le passage est encore fermé.'}
+ {id:'seuil-viaduc',label:'Passe le portail à l’est pour rejoindre le carrefour sous le viaduc.'},
+ {id:'contournement-viaduc',label:'Longe le relais par l’allée nord, jusqu’au mur à l’est.'},
+ {id:'attente-a3',label:'Le chemin vers la terrasse du relais A3 part d’ici. L’accès est encore fermé.'}
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
@@ -51,6 +53,22 @@ export const ANNEX_LOG=Object.freeze({
 });
 export const WEST_STAGE=11;
 export const WEST_GATE_Z=-63.63;
+export const VIADUCT_STAGE=14;
+export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
+const VIADUCT_PROPS=Object.freeze([
+ [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
+ [60.3,-94.8,1.38,1],[68.5,-93.32,1.38,1],[76.7,-91.76,1.38,1],[58.4,-75.1,1.38,1],
+ [67.8,-76.83,1.38,1],[76.7,-79.01,1.38,1],
+ [58.19,-89.61,.3,.3],[66.89,-93.38,.29,.29],[78.54,-94.2,.29,.29],[82.32,-78.61,.29,.29],
+ [59.2,-90.43,.22,.24],[64.22,-91.99,.22,.24],[70.33,-86.1,.22,.24],[72.08,-88.65,.22,.24],[79.4,-88.33,.22,.24],[81.52,-80.5,.22,.24],
+ ...[[61.25,-92.86],[61.98,-92.18],[60,-93.3],[80.37,-79.95],[82,-80.23],[84.1,-80.36]].map(([x,z])=>[x,z,.85,.32]),
+ [56.61,-91.8,.61,.28],[61.35,-94.62,.61,.28],[79.87,-81.48,.61,.28],[80.87,-76.95,.61,.28],
+ VIADUCT_WRECK.footprint
+]);
+function bridgeOccupancy(x,z,r){
+ if(x<=55.1)return z>-88.79+r&&z<-85.84-r;
+ return x<85.39-r&&z>-97.67+r&&z<-74.55-r&&!VIADUCT_PROPS.some(p=>hitsFootprint(x,z,r,p));
+}
 const WEST_STOCK=Object.freeze([
  [21.97,-68.42,.37,.98],[21.97,-71.18,.37,.98],[21.97,-73.9,.37,.98],
  [23.35,-74.18,.61,.54],[24.61,-74.18,.61,.54],
@@ -90,11 +108,12 @@ function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false){
+export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false){
+ if(x>=52.49-r&&z<-74.8)return Boolean(bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&bridgeOccupancy(x,z,r));
  if(z<=-63.89)return westOpen&&annexOpen&&rescueOpen&&doorOpen&&westOccupancy(x,z,r);
  if(x>12.74-r&&z<-31&&(x>13||z<-37.4)){
   if(!doorOpen||!rescueOpen)return false;
-  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen,westOpen))
+  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen,westOpen,bridgeOpen))
     return !RESCUE_PROPS.some(p=>hitsFootprint(x,z,r,p));
   const neck=x<15.2&&z>=-43.71+r&&z<=-39.87-r;
   const street=x>=14.95&&x<=64.77-r&&z>=-48.75+r&&z<=-34.64-r;
@@ -107,12 +126,12 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false){
+export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen))p.x=x;
-   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen))p.z=z;
  }
  return p;
 }
@@ -124,6 +143,8 @@ export function stepStation(stage,point,interact=false){
  if(stage===WEST_STAGE&&point.z<-66.60&&point.x>23&&point.x<33)return 12;
  if(stage===12&&point.z<-76.65)return 13;
  if(stage===13&&point.x>42.45&&point.z<-85.1&&point.z>-88.8)return 14;
+ if(stage===VIADUCT_STAGE&&point.x>55.70)return 15;
+ if(stage===15&&point.x>82.1&&point.z<-90.9&&point.z>-94.4)return 16;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;

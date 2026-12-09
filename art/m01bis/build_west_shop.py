@@ -384,11 +384,19 @@ for i in range(6):
  for j in range(7):
   box('Rideau métallique · lame emboutie',16.683,.29+j*.318,z,.063,.059,2.45,steel,.009)
 # Far retaining barrier with openings omitted; next sector never looks like a void.
-for i in range(6):
- z=-77.93-i*3.13
+for z in [-77.93,-81.06,-84.19,-90.45,-93.58]:
  box('Mur de soutènement est',52.89,2.12,z,.48,4.24,3.13,cement,.034)
  box('Chaperon et goutte d’eau',52.86,4.30,z,.63,.24,3.15,grit[2],.033)
  box('Raidisseur vertical',52.56,2.18,z,.21,4.35,.17,grit[0],.021)
+# Retaining-wall opening through the old perimeter, ready for the new crossing.
+box('Portail direction viaduc · linteau monolithe',52.89,3.98,-87.32,.56,.63,3.26,cement,.045)
+for z in [-85.72,-88.92]:
+ box('Portail direction viaduc · jambage et semelle',52.89,1.98,z,.59,3.96,.28,grit[1],.035)
+zone='Sas07'
+box('Tablier relevable · acier nervuré',52.92,1.71,-87.32,.18,3.42,3.03,metal,.046)
+for y in [.24,.74,1.24,2.24,2.74,3.24]:
+ box('Tablier relevable · renfort externe',52.812,y,-87.32,.06,.062,2.95,steel,.017)
+box('Tablier relevable · rail central',52.80,1.71,-87.32,.10,3.32,.17,metal,.014)
 zone='Horizon06'
 horizon=[mat('Silhouette aérienne de Vesper '+str(i),(.064+i*.010,.061+i*.009,.091+i*.011),.97) for i in range(4)]
 for i in range(18):

@@ -75,8 +75,8 @@ export function makeWestWeather(T,scene,{low=false}={}){
  function step(x,z,t){
   background.position.set(x,0,z);
   for(let i=0;i<n;i++){
-   const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(51,x-11+22*u));
-   const zz=Math.max(-96,Math.min(-76.45,z-12+22*v)),y=((h-t*s)%11+11)%11;
+   const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>50?84.9:51,x-11+22*u));
+   const zz=Math.max(-96,Math.min(x>50?-74.8:-76.45,z-12+22*v)),y=((h-t*s)%11+11)%11;
    const k=i*6;drop[k]=xx+.065*y;drop[k+1]=y;drop[k+2]=zz;drop[k+3]=drop[k]+.023;drop[k+4]=y+.31;drop[k+5]=zz+.04;
   }
   rainBuf.needsUpdate=true;

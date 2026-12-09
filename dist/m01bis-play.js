@@ -1,4 +1,5 @@
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-1';
+import {makeViaductWear} from './m01bis-viaduct-wear.js?v=viaduc-1';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=viaduc-1';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=quartier-patine-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
@@ -10,7 +11,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=boutique-1';
+import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=viaduc-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -18,13 +19,13 @@ const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0};
-let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false;
+let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false,bridgeReady=false,bridgeLift=0,bridgeFailed=false;
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
   if(query.get('resume')==='0')return;
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
-    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE)){
+    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE,s.stage>=VIADUCT_STAGE)){
       stage=s.stage;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
@@ -125,8 +126,10 @@ for(let i=0;i<17;i++){
 gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
-const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[];
-let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather;
+const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[],bridgeGate=[];
+let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather,bridgeModel,bridgeWreck;
+const bridgePink=new T.PointLight(0xff67ac,102,20,2);bridgePink.position.set(71.37,3.61,-86.12);bridgePink.visible=false;scene.add(bridgePink);
+const bridgeLantern=new T.PointLight(0xe4ddf0,64,16,2);bridgeLantern.position.set(58.19,4.47,-88.75);bridgeLantern.visible=false;scene.add(bridgeLantern);
 const westPink=new T.PointLight(0xff68a4,36,11.0,2);westPink.position.set(24.6,2.88,-73.6);westPink.visible=false;scene.add(westPink);
 const westAmber=new T.PointLight(0xffc694,9,4.7,2);westAmber.position.set(25.86,1.42,-72.32);westAmber.visible=false;scene.add(westAmber);
 const westStreetLight=new T.PointLight(0xe0c7ef,390,40,2);westStreetLight.position.set(34.1,10.5,-87.5);westStreetLight.visible=false;scene.add(westStreetLight);
@@ -182,10 +185,11 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
  map:floorTexture,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
 }));
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
-function sectorLighting(z,x,lookingBack=false){
+function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
- const shop=west&&z>-76.31;
+ const bridge=west&&x>53.88;
+ const shop=west&&!bridge&&z>-76.31;
  const interior=street&&!west&&x>21.6&&x<34.4&&z<-50.68;
  const oldStreet=street&&!west;
  const bay=z<-13.2&&!street&&!west;
@@ -198,23 +202,27 @@ function sectorLighting(z,x,lookingBack=false){
  annexCold.visible=annexRose.visible=interior&&annexReady;
  const westInView=westReady&&z<-60.5&&x>16;
  if(westModel){
-   westModel.visible=westInView;
+   westModel.visible=westInView&&(!bridge||x<60.2||lookingWest);
    for(const chunk of westModel.children){
     if(chunk.name.startsWith('Boutique06_'))chunk.visible=z>-79.0||lookingBack;
    }
  }
  if(westWeather)westWeather.group.visible=westInView;
- westPink.visible=westInView&&z>-81.1;
+ if(bridgeModel)bridgeModel.visible=bridgeReady&&x>46.8&&z<-73.2;
+ if(bridgeWreck)bridgeWreck.visible=bridgeReady&&x>51.4&&z<-75.0;
+ bridgePink.visible=bridgeReady&&x>53.1&&z<-74;
+ bridgeLantern.visible=bridgeReady&&x>50.2&&x<74.3&&z<-74;
+ westPink.visible=westInView&&!bridge&&z>-81.1;
  westAmber.visible=westPink.visible&&z>-78.0;
- westStreetLight.visible=westInView&&z<-68.0;
+ westStreetLight.visible=westInView&&(!bridge||lookingWest)&&z<-68.0;
  rescueLight.visible=oldStreet&&!interior;porchLight.visible=oldStreet&&z>-53.3;if(rescueWeather)rescueWeather.group.visible=oldStreet&&!interior&&rescueReady;
  if(street){
    const block=[21.9,38.2,54.2].reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
    rescueLight.position.x=block;
  }
  hemi.color.setHex(west?0xdbd2e8:street?0xcad3ec:0xb2c5e0);
- scene.fog.color.setHex(west?0x52475e:street?0x4b5164:0x464d60);
- scene.fog.density=west?.016:interior?.011:street?.025:.018;
+ scene.fog.color.setHex(bridge?0x4d4b5c:west?0x52475e:street?0x4b5164:0x464d60);
+ scene.fog.density=bridge?.018:west?.016:interior?.011:street?.025:.018;
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
  hemi.intensity=west?(shop?1.62:2.41):interior?1.01:street?1.90:bay?.83:1.06;
@@ -308,14 +316,35 @@ async function boot(){
  }
  function loadWest(){
    return westTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=boutique-1');
-     building.name='Boutique et îlot / Blender';building.visible=false;scene.add(building);
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=viaduc-1');
+     building.name='Boutique et îlot / Blender';
+     building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low'});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
      $('status').textContent='Boutique indisponible : recharge la page pour réessayer.';
+   });
+ }
+ let bridgeTask=null;
+ function openBridge(amount){
+   bridgeLift=amount;
+   for(const [leaf,y] of bridgeGate)leaf.position.y=y+3.45*amount;
+ }
+ function loadBridge(){
+   return bridgeTask??=(async()=>{
+     void mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
+      bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
+     }).catch(error=>console.warn('Épave CC0 du viaduc',error));
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=viaduc-1');
+     building.name='Carrefour sous viaduc / Blender';building.visible=false;scene.add(building);
+     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);makeViaductWear(T,building);
+     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     bridgeModel=building;bridgeReady=true;
+   })().catch(error=>{
+     bridgeFailed=true;console.error('Carrefour / chargement',error);
+     $('status').textContent='Carrefour indisponible : recharge la page pour réessayer.';
    });
  }
  if(stage>=7){
@@ -332,6 +361,11 @@ async function boot(){
    if(westReady&&annexReady)openWest(1);
    else if(annexReady){player.x=28.14;player.z=-62.8;}
  }
+ if(stage>=VIADUCT_STAGE&&player.x>52.2&&player.z<-74.8){
+   await loadBridge();
+   if(bridgeReady&&westReady)openBridge(1);
+   else if(westReady){player.x=50.92;player.z=-87.32;}
+ }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
@@ -347,7 +381,7 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- function applyCamera(){sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
+ function applyCamera(){sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30,Math.sin(player.yaw)>.30);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
  function draw(){
    if(pending)return;
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
@@ -369,10 +403,12 @@ async function boot(){
    if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
    if(stage>=WEST_STAGE&&!westTask)void loadWest();
    if(stage>=WEST_STAGE&&annexReady&&westReady&&westDoor<1&&Math.hypot(player.x-28.14,player.z+63.63)<3.22)openWest(Math.min(1,westDoor+dt*1.9));
+   if(stage>=VIADUCT_STAGE&&!bridgeTask)void loadBridge();
+   if(stage>=VIADUCT_STAGE&&westReady&&bridgeReady&&bridgeLift<1&&Math.hypot(player.x-52.81,player.z+87.32)<5.0)openBridge(Math.min(1,bridgeLift+dt*1.28));
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97);
+     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86);
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -380,11 +416,11 @@ async function boot(){
    applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   sectorLighting(eye[2],eye[0],target[2]>eye[2]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
  };
  requestAnimationFrame(frame);

@@ -253,3 +253,11 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 - La porte ouest coulisse lorsque l’on s’approche après la lecture du registre, une fois le GLB chargé. Un chargement retardé ne laisse pas traverser le sas fermé. La progression se valide en passant l’embrasure puis en contournant l’îlot. Le carrefour sous viaduc reste fermé.
 - Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_west_shop.py -- /tmp/build` puis `gltfpack -i /tmp/build/boutique-ouest.glb -o dist/assets/m01bis/boutique-ouest.glb -cc -kn -km -ke -kv -vtf -vp 16 -si 0.96 -se 0.0005 -slb`. Géométrie compressée chargée à la demande : 910 492 octets.
 - Contrôles : 16 tests du 1 bis, parcours aller-retour et reprise au checkpoint avec les deux personnages dans Chromium WebGL.
+
+### Secteur 07 — Carrefour sous le viaduc
+
+- Nouvelle liaison jouable à l’est de l’îlot. Le portail coulisse vers le haut à l’approche après chargement du décor, et reste bloquant tant que son ouverture n’est pas suffisante. Revêtement au même niveau des deux côtés.
+- Deux ouvrages indépendants, avec appuis évasés, garde-corps et câblage sous tablier. Sous les travées : tour optique facettée, conduites externes, anneaux de service, grillage, armoires et feux intégrés. Les bâtiments au fond prolongent la perspective sans agrandir la zone de collision.
+- Pluie héritée de la boutique et reflets du carrefour par atlas. Épave de bordure réutilisée du modèle Tevy « wrecked-sedan » CC0, mêmes maillage et patine déjà documentés ; aucun véhicule construit sur mesure.
+- Le passage longe le relais par le nord jusqu’au mur à l’est. La prochaine zone est la terrasse A3 (concept 08) : raccorder au point de reprise de fin du carrefour (83.32, −92.15), par une vraie rampe et un sol dont la hauteur suit le modèle. Le carrefour et la campagne stable restent indépendants.
+- Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_viaduct.py -- /tmp/build` ; GLB compressé avec meshoptimizer, 768 568 octets. Vérifications : 18 tests du 1 bis, parcours et reprise GHJU/LYLU dans Chromium, portail bloquant sur chargement retardé.
