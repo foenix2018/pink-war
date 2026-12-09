@@ -88,3 +88,28 @@ test('hangar has continuous floor, an open frame, clear exit and protected roof'
  assert.equal(canOccupy(2.15,-45.45,.29,true),false);
 
 });
+
+test('the rescue street connects without teleporting and does not expose a blank load',()=>{
+ const p={x:2.15,z:-40.0},move=(x,z)=>{moveStation(p,x-p.x,z-p.z,true,true);assert.ok(Math.hypot(p.x-x,p.z-z)<.15,JSON.stringify(p));};
+ for(const [x,z] of [[2.15,-41.18],[4.45,-41.18],[4.45,-39.12],[8.95,-39.12],[9.65,-41.3],[15.4,-41.3],[18,-41.3],[27.65,-41.3],[27.65,-47.98]])move(x,z);
+ assert.equal(stepStation(7,{x:18,z:-41.3}),8);
+ assert.equal(stepStation(8,p,true),9);
+ assert.equal(canOccupy(13,-41.3,.29,true,false),false);
+ assert.equal(canOccupy(13,-41.3,.29,true,true),true);
+ assert.equal(canOccupy(34.42,-45.98,.29,true,true),false);
+ assert.equal(canOccupy(65.0,-41.3,.29,true,true),false);
+ assert.equal(canOccupy(18,-51,.29,true,true),false);
+});
+
+test('rescue street is a separately streamed Blender asset with continuous ground',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m01bis/quartier-secours.glb',import.meta.url));
+ assert.ok(b.length<320000);
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+   .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ for(const x of [13.1,14.4,16,25,40,64]){
+   const ray=new T.Raycaster(new T.Vector3(x,1.68,-41.8),new T.Vector3(0,-1,0),0,1.7);
+   assert.ok(ray.intersectObject(scene,true).length,x);
+ }
+ assert.ok(scene.children.every(o=>o.name.startsWith('Quartier04_')));
+});

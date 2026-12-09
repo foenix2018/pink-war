@@ -269,7 +269,11 @@ box('Avant-cour · dalle jusqu’au seuil',0,-.17,-41.3,26,.34,8.2,asphalt)
 for x in (-12.95,12.95):
  box('Hangar · mur porteur',x,3.8,-25.1,.42,7.6,24.3,baywall)
  box('Hangar · soubassement lavable',x*.982,.46,-25.1,.105,.92,24.3,dark,.018)
- box('Avant-cour · mur de retenue',x,1.8,-41.3,.42,3.6,8.2,cement,.035)
+ if x<0:box('Avant-cour · mur de retenue',x,1.8,-41.3,.42,3.6,8.2,cement,.035)
+# La desserte conserve sa clôture de fond ; seul son passage latéral est ouvert.
+for z,d in [(-38.58,2.38),(-44.60,1.60)]:
+ box('Desserte · mur de part et d’autre du passage',12.95,1.8,z,.42,3.6,d,cement,.035)
+box('Desserte · linteau du passage',12.95,3.5,-41.8,.57,.45,4.21,dark,.026)
 box('Avant-cour · limite physique',0,1.8,-45.4,26,3.6,.38,brick)
 box('Hangar · toiture nervurée',0,7.52,-25.1,26,.28,24.3,plaster)
 for x,w in [(-6.9,12.2),(9.05,7.9)]:

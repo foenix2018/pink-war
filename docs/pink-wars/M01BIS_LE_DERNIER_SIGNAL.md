@@ -16,8 +16,8 @@ l’ancienne passe.
 |---|---|---|
 | 01 | Cour de la station AEGIS 07 | Modélisée dans Blender ; entrée traversable |
 | 02 | Salle de veille et vestiaires | Modélisés ; journal et casier canoniques consultables |
-| 03 | Local technique et hangar | À construire, puis remettre en service le générateur et le hangar |
-| 04 | Quartier des secours | À construire |
+| 03 | Local technique et hangar | Modélisé ; groupe et rideau fonctionnels |
+| 04 | Quartier des secours | Première rue jouable ; poste des Épars intégré |
 | 05 | Annexe médicale | À construire |
 | 06 | Boutique ouest et îlot effondré | À construire |
 | 07 | Carrefour sous le viaduc | À construire |
@@ -169,3 +169,14 @@ de la desserte est visible depuis l’intérieur au fur et à mesure du levage ;
 il réutilise la même lampe, sans ajouter de source dynamique. Le décor ajouté
 est masqué quand le rideau est fermé. Modèle compressé : 1 148 160 octets,
 sans texture supplémentaire. Passage, limite et sauvegardes inchangés.
+
+### Concept 04 : première rue du quartier des secours
+Le raccord de droite au-delà du hangar mène à une rue distincte, sans
+téléportation. Le porche à claveaux, ses reflets magenta, les vitrines
+fermées, la signalisation, les lanternes et le véhicule sanitaire sont
+construits dans Blender à partir des volumes du concept 04. Les réponses
+du poste des Épars reprennent le dialogue canonique du quartier et
+enregistrent la progression pour chaque héros. L’annexe médicale reste
+fermée et la campagne stable n’est pas changée. La rue est chargée après
+activation du rideau (GLB indépendant de 313 848 octets). Si le modèle
+n’est pas prêt, on ne peut pas traverser vers une rue vide.

@@ -1,11 +1,11 @@
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-desserte-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-desserte-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-secours-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-secours-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-desserte-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-secours-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -13,7 +13,7 @@ const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0};
-let stage=0,pending=false,backend=null,ready=false,renderError=null;
+let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false;
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
   if(query.get('resume')==='0')return;
@@ -31,7 +31,7 @@ function interact(){
   if(next===stage)return false;
   const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
   const log=logFor(task.id,hero)||(spoken.length?{
-    title:'LOCAL TECHNIQUE',stamp:'AEGIS 07 · GROUPE ÉLECTROGÈNE',
+    title:task.dialogue==='quartier'?'POSTE DES ÉPARS':'LOCAL TECHNIQUE',stamp:task.dialogue==='quartier'?'QUARTIER DES SECOURS · TRANSMISSION':'AEGIS 07 · GROUPE ÉLECTROGÈNE',
     lines:spoken.map(line=>line.speaker.name+' : '+line.text)
   }:null);
   if(log){
@@ -121,7 +121,11 @@ gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
 const workshopMeshes=[],apronDressing=[];
-let hangarWear;
+let hangarWear,baseModel,rescueModel;
+const rescueLight=new T.PointLight(0xffc98e,92,16,2);
+rescueLight.position.set(21.9,5.86,-36.05);rescueLight.visible=false;scene.add(rescueLight);
+const porchLight=new T.PointLight(0xd9689a,66,15,2);
+porchLight.position.set(27.93,4.0,-48.4);porchLight.visible=false;scene.add(porchLight);
 const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
 const bayLight=new T.PointLight(0xc9588a,72,22,2);bayLight.position.set(5.42,4.38,-35.28);
 const fillLight=new T.PointLight(0xdce9f5,148,19,2);fillLight.position.set(.9,5.63,-29.2);
@@ -167,20 +171,48 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
  map:floorTexture,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
 }));
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
+// Thin painted light on wet asphalt. The pattern is anchored to street lamps
+// and the arch; it uses one tiny texture, with no secondary reflection pass.
+const rescueSheen=(()=>{
+ const b=document.createElement('canvas');b.width=512;b.height=128;
+ const g=b.getContext('2d');
+ for(const [x,z,rgb,span,reach] of [[22.0,-37.9,'244,185,120',.85,4],
+   [32.1,-43.6,'228,92,155',1.45,3.8],[36.3,-45.1,'190,197,225',.9,3.2],
+   [38.4,-37.8,'236,185,132',.75,4.2],[51.8,-39,'210,137,176',.66,3.9]]){
+   const u=(x-13.1)*512/53.8,v=(z+49.3)*128/15;
+   for(let j=0;j<52;j++){
+     const t=j/52,w=(4+span*7)*(.48+sparkle()*.52),h=reach*(.42+.58*t);
+     const px=u+(t-.45)*22+(sparkle()-.5)*8,py=v+(sparkle()-.5)*h*7.9;
+     const gr=g.createLinearGradient(px-w,py,px+w,py);
+     gr.addColorStop(0,'rgba('+rgb+',0)');gr.addColorStop(.52,'rgba('+rgb+','+(.28* (1-t*.75) *sparkle())+')');gr.addColorStop(1,'rgba('+rgb+',0)');
+     g.fillStyle=gr;g.fillRect(px-w,py,w*2,.68+sparkle()*1.1);
+   }
+ }
+ const map=new T.CanvasTexture(b);map.colorSpace=T.SRGBColorSpace;
+ const m=new T.Mesh(new T.PlaneGeometry(53.8,15),new T.MeshBasicMaterial({map,transparent:true,opacity:.77,depthWrite:false,blending:T.AdditiveBlending}));
+ m.rotation.x=-Math.PI*.5;m.position.set(40,.018,-41.8);m.visible=false;scene.add(m);return m;
+})();
 function sectorLighting(z,x){
- const bay=z<-13.2;
+ const street=x>16.2&&z<-31;
+ const bay=z<-13.2&&!street;
+ if(baseModel)baseModel.visible=!street;
+ if(rescueModel)rescueModel.visible=x>10.9&&z<-34&&lift>2.2;
+ rescueLight.visible=street;porchLight.visible=street;rescueSheen.visible=street&&rescueReady;
+ hemi.color.setHex(street?0xcad3ec:0xb2c5e0);
+ scene.fog.color.setHex(street?0x4b5164:0x464d60);
+ scene.fog.density=street?.025:.018;
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
- hemi.intensity=bay?.83:1.06;
- sky.intensity=bay?.76:1.55;
+ hemi.intensity=street?1.90:bay?.83:1.06;
+ sky.intensity=street?1.42:bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
- apronLight.visible=z<-22&&lift>1.3;
+ apronLight.visible=bay&&z<-22&&lift>1.3;
  apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
  benchLight.visible=bay&&!apronLight.visible&&z>-32;
- portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
+ portal.visible=!bay&&!street;watch.visible=!bay&&!street;lockers.visible=!bay&&!street;yard.visible=!bay&&!street;
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
- const visible=z<-13||(z<-8&&Math.abs(x)<3.2);
+ const visible=!street&&(z<-13||(z<-8&&Math.abs(x)<3.2));
  shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;floorSheen.visible=bay;
  for(const mesh of workshopMeshes)mesh.visible=visible;
  for(const mesh of apronDressing)mesh.visible=z<-22&&lift>.55;
@@ -196,7 +228,8 @@ async function boot(){
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-desserte-1');
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-secours-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
@@ -208,7 +241,25 @@ async function boot(){
    if(isApron(o)){apronDressing.push(o);o.visible=false;return;}
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
- scene.add(model);
+ baseModel=model;scene.add(model);
+ let rescueTask=null;
+ function loadRescue(){
+   return rescueTask??=(async()=>{
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-secours-1');
+     rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
+     rescueModel.visible=false;scene.add(rescueModel);
+     const materials=attachM01bisMaterials(T,rescueModel,{low:profile.artQuality==='low'});
+     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+     rescueReady=true;
+   })().catch(error=>{
+     console.error('Quartier des secours / chargement',error);
+     $('status').textContent='Rue indisponible : recharge la page pour réessayer.';
+   });
+ }
+ if(stage>=7){
+   await loadRescue();
+   if(!rescueReady&&player.x>12.40){player.x=2.15;player.z=-40;player.yaw=0;}
+ }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
@@ -238,11 +289,12 @@ async function boot(){
    if(renderError)return;
    requestAnimationFrame(frame);
    const dt=T.MathUtils.clamp((now-time)/1000,0,.045);time=now;
+   if(stage>=SHUTTER_STAGE&&!rescueTask)void loadRescue();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter());
+     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady);
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -250,8 +302,8 @@ async function boot(){
    applyCamera();draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z,clearShutter());const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
