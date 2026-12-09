@@ -1,34 +1,41 @@
-# Le Dernier Signal — édition 1 bis
+# Le Dernier Signal — nouvelle scène 1 bis
 
-La planche fournie par Antony est la référence de cadrage et de composition.
-Le lieu est Vesper en 2196. La mission, ses journaux, les deux héros et
-ses transitions restent l’autorité narrative. La station 07 est AEGIS ; ne
-pas la marquer ORDRE. Le magenta sert de signal visuel, pas de marque de faction.
+La consigne de repartir de zéro remplace la passe précédente sur le décor
+du niveau 1. `niveau1bis.html` lance un monde indépendant : aucun décor GLB,
+objet de scène, collision ou code de construction de l’ancien niveau n’est
+chargé. La couche de rendu et les textes canoniques sont partagés ; les
+coordonnées et volumes de collision sont nouveaux. Le chapitre 1 de campagne
+reste accessible à son adresse habituelle, sans le décor du 1 bis.
 
-## Correspondance des dix vues et état de production
+La planche fournie par Antony représente Vesper en 2196. La station 07 est
+AEGIS, pas ORDRE. Le magenta sert d’accent sur des luminaires plausibles.
+Les points de contrôle de cette édition sont isolés du chapitre stable et de
+l’ancienne passe.
 
-| Réf. | Vue | Emprise de la mission | Lot |
-|---|---|---|---|
-| 01 | Cour de la station AEGIS 07 | Cour x −97…−80, z 28…44, ouverture de service à x −82 | Première passe : élévation, enseigne usée, auvent, eau, lierre |
-| 02 | Salle de veille et vestiaires | Veille z 52…64, vestiaires z 64…74 | Première passe : lumière de garde, fond mural, tableau et patine |
-| 03 | Local technique et hangar | Groupe z 44…52, hangar z 74…96 | Première passe : conduites et charpentes, balises roses, eau |
-| 04 | Quartier des secours | Cœur de Vesper, sorties de la station et rue des secours | À reconstruire |
-| 05 | Annexe médicale | Îlot de triage x −33…−15, z 45…73, et accès de l’annexe | À reconstruire |
-| 06 | Boutique ouest et îlot effondré | Boutique ouest/atelier et débris du parcours du registre | À reconstruire |
-| 07 | Carrefour sous le viaduc | Approches du pylône et rue menant à la montée | À reconstruire |
-| 08 | Terrasse du relais A3 | Passerelle et relais, raccord au parvis des Archives | À reconstruire |
-| 09 | Archives végétales | Accueil, registres, herbiers et copie | À reconstruire |
-| 10 | Grande serre et monte-charge | Serre x 14…42, z −97…−68, fin et sortie vers le chapitre 2 | À reconstruire |
+| Référence | Lieu | État |
+|---|---|---|
+| 01 | Cour de la station AEGIS 07 | Modélisée dans Blender ; entrée traversable |
+| 02 | Salle de veille et vestiaires | Modélisés ; journal et casier canoniques consultables |
+| 03 | Local technique et hangar | À construire, puis remettre en service le générateur et le hangar |
+| 04 | Quartier des secours | À construire |
+| 05 | Annexe médicale | À construire |
+| 06 | Boutique ouest et îlot effondré | À construire |
+| 07 | Carrefour sous le viaduc | À construire |
+| 08 | Terrasse du relais A3 | À construire |
+| 09 | Archives végétales | À construire |
+| 10 | Grande serre et monte-charge | À construire, puis raccorder au chapitre 2 |
 
-L’adresse `niveau1bis.html` ouvre le moteur de campagne avec l’édition de
-travail. Le bouton principal continue d’ouvrir le niveau 1 stable. Le 1 bis
-utilise ses propres points de contrôle, n’écrit pas le compte rendu de
-campagne et n’enlève pas de décor dans l’édition stable.
-Les éclairages du premier lot sont regroupés dans une source locale sans
-nouvelle ombre portée ; aucune collision de mission n’a été déplacée.
+## Reproduire la station
 
-Valider secteur par secteur avec des vues avant/après rendues par le navigateur,
-puis tester la traversée de GHJU et LYLU, la reprise, les portes et les
-transitions. Ne remplacer le niveau 1 stable qu’après validation des dix vues
-et du parcours complet. Une mesure Chromium logiciel n’est pas un test de FPS
-sur iPhone.
+`blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_station.py -- SORTIE`
+crée une scène éditable et un GLB depuis un document vide. Compresser avec
+gltfpack 1.3.0 (`-cc -kn -km -ke -vt 16`) pour produire
+`dist/assets/m01bis/aegis07-initial.glb`. La modélisation, les matériaux et
+le lettrage sont originaux ; aucune photo ou image de concept n’est incluse
+dans le niveau. Les textures granuleuses de surface sont générées au lancement.
+
+Valider avec `node --test tests/m01bis-rebuild.test.mjs`, puis tester les deux
+personnages dans Chromium et contrôler les vues. Cette ouverture permet la
+visite à pied et la lecture, pas encore le combat ni le parcours complet. Elle
+ne remplace pas le chapitre 1 de campagne avant l’intégration des dix zones,
+des contrôles et rencontres prévus, et la validation de la finale.

@@ -1,8 +1,22 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pink Wars • 1 bis — Le Dernier Signal</title>
-<script>
-const next=new URL('./vesper-level1-v7.html',location.href);
-next.search=location.search;next.hash=location.hash;next.searchParams.set('edition','1bis');
-location.replace(next.href);
-</script></head><body><a href="./vesper-level1-v7.html?edition=1bis">Ouvrir Le Dernier Signal — 1 bis</a></body></html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e18"><title>Pink Wars • 1 bis — Le Dernier Signal</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#f4eef5;background:#090e18;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:#f4eef5}
+button{border:1px solid #80677d;background:#24202d;border-radius:9px;padding:.65rem 1rem;cursor:pointer}a{color:#f3b4cf}
+header{position:fixed;left:1rem;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
+#objective{background:#101622ec;border-left:3px solid #ee6b9f;padding:.59rem .75rem;margin:.28rem 0 0;max-width:31rem;font-size:.87rem}
+#status{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);max-width:58vw;text-align:center;background:#101622a0;padding:.4rem;border-radius:5px;font-size:.72rem;pointer-events:none}
+#action{position:fixed;bottom:max(2.4rem,env(safe-area-inset-bottom));right:1.4rem;z-index:2;background:#49273e;max-width:38vw}
+#stick{display:none;position:fixed;bottom:max(1.45rem,env(safe-area-inset-bottom));left:1.4rem;width:86px;height:86px;border:1px solid #afb6c67c;border-radius:100%;background:#27283c8c;touch-action:none;align-items:center;justify-content:center}
+#stick span{width:37px;height:37px;border:1px solid #f0c1db8c;border-radius:100%;background:#c9a0b45c;pointer-events:none}
+@media (pointer:coarse){#stick{display:flex}}
+#dot{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:100%;background:#ebdbe96e;pointer-events:none}
+dialog{color:#e9dfcf;background:#1a1e2a;border:1px solid #a68d81;border-radius:10px;width:min(34rem,90vw);max-height:80vh;padding:1.3rem;overflow:auto}dialog::backdrop{background:#0009}
+dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.4;margin:.7rem 0;font-size:.91rem}dialog .stamp{color:#e1c590;font:600 .75rem monospace}dialog button{margin-top:.7rem}
+</style></head>
+<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><a href="./index.html">Accueil</a></header>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog>
+<script type="module" src="./m01bis-play.js?v=reconstruction-1"></script></body></html>

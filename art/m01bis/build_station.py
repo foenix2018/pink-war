@@ -1,0 +1,201 @@
+"""Fresh AEGIS 07 for 1 bis, glTF metres. No imported scene or external artwork."""
+import bpy, math, sys, random
+from pathlib import Path
+from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S=bpy.context.scene
+random.seed(107)
+def mat(name,c,r=.88,m=0,e=0):
+ a=bpy.data.materials.new(name);a.diffuse_color=(*c,1);a.use_nodes=True
+ p=a.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
+ if e:p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=e
+ return a
+cement=mat('Béton gris · façade',(.19,.20,.205));concrete=mat('Béton humide · sol',(.072,.078,.084),.59);asphalt=mat('Asphalte humide',(.034,.042,.049),.38)
+wet=mat('Nappes urbaines',(.052,.062,.073),.19,.15);brick=mat('Brique sombre',(.183,.114,.081));dark=mat('Acier thermolaqué',(.056,.067,.077),.59,.48)
+steel=mat('Acier brossé',(.245,.263,.273),.45,.64);wine=mat('Acier peint AEGIS',(.239,.062,.077),.74,.22)
+tan=mat('Bois et papier',(.30,.224,.141),.87);paper=mat('Papier jauni',(.55,.41,.26),.8)
+glass=mat('Vitrage fumé',(.032,.070,.087),.21,.17);amber=mat('Diffuseur ambre',(.92,.44,.126),.48,.06,2.7);rose=mat('Tube de signalisation rose',(.63,.026,.148),.53,0,2.6)
+moss=[mat('Lierre '+str(i),c) for i,c in enumerate([(.095,.132,.061),(.14,.17,.077),(.062,.103,.057)])]
+greens=mat('Vigne sèche',(.095,.075,.039),.93)
+def v(x,y,z):return (x,-z,y)
+def obj(name,verts,faces,m):
+ g=bpy.data.meshes.new(name);g.from_pydata(verts,[],faces);g.update()
+ o=bpy.data.objects.new(name,g);S.collection.objects.link(o);g.materials.append(m);return o
+def box(name,x,y,z,w,h,d,m,b=0):
+ pts=[v(x+u*w*.5,y+q*h*.5,z+t*d*.5) for q in (-1,1) for u,t in ((-1,-1),(1,-1),(1,1),(-1,1))]
+ o=obj(name,pts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
+ if b:
+  be=o.modifiers.new('Chanfrein réel','BEVEL');be.width=b;be.segments=1
+ return o
+def bar(name,a,b,r,m,n=8):
+ a,b=Vector(v(*a)),Vector(v(*b));d=b-a
+ q=d.to_track_quat('Z','Y')
+ vs=[tuple(a+q@Vector((r*math.cos(j*2*math.pi/n),r*math.sin(j*2*math.pi/n),z))) for z in (0,d.length) for j in range(n)]
+ return obj(name,vs,[tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)],m)
+def text(name,message,x,y,z,size,m,fac=1):
+ t=bpy.data.curves.new(name,'FONT');t.body=message;t.size=size;t.extrude=.003;t.align_x='CENTER';t.materials.append(m)
+ o=bpy.data.objects.new(name,t);S.collection.objects.link(o);o.location=v(x,y,z);o.rotation_euler=(math.pi/2,0,0 if fac==1 else math.pi)
+ return o
+# Room volumes and large spans are deliberately not imported from the campaign.
+box('Cour · couche roulante',0,-.17,14.48,37,.34,23.24,asphalt)
+box('Station · dalle intérieure',0,-.17,-5.1,29,.34,16,concrete)
+for x in (-18.1,18.1):
+ box('Enceinte latérale · béton',x,1.52,10.1,.38,3.04,30.5,cement,.025)
+ box('Enceinte · couvertine',x,3.08,10.1,.58,.16,30.7,dark,.018)
+box('Enceinte sur rue',0,1.52,25.9,36.4,3.04,.45,cement,.025)
+for x in (-10.9,10.9):
+ box('Façade · rez-de-chaussée',x,2.25,2.84,18.20,4.50,.65,brick,.03)
+for x in (-3.0,3.0):
+ box('Jambe de l’entrée',x,1.43,2.75,3.1,2.87,.86,cement,.048)
+# Inner 3.1 m threshold with no sill or obstructing bollard.
+box('Façade · linteau porteur',0,3.84,2.83,6.65,1.32,.81,cement,.055)
+box('Façade · bandeau inférieur',0,4.55,3.14,36.1,.24,1.02,steel,.025)
+box('Façade · volume supérieur',0,6.29,1.23,36.02,3.28,3.39,cement,.04)
+box('Façade · dalle de couronnement',0,8.07,1.27,36.7,.26,3.8,dark,.024)
+for x in [-15,-11.6,-8.2,-4.8,4.8,8.2,11.6,15]:
+ box('Baie noire · tableau',x,6.18,3.00,2.45,1.50,.17,dark,.04)
+ box('Baie · retrait vitré',x,6.18,3.10,2.28,1.32,.05,glass,.015)
+ for dx in [-1.12,-.38,.38,1.12]:box('Montant de vitrage',x+dx,6.18,3.17,.052,1.37,.054,steel)
+ box('Appui extérieur',x,5.49,3.18,2.49,.084,.28,steel,.012)
+for x in (-17.65,-13.3,-9.9,-6.5,6.5,9.9,13.3,17.65):
+ box('Contrefort · parement plié',x,2.18,3.32,.30,4.33,.25,dark,.03)
+ for y in (.22,2.05,3.86):
+  bar('Fixation de poteau',(x,y,3.45),(x,y,3.49),.056,steel,6)
+for x in (-16.45,16.45):
+ bar('Descentes pluviales',(x,7.99,3.27),(x,.46,3.36),.098,steel)
+ bar('Coude de descente',(x,.46,3.36),(x+.13,.16,3.77),.097,steel)
+ for y in (1.3,3.2,5.1,7.2):box('Collier de descente',x,y,3.34,.29,.105,.25,dark,.014)
+box('Auvent · traverse',0,3.35,3.47,6.08,.29,1.11,dark,.045)
+for x in (-2.82,2.82):
+ bar('Auvent · tirant',(x,4.40,3.22),(x,3.42,4.94),.064,steel)
+ box('Auvent · console',x,3.28,4.25,.25,.24,2.10,steel,.029)
+box('Auvent · zinc nervuré',0,3.46,4.22,6.16,.145,2.45,dark,.02)
+for x in (-1.88,1.88):
+ box('Boîtier de secours',x,3.295,4.45,1.04,.16,.28,dark,.019)
+ box('Diffuseur de secours',x,3.199,4.45,.92,.035,.23,amber,.014)
+box('Caisson de façade AEGIS',0,5.60,3.11,7.42,1.43,.30,dark,.039)
+box('Bande peinte de la station',0,5.05,3.277,7.14,.28,.046,wine,.02)
+text('Lettrage AEGIS','A E G I S',-.13,5.49,3.28,.69,steel)
+text('Lettrage local','STATION DE SECOURS 07',0,4.97,3.314,.17,paper)
+for x in (-10.2,10.2):
+ box('Réglette blindée',x,4.68,3.28,1.69,.13,.21,dark,.02)
+ box('Tube sous visière',x,4.619,3.41,1.47,.05,.058,rose,.009)
+for i,x in enumerate([-16,-15.1,-13.35,-8,-6.55,7.8,9.45,13,16.75]):
+ drop=1.5+random.random()*3
+ pts=[(x+(random.random()-.5)*.49*t,8.03-drop*t,3.30+.13*t) for t in (0,.2,.4,.6,.8,1)]
+ for a,b in zip(pts,pts[1:]):bar('Tige de vigne',a,b,.024,greens,5)
+ for j in range(22):
+  f=j/22;u=min(4,int(f*5));mix=f*5-u
+  lx=pts[u][0]*(1-mix)+pts[u+1][0]*mix;ly=8.03-drop*f;lz=pts[u][2]+.025;s=.14+.095*random.random();side=-1 if j%2 else 1
+  obj('Feuille de lierre',[v(lx,ly,lz),v(lx+side*s,ly+s*.25,lz+.031),v(lx+side*1.65*s,ly-.5*s,lz),v(lx+side*.6*s,ly-.63*s,lz+.041)],[(0,1,2),(0,2,3)],moss[i%3])
+for c in [(-8.7,12.0,2.80,.75),(7.2,10.9,2.45,.58),(-5.3,6.5,1.41,.63),(3.8,18.1,2.25,.62),(8.2,5.8,2.98,.65),(-11.1,15.8,2.4,.74),(12.47,16.1,2.2,.35)]:
+ x,z,w,d=c;coords=[v(x,.013,z)]
+ for k in range(17):
+  a=k/17*math.tau;t=.62+random.random()*.38;coords.append(v(x+w*math.cos(a)*t,.013,z+d*math.sin(a)*t))
+ obj('Eau en creux',coords,[(0,1+(k+1)%17,k+1) for k in range(17)],wet)
+for x in (-4.2,4.2):
+ for z in (7.5,11.2,14.9,18.6):box('Ancienne bande de service',x,.006,z,.10,.009,1.84,wine)
+for x,z,n in [(-12.2,5.8,3),(12.0,7.0,2)]:
+ for j in range(n):
+  X=x+(j-1)*1.48
+  box('Caisson de secours · châssis',X,.28,z,1.26,.49,.82,wine if j==0 else dark,.055)
+  box('Caisson · capot mouluré',X,.566,z,1.30,.158,.87,steel,.043)
+  for sx in (-.43,.43):
+   box('Caisson · fermeture',X+sx,.49,z+.435,.087,.15,.075,dark,.019)
+   box('Caisson · patin',X+sx,.036,z,.14,.07,.63,steel,.018)
+# Interior connected to the facade opening: service corridor, dispatch and lockers.
+for x in (-14.4,14.4):box('Mur porteur arrière latéral',x,1.77,-4.95,.36,3.54,16.4,brick,.025)
+box('Mur de fond',0,1.77,-13.0,29,3.54,.37,brick)
+for x in (-1.97,1.97):
+ for z,h in [(1.37,3.12),(-7.93,8.62)]:
+  box('Couloir · cloison',x,1.72,z,.27,3.44,h,cement,.026)
+ box('Couloir · linteau',x,3.11,-2.14,.31,.67,4.02,cement,.021)
+ for z in (.19,-4.49):box('Couloir · réservation renforcée',x,1.47,z,.39,2.94,.17,steel,.022)
+box('Station · plafond',0,3.50,-5.12,28.80,.23,16.0,concrete,.025)
+for z in (1.2,-3.8,-8.7):
+ box('Couloir · barrette protégée',0,3.21,z,1.14,.17,.27,dark,.019)
+ box('Couloir · témoin de veille',0,3.101,z,1.01,.04,.16,rose,.01)
+for y in (.57,2.51):box('Salle de veille · cimaise',-8.3,y,-12.78,10.3,.096,.10,steel,.012)
+for x in (-12.15,-7.42,-3.83):
+ box('Salle de veille · bureau en service',x,.79,-10.65,2.58,.15,1.18,tan,.029)
+ for u in (-1.05,1.05):
+  for z in (-11.06,-10.22):box('Bureau · pied d’acier',x+u,.39,z,.14,.78,.13,steel,.01)
+ box('Radio · châssis incliné',x,.96,-10.97,.69,.24,.43,dark,.04)
+ box('Radio · fenêtre ambrée',x+.08,1.02,-10.722,.34,.08,.037,amber,.012)
+ for i in range(7):box('Radio · fente de convection',x-.28+i*.081,.99,-11.19,.022,.086,.051,steel)
+ for i in range(4):box('Journal · pages',x+.7+i*.023,.877+i*.003,-10.48+i*.017,.43,.009,.31,paper,.003)
+ bar('Radio · antenne brisée',(x-.24,1.07,-11.08),(x-.4,1.54,-11.16),.017,steel)
+box('Tableau mural veille',-8.12,2.34,-12.74,4.3,1.32,.15,tan,.022)
+text('Cartouche du journal','VEILLE · 17 NOV. 2189',-8.10,2.27,-12.64,.24,paper)
+for i in range(6):
+ x=-9.9+i*.74;box('Plan punaisé',x,2.04,-12.643,.52,.33,.023,paper,.005)
+ for r in (-.18,.18): bar('Punaise',(x+r,2.17,-12.631),(x+r,2.17,-12.602),.024,dark,6)
+for x in (4.4,6.04,7.68,9.32,10.96,12.60):
+ box('Vestiaires · corps galbé',x,1.03,-12.45,1.48,2.06,.86,dark,.052)
+ for s in (-.365,.365):
+  box('Vestiaires · battant',x+s,1.08,-11.98,.681,1.88,.141,wine,.029)
+  box('Vestiaires · poignée',x+s+.19,1.07,-11.891,.105,.19,.09,steel,.018)
+  for y in [.46,.52,.58,1.70,1.76,1.82]:box('Vestiaires · fente de tôle',x+s,y,-11.898,.36,.027,.02,dark,.004)
+for x in (6.2,10.4):
+ box('Vestiaires · banc de départ',x,.51,-8.54,3.37,.11,.57,tan,.024)
+ for dx in (-1.25,1.25):box('Banc · embase',x+dx,.23,-8.54,.14,.45,.43,steel,.016)
+# Roof equipment and distant, original Vesper blocks beyond the playable enclosure.
+for i,(x,z,h,w) in enumerate([(-38,-13,15,12),(-25,-33,22,10),(-13,-45,15,11),(0,-54,28,12),(15,-47,23,10),(28,-36,20,12),(42,-18,27,13)]):
+ box('Ville · tour en arrière-plan',x,h*.5,z,w,h,7.8,dark if i%2 else cement,.10)
+ box('Ville · noyau de toiture',x,h+.72,z,w*.53,1.44,4.0,steel,.065)
+ for j in range(1,math.floor(h/2.5)):
+  for k in (-1,0,1):
+   box('Ville · bandeau vitré sombre',x+k*w*.265,j*2.50,z+3.94,w*.20,.69,.041,glass)
+   if (i+j+k)%9==0:box('Ville · étage occupé',x+k*w*.265,j*2.50,z+3.976,w*.11,.30,.043,amber)
+for x in (-30,-23,27,35):
+ box('Viaduc distant · appui',x,3.8,-19,1.78,7.6,2.1,cement,.1)
+box('Viaduc distant · tablier',0,8.0,-19,75,1.20,3.1,dark,.08)
+for z in (-20.5,-17.5):box('Viaduc distant · corniche',0,8.56,z,75,.22,.25,steel,.021)
+for x in (-10.9,10.6):
+ box('Terrasse · socle ventilation',x,8.22,1.48,1.86,.22,1.67,dark,.048)
+ box('Terrasse · capot ventilation',x,8.54,1.48,1.55,.62,1.42,steel,.05)
+ for i in range(6):box('Terrasse · ouïe',x-.61+i*.25,8.48,2.204,.08,.32,.034,dark,.008)
+bar('Terrasse · hampe',(-7.7,8.21,1.7),(-7.7,10.6,1.7),.059,steel)
+for j in range(8):
+ x0=-7.65+j*.226;x1=x0+.227
+ f=lambda x:1.75+math.sin(x*5.6)*.18
+ obj('Fanion AEGIS effiloché',[v(x0,10.28,f(x0)),v(x1,10.24,f(x1)),v(x1,9.43-random.random()*.15,f(x1)-.027),v(x0,9.51,f(x0)-.027)],[(0,1,2,3)],wine)
+# Heavy canopy fixtures, wall-mounted conduits and usable radio desk furniture.
+for x in (-10.6,-5.7):
+ box('Veille · luminaire suspendu',x,2.95,-11.92,1.48,.21,.23,dark,.034)
+ box('Veille · diffuseur du luminaire',x,2.823,-11.89,1.23,.035,.16,amber,.015)
+ bar('Veille · suspente',(x,3.39,-11.92),(x,3.03,-11.92),.024,steel,6)
+for x,z in [(-12.15,-11.77),(-7.42,-11.75),(-3.83,-11.77)]:
+ box('Veille · assise rembourrée',x,.52,z,.47,.12,.43,wine,.038)
+ box('Veille · dossier',x,.86,z-.20,.45,.56,.11,dark,.043)
+ for dx in (-.17,.17):
+  for dz in (-.16,.16):bar('Veille · pied de siège',(x+dx,.03,z+dz),(x+dx,.48,z+dz),.035,steel,6)
+ for i in range(3):box('Veille · registre empilé',x-.77,.882+i*.047,-10.78,.41,.044,.29,wine if i==1 else tan,.012)
+for x in (-11.6,-4.45,7.3,11.1):
+ bar('Conduite cuivre brunie',(x,2.62,-12.72),(x,3.09,-12.72),.048,dark)
+bar('Veille · ligne à attaches',(-13.9,3.09,-12.75),(-2.31,3.09,-12.75),.057,steel)
+bar('Vestiaires · ligne à attaches',(2.30,3.09,-12.75),(13.85,3.09,-12.75),.057,steel)
+for x in (4.8,8.75,12.7):
+ box('Vestiaires · applique protégée',x,2.89,-11.93,.64,.18,.27,dark,.026)
+ box('Vestiaires · verre prismatique',x,2.78,-11.93,.53,.06,.20,amber,.017)
+# World UVs and batches: compact deterministic equal-material buckets.
+bpy.context.view_layer.update()
+deps=bpy.context.evaluated_depsgraph_get();buckets={}
+for o in sorted(list(S.objects),key=lambda p:p.name):
+ e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
+ if not m.polygons or not m.materials:continue
+ m.transform(o.matrix_world);m.calc_loop_triangles()
+ material=m.materials[0]
+ if material not in buckets:buckets[material]=[[],[]]
+ verts,faces=buckets[material];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
+for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)
+for material,(verts,faces) in sorted(buckets.items(),key=lambda i:i[0].name):
+ o=obj(material.name,verts,faces,material);uv=o.data.uv_layers.new(name='SurfaceUV')
+ for p in o.data.polygons:
+  axis=max(range(3),key=lambda j:abs(p.normal[j]));a,b=[i for i in range(3) if i!=axis]
+  for l in p.loop_indices:
+   co=o.data.vertices[o.data.loops[l].vertex_index].co;uv.data[l].uv=(co[a]/2.4,co[b]/2.4)
+ o.select_set(True)
+out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'aegis07-initial.glb'),use_selection=True,export_animations=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'aegis07-initial.blend'),compress=True)
