@@ -51,3 +51,10 @@ Comparatif jouable à l'adresse `niveau2bis.html`, distinct de `level2-test.html
 - Le contrôleur canonique `createM02Extension` réinstalle les quatre unités du poste au checkpoint si le combat n'a pas été gagné. Après victoire, prendre le badge fait disparaître l'objet physique et conserve l'étape. Le coffre ouest et le quai ne font pas encore partie de ce lot.
 - Modèles Blender via `art/m02bis/build_tower.py`, export GLB et compression meshopt : 277 572 octets, plus 720 octets pour le raccord du sas. Aucune nouvelle texture. Défaillance du GLB : le vestibule garde sa fermeture de chantier, sans écraser un checkpoint plus loin.
 - 17 tests Node, parcours GHJU clavier et LYLU tactile émulé dans Chromium. Tir et refus du badge avant victoire vérifiés ; la fin du combat est forcée par le test pour contrôler le badge et la reprise de façon déterministe. Aucun test de performance physique ni bascule de campagne.
+
+## 07 · Coffre de données du Directoire
+
+- Le badge de la tour ouvre le vrai verrou du coffre ouest, au lecteur (−12,4 ; −86,6). Vantail coulissant vertical et contrôle de passage raccordés à l'ouverture. Salle serveur avec quinze baies réparties sur trois rangées, tiroirs et voyants incrustés, gaines ancrées, refroidissement et dégagements de circulation.
+- Au coffre, trois unités du groupe canonique. Le poste du module à (−18,6 ; −86,4) présente le manifeste existant après neutralisation. Reprise distincte des deux héros avant et après lecture et repli en cas d'échec de chargement.
+- L'accès au quai reste fermé pour cette passe. Le manifeste prépare l'étape canonique `x-quai` dans le moteur, mais les renforts du quai ne sont pas maintenus dans une zone non chargée. La prochaine passe devra les déployer à l'ouverture du quai ou restaurer le checkpoint canonique `x-quai` avec le groupe `renfort` par défaut, sans rejouer le coffre.
+- Régénération avec `art/m02bis/build_vault.py` et les mêmes options Blender et gltfpack, 847 552 octets au premier chargement, matériaux partagés. Vingt tests Node couvrent les cotes, seuils et états du nouveau chemin ; la campagne reste intacte.

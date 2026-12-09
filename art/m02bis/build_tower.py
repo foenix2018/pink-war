@@ -137,7 +137,11 @@ for x in [-14,14]:
  for z in [-90.02,-85.97]:
   box('Cadre intégré en feuillure',x,1.78,z,.72,3.56,.36,titan,.044)
 box('Bouchon latéral du futur quai',14,1.62,-88,.29,3.24,4.03,black,.034)
-box('Bouchon du coffre fermé',-14,1.62,-88,.29,3.24,4.03,black,.034)
+zone='CoffrePorte02'
+box('Vantail blindé du coffre',-14,1.62,-88,.29,3.24,4.03,black,.034)
+for j in range(5):
+ box('Raidisseur plissé de porte',-13.81,.36+j*.53,-88,.12,.41,3.67,copper,.032)
+zone='HallTransit02'
 box('Mur de fond et passage technique clos',0,3.8,-94.1,28,7.6,.38,slate,.081)
 box('Sous-face du plafond structurel',0,7.63,-88.08,28.4,.46,12.1,slate,.075)
 for z in [-83.9,-87.45,-91.03]:

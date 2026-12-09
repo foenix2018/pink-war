@@ -1,8 +1,8 @@
-import {towerBlocks} from './m02bis-tower.js?v=tour-1';
+import {towerBlocks} from './m02bis-tower.js?v=coffre-1';
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js';
 import {createEnemyFactory} from './enemies.js';
-import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=tour-1';
+import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=coffre-1';
 import {createM02Street} from './m02-street.js';
 const wall=(x,z,hx,hz)=>({x,z,hx,hz,height:6,kind:'wall'});
 const block=(door)=>[
@@ -17,10 +17,10 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
  game.mode='campaign';game.missionLevel=2;
  game.enableArmorShield();game.enableProjectedShields();
- let opened=false,initialized=false,over=false,streetInUse=false,towerInUse=false,towerDoor=false;
+ let opened=false,initialized=false,over=false,streetInUse=false,towerInUse=false,towerDoor=false,vaultDoor=false;
  const ext=createM02Extension(game,{characterId:hero,hooks:{
-  setObstacles(){game.replaceObstacles(towerInUse?epilogueBlocks(towerDoor):block(opened));},
-  setDoor(id,v){if(towerInUse){if(id==='tour'){towerDoor=v;hooks.towerDoor?.(v);}return;}if(id==='grille'){opened=v;game.replaceObstacles(block(v));if(v&&initialized)hooks.opened?.();}},
+  setObstacles(){game.replaceObstacles(towerInUse?epilogueBlocks(towerDoor,vaultDoor):block(opened));},
+  setDoor(id,v){if(towerInUse){if(id==='tour'){towerDoor=v;hooks.towerDoor?.(v);}if(id==='coffre'){vaultDoor=v;hooks.vaultDoor?.(v);}return;}if(id==='grille'){opened=v;game.replaceObstacles(block(v));if(v&&initialized)hooks.opened?.();}},
   stage(i){if(towerInUse){hooks.towerStage?.(i);return;}if(initialized&&i==='x-grille')hooks.cleared?.();}
  }});
  function deployPatrol(){
@@ -38,26 +38,26 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  }
  const street=createM02Street(game,{deploy:deployPatrol,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
  const streetBlocks=()=>[wall(-13.66,18.4,.15,61.06),wall(13.66,18.4,.15,61.06),wall(0,79.94,13.60,.16),wall(0,-42.46,13.77,.18),...STREET_PROPS.map(o=>({...o,kind:'cover'}))];
- function epilogueBlocks(open){
+ function epilogueBlocks(open,vault){
   return [wall(-13.66,-51.8,.15,9.3),wall(13.66,-51.8,.15,9.3),
     wall(-9.45,-61.34,2.28,.55),wall(5.2,-61.34,7.98,.55),
-    wall(-7.19,-64.62,.12,3.85),wall(-2.81,-64.62,.12,3.85),...towerBlocks(open)];
+    wall(-7.19,-64.62,.12,3.85),wall(-2.81,-64.62,.12,3.85),...towerBlocks(open,vault)];
  }
  function towerStart(n,p){
   if(towerInUse&&!over)return;
-  towerInUse=true;towerDoor=false;over=false;streetInUse=false;game.hideoutPreparationChecked=true;
-  const envelope={minX:-14,maxX:14,minZ:-94,maxZ:-62};
+  towerInUse=true;towerDoor=false;vaultDoor=false;over=false;streetInUse=false;game.hideoutPreparationChecked=true;
+  const envelope={minX:-40,maxX:14,minZ:-96,maxZ:-62};
   game.traversal.bounds=envelope;game.player.worldBounds=envelope;
   game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
   function place(){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});}
   place();
   if(n<=14)ext.beginEpilogue();
   else{
-   const stageId=({15:'x-tour',16:'x-badge',17:'x-coffre'})[n];
-   if(!ext.restoreCheckpoint({version:2,characterId:hero,stage:stageId,opened:['grille','tour'],done:['registre-soins','batterie','radio',...(n>=17?['badge']:[])]}))throw Error('État du Transit invalide');
+   const stageId=({15:'x-tour',16:'x-badge',17:'x-coffre',18:'x-manifeste',19:'x-quai'})[n];
+   if(!ext.restoreCheckpoint({version:2,characterId:hero,stage:stageId,opened:['grille','tour',...(n>=18?['coffre']:[])],...(n===19?{restore:[]}:{}),done:['registre-soins','batterie','radio',...(n>=17?['badge']:[]),...(n>=19?['lecteur','manifeste']:[])]}))throw Error('État du Transit invalide');
    place();
   }
-  game.replaceObstacles(epilogueBlocks(towerDoor));
+  game.replaceObstacles(epilogueBlocks(towerDoor,vaultDoor));
  }
  function streetStart(n,p,patrolCleared=false){
   if(streetInUse&&game.state==='playing')return;
@@ -114,9 +114,17 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   return ext.interact();
  }
  function useTower(p){
-  if(!towerInUse||stage()!==16)return false;
+  if(!towerInUse||![16,17,18].includes(stage()))return false;
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0});
-  return ext.interaction()?.id==='badge'&&ext.interact();
+  const id=({16:'badge',17:'lecteur',18:'manifeste'})[stage()];
+  if(ext.interaction()?.id!==id||id==='manifeste'&&ext.alive('coffre'))return false;
+  if(!ext.interact())return false;
+  if(id==='manifeste'){
+   // The dock is not streamed yet. Rehydrate x-quai with its default reinforcement group on the next sector.
+   game.enemies=game.enemies.filter(e=>e.extension!=='renfort');game.bullets=[];
+   return ext.takeJournal()||true;
+  }
+  return true;
  }
  function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0});return street.interact();}
  reset(stage());
