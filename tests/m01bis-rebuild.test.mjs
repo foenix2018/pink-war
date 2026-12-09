@@ -97,13 +97,14 @@ test('the rescue street connects without teleporting and does not expose a blank
  assert.equal(canOccupy(13,-41.3,.29,true,false),false);
  assert.equal(canOccupy(13,-41.3,.29,true,true),true);
  assert.equal(canOccupy(34.42,-45.98,.29,true,true),false);
+ assert.equal(canOccupy(23.55,-36.30,.29,true,true),false);
  assert.equal(canOccupy(65.0,-41.3,.29,true,true),false);
  assert.equal(canOccupy(18,-51,.29,true,true),false);
 });
 
 test('rescue street is a separately streamed Blender asset with continuous ground',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/quartier-secours.glb',import.meta.url));
- assert.ok(b.length<320000);
+ assert.ok(b.length<370000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);

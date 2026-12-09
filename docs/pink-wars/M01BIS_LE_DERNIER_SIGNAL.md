@@ -180,3 +180,14 @@ enregistrent la progression pour chaque héros. L’annexe médicale reste
 fermée et la campagne stable n’est pas changée. La rue est chargée après
 activation du rideau (GLB indépendant de 313 848 octets). Si le modèle
 n’est pas prêt, on ne peut pas traverser vers une rue vide.
+
+### Concept 04 : pluie et chaussée patinée
+Le sol de l’avenue reçoit des nappes humides irrégulières, des fissures
+localisées et des éclats étirés sous les lanternes et le porche. Deux
+petits atlas déterministes remplacent la bande uniforme de reflets,
+sans caméra de réflexion ni nouvelle texture à télécharger. Les gouttes
+sont dessinées en un lot, masquées hors de la rue. Une épave et des
+éclats de bordure meublent les accotements sans fermer la voie centrale
+ou le passage au poste des Épars. Le GLB de la rue pèse 355 976 octets.
+Le hangar, le dialogue, le checkpoint et la fermeture de l’annexe restent
+inchangés.

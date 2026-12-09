@@ -197,6 +197,45 @@ for x,z,s in [(22.20,-48.83,1),(39.8,-48.82,1),(36.87,-34.75,-1),(50.27,-34.74,-
   q=.12*math.sin(j*.72)
   obj('Façade · fanion des secours',[v(l,7.05,z+s*(.22+q)),v(r,7.05,z+s*(.21+q)),v(r,4.93+j*.037,z+s*(.28+q)),v(l,4.91+j*.045,z+s*(.26+q))],[(0,1,2,3),(3,2,1,0)],suit if j in (0,4) else pale)
 
+# Side dressing only. Keep the centre line and the route to the radio clear.
+scrap=mat('Acier thermolaqué · tôle froissée',(.079,.093,.092),.74,.44)
+salt=mat('Béton gris · éclat de bordure',(.155,.162,.167),.91)
+wx,wz=23.55,-36.30
+def wreck(n,x,y,z,w,h,d,m,b=0):return box(n,wx+x,y,wz+z,w,h,d,m,b)
+wreck('Épave · longerons abaissés',0,.30,0,3.98,.25,1.56,st,.063)
+wreck('Épave · caisse cabossée',.08,.64,0,3.67,.43,1.58,scrap,.103)
+wreck('Épave · coffre déformé',.94,.88,0,1.35,.20,1.52,scrap,.051)
+wreck('Épave · pavillon enfoncé',-.23,1.39,0,1.49,.115,1.36,st,.052)
+for s in (-1,1):
+ for px in (-1.24,1.26):
+  a=(wx+px,.331,wz+s*.69);b=(wx+px,.331,wz+s*.857)
+  bar('Épave · pneu affaissé',a,b,.322,rubber,12)
+  bar('Épave · moyeu terni',b,(wx+px,.331,wz+s*.884),.142,steel,10)
+ for a,b in [((-1.38,.86,s*.69),(-.91,1.42,s*.62)),((.76,.86,s*.69),(.46,1.42,s*.62)),((-.14,.85,s*.76),(-.14,1.40,s*.67))]:
+  bar('Épave · montant de caisse',(wx+a[0],a[1],wz+a[2]),(wx+b[0],b[1],wz+b[2]),.043,st,7)
+ for u in (-.80,.25):
+  wreck('Épave · poignée de porte',u,.84,s*.8,.17,.052,.04,steel,.011)
+for s in (-1,1):
+ wreck('Épave · optique sale',-1.865,.67,s*.54,.047,.151,.30,light,.016)
+ wreck('Épave · optique arrière cassée',1.936,.699,s*.62,.049,.18,.23,suit,.012)
+obj('Épave · capot plié', [v(wx+x,y,wz+z) for x,y,z in
+ [(-1.92,.723,-.76),(-1.92,.73,.77),(-1.48,1.01,.71),(-1.40,.924,-.72),(-1.0,.883,.71),(-1.0,.96,-.73)]],
+ [(0,3,2,1),(3,5,4,2)],scrap)
+# Facettes irrégulières de béton; elles occupent les bords, pas l’itinéraire.
+for cx,cz,n in [(20.9,-36.92,16),(24.5,-37.43,18),(20.2,-46.61,18),(42.7,-36.79,15),(49.8,-47.18,13)]:
+ for j in range(n):
+  x=cx+(random.random()-.5)*2.65;z=cz+(random.random()-.5)*.64
+  w=.08+random.random()*.32;d=.064+random.random()*.28;h=.041+random.random()*.104
+  a=random.random()*math.tau;p=[]
+  for y,k in [(0,1),(h,.67)]:
+   for q in range(5):
+    q=q/5*math.tau;a2=q+a
+    p.append(v(x+math.cos(a2)*w*k,y,z+math.sin(a2)*d*k))
+  obj('Rue · béton de bordure fracturée',p,[(9,8,7,6,5)]+[(i,(i+1)%5,(i+1)%5+5,i+5) for i in range(5)],salt if j%3 else scrap)
+for x,z in [(18.4,-37.10),(28.78,-46.54),(42.88,-37.02),(51.8,-46.58)]:
+ box('Rue · cadre d’avaloir',x,.031,z,.72,.041,.32,st,.009)
+ for j in range(9):box('Rue · barre d’avaloir',x-.292+j*.073,.056,z,.043,.018,.27,steel)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}
