@@ -16,7 +16,11 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
  const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
- game.mode='campaign';game.missionLevel=2;isolateM02bisSelection(game);
+ game.mode='campaign';game.missionLevel=2;game.grappleEnabled=false;
+ const settle=game.settle.bind(game);
+ // The rebuilt level owns the player's floor and vertical state. Arena still
+ // settles its enemies and runs its canonical hitboxes, fire and combat timers.
+ game.settle=(entity,dt,isPlayer)=>{if(!isPlayer)settle(entity,dt,isPlayer);};isolateM02bisSelection(game);
  game.enableArmorShield();game.enableProjectedShields();
  let opened=false,initialized=false,over=false,streetInUse=false,towerInUse=false,towerDoor=false,vaultDoor=false,dockAvailable=false;
  const ext=createM02Extension(game,{characterId:hero,hooks:{
@@ -112,9 +116,9 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   return ext.interaction()?.id==='commande-quai'&&ext.interact();
  }
  function enableDock(p){if(dockAvailable)return;dockAvailable=true;over=true;towerStart(stage(),p);}
- function update(p,dt,fire,aim){
+ function update(p,dt,fire,aim,motion={elevation:0,verticalSpeed:0,grounded:true,crouched:false}){
   if(!over&&((towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18))){
-   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0,verticalSpeed:0,grounded:true});
+   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y+motion.elevation,verticalSpeed:motion.verticalSpeed,grounded:motion.grounded,crouched:motion.crouched});
    const facing=aim();game.trigger(fire,dt,facing.origin,facing.direction);
    game.step(dt,{yaw:p.yaw});if(streetInUse)street.update();else ext.update();
    if(game.state==='over'){over=true;hooks.failed?.();}

@@ -1,10 +1,12 @@
+import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js';
+import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {missionVRRequested} from './mission-view-continuity.js';
-import {createM02bisPad} from './m02bis-gamepad.js';
+import {createM02bisPad} from './m02bis-gamepad.js?v=mobility-1';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=quai-1';
 import {showBisFinale} from './m02bis-finale.js?v=kit-1';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=quai-1';
@@ -19,13 +21,16 @@ import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,renderer
 import {attachM01bisMaterials} from './m01bis-materials.js';
 import {attachWestPatina} from './m01bis-west-weather.js';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=quai-1';
+import {START,STAGES,BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=mobility-1';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
-const padInput=createM02bisPad();
+const padInput=createM02bisPad(),motion=createM02bisMobility(),mobilitySuit=rehearsalSuit(query);
+const feet=()=>p.y+motion.elevation, eyeDrop=()=>motion.crouched?CROUCH_DROP:0;
+let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false;
+function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
 
@@ -46,7 +51,7 @@ const targetAim=()=>{
  if(screenView==='third'&&rig){
   const g=encounter?.game;
   const target=traceSight(T,camera.position,shotDirection,{obstacles:g?.obstacles,enemies:g?.enemies});
-  shotOrigin.set(p.x,p.y+1.68,p.z);shotDirection.copy(target).sub(shotOrigin).normalize();
+  shotOrigin.set(p.x,feet()+1.68-eyeDrop(),p.z);shotDirection.copy(target).sub(shotOrigin).normalize();
  }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);
  return {origin:shotOrigin,direction:shotDirection};
 };
@@ -60,7 +65,7 @@ try{
 }catch{}
 function validHighSave(s){return s.stage>=12&&transitRestore(s.x,s.z,s.y)>0;}
 const save=()=>{
- if(preserveSave||combatFailed)return;
+ if(preserveSave||combatFailed||mobilitySuit>1)return;
  if(encounter?.game.player.hp>0)checkpointKit=encounter.captureKit();
  try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,y:p.y,stage:stage===20?19:stage,seenIntro,patrolCleared,choice,kit:checkpointKit}));}catch{}
 };
@@ -84,9 +89,9 @@ const dockFight=()=>dockReady&&(stage===19&&(encounter?.hold||encounter?.game.en
 const badgeAction=()=>towerReady&&stage===16&&Math.hypot(p.x-TOWER_BADGE.x,p.z-TOWER_BADGE.z)<1.50;
 const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
 function interact(){
- if(!ready||dialog.open||xr?.reading)return;
+ if(!ready||dialog.open||xr?.reading||!motion.grounded&&!combatFailed)return;
  if(combatFailed&&encounter){
-  combatFailed=false;
+  combatFailed=false;resetM02bisMobility(motion);clearMobilityInput();
   if(stage>=19){stage=19;Object.assign(p,{x:10,z:-88.8,y:0,yaw:-Math.PI*.5});encounter.towerStart(stage,p);}
   else if(stage===18){Object.assign(p,{x:-12.25,z:-88.05,y:0,yaw:Math.PI*.5});encounter.towerStart(stage,p);}
   else if(stage>=15){Object.assign(p,{x:0,z:-78.6,y:0,yaw:0});encounter.towerStart(stage,p);}
@@ -144,6 +149,7 @@ function next(){
  update();
 }
 let audioContext=null,combatAudio=null,audioLoad=null;
+const mobilityAudio=createHeroCapabilityAudio(()=>audioContext);
 let combatSound=true;try{combatSound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 function unlockCombatAudio(){
  if(!combatSound)return;
@@ -159,16 +165,25 @@ window.addEventListener('pointerdown',unlockCombatAudio,{passive:true});
 window.addEventListener('keydown',unlockCombatAudio,{passive:true});
 window.addEventListener('keydown',e=>{
  if(e.code==='KeyV'&&!e.repeat&&!dialog.open){changeView(screenView==='fps'?'third':'fps');return;}
+ if(!dialog.open&&ready&&!combatFailed&&!xr?.active&&/^(KeyJ|Space|KeyC)$/.test(e.code)){
+  if(!e.repeat){if(e.code==='KeyC')crouchToggle=true;else jumpPressed=true;}
+  keys.add(e.code);e.preventDefault();return;
+ }
  if(e.code==='KeyR'&&encounter){encounter.game.reload();return;}
  if(e.code==='KeyE'&&!e.repeat){interact();return;}
- if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Space|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
+ if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|KeyF|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();firing=false;padInput.reset();});
+window.addEventListener('blur',()=>{mobilityAudio.stop();keys.clear();firing=false;padInput.reset();clearMobilityInput();});
+const jumpBtn=$('jump'),crouchBtn=$('crouch');
+jumpBtn.onpointerdown=e=>{e.preventDefault();jumpBtn.setPointerCapture(e.pointerId);touchJump=jumpPressed=true;};
+jumpBtn.onlostpointercapture=()=>{touchJump=false;};
+jumpBtn.onclick=e=>{if(e.detail===0&&e.pointerType!=='touch')jumpPressed=true;};
+crouchBtn.onclick=()=>{crouchToggle=true;};
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=true;};
 fireBtn.onlostpointercapture=()=>{firing=false;};
-window.addEventListener('pointerup',()=>{firing=false;});
+window.addEventListener('pointerup',e=>{if(e.target===fireBtn||e.pointerType==='mouse')firing=false;});
 function touch(e){
  const r=$('stick').getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/34,z=(e.clientY-r.top-r.height/2)/34;
  const n=Math.max(1,Math.hypot(x,z));stick.x=x/n;stick.z=z/n;
@@ -243,14 +258,15 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
  if(xr?.active){if(model)model.root.visible=false;xr.syncPose();return;}
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
-  const pose=m01Shoulder(p,p.y,shoulderClear());
+  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear());
   camera.position.set(pose.x,pose.y,pose.z);
-  model.root.visible=pose.showHero;model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.yaw;
+  model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);model.root.rotation.y=p.yaw;
   const game=encounter?.game;
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(game?.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
-  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire),dt,{sprint,firing:!!fire});
- }else{camera.position.set(p.x,1.68+p.y,p.z);if(model)model.root.visible=false;}
+  const level=mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
+  if(level&&model.equipmentLevel!==level)model.setLevel(level);
+  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire),dt,{sprint,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags(motion)});
+ }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
 }
 function loadRig(){
  if(rigTask)return rigTask;
@@ -258,6 +274,7 @@ function loadRig(){
  .then(async ([avatars,hands,engine,sight])=>{
   rig=await avatars.installPinkWarsSoldier(T,scene,hero,{});
   standby=new engine.ArenaGame([],Math.random,null,hero);
+  standby.grappleEnabled=false;
   Object.assign(standby.player,{x:p.x,z:p.z,elevation:p.y});
   traceSight=sight.sightPoint;
   gloves=()=>hands.createGlove(rig.kit.gloves,{sleeve:false});
@@ -339,7 +356,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=kit-1')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=mobility-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -523,14 +540,14 @@ async function boot(){
   xr=xrModule.createMissionXR({
    getWorld:()=>({T,scene,camera,renderer,game:currentGame(),soldier:rig?.model.root,
     obstacles:encounter?.game.obstacles??[],createGun:()=>rig.createGun({sleeve:false}),createHand:()=>gloves(),
-    accent:hero==='lylu'?'#80baff':'#ef91b4',playerElevation:()=>p.y,
+    accent:hero==='lylu'?'#80baff':'#ef91b4',playerElevation:feet,
     objective:()=>{const h=encounter?.hold;return (h?Math.ceil(h.remaining)+' s · ':'')+STAGES[stage];}}),
    canEnter:()=>ready&&!!rig&&!dialog.open&&stage<21,
    getYaw:()=>p.yaw,setYaw:value=>{p.yaw=value;},onFrame:frame,
-   isPaused:()=>pausedXR,onPause:()=>{pausedXR=true;firing=false;keys.clear();},
+   isPaused:()=>pausedXR,onPause:()=>{pausedXR=true;firing=false;keys.clear();clearMobilityInput();},
    onResume:()=>{pausedXR=false;firing=false;keys.clear();document.exitPointerLock?.();unlockCombatAudio();},
    onHome:()=>location.assign('./index.html'),
-   onExit:()=>{pausedXR=false;time=0;viewUI.refresh();resize();cameraFor();queueFrame();},
+   onExit:()=>{pausedXR=false;vrLow=false;motion.crouched=false;time=0;viewUI.refresh();resize();cameraFor();queueFrame();},
   });
   xrButton.hidden=false;
   xrButton.onclick=()=>{if(rig){void xr.enter().catch(error=>{$('status').textContent=error.message;});return;}
@@ -546,10 +563,13 @@ async function boot(){
   const dt=time?Math.min(.066,Math.max(0,(now-time)/1000)):0;time=now;
   let controls=null;
   if(xr?.active){
-   const g=currentGame();Object.assign(g.player,{x:p.x,z:p.z,elevation:p.y});
+   const g=currentGame();Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});
+   const space=renderer.xr.getReferenceSpace();
+   const localHeight=space?xrFrame.getViewerPose(space)?.transform.position.y:undefined;
+   vrLow=xrCrouch(vrLow,localHeight);
    controls=xr.input(xrFrame,dt);
    if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
-   if(pausedXR||xr.reading){if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
+   if(pausedXR||xr.reading){mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
   }
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(stage>=3&&!radioTask)void loadRadio();
@@ -579,21 +599,35 @@ async function boot(){
   if(stage>=9&&marketExit<1)setMarketExit(Math.min(1,marketExit+dt*1.0));
   let moving=false;
   const sprint=controls?.sprint??!!(pad?.sprint||held('ShiftLeft','ShiftRight'));
-  const shooting=(controls?.fire??(firing||pad?.fire||held('Space')))&&!combatFailed&&!dialog.open;
+  const shooting=(controls?.fire??(firing||pad?.fire||held('KeyF')))&&!combatFailed&&!dialog.open;
   if(!dialog.open&&!combatFailed){
+   const oldCrouched=motion.crouched;
+   updateM02bisMobility(motion,p,dt,{
+    jump:controls?.jump??(!!pad?.jump||touchJump||held('KeyJ','Space')),
+    jumpPressed:controls?.jumpPressed??(!!pad?.jumpPressed||jumpPressed),
+    crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,stage,suit:mobilitySuit
+   });
+   jumpPressed=crouchToggle=false;
+   if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
    const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x+pad.move.x);
    const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z+pad.move.z);
-   const v=controls?.sprint||pad?.sprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
+   const v=motion.crouched?1.1:controls?.sprint||pad?.sprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
    const speed=v*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    if(x||z){
     const ox=p.x,oz=p.z;
-    move(p,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,...gates());
+    move(p,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
     moving=p.x!==ox||p.z!==oz;next();initFight();initStreet();
    }
+  }else if(dialog.open){
+   clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
+   // Finish landing without accepting a buffered jump or crouch on closing the journal.
+   updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit});
   }
+  $('mobility').hidden=combatFailed||stage>=21;
+  if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
   if(!dialog.open&&encounter){
-   encounter.update(p,dt,shooting,targetAim);
+   encounter.update(p,dt,shooting,targetAim,motion);
    const events=encounter.game.drainEvents();
    if(events.length)combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);
    update();
@@ -607,9 +641,9 @@ async function boot(){
  }
  setGate(gate);cameraFor();draw();ready=true;update();
  if(screenView==='third')void changeView('third');
- $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
+ $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){

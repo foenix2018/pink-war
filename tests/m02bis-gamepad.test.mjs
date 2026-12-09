@@ -25,3 +25,11 @@ test('Cross and square are edges, right stick looks, and R2 must be released aft
  assert.equal(input.poll(p,{hidden:true}).fire,false);assert.equal(input.poll(p).fire,false);
  assert.equal(input.poll(null).sprint,false);
 });
+test('R3 jump is held with a distinct edge; Circle crouches only once',()=>{
+ const input=createM02bisPad(),p=pad();input.poll(p);
+ set(p,11);set(p,1);const first=input.poll(p);
+ assert.ok(first.jump&&first.jumpPressed&&first.crouchToggle);
+ const held=input.poll(p);assert.ok(held.jump&&!held.jumpPressed&&!held.crouchToggle);
+ assert.equal(input.poll(p,{menu:true}).jump,false);
+ set(p,1,false);set(p,11,false);assert.equal(input.poll(p).jump,false);
+});

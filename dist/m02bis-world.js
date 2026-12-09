@@ -95,12 +95,12 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false){
+export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false,clear=()=>true){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  const attempt=(x,z)=>{
   const ground=canOccupy(x,z,gate,.27,radioGate,marketGate,exitOpen,streetOpen,transitOpen,transitDoor,towerOpen,towerDoor,vaultDoor,dockOpen);
   const height=transitOpen&&z<10?transitStep(p,x,z,ground):ground?0:null;
-  if(height!==null)Object.assign(p,{x,z,y:height});
+  if(height!==null&&clear(x,z,height))Object.assign(p,{x,z,y:height});
  };
  for(let k=0;k<n;k++){attempt(p.x+dx/n,p.z);attempt(p.x,p.z+dz/n);}
 }
