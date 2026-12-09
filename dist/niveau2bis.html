@@ -16,7 +16,10 @@ header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-ra
 #dot{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:100%;background:#ebdbe96e;pointer-events:none}
 dialog{color:#e9dfcf;background:#1a1e2a;border:1px solid #a68d81;border-radius:10px;width:min(34rem,90vw);max-height:80vh;padding:1.3rem;overflow:auto}dialog::backdrop{background:#0009}
 dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.4;margin:.7rem 0;font-size:.91rem}dialog .stamp{color:#e1c590;font:600 .75rem monospace}dialog button{margin-top:.7rem}
-</style></head>
+#combat{position:fixed;left:1rem;bottom:1.55rem;font:600 .8rem monospace;color:#e3efec;background:#141a21c9;padding:.35rem .65rem}
+#fire{position:fixed;right:1.4rem;bottom:7.15rem;background:#3a2854;touch-action:none}
+@media (pointer:fine){#fire{display:none}}@media(pointer:coarse){#combat{bottom:7rem}}
+</style><link rel="stylesheet" href="./mission-countdown.css"></head>
 <body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · 02 BIS</b><div id="objective">Chargement des Bas-Niveaux…</div></section><a id="precedent" href="./niveau1bis.html">Retour au 1 bis</a></header>
-<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Aperçu jouable · arrivée, dispensaire et radio</div><dialog id="journal"></dialog>
-<script type="module" src="./m02bis-play.js?v=radio-2"></script></body></html>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" hidden>Tir</button><div id="status" role="status">Aperçu jouable · enclave des Épars</div><dialog id="journal"></dialog>
+<script type="module" src="./m02bis-play.js?v=marche-3"></script></body></html>

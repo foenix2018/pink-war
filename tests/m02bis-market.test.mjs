@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from '../dist/vendor/addons/libs/meshopt_decoder.module.js';
+import {CRANK,canOccupy,near,move,step} from '../dist/m02bis-world.js';
+import {HOLDS,INTERACTIONS} from '../dist/m02-extension-layout.js';
+test('the market is stage gated, west entrance and exit preserve physical obstacles',()=>{
+ assert.equal(HOLDS.grille,25);
+ const o=INTERACTIONS.find(i=>i.id==='manivelle');assert.deepEqual([o.x,o.z],[CRANK.x,CRANK.z]);
+ const p={x:13.0,z:92};move(p,-4,0,true,true,false);assert.ok(p.x>12);
+ move(p,-5,0,true,true,true);assert.ok(p.x<11.38);assert.equal(step(6,p),7);
+ assert.ok(!canOccupy(-12.55,91.89,true,.27,true,true));
+ assert.ok(!canOccupy(0,79.18,true,.27,true,true,false));
+ assert.ok(canOccupy(0,79.18,true,.27,true,true,true));
+ assert.ok(near({x:4.6,z:82.40},CRANK));
+});
+test('new hallway and market meshes align with walkable floor and a moving grille',async()=>{
+ const load=async file=>{const b=readFileSync(new URL('../dist/assets/m02bis/'+file+'.glb',import.meta.url));assert.ok(b.length<980000);const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');scene.updateMatrixWorld(true);return scene;};
+ const [home,market]=await Promise.all([load('arrivee-bas-niveaux'),load('marche-couvert')]);
+ const door=home.children.filter(o=>o.name.startsWith('MarketEntry_')),gate=market.children.filter(o=>o.name.startsWith('MarketExit_'));
+ assert.ok(door.length&&gate.length);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far);
+ assert.ok(ray([13.57,1.3,92],[-1,0,0],4).intersectObjects(door,true).length);
+ assert.ok(ray([0,1.89,81.29],[0,0,-1],2.42).intersectObjects(gate,true).length);
+ for(const o of gate)o.position.y+=3.16;
+ for(const o of door)o.position.y+=2.86;
+ home.updateMatrixWorld(true);market.updateMatrixWorld(true);
+ assert.equal(ray([13.57,1.3,92],[-1,0,0],4).intersectObjects([home,market],true).length,0);
+ assert.equal(ray([0,1.89,81.29],[0,0,-1],2.42).intersectObjects([home,market],true).length,0);
+ for(const [x,z] of [[13,92],[12.02,92],[11.52,92],[0,80.03],[0,79.4]])assert.ok(ray([x,.32,z],[0,-1,0],.49).intersectObjects([home,market],true).some(i=>Math.abs(i.point.y)<.04),[x,z]);
+});

@@ -2,6 +2,15 @@ export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
 export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});
 export const RADIO=Object.freeze({x:32,z:82.4,radius:1.04});
+export const CRANK=Object.freeze({x:4.6,z:81.6,radius:1.42});
+const stalls=[[-26.4,82.51],[-20.1,82.51],[-13.81,82.51],[-7.3,82.51],[-25.5,95.43],[-18.9,95.43],[-12.2,95.43],[-5.3,95.43],[4.1,95.43]];
+const stock=[[-25.4,88.95],[-19.1,87.82],[-12.55,91.89],[-6.60,87.61],[2.81,89.41],[-23.19,85.04],[-15.27,94.08],[-4.37,93.59],[6.09,96.34]];
+export const MARKET_PROPS=Object.freeze([
+ ...stalls.map(([x,z])=>({x,z,hx:1.38,hz:.66,height:1.04})),
+ ...stock.map(([x,z])=>({x,z,hx:.64,hz:.42,height:.82})),
+ {x:7.8,z:84.27,hx:.87,hz:.39,height:.96},{x:-27.45,z:85.45,hx:.87,hz:.39,height:.96},
+ {x:4.60,z:81.29,hx:.23,hz:.23,height:1.25}
+]);
 export const STAGES=Object.freeze([
  'Sors du monte-charge des Archives.',
  'Suis le couloir vers le dispensaire des Épars.',
@@ -9,7 +18,10 @@ export const STAGES=Object.freeze([
  'Registre lu. Rejoins le local radio par le couloir de service.',
  'Raccorde la fiche au banc de batteries.',
  'Allume la radio sur l’établi, fréquence civile 147.3.',
- 'Transmission d’Inès reçue. Le passage vers le marché reste fermé.'
+ 'Transmission d’Inès reçue. Rejoins le marché par le couloir.',
+ 'Repousse les éclaireurs du Directoire dans le marché.',
+ 'Actionne la manivelle de la grille, puis défends le marché.',
+ 'Grille levée. Le passage vers le poste de soins n’est pas encore raccordé.'
 ]);
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
@@ -19,12 +31,18 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
-export function canOccupy(x,z,gate=false,r=.27,radioGate=false){
+export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  if(x>=39.78-r&&x<=40.27+r)
   return gate&&inside(z,90.49+r,93.51-r);
  if(x>40.27+r)return inside(x,40.27+r,45.83-r)&&inside(z,88.14+r,95.86-r);
- if(x<=12.20+r)return false;
+ if(x<12.20+r){
+  if(!marketGate)return false;
+  if(x>=11.63-r)return inside(z,90.34+r,93.64-r);
+  if(!inside(x,-29.77+r,11.63-r)||z>=97.74-r)return false;
+  if(z<80.34+r)return exitOpen&&Math.abs(x)<2.78-r&&z>78.55+r;
+  return !MARKET_PROPS.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz))<r);
+ }
  const south=89.85-r,north=90.15+r;
  if(z>=south&&z<=north){
   return inside(x,18.55+r,21.45-r)||(radioGate&&inside(x,32.53+r,35.47-r));
@@ -38,17 +56,18 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false){
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate,radioGate=false){
+export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  for(let k=0;k<n;k++){
-  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate))p.x+=dx/n;
-  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate))p.z+=dz/n;
+  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate,marketGate,exitOpen))p.x+=dx/n;
+  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate,marketGate,exitOpen))p.z+=dz/n;
  }
 }
 export function step(i,p){
  if(i===0&&p.x<39)return 1;
  if(i===1&&p.z<89.35&&p.x<27.8)return 2;
  if(i===3&&p.x>28.5&&p.z<89.35)return 4;
+ if(i===6&&p.x<11.38)return 7;
  return i;
 }
 export function canRead(p){return Math.hypot(p.x-REGISTER.x,p.z-REGISTER.z)<REGISTER.radius;}

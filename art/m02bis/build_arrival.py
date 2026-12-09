@@ -115,7 +115,14 @@ for x in [33.7,34.3]:
  box('Poignée de service encastrée',x,1.18,90.081,.21,.21,.027,rubber,.018)
 zone='BasNiveaux'
 box('Linteau du dispensaire',20,2.92,90,3.1,.64,.33,beton,.025)
-box('Pignon provisoirement clos côté marché',12,1.66,92,.27,3.32,4.14,beton,.027)
+for z in [90.11,93.89]:
+ box('Bout de jambage du sas marché',12,1.66,z,.35,3.31,.27,beton,.029)
+box('Linteau du marché',12,3.061,92,.34,.47,4.17,beton,.033)
+zone='MarketEntry'
+box('Porte levante du marché',12.018,1.42,92,.16,2.85,3.49,fer,.035)
+for y in [.28,1.45,2.43]:
+ box('Nervure du rideau',12.111,y,92,.081,.090,3.40,steel,.016)
+zone='BasNiveaux'
 box('Panneaux de plafond du couloir de service',26,3.27,92,28.3,.24,4.27,beton,.028)
 for x in [13.3,17.05,22.72,26.35,30.05,33.71,37.40]:
  for z in [90.2,93.81]:pillar(x,z)

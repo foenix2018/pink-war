@@ -1,3 +1,4 @@
+import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -6,7 +7,7 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {attachM01bisMaterials} from './m01bis-materials.js';
 import {attachWestPatina} from './m01bis-west-weather.js';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,BATTERY,RADIO,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=radio-2';
+import {START,STAGES,BATTERY,RADIO,CRANK,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=marche-3';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -15,10 +16,14 @@ const p={...START}, keys=new Set(), stick={x:0,z:0};
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
 let stage=0,gate=0,seenIntro=false,ready=false;
 let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
+let marketReady=false,marketFailed=false,marketGate=0,marketExit=0,encounter=null,combatFailed=false,firing=false;
+const shotDirection=new T.Vector3(),shotOrigin=new T.Vector3();
+const countdown=createMissionCountdown(document);
+const targetAim=()=>{camera.getWorldDirection(shotDirection);shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);return{origin:shotOrigin,direction:shotDirection};};
 try{
  if(query.get('resume')!=='0'){
   const s=JSON.parse(localStorage.getItem(saveKey));
-  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&canOccupy(s.x,s.z,true,.27,s.stage>=3)&&Number.isFinite(s.yaw)){
+  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&canOccupy(s.x,s.z,true,.27,s.stage>=3,s.stage>=6,s.stage>=9)&&Number.isFinite(s.yaw)){
    Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);
   }
  }
@@ -37,6 +42,10 @@ function show(title,stamp,entries){
 }
 function interact(){
  if(!ready||dialog.open)return;
+ if(combatFailed&&encounter){
+  combatFailed=false;p.x=10;p.z=92;p.yaw=Math.PI/2;encounter.reset(stage);save();update();return;
+ }
+ if(stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK)&&encounter?.crank(p)){update();return;}
  if(!seenIntro){
   seenIntro=true;show('Arrivée aux Bas-Niveaux','CHAPITRE 02 BIS · LES PROFONDEURS',lines('intro'));save();update();return;
  }
@@ -55,9 +64,14 @@ function interact(){
 action.onclick=interact;
 function update(){
  $('objective').textContent=STAGES[stage];
+ const crank=stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK);
+ const inFight=stage>=7&&p.x<11.38&&p.z>=80.42&&(stage<9||encounter?.game.enemies.length);
+ $('combat').hidden=!inFight||!encounter;
+ $('combat').textContent=encounter?`INTÉGRITÉ ${Math.ceil(encounter.game.player.hp)} · ${encounter.game.ammo[encounter.game.weaponIndex]}`:'';
+ $('fire').hidden=!inFight||!encounter||combatFailed;
  const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
- action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio;
- action.textContent=!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed;
+ action.textContent=combatFailed?'Reprendre au marché':crank?'Tourner la manivelle':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
 }
 function next(){
  const i=step(stage,p);
@@ -65,11 +79,16 @@ function next(){
  update();
 }
 window.addEventListener('keydown',e=>{
+ if(e.code==='KeyR'&&encounter){encounter.game.reload();return;}
  if(e.code==='KeyE'&&!e.repeat){interact();return;}
- if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
+ if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Space|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>keys.clear());
+window.addEventListener('blur',()=>{keys.clear();firing=false;});
+const fireBtn=$('fire');
+fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=true;};
+fireBtn.onlostpointercapture=()=>{firing=false;};
+window.addEventListener('pointerup',()=>{firing=false;});
 function touch(e){
  const r=$('stick').getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/34,z=(e.clientY-r.top-r.height/2)/34;
  const n=Math.max(1,Math.hypot(x,z));stick.x=x/n;stick.z=z/n;
@@ -88,6 +107,9 @@ const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
 const clinic=point(0xd0f9f1,41,12,20,2.24,85.10);
 const radioGlow=point(0xfaa965,25,9,33.2,2.25,85.94);
 const radioScreen=point(0x75e7c7,8,2.6,32,1.54,82.09);
+const marketWarm=point(0xf0af6c,118,22,-19,4.11,87);
+const marketPink=point(0xe782b7,110,19,-3.3,4.54,94.1);
+const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
 const camera=new T.PerspectiveCamera(63,1,.065,65);
 function lighting(x,z){
  cab.visible=x>34.5&&z>88;
@@ -96,6 +118,9 @@ function lighting(x,z){
  clinic.visible=x<28&&z<94;
  radioGlow.visible=radioReady&&x>28&&z<91.8;
  radioScreen.visible=radioGlow.visible&&stage>=6&&z<86.6;
+ marketWarm.visible=marketReady&&x<2;
+ marketPink.visible=marketReady&&x<15;
+ marketUp.visible=marketReady&&x<10;
  if(tunnel.visible)tunnel.position.x=x>34.2?37.1:29.3;
 }
 function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
@@ -105,9 +130,9 @@ async function boot(){
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
- const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=radio-2');
- scene.add(model);const kinematic=[],radioSas=[],plug=[],screens=[];
- model.traverse(o=>{if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
+ const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=marche-3');
+ scene.add(model);const kinematic=[],radioSas=[],plug=[],screens=[],marketEntry=[],marketExitMesh=[];
+ model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
  await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
@@ -145,12 +170,44 @@ async function boot(){
 
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
+ let marketTask=null,encounterFactory=null;
+ function setMarketGate(n){marketGate=n;for(const [o,y] of marketEntry)o.position.y=y+2.86*n;}
+ function setMarketExit(n){marketExit=n;for(const [o,y] of marketExitMesh)o.position.y=y+3.16*n;}
+ function initFight(){
+  if(encounter||stage<7||!encounterFactory)return;
+  encounter=encounterFactory({T,hero,scene,stage:()=>stage,hooks:{
+    cleared(){if(stage===7){stage=8;save();update();}},
+    opened(){if(stage===8){stage=9;save();update();}},
+    failed(){combatFailed=true;firing=false;update();}
+  }});
+ }
+ function loadMarket(){
+  return marketTask??=(async()=>{
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=marche-3'),import('./m02bis-market-play.js?v=marche-3')]);
+   const room=glb.scene;
+   room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
+   if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
+   const surface=attachM01bisMaterials(T,room,{low:profile.artQuality==='low'});attachWestPatina(T,room);
+   await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   scene.add(room);encounterFactory=script.createMarketEncounter;initFight();marketReady=true;
+  })().catch(error=>{
+   marketFailed=true;console.error('Marché couvert indisponible',error);
+   $('status').textContent='Marché indisponible. Recharge la page pour réessayer.';
+  });
+ }
+ if(stage>=6){
+  await loadMarket();
+  if(marketReady&&stage>=7)setMarketGate(1);
+  if(marketReady&&stage>=9)setMarketExit(1);
+  if(marketFailed&&stage>=7){preserveSave=true;stage=6;p.x=13;p.z=92;}
+ }
  let drag=null;
  const rotate=e=>{p.yaw-=e.movementX*.0030;p.pitch=T.MathUtils.clamp(p.pitch-e.movementY*.0027,-1.30,1.30);};
  canvas.onpointerdown=e=>{
   if(e.pointerType==='mouse'&&e.button===0&&document.pointerLockElement!==canvas){
    try{void canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}
   }
+  if(e.pointerType==='mouse'&&stage>=7&&p.x<11.38&&p.z>=80.42&&e.button===0)firing=true;
   drag=e.pointerId;canvas.setPointerCapture(e.pointerId);
  };
  canvas.onlostpointercapture=()=>{drag=null;};
@@ -174,19 +231,28 @@ async function boot(){
   if(stage>=3&&!radioTask)void loadRadio();
   if(radioReady&&stage>=3&&radioGate<1&&Math.hypot(p.x-34,p.z-90)<3.05)setRadioGate(Math.min(1,radioGate+dt*1.35));
   if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));
-  if(!dialog.open){
+  if(stage>=6&&!marketTask)void loadMarket();
+  if(marketReady&&marketGate<1&&Math.hypot(p.x-12,p.z-92)<3.05)setMarketGate(Math.min(1,marketGate+dt*1.35));
+  if(stage>=9&&marketExit<1)setMarketExit(Math.min(1,marketExit+dt*1.0));
+  if(!dialog.open&&!combatFailed){
    const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x;
    const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z;
    const speed=(held('ShiftLeft','ShiftRight')?4.3:2.9)*dt/Math.max(1,Math.hypot(x,z));
-   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97);next();}
+   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97);next();initFight();}
   }
-  cameraFor();draw();
+  cameraFor();
+  if(!dialog.open&&encounter){encounter.update(p,dt,firing||held('Space'),targetAim);update();}
+  const hold=encounter?.hold;
+  if(hold&&stage===8)setMarketExit(Math.min(.39,.39*(1-hold.remaining/hold.total)));
+  missionCountdown(countdown,hold?{key:'grille-marche',title:'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:()=>stage>=9});
+  draw();
  }
  setGate(gate);cameraFor();draw();ready=true;update();
- $('status').textContent=radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
+ $('status').textContent=marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
-  move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97);next();return this.snapshot();},
+  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97);next();initFight();return this.snapshot();},
+  combat:()=>encounter,
   capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('Capture WebGL seulement');
    lighting(eye[0],eye[2]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);
