@@ -268,3 +268,12 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 - La porte s’ouvre après chargement du nouveau secteur. Le joueur monte 4,78 m de dénivelé sur une rampe de 20 m, avec hauteur de caméra suivant le plan de marche testé dans le GLB. Les deux tabliers du carrefour évitent le couloir de montée. Aucun véhicule supplémentaire.
 - Le pupitre dans la cabine révèle que A3 a retransmis le signal conservé aux Archives végétales, sans inventer une autre source. Le point d’arrêt de cette passe est l'étape 18. Pour le prochain secteur, raccorder les Archives par une vraie descente au sud de la terrasse, depuis la balustrade côté ville, avec commande manuelle à l’entrée comme dans le scénario.
 - Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_a3.py -- /tmp/build` ; GLB compressé à la demande : 471 800 octets. Vérifications : 20 tests du 1 bis, rayons de sol au long de la rampe et parcours avec lecture/reprise pour GHJU et LYLU dans Chromium.
+
+### Secteur 09 — Archives végétales
+
+- Descente au sud d’A3 sur un sol continu, avec grille qui disparaît dans le seuil une fois le secteur chargé. Le déverrouillage physique à droite de la porte vitrée ouvre la galerie, pas de marqueur au sol.
+- Verrière à arceaux, panneaux fissurés en feuillure, rayonnages et tiroirs d’herbiers, plantes grimpantes, bacs à fougères et table du conservateur. L’alcôve de copie contient un vrai terminal hors réseau. Nouveaux modèles Blender, sans véhicule.
+- Le carnet du bivouac et le fragment VEILLE-4 utilisent les textes canoniques. Restauration de 75 s, compteur numérique sept segments, sans obligation de rester devant la console et avec avancement sauvegardé. Le combat de défense de la campagne stable n'est pas réimplémenté dans cette visite 1 bis.
+- Tests : sol et pente réels par rayons sur GLB, collisions de mobilier, grille et porte, compilation du compteur partagé, lecture et reprise pour GHJU et LYLU dans Chromium. La campagne principale ne change pas.
+- Géométrie compressée chargée à la demande : 1 256 316 octets. Vue intérieure mesurée dans Chromium : 93 138 triangles et 31 appels, sans validation sur iPhone physique.
+- La porte encadrée au fond de la nef (centre x=119,15, z=−41,51) est le raccord prévu vers la grande serre (concept 10). Préserver le terminal et la lecture du fragment avant d’autoriser le passage. Le monte-charge est la conclusion du 1 bis ; ne pas remplacer ni lancer automatiquement le chapitre 02 de la campagne stable.

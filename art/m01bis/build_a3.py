@@ -104,9 +104,11 @@ for x in [107.2,110.8,114.4,118.0,121.6,125.0]:
   box('Terrasse · joint mastiqué',x,4.801,z,.018,.009,1.71,iron,.002)
 for z in [-98.42,-86.11]:
  for h in [5.26,5.91]:
-  bar('Garde-corps · lisse de profil arrondi',(106.58,h,z),(125.83,h,z),.050,oxide,10)
+  for a,b in ([(106.58,116.99),(120.11,125.83)] if z>-90 else [(106.58,125.83)]):
+   bar('Garde-corps · lisse de profil arrondi',(a,h,z),(b,h,z),.050,oxide,10)
  for j in range(11):
   x=106.82+j*1.86
+  if z>-90 and 116.99<x<120.11:continue
   box('Garde-corps · embase à chevilles',x,4.844,z,.20,.086,.25,iron,.018)
   bar('Garde-corps · montant chanfreiné',(x,4.88,z),(x,5.91,z),.046,steel)
   for k in [-.069,.069]:
@@ -116,6 +118,14 @@ for x in [125.63]:
   bar('Garde-corps de bout',(x,h,-98.51),(x,h,-86.13),.052,steel)
  for z in [-98.45,-96.11,-93.79,-91.46,-89.14,-86.52]:
   bar('Garde-corps de bout · potelet',(x,4.87,z),(x,5.92,z),.045,steel)
+zone='Sas09'
+for y in [4.96,5.47,5.98,6.49,7.00]:
+ box('Bandeau de la grille de descente',118.55,y,-86.072,2.88,.078,.147,iron,.012)
+for x in [117.14,119.96]:
+ box('Cadre de la grille de descente',x,6.01,-86.072,.107,2.48,.21,steel,.016)
+for j in range(13):
+ bar('Barreau d’arrêt de la grille',(117.20+j*.225,4.87,-86.07),(117.20+j*.225,7.10,-86.07),.022,oxide,6)
+zone='Terrasse08'
 # Cabin front: authentic clearance, only the front and back lintels span the door.
 for x,w in [(111.88,4.39),(118.97,4.28)]:
  box('Cabine A3 · béton de façade',x,6.35,-95.31,w,3.10,.34,wall,.037)

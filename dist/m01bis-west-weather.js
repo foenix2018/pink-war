@@ -72,9 +72,10 @@ export function makeWestWeather(T,scene,{low=false}={}){
  rainGeom.setAttribute('position',rainBuf);
  const rain=new T.LineSegments(rainGeom,new T.LineBasicMaterial({color:0xc9bed8,transparent:true,opacity:low?.24:.31,depthWrite:false}));
  rain.frustumCulled=false;group.add(rain);
- function step(x,z,t){
+ function step(x,z,t,dry=false){
+  rain.visible=!dry;
   background.position.set(x,0,z);
-  background.rotation.y=-1.87* Math.max(0,Math.min(1,(x-87)/17));
+  background.rotation.y=(z>-73&&x>110?-.24:-1.87)* Math.max(0,Math.min(1,(x-87)/17));
   for(let i=0;i<n;i++){
    const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>89?125.2:x>50?84.9:51,x-11+22*u));
    let zz=Math.max(-99,Math.min(x>50?-74.8:-76.45,z-12+22*v));

@@ -28,7 +28,7 @@ test('A3 uses a continuous guarded climb and a physical terminal behind the cabi
  route.slice().reverse().concat([[83.32,-92.15]]).forEach(([x,z])=>go(x,z));
 });
 test('visible ramp inclines exactly with the camera floor height and reaches the deck',async()=>{
- const street=await mesh('carrefour-viaduc',795000),site=await mesh('terrasse-a3',490000);
+ const street=await mesh('carrefour-viaduc',795000),site=await mesh('terrasse-a3',515000);
  const gate=street.children.filter(o=>/^Sas08_/.test(o.name));assert.ok(gate.length>=2);
  const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far);
  const atGate=ray([84.2,1.66,-92.35],[1,0,0],2.20).intersectObject(street,true);
