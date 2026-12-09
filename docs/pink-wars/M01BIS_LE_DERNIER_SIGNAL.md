@@ -236,3 +236,11 @@ empiéter sur le poste radio. GLB de rue : 445 000 octets.
 Les deux véhicules du quartier se montent en arrière-plan : ils
 ne bloquent plus ni l’accès ni la reprise au checkpoint. Les
 collisions et les variantes GHJU/LYLU restent les mêmes.
+
+### Secteur 05 — Annexe médicale
+
+- Nouveau décor Blender séparé, chargé après le poste des Épars : vestibule de plain-pied derrière l’arche existante, accueil et registre, trois lits sur roulettes, rideaux sur rails, deux scialytiques, chariots, oxygène, moniteurs, armoires et lave-mains. Sortie ouest non ouverte dans cette passe.
+- Le sas coulisse à l’approche après la transmission du poste et le chargement du décor. Son passage reste bloqué tant que le modèle n’est pas prêt et les vantaux pas assez ouverts. La reprise depuis une sauvegarde dans l’annexe attend le décor ; en cas d’échec, le retour se fait sous le porche. Les collisions des meubles et des murs sont distinctes de celles de la rue.
+- Sol PVC bleu-gris jointoyé, toile et émail patinés, béton/acier du jeu réemployés. Ombres de contact peintes, deux éclairages locaux, pluie coupée à l’intérieur. Aucun nouveau véhicule, aucun changement des modèles CC0.
+- Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_medical_annex.py -- /tmp/build` puis `gltfpack -i /tmp/build/annexe-medicale.glb -o dist/assets/m01bis/annexe-medicale.glb -cc -kn -km -ke -kv -vtf -vp 16 -si 0.96 -se 0.0005 -slb`. Géométrie compressée : 331 336 octets ; une vue intérieure en WebGL de test : 20 630 triangles et 18 appels. Ce ne sont pas des mesures sur iPhone ou MacBook.
+- Contrôles : `node --test tests/m01bis-*.test.mjs`, puis entrée sous l’arche, lecture du registre, retour rue et reprise du point de sauvegarde avec GHJU et LYLU dans Chromium.

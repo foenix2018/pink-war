@@ -122,7 +122,7 @@ for x,z,w,h,side in [(19,-50.6,8.7,13.,1),(37.1,-50.6,8.2,13.2,1),(46.1,-50.6,8.
  shop('Îlot de Vesper',x,z,w,h,side)
 # Le grand porche voûté est le repère du concept, avec linteau en pierre taillée.
 ax,az=27.93,-48.80
-box('Centre de secours · volume haut',ax,5.80,-51.87,8.98,11.6,3.74,wall,.077)
+box('Centre de secours · volume haut',ax,7.44,-51.87,8.98,8.32,3.74,wall,.077)
 for s in (-1,1):
  box('Porche · pilier d’appui',ax+s*3.49,2.26,az,.83,4.52,.98,cement,.069)
  for y in (.37,3.38):
@@ -134,7 +134,7 @@ for k in range(16):
 for k in range(22):
  a=k*math.pi/22;b=(k+1)*math.pi/22
  bar('Porche · réglette magenta sous l’arche',(ax+3.03*math.cos(a),3.4+3.03*math.sin(a),az+.33),(ax+3.03*math.cos(b),3.4+3.03*math.sin(b),az+.33),.034,rose,6)
-box('Centre de secours · sas fermé derrière le porche',ax,1.56,-49.99,5.56,3.12,.166,st,.034)
+box('Centre de secours · linteau du sas',ax,3.15,-49.99,5.56,.36,.33,st,.034)
 for x in (ax-1.42,ax+1.42):
  box('Centre de secours · panneau de porte',x,1.52,-49.89,2.63,2.88,.085,steel,.022)
  box('Centre de secours · oculus',x,2.23,-49.835,1.42,.61,.039,light,.014)
@@ -270,7 +270,7 @@ for o in sorted(list(S.objects),key=lambda p:p.name):
  e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
  if not m.polygons or not m.materials:continue
  m.transform(o.matrix_world);m.calc_loop_triangles()
- material=m.materials[0];chunk=('Quartier04',material)
+ material=m.materials[0];chunk=(('Quartier04_Porte_'+('G' if sum(v.co.x for v in m.vertices)/len(m.vertices)<ax else 'D')) if ('panneau de porte' in o.name or '· oculus' in o.name) else 'Quartier04',material)
  if chunk not in buckets:buckets[chunk]=[[],[]]
  verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
 for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)

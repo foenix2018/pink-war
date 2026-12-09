@@ -1,3 +1,4 @@
+import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=quartier-patine-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-patine-1';
@@ -8,7 +9,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-patine-1';
+import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=annexe-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -16,13 +17,13 @@ const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0};
-let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false;
+let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false;
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
   if(query.get('resume')==='0')return;
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
-    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE)){
+    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE)){
       stage=s.stage;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
@@ -33,7 +34,7 @@ function interact(){
   const next=stepStation(stage,player,true);
   if(next===stage)return false;
   const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
-  const log=logFor(task.id,hero)||(spoken.length?{
+  const log=(task.id==='registre-annexe'?ANNEX_LOG:logFor(task.id,hero))||(spoken.length?{
     title:task.dialogue==='quartier'?'POSTE DES ÉPARS':'LOCAL TECHNIQUE',stamp:task.dialogue==='quartier'?'QUARTIER DES SECOURS · TRANSMISSION':'AEGIS 07 · GROUPE ÉLECTROGÈNE',
     lines:spoken.map(line=>line.speaker.name+' : '+line.text)
   }:null);
@@ -123,8 +124,10 @@ for(let i=0;i<17;i++){
 gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
-const workshopMeshes=[],apronDressing=[];
-let hangarWear,baseModel,rescueModel,rescueWeather;
+const workshopMeshes=[],apronDressing=[],annexLeaves=[];
+let hangarWear,baseModel,rescueModel,rescueWeather,annexModel;
+const annexCold=new T.PointLight(0xe4eeff,59,11,2);annexCold.position.set(30.9,2.88,-57.3);annexCold.visible=false;scene.add(annexCold);
+const annexRose=new T.PointLight(0xff5299,33,9,2);annexRose.position.set(24.67,2.64,-56.0);annexRose.visible=false;scene.add(annexRose);
 const licensedProps={};
 const rescueLight=new T.PointLight(0xffc98e,92,16,2);
 rescueLight.position.set(21.9,5.86,-36.05);rescueLight.visible=false;scene.add(rescueLight);
@@ -175,26 +178,29 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
  map:floorTexture,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
 }));
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
-function sectorLighting(z,x){
+function sectorLighting(z,x,lookingBack=false){
  const street=x>16.2&&z<-31;
+ const interior=street&&x>21.6&&x<34.4&&z<-50.68;
  const bay=z<-13.2&&!street;
  if(baseModel)baseModel.visible=!street;
  if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
  if(licensedProps.apron)licensedProps.apron.visible=bay&&z<-22&&lift>.55;
  for(const k of ['ambulance','wreck'])if(licensedProps[k])licensedProps[k].visible=street;
- if(rescueModel)rescueModel.visible=x>10.9&&z<-34&&lift>2.2;
- rescueLight.visible=street;porchLight.visible=street;if(rescueWeather)rescueWeather.group.visible=street&&rescueReady;
+ if(rescueModel)rescueModel.visible=x>10.9&&(z>-53.65||lookingBack)&&z<-34&&lift>2.2;
+ if(annexModel)annexModel.visible=annexReady&&street&&Math.abs(x-27.93)<12&&z<-46.1;
+ annexCold.visible=annexRose.visible=interior&&annexReady;
+ rescueLight.visible=street&&!interior;porchLight.visible=street&&z>-53.3;if(rescueWeather)rescueWeather.group.visible=street&&!interior&&rescueReady;
  if(street){
    const block=[21.9,38.2,54.2].reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
    rescueLight.position.x=block;
  }
  hemi.color.setHex(street?0xcad3ec:0xb2c5e0);
  scene.fog.color.setHex(street?0x4b5164:0x464d60);
- scene.fog.density=street?.025:.018;
+ scene.fog.density=interior?.011:street?.025:.018;
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
- hemi.intensity=street?1.90:bay?.83:1.06;
- sky.intensity=street?1.42:bay?.76:1.55;
+ hemi.intensity=interior?1.01:street?1.90:bay?.83:1.06;
+ sky.intensity=interior?.28:street?1.42:bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
  apronLight.visible=bay&&z<-22&&lift>1.3;
  apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
@@ -245,9 +251,10 @@ async function boot(){
    return rescueTask??=(async()=>{
      // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
      void loadVehicle('ambulance');void loadVehicle('wreck');
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-patine-1');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=annexe-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
+     rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
      const materials=attachM01bisMaterials(T,rescueModel,{low:profile.artQuality==='low'});
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
@@ -258,9 +265,31 @@ async function boot(){
      $('status').textContent='Rue indisponible : recharge la page pour réessayer.';
    });
  }
+ let annexTask=null;
+ function openAnnex(amount){
+   annexDoor=amount;
+   for(const [leaf,x,side] of annexLeaves)leaf.position.x=x+side*2.75*amount;
+ }
+ function loadAnnex(){
+   return annexTask??=(async()=>{
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=annexe-1');
+     building.name='Annexe médicale / Blender';building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
+     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});
+     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     annexModel=building;annexReady=true;
+   })().catch(error=>{
+     annexFailed=true;console.error('Annexe médicale / chargement',error);
+     $('status').textContent='Annexe indisponible : recharge la page pour réessayer.';
+   });
+ }
  if(stage>=7){
    await loadRescue();
    if(!rescueReady&&player.x>12.40){player.x=2.15;player.z=-40;player.yaw=0;}
+ }
+ if(stage>=ANNEX_STAGE&&player.z<-49.6&&player.x>21.6&&player.x<34.4){
+   await loadAnnex();
+   if(annexReady&&rescueReady)openAnnex(1);
+   else {player.x=27.65;player.z=-47.98;}
  }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -277,7 +306,7 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- function applyCamera(){sectorLighting(player.z,player.x);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
+ function applyCamera(){sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
  function draw(){
    if(pending)return;
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
@@ -295,10 +324,12 @@ async function boot(){
    if(stage>=SHUTTER_STAGE&&!vehicleTasks.apron)void loadVehicle('apron');
    if(stage>=SHUTTER_STAGE&&!rescueTask)void loadRescue();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
+   if(stage>=ANNEX_STAGE&&!annexTask)void loadAnnex();
+   if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady);
+     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97);
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -306,11 +337,11 @@ async function boot(){
    applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   sectorLighting(eye[2],eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2],eye[0],target[2]>eye[2]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
  };
  requestAnimationFrame(frame);

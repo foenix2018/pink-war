@@ -29,7 +29,9 @@ export const OPENING=[
  {id:'sortie-remise',label:'Quand le rideau est levé, franchis le seuil du hangar.'},
  {id:'sortie-cour',label:'Prends le passage de service à droite pour rejoindre le quartier des secours.'},
  {id:'quartier-secours',label:'Écoute les Épars sur le poste radio sous l’arche du centre de secours.',at:[27.65,-47.98],radius:1.55,button:'Écouter le poste radio',dialogue:'quartier'},
- {id:'attente-annexe',label:'Les Épars ont identifié le relais A3. L’annexe médicale n’est pas encore accessible.'}
+ {id:'seuil-annexe',label:'Entre dans l’annexe médicale sous l’arche du centre de secours.'},
+ {id:'registre-annexe',label:'Consulte le registre de garde sur le comptoir d’admission.',at:[24.85,-54.60],radius:1.04,button:'Lire le registre de garde'},
+ {id:'attente-ilot',label:'Le registre confirme que des soignants ont quitté le quartier. La sortie ouest n’est pas encore ouverte.'}
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
@@ -38,13 +40,37 @@ const RESCUE_PROPS=Object.freeze([
  [38.4,-45.73,.72,.44],[48,-37.45,.72,.44],
  ...[21.9,38.2,54.2].map(x=>[x,-34.5,.11,.11]),
 ]);
+export const ANNEX_STAGE=9;
+export const ANNEX_ENTRY_Z=-49.92;
+export const ANNEX_LOG=Object.freeze({
+ title:'REGISTRE DE GARDE',stamp:'ANNEXE 05 · QUARTIER DES SECOURS',
+ lines:Object.freeze(['Relève du soir : les derniers lits sont vides. Les soignants ont emporté de quoi tenir pour la nuit.', 'Si vous arrivez après nous, laissez le passage libre. Nous avons pris la sortie ouest.'])
+});
+const ANNEX_PROPS=Object.freeze([
+ [24.32,-55.38,1.43,.52],[24.12,-56.53,1.77,.21],
+ [32.22,-56.77,.43,.98],[32.28,-60,.43,.98],[24.1,-61.17,.43,.98],
+ [30.82,-56.52,.24,.27],[30.75,-59.82,.24,.27],[25.41,-61.30,.24,.27],
+ [32.22,-57.94,.39,.07],[32.28,-61.23,.39,.07],[24.1,-62.33,.39,.07],
+ [30.31,-55.67,.07,.57],[30.27,-59.35,.07,.52],[25.92,-61.705,.07,.43],
+ [33.62,-57.91,.13,.28],[22.25,-60.25,.13,.13],
+ [22.32,-58.06,.27,.77],[30.93,-63.25,.56,.27],
+ [22.88,-63.28,.45,.33],[33.20,-63.28,.45,.33],
+]);
+function annexOccupancy(x,z,r,open){
+ const arch=x>25.18+r&&x<30.68-r;
+ if(z>=-52.90+r)return arch&&(open||z>ANNEX_ENTRY_Z+r);
+ if(z>-53.14-r&&!arch)return false;
+ return open&&x>21.91+r&&x<34.09-r&&z>-63.45+r&&!ANNEX_PROPS.some(p=>hitsFootprint(x,z,r,p));
+}
 function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true){
+export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false){
  if(x>12.74-r&&z<-31&&(x>13||z<-37.4)){
   if(!doorOpen||!rescueOpen)return false;
+  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen))
+    return !RESCUE_PROPS.some(p=>hitsFootprint(x,z,r,p));
   const neck=x<15.2&&z>=-43.71+r&&z<=-39.87-r;
   const street=x>=14.95&&x<=64.77-r&&z>=-48.75+r&&z<=-34.64-r;
   return (neck||street)&&!RESCUE_PROPS.some(p=>hitsFootprint(x,z,r,p));
@@ -56,12 +82,12 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true){
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true){
+export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen))p.x=x;
-   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen))p.z=z;
  }
  return p;
 }
@@ -69,6 +95,7 @@ export function stepStation(stage,point,interact=false){
  if(stage===0&&point.z<2.10&&Math.abs(point.x)<1.50)return 1;
  if(stage===SHUTTER_STAGE&&point.z<-39.3&&point.x>-.6&&point.x<5.0)return 7;
  if(stage===7&&point.x>16.2&&point.z>-48.6&&point.z<-34.7)return 8;
+ if(stage===ANNEX_STAGE&&point.x>25.2&&point.x<30.7&&point.z<-53.2)return 10;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;
