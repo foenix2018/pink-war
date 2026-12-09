@@ -54,6 +54,10 @@ glass=mat('Vitrage armé en feuillure',(.40,.54,.52),.40,.07)
 glass.surface_render_method='BLENDED'
 glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.31
 paper=mat('Papier jauni · registre',(.63,.51,.34),.87)
+radio_signal=mat('Radio · affichage ambre',(.85,.51,.16),.52,0,1.56)
+radio_work=mat('Radio · diffuseur du plan de travail',(.82,.88,.86),.51,0,1.95)
+wire=mat('Gaine rouge oxyde · alimentation',(.32,.048,.035),.74)
+wire_return=mat('Gaine bleue pétrole · retour',(.052,.15,.23),.74)
 wood=mat('Bois · vieux stratifié de dispensaire',(.22,.15,.09),.83)
 def slab(x,z,w,d,m):box('Dalle continue',x,-.128,z,w,.258,d,m,.007)
 def tube(name,ps,r,m,n=8):
@@ -111,7 +115,22 @@ zone='Plug02'
 box('Fiche isolante sur son câblage',31.38,1.013,87.44,.25,.115,.121,rubber,.025)
 bar('Fiche · embout laiton',(31.25,1.013,87.44),(31.165,1.013,87.44),.032,brass,10)
 zone='Radio02'
-tube('Câble d’alimentation depuis banc',[(31.42,1.013,87.44),(31.20,.77,87.77),(30.64,.45,88.24),(28.46,.38,88.24),(28.43,.39,80.58),(31.02,.37,80.58),(31.62,.83,81.31)],.033,rubber,8)
+# Two coded runs follow the perimeter; the flexible tip from the inlet is
+# rendered separately and moves with the plug inside its original footprint.
+for i, m in enumerate([wire,wire_return]):
+ shift=.087*i
+ tube('Gaine murale jusqu’à l’émetteur',[(31.17,.77,87.68+shift),(30.64,.56,87.98+shift),
+  (30.21,.52,88.10+shift),(28.36+shift,.52,88.10+shift),(28.36+shift,.52,80.44+shift),
+  (28.61+shift,.52,80.33+shift),(31.20+shift,.52,80.33+shift),(31.61+shift,.96,81.06+shift)],.021,m,8)
+for z in [80.83,82.25,83.62,85.0,86.37,87.71]:
+ box('Crampon de la paire de gaines',28.39,.52,z,.17,.072,.089,steel,.009)
+for x in [29.12,30.50,31.12]:
+ box('Bride de fond pour les conduites',x,.52,80.403,.092,.072,.188,steel,.009)
+box('Boîtier électrique étanche',28.30,1.17,87.89,.27,.54,.67,fer,.036)
+box('Platine démontable',28.453,1.16,87.89,.056,.44,.53,steel,.022)
+for z in [87.75,88.00]:
+ bar('Presse-étoupe à la sortie du coffret',(28.45,.95,z),(28.45,.83,z),.047,rust,8)
+ tube('Dérivation vers les conduites',[(28.45,.87,z),(28.47,.74,z),(28.40,.53,z)],.021,wire if z<87.8 else wire_return,8)
 # Poste opérateur, micro orientable, émetteur accordable et casques.
 box('Établi à bords arrondis',32, .91,81.59,3.36,.129,1.30,wood,.049)
 for x in [30.48,33.52]:
@@ -137,6 +156,29 @@ zone='Radio02'
 bar('Base du microphone',(33.40,.976,81.92),(33.40,1.028,81.92),.119,steel,16)
 tube('Col orientable du microphone',[(33.40,1.028,81.92),(33.40,1.27,81.86),(33.44,1.424,81.96)],.022,steel)
 bar('Capsule micro gainée',(33.44,1.424,81.96),(33.44,1.422,82.10),.063,rubber,14)
+# Keep operational accessories on the tabletop and wall; no blocker across the approach.
+box('Coffret de fréquence sous pare-soleil',32.06,1.553,81.70,.82,.162,.52,fer,.026)
+box('Verre fumé encastré du fréquencemètre',32.06,1.554,81.964,.643,.101,.023,rubber,.009)
+for x,z,angle in [(30.68,82.004,-.18),(33.29,82.035,.13)]:
+ for j in range(3):
+  box('Page en carton du carnet de trafic',x,.986+j*.010,z,.36,.011,.217,paper,.003)
+ bar('Reliure tressée du carnet',(x-.15,1.017,z-.114),(x+.15,1.017,z-.114),.016,cloth,8)
+# Plan de travail : source identifiée, abat-jour et deux entretoises.
+box('Capot rigide de l’éclairage d’établi',32.07,2.528,80.91,2.18,.136,.292,fer,.025)
+for x in [31.202,32.938]:
+ bar('Bras ancré de la rampe',(x,2.55,80.146),(x,2.55,80.83),.046,steel,8)
+zone='RadioTravail02'
+box('Diffuseur laiteux de l’éclairage de radio',32.07,2.450,80.947,2.021,.032,.21,radio_work,.008)
+zone='RadioSignal02'
+shapes=[(0,.039,.037,.006),(.019,.020,.006,.029),(.019,-.020,.006,.029),(0,-.039,.037,.006),(-.019,-.020,.006,.029),(-.019,.020,.006,.029),(0,0,.037,.006)]
+glyphs={'1':(1,2),'4':(1,2,5,6),'7':(0,1,2),'3':(0,1,2,3,6)}
+for j,ch in enumerate('147.3'):
+ x=31.946+j*.056
+ if ch=='.':box('Point décimal',x-.016,1.515,81.978,.008,.007,.005,radio_signal,.0009)
+ else:
+  for k in glyphs[ch]:
+   dx,dy,w,h=shapes[k];box('Segment fréquence de secours',x+dx,1.551+dy,81.976,w,h,.006,radio_signal,.0008)
+zone='Radio02'
 for x in [32,34.35,36.70]:
  for y in [1.73,2.17]:
   box('Étagère au fond du poste',x,y,80.38,2.05,.076,.57,steel,.014)

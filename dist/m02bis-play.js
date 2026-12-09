@@ -1,3 +1,4 @@
+import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
@@ -165,7 +166,7 @@ const tunnel=point(0xfbc1e6,51,9,38,2.65,92.03);
 const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
 const clinic=point(0xd0f9f1,41,12,20,2.24,85.10);
 const radioGlow=point(0xfaa965,25,9,33.2,2.25,85.94);
-const radioScreen=point(0x75e7c7,8,2.6,32,1.54,82.09);
+const radioScreen=point(0xfce6be,31,5.1,32.07,2.38,81.29);
 const marketWarm=point(0xf0af6c,118,22,-19,4.11,87);
 const marketPink=point(0xe782b7,110,19,-3.3,4.54,94.1);
 const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
@@ -193,7 +194,9 @@ function lighting(x,z){
  hall.visible=x<29&&z>85;
  clinic.visible=x<28&&z<94;
  radioGlow.visible=radioReady&&x>28&&z<91.8;
- radioScreen.visible=radioGlow.visible&&stage>=6&&z<86.6;
+ radioScreen.visible=radioGlow.visible&&stage>=5&&z<86.6;
+ if(radioGlow.visible)radioGlow.intensity=stage>=5?25:16;
+ if(radioScreen.visible)radioScreen.intensity=stage>=6?31:16;
  marketWarm.visible=marketReady&&x<2&&z>=78.05;
  marketPink.visible=marketReady&&x<15&&z>=78.05;
  marketUp.visible=marketReady&&x<10&&z>=78.05;
@@ -250,32 +253,37 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=marche-3');
- scene.add(model);const kinematic=[],radioSas=[],plug=[],screens=[],marketEntry=[],marketExitMesh=[];
+ scene.add(model);const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],marketEntry=[],marketExitMesh=[];
  model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
  await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
  function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;}
- let radioTask=null,plugProgress=0,powerPhase=-1;
+ let radioTask=null,plugProgress=0,powerPhase=-1,radioTail=null;
  function setRadioGate(n){radioGate=n;for(const [o,y] of radioSas)o.position.y=y+2.70*n;}
  function showRadioPower(t){
-  const level=stage>=6?1:stage>=5?.24:.01;
+  const {receiver:level,work,station}=m02bisRadioPower(stage);
   if(t===plugProgress&&powerPhase===level)return;
   plugProgress=t;powerPhase=level;
   for(const [o,x] of plug)o.position.x=x-.20*t;
   for(const [m,e] of screens)m.emissiveIntensity=e*level;
+  for(const [m,e] of benchLight)m.emissiveIntensity=e*work;
+  for(const n of frequency)n.visible=station;
+  radioTail?.update(t);
  }
  function loadRadio(){
   return radioTask??=(async()=>{
-   const {scene:room}=await loader.loadAsync('./assets/m02bis/poste-radio.glb?v=radio-2');
+   const {scene:room}=await loader.loadAsync('./assets/m02bis/poste-radio.glb?v=atelier-radio-1');
    room.traverse(o=>{
     if(o.name.startsWith('Plug02_'))plug.push([o,o.position.x]);
-    if(o.name.startsWith('RadioEcrans02_'))o.traverse(f=>{if(f.isMesh&&f.material.emissive?.getHex()!==0&&f.material.emissiveIntensity>0&&!screens.some(q=>q[0]===f.material))screens.push([f.material,f.material.emissiveIntensity]);});
+    if(o.name.startsWith('RadioSignal02_'))frequency.push(o);
+    const targets=o.name.startsWith('RadioEcrans02_')?screens:o.name.startsWith('RadioTravail02_')?benchLight:null;
+    if(targets)o.traverse(f=>{if(f.isMesh&&f.material.emissive?.getHex()!==0&&f.material.emissiveIntensity>0&&!targets.some(q=>q[0]===f.material))targets.push([f.material,f.material.emissiveIntensity]);});
    });
    if(!radioSas.length||!plug.length||!screens.length)throw Error('Éléments cinématiques radio absents');
    const surface=attachM01bisMaterials(T,room,{low:profile.artQuality==='low'});attachWestPatina(T,room);
    await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-   scene.add(room);radioReady=true;showRadioPower(stage>=5?1:0);
+   radioTail=attachRadioPigtail(T,room);scene.add(room);radioReady=true;showRadioPower(stage>=5?1:0);
   })().catch(error=>{
     radioFailed=true;console.error('Local radio indisponible',error);
     $('status').textContent='Local radio indisponible. Recharge la page pour réessayer.';
@@ -519,7 +527,7 @@ async function boot(){
    const g=currentGame();Object.assign(g.player,{x:p.x,z:p.z,elevation:p.y});
    controls=xr.input(xrFrame,dt);
    if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
-   if(pausedXR||xr.reading){draw();return;}
+   if(pausedXR||xr.reading){if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
   }
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(stage>=3&&!radioTask)void loadRadio();
@@ -574,7 +582,7 @@ async function boot(){
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){
