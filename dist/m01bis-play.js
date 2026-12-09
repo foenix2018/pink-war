@@ -1,3 +1,4 @@
+import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=serre-1";
 import {finishArchives} from './m01bis-archives-finish.js?v=archives-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=a3-1';
@@ -14,8 +15,8 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=archives-1';
-import {logFor,linesFor} from './m01-extension-story.js';
+import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=serre-1';
+import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -23,6 +24,8 @@ const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0};
 let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false,bridgeReady=false,bridgeLift=0,bridgeFailed=false,a3Ready=false,a3Lift=0,a3Failed=false,archiveReady=false,archiveGrille=0,archiveDoor=0,archiveFailed=false;
+let greenhouseReady=false,greenhouseFailed=false,preserveUnavailableSave=false,greenhouseGate=0,liftGate=0,ride=0,greenhouseModel=null;
+const greenhouseLeaves=[],liftLeaves=[],liftDeck=[];
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
 const countdown=createMissionCountdown(document);
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
@@ -30,15 +33,17 @@ function restore(){
   if(query.get('resume')==='0')return;
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
-    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE,s.stage>=VIADUCT_STAGE,s.stage>=A3_STAGE,s.stage>=ARCHIVE_STAGE,s.stage>=20)){
-      stage=s.stage;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
+    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE,s.stage>=VIADUCT_STAGE,s.stage>=A3_STAGE,s.stage>=ARCHIVE_STAGE,s.stage>=20,s.stage>=GREENHOUSE_STAGE,s.stage>=26)){
+      stage=s.stage===28?27:s.stage;ride=stage===GREENHOUSE_END?1:0;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
 }
-function save(){try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime}));}catch{}}
-window.addEventListener('pagehide',()=>{if(ready&&stage===ARCHIVE_COPY_STAGE)save();});
+function save(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime}));}catch{}}
+window.addEventListener('pagehide',()=>{if(ready&&(stage===ARCHIVE_COPY_STAGE||stage>=GREENHOUSE_STAGE))save();});
 function interact(){
   if(!ready||$('journal').open)return false;
+  if(stage===GREENHOUSE_END){showEnding();return true;}
+  if(stage>=25&&!greenhouseReady)return false;
   const next=stepStation(stage,player,true);
   if(next===stage)return false;
   const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
@@ -58,6 +63,18 @@ function interact(){
     const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);dialog.showModal();
   }
   stage=next;if(stage===ARCHIVE_COPY_STAGE){copyTime=ARCHIVE_COPY_DURATION;nextCopySave=0;}if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
+}
+function showEnding(){
+ const dialog=$('journal');dialog.replaceChildren();
+ const h=document.createElement('h2');h.textContent=ENDING.title;dialog.append(h);
+ for(const line of linesFor('depart',hero)){
+  const p=document.createElement('p');p.textContent=line.speaker.name+' : '+line.text;dialog.append(p);
+ }
+ const recap=document.createElement('p');recap.textContent=ENDING.text[hero];dialog.append(recap);
+ const next=document.createElement('p');next.className='stamp';next.textContent=ENDING.next;dialog.append(next);
+ const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
+ const home=document.createElement('a');home.href='./';home.textContent=' Retour à l’accueil';dialog.append(home);
+ if(!dialog.open)dialog.showModal();
 }
 function ui(){
   const o=OPENING[stage];$('objective').textContent=o.label;
@@ -136,6 +153,10 @@ gateFoot.add(caution);scene.add(gateFoot);
 let lift=0,liftStarted=0;
 const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[],bridgeGate=[],a3Gate=[],archiveGate=[],archiveLeaves=[];
 let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather,bridgeModel,bridgeWreck,a3Model,archiveModel;
+const greenhouseWhite=new T.PointLight(0xdce9d3,124,19,2);greenhouseWhite.position.set(119.5,6.9,-34);scene.add(greenhouseWhite);
+const greenhousePink=new T.PointLight(0xef6c9e,54,10,2);greenhousePink.position.set(117.6,3.0,-20.4);scene.add(greenhousePink);
+const cabinLight=new T.PointLight(0xece4c5,14,5,2);cabinLight.position.set(116.38,1.94,-16.2);scene.add(cabinLight);
+greenhouseWhite.visible=greenhousePink.visible=cabinLight.visible=false;
 const archiveAmber=new T.PointLight(0xffcf95,25,8.25,2);archiveAmber.position.set(123.42,1.57,-59.75);archiveAmber.visible=false;scene.add(archiveAmber);
 const archiveSky=new T.PointLight(0xe4f0ce,134,19,2);archiveSky.position.set(119.3,6.75,-54.4);archiveSky.visible=false;scene.add(archiveSky);
 const archiveTerminal=new T.PointLight(0xf4a7c7,25,7,2);archiveTerminal.position.set(115.40,1.83,-44.32);archiveTerminal.visible=false;scene.add(archiveTerminal);
@@ -201,7 +222,8 @@ floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
- const archive=archiveReady&&x>110.3&&z>-66.4;
+ const greenhouse=greenhouseReady&&x>110.3&&z>-41.77;
+ const archive=archiveReady&&x>110.3&&z>-66.4&&!greenhouse;
  const terrace=x>89.5&&z<-75;
  const bridge=west&&x>53.88;
  const shop=west&&!bridge&&z>-76.31;
@@ -222,15 +244,20 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
     if(chunk.name.startsWith('Boutique06_'))chunk.visible=z>-79.0||lookingBack;
    }
  }
- if(westWeather)westWeather.group.visible=westInView||archive;
+ if(westWeather)westWeather.group.visible=westInView||archive||greenhouse;
  if(bridgeModel){
   bridgeModel.visible=bridgeReady&&x>46.8&&z<-73.2&&(x<108.5||lookingWest);
   for(const chunk of bridgeModel.children){
    if(chunk.name.startsWith('Horizon07_'))chunk.visible=x<82.4||!a3Ready;
   }
  }
- if(a3Model)a3Model.visible=a3Ready&&x>79.2&&(z<-70.5||!archive&&lookingBack);
- if(archiveModel)archiveModel.visible=archiveReady&&x>106&&z>-92.4;
+ if(a3Model)a3Model.visible=a3Ready&&x>79.2&&(z<-70.5||!archive&&!greenhouse&&lookingBack);
+ if(archiveModel)archiveModel.visible=archiveReady&&x>106&&z>-92.4&&(!greenhouse||z<-36.5||!lookingBack&&ride===0);
+ if(greenhouseModel)greenhouseModel.visible=greenhouseReady&&x>110&&z>-54;
+ greenhouseWhite.visible=greenhouse&&ride<.88;
+ greenhousePink.visible=greenhouse&&ride<.75;
+ cabinLight.visible=greenhouse&&z>-18.3;
+ cabinLight.position.y=1.94+greenhouseLiftY(ride);
  archiveAmber.visible=archive&&z<-51.2;
  archiveSky.visible=archive;
  archiveTerminal.visible=archive&&z>-50.5;
@@ -247,13 +274,13 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
    const block=[21.9,38.2,54.2].reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
    rescueLight.position.x=block;
  }
- hemi.color.setHex(archive?0xe1e8cf:west?0xdbd2e8:street?0xcad3ec:0xb2c5e0);
- scene.fog.color.setHex(archive?0x566052:terrace?0x626071:bridge?0x4d4b5c:west?0x52475e:street?0x4b5164:0x464d60);
- scene.fog.density=archive?.011:terrace?.018:bridge?.018:west?.016:interior?.011:street?.025:.018;
+ hemi.color.setHex(greenhouse?0xd9e7d5:archive?0xe1e8cf:west?0xdbd2e8:street?0xcad3ec:0xb2c5e0);
+ scene.fog.color.setHex(greenhouse?0x4a5852:archive?0x566052:terrace?0x626071:bridge?0x4d4b5c:west?0x52475e:street?0x4b5164:0x464d60);
+ scene.fog.density=greenhouse?.008:archive?.011:terrace?.018:bridge?.018:west?.016:interior?.011:street?.025:.018;
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(archive?0x413f33:bay?0x34383f:0x574b4a);
- hemi.intensity=archive?1.32:west?(shop?1.62:2.41):interior?1.01:street?1.90:bay?.83:1.06;
- sky.intensity=archive?1.16:terrace?1.54:west?(shop?.72:1.82):interior?.28:street?1.42:bay?.76:1.55;
+ hemi.intensity=greenhouse?(1.45-ride*.96):archive?1.32:west?(shop?1.62:2.41):interior?1.01:street?1.90:bay?.83:1.06;
+ sky.intensity=greenhouse?(1.65-ride*1.49):archive?1.16:terrace?1.54:west?(shop?.72:1.82):interior?.28:street?1.42:bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
  apronLight.visible=bay&&z<-22&&lift>1.3;
  apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
@@ -405,9 +432,10 @@ async function boot(){
  }
  function loadArchives(){
   return archiveTask??=(async()=>{
-   const {scene:building}=await loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=archives-1');
+   const {scene:building}=await loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=serre-1');
    building.name='Archives végétales / Blender';building.visible=false;scene.add(building);
    building.traverse(o=>{if(/^Porte09[GD]_/.test(o.name))archiveLeaves.push([o,o.position.x,o.name.startsWith('Porte09G_')?-1:1]);});
+   building.traverse(o=>{if(/^Sas10[GD]_/.test(o.name))greenhouseLeaves.push([o,o.position.x,o.name.startsWith('Sas10G_')?-1:1]);});
    const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);finishArchives(T,building);
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    archiveModel=building;archiveReady=true;
@@ -415,6 +443,36 @@ async function boot(){
     archiveFailed=true;console.error('Archives végétales / chargement',error);
     $('status').textContent='Archives indisponibles : recharge la page pour réessayer.';
   });
+ }
+ let greenhouseTask=null;
+ function loadGreenhouse(){
+  return greenhouseTask??=(async()=>{
+   const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=serre-1');
+   building.name='Grande serre / Blender';building.visible=false;
+   building.traverse(o=>{
+    if(/^Lift10[GD]_/.test(o.name))liftLeaves.push([o,o.position.x,o.name.startsWith('Lift10G_')?-1:1]);
+    if(/^Cabine10_/.test(o.name))liftDeck.push([o,o.position.y]);
+   });
+   if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
+   const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);finishGreenhouse(T,building,{low:profile.artQuality==='low'});
+   await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   scene.add(building);greenhouseModel=building;greenhouseReady=true;
+  })().catch(error=>{
+    greenhouseFailed=true;console.error('Grande serre / chargement',error);
+    if(ready)$('status').textContent='Grande serre indisponible : recharge la page pour réessayer.';
+  });
+ }
+ function setGreenhouseGate(t){
+  greenhouseGate=t;
+  for(const [o,x,d] of greenhouseLeaves)o.position.x=x+d*1.88*t;
+ }
+ function setLiftGate(t){
+  liftGate=t;
+  for(const [o,x,d] of liftLeaves)o.position.x=x+d*2.08*t;
+ }
+ function setRide(t){
+  ride=t;const offset=greenhouseLiftY(t);
+  for(const [o,y] of liftDeck)o.position.y=y+offset;
  }
  if(stage>=7){
    await loadRescue();
@@ -450,7 +508,18 @@ async function boot(){
    await loadArchives();
    if(annexReady&&westReady&&bridgeReady&&a3Ready&&archiveReady){
     openArchiveGrille(1);if(stage>=20)openArchiveDoor(1);
-   } else if(a3Ready){player.x=118.56;player.z=-86.71;}
+   } else if(a3Ready){if(stage>=GREENHOUSE_STAGE)preserveUnavailableSave=true;player.x=118.56;player.z=-86.71;}
+ }
+ if(stage>=GREENHOUSE_STAGE&&archiveReady){
+  await loadGreenhouse();
+  if(greenhouseReady){
+   if(stage>=25||player.z>-42.10)setGreenhouseGate(1);
+   if(stage>=26&&stage<GREENHOUSE_END)setLiftGate(1);
+   if(stage===GREENHOUSE_END)setRide(1);
+  } else if(stage>GREENHOUSE_STAGE||player.z>-43){
+   preserveUnavailableSave=true;stage=GREENHOUSE_STAGE;ride=0;
+   player.x=119.15;player.z=-43.23;
+  }
  }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -467,14 +536,14 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- function applyCamera(){sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30,Math.sin(player.yaw)>.30);camera.position.set(player.x,1.68+(player.x>106.2&&player.z>-86.22?archiveGround(player.z):player.x>85.08&&player.z<-75?terraceHeight(player.x):0),player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
+ function applyCamera(){sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30,Math.sin(player.yaw)>.30);camera.position.set(player.x,1.68+(player.x>106.2&&player.z>-86.22?archiveGround(player.z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):player.x>85.08&&player.z<-75?terraceHeight(player.x):0),player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
  function draw(){
    if(pending)return;
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
  applyCamera();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
- ready=true;ui();$('status').textContent=`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
+ ready=true;ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));
  let time=0;
  function frame(now){
@@ -497,6 +566,17 @@ async function boot(){
    if(stage>=ARCHIVE_STAGE&&!archiveTask)void loadArchives();
    if(stage>=ARCHIVE_STAGE&&a3Ready&&archiveReady&&archiveGrille<1&&Math.hypot(player.x-118.55,player.z+86.1)<4.0)openArchiveGrille(Math.min(1,archiveGrille+dt*1.6));
    if(stage>=20&&archiveReady&&archiveDoor<1)openArchiveDoor(Math.min(1,archiveDoor+dt*1.75));
+   if(archiveReady&&stage>=GREENHOUSE_STAGE&&!greenhouseTask)void loadGreenhouse();
+   if(greenhouseReady&&stage>=GREENHOUSE_STAGE&&greenhouseGate<1&&Math.hypot(player.x-119.15,player.z+41.51)<3.1)
+     setGreenhouseGate(Math.min(1,greenhouseGate+dt*1.50));
+   if(greenhouseReady&&stage>=26&&stage<28&&liftGate<1)setLiftGate(Math.min(1,liftGate+dt*1.24));
+   if(greenhouseReady&&stage===28){
+    if(liftGate>0)setLiftGate(Math.max(0,liftGate-dt*1.25));
+    else {
+     setRide(Math.min(1,ride+Math.min(elapsed,.20)/4.8));
+     if(ride===1){stage=GREENHOUSE_END;save();ui();showEnding();}
+    }
+   }
    if(stage===ARCHIVE_COPY_STAGE&&!$('journal').open&&document.visibilityState==='visible'){
     copyTime=archiveSeconds(copyTime,Math.min(.5,elapsed));
     if(copyTime<=0){stage++;save();ui();}
@@ -506,7 +586,7 @@ async function boot(){
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97);
+     if(stage<28&&(x||z))moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&greenhouseGate>=.97,greenhouseReady&&liftGate>=.97);
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -514,8 +594,8 @@ async function boot(){
    applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001,player.x>110&&player.z>-65.34);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){if(stage>=28)return [player.x,player.z];moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&greenhouseGate>=.97,greenhouseReady&&liftGate>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');

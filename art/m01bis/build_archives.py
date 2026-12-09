@@ -168,15 +168,25 @@ for n in range(15):
   if (j*13+n)%9==3:
    obj('Vitrage resté en feuillure après fissure',verts,[(0,1,3),(3,1,0)],glaze)
   else:obj('Vitrage de la nef',verts,[(0,1,2,3),(3,2,1,0)],glaze)
-# End wall for next sector, with a dimensional gothic false opening and frame.
-box('Fond de la nef · reprise d’archive',119.15,2.44,-41.51,16.91,4.88,.395,wall,.04)
+# Maçonnerie découpée et vantaux intégrés : le sas reste visible en cas de chargement retardé.
+for x in [114.01,124.29]:
+ box('Fond de nef · jambage maçonné',x,2.44,-41.51,6.63,4.88,.395,wall,.04)
+box('Fond de nef · linteau au-dessus du sas',119.15,4.145,-41.51,3.65,1.47,.395,wall,.04)
+for side in [-1,1]:
+ zone='Sas10D' if side<0 else 'Sas10G'
+ x=119.15+side*.91
+ box('Sas vitré · tôle basse',x,.493,-41.53,1.795,.926,.121,iron,.028)
+ box('Sas vitré · panneau armé',x,2.08,-41.53,1.725,2.26,.068,glaze,.018)
+ for xx in [x-.87,x+.87]:box('Sas vitré · dormant de vantail',xx,1.59,-41.53,.08,3.18,.13,steel,.016)
+ for y in [1.01,3.19]:box('Sas vitré · traverse',x,y,-41.53,1.81,.094,.145,steel,.018)
+zone='Archives09'
 z=-41.84
 for x in [117.62,120.70]:
  box('Fond du chœur · pilastre en retrait',x,1.55,z,.37,3.09,.49,ash,.035)
 for i in range(12):
  a=i*math.pi/12;b=(i+1)*math.pi/12
  rail('Fond du chœur · arc de porte',[(119.16+1.55*math.cos(a),2.85+1.46*math.sin(a),z),(119.16+1.55*math.cos(b),2.85+1.46*math.sin(b),z)],.132,ash)
-box('Fond du chœur · porte condamnée pour cette passe',119.16,1.42,z-.16,2.75,2.83,.198,iron,.038)
+
 for s in [-1,1]:
  x=119.16+s*1.26
  bar('Fond du chœur · réglette de sécurité',(x,.44,z+.045),(x,2.48,z+.045),.039,violet)

@@ -44,7 +44,12 @@ export const OPENING=[
  {id:'restaurer-veille',label:'Active la restauration VEILLE-4 au terminal hors réseau.',at:[115.30,-45.77],radius:1.03,button:'Restaurer VEILLE-4'},
  {id:'copie-veille',label:'Restauration en cours. Tu peux te déplacer pendant la copie.'},
  {id:'registre',label:'Lis le fragment récupéré au terminal.',at:[115.30,-45.77],radius:1.06,button:'Lire le message VEILLE-4',dialogue:'copieOk'},
- {id:'attente-serre',label:'Le message VEILLE-4 est récupéré. Le passage vers la grande serre est encore fermé.'}
+ {id:'seuil-serre',label:'Franchis la porte au fond des Archives pour rejoindre la grande serre.'},
+ {id:'appel-monte-charge',label:'Appelle le monte-charge au pupitre de la serre.',at:[118.57,-18.96],radius:1.04,button:'Appeler le monte-charge'},
+ {id:'embarquer',label:'Entre dans la cabine du monte-charge.'},
+ {id:'descendre',label:'Commande la descente depuis la cabine.',at:[114.94,-15.99],radius:1.08,button:'Descendre aux Bas-Niveaux'},
+ {id:'descente-en-cours',label:'Le monte-charge descend vers les Bas-Niveaux.'},
+ {id:'fin-1bis',label:'Chapitre 1 bis terminé : Le Dernier Signal.',at:[116.48,-16.6],radius:3,button:'Voir la fin du chapitre'}
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
@@ -112,7 +117,25 @@ const ARCHIVE_PROPS=Object.freeze([
  [118.32,-44.47,.40,.40],[124.9,-63.28,.41,.41],
  [115.04,-53.62,.76,1.26],[123.51,-57.42,.76,1.26],[122.94,-49.73,.76,1.26],[114.76,-46.8,.76,1.26]
 ].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz]));
-function archiveOccupancy(x,z,r,door){
+export const GREENHOUSE_STAGE=24, GREENHOUSE_END=29;
+export const LIFT_X=116.48, LIFT_DOOR_Z=-18.25, LIFT_DEPTH=5.8;
+export function greenhouseLiftY(progress){const q=Math.max(0,Math.min(1,progress));return -LIFT_DEPTH*q*q*(3-2*q);}
+const GREENHOUSE_PROPS=Object.freeze([
+ ...[-38.1,-33.77,-29.44,-25.1].flatMap(z=>[[113.28,z,1.28,1.62],[124.71,z,1.57,1.62]]),
+ [125.38,-28.76,1.085,1.085],[126.82,-17.9,1.085,1.085],
+ [114.11,-18.25,.32,.56],[118.85,-18.25,.32,.56]
+]);
+function greenhouseOccupancy(x,z,r,greenhouse,liftGate){
+ if(z<-41.03+r)return greenhouse&&x>117.78+r&&x<120.52-r;
+ if(!greenhouse||x<110.75+r||x>128.28-r||z>-15.39-r)return false;
+ if(GREENHOUSE_PROPS.some(p=>hitsFootprint(x,z,r,p)))return false;
+ if(z>LIFT_DOOR_Z-r&&Math.abs(x-LIFT_X)<2.33+r){
+  return liftGate&&Math.abs(x-LIFT_X)<1.98-r&&z<-15.39-r;
+ }
+ return true;
+}
+function archiveOccupancy(x,z,r,door,greenhouse,liftGate){
+ if(z>=-41.86-r)return greenhouseOccupancy(x,z,r,greenhouse,liftGate);
  if(z<-66.51)return x>117.18+r&&x<119.94-r;
  if(z<-64.96+r)return x>117.09+r&&x<120.03-r&&(door||z<-65.363-r);
  return x>111.04+r&&x<127.35-r&&z<-41.86-r&&!ARCHIVE_PROPS.some(p=>hitsFootprint(x,z,r,p));
@@ -156,9 +179,9 @@ function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false){
+export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
  if(x>106.2&&z>=-86.22-r){
-  return Boolean(archiveOpen&&a3Open&&bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&archiveOccupancy(x,z,r,archiveDoor));
+  return Boolean(archiveOpen&&a3Open&&bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&archiveOccupancy(x,z,r,archiveDoor,greenhouse,liftGate));
  }
  if(x>=85.39-r&&z<-75)return Boolean(a3Open&&bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&terraceOccupancy(x,z,r));
  if(x>=52.49-r&&z<-74.8)return Boolean(bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&bridgeOccupancy(x,z,r));
@@ -178,12 +201,12 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false){
+export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open,archiveOpen,archiveDoor))p.x=x;
-   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open,archiveOpen,archiveDoor))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open,archiveOpen,archiveDoor,greenhouse,liftGate))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open,archiveOpen,archiveDoor,greenhouse,liftGate))p.z=z;
  }
  return p;
 }
@@ -199,6 +222,9 @@ export function stepStation(stage,point,interact=false){
  if(stage===15&&point.x>82.1&&point.z<-90.9&&point.z>-94.4)return 16;
  if(stage===A3_STAGE&&point.x>108.0)return 17;
  if(stage===ARCHIVE_STAGE&&point.x>117.2&&point.x<119.95&&point.z>-66.57)return 19;
+ if(stage===GREENHOUSE_STAGE&&point.z>-40.56&&Math.abs(point.x-119.15)<1.22)return 25;
+ if(stage===26&&point.z>-17.62&&point.z<-15.42&&Math.abs(point.x-LIFT_X)<1.75)return 27;
+ if(stage>=28)return stage;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;
