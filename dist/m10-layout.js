@@ -68,7 +68,7 @@ export const INTERACTIONS=Object.freeze([
  {id:'kessler',x:0,z:-51,y:12,label:'Établir la liaison avec Kessler',hint:'Sors du laboratoire par sa porte. La liaison privée se trouve devant le grand noyau central.'},
  {id:'archives',x:20,z:-68.3,y:12,label:'Copier les archives HELIX',hint:'Le sas est du laboratoire est déverrouillé. Les baies de données révèlent les autorisations de 2189.'},
  {id:'confinement',x:11,z:-44.2,y:12,label:'Couper le confinement',hint:'HELIX tente de capturer vos deux unités. Reviens au pupitre de sûreté, devant le noyau, puis rejoins la passerelle à l’est.'},
- {id:'extraction',x:56,z:-60,y:12,label:'Rejoindre AEGIS avec les archives',hint:'Franchis la porte à droite de la Couronne et traverse la passerelle vitrée jusqu’au quai d’extraction.'}
+ {id:'extraction',x:56,z:-60,y:12,label:'Vaincre BASTION-RX et rejoindre AEGIS',hint:'Traverse la passerelle vitrée, neutralise le gardien du quai, puis sécurise l’extraction.'}
 ].map((p,i)=>Object.freeze({...p,number:i+1,radius:2.5})));
 export const STAGES=Object.freeze([...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Les archives sont hors réseau',hint:'Retourne à la planque.',checkpoint:{...INTERACTIONS.at(-1),yaw:0}}]);
 export const HOLDS=Object.freeze({archives:12,confinement:10,extraction:15});
@@ -81,7 +81,7 @@ export const ENCOUNTERS=Object.freeze({
  laboratoires:[{form:'stalker',x:-20,z:-64},{form:'synth',x:-20,z:-74}],
  archives:[{form:'bulwark',x:20,z:-64},{form:'stalker',x:20,z:-74}],
  confinement:[{form:'brute',x:0,z:-49},{form:'stalker',x:20,z:-40},{form:'probe',x:0,z:-78}],
- extraction:[{form:'stalker',x:64,z:-55},{form:'probe',x:55,z:-49}]
+ extraction:[{form:'bulwark',bastionRx:true,elite:true,x:64.5,z:-63.7}]
 });
 // A grounded route, including the desk detour and the real stair landings.
 export const WALKTHROUGH=Object.freeze([

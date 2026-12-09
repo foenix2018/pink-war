@@ -183,6 +183,7 @@ export function moveInArena(entity, dx, dz, radius, obstacles) {
 // Old simulation fixtures (without a 'form') retain the original single hit sphere.
 export const HIT_ZONE_DAMAGE=Object.freeze({head:2.5,torso:1,limb:.6});
 export function traceEnemyHit(start, end, enemy) {
+  if(typeof enemy.traceCustomHit==='function')return enemy.traceCustomHit(start,end);
   const height=enemy.elevation||0;
   if(!enemy.form) {
     const t=segmentSphere(start,end,{x:enemy.x,y:height+(enemy.aimHeight||1.15),z:enemy.z},enemy.hitRadius||1.05);
@@ -804,7 +805,11 @@ export class ArenaGame {
     }
     // External motor damage bleeds through only 20% to the main hull.
     // damageScale: a phase shield (mission bosses) lets only a share of the damage through.
-    const scaled=(rotorResult?effective*.2:effective)*(target.damageScale??1);target.hp -= scaled;
+    const normalDamage=(rotorResult?effective*.2:effective)*(target.damageScale??1);
+    // Mission specialists may enforce a telegraphed, physical weak point or a phase floor.
+    const adjusted=typeof target.resolveBossDamage==='function'?target.resolveBossDamage({game:this,target,amount:normalDamage,at,zone,multiplier,source}):normalDamage;
+    const scaled=Number.isFinite(adjusted)?Math.max(0,adjusted):normalDamage;
+    target.hp -= scaled;
     // Energy ball of the left arm: the same electric paralysis as the IEM, shorter (1.6 s on contact, 0.9 s around it).
     if(arcBall&&scaled>0&&target.hp>0){const until=this.time+(source.stun??ARC.stun);target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,until);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,weapon:'arc',...at});}
     if(electromagnetic&&scaled>0&&target.hp>0){target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,this.time+(source.stunSeconds??IEM_RULES.stunSeconds));target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,...at});}
@@ -953,6 +958,7 @@ export class ArenaGame {
     const pack=meleePack(this.enemies,this.player);
     for (const e of this.enemies) {
       if(e.iemUntil>this.time){e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
+      if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
       if(e.form==='probe'){updateProbe(this,e,dt,segmentBox);continue;}
       e.maxHp ??= e.hp;
       e.aimHeight ??= e.elite ? 1.35 : 1.15;

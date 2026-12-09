@@ -1,3 +1,4 @@
+import {makeCerbereModel} from './m05-cerbere-model.js?v=cerbere-1';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -53,7 +54,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
 import {createLigne9Art} from './ligne9-art.js?v=amenagement-pieces-v1';
-import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js';
+import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=cerbere-1';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 
 const $=id=>document.getElementById(id);
@@ -75,6 +76,20 @@ let reading=null,lamp=null,lampMode='auto',lampOn=false,subtitlePlane=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
+let cerbereHUD=null;
+function updateCerbereHUD(boss){
+ if(!boss){if(cerbereHUD)cerbereHUD.root.hidden=true;return;}
+ if(!cerbereHUD){
+  const root=document.createElement('section'),name=document.createElement('b'),hint=document.createElement('div'),meter=document.createElement('meter');
+  root.setAttribute('aria-label','État du boss CERBÈRE-Ω');
+  Object.assign(root.style,{position:'fixed',bottom:'max(1.05rem,env(safe-area-inset-bottom))',left:'50%',transform:'translateX(-50%)',width:'min(300px,50vw)',padding:'.38rem .63rem',background:'#14141bea',color:'#ffe2cb',border:'1px solid #98694a',font:'600 .72rem system-ui',pointerEvents:'none',zIndex:'6'});
+  meter.style.width='100%';meter.setAttribute('aria-label','Intégrité de CERBÈRE');root.append(name,meter,hint);document.body.append(root);
+  cerbereHUD={root,name,meter,hint};
+ }
+ const {root,name,meter,hint}=cerbereHUD;root.hidden=false;
+ name.textContent=boss.name+' · PHASE '+boss.phase+'/3';meter.max=boss.maxHp;meter.value=Math.max(0,boss.hp);
+ hint.textContent=boss.mode==='warn'?'CHARGE IMMINENTE':boss.phase===1?(boss.drones?'Neutralise les drones ('+boss.drones+')':'Vise les deux pattes avant'):boss.mode==='down'?(boss.phase===2?'Ventre exposé':'Cœur exposé'):'Esquive la charge pour ouvrir le blindage';
+}
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
 const traversal=L.createTraversal();
 let collisions=L.buildCollisions(),mission=null,missionTime=0,shotsFired=0,hits=0;
@@ -115,6 +130,10 @@ function cue(kind){
   else if(kind==='valve'){for(let k=0;k<5;k++)tone('square',220+k*20,200+k*20,.08,k*.16,.35);}
   else if(kind==='read'){tone('triangle',1200,900,.06,0,.25);tone('triangle',900,700,.08,.07,.2);}
   else if(kind==='hold'){tone('sine',110,220,1.8,0,.6);tone('sine',55,110,2.2,.1,.6);}
+  else if(kind==='cerbere-enter'){tone('triangle',83,38,1.26,0,.62);tone('sawtooth',137,49,.46,.39,.27);}
+  else if(kind==='cerbere-warning'){tone('triangle',130,267,.45,0,.53);tone('sine',70,105,.57,0,.50);}
+  else if(kind==='cerbere-phase'){tone('triangle',165,48,.65,0,.57);tone('triangle',290,69,.38,.16,.38);}
+  else if(kind==='cerbere-defeated'){tone('triangle',100,26,.93,0,.72);}
   else if(kind==='emerge'){tone('sine',180,60,.8,0,.7);tone('sawtooth',300,90,.6,.15,.3);}
   else if(kind==='blackout'){tone('sawtooth',120,30,1.6,0,.8);tone('square',60,40,.4,.05,.5);}
   else if(kind==='alarm'){for(let k=0;k<6;k++)tone('square',k%2?660:520,k%2?660:520,.32,k*.36,.35);}
@@ -321,9 +340,9 @@ function updateActors(dt){
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
   if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('Ligne 9 / modèle ennemi',err);}
+   try{model=e.cerbere?makeCerbereModel(T):enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('Ligne 9 / modèle ennemi',err);}
    if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(1.25);
+   if(e.boss&&!e.cerbere)model.scale.setScalar(1.25);
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
   }
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
@@ -431,6 +450,7 @@ function gameTick(dt){
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 function updateHUD(){
+ updateCerbereHUD(running&&!reading?mission.boss:null);
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'LIGNE 9 · '+(L.ROOMS.find(r=>r.id===L.roomAt(game.player.x,game.player.z))?.label||'La Ligne Noyée'),detail:stageInfo?.label||''});
@@ -602,7 +622,7 @@ window.__PINK_LIGNE9=Object.freeze({
   room:game&&L.roomAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,drained:mission?.drained,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,escape:mission?.escape,pending:mission?.pending,groups:mission?.groups(),reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  boss:mission?.boss,hold:mission?.hold,escape:mission?.escape,pending:mission?.pending,groups:mission?.groups(),reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),render:renderer?.info?.render}),
  // QA hooks: move the player, look, clear an encounter, fast-forward the mission clock.
  debug:params.has('debug')?{game:()=>game,aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m05GroundSurface}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();},look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;},

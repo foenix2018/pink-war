@@ -6,6 +6,7 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {enemyDurability} from './enemy-combat.js';
 import {PROBE} from './aerial-probes.js';
+import {CERBERE,attachCerbere,cerbereStage} from './m05-cerbere-rules.js?v=cerbere-1';
 import * as L from './ligne9-layout.js';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2;
@@ -49,6 +50,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const opened = new Set(), drained = new Set();
   let stage = 0, hold = null, escapeUntil = null, pressureAt = 0, completed = false, serial = 0, reinforced = false;
   let collisions = L.buildCollisions();
+  let cerbere=null,cerberePhase=1,cerbereDrones=[],cerbereCleared=false;
 
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
   const say = (id, { again = false } = {}) => { if (!again && said.has(id)) return; said.add(id); h.say(id); };
@@ -80,6 +82,38 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;
   }
+  function launchCerbere(){
+    if(cerbere||cerbereCleared)return;
+    const ids=new Set(groups.get('fuite')||[]);
+    game.enemies=game.enemies.filter(e=>!ids.has(e.id));
+    cerbereDrones=[];
+    if(cerberePhase===1){
+      for(const point of CERBERE.spawn){
+        const drone=configureUnit({id:game.nextId++,phase:0,attackTimer:2,stunnedUntil:0,limpUntil:0,shield:0}, {form:'probe',...point},7);
+        Object.assign(drone,{hp:415,maxHp:415,awareness:'search',alertedUntil:game.time+8,lastKnownX:game.player.x,lastKnownZ:game.player.z});
+        game.enemies.push(drone);cerbereDrones.push(drone.id);
+      }
+    }
+    const dronesAlive=()=>cerbereDrones.filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
+    cerbere=attachCerbere({id:game.nextId++,yaw:Math.PI*.52,stunnedUntil:0,limpUntil:0,phase:0},{
+      game,dronesAlive,phase:cerberePhase,
+      onPhase:p=>{cerberePhase=p;h.cue('cerbere-phase');},
+      notify:txt=>{h.notice(txt);if(txt.includes('IMMINENTE'))h.cue('cerbere-warning');}
+    });
+    game.enemies.push(cerbere);h.cue('cerbere-enter');
+    for(const [x,z] of [[24.1,82.5],[39.8,92.65]])game.pickups.push({id:game.nextId++,kind:'cell',x,y:0,z,until:Infinity});
+    h.notice(cerberePhase===1?'CERBÈRE-Ω · NEUTRALISE LES DEUX DRONES, PUIS LES PATTES AVANT':'CERBÈRE-Ω · REPRISE DE LA PHASE '+cerberePhase);
+  }
+  function updateCerbere(){
+    if(!cerbere||cerbereCleared)return;
+    if(cerbere.hp<=0){
+      cerbereCleared=true;done.add('cerbere-omega');game.grantCharges(1);
+      h.cue('cerbere-defeated');h.notice('CERBÈRE-Ω HORS SERVICE · RELAIS ORME LIBÉRÉ');
+    }else if(!game.enemies.includes(cerbere)){
+      // Only a confirmed defeat opens Orme. An external reset cannot bypass it.
+      cerbere=null;launchCerbere();
+    }
+  }
   function release(name) {
     const enc = L.ENCOUNTERS[name];
     if (enc.portal) { h.openPortal(enc.portal.x, 0, enc.portal.z, { charge: PORTAL_CHARGE }); h.cue('portal'); h.notice('PORTAIL ORDRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE }); groups.set(name, []); }
@@ -105,12 +139,14 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
 
   const api = {
     get stage() { return stage; }, get collisions() { return collisions; }, get completed() { return completed; },
+    get boss(){return cerbere&&!cerbereCleared?{name:CERBERE.name,hp:cerbere.hp,maxHp:cerbere.maxHp,phase:cerbereStage(cerbere),mode:cerbere.cerbereMode,drones:cerbereDrones.filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length}:null;},
     get opened() { return [...opened]; }, get drained() { return [...drained]; }, get done() { return [...done]; }, get reads() { return [...reads]; },
     get pending() { return pending.map(p => p.name); }, get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: HOLDS[hold.name] }; },
     get escape() { return escapeUntil === null ? null : Math.max(0, escapeUntil - game.time); },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
     start() {
+      cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;
       opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false; reinforced = false; escapeUntil = null;
       collisions = L.buildCollisions(); freshGame(L.START); supplies();
       setStage(S.descente); setWorld(); say('intro');
@@ -124,6 +160,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       escapeUntil = null;
       freshGame(L.STAGES[at].checkpoint); setStage(at);
       for (const name of RESTORE[at] || []) deploy(name);
+      cerbere=null;cerbereDrones=[];if(at===S.transmettre&&!cerbereCleared)launchCerbere();
       if (at === S.fuite) escapeUntil = game.time + ESCAPE_SECONDS;
       setWorld(); game.state = 'playing';
       h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
@@ -146,7 +183,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       if (id === 'pupitre-p9') return stage === S.pompes;
       if (id === 'ecluse') return stage === S.ecluse && roomOfPlayer() === 'sas';
       if (PROOFS.includes(id)) return stage === S.preuves && !done.has(id);
-      if (id === 'relais-orme') return stage === S.transmettre;
+      if (id === 'relais-orme') return stage === S.transmettre && cerbereCleared;
       return false;
     },
     // Returns the interaction performed (its log id when a document or a proof is read), or null.
@@ -219,6 +256,8 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       if (stage === S.voie && room === 'chambre') { setStage(S.preuves); deploy('chambre'); say('chambre'); }
       if (stage === S.fuite && room === 'orme') { escapeUntil = null; h.flood(false); setStage(S.transmettre); say('orme'); }
       if (stage === S.fuite && escapeUntil !== null && game.time >= escapeUntil) { escapeUntil = null; game.invulnerable = 0; game.damage(9999); h.notice('LA VOIE EST RÉIMMERGÉE'); }
+      if(stage===S.transmettre&&room==='orme'&&p.x>=23.0&&!cerbereCleared&&!cerbere)launchCerbere();
+      if(stage===S.transmettre)updateCerbere();
       if (stage === S.transmettre && done.has('relais-orme') && room === 'cabine') { completed = true; setStage(S.fin); h.finish(); }
     }
   };

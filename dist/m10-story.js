@@ -15,6 +15,8 @@ const script={
  'capture-resume':[['voss','Kessler a verrouillé le siège. Vous avez la copie. Ouvrez le quai est au pupitre de sûreté.']],
  'escape-resume':[['voss','Le quai est est ouvert. Rejoignez AEGIS avec la copie et les deux sphères.']],
  confinement:[['voss','AEGIS arrive sur le quai est. Coupez le confinement et gardez les deux unités avec vous.']],
+ 'bastion-arrival':[['voss','Le quai est bloqué par BASTION-RX, un gardien blindé de HELIX. Ne restez pas face à son bouclier.']],
+ 'bastion-defeat':[['cara','Le gardien est hors service. J’ai récupéré la télémétrie de son blindage.'],['voss','Le quai est dégagé. On vous récupère avec les archives.']],
  extraction:[['voss','Navette en approche. Tenez le quai, les archives restent avec vous.']],
  fin:[['lylu','Kessler savait ce qu’il autorisait. On rapporte les preuves. Ensemble.']]
 };
