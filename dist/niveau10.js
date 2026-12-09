@@ -51,11 +51,11 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m10-layout.js?v=m10-bastion1';
-import {createM10Art} from './m10-art.js?v=amenagement-pieces-v1';
-import {createM10Mission} from './m10-mission.js?v=m10-bastion1';
+import * as L from './m10-layout.js?v=m10-bastion-arena1';
+import {createM10Art} from './m10-art.js?v=m10-bastion-arena1';
+import {createM10Mission} from './m10-mission.js?v=m10-bastion-arena1';
 import {createBastionModel} from './m10-bastion-model.js?v=1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=m10-bastion1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=m10-bastion-arena1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -456,7 +456,7 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),activeBastion=mission.bastion;
- combatHud.setObjective({guided:!activeBastion,guidance:activeBastion?null:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Les Couronne HELIX'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:!activeBastion,guidance:activeBastion?null:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player,{bossDefeated:mission.bossDefeated})}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Les Couronne HELIX'),detail:stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -629,7 +629,7 @@ window.__PINK_M10=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,bastion:mission?.bastion,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,bastion:mission?.bastion,bastionAnnexEntered:mission?.arenaStarted,bastionDefeated:mission?.bossDefeated,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},

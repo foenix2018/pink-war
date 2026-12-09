@@ -1,6 +1,7 @@
+import {BASTION_ARENA,bastionArenaCollisions} from './m10-bastion-arena.js?v=1';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {HELIX_VIGIE_POST} from './m10-esplanade-camera-site.js';
-import {helixStepType} from './m10-floor-finishes.js';
+import {helixStepType} from './m10-floor-finishes.js?v=arena1';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // Chapter 10 metric plan. The HELIX shell is shared with the old standalone
 // courtyard; laboratories, physical doors and the east evacuation deck are new.
@@ -8,7 +9,7 @@ import * as B from './couronne-layout.js';
 export const LEVEL_ID='m10-couronne-helix';
 export const PLAN=Object.freeze({chapter:10,title:'La Couronne HELIX'});
 export const START=Object.freeze({x:0,z:78,y:0,yaw:0});
-export const FLOORS=Object.freeze([...B.FLOORS,{id:'liaison-aegis',x1:32,x2:46,z1:-57,z2:-51,height:12},{id:'quai-aegis',x1:44,x2:72,z1:-80,z2:-44,height:12}]);
+export const FLOORS=Object.freeze([...B.FLOORS,BASTION_ARENA.throat,BASTION_ARENA.floor,{id:'liaison-aegis',x1:32,x2:46,z1:-57,z2:-51,height:12},{id:'quai-aegis',x1:44,x2:72,z1:-80,z2:-44,height:12}]);
 export const STAIRS=B.STAIRS;
 export const ROOMS=Object.freeze([{id:'laboratoires',x1:-28,x2:-9,z1:-81,z2:-58,y:12,doorX:-20},{id:'archives',x1:9,x2:28,z1:-81,z2:-58,y:12,doorX:20}]);
 const box=(kind,x1,x2,z1,z2,y,height,extra={})=>({kind,x:(x1+x2)/2,z:(z1+z2)/2,hx:(x2-x1)/2,hz:(z2-z1)/2,y,height,...extra});
@@ -16,7 +17,7 @@ export const DOORS=Object.freeze([
  {id:'access',x:0,z:60,y:0,width:6.2,height:3.8,axis:'x'},
  {id:'laboratoires',x:-20,z:-58,y:12,width:3.8,height:3.6,axis:'x'},
  {id:'archives',x:20,z:-58,y:12,width:3.8,height:3.6,axis:'x'},
- {id:'evacuation',x:33,z:-54,y:12,width:5.8,height:3.7,axis:'z'}
+ {id:'evacuation',x:33,z:-54,y:12,width:5.8,height:3.7,axis:'z'},BASTION_ARENA.door
 ]);
 export const FIXTURES=Object.freeze([
  box('paillasse',-27,-24.4,-78,-64,12,1.05),
@@ -35,12 +36,12 @@ const walls=ROOMS.flatMap(r=>[
 const rails=[
  box('screen',31.85,32.15,-86,-57,12,3,{surface:'glass'}),box('screen',31.85,32.15,-51,-34,12,3,{surface:'glass'}),
  box('rail liaison',32,44,-57.1,-56.9,12,1.2),box('rail liaison',32,44,-51.1,-50.9,12,1.2),
- box('rail AEGIS',44,72,-80.1,-79.9,12,1.2),box('rail AEGIS',44,72,-44.1,-43.9,12,1.2),box('rail AEGIS',71.9,72.1,-80,-44,12,1.2),
+ box('rail AEGIS',44,72,-80.1,-79.9,12,1.2),box('rail AEGIS',44,72,-44.1,-43.9,12,1.2),box('rail AEGIS',71.9,72.1,-80,-67,12,1.2),box('rail AEGIS',71.9,72.1,-61,-44,12,1.2),
  box('rail AEGIS',43.9,44.1,-80,-57,12,1.2),box('rail AEGIS',43.9,44.1,-51,-44,12,1.2)
 ];
 function baseBuildCollisions({open=[]}={}){
  const original=B.buildCollisions({gatesOpen:open.includes('security')}).filter(c=>!(c.kind==='screen'&&c.y===12&&Math.abs(c.x-32)<.01));
- return [...original,...rails,...walls,...FIXTURES,HELIX_VIGIE_POST,...DOORS.filter(d=>!open.includes(d.id)).map(d=>box('porte opaque HELIX',d.x-(d.axis==='x'?d.width/2:.18),d.x+(d.axis==='x'?d.width/2:.18),d.z-(d.axis==='x'?.18:d.width/2),d.z+(d.axis==='x'?.18:d.width/2),d.y,d.height,{doorId:d.id}))];
+ return [...original,...bastionArenaCollisions(),...rails,...walls,...FIXTURES,HELIX_VIGIE_POST,...DOORS.filter(d=>!open.includes(d.id)).map(d=>box('porte opaque HELIX',d.x-(d.axis==='x'?d.width/2:.18),d.x+(d.axis==='x'?d.width/2:.18),d.z-(d.axis==='x'?.18:d.width/2),d.z+(d.axis==='x'?.18:d.width/2),d.y,d.height,{doorId:d.id}))];
 }
 export function stairHeight(s,z){const n=Math.round((s.bottomZ-s.topZ)/.32),u=Math.max(0,Math.min(1,(s.bottomZ-z)/(s.bottomZ-s.topZ)));return s.base+(s.height-s.base)*Math.ceil(u*n-1e-7)/n;}
 export function walkSurfaces(x,z){
@@ -54,7 +55,7 @@ export function walkSurfaces(x,z){
  return out;
 }
 export function createTraversal(){const base=B.createTraversal(),height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((h,s)=>s.height<=max+.01?Math.max(h,s.height):h,-165);return{...base,surfaces:walkSurfaces,height,maxMoveStep:.065,navigation:{edge:-98,size:99,surface:height}};}
-export const AREAS=Object.freeze([{id:'arrivee',label:'Héliport HELIX',x1:-16,x2:16,z1:60,z2:84},...ROOMS.map(r=>({...r,label:r.id==='archives'?'Archives de supervision':'Laboratoires de recherche'})),...FLOORS.map(f=>({...f,label:f.id==='ancrage'?'Couronne HELIX':f.id==='quai-aegis'?'Quai AEGIS':f.id})),{id:'esplanade',label:'Esplanade du siège',x1:-40,x2:40,z1:4,z2:60}]);
+export const AREAS=Object.freeze([{id:'arrivee',label:'Héliport HELIX',x1:-16,x2:16,z1:60,z2:84},...ROOMS.map(r=>({...r,label:r.id==='archives'?'Archives de supervision':'Laboratoires de recherche'})),...FLOORS.map(f=>({...f,label:f.id==='ancrage'?'Couronne HELIX':f.id==='quai-aegis'?'Quai AEGIS':f.id==='bastion-annexe'?'Annexe des essais HELIX':f.id==='bastion-passerelle'?'Sas de l’annexe HELIX':f.id})),{id:'esplanade',label:'Esplanade du siège',x1:-40,x2:40,z1:4,z2:60}]);
 export const areaAt=(x,z)=>AREAS.find(a=>x>=a.x1&&x<=a.x2&&z>=a.z1&&z<=a.z2)?.id||'abords';
 export const OBJECTIVE_STATIONS=Object.freeze([
  {id:'access',x:3.60,y:0,z:60.72,yaw:0,kind:'access',support:'montant du sas HELIX'},
@@ -68,12 +69,12 @@ export const INTERACTIONS=Object.freeze([
  {id:'kessler',x:0,z:-51,y:12,label:'Établir la liaison avec Kessler',hint:'Sors du laboratoire par sa porte. La liaison privée se trouve devant le grand noyau central.'},
  {id:'archives',x:20,z:-68.3,y:12,label:'Copier les archives HELIX',hint:'Le sas est du laboratoire est déverrouillé. Les baies de données révèlent les autorisations de 2189.'},
  {id:'confinement',x:11,z:-44.2,y:12,label:'Couper le confinement',hint:'HELIX tente de capturer vos deux unités. Reviens au pupitre de sûreté, devant le noyau, puis rejoins la passerelle à l’est.'},
- {id:'extraction',x:56,z:-60,y:12,label:'Vaincre BASTION-RX et rejoindre AEGIS',hint:'Traverse la passerelle vitrée, neutralise le gardien du quai, puis sécurise l’extraction.'}
+ {id:'extraction',x:56,z:-60,y:12,label:'Vaincre BASTION-RX et rejoindre AEGIS',hint:'Depuis le quai est, entre dans l’annexe des essais HELIX. Neutralise le gardien, puis reviens au pupitre d’extraction sur le quai.'}
 ].map((p,i)=>Object.freeze({...p,number:i+1,radius:2.5})));
 export const STAGES=Object.freeze([...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Les archives sont hors réseau',hint:'Retourne à la planque.',checkpoint:{...INTERACTIONS.at(-1),yaw:0}}]);
 export const HOLDS=Object.freeze({archives:12,confinement:10,extraction:15});
 export const OPEN_FOR=Object.freeze({access:['access'],security:['security','laboratoires'],kessler:['archives'],confinement:['evacuation']});
-export const SUPPLIES=Object.freeze([{kind:'heal',x:7,z:63,y:0},{kind:'cell',x:27,z:47,y:0},{kind:'heal',x:7,z:-27,y:6},{kind:'cell',x:-22,z:-64,y:12},{kind:'heal',x:21,z:-62,y:12},{kind:'cell',x:47,z:-54,y:12}]);
+export const SUPPLIES=Object.freeze([{kind:'heal',x:7,z:63,y:0},{kind:'cell',x:27,z:47,y:0},{kind:'heal',x:7,z:-27,y:6},{kind:'cell',x:-22,z:-64,y:12},{kind:'heal',x:21,z:-62,y:12},{kind:'cell',x:47,z:-54,y:12},{kind:'heal',x:78.6,z:-58.2,y:12},{kind:'cell',x:87.3,z:-75.5,y:12}]);
 export const ENCOUNTERS=Object.freeze({
  access:[{form:'stalker',x:3,z:69},{form:'probe',x:0,z:66}],
  esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'probe',x:0,z:44}],
@@ -81,14 +82,14 @@ export const ENCOUNTERS=Object.freeze({
  laboratoires:[{form:'stalker',x:-20,z:-64},{form:'synth',x:-20,z:-74}],
  archives:[{form:'bulwark',x:20,z:-64},{form:'stalker',x:20,z:-74}],
  confinement:[{form:'brute',x:0,z:-49},{form:'stalker',x:20,z:-40},{form:'probe',x:0,z:-78}],
- extraction:[{form:'bulwark',bastionRx:true,elite:true,x:64.5,z:-63.7}]
+ extraction:[{form:'bulwark',bastionRx:true,elite:true,...BASTION_ARENA.boss}]
 });
 // A grounded route, including the desk detour and the real stair landings.
 export const WALKTHROUGH=Object.freeze([
  [0,78],[0,63],[0,56],[6,56],[23,56],[23,51],[26,51],[25,44],[25,16],[0,16],[0,15],[0,2],[0,-13],[0,-19],[7,-19],[7,-28.2],[0,-28.2],
  [7,-28],[7,-19],[0,-19],[0,-13],[-23,-13],[-28,-20],[-28,-36],[-21,-42],[-20,-55],[-20,-61],[-20,-68.3],[-20,-55.5],[0,-55.5],[0,-51],[0,-55.5],[20,-55.5],[20,-61],[20,-68.3],[20,-55],[17,-44.2],[11,-44.2],[22,-48],[28,-54],[40,-54],[47,-54],[56,-60]
 ].map(([x,z])=>Object.freeze({x,z})));
-export function guideTarget(stage,p){
+export function guideTarget(stage,p,{bossDefeated=false}={}){
  const it=INTERACTIONS[stage];if(!it)return null;const floor=walkSurfaces(p.x,p.z).reduce((y,s)=>Math.max(y,s.height),-165);
  if(it.id==='esplanade'){if(p.z>56.8)return{x:0,z:56,y:0};if(p.x<22.5)return{x:23,z:56,y:0};if(p.z>52)return{x:23,z:51,y:0};}
  if(it.y>0&&floor<5.95){if(floor<.1&&p.z>17.7)return{x:0,z:17,y:0};return{x:0,z:2,y:6};}
@@ -114,6 +115,7 @@ export function guideTarget(stage,p){
  if(it.id==='kessler'&&p.x< -10)return{x:0,z:-55.5,y:12};
  if(it.id==='confinement'&&p.z< -48)return{x:20,z:-44.2,y:12};
  if(it.id==='extraction'&&p.x<44){if(p.x<27||Math.abs(p.z+54)>1)return{x:28,z:-54,y:12};return{x:46,z:-54,y:12};}
+ if(it.id==='extraction'){if(!bossDefeated)return p.x<70&&Math.abs(p.z+64)>1.25?{x:68.9,z:-64,y:12}:{x:77.5,z:-64,y:12};if(p.x>71.5)return{x:68.9,z:-64,y:12};}
  return it;
 }
 

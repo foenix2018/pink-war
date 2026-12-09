@@ -10,7 +10,7 @@ test('each HELIX threshold plaque is clear of moving leaves and fits its fixed s
   assert.ok(p.y-p.h/2>=d.y+d.height,p.id+' above the leaf motion');
   const dx=p.approach[0]-p.x,dz=p.approach[1]-p.z;
   assert.ok((dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/Math.hypot(dx,dz)>.95);
-  assert.ok(Math.abs((p.id==='evacuation'?p.x:p.z)-s.face)<.045);
+  assert.ok(Math.abs((d.axis==='z'?p.x:p.z)-s.face)<.045);
  }
  const p=HELIX_LOBBY_SUPPORT,s=p.backing;
  assert.ok(p.y-p.h/2>s.y1&&p.y+p.h/2<s.y2&&p.w<s.span);

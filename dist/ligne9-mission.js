@@ -1,3 +1,4 @@
+import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
 // LIGNE 9 — mission flow, independent from rendering so that the whole mission runs in tests. Stages follow
 // Tome II M05: entrance → platform → pumps → control post (« pomper deux secteurs ; ouvrir écluse ; éviter
 // coupure totale »), extended into a full mission: power restoration, market relays, pump A hold, service
@@ -6,7 +7,7 @@
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {enemyDurability} from './enemy-combat.js';
 import {PROBE} from './aerial-probes.js';
-import {CERBERE,attachCerbere,cerbereStage} from './m05-cerbere-rules.js?v=cerbere-1';
+import {CERBERE,attachCerbere,cerbereStage} from './m05-cerbere-rules.js?v=cerbere-arena-1';
 import * as L from './ligne9-layout.js';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2;
@@ -50,7 +51,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const opened = new Set(), drained = new Set();
   let stage = 0, hold = null, escapeUntil = null, pressureAt = 0, completed = false, serial = 0, reinforced = false;
   let collisions = L.buildCollisions();
-  let cerbere=null,cerberePhase=1,cerbereDrones=[],cerbereCleared=false;
+  let cerbere=null,cerberePhase=1,cerbereDrones=[],cerbereCleared=false,cerbereStarted=false;
 
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
   const say = (id, { again = false } = {}) => { if (!again && said.has(id)) return; said.add(id); h.say(id); };
@@ -86,7 +87,8 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     if(cerbere||cerbereCleared)return;
     const ids=new Set(groups.get('fuite')||[]);
     game.enemies=game.enemies.filter(e=>!ids.has(e.id));
-    cerbereDrones=[];
+    cerbereDrones=[];cerbereStarted=true;
+    shutCerbereGate();
     if(cerberePhase===1){
       for(const point of CERBERE.spawn){
         const drone=configureUnit({id:game.nextId++,phase:0,attackTimer:2,stunnedUntil:0,limpUntil:0,shield:0}, {form:'probe',...point},7);
@@ -101,13 +103,17 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       notify:txt=>{h.notice(txt);if(txt.includes('IMMINENTE'))h.cue('cerbere-warning');}
     });
     game.enemies.push(cerbere);h.cue('cerbere-enter');
-    for(const [x,z] of [[24.1,82.5],[39.8,92.65]])game.pickups.push({id:game.nextId++,kind:'cell',x,y:0,z,until:Infinity});
+    for(const [x,z] of [[54.58,72.2],[77.4,91.85]])game.pickups.push({id:game.nextId++,kind:'cell',x,y:0,z,until:Infinity});
     h.notice(cerberePhase===1?'CERBÈRE-Ω · NEUTRALISE LES DEUX DRONES, PUIS LES PATTES AVANT':'CERBÈRE-Ω · REPRISE DE LA PHASE '+cerberePhase);
+  }
+  function shutCerbereGate(){
+    const id=CERBERE_ARENA.gate;if(!opened.delete(id))return;
+    rebuild();h.setDoor(id,false);h.cue('door');
   }
   function updateCerbere(){
     if(!cerbere||cerbereCleared)return;
     if(cerbere.hp<=0){
-      cerbereCleared=true;done.add('cerbere-omega');game.grantCharges(1);
+      cerbereCleared=true;done.add('cerbere-omega');openDoor(CERBERE_ARENA.gate);game.grantCharges(1);
       h.cue('cerbere-defeated');h.notice('CERBÈRE-Ω HORS SERVICE · RELAIS ORME LIBÉRÉ');
     }else if(!game.enemies.includes(cerbere)){
       // Only a confirmed defeat opens Orme. An external reset cannot bypass it.
@@ -146,7 +152,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
     start() {
-      cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;
+      cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;cerbereStarted=false;
       opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false; reinforced = false; escapeUntil = null;
       collisions = L.buildCollisions(); freshGame(L.START); supplies();
       setStage(S.descente); setWorld(); say('intro');
@@ -158,9 +164,11 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       if (at === S.vannes) for (const id of VALVES) done.delete(id);
       if (at === S.preuves) for (const id of PROOFS) done.delete(id);
       escapeUntil = null;
-      freshGame(L.STAGES[at].checkpoint); setStage(at);
+      const returnToFight=at===S.transmettre&&cerbereStarted&&!cerbereCleared;
+      freshGame(returnToFight?CERBERE_ARENA.checkpoint:L.STAGES[at].checkpoint); setStage(at);
+      if(returnToFight)game.checkpointPosition={...CERBERE_ARENA.checkpoint,id:'cerbere-omega',label:'CELLULE ORME'};
       for (const name of RESTORE[at] || []) deploy(name);
-      cerbere=null;cerbereDrones=[];if(at===S.transmettre&&!cerbereCleared)launchCerbere();
+      cerbere=null;cerbereDrones=[];if(returnToFight)launchCerbere();
       if (at === S.fuite) escapeUntil = game.time + ESCAPE_SECONDS;
       setWorld(); game.state = 'playing';
       h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
@@ -254,9 +262,11 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       if (room === 'ventilation') say('ventilation');
       if (stage === S.tunnel && room === 'pompes') { setStage(S.vannes); deploy('pompes'); say('pompes'); }
       if (stage === S.voie && room === 'chambre') { setStage(S.preuves); deploy('chambre'); say('chambre'); }
-      if (stage === S.fuite && room === 'orme') { escapeUntil = null; h.flood(false); setStage(S.transmettre); say('orme'); }
+      if (stage === S.fuite && room === 'orme') { escapeUntil = null; h.flood(false); setStage(S.transmettre); openDoor(CERBERE_ARENA.gate); say('orme'); }
       if (stage === S.fuite && escapeUntil !== null && game.time >= escapeUntil) { escapeUntil = null; game.invulnerable = 0; game.damage(9999); h.notice('LA VOIE EST RÉIMMERGÉE'); }
-      if(stage===S.transmettre&&room==='orme'&&p.x>=23.0&&!cerbereCleared&&!cerbere)launchCerbere();
+      if(stage===S.transmettre&&room===CERBERE_ARENA.room&&isCerbereArena(p.x,p.z)&&!cerbereCleared&&!cerbere){
+        launchCerbere();game.checkpointPosition={...CERBERE_ARENA.checkpoint,id:'cerbere-omega',label:'CELLULE ORME'};
+      }
       if(stage===S.transmettre)updateCerbere();
       if (stage === S.transmettre && done.has('relais-orme') && room === 'cabine') { completed = true; setStage(S.fin); h.finish(); }
     }

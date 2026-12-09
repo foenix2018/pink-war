@@ -1,9 +1,10 @@
+import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
 import {moveInArena,segmentSphere} from './game-logic.js';
 
 export const CERBERE=Object.freeze({
  name:'CERBÈRE-Ω',hp:12000,p1:8400,p2:3600,legCap:1800,
- x:35.6,z:90.10,spawn:[{x:28.2,z:81.8},{x:39.2,z:81.78}],
- bounds:{x0:22.1,x1:42.55,z0:77.55,z1:94.42}
+ x:74.15,z:81.32,spawn:[{x:69.30,z:75.45},{x:69.95,z:88.26}],
+ bounds:{x0:CERBERE_ARENA.minX+1.12,x1:CERBERE_ARENA.maxX-1.12,z0:CERBERE_ARENA.minZ+1.12,z1:CERBERE_ARENA.maxZ-1.12}
 });
 const limit=(n,min,max)=>Math.max(min,Math.min(max,n));
 export const cerbereStage=e=>e.hp>CERBERE.p1?1:e.hp>CERBERE.p2?2:3;
@@ -51,7 +52,7 @@ export function attachCerbere(e,{game,dronesAlive=()=>0,notify=()=>{},onPhase=()
  e.stepCustom=(g,dt)=>{
   const p=g.player,q=CERBERE.bounds,t=g.time,f=cerbereStage(e);
   const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),backup={x:e.x,z:e.z};
-  const inside=p.x>20.3&&p.x<44&&p.z>=76&&p.z<96;
+  const inside=isCerbereArena(p.x,p.z);
   if(e.cerbereMode==='down'&&t>=e.cerbereAt){e.cerbereMode='track';e.cerbereAt=t+1.78;}
   if(e.cerbereMode==='track'){
    if(inside&&d>.08){

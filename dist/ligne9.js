@@ -1,3 +1,5 @@
+import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
+import {makeCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-1';
 import {makeCerbereModel} from './m05-cerbere-model.js?v=cerbere-1';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -53,8 +55,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=amenagement-pieces-v1';
-import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=cerbere-1';
+import {createLigne9Art} from './ligne9-art.js?v=cerbere-arena-1';
+import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=cerbere-arena-1';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 
 const $=id=>document.getElementById(id);
@@ -76,7 +78,7 @@ let reading=null,lamp=null,lampMode='auto',lampOn=false,subtitlePlane=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
-let cerbereHUD=null;
+let cerbereHUD=null,cerbereArenaArt=null;
 function updateCerbereHUD(boss){
  if(!boss){if(cerbereHUD)cerbereHUD.root.hidden=true;return;}
  if(!cerbereHUD){
@@ -187,6 +189,7 @@ function closeDocument(){
 
 // ---------- World ----------
 function createWorld(){
+ cerbereArenaArt=makeCerbereArena(T,mergeGeometries);cerbereArenaArt.visible=false;scene.add(cerbereArenaArt);
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createLigne9Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',camera});
  art.build(collisions);
@@ -336,6 +339,9 @@ const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
 function updateActors(dt){
+ if(cerbereArenaArt){
+  const p=game.player;cerbereArenaArt.visible=p.x>37.5&&p.z>68.5&&p.z<94.5;
+ }
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);

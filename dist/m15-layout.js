@@ -1,3 +1,4 @@
+import {NYX_LAB,NYX_PASSAGE} from './m15-nyx-lab-spec.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {c01Collisions} from './m15-facade-c01.js?v=ciel';
 import {BLUE_PODS,LAB_COLLISIONS,blueLabSurfaces} from './m15-blue-lab-spec.js?v=1';
@@ -22,7 +23,8 @@ export const FLOORS=[
 export const BRIDGES=[F('road-entry',-110,80.5,12,23,8,'Route d’accès'),F('archive-pods',-66.5,-100,31,12,26,'Tunnel PINK'),F('pods-data',19.5,-100,37,12,26,'Galerie de transfert'),F('data-destruct',94.5,-100,17,12,26,'Galerie technique')];
 export const GROUNDED=['access','security','lab','archives','pods','data','destruct','arena','evac'];
 export const TERRACES=[F('security-yard',-154,47,28,44,8,'Cour technique'),F('lab-yard',-152,-22,28,42,14,'Annexe de recherche'),F('archive-yard',-152,-100,28,44,26,'Antennes et maintenance'),F('data-yard',60,-133,52,22,26,'Refroidissement'),F('evac-yard',125,116,54,24,8,'Aire de service')];
-export const DECKS=[...FLOORS,...BRIDGES,...TERRACES],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.filter(f=>['lab','archives','data','destruct','pods'].includes(f.id)).map(f=>({...f,w:f.w-8,d:f.d-8,h:f.id==='pods'?15:9}));
+const NYX_DECKS=[NYX_LAB,NYX_PASSAGE].map((p,i)=>F(i?'nyx-sas':'nyx-lab',p.x,p.z,p.maxX-p.minX,p.maxZ-p.minZ,p.y,i?'Sas de quarantaine':'Laboratoire de rémanence'));
+export const DECKS=[...FLOORS,...BRIDGES,...TERRACES,...NYX_DECKS],AREAS=FLOORS,ANNEXES=[],ROOMS=FLOORS.filter(f=>['lab','archives','data','destruct','pods'].includes(f.id)).map(f=>({...f,w:f.w-8,d:f.d-8,h:f.id==='pods'?15:9}));
 const R=(id,x,z1,z2,y1,y2,w=10)=>({id,axis:'z',x1:x-w/2,x2:x+w/2,z1:Math.min(z1,z2),z2:Math.max(z1,z2),from:z1,to:z2,y0:y1,y1:y2});
 export const RAMPS=[R('security-lab',-110,25,-1,8,14),R('lab-archives',-110,-43,-78,14,26),R('destruct-arena',125,-79,-49,26,14),R('arena-evac',125,-1,54,14,8)];
 // Mid-descent switchback landing; its two ramps use the same real surfaces.

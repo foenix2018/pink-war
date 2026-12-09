@@ -1,13 +1,14 @@
-// NYX-9 is local to the penultimate combat platform. Campaign stage IDs stay stable.
+// NYX-9 is local to the dedicated annex. Campaign stage IDs stay stable.
 import {moveInArena,segmentSphere} from './game-logic.js';
+import {NYX_LAB,inNyxLab} from './m15-nyx-lab-spec.js';
 export const NYX_NAME='NYX-9';
 export const NYX_HP=40000;
 export const NYX_STAGE='wave-b';
-export const NYX_ARENA=Object.freeze({x:125,z:-26,y:14,minX:105,maxX:145,minZ:-44,maxZ:-9});
+export const NYX_ARENA=Object.freeze({...NYX_LAB,minX:58,maxX:88,minZ:-33,maxZ:3});
 export const NYX_GENERATORS=Object.freeze([
- {id:'nyx-feed-west',x:110.4,y:14,z:-32.1,label:'Isoler le générateur OUEST',radius:2.55},
- {id:'nyx-feed-east',x:139.6,y:14,z:-32.1,label:'Isoler le générateur EST',radius:2.55},
- {id:'nyx-feed-north',x:125,y:14,z:-41.5,label:'Isoler le générateur NORD',radius:2.55},
+ {id:'nyx-feed-west',x:59.3,y:14,z:-16,label:'Isoler le générateur OUEST',radius:2.55},
+ {id:'nyx-feed-east',x:86.8,y:14,z:-25,label:'Isoler le générateur EST',radius:2.55},
+ {id:'nyx-feed-north',x:73,y:14,z:-31.5,label:'Isoler le générateur NORD',radius:2.55},
 ]);
 export const nyxGeneratorCollisions=()=>NYX_GENERATORS.map(g=>({id:g.id,x:g.x,z:g.z,y:g.y,hx:.64,hz:.49,height:1.55,kind:'nyx-generator',navPad:.14}));
 const clearNotice={
@@ -52,7 +53,7 @@ export function nyxDamage({amount,zone,phase,hp,coreOpen,feedsLive}){
  if(!coreOpen||zone!=='nyx-core')return 0;
  return amount*2.9;
 }
-const onDeck=p=>p&&p.x>=NYX_ARENA.minX-5&&p.x<=NYX_ARENA.maxX+5&&p.z>=NYX_ARENA.minZ-5&&p.z<=NYX_ARENA.maxZ+7&&Math.abs((p.elevation||0)-NYX_ARENA.y)<3.6;
+const onDeck=inNyxLab;
 const planar=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const from=e=>({x:e.x,y:e.elevation+1.48,z:e.z});
 const eye=p=>({x:p.x,y:p.elevation+1.4,z:p.z});
@@ -85,7 +86,8 @@ export function createNyxEncounter(game,{notice=()=>{},cue=()=>{},checkpoint=()=
      return damage;
     }};
   game.enemies.push(e);phase=nyxPhase(e.hp);nextStrike=game.time+2.6;
-  engaged=onDeck(game.player);if(engaged){notice(clearNotice[phase]);cue('arrival',e);}
+  const entering=!engaged&&onDeck(game.player);engaged=onDeck(game.player);
+  if(entering){notice(clearNotice[phase]);cue('arrival',e);}if(engaged){notice(clearNotice[phase]);cue('arrival',e);}
   checkpoint();
   return e;
  }
@@ -130,9 +132,10 @@ export function createNyxEncounter(game,{notice=()=>{},cue=()=>{},checkpoint=()=
  }
  function tick(dt=0){
   if(!e||defeated)return;
-  if(e.hp<=0){defeated=true;notice('NYX-9 NEUTRALISÉE · L’HÉLIPORT EST ACCESSIBLE');cue('shutdown',e);return;}
+  if(e.hp<=0){defeated=true;notice('NYX-9 NEUTRALISÉE · SAS DÉVERROUILLÉ · REJOINS L’HÉLIPORT');cue('shutdown',e);return;}
   if(game.state!=='playing'||!game.enemies.includes(e))return;
-  engaged=onDeck(game.player);
+  const entering=!engaged&&onDeck(game.player);engaged=onDeck(game.player);
+  if(entering){notice(clearNotice[phase]);cue('arrival',e);}
   if(!engaged){action='track';aim=null;coreUntil=0;nextStrike=game.time+1.7;return;}
   const t=game.time,p=game.player,next=nyxPhase(e.hp),dist=planar(e,p);
   if(next!==phase){

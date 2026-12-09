@@ -76,11 +76,12 @@ export function m15AlpineSnow(x,z,y,slope){
 }
 export function m15Surface(x,z){
  const a=L.areaAt(x,z);
+ if(a==='nyx-lab'||a==='nyx-sas')return 'metal';
  if(L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2))return 'concrete';
  if(['archive-pods','pods-data','data-destruct'].includes(a))return 'concrete';
  return 'gravel'; // documented approximation of compressed mountain paths, not a snow recording.
 }
-export function m15Shelter(x,z){if(galleryShelter(x,z))return .68;return L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2)? .88:['archive-pods','pods-data','data-destruct'].includes(L.areaAt(x,z))?.42:0;}
+export function m15Shelter(x,z){if(['nyx-lab','nyx-sas'].includes(L.areaAt(x,z)))return .96;if(galleryShelter(x,z))return .68;return L.ROOMS.some(r=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2)? .88:['archive-pods','pods-data','data-destruct'].includes(L.areaAt(x,z))?.42:0;}
 export function coniferGeometry(T,{compact=false,snow=false}={}){
  // Irregular overlapping branch silhouettes rather than smooth cones.
  const p=[],indices=[],n=compact?8:12,tiers=compact?5:7;

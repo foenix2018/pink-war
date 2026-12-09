@@ -9,6 +9,8 @@ export function helixFixedThresholds(doors){
     title:'SAS HELIX',subtitle:'ACCÈS PRINCIPAL',approach:[d.x,d.z+8],support:{face:d.z+.480,bottom:d.y+3.905,top:d.y+4.175,span:2.08}};
   if(d.id==='evacuation')return {id:d.id,x:d.x-.335,y:d.y+3.94,z:d.z,yaw:-Math.PI/2,w:2.32,h:.246,
     title:'QUAI EST',subtitle:'LIAISON AEGIS',approach:[d.x-7,d.z],support:{face:d.x-.3,bottom:d.y+3.77,top:d.y+4.11,span:6.65}};
+  if(d.id==='bastion-airlock')return {id:d.id,x:d.x-.461,y:d.y+5.25,z:d.z,yaw:-Math.PI/2,w:3.88,h:.31,
+    title:'ANNEXE DES ESSAIS',subtitle:'HELIX / BLINDAGE',approach:[d.x-7,d.z],support:{face:d.x-.425,bottom:d.y+4.90,top:d.y+5.58,span:6.64}};
   return {id:d.id,x:d.x,y:d.y+3.90,z:d.z-.286,yaw:Math.PI,w:2.42,h:.268,
    title:'COURONNE HELIX',subtitle:d.id==='archives'?'RETOUR DES ARCHIVES':'SORTIE DU LABORATOIRE',
    approach:[d.x,d.z-5],support:{face:d.z-.25,bottom:d.y+3.675,top:d.y+4.125,span:4.20}};

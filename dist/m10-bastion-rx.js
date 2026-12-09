@@ -1,9 +1,10 @@
 import {moveInArena,segmentBox,segmentSphere} from './game-logic.js';
+import {BASTION_ARENA} from './m10-bastion-arena.js?v=1';
 
 // The fictional HELIX quay guardian has a dedicated model, damage zones, and
 // combat rules. Units in the other missions keep the stock enemy behaviour.
 export const BASTION_RX=Object.freeze({
- name:'BASTION-RX',maxHp:28000,x:64.5,z:-63.7,y:12,minX:47.2,maxX:69.45,minZ:-75.5,maxZ:-46.8,
+ name:'BASTION-RX',maxHp:28000,...BASTION_ARENA.boss,y:12,minX:75.35,maxX:94.12,minZ:-77.62,maxZ:-48.38,
  kneeDamage:920,reactorSeconds:7.5,waveSpeed:14,waveRadius:10.4,
 });
 export const BASTION_PHASE=Object.freeze({
@@ -145,7 +146,7 @@ export function stepBastion(e,game,dt,notice=()=>{}){
   }
   return;
  }
- if(Math.abs(deltaY)>3.6||p.x<44||dist>27)return;
+ if(Math.abs(deltaY)>3.6||p.x<73||dist>27)return;
  face(e,dx,dz,dt*(rx.phase===3?1.08:.62));
  if(now<rx.nextAt)return; // readable recovery: don't track translation the instant a volley lands
  const aim={x:p.x,y:p.elevation+(p.crouched?.73:1.25),z:p.z};

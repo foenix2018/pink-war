@@ -53,6 +53,8 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {createM15Art} from './m15-art.js?v=m15-mobilier-v1';
 import {createM15Mission} from './m15-mission.js';
+import {createNyxLabArt} from './m15-nyx-lab-art.js';
+import {NYX_ENTRY,NYX_APPROACH} from './m15-nyx-lab-spec.js';
 import {createM15NyxArt,playNyxCue} from './m15-nyx-art.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js';
 
@@ -77,7 +79,7 @@ const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
-let nyxArt=null,nyxLow=true;
+let nyxArt=null,nyxLabArt=null,nyxLow=true;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
@@ -215,7 +217,7 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m15-mission.js) ----------
 function startMission(){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(game.player);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();nyxArt?.reset();
@@ -279,7 +281,8 @@ function changeView(next=view==='fps'?'third':'fps'){
 }
 function toggleLamp(){lampMode=lampMode==='auto'?(lampOn?'off':'on'):lampMode==='on'?'off':'on';notice(lampMode==='on'?'LAMPE FRONTALE ALLUMÉE':'LAMPE FRONTALE ÉTEINTE',1.6);}
 function updateLamp(dt){
- const want=lampMode==='on'||(lampMode==='auto'&&!!L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z))?.roof);
+ const area=L.areaAt(game.player.x,game.player.z),enclosed=area==='nyx-lab'||area==='nyx-sas'||!!L.AREAS.find(a=>a.id===area)?.roof;
+ const want=lampMode==='on'||(lampMode==='auto'&&enclosed);
  if(want!==lampOn&&lampMode==='auto'&&want)notice('LAMPE FRONTALE · L POUR L’ÉTEINDRE',2.2);
  lampOn=want;lamp.intensity+=((lampOn?55:0)-lamp.intensity)*Math.min(1,dt*8);
  // In the headset, the lamp follows the head.
@@ -326,6 +329,7 @@ const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:f
 
 function updateActors(dt){
  const live=new Set();
+ if(!nyxLabArt)nyxLabArt=createNyxLabArt(T,scene);nyxLabArt.update(mission.nyxGate,dt);
  const nyxStage=mission.stageId==='wave-b';if(nyxStage&&!nyxArt)nyxArt=createM15NyxArt(T,scene,{low:nyxLow});
  nyxArt?.update(mission.nyx,clock,game.time,nyxStage);
  for(const e of visibleCampaignEnemies(game)){
@@ -446,8 +450,10 @@ const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉ
 function updateHUD(){
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
- const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 15 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
+ const area=L.DECKS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),gate=mission.nyxGate;
+ const detail=gate.cleared?'Retraverser le sas et rejoindre l’héliport':gate.ready?(mission.nyx?'Neutraliser NYX-9':'Entrer dans le laboratoire par le sas ouest'):stageInfo?.label||'';
+ const destination=gate.cleared?NYX_APPROACH:gate.ready&&!mission.nyx?(game.player.x>96?NYX_APPROACH:NYX_ENTRY):L.guideTarget(mission.stage,game.player);
+ combatHud.setObjective({guided:!mission.nyx,guidance:mission.nyx?null:levelArrow([{...L.INTERACTIONS[mission.stage],...destination}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 15 · '+(area?.label||'Complexe ORDRE'),detail});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -564,7 +570,7 @@ function begin(){
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
- if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
+ if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(game.player);lastDevices='';begin();return;}
  if(completed()){startMission();}
  begin();
 });
@@ -622,7 +628,7 @@ window.__PINK_M15=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,nyx:mission?.nyx,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,nyx:mission?.nyx,nyxGate:mission?.nyxGate,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),soundscape:cityBed?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},

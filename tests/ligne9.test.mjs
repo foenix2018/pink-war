@@ -121,6 +121,9 @@ test('the whole mission plays through: power, relays, three holds, valves, lock,
   kill();use('preuve-1');run(PORTAL_CHARGE+.2);kill();use('preuve-2');assert.equal(m.stage,13);assert.equal(log.doors.orme,true);
   assert.ok(m.escape>ESCAPE_SECONDS-1,'the escape countdown starts');assert.equal(log.flood.at(-1),true);
   kill();go(26,86);assert.equal(m.stage,14);assert.equal(m.escape,null);
+  assert.equal(m.boss,null,'no boss in the ordinary Orme route');
+  assert.equal(log.doors['cerbere-airlock'],true,'the combat cell is reachable');go(49.8,79.4);assert.equal(m.boss,null);
+  go(54.76,79.4);assert.equal(log.doors['cerbere-airlock'],false,'real gate closes only after the player is inside');
   assert.equal(m.boss.name,'CERBÈRE-Ω'); assert.equal(m.boss.drones,2);
   assert.equal(m.available('relais-orme'),false,'cannot skip the boss'); assert.notEqual(log.doors.cabine,true);
   let boss=g.enemies.find(e=>e.cerbere); const hit=(e,zone,n)=>g.damageEnemy(e,n,{x:e.x,y:e.elevation+.55,z:e.z},zone,1);
@@ -133,7 +136,7 @@ test('the whole mission plays through: power, relays, three holds, valves, lock,
   hit(boss,'belly',3000);assert.equal(boss.hp,8400,'closed ventral housing');
   boss.cerbereOpenUntil=g.time+3; hit(boss,'belly',3000);assert.equal(m.boss.phase,3);
   boss.cerbereOpenUntil=g.time+3; hit(boss,'core',3000);m.update();
-  assert.ok(m.done.includes('cerbere-omega'));
+  assert.ok(m.done.includes('cerbere-omega'));assert.equal(log.doors['cerbere-airlock'],true,'return to the relay after the fight');
   const relay=use('relais-orme');assert.equal(relay.log,'relais-orme');assert.equal(log.doors.cabine,true);
   go(47,86);assert.equal(m.completed,true);assert.equal(log.finished,1);assert.equal(m.stage,15);
   assert.deepEqual([...new Set(log.stages)],[...Array(16).keys()]);

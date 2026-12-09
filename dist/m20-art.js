@@ -38,7 +38,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m20-layout.js?v=m20-convergence-v2';
+import * as L from './m20-layout.js?v=m20-prime-arena-v2';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,detailLOD=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M20 — La dernière veille';scene.add(root);

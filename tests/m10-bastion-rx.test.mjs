@@ -6,6 +6,7 @@ import {BASTION_RX,configureBastionRx,stepBastion} from '../dist/m10-bastion-rx.
 import {createBastionModel} from '../dist/m10-bastion-model.js';
 import {createM10Mission} from '../dist/m10-mission.js';
 import * as L from '../dist/m10-layout.js';
+import {BASTION_ARENA,buildBastionArena} from '../dist/m10-bastion-arena.js';
 const pos=(x,y,z)=>({x,y,z});
 const HEROES=['ghju','lylu'];
 function fixture(character='ghju',values=new Map()){
@@ -15,7 +16,7 @@ function fixture(character='ghju',values=new Map()){
  const game=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),character);
  const mission=createM10Mission({game,characterId:character,storage});
  game.invulnerable=1e9;mission.start({resume:true});
- Object.assign(game.player,{x:56,z:-60.05,elevation:12,grounded:true});
+ Object.assign(game.player,{x:77.5,z:-64,elevation:12,grounded:true});
  mission.update();
  return {game,mission,enemy:game.enemies.find(e=>e.bastionRx),values,key};
 }
@@ -54,17 +55,19 @@ for(const hero of HEROES)test(hero+': three BASTION phases gate the unchanged es
  assert.equal(b.rx.phase,3);assert.equal(b.hp,b.maxHp*.35);m.update();
  for(let i=0;i<6&&b.hp>0;i++)strafe(g,b,'head',2200);
  m.update();
- assert.ok(m.hold);assert.equal(m.hold.name,'extraction');assert.equal(JSON.parse(values.get(key)).bossDefeated,true);
+ assert.equal(m.hold,null);assert.equal(m.bossDefeated,true);assert.equal(JSON.parse(values.get(key)).bossDefeated,true);
  assert.ok(g.nano.profile.discovered.includes('blindage'));
- const after=fixture(hero,values);assert.equal(after.enemy,undefined);assert.equal(after.mission.hold.name,'extraction');
+ const after=fixture(hero,values);assert.equal(after.enemy,undefined);assert.equal(after.mission.hold,null);
+ Object.assign(after.game.player,{x:56,z:-60,elevation:12,grounded:true});after.mission.update();
+ assert.equal(after.mission.hold.name,'extraction');
  after.game.time+=16;after.mission.update();
  assert.equal(after.mission.completed,true);assert.equal(after.mission.stageId,'fin');assert.equal(values.get(key),undefined);
 });
 test('shockwave warns before impact and can be jumped or blocked by cover',()=>{
- const {game:g,enemy:e}=fixture();e.x=64.5;e.z=-64;e.yaw=0;
+ const {game:g,enemy:e}=fixture();e.x=84.5;e.z=-64;e.yaw=0;
  configureBastionRx(e,g,{phase:3});e.rx.nextAt=0;g.invulnerable=0;
  g.blocked=()=>false;
- Object.assign(g.player,{x:64.5,z:-60,elevation:12,grounded:true});
+ Object.assign(g.player,{x:84.5,z:-60,elevation:12,grounded:true});
  g.time=1;stepBastion(e,g,.05);
  assert.equal(e.rx.windup.kind,'shock');assert.equal(g.player.hp,100);
  g.time=2.13;stepBastion(e,g,.05);
@@ -92,10 +95,62 @@ test('animated campaign arrival reserves the boss and completes before combat',(
  const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),'ghju');g.campaignArrivalPolicy=true;
  const m=createM10Mission({game:g,storage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}});
  m.start({resume:true});g.time=.25;
- Object.assign(g.player,{x:56,z:-60.05,elevation:12,grounded:true});
+ Object.assign(g.player,{x:77.5,z:-64,elevation:12,grounded:true});
  m.update();
  const e=g.enemies.find(e=>e.bastionRx);assert.ok(e.arrivalPending);assert.equal(m.bastion,null);
  g.step(1/60,{});
  g.time+=5;g.step(1/60,{});m.update();
  assert.equal(e.arrivalPending,false);assert.equal(m.bastion.phase,1);assert.equal(m.available('extraction'),false);
+});
+
+test('ordinary path and quay stay boss-free, doorway closes only beyond the entrance',()=>{
+ const values=new Map(),key='pink-wars-m10-checkpoint-v1-ghju';
+ values.set(key,JSON.stringify({version:1,stage:7,done:L.INTERACTIONS.slice(0,7).map(d=>d.id)}));
+ const game=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),'ghju');
+ const doors=new Map(),mission=createM10Mission({game,storage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},hooks:{setDoor:(id,open)=>doors.set(id,open)}});
+ mission.start({resume:true});
+ const move=(x,z,elevation=12)=>{Object.assign(game.player,{x,z,elevation,grounded:true});mission.update();};
+ for(const [x,z] of [[11,-44],[33,-54],[54,-55],[56,-60],[68.5,-64],[73.5,-64],[75.9,-64]]){
+  move(x,z);assert.equal(mission.arenaStarted,false);assert.equal(mission.bastion,null);
+  assert.equal(doors.get(BASTION_ARENA.door.id),true);
+ }
+ move(78,-64,8);assert.equal(mission.arenaStarted,false);
+ move(76.5,-64);assert.ok(mission.bastion);assert.equal(doors.get(BASTION_ARENA.door.id),false);
+ assert.equal(JSON.parse(values.get(key)).arenaStarted,true);
+ assert.equal(game.checkpointPosition.x,BASTION_ARENA.retry.x);
+ for(let x=69;x<=94;x+=.25)assert.equal(game.surfaceHeight(x,-64),12);
+ const door=game.obstacles.find(o=>o.doorId===BASTION_ARENA.door.id);
+ assert.ok(door);assert.equal(door.x,72);
+ mission.restoreCheckpoint();mission.update();assert.ok(mission.bastion);
+ assert.equal(doors.get(BASTION_ARENA.door.id),false);
+ assert.equal(game.player.x,BASTION_ARENA.retry.x);
+ game.enemies.find(e=>e.bastionRx).hp=0;mission.update();
+ assert.equal(doors.get(BASTION_ARENA.door.id),true);
+ assert.equal(game.obstacles.some(o=>o.doorId===BASTION_ARENA.door.id),false);
+ assert.equal(mission.hold,null);
+});
+test('annex uses batched physical covers, a joined floor and zero extra mobile lights',()=>{
+ const scene=new T.Scene(),annexe=buildBastionArena(T,scene,{low:true});
+ const calls=annexe.stats.batches;
+ assert.ok(calls>4&&calls<12);assert.equal(annexe.stats.lights,0);
+ assert.equal(L.areaAt(84,-64),'bastion-annexe');
+ assert.equal(L.guideTarget(7,{x:65,z:-64}).x,77.5);
+ assert.equal(L.guideTarget(7,{x:77,z:-64},{bossDefeated:true}).x,68.9);
+ const cover=L.buildCollisions().filter(o=>o.kind==='bastion-annexe'&&o.height<3);
+ assert.equal(cover.length,4);assert.ok(cover.every(o=>Math.abs(o.z+64)>4));
+ annexe.dispose();assert.equal(scene.children.length,0);
+});
+test('the game capsule walks into the dedicated annex, is held by the locked airlock, then walks out on the same deck',()=>{
+ const values=new Map(),key='pink-wars-m10-checkpoint-v1-lylu';
+ values.set(key,JSON.stringify({version:1,stage:7,done:L.INTERACTIONS.slice(0,7).map(d=>d.id)}));
+ const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),'lylu');
+ const m=createM10Mission({game:g,characterId:'lylu',storage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}});
+ m.start({resume:true});g.invulnerable=1e9;
+ Object.assign(g.player,{x:68.9,z:-64,elevation:12,grounded:true});
+ const walk=(sign,n)=>{let y=sign*-Math.PI*.5;for(let i=0;i<n;i++){g.step(1/60,{z:-1,yaw:y,moveYaw:y});m.update();assert.ok(Math.abs(g.player.elevation-12)<.02);}};
+ walk(1,122);assert.ok(g.player.x>72&&g.player.x<76,JSON.stringify(g.player));assert.equal(m.arenaStarted,false);
+ walk(1,122);assert.ok(g.player.x>76);assert.equal(m.arenaStarted,true);
+ walk(-1,260);assert.ok(g.player.x>72.1&&g.player.x<73.25);
+ g.enemies.find(e=>e.bastionRx).hp=0;m.update();
+ walk(-1,100);assert.ok(g.player.x<72);
 });

@@ -1,3 +1,4 @@
+import {CERBERE_ARENA as C} from './m05-cerbere-arena.js?v=m05-arena-1';
 import {attachM05PropShots} from './mid-campaign-cover-shapes.js';
 import {M05_P9_DESK} from './m05-p9-console.js';
 import {slabCollision} from './world-collision.js';
@@ -39,7 +40,9 @@ export const ROOMS = Object.freeze([
   room('voie', -62, -40, 68, 76, 6, 'lowtrack', { label: 'Voie basse' }),
   room('chambre', -40, 20, 60, 96, 12, 'anchor', { label: 'Nœud JANUS-9' }),
   room('orme', 20, 44, 76, 96, 3.6, 'control', { label: 'Poste de commande Orme' }),
-  room('cabine', 44, 50, 82, 90, 3, 'lift', { label: 'Monte-charge de service' })
+  room('cabine', 44, 50, 82, 90, 3, 'lift', { label: 'Monte-charge de service' }),
+  room(C.corridor,44,51,77.51,81.28,3.82,'service',{label:'Couloir de la cellule Orme'}),
+  room(C.room,C.minX,C.maxX,C.minZ,C.maxZ,C.ceiling,'technical',{label:'Cellule hydraulique Orme · CERBÈRE-Ω'})
 ]);
 
 export const FLOORS = Object.freeze([Object.freeze({ id: 'rue', x1: -8, x2: 8, z1: -97, z2: -84, height: HEIGHTS.rue })]);
@@ -101,8 +104,13 @@ function walls() {
     ...wz(-40, 60, 96, 12, [[72, 8]], { surface: 'concrete' }), ...wx(60, -40, 20, 12, [], { surface: 'concrete' }), ...wx(96, -40, 20, 12, [], { surface: 'concrete' }),
     ...wz(20, 60, 96, 12, [[88, 3]], { surface: 'concrete' }),
     // Orme control post and the service lift.
-    ...wx(76, 20, 44, 3.6), ...wx(96, 20, 44, 3.6), ...wz(44, 76, 96, 3.6, [[86, 3]]),
-    ...wx(82, 44, 50, 3, [], { surface: 'metal' }), ...wx(90, 44, 50, 3, [], { surface: 'metal' }), ...wz(50, 82, 90, 3, [], { surface: 'metal' })
+    ...wx(76, 20, 44, 3.6), ...wx(96, 20, 44, 3.6), ...wz(44, 76, 96, 3.6, [[79.4,3.6],[86, 3]]),
+    ...wx(82, 44, 50, 3, [], { surface: 'metal' }), ...wx(90, 44, 50, 3, [], { surface: 'metal' }), ...wz(50, 82, 90, 3, [], { surface: 'metal' }),
+    ...wx(77.51,44,51,3.82,[],{surface:'concrete'}),...wx(81.28,44,51,3.82,[],{surface:'concrete'}),
+    ...wz(C.minX,C.minZ,C.maxZ,C.ceiling,[[C.entryZ,3.82]],{surface:'concrete'}),
+    ...wz(C.maxX,C.minZ,C.maxZ,C.ceiling,[],{surface:'concrete'}),
+    ...wx(C.minZ,C.minX,C.maxX,C.ceiling,[],{surface:'concrete'}),
+    ...wx(C.maxZ,C.minX,C.maxX,C.ceiling,[],{surface:'concrete'})
   ];
 }
 
@@ -123,7 +131,8 @@ export const DOORS = Object.freeze([
   door('galerie', 'x', 52, -76, 3, 3.2, { label: 'Galerie de l’écluse', style: 'fire' }),
   door('ecluse', 'z', -62, 72, 8, 6, { label: 'Porte d’écluse', style: 'lock' }),
   door('orme', 'z', 20, 88, 3, 3, { label: 'Poste Orme', style: 'fire' }),
-  door('cabine', 'z', 44, 86, 3, 2.6, { label: 'Monte-charge', style: 'lift' })
+  door('cabine', 'z', 44, 86, 3, 2.6, { label: 'Monte-charge', style: 'lift' }),
+  door(C.gate,'z',C.entryX,C.entryZ,3.82,3.70,{label:'Cellule Orme',style:'fire'})
 ]);
 export function doorCollider(d) {
   const half = d.width / 2, extra = { surface: 'metal', door: d.id };
@@ -266,7 +275,7 @@ export const STAGES = Object.freeze([
   stage('voie', 'DESCENDRE LA VOIE BASSE', 'L’eau s’est retirée. Suis la voie basse jusqu’à la chambre qui brille.', { x: -64, z: 72, yaw: -Math.PI / 2 }),
   stage('preuves', 'RELEVER LES PREUVES', 'Deux terminaux dans la chambre : journal HELIX au nord-ouest, journal ORDRE au sud-est.', { x: -38, z: 72, yaw: -Math.PI / 2 }),
   stage('fuite', 'REJOINDRE LE POSTE ORME', 'ORDRE inverse les pompes : l’eau remonte. Porte est de la chambre, vite.', { x: -12, z: 66, yaw: -Math.PI / 2 }),
-  stage('transmettre', 'TRANSMETTRE ET REMONTER', 'Envoie les preuves à Nira par l’ancien relais, puis prends le monte-charge.', { x: 24, z: 86, yaw: -Math.PI / 2 }),
+  stage('transmettre', 'TRANSMETTRE ET REMONTER', 'Traverse le sas est pour rejoindre la cellule de CERBÈRE, puis reviens au relais Orme et au monte-charge.', { x: 24, z: 86, yaw: -Math.PI / 2 }),
   stage('fin', 'LIGNE 9 RENDUE AUX VIVANTS', 'Les preuves sont parties. Le monte-charge remonte vers les Bas-Niveaux.', { x: 47, z: 86, yaw: -Math.PI / 2 })
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
@@ -277,7 +286,7 @@ const ceilings=ROOMS.filter(r=>r.ceiling>0).map(r=>slabCollision(
 function baseBuildCollisions({ open = [], drained = [] } = {}) {
   const openSet = new Set(open), drainedSet = new Set(drained);
   return [
-    ...ceilings,...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
+    ...ceilings,...C.cover.map(p=>at('cerbere-cover',p.x,p.z,p.hx,p.hz,0,p.height,{surface:'concrete',render:false})),...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
     ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider),
     ...WATER.filter(w => !(w.drainable && drainedSet.has(w.id))).map(waterCollider)
   ].map(o => ({ ...o }));

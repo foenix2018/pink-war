@@ -1,3 +1,4 @@
+import {PRIME_ARENA_DECKS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
 import {automaticStage} from './campaign-zone-progression.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {quietRelayColliders} from './m20-farewell-rules.js';
@@ -23,7 +24,7 @@ const insideRect=(f,x,z)=>x>=f.x1-.0001&&x<=f.x2+.0001&&z>=f.z1-.0001&&z<=f.z2+.
 export const EXPLORATION=[{"id":"ridge","label":"Voie de service","width":10,"points":[[-140,115,12],[-180,115,12],[-180,35,12],[-140,35,12]]},{"id":"maintenance","label":"Ancienne galerie","width":10,"points":[[-60,35,12],[-60,90,12],[20,90,12],[20,45,12]]},{"id":"ravine","label":"Passage secondaire","width":10,"points":[[-60,-45,12],[-60,-100,12],[20,-100,12],[20,-45,12]]},{"id":"supply","label":"Piste de ravitaillement","width":10,"points":[[105,45,12],[160,45,12],[160,-45,12],[105,-45,12]]}];
 const segs=EXPLORATION.flatMap(r=>r.points.slice(1).map((b,i)=>({id:r.id,a:r.points[i],b,width:r.width})));
 // Complexe CONVERGENCE : dans la halle, les emprises jouables restent à plat et la vallée devient une fosse technique.
-export const LAB_BOXES=walkBoxes(DECKS,EXPLORATION);
+export const LAB_BOXES=[...walkBoxes(DECKS,EXPLORATION),...PRIME_ARENA_DECKS];
 function nearestSeg(s,x,z){const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return{d:Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz),h:a[2]+t*(b[2]-a[2])};}
 const rectDist=(f,x,z)=>Math.hypot(Math.max(f.x1-x,0,x-f.x2),Math.max(f.z1-z,0,z-f.z2));
 export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));

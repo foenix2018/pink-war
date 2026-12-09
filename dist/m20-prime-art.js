@@ -1,7 +1,9 @@
-import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js';
+import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
+import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 
 export function makePrimeArt(T,scene,{low=false}={}){
  const root=new T.Group();root.name='CONVERGENCE PRIME / enveloppe physique';root.visible=false;scene.add(root);
+ const chamber=new T.Group();chamber.name='CONVERGENCE / chambre de confinement';scene.add(chamber);
  const plate=new T.MeshStandardMaterial({color:0x9caab5,roughness:.43,metalness:.65});
  const ceramic=new T.MeshStandardMaterial({color:0xc2c5bd,roughness:.67,metalness:.26});
  const dark=new T.MeshStandardMaterial({color:0x202530,roughness:.71,metalness:.51});
@@ -38,6 +40,66 @@ export function makePrimeArt(T,scene,{low=false}={}){
    g.computeBoundingSphere();const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;out.add(mesh);
   }
  }
+ // Permanent geometry: a closed basalt-steel envelope under the main laboratory,
+ // structural rib bays and cable runs have purpose, rather than wrapping the normal hall.
+ const floor=new T.MeshStandardMaterial({color:0x30323c,roughness:.93,metalness:.18});
+ const insulation=new T.MeshStandardMaterial({color:0x191724,roughness:.84,metalness:.23});
+ const hazard=new T.MeshStandardMaterial({color:0x805136,roughness:.70,metalness:.39});
+ const violet=new T.MeshBasicMaterial({color:0x6a69e8,toneMapped:false});
+ const glass=new T.MeshStandardMaterial({color:0x1d2541,roughness:.25,metalness:.59});
+ const B=(w,h,d,x,y,z,m=dark)=>add(new T.BoxGeometry(w,h,d),m,x,y,z);
+ for(const W of PRIME_BULKHEADS)B(W.w,W.h,W.d,W.x,W.y+W.h/2,W.z,insulation);
+ B(36,.53,36,145,26.26,-74,dark);
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+  const x=130+i*6,z=-89+j*6;
+  B(5.96,.14,5.96,x,11.936,z,(i+j)%3===0?dark:floor);
+ }
+ for(const x of [128.1,161.9]){
+  for(const z of [-88,-81,-74,-67,-60]){
+   pipe([x,12,z],[x,23,z],.20,rail);
+   pipe([x,23,z],[x+(x<145?3.5:-3.5),25.5,z],.32,rail);
+   B(.27,.26,7.1,x,16.33,z,violet);
+   B(.36,2.4,6.6,x,18.05,z,glass);
+   B(.11,.12,3.8,x+(x<145?.22:-.22),18.6,z,plate);
+   B(.11,.12,3.8,x+(x<145?.22:-.22),17.6,z,plate);
+  }
+  for(const y of [20.1,21.1])pipe([x,y,-91],[x,y,-56.4],.13,plate);
+ }
+ for(const z of [-88,-81,-74,-67,-60]){
+  pipe([131.6,25.5,z],[158.4,25.5,z],.35,rail);
+  pipe([134,24.8,z],[156,24.8,z],.12,plate);
+  B(14,.14,.12,145,25.00,z,violet);
+ }
+ for(const z of [-90.8,-57.2])for(const x of [131,136,154,159]){
+  B(2.4,3.6,.33,x,15,z,glass);
+  B(2.62,.24,.46,x,16.85,z,rail);B(2.62,.24,.46,x,13.15,z,rail);
+ }
+ for(const sign of [-1,1]){
+  const x=145+sign*3.23;
+  B(.66,4.95,1.08,x,14.48,-55.95,rail);
+  B(.10,3.68,.22,x-sign*.36,14.48,-55.38,cyan);
+  B(.22,.065,8,x+sign*.10,12.018,-52.7,hazard);
+ }
+ B(6.7,.74,1.08,145,17.05,-55.95,rail);
+ // Cover is fabricated as low battery banks with metal side plates, connectors and protection brackets.
+ for(const c of PRIME_COVERS){
+  B(c.w,c.h-.20,c.d-.13,c.x,c.y+(c.h-.20)/2,c.z,rail);
+  B(c.w+.04,.2,c.d,c.x,c.y+c.h-.10,c.z,plate);
+  for(const d of [-1,1]){
+   B(c.w*.85,.083,.05,c.x,c.y+c.h-.43,c.z+d*.48,hazard);
+   for(let j=0;j<4;j++)B(.10,.71,.12,c.x-.71+j*.46,c.y+.69,c.z+d*.48,dark);
+   for(const a of [-1,1])pipe([c.x+a*.88,12,c.z+d*.43],[c.x+a*.88,13.52,c.z+d*.43],.069,plate,6);
+  }
+ }
+ flush(chamber);
+ const door=new T.Group();door.position.set(PRIME_GATE.x,12,PRIME_GATE.z);chamber.add(door);
+ B(PRIME_GATE.w,PRIME_GATE.h,.52,0,PRIME_GATE.h/2,0,rail);
+ for(const sign of [-1,1]){
+  for(let n=0;n<4;n++)B(2.46,.16,.09,sign*1.41,.63+n*1.11,sign*.285,plate);
+  B(.10,3.61,.062,sign*.18,2.37,sign*.303,hazard);
+ }
+ flush(door);
+ const gateLamp=new T.Mesh(new T.BoxGeometry(.83,.16,.16),red);gateLamp.position.set(145,16.90,-55.36);chamber.add(gateLamp);
  const core=new T.Group();model.add(core);
  add(new T.IcosahedronGeometry(.66,2),red);
  add(new T.IcosahedronGeometry(.96,1),dark);
@@ -99,7 +161,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
   const mirrorLens=new T.Mesh(lens.geometry,red);mirrorLens.position.x=.312;m.add(mirrorLens);
   nodes.push({t,m,lenses:[lens,backLens,sideLens,mirrorLens]});
  }
- const gantries=new T.Group();root.add(gantries);
+ const gantries=new T.Group();chamber.add(gantries);
  for(const {a,b,end} of PRIME_GANTRIES){
   const il=Math.hypot(b[1]-a[1],b[2]-a[2]),x=a[0],span=Math.abs(end-b[2]);
   const deck=new T.BoxGeometry(2.08,.18,il),pitch=Math.atan2(b[1]-a[1],b[2]-a[2]);
@@ -142,7 +204,14 @@ export function makePrimeArt(T,scene,{low=false}={}){
   const a=p(...from),b=p(...to),d=b.clone().sub(a);
   ray.position.copy(a.lerp(b,.5));ray.scale.y=d.length();ray.quaternion.setFromUnitVectors(up,d.normalize());
  }
- function update(s,t){
+ let doorHeight=0,last=null;
+ function update(s,t,arena){
+  chamber.visible=!!arena;
+  const open=arena?.state==='entry'||arena?.state==='exit';
+  const diff=last===null?0:Math.min(.1,Math.max(0,t-last));last=t;
+  doorHeight+=((open?1:0)-doorHeight)*(1-Math.exp(-diff*9));
+  // Once open, the physical obstruction is disabled; the retracting visual follows immediately.
+  door.position.y=12+doorHeight*4.82;gateLamp.material=open?cyan:red;
   root.visible=!!s&&s.phase!==4;if(!root.visible)return;
   // The actual shot contacts remain fixed. Only the broken/inert outer parts move.
   model.rotation.y=0;screen.visible=s.phase<3;screen.rotation.y=t*.19;
@@ -173,5 +242,5 @@ export function makePrimeArt(T,scene,{low=false}={}){
    }
   }
  }
- return {root,update};
+ return {root,chamber,door,update};
 }

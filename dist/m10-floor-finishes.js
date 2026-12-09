@@ -4,7 +4,7 @@ export const HELIX_FLOORS=Object.freeze({
  arrivee:'asphalt',esplanade:'concrete','terrasse-est':'grip',parvis:'concrete',hall:'lobby',ancrage:'crown',
  laboratoires:'laboratory',archives:'archive','liaison-aegis':'bridge','quai-aegis':'deck',
 });
-const METAL=new Set(['archives','liaison-aegis','quai-aegis','grand-escalier','rampe-est','escalier-est','montee-ouest','montee-est']);
+const METAL=new Set(['archives','liaison-aegis','quai-aegis','bastion-annexe','bastion-passerelle','grand-escalier','rampe-est','escalier-est','montee-ouest','montee-est']);
 export const helixStepType=id=>id==='arrivee'?'tarmac':METAL.has(id)?'metal':'concrete';
 export const HELIX_FLOOR_REPORT=Object.freeze(Object.entries(HELIX_FLOORS));
 

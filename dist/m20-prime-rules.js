@@ -1,9 +1,10 @@
+import {primeInside,PRIME_BOUNDS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
 import {rampCollision,slabCollision,railCollision} from './world-collision.js';
 // Final chapter only. The physical avatar is distinct from the fixed narrative core.
 export const PRIME_NAME='CONVERGENCE PRIME';
 export const PRIME_STAGE='truth';
-export const PRIME_POSITION=Object.freeze({x:105,y:15.22,z:-46.8});
-const node=(id,x,y,z,r,hp)=>Object.freeze({id,x,y,z,r,hp});
+export const PRIME_POSITION=Object.freeze({x:145,y:15.22,z:-74.8});
+const node=(id,x,y,z,r,hp)=>Object.freeze({id,x:x+40,y,z:z-28,r,hp});
 export const PRIME_FEEDS=Object.freeze([
  node('feed-west',101.1,13.43,-42.25,.44,8000),
  node('feed-east',109.9,13.43,-46.05,.44,8000),
@@ -14,14 +15,14 @@ export const PRIME_RINGS=Object.freeze([
  node('ring-mid',108.25,16.12,-46.8,.51,10000),
  node('ring-top',105,17.90,-43.1,.51,10000),
 ]);
-export const PRIME_RESERVES=Object.freeze({2:Object.freeze({form:'probe',x:101.33,z:-48.44,y:12}),3:Object.freeze({form:'probe',x:110.60,z:-51.97,y:12})});
+export const PRIME_RESERVES=Object.freeze({2:Object.freeze({form:'probe',x:141.33,z:-76.44,y:12}),3:Object.freeze({form:'probe',x:150.60,z:-79.97,y:12})});
 export const PRIME_CORE=node('prime-core',105,15.22,-46.8,1.1,45000);
 // Temporary service gantries belong to the encounter, not the farewell set.
 // Coordinates share the render source. Ground-level fire is always viable.
 export const PRIME_GANTRIES=Object.freeze([
  {id:'prime-gantry-west',a:[94.25,12,-44.5],b:[94.25,15.25,-52.1],end:-54.2},
  {id:'prime-gantry-east',a:[116.31,12,-49.1],b:[116.31,14.4,-43.1],end:-41.8},
-].map(g=>Object.freeze({...g,a:Object.freeze(g.a),b:Object.freeze(g.b)})));
+].map(g=>Object.freeze({...g,a:Object.freeze([g.a[0]+40,g.a[1],g.a[2]-28]),b:Object.freeze([g.b[0]+40,g.b[1],g.b[2]-28]),end:g.end-28})));
 export function primeColliders(){
  return PRIME_GANTRIES.flatMap(g=>{
   const span=Math.abs(g.end-g.b[2]),x=g.a[0],z=g.b[2],y=g.b[1],half=1.04;
@@ -116,7 +117,7 @@ export function createPrimeEncounter({game,onCheckpoint=()=>{},onNotice=()=>{},o
   }
   return true;
  }
- function present(p){return p&&p.elevation>10.9&&p.elevation<21&&p.x>88&&p.x<122&&p.z>-62&&p.z<-29;}
+ function present(p){return primeInside(p);}
  function update(){
   if(!active||phase()===4)return;
   const now=game.time,p=game.player;
@@ -141,7 +142,7 @@ export function createPrimeEncounter({game,onCheckpoint=()=>{},onNotice=()=>{},o
   if(now<nextAttack)return;
   const type=phase()===1?'ray':phase()===2?'pulse':['pulse','charge','decoy-ray'][beat++%3];
   const lead=type==='charge'?1.55:type==='decoy-ray'?1.44:type==='pulse'?1.32:1.25;
-  attack={type,start:now,fireAt:now+lead,x:clamp(p.x,88,122),z:clamp(p.z,-62,-29),y:p.elevation,checked:false};
+  attack={type,start:now,fireAt:now+lead,x:clamp(p.x,PRIME_BOUNDS.x0,PRIME_BOUNDS.x1),z:clamp(p.z,PRIME_BOUNDS.z0,PRIME_BOUNDS.z1),y:p.elevation,checked:false};
   nextAttack=now+(phase()===3?5.7:6.7);
   onCue(type);
  }

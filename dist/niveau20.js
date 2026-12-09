@@ -1,6 +1,6 @@
-import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-v1';
-import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-v1';
-import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-v1';
+import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
+import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
+import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-arena-v2';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -56,9 +56,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m20-layout.js?v=m20-convergence-v2';
-import {createM20Art} from './m20-art.js?v=m20-progression-zone-1';
-import {createM20Mission} from './m20-mission.js?v=m20-prime-v1';
+import * as L from './m20-layout.js?v=m20-prime-arena-v2';
+import {createM20Art} from './m20-art.js?v=m20-prime-arena-v2';
+import {createM20Mission} from './m20-mission.js?v=m20-prime-arena-v2';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
 const $=id=>document.getElementById(id);
@@ -395,7 +395,7 @@ const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
 function updateActors(dt){
- primeArt?.update(mission.prime,game.time);
+ primeArt?.update(mission.prime,game.time,mission.primeArena);
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
@@ -523,7 +523,8 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  const quietTarget=mission.quietTarget;
- combatHud.setObjective({guided:true,guidance:levelArrow([quietTarget?{...quietTarget,...quietTarget.face}:{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(area?.label||'Complexe ORDRE'),detail:quietTarget?.label||mission.prime?.hint||stageInfo?.label||''});
+ const pg=mission.primeArena;
+ combatHud.setObjective({guided:true,guidance:levelArrow([pg?.target?{id:'prime-annex',...pg.target}:quietTarget?{...quietTarget,...quietTarget.face}:{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 20 · '+(pg?.annex?'Arène de confinement':area?.label||'Complexe ORDRE'),detail:quietTarget?.label||pg?.hint||mission.prime?.hint||stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -729,7 +730,7 @@ window.__PINK_M20=Object.freeze({
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   farewell:mission?.farewell, quietRelay:mission?.quietRelay, quietIndex:mission?.quietIndex,
   partnerSphere:art?.partner?.sphereVisible, playerSphere:companion?.root.visible, soundtrack:screenMusicSnapshot(),
-  hold:mission?.hold,prime:mission?.prime,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,prime:mission?.prime,primeArena:mission?.primeArena,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
