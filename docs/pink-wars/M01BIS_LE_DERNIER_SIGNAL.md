@@ -88,3 +88,13 @@ l'ancienne scène de campagne n'est incorporé.
 Le GLB compressé (695 696 octets) utilise `-cc -kn -km -ke -kv -vtf -vp 16`.
 Les maillages du hangar sont groupés séparément et masqués hors de la zone
 d'approche pour limiter les appels de rendu à l'entrée.
+
+### Détail du concept 03
+Le groupe reçoit trois marches antidérapantes avec limons et rampes ancrées,
+des goujons et un collecteur ; la distribution du fond regroupe armoires
+ventilées, voyants, support de câbles et portes à barres de poussée. L'établi
+porte clés et étaux, et les bacs de stockage sont hors du trajet. Le béton du
+hangar est refroidi, structuré par des joints et reçoit des accents de reflets
+fixes en un seul plan texturé léger (pas de seconde passe de rendu).
+Les trois commandes et le parcours au sol restent inchangés. Le GLB de cette
+itération pèse 816 860 octets.

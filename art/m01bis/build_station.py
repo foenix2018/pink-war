@@ -262,7 +262,7 @@ station_objects=set(S.objects)
 ochre=mat('Jaune sécurité · groupe électrogène',(.47,.278,.047),.57,.29)
 white=mat('Diffuseur atelier blanc',(.68,.75,.80),.37,0,2.4)
 greenlamp=mat('Cabochon de contrôle',(.27,.48,.30),.49,0,.4)
-polish=mat('Béton atelier poli humide',(.13,.135,.141),.30,.09)
+polish=mat('Béton atelier poli humide',(.082,.083,.086),.24,.12)
 box('Hangar · dalle porteuse',0,-.17,-25.1,26,.34,24.3,polish)
 box('Avant-cour · dalle jusqu’au seuil',0,-.17,-41.3,26,.34,8.2,asphalt)
 for x in (-12.95,12.95):
@@ -352,6 +352,81 @@ for off in (-.26,-.04,.20):
 for x,z,n in [(7.6,-42.25,1.9),(-8.1,-42.7,2.8),(-9.8,-43.1,1.65)]:
  box('Au-delà du rideau · caisson métallique',x,.56,z,n,1.12,1.5,dark,.07)
  for dx in (-.55,.53):box('Au-delà du rideau · cornière',x+dx,.59,z+.755,.09,1.17,.085,steel,.015)
+
+# Relevé du concept 03 : accès technique au premier plan gauche,
+# établi au premier plan droit, réseaux et portes secondaires au fond.
+grime=mat('Joints bitumineux · atelier',(.026,.029,.031),.65)
+zinc=mat('Acier brossé · pièces d’atelier',(.29,.295,.307),.42,.60)
+# Trois marches ancrées à la plateforme, avec limons et marches ajourées.
+for i in range(3):
+ y=.085+.14*i;z=-21.04-.21*i
+ box('Accès groupe · nez antidérapant',-8.48,y,z,1.10,.066,.235,steel,.01)
+ for j in range(5):box('Accès groupe · denture',-8.92+j*.22,y+.038,z+.087,.14,.012,.042,dark)
+for x in (-9.04,-7.92):
+ bar('Accès groupe · limon incliné',(x,.045,-20.88),(x,.39,-21.75),.068,dark,7)
+ for y in (.22,.77):
+  bar('Accès groupe · rampe à deux lisses',(x,y,-20.89),(x,y+.39,-21.80),.042,ochre,8)
+ for z,y in ((-20.92,0),(-21.75,.39)):
+  bar('Accès groupe · montant ancré',(x,y,z),(x,y+.78,z),.041,ochre,8)
+  box('Accès groupe · platine vissée',x,y+.02,z,.16,.04,.16,zinc,.012)
+# Départs marqués, vannes, isolants et collecteur mural hors circulation.
+for n in range(4):
+ x=-12.52+n*.115;zz=-19.08+n*.84
+ bar('Réseau gazole · colonne',(x,.49,zz),(x,4.92,zz),.064,zinc if n%2 else wine)
+ bar('Réseau gazole · retour sous le plafond',(x,4.92,zz),(x,6.42,zz-.45),.074,steel)
+ for y in (.78,1.83,3.54,4.79):
+  box('Réseau gazole · collier sur platine',x,y,zz,.28,.13,.24,dark,.015)
+ bar('Réseau gazole · corps de vanne',(x,1.39,zz),(x+.29,1.39,zz),.116,ochre,8)
+ bar('Réseau gazole · volant de sectionnement',(x+.27,1.39,zz),(x+.31,1.39,zz),.154,wine,10)
+for x in (-9.92,-9.41,-8.90,-8.39,-7.88):
+ bar('Collecteur · branche de retour',(x,1.7,-23.69),(x,2.38,-23.69),.058,steel)
+bar('Collecteur · nourrice',(-9.92,2.39,-23.71),(-7.85,2.39,-23.71),.084,steel)
+for x in (-9.56,-8.84,-7.65,-6.84):
+ gen('Groupe · fixation de capot',x-gx,1.63,.697,.19,.086,.061,zinc,.015)
+for x in (-9.44,-4.76):
+ for z in (-24.38,-22.01):box('Groupe · goujon d’ancrage',x,.414,z,.14,.09,.13,zinc,.018)
+# Tableau électrique segmenté et chemins de câble en partie haute.
+for x,w in [(-9.72,1.04),(-8.57,.96),(-7.48,.93)]:
+ box('Distribution · armoire murale',x,2.12,-36.79,w,2.42,.28,dark,.04)
+ box('Distribution · porte acier',x,2.12,-36.61,w*.92,2.24,.095,zinc,.024)
+ for j in range(5):box('Distribution · grille basse',x,1.23+j*.096,-36.554,w*.61,.035,.024,dark,.008)
+ box('Distribution · poignée serrure',x+w*.31,2.02,-36.537,.066,.24,.062,dark,.019)
+ for j in range(4):box('Distribution · voyant encastré',x-.28+j*.15,2.82,-36.546,.072,.077,.022,amber if j==2 else greenlamp,.009)
+ bar('Distribution · gaine montante',(x,3.31,-36.67),(x,5.91,-36.67),.076,steel,8)
+box('Distribution · chemin de câbles',-6.1,5.88,-36.69,10.8,.26,.45,dark,.02)
+for i in range(16):
+ x=-11.2+i*.65
+ box('Distribution · étrier de chemin',x,5.88,-36.43,.052,.39,.11,zinc,.009)
+for x in (-4.65,-2.61):
+ box('Local arrière · porte encastrée',x,1.64,-36.90,1.60,3.28,.17,dark,.027)
+ box('Local arrière · vitrage de contrôle',x,2.22,-36.79,.61,.41,.031,glass,.012)
+ box('Local arrière · barre de poussée',x,1.19,-36.76,1.11,.055,.07,zinc,.015)
+ for dx in (-.79,.79):box('Local arrière · huisserie',x+dx,1.70,-36.81,.10,3.36,.15,steel,.016)
+# Atelier à droite de la composition : panneaux d'outils, étau et pièces.
+box('Atelier · panneau perforé',8.4,1.65,-21.44,2.91,1.28,.075,dark,.025)
+for j in range(8):
+ x=7.20+j*.32
+ bar('Atelier · douille et crochet',(x,1.75,-21.378),(x,1.81,-21.378),.055,zinc,8)
+ if j%2==0:
+  bar('Atelier · levier suspendu',(x,1.20,-21.33),(x,1.69,-21.33),.029,zinc,8)
+  bar('Atelier · manche caoutchouc',(x,1.20,-21.33),(x,1.38,-21.33),.048,rubber,8)
+for x,z in [(7.28,-20.88),(8.64,-21.13),(9.05,-20.90)]:
+ box('Atelier · étau ou support de pièce',x,1.06,z,.38,.16,.28,wine,.023)
+ for dx in (-.138,.138):box('Atelier · mors acier',x+dx,1.176,z,.11,.11,.23,zinc,.019)
+for j in range(5):
+ x=8.05+.095*j;z=-20.84
+ bar('Atelier · clé posée',(x,1.019,z),(x+.10,1.019,z-.20),.034,zinc,6)
+for x,i in [(11.48,0),(10.81,1)]:
+ for y in (.22,1.05,1.87):
+  box('Stockage · tablette rebordée',x,y,-25.15,.62,.082,2.52,steel,.02)
+  for j in range(3):
+   box('Stockage · bac à bec',x,y+.17,-26.02+j*.81,.61,.26,.63,wine if (i+j)%3==0 else dark,.025)
+ for z in (-26.43,-23.88):bar('Stockage · montant boulonné',(x,.02,z),(x,2.35,z),.051,zinc)
+# Trame du dallage continu : joints mats peu profonds et raccords de caniveaux.
+for z in (-16.4,-20.3,-24.2,-28.1,-32,-35.9):
+ box('Dalle · joint transversal',.02,.002,z,25.17,.003,.022,grime)
+for x in (-10.9,-6.4,-1.7,3.0,7.8,11.76):
+ box('Dalle · joint longitudinal',x,.002,-25.1,.022,.003,23.41,grime)
 
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()

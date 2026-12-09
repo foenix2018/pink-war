@@ -1,10 +1,10 @@
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-details-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-details-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -79,21 +79,41 @@ for(let i=0;i<23;i++)shutter.setMatrixAt(i,matrix.makeTranslation(0,.122+i*.235,
 shutter.position.set(2.15,0,-37.15);scene.add(shutter);
 let lift=0,liftStarted=0;
 const workshopMeshes=[];
-const workLight=new T.PointLight(0xffd0a6,162,20,2);workLight.position.set(-5.6,4.7,-22);
+const workLight=new T.PointLight(0xf3e7d8,148,20,2);workLight.position.set(-5.6,4.7,-22);
 const bayLight=new T.PointLight(0xff3686,155,22,2);bayLight.position.set(4.5,4.35,-34.9);
 const fillLight=new T.PointLight(0xd0e5ff,115,19,2);fillLight.position.set(.9,5.63,-25.5);
 const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
 engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
 scene.add(workLight,bayLight,fillLight,engineLamp);
-function sectorLighting(z){
+// Offline-style reflection accents: one small atlas and one draw instead of a
+// second scene render. Broken by puddle ripples and limited to the hangar.
+const floorAtlas=document.createElement('canvas');floorAtlas.width=256;floorAtlas.height=256;
+const fg=floorAtlas.getContext('2d');let seed=731;
+function sparkle(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+for(const [x,z,rgb,wide,long] of [[4.5,-35.1,'255,52,122',9,66],[-10.8,-21.5,'255,45,127',6,49],[-3.4,-25.1,'206,221,255',5,33],[.9,-28,'198,218,255',4,28]]){
+ const u=(x+12.6)*256/25.2,v=(-z-13.35)*256/23.25;
+ for(let j=0;j<long;j++){
+  const t=j/long,y=256-v+j,span=(wide*.3+wide*t)*(.44+sparkle()*.56),dx=(sparkle()-.5)*span;
+  const g=fg.createLinearGradient(u+dx-span,y,u+dx+span,y);
+  g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.54,'rgba('+rgb+','+((1-t)*(.1+sparkle()*.32))+')');g.addColorStop(1,'rgba('+rgb+',0)');
+  fg.fillStyle=g;fg.fillRect(u+dx-span,y,2*span,1+sparkle()*.9);
+ }
+}
+const floorTexture=new T.CanvasTexture(floorAtlas);floorTexture.colorSpace=T.SRGBColorSpace;
+const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMaterial({
+ map:floorTexture,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
+}));
+floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.006,-24.975);scene.add(floorSheen);
+function sectorLighting(z,x){
  const bay=z<-13.2;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
  portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
- workLight.intensity=stage>=5?245:162;
+ workLight.intensity=stage>=5?190:148;
  engineLamp.visible=bay&&stage>=5;
- shutter.visible=z<-8;
- for(const mesh of workshopMeshes)mesh.visible=z<-8;
+ const visible=z<-13||(z<-8&&Math.abs(x)<3.2);
+ shutter.visible=visible;floorSheen.visible=bay;
+ for(const mesh of workshopMeshes)mesh.visible=visible;
 }
 function setLift(amount){lift=amount;shutter.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((5.48-lift)/.235)));}
 const clearShutter=()=>lift>=2.20;
@@ -104,7 +124,7 @@ async function boot(){
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-details-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
@@ -128,7 +148,7 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- function applyCamera(){sectorLighting(player.z);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
+ function applyCamera(){sectorLighting(player.z,player.x);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
  function draw(){
    if(pending)return;
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
@@ -158,7 +178,7 @@ async function boot(){
   move(x,z){moveStation(player,x,z,clearShutter());const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   sectorLighting(eye[2]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2],eye[0]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
  };
  requestAnimationFrame(frame);

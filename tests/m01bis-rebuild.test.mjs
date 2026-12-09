@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<700000);
+ assert.ok(b.length<825000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);
@@ -44,6 +44,9 @@ test('sector 03 uses three ordered physical controls, holds the shutter collisio
  assert.equal(stepStation(4,engine,true),5);
  assert.equal(stepStation(5,button,true),6);
  assert.equal(canOccupy(-7,-23),false);
+ assert.equal(canOccupy(-8.48,-21.32),false);
+ assert.equal(canOccupy(-4.54,-21.38),true);
+ assert.equal(canOccupy(11.14,-25.15),false);
  assert.equal(canOccupy(0,-13),true);
  const p={x:2.15,z:-36};moveStation(p,0,-4,false);assert.ok(p.z>-37);
  moveStation(p,0,-4,true);assert.ok(p.z<-39.3);
