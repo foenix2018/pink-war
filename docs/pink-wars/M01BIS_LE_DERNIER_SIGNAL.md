@@ -261,3 +261,10 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 - Pluie héritée de la boutique et reflets du carrefour par atlas. Épave de bordure réutilisée du modèle Tevy « wrecked-sedan » CC0, mêmes maillage et patine déjà documentés ; aucun véhicule construit sur mesure.
 - Le passage longe le relais par le nord jusqu’au mur à l’est. La prochaine zone est la terrasse A3 (concept 08) : raccorder au point de reprise de fin du carrefour (83.32, −92.15), par une vraie rampe et un sol dont la hauteur suit le modèle. Le carrefour et la campagne stable restent indépendants.
 - Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_viaduct.py -- /tmp/build` ; GLB compressé avec meshoptimizer, 768 568 octets. Vérifications : 18 tests du 1 bis, parcours et reprise GHJU/LYLU dans Chromium, portail bloquant sur chargement retardé.
+
+### Secteur 08 — Terrasse du relais A3
+
+- Cabine de transmission en béton sous une toile déchirée, pupitre radio et journal local canonique « Relais A3 » avec les dialogues distincts de GHJU et LYLU. Mât en treillis contreventé, plateforme, parabole creusée, câblage, garde-corps et ville étagée sous la terrasse.
+- La porte s’ouvre après chargement du nouveau secteur. Le joueur monte 4,78 m de dénivelé sur une rampe de 20 m, avec hauteur de caméra suivant le plan de marche testé dans le GLB. Les deux tabliers du carrefour évitent le couloir de montée. Aucun véhicule supplémentaire.
+- Le pupitre dans la cabine révèle que A3 a retransmis le signal conservé aux Archives végétales, sans inventer une autre source. Le point d’arrêt de cette passe est l'étape 18. Pour le prochain secteur, raccorder les Archives par une vraie descente au sud de la terrasse, depuis la balustrade côté ville, avec commande manuelle à l’entrée comme dans le scénario.
+- Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_a3.py -- /tmp/build` ; GLB compressé à la demande : 471 800 octets. Vérifications : 20 tests du 1 bis, rayons de sol au long de la rampe et parcours avec lecture/reprise pour GHJU et LYLU dans Chromium.

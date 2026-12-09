@@ -76,8 +76,8 @@ for x,z in [(57.35,-89.84),(60.92,-92.63),(78.35,-76.91),(73.31,-94.44),(82.9,-8
  for i in range(8):box('Avaloir · lame de fonte',x-.25+i*.072,.049,z,.035,.019,.28,steel,.006)
 # Two separate decks on sculpted flared piles, bearing pads and staggered concrete joinery.
 for j,pts in enumerate([
- [(37.5,8.05,-101.4),(53.5,8.48,-96.7),(60.3,8.65,-94.8),(68.5,8.86,-93.32),(76.7,9.24,-91.76),(87.6,9.67,-90.88),(102.8,10.05,-89.6),(117,10.58,-89.6)],
- [(45.2,5.94,-71.7),(58.4,6.42,-75.1),(67.8,6.73,-76.83),(76.7,7.12,-79.01),(86.5,7.53,-81.12),(99.3,7.84,-82.64),(116.4,7.92,-84.80)]
+ [(37.5,8.05,-101.4),(53.5,8.48,-96.7),(60.3,8.65,-94.8),(68.5,8.86,-93.32),(76.7,9.24,-91.76),(85.86,9.67,-97.39),(101.3,10.05,-104.05),(117,10.58,-111.1)],
+ [(45.2,5.94,-71.7),(58.4,6.42,-75.1),(67.8,6.73,-76.83),(76.7,7.12,-79.01),(86.5,7.53,-80.72),(99.3,7.84,-78.18),(116.4,7.92,-75.83)]
 ]):
  for i,(a,b) in enumerate(zip(pts,pts[1:])):
   ac('Tablier · dalle précontrainte',a,b,3.85,.66,neutral)
@@ -213,12 +213,23 @@ for x,z in [(57.1,-92.85),(59.42,-94.37),(72.3,-96.18),(80.3,-75.87)]:
   rail('Câble sectionné · goulotte en surplomb',[a,b,d],.028,pinkoff if j==1 else black)
   box('Caniveau · bride en acier',x+.6+j*.11,.16,z+.6+.081*j,.064,.043,.12,steel,.007)
 # End of current scope: real retaining structure. The relay A3 will connect uphill on the next pass.
-for z in [-96.86,-93.42,-89.98,-86.54,-83.10,-79.66,-76.22]:
+for z in [-96.86,-86.54,-83.10,-79.66,-76.22]:
  box('Lisière A3 · mur de soutènement épaissi',85.73,2.04,z,.59,4.13,3.39,cement,.04)
  box('Lisière A3 · semelle et corniche',85.71,4.16,z,.77,.24,3.40,steel,.023)
  for y in [.41,2.85]:
   box('Lisière A3 · fixation d’un ancien chemin câble',85.37,y,z,.17,.23,.49,dark,.021)
 
+# Door aperture through the east retaining wall. Same concrete as the rest of the wall.
+for z,w in [(-94.46,2.13),(-90.56,1.98)]:
+ box('Lisière A3 · muret de reprise',85.73,2.05,z,.59,4.10,w,cement,.036)
+box('Lisière A3 · linteau au-dessus de la rampe',85.73,3.98,-92.47,.73,.60,3.47,cement,.039)
+for z in [-93.82,-90.88]:
+ box('Issue A3 · jambage et semelle',85.78,1.85,z,.65,3.64,.20,steel,.026)
+zone='Sas08'
+box('Issue A3 · tablier d’acier nervuré',85.78,1.63,-92.35,.17,3.26,2.79,dark,.026)
+for y in [.18,.52,.86,1.20,1.54,1.88,2.22,2.56,2.90,3.23]:
+ box('Issue A3 · lame bridée',85.674,y,-92.35,.058,.068,2.76,steel,.013)
+box('Issue A3 · joint bas de tablier',85.64,.094,-92.35,.093,.162,2.84,pinkoff,.015)
 # Keep a continuation beyond the retaining wall and let weather separate it in depth.
 zone='Horizon07'
 far=[mat('Silhouette carrefour '+str(i),c,.96) for i,c in enumerate([(.072,.086,.102),(.092,.096,.117),(.101,.118,.145)])]

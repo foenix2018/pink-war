@@ -15,11 +15,11 @@ export function makeWestWeather(T,scene,{low=false}={}){
   return (c[u&63]*(1-a)+c[(u+1)&63]*a)*(1-b)+(d[u&63]*(1-a)+d[(u+1)&63]*a)*b;
  }
  for(let y=0;y<256;y++)for(let x=0;x<512;x++){
-  const u=x/512,v=y/256,glow=Math.exp(-((u-.76)**2*141+(v-.58)**2*17));
-  const strata=(.57*value(u*9,v*7)+.27*value(u*21+v*3,v*15)+.115*value(u*48,v*34)+.045*value(u*94,v*90));
-  const cloud=Math.max(0,Math.min(1,(strata-.29)*1.7)),horizon=Math.max(0,1-Math.abs(v-.72)*2);
+  const u=x/512,v=y/256,glow=Math.exp(-((u-.76)**2*141+(v-.50)**2*33));
+  const strata=(.42*value(u*9,v*11)+.34*value(u*21+v*3,v*24)+.17*value(u*48,v*43)+.07*value(u*94,v*90));
+  const cloud=Math.max(0,Math.min(1,(strata-.31)*1.94)),horizon=Math.max(0,1-Math.abs(v-.72)*2);
   const index=(y*512+x)*4;
-  const cold=60+77*horizon+cloud*49,mauve=glow*(.56+cloud*.56);
+  const cold=60+77*horizon+cloud*57,mauve=glow*(.56+cloud*.55);
   img.data[index]=cold+mauve*111;img.data[index+1]=cold*.85+mauve*34;
   img.data[index+2]=cold*.99+mauve*78;img.data[index+3]=255;
  }
@@ -74,10 +74,16 @@ export function makeWestWeather(T,scene,{low=false}={}){
  rain.frustumCulled=false;group.add(rain);
  function step(x,z,t){
   background.position.set(x,0,z);
+  background.rotation.y=-1.87* Math.max(0,Math.min(1,(x-87)/17));
   for(let i=0;i<n;i++){
-   const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>50?84.9:51,x-11+22*u));
-   const zz=Math.max(-96,Math.min(x>50?-74.8:-76.45,z-12+22*v)),y=((h-t*s)%11+11)%11;
-   const k=i*6;drop[k]=xx+.065*y;drop[k+1]=y;drop[k+2]=zz;drop[k+3]=drop[k]+.023;drop[k+4]=y+.31;drop[k+5]=zz+.04;
+   const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>89?125.2:x>50?84.9:51,x-11+22*u));
+   let zz=Math.max(-99,Math.min(x>50?-74.8:-76.45,z-12+22*v));
+   if(xx<106)zz=Math.max(-96,zz);
+   // No visible rain under the A3 cabin roof or its canvas.
+   if(xx>109.68&&xx<121.16&&zz<-95.0)zz=-94.70+v*5.2;
+   if(xx>109.6&&xx<114.45&&zz<-92.75&&zz>-95.0)zz=-92.69+v*4.9;
+   const y=((h-t*s)%11+11)%11;
+   const k=i*6;drop[k]=xx+.065*y;drop[k+1]=y+(xx>104?4.80:0);drop[k+2]=zz;drop[k+3]=drop[k]+.023;drop[k+4]=drop[k+1]+.31;drop[k+5]=zz+.04;
   }
   rainBuf.needsUpdate=true;
  }

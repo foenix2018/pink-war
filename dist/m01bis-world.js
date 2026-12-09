@@ -36,7 +36,9 @@ export const OPENING=[
  {id:'traversee-ilot',label:'Contourne le barrage par la droite, jusqu’au pied du mur de soutènement.'},
  {id:'seuil-viaduc',label:'Passe le portail à l’est pour rejoindre le carrefour sous le viaduc.'},
  {id:'contournement-viaduc',label:'Longe le relais par l’allée nord, jusqu’au mur à l’est.'},
- {id:'attente-a3',label:'Le chemin vers la terrasse du relais A3 part d’ici. L’accès est encore fermé.'}
+ {id:'montee-a3',label:'Franchis la porte est et monte jusqu’à la terrasse A3.'},
+ {id:'relais-a3',label:'Identifie la source de l’émission sur le pupitre de la cabine A3.',at:[115.72,-97.21],radius:1.04,button:'Consulter la transmission A3',dialogue:'relais'},
+ {id:'attente-archives',label:'A3 a relayé l’émission. L’original est dans les Archives. Le passage est encore fermé.'}
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
@@ -68,6 +70,25 @@ const VIADUCT_PROPS=Object.freeze([
 function bridgeOccupancy(x,z,r){
  if(x<=55.1)return z>-88.79+r&&z<-85.84-r;
  return x<85.39-r&&z>-97.67+r&&z<-74.55-r&&!VIADUCT_PROPS.some(p=>hitsFootprint(x,z,r,p));
+}
+export const A3_STAGE=16;
+export function terraceHeight(x){
+ return x<=86.4?0.018:0.018+4.782*Math.min(1,(x-86.4)/20);
+}
+const A3_PROPS=Object.freeze([
+ [109.34,-94.1,.39,.27],[110.26,-94.34,.43,.27],[112.51,-94.59,.36,.27],
+ [123.01,-95.6,.43,.27],[123.98,-96.38,.36,.27],
+ [109.84,-92.96,.07,.07],[113.68,-92.96,.07,.07],
+ [121.55,-95.25,.78,.73],[115.72,-98.01,1.08,.44]
+]);
+function terraceOccupancy(x,z,r){
+ if(x<=107.05)return z>-93.44+r&&z<-91.24-r;
+ if(x>=125.57-r||z>=-86.22-r||z<=-99.25+r)return false;
+ const cabin=x>109.88+r&&x<120.78-r;
+ if(z<-98.53+r&&!cabin)return false;
+ if(z<-95.31+r&&cabin&&z>-95.54-r&&!(x>114.26+r&&x<116.96-r))return false;
+ if(z<-95.36+r&&((x>109.57-r&&x<109.89+r)||(x>120.76-r&&x<121.08+r)))return false;
+ return !A3_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 const WEST_STOCK=Object.freeze([
  [21.97,-68.42,.37,.98],[21.97,-71.18,.37,.98],[21.97,-73.9,.37,.98],
@@ -108,12 +129,13 @@ function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false){
+export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false){
+ if(x>=85.39-r&&z<-75)return Boolean(a3Open&&bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&terraceOccupancy(x,z,r));
  if(x>=52.49-r&&z<-74.8)return Boolean(bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&bridgeOccupancy(x,z,r));
  if(z<=-63.89)return westOpen&&annexOpen&&rescueOpen&&doorOpen&&westOccupancy(x,z,r);
  if(x>12.74-r&&z<-31&&(x>13||z<-37.4)){
   if(!doorOpen||!rescueOpen)return false;
-  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen,westOpen,bridgeOpen))
+  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen,westOpen,bridgeOpen,a3Open))
     return !RESCUE_PROPS.some(p=>hitsFootprint(x,z,r,p));
   const neck=x<15.2&&z>=-43.71+r&&z<=-39.87-r;
   const street=x>=14.95&&x<=64.77-r&&z>=-48.75+r&&z<=-34.64-r;
@@ -126,12 +148,12 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false){
+export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen))p.x=x;
-   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen,bridgeOpen,a3Open))p.z=z;
  }
  return p;
 }
@@ -145,6 +167,7 @@ export function stepStation(stage,point,interact=false){
  if(stage===13&&point.x>42.45&&point.z<-85.1&&point.z>-88.8)return 14;
  if(stage===VIADUCT_STAGE&&point.x>55.70)return 15;
  if(stage===15&&point.x>82.1&&point.z<-90.9&&point.z>-94.4)return 16;
+ if(stage===A3_STAGE&&point.x>108.0)return 17;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;
