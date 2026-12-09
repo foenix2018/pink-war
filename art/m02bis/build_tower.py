@@ -136,7 +136,9 @@ for x in [-14,14]:
  box('Retombée au-dessus des passages latéraux',x,5.36,-88,.35,4.61,4.1,slate,.050)
  for z in [-90.02,-85.97]:
   box('Cadre intégré en feuillure',x,1.78,z,.72,3.56,.36,titan,.044)
-box('Bouchon latéral du futur quai',14,1.62,-88,.29,3.24,4.03,black,.034)
+zone='QuaiMembrane02'
+box('Fermeture latérale avant raccord du quai',14,1.62,-88,.29,3.24,4.03,black,.034)
+zone='HallTransit02'
 zone='CoffrePorte02'
 box('Vantail blindé du coffre',-14,1.62,-88,.29,3.24,4.03,black,.034)
 for j in range(5):

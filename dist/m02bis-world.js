@@ -1,4 +1,4 @@
-import {towerGround} from './m02bis-tower.js?v=coffre-1';
+import {towerGround} from './m02bis-tower.js?v=quai-1';
 import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
@@ -55,7 +55,10 @@ export const STAGES=Object.freeze([
  'Récupère le badge du Directoire sur le bureau du poste.',
  'Badge récupéré. Présente-le au lecteur du coffre, côté ouest.',
  'Dans le coffre, neutralise la sécurité et récupère le module de décryptage.',
- 'Module de décryptage acquis. Le prochain passage mène au quai.'
+ 'Rejoins le quai à l’est. Repousse les renforts et actionne le verrouillage.',
+ 'Convoi immobilisé. Neutralise les derniers renforts.',
+ 'Choisis quoi extraire du convoi 03.',
+ 'Extraction terminée.'
 ]);
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
@@ -65,9 +68,9 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
-export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false){
+export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
- if(towerOpen&&transitDoor&&z< -68.16)return towerGround(x,z,r,towerDoor,vaultDoor);
+ if(towerOpen&&transitDoor&&z< -68.16)return towerGround(x,z,r,towerDoor,vaultDoor,dockOpen);
  if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r,transitOpen,transitDoor);
  if(x>=39.78-r&&x<=40.27+r)
   return gate&&inside(z,90.49+r,93.51-r);
@@ -92,10 +95,10 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false){
+export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  const attempt=(x,z)=>{
-  const ground=canOccupy(x,z,gate,.27,radioGate,marketGate,exitOpen,streetOpen,transitOpen,transitDoor,towerOpen,towerDoor,vaultDoor);
+  const ground=canOccupy(x,z,gate,.27,radioGate,marketGate,exitOpen,streetOpen,transitOpen,transitDoor,towerOpen,towerDoor,vaultDoor,dockOpen);
   const height=transitOpen&&z<10?transitStep(p,x,z,ground):ground?0:null;
   if(height!==null)Object.assign(p,{x,z,y:height});
  };
