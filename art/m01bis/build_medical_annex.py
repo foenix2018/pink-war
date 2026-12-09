@@ -60,13 +60,15 @@ for x in [21.72,34.28]:
  box('Mur porteur',x,1.66,-58.42,.28,3.32,10.82,cement,.025)
 for x in [23.38,32.61]:
  box('Retour du mur de façade',x,1.66,-52.98,3.24,3.32,.30,cement,.020)
-box('Mur arrière',28,1.66,-63.87,12.55,3.32,.27,cement,.021)
+for x,w in [(24.29,5.08),(31.6975,4.886)]:
+ box('Mur arrière · jambage maçonné',x,1.66,-63.87,w,3.32,.27,cement,.021)
+box('Mur arrière · linteau porteur',28.14,3.04,-63.87,2.66,.56,.27,cement,.021)
 # Faïence basse protégée de chocs ; lambris démontable / plinthes inox.
 for x in [21.88,34.12]:
  for z in [-54.26,-56.57,-58.88,-61.19,-62.96]:
   box('Panneau d’hygiène jointoyé',x,1.17,z,.05,1.60,1.81,stone,.012)
   box('Plinthe pare-chocs',x,.26,z,.09,.13,1.89,red,.015)
-for x in [22.91,25.22,27.53,29.84,32.15]:
+for x in [22.91,25.22,31.0,33.18]:
  box('Faïence · mur du fond',x,1.15,-63.69,2.28,1.64,.06,stone,.007)
  box('Protection basse du mur',x,.28,-63.62,2.28,.14,.08,red,.014)
 for z in [-53.43,-56.38,-59.42,-62.50]:
@@ -179,11 +181,15 @@ for x in [22.88,33.20]:
  for y in [.74,1.67]:
   box('Armoire médicale · ouvrant',x,y,-63.044,.80,.85,.061,white,.025)
   box('Armoire médicale · poignée cintrée',x+.19,y,-62.993,.042,.181,.076,steel,.021)
-box('Issue technique · porte fermée',28.14,1.35,-63.63,2.41,2.68,.122,dark,.037)
+for side in [-1,1]:
+ x=28.14+side*.602
+ suffix='G' if side<0 else 'D'
+ box('Issue technique -'+suffix+'- · panneau mobile',x,1.35,-63.63,1.203,2.68,.122,dark,.037)
+ box('Issue technique -'+suffix+'- · poignée en creux',x,1.18,-63.49,.74,.071,.11,steel,.023)
 for x in [26.91,29.37]:
  box('Issue technique · cadre',x,1.40,-63.49,.117,2.81,.20,red,.018)
 box('Issue technique · linteau',28.14,2.74,-63.49,2.56,.158,.20,steel,.02)
-box('Issue technique · barre anti-panique',28.14,1.18,-63.49,1.67,.071,.11,steel,.023)
+
 for x,z in [(29.62,-54.18),(28.5,-59.11)]:
  box('Sol · trappe de service',x,.021,z,.72,.02,.47,dark,.021)
  for j in range(6):
@@ -252,7 +258,7 @@ for o in sorted(list(S.objects),key=lambda p:p.name):
  e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
  if not m.polygons or not m.materials:continue
  m.transform(o.matrix_world);m.calc_loop_triangles()
- material=m.materials[0];chunk=('Annexe05',material)
+ material=m.materials[0];chunk=(('Annexe05_Ouest_'+('G' if '-G-' in o.name else 'D')) if '-G-' in o.name or '-D-' in o.name else 'Annexe05',material)
  if chunk not in buckets:buckets[chunk]=[[],[]]
  verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
 for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)

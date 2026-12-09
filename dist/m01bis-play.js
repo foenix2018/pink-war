@@ -1,3 +1,4 @@
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-1';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=quartier-patine-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
@@ -9,7 +10,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=annexe-1';
+import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=boutique-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -17,13 +18,13 @@ const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0};
-let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false;
+let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false;
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
   if(query.get('resume')==='0')return;
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
-    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE)){
+    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE)){
       stage=s.stage;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
@@ -124,8 +125,11 @@ for(let i=0;i<17;i++){
 gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
-const workshopMeshes=[],apronDressing=[],annexLeaves=[];
-let hangarWear,baseModel,rescueModel,rescueWeather,annexModel;
+const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[];
+let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather;
+const westPink=new T.PointLight(0xff68a4,36,11.0,2);westPink.position.set(24.6,2.88,-73.6);westPink.visible=false;scene.add(westPink);
+const westAmber=new T.PointLight(0xffc694,9,4.7,2);westAmber.position.set(25.86,1.42,-72.32);westAmber.visible=false;scene.add(westAmber);
+const westStreetLight=new T.PointLight(0xe0c7ef,390,40,2);westStreetLight.position.set(34.1,10.5,-87.5);westStreetLight.visible=false;scene.add(westStreetLight);
 const annexCold=new T.PointLight(0xe4eeff,59,11,2);annexCold.position.set(30.9,2.88,-57.3);annexCold.visible=false;scene.add(annexCold);
 const annexRose=new T.PointLight(0xff5299,33,9,2);annexRose.position.set(24.67,2.64,-56.0);annexRose.visible=false;scene.add(annexRose);
 const licensedProps={};
@@ -180,27 +184,41 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
 function sectorLighting(z,x,lookingBack=false){
  const street=x>16.2&&z<-31;
- const interior=street&&x>21.6&&x<34.4&&z<-50.68;
- const bay=z<-13.2&&!street;
- if(baseModel)baseModel.visible=!street;
+ const west=z<-64.4;
+ const shop=west&&z>-76.31;
+ const interior=street&&!west&&x>21.6&&x<34.4&&z<-50.68;
+ const oldStreet=street&&!west;
+ const bay=z<-13.2&&!street&&!west;
+ if(baseModel)baseModel.visible=!street&&!west;
  if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
  if(licensedProps.apron)licensedProps.apron.visible=bay&&z<-22&&lift>.55;
- for(const k of ['ambulance','wreck'])if(licensedProps[k])licensedProps[k].visible=street;
- if(rescueModel)rescueModel.visible=x>10.9&&(z>-53.65||lookingBack)&&z<-34&&lift>2.2;
- if(annexModel)annexModel.visible=annexReady&&street&&Math.abs(x-27.93)<12&&z<-46.1;
+ for(const k of ['ambulance','wreck'])if(licensedProps[k])licensedProps[k].visible=oldStreet;
+ if(rescueModel)rescueModel.visible=!west&&x>10.9&&(z>-53.65||lookingBack)&&z<-34&&lift>2.2;
+ if(annexModel)annexModel.visible=annexReady&&street&&Math.abs(x-27.93)<12&&z<-46.1&&(z>-66.4||(shop&&lookingBack));
  annexCold.visible=annexRose.visible=interior&&annexReady;
- rescueLight.visible=street&&!interior;porchLight.visible=street&&z>-53.3;if(rescueWeather)rescueWeather.group.visible=street&&!interior&&rescueReady;
+ const westInView=westReady&&z<-60.5&&x>16;
+ if(westModel){
+   westModel.visible=westInView;
+   for(const chunk of westModel.children){
+    if(chunk.name.startsWith('Boutique06_'))chunk.visible=z>-79.0||lookingBack;
+   }
+ }
+ if(westWeather)westWeather.group.visible=westInView;
+ westPink.visible=westInView&&z>-81.1;
+ westAmber.visible=westPink.visible&&z>-78.0;
+ westStreetLight.visible=westInView&&z<-68.0;
+ rescueLight.visible=oldStreet&&!interior;porchLight.visible=oldStreet&&z>-53.3;if(rescueWeather)rescueWeather.group.visible=oldStreet&&!interior&&rescueReady;
  if(street){
    const block=[21.9,38.2,54.2].reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
    rescueLight.position.x=block;
  }
- hemi.color.setHex(street?0xcad3ec:0xb2c5e0);
- scene.fog.color.setHex(street?0x4b5164:0x464d60);
- scene.fog.density=interior?.011:street?.025:.018;
+ hemi.color.setHex(west?0xdbd2e8:street?0xcad3ec:0xb2c5e0);
+ scene.fog.color.setHex(west?0x52475e:street?0x4b5164:0x464d60);
+ scene.fog.density=west?.016:interior?.011:street?.025:.018;
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
- hemi.intensity=interior?1.01:street?1.90:bay?.83:1.06;
- sky.intensity=interior?.28:street?1.42:bay?.76:1.55;
+ hemi.intensity=west?(shop?1.62:2.41):interior?1.01:street?1.90:bay?.83:1.06;
+ sky.intensity=west?(shop?.72:1.82):interior?.28:street?1.42:bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
  apronLight.visible=bay&&z<-22&&lift>1.3;
  apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
@@ -272,8 +290,9 @@ async function boot(){
  }
  function loadAnnex(){
    return annexTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=annexe-1');
-     building.name='Annexe médicale / Blender';building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=boutique-1');
+     building.name='Annexe médicale / Blender';
+     building.traverse(o=>{if(/^Annexe05_Ouest_[GD]/.test(o.name))westLeaves.push([o,o.position.x,o.name.startsWith('Annexe05_Ouest_G')?-1:1]);});building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
      const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      annexModel=building;annexReady=true;
@@ -282,14 +301,36 @@ async function boot(){
      $('status').textContent='Annexe indisponible : recharge la page pour réessayer.';
    });
  }
+ let westTask=null;
+ function openWest(amount){
+   westDoor=amount;
+   for(const [leaf,x,side] of westLeaves)leaf.position.x=x+side*1.25*amount;
+ }
+ function loadWest(){
+   return westTask??=(async()=>{
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=boutique-1');
+     building.name='Boutique et îlot / Blender';building.visible=false;scene.add(building);
+     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);
+     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low'});westReady=true;
+   })().catch(error=>{
+     westFailed=true;console.error('Boutique ouest / chargement',error);
+     $('status').textContent='Boutique indisponible : recharge la page pour réessayer.';
+   });
+ }
  if(stage>=7){
    await loadRescue();
    if(!rescueReady&&player.x>12.40){player.x=2.15;player.z=-40;player.yaw=0;}
  }
- if(stage>=ANNEX_STAGE&&player.z<-49.6&&player.x>21.6&&player.x<34.4){
+ if(stage>=ANNEX_STAGE&&player.z<-49.6){
    await loadAnnex();
    if(annexReady&&rescueReady)openAnnex(1);
    else {player.x=27.65;player.z=-47.98;}
+ }
+ if(stage>=WEST_STAGE&&player.z<-63.30){
+   await loadWest();
+   if(westReady&&annexReady)openWest(1);
+   else if(annexReady){player.x=28.14;player.z=-62.8;}
  }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -326,22 +367,24 @@ async function boot(){
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(stage>=ANNEX_STAGE&&!annexTask)void loadAnnex();
    if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
+   if(stage>=WEST_STAGE&&!westTask)void loadWest();
+   if(stage>=WEST_STAGE&&annexReady&&westReady&&westDoor<1&&Math.hypot(player.x-28.14,player.z+63.63)<3.22)openWest(Math.min(1,westDoor+dt*1.9));
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97);
+     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97);
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
    }
-   applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);draw();
+   applyCamera();if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   sectorLighting(eye[2],eye[0],target[2]>eye[2]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2],eye[0],target[2]>eye[2]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
  };
  requestAnimationFrame(frame);

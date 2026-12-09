@@ -31,7 +31,10 @@ export const OPENING=[
  {id:'quartier-secours',label:'Écoute les Épars sur le poste radio sous l’arche du centre de secours.',at:[27.65,-47.98],radius:1.55,button:'Écouter le poste radio',dialogue:'quartier'},
  {id:'seuil-annexe',label:'Entre dans l’annexe médicale sous l’arche du centre de secours.'},
  {id:'registre-annexe',label:'Consulte le registre de garde sur le comptoir d’admission.',at:[24.85,-54.60],radius:1.04,button:'Lire le registre de garde'},
- {id:'attente-ilot',label:'Le registre confirme que des soignants ont quitté le quartier. La sortie ouest n’est pas encore ouverte.'}
+ {id:'sortie-annexe',label:'Rejoins la boutique par la sortie ouest de l’annexe.'},
+ {id:'vitrine-ouest',label:'Traverse la boutique et rejoins la chaussée par la vitrine ouverte.'},
+ {id:'traversee-ilot',label:'Contourne le barrage par la droite, jusqu’au pied du mur de soutènement.'},
+ {id:'attente-viaduc',label:'La route du viaduc continue à l’est. Le passage est encore fermé.'}
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
@@ -46,6 +49,26 @@ export const ANNEX_LOG=Object.freeze({
  title:'REGISTRE DE GARDE',stamp:'ANNEXE 05 · QUARTIER DES SECOURS',
  lines:Object.freeze(['Relève du soir : les derniers lits sont vides. Les soignants ont emporté de quoi tenir pour la nuit.', 'Si vous arrivez après nous, laissez le passage libre. Nous avons pris la sortie ouest.'])
 });
+export const WEST_STAGE=11;
+export const WEST_GATE_Z=-63.63;
+const WEST_STOCK=Object.freeze([
+ [21.97,-68.42,.37,.98],[21.97,-71.18,.37,.98],[21.97,-73.9,.37,.98],
+ [23.35,-74.18,.61,.54],[24.61,-74.18,.61,.54],
+ [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
+]);
+const WEST_STREET=Object.freeze([
+ ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),
+ [34.3,-86.4,.35,.29],[44.59,-89.05,.35,.29],
+ [27.3,-81.9,.13,.13],[39.45,-87.29,.13,.13],[46.57,-88.8,.13,.13],
+ [26.6,-94.5,9.3,1.57]
+]);
+function westOccupancy(x,z,r){
+ const hall=x>26.88+r&&x<29.4-r;
+ if(z>-66.39-r)return hall;
+ if(z>-75.93+r)return x>21.55+r&&x<34.45-r&&!WEST_STOCK.some(p=>hitsFootprint(x,z,r,p));
+ if(z>-76.35-r)return x>23.17+r&&x<31.53-r;
+ return x>16.87+r&&x<52.49-r&&z>-96.08+r&&!WEST_STREET.some(p=>hitsFootprint(x,z,r,p));
+}
 const ANNEX_PROPS=Object.freeze([
  [24.32,-55.38,1.43,.52],[24.12,-56.53,1.77,.21],
  [32.22,-56.77,.43,.98],[32.28,-60,.43,.98],[24.1,-61.17,.43,.98],
@@ -56,20 +79,22 @@ const ANNEX_PROPS=Object.freeze([
  [22.32,-58.06,.27,.77],[30.93,-63.25,.56,.27],
  [22.88,-63.28,.45,.33],[33.20,-63.28,.45,.33],
 ]);
-function annexOccupancy(x,z,r,open){
+function annexOccupancy(x,z,r,open,westOpen){
  const arch=x>25.18+r&&x<30.68-r;
  if(z>=-52.90+r)return arch&&(open||z>ANNEX_ENTRY_Z+r);
  if(z>-53.14-r&&!arch)return false;
+ if(open&&z <= -63.45+r&&westOpen&&z>-63.90&&x>26.99+r&&x<29.28-r)return true;
  return open&&x>21.91+r&&x<34.09-r&&z>-63.45+r&&!ANNEX_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false){
+export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false){
+ if(z<=-63.89)return westOpen&&annexOpen&&rescueOpen&&doorOpen&&westOccupancy(x,z,r);
  if(x>12.74-r&&z<-31&&(x>13||z<-37.4)){
   if(!doorOpen||!rescueOpen)return false;
-  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen))
+  if(z<-48.75+r&&x>=21.6&&x<=34.4&&annexOccupancy(x,z,r,annexOpen,westOpen))
     return !RESCUE_PROPS.some(p=>hitsFootprint(x,z,r,p));
   const neck=x<15.2&&z>=-43.71+r&&z<=-39.87-r;
   const street=x>=14.95&&x<=64.77-r&&z>=-48.75+r&&z<=-34.64-r;
@@ -82,12 +107,12 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false){
+export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen))p.x=x;
-   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen,rescueOpen,annexOpen,westOpen))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen,rescueOpen,annexOpen,westOpen))p.z=z;
  }
  return p;
 }
@@ -96,6 +121,9 @@ export function stepStation(stage,point,interact=false){
  if(stage===SHUTTER_STAGE&&point.z<-39.3&&point.x>-.6&&point.x<5.0)return 7;
  if(stage===7&&point.x>16.2&&point.z>-48.6&&point.z<-34.7)return 8;
  if(stage===ANNEX_STAGE&&point.x>25.2&&point.x<30.7&&point.z<-53.2)return 10;
+ if(stage===WEST_STAGE&&point.z<-66.60&&point.x>23&&point.x<33)return 12;
+ if(stage===12&&point.z<-76.65)return 13;
+ if(stage===13&&point.x>42.45&&point.z<-85.1&&point.z>-88.8)return 14;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;

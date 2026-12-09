@@ -244,3 +244,12 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 - Sol PVC bleu-gris jointoyé, toile et émail patinés, béton/acier du jeu réemployés. Ombres de contact peintes, deux éclairages locaux, pluie coupée à l’intérieur. Aucun nouveau véhicule, aucun changement des modèles CC0.
 - Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_medical_annex.py -- /tmp/build` puis `gltfpack -i /tmp/build/annexe-medicale.glb -o dist/assets/m01bis/annexe-medicale.glb -cc -kn -km -ke -kv -vtf -vp 16 -si 0.96 -se 0.0005 -slb`. Géométrie compressée : 331 336 octets ; une vue intérieure en WebGL de test : 20 630 triangles et 18 appels. Ce ne sont pas des mesures sur iPhone ou MacBook.
 - Contrôles : `node --test tests/m01bis-*.test.mjs`, puis entrée sous l’arche, lecture du registre, retour rue et reprise du point de sauvegarde avec GHJU et LYLU dans Chromium.
+
+### Secteur 06 — Boutique ouest et îlot effondré
+
+- Décor Blender indépendant derrière le sas ouest de l’annexe : linteau et vitrine sectionnés, étagères et bocaux, vitrines froides avec clayettes visibles, terminal incliné sur comptoir émaillé, lampe sous cage, toile et cordage de sauvetage sur le coffre.
+- L’îlot se poursuit physiquement de l’autre côté de la vitrine : tablier incliné reposant sur les décombres, sections de béton avec ferraillage apparent, façades à baies ouvertes et cavités réelles, feux suspendus et viaduc en profondeur. Les barrières existent dans les collisions et la chaussée reste contournable.
+- Pluie limitée à l’extérieur, ciel enveloppant et reflets du bitume par atlas local (pas de deuxième rendu de scène). Aucun nouveau véhicule. Mobilier de la boutique masqué derrière la caméra une fois loin dehors. Le projet reste indépendant de la campagne stable.
+- La porte ouest coulisse lorsque l’on s’approche après la lecture du registre, une fois le GLB chargé. Un chargement retardé ne laisse pas traverser le sas fermé. La progression se valide en passant l’embrasure puis en contournant l’îlot. Le carrefour sous viaduc reste fermé.
+- Régénération : `blender -b -t 4 --python-exit-code 1 -P art/m01bis/build_west_shop.py -- /tmp/build` puis `gltfpack -i /tmp/build/boutique-ouest.glb -o dist/assets/m01bis/boutique-ouest.glb -cc -kn -km -ke -kv -vtf -vp 16 -si 0.96 -se 0.0005 -slb`. Géométrie compressée chargée à la demande : 910 492 octets.
+- Contrôles : 16 tests du 1 bis, parcours aller-retour et reprise au checkpoint avec les deux personnages dans Chromium WebGL.
