@@ -11,6 +11,27 @@ export const MARKET_PROPS=Object.freeze([
  {x:7.8,z:84.27,hx:.87,hz:.39,height:.96},{x:-27.45,z:85.45,hx:.87,hz:.39,height:.96},
  {x:4.60,z:81.29,hx:.23,hz:.23,height:1.25}
 ]);
+export const STREET_CLINIC=Object.freeze({x:0,z:53,radius:1.75});
+export const STREET_TERMINAL=Object.freeze({x:-8,z:14,radius:1.73});
+export const STREET_PATROL=Object.freeze([[-1,22],[1,7],[0,-3],[2,-25],[-1,-34]]);
+export const STREET_PROPS=Object.freeze([
+ ...[[-4.48,44.5],[4.89,37.4],[-4.7,27.0],[4.61,18.5],[3.80,6.0],[-5.65,-11.2],[4.5,-21.5],[-3.9,-34.2]]
+   .map(([x,z])=>({x,z,hx:.85,hz:.43,height:.95})),
+ {x:-1.89,z:53,hx:.89,hz:.38,height:.86},
+ ...[-10.8,-8.79,-6.78,-4.75].map(x=>({x,z:55.54,hx:.43,hz:.96,height:.66})),
+ ...[49.6,51.25,52.9].map(z=>({x:-12.40,z,hx:.41,hz:.66,height:2.14})),
+ ...[47.85,58.15].map(z=>({x:-8.28,z,hx:4.71,hz:.14,height:3.54})),
+ ...[48.02,52.26,57.86].map(z=>({x:-2.61,z,hx:.18,hz:.19,height:3.45})),
+ {x:-8.43,z:13.54,hx:.41,hz:.36,height:1.56},
+ {x:-11.95,z:14.4,hx:.18,hz:4.03,height:3.7},
+ ...[10.38,18.22].map(z=>({x:-8.37,z,hx:.19,hz:.21,height:3.61})),
+ ...[12.13,15.29].map(z=>({x:-11.54,z,hx:.34,hz:.33,height:1.53}))
+]);
+function streetOccupancy(x,z,r){
+ if(z>78.36-r)return Math.abs(x)<2.78-r;
+ if(!inside(x,-13.35+r,13.35-r)||z<-42.19+r)return false;
+ return !STREET_PROPS.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz))<r);
+}
 export const STAGES=Object.freeze([
  'Sors du monte-charge des Archives.',
  'Suis le couloir vers le dispensaire des Épars.',
@@ -21,7 +42,10 @@ export const STAGES=Object.freeze([
  'Transmission d’Inès reçue. Rejoins le marché par le couloir.',
  'Repousse les éclaireurs du Directoire dans le marché.',
  'Actionne la manivelle de la grille, puis défends le marché.',
- 'Grille levée. Le passage vers le poste de soins n’est pas encore raccordé.'
+ 'Grille levée. Sors vers la rue des Bas-Niveaux.',
+ 'Localise les civils au poste de soins d’Inès.',
+ 'Repousse la patrouille, puis consulte le terminal HELIX.',
+ 'Archives HELIX saisies. Le raccord des passerelles est en préparation.'
 ]);
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
@@ -31,8 +55,9 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
-export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false){
+export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r);
  if(x>=39.78-r&&x<=40.27+r)
   return gate&&inside(z,90.49+r,93.51-r);
  if(x>40.27+r)return inside(x,40.27+r,45.83-r)&&inside(z,88.14+r,95.86-r);
@@ -56,11 +81,11 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false){
+export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  for(let k=0;k<n;k++){
-  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate,marketGate,exitOpen))p.x+=dx/n;
-  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate,marketGate,exitOpen))p.z+=dz/n;
+  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate,marketGate,exitOpen,streetOpen))p.x+=dx/n;
+  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate,marketGate,exitOpen,streetOpen))p.z+=dz/n;
  }
 }
 export function step(i,p){
@@ -68,7 +93,9 @@ export function step(i,p){
  if(i===1&&p.z<89.35&&p.x<27.8)return 2;
  if(i===3&&p.x>28.5&&p.z<89.35)return 4;
  if(i===6&&p.x<11.38)return 7;
+ if(i===9&&pointInStreet(p))return 10;
  return i;
 }
 export function canRead(p){return Math.hypot(p.x-REGISTER.x,p.z-REGISTER.z)<REGISTER.radius;}
 export const near=(p,o)=>Math.hypot(p.x-o.x,p.z-o.z)<o.radius;
+function pointInStreet(p){return Math.abs(p.x)<2.52&&p.z<78.42;}
