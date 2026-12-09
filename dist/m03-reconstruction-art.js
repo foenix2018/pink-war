@@ -1,10 +1,11 @@
+import {attachM03OrderLooms} from './m03-order-looms.js';
 import {createM03OrderProps,orderLightSpill} from './m03-order-props.js';
 import {createM03FactoryMotion} from './m03-factory-motion.js';
 import {createM03PerimeterLights} from './m03-perimeter-lights.js';
 
 export function createM03Art(T,scene,{sector,compact=false}){
   const {avenue,annexe,atelier,depot,ambulance,meta,mid={}}=sector;
-  let powered=false, room=false, selectionHash='',factory,perimeter,order;
+  let powered=false, room=false, selectionHash='',factory,perimeter,order,looms;
   const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
   const origins=new Map();
   const devices={kit:[],verin:[],cellules:[]},poweredMaterials=new Map();
@@ -36,6 +37,8 @@ export function createM03Art(T,scene,{sector,compact=false}){
     factory=createM03FactoryMotion(T,mid.usine);
     if(mid.perimetre)perimeter=createM03PerimeterLights(T,scene);
     order=createM03OrderProps(T,scene,{street:!!meta.landmarks,factory:!!mid.usine});
+    looms=attachM03OrderLooms(T,scene,{depot:!!meta.bundles?.depot,poste:!!mid.poste,usine:!!mid.usine});
+    looms.setCircuitPower('m03-poste',power.viaduc);
     mid.cour?.traverse(o=>{if(/^PW_Door_R-0[12]_/.test(originalName(o))){doorNodes.push(o);origins.set(o,o.position.clone());}});
     mid.relais?.traverse(o=>{if(/^PW_Bras_-?1_/.test(originalName(o))){arms.push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}});
     for(const root of [mid.echangeur,mid.gare])root?.traverse(o=>{
@@ -47,7 +50,8 @@ export function createM03Art(T,scene,{sector,compact=false}){
   function setPower(zone,on){
     if(!(zone in power)||power[zone]===on)return;
     power[zone]=on;selectionHash='';
-    if(zone==='usine'){factory?.setPower(on);order?.setPower(on);}
+    if(zone==='usine'){factory?.setPower(on);order?.setPower(on);looms?.setCircuitPower('m03-usine',on);}
+    if(zone==='viaduc')looms?.setCircuitPower('m03-poste',on);
     if(zone!=='annexe')return;
     powered=on;selectionHash='';
     for(const [m,intensity] of poweredMaterials)m.emissiveIntensity=on?intensity:0;
@@ -133,5 +137,5 @@ export function createM03Art(T,scene,{sector,compact=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
+  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
 }

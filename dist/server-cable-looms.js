@@ -79,8 +79,14 @@ export function serverLoomPlan(T,chapter,layout,collisions=layout.buildCollision
 }
 
 export function attachServerCableLooms(T,root,chapter,layout,{compact=false,machines=false}={}){
- const routes=serverLoomPlan(T,chapter,layout),group=new T.Group();
+ const routes=serverLoomPlan(T,chapter,layout);
  if(machines)routes.push(...machinePowerLoomPlan(T,chapter,layout));
+ return mountServerCableRoutes(T,root,routes,{compact});
+}
+
+// Shared construction for pre-validated routes on explicitly authored supports.
+export function mountServerCableRoutes(T,root,routes,{compact=false}={}){
+ const group=new T.Group();
  group.name=SERVER_LOOM_NAME;root.add(group);
  const palette={
   rubber:new T.MeshStandardMaterial({color:0x151d27,roughness:.67,metalness:.18}),
@@ -120,7 +126,7 @@ export function attachServerCableLooms(T,root,chapter,layout,{compact=false,mach
    const radial=compact?6:9,len=curve.getLength(),segments=Math.min(compact?31:46,Math.max(14,Math.ceil(len*(compact?1.8:2.5))));
    add('rubber',new T.TubeGeometry(curve,segments,r,radial,false));
    for(const at of [.09,.39,.66,.89]){
-    const middle=at+(index-1)*.025,half=Math.min(.047,.52/len);
+    const middle=at+(index-1)*.025,half=Math.min(.047,(route.signalLength??1.04)*.5/len);
     add('signal',new T.TubeGeometry(new Slice(curve,middle-half,middle+half),compact?3:5,r*1.15,radial,false));
     for(const dir of [-1,1])sleeve(curve,middle+dir*(half+.014),r*1.26,.085,'hardware');
    }

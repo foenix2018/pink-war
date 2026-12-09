@@ -71,7 +71,7 @@ const params=new URLSearchParams(location.search);
 const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),
- import('./m03-reconstruction-art.js?v=ordre-1'),
+ import('./m03-reconstruction-art.js?v=cables-rouges-1'),
  import('./m03-reconstruction-sector.js?v=ordre-1')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
@@ -713,7 +713,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M03=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:'m03-ordre-1',variant:'reconstruction',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:GAME_VERSION,aaaRevision:'m03-cables-rouges-1',variant:'reconstruction',recordedAudio:cityBed?.stats(),running,paused,view,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,choice,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

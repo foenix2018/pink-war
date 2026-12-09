@@ -96,3 +96,13 @@ bleues restent localisées. Les trois sources réutilisent les lampes de
 proximité déjà présentes dans le niveau plutôt que d’augmenter leur nombre.
 Seul le pied des deux baies, hors de l’allée de mission, reçoit un volume
 de collision. Aucun étage, point de contrôle ou objectif n’est déplacé.
+
+## Faisceaux rouges suspendus
+
+Trois reprises du modèle rouge des salles de serveurs : au-dessus du
+rayonnage du dépôt, entre les deux transformateurs du poste et des baies
+d’ORDRE vers l’alimentation murale de l’usine. Les gaines noires, manchons
+rouges, bagues et embases sont les mêmes que dans les chapitres précédents.
+Les deux circuits commandés s’atténuent selon l’état du poste électrique
+et de la chaîne. Aucun obstacle ni projecteur supplémentaire ; le passage
+sous les gaines conserve plus de trois mètres de hauteur.
