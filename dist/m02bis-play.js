@@ -165,7 +165,7 @@ async function boot(){
  if(stage>=3){
   await loadRadio();
   if(radioReady&&stage>=4)setRadioGate(1);
-  if(radioFailed&&stage>=4){preserveSave=true;stage=3;p.x=34;p.z=91.4;}
+  if(radioFailed&&(stage>=4||p.x>32&&p.x<36&&p.z<90.48)){preserveSave=true;stage=3;p.x=34;p.z=91.4;}
  }
 
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
@@ -199,7 +199,7 @@ async function boot(){
   await loadMarket();
   if(marketReady&&stage>=7)setMarketGate(1);
   if(marketReady&&stage>=9)setMarketExit(1);
-  if(marketFailed&&stage>=7){preserveSave=true;stage=6;p.x=13;p.z=92;}
+  if(marketFailed&&(stage>=7||p.x<12.55)){preserveSave=true;stage=6;p.x=13;p.z=92;}
  }
  let drag=null;
  const rotate=e=>{p.yaw-=e.movementX*.0030;p.pitch=T.MathUtils.clamp(p.pitch-e.movementY*.0027,-1.30,1.30);};
