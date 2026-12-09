@@ -356,3 +356,9 @@ dédiés ont été retirés. Les ressources et systèmes partagés avec les
 autres chapitres, l’Opération Brèche, et la lecture des anciennes
 sauvegardes sont maintenus. Les fichiers supprimés restent dans
 l’historique Git ; aucune donnée de joueur n’est effacée.
+
+### Continuité des vues dans la campagne
+
+Le chapitre 01 reconstruit propose FPS et 3P (`V` ou bouton d’en-tête), avec la vraie armure GHJU/LYLU chargée à la demande. La caméra d’épaule utilise les passages et collisions du chapitre ; les tirs partent du personnage. Le choix reste enregistré par le réglage de vue commun. Aucun fichier du chapitre retiré n’est réinstallé.
+
+Sur un navigateur compatible WebXR, le chapitre 01 utilise le même gestionnaire de VR que les autres missions. Déplacement avec les contrôleurs, interaction, archives lisibles en 3D et objectif au casque. La préférence VR est conservée dans l’onglet lors des changements de chapitre. Le navigateur exige un nouveau geste après le chargement d’une nouvelle page : « Reprendre en VR » ouvre la session, « Continuer sur écran » retire cette préférence. Les comptes rendus en HTML apparaissent après la fermeture de la session, sans réinitialiser ce choix.

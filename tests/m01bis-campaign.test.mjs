@@ -38,6 +38,6 @@ test('migration copies only the most recent matching hero and keeps protected sp
  assert.deepEqual(rules.map(r=>r.destination),['/niveau3.html','/level2-test.html','/niveau1bis.html?official=1']);
  assert.ok(!rules.at(-1).has&&!rules.at(-1).missing,'all historical chapter 1 links go to the rebuilt chapter');
  const entry=readFileSync(new URL('../dist/entry.js',import.meta.url),'utf8');
- assert.ok(entry.includes("vrLaunch.disabled=loading||mode==='campaign'"));
+ assert.ok(entry.includes("vrLaunch.disabled=loading;"));
  assert.throws(()=>readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url)),{code:'ENOENT'});
 });

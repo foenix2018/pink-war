@@ -71,6 +71,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  actions.append(link,home);
  article.append(node(doc,'p','Mara Voss · AEGIS','pw-debrief-signature'),actions);
  parent.classList.add('pw-debrief-host');parent.append(article);
+ doc.dispatchEvent(new Event('pink-wars-mission-debrief'));
  const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}
  requestAnimationFrame(()=>{if(link.isConnected&&link.getClientRects().length)link.focus({preventScroll:true});});
  return link;

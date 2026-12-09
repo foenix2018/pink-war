@@ -55,6 +55,7 @@ import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} fro
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
 import {createHideoutVR,headsetAvailable} from './planque-vr.js';
+import {missionVRRequested,mountMissionVRContinuation,rememberMissionVR} from './mission-view-continuity.js';
 import {stationMenu,archiveEntryMenu,pauseMenu,stationHint,nearestStation,faceYaw,arrivalSpot} from './planque-vr-stations.js?v=cantine-v1';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
@@ -1059,21 +1060,28 @@ function vrMakeHand(){
 }
 async function setupVR(graphics){
  vrGraphics=graphics;const button=$('vr');if(!button)return;
+ let continuation=null;
  vrEye=new T.PerspectiveCamera(64,1,.05,180);
  vr=createHideoutVR({
   getWorld:()=>({T,scene,camera,renderer,game,accent:lylu?'#80baff':'#ef91b4',createHand:vrMakeHand,onHidden:()=>{if(vr?.menu&&!vr.menu.open)openVRPause();}}),
   onFrame:vrFrame,getYaw:()=>cameraYaw,setYaw:v=>{cameraYaw=v;},
-  onEnter:()=>{syncRefugeShadows(undefined,true);previous=0;pending=false;vrMessage=null;message('Marche au stick gauche, tourne au stick droit. A pour utiliser une station, B pour sauter, prise droite pour courir, X pour la pause.',8);},
+  onEnter:()=>{rememberMissionVR(true);continuation?.hide();syncRefugeShadows(undefined,true);previous=0;pending=false;vrMessage=null;message('Marche au stick gauche, tourne au stick droit. A pour utiliser une station, B pour sauter, prise droite pour courir, X pour la pause.',8);},
   onExit:()=>{setView(vrView==='visit'?'visit':'third');resize(vrGraphics);clearMotion();previous=0;pending=false;renderer.setAnimationLoop(frame);},
   onClosePanel:()=>{vrMenuId=null;}
  });
- button.onclick=()=>{
-  if(vr.active){void vr.exit();return;}
-  // La caméra de la vue « visite » doit être active AVANT l'entrée : c'est elle que le rig VR emporte.
+ const enter=()=>{
+  // La caméra de la vue « visite » doit être active avant la demande WebXR.
   if(paused)resumeHideout();if(opened)closePanel();clearMotion();vrView=view==='visit'||lastPlayView==='visit'?'visit':'third';setView('visit');
-  vr.enter().catch(error=>{setView(vrView);console.warn('VR planque',error);message(error?.message||'La VR n’a pas pu démarrer.',9);});
+  return vr.enter().catch(error=>{setView(vrView);throw error;});
  };
- if(await headsetAvailable())button.hidden=false;
+ button.onclick=()=>{
+  if(vr.active){rememberMissionVR(false,{clearURL:true});void vr.exit();return;}
+  void enter().catch(error=>{console.warn('VR planque',error);message(error?.message||'La VR n’a pas pu démarrer.',9);});
+ };
+ if(await headsetAvailable()){
+  button.hidden=false;
+  if(missionVRRequested()){continuation=mountMissionVRContinuation({enter});continuation.show();}
+ }
 }
 function vrContext(){
  return{game,civilMode,roomStationModel,outfitsBusy:armorTransferBusy(),weapons:WEAPONS,profile,tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes:nanoRecipes(game),chapters:HIDEOUT_HISTORY,next:nextHideoutChapter(profile),history:historyForHero(profile),
@@ -1105,7 +1113,7 @@ function vrRefresh(){if(vr?.menu?.open&&vrMenuId&&vrMenuId!=='pause')vr.menu.ref
 function closeVRMenu(){vr.menu.hide();vrMenuId=null;}
 const vrPauseModel=()=>pauseMenu({settings:vr.settings,stations:art.layout.stations,actions:vrPauseActions});
 const vrPauseActions={resume:()=>closeVRMenu(),toggleTurn:()=>{vr.toggleTurn();vr.menu.refresh(vrPauseModel());},goTo:s=>vrGoTo(s),
- home:()=>{saveCurrent();void vr.exit().then(()=>location.assign('./index.html'));},exit:()=>{closeVRMenu();void vr.exit();}};
+ home:()=>{saveCurrent();void vr.exit().then(()=>location.assign('./index.html'));},exit:()=>{rememberMissionVR(false,{clearURL:true});closeVRMenu();void vr.exit();}};
 function openVRPause(){vrMenuId='pause';vr.menu.show(vrPauseModel());}
 function vrGoTo(station){
  const route=navigation.path(game.player,station);if(!route?.length){message('Le passage est occupé. Avance par l’allée centrale.',5);return;}

@@ -152,14 +152,14 @@ async function boot(){
  function setPaused(on){paused=on;if(on)enemyFoley?.mute();keys.clear();touch?.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;}
  const xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon:gun,soldier:rig?.model.root,obstacles:game.obstacles,
   accent:characterId==='lylu'?'#78baff':'#ff4fa1',createGun:()=>rig.createGun({sleeve:false}),createHand:()=>createGlove(rig?.kit.gloves??gloveMaterials,{sleeve:false})}),
-  getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:tick,isPaused:()=>paused||finished||game.state!=='playing',
+  canEnter:()=>ready&&!finished&&!!rig,getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:tick,isPaused:()=>paused||finished||game.state!=='playing',
   onPause:()=>{setPaused(true);pause.show();},onResume:()=>{setPaused(false);pause.hide(false);},
   onHome:()=>location.assign('./index.html?screen=chapters'),onExit:()=>{lastTime=0;updateCamera();requestAnimationFrame(tick);}});
  function chooseView(next){if(xr.active)return false;view=next;savePreferredView(view);updateCamera();return true;}
  const pause=createPauseMenu({title:'19 — Débrancher un dieu',canOpen:()=>ready&&!finished,
   view:{getView:()=>xr.active?'fps':view,onSelect:chooseView,canChange:next=>!xr.active&&(next==='fps'||!!rig)},
   onPause:()=>setPaused(true),onResume:()=>setPaused(false),onVR:async()=>{
-   arm();await loadRig();if(!rig)throw Error('Équipement VR indisponible. Recharge le chapitre.');return xr.enter();
+   arm();if(!rig){void loadRig();throw Error('Équipement VR en préparation. Réessayez dans un instant.');}return xr.enter();
   },onHome:()=>location.assign('./index.html?screen=chapters')});
  pause.setVisible(false);
  const armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>gun,
@@ -315,7 +315,7 @@ async function boot(){
  updateCamera();loading.set(.72,'Chargement des matériaux');await art.ready;
  loading.set(.91,'Premier rendu');await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
- if(q.get('vr')==='1'&&!finished&&navigator.xr)pause.show();
+ if(!finished&&navigator.xr)void loadRig();
  function tick(now,frame){
   if(renderFailed)return;
   if(xr.active&&!frame)return;

@@ -1056,7 +1056,7 @@ async function boot(){
 
   bootStep='jouabilité';status.textContent='Installation des commandes et des armes…';
   setupPlayer();resize();
-  xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
+  xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),canEnter:()=>started,getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
   missionLoading?.set(.66,'Commandes et équipements');
   bootStep='matériaux';
   try{pbrController=installLeanPBR(T,materials,architecture,{performance:low()||profile.phone,hiRes:!!renderer?.backend?.isWebGPUBackend,onProgress:state=>{
@@ -1100,7 +1100,6 @@ async function boot(){
   resume();
   pauseMenu.setVisible(true);
   if(missionLoading){await missionLoading.finish();document.documentElement.classList.remove('pw-auto-story');}
-  if(new URLSearchParams(location.search).get('vr')==='1'){pauseMenu.show();pauseMenu.status('Le secteur est prêt. Choisissez « Passer en VR » pour autoriser le casque.');}
   // Authentic production character is loaded after the first playable frame.
   // If decoding a dense rig fails, the mission keeps functioning.
   void loadAuthenticSoldier();

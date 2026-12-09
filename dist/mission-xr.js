@@ -1,3 +1,4 @@
+import {missionVRRequested,rememberMissionVR,mountMissionVRContinuation} from './mission-view-continuity.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
 import {syncTrackedHands} from './xr-hands.js';
@@ -13,15 +14,16 @@ export async function immersiveRendererPreferred(){
  let timer;try{return !!(globalThis.isSecureContext&&navigator.xr&&await Promise.race([navigator.xr.isSessionSupported('immersive-vr'),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1500);})]));}catch{return false;}finally{clearTimeout(timer);}
 }
 // Screen missions keep their actual world, simulation, inventory and progress in XR.
-export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false}){
- let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null;
+export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false,canEnter=()=>true}){
+ let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null,continuation=null,chapterEnded=false;
  const down=b=>!!b?.pressed||(b?.value||0)>.15,adsScratch={},sightScratch={},aimScratch={};
  // The right eye looks through the optic of the right-hand weapon (XR eye cameras carry world matrices only).
  const eyeCamera=()=>{const w=getWorld(),source=session&&w.renderer.xr.getCamera(w.camera).cameras?.[1];if(!source)return null;const eye=opticalEye ||=new w.T.PerspectiveCamera();eye.matrixAutoUpdate=false;eye.matrix.copy(source.matrixWorld);eye.matrixWorld.copy(source.matrixWorld);eye.matrixWorldInverse.copy(source.matrixWorld).invert();eye.projectionMatrix.copy(source.projectionMatrix);eye.projectionMatrixInverse.copy(source.projectionMatrixInverse);return eye;};
  const raised=hand=>{const g=getWorld().game;return hand==='right'&&!!controls?.aim&&!g?.weapon?.dual&&!g?.weapon?.melee;};
  const api={get active(){return !!session;},get yaw(){return yaw;},get controls(){return controls;},get entries(){return entries;},
   async enter(){
-   if(session){await api.exit();return;}if(busy)return;
+   if(session){await api.leaveVR();return;}if(busy)return;
+   if(!canEnter())throw Error('Le secteur est encore en préparation. Réessayez dans un instant.');
    const w=getWorld();if(!w?.game||!w.renderer)throw Error('Le secteur est encore en préparation.');
    if(!globalThis.isSecureContext||!navigator.xr)throw Error('Ouvrez ce lien HTTPS dans Meta Quest Browser pour utiliser la VR.');
    if(!w.renderer.isWebGLRenderer)throw Error('Le casque a été branché après le lancement. Relancez la mission depuis l’accueil avec le bouton VR.');
@@ -34,13 +36,13 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     grappleButton=createXRShieldButton(T,scene,{kind:'grapple',getGame:()=>getWorld().game,onToggle:()=>getWorld().game.toggleGrapple(),haptic:()=>api.haptic('weapon')});
     // Tenue 6 : le bouton ARC arme la gâchette gauche sur le canon à énergie du bras gauche (boule tirée là où pointe la main).
     arcButton=createXRShieldButton(T,scene,{kind:'arc',getGame:()=>getWorld().game,onToggle:()=>{const g=getWorld().game;g.arcArmedXR=!g.arcArmedXR;return true;},haptic:()=>api.haptic('weapon')});
-    menu=createXRPauseMenu(T,scene,{accent:w.accent,onResume:()=>{blocked=true;onResume();},onHome:()=>void api.home(),onExit:()=>void api.exit(),onShield:w.game.projectedShieldsEnabled?()=>{if(w.game.player.shield<=0)return;blocked=true;onResume();w.game.toggleProjectedShield?.();}:null,shieldLabel:()=>w.game.player.shield<=0?'BOUCLIER EN RECHARGE':w.game.player.shieldDeployed?'REPLIER LE BOUCLIER':'ACTIVER LE BOUCLIER'});
+    menu=createXRPauseMenu(T,scene,{accent:w.accent,onResume:()=>{blocked=true;onResume();},onHome:()=>void api.home(),onExit:()=>void api.leaveVR(),onShield:w.game.projectedShieldsEnabled?()=>{if(w.game.player.shield<=0)return;blocked=true;onResume();w.game.toggleProjectedShield?.();}:null,shieldLabel:()=>w.game.player.shield<=0?'BOUCLIER EN RECHARGE':w.game.player.shieldDeployed?'REPLIER LE BOUCLIER':'ACTIVER LE BOUCLIER'});
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const plane=new T.Mesh(new T.PlaneGeometry(.42,.091875),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));plane.position.set(0,-.27,-1.05);plane.renderOrder=100;plane.frustumCulled=false;camera.add(plane);hud={canvas,texture,plane,key:''};
     opened.addEventListener('end',finish,{once:true});opened.addEventListener('visibilitychange',()=>{if(opened.visibilityState!=='visible'){blocked=true;onPause();}});
-    document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(onFrame);blocked=true;previous.clear();onResume();api.syncPose();
+    document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(onFrame);rememberMissionVR(true);continuation?.hide();blocked=true;previous.clear();onResume();api.syncPose();
    }catch(error){if(opened)await opened.end().catch(()=>{});if(session)finish();throw error;}finally{busy=false;}
   },
-  syncPose(){if(!session)return;const w=getWorld(),p=w.game.player;rig.position.set(p.x,p.elevation||0,p.z);rig.rotation.y=yaw;rig.updateMatrixWorld(true);w.renderer.xr.updateCamera(w.camera);if(w.weapon)w.weapon.visible=false;if(w.soldier)w.soldier.visible=false;},
+  syncPose(){if(!session)return;const w=getWorld(),p=w.game.player;rig.position.set(p.x,(w.playerElevation?.()??p.elevation)||0,p.z);rig.rotation.y=yaw;rig.updateMatrixWorld(true);w.renderer.xr.updateCamera(w.camera);if(w.weapon)w.weapon.visible=false;if(w.soldier)w.soldier.visible=false;},
   input(frame,dt){
    const w=getWorld(),T=w.T;syncTrackedHands(entries,session,frame,w.renderer.xr.getReferenceSpace());api.syncPose();
    const left=entries.find(e=>e.source?.handedness==='left'),right=entries.find(e=>e.source?.handedness==='right');const lp=left?.source?.gamepad,rp=right?.source?.gamepad;
@@ -98,6 +100,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
    return{origin,direction};
   },
   gun(hand='right'){return entries.find(e=>e.source?.handedness===hand&&e.tracked)?.gun;},
+  get reading(){return !!reading;},
   showJournal(entry,close){const w=getWorld();reading?.dispose();closeReading=close;reading=createXRJournal(w.T,w.scene,entry,()=>api.closeJournal());blocked=true;},
   closeJournal(){reading?.dispose();reading=null;const close=closeReading;closeReading=null;close?.();blocked=true;},
   update(dt,feel={},flash=0){
@@ -116,14 +119,30 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     if(eye){const sight=eyeAlignedSight(w.T,eye.matrixWorld,gun.userData.optics?.[g.weaponIndex]?.cfg||weaponOptic(g.weapon),adsScratch);gun.parent.updateWorldMatrix(true,false);gun.position.copy(gun.parent.worldToLocal(sight.position.clone()));gun.quaternion.copy(gun.parent.getWorldQuaternion(new w.T.Quaternion()).invert().multiply(sight.quaternion));}
     gun.userData.hand?.userData.animate?.({grip:.96,trigger,reload:0},dt,hand==='left'?-1:1);e.bare.userData.animate?.({grip,trigger,reload:0},dt,hand==='left'?-1:1);gun.userData.setFlash?.(!isPaused()&&flash>0,g.time);gun.userData.setSight?.(!!controls?.aim&&!g.reloadRemaining,eyeCamera()||w.camera);
    }
-   if(hud){const key=Math.ceil(g.player.hp)+'|'+g.ammo[g.weaponIndex]+'|'+g.weapon.melee;hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px '+DOTO_CANVAS;c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,83);hud.texture.needsUpdate=true;}}
+   if(hud){
+    const objective=w.objective?.()||'',key=[Math.ceil(g.player.hp),g.ammo[g.weaponIndex],g.weapon.melee,objective].join('|');
+    hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px '+DOTO_CANVAS;c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,objective?72:83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,objective?72:83);
+    if(objective){c.font='500 17px system-ui';c.fillText(objective,22,97,468);}hud.texture.needsUpdate=true;}
+   }
   },
   renderScope(){const w=getWorld(),gun=api.gun();if(controls?.aim&&!isPaused()&&gun?.userData.optics?.[w.game.weaponIndex]){scope ||=createMagnifiedSight(256);scope.render({renderer:w.renderer,scene:w.scene,gun,eyeCamera:eyeCamera()||w.camera,active:true,hide:[rig,hud?.plane,menu?.mesh]});}else scope?.release();},
   haptic(type,arg,hand='right'){try{if(JSON.parse(localStorage.getItem('pink-war-vr')||'{}').haptics===false)return;}catch{}const pulse=hapticPlan(type,arg).main;if(pulse)buzz(entries.find(e=>e.source?.handedness===hand)?.source?.gamepad,pulse);},
-  async exit(){await session?.end();},async home(){await api.exit();onHome();}
+  async exit(){await session?.end();},
+  async leaveVR(){rememberMissionVR(false,{clearURL:true});continuation?.hide();await api.exit();},
+  async home(){await api.exit();onHome();}
  };
  function finish(){if(!session)return;const w=getWorld();session=null;w.renderer.setAnimationLoop(null);w.scene.add(w.camera);reading?.dispose();reading=null;menu?.dispose();menu=null;shieldButton?.dispose();shieldButton=null;grappleButton?.dispose();grappleButton=null;arcButton?.dispose();arcButton=null;scope?.dispose();scope=null;if(hud){hud.plane.removeFromParent();hud.plane.geometry.dispose();hud.plane.material.dispose();hud.texture.dispose();hud=null;}
   for(const e of entries){e.gun.userData.disposeDynamic?.();e.bare.userData.dispose?.();e.ray.removeFromParent();}entries=[];rig?.removeFromParent();rig=null;w.renderer.xr.enabled=false;document.body.classList.remove('xr-mode');setYaw(yaw);onPause();onExit();
+ }
+  if(typeof document!=='undefined'){
+  document.addEventListener?.('pink-wars-mission-debrief',()=>{chapterEnded=true;continuation?.hide();void api.exit().catch(()=>{});});
+  if(missionVRRequested()&&navigator.xr){
+   void immersiveRendererPreferred().then(supported=>{
+    if(!supported||chapterEnded||session)return;
+    const enter=()=>{const w=getWorld();if(w?.renderer&&!w.renderer.isWebGLRenderer){const url=new URL(location.href);url.searchParams.set('renderer','webgl');url.searchParams.set('vr','1');location.replace(url);return;}return api.enter();};
+    continuation=mountMissionVRContinuation({enter});continuation.show();
+   });
+  }
  }
  return api;
 }

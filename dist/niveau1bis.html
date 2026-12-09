@@ -6,7 +6,7 @@
 canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:#f4eef5}
 button{border:1px solid #80677d;background:#24202d;border-radius:9px;padding:.65rem 1rem;cursor:pointer}a{color:#f3b4cf}
 header{position:fixed;left:1rem;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
-header nav{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
+header nav{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}header button{pointer-events:auto}header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
 #objective{background:#101622ec;border-left:3px solid #ee6b9f;padding:.59rem .75rem;margin:.28rem 0 0;max-width:31rem;font-size:.87rem}
 #status{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);max-width:58vw;text-align:center;background:#101622a0;padding:.4rem;border-radius:5px;font-size:.72rem;pointer-events:none}
 #action{position:fixed;bottom:max(2.4rem,env(safe-area-inset-bottom));right:1.4rem;z-index:2;background:#49273e;max-width:38vw}
@@ -19,8 +19,9 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 #combat{position:fixed;left:1rem;bottom:1.65rem;font:600 .8rem monospace;color:#e3efec;background:#141a21c9;padding:.35rem .65rem}
 #fire{position:fixed;right:1.4rem;bottom:7.15rem;z-index:2;background:#3a2854;touch-action:none}
 @media (pointer:fine){#fire{display:none}}@media(pointer:coarse){#combat{bottom:7rem}}
+.xr-mode :is(header,#dot,#stick,#action,#status,#combat,#fire,[data-mission-countdown]){display:none!important}
 </style></head>
-<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><a href="./index.html">Accueil</a></nav></header>
+<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a href="./index.html">Accueil</a></nav></header>
 <div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog>
 <div id="combat" hidden></div><button id="fire" hidden>Tir</button>
-<script type="module" src="./m01bis-play.js?v=campagne-2"></script></body></html>
+<script type="module" src="./m01bis-play.js?v=mission-vr-3p"></script></body></html>

@@ -49,7 +49,7 @@ function refresh(){
   $('play-label').textContent=loading?'CHARGEMENT…':mode==='campaign8'?'JOUER LE CHAPITRE 08':mode==='campaign17'?"JOUER LE CHAPITRE 17":mode==='campaign18'?"JOUER LE CHAPITRE 18":mode==='campaign19'?"JOUER LE CHAPITRE 19":mode==='campaign20'?"JOUER LE CHAPITRE 20":mode==='campaign16'?'JOUER LE CHAPITRE 16':mode==='campaign15'?'JOUER LE CHAPITRE 15':mode==='campaign14'?'JOUER LE CHAPITRE 14':mode==='campaign13'?'JOUER LE CHAPITRE 13':mode==='campaign12'?'JOUER LE CHAPITRE 12':mode==='campaign11'?'JOUER LE CHAPITRE 11':mode==='campaign10'?'JOUER LE CHAPITRE 10':mode==='campaign9'?'JOUER LE CHAPITRE 09':mode==='foret'?'JOUER LE CHAPITRE 07':mode==='campaign6'?'JOUER LE CHAPITRE 06':mode==='ligne9'?'JOUER LE CHAPITRE 05':mode==='campaign4'?'JOUER LE CHAPITRE 04':mode==='campaign3'?(resumeM03?'CONTINUER LE CHAPITRE 03':'JOUER LE CHAPITRE 03'):mode==='campaign2'?(readCampaignCheckpoint(2,character)?'CONTINUER LE CHAPITRE 02':'JOUER LE CHAPITRE 02'):mode==='campaign'?(readCampaignCheckpoint(1,character)?'CONTINUER':'JOUER'):mode==='arena'?'LANCER LA SURVIE':'ENTRER AU STAND DE TIR';
   $('play-button').disabled=loading;
   const vrLaunch=$('vr-button');
-  if(vrLaunch){vrLaunch.disabled=loading||mode==='campaign';vrLaunch.title=mode==='campaign'?'Le chapitre 01 est disponible en FPS sur écran.':'';}
+  if(vrLaunch){vrLaunch.disabled=loading;vrLaunch.title='';}
   $('sound-setting').checked=!!settings.sound;$('music-setting').checked=settings.music!==false;
   $('sensitivity').value=settings.sensitivity;$('quality').value=['auto','low','balanced','high'].includes(settings.quality)?settings.quality:'auto';
   $('launch-status').textContent=loading?'Chargement du secteur…':`V. ${GAME_VERSION} · prêt à lancer`;
@@ -61,10 +61,11 @@ const restartButton=document.createElement('button');restartButton.id='restart-m
 restartButton.textContent='RECOMMENCER LE CHAPITRE 03';restartButton.style.cssText='margin-top:10px;padding:10px 0;background:none;border:0;border-bottom:1px solid #84958d;color:#dce8e1;font:600 11px system-ui;letter-spacing:.05em;cursor:pointer';
 $('play-button').after(restartButton);
 // Chapters 05 and 07 open on their own briefing page (the player starts from there).
-function openLigne9(page='./ligne9.html'){
+function openLigne9(page='./ligne9.html',vr=false){
   save();const url=new URL(page,location.href);url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   if(settings.quality!=='auto')url.searchParams.set('quality',settings.quality);
+  if(vr)url.searchParams.set('vr','1');
   location.assign(url.href);
 }
 function openMission(mission,{resume=false,vr=false,restart=null}={}){
@@ -76,7 +77,7 @@ function openMission(mission,{resume=false,vr=false,restart=null}={}){
   if(rebuilt&&restart)url.searchParams.set('restart',restart);
   else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(mission===1)url.searchParams.set('official','1');
-  else if(vr)url.searchParams.set('vr','1');
+  if(vr)url.searchParams.set('vr','1');
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   if(settings.quality!=='auto'&&!(mission>=3&&settings.quality!=='low'))url.searchParams.set('quality',settings.quality);
   location.assign(url.href);
@@ -135,10 +136,6 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
-  if(mode==='campaign'&&intent==='vr'){
-    $('launch-status').textContent='Le chapitre 01 se joue en FPS sur écran.';
-    return;
-  }
   // Départ à une zone choisie sur la carte : écrit le point de contrôle de l'étape puis reprend.
   const zonePrep=(intent==='play'||intent==='vr')&&startZone&&chapterForMode(mode)===startZone.level&&zoneStartSupported(startZone.level)
     ?prepareZoneStart({level:startZone.level,hero:character,stage:startZone.stage,ids:startZone.ids,storage:localStorage}):null;
@@ -148,18 +145,18 @@ async function begin(intent='play'){
     if(chooseCreatorLaunch(url,{onPlay:dest=>{if(intent==='vr')dest.searchParams.set('vr','1');launch(dest);},onControl:launch}))return;
   }
   if(zonePrep&&zonePrep.reason!=='unsupported'&&zonePrep.reason!=='storage'){openMission(startZone.level,{resume:zonePrep.resume,vr:intent==='vr'});return;}
-  if(mode==='campaign' && intent==='play'){
-    openMission(1,{resume:!!readCampaignCheckpoint(1,character)});
+  if(mode==='campaign'){
+    openMission(1,{resume:!!readCampaignCheckpoint(1,character),vr:intent==='vr'});
     return;
   }
   if(mode==='campaign3'){
-    openMission(3,{vr:false});return;
+    openMission(3,{vr:intent==='vr'});return;
   }
   if(mode==='campaign4'){
-    openMission(4,{vr:false});return;
+    openMission(4,{vr:intent==='vr'});return;
   }
   if(mode==='campaign8'){
-    openMission(8,{vr:false});return;
+    openMission(8,{vr:intent==='vr'});return;
   }
   if(mode==='campaign17'){openMission(17,{vr:intent==='vr'});return;}
   if(mode==='campaign18'){openMission(18,{vr:intent==='vr'});return;}
@@ -174,13 +171,13 @@ async function begin(intent='play'){
   if(mode==='campaign10'){openMission(10,{vr:intent==='vr'});return;}
   if(mode==='campaign9'){openMission(9,{vr:intent==='vr'});return;}
   if(mode==='campaign6'){
-    openMission(6,{vr:false});return;
+    openMission(6,{vr:intent==='vr'});return;
   }
   if(mode==='campaign2'){
     openMission(2,{vr:intent==='vr'});return;
   }
-  if(mode==='ligne9'){openLigne9();return;}
-  if(mode==='foret'){openLigne9('./foret.html');return;}
+  if(mode==='ligne9'){openLigne9('./ligne9.html',intent==='vr');return;}
+  if(mode==='foret'){openLigne9('./foret.html',intent==='vr');return;}
   loading=true;refresh();
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   $('loading-error').hidden=true;
