@@ -109,3 +109,14 @@ La lumière du hangar est plus froide et le magenta reste près de la baie :
 le groupe garde son jaune de sécurité. Le plafond a reçu de la ventilation
 et des berceaux suspendus. Le GLB de cette édition pèse 902 892 octets ; le
 quartier et la campagne stable ne sont pas modifiés.
+
+### Patine et outillage du hangar
+Les marques sont placées selon l'usage : traces de pneus en sortie, huile sous
+le groupe, usure aux appuis et coulures sur les murs. Les surfaces sont des
+décalques locaux, limités au hangar, sans modification de l'éclairage extérieur.
+Le magenta de la baie a été réduit au profit d'une lumière blanche froide.
+La servante à tiroirs porte lampe, clés, câble et dévidoir ; la petite aire
+déjà visible derrière le rideau reçoit bornes et claire-voie, sans nouveau
+secteur ni nouveau parcours. La voie de service reste libre.
+Le GLB compressé pèse 935 692 octets et les meshes de la remise restent masqués
+à l'entrée du chapitre. Le quartier des secours n'est ni construit ni ouvert.

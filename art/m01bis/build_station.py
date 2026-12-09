@@ -472,6 +472,46 @@ for z in (-17.93,-24.1,-30.68,-35.13):
 box('Ventilation atelier · caisson',10.87,4.31,-35.66,1.78,1.26,.59,iron,.048)
 for i in range(9):box('Ventilation atelier · lamelle inclinée',10.87,3.82+i*.119,-35.31,1.47,.051,.069,gal,.012)
 
+# Outils de service près du premier plan, arrimés côté atelier.
+# Les bacs n'empiètent pas sur l'axe central et restent côté établi.
+cx,cz=5.91,-18.48
+box('Servante d’atelier · châssis plié',cx,.61,cz,1.14,.91,.7,wine,.065)
+box('Servante · plateau caoutchouc',cx,1.089,cz,1.20,.083,.75,rubber,.018)
+for x in (-.43,.43):
+ for z in (-.25,.25):
+  bar('Servante · galet pivotant',(cx+x-.045,.125,cz+z),(cx+x+.045,.125,cz+z),.104,rubber,10)
+  bar('Servante · pivot de roulette',(cx+x,.18,cz+z),(cx+x,.264,cz+z),.051,steel,8)
+for y in (.39,.57,.75,.93):
+ box('Servante · façade de tiroir',cx,y,cz+.36,1.017,.142,.054,wine,.016)
+ box('Servante · poignée repliée',cx,y+.036,cz+.409,.44,.028,.052,steel,.008)
+for x in (-.46,.46):
+ box('Servante · montant de poignée',cx+x,1.136,cz-.32,.047,.165,.053,steel,.008)
+bar('Servante · poignée tubulaire',(cx-.47,1.222,cz-.32),(cx+.47,1.222,cz-.32),.036,steel,8)
+# Lampe portative magnétique et cordon revenant au dévidoir.
+box('Lampe d’intervention · corps',cx+.22,1.215,cz+.10,.52,.161,.218,iron,.037)
+box('Lampe d’intervention · diffuseur',cx+.22,1.223,cz+.227,.398,.085,.043,rose,.015)
+for x in (-.255,.256):
+ box('Lampe d’intervention · butée',cx+.22+x,1.215,cz+.095,.034,.166,.228,rubber,.01)
+for j in range(3):
+ x=cx-.38+j*.13;z=cz+.128-.075*j
+ bar('Servante · clé à douille',(x,1.136,z),(x+.19,1.136,z-.15),.026,steel,6)
+for x in (4.72,4.90):
+ bar('Dévidoir · flasque',(x,.39,-18.71),(x+.042,.39,-18.71),.285,wine,16)
+bar('Dévidoir · enroulement',(4.76,.39,-18.71),(4.90,.39,-18.71),.213,rubber,14)
+for x in (4.64,4.99):box('Dévidoir · support en acier',x,.13,-18.71,.095,.258,.49,steel,.019)
+points=[(4.79,.16,-18.60),(4.71,.042,-18.18),(5.15,.040,-17.94),(5.54,.047,-18.12),(5.79,.040,-18.25),(6.12,.15,-18.58),(6.15,.62,-18.77),(6.14,1.13,-18.62)]
+for a,b in zip(points,points[1:]):bar('Lampe · câble de la lampe au dévidoir',a,b,.024,rubber,7)
+# Oculus fixe : le fond aperçu derrière le rideau reste la même aire de remise.
+# Aucun nouveau secteur ou changement d'objectif.
+for x in (-3.95,6.51):
+ box('Avant-cour · borne de protection',x,.57,-39.55,.14,1.14,.13,iron,.027)
+ box('Avant-cour · réflecteur',x,.92,-39.474,.084,.132,.029,ochre,.01)
+box('Avant-cour · travée basse de soubassement',1.45,.43,-45.14,8.9,.86,.27,cement,.033)
+for x in (-2.60,.14,2.88,5.62):
+ box('Avant-cour · traverse verticale',x,1.3,-45.15,.22,2.6,.23,iron,.02)
+for y in (1.17,2.23):box('Avant-cour · lisse de claire-voie',1.46,y,-45.12,8.75,.10,.10,iron,.013)
+for i in range(29):box('Avant-cour · claire-voie métallique',-2.83+i*.302,1.69,-45.10,.044,1.12,.059,gal)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

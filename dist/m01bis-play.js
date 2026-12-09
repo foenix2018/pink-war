@@ -1,10 +1,11 @@
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-gate-2';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-patine-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-patine-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-gate-2';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-patine-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -120,9 +121,10 @@ gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
 const workshopMeshes=[];
+let hangarWear;
 const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
-const bayLight=new T.PointLight(0xea407f,103,22,2);bayLight.position.set(5.42,4.38,-35.28);
-const fillLight=new T.PointLight(0xd0e5ff,115,19,2);fillLight.position.set(.9,5.63,-25.5);
+const bayLight=new T.PointLight(0xc9588a,72,22,2);bayLight.position.set(5.42,4.38,-35.28);
+const fillLight=new T.PointLight(0xdce9f5,148,19,2);fillLight.position.set(.9,5.63,-29.2);
 const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
 engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
@@ -148,6 +150,7 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.006,-24.975);scene.add(floorSheen);
 function sectorLighting(z,x){
  const bay=z<-13.2;
+ if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
  hemi.intensity=bay?.83:1.06;
  sky.intensity=bay?.76:1.55;
@@ -167,8 +170,10 @@ async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
+ hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
+ hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-gate-2');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-patine-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
