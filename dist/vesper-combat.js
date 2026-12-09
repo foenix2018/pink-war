@@ -1,3 +1,4 @@
+import {m01bisStorage} from './m01bis-save.js';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {m01CanvasProfile,stepM01Trigger} from './m01-frame-work.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -114,6 +115,7 @@ const vesperCanvas=(profile,quality)=>m01CanvasProfile(compactAutoCanvas(profile
 
 export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas,collide,stairs,decks,interactions,getState,setPlayer,notify,onCanvas,onFailure,onMenuChange=()=>{},onProgress=()=>{},onPauseRequest=()=>{},onResumeRequest=()=>{},onHeading=()=>{},onControl=()=>{}}){
   const params=new URLSearchParams(location.search),characterId=params.get('character')==='lylu'?'lylu':'ghju';
+  const bis=params.get('edition')==='1bis', checkpointStorage=bis?m01bisStorage():undefined;
   document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
   const creatorInspection=creatorMode(params)==='control';
   const requestedQuality=readMissionQuality(params);
@@ -144,19 +146,21 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
   // Chapter 1 moves the player with its own controller (vesper-level1-v7.html), which the grappling hook cannot drive: no hook here.
   if(!creatorSuit(params))Object.defineProperty(game,'grappleEnabled',{get:()=>false,set(){}});
   let combatHud=null;game.enableArmorShield();game.enableProjectedShields();
-  const checkpoint=readM01Checkpoint(characterId),resuming=params.get('resume')==='1';
+  const checkpoint=readM01Checkpoint(characterId,checkpointStorage),resuming=params.get('resume')==='1';
   const coreRestored=resuming&&!!checkpoint&&restoreM01Checkpoint(game,checkpoint);
   // Extended chapter (3.69): Caserne 07 opening and Archives végétales epilogue around the original quarter.
   const extArt=createM01ExtensionArt(T,scene,{quality:profile.artQuality==='low'?'low':'normal',compactVisibility:profile.economy&&!creatorInspection,camera,renderer,webgpu:!!renderer.backend?.isWebGPUBackend,characterId,onDoorMotion:(d,progress)=>{extension.syncDoorMotion(d,progress);if(!creatorInspection)doorAudio.update(d,progress);}});
   const subtitles=createSubtitles({T,camera});
   const extension=installM01Extension(game,{syncBayMotion:true,setDoor:(id,state)=>extArt.setDoor(id,state),say:id=>subtitles.say(extensionLines(id,characterId)),cue:kind=>extensionCue(kind),notice:text=>notify(text,3800)});
-  const extensionSave=resuming?readExtensionCheckpoint(characterId):null;
+  const extensionSave=resuming?readExtensionCheckpoint(characterId,checkpointStorage):null;
   if(extensionSave&&(!coreRestored||(extensionSave.savedAt||0)>(checkpoint.savedAt||0)))extension.restoreCheckpoint(extensionSave);
   else if(coreRestored)extension.resumeCore();
   else extension.start();
   extArt.build(game.obstacles);
   for(const id of extension.opened) extArt.setDoor(id,true,true);
   extArt.restoreLocker(extension.reads.includes('casier'));
+  const stationBis=bis?(await import('./m01bis-station.js?v=station-1')).createM01bisStation(T,scene):null;
+  stationBis?.update(camera);
   const ambiance=createM01SiegeAmbiance(T,scene,{obstacles:game.obstacles,performance:profile.artQuality==='low'||profile.phone||profile.headset});
   // One simulation owns stairs, lifts, navigation, collisions and ballistics.
   collide.splice(0,collide.length,...obstacles.map(o=>({x1:o.x-o.hx,x2:o.x+o.hx,y1:o.y||0,y2:(o.y||0)+o.height,z1:o.z-o.hz,z2:o.z+o.hz,label:o.surface})));
@@ -181,7 +185,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       layout:{START:game.player,INTERACTIONS:EXTENSION_INTERACTIONS},
       art:{update(t,dt,eye,point){
         atmosphere.update(t,eye,{shadows:profile.shadows,day:getState().day,focus:point});
-        extArt.update(t,dt,eye,point);extArt.adapt(atmosphere,eye.position,dt,getState().shadows!==false);
+        extArt.update(t,dt,eye,point);extArt.adapt(atmosphere,eye.position,dt,getState().shadows!==false);stationBis?.update(eye);
         ambiance.update(t,dt,eye,{atmosphere,renderer,day:getState().day});extArt.tint(atmosphere,dt);
       }},onError:onFailure});
     return {creatorInspection:true};
@@ -359,7 +363,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       lastStage=game.stage;notify(game.campaign.title+' — '+game.campaign.subtitle,4200);
       checkpointPending=true;
     }
-    if(checkpointPending&&(extension.extension?extension.writeCheckpoint():writeM01Checkpoint(game)))checkpointPending=false;
+    if(checkpointPending&&(extension.extension?extension.writeCheckpoint(checkpointStorage):writeM01Checkpoint(game,checkpointStorage)))checkpointPending=false;
     if(!journalOpen){const later=extension.takeJournal();if(later)openJournal(later.entry,later.then);}
     subtitles.update(dt,{xr:!!xr?.active,hidden:journalOpen});
     extArt.setPower(extension.stationPowered);extArt.syncPickups(game.pickups,game.time,characterId==='lylu'?0x6fb8ff:0xff6fb4);
@@ -429,8 +433,13 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
     portalAudio.closeAll();
     if(completed)return;completed=true;held=false;doorAudio.reset();ambience?.pause();localAcoustics?.mute();document.exitPointerLock?.();
     const dialog=document.createElement('dialog');dialog.id='end-dialog';dialog.setAttribute('aria-label','Compte rendu de la mission 01');
-    dialog.addEventListener('cancel',e=>e.preventDefault());clearExtensionCheckpoint(characterId);
-    document.body.append(dialog);attachCampaignStory(dialog,{level:1,characterId,game});dialog.showModal();
+    dialog.addEventListener('cancel',e=>e.preventDefault());clearExtensionCheckpoint(characterId,checkpointStorage);
+    document.body.append(dialog);
+    if(bis){
+      const title=document.createElement('h2'),back=document.createElement('a');
+      title.textContent='Fin du parcours · 1 bis';back.textContent='Retour accueil';back.href='./index.html';dialog.append(title,back);
+    }else attachCampaignStory(dialog,{level:1,characterId,game});
+    dialog.showModal();
   }
   function openJournal(entry,then){
     if(!entry)return;
@@ -530,13 +539,36 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       torch.visible=s.flashlight!==false;
       const shadows=s.shadows!==false;
       atmosphere.update(t,camera,{shadows,day:s.day,focus:game.player,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-      extArt.update(t,frameDt,camera,game.player);extArt.adapt(atmosphere,camera.position,frameDt,shadows);ambiance.update(t,frameDt,camera,{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,frameDt);
+      extArt.update(t,frameDt,camera,game.player);extArt.adapt(atmosphere,camera.position,frameDt,shadows);ambiance.update(t,frameDt,camera,{atmosphere,renderer,day:s.day});extArt.tint(atmosphere,frameDt);stationBis?.update(camera);
       try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){pending=true;result.then(()=>pending=false).catch(error=>{pending=false;onFailure(error);});}}
       catch(error){onFailure(error);}
     },
     // QA hooks (?debug=1): move the player, clear machines, advance the mission clock.
     debug:params.has('debug')?{game,surface:()=>walkingSurface(game,{ground:m01GroundSound}),teleport(x,z){Object.assign(game.player,{x,z,elevation:game.surfaceHeight(x,z,game.time),grounded:true,verticalSpeed:0});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);},
       face(heading){onHeading(heading);},
+      async captureStation(eye,target,showBis=true){
+        if(!renderer.isWebGLRenderer)throw Error('WebGL capture required');
+        qaCaptureActive=true;
+        const p=camera.position.clone(),q=camera.quaternion.clone(),weaponVisible=gun?.visible;
+        try{
+          const deadline=performance.now()+12000;
+          while(pending&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));
+          if(pending)throw Error('Renderer busy');
+          camera.position.set(...eye);camera.lookAt(...target);camera.updateMatrixWorld(true);
+          if(gun)gun.visible=false;
+          const state=getState();atmosphere.update(lastTime,camera,{shadows:state.shadows!==false,day:state.day});
+          extArt.update(lastTime,0,camera,camera.position);extArt.adapt(atmosphere,camera.position,0,state.shadows!==false);
+          extArt.tint(atmosphere,0);stationBis?.update(camera);
+          if(stationBis&&!showBis){
+            stationBis.root.visible=false;scene.getObjectByName('1 bis / éclairage de la station').intensity=0;
+          }
+          renderer.render(scene,camera);
+          return renderer.domElement.toDataURL('image/png');
+        }finally{
+          camera.position.copy(p);camera.quaternion.copy(q);
+          if(gun)gun.visible=weaponVisible;qaCaptureActive=false;
+        }
+      },
       async captureCar(){
         if(extArt.stats().cc0Car!=='loaded')throw Error('CC0 car not loaded');
         if(!renderer.isWebGLRenderer)throw Error('WebGL capture required');
@@ -561,7 +593,7 @@ export async function createVesperCombat({canvas,staticMesh,portalMesh,signAtlas
       use(id){const it=EXTENSION_INTERACTIONS.find(i=>i.id===id);if(it){Object.assign(game.player,{x:it.x,z:it.z,elevation:0,grounded:true});if(game.state==='playing')game.step(1/60,{});setPlayer?.(game.player);}const done=onInteract();return done;},
       // Synchronous close for scripted QA (the dialog's close event can lag behind a slow software renderer).
       closeJournal(){const d=document.getElementById('m01-journal');if(d){d.close();d.remove();}if(journalOpen){journalOpen=false;game.state='playing';}}}:null,
-    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',localAcoustics:localAcoustics?.stats(),ambience:ambience?.stats,characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
+    snapshot(){return {view:effectiveView(),playerVisible:rig?.model.root.visible||false,music:screenMusicSnapshot(),revision:'m01-aaa-material-audio-v1',edition:bis?'1bis':'1',stationBis:stationBis?.stats(),localAcoustics:localAcoustics?.stats(),ambience:ambience?.stats,characterId,phase:game.stage,workshopRead:game.investigationRead,reinforcements:game.toSpawn,objective:objective().text,ready,time:game.time,held,pendingShot:fireInput.pending(game.time),state:game.state,cooldown:game.cooldown,health:game.player.hp,weaponIndex:game.weaponIndex,weapon:game.weapon.id,ammo:game.ammo[game.weaponIndex],
       capacity:game.weapon.capacity,ownedWeapons:[...game.ownedWeapons],offers:game.weaponOffers.map(o=>({...o})),campaign:game.campaign,journalOpen,
       enemies:activeCampaignEnemies(game).length,hostileProjectiles:game.bullets.filter(b=>b.hostile).length,shots:game.bullets.filter(b=>!b.hostile).length,
       kills:game.kills,rig:!!rig,gun:!!gun,backend:rendererBackend(renderer),frameBudget:renderer.frameBudget?.stats(),triangles:terrain.triangles,

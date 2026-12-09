@@ -2066,7 +2066,7 @@ async function boot(){try{
  if(!referenceVisit){
   const {createPauseMenu}=await import('./fracture-menu.js?v=m01-ds4-1');
   missionMenu=createPauseMenu({title:'HISTOIRE / LE DERNIER SIGNAL',canOpen:()=>started,settingsSelectors:['#controlsPanel','#audioToggle'],view:{getView:()=>combatWorld?.view||'fps',onSelect:next=>{isFree=false;combatWorld?.setView(next);},canChange:next=>!!combatWorld&&!combatWorld.xrActive&&(next==='fps'||combatWorld.viewReady)},onPause(){gamePaused=true;combatWorld?.pause();keys.clear();firing=false;setAimState(false);},onResume:resumeMission,onVR:()=>combatWorld?.enterVR(),onHome:async()=>{await combatWorld?.exitVR();location.assign('./index.html');}});missionMenu.setVisible(false);
-  const {createVesperCombat}=await import('./vesper-combat.js?v=m01-far-geometry-1');missionLoading?.set(.16,'Ressources du secteur chargées');
+  const {createVesperCombat}=await import('./vesper-combat.js?v=m01bis-station-1');missionLoading?.set(.16,'Ressources du secteur chargées');
   let renderFailed=false;
   const fail=error=>{
    console.warn('Vesper / échec du rendu, repli compatible :',error);
