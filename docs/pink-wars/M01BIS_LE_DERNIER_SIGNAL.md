@@ -302,3 +302,21 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
   premier tir, apparition des deux groupes, sauvegarde et ouverture du
   hangar. Avancement du temps en test ; équilibrage et appareil physique
   non vérifiés. Ce lot ne termine pas le chantier des combats suivants.
+
+## Parité de mission · défense de VEILLE-4
+
+- Le terminal conserve la durée canonique de 75 s, avec trois alertes à
+  4, 30 et 52 s et leurs groupes d'origine après la mise en charge du
+  portail. Les positions ont été recalées dans les Archives du 1 bis.
+  On peut quitter le terminal pendant la restauration.
+- Une fois la copie achevée, la véritable escouade de sortie doit être
+  neutralisée avant d'ouvrir le message et de rejoindre la serre.
+  Une reprise au stade 22 repart de la manœuvre entière ; au stade 23,
+  seule l'escouade de sortie revient si elle n'a pas encore été repoussée.
+- Géométrie, textures et effets des Archives inchangés. Les collisions
+  de tir suivent notamment les parois, les rangées et les consoles du
+  plan 1 bis. Aucun changement de sauvegarde ou de lien de campagne.
+- Vérification Node et Chromium pour les deux héros : trois vagues, LCD,
+  reprise avant lecture et accès au message après neutralisation.
+  Diagnostic avec temps accéléré et vagues écourtées, pas de test
+  manuel d'équilibrage ni sur appareil physique.

@@ -117,6 +117,12 @@ const ARCHIVE_PROPS=Object.freeze([
  [118.32,-44.47,.40,.40],[124.9,-63.28,.41,.41],
  [115.04,-53.62,.76,1.26],[123.51,-57.42,.76,1.26],[122.94,-49.73,.76,1.26],[114.76,-46.8,.76,1.26]
 ].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz]));
+export const BIS_ARCHIVE_BALLISTICS=Object.freeze([
+ [111.04,-53.55,.18,12.12],[127.35,-53.55,.18,12.12],
+ [114.06,-65.35,3.04,.18],[123.70,-65.35,3.68,.18],
+ [114.37,-41.84,3.34,.19],[124.10,-41.84,3.58,.19],
+ ...ARCHIVE_PROPS
+]);
 export const GREENHOUSE_STAGE=24, GREENHOUSE_END=29;
 export const LIFT_X=116.48, LIFT_DOOR_Z=-18.25, LIFT_DEPTH=5.8;
 export function greenhouseLiftY(progress){const q=Math.max(0,Math.min(1,progress));return -LIFT_DEPTH*q*q*(3-2*q);}

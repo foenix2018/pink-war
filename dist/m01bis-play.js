@@ -15,7 +15,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=serre-1';
+import {START,OPENING,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=veille-1';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -27,10 +27,11 @@ let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=
 let greenhouseReady=false,greenhouseFailed=false,preserveUnavailableSave=false,greenhouseGate=0,liftGate=0,ride=0,greenhouseModel=null;
 const greenhouseLeaves=[],liftLeaves=[],liftDeck=[];
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
+let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveComplete=false;
 let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3();
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=groupe-1').then(m=>{
+ return defenseTask??=import('./m01bis-defense-play.js?v=veille-1').then(m=>{
   defense=m.createGeneratorDefense({T,hero,scene,done(){groupeComplete=true;save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
@@ -39,7 +40,14 @@ function startGroupe(){
  if(startingGroupe||defense?.running)return false;
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5)d?.start();ui();});return true;
 }
-const activeFight=()=>!!defense&&(defense.running||defense.game.enemies.length>0)&&stage>=5&&stage<=6;
+function loadArchiveDefense(){
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=veille-1').then(m=>{
+  archiveDefense=m.createArchivesDefense({T,hero,scene,done(){copyTime=0;stage=23;save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+  return archiveDefense;
+ }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
+}
+const fightRuntime=()=>stage>=ARCHIVE_COPY_STAGE?archiveDefense:defense;
+const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!battle&&(battle.running||battle.game.enemies.length>0)&&((stage>=5&&stage<=6)||(stage===22||stage===23));};
 const countdown=createMissionCountdown(document);
 const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
@@ -47,16 +55,21 @@ function restore(){
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
     if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE,s.stage>=VIADUCT_STAGE,s.stage>=A3_STAGE,s.stage>=ARCHIVE_STAGE,s.stage>=20,s.stage>=GREENHOUSE_STAGE,s.stage>=26)){
-      stage=s.stage===28?27:s.stage;groupeComplete=stage>=6||Boolean(s.groupeComplete);ride=stage===GREENHOUSE_END?1:0;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
+      stage=s.stage===28?27:s.stage;groupeComplete=stage>=6||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);ride=stage===GREENHOUSE_END?1:0;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
 }
-function save(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete}));}catch{}}
+function save(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete}));}catch{}}
 window.addEventListener('pagehide',()=>{if(ready&&(stage===ARCHIVE_COPY_STAGE||stage>=GREENHOUSE_STAGE))save();});
 function interact(){
   if(!ready||$('journal').open)return false;
   if(defenseFailed){
-   defenseFailed=false;defense.reset();
+   defenseFailed=false;
+   if(stage>=ARCHIVE_COPY_STAGE){
+    archiveDefense.reset();archiveComplete=false;stage=21;copyTime=ARCHIVE_COPY_DURATION;
+    Object.assign(player,{x:118.10,z:-46.8,yaw:Math.PI*.5,pitch:0});save();ui();return true;
+   }
+   defense.reset();
    if(stage===5){groupeComplete=false;Object.assign(player,{x:1.04,z:-16.5,yaw:0,pitch:0});startGroupe();}
    else Object.assign(player,{x:1.02,z:-34.5,yaw:0,pitch:0});
    save();ui();return true;
@@ -66,6 +79,8 @@ function interact(){
    if(defense?.running||startingGroupe||Math.hypot(player.x-o.at[0],player.z-o.at[1])>=o.radius)return false;
    return startGroupe();
   }
+  if(stage===23&&!archiveComplete)return false;
+  if(stage===21&&!archiveDefense&&archiveLoadProblem){void loadArchiveDefense();return false;}
   if(stage===GREENHOUSE_END){showEnding();return true;}
   if(stage>=25&&!greenhouseReady)return false;
   const next=stepStation(stage,player,true);
@@ -86,7 +101,7 @@ function interact(){
     }
     const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);dialog.showModal();
   }
-  stage=next;if(stage===5&&!groupeComplete)startGroupe();if(stage===ARCHIVE_COPY_STAGE){copyTime=ARCHIVE_COPY_DURATION;nextCopySave=0;}if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
+  stage=next;if(stage===5&&!groupeComplete)startGroupe();if(stage===ARCHIVE_COPY_STAGE){copyTime=ARCHIVE_COPY_DURATION;nextCopySave=0;void loadArchiveDefense();}if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
 }
 function showEnding(){
  const dialog=$('journal');dialog.replaceChildren();
@@ -102,18 +117,18 @@ function showEnding(){
 }
 function ui(){
   const o=OPENING[stage];
-  $('objective').textContent=defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):o.label;
-  const fight=activeFight();
+  $('objective').textContent=defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label;
+  const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
-  $('combat').textContent=fight?`INTÉGRITÉ ${Math.ceil(defense.game.player.hp)} · ${defense.game.ammo[defense.game.weaponIndex]}`:'';
+  $('combat').textContent=fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'';
   $('fire').hidden=!fight||defenseFailed;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
-  action.hidden=!defenseFailed&&(!near||startingGroupe||defense?.running);
+  action.hidden=!defenseFailed&&(!near||startingGroupe||defense?.running&&stage===5||stage===23&&!archiveComplete);
   action.textContent=defenseFailed?'Reprendre au checkpoint':stage===5&&!groupeComplete?'Lancer la mise en charge':o.button||'Interagir';
 }
 $('action').onclick=interact;
 window.addEventListener('keydown',e=>{
-  if(e.code==='KeyR'&&activeFight()){defense.game.reload();return;}
+  if(e.code==='KeyR'&&activeFight()){fightRuntime()?.game.reload();return;}
   if(e.code==='KeyE'&&!e.repeat){interact();return;}
   if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Shift(?:Left|Right)|Space)$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
@@ -616,13 +631,15 @@ async function boot(){
      if(ride===1){stage=GREENHOUSE_END;save();ui();showEnding();}
     }
    }
-   if(stage===ARCHIVE_COPY_STAGE&&!$('journal').open&&document.visibilityState==='visible'){
-    copyTime=archiveSeconds(copyTime,Math.min(.5,elapsed));
-    if(copyTime<=0){stage++;save();ui();}
-    else if(now>nextCopySave){nextCopySave=now+3800;save();}
+   if(stage>=21&&stage<=23&&!archiveCombatTask&&!archiveLoadProblem)void loadArchiveDefense();
+   if(archiveReady&&archiveDefense&&!defenseFailed){
+    if(stage===22&&!archiveDefense.running&&!archiveDefense.resolved)archiveDefense.start();
+    if(stage===23&&!archiveComplete&&!archiveDefense.resolved)archiveDefense.resumeExit();
+    if(stage===23&&!archiveComplete&&archiveDefense.resolved&&!archiveDefense.game.enemies.length){archiveComplete=true;save();}
    }
-   const gen=defense?.hold;
-   missionCountdown(countdown,gen?{key:'groupe',title:'GROUPE ÉLECTROGÈNE',remaining:gen.remaining}:stage===ARCHIVE_COPY_STAGE?{key:'veille-4',title:'RESTAURATION VEILLE-4',remaining:copyTime}:null,{now:now/1000,complete:k=>k==='groupe'?groupeComplete:stage>ARCHIVE_COPY_STAGE});
+   const gen=stage===5?defense?.hold:null,arc=stage===22?archiveDefense?.hold:null;
+   if(arc){copyTime=arc.remaining;if(now>nextCopySave){nextCopySave=now+3800;save();}}
+   missionCountdown(countdown,gen?{key:'groupe',title:'GROUPE ÉLECTROGÈNE',remaining:gen.remaining}:arc?{key:'veille-4',title:'RESTAURATION VEILLE-4',remaining:arc.remaining}:null,{now:now/1000,complete:k=>k==='groupe'?groupeComplete:stage>ARCHIVE_COPY_STAGE});
    if(!$('journal').open&&!defenseFailed){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
@@ -632,16 +649,16 @@ async function boot(){
      ui();
    }
    applyCamera();
-   if(defense&&activeFight()&&!$('journal').open&&document.visibilityState==='visible'){
+   if(activeFight()&&!$('journal').open&&document.visibilityState==='visible'){
     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);
-    defense.update(player,dt,firing||held('Space'),()=>({origin:shotOrigin,direction:shotDirection}),Math.min(.20,elapsed));
+    fightRuntime().update(player,dt,firing||held('Space'),()=>({origin:shotOrigin,direction:shotDirection}),Math.min(.20,elapsed));
    }
    if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001,player.x>110&&player.z>-65.34);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,groupeComplete,defenseFailed,defenseReady:!!defense,hold:defense?.hold,enemies:defense?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  snapshot:()=>({ready,backend,stage,hero,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&greenhouseGate>=.97,greenhouseReady&&liftGate>=.97);const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
-  interact, defense:()=>defense, capture(eye,target){
+  interact, defense:()=>fightRuntime(), capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
