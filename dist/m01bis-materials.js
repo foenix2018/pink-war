@@ -95,7 +95,7 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
     if(!(diff||normal||rough))return;
     result.bound++;
     for(const m of materials){
-      if(diff){m.map=diff;m.color.setHex(spec.tint);}
+      if(diff){m.map=diff;m.color.setHex(m.name.startsWith('Brique sombre · gris charbon')?0x878a93:spec.tint);}
       if(normal){m.normalMap=normal;m.normalScale.set(spec.relief,spec.relief);}
       if(rough){m.roughnessMap=rough;m.roughness=spec.rough;}
       m.needsUpdate=true;

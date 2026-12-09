@@ -262,18 +262,18 @@ station_objects=set(S.objects)
 ochre=mat('Jaune sécurité · groupe électrogène',(.47,.278,.047),.57,.29)
 white=mat('Diffuseur atelier blanc',(.68,.75,.80),.37,0,2.4)
 greenlamp=mat('Cabochon de contrôle',(.27,.48,.30),.49,0,.4)
-water03=mat('Eau d’atelier sombre',(.031,.035,.038),.24,.03)
+baywall=mat('Brique sombre · gris charbon du hangar',(.08,.084,.093),.89)
 polish=mat('Béton atelier poli humide',(.082,.083,.086),.24,.12)
 box('Hangar · dalle porteuse',0,-.17,-25.1,26,.34,24.3,polish)
 box('Avant-cour · dalle jusqu’au seuil',0,-.17,-41.3,26,.34,8.2,asphalt)
 for x in (-12.95,12.95):
- box('Hangar · mur porteur',x,3.8,-25.1,.42,7.6,24.3,brick)
+ box('Hangar · mur porteur',x,3.8,-25.1,.42,7.6,24.3,baywall)
  box('Hangar · soubassement lavable',x*.982,.46,-25.1,.105,.92,24.3,dark,.018)
  box('Avant-cour · mur de retenue',x,1.8,-41.3,.42,3.6,8.2,cement,.035)
 box('Avant-cour · limite physique',0,1.8,-45.4,26,3.6,.38,brick)
 box('Hangar · toiture nervurée',0,7.52,-25.1,26,.28,24.3,plaster)
 for x,w in [(-6.9,12.2),(9.05,7.9)]:
- box('Hangar · mur de porte sectionnelle',x,3.5,-37.15,w,7,.42,brick,.04)
+ box('Hangar · mur de porte sectionnelle',x,3.5,-37.15,w,7,.42,baywall,.04)
 box('Hangar · linteau porte',2.15,6.23,-37.15,5.9,1.55,.47,dark,.035)
 
 for x in (-.81,5.11):
@@ -341,12 +341,6 @@ for x in (-3.9,6.5):
  for z in (-16,-20,-24,-28,-32,-36):
   box('Caniveau de hangar · cadre',x,.008,z,.29,.012,3.65,dark)
   for j in range(15):box('Caniveau de hangar · grille',x,.018,z-1.72+j*.24,.25,.012,.048,steel)
-for i in range(20):
- x=random.uniform(-10,11);z=random.uniform(-36.4,-15.0)
- poly=[v(x,.013,z)];w=random.uniform(.25,1.35);d=random.uniform(.3,1.6)
- for k in range(13):
-  a=k/13*math.tau;r=random.uniform(.70,1.0);poly.append(v(x+w*r*math.cos(a),.013,z+d*r*math.sin(a)))
- obj('Dalle · accumulation brillante',poly,[(0,1+(k+1)%13,k+1) for k in range(13)],water03)
 for off in (-.26,-.04,.20):
  points=[(5.5+off+2.2*math.cos(math.pi*i/14),.037,-24.3+2.1*math.sin(math.pi*i/14)) for i in range(15)]
  for a,b in zip(points,points[1:]):bar('Flexible au sol · raccord atelier',a,b,.034,rubber,6)
@@ -548,6 +542,68 @@ for x in (-.925,5.225):
   box('Seuil · cornière rapportée',x,y,-37.566,.25,.115,.085,iron,.014)
 box('Seuil · traverse à goutte d’eau',2.15,5.31,-37.48,5.85,.13,.38,iron,.026)
 
+
+# Concept 03 : plafond en strates, maintenance au premier plan droit.
+# Les diagonales reprennent leurs charges sur les poteaux existants.
+for z in (-15,-20,-25,-30,-35):
+ for s in (-1,1):
+  bar('Portique · jambe de force', (s*12.39,5.48,z),(s*10.48,6.83,z),.097,iron,6)
+  box('Portique · gousset riveté',s*12.38,5.51,z,.44,.28,.13,gal,.021)
+  box('Portique · gousset sous membrure',s*10.52,6.84,z,.48,.11,.34,gal,.018)
+# Une artère électrique descend vers les armoires du fond ; l’autre
+# distribue les luminaires, avec séparateurs et suspentes aux portiques.
+for tx,ty,sz,ez in [(-6.87,5.94,-14.5,-35.92),(4.78,6.06,-14.3,-35.76)]:
+ for dx in (-.24,.24):
+  box('Échelle électrique · longeron plié',tx+dx,ty,(sz+ez)/2,.049,.18,abs(sz-ez),iron,.009)
+ for j in range(31):
+  box('Échelle électrique · traverse',tx,ty-.066,sz-.695*j,.50,.037,.056,gal)
+ for j in range(3):
+  x=tx-.128+.125*j
+  bar('Échelle électrique · câble noir', (x,ty-.011,sz),(x,ty-.011,ez),.036,rubber,7)
+ for z in (-15,-20,-25,-30,-35):
+  box('Échelle électrique · console',tx,ty-.118,z,.81,.065,.16,iron,.012)
+  for s in (-1,1):bar('Échelle électrique · tirant',(tx+s*.35,ty-.11,z),(tx+s*.35,6.8,z),.019,gal,6)
+for i in range(3):
+ x=-6.998+.125*i
+ route=[(x,5.929,-35.92),(x,5.78,-36.24),(x,5.73,-36.55),(x,5.62,-36.67)]
+ for a,b in zip(route,route[1:]):bar('Distribution · raccord aux armoires',a,b,.036,rubber,7)
+# Alimentations du groupe : sa sortie chaude rejoint les gaines hautes,
+# distincte de l’arrivée de gazole déjà interactive.
+for a,b,r in [((-8.6,3.91,-23.25),(-8.6,4.35,-23.26),.226),
+             ((-9.42,3.91,-23.25),(-9.57,3.91,-23.25),.249),
+             ((-9.70,5.20,-23.25),(-9.70,5.32,-23.25),.257)]:
+ bar('Échappement · collier à coquilles',a,b,r,gal,11)
+for z in (-22.44,-24.12):
+ bar('Échappement · traverse de suspension',(-10.23,5.36,z),(-9.25,5.36,z),.046,iron,7)
+# Coffret mobile de réparation hydraulique : poignée d'arrêt, manomètres,
+# raccords et berceau, assemblés sur la tablette de la servante existante.
+box('Pompe de réparation · semelle',cx-.225,1.165,cz-.13,.49,.068,.28,iron,.02)
+bar('Pompe · corps tubulaire',(cx-.42,1.27,cz-.14),(cx-.06,1.27,cz-.14),.075,gal,12)
+bar('Pompe · bras replié',(cx-.4,1.27,cz-.14),(cx-.19,1.40,cz-.15),.026,iron,8)
+bar('Pompe · poignée',(cx-.21,1.385,cz-.15),(cx-.085,1.455,cz-.15),.04,rubber,8)
+for x in (cx-.4,cx-.275):
+ bar('Pompe · cadran cerclé',(x,1.374,cz-.13),(x,1.438,cz-.13),.058,iron,12)
+ bar('Pompe · fond de cadran',(x,1.438,cz-.13),(x,1.443,cz-.13),.048,ivory,12)
+ bar('Pompe · aiguille',(x,1.445,cz-.13),(x+.028,1.445,cz-.115),.005,wine,5)
+# Point de secours au bord de la baie, hors dégagement du rideau.
+for x in (6.99,7.53):
+ box('Baie · niche de secours sur mural',x,1.05,-36.864,.48,.59,.19,wine,.035)
+ box('Baie · cadre de niche',x,1.04,-36.757,.42,.49,.059,iron,.021)
+ box('Baie · vitre du secours',x,1.07,-36.722,.32,.31,.023,glass,.014)
+ box('Baie · poignée de niche',x+.14,.88,-36.686,.057,.091,.052,gal,.011)
+for z in (-33.54,-34.54):
+ for x in (7.52,8.52):
+  box('Baie · platine du râtelier',x,.031,z,.21,.062,.18,gal,.012)
+  bar('Baie · montant cintré du râtelier',(x,.032,z),(x,1.07,z),.046,ochre,8)
+for x in (7.52,8.52):
+ bar('Baie · arceau du râtelier',(x,1.07,-33.54),(x,1.07,-34.54),.046,ochre,8)
+for z in (-33.82,-34.25):
+ box('Rechange · valise à coins moulés',8.02,.475,z,.73,.60,.38,iron,.061)
+ box('Rechange · plan de joint',8.02,.62,z,.735,.025,.386,gal,.009)
+ for dx in (-.26,.26):
+  box('Rechange · fermoir encastré',8.02+dx,.623,z+.201,.092,.10,.045,gal,.01)
+for z in (-33.55,-34.54):
+ bar('Baie · barre de retenue basse',(7.52,.149,z),(8.52,.149,z),.035,iron,7)
 
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()

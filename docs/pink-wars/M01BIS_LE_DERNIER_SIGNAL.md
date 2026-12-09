@@ -129,3 +129,15 @@ de manutention, des guides et les appliques donnent de la profondeur à la
 desserte existante derrière la porte. La lumière de desserte n'est active
 que lorsque l'ouverture et la position permettent de la voir. Aucun secteur
 supplémentaire ni volume franchissable n'a été ajouté. Le GLB pèse 967 912 octets.
+
+### Portiques et maintenance du hangar
+Les portiques ont des jambes de force et deux échelles à câbles suspendues :
+l’une rejoint les armoires du fond, l’autre distribue la travée. Renforts,
+colliers d’échappement, pompe de service et manomètres détaillent le groupe
+et la servante. Le râtelier de rechange et les coffrets de secours restent
+hors de la circulation et de l’accès au coffret de porte. La maçonnerie
+grise conserve sa texture avec un ton plus froid que la station. Les
+anciennes flaques polygonales sont retirées au profit des éclats et
+coulures existants. Pas de nouvelle lumière dynamique ni de nouvelle
+texture téléchargée. GLB compressé : 1 040 384 octets. Campagne et autres
+secteurs inchangés.
