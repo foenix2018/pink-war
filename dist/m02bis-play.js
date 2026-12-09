@@ -1,3 +1,4 @@
+import {createM02bisPad} from './m02bis-gamepad.js';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=quai-1';
 import {showBisFinale} from './m02bis-finale.js?v=quai-1';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=quai-1';
@@ -8,7 +9,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
-import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
+import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {attachM01bisMaterials} from './m01bis-materials.js';
 import {attachWestPatina} from './m01bis-west-weather.js';
 import {linesFor,LOGS} from './m02-extension-story.js';
@@ -18,6 +19,7 @@ const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
+const padInput=createM02bisPad();
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
 let stage=0,gate=0,seenIntro=false,ready=false;
 let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
@@ -123,7 +125,7 @@ window.addEventListener('keydown',e=>{
  if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Space|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();firing=false;});
+window.addEventListener('blur',()=>{keys.clear();firing=false;padInput.reset();});
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=true;};
 fireBtn.onlostpointercapture=()=>{firing=false;};
@@ -193,7 +195,7 @@ function lighting(x,z){
 function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68+p.y,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
 async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
- const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
+ const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer')});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -396,6 +398,26 @@ async function boot(){
   }catch(e){failFrame(e);}
  }
  const held=(...k)=>Number(k.some(x=>keys.has(x)));
+ function pollPad(dt){
+  let device;try{device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.axes?.length>=4&&g.buttons?.length>=16);}catch{}
+  const controls=padInput.poll(device,{menu:dialog.open,hidden:document.hidden});
+  if(dialog.open){
+   if(controls.previous||controls.next){
+    const choices=[...dialog.querySelectorAll('button:not(:disabled),a[href]')];
+    const current=choices.indexOf(document.activeElement);
+    const next=current<0?(controls.previous?choices.length-1:0):(current+(controls.previous?-1:1)+choices.length)%choices.length;
+    choices[next]?.focus();
+   }
+   if(controls.action&&dialog.contains(document.activeElement)&&document.activeElement.matches('button,a[href]'))document.activeElement.click();
+  }else{
+   if(controls.action&&!action.hidden)interact();
+   if(controls.reload&&!combatFailed&&!$('combat').hidden)encounter?.game.reload();
+   if(!combatFailed&&!dialog.open){
+    p.yaw-=controls.look.x*2.7*dt;p.pitch=T.MathUtils.clamp(p.pitch-controls.look.z*2.15*dt,-1.30,1.30);
+   }
+  }
+  return controls;
+ }
  function frame(now){
   if(failed)return;
   requestAnimationFrame(frame);
@@ -418,17 +440,18 @@ async function boot(){
    finalShown=true;firing=false;keys.clear();document.exitPointerLock?.();
    showBisFinale(dialog,{hero,choice,onChoice(key){choice=key;stage=22;save();update();}});
   }
+  const pad=pollPad(dt);
   if(vaultTarget&&vaultReady&&vaultGate<1)setVaultGate(Math.min(1,vaultGate+dt*.75));
   if(towerGateTarget&&towerGate<1)setTowerGate(Math.min(1,towerGate+dt*.75));
   if(stage>=9&&marketExit<1)setMarketExit(Math.min(1,marketExit+dt*1.0));
   if(!dialog.open&&!combatFailed){
-   const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x;
-   const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z;
-   const speed=(held('ShiftLeft','ShiftRight')?4.3:2.9)*dt/Math.max(1,Math.hypot(x,z));
+   const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x+pad.move.x;
+   const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z+pad.move.z;
+   const speed=(pad.sprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+pad.move.runBlend*1.12)*dt/Math.max(1,Math.hypot(x,z));
    if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();}
   }
   cameraFor();
-  if(!dialog.open&&encounter){encounter.update(p,dt,firing||held('Space'),targetAim);update();}
+  if(!dialog.open&&encounter){encounter.update(p,dt,firing||pad.fire||held('Space'),targetAim);update();}
   const hold=encounter?.hold;
   if(hold&&stage===8)setMarketExit(Math.min(.39,.39*(1-hold.remaining/hold.total)));
   missionCountdown(countdown,hold?{key:hold.name,title:hold.name==='quai'?'VERROUILLAGE DU CONVOI':'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:key=>key==='quai'?stage>=20:stage>=9});
@@ -437,7 +460,7 @@ async function boot(){
  setGate(gate);cameraFor();draw();ready=true;update();
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){
