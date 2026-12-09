@@ -20,6 +20,7 @@ export function m01bisSurfaceFamily(name){
   if(/^Enduit plafond/.test(name))return 'ceiling';
   if(/^Brique/.test(name))return 'brick';
   if(/^Acier thermolaqué/.test(name))return 'coated';
+  if(/^Jaune sécurité/.test(name))return 'brushed';
   if(/^Acier peint/.test(name))return 'redSteel';
   if(/^Acier brossé/.test(name))return 'brushed';
   if(/^Carrelage/.test(name))return 'tile';
@@ -95,7 +96,14 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
     if(!(diff||normal||rough))return;
     result.bound++;
     for(const m of materials){
-      if(diff){m.map=diff;m.color.setHex(m.name.startsWith('Brique sombre · gris charbon')?0x878a93:spec.tint);}
+      if(diff){
+        m.map=diff;
+        const tint=m.name.startsWith('Brique sombre · gris charbon')?0x878a93:
+          m.name.startsWith('Jaune sécurité · marquage')?0xa78b49:
+          m.name.startsWith('Jaune sécurité')?0xf5c54d:
+          m.name.startsWith('Acier thermolaqué · tôle charbon')?0x525a63:spec.tint;
+        m.color.setHex(tint);
+      }
       if(normal){m.normalMap=normal;m.normalScale.set(spec.relief,spec.relief);}
       if(rough){m.roughnessMap=rough;m.roughness=spec.rough;}
       m.needsUpdate=true;

@@ -605,6 +605,33 @@ for z in (-33.82,-34.25):
 for z in (-33.55,-34.54):
  bar('Baie · barre de retenue basse',(7.52,.149,z),(8.52,.149,z),.035,iron,7)
 
+# Sous-face de la remise : tôle nervurée et pannes fixées aux portiques.
+# La dalle reste au-dessus du bardage ; pas de décors flottants.
+roof=mat('Acier thermolaqué · tôle charbon du hangar',(.072,.081,.090),.84,.32)
+for x in (-9.72,-3.24,3.24,9.72):
+ box('Sous-face · peau de bac acier',x,7.355,-25.1,6.45,.045,24.22,roof)
+for i in range(34):
+ x=-12.57+i*.76
+ verts=[v(x+dx,y,z) for z in (-13.01,-37.18)
+        for dx,y in [(-.16,7.335),(-.097,7.266),(.097,7.266),(.16,7.335)]]
+ obj('Sous-face · onde trapézoïdale',verts,[(4,5,1,0),(5,6,2,1),(6,7,3,2)],roof)
+for z in (-17.52,-22.54,-27.53,-32.55):
+ box('Sous-face · panne secondaire',0,7.151,z,25.85,.21,.115,iron,.013)
+ for x in (-10.5,-4.2,3.8,9.6):
+  box('Sous-face · sabot de panne',x,7.202,z,.16,.21,.235,gal,.013)
+# Éclairage de service au-dessus du plan de travail, autonome et protégé.
+for x in (6.59,8.35):
+ bar('Établi · suspension au portique',(x,6.86,-20),(x,3.21,-20.4),.026,iron,7)
+ box('Établi · patte d’ancrage',x,6.86,-20,.20,.09,.19,gal,.01)
+box('Établi · corps du luminaire',7.47,3.19,-20.40,2.2,.15,.46,iron,.039)
+box('Établi · verre dépoli',7.47,3.101,-20.40,1.98,.043,.335,white,.019)
+for x in (6.43,8.51):
+ box('Établi · embout à vis',x,3.159,-20.40,.11,.21,.469,gal,.026)
+for x in (6.66,6.93,7.20,7.47,7.74,8.01,8.28):
+ bar('Établi · grille de protection',(x,3.054,-20.64),(x,3.054,-20.16),.014,iron,6)
+for z in (-20.63,-20.17):
+ bar('Établi · bordure de protection',(6.43,3.055,z),(8.51,3.055,z),.023,iron,7)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<1050000);
+ assert.ok(b.length<1080000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);

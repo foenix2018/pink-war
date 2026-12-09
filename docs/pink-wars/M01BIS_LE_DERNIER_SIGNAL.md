@@ -141,3 +141,13 @@ anciennes flaques polygonales sont retirées au profit des éclats et
 coulures existants. Pas de nouvelle lumière dynamique ni de nouvelle
 texture téléchargée. GLB compressé : 1 040 384 octets. Campagne et autres
 secteurs inchangés.
+
+### Éclairage de service et sous-face du hangar
+L’établi est éclairé localement par une réglette suspendue au portique,
+avec verre dépoli et grille métallique. La lampe chaude se distingue du
+blanc plus froid du groupe et de la baie magenta. La sous-face plate est
+habillée de tôle anthracite nervurée et de pannes secondaires. Le jaune
+du groupe reprend les textures d’acier peint usé déjà présentes dans le jeu.
+La lampe d’établi et l’applique d’avant-cour ne sont jamais actives en même
+temps. Pas de nouvelle texture téléchargée ; GLB compressé : 1 069 476
+octets. Aucun changement de collision, d’objectif ni d’autre zone.

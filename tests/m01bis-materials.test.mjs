@@ -40,3 +40,17 @@ test('missing files preserve the Blender colors and do not break entry',async()=
  const binding=attachM01bisMaterials(T,root,{loader:{async loadAsync(){throw Error('resource unavailable');}}});
  await binding.ready;assert.equal(binding.stats().bound,0);assert.equal(material.color.getHex(),0x9e6d58);
 });
+
+test('hangar coatings reuse the steel maps without losing the safety yellow',async()=>{
+ const root=new T.Group();
+ const yellow=new T.MeshStandardMaterial();yellow.name='Jaune sécurité · groupe électrogène';
+ const steel=new T.MeshStandardMaterial();steel.name='Acier brossé';
+ for(const m of [yellow,steel])root.add(new T.Mesh(new T.BoxGeometry(),m));
+ const requested=[];
+ const binding=attachM01bisMaterials(T,root,{loader:{async loadAsync(url){requested.push(url);return new T.Texture();}}});
+ await binding.ready;
+ assert.equal(requested.length,3);
+ assert.equal(yellow.map,steel.map);
+ assert.equal(yellow.color.getHex(),0xf5c54d);
+ assert.equal(steel.color.getHex(),0x989d9a);
+});

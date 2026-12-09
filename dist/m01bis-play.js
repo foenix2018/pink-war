@@ -1,11 +1,11 @@
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-maintenance-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-maintenance-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-eclairage-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-eclairage-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-maintenance-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-eclairage-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -133,6 +133,8 @@ scene.add(workLight,bayLight,fillLight,engineLamp);
 // No second scene render; highlights stay local to the service aisle.
 const apronLight=new T.PointLight(0xb9cce0,115,13,2);
 apronLight.position.set(1.2,2.52,-44.3);apronLight.visible=false;scene.add(apronLight);
+const benchLight=new T.PointLight(0xffebce,100,10.5,2);
+benchLight.position.set(7.47,3.02,-20.40);benchLight.visible=false;scene.add(benchLight);
 const floorAtlas=document.createElement('canvas');floorAtlas.width=384;floorAtlas.height=384;
 const fg=floorAtlas.getContext('2d');let seed=731;
 function sparkle(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -144,7 +146,8 @@ const reflections=[
  [ .9,-29.20,'181,204,238',.37,5.2,.36],
  [4.6,-32.72,'169,195,223',.34,3.2,.25],
  [-1.6,-33.5,'160,181,212',.22,3.7,.26],
- [3.8,-19.2,'175,72,131',.19,1.65,.25]
+ [3.8,-19.2,'175,72,131',.19,1.65,.25],
+ [7.47,-20.40,'214,190,154',.33,2.15,.22]
 ];
 for(const [x,z,rgb,width,length,strength] of reflections){
  const u=(x+12.6)*384/25.2,v=(z+36.60)*384/23.25;
@@ -171,7 +174,8 @@ function sectorLighting(z,x){
  hemi.intensity=bay?.83:1.06;
  sky.intensity=bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
- apronLight.visible=z<-22&&lift>1.3;
+ apronLight.visible=z<-32&&lift>1.3;
+ benchLight.visible=bay&&!apronLight.visible&&z>-32;
  portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
@@ -190,7 +194,7 @@ async function boot(){
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-maintenance-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-eclairage-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
