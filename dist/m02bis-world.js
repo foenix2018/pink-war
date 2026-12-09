@@ -1,3 +1,4 @@
+import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
 export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});
@@ -27,9 +28,10 @@ export const STREET_PROPS=Object.freeze([
  ...[10.38,18.22].map(z=>({x:-8.37,z,hx:.19,hz:.21,height:3.61})),
  ...[12.13,15.29].map(z=>({x:-11.54,z,hx:.34,hz:.33,height:1.53}))
 ]);
-function streetOccupancy(x,z,r){
+function streetOccupancy(x,z,r,transit=false,transitDoor=false){
  if(z>78.36-r)return Math.abs(x)<2.78-r;
- if(!inside(x,-13.35+r,13.35-r)||z<-42.19+r)return false;
+ if(!inside(x,-13.35+r,13.35-r)||z<(transit?-68.5:-42.19)+r)return false;
+ if(transit&&!transitGround(x,z,r,transitDoor))return false;
  return !STREET_PROPS.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz))<r);
 }
 export const STAGES=Object.freeze([
@@ -45,7 +47,9 @@ export const STAGES=Object.freeze([
  'Grille levée. Sors vers la rue des Bas-Niveaux.',
  'Localise les civils au poste de soins d’Inès.',
  'Repousse la patrouille, puis consulte le terminal HELIX.',
- 'Archives HELIX saisies. Le raccord des passerelles est en préparation.'
+ 'Monte par l’escalier de droite jusqu’au terminal des passerelles (+12 m).',
+ 'Redescends par l’escalier de gauche et déverrouille le sas de la tour.',
+ 'Le sas de la tour est ouvert. L’intérieur sera raccordé à la prochaine passe.'
 ]);
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
@@ -55,9 +59,9 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
-export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false){
+export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
- if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r);
+ if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r,transitOpen,transitDoor);
  if(x>=39.78-r&&x<=40.27+r)
   return gate&&inside(z,90.49+r,93.51-r);
  if(x>40.27+r)return inside(x,40.27+r,45.83-r)&&inside(z,88.14+r,95.86-r);
@@ -81,12 +85,14 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  if(!envelope)return false;
  return !obstacles.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 }
-export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false){
+export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
- for(let k=0;k<n;k++){
-  if(canOccupy(p.x+dx/n,p.z,gate,.27,radioGate,marketGate,exitOpen,streetOpen))p.x+=dx/n;
-  if(canOccupy(p.x,p.z+dz/n,gate,.27,radioGate,marketGate,exitOpen,streetOpen))p.z+=dz/n;
- }
+ const attempt=(x,z)=>{
+  const ground=canOccupy(x,z,gate,.27,radioGate,marketGate,exitOpen,streetOpen,transitOpen,transitDoor);
+  const height=transitOpen&&z<10?transitStep(p,x,z,ground):ground?0:null;
+  if(height!==null)Object.assign(p,{x,z,y:height});
+ };
+ for(let k=0;k<n;k++){attempt(p.x+dx/n,p.z);attempt(p.x,p.z+dz/n);}
 }
 export function step(i,p){
  if(i===0&&p.x<39)return 1;

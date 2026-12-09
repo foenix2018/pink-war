@@ -150,7 +150,9 @@ for side in [-1,1]:
      bar('Bride galvanisée de façade',(x,yy-.053,zz),(x,yy+.053,zz),.102,steel,8)
 zone='Rue02'
 # Back walls prevent an unfinished drop without closing the approved next sector.
-box('Fond de chantier sous l’ouvrage de transit',0,2.82,-42.48,28,.26+5.25,.44,beton,.05)
+zone='TransitBouchon02'
+box('Fermeture de chantier avant raccord',0,2.82,-42.48,28,.26+5.25,.44,beton,.05)
+zone='Rue02'
 for x in [-12.66,12.66]:
  box('Joint vers le quartier non chargé',x,2.18,79.18,2.0,4.36,.41,beton,.049)
 for z in [70,62,54,46,38,30,22,14,6,-2,-10,-18,-26,-34]:
@@ -164,7 +166,8 @@ for z in [71.4,53.0,36.8,20.8,5.4,-12.1,-28.3]:
   tube('Console de réverbère à retour',[(x,4.57,z),(x-side*.29,4.81,z),(x-side*1.12,4.81,z)],.061,steel)
   lamp(x-side*1.09,4.77,z,amber if side>0 else cold)
  # Cabling belongs to the underlying architecture; straight cable segment dips before pulling taut.
- tube('Faisceau aérien soutenu',[(-13.89,6.93,z),(-8.1,6.29,z+.35),(0,5.97,z+.53),(8.2,6.40,z+.24),(13.89,6.95,z)],.032,rubber,7)
+ if z not in (5.4,-12.1,-28.3):
+  tube('Faisceau aérien soutenu',[(-13.89,6.93,z),(-8.1,6.29,z+.35),(0,5.97,z+.53),(8.2,6.40,z+.24),(13.89,6.95,z)],.032,rubber,7)
 zone='PosteSoins02'
 # Hallway roof over the first medical refuge, attached to façade and room partitions.
 box('Banquette de soins · sol antidérapant',-6.25,.015,53.0,11.7,.079,10.58,cer,.025)

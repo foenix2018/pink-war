@@ -1,3 +1,4 @@
+import {TRANSIT_CONSOLE,transitRestore} from './m02bis-transit.js?v=transit-1';
 import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=rue-5';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -8,29 +9,31 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {attachM01bisMaterials} from './m01bis-materials.js';
 import {attachWestPatina} from './m01bis-west-weather.js';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=rue-5';
+import {START,STAGES,BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=transit-1';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
-const p={...START}, keys=new Set(), stick={x:0,z:0};
+const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
 let stage=0,gate=0,seenIntro=false,ready=false;
 let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
 let marketReady=false,marketFailed=false,marketGate=0,marketExit=0,encounter=null,combatFailed=false,firing=false;
 let streetReady=false,streetFailed=false,patrolCleared=false,streetAtmosphere=null;
+let transitReady=false,transitFailed=false,transitGate=0;
 const shotDirection=new T.Vector3(),shotOrigin=new T.Vector3();
 const countdown=createMissionCountdown(document);
 const targetAim=()=>{camera.getWorldDirection(shotDirection);shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);return{origin:shotOrigin,direction:shotDirection};};
 try{
  if(query.get('resume')!=='0'){
   const s=JSON.parse(localStorage.getItem(saveKey));
-  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&canOccupy(s.x,s.z,true,.27,s.stage>=3,s.stage>=6,s.stage>=9,s.stage>=10)&&Number.isFinite(s.yaw)){
-   Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);patrolCleared=Boolean(s.patrolCleared);
+  if(s&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<STAGES.length&&(canOccupy(s.x,s.z,true,.27,s.stage>=3,s.stage>=6,s.stage>=9,s.stage>=10,s.stage>=12,s.stage>=14)||validHighSave(s))&&Number.isFinite(s.yaw)){
+   Object.assign(p,{x:s.x,z:s.z,yaw:s.yaw,y:s.stage>=12?transitRestore(s.x,s.z,s.y):0});stage=s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);patrolCleared=Boolean(s.patrolCleared);
   }
  }
 }catch{}
-const save=()=>{if(preserveSave)return;try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,stage,seenIntro,patrolCleared}));}catch{}};
+function validHighSave(s){return s.stage>=12&&transitRestore(s.x,s.z,s.y)>0;}
+const save=()=>{if(preserveSave)return;try{localStorage.setItem(saveKey,JSON.stringify({x:p.x,z:p.z,yaw:p.yaw,y:p.y,stage,seenIntro,patrolCleared}));}catch{}};
 window.addEventListener('pagehide',()=>{if(ready)save();});
 $('precedent').href='./niveau1bis.html?character='+hero;
 const action=$('action'),dialog=$('journal');
@@ -42,6 +45,8 @@ function show(title,stamp,entries){
  for(const entry of entries.filter(Boolean))dialog.append(text('p',entry));
  const b=text('button','Fermer');b.onclick=()=>dialog.close();dialog.append(b);dialog.showModal();
 }
+const bridgeAction=()=>transitReady&&stage===12&&p.y>11.6&&Math.hypot(p.x,p.z+18)<1.50;
+const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
 function interact(){
  if(!ready||dialog.open)return;
  if(combatFailed&&encounter){
@@ -58,6 +63,7 @@ function interact(){
    update();return;
   }
  }
+ if((bridgeAction()||towerAction())&&encounter?.useStreet(p)){update();return;}
  if(stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK)&&encounter?.crank(p)){update();return;}
  if(!seenIntro){
   seenIntro=true;show('Arrivée aux Bas-Niveaux','CHAPITRE 02 BIS · LES PROFONDEURS',lines('intro'));save();update();return;
@@ -84,8 +90,8 @@ function update(){
  $('fire').hidden=!inFight||!encounter||combatFailed;
  const clinic=streetReady&&stage===10&&near(p,STREET_CLINIC),terminal=streetReady&&stage===11&&patrolCleared&&near(p,STREET_TERMINAL);
  const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
- action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal;
- action.textContent=combatFailed?'Reprendre au marché':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction();
+ action.textContent=bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au marché':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
 }
 function next(){
  const i=step(stage,p);
@@ -127,6 +133,9 @@ const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
 const streetCool=point(0x9bdce8,103,20,7.8,4.52,71.4);
 const streetAmber=point(0xe9a46e,155,22,-7.2,4.52,53);
 const shelterLight=point(0xbcf3ef,48,9,-4.4,2.77,53.42);
+const bridgeLamp=point(0xf6daab,72,10,1.5,13.4,-18.45);
+const towerLamp=point(0xffad6e,105,14,-5,3.8,-60.0);
+const transitInset=point(0xbdedf0,38,7,-5,3.68,-65.4);
 const skyWash=new T.DirectionalLight(0xb9c7e4,0);skyWash.position.set(6,12,4);scene.add(skyWash);
 const camera=new T.PerspectiveCamera(63,1,.065,65);
 function lighting(x,z){
@@ -142,11 +151,14 @@ function lighting(x,z){
  const street=streetReady&&z<79.44;
  streetCool.visible=streetAmber.visible=street;skyWash.intensity=street?1.09:0;
  if(streetAtmosphere){streetAtmosphere.group.visible=street;if(street)streetAtmosphere.update(x,z);}
+ bridgeLamp.visible=transitReady&&Math.abs(z+18)<13;
+ towerLamp.visible=transitReady&&z<-45;
+ transitInset.visible=transitReady&&transitGate>.85&&z<-54;
  shelterLight.visible=street&&Math.abs(z-53)<15;
  if(street){const anchor=Math.round((z-53)/16.5)*16.5+53;streetCool.position.z=anchor-2.6;streetAmber.position.z=anchor+5.0;}
  if(tunnel.visible)tunnel.position.x=x>34.2?37.1:29.3;
 }
-function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
+function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68+p.y,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
 async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
@@ -202,12 +214,12 @@ async function boot(){
     cleared(){if(stage===7){stage=8;save();update();}},
     opened(){if(stage===8){stage=9;save();update();}},
     failed(){combatFailed=true;firing=false;update();},
-    streetStage(i,reason,state){if(i>2)return;stage=10+i;patrolCleared=state.patrolCleared;save();update();}
+    streetStage(i,reason,state){stage=10+i;patrolCleared=state.patrolCleared;save();update();}
   }});
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=marche-3'),import('./m02bis-market-play.js?v=rue-5')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=marche-3'),import('./m02bis-market-play.js?v=transit-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -225,16 +237,34 @@ async function boot(){
   if(marketReady&&stage>=9)setMarketExit(1);
   if(marketFailed&&(stage>=7||p.x<12.55)){preserveSave=true;stage=6;p.x=13;p.z=92;}
  }
- let streetTask=null;
+ let streetTask=null,transitTask=null;
+ const streetClosure=[],transitLeaf=[];
  function loadStreet(){
   return streetTask??=(async()=>{
-   const {scene:area}=await loader.loadAsync('./assets/m02bis/rue-et-poste-de-soins.glb?v=rue-5');
+   const {scene:area}=await loader.loadAsync('./assets/m02bis/rue-et-poste-de-soins.glb?v=transit-1');
    const surface=attachM01bisMaterials(T,area,{low:profile.artQuality==='low'});attachWestPatina(T,area);
    await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   area.traverse(o=>{if(o.name.startsWith('TransitBouchon02'))streetClosure.push(o);});
+   if(!streetClosure.length)throw Error('Fermeture de la rue absente');
    scene.add(area);streetAtmosphere=makeStreetAtmosphere(T,profile.artQuality==='low');scene.add(streetAtmosphere.group);streetReady=true;
   })().catch(error=>{
    streetFailed=true;console.error('Rue des Bas-Niveaux indisponible',error);
    $('status').textContent='Rue indisponible. Recharge la page pour réessayer.';
+  });
+ }
+ function setTransitGate(n){transitGate=n;for(const [o,y] of transitLeaf)o.position.y=y+4.0*n;}
+ function loadTransit(){
+  return transitTask??=(async()=>{
+   const {scene:area}=await loader.loadAsync('./assets/m02bis/passerelles-et-transit.glb?v=transit-1');
+   const surface=attachM01bisMaterials(T,area,{low:profile.artQuality==='low'});attachWestPatina(T,area);
+   await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   area.traverse(o=>{if(o.name.startsWith('TransitVantail02'))transitLeaf.push([o,o.position.y]);});
+   if(!transitLeaf.length)throw Error('Vantail de la tour absent');
+   scene.add(area);for(const o of streetClosure)o.visible=false;
+   transitReady=true;setTransitGate(stage>=14?1:0);
+  })().catch(error=>{
+   transitFailed=true;console.error('Passerelles indisponibles',error);
+   $('status').textContent='Passerelles indisponibles. Recharge la page pour réessayer.';
   });
  }
  function initStreet(){
@@ -242,8 +272,12 @@ async function boot(){
  }
  if(stage>=9&&marketReady){
   await loadStreet();
+  if(!streetReady&&stage>=10){preserveSave=true;stage=9;Object.assign(p,{x:0,z:79.21,y:0});}
+  if(streetReady&&stage>=12){
+   await loadTransit();
+   if(!transitReady&&(p.y>0||p.z<-41)){preserveSave=true;stage=12;Object.assign(p,{x:0,z:20,y:0});}
+  }
   if(streetReady)initStreet();
-  else if(stage>=10){preserveSave=true;stage=9;p.x=0;p.z=79.21;}
  }
  let drag=null;
  const rotate=e=>{p.yaw-=e.movementX*.0030;p.pitch=T.MathUtils.clamp(p.pitch-e.movementY*.0027,-1.30,1.30);};
@@ -278,12 +312,14 @@ async function boot(){
   if(stage>=6&&!marketTask)void loadMarket();
   if(marketReady&&marketGate<1&&Math.hypot(p.x-12,p.z-92)<3.05)setMarketGate(Math.min(1,marketGate+dt*1.35));
   if(stage>=9&&marketReady&&!streetTask)void loadStreet();
+  if(stage>=12&&streetReady&&!transitTask)void loadTransit();
+  if(stage===14&&transitReady&&transitGate<1)setTransitGate(Math.min(1,transitGate+dt*.72));
   if(stage>=9&&marketExit<1)setMarketExit(Math.min(1,marketExit+dt*1.0));
   if(!dialog.open&&!combatFailed){
    const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x;
    const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z;
    const speed=(held('ShiftLeft','ShiftRight')?4.3:2.9)*dt/Math.max(1,Math.hypot(x,z));
-   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady);next();initFight();initStreet();}
+   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98);next();initFight();initStreet();}
   }
   cameraFor();
   if(!dialog.open&&encounter){encounter.update(p,dt,firing||held('Space'),targetAim);update();}
@@ -293,10 +329,10 @@ async function boot(){
   draw();
  }
  setGate(gate);cameraFor();draw();ready=true;update();
- $('status').textContent=streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
+ $('status').textContent=transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
-  move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady);next();initFight();initStreet();return this.snapshot();},
+  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,y:p.y,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('Capture WebGL seulement');

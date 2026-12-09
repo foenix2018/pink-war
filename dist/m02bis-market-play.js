@@ -1,7 +1,7 @@
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js';
 import {createEnemyFactory} from './enemies.js';
-import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=rue-5';
+import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=transit-1';
 import {createM02Street} from './m02-street.js';
 const wall=(x,z,hx,hz)=>({x,z,hx,hz,height:6,kind:'wall'});
 const block=(door)=>[
@@ -35,7 +35,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   }
   game.activePortals=[];game.toSpawn=0;game.spawnTimer=Infinity;game.nextWave=Infinity;
  }
- const street=createM02Street(game,{deploy:deployPatrol,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);}});
+ const street=createM02Street(game,{deploy:deployPatrol,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
  const streetBlocks=()=>[wall(-13.66,18.4,.15,61.06),wall(13.66,18.4,.15,61.06),wall(0,79.94,13.60,.16),wall(0,-42.46,13.77,.18),...STREET_PROPS.map(o=>({...o,kind:'cover'}))];
  function streetStart(n,p,patrolCleared=false){
   if(streetInUse&&game.state==='playing')return;
@@ -43,7 +43,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   game.traversal.bounds=streetBounds;game.player.worldBounds=streetBounds;
   game.replaceObstacles(streetBlocks());
   game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
-  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});
+  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0,verticalSpeed:0,grounded:true});
   street.start({stage:n-10,patrolCleared});
  }
  function reset(n){
@@ -79,8 +79,8 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   }
  }
  function update(p,dt,fire,aim){
-  if(!over&&((streetInUse&&stage()>=10&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18))){
-   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});
+  if(!over&&((streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18))){
+   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0,verticalSpeed:0,grounded:true});
    const facing=aim();game.trigger(fire,dt,facing.origin,facing.direction);
    game.step(dt,{yaw:p.yaw});if(streetInUse)street.update();else ext.update();
    if(game.state==='over'){over=true;hooks.failed?.();}
@@ -91,7 +91,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0});
   return ext.interact();
  }
- function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0});return street.interact();}
+ function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0});return street.interact();}
  reset(stage());
  return {game,update,crank,reset,streetStart,useStreet,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
 
