@@ -1,13 +1,14 @@
+import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=quartier-patine-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-facades-1';
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-facades-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-facades-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-patine-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-patine-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-patine-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-facades-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=quartier-patine-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -224,7 +225,7 @@ async function boot(){
     licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-facades-1');
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-patine-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
@@ -242,15 +243,15 @@ async function boot(){
  let rescueTask=null;
  function loadRescue(){
    return rescueTask??=(async()=>{
-     const [street]=await Promise.all([
-       loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-facades-1'),
-       loadVehicle('ambulance'),loadVehicle('wreck')
-     ]);
+     // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
+     void loadVehicle('ambulance');void loadVehicle('wreck');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=quartier-patine-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
      const materials=attachM01bisMaterials(T,rescueModel,{low:profile.artQuality==='low'});
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+     makeRescueWallWear(T,rescueModel);
      rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);

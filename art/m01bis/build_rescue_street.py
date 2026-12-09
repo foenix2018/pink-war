@@ -60,12 +60,21 @@ for x in range(16,66,8):
 coal=mat('Brique sombre · quartier anthracite',(.104,.109,.114),.90)
 drab=mat('Béton gris · quartier érodé',(.16,.17,.176),.92)
 glaze=mat('Vitrine · vitrage plombé',(.115,.155,.16),.54,.20,.06)
-dimlight=mat('Vitrine · intérieur ambre voilé',(.38,.23,.098),.66,.08,.28)
+shopglass=mat('Vitrine · verre sale translucide',(.21,.26,.27),.47,.05,.05)
+shopglass.surface_render_method='BLENDED'
+shopglass.diffuse_color=(.21,.26,.27,.25)
+shopglass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.25
+counter=mat('Bois · meuble gorgé d’eau',(.168,.117,.086),.95)
+dust=mat('Vitrine · reflet ambre en retrait',(.29,.187,.10),.69,0,.24)
+
 def shop(n,x,z,w,h,side):
  f=z+side*1.63
  mode=2 if side<0 and 30<x<33 else (int(x)+(2 if side<0 else 0))%3
  skin=(wall,coal,drab)[mode]
- box(n+' · maçonnerie en retrait',x,h*.5,z,w,h,2.77,skin,.035)
+ if mode==2:
+  box(n+' · étage en retrait',x,(h+3.03)*.5,z,w,h-3.03,2.77,skin,.035)
+  box(n+' · arrière des boutiques',x,1.52,z-side*.35,w,3.04,1.98,skin,.028)
+ else:box(n+' · maçonnerie en retrait',x,h*.5,z,w,h,2.77,skin,.035)
  box(n+' · corniche',x,h+.01,z,w+.20,.27,3.38,st,.047)
  for sx in (-1,1):
   u=x+sx*(w*.5-.19)
@@ -87,11 +96,18 @@ def shop(n,x,z,w,h,side):
    u=x+off*w
    box(n+' · soubassement de boutique',u,.425,f,w*.40,.85,.27,skin)
    box(n+' · tableau haut de vitrine',u,2.83,f,w*.40,.24,.31,st,.019)
-   box(n+' · fond sombre de boutique',u,1.77,f-side*.196,w*.39,1.81,.035,st)
+   box(n+' · mur du fond visible',u,1.77,f-side*.84,w*.39,1.81,.039,st)
+   box(n+' · tablette poussiéreuse',u,1.03,f-side*.49,w*.33,.084,.51,counter,.014)
    for k in (-1,1):
     uu=u+k*w*.094
-    box(n+' · vitrage reculé de boutique',uu,1.77,f-side*.078,w*.176,1.61,.045,glaze if k<0 else dimlight)
+    box(n+' · vitrage reculé de boutique',uu,1.77,f-side*.078,w*.176,1.61,.031,shopglass)
     box(n+' · traverse de vitrine',uu,1.55,f-side*.044,w*.174,.041,.067,st)
+    box(n+' · étagère contre le fond',uu,1.59,f-side*.65,w*.127,.072,.28,counter,.015)
+    if k==1:
+     box(n+' · réflecteur intérieur voilé',uu,2.48,f-side*.71,w*.124,.063,.17,dust,.008)
+    for j in range(3):
+     yy=1.12 if j==0 else 1.67
+     box(n+' · carton et bocal sous verre',uu+(.28*j-.27),yy+.10,f-side*(.48+j*.095),.12+j*.027,.20,.14,counter if j==0 else st,.012)
    for k in (-1,0,1):
     box(n+' · meneau de vitrine',u+k*w*.19,1.77,f,.078,1.90,.34,st,.014)
   box(n+' · panneau de fermeture de magasin',x,1.51,f-side*.005,w*.092,2.92,.28,skin,.027)
@@ -235,6 +251,18 @@ for x,z in [(18.4,-37.10),(28.78,-46.54),(42.88,-37.02),(51.8,-46.58)]:
  box('Rue · cadre d’avaloir',x,.031,z,.72,.041,.32,st,.009)
  for j in range(9):box('Rue · barre d’avaloir',x-.292+j*.073,.056,z,.043,.018,.27,steel)
 
+# Point de veille : brancard plié et coffrets muraux à côté de la radio,
+# pas dans le rayon d’interaction ni sur la chaussée.
+for x in (29.50,30.29):
+ box('Porche · support mural du matériel de veille',x,.88,-48.64,.18,.77,.24,st,.018)
+bar('Porche · cadre de brancard replié',(29.44,.68,-48.44),(30.39,1.49,-48.44),.036,steel,8)
+bar('Porche · cadre de brancard replié',(29.44,.80,-48.43),(30.39,1.62,-48.43),.036,steel,8)
+for x in (29.56,29.88,30.21):
+ y=.78+(x-29.44)*.85
+ bar('Porche · traverse de brancard',(x,y,-48.44),(x,y+.16,-48.43),.027,steel,7)
+for x in (26.12,26.49):
+ box('Porche · coffret étanche de secours',x,.65,-48.54,.32,.49,.18,suit,.027)
+ box('Porche · poignée de coffret',x,.70,-48.435,.128,.045,.045,steel,.01)
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

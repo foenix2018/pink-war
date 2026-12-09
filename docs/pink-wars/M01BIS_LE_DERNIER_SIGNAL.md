@@ -226,3 +226,13 @@ rue pèse 397 148 octets ; les quatre véhicules CC0 conservent leurs
 fichiers et leur patine. Les surfaces ajoutées restent au-dessus
 ou derrière la limite de marche. Parcours, sauvegarde et secteur
 suivant inchangés.
+
+### Concept 04 : traces d’eau et vitrines meublées
+Les pieds de façade reçoivent des coulures et traces d’humidité avec
+un seul atlas partagé. Derrière les vitres translucides, les boutiques
+fermées ont des tablettes et des objets visibles en retrait. Un
+brancard plié et des coffrets muraux donnent un usage au porche sans
+empiéter sur le poste radio. GLB de rue : 445 000 octets.
+Les deux véhicules du quartier se montent en arrière-plan : ils
+ne bloquent plus ni l’accès ni la reprise au checkpoint. Les
+collisions et les variantes GHJU/LYLU restent les mêmes.
