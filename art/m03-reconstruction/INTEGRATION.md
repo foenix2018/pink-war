@@ -67,3 +67,17 @@ de concurrence et les erreurs réseau/décodage.
 Les douze destinations du drone de la reconstruction sont converties au
 format `[libellé, position, cible]` du panneau partagé, sans toucher aux
 destinations du niveau historique et du 3bis.
+
+## Éclairage ponctuel du périmètre
+
+Quatre projecteurs sur les retours du mur et deux sur les joues du portail
+ferroviaire. Platines, étriers, visière et façade lumineuse sont modélisés ;
+les six appareils partagent leurs géométries et matériaux. Un seul projecteur
+dynamique à pénombre douce, sans carte d’ombres, éclaire l’accotement du
+luminaire le plus proche. Il s’éteint en s’éloignant du périmètre, sans
+éclairer l’ensemble de la ville ni modifier les collisions. Aucun nouveau
+GLB n’est requis au démarrage.
+
+`node --test tests/m03-perimeter-lights.test.mjs tests/m03-reconstruction-perimetre.test.mjs`
+vérifie l’orientation des faisceaux, le dégagement du portail dans le GLB
+et l’inactivité de la lumière loin du mur.

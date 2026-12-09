@@ -76,7 +76,7 @@ const reconstruction=location.pathname.endsWith('/niveau3-reconstruction.html')|
   location.pathname.endsWith('/niveau3.html')&&m03CampaignPreview(params);
 const variant=isM03bis(location.pathname);
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=reconstruction
- ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=usine-1'),import('./m03-reconstruction-sector.js?v=pipeline-1')])
+ ? await Promise.all([import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),import('./m03-reconstruction-art.js?v=perimetre-lumiere-1'),import('./m03-reconstruction-sector.js?v=pipeline-1')])
  : variant ? await Promise.all([import('./m03bis-layout.js'),import('./m03bis-art.js'),import('./m03bis-sector.js')])
  : [originalLayout,{createM03Art:baseArt},baseSector];
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';

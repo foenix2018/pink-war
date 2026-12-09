@@ -1,8 +1,9 @@
 import {createM03FactoryMotion} from './m03-factory-motion.js';
+import {createM03PerimeterLights} from './m03-perimeter-lights.js';
 
 export function createM03Art(T,scene,{sector,compact=false}){
   const {avenue,annexe,atelier,depot,ambulance,meta,mid={}}=sector;
-  let powered=false, room=false, selectionHash='',factory;
+  let powered=false, room=false, selectionHash='',factory,perimeter;
   const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
   const origins=new Map();
   const devices={kit:[],verin:[],cellules:[]},poweredMaterials=new Map();
@@ -31,6 +32,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
     for(const [root,id,prefix] of [[atelier,'verin','Vérin ·'],[depot,'cellules','Cellule ·']])
       root.traverse(o=>{if(originalName(o).startsWith(prefix))devices[id].push(o);});
     factory=createM03FactoryMotion(T,mid.usine);
+    if(mid.perimetre)perimeter=createM03PerimeterLights(T,scene);
     mid.cour?.traverse(o=>{if(/^PW_Door_R-0[12]_/.test(originalName(o))){doorNodes.push(o);origins.set(o,o.position.clone());}});
     mid.relais?.traverse(o=>{if(/^PW_Bras_-?1_/.test(originalName(o))){arms.push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}});
     for(const root of [mid.echangeur,mid.gare])root?.traverse(o=>{
@@ -56,6 +58,7 @@ export function createM03Art(T,scene,{sector,compact=false}){
   function update(_time,dt,eye,player,{van,hold,missionId,attached=false,departure=false}={}){
     const view=player||eye.position;
     factory?.update(dt,view.x,view.z);
+    perimeter?.update(view);
     doorAngle=T.MathUtils.damp(doorAngle,Number(movable.cellule),8,dt);
     gateAngle=T.MathUtils.damp(gateAngle,Number(movable.barriere),5,dt);
     for(const o of doorNodes)o.position.z=origins.get(o).z+(originalName(o).includes('R-01')?-1:1)*2.08*doorAngle;
@@ -127,5 +130,5 @@ export function createM03Art(T,scene,{sector,compact=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
+  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){}}};
 }
