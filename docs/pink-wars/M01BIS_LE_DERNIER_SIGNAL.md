@@ -120,3 +120,12 @@ déjà visible derrière le rideau reçoit bornes et claire-voie, sans nouveau
 secteur ni nouveau parcours. La voie de service reste libre.
 Le GLB compressé pèse 935 692 octets et les meshes de la remise restent masqués
 à l'entrée du chapitre. Le quartier des secours n'est ni construit ni ouvert.
+
+### Sol mouillé et profondeur du seuil
+Les éclats fixes au sol suivent plusieurs luminaires et non un seul halo.
+Les flaques de la remise sont plus sombres ; l'atlas d'éclats est limité au
+hangar et ne déclenche pas de rendu de réflexion en temps réel. Un tracteur
+de manutention, des guides et les appliques donnent de la profondeur à la
+desserte existante derrière la porte. La lumière de desserte n'est active
+que lorsque l'ouverture et la position permettent de la voir. Aucun secteur
+supplémentaire ni volume franchissable n'a été ajouté. Le GLB pèse 967 912 octets.

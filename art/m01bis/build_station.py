@@ -262,6 +262,7 @@ station_objects=set(S.objects)
 ochre=mat('Jaune sécurité · groupe électrogène',(.47,.278,.047),.57,.29)
 white=mat('Diffuseur atelier blanc',(.68,.75,.80),.37,0,2.4)
 greenlamp=mat('Cabochon de contrôle',(.27,.48,.30),.49,0,.4)
+water03=mat('Eau d’atelier sombre',(.031,.035,.038),.24,.03)
 polish=mat('Béton atelier poli humide',(.082,.083,.086),.24,.12)
 box('Hangar · dalle porteuse',0,-.17,-25.1,26,.34,24.3,polish)
 box('Avant-cour · dalle jusqu’au seuil',0,-.17,-41.3,26,.34,8.2,asphalt)
@@ -345,11 +346,11 @@ for i in range(20):
  poly=[v(x,.013,z)];w=random.uniform(.25,1.35);d=random.uniform(.3,1.6)
  for k in range(13):
   a=k/13*math.tau;r=random.uniform(.70,1.0);poly.append(v(x+w*r*math.cos(a),.013,z+d*r*math.sin(a)))
- obj('Dalle · accumulation brillante',poly,[(0,1+(k+1)%13,k+1) for k in range(13)],wet)
+ obj('Dalle · accumulation brillante',poly,[(0,1+(k+1)%13,k+1) for k in range(13)],water03)
 for off in (-.26,-.04,.20):
  points=[(5.5+off+2.2*math.cos(math.pi*i/14),.037,-24.3+2.1*math.sin(math.pi*i/14)) for i in range(15)]
  for a,b in zip(points,points[1:]):bar('Flexible au sol · raccord atelier',a,b,.034,rubber,6)
-for x,z,n in [(7.6,-42.25,1.9),(-8.1,-42.7,2.8),(-9.8,-43.1,1.65)]:
+for x,z,n in [(8.5,-42.25,1.9),(-8.1,-42.7,2.8),(-9.8,-43.1,1.65)]:
  box('Au-delà du rideau · caisson métallique',x,.56,z,n,1.12,1.5,dark,.07)
  for dx in (-.55,.53):box('Au-delà du rideau · cornière',x+dx,.59,z+.755,.09,1.17,.085,steel,.015)
 
@@ -511,6 +512,42 @@ for x in (-2.60,.14,2.88,5.62):
  box('Avant-cour · traverse verticale',x,1.3,-45.15,.22,2.6,.23,iron,.02)
 for y in (1.17,2.23):box('Avant-cour · lisse de claire-voie',1.46,y,-45.12,8.75,.10,.10,iron,.013)
 for i in range(29):box('Avant-cour · claire-voie métallique',-2.83+i*.302,1.69,-45.10,.044,1.12,.059,gal)
+
+# Desserte du hangar, dans l'avant-cour existante (pas un nouveau secteur).
+# La voie x=-0.6..5.0 reste libre : le véhicule est dans la travée latérale.
+ux,uz=5.84,-42.08
+def mule(n,x,y,z,w,h,d,m,b=0):return box(n,ux+x,y,uz+z,w,h,d,m,b)
+mule('Tracteur de manutention · châssis',0,.52,0,1.56,.21,3.54,iron,.06)
+mule('Tracteur · plateau nervuré',0,.87,-.57,1.62,.21,1.73,olive,.07)
+for i in range(7):
+ mule('Tracteur · lame de plateau',0,.99,-1.30+i*.232,1.48,.03,.063,gal,.013)
+mule('Tracteur · capot',0,1.05,1.01,1.47,.54,1.38,olive,.10)
+mule('Tracteur · toit de cabine',0,2.13,.49,1.55,.128,1.2,iron,.035)
+for x in (-.68,.68):
+ for z in (-.13,1.01):
+  bar('Tracteur · montant de cabine',(ux+x,.98,uz+z),(ux+x,2.095,uz+z-.12),.071,iron,8)
+for x in (-.69,.69):
+ for z in (-1.10,1.10):
+  sx=1 if x>0 else -1
+  bar('Tracteur · pneu',(ux+x,.39,uz+z),(ux+x+sx*.22,.39,uz+z),.369,rubber,14)
+  bar('Tracteur · roue à moyeu',(ux+x+sx*.22,.39,uz+z),(ux+x+sx*.24,.39,uz+z),.169,gal,10)
+for x in (-.49,.49):mule('Tracteur · optique latérale',x,1.064,1.709,.29,.118,.053,glass,.018)
+mule('Tracteur · pare-chocs',0,.58,1.79,1.72,.22,.21,iron,.04)
+mule('Tracteur · vitrage cabine',0,1.59,1.02,1.22,.81,.039,glass,.016)
+mule('Tracteur · bande de secteur',0,.78,1.896,1.56,.075,.025,worn,.008)
+for x in (-5.2,1.2,7.3):
+ box('Avant-cour · applique de manœuvre',x,2.71,-44.71,.58,.23,.36,iron,.026)
+ box('Avant-cour · diffuseur du luminaire',x,2.565,-44.64,.42,.056,.213,white,.014)
+for z in (-38.3,-40.0,-41.7,-43.4):
+ for x in (-.46,4.52):
+  box('Avant-cour · guide de voie',x,.006,z,.107,.008,1.16,worn)
+# Ombres structurelles du seuil : profondeur réelle dans la feuillure.
+for x in (-.925,5.225):
+ box('Seuil · doublure zinguée',x,2.62,-37.32,.19,5.24,.42,gal,.019)
+ for y in (.63,1.65,3.05,4.55):
+  box('Seuil · cornière rapportée',x,y,-37.566,.25,.115,.085,iron,.014)
+box('Seuil · traverse à goutte d’eau',2.15,5.31,-37.48,5.85,.13,.38,iron,.026)
+
 
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()

@@ -1,11 +1,11 @@
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-patine-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-patine-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-seuil-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-seuil-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-patine-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-seuil-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -129,25 +129,41 @@ const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
 engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
 scene.add(workLight,bayLight,fillLight,engineLamp);
-// Offline-style reflection accents: one small atlas and one draw instead of a
-// second scene render. Broken by puddle ripples and limited to the hangar.
-const floorAtlas=document.createElement('canvas');floorAtlas.width=256;floorAtlas.height=256;
+// A restrained, baked reflection atlas for the wet concrete and its luminaires.
+// No second scene render; highlights stay local to the service aisle.
+const apronLight=new T.PointLight(0xb9cce0,115,13,2);
+apronLight.position.set(1.2,2.52,-44.3);apronLight.visible=false;scene.add(apronLight);
+const floorAtlas=document.createElement('canvas');floorAtlas.width=384;floorAtlas.height=384;
 const fg=floorAtlas.getContext('2d');let seed=731;
 function sparkle(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-for(const [x,z,rgb,wide,long] of [[4.5,-35.1,'255,52,122',9,66],[-10.8,-21.5,'255,45,127',6,49],[-3.4,-25.1,'206,221,255',5,33],[.9,-28,'198,218,255',4,28]]){
- const u=(x+12.6)*256/25.2,v=(-z-13.35)*256/23.25;
- for(let j=0;j<long;j++){
-  const t=j/long,y=256-v+j,span=(wide*.3+wide*t)*(.44+sparkle()*.56),dx=(sparkle()-.5)*span;
-  const g=fg.createLinearGradient(u+dx-span,y,u+dx+span,y);
-  g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.54,'rgba('+rgb+','+((1-t)*(.1+sparkle()*.32))+')');g.addColorStop(1,'rgba('+rgb+',0)');
-  fg.fillStyle=g;fg.fillRect(u+dx-span,y,2*span,1+sparkle()*.9);
+const reflections=[
+ [5.1,-35.55,'223,80,141',.34,6.0,.38],
+ [-10.8,-23.2,'191,64,127',.27,3.8,.29],
+ [-5.5,-21.95,'174,202,220',.33,4.4,.31],
+ [-3.6,-25.15,'196,216,239',.34,4.3,.26],
+ [ .9,-29.20,'181,204,238',.37,5.2,.36],
+ [4.6,-32.72,'169,195,223',.34,3.2,.25],
+ [-1.6,-33.5,'160,181,212',.22,3.7,.26],
+ [3.8,-19.2,'175,72,131',.19,1.65,.25]
+];
+for(const [x,z,rgb,width,length,strength] of reflections){
+ const u=(x+12.6)*384/25.2,v=(z+36.60)*384/23.25;
+ const steps=Math.ceil(length*16);
+ for(let j=0;j<steps;j++){
+  const t=j/steps,y=v+j,span=(width*384/25.2)*(.48+t*.73)*(.55+sparkle()*.45);
+  const dx=(sparkle()-.5)*span*1.1;
+  const river=.55+.45*Math.sin(j*.43+.35);
+  const intensity=Math.max(.0,(1-t)*strength*river*(.46+sparkle()*.54));
+  const g=fg.createLinearGradient(u+dx-span*1.45,y,u+dx+span*1.45,y);
+  g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.51,'rgba('+rgb+','+intensity+')');g.addColorStop(1,'rgba('+rgb+',0)');
+  fg.fillStyle=g;fg.fillRect(u+dx-span*1.45,y,2*span*1.45,1.25);
  }
 }
 const floorTexture=new T.CanvasTexture(floorAtlas);floorTexture.colorSpace=T.SRGBColorSpace;
 const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMaterial({
- map:floorTexture,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
+ map:floorTexture,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
 }));
-floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.006,-24.975);scene.add(floorSheen);
+floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
 function sectorLighting(z,x){
  const bay=z<-13.2;
  if(hangarWear)hangarWear.visible=bay;
@@ -155,6 +171,7 @@ function sectorLighting(z,x){
  hemi.intensity=bay?.83:1.06;
  sky.intensity=bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
+ apronLight.visible=z<-22&&lift>1.3;
  portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
@@ -173,7 +190,7 @@ async function boot(){
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-patine-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-seuil-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
