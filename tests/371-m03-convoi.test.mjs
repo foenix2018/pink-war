@@ -137,7 +137,7 @@ test('the story: both heroes, Inès and Ravel from chapter 02, Mara Voss and AEG
 test('the level 3 page: shared combat HUD and engine, the baked sector, the menu entry; only the reconstruction is reachable',()=>{
   const page=read('niveau3.js'),html=read('niveau3.html'),entry=read('entry.js'),vercel=readFileSync(new URL('../vercel.json',import.meta.url),'utf8');
   for(const part of ['mountCombatHud','ArenaGame','createMissionXR','fetchSector','createM03Mission','createM03Art','logFor','showMissionFailure','AMBULANCE · '])assert.ok(page.includes(part),part);
-  assert.match(html,/import\('\.\/niveau3\.js/);assert.match(html,/niveau3-reconstruction\.html\?drone=1/,'free visit uses the current level');
+  assert.match(html,/import\('\.\/niveau3\.js/);assert.match(html,/niveau3\.html\?drone=1/,'free visit uses the current level');
   assert.match(entry,/mission===3\?m03ChapterURL\(\)/);assert.ok(!(JSON.parse(vercel).rewrites||[]).some(rule=>rule.source==='/niveau3.html'),'the page is served directly; cache headers are allowed');
   assert.doesNotMatch(read('index.html'),/LE CONVOI DES ABSENTS · DÉCOUVERTE/);
 });

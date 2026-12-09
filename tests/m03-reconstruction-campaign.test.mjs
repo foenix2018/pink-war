@@ -6,11 +6,11 @@ import {m03ChapterURL,m03NextChapterURL,m03PreviewMaps} from '../dist/m03-recons
 
 test('le tracé reconstruit est l’unique niveau 3 sur la carte officielle',()=>{
   const params=new URLSearchParams('m03=reconstruction');
-  assert.equal(m03ChapterURL(params),'./niveau3-reconstruction.html');
-  assert.equal(m03ChapterURL(params,'legacy'),'./niveau3-reconstruction.html');
-  assert.equal(m03ChapterURL(new URLSearchParams()),'./niveau3-reconstruction.html');
-  assert.equal(m03ChapterURL(new URLSearchParams(),'bis'),'./niveau3-reconstruction.html');
-  assert.equal(m03ChapterURL(new URLSearchParams('m03=legacy')),'./niveau3-reconstruction.html');
+  assert.equal(m03ChapterURL(params),'./niveau3.html');
+  assert.equal(m03ChapterURL(params,'legacy'),'./niveau3.html');
+  assert.equal(m03ChapterURL(new URLSearchParams()),'./niveau3.html');
+  assert.equal(m03ChapterURL(new URLSearchParams(),'bis'),'./niveau3.html');
+  assert.equal(m03ChapterURL(new URLSearchParams('m03=legacy')),'./niveau3.html');
   const staged=m03PreviewMaps(STORY_MAPS);
   assert.equal(staged.length,STORY_MAPS.length);
   assert.equal(staged.find(c=>c.n===3).d.length,12);
@@ -19,7 +19,7 @@ test('le tracé reconstruit est l’unique niveau 3 sur la carte officielle',()=
   assert.equal(staged.find(c=>c.n===4),STORY_MAPS.find(c=>c.n===4));
 });
 test('la sortie du chapitre 3 conserve héros et moteur vers le niveau 4',()=>{
-  const url=m03NextChapterURL('https://pink-war.vercel.app/niveau3-reconstruction.html',{characterId:'lylu',quality:'low',renderer:'webgl'});
+  const url=m03NextChapterURL('https://pink-war.vercel.app/niveau3.html',{characterId:'lylu',quality:'low',renderer:'webgl'});
   assert.equal(url.pathname,'/niveau4.html');
   assert.equal(url.searchParams.get('character'),'lylu');
   assert.equal(url.searchParams.get('autostart'),'1');
@@ -35,5 +35,5 @@ test('les anciennes adresses n’ouvrent plus de niveau distinct',()=>{
   assert.match(read('dist/niveau3bis.html'),/next\.search=location\.search/);
   const old=JSON.parse(read('vercel.json')).redirects.find(r=>r.source==='/vesper-level1-v7.html');
   assert.deepEqual(old.has,[{type:'query',key:'chapter',value:'3'}]);
-  assert.equal(old.destination,'/niveau3-reconstruction.html');
+  assert.equal(old.destination,'/niveau3.html');
 });

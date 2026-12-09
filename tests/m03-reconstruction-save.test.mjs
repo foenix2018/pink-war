@@ -63,7 +63,7 @@ test('le bouton de campagne encode la reprise de l’unique chapitre',()=>{
   const context={refresh(){},save(){},document:{querySelectorAll:()=>[]},createMissionLoading:()=>({set(){}}),
     location:{href:'https://example.test/index.html?mode=campaign3',search:'?mode=campaign3',assign:url=>{launched=new URL(url);}},
     GAME_VERSION:'test',character:'ghju',launchParams:new URLSearchParams(),settings:{quality:'auto'},URL,URLSearchParams,
-    m03ChapterURL:()=>'./niveau3-reconstruction.html',
+    m03ChapterURL:()=>'./niveau3.html',
     readM03ReconstructionSave:hero=>readM03ReconstructionSave(hero,saves)};
   runInNewContext(clip(source,'function openMission','restartButton.onclick='),context);
   context.openMission(3);assert.equal(launched.searchParams.get('resume'),'1');

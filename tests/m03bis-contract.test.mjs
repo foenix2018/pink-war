@@ -34,7 +34,7 @@ test('3bis retains both campaign paths with identical objectives, encounters, pa
 test('archived variant URLs now forward to the rebuilt chapter',()=>{
  assert.ok(isM03bis('/niveau3bis.html'));assert.equal(isM03bis('/niveau3.html'),false);
  assert.doesNotMatch(read('entry.js'),/onVariant/);
- assert.match(read('niveau3bis.html'),/niveau3-reconstruction\.html/);
+ assert.match(read('niveau3bis.html'),/niveau3\.html/);
  assert.match(read('niveau3.js'),/layout:L/);
  assert.match(read('hideout-state.js'),/3:'niveau3\.html'/);
  assert.match(read('niveau3.js'),/level:3,characterId,game/);

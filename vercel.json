@@ -8,7 +8,7 @@
     {
       "source": "/vesper-level1-v7.html",
       "has": [{ "type": "query", "key": "chapter", "value": "3" }],
-      "destination": "/niveau3-reconstruction.html",
+      "destination": "/niveau3.html",
       "permanent": false
     }
   ],

@@ -1,6 +1,6 @@
 import {reconstructionOpening as L} from './m03-reconstruction-layout.js';
 
-export const m03ChapterURL=()=>'./niveau3-reconstruction.html';
+export const m03ChapterURL=()=>'./niveau3.html';
 export function m03NextChapterURL(base,{characterId,quality,renderer,revision}={}){
   const next=new URL('./niveau4.html',base);
   next.searchParams.set('source','campaign');

@@ -1,4 +1,4 @@
-import {m03ChapterURL,m03PreviewMaps} from './m03-reconstruction-campaign.js?v=ordre-1';
+import {m03ChapterURL,m03PreviewMaps} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {STORY_MAPS} from './story-map-data.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
@@ -70,7 +70,7 @@ function openMission(mission,{resume=false,vr=false,restart=null}={}){
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
   const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./level2-test.html':mission===3?m03ChapterURL():mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./vesper-level1-v7.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
-  const rebuilt=mission===3&&target.includes('niveau3-reconstruction.html');
+  const rebuilt=mission===3;
   if(rebuilt&&restart)url.searchParams.set('restart',restart);
   else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(vr)url.searchParams.set('vr','1');
