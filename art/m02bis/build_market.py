@@ -153,7 +153,22 @@ def stall(x,z,i):
   xx=x-.83+j*.79
   box('Plateau de récupération',xx,1.072,z-sign*.19,.68,.069,.51,steel,.021)
   for k in range(3):
-   box('Poids ou sachet en toile',xx-.2+k*.19,1.16,z-sign*.18,.13,.11,.14,blankets[(j+k)%3],.025)
+   cx=xx-.20+k*.19;cz=z-sign*.18
+   if i in (0,3,7):
+    # Refilled canteens, an identifiable shoulder and recoverable screw cap.
+    h=.22+.025*((k+j)%3);r=.062
+    bar('Gourde reconditionnée',(cx,1.106,cz),(cx,1.085+h,cz),r,blankets[(j+k)%3],8)
+    bar('Épaulement biseauté de la gourde',(cx,1.085+h,cz),(cx,1.117+h,cz),.044,blankets[(j+k)%3],8)
+    bar('Bouchon cannelé',(cx,1.116+h,cz),(cx,1.144+h,cz),.028,steel,8)
+   elif i in (2,4,8):
+    h=.090+.035*(k%2)
+    bar('Boîte de ration sertie',(cx,1.106,cz),(cx,1.10+h,cz),.063,steel,8)
+    bar('Étiquette ocre de ration',(cx,1.12,cz),(cx,1.083+h,cz),.0635,ochre,8)
+    bar('Couvercle rebordé',(cx,1.10+h,cz),(cx,1.121+h,cz),.065,steel,8)
+   else:
+    # Textile de récupération, tenu par une sangle, pas un volume de rangement générique.
+    wax(cx,1.151,cz,.148,.073,.15,blankets[(j+k)%3])
+    box('Sangle du paquet',cx,1.185,cz,.031,.014,.15,cloth,.004)
 # All stalls sit out of the traversable middle aisle.
 for i,(x,z) in enumerate([(-26.4,82.51),(-20.1,82.51),(-13.81,82.51),(-7.3,82.51),(-25.5,95.43),(-18.9,95.43),(-12.2,95.43),(-5.3,95.43),(4.1,95.43)]):stall(x,z,i)
 for x,z in [(-27.03,81.48),(-20.24,81.48),(-13.49,81.48),(-7.3,81.48),(-18.7,96.44),(-12.12,96.44),(-5.3,96.44)]:
@@ -177,6 +192,33 @@ for x,z in [(7.80,84.27),(-27.45,85.45)]:
   for dz in [-.29,.29]:bar('Jambe de table',(x+dx,.02,z+dz),(x+dx,.82,z+dz),.046,fer,7)
  for j in range(3):
   box('Cahier de rations',x-.46+j*.41,.956,z,.27,.030,.24,paper,.011)
+# Work against the shell, never inside the collision envelope of the aisle.
+for z in [83.62,89.07,94.43]:
+ box('Encadrement industriel du comptoir fermé',-29.820,2.38,z,.18,4.52,4.76,fer,.027)
+ box('Seuil haut du contrevent',-29.690,.31,z,.25,.23,4.75,beton,.024)
+ for face in [-1,1]:
+  zz=z+face*2.00
+  box('Guide latéral avec tôle repliée',-29.660,1.89,zz,.101,3.05,.14,steel,.016)
+ for j in range(16):
+  y=.55+j*.171
+  # Cap profile catches the cold leak from the clerestory.
+  box('Lame à nervure du contrevent',-29.675,y,z,.082,.151,3.81,rust if j%7==3 else steel,.012)
+ box('Traverse et poignée fermée',-29.610,.67,z,.09,.13,3.76,fer,.023)
+ bar('Poignée provisoire de l’étal',(-29.568,.68,z-.20),(-29.568,.68,z+.20),.026,steel,7)
+ box('Verre dépoli encastré au-dessus du comptoir',-29.700,3.74,z,.075,.64,3.88,blackglass,.014)
+ for zed in [z-.96,z,z+.96]:
+  box('Petit-bois du verre dépoli',-29.640,3.75,zed,.085,.67,.041,fer,.007)
+for z in [81.38,86.33,91.86,96.79]:
+ bar('Descente d’eau pluviale',(-29.790,6.51,z),(-29.790,.47,z),.072,steel,8)
+ tube('Coude vers la rigole de la façade', [(-29.790,.47,z),(-29.790,.24,z),(-29.790,.094,z+.14)], .072,steel,8)
+ for y in [1.32,3.43,5.69]:box('Collier scellé dans la façade',-29.850,y,z,.20,.079,.186,fer,.012)
+# Pendant low-voltage trunk and visible branch to the gate. Keep all sections above head clearance.
+tube('Chemin de câbles du marché', [(-21.0,4.48,80.39),(-8.0,4.48,80.39),(2.8,4.48,80.39),(4.5,4.48,80.39),(4.5,3.28,80.39)],.071,fer,8)
+for x in [-20.6,-16.2,-11.8,-7.3,-1.7,4.42]:
+ box('Console murale du réseau apparent',x,4.48,80.41,.24,.14,.29,steel,.012)
+# Local work lamp and physical service plate. No destination sign or floor aid.
+lamp(4.66,3.07,80.65,amber)
+box('Appui de luminaire sur mur',4.66,3.14,80.34,.66,.20,.30,fer,.019)
 for x in [-3.15,3.15]:
  box('Jambage ancré de la grille',x,2.38,80.03,.31,4.81,.49,fer,.031)
  box('Renfort (grille)',x,.9,80.14,.47,1.78,.44,steel,.027)
@@ -188,11 +230,20 @@ for y in [.091,.62,1.89,3.27,4.18]:box('Traverse renforcée de sortie',0,y,80.03
 zone='MarketCrank'
 box('Support chevillé de manivelle',4.6,.59,81.29,.41,1.16,.41,fer,.040)
 bar('Pivot graisseux',(4.60,1.18,81.28),(4.60,1.18,81.52),.145,steel,14)
+box('Coffret de renvoi moulé',4.60,.91,81.29,.49,.59,.43,rust,.052)
+box('Plaque de visite en retrait',4.60,.91,81.511,.367,.405,.047,fer,.029)
+for dx in [-.143,.143]:
+ for dy in [-.166,.166]:
+  bar('Tête de fixation du renvoi',(4.6+dx,.91+dy,81.532),(4.6+dx,.91+dy,81.552),.024,steel,6)
+box('Plaque de raccordement de levage',4.85,1.64,80.36,.40,.52,.15,fer,.032)
+box('Voyant de position de la grille',4.85,1.78,80.439,.150,.071,.029,amber,.010)
+zone='MarketWheel'
 for j in range(16):
  a=j*math.tau/16;b=(j+1)*math.tau/16
  bar('Volant de levage',(4.60+.261*math.cos(a),1.18+.261*math.sin(a),81.54),(4.60+.261*math.cos(b),1.18+.261*math.sin(b),81.54),.038,steel,7)
 for dx,dy in [(0,.18),(.16,-.09),(-.16,-.09)]:
  bar('Rayon du volant',(4.6,1.18,81.544),(4.6+dx,1.18+dy,81.544),.036,fer,7)
+bar('Poignée tournante du volant',(4.857,1.18,81.526),(4.857,1.18,81.693),.047,rubber,10)
 zone='Marche02'
 tube('Arbre de transmission de grille',[(4.6,1.18,81.36),(4.6,1.66,80.44),(3.70,2.5,80.24),(3.44,4.44,80.19),(2.88,4.51,80.19)],.045,steel,8)
 # World UVs and batches: compact deterministic equal-material buckets.

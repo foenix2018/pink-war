@@ -31,3 +31,24 @@ test('new hallway and market meshes align with walkable floor and a moving grill
  assert.equal(ray([0,1.89,81.29],[0,0,-1],2.42).intersectObjects([home,market],true).length,0);
  for(const [x,z] of [[13,92],[12.02,92],[11.52,92],[0,80.03],[0,79.4]])assert.ok(ray([x,.32,z],[0,-1,0],.49).intersectObjects([home,market],true).some(i=>Math.abs(i.point.y)<.04),[x,z]);
 });
+
+test('the actual market wheel has a separate pivot and follows the original 25-second hold',async()=>{
+ const {marketWheelAngle,mountMarketWheel}=await import('../dist/m02bis-market-detail.js');
+ const b=readFileSync(new URL('../dist/assets/m02bis/marche-couvert.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const before=new T.Box3().setFromObject(scene);
+ const wheel=mountMarketWheel(T,scene);
+ assert.ok(wheel?.children.length>=2);
+ assert.deepEqual(wheel.position.toArray(),[4.60,1.18,81.544]);
+ assert.ok(before.min.distanceTo(new T.Box3().setFromObject(scene).min)<.00001);
+ const handle=wheel.children.find(o=>o.name.includes('Caoutchouc'));
+ const centre=()=>new T.Box3().setFromObject(handle).getCenter(new T.Vector3());
+ const origin=centre();
+ wheel.rotation.z=marketWheelAngle({name:'grille',remaining:19,total:25},8);
+ scene.updateMatrixWorld(true);
+ assert.ok(centre().distanceTo(origin)>.20);
+ assert.equal(marketWheelAngle(null,8),0);
+ assert.equal(marketWheelAngle({name:'quai',remaining:10,total:50},8),0);
+ assert.equal(marketWheelAngle(null,9),-6*Math.PI);
+});

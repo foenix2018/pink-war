@@ -1,8 +1,12 @@
+import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
+import {bindViewButton} from './view-options.js';
+import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
+import {missionVRRequested} from './mission-view-continuity.js';
 import {createM02bisPad} from './m02bis-gamepad.js';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=quai-1';
 import {showBisFinale} from './m02bis-finale.js?v=quai-1';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=quai-1';
-import {TRANSIT_CONSOLE,transitRestore} from './m02bis-transit.js?v=transit-1';
+import {TRANSIT_CONSOLE,transitRestore,transitSurface} from './m02bis-transit.js?v=transit-1';
 import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=rue-5';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -20,6 +24,9 @@ const query=new URLSearchParams(location.search);
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
 const padInput=createM02bisPad();
+let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
+let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
+
 const saveKey='pink-wars-edition-2bis-arrivee-1-'+hero;
 let stage=0,gate=0,seenIntro=false,ready=false;
 let radioGate=0,radioReady=false,radioFailed=false,preserveSave=false;
@@ -31,7 +38,16 @@ let vaultReady=false,vaultFailed=false,vaultGate=0,vaultTarget=false;
 let towerReady=false,towerFailed=false,towerGate=0,towerGateTarget=false;
 const shotDirection=new T.Vector3(),shotOrigin=new T.Vector3();
 const countdown=createMissionCountdown(document);
-const targetAim=()=>{camera.getWorldDirection(shotDirection);shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);return{origin:shotOrigin,direction:shotDirection};};
+const targetAim=()=>{
+ if(xr?.active)return xr.aim();
+ camera.getWorldDirection(shotDirection);
+ if(screenView==='third'&&rig){
+  const g=encounter?.game;
+  const target=traceSight(T,camera.position,shotDirection,{obstacles:g?.obstacles,enemies:g?.enemies});
+  shotOrigin.set(p.x,p.y+1.68,p.z);shotDirection.copy(target).sub(shotOrigin).normalize();
+ }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);
+ return {origin:shotOrigin,direction:shotDirection};
+};
 try{
  if(query.get('resume')!=='0'){
   const s=JSON.parse(localStorage.getItem(saveKey));
@@ -48,6 +64,7 @@ const action=$('action'),dialog=$('journal');
 const text=(tag,content)=>{const a=document.createElement(tag);a.textContent=content;return a;};
 const lines=id=>linesFor(id,hero).map(l=>l.speaker.name+' : '+l.text);
 function show(title,stamp,entries){
+ if(xr?.active){xr.showJournal({title,stamp,lines:entries.filter(Boolean)});return;}
  dialog.replaceChildren(text('h2',title));
  const s=text('p',stamp);s.className='stamp';dialog.append(s);
  for(const entry of entries.filter(Boolean))dialog.append(text('p',entry));
@@ -61,7 +78,7 @@ const dockFight=()=>dockReady&&(stage===19&&(encounter?.hold||encounter?.game.en
 const badgeAction=()=>towerReady&&stage===16&&Math.hypot(p.x-TOWER_BADGE.x,p.z-TOWER_BADGE.z)<1.50;
 const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
 function interact(){
- if(!ready||dialog.open)return;
+ if(!ready||dialog.open||xr?.reading)return;
  if(combatFailed&&encounter){
   combatFailed=false;
   if(stage>=19){stage=19;Object.assign(p,{x:10,z:-88.8,y:0,yaw:-Math.PI*.5});encounter.towerStart(stage,p);}
@@ -120,6 +137,7 @@ function next(){
  update();
 }
 window.addEventListener('keydown',e=>{
+ if(e.code==='KeyV'&&!e.repeat&&!dialog.open){changeView(screenView==='fps'?'third':'fps');return;}
  if(e.code==='KeyR'&&encounter){encounter.game.reload();return;}
  if(e.code==='KeyE'&&!e.repeat){interact();return;}
  if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Space|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
@@ -151,6 +169,8 @@ const radioScreen=point(0x75e7c7,8,2.6,32,1.54,82.09);
 const marketWarm=point(0xf0af6c,118,22,-19,4.11,87);
 const marketPink=point(0xe782b7,110,19,-3.3,4.54,94.1);
 const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
+const marketCrankLight=point(0xffcf8f,70,7.1,4.66,2.88,80.98);
+let marketWheel=null;
 const streetCool=point(0x9bdce8,103,20,7.8,4.52,71.4);
 const streetAmber=point(0xe9a46e,155,22,-7.2,4.52,53);
 const shelterLight=point(0xbcf3ef,48,9,-4.4,2.77,53.42);
@@ -177,6 +197,8 @@ function lighting(x,z){
  marketWarm.visible=marketReady&&x<2&&z>=78.05;
  marketPink.visible=marketReady&&x<15&&z>=78.05;
  marketUp.visible=marketReady&&x<10&&z>=78.05;
+ marketCrankLight.visible=marketReady&&z>=79.1&&z<88.0&&x>-.5&&x<11.61;
+ if(marketCrankLight.visible){marketCrankLight.intensity=encounter?.hold?.name==='grille'?86:70;}
  const indoors=towerReady&&z< -82.15;
  const street=streetReady&&z<79.44&&!indoors;
  streetCool.visible=streetAmber.visible=street;skyWash.intensity=street?1.09:0;
@@ -192,10 +214,38 @@ function lighting(x,z){
  if(street){const anchor=Math.round((z-53)/16.5)*16.5+53;streetCool.position.z=anchor-2.6;streetAmber.position.z=anchor+5.0;}
  if(tunnel.visible)tunnel.position.x=x>34.2?37.1:29.3;
 }
-function cameraFor(){lighting(p.x,p.z);camera.position.set(p.x,1.68+p.y,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');}
+function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
+ lighting(p.x,p.z);
+ const model=rig?.model;
+ if(xr?.active){if(model)model.root.visible=false;xr.syncPose();return;}
+ camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
+ if(screenView==='third'&&model){
+  const pose=m01Shoulder(p,p.y,shoulderClear());
+  camera.position.set(pose.x,pose.y,pose.z);
+  model.root.visible=pose.showHero;model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.yaw;
+  const game=encounter?.game;
+  if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
+  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire),dt,{sprint,firing:!!fire});
+ }else{camera.position.set(p.x,1.68+p.y,p.z);if(model)model.root.visible=false;}
+}
+function loadRig(){
+ if(rigTask)return rigTask;
+ rigTask=Promise.all([import('./level2-player.js'),import('./hands.js'),import('./game-logic.js'),import('./sight-line.js')])
+ .then(async ([avatars,hands,engine,sight])=>{
+  rig=await avatars.installPinkWarsSoldier(T,scene,hero,{});
+  standby=new engine.ArenaGame([],Math.random,null,hero);
+  Object.assign(standby.player,{x:p.x,z:p.z,elevation:p.y});
+  traceSight=sight.sightPoint;
+  gloves=()=>hands.createGlove(rig.kit.gloves,{sleeve:false});
+  return rig;
+ }).catch(error=>{rigTask=null;console.error('Personnage 02 bis indisponible',error);throw error;});
+ return rigTask;
+}
 async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
- const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer')});
+ const xrModule=navigator.xr?await import('./mission-xr.js'):null;
+ const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
+ const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -259,13 +309,13 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=marche-3'),import('./m02bis-market-play.js?v=quai-1')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=quai-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
    const surface=attachM01bisMaterials(T,room,{low:profile.artQuality==='low'});attachWestPatina(T,room);
    await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-   scene.add(room);encounterFactory=script.createMarketEncounter;initFight();marketReady=true;
+   marketWheel=mountMarketWheel(T,room);scene.add(room);encounterFactory=script.createMarketEncounter;initFight();marketReady=true;
   })().catch(error=>{
    marketFailed=true;console.error('Marché couvert indisponible',error);
    $('status').textContent='Marché indisponible. Recharge la page pour réessayer.';
@@ -388,7 +438,7 @@ async function boot(){
  canvas.onlostpointercapture=()=>{drag=null;};
  canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&drag===e.pointerId)rotate(e);};
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!dialog.open)rotate(e);});
- let time=0,pending=false,failed=false;
+ let time=0,pending=false,failed=false,raf=0,endingXR=false;
  function failFrame(e){failed=true;console.error(e);$('status').textContent='Rendu interrompu. Recharge la page.';}
  function draw(){
   if(pending)return;
@@ -418,10 +468,59 @@ async function boot(){
   }
   return controls;
  }
- function frame(now){
-  if(failed)return;
-  requestAnimationFrame(frame);
+ const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady];
+ shoulderClear=()=>{
+  const floor=p.y,[shutter,...doors]=gates();
+  return (x,z,r)=>{
+   if(floor>.085){const height=transitSurface(x,z,r);return height!==null&&Math.abs(height-floor)<1.60;}
+   return canOccupy(x,z,shutter,r,...doors);
+  };
+ };
+ const viewButton=$('mission-view');
+ let viewBusy=false;
+ const viewUI=bindViewButton(viewButton,{getView:()=>screenView,onSelect:next=>changeView(next),canChange:()=>!xr?.active&&!viewBusy});
+ changeView=async next=>{
+  if(xr?.active||viewBusy)return;
+  if(next==='third'&&!rig){
+   viewBusy=true;viewUI.refresh();
+   try{await loadRig();}catch{$('status').textContent='Le personnage 3P n’a pas chargé. Réessaie.';return;}
+   finally{viewBusy=false;viewUI.refresh();}
+  }
+  screenView=keepM01View(next);viewUI.refresh();cameraFor();
+ };
+ const xrButton=$('mission-vr');
+ if(immersive){
+  xr=xrModule.createMissionXR({
+   getWorld:()=>({T,scene,camera,renderer,game:currentGame(),soldier:rig?.model.root,
+    obstacles:encounter?.game.obstacles??[],createGun:()=>rig.createGun({sleeve:false}),createHand:()=>gloves(),
+    accent:hero==='lylu'?'#80baff':'#ef91b4',playerElevation:()=>p.y,
+    objective:()=>{const h=encounter?.hold;return (h?Math.ceil(h.remaining)+' s · ':'')+STAGES[stage];}}),
+   canEnter:()=>ready&&!!rig&&!dialog.open&&stage<21,
+   getYaw:()=>p.yaw,setYaw:value=>{p.yaw=value;},onFrame:frame,
+   isPaused:()=>pausedXR,onPause:()=>{pausedXR=true;firing=false;keys.clear();},
+   onResume:()=>{pausedXR=false;firing=false;keys.clear();document.exitPointerLock?.();},
+   onHome:()=>location.assign('./index.html'),
+   onExit:()=>{pausedXR=false;time=0;viewUI.refresh();resize();cameraFor();queueFrame();},
+  });
+  xrButton.hidden=false;
+  xrButton.onclick=()=>{if(rig){void xr.enter().catch(error=>{$('status').textContent=error.message;});return;}
+   xrButton.disabled=true;void loadRig().then(()=>{$('status').textContent='Casque prêt : appuie à nouveau sur VR.';})
+   .catch(()=>{$('status').textContent='Équipement VR indisponible. Réessaie.';}).finally(()=>{xrButton.disabled=false;});};
+  if(missionVRRequested())void loadRig().catch(()=>{});
+ }
+ function currentGame(){return encounter?.game??standby;}
+ function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
+ function frame(now,xrFrame){
+  if(failed||xr?.active&&!xrFrame)return;
+  if(!xr?.active)queueFrame();
   const dt=time?Math.min(.066,Math.max(0,(now-time)/1000)):0;time=now;
+  let controls=null;
+  if(xr?.active){
+   const g=currentGame();Object.assign(g.player,{x:p.x,z:p.z,elevation:p.y});
+   controls=xr.input(xrFrame,dt);
+   if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
+   if(pausedXR||xr.reading){draw();return;}
+  }
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(stage>=3&&!radioTask)void loadRadio();
   if(radioReady&&stage>=3&&radioGate<1&&Math.hypot(p.x-34,p.z-90)<3.05)setRadioGate(Math.min(1,radioGate+dt*1.35));
@@ -437,30 +536,45 @@ async function boot(){
   if(stage>=19&&vaultReady&&!dockTask)void loadDock();
   if(convoyTarget&&convoyGate<1)setConvoyGate(Math.min(1,convoyGate+dt*.88));
   if(stage>=21&&!finalShown&&!dialog.open&&dockReady&&convoyGate>.98){
+   if(xr?.active){
+    if(!endingXR){endingXR=true;void xr.exit().catch(console.error).finally(()=>{endingXR=false;});}
+    return;
+   }
    finalShown=true;firing=false;keys.clear();document.exitPointerLock?.();
    showBisFinale(dialog,{hero,choice,onChoice(key){choice=key;stage=22;save();update();}});
   }
-  const pad=pollPad(dt);
+  const pad=xr?.active?null:pollPad(dt);
   if(vaultTarget&&vaultReady&&vaultGate<1)setVaultGate(Math.min(1,vaultGate+dt*.75));
   if(towerGateTarget&&towerGate<1)setTowerGate(Math.min(1,towerGate+dt*.75));
   if(stage>=9&&marketExit<1)setMarketExit(Math.min(1,marketExit+dt*1.0));
+  let moving=false;
+  const sprint=controls?.sprint??!!(pad?.sprint||held('ShiftLeft','ShiftRight'));
+  const shooting=(controls?.fire??(firing||pad?.fire||held('Space')))&&!combatFailed&&!dialog.open;
   if(!dialog.open&&!combatFailed){
-   const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x+pad.move.x;
-   const z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z+pad.move.z;
-   const speed=(pad.sprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+pad.move.runBlend*1.12)*dt/Math.max(1,Math.hypot(x,z));
-   if(x||z){move(p,(x*Math.cos(p.yaw)+z*Math.sin(p.yaw))*speed,(z*Math.cos(p.yaw)-x*Math.sin(p.yaw))*speed,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();}
+   const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+stick.x+pad.move.x);
+   const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+stick.z+pad.move.z);
+   const v=controls?.sprint||pad?.sprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
+   const speed=v*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
+   if(x||z){
+    const ox=p.x,oz=p.z;
+    move(p,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,...gates());
+    moving=p.x!==ox||p.z!==oz;next();initFight();initStreet();
+   }
   }
-  cameraFor();
-  if(!dialog.open&&encounter){encounter.update(p,dt,firing||pad.fire||held('Space'),targetAim);update();}
+  cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
+  if(!dialog.open&&encounter){encounter.update(p,dt,shooting,targetAim);update();}
+  if(xr?.active){xr.update(dt);xr.renderScope();}
   const hold=encounter?.hold;
+  if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);
   if(hold&&stage===8)setMarketExit(Math.min(.39,.39*(1-hold.remaining/hold.total)));
   missionCountdown(countdown,hold?{key:hold.name,title:hold.name==='quai'?'VERROUILLAGE DU CONVOI':'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:key=>key==='quai'?stage>=20:stage>=9});
   draw();
  }
  setGate(gate);cameraFor();draw();ready=true;update();
+ if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(navigator.maxTouchPoints?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  snapshot:()=>({ready,stage,hero,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
   capture(eye,target){
@@ -469,7 +583,7 @@ async function boot(){
    return canvas.toDataURL('image/png');
   }
  };
- requestAnimationFrame(frame);
+ queueFrame();
 }
 boot().catch(error=>{
  $('status').textContent='Impossible de charger l’arrivée. Recharge la page ou essaie le mode compatible.';
