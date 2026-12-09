@@ -12,7 +12,9 @@ Modélisée dans Blender par `tools/blender/ghju_civil_v4.py`, à partir de la V
 - baskets blanches à accents roses (reprises de LYLU V6), montre noire au poignet gauche ;
 - cheveux blonds tirés en arrière.
 
-Les vêtements sont simulés comme du tissu (Blender), plaqués sans traverser le corps ni la couche du dessous, puis les poids de peau sont repris du corps et lissés. `tools/glb_share_vertices.py` regroupe ensuite les sommets dans un seul tampon (format attendu par `lylu-civil-fit.js`). Jeu : 91 654 triangles, 24 appels de dessin (sous les plafonds de 230 000 / 30).
+Les vêtements sont simulés comme du tissu (Blender), plaqués sans traverser le corps ni la couche du dessous, puis les poids de peau sont repris du corps et lissés. `tools/glb_share_vertices.py` regroupe ensuite les sommets dans un seul tampon (format attendu par `lylu-civil-fit.js`). Jeu : 90 811 triangles, 24 appels de dessin (sous les plafonds de 230 000 / 30).
+
+Col montant de la veste (reconstruit le 9 décembre 2026, demande « Oui » à la reconstruction du col) : la simulation de tissu laissait le col en pièces irrégulières (coins froissés, couture dentelée dans le dos). `rebuild_collar` retire le col simulé (faces à moins de 13 cm de l'axe du cou, au-dessus de la base) et le refait par paramètres autour du cou : ouverture devant reprise de la veste (environ ±37°), hauteur 2,6 cm devant à 4 cm dans le dos, rayon calé sur la veste à la base et sur le cou en haut (au moins 9 mm d'écart), lissé, bord replié de 4 mm, face intérieure et bouts fermés. Encolure du t-shirt (`rebuild_tee_neck`) : la bande de col simulée n'apparaissait qu'en dents de scie entre le cou et le col, et sans elle on voyait l'intérieur sombre de la veste. Le haut du t-shirt est retiré et remplacé par un col rond côtelé continu, serré sur le cou (1,5 mm), à 1,305 m devant et plus haut sur les côtés ; sa base rentre sous le t-shirt devant et descend juste sous la base du col de la veste ailleurs. Elle est posée après la coupe du t-shirt caché derrière les revers (sinon ses côtés étaient retirés avec le reste et laissaient des fentes sombres près des revers).
 
 ### LYLU civil — `lylu-civil-v7.glb` (remplace la V6)
 `tools/blender/lylu_civil_v7.py` : jogging cargo anthracite fuselé à chevilles côtelées et poches à rabat (simulation de tissu), t-shirt gris chiné, sangles retirées, cheveux décoiffés plus longs sur le dessus ; baskets blanches et bleues conservées. 45 638 triangles, 17 appels de dessin.
@@ -41,7 +43,7 @@ Dans la planque (`lylu-civil-hideout.js`) : les pistes sont renommées comme les
 - Tests : `432-civil-mocap` (nouveau), `423-lylu-civil-poses`, `lylu-civil-gait`, `lylu-civil-retarget`, `431-lylu-civil-proportions`, `346-shadow-unit-game`, `428-ultimate-visor-face-cape`, `366-heroes-reference` passent. `390-heros-blender` échoue sur un test qui échouait déjà avant (expression régulière qui ne connaît pas l'argument `loadHeroTexture`, ligne non modifiée).
 
 ## Limites
-- **Col de GHJU en gros plan (vue portrait)** : le col montant de la veste sort de la simulation de tissu en pièces irrégulières, et de petits éclats de la bande de col du t-shirt restent visibles près des revers. À la distance de jeu habituelle, cela ne se voit pas. Le corriger demande de reconstruire le col de la veste (simulation complète, environ 25 minutes).
+- En gros plan, la jointure entre le col rond refait et le t-shirt simulé, sous l'encolure devant, reste légèrement dentelée (blanc sur blanc), et un petit cran sombre subsiste au bord du revers droit.
 - Les mouvements accroupis de Mixamo sont très marqués (dos rond, bras en avant) ; le saut reste celui du squelette de campagne ; l'assise et les exercices restent calculés.
 - Aucun essai sur iPhone, Dell, Quest ou MacBook physiques.
 - Les épaules de la veste de GHJU gardent de légers plis quand les bras sont le long du corps (vêtement modélisé en pose de référence).

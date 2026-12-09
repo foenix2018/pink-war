@@ -760,6 +760,180 @@ def build_jacket(collider):
     return J
 
 
+def collar_base_z(th):
+    """Base du col montant refait (θ en degrés autour du cou, 0 = devant)."""
+    return 1.300 + .035 * float(smoothstep(50, 150, abs(th)))
+
+
+def rebuild_collar(J):
+    """Col montant refait après la simulation : le col extrudé avant la simulation se froissait aux coins avant (rayon
+    qui saute de 4 à 10 cm entre 1,31 et 1,36 m) et donnait des éclats autour du cou. On retire le haut de la veste
+    au-dessus d'une ligne de base (1,30 m devant, 1,335 m derrière) et on pose une bande paramétrique : couchée sur la
+    veste à la base, elle se redresse à 1,3 cm du cou, rebord replié de 4 mm, extrémités fermées."""
+    yc, _ = NECK_AXIS
+    zb = collar_base_z
+
+    def height(th):
+        return .026 + .014 * float(smoothstep(60, 150, abs(th)))
+
+    def theta(p):
+        return math.degrees(math.atan2(p.x, yc - p.y))
+
+    def rad(p):
+        return math.hypot(p.x, p.y - yc)
+    bm = bmesh.new()
+    bm.from_mesh(J.data)
+    kill = [f for f in bm.faces if (lambda c: rad(c) < .13 and c.z > zb(theta(c)) - .007)(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # extrémités du col : bords de l'ouverture de la veste à la hauteur de la base
+    front = [theta(v.co) for v in bm.verts if rad(v.co) < .13 and abs(v.co.z - zb(theta(v.co))) < .012]
+    th_pos = min(t for t in front if t > 0) + 1.5
+    th_neg = max(t for t in front if t < 0) - 1.5
+    jt = BVHTree.FromBMesh(bm)
+    sco = coords(SKIN)
+    st = BVHTree.FromPolygons([Vector(p) for p in sco], [list(pl.vertices) for pl in SKIN.data.polygons])
+
+    def reach(tree, th, z, default):
+        o = Vector((0, yc, z))
+        a = math.radians(th)
+        loc = tree.ray_cast(o, Vector((math.sin(a), -math.cos(a), 0)), .3)[0]
+        return (loc - o).length if loc is not None else default
+    n = 64
+    ths = [t if t <= 180 else t - 360 for t in np.linspace(th_pos, 360 + th_neg, n)]
+    fr = [-.020, 0., .3, .55, .8, 1.]
+    R = np.zeros((n, len(fr)))
+    Z = np.zeros((n, len(fr)))
+    for i, th in enumerate(ths):
+        z0, H = zb(th), height(th)
+        r_base = reach(jt, th, z0 - .008, .10) + .004
+        for k, f in enumerate(fr):
+            z = z0 + f if k < 2 else z0 + f * H
+            Z[i, k] = z
+            if k < 2:
+                R[i, k] = reach(jt, th, min(z, z0 - .008), r_base - .004) + .004
+                continue
+            rn = reach(st, th, z, .05)
+            r = r_base + (rn + .013 - r_base) * float(smoothstep(0, .016, f * H))
+            R[i, k] = max(r, rn + .009)
+    for _ in range(3):  # tour lissé (sans boucler : le col est ouvert devant)
+        R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
+        Z[1:-1] = (Z[:-2] + 2 * Z[1:-1] + Z[2:]) / 4
+
+    def pt(i, r, z):
+        a = math.radians(ths[i])
+        return (r * math.sin(a), yc - r * math.cos(a), z)
+    mi = [m.name for m in J.data.materials].index('Track jacket')
+    rows = []
+    for i in range(n):
+        prof = [pt(i, R[i, k], Z[i, k]) for k in range(len(fr))]
+        prof.append(pt(i, R[i, -1] - .004, Z[i, -1] - .002))  # rebord replié
+        prof += [pt(i, R[i, k] - .004, Z[i, k]) for k in range(len(fr) - 2, 0, -1)]
+        rows.append([bm.verts.new(p) for p in prof])
+    faces = []
+    m = len(rows[0])
+    for i in range(n - 1):
+        for k in range(m - 1):
+            faces.append(bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1])))
+    half = len(fr)
+    for i in (0, n - 1):  # extrémités fermées : chaque étage extérieur relié à son vis-à-vis intérieur
+        for k in range(1, half - 1):
+            a, b = rows[i][k], rows[i][k + 1]
+            c, d = rows[i][m - k - 1], rows[i][m - k]
+            faces.append(bm.faces.new((a, b, c, d) if i == 0 else (d, c, b, a)))
+    for f in faces:
+        f.material_index = mi
+        f.smooth = True
+    bm.normal_update()
+    # la face extérieure regarde vers l'extérieur
+    for i in range(n - 1):
+        for k in range(m - 1):
+            f = faces[i * (m - 1) + k]
+            c = f.calc_center_median()
+            out = Vector((c.x, c.y - yc, 0)).normalized()
+            if (f.normal.dot(out) < 0) == (k < half - 1):
+                f.normal_flip()
+    bmesh.ops.triangulate(bm, faces=faces)
+    bm.to_mesh(J.data)
+    bm.free()
+    J.data.update()
+    log('col refait :', len(kill), 'faces retirées,', len(faces), 'quads, ouverture', round(th_neg, 1), round(th_pos, 1))
+
+
+def rebuild_tee_neck(T, J):
+    """Encolure du t-shirt refaite tout autour du cou : simulée, la bande de col n'apparaissait qu'en dents de scie
+    entre le cou et le col, et sans elle on voyait l'intérieur sombre de la veste. On retire le haut du t-shirt et on
+    pose un col rond côtelé serré sur le cou (1,5 mm), plus bas devant (1,305 m) que sur les côtés ; sa base rentre
+    sous le t-shirt devant et descend sous la base du col de la veste sur les côtés et dans le dos."""
+    yc, _ = NECK_AXIS
+    zb = collar_base_z
+
+    def theta(p):
+        return math.degrees(math.atan2(p.x, yc - p.y))
+
+    def rad(p):
+        return math.hypot(p.x, p.y - yc)
+    bm = bmesh.new()
+    bm.from_mesh(T.data)
+    tt = BVHTree.FromBMesh(bm)  # surface du t-shirt avant la coupe (base de la bande devant)
+    kill = [f for f in bm.faces if (lambda c: rad(c) < .13 and c.z > zb(theta(c)) - .007)(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    jb = bmesh.new()
+    jb.from_mesh(J.data)
+    jt = BVHTree.FromBMesh(jb)
+    jb.free()
+    sco = coords(SKIN)
+    st = BVHTree.FromPolygons([Vector(p) for p in sco], [list(pl.vertices) for pl in SKIN.data.polygons])
+
+    def reach(tree, th, z, default):
+        o = Vector((0, yc, z))
+        a = math.radians(th)
+        loc = tree.ray_cast(o, Vector((math.sin(a), -math.cos(a), 0)), .3)[0]
+        return (loc - o).length if loc is not None else default
+    n = 96
+    ths = [float(t) for t in np.linspace(-180, 180, n, endpoint=False)]
+    prof = []  # (rayon, z) par étage : haut serré sur le cou, côte repliée, puis descente sous le t-shirt / la veste
+    for th in ths:
+        z0 = zb(th)
+        side = float(smoothstep(30, 48, abs(th)))
+        zt = 1.305 + (max(z0 + .008, 1.316) - 1.305) * side
+        rn_t = reach(st, th, zt, .055)
+        rn_b = reach(st, th, min(zt - .006, z0 - .004), rn_t)
+        r_front = reach(tt, th, z0 - .012, rn_b + .02) - .002
+        r_side = reach(jt, th, z0 - .004, rn_b + .03) - .008  # juste sous la base du col, sans traverser la veste
+        z_low = z0 - .012 + .006 * side
+        # partout où la veste passe (côtés, revers), la bande reste dessous : sinon elle ressort en rayures
+        r_low = min(r_front + (r_side - r_front) * side, reach(jt, th, z_low, 1.) - .006)
+        r_low = max(r_low, rn_b + .010)
+        prof.append([(rn_t + .0015, zt), (rn_t + .0045, zt - .0015), (rn_b + .006, min(zt - .008, z0 - .004)),
+                     (r_low, z_low)])
+    P = np.array(prof)
+    for _ in range(3):  # tour lissé, fermé
+        P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
+
+    def pt(i, r, z):
+        a = math.radians(ths[i])
+        return (r * math.sin(a), yc - r * math.cos(a), z)
+    rows = [[bm.verts.new(pt(i, r, z)) for r, z in P[i]] for i in range(n)]
+    faces = []
+    for i in range(n):
+        j = (i + 1) % n
+        for k in range(P.shape[1] - 1):
+            f = bm.faces.new((rows[i][k], rows[j][k], rows[j][k + 1], rows[i][k + 1]))
+            f.smooth = True
+            faces.append(f)
+    bm.normal_update()
+    for f in faces:  # face visible : vers l'extérieur du cou et vers le haut
+        c = f.calc_center_median()
+        if f.normal.dot(Vector((c.x, c.y - yc, 0)).normalized() + Vector((0, 0, .5))) < 0:
+            f.normal_flip()
+    bmesh.ops.triangulate(bm, faces=faces)
+    bm.to_mesh(T.data)
+    bm.free()
+    T.data.update()
+    log('encolure du t-shirt refaite :', len(kill), 'faces retirées,', len(faces), 'quads')
+
 def leg_axis(z, sgn):
     p = 'Left' if sgn > 0 else 'Right'
     pts = [bone(p + 'UpLeg'), bone(p + 'Leg'), bone(p + 'Foot')]
@@ -1104,6 +1278,8 @@ else:
     if CACHE:
         bpy.data.libraries.write(CACHE, {TEE, PANTS, JACKET}, fake_user=True)
 
+rebuild_collar(JACKET)
+
 # Le t-shirt n'est visible que par l'ouverture de la veste, de face : en simple face, l'intérieur blanc de son dos
 # ne transparaît plus derrière le cou quand la tête tourne (cache compris).
 for _m in TEE.data.materials:
@@ -1118,11 +1294,13 @@ _nb = len(TEE.data.polygons)
 def _hidden_tee(f):
     c = _tc[[v.index for v in f.verts]].mean(axis=0)
     # triangle à cheval sur le bord de l'ouverture : on juge sur son centre (sinon il reste en éclat sur le revers)
-    return c[2] > 1.26 and abs(c[0]) > jacket_open_halfwidth(c[2]) - .003
+    return c[2] > 1.20 and abs(c[0]) > jacket_open_halfwidth(c[2]) - .006
 
 
 delete_faces(TEE, _hidden_tee)
 log('t-shirt caché sous le col retiré :', _nb - len(TEE.data.polygons), 'triangles')
+# l'encolure refaite vient après cette coupe : sinon ses côtés, hors de l'ouverture, seraient retirés avec le reste
+rebuild_tee_neck(TEE, JACKET)
 
 # ---------------------------------------------------------------- cheveux : longueur épaules, ramenés en arrière
 def restyle_hair(h, cut=1.42, end=1.30):
