@@ -98,3 +98,14 @@ hangar est refroidi, structuré par des joints et reçoit des accents de reflets
 fixes en un seul plan texturé léger (pas de seconde passe de rendu).
 Les trois commandes et le parcours au sol restent inchangés. Le GLB de cette
 itération pèse 816 860 octets.
+
+### Grande porte et palette du concept 03
+Le tablier mobile utilise des lames profilées en acier strié, une traverse
+basse à bandes de sécurité et un joint continu. Le coffre, les attaches des
+rails, l’axe, le motoréducteur et sa gaine sont fixes. Le repère 3 et le lettrage
+AEGIS 07 sont intégrés au mur de la baie. La collision de fermeture et le
+dégagement à 2,20 m restent synchronisés sur le déplacement du tablier.
+La lumière du hangar est plus froide et le magenta reste près de la baie :
+le groupe garde son jaune de sécurité. Le plafond a reçu de la ventilation
+et des berceaux suspendus. Le GLB de cette édition pèse 902 892 octets ; le
+quartier et la campagne stable ne sont pas modifiés.

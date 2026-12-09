@@ -1,10 +1,10 @@
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-details-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-gate-2';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-details-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-gate-2';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -72,15 +72,56 @@ const watch=new T.PointLight(0xffa456,62,11,2);watch.position.set(-8.1,2.89,-11.
 const lockers=new T.PointLight(0xf94785,52,10,2);lockers.position.set(9.8,2.95,-10.38);
 const yard=new T.PointLight(0xff5291,58,18,2);yard.position.set(-10.2,4.39,4.1);
 scene.add(hemi,sky,portal,watch,lockers,yard);
-// Slats are one instanced draw; the physical barrier follows its clear height.
-const shutter=new T.InstancedMesh(new T.BoxGeometry(5.72,.23,.105),new T.MeshStandardMaterial({color:0x515356,roughness:.45,metalness:.48}),23);
-const matrix=new T.Matrix4();
-for(let i=0;i<23;i++)shutter.setMatrixAt(i,matrix.makeTranslation(0,.122+i*.235,0));
-shutter.position.set(2.15,0,-37.15);scene.add(shutter);
+// The steel curtain consists of linked profiled slats with a continuous
+// rubber weather seal. Only the part beneath the fixed lintel is submitted.
+const pitch=.235, maxLift=5.48, gateWidth=5.72, jamb=2.15;
+const curtainPaint=document.createElement('canvas');curtainPaint.width=256;curtainPaint.height=64;
+const gc=curtainPaint.getContext('2d');gc.fillStyle='#777b7e';gc.fillRect(0,0,256,64);
+let stripeSeed=733;
+const gateRandom=()=>((stripeSeed=(Math.imul(stripeSeed,1664525)+1013904223)>>>0)/4294967296);
+for(let i=0;i<980;i++){
+ const y=gateRandom()*64,x=gateRandom()*256,shade=gateRandom()<.49?'16,18,19':'190,185,173';
+ gc.fillStyle='rgba('+shade+','+(.03+gateRandom()*.18)+')';gc.fillRect(x,y,1+gateRandom()*47,.35+gateRandom()*1.7);
+}
+for(const [x,w] of [[5,17],[118,22],[230,19]]){
+ const stain=gc.createLinearGradient(x,0,x+w,0);stain.addColorStop(0,'rgba(161,99,68,0)');stain.addColorStop(.4,'rgba(119,75,60,.49)');stain.addColorStop(1,'rgba(116,73,53,0)');
+ gc.fillStyle=stain;gc.fillRect(x,0,w,64);
+}
+const curtainMap=new T.CanvasTexture(curtainPaint);curtainMap.colorSpace=T.SRGBColorSpace;
+const steelSlat=new T.MeshStandardMaterial({color:0xbfc4c8,map:curtainMap,roughness:.64,metalness:.43});
+// Extrude the folded cross-section along the full horizontal width.
+const profileSlat=new T.Shape();
+const fold=[[-.117,-.056],[.117,-.056],[.117,.027],[.083,.062],[.035,.069],[-.046,.043],[-.101,.051],[-.117,.023]];
+for(let i=0;i<fold.length;i++)i?profileSlat.lineTo(...fold[i]):profileSlat.moveTo(...fold[i]);
+profileSlat.closePath();
+const slatGeo=new T.ExtrudeGeometry(profileSlat,{depth:gateWidth,steps:1,bevelEnabled:false});
+slatGeo.rotateY(Math.PI/2);slatGeo.rotateX(Math.PI/2);
+slatGeo.translate(-gateWidth/2,0,0);
+const gateUV=slatGeo.attributes.uv,gatePos=slatGeo.attributes.position;
+for(let i=0;i<gateUV.count;i++)gateUV.setXY(i,gatePos.getX(i)/gateWidth+.5,gatePos.getY(i)/pitch+.5);
+const shutter=new T.InstancedMesh(slatGeo,steelSlat,23);
+const matrix=new T.Matrix4(), slatTint=new T.Color(), frameTint=new T.Color();
+for(let i=0;i<23;i++){
+ shutter.setMatrixAt(i,matrix.makeTranslation(0,.122+i*pitch,0));
+ slatTint.setScalar(.76+gateRandom()*.22);shutter.setColorAt(i,slatTint);
+}
+shutter.position.set(jamb,0,-37.15);scene.add(shutter);
+const gateFoot=new T.Group();gateFoot.position.set(jamb,0,-37.15);
+const gateBase=new T.Mesh(new T.BoxGeometry(gateWidth,.12,.19),new T.MeshStandardMaterial({color:0x303335,roughness:.70,metalness:.35}));
+gateBase.position.y=.093;gateFoot.add(gateBase);
+const rubberSeal=new T.Mesh(new T.BoxGeometry(gateWidth,.054,.15),new T.MeshStandardMaterial({color:0x171719,roughness:.96}));
+rubberSeal.position.y=.028;gateFoot.add(rubberSeal);
+const caution=new T.InstancedMesh(new T.BoxGeometry(.145,.065,.016),new T.MeshStandardMaterial({color:0xd9ab45,roughness:.82}),17);
+for(let i=0;i<17;i++){
+ const transform=new T.Matrix4().makeRotationZ(.24);transform.setPosition(-2.66+i*.328,.109,.10);
+ caution.setMatrixAt(i,transform);frameTint.setScalar(.68+gateRandom()*.3);caution.setColorAt(i,frameTint);
+}
+gateFoot.add(caution);scene.add(gateFoot);
+
 let lift=0,liftStarted=0;
 const workshopMeshes=[];
-const workLight=new T.PointLight(0xf3e7d8,148,20,2);workLight.position.set(-5.6,4.7,-22);
-const bayLight=new T.PointLight(0xff3686,155,22,2);bayLight.position.set(4.5,4.35,-34.9);
+const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
+const bayLight=new T.PointLight(0xea407f,103,22,2);bayLight.position.set(5.42,4.38,-35.28);
 const fillLight=new T.PointLight(0xd0e5ff,115,19,2);fillLight.position.set(.9,5.63,-25.5);
 const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
@@ -107,15 +148,18 @@ const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMater
 floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.006,-24.975);scene.add(floorSheen);
 function sectorLighting(z,x){
  const bay=z<-13.2;
+ hemi.groundColor.setHex(bay?0x34383f:0x574b4a);
+ hemi.intensity=bay?.83:1.06;
+ sky.intensity=bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
  portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
- workLight.intensity=stage>=5?190:148;
+ workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
  const visible=z<-13||(z<-8&&Math.abs(x)<3.2);
- shutter.visible=visible;floorSheen.visible=bay;
+ shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;floorSheen.visible=bay;
  for(const mesh of workshopMeshes)mesh.visible=visible;
 }
-function setLift(amount){lift=amount;shutter.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((5.48-lift)/.235)));}
+function setLift(amount){lift=amount;shutter.position.y=lift;gateFoot.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((maxLift-lift)/pitch)));}
 const clearShutter=()=>lift>=2.20;
 async function boot(){
  restore();
@@ -124,7 +168,7 @@ async function boot(){
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-details-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-gate-2');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.

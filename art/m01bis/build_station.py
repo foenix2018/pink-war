@@ -274,7 +274,7 @@ box('Hangar · toiture nervurée',0,7.52,-25.1,26,.28,24.3,plaster)
 for x,w in [(-6.9,12.2),(9.05,7.9)]:
  box('Hangar · mur de porte sectionnelle',x,3.5,-37.15,w,7,.42,brick,.04)
 box('Hangar · linteau porte',2.15,6.23,-37.15,5.9,1.55,.47,dark,.035)
-text('Lettrage hangar intégré','AEGIS 07',2.15,5.97,-36.905,.51,ivory)
+
 for x in (-.81,5.11):
  box('Rail de la porte',x,2.72,-36.85,.19,5.44,.34,steel,.025)
  box('Arête de protection du rail',x,1.03,-36.62,.27,2.06,.23,ochre,.03)
@@ -427,6 +427,50 @@ for z in (-16.4,-20.3,-24.2,-28.1,-32,-35.9):
  box('Dalle · joint transversal',.02,.002,z,25.17,.003,.022,grime)
 for x in (-10.9,-6.4,-1.7,3.0,7.8,11.76):
  box('Dalle · joint longitudinal',x,.002,-25.1,.022,.003,23.41,grime)
+
+# Grande porte : linteau, coffre d’enroulement, logement moteur et rails
+# restent fixes ; le tablier mobile, son joint et sa traverse sont pilotés en jeu.
+iron=mat('Acier thermolaqué · quincaillerie lourde',(.06,.069,.076),.73,.47)
+gal=mat('Acier brossé · rail galvanisé',(.24,.254,.268),.56,.54)
+worn=mat('Jaune sécurité · marquage patiné',(.34,.235,.079),.72,.24)
+for x in (-.87,5.17):
+ box('Baie principale · jambe béton rayée',x,2.77,-37.055,.29,5.54,.41,cement,.025)
+ box('Baie principale · flasque de rail',x,2.73,-36.79,.139,5.46,.136,iron,.022)
+ box('Baie principale · lèvre de guidage',x,2.73,-36.714,.054,5.46,.047,gal,.013)
+ for y in (.31,1.30,2.31,3.32,4.27,5.09):
+  box('Baie principale · platine d’ancrage',x,y,-36.672,.23,.106,.08,iron,.014)
+  for dx in (-.072,.072):bar('Baie principale · têtes hexagonales',(x+dx,y,-36.629),(x+dx,y,-36.596),.024,gal,6)
+ box('Baie principale · butoir renforcé',x,1.00,-36.543,.235,2.0,.22,iron,.028)
+ for y in (.39,.73,1.07,1.42,1.78):
+  p=box('Baie principale · bandes rabattues',x,y,-36.424,.223,.126,.024,worn,.007)
+box('Baie principale · coffre d’enroulement',2.15,5.72,-36.86,6.12,.66,.61,iron,.078)
+for y in (5.49,5.95):box('Baie principale · plis du coffre',2.15,y,-36.531,6.00,.046,.048,gal,.008)
+for x in (-.70,.47,1.61,2.74,3.90,5.03):
+ bar('Baie principale · vis du capot',(x,5.5,-36.516),(x,5.5,-36.489),.027,gal,6)
+bar('Baie principale · axe motorisé',(4.87,5.72,-36.73),(5.84,5.72,-36.73),.232,iron,14)
+for i in range(6):
+ x=5.28+i*.084;bar('Baie principale · ailettes du motoréducteur',(x,5.72,-36.73),(x+.032,5.72,-36.73),.261,gal,12)
+box('Baie principale · boîtier de fin de course',-.95,5.18,-36.53,.28,.24,.14,iron,.027)
+bar('Baie principale · alimentation du moteur',(5.78,5.71,-36.68),(5.78,2.01,-36.68),.040,gal,7)
+# Fronton intégré, segments et filet patiné, numéro de secteur du concept.
+box('Baie principale · fronton',2.15,6.43,-36.85,5.77,.76,.14,iron,.025)
+text('Lettrage intégré caserne 07','AEGIS 07',2.15,6.23,-36.766,.65,ivory)
+box('Repère secteur 3 · réserve peinte',6.26,3.71,-36.925,.66,1.24,.042,wine,.012)
+text('Repère secteur 3','3',6.26,3.37,-36.898,.71,ivory)
+# Trames navales : gaines carrées suspendues, raccords boulonnés et kits de lumière.
+for x in (-10.75,8.28):
+ box('Plafond · gaine rectangulaire',x,6.19,-24.76,.81,.54,22.03,iron,.045)
+ for z in (-15.0,-18.45,-22,-25.5,-29,-32.55,-35.71):
+  box('Plafond · bride de jonction',x,6.19,z,.91,.65,.092,gal,.014)
+  for dx in (-.52,.52):bar('Plafond · tige filetée',(x+dx,6.01,z),(x+dx,7.05,z),.023,gal,6)
+  box('Plafond · berceau de gaine',x,5.888,z,1.18,.065,.09,iron,.01)
+for z in (-17.93,-24.1,-30.68,-35.13):
+ for x in (-8.05,9.73):
+  bar('Plafond · tresse en descente',(x,6.90,z),(x,6.00,z-.38),.044,dark,7)
+  bar('Plafond · tresse en descente',(x,6.00,z-.38),(x+.49,6.25,z-.56),.044,dark,7)
+# Rejet d’air au-dessus de l’établi, arêtes et grille plus sombres.
+box('Ventilation atelier · caisson',10.87,4.31,-35.66,1.78,1.26,.59,iron,.048)
+for i in range(9):box('Ventilation atelier · lamelle inclinée',10.87,3.82+i*.119,-35.31,1.47,.051,.069,gal,.012)
 
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
