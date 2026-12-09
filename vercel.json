@@ -13,27 +13,12 @@
     },
     {
       "source": "/vesper-level1-v7.html",
-      "has": [{ "type": "query", "key": "chapter", "value": "1" }],
-      "missing": [
-        { "type": "query", "key": "legacy" },
-        { "type": "query", "key": "vr", "value": "1" },
-        { "type": "query", "key": "drone", "value": "1" },
-        { "type": "query", "key": "visit", "value": "1" },
-        { "type": "query", "key": "view", "value": "(tps|third)" }
-      ],
-      "destination": "/niveau1bis.html?official=1",
+      "has": [{ "type": "query", "key": "chapter", "value": "2" }],
+      "destination": "/level2-test.html",
       "permanent": false
     },
     {
       "source": "/vesper-level1-v7.html",
-      "missing": [
-        { "type": "query", "key": "chapter" },
-        { "type": "query", "key": "legacy" },
-        { "type": "query", "key": "vr", "value": "1" },
-        { "type": "query", "key": "drone", "value": "1" },
-        { "type": "query", "key": "visit", "value": "1" },
-        { "type": "query", "key": "view", "value": "(tps|third)" }
-      ],
       "destination": "/niveau1bis.html?official=1",
       "permanent": false
     }

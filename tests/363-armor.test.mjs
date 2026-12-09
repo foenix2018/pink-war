@@ -119,20 +119,18 @@ test('the HUD shows the shield over health, the charges, and where the last hit 
   assert.match(css,/\.pw-hud-touch\{display:none\}/,'armour buttons only on touch screens');
 });
 
-test('the three engines wear the armour layer and share its controls and feedback',()=>{
+test('Arena, Range and M02 wear the armour layer and share its controls and feedback',()=>{
   assert.equal(DESKTOP_BUTTONS.charge,4);assert.equal(DESKTOP_BUTTONS.melee,5);
-  const arena=read('game.js'),m01=read('vesper-combat.js'),m01Page=read('vesper-level1-v7.html'),m02=read('level2-test.js');
+  const arena=read('game.js'),m02=read('level2-test.js');
   assert.match(arena,/game=armed\(/);assert.match(arena,/game = armed\(new ArenaGame/);
-  assert.match(m01,/game\.enableArmorShield\(\);/);assert.match(m02,/game\.reset\(characterId\);game\.enableArmorShield\(\);/);
-  for(const [name,source] of [['arena',arena],['m01',m01],['m02',m02]]){
+  assert.match(m02,/game\.reset\(characterId\);game\.enableArmorShield\(\);/);
+  for(const [name,source] of [['arena',arena],['m02',m02]]){
     assert.match(source,/import \{createArmorFeedback,meleeKick,MELEE_POSE\} from '\.\/armor-feedback\.js';/,name);
     assert.match(source,/\.melee\(\{x:/,name);assert.match(source,/\.throwCharge\(\{x:/,name);
     assert.match(source,/handle\(e(vent)?\)/,name);
   }
   assert.match(arena,/e\.code === 'KeyX'/);assert.match(arena,/e\.code === 'KeyB'/);assert.match(arena,/e\.button===1/);
-  assert.match(m01Page,/ev\.code==='KeyX'/);assert.match(m01Page,/edge\(5\)\)combatWorld\?\.melee/);assert.match(m01Page,/edge\(4\)\)combatWorld\?\.throwCharge/);
   assert.match(read('combat-hud.css'),/\.pw-hud-palette/, 'C groups the charge in the secondary palette');
-  assert.match(m01Page,/\n  #touchControls #touchButtons #btnPauseMobile\{/,'the approved M01 pause button rule is intact');
   assert.match(m02,/e\.code==='KeyX'/);assert.match(read('level2-input.js'),/melee:edges\.has\('melee'\),charge:edges\.has\('charge'\)/);
   assert.match(read('vr.js'),/edge\('sideTrigger',0,'charge'\)/);assert.match(read('mission-xr.js'),/edge\('melee',down\(rp\?\.buttons\[3\]\)\)/);
 });

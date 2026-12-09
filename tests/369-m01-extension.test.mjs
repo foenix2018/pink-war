@@ -140,9 +140,3 @@ test('the story: both heroes, GAB-1 with GHJU and CAR-14 with LYLU, the night of
   assert.match(chapterStory(1,'ghju').text,/Bas-Niveaux/);assert.match(chapterStory(1,'ghju').text,/VEILLE-4/);
   assert.doesNotMatch(all,/Gabrielle.{0,60}(GAB-1|sphère)|GAB-1.{0,60}Gabrielle/,'the spheres keep their secret until chapter 15');
 });
-
-test('the M01 page drives the extension: journals, subtitles, daylight adaptation, resume after a defeat',()=>{
-  const code=read('vesper-combat.js');
-  for(const part of ['installM01Extension','createM01ExtensionArt','createSubtitles','extArt.adapt(atmosphere','readExtensionCheckpoint','showMissionFailure','attachCampaignStory'])assert.ok(code.includes(part),part);
-  const art=read('m01-extension-art.js');for(const part of ['AMBULANCE 07','CAMION 07','GROUPE ÉLECTROGÈNE','ARCHIVES VÉGÉTALES','MONTE-CHARGE'])assert.ok(art.includes(part),part);
-});

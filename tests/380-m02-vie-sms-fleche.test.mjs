@@ -20,7 +20,7 @@ test('the objective guide is a small arrow and a distance, and points where the 
   assert.equal(levelArrow(list,mission,player,0).route,'9 m');assert.equal(levelArrow(list,{done:['a','b'],available:()=>true},player,0),null,'nothing left: no arrow');
   const hud=read('combat-hud.js'),css=read('combat-hud.css');
   assert.match(hud,/const shown=!!info&&!!info\.route/);assert.match(css,/\.pw-hud-guide \.pw-guide-title[^}]*display:none!important/);
-  for(const page of ['niveau3.js','niveau4.js','niveau6.js','ligne9.js','vesper-combat.js','game.js'])assert.match(read(page),/objective-arrow\.js/,page);
+  for(const page of ['niveau3.js','niveau4.js','niveau6.js','ligne9.js','game.js'])assert.match(read(page),/objective-arrow\.js/,page);
 });
 
 test('the stick and the buttons release when the screen is untouched: a lost pointerup never locks the stick',()=>{

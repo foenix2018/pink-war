@@ -48,8 +48,10 @@ test('dialogue hooks follow the fuel valve, the generator, then the saved surviv
  assert.equal(ext.stage,'x-remise');assert.ok(marks.includes('groupeOk'));
 });
 
-test('the restored recording is queued before the chapter transition in the actual game entry module',()=>{
- const src=readFileSync(new URL('../dist/vesper-combat.js',import.meta.url),'utf8');
- assert.match(src,/extension\.say\(then\);if\(then==='copieOk'\)extension\.say\('depart'\)/);
- assert.match(src,/event\.type==='squad-call'\)subtitles\.say\(extensionLines\('renfort',characterId\)\)/);
+test('the reconstructed recording, exit defenses and lift preserve the canonical sequence',()=>{
+ const src=readFileSync(new URL('../dist/m01bis-play.js',import.meta.url),'utf8');
+ const world=readFileSync(new URL('../dist/m01bis-world.js',import.meta.url),'utf8');
+ assert.match(src,/stage===23&&!archiveComplete/);
+ assert.match(src,/linesFor\('depart',hero\)/);
+ assert.match(world,/id:'registre'[\s\S]*?id:'seuil-serre'[\s\S]*?id:'fin-1bis'/);
 });

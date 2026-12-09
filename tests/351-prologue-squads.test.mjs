@@ -11,15 +11,6 @@ const threat={x:0,y:1.25,z:0};
 const unit=(id=8,form='seer')=>({id,form,x:3.8,z:15,elevation:0,radius:.65,awareness:'engaged',ranged:true,lastKnownX:0,lastKnownZ:0,lastKnownHeight:0});
 const args={time:0,threat,seen:true,obstacles:[wall],allies:[],segmentBox};
 
-test('Vesper classic inline hosts remain parseable after separating the prequel',()=>{
- const html=readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url),'utf8');let count=0;
- for(const [,attrs,body]of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
-  if(/src=|type=["'](?:module|application\/json)/.test(attrs))continue;
-  assert.doesNotThrow(()=>new Script(body));count++;
- }
- assert.ok(count>=2,'both the launch host and legacy audio host are checked');
-});
-
 test('the independent prequel ships one distinct mobile illustration per Mara Voss dispatch',()=>{
  const prose=PREQUEL.flatMap(entry=>entry.paragraphs).join(' ');
  assert.equal(PREQUEL[0].id,'vesper');
@@ -39,12 +30,10 @@ test('the independent prequel ships one distinct mobile illustration per Mara Vo
 test('Préquel appears before M01 and the opening station remains playable without an automatic reader',()=>{
  const entry=readFileSync(new URL('../dist/entry.js',import.meta.url),'utf8');
  const index=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
- const m01=readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url),'utf8');
- const world=readFileSync(new URL('../dist/vesper-combat.js',import.meta.url),'utf8');
+ const m01=readFileSync(new URL('../dist/niveau1bis.html',import.meta.url),'utf8');
  assert.ok(index.includes('id="story-map"'));assert.equal(buildCards()[0].kind,'prequel');assert.equal(buildCards()[1].map.mode,'campaign');assert.match(readFileSync(new URL('../dist/story-map.js',import.meta.url),'utf8'),/onPrequel/);
  assert.match(entry,/function openPrequel\(\).*location\.assign\('\.\/prologue\.html'\)/);
  assert.doesNotMatch(entry+m01,/showStoryPrologue|showVesperPrologue|story-prologue\.js/);
- assert.match(world,/else extension\.start\(\)/);
 });
 
 test('all ranged ground chassis can use real cover, peek, and retreat after near misses',()=>{

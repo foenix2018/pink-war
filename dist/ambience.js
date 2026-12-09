@@ -53,7 +53,7 @@ export function ambienceChapter(path=''){
  const p=String(path).toLowerCase();
  if(/planque/.test(p))return 'hideout';
  if(/stand|training|range/.test(p))return 'stand';
- if(/vesper-level1|niveau1\b|campaign-level1/.test(p))return 'm01';
+ if(/vesper-level1|niveau1(?:bis)?\b|campaign-level1/.test(p))return 'm01';
  if(/level2/.test(p))return 'm02';
  if(/ligne9/.test(p))return 'ligne9';
  if(/foret/.test(p))return 'foret';

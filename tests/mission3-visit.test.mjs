@@ -31,14 +31,6 @@ test('mission 03 cannot be skipped and completes only at the fourth station',()=
   assert.equal(doc.body.children.length,1,'finale is mounted');
  }finally{globalThis.document=previous;}
 });
-test('the level 1 canonical path remains distinct from the new M03 scene',()=>{
- const html=read('vesper-level1-v7.html');
- assert.match(html,/get\('chapter'\)==='3'/);
- assert.match(html,/if\(isChapter3\)m01ArchitectureFinish\(\)/);
- assert.match(html,/if\(!referenceVisit\)\{/);
- assert.match(html,/mission3=createMission3Visit/);
- assert.doesNotMatch(read('mission3-visit.js'),/import .*soldier|import .*characters|import .*hands|import .*weapons/);
-});
 test('mission 03 can be launched from the story menu and the M02 finale',()=>{
  const entry=read('entry.js'),menu=read('index.html'),story=read('story-chapters.js');
  assert.match(read('story-map-data.js'),/"mode":"campaign3"/);assert.ok(menu.includes('id="story-map"'));

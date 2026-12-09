@@ -3,18 +3,6 @@ import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {createAICompanion} from '../dist/ai-companions.js';
-import {buildVesperGeometry} from '../dist/vesper-combat.js';
-
-test('V7 renderer adaptation preserves every reference vertex and triangle',()=>{
- const vertices=new Float32Array([2,0,-3,0,1,0,.3,.3,.3,0,0,0, 3,0,-3,0,1,0,.3,.3,.3,1,0,0, 2,0,-4,0,1,0,.3,.3,.3,0,1,0]);
- const source={data:()=>({vertices,indices:new Uint32Array([0,1,2])})};
- const {geometry,triangles}=buildVesperGeometry(source);
- assert.equal(triangles,1);
- const position=geometry.getAttribute('position');
- assert.deepEqual([position.getX(0),position.getY(0),position.getZ(0)],[2,0,-3]);
- assert.deepEqual(Array.from(geometry.index.array),[0,1,2]);
- geometry.dispose();
-});
 
 test('Gaby spends energy, observes her cooldown and never resurrects',()=>{
  const scene=new T.Scene(),camera=new T.PerspectiveCamera();camera.position.set(0,1.65,0);camera.updateMatrixWorld(true);

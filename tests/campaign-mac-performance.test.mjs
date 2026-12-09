@@ -13,7 +13,7 @@ test('Mac Auto and Balanced select compact art before world creation on all camp
  assert.equal(compactMissionArt(a,'auto'),true);assert.equal(compactMissionArt(b,'balanced'),true);assert.equal(compactMissionArt(h,'high'),false);
  assert.ok(renderPixelRatio(a,2,1512,982)**2*1512*982<=720001);
  for(const [chapter,route] of Object.entries(CHAPTER_ROUTES)){
-  const boot=chapter==='1'?'vesper-combat.js':chapter==='2'?'level2-test.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
+  const boot=chapter==='1'?'m01bis-play.js':chapter==='2'?'level2-test.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
   const page=source(boot);
   assert.ok(source(route).includes(boot));
   if(chapter!=='1'&&chapter!=='19'){

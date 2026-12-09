@@ -57,8 +57,7 @@ test('both renderer initialization and resize use the same canonical profile in 
   assert.match(s,/rememberMissionQuality\(quality.value\)/);
   assert.doesNotMatch(s,/quality\.value='(?:low|normal|high)'/);
  }
- assert.match(source('vesper-combat.js'),/const requestedQuality=readMissionQuality\(params\)/);
- assert.match(source('vesper-level1-v7.html'),/campaignQualityControls.prepareMissionQuality/);
+ assert.match(source('m01bis-play.js'),/vesperGraphicsProfile\(environment,query\.get\('quality'\)/);
  assert.match(source('planque.js'),/chapterURL\(level,\{[^\n]+quality:savedQuality/);
  assert.match(source('game.js'),/settings.quality=selectedMissionQuality\(location.search,settings\)/);
 });

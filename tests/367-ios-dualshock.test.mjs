@@ -51,11 +51,9 @@ test('PS4 trigger, focus and reset work in arena/training through common desktop
   if(global)Object.defineProperty(navigator,'getGamepads',global);else delete navigator.getGamepads;
  }
 });
-test('Safari controller aid, launch menu, first mission and second mission use shared gamepad support',()=>{
+test('Safari controller aid, launch menu and Mission 2 use shared gamepad support',()=>{
  assert.match(file('entry.js'),/createGamepadAid\(\)/);
  assert.match(file('entry.js'),/pollLobbyController/);
  assert.match(file('game.js'),/createGamepadAid\(\)/);
  assert.match(file('level2-test.js'),/createGamepadAid\(\)/);
- assert.match(file('vesper-level1-v7.html'),/legacyPS4Input=new DesktopGamepadInput\(\);createGamepadAid\(\)/);
- assert.match(file('vesper-level1-v7.html'),/combatWorld\.gamepad\(devices\):legacyPS4Input\?\.select/);
 });

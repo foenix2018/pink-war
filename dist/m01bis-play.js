@@ -712,10 +712,7 @@ async function boot(){
  if(official){
   document.title='Pink Wars · 01 — Le Dernier Signal';
   const stamp=document.querySelector('header b');if(stamp)stamp.textContent='PINK WARS · CHAPITRE 01';
-  const fallback=document.createElement('a');const old=new URL('vesper-level1-v7.html',location.href);
-  old.searchParams.set('legacy','1');old.searchParams.set('character',hero);
-  fallback.href=old.href;fallback.textContent='Version classique';fallback.title='3P, VR et outils de visite de la version classique';
-  document.querySelector('header nav').prepend(fallback);
+
  }
  ready=true;ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));

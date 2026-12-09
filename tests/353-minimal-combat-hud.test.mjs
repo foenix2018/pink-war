@@ -3,20 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
 
-test('M01 HUD hides tutorial, coordinates and settings while retaining combat and contextual actions',()=>{
- const v=read('vesper-level1-v7.html');
- assert.match(v,/id="pw-v7-clean-hud"/);
- assert.match(v,/#game \.top,#game #bottom,#game \.mobileView\{display:none!important\}/);
- assert.match(v,/#game #controlsPanel,#game #objectivePanel\{display:none\}/);
- assert.match(v,/#game #controlsPanel\.open\{display:block/);
- assert.match(v,/#game #objectivePanel\.open\{display:block/);
- assert.match(v,/id="quickSettings"/);
- assert.match(v,/id="quickObjective"/);
- assert.match(v,/\[ F \] ACTION/);
- assert.match(v,/id='combatHud'/);
- assert.match(v,/id="pwAmmo"/);
- assert.match(v,/setTimeout\(\(\)=>brief\.classList\.remove\('open'\),3800\)/);
-});
 test('M02 HUD hides debug and persistent prose, keeps HP ammo interaction prompt',()=>{
  const h=read('level2-test.html');
  assert.match(h,/id="pw-m02-minimal-hud"/);

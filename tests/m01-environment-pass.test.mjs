@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {existsSync,statSync} from 'node:fs';
 import {LEVEL1_MAP,createLevel1Obstacles} from '../dist/level1-layout.js';
 import {m01EnvironmentPlan,m01IslandPlan} from '../dist/m01-environment-pass.js';
-import {m01DuskWeight} from '../dist/m01-siege-ambiance.js';
 
 const obstacles=createLevel1Obstacles();
 const plan=m01EnvironmentPlan(LEVEL1_MAP.buildingParts,obstacles);
@@ -27,13 +26,11 @@ test('new skyline is outside both the base arena and its accessible extensions',
   assert.ok(outside,JSON.stringify(a));
  }
 });
-test('photographic sky and damage map are local and small; dusk still follows the campaign clock',()=>{
+test('photographic sky and damage map are local and small',()=>{
  for(const a of ['vesper-wasteland-dawn.webp','vesper-concrete-damaged.webp']){
   const url=new URL('../dist/assets/cc0-m01-env/'+a,import.meta.url);
   assert.ok(existsSync(url));assert.ok(statSync(url).size<80*1024);
  }
- assert.equal(m01DuskWeight(.43),1);assert.equal(m01DuskWeight(1),0);
- assert.ok(m01DuskWeight(.66)>m01DuskWeight(.82));
 });
 
 test('planted street islands leave the street route and all workshop approaches clear',()=>{

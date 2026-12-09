@@ -324,9 +324,10 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
 ## Branchement du chapitre 01
 
 - La campagne lance désormais le parcours FPS reconstruit en dix secteurs
-  depuis la route historique. La version classique est conservée pour
-  la troisième personne, les visites et la VR. Les chapitres 02 et 03 ne
-  changent pas : l'ascenseur final mène à la page officielle du 02,
+  depuis les menus et le refuge. L’ancienne adresse est un alias et
+  n’expose plus l’ancienne carte, y compris avec les paramètres classique
+  ou VR. Le chapitre 01 reconstruit se joue en FPS sur écran. Les chapitres
+  02 et 03 ne changent pas : l'ascenseur final mène à la page officielle du 02,
   en conservant le héros et les réglages d'affichage.
 - Les groupes d'origine sont replacés dans l'avenue des Secours, l'annexe,
   la boutique, le carrefour, la descente, le parvis, la galerie et la
@@ -347,3 +348,11 @@ collisions et les variantes GHJU/LYLU restent les mêmes.
   mesures de l'émulation ne valent pas une validation physique.
 - Les tirs, impacts et décharges ennemies réutilisent le moteur sonore
   du jeu. L'audio est activé au premier geste et suit le réglage de l'accueil.
+
+### Retrait du parcours classique
+
+La page et le rendu classiques, leur ancien lot géométrique et les sons
+dédiés ont été retirés. Les ressources et systèmes partagés avec les
+autres chapitres, l’Opération Brèche, et la lecture des anciennes
+sauvegardes sont maintenus. Les fichiers supprimés restent dans
+l’historique Git ; aucune donnée de joueur n’est effacée.

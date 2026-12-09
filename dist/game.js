@@ -32,12 +32,10 @@ import { createWeaponFeel, recoilPose } from './weapon-feel.js';
 import { bladeSwingPose } from './blade-combat.js';
 import { createSaberSound } from './saber-sound.js';
 import { magnifiedFov, aimSensitivity, flatSightPose } from './optics.js';
-import { CampaignLevel1 } from './campaign-level1.js';
 import {BreachLevel1} from './breach-level1.js';
 import {assistedAim,firingView} from './aim-assist.js';
 import {walkingSurface} from './surface-steps.js';
 import {BREACH_INSTALLATIONS,breachShelter} from './breach-dressing-layout.js';
-import {attachCampaignStory} from './story-chapters.js';
 import {clearHideoutDebrief} from './hideout-links.js';
 import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1';
 import {sightPoint} from './sight-line.js';
@@ -53,7 +51,6 @@ import {createCompanionSkillFX} from './companion-skill-fx.js';
 import {playFieldCue} from './m01-field-audio.js';
 import {rangeHoldOffset} from './range-handling.js';
 import {createRangeArmoryMenu} from './range-armory-menu.js';
-import {writeM01Checkpoint} from './m01-checkpoint.js';
 import {mountCombatHud} from './combat-hud.js';
 import {desktopZoomHeld,grenadeShortcut} from './desktop-modifier-controls.js';
 import {createHudContrastControl} from './hud-appearance.js';
@@ -75,7 +72,6 @@ settings.quality=selectedMissionQuality(location.search,settings);
 let phase = 'lobby', view = boot?.view?normalizeView(boot.view):readPreferredView(), yaw = 0, pitch = -.075, game, world, vr;
 let optionsViewControl=null,pauseViewControl=null;
 let character=characterForId('ghju');
-let m01CheckpointGame=null,m01CheckpointStage=null,m01CheckpointPending=false;
 let combatHud=null,armorFx=null,armorFxScene=null,meleeQueued=false,chargeQueued=false,touchSprinting=false;
 let rangeArmoryMenu=null;
 function syncRangeArmory(){
@@ -375,10 +371,11 @@ function openMissionPage(mission){
     appendMissionQuality(page.searchParams,settings.quality);
     location.assign(page.href);return;
   }
-  const url=new URL(mission===2?'./level2-test.html':'./vesper-level1-v7.html',location.href);
+  const url=new URL(mission===2?'./level2-test.html':'./niveau1bis.html',location.href);
   for(const [key,value] of [['source','campaign'],['autostart','1'],['character',character.id],['v',GAME_VERSION]])url.searchParams.set(key,value);
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   appendMissionQuality(url.searchParams,settings.quality);
+  if(mission===1)url.searchParams.set('official','1');
   location.assign(url.href);
 }
 async function start() {
@@ -389,27 +386,18 @@ async function start() {
   if(selectedMode==='foret'){const page=new URL('./foret.html',location.href);page.searchParams.set('character',character.id);appendMissionQuality(page.searchParams,settings.quality);location.assign(page.href);return;}
   if(selectedMode==='campaign3'){openMissionPage(3);return;}
   if(selectedMode==='campaign4'){openMissionPage(4);return;}
-  if(selectedMode==='campaign'&&!vr?.active&&!new URLSearchParams(location.search).has('classic')){openMissionPage(1);return;}
+  if(selectedMode==='campaign'){openMissionPage(1);return;}
   if (!world||launchBusy) return;
   launchBusy=true;
   selectView(readPreferredView(),false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  const newCampaign=selectedMode==='campaign'||selectedMode==='breach';
-  const variant=selectedMode==='breach'?'breach':'classic';
+  const newCampaign=selectedMode==='breach';
   if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
-  try{
-    await world.prepareCampaign(newCampaign,variant);
-  }catch(error){
-    launchBusy=false;phase='error';
-    showLaunchError(error,'préparation du décor',world.backend);
-    return;
-  }
-  world.setCampaignActive(newCampaign,variant);
+  world.setCampaignActive(newCampaign,'breach');
   world.setRangeActive(selectedMode==='training');
   const checkpoint=selectedMode==='breach'&&game?.state==='over'?game.checkpoint:null;
-  game=armed(selectedMode==='breach'?new BreachLevel1(world.obstacles,Math.random,character.id):selectedMode==='campaign'?new CampaignLevel1(world.obstacles,Math.random,character.id):
+  game=armed(selectedMode==='breach'?new BreachLevel1(world.obstacles,Math.random,character.id):
     selectedMode==='training'?new ShootingRangeGame(world.obstacles,Math.random,trainingWeaponIndex??starterWeaponIndex(character.id),character.id):new ArenaGame(world.obstacles,Math.random,null,character.id));
-  if(selectedMode==='campaign')game.campaignArrivalPolicy=true;
   if(checkpoint)game.resumeCheckpoint(checkpoint);
   portalAudio.reset();world.resetDynamic(); phase = 'loading'; yaw = 0; pitch = -.075;
   weaponFeel.reset();reloadInserted=false;lastShotAt=-99;flashTimer = 0; recoil = 0; damageUntil = 0; announcementUntil = 0;pickupNotice=null;equipmentUntil=0;crouchCameraBlend=0;currentSprinting=false; resetInput(); audioReady();
@@ -670,14 +658,12 @@ function gameOver(won = false) {
     $('end-title').innerHTML=won?'Une trace.<br>Un espoir.':'Le signal<br>vous attend.';
     $('end-message').textContent=won?`Une intervention récente porte l’indicatif ${character.id==='ghju'?'LYLU':'GHJU'}. Destination suivante : les Bas-Niveaux de Vesper. Le niveau 2 est désormais accessible.`:'Reprenez depuis l’entrée du laboratoire. Activez le courant, consultez l’archive, puis rejoignez le relais en hauteur.';
     $('survival-button').hidden=true;$('retry-button').textContent='REJOUER LE NIVEAU 1 →';
-    if(won&&selectedMode!=='breach')attachCampaignStory($('end-dialog'),{level:1,characterId:character.id,game});
     if(selectedMode==='breach'){$('end-eyebrow').textContent='OPÉRATION BRÈCHE';$('end-title').textContent=won?'Extraction réussie.':'Opération interrompue.';$('end-message').textContent=won?'Les relais sont activés et le complexe neutralisé.':`Reprise au dernier secteur sécurisé : ${game.checkpoint}.`;$('retry-button').textContent=won?'REJOUER L’OPÉRATION':'REPRENDRE AU POINT DE CONTRÔLE';}
   }
   $('end-score').textContent = game.score; $('end-wave').textContent = game.wave; $('end-time').textContent = timeString(game.time); $('best-label').textContent = best;
   if (vr?.mode !== 'xr') $('end-dialog').showModal();
 }
 function updateHud() {
-  if(game?.mode==='campaign'&&selectedMode!=='breach'){if(m01CheckpointGame!==game||m01CheckpointStage!==game.stage){m01CheckpointGame=game;m01CheckpointStage=game.stage;m01CheckpointPending=true;}if(m01CheckpointPending&&writeM01Checkpoint(game))m01CheckpointPending=false;}
   const train=game?.mode==='training';
   $('training-hud').hidden=!train;
   for(const button of document.querySelectorAll('[data-range-weapon]')){

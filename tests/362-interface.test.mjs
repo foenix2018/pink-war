@@ -20,8 +20,8 @@ test('the shared HUD reads the same state in every mode: health, the weapon in h
   assert.equal(combatHudState({player:{hp:60},regenerating:true,weapon:{}}).regenerating,true);
 });
 
-test('M01, M02, the Arena and the Range all mount the one combat HUD and hide their own readouts',()=>{
-  for(const file of ['vesper-combat.js','level2-test.js','game.js']){
+test('M02, the Arena and the Range all mount the one combat HUD and hide their own readouts',()=>{
+  for(const file of ['level2-test.js','game.js']){
     const source=read(file);
     assert.match(source,/import \{mountCombatHud\} from '\.\/combat-hud\.js';/,file);
     assert.match(source,/\(combatHud \|\|= mountCombatHud\(\{characterId[^)]*\}\)\)\.update\(game\);/,file);
@@ -46,7 +46,7 @@ test('the cinematic mission 02 cover is shared by menu and loading, with its mob
   // 3.71: the loading cover is the shared level screen; its art and phone layout live in mission-briefing.
   assert.match(read('mission-loading.js'),/buildLoadingCover/);assert.match(read('mission-briefing.js'),/mission02-cover\.webp/);
   assert.match(read('mission-briefing.css'),/\.pw-briefing \.pwb-back\{left:16px/);
-  for(const page of ['vesper-level1-v7.html','level2-test.html']){
+  for(const page of ['level2-test.html']){
     assert.match(read(page),/<link rel="icon" href="icons\/favicon-32\.png\?v=/,page);
     assert.match(read(page),/<link rel="apple-touch-icon" href="apple-touch-icon\.png\?v=/,page);
   }

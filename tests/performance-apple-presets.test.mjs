@@ -27,7 +27,7 @@ test('Quest keeps its explicitly separate render profile',()=>{
 test('every campaign route and both hub experiences use the shared renderer policy',()=>{
  const source=s=>readFileSync(new URL('../dist/'+s,import.meta.url),'utf8');
  for(const [chapter,route] of Object.entries(CHAPTER_ROUTES)){
-  const boot=chapter==='1'?'vesper-combat.js':chapter==='2'?'level2-test.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
+  const boot=chapter==='1'?'m01bis-play.js':chapter==='2'?'level2-test.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
   assert.ok(source(route).includes(boot),'boot of '+route);
   assert.match(source(boot),/from '.\/renderer-policy\.js(?:\?[^']*)?'/);
  }

@@ -35,6 +35,9 @@ test('migration copies only the most recent matching hero and keeps protected sp
  assert.equal(chapterOneNext({hero:'lylu',official:true,search:new URLSearchParams('quality=high&renderer=webgl')}),'./level2-test.html?character=lylu&source=campaign&autostart=1&renderer=webgl&quality=high');
  const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
  const rules=config.redirects.filter(x=>x.source==='/vesper-level1-v7.html');
- assert.deepEqual(rules.map(r=>r.destination),['/niveau3.html','/niveau1bis.html?official=1','/niveau1bis.html?official=1']);
- for(const rule of rules.slice(1))assert.ok(['legacy','vr','drone','visit','view'].every(k=>rule.missing.some(v=>v.key===k)));
+ assert.deepEqual(rules.map(r=>r.destination),['/niveau3.html','/level2-test.html','/niveau1bis.html?official=1']);
+ assert.ok(!rules.at(-1).has&&!rules.at(-1).missing,'all historical chapter 1 links go to the rebuilt chapter');
+ const entry=readFileSync(new URL('../dist/entry.js',import.meta.url),'utf8');
+ assert.ok(entry.includes("vrLaunch.disabled=loading||mode==='campaign'"));
+ assert.throws(()=>readFileSync(new URL('../dist/vesper-level1-v7.html',import.meta.url)),{code:'ENOENT'});
 });

@@ -54,13 +54,8 @@ test('M02 detail pass builds instanced ceilings and street without adding collis
   pass.dispose();
  }finally{restore()}
 });
-test('M02 scene imports detail pass; M01 adds ceilings without touching collisions',()=>{
+test('M02 scene imports its detail pass',()=>{
  assert.match(read('level2-test.js'),/createEnvironmentFinish\(T/);
- const m01=read('vesper-level1-v7.html');
- assert.match(m01,/function m01ArchitectureFinish\(\)/);
- assert.match(m01,/environmentalStorytelling\(\);(if\(isChapter3\))?m01ArchitectureFinish\(\)/);
- const code=m01.slice(m01.indexOf('function m01ArchitectureFinish()'),m01.indexOf('function environmentalStorytelling()'));
- assert.doesNotMatch(code,/addCollider\(/);
 });
 test('new city details do not import or alter character or weapon files',()=>{
  const code=read('m02-environment-finish.js');

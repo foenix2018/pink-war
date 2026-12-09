@@ -21,7 +21,6 @@ import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
 import {probeRotorAt} from './probe-damage.js';
-import { paintRuinSky } from './world-art.js';
 import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
@@ -29,7 +28,6 @@ import { createCombatFX } from './combat-fx.js';
 import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1';
 import { createMoon } from './moon.js';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
-import { VESPER_SUN } from './vesper-art.js';
 import { graphicsProfile,renderPixelRatio,createCompatibleRenderer,warmRenderer } from './renderer-policy.js';
 
 const emptyCampaignArt=Object.freeze({obstacles:Object.freeze([]),setVisible(){},update(){},updateLift(){},stats:()=>({visible:false,assetSource:null})});
@@ -100,17 +98,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     const s = new T.Sprite(m); s.position.set(...pos); s.scale.set(size, size, 1); parent.add(s);themeHalos.push(s);return s;
   }
 
-  let campaignSky=false;
-  function paintSky(c,w,h) { if(campaignSky)paintRuinSky(c,w,h,false,{dusk:true});else paintFortressSky(c,w,h); }
-  const skyTexture = canvasTexture(profile.skyWidth,profile.skyWidth/2,paintSky);
+  const skyTexture = canvasTexture(profile.skyWidth,profile.skyWidth/2,paintFortressSky);
   const sky = new T.Mesh(new T.SphereGeometry(490, 32, 16), new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, fog: false, dithering: true })); scene.add(sky);
-  let morningReady=false;
-  let morningSky=null;
-  function loadMorningSky(){
-    if(morningSky)return;
-    morningSky=new T.TextureLoader().load('./assets/cc0/vesper-morning-sky.webp',()=>{morningReady=true;if(campaignSky){sky.material.map=morningSky;sky.material.needsUpdate=true;}},undefined,()=>{});
-    morningSky.colorSpace=T.SRGBColorSpace;
-  }
   // The moon is a camera-relative celestial backdrop, not a world obstacle.
   // The depth buffer still lets buildings and smoke geometry occlude its glow.
   const moon = createMoon(scene, glow);
@@ -121,7 +110,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let shadowTime=0,shadowEntities=[],shadowHeight=e=>e.elevation||e.homeHeight||0;
   function trackShadows(x,z,elevation=0){
     // Selection changes the canonical sun direction; the map follows play.
-    const direction=rangeActive?{x:-4,y:4.4,z:3}:campaignSky?VESPER_SUN:{x:-30,y:50,z:20};
+    const direction=rangeActive?{x:-4,y:4.4,z:3}:{x:-30,y:50,z:20};
     // Ground contact remains active, but the stand owns its own ceiling maps.
     worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight,
       maps:!rangeActive&&activeProfile.shadows,manageRenderer:!rangeActive});
@@ -411,8 +400,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
       const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive});
-      await next.prepareCampaign(campaignActive,breachActive?'breach':'classic');
-      next.setCampaignActive(campaignActive,breachActive?'breach':'classic');
+      next.setCampaignActive(campaignActive,'breach');
       next.setRangeActive(rangeActive);
       next.camera.position.copy(camera.position); next.camera.rotation.copy(camera.rotation); next.camera.fov = camera.fov; next.camera.updateProjectionMatrix();
       next.soldier.root.position.copy(soldier.root.position); next.soldier.root.rotation.copy(soldier.root.rotation); next.soldier.root.scale.copy(soldier.root.scale);
@@ -422,30 +410,18 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     })();
     try { return await recovery; } finally { recovery = null; }
   }
-  let baseCampaignArt=null, classicPreparation=null;
   let campaignArt=emptyCampaignArt,breachArt=null,breachActive=false;
-  async function prepareCampaign(enabled,variant='classic'){
-    if(!enabled||variant==='breach'||baseCampaignArt)return;
-    loadMorningSky();
-    classicPreparation ||= import('./campaign-art.js').then(({createCampaignArt})=>{
-      baseCampaignArt=createCampaignArt(T,scene,obstacles,{quality:activeProfile.artQuality,photographic:true,webgpu:!!renderer.backend?.isWebGPUBackend});
-    });
-    try{await classicPreparation;}finally{classicPreparation=null;}
-  }
   const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra,iosUltra:!!profile.iosUltra});
   const rangeObstacles=[...rangeArt.obstacles];
   let campaignActive=false,rangeActive=false;
   resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
-  function setCampaignActive(enabled,variant='classic'){
-    if(enabled&&variant==='classic'&&!baseCampaignArt)throw new Error('Vesper campaign not prepared');
+  function setCampaignActive(enabled){
     campaignArt.setVisible(false);
-    breachActive=!!enabled&&variant==='breach';
+    breachActive=!!enabled;
     if(breachActive)breachArt ||=createBreachArt(T,scene);
-    campaignArt=enabled?(breachActive?breachArt:baseCampaignArt):emptyCampaignArt;
+    campaignArt=enabled?breachArt:emptyCampaignArt;
     campaignActive=!!enabled;
-    const daylight=campaignActive&&!breachActive;
-    if(campaignSky!==daylight){campaignSky=daylight;const c=skyTexture.image;paintSky(c.getContext('2d'),c.width,c.height);skyTexture.needsUpdate=true;}
     if(!campaignActive&&!rangeActive)ensureArena();
     obstacles.splice(0,obstacles.length,...(rangeActive?rangeObstacles:campaignActive?campaignArt.obstacles:arenaObstacles));
     arenaRoot.visible=!campaignActive&&!rangeActive;
@@ -453,7 +429,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.toneMappingExposure=rangeActive?.93:campaignActive?.84:1.08;
     hemisphere.intensity=rangeActive?0:campaignActive?.62:.85;sun.intensity=rangeActive?0:campaignActive?1.36:1.25;rim.intensity=rangeActive?0:campaignActive?.18:1.08;
     sun.shadow.camera.far=campaignActive?235:135;sun.shadow.camera.updateProjectionMatrix();
-    sky.material.map=campaignActive&&morningReady?morningSky:skyTexture;sky.material.needsUpdate=true;
+    sky.material.map=skyTexture;sky.material.needsUpdate=true;
     moon.group.visible=false;
     scene.fog.density=campaignActive?.0058:.0034;
     hemisphere.color.setHex(campaignActive?0xc4ceca:0xa9c9e5);hemisphere.groundColor.setHex(campaignActive?0x414833:0x344058);
@@ -494,7 +470,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     arenaRoot.visible=true;
     obstacles.push(...arenaObstacles);
   }
-  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,prepareCampaign,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }
