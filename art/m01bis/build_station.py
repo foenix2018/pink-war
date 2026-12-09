@@ -659,6 +659,45 @@ for x in (6.66,6.93,7.20,7.47,7.74,8.01,8.28):
 for z in (-20.63,-20.17):
  bar('Établi · bordure de protection',(6.43,3.055,z),(8.51,3.055,z),.023,iron,7)
 
+before_apron_dressing=set(S.objects)
+# Fond de la desserte vu depuis le hangar. Toutes les constructions hautes
+# sont derrière le mur infranchissable à z=-45,4 : aucune voie ni nouvelle zone.
+office=mat('Béton gris · immeuble technique',(.105,.118,.121),.89)
+window_cold=mat('Fenêtre · réflexion diffuse de Vesper',(.23,.36,.48),.43,.28,.26)
+shadowglass=mat('Fenêtre · verre bleu éteint',(.043,.079,.117),.40,.27,.11)
+for x,z,w,h in [(-6.3,-50.5,8.0,12.4),(1.2,-49.3,7.3,15.2),(8.3,-47.6,6.4,9.3)]:
+ f=z+1.50
+ box('Desserte · façade de fond',x,h*.5,z,w,h,3,office,.081)
+ box('Desserte · corniche à couvertine',x,h+.07,z,w+.16,.20,3.10,iron,.037)
+ for side in (-1,1):
+  u=x+side*(w*.5-.16)
+  box('Desserte · montant de structure',u,h*.5,f+.055,.27,h,.19,iron)
+ for row,yy in enumerate([i*2.35 for i in range(2,7) if i*2.35<h-.7]):
+  box('Desserte · rive de plancher',x,yy-.80,f+.074,w-.15,.19,.179,gal)
+  for col in (-1,0,1):
+   u=x+col*w*.27
+   box('Desserte · tableau de fenêtre',u,yy,f+.023,w*.214,.94,.055,iron)
+   box('Desserte · vitrage dans son tableau',u,yy,f+.055,w*.180,.754,.033,
+       window_cold if (row+col+int(x))%6 in (0,1) else shadowglass)
+   box('Desserte · appui incliné',u,yy-.43,f+.08,w*.225,.071,.179,gal)
+   box('Desserte · montant intermédiaire',u,yy,f+.076,.044,.76,.035,iron)
+for x in (-5.9,-2.14,1.56,5.25,8.89):
+ box('Desserte · pile du mur de retenue',x,1.83,-45.14,.36,3.66,.35,cement,.031)
+ box('Desserte · chaperon de la pile',x,3.67,-45.13,.53,.17,.49,gal,.026)
+box('Desserte · larmier du mur',1.45,3.59,-45.15,15.0,.142,.402,iron,.025)
+# Équipements réels de la desserte : boîtier de ventilation, fixations et
+# coffres sans saillie dans l’axe de passage ; l’applique réutilise la lumière du jeu.
+for x in (-3.95,6.96):
+ box('Desserte · évent de sous-face',x,2.52,-45.105,1.16,.65,.16,iron,.033)
+ for j in range(5):box('Desserte · lamelle inclinée',x,2.30+j*.107,-45.011,1.03,.045,.086,gal,.01)
+for y in (1.31,1.64):mule('Tracteur · bande de visibilité sur portière',-.8,y,.15,.035,.075,.62,ivory,.009)
+for x in (-.58,.58):
+ mule('Tracteur · feu de gabarit éteint',x,.69,-1.85,.21,.103,.057,wine,.023)
+box('Desserte · rail d’éclairage du mur',1.2,3.25,-44.78,1.48,.142,.334,iron,.031)
+for x in (.60,1.80):
+ box('Desserte · luminaire sous capot',x,3.15,-44.63,.43,.12,.348,iron,.028)
+ box('Desserte · diffuseur déporté',x,3.069,-44.61,.34,.047,.29,white,.01)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}
@@ -666,7 +705,7 @@ for o in sorted(list(S.objects),key=lambda p:p.name):
  e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
  if not m.polygons or not m.materials:continue
  m.transform(o.matrix_world);m.calc_loop_triangles()
- material=m.materials[0];chunk=('Station' if o in station_objects else 'Hangar03',material)
+ material=m.materials[0];chunk=('Station' if o in station_objects else 'Hangar03' if o in before_apron_dressing else 'Desserte03',material)
  if chunk not in buckets:buckets[chunk]=[[],[]]
  verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
 for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)

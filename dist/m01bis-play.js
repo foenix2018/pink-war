@@ -1,11 +1,11 @@
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-fronton-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-fronton-1';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=hangar-desserte-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-desserte-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-fronton-1';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-desserte-1';
 import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -120,7 +120,7 @@ for(let i=0;i<17;i++){
 gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
-const workshopMeshes=[];
+const workshopMeshes=[],apronDressing=[];
 let hangarWear;
 const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
 const bayLight=new T.PointLight(0xc9588a,72,22,2);bayLight.position.set(5.42,4.38,-35.28);
@@ -131,8 +131,8 @@ engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
 scene.add(workLight,bayLight,fillLight,engineLamp);
 // A restrained, baked reflection atlas for the wet concrete and its luminaires.
 // No second scene render; highlights stay local to the service aisle.
-const apronLight=new T.PointLight(0xb9cce0,115,13,2);
-apronLight.position.set(1.2,2.52,-44.3);apronLight.visible=false;scene.add(apronLight);
+const apronLight=new T.PointLight(0xc4d8eb,110,14,2);
+apronLight.position.set(1.2,2.77,-43.92);apronLight.visible=false;scene.add(apronLight);
 const benchLight=new T.PointLight(0xffebce,100,10.5,2);
 benchLight.position.set(7.47,3.02,-20.40);benchLight.visible=false;scene.add(benchLight);
 const floorAtlas=document.createElement('canvas');floorAtlas.width=384;floorAtlas.height=384;
@@ -174,7 +174,8 @@ function sectorLighting(z,x){
  hemi.intensity=bay?.83:1.06;
  sky.intensity=bay?.76:1.55;
  workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
- apronLight.visible=z<-32&&lift>1.3;
+ apronLight.visible=z<-22&&lift>1.3;
+ apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
  benchLight.visible=bay&&!apronLight.visible&&z>-32;
  portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
  workLight.intensity=stage>=5?174:145;
@@ -182,6 +183,7 @@ function sectorLighting(z,x){
  const visible=z<-13||(z<-8&&Math.abs(x)<3.2);
  shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;floorSheen.visible=bay;
  for(const mesh of workshopMeshes)mesh.visible=visible;
+ for(const mesh of apronDressing)mesh.visible=z<-22&&lift>.55;
 }
 function setLift(amount){lift=amount;shutter.position.y=lift;gateFoot.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((maxLift-lift)/pitch)));}
 const clearShutter=()=>lift>=2.20;
@@ -194,14 +196,18 @@ async function boot(){
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-fronton-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-desserte-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
  await Promise.race([surfaced.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
  model.updateMatrixWorld(true);
  const bounds=new T.Box3();
- model.traverse(o=>{if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);});
+ const isApron=o=>o.name.startsWith('Desserte03_');
+ model.traverse(o=>{
+   if(isApron(o)){apronDressing.push(o);o.visible=false;return;}
+   if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
+ });
  scene.add(model);
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();

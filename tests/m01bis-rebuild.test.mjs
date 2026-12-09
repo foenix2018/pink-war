@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<1100000);
+ assert.ok(b.length<1160000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);
@@ -79,4 +79,12 @@ test('hangar has continuous floor, an open frame, clear exit and protected roof'
    assert.ok(canOccupy(x,-37.15,.29,true),'full designed clear width remains clear');
 
  assert.ok(cast(1.33,1.68,-28,0,1,0,8).length);
+ // The new viewpoint dressing is batched separately for closed-door culling.
+ const dressing=scene.children.filter(o=>o.name.startsWith('Desserte03_'));
+ assert.ok(dressing.length>0&&dressing.length<=12);
+ const inDressing=o=>dressing.includes(o)||(o.parent&&inDressing(o.parent));
+ const facadeHit=cast(1.35,6.6,-40,0,0,-1,12).find(i=>inDressing(i.object));
+ assert.ok(facadeHit?.point.z<-45.6,'visual background sits behind the AEGIS wall');
+ assert.equal(canOccupy(2.15,-45.45,.29,true),false);
+
 });

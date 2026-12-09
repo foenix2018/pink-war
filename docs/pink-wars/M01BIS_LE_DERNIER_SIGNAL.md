@@ -160,3 +160,12 @@ rideau conserve ses lames articulées : sa peinture gris acier est moins
 contrastée et les rayures sont plus discrètes. Ni le passage, ni la
 cinématique de levage, ni le checkpoint n’ont changé. Le GLB de toute
 la scène pèse 1 087 120 octets ; aucun téléchargement de texture ajouté.
+
+### Vue depuis la porte ouverte
+La desserte existante a des piliers, une couvertine et des évents crédibles.
+Au-delà du mur infranchissable, les façades en retrait et leurs fenêtres
+encadrées donnent de la profondeur sans créer de zone accessible. L’éclairage
+de la desserte est visible depuis l’intérieur au fur et à mesure du levage ;
+il réutilise la même lampe, sans ajouter de source dynamique. Le décor ajouté
+est masqué quand le rideau est fermé. Modèle compressé : 1 148 160 octets,
+sans texture supplémentaire. Passage, limite et sauvegardes inchangés.
