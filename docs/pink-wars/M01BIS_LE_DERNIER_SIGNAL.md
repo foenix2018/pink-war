@@ -71,3 +71,20 @@ L'augmentation mesurée du GLB est de 401 800 à 449 772 octets.
 Cette révision n'est pas un fac-similé : ciel, richesse de la façade, végétation
 et reflets restent à rapprocher du concept. La salle de veille et le hangar
 doivent faire l'objet de leur propre comparaison.
+
+### Secteur 03 : local technique et hangar
+Le couloir neuf débouche maintenant sur la remise. Le groupe jaune est monté sur
+socle, avec alternateur à ailettes, tuyau d'échappement, protections et coffret.
+Les dalles humides, les grilles, les tuyaux et les portiques suivent le concept 03.
+Le gazole, le démarreur puis la commande du rideau sont trois objets distincts ;
+le rideau monte dans ses rails et la collision reste active sous 2,20 m de passage.
+Le témoin du groupe s'allume et le dialogue canonique de mise en route varie selon
+GHJU et LYLU. Les combats, l'escorte des Épars et le quartier au-delà de
+l'avant-cour ne font pas partie de cette livraison.
+Cadrage témoin : œil `[-4.0,1.68,-17.25]`, cible `[-1.3,2.75,-34]`.
+L'aménagement correspond aux volumes principaux, mais les reflets, la patine et
+l'arrière-plan au-delà de la porte restent à affiner. Aucun élément de
+l'ancienne scène de campagne n'est incorporé.
+Le GLB compressé (695 696 octets) utilise `-cc -kn -km -ke -kv -vtf -vp 16`.
+Les maillages du hangar sont groupés séparément et masqués hors de la zone
+d'approche pour limiter les appels de rendu à l'entrée.

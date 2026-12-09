@@ -1,11 +1,11 @@
-import {attachM01bisMaterials} from './m01bis-materials.js?v=cour-concept-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=hangar-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,canOccupy,moveStation,stepStation} from './m01bis-world.js';
-import {logFor} from './m01-extension-story.js';
+import {START,OPENING,SHUTTER_STAGE,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=hangar-1';
+import {logFor,linesFor} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -18,7 +18,7 @@ function restore(){
   if(query.get('resume')==='0')return;
   try{
     const s=JSON.parse(localStorage.getItem(key)||'null');
-    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z)){
+    if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&canOccupy(s.x,s.z,.29,s.stage>=SHUTTER_STAGE)){
       stage=s.stage;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
     }
   }catch{}
@@ -28,7 +28,11 @@ function interact(){
   if(!ready||$('journal').open)return false;
   const next=stepStation(stage,player,true);
   if(next===stage)return false;
-  const log=logFor(OPENING[stage].id,hero);
+  const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
+  const log=logFor(task.id,hero)||(spoken.length?{
+    title:'LOCAL TECHNIQUE',stamp:'AEGIS 07 · GROUPE ÉLECTROGÈNE',
+    lines:spoken.map(line=>line.speaker.name+' : '+line.text)
+  }:null);
   if(log){
     const dialog=$('journal');dialog.replaceChildren();
     const title=document.createElement('h2'),stamp=document.createElement('p');
@@ -38,7 +42,7 @@ function interact(){
     }
     const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);dialog.showModal();
   }
-  stage=next;save();ui();return true;
+  stage=next;if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
 }
 function ui(){
   const o=OPENING[stage];$('objective').textContent=o.label;
@@ -68,17 +72,46 @@ const watch=new T.PointLight(0xffa456,62,11,2);watch.position.set(-8.1,2.89,-11.
 const lockers=new T.PointLight(0xf94785,52,10,2);lockers.position.set(9.8,2.95,-10.38);
 const yard=new T.PointLight(0xff5291,58,18,2);yard.position.set(-10.2,4.39,4.1);
 scene.add(hemi,sky,portal,watch,lockers,yard);
+// Slats are one instanced draw; the physical barrier follows its clear height.
+const shutter=new T.InstancedMesh(new T.BoxGeometry(5.72,.23,.105),new T.MeshStandardMaterial({color:0x515356,roughness:.45,metalness:.48}),23);
+const matrix=new T.Matrix4();
+for(let i=0;i<23;i++)shutter.setMatrixAt(i,matrix.makeTranslation(0,.122+i*.235,0));
+shutter.position.set(2.15,0,-37.15);scene.add(shutter);
+let lift=0,liftStarted=0;
+const workshopMeshes=[];
+const workLight=new T.PointLight(0xffd0a6,162,20,2);workLight.position.set(-5.6,4.7,-22);
+const bayLight=new T.PointLight(0xff3686,155,22,2);bayLight.position.set(4.5,4.35,-34.9);
+const fillLight=new T.PointLight(0xd0e5ff,115,19,2);fillLight.position.set(.9,5.63,-25.5);
+const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
+ new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
+engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
+scene.add(workLight,bayLight,fillLight,engineLamp);
+function sectorLighting(z){
+ const bay=z<-13.2;
+ workLight.visible=bay;bayLight.visible=bay;fillLight.visible=bay;
+ portal.visible=!bay;watch.visible=!bay;lockers.visible=!bay;yard.visible=!bay;
+ workLight.intensity=stage>=5?245:162;
+ engineLamp.visible=bay&&stage>=5;
+ shutter.visible=z<-8;
+ for(const mesh of workshopMeshes)mesh.visible=z<-8;
+}
+function setLift(amount){lift=amount;shutter.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((5.48-lift)/.235)));}
+const clearShutter=()=>lift>=2.20;
 async function boot(){
  restore();
+ if(stage>=SHUTTER_STAGE)setLift(5.48);
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const profile=graphicsProfile(environment,query.get('quality')||'low',query.get('renderer')==='webgl');
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=cour-concept-1');
+ const glb=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m01bis/aegis07-initial.glb?v=hangar-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
  // A slow image must not hold the first playable frame indefinitely.
  await Promise.race([surfaced.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+ model.updateMatrixWorld(true);
+ const bounds=new T.Box3();
+ model.traverse(o=>{if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);});
  scene.add(model);
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -95,7 +128,7 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- function applyCamera(){camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
+ function applyCamera(){sectorLighting(player.z);camera.position.set(player.x,1.68,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');}
  function draw(){
    if(pending)return;
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
@@ -109,10 +142,11 @@ async function boot(){
    if(renderError)return;
    requestAnimationFrame(frame);
    const dt=T.MathUtils.clamp((now-time)/1000,0,.045);time=now;
+   if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(!$('journal').open){
      const x=held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x,z=held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z;
      const speed=held('ShiftLeft','ShiftRight')?4.6:2.9,n=Math.max(1,Math.hypot(x,z));
-     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n);
+     if(x||z)moveStation(player,(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed*dt/n,(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed*dt/n,clearShutter());
      let next=stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -120,11 +154,11 @@ async function boot(){
    applyCamera();draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  snapshot:()=>({ready,backend,stage,hero,x:player.x,z:player.z,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){moveStation(player,x,z);stage=stepStation(stage,player);ui();return [player.x,player.z];},
+  snapshot:()=>({ready,backend,stage,hero,lift,x:player.x,z:player.z,triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  move(x,z){moveStation(player,x,z,clearShutter());const next=stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
   }
  };
  requestAnimationFrame(frame);

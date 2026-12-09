@@ -107,7 +107,8 @@ for x,z,n in [(-12.2,5.8,3),(12.0,7.0,2)]:
    box('Caisson · patin',X+sx,.036,z,.14,.07,.63,steel,.018)
 # Interior connected to the facade opening: service corridor, dispatch and lockers.
 for x in (-14.4,14.4):box('Mur porteur arrière latéral',x,1.77,-4.95,.36,3.54,16.4,brick,.025)
-box('Mur de fond',0,1.77,-13.0,29,3.54,.37,brick)
+for x in (-7.99,7.99):box('Mur de fond · jambage',x,1.77,-13.0,13.04,3.54,.37,brick)
+box('Mur de fond · linteau',0,3.15,-13,2.94,.78,.39,steel,.033)
 for x in (-1.97,1.97):
  for z,h in [(1.37,3.12),(-7.93,8.62)]:
   box('Couloir · cloison',x,1.72,z,.27,3.44,h,cement,.026)
@@ -256,6 +257,102 @@ for i in range(26):
   a=math.tau*k/13;r=random.uniform(.64,1)
   pts.append(v(x+w*r*math.cos(a),.009,z+d*r*math.sin(a)))
  obj('Asphalte · voile d’eau irrégulier',pts,[(0,1+(k+1)%13,k+1) for k in range(13)],wet)
+station_objects=set(S.objects)
+# Secteur 03 : pompe/groupe à gauche, aire de manœuvre et porte motorisée à droite.
+ochre=mat('Jaune sécurité · groupe électrogène',(.47,.278,.047),.57,.29)
+white=mat('Diffuseur atelier blanc',(.68,.75,.80),.37,0,2.4)
+greenlamp=mat('Cabochon de contrôle',(.27,.48,.30),.49,0,.4)
+polish=mat('Béton atelier poli humide',(.13,.135,.141),.30,.09)
+box('Hangar · dalle porteuse',0,-.17,-25.1,26,.34,24.3,polish)
+box('Avant-cour · dalle jusqu’au seuil',0,-.17,-41.3,26,.34,8.2,asphalt)
+for x in (-12.95,12.95):
+ box('Hangar · mur porteur',x,3.8,-25.1,.42,7.6,24.3,brick)
+ box('Hangar · soubassement lavable',x*.982,.46,-25.1,.105,.92,24.3,dark,.018)
+ box('Avant-cour · mur de retenue',x,1.8,-41.3,.42,3.6,8.2,cement,.035)
+box('Avant-cour · limite physique',0,1.8,-45.4,26,3.6,.38,brick)
+box('Hangar · toiture nervurée',0,7.52,-25.1,26,.28,24.3,plaster)
+for x,w in [(-6.9,12.2),(9.05,7.9)]:
+ box('Hangar · mur de porte sectionnelle',x,3.5,-37.15,w,7,.42,brick,.04)
+box('Hangar · linteau porte',2.15,6.23,-37.15,5.9,1.55,.47,dark,.035)
+text('Lettrage hangar intégré','AEGIS 07',2.15,5.97,-36.905,.51,ivory)
+for x in (-.81,5.11):
+ box('Rail de la porte',x,2.72,-36.85,.19,5.44,.34,steel,.025)
+ box('Arête de protection du rail',x,1.03,-36.62,.27,2.06,.23,ochre,.03)
+for z in (-15,-20,-25,-30,-35):
+ box('Hangar · poutre I âme',0,7.06,z,25.9,.51,.15,steel)
+ for y in (6.81,7.31):box('Hangar · semelle de poutre',0,y,z,25.9,.07,.53,steel)
+ for x in (-12.44,12.44):
+  box('Hangar · poteau de portique',x,3.51,z,.44,7.02,.45,dark,.023)
+  box('Hangar · platine ancrée',x,.10,z,.72,.20,.75,steel,.018)
+for x in (-9.8,-3.6,4.6):
+ for z in (-17.6,-25.2,-32.8):
+  box('Luminaire suspendu · châssis',x,6.54,z,1.83,.21,.38,dark,.021)
+  box('Luminaire suspendu · deux bandes',x,6.423,z,1.62,.035,.23,white,.01)
+for z in (-18.0,-26.4,-35.0):
+ for x in (-12.62,12.62):
+  box('Réglette de secteur',x,4.44,z,.18,.17,1.67,dark,.024)
+  box('Tube de secteur magenta',x*.991,4.39,z,.13,.052,1.48,rose,.01)
+for x in (-9.7,-9.17,-8.84,-8.37):
+ bar('Circuit suspendu · alimentation',(x,6.57,-13.1),(x,6.57,-36.68),.077,steel)
+ for z in (-15,-20,-25,-30,-35):box('Support de circuit boulonné',x,6.58,z,.31,.23,.095,dark,.019)
+gx,gz=-7,-23.25
+def gen(n,x,y,z,w,h,d,m,b=0):return box(n,gx+x,y,gz+z,w,h,d,m,b)
+gen('Groupe · socle de béton',0,.19,0,5.60,.38,3.14,cement,.05)
+gen('Groupe · bâti acier',0,.51,0,4.89,.38,1.85,dark,.04)
+gen('Groupe · carter moteur',-.42,1.16,0,2.41,1.05,1.37,ochre,.11)
+gen('Groupe · couvre-culasse à deux bancs',-.41,1.83,0,2.26,.34,1.19,ochre,.055)
+bar('Groupe · alternateur',(-6.29,1.24,gz),(-4.81,1.24,gz),.60,dark,14)
+for i in range(10):
+ x=-6.22+.133*i
+ bar('Groupe · ailettes d’alternateur',(x,1.24,gz),(x+.043,1.24,gz),.641,steel,14)
+for j in range(6):
+ x=-8.51+j*.35
+ bar('Groupe · descente de collecteur',(x,1.86,gz+.51),(x,1.20,gz+.82),.076,steel,8)
+ gen('Groupe · bouchon d’inspection',x-gx,1.17,.73,.22,.21,.21,steel,.037)
+for a,b,r in [((-8.1,1.71,gz),(-8.1,3.36,gz),.19),((-8.1,3.36,gz),(-8.6,3.91,gz),.19),((-8.6,3.91,gz),(-9.7,3.91,gz),.208),((-9.7,3.91,gz),(-9.7,6.60,gz),.203)]:
+ bar('Groupe · échappement à brides',a,b,r,steel,12)
+for x in (-9.62,-8.0,-5.7,-4.39):
+ bar('Groupe · montant de garde-corps',(x,.39,-21.82),(x,1.55,-21.82),.049,ochre)
+for x1,x2 in [(-9.62,-8.0),(-5.7,-4.39)]:
+ for y in (1.03,1.55):bar('Groupe · lisse de protection',(x1,y,-21.82),(x2,y,-21.82),.049,ochre)
+gen('Groupe · coffret de démarrage',2.46,1.34,.74,.46,.91,.35,dark,.035)
+gen('Groupe · sélecteur marche',2.46,1.37,.93,.12,.17,.082,ochre,.019)
+gen('Groupe · témoin de marche',2.46,1.61,.934,.095,.07,.07,greenlamp,.01)
+bar('Réserve · cuve verticale',(-10.45,.16,-19.09),(-10.45,3.00,-19.09),.68,wine,16)
+for y in (.22,.62,2.67,2.98):
+ bar('Réserve · cerclage acier',(-10.45,y,-19.09),(-10.45,y+.085,-19.09),.704,steel,16)
+bar('Réserve · conduite de gazole',(-9.77,1.19,-19.09),(-9.11,1.19,-19.09),.076,steel)
+bar('Réserve · volant de vanne',(-9.35,1.34,-19.09),(-9.35,1.40,-19.09),.168,ochre,12)
+bar('Réserve · ligne vers le groupe',(-9.11,1.19,-19.09),(-9.11,1.19,-22.46),.055,steel,7)
+# Atelier praticable, commandes ancrées au mur/équipements.
+box('Atelier · établi à tiroirs',8.4,.48,-21.0,2.92,.88,.86,dark,.046)
+box('Atelier · plateau avec rebord',8.4,.95,-21.0,3.04,.115,.96,steel,.024)
+for x in (7.39,8.42,9.43):
+ for y in (.40,.61,.80):
+  box('Atelier · poignée tirette',x,y,-20.54,.48,.038,.074,steel,.009)
+for i,(x,z) in enumerate([(9.7,-27),(10.1,-28.3),(9.7,-29.4),(-10.4,-32.2)]):
+ box('Hangar · malle outillage',x,.36,z,1.03,.72,.67,wine,.065)
+ box('Hangar · couvercle nervuré',x,.75,z,1.07,.15,.71,steel,.043)
+ for dx in (-.25,.25):box('Hangar · loquet de malle',x+dx,.65,z+.365,.11,.14,.08,dark,.01)
+box('Commande porte · coffret sur montant',5.49,1.49,-36.79,.32,.52,.21,dark,.025)
+for dy,m in ((-.09,rose),(.095,amber)):box('Commande porte · bouton',5.49,1.49+dy,-36.665,.089,.092,.057,m,.012)
+for x in (-3.9,6.5):
+ for z in (-16,-20,-24,-28,-32,-36):
+  box('Caniveau de hangar · cadre',x,.008,z,.29,.012,3.65,dark)
+  for j in range(15):box('Caniveau de hangar · grille',x,.018,z-1.72+j*.24,.25,.012,.048,steel)
+for i in range(20):
+ x=random.uniform(-10,11);z=random.uniform(-36.4,-15.0)
+ poly=[v(x,.013,z)];w=random.uniform(.25,1.35);d=random.uniform(.3,1.6)
+ for k in range(13):
+  a=k/13*math.tau;r=random.uniform(.70,1.0);poly.append(v(x+w*r*math.cos(a),.013,z+d*r*math.sin(a)))
+ obj('Dalle · accumulation brillante',poly,[(0,1+(k+1)%13,k+1) for k in range(13)],wet)
+for off in (-.26,-.04,.20):
+ points=[(5.5+off+2.2*math.cos(math.pi*i/14),.037,-24.3+2.1*math.sin(math.pi*i/14)) for i in range(15)]
+ for a,b in zip(points,points[1:]):bar('Flexible au sol · raccord atelier',a,b,.034,rubber,6)
+for x,z,n in [(7.6,-42.25,1.9),(-8.1,-42.7,2.8),(-9.8,-43.1,1.65)]:
+ box('Au-delà du rideau · caisson métallique',x,.56,z,n,1.12,1.5,dark,.07)
+ for dx in (-.55,.53):box('Au-delà du rideau · cornière',x+dx,.59,z+.755,.09,1.17,.085,steel,.015)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}
@@ -263,12 +360,12 @@ for o in sorted(list(S.objects),key=lambda p:p.name):
  e=o.evaluated_get(deps);m=bpy.data.meshes.new_from_object(e)
  if not m.polygons or not m.materials:continue
  m.transform(o.matrix_world);m.calc_loop_triangles()
- material=m.materials[0]
- if material not in buckets:buckets[material]=[[],[]]
- verts,faces=buckets[material];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
+ material=m.materials[0];chunk=('Station' if o in station_objects else 'Hangar03',material)
+ if chunk not in buckets:buckets[chunk]=[[],[]]
+ verts,faces=buckets[chunk];off=len(verts);verts.extend([tuple(w.co) for w in m.vertices]);faces.extend([[off+i for i in p.vertices] for p in m.polygons]);bpy.data.meshes.remove(m)
 for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)
-for material,(verts,faces) in sorted(buckets.items(),key=lambda i:i[0].name):
- o=obj(material.name,verts,faces,material);uv=o.data.uv_layers.new(name='SurfaceUV')
+for (section,material),(verts,faces) in sorted(buckets.items(),key=lambda i:(i[0][0],i[0][1].name)):
+ o=obj(section+'_'+material.name,verts,faces,material);uv=o.data.uv_layers.new(name='SurfaceUV')
  for p in o.data.polygons:
   axis=max(range(3),key=lambda j:abs(p.normal[j]));a,b=[i for i in range(3) if i!=axis]
   for l in p.loop_indices:

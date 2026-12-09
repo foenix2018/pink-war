@@ -3,7 +3,12 @@ export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
-  [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[0,-13,14.5,.185],
+  [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
+  [-12.95,-29.3,.21,16.3],[12.95,-29.3,.21,16.3],[0,-45.4,13,.19],
+  [-6.9,-37.15,6.1,.21],[9.05,-37.15,3.95,.21],
+  [-7,-23.25,2.8,1.57],[-10.45,-19.09,.71,.71],[8.4,-21,1.52,.48],
+  [9.7,-27,.55,.39],[10.1,-28.3,.55,.39],[9.7,-29.4,.55,.39],[-10.4,-32.2,.55,.39],
+  [7.6,-42.25,.95,.75],[-8.1,-42.7,1.4,.75],[-9.8,-43.1,.825,.75],
   ...[-1.97,1.97].flatMap(x=>[[x,1.37,.135,1.56],[x,-7.93,.135,4.31],[x,.19,.195,.085],[x,-4.49,.195,.085]]),
   [-12.25,12.4,1.15,2.32], // véhicule de secours, hors de la voie centrale
   ...[-13.68,-12.2,-10.72].map(x=>[x,5.8,.65,.435]),
@@ -16,26 +21,33 @@ export const OPENING=[
  {id:'x-cour',label:'Entre dans la station AEGIS 07.'},
  {id:'main-courante',label:'Lis le journal de bord dans la salle de veille.',at:[-7.42,-9.41],radius:1.55,button:'Lire le journal'},
  {id:'casier',label:'Vérifie le casier de veille dans les vestiaires.',at:[10.96,-11.13],radius:1.2,button:'Ouvrir le casier'},
- {id:'lot1',label:'Fin de la visite de la station · local technique et hangar à reconstruire.'}
+ {id:'gazole',label:'Au local technique, ouvre l’arrivée de gazole.',at:[-9.16,-19.19],radius:1.04,button:'Ouvrir le gazole',dialogue:'groupe'},
+ {id:'demarreur',label:'Démarre le groupe électrogène.',at:[-4.54,-21.40],radius:1.25,button:'Démarrer le groupe'},
+ {id:'porte-remise',label:'Commande la porte du hangar depuis son coffret.',at:[5.49,-36.30],radius:1.17,button:'Ouvrir la porte'},
+ {id:'sortie-remise',label:'Quand le rideau est levé, franchis le seuil du hangar.'},
+ {id:'lot2',label:'Sortie de la station · quartier des secours en reconstruction.'}
 ];
-export function canOccupy(x,z,r=.29){
- if(x<-17.91+r||x>17.91-r||z>25.675-r||z<-12.815+r)return false;
+export const SHUTTER_STAGE=6;
+export function canOccupy(x,z,r=.29,doorOpen=false){
+ if(x<-17.91+r||x>17.91-r||z>25.675-r||z<-45.21+r||(z<-13&&Math.abs(x)>12.74-r))return false;
+ if(!doorOpen&&Math.abs(z+37.15)<.23+r&&x>-.81-r&&x<5.11+r)return false;
  return !COLLIDERS.some(([cx,cz,hx,hz])=>{
    const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
    return dx*dx+dz*dz<r*r;
  });
 }
-export function moveStation(p,dx,dz){
+export function moveStation(p,dx,dz,doorOpen=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
  for(let i=0;i<n;i++){
    const x=p.x+dx/n,z=p.z+dz/n;
-   if(canOccupy(x,p.z))p.x=x;
-   if(canOccupy(p.x,z))p.z=z;
+   if(canOccupy(x,p.z,.29,doorOpen))p.x=x;
+   if(canOccupy(p.x,z,.29,doorOpen))p.z=z;
  }
  return p;
 }
 export function stepStation(stage,point,interact=false){
  if(stage===0&&point.z<2.10&&Math.abs(point.x)<1.50)return 1;
+ if(stage===SHUTTER_STAGE&&point.z<-39.3&&point.x>-.6&&point.x<5.0)return 7;
  const task=OPENING[stage];
  if(interact&&task?.at&&Math.hypot(task.at[0]-point.x,task.at[1]-point.z)<task.radius)return stage+1;
  return stage;

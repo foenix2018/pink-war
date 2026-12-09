@@ -2,6 +2,7 @@
 const cc=stem=>[stem+'_diff_512.jpg',stem+'_normal_512.jpg',stem+'_rough_512.jpg'];
 export const M01BIS_MATERIAL_PROFILES=Object.freeze({
   road:{maps:cc('asphalt_03'),tint:0x858890,repeat:1.04,rough:.69,relief:.52},
+  polished:{maps:cc('concrete_floor'),tint:0x8e8990,repeat:1,rough:.36,relief:.27},
   concrete:{maps:cc('concrete_floor'),tint:0xaaa9a1,repeat:1,rough:.93,relief:.38},
   ceiling:{maps:cc('concrete_floor'),tint:0x8e8a82,repeat:1.12,rough:1,relief:.18},
   brick:{maps:['m01-brick-diff_512.jpg','m01-brick-normal_512.jpg','m01-brick-orm_512.jpg'],tint:0xc9a18f,repeat:1.08,rough:.96,relief:.68},
@@ -14,6 +15,7 @@ export const M01BIS_MATERIAL_PROFILES=Object.freeze({
 });
 export function m01bisSurfaceFamily(name){
   if(/^Asphalte/.test(name))return 'road';
+  if(/^Béton atelier/.test(name))return 'polished';
   if(/^Béton gris|^Béton humide/.test(name))return 'concrete';
   if(/^Enduit plafond/.test(name))return 'ceiling';
   if(/^Brique/.test(name))return 'brick';

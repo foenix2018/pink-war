@@ -9,7 +9,7 @@ import {logFor} from '../dist/m01-extension-story.js';
 
 test('AEGIS new GLB matches courtyard floor, wall and service door',async()=>{
  const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
- assert.ok(b.length<455000);
+ assert.ok(b.length<700000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  scene.updateMatrixWorld(true);
@@ -31,7 +31,35 @@ test('new collision map reaches service door, journal and locker for both heroes
    stage=stepStation(stage,p,true);assert.equal(stage,2);
    move(p,-7,-2.14);move(p,0,-2.14);move(p,7,-2.14);move(p,13.2,-7.1);move(p,13.2,-10.0);move(p,11.0,-11.13);
    assert.ok(logFor('casier',hero).lines.length);assert.equal(stepStation(stage,p,true),3);
-   assert.equal(OPENING[3].id,'lot1');
+   assert.equal(OPENING[3].id,'gazole');
   }
   assert.equal(canOccupy(4,2.8),false);assert.equal(canOccupy(0,2.8),true);
+});
+
+test('sector 03 uses three ordered physical controls, holds the shutter collision until raised',()=>{
+ const gas={x:-8.68,z:-18.95},engine={x:-4.54,z:-21.38},button={x:5.42,z:-36.30};
+ assert.equal(stepStation(3,engine,true),3);
+ assert.equal(stepStation(3,gas,true),4);
+ assert.equal(stepStation(4,button,true),4);
+ assert.equal(stepStation(4,engine,true),5);
+ assert.equal(stepStation(5,button,true),6);
+ assert.equal(canOccupy(-7,-23),false);
+ assert.equal(canOccupy(0,-13),true);
+ const p={x:2.15,z:-36};moveStation(p,0,-4,false);assert.ok(p.z>-37);
+ moveStation(p,0,-4,true);assert.ok(p.z<-39.3);
+ assert.equal(stepStation(6,p),7);
+ assert.equal(canOccupy(14,-26),false);
+});
+
+test('hangar has continuous floor, an open frame, clear exit and protected roof',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m01bis/aegis07-initial.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+   .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const cast=(x,y,z,dx,dy,dz,far)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(dx,dy,dz),0,far).intersectObject(scene,true);
+ for(const z of [-12.7,-13.1,-13.3,-25.1,-37.3,-41])
+  assert.ok(cast(2.15,1.68,z,0,-1,0,1.69).length,z);
+ assert.equal(cast(0,1.68,-11,0,0,-1,5).length,0);
+ assert.equal(cast(2.15,1.68,-35,0,0,-1,6).length,0);
+ assert.ok(cast(1.33,1.68,-28,0,1,0,8).length);
 });
