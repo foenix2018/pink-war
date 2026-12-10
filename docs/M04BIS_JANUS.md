@@ -1,0 +1,19 @@
+# Chapitre 04 bis — station Est de JANUS
+
+Aperçu jouable isolé : `/niveau4bis.html`. Le chapitre 4 officiel reste `/niveau4.html`. L’aperçu ne change ni les routes de campagne ni les profils AEGIS. Les points de contrôle sont propres au 4 bis et à GHJU ou LYLU. Les commandes en cours, les KO et les tests en mode debug ne sont pas écrits en sauvegarde.
+
+La scène est construite dans un nouveau module de rendu. Elle reprend la géographie fonctionnelle, la narration, les contrôles, les modèles d’ennemis et la logique de mission, sans charger l’ancien décor. Le terminal d’archive est un nouveau modèle Blender (`art/m04bis/build_archive.py`), exporté en GLB Meshopt. Les surfaces utilisent des textures existantes du projet. Les assemblages sont groupés par secteur et matière ; seules les lumières proches sont simulées, et les zones derrière les pièces fermées ne sont pas soumises au rendu.
+
+## Chemin des dix concepts
+1. Train sanitaire 7 et quai de JANUS, poste de garde, grue et entrée.
+2. Sas d’inspection et deux portiques ; le lecteur ouvre le vantail.
+3. Cour ouverte du réacteur, dégagements de combat et passerelle.
+4. Hangar ouest, racks de drones étagés, pont roulant et relais.
+5. Atelier serveur, réseaux électriques, rangées et registre.
+6. Local du relais est, transformateur à ailettes et armoire murale.
+7. Passage nord, conduite, brides et caillebotis.
+8. Anneau : deux cages au sol, troisième sur le portique, colonne qui décroît avec les stabilisateurs.
+9. Portique à 6 m par la rampe est ; confrontation avec le gardien BS01 et son blindage progressif.
+10. Archive sous les poutres, terminal PINK hors réseau.
+
+Les deux relais, les trois stabilisateurs, la réduction progressive du blindage du gardien, les renforts et le journal utilisent la logique de JANUS. En mode `?debug=1`, dix vues de référence sont disponibles, sans écrire dans les sauvegardes. La fidélité de la première version reste à resserrer sur la densité architecturale, les matériaux et les ombres : ce ne sont pas des décors validés par rapport aux références ni des tests sur appareils physiques.
