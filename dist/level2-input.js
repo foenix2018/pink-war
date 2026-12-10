@@ -64,6 +64,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  // focus). Held controls register a forced release; latched touch aim persists until the next tap or a lifecycle reset.
  // The safety nets below release held controls as soon as the
  // screen is known to be untouched, so the stick can never stay deflected and the fire button can never stay held.
+ let firePointer=null;
  const releasers=new Set();let fingers=0,idleFor=0,sawTouch=false;
  const releaseAll=()=>{for(const release of [...releasers])release();};
  const countFingers=e=>{fingers=e.touches?e.touches.length:fingers;if(fingers===0)releaseAll();};
@@ -115,30 +116,30 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  for(const b of root.querySelectorAll('button')){
   const name=b.dataset.m02;
   if(name==='jump')releasers.add(()=>{state.jump=false;});
-  if(name==='fire')releasers.add(()=>{if(state.fire){state.fire=false;onFire?.(false);}});
+  if(name==='fire')releasers.add(()=>{firePointer=null;if(state.fire){state.fire=false;onFire?.(false);}});
   if(name==='aim')releasers.add(()=>{if(state.aim&&!aimLatched)setAim(false);});
   b.addEventListener('pointerdown',e=>{
    e.preventDefault();e.stopPropagation();
+   if(name==='fire'&&firePointer!==null&&firePointer!==e.pointerId)return;
    try{b.setPointerCapture(e.pointerId);}catch{}
-   if(name==='fire'){state.fire=true;onFire?.(true);}
+   if(name==='fire'){firePointer=e.pointerId;state.fire=true;onFire?.(true);}
    else if(name==='aim'){if(e.pointerType==='touch'){aimLatched=!aimLatched;setAim(aimLatched);}else{aimLatched=false;setAim(true);}}
    else {if(name==='jump')state.jump=true;actions[name]?.();}
   });
   if(name==='jump')for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{state.jump=false;});
   if(name==='fire'){ // fire + aim with one thumb: sliding inside the button's circle turns the view; the screen swipe stays as it was
    let last=null;
-   b.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')last={id:e.pointerId,x:e.clientX,y:e.clientY};});
+   b.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.pointerId===firePointer)last={id:e.pointerId,x:e.clientX,y:e.clientY};});
    b.addEventListener('pointermove',e=>{
     if(!last||e.pointerId!==last.id||!state.fire)return;
     const dx=e.clientX-last.x,dy=e.clientY-last.y;last.x=e.clientX;last.y=e.clientY;
-    const r=b.getBoundingClientRect();
-    if(!swipeLook&&Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))>Math.max(r.width,r.height)/2*1.15)return;
+    if(!swipeLook){const r=b.getBoundingClientRect();if(Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))>Math.max(r.width,r.height)/2*1.15)return;}
     state.lookDX+=Math.max(-90,Math.min(90,dx))*1.5;state.lookDY+=Math.max(-90,Math.min(90,dy))*1.5;
    });
-   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{last=null;});
+   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{if(last?.id===e.pointerId)last=null;});
   }
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{
-   if(name==='fire'){state.fire=false;onFire?.(false);}
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{
+   if(name==='fire'&&e.pointerId===firePointer){firePointer=null;state.fire=false;onFire?.(false);}
    else if(name==='aim'&&!aimLatched)setAim(false);
   });
  }
@@ -146,5 +147,5 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  return {state,root,releaseAim:resetAim,step(dt){
   const held=state.x||state.z||state.fire||state.jump||(state.aim&&!aimLatched)||lookPointer!==null;
   if(held&&sawTouch&&fingers===0){idleFor+=dt||0;if(idleFor>.25){releaseAll();idleFor=0;}}else idleFor=0;
-  return orbit.step(dt);},reset(){state.x=state.z=state.lookX=state.lookY=state.lookDX=state.lookDY=0;state.fire=state.sprint=state.jump=false;orbit.reset();lookPointer=null;onFire?.(false);resetAim();}};
+  return orbit.step(dt);},reset(){state.x=state.z=state.lookX=state.lookY=state.lookDX=state.lookDY=0;state.fire=state.sprint=state.jump=false;firePointer=null;orbit.reset();lookPointer=null;onFire?.(false);resetAim();}};
 }

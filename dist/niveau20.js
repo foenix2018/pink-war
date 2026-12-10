@@ -1,3 +1,4 @@
+import {createSuit6TargetLock} from './suit6-target-lock.js';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
 import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-arena-v2';
@@ -431,6 +432,8 @@ function updateActors(dt){
 }
 
 // ---------- Simulation tick ----------
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
+window.addEventListener('blur',()=>suitLock.clear());
 function gameTick(dt){
  const xc=xr?.active?xr.controls:null;
  const controls=xc?{moveX:xc.x,moveZ:xc.z,lookX:0,lookY:0,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}
@@ -478,9 +481,13 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
+ if(aiming&&!xr?.active&&view==='fps'&&game.suitStats?.level===6&&!mission.inSilence){
+  camera.getWorldDirection(suitLockRay);
+  suitLock.update({game,camera,origin:camera.position,direction:suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
+ else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -543,6 +550,7 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
+ if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen||mission?.inSilence||mission?.farewell.active)suitLock.clear();
  if(started)setScreenMusic((filmMusic||running&&!mission?.inSilence&&!mission?.farewell.active&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing')?'gameplay':'paused',20,undefined,{game,dialogue:!!subtitle,finale:filmMusic||!!mission?.prime||['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);

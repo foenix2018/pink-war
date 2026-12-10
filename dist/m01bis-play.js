@@ -1,8 +1,10 @@
+import {createFireBuffer} from './fire-input.js';
+import {createHitFeedback} from './hit-feedback.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
-import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
-import {createStationRange} from './m01bis-range.js';
-import {createLaserFX} from './laser-fx.js';
-import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=campagne-1';
+import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
+import {createStationRange} from './m01bis-range.js?v=feel-1';
+import {createLaserFX} from './laser-fx.js?v=feel-1';
+import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
@@ -35,13 +37,15 @@ import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbere
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
+const writeText=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+const fireBuffer=createFireBuffer(.20);
 const query=new URLSearchParams(location.search);
 const official=query.get('official')==='1';
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0,crouched:false,jumpY:0};
 let rising=0,touchControls=null,screenPaused=false,fireEdge=false;
-let chapterHud=null,hudIdle=null,appliedKit=null;
+let chapterHud=null,hudIdle=null,appliedKit=null,hudClock=0,lastHudGame=null;
 let screenView=resolveM01View(location.search),xr=null,xrPaused=false;
 let changeScreenView=()=>{},exitingForEnding=false;
 const clearedFields=new Set(),armedFields=new Set();
@@ -70,7 +74,7 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=touch-2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=feel-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
@@ -130,7 +134,7 @@ let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveC
 let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3();
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=touch-2').then(m=>{
+ return defenseTask??=import('./m01bis-defense-play.js?v=feel-1').then(m=>{
   defense=m.createGeneratorDefense({T,hero,scene,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
@@ -140,7 +144,7 @@ function startGroupe(){
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
 }
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=touch-2').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=feel-1').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -174,7 +178,7 @@ function hudCommand(kind){
    g.throwCharge(origin,q);
  }
 }
-function tickMissionHud(dt){
+function tickMissionHud(dt,immediate=false){
  if(!chapterHud)return;
  const g=liveHudGame();
  if(g===hudIdle){
@@ -187,7 +191,8 @@ function tickMissionHud(dt){
    carried=appliedKit=exposedKit(g);save();
   }
  }
- chapterHud.update(g);
+ hudClock+=dt;
+ if(immediate||lastHudGame!==g||hudClock>=1/18){chapterHud.update(g);lastHudGame=g;hudClock=0;}
 }
 const defaultWeaponIndex=starterWeaponIndex(hero);
 const countdown=createMissionCountdown(document);
@@ -296,15 +301,15 @@ function ui(){
   const boss=bossEnemy();
   const arena=stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
   $('boss-hud').hidden=!boss||defenseFailed;
-  if(boss){const hp=Math.ceil(Math.max(0,boss.hp)),cue=boss.bossMotion==='tell'?'ÉCARTE-TOI':boss.bossMotion==='recover'?'À TOI DE JOUER':'';if($('boss-hp').value!==hp)$('boss-hp').value=hp;if($('boss-cue').textContent!==cue)$('boss-cue').textContent=cue;}
-  $('objective').textContent=defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label;
+  if(boss){const hp=Math.ceil(Math.max(0,boss.hp));if($('boss-hp').value!==hp)$('boss-hp').value=hp;}
+  writeText($('objective'),defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
-  $('combat').textContent=fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'';
+  writeText($('combat'),fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'');
   $('fire').hidden=!!touchControls?.root||!ready||defenseFailed||stage>=28;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
   action.hidden=panel&&!defenseFailed?!controlNear(panel):!defenseFailed&&(!near||startingGroupe||defense?.running&&stage===5||stage===23&&!archiveComplete||gateField());
-  action.textContent=defenseFailed?'Reprendre au checkpoint':stage===5&&!groupeComplete?'Lancer la mise en charge':panel?.title||o.button||'Interagir';
+  writeText(action,defenseFailed?'Reprendre au checkpoint':stage===5&&!groupeComplete?'Lancer la mise en charge':panel?.title||o.button||'Interagir');
   if(chapterHud){
    chapterHud.setContext(ready&&!action.hidden&&!defenseFailed&&!$('journal').open?action.textContent:'');
    chapterHud.setObjective({label:'MISSION 01',detail:$('objective').textContent});
@@ -328,7 +333,7 @@ window.addEventListener('keydown',e=>{
   if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Shift(?:Left|Right)|Control(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();firing=false;});
+window.addEventListener('blur',()=>{keys.clear();firing=fireEdge=false;fireBuffer.reset();});
 function tryJump(){
  if(!ready||screenPaused||xr?.active||defenseFailed||$('journal').open||chapterHud?.isOpen||player.crouched||stage>=27||rising||player.jumpY>.01)return;
  rising=3.35;
@@ -336,7 +341,7 @@ function tryJump(){
 function togglePause(){
  if(!ready||defenseFailed||xr?.active||$('journal').open)return;
  screenPaused=!screenPaused;
- keys.clear();firing=fireEdge=false;touchControls?.reset();chapterHud?.reset();
+ keys.clear();firing=fireEdge=false;fireBuffer.reset();touchControls?.reset();chapterHud?.reset();
  if(screenPaused){document.exitPointerLock?.();$('m01-pause-panel').showModal();}else $('m01-pause-panel').close();
 }
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
@@ -802,14 +807,16 @@ async function boot(){
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
  const fps=mountRebuiltViewmodel(T,scene,camera,hero);
- const laser=createLaserFX(T,scene);
+ const laser=createLaserFX(T,scene,{low:profile.artQuality==='low',surfaceFeedback:true});
+ const hitFeedback=createHitFeedback(T,camera,{shieldCue:true});
  const range=createStationRange(T,()=>[baseModel,shutter,gateFoot,rescueModel,annexModel,westModel,bridgeModel,a3Model,archiveModel,greenhouseModel,bridgeWreck,...Object.values(licensedProps)]);
- let shotCount=0,impactCount=0;
+ let shotCount=0,impactCount=0,hitCount=0,lastSurface=null;
  function shotFeedback(events,g,aiming){
   for(const e of events){
    if(e.type==='shot'||e.type==='enemy-shot'||e.type==='turret-shot')laser.shot(e);
-   if(e.type==='shot'&&!e.hostile)shotCount++;
-   if(e.type==='impact'){laser.impact(e);if(!e.hostile)impactCount++;}
+   if(e.type==='shot'&&!e.hostile&&!e.companion)shotCount++;
+   if(hitFeedback.hit(e))hitCount++;
+   if(e.type==='impact'){laser.impact(e);if(!e.hostile){impactCount++;lastSurface=e.surface;}}
   }
   fps.events(events,aiming);consumeChapterAudio(events,g,player.yaw);
  }
@@ -898,7 +905,8 @@ async function boot(){
  chapterHud.root.classList.add('pw-m01-hud');chapterHud.root.querySelector('.pw-hud-context kbd').textContent='E';tickMissionHud(0);ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  resumeScreenView();
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));
- let time=0,raf=0;
+ let time=0,raf=0,weatherAt=0;
+ const frameSamples=query.has('debug')?[]:null;let sampleCursor=0;
  function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
  function frame(now,xrFrame){
    if(renderError||xr?.active&&!xrFrame)return;
@@ -906,6 +914,7 @@ async function boot(){
    nowSeconds=now*.001;
    const elapsed=time?Math.max(0,(now-time)/1000):0;
    const dt=T.MathUtils.clamp(elapsed,0,.045);time=now;
+   if(frameSamples&&elapsed>0&&!document.hidden)frameSamples[sampleCursor++%300]=elapsed*1000;
    let controls=null;
    if(xr?.active){
     const g=getGame();Object.assign(g.player,{x:player.x,z:player.z,elevation:floorY()});
@@ -982,11 +991,15 @@ async function boot(){
      if(next!==stage){stage=next;save();}
      ui();
    }
-   rigFiring=!freeze&&!defenseFailed&&stage<28&&(controls?.fire??!!(firing||padFiring||fireEdge));
-   fireEdge=false;
-   applyCamera(dt);
    const combat=activeFight(),aiming=aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim;
    const g=combat?fightRuntime().game:idleGame();
+   const canShoot=!freeze&&!defenseFailed&&stage<28;
+   if(!canShoot)fireBuffer.reset();
+   else if(fireEdge&&!xr?.active){fireBuffer.press(nowSeconds);if(g.weapon.semiAuto)g.triggerHeld=false;}
+   rigFiring=canShoot&&(controls?.fire??fireBuffer.requested(firing||padFiring,g.weapon,nowSeconds));
+   fireEdge=false;
+   applyCamera(dt);
+   const shotsBefore=shotCount;
    function aim(){
     if(xr?.active)return xr.aim();
     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
@@ -1015,12 +1028,19 @@ async function boot(){
     }
     laser.update(g.bullets,dt,g);
    }else if(!freeze){laser.reset();if(hudIdle?.bullets.length)range.clear(hudIdle);}
-   if(!freeze)tickMissionHud(dt);
+   if(shotCount!==shotsBefore)fireBuffer.consume();
+   if(!freeze){hitFeedback.update(dt);tickMissionHud(dt,shotsBefore!==shotCount);}else hitFeedback.reset();
    if(xr?.active){xr.update(dt);xr.renderScope();}
-   if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001,player.x>110&&player.z>-65.34);draw();
+   if(profile.artQuality!=='low'||now>=weatherAt){
+    weatherAt=now+1000/30;
+    if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,nowSeconds);
+    if(westWeather?.group.visible)westWeather.step(player.x,player.z,nowSeconds,player.x>110&&player.z>-65.34);
+   }
+   draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
-  inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,trails:laser.stats().trails,sound:gestureAudio?.state}),
+  pacing:()=>{const v=[...frameSamples].sort((a,b)=>a-b),p=q=>v[Math.floor(q*Math.max(0,v.length-1))]??0;return {samples:v.length,medianMs:p(.5),p95Ms:p(.95),longFrames:v.filter(x=>x>50).length,triangles:renderer.info.render.triangles||0,drawCalls:renderer.info.render.calls||0};},
+  inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,hits:hitCount,lastSurface,trails:laser.stats().trails,sound:gestureAudio?.state}),
   repairedSlabSeams:()=>repairedSlabSeams,
   routeWarmup:()=>({warmed,total:routeWarmup.length}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),

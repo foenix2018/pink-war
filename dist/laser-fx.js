@@ -73,7 +73,7 @@ export function createLaserFX(T,scene,palette={}) {
   const core=new T.InstancedMesh(geometry,coreMaterial,capacity),halo=new T.InstancedMesh(haloGeometry,haloMaterial,capacity);
   core.name='Laser / cœur blanc';halo.name='Laser / halo de couleur';
   for(const mesh of [core,halo]){mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);}
-  const lights=Array.from({length:3},()=>{const light=new T.PointLight(accent,0,5,2);light.castShadow=false;light.userData.life=0;group.add(light);return light;});
+  const lights=Array.from({length:palette.low?1:3},()=>{const light=new T.PointLight(accent,0,5,2);light.castShadow=false;light.userData.life=0;group.add(light);return light;});
   // Moving luminous footprint beneath each laser projectile, like a colored
   // shadow cast on the pavement. Fixed instanced budget; no actual shadow maps.
   const glowSize=64,texels=new Uint8Array(glowSize*glowSize*4);
@@ -159,9 +159,11 @@ export function createLaserFX(T,scene,palette={}) {
       const diameter=(event.hostile?Math.min(.6,.11+profile.radius*9):(IMPACT_GLOW[event.weapon]||IMPACT_GLOW.r9))*
         Math.max(.68,Math.min(1.6,Number(event.power)||1))*
         (1+Math.min(5,Math.max(0,event.splash||0))*.075);
+      const surfaceTint=palette.surfaceFeedback&&!event.hostile
+       ?({metal:0xffbe72,concrete:0xc2bbb0,ground:0xc2bbb0,rock:0xb4a38d,robot:0xffd9a1})[event.surface]:undefined;
       contactMarks.push({x:event.x+contactNormal.x*.017,y:event.y+contactNormal.y*.017,z:event.z+contactNormal.z*.017,
         nx:contactNormal.x,ny:contactNormal.y,nz:contactNormal.z,
-        color:event.color??profile.color,diameter,life:event.surface==='robot'?.19:.42,max:event.surface==='robot'?.19:.42});
+        color:surfaceTint??event.color??profile.color,diameter,life:event.surface==='robot'?.19:.42,max:event.surface==='robot'?.19:.42});
       if(contactMarks.length>contactCapacity)contactMarks.shift();
     }
     if(!event.hostile&&!event.launcher&&event.y>=-.15&&event.y<2.6){

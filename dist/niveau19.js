@@ -1,3 +1,4 @@
+import {createSuit6TargetLock} from './suit6-target-lock.js';
 import {showMissionFailure} from './mission-failure.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createAICompanion} from './ai-companions.js';
@@ -22,7 +23,7 @@ import {HALL_DEFENSES,SENTINEL_HALL,createSentinelHall,sentinelNear,sentinelWalk
 import {THRESHOLD,createThresholdGate,thresholdNear,thresholdWalk} from './m19bis-threshold-plan.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox} from './game-logic.js';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
 import {graphicsProfile,rendererBackend,renderPixelRatio,createCompatibleRenderer} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {FRONT_ENTRY_Z,FRONT_PATH,FRONT_EXIT,isNearFrontExit} from './m19bis-front-plan.js';
@@ -93,6 +94,7 @@ async function boot(){
   $('load').hidden=true;await loading.finish();return;
  }
  const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);
+ const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
  const basinDoor={id:'basin-19bis',style:'gate',axis:'x',centre:BASIN_GATE.x,fixed:BASIN_GATE.z};
  const tunnelDoor={id:'tunnel-19bis',style:'sectional',axis:'x',centre:TUNNEL_GATE.x,fixed:TUNNEL_GATE.z};
  const factoryDoor={id:'factory-19bis',style:'sectional',axis:'x',centre:FACTORY_GATE.x,fixed:FACTORY_GATE.z};
@@ -328,6 +330,7 @@ async function boot(){
   const c=xrState?{...xrState,moveX:xrState.x,moveZ:xrState.z,lookX:0,lookY:0}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
   setScreenMusic(paused||finished||game.state!=='playing'?'paused':'gameplay',19,undefined,{game,dialogue:ordre.snapshot().cue.speaking});
   if(c.pause)togglePause();
+  if(paused||finished||hud.isOpen||xr.active||mode!=='walk')suitLock.clear();
   if(!paused&&!finished&&!hud.isOpen&&mode==='walk'&&game.state==='playing'){
    const st=touch.state,orbit=touch.step(dt);
    yaw-=c.lookX*dt+st.lookDX*.0034+orbit*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*.0032,-1.34,1.34);st.lookDX=st.lookDY=0;
@@ -338,10 +341,14 @@ async function boot(){
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
    sentry.setPhase({active:hallEngaged,neutralized:hallDone});sentry.update(game);
+   if(!engaged)suitLock.clear();
    if(engaged){
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
     game.aimingPrecision=!!(mouseAim||c.aim||st.aim);
     updateCamera();
+    if(!xr.active&&view==='fps'&&game.aimingPrecision&&game.suitStats?.level===6){
+     camera.getWorldDirection(suitLockRay);suitLock.update({game,camera,origin:camera.position,direction:suitLockRay,viewport:canvas});
+    }else suitLock.clear();
     if(meleeQueued||c.melee||chargeQueued||c.charge){
      const {origin,direction}=aimRay();
      if(meleeQueued||c.melee)game.melee(direction);
@@ -354,7 +361,7 @@ async function boot(){
      game.triggerHand('right',c.fire,dt,origin,direction);
     }else{
      const firing=!!(mouseFire||st.fire||c.fire||pending);
-     if(firing||game.charge>0){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}
+     if(firing||game.charge>0){const {origin,direction}=aimRay();suitLock.fire(game,firing,dt,origin,direction);}
      else game.trigger(false,dt,null,null);
     }
    }

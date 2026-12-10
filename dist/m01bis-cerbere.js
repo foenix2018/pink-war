@@ -42,7 +42,17 @@ function steer(g,e,p,t){
  return [cap(lx,-.4,.4),Math.sign(dz)||1];
 }
 function mode(e,state,time,duration){e.bossMotion=state;e.motionSince=time;e.motionEnd=time+duration;}
-function cue(g,e,type){g.event(type,{x:e.x,y:e.elevation+.85,z:e.z,form:e.form,id:e.id});}
+function cue(g,e,type){g.event(type,{x:e.x,y:e.elevation+.85,z:e.z,form:e.form,id:e.id,
+ cerbereAttack:e.leap?'leap':'rush',duration:e.motionEnd-e.motionSince});}
+const smooth=(a,b,t)=>{const u=cap((t-a)/(b-a),0,1);return u*u*(3-2*u);};
+// The two tells read differently even with sound off and no HUD text.
+// A rush sinks the shoulders forward; a leap rocks back onto the haunches.
+export function cerbereTellPose(leap,progress){
+ const load=smooth(0,.40,progress);
+ return leap
+  ?{fore:.17*load,rear:-.36*load,foreZ:-.12*load,rearZ:-.17*load,pitch:-.15*load,light:1+.68*smooth(.17,.95,progress)}
+  :{fore:-.32*load,rear:-.09*load,foreZ:.16*load,rearZ:.02*load,pitch:.16*load,light:1+.57*smooth(.12,.86,progress)};
+}
 
 export function attachM01Cerbere(e,g){
  Object.assign(e,{...CERBERE_SPAWN,boss:'CERBÈRE-Ω',cerbere01:true,hp:CERBERE_HP,maxHp:CERBERE_HP,
@@ -83,6 +93,7 @@ export function attachM01Cerbere(e,g){
    }
    if(t>=e.motionEnd||!leaping&&Math.hypot(e.x-oldX,e.z-oldZ)<dt*.3){mode(e,'recover',t,fast?.65:.91);}
   }else if(t>=e.motionEnd)mode(e,'pursuit',t,fast?.44:.68);
+  e.tellProgress=e.bossMotion==='tell'?cap((t-e.motionSince)/(e.motionEnd-e.motionSince),0,1):0;
   e.elevation=archiveGround(e.z);e.awareness='engaged';
   e.motionX=(e.x-oldX)/Math.max(dt,.001);e.motionZ=(e.z-oldZ)/Math.max(dt,.001);
  };
@@ -94,7 +105,25 @@ export function bindM01CerbereModel(T,asset){
  root.name='CERBÈRE-Ω · V16';root.add(body);body.scale.setScalar(CERBERE_SCALE);body.rotation.y=Math.PI;
  const mixer=new T.AnimationMixer(body);
  const clips=new Map(asset.animations.map(clip=>[clip.name,clip]));
- let prev=null,age=0,last=null;const actions=new Map(asset.animations.map(c=>[c.name,mixer.clipAction(c)]));
+ let prev=null,last=null;
+ const chest=body.getObjectByName('COFFRE'),hip=body.getObjectByName('BASSIN');
+ const legs=[];
+ for(const side of ['G','D'])for(const [limb,key,weight] of [['Cuisse','fore',.80],['Tibia','fore',.38],['Cuisse','rear',.78],['Tibia','rear',.45],['Jarret','rear',.16]]){
+  const bone=body.getObjectByName((key==='fore'?'Avant':'Arrière')+' '+side+'.'+limb);
+  if(bone)legs.push([bone,key,weight]);
+ }
+ // Track the actual last-frame overlay separately from the mixer. Removing it
+ // first keeps the additive offsets stable even while animation tracks fade.
+ const offsets=[[chest,'fore',1,1],[hip,'rear',1,.35],...legs].filter(([bone])=>bone);
+ const axis=new T.Vector3(1,0,0),twist=new T.Quaternion();
+ const neutral=cerbereTellPose(false,0),posed={...neutral};
+ function overlay(sign){
+  for(const [bone,key,scale,pitchWeight] of offsets){
+   bone.position.y+=posed[key]*scale*sign;bone.position.z+=posed[key+'Z']*scale*sign;
+   if(pitchWeight)bone.quaternion.premultiply(twist.setFromAxisAngle(axis,posed.pitch*pitchWeight*sign));
+  }
+ }
+ const actions=new Map(asset.animations.map(c=>[c.name,mixer.clipAction(c)]));
  const optics=[];body.traverse(o=>{if(o.isMesh&&o.material?.emissiveIntensity>0)optics.push([o.material,o.material.emissiveIntensity]);});
  const choose=(name,speed)=>{
   if(prev!==name){
@@ -111,12 +140,15 @@ export function bindM01CerbereModel(T,asset){
  return {root,update(e,dt){
   root.position.set(e.x,e.elevation,e.z);root.rotation.y=e.yaw;
   const v=Math.hypot(e.motionX||0,e.motionZ||0),state=e.bossMotion;
-  const gait=state==='leap'?'Saut':state==='tell'?'Depart':state==='recover'?'Freinage':v>4.5?'Course':v>2.1?'Trot':v>.12?'Marche':'Repos';
+  const gait=state==='leap'?'Saut':state==='tell'?'Repos':state==='recover'?'Freinage':v>4.5?'Course':v>2.1?'Trot':v>.12?'Marche':'Repos';
   const distances={Marche:1.48,Trot:1.91,Course:2.76};
   const rate=distances[gait]?cap(v*clips.get(gait).duration/(CERBERE_SCALE*distances[gait]),.84,2.4):
-   state==='leap'?clips.get('Saut').duration/.79:state==='tell'?clips.get('Depart').duration/(e.motionEnd-e.motionSince):state==='recover'?1.25:1;
-  choose(gait,rate);mixer.update(dt);
-  age+=dt;
-  for(const [m,base] of optics)m.emissiveIntensity=base*(state==='tell'?1.25+.23*Math.sin(age*21):1);
+   state==='leap'?clips.get('Saut').duration/.79:state==='recover'?1.25:1;
+  overlay(-1);choose(gait,rate);mixer.update(dt);
+  const target=state==='tell'?cerbereTellPose(e.leap,e.tellProgress||0):neutral;
+  const blend=1-Math.exp(-dt*(state==='tell'?25:35));
+  for(const key in posed)posed[key]+=(target[key]-posed[key])*blend;
+  overlay(1);
+  for(const [m,base] of optics)m.emissiveIntensity=base*posed.light;
  }};
 }

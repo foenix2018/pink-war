@@ -661,8 +661,9 @@ export class ArenaGame {
     for (let i = 0; i < w.pellets; i++) {
       // A deterministic ring keeps the plasma spread consistent on touch screens.
       const angle = w.id==='m12'?(i-1)/Math.max(1,w.pellets-1)*Math.PI*2:i/Math.max(1,w.pellets-1)*Math.PI*2;
-      const sx = w.id==='m12'&&i===0?0:w.pellets > 1 && i > 0 ? Math.cos(angle) * spread : (this.random() - .5) * spread;
-      const sy = w.id==='m12'&&i===0?0:w.pellets > 1 && i > 0 ? Math.sin(angle) * spread : (this.random() - .5) * spread;
+      const centerPellet=i===0&&(w.id==='m12'||this.suitStats?.level===6&&this.suit6CentralRay===true);
+      const sx = centerPellet?0:w.pellets > 1 && i > 0 ? Math.cos(angle) * spread : (this.random() - .5) * spread;
+      const sy = centerPellet?0:w.pellets > 1 && i > 0 ? Math.sin(angle) * spread : (this.random() - .5) * spread;
       const vx = nx + rx * sx+(w.id==='m12'?ux*sy:0), vy = ny + (w.id==='m12'?uy*sy:sy), vz = nz + rz * sx+(w.id==='m12'?uz*sy:0), n = Math.hypot(vx, vy, vz);
       this.bullets.push({ id: this.nextId++, x: origin.x, y: origin.y, z: origin.z,
         vx: vx / n * w.speed, vy: vy / n * w.speed, vz: vz / n * w.speed, life: 2.4,

@@ -13,7 +13,7 @@ export function createStationRange(T, targets) {
   for(const child of object.children)trace(child);
  }
  function step(game,dt) {
-  const events=[];
+  const events=[];let roots=null;
   for(let i=game.bullets.length-1;i>=0;i--){
    const b=game.bullets[i],speed=direction.set(b.vx,b.vy,b.vz).length();
    if(speed<.01){game.bullets.splice(i,1);continue;}
@@ -21,7 +21,9 @@ export function createStationRange(T, targets) {
    if(!path){
     ray.ray.origin.set(b.x,b.y,b.z);ray.ray.direction.copy(direction).divideScalar(speed);
     ray.near=.015;ray.far=Math.min(56,b.life*speed);hits.length=0;
-    for(const root of targets())if(root?.visible){root.updateWorldMatrix(true,true);trace(root);}
+    // Matrices change once per frame, even when a pellet group contains eight rays.
+    if(!roots){roots=targets().filter(root=>root?.visible);for(const root of roots)root.updateWorldMatrix(true,true);}
+    for(const root of roots)trace(root);
     let hit=null;for(const h of hits)if(!hit||h.distance<hit.distance)hit=h;
     path={left:(hit?.distance??ray.far)/speed,impact:null};
     if(hit){

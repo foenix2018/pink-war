@@ -1,6 +1,6 @@
 // The same brief, number-free hit confirmation in screen play and immersive XR.
 // It follows the camera, never its pose: no aiming correction or dynamic light.
-export function createHitFeedback(T,camera){
+export function createHitFeedback(T,camera,{shieldCue=false}={}){
   const vertices=[];
   for(const x of [-1,1])for(const y of [-1,1])vertices.push(x*.006,y*.006,0,x*.013,y*.013,0);
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -11,12 +11,14 @@ export function createHitFeedback(T,camera){
   const hide=()=>{mesh.visible=false;priority=0;clearTimeout(timeout);timeout=null;};
   return {mesh,
     hit(event){
-      if(disposed||event?.type!=='hit'||event.playerSource===false||!(event.damage>0))return false;
-      const head=event.zone==='head',next=head?2:1;
+      if(disposed||event?.type!=='hit'||event.playerSource===false)return false;
+      const shield=shieldCue&&(event.zone==='shield'||event.shielded)&&event.absorbed>0;
+      if(!(event.damage>0)&&!shield)return false;
+      const head=event.zone==='head',next=shield?2:head?3:1;
       // A shotgun pellet hitting a limb cannot immediately erase a head hit.
       if(mesh.visible&&age<.12&&priority>next)return false;
       age=0;priority=next;mesh.visible=true;mesh.userData.zone=event.zone;
-      material.color.setHex(head?0xffcf7a:0xf4f6f8);material.opacity=event.zone==='limb'?.48:.9;
+      material.color.setHex(shield?0x75d9ff:head?0xffcf7a:0xf4f6f8);material.opacity=event.zone==='limb'?.48:.9;
       size=head?1.12:event.zone==='limb'?.85:1;scaleToView();
       clearTimeout(timeout);timeout=setTimeout(hide,180);return true;
     },

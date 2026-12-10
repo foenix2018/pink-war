@@ -10,7 +10,8 @@ import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recor
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
-import {ArenaGame} from './game-logic.js';
+import {ArenaGame,traceEnemyHit} from './game-logic.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js';
 import {mountCombatHud} from './combat-hud.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
@@ -380,6 +381,15 @@ async function boot(){
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
  const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
+ const targetLock=official?createSuit6TargetLock(T,{traceEnemyHit}):null;
+ const lockForward=new T.Vector3();
+ function suitAim(){
+  const ray=targetAim(),direction=targetLock?.directionFor(ray.origin,ray.direction)??ray.direction;
+  const g=encounter?.game;if(g)g.suit6CentralRay=direction!==ray.direction;
+  return {origin:ray.origin,direction};
+ }
+ window.addEventListener('blur',()=>targetLock?.clear());
+ window.addEventListener('pagehide',()=>targetLock?.clear());
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=marche-3');
@@ -808,10 +818,19 @@ async function boot(){
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
   syncArc();
+  if(targetLock){
+   if(!blocked&&stage<21&&!xr?.active&&screenView==='fps'&&fpsAim&&encounter?.activeAt(p)){
+    camera.getWorldDirection(lockForward);
+    targetLock.update({game:encounter.game,camera,origin:camera.position,direction:lockForward,viewport:canvas});
+   }else targetLock.clear();
+  }
   if(!blocked&&stage<21){
    const g=hudGame(),inFight=!!encounter?.activeAt(p);
    if(openRangeGame&&(inFight||g!==openRangeGame)){range.clear(openRangeGame);openRangeGame=null;}
-   if(inFight||!official&&encounter)encounter.update(p,dt,shooting,targetAim,motion);
+   if(inFight||!official&&encounter){
+    g.aimingPrecision=fpsAim;
+    try{encounter.update(p,dt,shooting,official?suitAim:targetAim,motion);}finally{g.suit6CentralRay=false;}
+   }
    else if(official&&g){
     if(openRangeGame!==g){range.clear(g);openRangeGame=g;}
     Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
@@ -854,7 +873,8 @@ async function boot(){
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(!official&&mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
-  combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,paused:!!pauseDialog?.open}),
+  combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
+  targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
   snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},

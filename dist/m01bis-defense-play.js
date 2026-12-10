@@ -6,7 +6,7 @@ import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} 
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
 import {fieldRoster} from './m01bis-field-data.js?v=campagne-1';
-import {attachM01Cerbere,bindM01CerbereModel} from './m01bis-cerbere.js';
+import {attachM01Cerbere,bindM01CerbereModel} from './m01bis-cerbere.js?v=feel-1';
 import {CERBERE_STAGE,CERBERE_SPAWN} from './m01bis-cerbere-config.js';
 const locations=Object.freeze({
  nid:[[0,-7.2],[-4.0,-14.45],[2.65,-14.13]],
