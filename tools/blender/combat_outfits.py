@@ -226,23 +226,31 @@ def stroke(path, w):
 
 # ---------------------------------------------------------------- plaques
 
-def lift_at(spec, x, y):
-    """Hauteur du dessus d'une plaque au-dessus de la combinaison (pour poser un liseré dessus)."""
-    poly, off, thick, crown, cw = spec
-    k = min(1.0, edge_dist(Vector((x, y)), poly) / cw)
-    return off + thick + crown * (k * k * (3 - 2 * k))
+def facet_radius(spec, o, d, r0):
+    """Rayon du dessous de la plaque à facettes le long du rayon (o, d) : polyèdre circonscrit (le plus proche des plans
+    des facettes qui font face au rayon), jamais sous la combinaison décollée (r0) ni plus de `gap` au-dessus."""
+    planes, gap = spec['planes'], spec['gap']
+    r = None
+    for p0, n in planes:
+        den = n.dot(d)
+        if den > .3:
+            t = n.dot(p0 - o) / den
+            r = t if r is None else min(r, t)
+    if r is None:
+        return r0
+    return min(max(r, r0), r0 + gap)
 
 
-def plate(P, f, body, poly, off, thick, mat='co_plate', crown=0.0, cw=.03, bevel=None, step=.016, soft=.006,
-          base=None):
-    """Plaque découpée sur la combinaison : contour `poly` dans la carte de `f`, décollée de `off`, épaisse de `thick`,
-    bombée de `crown` vers l'intérieur (sur `cw` mètres depuis le bord). `base` = spec d'une plaque sous-jacente (liseré
-    posé dessus). Renvoie la spec de la plaque."""
+def plate(P, f, body, poly, off, thick, mat='co_plate', crown=0.0, cw=.03, bevel=None, step=.012, soft=.003,
+          base=None, facet='auto', gap=.035):
+    """Plaque de coque découpée sur la combinaison : contour `poly` dans la carte de `f`, décollée de `off`, épaisse de
+    `thick`. La surface est FACETTÉE : la plaque est l'enveloppe de plans tangents à la combinaison (un tous les `facet`
+    mètres), d'où des pans plats et des arêtes vives comme une coque d'armure, posés sans s'enfoncer dans le corps.
+    `base` = spec d'une plaque sous-jacente (liseré posé dessus). Renvoie la spec de la plaque."""
     if soft:
         poly = soften(poly, soft)
     if area(poly) < 0:
         poly = poly[::-1]
-    spec = (poly, off, thick, crown, cw)
     ring = resample(poly, step)
     pts = list(ring)
     xs = [p[0] for p in poly]
@@ -258,47 +266,134 @@ def plate(P, f, body, poly, off, thick, mat='co_plate', crown=0.0, cw=.03, bevel
             gx += step
         gy += step * .866
         row += 1
-    vs, es, fs, ov, oe, of = MG.delaunay_2d_cdt([Vector(p) for p in pts], [], [list(range(len(ring)))], 1, 1e-7)
     tree = region(body, f.names)[f.side]
-    R = [f.radius(tree, v.x, v.y) for v in vs]
-    nb = [set() for _ in vs]
-    for tri in fs:
-        for i in range(len(tri)):
-            a, b = tri[i], tri[i - 1]
-            nb[a].add(b)
-            nb[b].add(a)
-    known = sorted(r for r in R if r)
-    med = known[len(known) // 2] if known else .1
-    # Rayons manquants (rayon passé entre deux zones) : complétés par les voisins, puis lissés.
-    for _ in range(60):
-        if all(R):
-            break
-        R2 = list(R)
-        for i, r in enumerate(R):
-            if not r:
-                k = [R[j] for j in nb[i] if R[j]]
-                if k:
-                    R2[i] = sum(k) / len(k)
-        R = R2
-    R = [r or med for r in R]
-    for _ in range(3):
-        R = [(R[i] * 2 + sum(R[j] for j in nb[i])) / (2 + len(nb[i])) for i in range(len(R))]
+
+    def mesh(points, edges):
+        """Triangulation de la carte, rayons de la combinaison (complétés puis lissés), axe et direction par sommet."""
+        vs, es, fs, ov, oe, of = MG.delaunay_2d_cdt([Vector(p) for p in points], edges, [list(range(len(ring)))], 1, 1e-7)
+        R = [f.radius(tree, v.x, v.y) for v in vs]
+        nb = [set() for _ in vs]
+        for tri in fs:
+            for i in range(len(tri)):
+                a, b = tri[i], tri[i - 1]
+                nb[a].add(b)
+                nb[b].add(a)
+        known = sorted(r for r in R if r)
+        med = known[len(known) // 2] if known else .1
+        # Rayons manquants (rayon passé entre deux zones) : complétés par les voisins, puis lissés.
+        for _ in range(60):
+            if all(R):
+                break
+            R2 = list(R)
+            for i, r in enumerate(R):
+                if not r:
+                    k = [R[j] for j in nb[i] if R[j]]
+                    if k:
+                        R2[i] = sum(k) / len(k)
+            R = R2
+        R = [r or med for r in R]
+        for _ in range(8):
+            R = [(R[i] * 2 + sum(R[j] for j in nb[i])) / (2 + len(nb[i])) for i in range(len(R))]
+        O = [G(*f.axis(v.y)) for v in vs]
+        D = [G(*f.dir(v.x)).normalized() for v in vs]
+        return vs, fs, R, O, D
+
+    vs, fs, R, O, D = mesh(pts, [])
+    S = [O[i] + D[i] * (R[i] + off) for i in range(len(vs))]
+    # Plans des facettes : une grille de centres dans la carte ; normale moyenne de la surface autour, plan repoussé
+    # au-dessus de tous les points voisins (la plaque ne traverse jamais la combinaison).
+    planes = []
+    if facet:
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        if facet == 'auto':  # membres : pans longitudinaux d'environ un rayon de large ; tronc : grille de 6 cm
+            facet = (max(2, round(w / (f.R * 1.1))), max(1, round(h / .10))) if f.R < .1 else .06
+        if isinstance(facet, tuple):  # (colonnes, rangées)
+            nx, ny = facet
+        else:
+            nx, ny = max(1, round(w / facet)), max(1, round(h / facet))
+        for j in range(ny):
+            for i in range(nx):
+                cx, cy = min(xs) + w * (i + .5) / nx, min(ys) + h * (j + .5) / ny
+                rx, ry = w / nx * .6, h / ny * .6
+                near = [k for k, v in enumerate(vs) if abs(v.x - cx) < rx and abs(v.y - cy) < ry]
+                if len(near) < 3:
+                    continue
+                n = Vector()
+                for k in near:
+                    n += D[k]
+                tris = [t for t in fs if all(k in near for k in t)]
+                if tris:
+                    n = Vector()
+                    for t in tris:
+                        fn = (S[t[1]] - S[t[0]]).cross(S[t[2]] - S[t[0]])
+                        if fn.dot(D[t[0]]) < 0:
+                            fn = -fn
+                        n += fn
+                n.normalize()
+                c = sum((S[k] for k in near), Vector()) / len(near)
+                lift = max(n.dot(S[k] - c) for k in near)
+                planes.append((c + n * lift, n))
+    if len(planes) > 1:
+        # Arêtes nettes : un sommet exactement sur chaque arête entre deux pans, reliés par des arêtes imposées.
+        def pid(q):
+            o, d = G(*f.axis(q.y)), G(*f.dir(q.x)).normalized()
+            best, bi = None, -1
+            for k, (p0, n) in enumerate(planes):
+                den = n.dot(d)
+                if den > .3:
+                    t = n.dot(p0 - o) / den
+                    if best is None or t < best:
+                        best, bi = t, k
+            return bi
+        ids = [pid(v) for v in vs]
+        cut = {}
+        for tri in fs:
+            for e in range(3):
+                a, b = tri[e], tri[(e + 1) % 3]
+                key = (min(a, b), max(a, b))
+                if key in cut or ids[a] == ids[b] or ids[a] < 0 or ids[b] < 0:
+                    continue
+                lo, hi = 0.0, 1.0
+                pa, pb = Vector(vs[a]), Vector(vs[b])
+                for _ in range(12):
+                    m = (lo + hi) / 2
+                    if pid(pa.lerp(pb, m)) == ids[a]:
+                        lo = m
+                    else:
+                        hi = m
+                m = (lo + hi) / 2
+                if .2 < m < .8:  # trop près d'un sommet : on garde le sommet (pas de triangle écrasé)
+                    cut[key] = pa.lerp(pb, m)
+        if cut:
+            extra, index = list(pts), {}
+            for key, q in cut.items():
+                index[key] = len(extra)
+                extra.append(q)
+            edges = []
+            for tri in fs:
+                ks = [index[k] for k in ((min(tri[e], tri[(e + 1) % 3]), max(tri[e], tri[(e + 1) % 3])) for e in range(3)) if k in index]
+                if len(ks) == 2:
+                    edges.append(tuple(ks))
+            vs, fs, R, O, D = mesh(extra, edges)
+    spec = {'planes': planes, 'gap': gap, 'off': off, 'thick': thick}
     bm = bmesh.new()
     bv = []
     for i, v in enumerate(vs):
-        lift = off
-        if crown:
-            k = min(1.0, edge_dist(Vector(v), poly) / cw)
-            lift += crown * (k * k * (3 - 2 * k))
+        r = facet_radius(spec, O[i], D[i], R[i] + off) if planes else R[i] + off
         if base:
-            lift += lift_at(base, v.x, v.y)
-        bv.append(bm.verts.new(f.point(v.x, v.y, R[i] + lift)))
+            rb = facet_radius(base, O[i], D[i], R[i] + base['off']) if base['planes'] else R[i] + base['off']
+            r = max(r, rb + base['thick'] * 1.15 + .0004)
+        bv.append(bm.verts.new(O[i] + D[i] * r))
     for tri in fs:
         try:
             bm.faces.new([bv[i] for i in tri])
         except ValueError:
             pass
     # Normales vers l'extérieur (loin de l'axe) avant d'épaissir.
+    bmesh.ops.dissolve_degenerate(bm, dist=2e-4, edges=bm.edges)
+    if planes:  # pans plats : les triangles coplanaires sont fusionnés (bien moins de triangles, même forme)
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.2), verts=bm.verts, edges=bm.edges)
+        bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='BEAUTY', ngon_method='BEAUTY')
     bm.normal_update()
     c = G(*f.axis(sum(ys) / len(ys)))
     if sum(1 for fc in bm.faces if (fc.calc_center_median() - c).dot(fc.normal) > 0) < len(bm.faces) / 2:
@@ -312,14 +407,14 @@ def plate(P, f, body, poly, off, thick, mat='co_plate', crown=0.0, cw=.03, bevel
     so.thickness = thick
     so.offset = 1
     so.use_rim = True
-    so.use_even_offset = True
-    bw = thick * .45 if bevel is None else bevel
+    so.use_even_offset = False
+    bw = thick * .6 if bevel is None else bevel
     if bw:
         b = ob.modifiers.new('chamfer', 'BEVEL')
         b.width = bw
         b.segments = 1
         b.limit_method = 'ANGLE'
-        b.angle_limit = math.radians(40)
+        b.angle_limit = math.radians(50)
         b.use_clamp_overlap = True
     bpy.context.view_layer.objects.active = ob
     for m in list(ob.modifiers):
@@ -333,7 +428,7 @@ def plate(P, f, body, poly, off, thick, mat='co_plate', crown=0.0, cw=.03, bevel
 def line(P, f, body, path, w=.0035, on=None, off=.0015, mat='co_glow'):
     """Liseré lumineux : trait de largeur w posé sur la plaque `on` (ou sur la combinaison)."""
     return plate(P, f, body, stroke(path, w), off if on is None else .0005, .0012, mat=mat, bevel=0, step=.03, soft=0,
-                 base=on)
+                 base=on, facet=0)
 
 
 def both(fn):
@@ -360,9 +455,8 @@ def export(name, P):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bm.to_mesh(ob.data)
     bm.free()
-    for p in ob.data.polygons:
-        p.use_smooth = True
-    ob.data.set_sharp_from_angle(angle=math.radians(38))
+    for p in ob.data.polygons:  # coques à facettes : ombrage plat, arêtes vives
+        p.use_smooth = False
     ref = bpy.data.objects.get('reference')
     if ref:
         ref.hide_render = False
@@ -378,10 +472,10 @@ def export(name, P):
 # ---------------------------------------------------------------- réglages par tenue
 
 # décollement, épaisseur, bombé de la coque principale, adoucissement des coins (pans coupés au titane / Bastion)
-OFF = {1: .0035, 2: .005, 3: .007, 4: .005, 5: .010}
-THK = {1: .0045, 2: .006, 3: .008, 4: .006, 5: .010}
-CROWN = {1: .002, 2: .004, 3: .005, 4: .003, 5: .007}
-SOFT = {1: .008, 2: .010, 3: .005, 4: .006, 5: .004}
+OFF = {1: .0025, 2: .003, 3: .004, 4: .003, 5: .006}
+THK = {1: .004, 2: .005, 3: .006, 4: .005, 5: .008}
+CROWN = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}  # plus de bombé : coques à facettes planes
+SOFT = {1: .004, 2: .004, 3: .003, 4: .003, 5: .003}
 
 
 def P_(s, **kw):
@@ -471,17 +565,25 @@ def abdomen(s):
     P = []
     f = torso_frame()
     if s >= 2:
-        rows = [(1.215, 1.268), (1.160, 1.208), (1.105, 1.153)]
-        w = {2: .060, 3: .066, 4: .058, 5: .075}[s]
-        for k, (y0, y1) in enumerate(rows):
+        # Bandes segmentées de part et d'autre de la ligne médiane, en écailles : chaque bande recouvre la suivante,
+        # bouts coupés en pointe (planche : abdomen en plaques hexagonales empilées).
+        w = {2: .080, 3: .086, 4: .078, 5: .092}[s]
+        rows = 4
+        top, bot = 1.300, 1.100
+        hh = (top - bot) / rows
+        for k in range(rows):
+            y1 = top - k * hh + (.004 if k else 0)
+            y0 = y1 - hh - .004
+
             def seg(sgn, y0=y0, y1=y1, k=k):
-                ww = w - k * .004
-                poly = [(.007, y0 + .004), (.007, y1), (ww - .010, y1), (ww, y1 - .012), (ww, y0 + .010), (ww - .012, y0)]
-                plate(P, f, body, mx(poly, sgn), **P_(s, off=OFF[s] + .0015 * (2 - k), cw=.02, soft=min(SOFT[s], .005)))
+                ww = w - k * .007
+                ym = (y0 + y1) / 2
+                poly = [(.006, y0 + .004), (.006, y1 - .002), (ww - .018, y1), (ww, ym + .004), (ww - .010, y0)]
+                plate(P, f, body, mx(poly, sgn), **P_(s, off=OFF[s] + .0028 * (rows - 1 - k), facet=(2, 1)))
             both(seg)
 
         def ribs(sgn):
-            poly = [(w + .012, 1.270), (.150, 1.282), (.175, 1.240), (.165, 1.150), (w + .012, 1.120)]
+            poly = [(w + .010, 1.285), (.150, 1.290), (.178, 1.245), (.168, 1.150), (w + .006, 1.118)]
             sp = plate(P, f, body, mx(poly, sgn), **P_(s, cw=.025))
             if s >= 3:
                 line(P, f, body, [(sgn * (w + .028), 1.140), (sgn * (w + .028), 1.255)], .003, on=sp)
