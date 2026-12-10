@@ -42,6 +42,10 @@ const add=[
   prop('ring-back-pier',side*13,-77.20,.85,.67,7.3),
   prop('ring-back-pier',side*21.35,-77.20,.85,.67,7.3)
  ]),
+ ...[-93.85,-87.56].flatMap(z=>[-10.45,10.45].map(x=>prop('gantry-frame-post',x,z,.29,.26,4.92,{y:6}))),
+ ...[-1,1].map(s=>prop('archive-back-panel',s*4.22,-79.2,1.06,.22,3.8,{surface:'concrete'})),
+ prop('archive-seat',-1.78,-75.99,.53,.53,1.34),
+ prop('archive-spares',3.65,-78.30,.59,.42,1.93),
  prop('archive-support',-5.5,-81,.18,.22,5),prop('archive-support',5.5,-81,.18,.22,5),
  prop('archive-vault',0,-79.2,2.65,.36,2.8),prop('archive-power',-3.85,-77,.65,.6,1.85),
  ...[[50.14,1],[53.86,-1]].flatMap(([x,facing])=>[15,43].map(z=>prop('server-aisle',x,z,.56,6.20,3.02,{facing}))),

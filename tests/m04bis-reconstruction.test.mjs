@@ -139,3 +139,23 @@ test('maintenance passage, reactor perimeter and stabilizer approaches stay trav
   for(const u of L.ENCOUNTERS[k].units)assert.ok(!props.some(o=>Math.abs(o.x-u.x)<o.hx+.52&&Math.abs(o.z-u.z)<o.hz+.52),k+' spawn must be clear');
  }
 });
+
+test('gantry ramp and archive circulation remain open around the new framing',()=>{
+ const shapes=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ assert.equal(shapes.filter(o=>o.kind==='gantry-frame-post').length,4);
+ assert.equal(shapes.filter(o=>o.kind==='archive-back-panel').length,2);
+ const spot=L.INTERACTIONS.find(i=>i.id==='console'),guard=L.ENCOUNTERS.gardien.units[0];
+ for(const fixture of shapes.filter(o=>['gantry-frame-post','archive-seat','archive-back-panel','archive-spares'].includes(o.kind))){
+  for(const u of [spot,guard])assert.ok(Math.abs(fixture.x-u.x)>fixture.hx+.56||Math.abs(fixture.z-u.z)>fixture.hz+.56);
+ }
+ for(const hero of ['ghju','lylu']){
+  const g=new ArenaGame(shapes,()=>.43,L.createTraversal(),hero);
+  g.toSpawn=0;g.nextWave=Infinity;
+  Object.assign(g.player,{x:34,z:-92.35,elevation:0,grounded:true});
+  for(let i=0;i<1900&&g.player.x>2.45;i++)g.step(1/60,{x:-1,z:0,yaw:0,moveYaw:0});
+  assert.ok(g.player.x<=2.45&&Math.abs(g.player.elevation-6)<.2,'ramp up to gantry stabilizer: '+[g.player.x,g.player.elevation]);
+  const from={x:0,y:1.55,z:-73.2},front={x:spot.x,y:1.55,z:spot.z+.12};
+  assert.equal(g.blocked(from,front),false,'archive console stays reachable from front');
+  assert.equal(g.blocked({x:6.5,y:1.55,z:-83},{x:6.5,y:1.55,z:-75}),false,'side passage stays open');
+ }
+});

@@ -42,3 +42,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Passage nord : conduite de refroidissement sur selles et brides boulonnées, boîtes de dérivation et faisceaux ancrés, trappes affleurantes et accès de maintenance factice contre le mur. Le passage au centre et les portes existantes restent libres.
 - Anneau : colonne sur un socle de béton et d’acier, pylônes reliés à des anneaux de maintien, refroidissement et distribution électriques visibles, stabilisateurs détaillés. Le rendu évolue avec la puissance de mission déjà existante.
 - Positions des objectifs, des ennemis, règles de progression et clés de sauvegarde conservées. Tests sur traversée, accès des deux stabilisateurs au sol et points d’apparition.
+
+### Passe environnement 09–10 : portique BS01 et archive PINK
+
+- Portique : charpente à poteaux ancrés, poutres traversantes, contreventements et éclairage de travail. Grilles, crochets et câbles restent en rive, hors de la rampe et de l’accès au stabilisateur.
+- Archive : poste sous portique habillé de panneaux, câbles fixés, casier batteries et pièces, fauteuil, tiroirs, lampe de travail et carnet. Le véritable terminal PINK et son interaction sont conservés.
+- Vérification mécanique de l’accès depuis la rampe et de l’accès de face ou latéral vers l’archive. Aucun changement de phase du gardien, de texte, de sauvegarde ou de chapitre officiel.
