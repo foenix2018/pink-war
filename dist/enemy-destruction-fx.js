@@ -44,6 +44,11 @@ export function electricFailureAnchor(e={},slot=0,model=null,scratch=null){
  const contacts=ROBOT_FAILURE_CONTACTS[e.form]||ROBOT_FAILURE_CONTACTS.default;
  const index=Math.abs(Math.trunc(Number(slot)||0))%contacts.length;
  const [lx,ly,lz]=contacts[index];
+ const anchored=model?.userData?.damageJoints?.[index];
+ if(anchored?.bone&&scratch?.set){
+  const p=anchored.bone.localToWorld(scratch.set(...anchored.offset));
+  return {x:p.x,y:p.y,z:p.z};
+ }
  // The model transform contains enemy/elite scale and yaw. Apply it when
  // available to keep bursts on articulated meshes, not arbitrary world space.
  if(model?.localToWorld&&scratch?.set){
@@ -68,7 +73,14 @@ export function robotOpticPower(t,seed=0){
  return Math.max(.025,(1-t*.97)*(.47+.41*Math.max(0,flicker)));
 }
 
-export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeaths=8,maxParticles=160,onSound=null}={}){
+// Query the level geometry rather than assuming every flying robot hovers two metres above ground.
+export function robotFallGround(game,x,y,z){
+ const floor=game?.groundHeight?.(x,z,y);
+ return Number.isFinite(floor)?Math.min(floor,y):y;
+}
+
+export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeaths=8,maxParticles=160,onSound=null,surfaceAt=null}={}){
+ const tracksSurface=typeof surfaceAt==='function';
  const budget=low?Math.min(75,maxParticles):maxParticles,limit=low?Math.min(4,maxDeaths):maxDeaths;
  const smokeTex=(()=>{
   const s=64,d=new Uint8Array(s*s*4);
@@ -114,7 +126,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  }
  // Everything that leaves the chassis at once: flash, ring, sparks and plating thrown along (dx,dz).
  function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null){
-  push('flash',x,y,z,2.1*power,.11);push('ring',x,floor+.04,z,3.4*power,.32);
+  push('flash',x,y,z,2.1*power,.11);if(Number.isFinite(floor))push('ring',x,floor+.04,z,3.4*power,.32);
   const n=low?Math.ceil(count*.55):count;
   for(let i=0;i<n;i++){
    const a=rnd()*Math.PI*2,side=1.6+rnd()*3.4,along=2.5+rnd()*5.5;
@@ -211,13 +223,13 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   const p=model.position,kb=robotKnockback(form),record={
    model,form,age:0,duration:robotDeathDuration(form),
    x:Number.isFinite(x)?x:p.x,z:Number.isFinite(z)?z:p.z,
-   y:Number.isFinite(groundY)?groundY:p.y,
+   y:Number.isFinite(groundY)?groundY:tracksSurface?surfaceAt(p.x,p.z,p.y):p.y,
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
    dir:(Math.random()>.5?1:-1),nextCue:0,seed:Number.isFinite(id)?id:Math.round(rnd()*100),
   };
   // The cutout cannot disappear before the visible downward travel reaches
   // its authored landing plane, especially on airborne chassis.
-  const altitude=record.startY-record.y;
+  const altitude=Number.isFinite(record.y)?record.startY-record.y:0;
   if(altitude>.001){
    const gravity=form==='probe'?16:19;
    record.duration=Math.max(record.duration,(kb.lift+Math.sqrt(kb.lift**2+2*gravity*altitude))/gravity+.02);
@@ -235,6 +247,18 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    const old=deaths.shift();scene.remove(old.model);
   }
  }
+ // Scripted mission props keep their authored collapse; add the same falling debris and audio
+ // without replacing that model or owning its visibility.
+ function burstAt(event,groundY){
+  const {x,y,z,form='synth'}=event;
+  if(![x,y,z].every(Number.isFinite))return false;
+  const floor=Number.isFinite(groundY)?Math.min(y,groundY):y;
+  const kb=robotKnockback(form),heavy=robotFailureCategory(form)==='SENTINEL'||robotFailureCategory(form)==='BRUTE';
+  rupture(x,y,z,floor,0,0,heavy?1.35:1,kb.chunks);
+  explosions.spawn({x,y,z,groundY:floor,radius:heavy?2.45:1.55});
+  sound('blast',{id:event.id,x,y,z,form});
+  return true;
+ }
  function update(dt=0){
   const delta=Math.min(.065,Math.max(0,Number(dt)||0));elapsed+=delta;
   for(let i=deaths.length-1;i>=0;i--){
@@ -244,8 +268,13 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    // Knocked off its feet: ballistic, tumbling backwards, slammed on the ground and sliding to a stop.
    const drag=Math.exp(-delta*(d.landed?9:1.6));d.vx*=drag;d.vz*=drag;d.vy-=(flying?16:19)*delta;
    d.x+=d.vx*delta;d.z+=d.vz*delta;
-   let height=d.model.position.y+d.vy*delta;
-   if(height<=d.y){
+   const previousY=d.model.position.y;
+   let height=previousY+d.vy*delta;
+   if(tracksSurface){
+    d.y=surfaceAt(d.x,d.z,Math.max(previousY,height));
+    if(!Number.isFinite(d.y)||height>d.y+.10)d.landed=false;
+   }
+   if(Number.isFinite(d.y)&&height<=d.y){
     height=d.y;
     if(!d.landed){
      d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);
@@ -263,7 +292,10 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
      const cue=SHUTDOWN_CUES[d.nextCue++];
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
    }
-   if(d.age<d.duration){
+   if(tracksSurface&&(!Number.isFinite(d.y)||!d.landed)&&d.age>=Math.max(d.duration+.30,1.9)){
+    scene.remove(d.model);deaths.splice(i,1);continue;
+   }
+   if(d.age<d.duration||tracksSurface&&!d.landed){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
       emit('smoke',d.x,d.model.position.y+1,d.z,.5);
       electricBurst(origin,low?2:4,.10,d.model);
@@ -303,8 +335,10 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   for(let i=burst.length-1;i>=0;i--){
    const b=burst[i];b.age+=delta;if(b.age>=b.life){burst.splice(i,1);continue;}
    if(b.kind!=='chunk')continue;
+   const previousY=b.y;
    b.yv-=17*delta;b.x+=b.xv*delta;b.y+=b.yv*delta;b.z+=b.zv*delta;b.angle+=b.spin*delta;
-   if(b.y<b.floor+.03){
+   if(tracksSurface)b.floor=surfaceAt(b.x,b.z,Math.max(previousY,b.y));
+   if(Number.isFinite(b.floor)&&b.y<b.floor+.03){
     const impact=b.impact;b.impact=null;
     if(impact&&impact.hits<3&&elapsed>=impact.nextAt){
      impact.hits++;impact.nextAt=elapsed+.075;
@@ -339,5 +373,5 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   chunkGeo.dispose();flashMat.dispose();ringMat.dispose();chunkMat.dispose();scorchMat.dispose();ringTex.dispose();
   puffGeo.dispose();sparkGeo.dispose();arcGeo.dispose();puffMat.dispose();sparkMat.dispose();arcMat.dispose();smokeTex.dispose();
  }
- return {mark,kill,update,reset,dispose,setSoundHandler:handler=>{soundHandler=typeof handler==='function'?handler:null;},stats:()=>({damagedParticles:particles.length,electricArcs:particles.filter(p=>p.kind==='arc').length,falling:deaths.length,burst:burst.length,chunks:burst.filter(b=>b.kind==='chunk').length,explosions:explosions.stats().active})};
+ return {mark,kill,burstAt,update,reset,dispose,setSoundHandler:handler=>{soundHandler=typeof handler==='function'?handler:null;},stats:()=>({damagedParticles:particles.length,electricArcs:particles.filter(p=>p.kind==='arc').length,falling:deaths.length,burst:burst.length,chunks:burst.filter(b=>b.kind==='chunk').length,explosions:explosions.stats().active})};
 }

@@ -1,0 +1,5 @@
+# Chapitre 12 · Navette sanitaire C-07R
+La coque à sections remplace le bloc de pierre étiré. Référence visuelle : la famille C-07 du chapitre 11, avec livrée claire, marques de secours et deux rotors carénés. La nouvelle géométrie comporte un cockpit vitré, une soute fermée avec une trappe lisible, des empennages et des patins ancrés à la dalle. Les marques de piste ont une épaisseur réduite; aucun projecteur supplémentaire.
+Ancrage x111, y4, z35. Les collisions séparent volumes de cabine, soute, ailes, carters et patins et ne modifient pas les objectifs, sauvegardes ni accès au quai. La mission conserve les phases d'embarquement et d'évacuation existantes.
+`tools/blender/m12_evac_shuttle.py` produit le PWM1. Le modèle a six lots, 2 656 triangles et 42 648 octets comprimés. Définir `PW_BLEND_DIR` lors de l'export pour sauvegarder le Blender éditable. Le secours natif conserve une silhouette de navette à deux rotors.
+Contrôles : essais de collisions, phases de la mission avec GHJU et LYLU, comparatifs de trois cadrages dans le rendu WebGL local. Aucun test de FPS sur appareil physique.

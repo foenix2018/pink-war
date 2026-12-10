@@ -133,17 +133,21 @@ export function createLaserFX(T,scene,palette={}) {
     const origin=event.origin||(machineShot||hostile?event:null);
     if(disposed||!isPoint(origin))return;
     const profile=profileFor(event.weapon,hostile,event.launcher,event.discharge,event.form);
-    if(event.bulletId!=null)history.set(event.bulletId,{origin:{x:origin.x,y:origin.y,z:origin.z},at:clock,reflected:false});
+    if(event.bulletId!=null)history.set(event.bulletId,{origin:{x:origin.x,y:origin.y,z:origin.z},visualOrigin:isPoint(event.visualOrigin)?event.visualOrigin:null,at:clock,reflected:false});
     if(hostile&&event.discharge==='bastion'&&isPoint(event.beamTo)){
       queueResidual(origin,event.beamTo,bastionBeamProfile,{...event,hostile},BASTION_BEAM_LIFE);
     }
     // Brief local reflection; never use full-screen bloom or a new light per shot.
-    illuminate(origin,profile.light*(hostile?.17:.31)*(event.power||1),.065,projectileTint(profile,event.color));
+    illuminate(isPoint(event.visualOrigin)?event.visualOrigin:origin,profile.light*(hostile?.17:.31)*(event.power||1),.065,projectileTint(profile,event.color));
   }
   function impact(event) {
     if(disposed||!isPoint(event)||event.weapon==='arc')return;
     const previous=history.get(event.bulletId),profile=profileFor(event.weapon,event.hostile,event.launcher,event.discharge,event.form);
-    const from=event.reflected?event.trailStart:previous?.origin??event.trailStart;
+    const start=previous?.origin??event.trailStart;
+    const muzzle=previous?.visualOrigin;
+    // Very near impacts can be between the player and the rendered barrel. Do not draw backwards.
+    const ahead=muzzle&&start&&(event.x-muzzle.x)*(muzzle.x-start.x)+(event.y-muzzle.y)*(muzzle.y-start.y)+(event.z-muzzle.z)*(muzzle.z-start.z)>=0;
+    const from=event.reflected?event.trailStart:ahead?muzzle:start;
     if(from&&event.type!=='blade-parry'){
       const to={x:event.x,y:event.y,z:event.z};
       queueResidual(from,to,profile,event);
@@ -194,10 +198,12 @@ export function createLaserFX(T,scene,palette={}) {
       const origin=Number.isFinite(bullet.originX)&&Number.isFinite(bullet.originY)&&Number.isFinite(bullet.originZ)
         ?{x:bullet.originX,y:bullet.originY,z:bullet.originZ}
         :previous?.reflected===!!bullet.reflected&&previous?.origin?previous.origin:{x:bullet.x,y:bullet.y,z:bullet.z};
-      const next=renderTrail(origin,bullet,profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form),count,1,bullet.color);
+      const muzzle=bullet.reflected?null:previous?.visualOrigin;
+      const ahead=muzzle&&(bullet.x-muzzle.x)*(muzzle.x-origin.x)+(bullet.y-muzzle.y)*(muzzle.y-origin.y)+(bullet.z-muzzle.z)*(muzzle.z-origin.z)>=0;
+      const next=renderTrail(ahead?muzzle:origin,bullet,profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form),count,1,bullet.color);
       if(bullet.hostile)enemyTrails+=next-count;
       count=next;
-      history.set(bullet.id,{origin,at:clock,reflected:!!bullet.reflected});
+      history.set(bullet.id,{origin,visualOrigin:muzzle,at:clock,reflected:!!bullet.reflected});
     }
     for(let i=residuals.length-1;i>=0;i--){
       const p=residuals[i];p.life-=dt;if(p.life<=0){residuals.splice(i,1);continue;}

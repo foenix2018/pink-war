@@ -10,6 +10,11 @@ function sheet(T,vertices,reverse=false){
  g.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[(x+z*.65)/2.3,y/2.3]),2));
  g.setIndex(reverse?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();return g;
 }
+// A short, non-luminous wayfinding strip continues the AEGIS quay palette.
+export function southRefugeGuide(){
+ const p=SOUTH_PORTAL;
+ return [-1,1].flatMap(side=>[.42,1.52,2.62,3.72].map(v=>m12ShellPoint(p,side*2.37,.016,v)));
+}
 export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact=false}={}){
  const group=new T.Group();group.name='AEGIS / Portail, galerie et locaux civils';root.add(group);
  const batches=new Assembly();
@@ -46,7 +51,7 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
      const u=mix(A,B,.12),w=mix(A,B,.88);
      u[1]+=.14;w[1]+=.14;
      const Q=m12ShellPoint({...p,x:0,y:0,z:0},0,0,s*.138);
-     beam(u.map((x,j)=>x+Q[j]),w.map((x,j)=>x+Q[j]),emergency?.086:.065,i===4?'pink':'warm');
+     beam(u.map((x,j)=>x+Q[j]),w.map((x,j)=>x+Q[j]),emergency?.086:.065,!emergency&&i===4?'pink':'warm');
     }
    }
   }
@@ -62,9 +67,11 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
    for(let j=0;j<7;j++)box(x,p.y+.54+j*.58,p.z+s*.861,.52,.057,.044,j%3===0?'gold':'dark');
   }
   box(p.x+side*8.15,p.y+2.56,p.z+1.156,1.11,4.79,.16,'dark');
-  box(p.x+side*8.15,p.y+2.85,p.z+1.258,.118,4.37,.071,'pink');
+  // Segmented emergency markers in the existing shutter housing.
+  for(const h of [1.01,2.1,3.19,4.28])box(p.x+side*8.15,p.y+h,p.z+1.259,.118,.63,.055,'warm');
   light(p.x+side*4.85,p.y+4.9,p.z+1.85,0xffbb79,83,16);
  }
+ for(const at of southRefugeGuide())box(...at,.092,.008,.69,'gold');
  box(SOUTH_PORTAL.x,12,SOUTH_PORTAL.z,6.04,1.05,2.22,'steel');
  for(const p of REFUGE_GALLERY){
   arch(p,metal);
@@ -95,11 +102,12 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
  }
  const heading=REFUGE_GALLERY[0],at=m12ShellPoint(heading,0,4.93,heading.depth/2+.067);
  fixed({title:'GALERIE D’EMBARQUEMENT',sub:'AEGIS · ABRI / QUAI',x:at[0],y:at[1],z:at[2],w:2.85,h:.31,yaw:heading.yaw,faction:'aegis',back:true});
+ const retiredTriageProps=new Set(['medical-oxygen','valve-cap','monitor-base','monitor-screen']);
  const material={floor:'civicFloor',wall:'concrete',plinth:'dark',frame:'steel',metal:'paint',
-  roof:'steel',glass:'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
+  roof:'steel',glass:mats.m12RoomGlass?'m12RoomGlass':'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
  for(const p of [ENTRY_CONTROL_ROOM,...REFUGE_CAMP]){
   drawCivilBuilding(p,{
-   box:(b,m,id)=>{if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
+   box:(b,m,id)=>{if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
    sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.88,h:.26,faction:'medical'}),
   });
   light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);

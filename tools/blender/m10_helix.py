@@ -128,41 +128,86 @@ for index,zz in enumerate([-76,-72,-68]):
                   (x-.76,y+cap+.42,zz-1.01),(x-1.05,y+1.17,zz-1.05)],.031,bend=.16,seg=8)
  a.bevel=True
 
-# Recessed rack hardware, perforated-looking grilles, one continuous power tray.
+# HELIX records are stored in removable cartridges, not in generic vented boxes.
+# Five frames occupy the old collider; the inspection aisle stays untouched.
 a=part('Archives / baies HELIX');x=26;y=12
 for index,zz in enumerate([-76.7,-74.3,-71.9,-69.5,-67.1],1):
- a.box('dark',(x+.14,y+1.5,zz),(1.69,2.88,2.08))
- a.box('steel',(x,y+.12,zz),(2.11,.24,2.18))
- a.box('steel',(x,y+2.915,zz),(2.12,.167,2.15))
- for side in [-1,1]:
-  a.box('ceramic',(x-.961,y+1.57,zz+side*.982),(.19,2.71,.12))
-  a.box('rubber',(x-.94,y+1.54,zz+side*.892),(.091,2.63,.075))
-  for h in [.66,2.43]:a.cyl('steel',(x-1.06,y+h,zz+side*.98),.042,.033,10,axis='x')
- a.box('dark',(x-.935,y+2.755,zz),(.15,.18,1.85))
- label('R'+str(index).zfill(2),(x-1.02,y+2.71,zz),.133,-math.pi/2)
+ a.box('steel',(x,y+.12,zz),(2.12,.24,2.18))
+ a.box('steel',(x,y+2.895,zz),(2.12,.202,2.18))
+ a.box('dark',(x+.88,y+1.54,zz),(.31,2.62,1.98))
+ for side in (-1,1):
+  z=zz+side*.985
+  a.box('ceramic',(x,y+1.55,z),(2.06,2.63,.18))
+  a.box('steel',(x-.99,y+1.55,z),(.15,2.62,.12))
+  for h in (.38,1.56,2.72):
+   a.cyl('steel',(x-1.071,y+h,z),.028,.021,8,axis='x')
+ # Backplane is recessed behind actual horizontal gaps between cartridges.
+ a.box('rubber',(x-.565,y+1.47,zz),(.08,2.39,1.79))
+ a.box('dark',(x-1.007,y+2.69,zz),(.081,.180,1.78))
+ label('R'+str(index).zfill(2),(x-1.055,y+2.638,zz),.102,-math.pi/2)
  a.bevel=False
- for bay in range(8):
-  h=y+.40+bay*.286
-  a.box('steel',(x-.853,h,zz),(.112,.219,1.72))
-  for row in range(3):a.box('rubber',(x-.914,h+(row-1)*.046,zz+.09),(.018,.022,1.24))
-  if bay%2==index%2:
-   a.cyl('rose' if bay==4 else 'ice',(x-.927,h,zz+.756),.022,.026,8,axis='x')
-  tube(a,'steel',(x-.925,h-.043,zz-.69),(x-.925,h+.046,zz-.69),.020)
+ for bank in range(4):
+  h=y+.52+bank*.544
+  a.box('steel',(x-.73,h-.189,zz),(.59,.072,1.76))
+  for j in range(3):
+   z=zz+(j-1)*.52
+   front=x-.930 if (bank,j)!=(index%4,index%3) else x-.780
+   if front>x-.9:  # an empty sled exposes the connector and its two rails
+    a.box('dark',(x-.645,h,z),(.052,.254,.396))
+    for k in (-1,1):
+     a.box('steel',(x-.77,h-.120,z+k*.185),(.26,.026,.034))
+    continue
+   a.box('ceramic' if (j+bank)%3==0 else 'steel',(front+.125,h,z),(.25,.275,.433))
+   a.box('rubber',(front-.011,h,z),(.022,.137,.371))
+   for k in (-1,1):
+    a.bar('steel',(front-.032,h-.060,z+k*.110),(front-.077,h-.060,z+k*.110),.017,seg=6)
+   a.bar('steel',(front-.077,h-.060,z-.110),(front-.077,h-.060,z+.110),.017,seg=6)
+   a.box('amber' if index==4 and j==2 else 'ice',(front-.033,h+.047,z+.130),(.018,.021,.053))
+  a.box('dark',(x-.94,h,zz+.827),(.126,.265,.133))
+  for z in [zz+.815,zz+.850]:
+   a.box('steel',(x-1.01,h, z),(.016,.145,.014))
  a.bevel=True
- if index%2==0:
+ # Shielded floor-level intake and cable strain-relief.
+ a.box('dark',(x-1.01,y+.267,zz),(.095,.092,1.55))
+ for k in range(8):
+  a.box('steel',(x-1.064,y+.267,zz+(k-3.5)*.181),(.017,.068,.024))
+ for side in (-1,1):
+  z=zz+side*.36
+  a.cyl('steel',(x+.28,y+3.021,z),.104,.12,12)
   a.bevel=False
-  pane=a.bm('pane')
-  pane.faces.new([pane.verts.new(G(x-1.018,y+h,zz+z)) for h,z in [( .27,-.92),(.27,.92),(2.66,.92),(2.66,-.92)]])
-  a.bevel=True
-  tube(a,'steel',(x-1.055,y+1.08,zz-.76),(x-1.055,y+1.69,zz-.76),.022)
- for side in [-1,1]:
-  a.cyl('steel',(x+.28,y+3.021,zz+side*.36),.104,.12,12)
-  a.bevel=False
-  a.pipe('rubber',[(x+.28,y+3.04,zz+side*.36),(x+.28,y+3.22,zz+side*.36),
-                   (x-.12,y+3.26,zz+side*.36)],.038,bend=.08,seg=8)
+  a.pipe('rubber',[(x+.28,y+3.04,z),(x+.28,y+3.22,z),(x-.12,y+3.26,z)],.038,bend=.08,seg=8)
   a.bevel=True
 a.box('steel',(x-.15,y+3.241,-72),(.33,.125,12.26))
 a.box('rubber',(x-.145,y+3.28,-72),(.22,.087,12.10))
+
+# HELIX reusable airfreight containers on the entry pad, secured together.
+# Bounds match the three existing crate colliders (including the top tier).
+a=part('Héliport / fret scientifique')
+for index,(x,y,z,h) in enumerate([(8.5,0,68.5,1.5),(10.2,0,70.4,1.5),(9.2,1.5,69.6,1.2)]):
+ a.box('dark',(x,y+h*.51,z),(1.32,h-.16,1.32))
+ a.box('steel',(x,y+h-.056,z),(1.494,.112,1.494))
+ a.box('steel',(x,y+.065,z),(1.494,.13,1.494))
+ for dx in (-.674,.674):
+  for dz in (-.674,.674):
+   a.box('steel',(x+dx,y+h*.5,z+dz),(.146,h-.17,.146))
+ for dx in (-.465,.465):
+  a.box('rubber',(x+dx,y+.035,z),(.21,.068,1.46))
+ a.bevel=False
+ for side in (-1,1):
+  for k in (-2,-1,0,1,2):
+   a.box('steel',(x+side*.684,y+h*.52,z+k*.215),(.066,h-.42,.048))
+   a.box('steel',(x+k*.215,y+h*.52,z+side*.684),(.048,h-.42,.066))
+ # Recessed load latch, graspable U profile; hardware stays within the collider.
+ for dx in (-.418,.418):
+  X=x+dx;Y=y+h-.35;Z=z+.705
+  a.box('dark',(X,Y,Z),(.233,.265,.049))
+  for d in (-.072,.072):
+   a.bar('steel',(X+d,Y,Z+.018),(X+d,Y,Z+.037),.011,seg=6)
+  a.bar('steel',(X-.072,Y,Z+.037),(X+.072,Y,Z+.037),.011,seg=6)
+ # Non-luminous freight stripe under the top lip, not a floating UI element.
+ for dx in (-.29,0,.29):
+  a.box('ceramic',(x+dx,y+h-.153,z+.718),(.19,.035,.01))
+ a.bevel=True
 
 # Original touch terminals, each deliberately placed behind its interaction capsule.
 for number,(xx,zz,tag)in enumerate([(-20,-70.25,'BIO-01'),(20,-70.25,'DATA-02'),(11,-45.8,'LOCK-03'),(57.4,-60.8,'AEGIS-04')],1):
@@ -262,5 +307,14 @@ for name,pos,color,power,size in [('Ciel',(-20,100,20),(.67,.76,1),40000,90),('L
  light=bpy.data.lights.new(name,'AREA');light.energy=power;light.color=color;light.size=size;ob=bpy.data.objects.new(name,light);sc.collection.objects.link(ob);ob.location=G(*pos);ob.rotation_euler=(G(0,12,-55)-ob.location).to_track_quat('-Z','Y').to_euler()
 cam=bpy.data.cameras.new('Couronne / équipement');ob=bpy.data.objects.new('Couronne / équipement',cam);sc.collection.objects.link(ob);ob.location=G(100,85,20);ob.rotation_euler=(G(12,12,-63)-ob.location).to_track_quat('-Z','Y').to_euler();cam.lens=48;sc.camera=ob
 bpy.ops.file.pack_all();bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'PinkWars_N10_Couronne_HELIX.blend'),compress=True);shutil.copyfile(SRC/'PinkWars_N10_Couronne_HELIX.blend',OUT/'PinkWars_N10_Couronne_HELIX.blend')
-(OUT/'materials.json').write_text(json.dumps(META,separators=(',',':')));shutil.copyfile(SRC/'plan.json',OUT/'plan.json')
-stats=export_pwm(objects,OUT/'helix.pwm.gz',META,'PinkWars_N10_Couronne_HELIX.blend');stats.update(rooms=len(PLAN['rooms']),objectives=len(PLAN['objectives']),doors=len(PLAN['doors']));(OUT/'stats.json').write_text(json.dumps(stats,indent=2));print(json.dumps(stats),flush=True)
+# Keep the live material grade when re-exporting existing geometry.
+if not (OUT/'materials.json').exists():
+ (OUT/'materials.json').write_text(json.dumps(META,separators=(',',':')))
+shutil.copyfile(SRC/'plan.json',OUT/'plan.json')
+freight=[o for o in objects if o.name.startswith('Héliport / fret scientifique')]
+# Separate coordinate bounds retain millimetre precision in the north rooms.
+stats=export_pwm([o for o in objects if o not in freight],OUT/'helix.pwm.gz',META,'PinkWars_N10_Couronne_HELIX.blend')
+stats.update(rooms=len(PLAN['rooms']),objectives=len(PLAN['objectives']),doors=len(PLAN['doors']))
+(OUT/'stats.json').write_text(json.dumps(stats,indent=2))
+freight_stats=export_pwm(freight,OUT/'helix-fret.pwm.gz',META,'PinkWars_N10_Couronne_HELIX.blend')
+print(json.dumps({'helix':stats,'freight':freight_stats}),flush=True)

@@ -5,13 +5,13 @@ import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m12-layout.js?v=refuge-shell-1';
 const noop=()=>{};
-export function createM12Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
+export function createM12Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,civilVans=true}={}){
  const zones=createZoneProgression(12,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,...hooks};
  const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=12000,resonance=false;
  const key='pink-wars-m12-checkpoint-v1-'+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done]}));}catch{}};
- function world(){const cols=L.buildCollisions();game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('gen-c'));}
+ function world(){const cols=L.buildCollisions({civilVans});game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('gen-c'));}
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
  function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;setResonance(false);h.clear();world();place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}
@@ -35,9 +35,8 @@ export function createM12Mission({game,characterId='ghju',hooks={},storage=globa
   if(zones.active()&&zones.automatic(objective)&&api.available(objective.id)){begin(objective);return;}
 
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
-  if(hold){const battle=hold.id==='assaut'||hold.id==='breche';
-   if(battle&&!hold.reinforced){hold.reinforced=true;const units=hold.id==='assaut'?[{form:'brute',x:48,z:-41},{form:'stalker',x:35,z:-36},{form:'probe',x:48,z:-36}]:[{form:'stalker',x:-93,z:-22},{form:'synth',x:-87,z:-27}];deploy(hold.id,units,true);h.notice('RENFORTS ORDRE EN APPROCHE');}
-   // La commande reste active en déplacement. Le délai et les renforts restent requis.
+  if(hold){
+   // Assaults arrive as one squad before the hold; no extra micro-spawn.
    if(game.time>=hold.until&&alive(hold.id)===0){hold=null;advance();}
   }
   if(game.player.elevation<-48){game.damage(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RETOUR AU POINT DE CONTRÔLE');}

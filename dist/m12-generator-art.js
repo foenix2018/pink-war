@@ -5,6 +5,13 @@ export const REFUGE_GENERATOR_SITES=Object.freeze([...GENERATORS].reverse().map(
  id:'gen-'+'abc'[i],label:'GÉNÉRATEUR '+'ABC'[i],x,z,y:4
 })));
 
+// Keep the return on its service slab; the old end intersected the middle guardrail.
+export function generatorReturn({x,y,z}){
+ const at=(u,v,w)=>[x+u,y+v,z+w];
+ return {line:[at(0,.45,-1.55),at(0,.42,-2.07),at(0,.21,-2.48),at(0,.19,-3.70),at(0,.106,-5.86)],
+  shoe:at(0,.095,-5.86),brackets:[2.67,4.07,5.48].map(d=>at(0,.086,-d))};
+}
+
 export function generatorWitnessProfile(active){
  return active?{bar:0x95d8e3,pin:0xb9f9e4,core:0x587b86}:{bar:0x46525c,pin:0xc2a07e,core:0x30414d};
 }
@@ -90,9 +97,11 @@ export function createRefugeGeneratorArt(T,parent,mats,{compact=false}={}){
   }
   cap(1.03,.14,at(0,2.13,-1.595),mats.dark);
   torus(.69,.056,at(0,2.13,-1.676),mats.steel);
-  const returnLine=[at(0,.45,-1.55),at(0,.42,-2.07),at(0,.21,-2.48),at(0,.19,-3.70),at(0,.19,-6.8)];
-  for(let i=1;i<returnLine.length;i++)tube(returnLine[i-1],returnLine[i],.096,mats.rust);
-  for(const d of [2.67,4.07,5.48,6.65])box([.37,.07,.29],at(0,.086,-d),mats.steel,.018);
+  const {line,shoe,brackets}=generatorReturn({x,y,z});
+  for(let i=1;i<line.length;i++)tube(line[i-1],line[i],.096,mats.rust);
+  for(const at of brackets)box([.37,.07,.29],at,mats.steel,.018);
+  // The return ends in the cast, anchored service shoe, not mid-air.
+  box([.44,.19,.40],shoe,mats.steel,.042);
   witness.set(id,{index,active:false});
   setPowered(id,false);
  }

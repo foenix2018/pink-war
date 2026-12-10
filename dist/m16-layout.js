@@ -1,3 +1,4 @@
+import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {memoryRoofCollisions} from './m16-gallery-roof.js';
 import {memoryGalleryColliders} from './m16-memory-gallery.js';
@@ -109,8 +110,9 @@ export const EXPLORATION_LOGS=[
 ];
 export const SUPPLIES=[...EXPLORATION_LOGS.map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z,y:12})),...INTERACTIONS.filter((_,i)=>[0,11,13,15,17,20].includes(i)).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:12}))];
 const combat=new Set(['alarm','security','seal','arena','wave-b','tunnel','relay','escape','evac','extract']);
-export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:p.x+q*3,z:p.z,y:12})):[]]));
-export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['seal','arena','wave-b','relay','escape','evac','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:i?'synth':'stalker',x:p.x+q*3,z:p.z+3,y:12}))]));
+export const RAW_ENCOUNTERS=mergeCampaignSquads(Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:p.x+q*3,z:p.z,y:12})):[]])),[["security","seal"],["tunnel","relay"],["evac","extract"]]);
+const RAW_REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['seal','arena','wave-b','relay','escape','evac','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:i?'synth':'stalker',x:p.x+q*3,z:p.z+3,y:12}))]));
+export const {encounters:ENCOUNTERS,reinforcements:REINFORCEMENTS}=packCombatReserves(RAW_ENCOUNTERS,RAW_REINFORCEMENTS,["arena","wave-b"]);
 const way=[
  [[-150,100]],[[-150,84]],[[-150,70],[-105,70]],[[-105,60]],[[-105,70],[-45,70]],[[-45,78]],[[-45,70]],[[-45,0]],[[-51,0]],[[-39,0]],[[-45,0]],[[30,0]],[[30,-9]],[[30,-65]],[[30,-55]],[[30,-65],[105,-65]],[[105,-55]],[[105,20]],[[105,30]],[[105,63]],[[105,87],[135,87],[135,110]],[[135,101]]
 ];

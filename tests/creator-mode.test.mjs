@@ -54,3 +54,48 @@ test('the inspection camera uses the real arrival height and objective coordinat
  assert.deepEqual(arrival,['Arrivée',[8,14.4,25],[8,13.85,18]]);
  assert.deepEqual(station,['Relais',[6,30.25,7.6],[6,29.15,5]]);
 });
+
+test('Creator play keeps real salvage across re-entry without exporting test gear or spending',()=>{
+ const ghju=NANO_STORAGE_PREFIX+'ghju',lylu=NANO_STORAGE_PREFIX+'lylu';
+ const store=new Map([['pink-wars-mode-createur','1'],[ghju,JSON.stringify({version:1,balance:95,totalCollected:120,equippedSuit:1,discovered:['matrice']})]]);
+ const saved={getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
+ const flat={height:()=>0,surfaces:()=>[],routes:[],lifts:[]};
+ globalThis.localStorage=saved;
+ globalThis.location={search:'?creator=play&suit=6'};
+ const open=(hero,level)=>new ArenaGame([],()=>.5,flat,hero).configureWeaponAccess({mode:'campaign',level});
+ const kill=(g,id)=>{
+  const e={id,x:4,z:0,elevation:0,tier:3,form:'synth',hp:1,aimHeight:1.4};
+  g.enemies.push(e); g.damageEnemy(e,10,{x:4,y:1,z:0});
+  assert.equal(g.nano.drops.length,1);
+  Object.assign(g.player,{x:4,z:0,elevation:0,grounded:true});
+  g.nextWave=Infinity;g.toSpawn=0;
+  g.step(1/60,{});
+  assert.equal(g.nano.drops.length,0);
+ };
+ try{
+  let game=open('ghju',12);
+  assert.equal(game.suitStage,6);
+  assert.ok(game.fabricateNano('impact'));
+  assert.ok(game.nano.profile.balance<95);
+  kill(game,101);
+  assert.equal(readNanoProfile('ghju').balance,110);
+  assert.equal(readNanoProfile('ghju').totalCollected,135);
+  assert.deepEqual(readNanoProfile('ghju').upgrades,{});
+  assert.deepEqual(readNanoProfile('ghju').discovered,['matrice']);
+  game=open('ghju',12);
+  assert.equal(game.nano.profile.balance,110);
+  kill(game,102); game.step(1/60,{});
+  assert.equal(readNanoProfile('ghju').balance,125);
+  assert.equal(open('ghju',13).nano.profile.balance,125);
+  const other=open('lylu',12);
+  assert.equal(other.nano.profile.balance,0);
+  assert.equal(store.has(lylu),false);
+  kill(other,103);
+  assert.equal(readNanoProfile('lylu').balance,15);
+  assert.equal(readNanoProfile('ghju').balance,125);
+  globalThis.location.search='';
+  const regular=open('ghju',12);
+  assert.equal(regular.suitStage,1);
+  assert.equal(regular.nano.profile.balance,125);
+ }finally{delete globalThis.location;delete globalThis.localStorage;}
+});

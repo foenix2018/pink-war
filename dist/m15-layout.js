@@ -1,3 +1,4 @@
+import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {NYX_LAB,NYX_PASSAGE} from './m15-nyx-lab-spec.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {c01Collisions} from './m15-facade-c01.js?v=ciel';
@@ -116,8 +117,9 @@ export const EXPLORATION_SUPPLIES=[{kind:'heal',x:-174,z:38,y:8},{kind:'cell',x:
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>[0,2,4,6,9,15,19,21].includes(i)).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y})).concat(EXPLORATION_SUPPLIES);
 const combatOrigin={'lab-scan':[-110,-30],'archive-copy':[-110,-111],'archive-decode':[-110,-90],upload:[60,-109]};
 const combat=new Set(['access','security','security-scan','lab','lab-scan','archives','archive-copy','archive-decode','data','upload','destruct','purge','arena','wave-b','evac','extract']);
-export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:combatOrigin[p.id]?.[1]??p.z,y:p.y})):[]]));
-export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['security-scan','archive-copy','upload','purge','arena','wave-b','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:(combatOrigin[p.id]?.[1]??p.z)+3,y:p.y}))]));
+export const RAW_ENCOUNTERS=mergeCampaignSquads(Object.fromEntries(INTERACTIONS.map(p=>[p.id,combat.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:combatOrigin[p.id]?.[1]??p.z,y:p.y})):[]])),[["security","security-scan"],["lab","lab-scan"],["archives","archive-copy","archive-decode"],["data","upload"],["destruct","purge"],["evac","extract"]]);
+const RAW_REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['security-scan','archive-copy','upload','purge','arena','wave-b','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:(combatOrigin[p.id]?.[0]??p.x)+q*3,z:(combatOrigin[p.id]?.[1]??p.z)+3,y:p.y}))]));
+export const {encounters:ENCOUNTERS,reinforcements:REINFORCEMENTS}=packCombatReserves(RAW_ENCOUNTERS,RAW_REINFORCEMENTS,["arena"]);
 const way=[
  [[-110,116]], [[-110,96]], [[-110,92],[-110,69],[-110,47]], [[-110,32]], [[-110,25],[-110,-1],[-110,-16]], [[-110,-34.145],[-121.8,-34.145]], [[-110,-34.145],[-110,-43],[-110,-78],[-110,-100]], [[-110,-112.645],[-121.8,-112.645]], [[-110,-112.645],[-110,-87.355],[-98.2,-87.355]], [[-110,-87.355],[-110,-100],[-25,-100]], [[-43,-100],[-43,-107]], [[-43,-101],[-31,-101],[-31,-107]], [[-31,-101],[-19,-101],[-19,-107]], [[-19,-101],[-7,-101],[-7,-107]], [[-7,-100],[-25,-100],[-25,-94]], [[-25,-100],[60,-100]], [[60,-112.645],[71.8,-112.645]], [[60,-112.645],[60,-100],[125,-100]], [[125,-91]], [[125,-79],[125,-49],[125,-25]], [[125,-15]], [[125,-1],[125,54],[125,66]], [[125,79]]
 ];

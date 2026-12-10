@@ -40,6 +40,9 @@ const rails=[
  box('rail AEGIS',44,72,-80.1,-79.9,12,1.2),box('rail AEGIS',44,72,-44.1,-43.9,12,1.2),box('rail AEGIS',71.9,72.1,-80,-67,12,1.2),box('rail AEGIS',71.9,72.1,-61,-44,12,1.2),
  box('rail AEGIS',43.9,44.1,-80,-57,12,1.2),box('rail AEGIS',43.9,44.1,-51,-44,12,1.2)
 ];
+// These exact collider IDs still belong to navigation, but the art is Blender.
+export const HELIX_AIRFREIGHT=Object.freeze([[8.5,68.5,0],[10.2,70.4,0],[9.2,69.6,1.5]].map(Object.freeze));
+export const isHelixAirfreight=o=>o.kind==='crate'&&HELIX_AIRFREIGHT.some(([x,z,y])=>o.x===x&&o.z===z&&o.y===y);
 function baseBuildCollisions({open=[]}={}){
  const original=B.buildCollisions({gatesOpen:open.includes('security')}).filter(c=>!(c.kind==='screen'&&c.y===12&&Math.abs(c.x-32)<.01));
  return [...original,...bastionArenaCollisions(),...rails,...walls,...FIXTURES,HELIX_VIGIE_POST,...DOORS.filter(d=>!open.includes(d.id)).map(d=>box('porte opaque HELIX',d.x-(d.axis==='x'?d.width/2:.18),d.x+(d.axis==='x'?d.width/2:.18),d.z-(d.axis==='x'?.18:d.width/2),d.z+(d.axis==='x'?.18:d.width/2),d.y,d.height,{doorId:d.id}))];
@@ -80,8 +83,8 @@ export const SUPPLIES=Object.freeze([{kind:'heal',x:7,z:63,y:0},{kind:'cell',x:2
 const esplanadeRound=authoredRound([[-24,43],[-20.5,43],[-20.5,47],[-24,47]],22);
 export const ESPLANADE_PATROLS=Object.freeze([{form:'seer',x:-24,z:43,patrolRoute:esplanadeRound}]);
 export const ENCOUNTERS=Object.freeze({
- access:[{form:'stalker',x:3,z:69},{form:'probe',x:0,z:66}],
- esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'probe',x:0,z:44}],
+ access:[],
+ esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'probe',x:0,z:44},{form:'stalker',x:22,z:44},{form:'probe',x:28,z:41}],
  security:[{form:'synth',x:-10,z:-6},{form:'stalker',x:4,z:-12},{form:'probe',x:14,z:-10}],
  laboratoires:[{form:'stalker',x:-20,z:-64},{form:'synth',x:-20,z:-74}],
  archives:[{form:'bulwark',x:20,z:-64},{form:'stalker',x:20,z:-74}],

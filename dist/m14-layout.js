@@ -1,3 +1,4 @@
+import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {detailedRailShots,m14HighRailFixtures} from './infrastructure-shot-collisions.js';
@@ -79,8 +80,9 @@ export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACT
 export const HOLDS={scan:18,badge:16,'admin-exit':10,'lab-scan':22,'data-copy':25,'lock-a':15,'lock-b':15,'lock-c':15,lift:12,pink:28,disrupt:32,arena:40,'wave-b':35,upload:30,extract:22};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0&&i!==12).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
 const combatIds=new Set(['access','admin','badge','lab','lab-scan','data','data-copy','lock-a','lock-b','lock-c','arrival','pink','disrupt','arena','wave-b','transfer','upload','evac','extract']);
-export const ENCOUNTERS=Object.fromEntries(INTERACTIONS.map(p=>[p.id,combatIds.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(defs[p.number-1]?.[1]??p.x)+q*3,z:defs[p.number-1]?.[2]??p.z,y:p.y})):[]]));
-export const REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['data-copy','pink','disrupt','arena','wave-b','upload','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:p.x+q*3,z:p.z+3,y:p.y}))]));
+export const RAW_ENCOUNTERS=mergeCampaignSquads(Object.fromEntries(INTERACTIONS.map(p=>[p.id,combatIds.has(p.id)?[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'bulwark':'brute'):(i?'probe':'stalker'),x:(defs[p.number-1]?.[1]??p.x)+q*3,z:defs[p.number-1]?.[2]??p.z,y:p.y})):[]])),[["admin","badge"],["lab","lab-scan"],["data","data-copy"],["lock-a","lock-b","lock-c"],["transfer","upload"],["evac","extract"]]);
+const RAW_REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['data-copy','pink','disrupt','arena','wave-b','upload','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:p.x+q*3,z:p.z+3,y:p.y}))]));
+export const {encounters:ENCOUNTERS,reinforcements:REINFORCEMENTS}=packCombatReserves(RAW_ENCOUNTERS,RAW_REINFORCEMENTS,["arena","wave-b"]);
 const way=[
  [[-100,88]], [[-100,69]], [[-100,61],[-100,32],[-100,14]], [[-92,14]], [[-100,14],[-100,2]], [[-100,-4],[-100,-36],[-100,-50]], [[-100,-62]], [[-100,-55],[-30,-55]], [[-30,-64]], [[-30,-74],[-30,-105],[-30,-125],[-42,-125]], [[-30,-125],[-30,-133]], [[-30,-125],[-18,-125]], [[35,-125]], [[35,-125]], [[105,-125]], [[105,-117]], [[105,-105],[105,-72],[105,-50]], [[105,-40]], [[105,-28],[105,5],[105,25]], [[105,35]], [[105,45],[105,75],[105,95],[105,111]], [[105,120]]
 ];

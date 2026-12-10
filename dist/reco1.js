@@ -10,8 +10,8 @@ function materialKit(asset,environment){
  const key=environment||asset;if(cache.has(key))return cache.get(key);
  const m=asset.materials.map(base=>{const v=base.clone();if(!v.isMeshBasicMaterial){v.envMap=environment||null;v.envMapIntensity=.55;}return v;});cache.set(key,m);return m;
 }
-export function createReco1({elite=false,environment=null}={}){
- const asset=reco1Assets(),root=new T.Group(),visual=new T.Group(),states={motion:'idle',aim:false,mode:'patrol'},pose=createReco1Pose(asset,states);
+export function createReco1({elite=false,environment=null,chassisFinish=null}={}){
+ const asset=reco1Assets(),root=new T.Group(),visual=new T.Group(),states={motion:'idle',aim:false,mode:'patrol'},pose=createReco1Pose(asset,states,{limitRunHover:chassisFinish==='m12'});
  root.name='RECO1 · reconnaissance blindée';root.add(visual);visual.rotation.y=Math.PI;root.scale.setScalar(enemyScale(RECO1_FORM,elite));
  const base=materialKit(asset,environment),owned=[],materials=base.map(m=>{if(!lightKeys.has(m.userData.reco1Key))return m;const own=m.clone();owned.push(own);return own;});
  const inverse=asset.bindings.map(d=>new T.Matrix4().fromArray(d.bindMatrix).invert()),skin=new T.Skeleton(pose.poseBones,inverse),meshes=[];
@@ -28,7 +28,7 @@ export function createReco1({elite=false,environment=null}={}){
   previous=time;previousX=enemy.x??root.position.x;previousZ=enemy.z??root.position.z;
   const impact=impactMotion.update(dt,simulationTime,enemy.hitImpulse);
   const alert=enemyAlertState(enemy,simulationTime);states.motion=speed>2.9?'run':speed>.06?'walk':'idle';states.aim=alert!=='idle';states.mode=alert==='engaged'?'attack':alert==='alert'?'search':'patrol';
-  pose.setPose({coverCrouch:enemy.coverCrouch||0,aimPitch:Math.max(RECO1_WEAPON.minPitch,Math.min(RECO1_WEAPON.maxPitch,enemy.aimPitch||0)),aimYaw:enemy.aimYaw||0,speed,impact:enemy.hitImpulse?impact:null,hitPulse:enemy.hitImpulse?0:Math.max(0,1-(simulationTime-(enemy.hitAt??-99))/.22)});pose.update(dt,time,0);pose.poseRoot.updateMatrixWorld(true);
+  pose.setPose({grounded:enemy.grounded!==false,coverCrouch:enemy.coverCrouch||0,aimPitch:Math.max(RECO1_WEAPON.minPitch,Math.min(RECO1_WEAPON.maxPitch,enemy.aimPitch||0)),aimYaw:enemy.aimYaw||0,speed,impact:enemy.hitImpulse?impact:null,hitPulse:enemy.hitImpulse?0:Math.max(0,1-(simulationTime-(enemy.hitAt??-99))/.22)});pose.update(dt,time,0);pose.poseRoot.updateMatrixWorld(true);
   root.userData.nativeMotion=states.motion==='idle'?(states.aim?'rifle':'idle'):states.motion==='run'?'run':'walkRifle';root.userData.motionSpeed=speed;root.userData.alertState=alert;
   if(alert!==lastAlert){const color=ENEMY_OPTICS[alert];for(const m of owned){m.color.setHex(color);if(m.emissive)m.emissive.setHex(color);}lastAlert=alert;}
   root.userData.lastShotAt=enemy.lastShotAt??-99;

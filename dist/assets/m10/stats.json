@@ -1,12 +1,12 @@
 {
   "source": "Blender 4.3 \u00b7 original editable scene",
-  "triangles": 62264,
-  "batches": 15,
-  "vertices": 95890,
-  "pwmBytes": 2494740,
-  "downloadBytes": 681118,
+  "triangles": 67888,
+  "batches": 14,
+  "vertices": 108222,
+  "pwmBytes": 2801088,
+  "downloadBytes": 755411,
   "coincidentFacesRemoved": 360,
-  "collapsedFacesRemoved": 924,
+  "collapsedFacesRemoved": 1164,
   "rooms": 2,
   "objectives": 8,
   "doors": 4

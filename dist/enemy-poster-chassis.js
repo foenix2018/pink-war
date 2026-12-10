@@ -1,3 +1,4 @@
+import {finishM12PatrolFrame,finishM12PatrolLimb} from './m12-chassis-finish.js';
 // PO-07 « Poursuivant » and SY-05 « Synthétique » — chassis redrawn from the Pink Wars enemy posters (4 Nov 2026):
 // worn graphite riveted plates, exposed black mechanics, scarlet light seams, stencilled designations.
 // The game names stay PO-07 and SY-05. Front is −Z, units are metres. Every rigid piece is baked by the enemy factory
@@ -52,7 +53,7 @@ function kit({armor,dark,servo,glow}){
 const tilt=(from,to)=>Math.atan2(to[0]-from[0],from[1]-to[1]);
 
 // PO-07: gaunt security hunter, narrow waist, long swept skull, reverse knees, red seams and coiled hoses.
-export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis}){
+export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
  const body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[];
  const {panel,motor,cable,bolt,seam}=kit({armor,dark,servo,glow}),label=stencil('PO-07','ORDRE / SÉCURITÉ');
  body.limb(dark,[0,1.05,.04],[0,1.63,.04],.065,.10);
@@ -80,6 +81,7 @@ export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thora
  for(const side of [-1,1]){hips.box(armor,[.09,.16,.11],[side*.15,1.06,-.04],[.1,0,side*-.2],.016);seam(hips,[.008,.09,.008],[side*.17,1.06,-.10],[.1,0,side*-.2]);}
  // Head.
  const neck=boneAt('sensor-head',[0,1.70,.02],thorax),head=assembly(neck);
+ if(chassisFinish==='m12')finishM12PatrolFrame({body,hips,head,armor,dark,servo,synth:false});
  body.limb(servo,[0,1.60,.04],[0,1.78,-.02],.032,.026);head.limb(dark,[0,1.74,0],[0,1.84,-.04],.03,.03);
  head.add(skullPO,armor);
  head.box(dark,[.17,.05,.05],[0,1.862,-.125],[.1,0,0],.008);
@@ -120,6 +122,7 @@ export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thora
   motor(b,ankle,.034);
   for(const toe of [-1,0,1])b.limb(armor,[ankle[0]+toe*.022,.085,-.035],[ankle[0]+toe*.06,.025,-.20+Math.abs(toe)*.03],.022,.005);
   b.limb(dark,[ankle[0],.09,.015],[ankle[0],.03,.11],.026,.012);
+  if(chassisFinish==='m12')finishM12PatrolLimb({arm:u,forearm:l,hand:f,calf:c,foot:b,shoulderAt:s,elbow:e,wrist:w,ankle,knee,side,armor,dark,servo,synth:false});
   legRig.push({upper:upperLeg,lower:lowerLeg,foot,side,hip,knee,ankle});
  }
  return {legRig,armRig,bladeRig:[],groundGun:null,gunSignal:null,sensorAnchor:[0,1.872],hipHeight:reference.LeftUpLeg[1]};
@@ -127,7 +130,7 @@ export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thora
 
 // SY-05: armoured tactical android — broad layered plates, belt and pouches, ear-cup helmet with antennas,
 // red triangle emblems and lit seams, heavy boots. Upright knees (human gait).
-export function buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis}){
+export function buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
  const body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[];
  const {panel,motor,cable,bolt,seam}=kit({armor,dark,servo,glow}),label=stencil('SY-05','ORDRE / TACTIQUE');
  body.limb(dark,[0,1.06,.03],[0,1.62,.03],.15,.17);
@@ -156,6 +159,7 @@ export function buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,tho
  for(const side of [-1,1]){hips.add(plateSY,armor,matrix([side*.13,.95,-.10],[.12,side*-.15,side*-.06],[.8,.8,1]));seam(hips,[.008,.07,.008],[side*.15,.95,-.135],[.12,0,0]);}
  // Head: rounded combat helmet, ear cups with antennas, scarlet visor slit.
  const neck=boneAt('sensor-head',reference.Head,thorax),head=assembly(neck);
+ if(chassisFinish==='m12')finishM12PatrolFrame({body,hips,head,armor,dark,servo,synth:true});
  head.limb(dark,[0,1.60,.02],[0,1.77,.02],.05,.045);
  head.add(helmSY,armor);
  head.box(dark,[.25,.06,.06],[0,1.88,-.13],[0,0,0],.01);
@@ -199,6 +203,7 @@ export function buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,tho
   b.add(cylinder,dark,matrix([ankle[0]+side*.05,ankle[1],ankle[2]],[0,0,Math.PI/2],[.05,.04,.05]));
   b.box(armor,[.15,.09,.30],[ankle[0],.06,ankle[2]-.06],[0,0,0],.018);b.box(dark,[.16,.03,.32],[ankle[0],.015,ankle[2]-.06],[0,0,0],.006);
   b.box(armor,[.13,.06,.08],[ankle[0],.10,ankle[2]-.17],[.35,0,0],.012);
+  if(chassisFinish==='m12')finishM12PatrolLimb({arm:u,forearm:l,hand:f,calf:c,foot:b,shoulderAt:s,elbow:e,wrist:w,ankle,knee,side,armor,dark,servo,synth:true});
   legRig.push({upper:upperLeg,lower:lowerLeg,foot,side,hip,knee,ankle});
  }
  return {legRig,armRig,bladeRig:[],groundGun:null,gunSignal:null,sensorAnchor:[0,1.88],hipHeight:reference.LeftUpLeg[1]};

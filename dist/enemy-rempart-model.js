@@ -23,8 +23,8 @@ const outlines={
  shield:[[-.21,-.19],[.20,-.18],[.23,-.10],[.22,.19],[.15,.24],[-.16,.23],[-.23,.14]],
  jaw:[[-.13,-.08],[.10,-.08],[.15,0],[.12,.09],[-.11,.10],[-.16,.03]]
 };
-export function rempartGeometry(detail='high'){
- const low=detail==='low';if(cache.has(detail))return cache.get(detail);
+export function rempartGeometry(detail='high',chassisFinish=null){
+ const low=detail==='low',m12=chassisFinish==='m12',key=detail+(m12?':m12':'');if(cache.has(key))return cache.get(key);
  const pieces=[],add=(bone,key,g,m)=>{const geometry=g.clone();if(m){geometry.applyMatrix4(m);if(m.determinant()<0){const index=geometry.index?Array.from(geometry.index.array):Array.from({length:geometry.attributes.position.count},(_,i)=>i);for(let i=0;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];geometry.setIndex(index);}}
  // Keep all helmet components (including its optical slit) ahead of the breastplate.
  // Transform the rigid Head geometry in bind space, not its RECO1 bone, so native
@@ -66,7 +66,7 @@ export function rempartGeometry(detail='high'){
   for(let i=0;i<count;i++)box(b,'metal',[width,height/count*.20,.018],[pos[0],pos[1]-height/2+(i+.5)*height/count,pos[2]+.019],rot,.002);
  };
  const glow=(b,pos,width,height,key='red')=>{
-  if(low)return;const g=new T.PlaneGeometry(width,height);add(b,key,g,matrix([pos[0],pos[1],pos[2]+.022]));
+  if(low||m12)return;const g=new T.PlaneGeometry(width,height);add(b,key,g,matrix([pos[0],pos[1],pos[2]+.022]));
  };
  const insetLight=(b,pos,length=.10,vertical=true)=>{box(b,'dark',vertical?[.045,length+.035,.023]:[length+.035,.045,.023],pos);box(b,'red',vertical?[.015,length,.012]:[length,.014,.012],[pos[0],pos[1],pos[2]+.019],[],.003);glow(b,pos,vertical?.09:length+.09,vertical?length+.09:.09);};
  const piston=(b,a,z,r=.023)=>{tube(b,'dark',a,z,r);const mid=a.map((v,i)=>v*.4+z[i]*.6);tube(b,'metal',mid,z,r*.55);};
@@ -149,6 +149,18 @@ export function rempartGeometry(detail='high'){
   cyl(head,'dark',[s*.19,1.735,.04],.043,.025,[0,0,Math.PI/2]);
   cyl(head,'metal',[s*.207,1.735,.04],.024,.008,[0,0,Math.PI/2]);
  }
+ // The old head was moved forward in bind space. On the N12 finish
+ // the place where it moved to has an actual socket and overlapping collar.
+ if(m12){
+  plate(chest,'dark',[[-.175,-.085],[-.078,-.124],[.084,-.124],[.178,-.076],[.155,.044],[.10,.109],[-.106,.108],[-.161,.046]],[0,1.635,.252],[1,1,1],[.05,0,0],.158);
+  tube(chest,'dark',[0,1.58,.211],[0,1.735,.292],.107,.097);
+  cyl(chest,'metal',[0,1.676,.278],.105,.046,[0,0,0],10);
+  tube(head,'dark',[0,1.55,-.015],[0,1.686,.039],.068,.090);
+  for(const s of [-1,1]){
+   tube(chest,'metal',[s*.132,1.586,.207],[s*.105,1.716,.261],.023,.024);
+   tube(chest,'dark',[s*.368,1.586,.02],[s*.529,1.594,.042],.094,.088);
+  }
+ }
  const sides=[[-1,'Right'],[1,'Left']];
  for(const [s,name] of sides){
   const arm=name+'Arm',fore=name+'ForeArm',hand=name+'Hand',thigh=name+'UpLeg',shin=name+'Leg',foot=name+'Foot',x=s*.53,lx=s*.245;
@@ -179,6 +191,11 @@ export function rempartGeometry(detail='high'){
   plate(fore,'plate','jaw',[x,1.09,.18],[s<0?-.94:.94,1.35,1],[0,s*-.06,0],.085);
   box(hand,'dark',[.14,.11,.15],[x,.985,.13],[],.013);
   for(let f=0;f<4;f++)box(hand,'metal',[.025,.05,.04],[x+(f-1.5)*.032,.94,.20],[],.004);
+  if(m12){
+   tube(hips,'dark',[s*.206,.97,.019],[s*.298,.971,.03],.119,.089);
+   tube(shin,'metal',[lx+s*.096,.49,-.037],[lx+s*.082,.198,-.044],.026,.018);
+   tube(foot,'dark',[lx,.071,.015],[lx,.208,.034],.099,.070);
+  }
   // Large hip-to-knee cuirass, side pistons and knee drums.
   box(thigh,'dark',[.30,.35,.29],[lx,.74,.035],[0,0,s*.10],.025);
   box(thigh,'plate',[.33,.24,.30],[lx,.80,.055],[-.20,s*-.08,s*.12],.032);
@@ -198,17 +215,18 @@ export function rempartGeometry(detail='high'){
   for(let i=0;i<3;i++)box(shin,'metal',[.15,.008,.035],[lx,.475+i*.025,.28],[.1,0,0],.002);
   for(const x of [-.115,.115])plate(shin,'plate','jaw',[lx+x,.50,.23],[x<0?-.45:.45,.70,1],[.12,x*1.4,0],.08);
   if(!low)motor(shin,[lx+s*.14,.51,.06],.11,.045);
+  const recess=m12?.076:0,clearance=m12?.051:0;
   box(shin,'dark',[.24,.31,.21],[lx,.285,.035],[],.02);
   box(shin,'plate',[.26,.20,.20],[lx,.23,.055],[.11,0,s*.08],.022);
-  plate(shin,'plate','shin',[lx,.285,.20],[s<0?-1.00:1.00,.80,1],[.22,s*-.07,s*.045],.10);
+  plate(shin,'plate','shin',[lx,.285+clearance,.20-recess],[s<0?-1.00:1.00,m12?.67:.80,1],[.22,s*-.07,s*.045],.10);
   if(!low){
-   plate(shin,'plate',[[-.10,-.045],[.11,-.045],[.135,.025],[.07,.065],[-.11,.05]],[lx,.365,.265],[1,1,1],[.22,s*-.08,s*.04],.035);
-   for(const x of [-.10,.10]){bolt(shin,lx+x,.36,.29);bolt(shin,lx+x,.16,.29);}
+   plate(shin,'plate',[[-.10,-.045],[.11,-.045],[.135,.025],[.07,.065],[-.11,.05]],[lx,.365+clearance,.265-recess],[1,1,1],[.22,s*-.08,s*.04],.035);
+   for(const x of [-.10,.10]){bolt(shin,lx+x,.36+clearance,.29-recess);bolt(shin,lx+x,.16+clearance,.29-recess);}
    ribbed(shin,[lx-s*.09,.42,-.08],[lx-s*.10,.15,-.01],.018);
   }
   piston(shin,[lx+s*.13,.46,-.01],[lx+s*.15,.17,.04],.029);
-  box(shin,'plate',[.065,.17,.075],[lx+s*.16,.30,.23],[.10,0,s*.10]);
-  insetLight(shin,[lx+s*.16,.30,.285],.12);
+  box(shin,'plate',[.065,.17,.075],[lx+s*.16,.30+clearance,.23-recess],[.10,0,s*.10]);
+  insetLight(shin,[lx+s*.16,.30+clearance,.285-recess],.12);
   // Broad feet with heel actuator, ankle collar and three thick armoured toes.
   cyl(foot,'dark',[lx,.13,.02],.075,.26,[0,0,Math.PI/2]);
   box(foot,'dark',[.40,.08,.48],[lx,.043,.13],[],.012);
@@ -272,5 +290,5 @@ export function rempartGeometry(detail='high'){
  for(const p of pieces)if(['red','eye'].includes(p.key)&&p.geometry.attributes.position.count>6){const uv=p.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.5,.5);}
  const parts=[...by].map(([key,items])=>{const g=merge(items.map(p=>p.geometry)),n=g.attributes.position.count,indices=new Float32Array(n*4),weights=new Float32Array(n*4);let offset=0;for(const p of items){const count=p.geometry.index?p.geometry.index.count:p.geometry.attributes.position.count,index=names.indexOf(p.bone);for(let i=0;i<count;i++){indices[(offset+i)*4]=index;weights[(offset+i)*4]=1;}offset+=count;}g.setAttribute('skinIndex',new T.Float32BufferAttribute(indices,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.computeBoundingSphere();return {key,geometry:g};});
  for(const p of pieces)p.geometry.dispose();
- const result={names,parts};cache.set(detail,result);return result;
+ const result={names,parts};cache.set(key,result);return result;
 }

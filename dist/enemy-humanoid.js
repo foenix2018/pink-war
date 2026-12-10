@@ -28,15 +28,15 @@ const boot=loft([[-.062,.067,.14,-.014],[-.043,.075,.147,-.016],[.035,.068,.12,.
 const receiver=bevelBox(.13,.13,.40,.012,1),sole=bevelBox(.153,.024,.30,.006,1);
 const tmp=new T.Vector3(),direction=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
 const reference=HUMAN_REFERENCE.joints;
-export function buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,reactor,boneAt,assembly,thorax,pelvis}){
+export function buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,reactor,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
  if(form==='spectre')return buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis});
  if(form==='listener')return buildListener({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,boneAt,assembly,thorax,pelvis});
  if(form==='stalker'||form==='synth'){
-  const r=(form==='stalker'?buildPursuer:buildSynthetic)({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis});
+  const r=(form==='stalker'?buildPursuer:buildSynthetic)({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish});
   if(ranged)Object.assign(r,mountRangedWeapon({form,armor,dark,servo,glow,boneAt,assembly,thorax,a:assembly(thorax),poster:true}));
   return r;
  }
- if(form==='brute')return buildBruteV3({armor,dark,servo,reactor,optics,glow,boneAt,assembly,thorax,pelvis});
+ if(form==='brute')return buildBruteV3({armor,dark,servo,reactor,optics,glow,boneAt,assembly,thorax,pelvis,chassisFinish});
  const heavy=['brute','bulwark'].includes(form),slender=['seer','listener','synth','spectre'].includes(form),width=form==='brute'?1.95:heavy?1.45:slender?.96:1.06,limbWidth=form==='brute'?1.42:heavy?1.28:form==='spectre'?.82:1;
  const a=assembly(thorax),hips=assembly(pelvis),legRig=[],armRig=[],bladeRig=[];let groundGun=null,gunSignal=null;
  const point=(name,side)=>{const p=reference[(side===-1?'Left':'Right')+name];return [p[0]*width,p[1],p[2]+(form==='spectre'?(name==='Leg'?.13:name==='Foot'?-.05:0):0)];};

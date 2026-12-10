@@ -9,7 +9,7 @@ import {addM10RoomBridgeProfiles} from './m10-room-bridge-profiles.js';
 import {createHelixLabInstrumentation} from './m10-lab-instrumentation.js';
 import {buildHelixLabPods} from './m10-crown-icon.js';
 import {createKesslerScene,stripLegacyKessler} from './m10-kessler-scene.js';
-import {buildCrownDepth} from './m10-crown-depth.js';
+import {buildCrownDepth} from './m10-crown-depth.js?v=horizon-annexe-1';
 import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js?v=arena1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -182,9 +182,17 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  // The old baked feed is replaced by the two actual transmission receivers.
  const ready=(async()=>{
   await Promise.all([base.ready,floors.ready]);
-  const assetBase=new URL('./assets/m10/',import.meta.url),[r,defs]=await Promise.all([fetch(new URL('helix.pwm.gz',assetBase)),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);if(!r.ok)throw Error('Modèles HELIX indisponibles');const packed=await r.arrayBuffer();downloadBytes=packed.byteLength;
-  let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
-  compiled=parsePWM(T,bytes);const loader=new T.TextureLoader(),cache=new Map();
+  const assetBase=new URL('./assets/m10/',import.meta.url);
+  async function loadModel(path){
+   const response=await fetch(new URL(path,assetBase));
+   if(!response.ok)throw Error('Modèle HELIX indisponible : '+path);
+   const packed=await response.arrayBuffer();downloadBytes+=packed.byteLength;
+   let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
+   return parsePWM(T,bytes);
+  }
+  const [main,freight,defs]=await Promise.all([loadModel('helix.pwm.gz?v=archives-blender-1'),loadModel('helix-fret.pwm.gz'),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);
+  compiled={...main,triangles:main.triangles+freight.triangles,primitives:[...main.primitives,...freight.primitives]};
+  const loader=new T.TextureLoader(),cache=new Map();
   const texture=(path,scale,color=false)=>{
    const key=path+'/'+scale+'/'+color;
    if(!cache.has(key)){
@@ -228,31 +236,12 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
     for(let i=0;i<=count;i++)put(-len/2+.045+(len-.09)*i/count,o.y+o.height/2,.075,o.height-.20,.24);
   }
   finishDoor(labTrim,root);
-  // The authored archive faces stay visible. Add maintenance hardware to the rack fronts at their existing envelopes.
-  const archiveTrim=new Assembly();
-  function archivePart(m,size,p,r=.018){
-   const g=bevelBox(...size,r,1);archiveTrim.add(g,m,matrix(p),false);g.dispose();
-  }
-  for(const z of [-76.7,-74.3,-71.9,-69.5,-67.1]){
-   archivePart(seal,[.106,.29,1.63],[24.944,12.37,z]);
-   archivePart(steel,[.091,.055,1.52],[24.895,12.496,z]);
-   archivePart(frost,[.072,.081,.98],[24.852,12.443,z]);
-   for(const dz of [-.67,.67]){
-    archivePart(steel,[.078,.174,.075],[24.913,12.353,z+dz]);
-    archivePart(dark,[.028,.105,.052],[24.863,12.356,z+dz],.011);
-   }
-   for(let j=0;j<(low?6:9);j++)archivePart(steel,[.026,.018,.074],[24.879,12.352,z+(j-(low?2.5:4))*.127],.006);
-   archivePart(dark,[.10,.23,.27],[24.923,14.61,z+.61]);
-   archivePart(glow,[.019,.046,.16],[24.861,14.635,z+.61],.007);
-   archivePart(steel,[.022,.028,.11],[24.86,14.569,z+.61],.006);
-  }
-  finishDoor(archiveTrim,root);
   await Promise.all([partner.ready,kessler.ready]);
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
  return{root,sun,ready,partner,
-  build(collisions){base.build(collisions.filter(c=>!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX','support Vigie HELIX','bastion-annexe'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
+  build(collisions){base.build(collisions.filter(c=>!L.isHelixAirfreight(c)&&!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX','support Vigie HELIX','bastion-annexe'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
   update(t,dt,camera,player,playback){fountain.update(t,camera?.position);arena.setNearby(player?.x||0,player?.z||0);kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   callKessler:(name,t)=>kessler.call(name,t),resetKessler:()=>kessler.reset(),

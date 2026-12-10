@@ -1,3 +1,9 @@
+import {mergeCampaignSquads} from './campaign-wave-rhythm.js';
+import {m12CivilVanColliders} from './m12-civil-vans-plan.js';
+import {m12WreckColliders} from './m12-breach-wrecks-plan.js';
+import {m12InfirmaryColliders} from './m12-infirmary-plan.js';
+import {m12ShuttleColliders} from './m12-evac-shuttle-plan.js';
+import {domeFrameColliders} from './m12-dome-frame-plan.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {m12AnnexCotShots} from './m12-shelter-furniture.js';
 import {m12AnnexTableCollisions} from './m12-annex-tables.js';
@@ -107,7 +113,7 @@ const physicalTerrain=[
  ...ROAD_RAILS.map(([p,q])=>m12OpenRailCollision(p,q,{road:true})),
  ...CORE_WALLS,CORE_ROOF,...CORE_RACKS,...RESONANCE_BAY_COLLIDERS,
 ];
-const baseBuildCollisions=()=>[...physicalTerrain,...refugeShellColliders(),...LOCKED_BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,5,4,7),box('aegis-vtol',111,35,4,5,9,3)];
+const baseBuildCollisions=()=>[...physicalTerrain,...refugeShellColliders(),...m12InfirmaryColliders(),...m12WreckColliders(),...LOCKED_BUILDINGS.map(([x,z,y,w,d,h])=>box('building',x,z,y,w,d,h)),...TOWERS.map(([x,z,y,h])=>box('tower',x,z,y,2.6,2.6,h)),...COVER.map(([x,z,y])=>box('cover',x,z,y,2.4,.65,1.12)),...GENERATORS.map(([x,z])=>box('generator',x,z,4,3.5,3.5,4.1)),box('relay',87,-35,12,4.92,3.98,4.18),box('relay-mount',87,-35.38,16.18,2.02,2.02,1.47),...m12ShuttleColliders()];
 export function walkSurfaces(x,z){
  const out=FLOORS.filter(f=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2).map(f=>({id:f.id,height:f.height,surface:M12_FLOOR_METRIC[M12_FLOOR_BY_AREA[f.id]].sound}));
  for(const [i,s] of roadPlanes.entries()){
@@ -152,12 +158,14 @@ export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACT
 export const HOLDS={'gen-a':5,'gen-b':5,'gen-c':6,breche:12,noyau:6,resonance:9,assaut:15,relais:8,extraction:10,evacuation:10};
 export const SUPPLIES=[{kind:'heal',x:-100,z:52,y:4},{kind:'cell',x:-79,z:35,y:4},{kind:'heal',x:-93,z:13,y:4},{kind:'cell',x:-82,z:-25,y:10},{kind:'heal',x:-45,z:-36,y:0},{kind:'cell',x:10,z:-42,y:16},{kind:'heal',x:39,z:-44,y:16},{kind:'cell',x:86,z:-26,y:12},{kind:'heal',x:82,z:34,y:4}];
 const u=(form,x,z)=>({form,x,z});
-export const ENCOUNTERS={access:[u('stalker',-100,50),u('probe',-99,55)],civils:[u('stalker',-69,35),u('synth',-78,33),u('probe',-73,44)],'gen-a':[u('synth',-76,13),u('probe',-79,17)],'gen-b':[u('stalker',-87,11),u('seer',-94,17)],'gen-c':[u('stalker',-97,12),u('probe',-103,19)],breche:[u('synth',-92,-23),u('stalker',-88,-26),u('bulwark',-79,-25),u('probe',-89,-21)],noyau:[u('stalker',-42,-33),u('synth',-32,-34)],resonance:[u('stalker',9,-36),u('probe',-1,-37)],assaut:[u('bulwark',36,-40),u('brute',48,-41),u('stalker',43,-35),u('seer',50,-36),u('probe',39,-37)],relais:[u('synth',85,-24),u('seer',91,-26),u('probe',83,-28)],extraction:[u('stalker',83,38),u('synth',91,31),u('probe',86,34)],evacuation:[u('bulwark',119,47),u('stalker',124,51),u('probe',127,46)]};
+export const ENCOUNTERS=mergeCampaignSquads({access:[u('stalker',-100,50),u('probe',-99,55)],civils:[u('stalker',-69,35),u('synth',-78,33),u('probe',-73,44)],'gen-a':[u('synth',-76,13),u('probe',-79,17)],'gen-b':[u('stalker',-87,11),u('seer',-94,17)],'gen-c':[u('stalker',-97,12),u('probe',-103,19)],breche:[u('synth',-92,-23),u('stalker',-88,-26),u('bulwark',-79,-25),u('probe',-89,-21),u('stalker',-93,-22),u('synth',-87,-27)],noyau:[],resonance:[],assaut:[u('bulwark',36,-40),u('brute',48,-41),u('stalker',43,-35),u('seer',50,-36),u('probe',39,-37),u('stalker',35,-36),u('probe',48,-36)],relais:[u('synth',85,-24),u('seer',91,-26),u('probe',83,-28)],extraction:[u('stalker',83,38),u('synth',91,31),u('probe',86,34)],evacuation:[u('bulwark',119,47),u('stalker',124,51),u('probe',127,46)]},[["gen-a","gen-b","gen-c"]]);
 export const WALKTHROUGH=ROUTE.map(([x,y,z])=>({x,y,z}));
 export function guideTarget(stage,p){const it=INTERACTIONS[stage];if(!it)return null;let nearest=0,best=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-p.x,z-p.z,(y-p.elevation)*2);if(d<best){best=d;nearest=i;}}let target=0,dist=Infinity;for(let i=0;i<ROUTE.length;i++){const [x,y,z]=ROUTE[i],d=Math.hypot(x-it.x,z-it.z,(y-it.y)*2);if(d<dist){dist=d;target=i;}}if(Math.abs(target-nearest)<=1&&Math.abs(p.elevation-it.y)<.5)return it;const [x,y,z]=ROUTE[nearest+Math.sign(target-nearest)];return{x,y,z};}
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=ROUTE.flatMap((p,i,a)=>{if(!i)return[p];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p[0]-q[0],p[2]-q[2])/1.5));return Array.from({length:n},(_,j)=>q.map((v,k)=>v+(p[k]-v)*(j+1)/n));});midSpacesCache=planMidChapter({chapter:12,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["civils","medical","AEGIS / INFIRMERIE"],["generateurs","bench","AEGIS / MAINTENANCE",{offsets:[[1,-1],[-1,-1]],compactSizes:[[3.9,3.8],[3.6,3.5],[3.4,3.2]],positions:[.97,.91,.80,.71,.56,.45,.26,.12]}],["assaut","control","AEGIS / POSTE DE DÉFENSE"],["civils-extraction","control","AEGIS / EMBARQUEMENT"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){const plan=midChapterSpaces();return [...baseBuildCollisions(options),...m12AnnexCotShots(plan,m12AnnexTableCollisions(plan,chapterSpaceCollisions(plan))),...stationColliders,m12Rec02Base(),...DOME_EMITTERS.map(([x,z])=>box('émetteur de résonance',x,z,16,.84,.84,.52))];}
+export function buildCollisions(options={}){const plan=midChapterSpaces();return [...baseBuildCollisions(options),...(options.civilVans===false?[]:m12CivilVanColliders()),...m12AnnexCotShots(plan,m12AnnexTableCollisions(plan,chapterSpaceCollisions(plan))),...stationColliders,...domeFrameColliders(nearRoute),m12Rec02Base(),...DOME_EMITTERS.map(([x,z])=>box('émetteur de résonance',x,z,16,.84,.84,.52))];}
 
-export const M12_RAIN_ROOFS=Object.freeze([CORE_ROOF,...refugeShellColliders(),...RESONANCE_BAY_COLLIDERS].filter(r=>r.hx>.7&&r.hz>.65&&r.height<1.6));
+export const M12_RAIN_ROOFS=Object.freeze([CORE_ROOF,...refugeShellColliders(),...RESONANCE_BAY_COLLIDERS,
+ ...midChapterSpaces().walls.filter(w=>w.kind==='ceiling').map(w=>box('service-room-roof',w.x,w.z,w.y,w.w,w.d,w.h))
+].filter(r=>r.hx>.7&&r.hz>.65&&r.height<1.6));

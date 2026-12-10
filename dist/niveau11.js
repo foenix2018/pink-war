@@ -37,7 +37,7 @@ import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
-import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
+import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -52,10 +52,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m11-layout.js?v=secours-permanent-v1';
-import {createM11Art} from './m11-art.js?v=amenagement-pieces-v1';
-import {createM11Mission} from './m11-mission.js?v=rondes-4';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js';
+import * as L from './m11-layout.js?v=quai-evacuation-1';
+import {createM11Art} from './m11-art.js?v=quai-evacuation-1';
+import {createM11Mission} from './m11-mission.js?v=quai-evacuation-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js?v=quai-evacuation-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -349,7 +349,7 @@ function updateActors(dt){
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
     const dead=game.events?.some(event=>event.type==='kill'&&event.id===id);
-    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:o.position.y-(o.userData.form==='probe'?2:0)});
+    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:robotFallGround(game,o.position.x,o.position.y,o.position.z)});
     else scene.remove(o);
     enemyMeshes.delete(id);
   }

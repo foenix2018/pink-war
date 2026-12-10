@@ -15,17 +15,15 @@ export const bayCollisionSpec=b=>[
  // Solid canopy clearance even at its lowest point, independent of decorative ribs.
  {id:'auvent',u:0,v:0,bottom:2.71,w:4.8,d:4.90,h:.12},
 ];
-export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light,compact}){
+export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light}){
  const shell=new T.Shape();
  // Folded cross-section: each edge touches the next supporting fold.
  shell.moveTo(-2.40,2.77);shell.lineTo(-1.36,3.39);shell.lineTo(1.36,3.39);shell.lineTo(2.40,2.77);
  shell.lineTo(2.40,2.71);shell.lineTo(1.33,3.25);shell.lineTo(-1.33,3.25);shell.lineTo(-2.40,2.71);shell.closePath();
  const folded=new T.ExtrudeGeometry(shell,{depth:.91,bevelEnabled:false,steps:1});folded.translate(0,0,-.455);
- const tubular=new T.TorusGeometry(.36,.039,6,compact?12:20),rounded=new T.CapsuleGeometry(.29,1.45,3,8);
- geo.bayFold=folded;geo.bayCoil=tubular;geo.bayPad=rounded;
+ geo.bayFold=folded;
  mats.bayEnamel=new T.MeshStandardMaterial({color:0xafb5be,metalness:.43,roughness:.43});
  mats.bayCopper=new T.MeshStandardMaterial({color:0x91644a,metalness:.48,roughness:.54});
- mats.bayFoam=new T.MeshStandardMaterial({color:0xa9d0c8,metalness:0,roughness:.85});
  mats.bayGlass=new T.MeshStandardMaterial({color:0x5c8899,metalness:.28,roughness:.29});
  const activeLights=[];
  for(const b of RESONANCE_BAYS){
@@ -58,47 +56,7 @@ export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light,com
   localBox(0,2.57,2.28,2.76,.50,.16,'dark');
   sign(b.name,...labelPoint,2.65,.48,triage?'#ffe1bd':'#8deaff',{yaw:rot,sub:b.sub});
   activeLights.push(light(...at(0,2.55,.65),b.tint,triage?40:32,7));
-  if(triage){
-   for(const u of [-1.03,1.03]){
-    localInst('bayPad','bayFoam',u,.77,-.52,1,.99,.29,Math.PI/2);
-    for(const a of [-1,1])for(const q of [-1,1]){
-     localBeam([u+a*.27,.17,-.52+q*.78],[u+a*.15,.67,-.52-q*.78],.043,'steel','cyl');
-     localInst('bayCoil','rubber',u+a*.27,.132,-.52+q*.78,.3,.3,.57);
-    }
-    for(const a of [-1,1])localBeam([u+a*.32,.75,-1.5],[u+a*.32,.75,.47],.043,'bayCopper','cyl');
-    localInst('bayPad','white',u,.85,-1.21,.88,.25,.30,Math.PI/2);
-   }
-   // Medical oxygen is represented as a non-interactive cabinet prop.
-   // The whole folded shelf is attached above the existing rear wall line,
-   // across the high backstop of the medical stretchers, outside the aisle.
-   for(const u of [-1.53,1.53]){
-    localBeam([u,1.17,-2.015],[u,1.66,-1.89],.053,'steel','cyl');
-    localBeam([u,1.45,-1.88],[u,1.45,-1.70],.042,'steel','cyl');
-    for(const n of [-.11,.11]){
-     localBeam([u+n,1.50,-1.86],[u+n,1.78,-1.86],.074,'white','cyl');
-     localBeam([u+n,1.78,-1.86],[u+n,1.84,-1.86],.031,'dark','cyl');
-     localInst('bayCoil','steel',u+n,1.54,-1.86,.132,.132,.15,Math.PI/2);
-    }
-    localBeam([u-.24,1.44,-1.75],[u+.24,1.44,-1.75],.043,'bayCopper','cyl');
-   }
-   for(const u of [-1.77,1.77]){localBox(u,1.62,-1.96,.41,.19,.09,'white');localBox(u,1.62,-1.90,.12,.34,.06,'red');localBox(u,1.62,-1.865,.34,.11,.08,'red');}
-  }else{
-   localBox(0,.98,-1.45,3.58,.12,.96,'steel');
-   for(const u of [-1.65,1.65]){
-    localBeam([u,.09,-1.60],[u,.93,-1.24],.10,'dark','cyl');
-    localBeam([u,.20,-1.22],[u,.93,-1.60],.067,'steel','cyl');
-   }
-   for(const u of [-1,0,1]){
-    localInst('bayCoil','bayCopper',u,1.3,-1.62,.92,.78,.85);
-    localInst('bayCoil','blue',u,1.3,-1.59,.66,.57,.45);
-    localBox(u,1.15,-1.45,.29,.12,.12,'steel');
-   }
-   cyl(...at(-1.29,.21,.7),.41,.4,'dark');
-   cyl(...at(-1.29,.62,.7),.27,.52,'bayCopper');
-   for(let j=0;j<5;j++)localInst('bayCoil',j===4?'blue':'steel',-1.29,.46+j*.14,.70,.91,.91,1,Math.PI/2);
-   localBeam([-1.29,.12,.7],[-1.88,.12,.7],.052,'rubber','cyl');
-   localBeam([-1.88,.12,.7],[-1.88,.12,-1.93],.052,'rubber','cyl');
-  }
+
  }
  return {count:RESONANCE_BAYS.length,setActive(active){activeLights[1].intensity=active?48:32;}};
 }

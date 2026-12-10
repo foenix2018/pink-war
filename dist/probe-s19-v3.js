@@ -44,11 +44,23 @@ export function probeS19V3State(time,flight={},simulationTime=time) {
   };
 }
 
+// This single material batch contains the four static dark discs, over
+// the independent blade assemblies. In M12 use only the real blade silhouette.
+export const S19_DISC_BATCH='LEFT_FRONT / enclosed high speed dark rotor disc';
+export function exposeS19Ducts(visual) {
+ // GLTFLoader sanitizes node names; support the exporter name and its sanitized equivalent.
+ const norm=name=>name.replace(/[^a-zA-Z0-9_]/g,'');
+ const key=norm(S19_DISC_BATCH);
+ let hidden=0;
+ visual.traverse(o=>{if(o.isMesh&&norm(o.userData?.name??o.name)===key){o.visible=false;hidden++;}});
+ return hidden;
+}
+
 const accentNames=['IRIS 05 / glowing ruby tracking annulus','IRIS 07 / ruby emission eye',
                    'IRIS 08 / photonic central pupil','Bottom sensor red emitter'];
 
 /** Mount only for form='probe', keeping native rig as the gameplay authority. */
-export function installProbeS19V3(root,pelvis,{load=source}={}) {
+export function installProbeS19V3(root,pelvis,{load=source,showOpenDucts=false}={}) {
   if (typeof window==='undefined') return null;
   const originalMeshes=root.children.filter(child=>child.isSkinnedMesh);
   let attached=null,alive=true,rotors=[],accents=[],gimbal=null;
@@ -96,6 +108,7 @@ export function installProbeS19V3(root,pelvis,{load=source}={}) {
       mesh.material=mesh.material.clone();
       return {mesh,material:mesh.material,strength:mesh.material.emissiveIntensity||1};
     }).filter(Boolean);
+    if(showOpenDucts)root.userData.s19HiddenDiscs=exposeS19Ducts(visual);
     pelvis.add(visual);
     attached=visual;
     originalMeshes.forEach(mesh=>{mesh.visible=false;});

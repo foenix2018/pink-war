@@ -1,3 +1,4 @@
+import {m12EnemyLanding} from './m12-enemy-landing.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -56,9 +57,9 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=refuge-shell-1';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
-import {createM12Art} from './m12-art.js?v=room-objects-v1';
+import {createM12Art} from './m12-art.js?v=triage-guidage-1';
 import {createM12Mission} from './m12-mission.js?v=rondes-4';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m12-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m12-story.js?v=raccord-aegis-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -190,9 +191,10 @@ function enemyMaterials(){
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
 function setupPlayer(){
- collisions=L.buildCollisions();
+ const civilVans=art.civilVans.isLoaded();
+ collisions=L.buildCollisions({civilVans});
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM12Mission({game,characterId,hooks:{
+ mission=createM12Mission({game,characterId,civilVans,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
  game.campaignPropTarget=(start,end,max,b)=>b.hostile?rec02?.hitbox(start,end,max):null;
@@ -215,7 +217,7 @@ function setupPlayer(){
   onChange(open){heldFire=false;keys.clear();fireInput.reset();touchControls?.reset();if(open)document.exitPointerLock?.();}});
  armorFx=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>playerRig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!reading&&!skillMenu?.isOpen,low:low(),accent:lylu?0x80baff:0xef91b4,listener:()=>game.player,
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
- try{enemyFactory=createEnemyFactory(enemyMaterials());}catch(error){console.warn('M12 / ennemis simplifiés',error);}
+ try{enemyFactory=createEnemyFactory(enemyMaterials(),{detail:low()?'low':'high',chassisFinish:'m12'});}catch(error){console.warn('M12 / ennemis simplifiés',error);}
  // The Brutes being assembled on the heavy chain are the real Brute model, inert.
  try{art.dressLine?.(enemyFactory,{count:low()?3:7});}catch(error){console.warn('M12 / chaîne simplifiée',error);}
 }
@@ -347,7 +349,7 @@ function updateActors(dt){
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
     const dead=game.events?.some(event=>event.type==='kill'&&event.id===id);
-    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:o.position.y-(o.userData.form==='probe'?2:0)});
+    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:m12EnemyLanding(game,o.position.x,o.position.z,o.position.y)});
     else scene.remove(o);
     enemyMeshes.delete(id);
   }
@@ -543,7 +545,7 @@ async function boot(){
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du barrage de Vesper…';
   traversal=L.createTraversal();
-  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
+  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,surfaceAt:(x,z,y)=>m12EnemyLanding(game,x,z,y),onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
   if(creatorMode(params)==='control'){

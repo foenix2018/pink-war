@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {WALLS,DECKS,ANNEXES,RAMPS} from '../dist/m13-layout.js';
-import {MASSIF_SKY,massifRidgeGeometry,massifFacadePlan,underdeckSupports,paintMassifDepth} from '../dist/m13-massif-depth.js';
+import {MASSIF_SKY,massifRidgeGeometry,sculptMassifOutcrop,distantMassifHeight,massifFacadePlan,underdeckSupports,paintMassifDepth} from '../dist/m13-massif-depth.js';
 test('rock pillars and crests are entirely outside the built routes',()=>{
  const g=massifRidgeGeometry(T),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
@@ -27,4 +27,35 @@ test('geometry only: all static details are counted and the sky is compact',()=>
  assert.equal(s.parts,parts);assert.ok(s.facadeBays>55&&s.supports>28);assert.equal(s.roofVents,6);
  const b=readFileSync(new URL('../dist/'+MASSIF_SKY.slice(2),import.meta.url));
  assert.equal(b.toString('ascii',8,12),'WEBP');assert.ok(b.length<28_000&&b.length>3000);
+});
+
+test('two distant ridgelines form continuous terrain with one bounded draw',()=>{
+ const g=massifRidgeGeometry(T),s=g.userData.relief,p=g.attributes.position,c=g.attributes.color;
+ assert.deepEqual(s,{layers:2,vertices:498,triangles:792,draws:1});
+ assert.ok(g.index.count<=2400);
+ const maxHeight=Math.max(...Array.from({length:p.count},(_,i)=>p.getY(i)));
+ assert.ok(maxHeight>40&&maxHeight<90);
+ for(let i=0;i<p.count;i++){
+  assert.ok(p.getZ(i)<-127);
+  assert.ok([c.getX(i),c.getY(i),c.getZ(i)].every(v=>v>0&&v<.5));
+ }
+ // Neither edge of the near landform ends in a vertical cliff curtain.
+ for(let i=132;i<p.count;i+=61)assert.ok(p.getY(i)<1);
+ g.dispose();
+});
+test('outcrop sculpture respects the conservative walkway clearance radius in both profiles',()=>{
+ for(const profile of [false,true]){
+  const g=sculptMassifOutcrop(T,profile),{position:p,normal:n}=g.attributes;
+  for(let i=0;i<p.count;i++){
+   assert.ok(Math.max(Math.abs(p.getX(i)),Math.abs(p.getY(i)),Math.abs(p.getZ(i)))<=1.26);
+   assert.ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<.001);
+  }
+  g.dispose();
+ }
+});
+test('the textured distant terrain returns below water at every open mesh edge',()=>{
+ for(let z=-130;z<=130;z+=2)for(const x of [-325,325])assert.equal(distantMassifHeight(x,z),-14);
+ for(let x=-325;x<=325;x+=5)for(const z of [-130,130])assert.equal(distantMassifHeight(x,z),-14);
+ assert.ok(distantMassifHeight(0,0)>10);
+ for(let x=-325;x<325;x+=2)assert.ok(Math.abs(distantMassifHeight(x,0)-distantMassifHeight(x+2,0))<6);
 });

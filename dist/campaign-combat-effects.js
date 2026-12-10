@@ -2,9 +2,9 @@ import {createLaserFX} from './laser-fx.js';
 import {createCombatFX} from './combat-fx.js';
 
 // All combatants share the same bounded buffers and pulse-light pool.
-export function createCampaignCombatEffects(T,scene,characterId='ghju'){
+export function createCampaignCombatEffects(T,scene,characterId='ghju',{low=false}={}){
   const tint=characterId==='lylu'?0x66baff:0xff70b9;
-  const laser=createLaserFX(T,scene,{rose:tint}),impacts=createCombatFX(T,scene,{rose:tint});
+  const laser=createLaserFX(T,scene,{rose:tint,low,surfaceFeedback:true}),impacts=createCombatFX(T,scene,{rose:tint});
   return {
     event(e){
       if(['shot','companion-shot','partner-shot','enemy-shot','turret-shot'].includes(e.type))laser.shot(e);

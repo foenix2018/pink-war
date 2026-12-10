@@ -1,3 +1,4 @@
+import {hardwareDisplay} from './hardware-display.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly} from './geo.js';
 // Physical mission affordances. No visible floor circles. The existing mission ID,
@@ -47,6 +48,18 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  const shell=new T.ExtrudeGeometry(shape,{depth:.22,steps:1,bevelEnabled:false});add(shell,coat,0,1.13,-.11);
  box(dark,.47,.35,.035,0,1.13,.125);
  for(const x of [-.22,.22])for(const y of [.95,1.31])cyl(metal,.021,.025,x,y,.149,Math.PI/2);
+ const screen=(profile,w,h,x,y,z,rx=0)=>{
+  const t=hardwareDisplay(T,profile);if(!t)return false;
+  const panel=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,toneMapped:false}),x,y,z,rx);
+  panel.name='Écran intégré / '+profile;
+  return true;
+ };
+ // Leads terminate in integrated glands. Mounted units feed directly into their backing.
+ if(!it.mount){
+  const sheath=new T.CatmullRomCurve3([[.12,1.001,-.15],[.16,.90,-.175],[.15,.68,-.158],[.15,.25,-.154],[.14,.11,-.145]].map(a=>new T.Vector3(...a)));
+  add(new T.TubeGeometry(sheath,low?5:9,.015,5,false),dark,0,0,0);
+  box(metal,.061,.045,.045,.12,1.001,-.15);box(metal,.053,.045,.043,.14,.11,-.145);
+ }
  let lamp;
  if(kind==='valve'){
   cyl(metal,.075,.16,0,1.12,.19,Math.PI/2);ring(coat,.17,.028,0,1.12,.29);
@@ -67,13 +80,13 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   box(metal,.46,.24,.095,0,1.18,.177);
   box(dark,.36,.15,.03,0,1.19,.237);
   for(const x of [-.20,.20]){box(accent,.055,.28,.09,x,1.19,.24);cyl(metal,.029,.19,x,1.03,.265);}
-  box(status,.22,.026,.015,0,1.22,.257);
+  if(!screen('defense',.332,.130,0,1.19,.255))box(status,.22,.026,.015,0,1.22,.257);
   for(const x of [-.09,.09])cyl(accent,.044,.032,x,1.04,.234,Math.PI/2);
   cyl(dark,.019,.35,-.23,1.54,-.05);
  }else if(kind==='checkpoint'){
   // An identification and route-confirmation post rather than a painted waypoint.
   box(metal,.39,.22,.07,0,1.19,.18);box(dark,.32,.16,.025,0,1.19,.225);
-  box(status,.22,.025,.014,0,1.21,.244);box(accent,.36,.07,.075,0,1.00,.18);
+  if(!screen('checkpoint',.29,.138,0,1.19,.240))box(status,.22,.025,.014,0,1.21,.244);box(accent,.36,.07,.075,0,1.00,.18);
   cyl(metal,.033,.39,.23,1.58,-.04);box(accent,.24,.09,.12,.23,1.76,-.04);
  }else if(kind==='supply'){
   box(dark,.42,.28,.26,0,.58,.06);box(metal,.43,.06,.29,0,.74,.06);
@@ -88,12 +101,12 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   const sh=new T.Shape();sh.moveTo(-.21,-.07);sh.lineTo(.21,-.07);sh.lineTo(.18,.21);sh.lineTo(-.18,.21);sh.closePath();
   add(new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false}),metal,0,1.15,.17,-.20);
   box(dark,.32,.20,.018,0,1.21,.222,-.20);
-  for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
+  if(!screen('data',.29,.171,0,1.21,.235,-.20))for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
   for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(metal,.051,.021,.030,-.12+i*.078,1.015+j*.031,.194);
   box(dark,.15,.052,.06,0,.91,.15);box(metal,.11,.045,.05,.008,.91,.19);
  }else{
   box(metal,.38,.24,.04,0,1.18,.16);box(dark,.33,.19,.022,0,1.18,.19);
-  for(let j=0;j<3;j++)box(status,.20-j*.035,.014,.009,-.02,1.22-j*.044,.205);
+  if(!screen('console',.305,.167,0,1.18,.203))for(let j=0;j<3;j++)box(status,.20-j*.035,.014,.009,-.02,1.22-j*.044,.205);
   for(let j=0;j<4;j++)box(metal,.05,.035,.035,-.12+j*.08,.99,.18);
  }
  lamp=cyl(status,.044,.035,.195,1.34,.145,Math.PI/2);box(metal,.52,.14,.085,0,1.448,.078);lamp.name='Voyant objectif / '+it.id;

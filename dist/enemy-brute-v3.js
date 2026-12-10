@@ -53,7 +53,7 @@ function disc(a,mat,center,r=.09,depth=.047){
 }
 function rivet(a,mat,x,y,z){a.add(C,mat,matrix([x,y,z],[Math.PI/2,0,0],[.013,.013,.013]));}
 
-export function buildBruteV3({armor:plate,dark,servo,reactor,optics,glow,boneAt,assembly,thorax,pelvis}){
+export function buildBruteV3({armor:plate,dark,servo,reactor,optics,glow,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
  const joints=HUMAN_REFERENCE.joints,armRig=[],legRig=[];
  const body=assembly(thorax),hips=assembly(pelvis);
  // Exoskeletal main body: angular frame and exposed ribbing, not an egg-like torso.
@@ -122,6 +122,13 @@ export function buildBruteV3({armor:plate,dark,servo,reactor,optics,glow,boneAt,
    const upper=boneAt(`arm-${side}-shoulder`,s,thorax),lower=boneAt(`arm-${side}-elbow`,e,upper),wrist=boneAt(`arm-${side}-wrist`,w,lower);
    const u=assembly(upper),l=assembly(lower),f=assembly(wrist);
    const giant=side===-1,gain=giant?1.35:.94;
+   if(chassisFinish==='m12'){
+    // The chassis shoulder beam continues into a real shoulder actuator.
+    facetLimb(body,dark,[side*.44,1.66,.08],[s[0],s[1]+.018,s[2]+.025],.144,.156);
+    disc(u,servo,[s[0],s[1],s[2]+.012],.116,.155);
+    disc(l,dark,[e[0],e[1],e[2]],.145,.192);
+    facetLimb(f,dark,[w[0],w[1]+.032,w[2]],[w[0],w[1]-.125,-.15],.140*gain,.137*gain);
+   }
    // Open skeletal lattice with chrome hydraulics; outer faceted plates.
    facetLimb(u,dark,s,e,.20*gain,.185*gain);
    facetLimb(u,plate,[s[0],s[1]-.04,s[2]-.03],[e[0],e[1]+.04,e[2]-.02],.18*gain,.17*gain);
@@ -172,12 +179,13 @@ export function buildBruteV3({armor:plate,dark,servo,reactor,optics,glow,boneAt,
    disc(v,servo,[hip[0]+side*.17,hip[1]-.04,.11],.094,.095);
    facetLimb(c,dark,knee,ankle,.195,.23);
    facetLimb(c,plate,[knee[0],knee[1]-.03,-.025],[ankle[0],ankle[1]+.04,-.025],.238,.235);
-   armor(c,plate,PL.shin,[(knee[0]+ankle[0])*.5,(knee[1]+ankle[1])*.5,-.28],[0,side*.04,side*-.06],[1.05,.95,1]);
-   armor(c,plate,PL.knee,[knee[0],knee[1]-.025,-.352],[0,0,0],[1.03,1.03,1]);
+   const guardInset=chassisFinish==='m12'?.124:0,guardLift=chassisFinish==='m12'?.067:0;
+   armor(c,plate,PL.shin,[(knee[0]+ankle[0])*.5,(knee[1]+ankle[1])*.5+guardLift,-.28+guardInset],[0,side*.04,side*-.06],[1.05,chassisFinish==='m12'?.73:.95,1]);
+   armor(c,plate,PL.knee,[knee[0],knee[1]-.025,-.352+guardInset],[0,0,0],[1.03,1.03,1]);
    for(let k=0;k<2;k++){const t=.35+k*.3,x=knee[0]+(ankle[0]-knee[0])*t,y=knee[1]+(ankle[1]-knee[1])*t;
-    block(c,plate,[x,y,-.36],[.30,.12,.06],[0,side*.04,side*-.06]);block(c,dark,[x,y-.068,-.35],[.28,.016,.05],[0,side*.04,side*-.06]);
-    for(const dx of [-.11,.11])rivet(c,servo,x+dx,y+.025,-.392);}
-   block(c,reactor,[(knee[0]+ankle[0])*.5+side*.08,(knee[1]+ankle[1])*.5,-.36],[.022,.20,.014],[0,side*.04,side*-.06],false);
+    block(c,plate,[x,y+guardLift,-.36+guardInset],[.30,.12,.06],[0,side*.04,side*-.06]);block(c,dark,[x,y+guardLift-.059,-.35+guardInset],[.28,.016,.05],[0,side*.04,side*-.06]);
+    for(const dx of [-.11,.11])rivet(c,servo,x+dx,y+guardLift+.025,-.392+guardInset);}
+   block(c,reactor,[(knee[0]+ankle[0])*.5+side*.08,(knee[1]+ankle[1])*.5+guardLift,-.36+guardInset],[.022,chassisFinish==='m12'?.15:.20,.014],[0,side*.04,side*-.06],false);
    block(v,reactor,[(hip[0]+knee[0])*.5+side*.09,(hip[1]+knee[1])*.5,-.345],[.022,.17,.014],[0,side*.06,side*-.08],false);
    disc(c,dark,[knee[0]+side*.225,knee[1],knee[2]+.08],.16,.13);
    disc(c,servo,[knee[0]+side*.26,knee[1],knee[2]+.085],.11,.10);
@@ -188,6 +196,14 @@ export function buildBruteV3({armor:plate,dark,servo,reactor,optics,glow,boneAt,
    armor(b,plate,PL.heel,[ankle[0],.18,-.42],[0,0,0],[1.10,1.12,1]);
    for(let k=-1;k<=1;k++)block(b,plate,[ankle[0]+k*.135,.073,-.48],[.12,.09,.21]);
    block(b,servo,[ankle[0],.055,.20],[.23,.043,.21]);
+   if(chassisFinish==='m12'){
+    facetLimb(hips,dark,[side*.204,1.064,.029],[hip[0],hip[1],hip[2]],.116,.104);
+    disc(v,servo,[hip[0],hip[1],hip[2]],.144,.171);
+    disc(c,dark,[knee[0],knee[1],knee[2]],.157,.205);
+    facetLimb(b,dark,[ankle[0],ankle[1]+.03,ankle[2]],[ankle[0],.086,-.10],.139,.152);
+    // Flat segmented sole sits on the level deck without a floating flat block.
+    for(const z of [-.305,-.151,.002,.131])block(b,dark,[ankle[0],.019,z],[.34,.036,.101]);
+   }
    legRig.push({upper:thigh,lower:shank,foot,side,hip,knee,ankle});
  }
  return {legRig,armRig,groundGun:null,gunSignal:null,sensorAnchor:[0,1.97],hipHeight:joints.LeftUpLeg[1]};

@@ -1,3 +1,4 @@
+import {createM13CivicStreet} from './m13-civic-street.js';
 import {loadCrowdPack} from './campaign-crowd.js';
 import {m13WalkwayCanopies,attachM13WalkwayCanopy} from './m13-walkway-canopies.js';
 import {buildCivicShop} from './m13-civic-shops.js';
@@ -69,7 +70,27 @@ export function createCivicBlock(T,parent,{low=false}={}){
  }
  const {x1,x2,z1,z2,y}=CIVIC_BLOCK,w=x2-x1,d=z2-z1,midX=(x1+x2)/2,midZ=(z1+z2)/2;
  p(M.slate,midX,y-.65,midZ,w,1.3,d);
- p(M.walk,midX,y-.02,midZ,w-.16,.052,d-.18);
+ // Textured surface at world scale instead of a uniform slab. The large
+ // seams below are real expansion joints; grain/roughness read at walking distance.
+ const N=low?64:128,base=new Uint8Array(N*N*4),wet=new Uint8Array(base.length),twoPi=2*Math.PI;
+ let grainSeed=9137;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const u=i/N*twoPi,v=j/N*twoPi,k=(j*N+i)*4;
+  grainSeed=(Math.imul(grainSeed,1664525)+1013904223)>>>0;
+  const grain=grainSeed/4294967296-.5;
+  const patch=.39*Math.sin(2*u-v+.33*Math.sin(u+v))+.31*Math.cos(u+2*v)+.14*Math.sin(6*u-3*v);
+  const a=Math.round(182+patch*25+grain*21),r=Math.round(212-patch*46+grain*9);
+  base[k]=a;base[k+1]=a+1;base[k+2]=a+4;base[k+3]=255;
+  wet[k]=wet[k+1]=wet[k+2]=r;wet[k+3]=255;
+ }
+ function pavingMap(data,srgb){
+  const t=new T.DataTexture(data,N,N);if(srgb)t.colorSpace=T.SRGBColorSpace;
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(w/2.95,d/2.95);t.magFilter=T.LinearFilter;
+  t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=low?2:4;t.needsUpdate=true;assets.add(t);return t;
+ }
+ M.walk.color.setHex(0x92969a);M.walk.map=pavingMap(base,true);M.walk.roughnessMap=pavingMap(wet,false);M.walk.roughness=1;
+ const topwalk=new T.PlaneGeometry(1,1);topwalk.rotateX(-Math.PI/2);
+ p(M.walk,midX,y+.006,midZ,w-.16,1,d-.18,topwalk);topwalk.dispose();
  for(let i=0;i<5;i++){
   const x=x1+4+i*(w-8)/4;
   for(const z of [69.8,98.5]){
@@ -149,14 +170,7 @@ export function createCivicBlock(T,parent,{low=false}={}){
    q(M.rail,[x,y+2.50,z],[x-.86,y+3.19,z],.081);
   }
  }
- // Small domestic details: public seats, clothes lines, and planters with trimmed tops.
- for(const x of [-67,-65,-43,-31,-12,-11]){
-  p(M.cement,x,y+.30,67.26,1.48,.61,1.36,chamfer);
-  p(M.leaf,x,y+.66,67.26,1.11,.48,.95,chamfer);
-  p(M.dark,x,y+.13,66.59,1.32,.052,.059);
- }
- for(const x of [-55,-40,-27])for(const s of [-1,1])p(M.slate,x+s*.47,y+.24,69,.15,.46,.58);
- for(const x of [-55,-40,-27])p(M.ochre,x,y+.52,69,1.43,.14,.48);
+ const street=createM13CivicStreet(T,world);
  for(const [m,meshes] of batch){const g=mergeGeometries(meshes);meshes.forEach(o=>o.dispose());if(g){assets.add(g);world.add(new T.Mesh(g,m));}}
  box.dispose();cyl.dispose();chamfer.dispose();
  const residents=[];
@@ -197,6 +211,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    }
   }
  }
- return{ready,update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
-   dispose(){disposed=true;residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+ return{ready:Promise.all([ready,street.ready]),update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,street:street.stats(),residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
+   dispose(){disposed=true;street.dispose();residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

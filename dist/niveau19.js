@@ -1,3 +1,5 @@
+import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
+import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
 import {mountCombatHud} from './combat-hud.js';
@@ -30,7 +32,7 @@ import {FRONT_ENTRY_Z,FRONT_PATH,FRONT_EXIT,isNearFrontExit} from './m19bis-fron
 import {createFrontCombat} from './m19bis-front-combat.js?v=rondes-4';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {buildGun,attachViewmodelLight} from './weapons.js';
-import {loadCombatSamples,playEnemyEvent,playLaserShot,playWeaponAction} from './laser-sound.js';
+import {loadCombatSamples,playEnemyEvent,playLaserShot,playLaserImpact,playWeaponAction} from './laser-sound.js';
 import {makeRailGate,railNear,RAIL_GATE,RAIL_PANEL,RAIL_END} from './m19bis-rail-plan.js';
 import {loadDoorSamples,createDoorAudioController} from './door-audio.js';
 import {createForgeCycle,forgeNear,forgeWalkSurface,FORGE_CONSOLE,FORGE_EXIT} from './m19bis-forge-plan.js';
@@ -111,9 +113,9 @@ async function boot(){
   const target=sentry.findHit(from,to,near);return target?{...target,hall:true}:null;
  };
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
- const fx=createCampaignCombatEffects(T,scene,characterId),companion=createAICompanion(T,scene,characterId);
+ const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createAICompanion(T,scene,characterId);
  scene.add(camera);
- let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,enemyFoley=null,lastShot=-99,lastHit=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
+ let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,enemyFoley=null,lastShot=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
  let viewReady=null,loadRig=null;
  function arm(){
   if(gun)return;
@@ -147,6 +149,12 @@ async function boot(){
   for(const light of Object.values(camera.userData.viewmodelLight||{}))light.visible=!!gun?.visible;
  }
 
+ const shutdownAudio=createRobotShutdownAudio({getContext:()=>audioEnabled&&!document.hidden?audio:null,getListener:()=>game.player,getYaw:()=>yaw});
+ let destruction=null;
+ const shutdown=e=>{
+  destruction??=createEnemyDestructionFX(T,scene,{camera,low:p.phone||p.headset||p.artQuality==='low',onSound:shutdownAudio.play});
+  destruction.burstAt(e,robotFallGround(game,e.x,e.y,e.z));
+ };
  const keys=new Set(),pad=createPinkWarsInput();
  let yaw=START.yaw,pitch=.17,jumpPressed=false,crouch=false,paused=false,ready=false,cleared=false,recon=false,railDone=false,forgeDone=false,basinDone=false,tunnelDone=false,ascentDone=false,cathedralDone=false,factoryDone=false,thresholdDone=false,hallDone=false,ordreDone=false,cutaway=false,busy=false,lastTime=0,t=0,mode='walk',frames=0;
  let thumb=null,finished=false,touchSprint=false,meleeQueued=false,chargeQueued=false,hudVisible=false;
@@ -177,7 +185,7 @@ async function boot(){
   ascentDone=stage>=7;cathedralDone=stage>=8;factoryDone=stage>=9;thresholdDone=stage>=10;
   threshold.sync(thresholdDone);hallDone=stage>=11;sentinel.reset(hallDone);ordreDone=stage>=12;ordre.reset(ordreDone,hallDone);sentry.reset();factory.reset(factoryDone);cathedral.reset(cathedralDone);ascent.reset(ascentDone);tunnel.reset(tunnelDone);basin.reset(basinDone);forge.reset(forgeDone);gate.reset(railDone);doorAudio.reset();art.rail.sync(gate);
   const [x,z]=ordreDone?[ORDRE_ROOM.checkpoint.x,ORDRE_ROOM.checkpoint.z]:hallDone?[SENTINEL_HALL.landing.x,SENTINEL_HALL.z]:thresholdDone?[THRESHOLD.landing.x,THRESHOLD.landing.z]:factoryDone?[FACTORY_EXIT.x-1.10,FACTORY_EXIT.z]:cathedralDone?[DATA_END.x-1.10,DATA_END.z]:ascentDone?[LIFT_END.x-.74,LIFT_END.z]:tunnelDone?[TUNNEL_END.x,TUNNEL_END.z+1.10]:basinDone?[BASIN_OUT.x,BASIN_OUT.z+1.25]:forgeDone?[FORGE_EXIT.x,FORGE_EXIT.z+1.32]:railDone?[RAIL_END.x,RAIL_END.z+1.35]:cleared?[FRONT_EXIT.x,FRONT_EXIT.z+1.4]:recon?FRONT_PATH[0]:[START.x,START.z];
-  combat.reset(cleared);art.actors.reset(cleared);fx.reset();companion.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;lastShot=lastHit=-99;noticeUntil=0;
+  combat.reset(cleared);art.actors.reset(cleared);fx.reset();destruction?.reset();shutdownAudio.stop();companion.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;lastShot=-99;noticeUntil=0;
   game.player.x=x;game.player.z=z;game.player.elevation=thresholdDone?THRESHOLD.y:ascentDone?LIFT_HIGH:forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??tunnelWalk(x,z)?.height??liftDeckSurface(x,z)?.height??height(x,z);
   game.player.grounded=true;game.player.verticalSpeed=0;game.player.airJumps=0;
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
@@ -396,16 +404,24 @@ async function boot(){
     notice='Retour au poste : rester sur les passerelles.';noticeUntil=t+2.4;
    }
    for(const e of game.drainEvents()){
-    fx.event(e);armor.handle(e);
+    let visualOrigin=null;
+    if(e.type==='shot'&&!e.hostile&&!xr.active&&gun?.visible&&view==='fps'){
+     const muzzle=gun.userData.flashFor?.(e.hand)||gun.userData.flash;
+     const m=muzzle?.getWorldPosition(vec),o=e.origin;
+     if(m&&o&&Math.hypot(m.x-o.x,m.y-o.y,m.z-o.z)<1.1)visualOrigin={x:m.x,y:m.y,z:m.z};
+    }
+    fx.event(visualOrigin?{...e,visualOrigin}:e);armor.handle(e);
     if(e.type==='shot'){lastShot=game.time;if(audio?.state==='running')playLaserShot(audio,e,e.power||1);}
     if(audio?.state==='running'&&!document.hidden)playEnemyEvent(audio,e,{game,yaw,head:xr.active?renderer.xr.getCamera(camera).position:null});
+    if(e.type==='impact'&&audio?.state==='running'&&!document.hidden)playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});
     if(e.type==='reload'&&audio?.state==='running')playWeaponAction(audio,game.weapon.id,'reload');
-    if(e.type==='hit'&&(assemblerEngaged||hallEngaged)&&e.playerSource)lastHit=game.time;
+    if(e.type==='kill')shutdown(e);
     if(e.type==='front-hit'){
-     lastHit=game.time;if(e.killed){notice=e.label+' hors service.';noticeUntil=t+1.45;}
+     armor.handle({...e,type:'hit',damage:1,playerSource:true});
+     if(e.killed){shutdown({...e,form:e.id.startsWith('rec04')?'probe':'sentinel'});notice=e.label+' hors service.';noticeUntil=t+1.45;}
     }
    }
-   fx.update(game,dt,camera);
+   fx.update(game,dt,camera);destruction?.update(dt);
    companion.update(dt,{game,camera,active:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
    const model=rig?.model;
@@ -457,9 +473,9 @@ async function boot(){
    const kicking=Math.max(0,1-Math.max(0,game.time-lastShot)*9);
    gun.position.x=game.aimingPrecision?.07:.19;gun.position.z=-.56+.07*kicking;
    const reloading=game.reloadRemaining>0;
+   gun.userData.setFlash?.(kicking>.35,game.time);
    gun.userData.setCombatState({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,charge:game.charge,reloading,reloadProgress:reloading?1-game.reloadRemaining/game.weapon.reload:0,weaponSpec:game.weapon,time:game.time,dualState:game.dual,impulse:kicking});
   }
-  $('reticle').classList.toggle('hit',game.time-lastHit<.19);
   $('remaining').textContent=thresholdDone&&game.player.x>=SENTINEL_HALL.start?(hall.remaining+Number(network.turret.active)+Number(network.camera.active))+' / 4 défenses':cathedralDone&&game.player.x>136?assembly.remaining+' / 3 châssis':combat.remaining()+' / 4 défenses';
   const showRail=cleared&&game.player.z<-148.0,showFront=recon&&game.player.z<-93;
   const showForge=railDone&&game.player.z<-196,showBasin=forgeDone&&game.player.z<-246,showTunnel=basinDone&&game.player.z<-305.75,showAscent=tunnelDone&&game.player.x>34&&game.player.z<-342,showCathedral=ascentDone&&game.player.x>=71.4,showFactory=cathedralDone&&game.player.x>=137.65;

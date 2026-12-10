@@ -9,18 +9,18 @@ import {rempartGeometry} from './enemy-rempart-model.js';
 import {REMPART,setRempartWeaponMotion,clearRempartWeaponMotion} from './rempart-profile.js';
 import {createRempartLegRetarget} from './rempart-locomotion.js';
 const geometryCache=new Map(),materialCache=new WeakMap();const supportCache=new Map();
-function footSupportPoints(detail){
- if(supportCache.has(detail))return supportCache.get(detail);
- const low=rempartGeometry(detail),supports=new Map();
+function footSupportPoints(detail,chassisFinish){
+ const key=detail+(chassisFinish==='m12'?':m12':'');if(supportCache.has(key))return supportCache.get(key);
+ const low=rempartGeometry(detail,chassisFinish),supports=new Map();
  for(const side of ['Right','Left']){
   const slot=low.names.indexOf(side+'Foot'),vertices=[];
   for(const part of low.parts){if(!['plate','dark','metal'].includes(part.key))continue;const p=part.geometry.attributes.position,ids=part.geometry.attributes.skinIndex;for(let i=0;i<p.count;i++)if(ids.getX(i)===slot)vertices.push(new T.Vector3().fromBufferAttribute(p,i));}
   const selected=new Set();for(const x of [-8,-4,-2,-1,-.5,0,.5,1,2,4,8])for(const z of [-8,-4,-2,-1,-.5,0,.5,1,2,4,8]){let best=null,min=Infinity;for(const v of vertices){const d=x*v.x+v.y+z*v.z;if(d<min){min=d;best=v;}}selected.add(best);}
   const unique=new Map();for(const p of selected)unique.set(p.toArray().map(v=>v.toFixed(5)).join(','),p);supports.set(side,[...unique.values()]);
  }
- supportCache.set(detail,supports);return supports;
+ supportCache.set(key,supports);return supports;
 }
-export function createRempart({elite=false,environment=null,detail='high'}={}){
+export function createRempart({elite=false,environment=null,detail='high',chassisFinish=null}={}){
  const asset=reco1Assets(),states={motion:'idle',aim:false,mode:'patrol'},root=new T.Group(),visual=new T.Group();
  const armRest=new Map(),aimQ=new T.Quaternion(),parentQ=new T.Quaternion(),point=new T.Vector3(),shoulderPoint=new T.Vector3(),direction=new T.Vector3(),delta=new T.Quaternion();
  let bodyBind=null,lastEnemy=null;const bodyMotion=new T.Matrix4(),weaponOffset={x:0,y:0,z:0};
@@ -59,10 +59,10 @@ export function createRempart({elite=false,environment=null,detail='high'}={}){
   decal:new T.MeshStandardMaterial({color:0xffffff,map:wear.stencil,transparent:true,alphaTest:.3,roughness:.95,metalness:.05,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
  };materialCache.set(environment||asset,base);}
  const materials={...base,eye:base.eye.clone()};
- const data=rempartGeometry(detail),nativeBones=[...pose.bones.values()];
- if(!geometryCache.has(detail)){
+ const variant=detail+(chassisFinish==='m12'?':m12':''),data=rempartGeometry(detail,chassisFinish),nativeBones=[...pose.bones.values()];
+ if(!geometryCache.has(variant)){
   const mapping=data.names.map(n=>nativeBones.findIndex(b=>b.name==='mixamorig'+n));
-  geometryCache.set(detail,data.parts.map(part=>{const geometry=part.geometry.clone(),indices=geometry.attributes.skinIndex;for(let i=0;i<indices.count;i++)indices.setX(i,mapping[indices.getX(i)]);return {geometry,key:part.key};}));
+  geometryCache.set(variant,data.parts.map(part=>{const geometry=part.geometry.clone(),indices=geometry.attributes.skinIndex;for(let i=0;i<indices.count;i++)indices.setX(i,mapping[indices.getX(i)]);return {geometry,key:part.key};}));
  }
  // These are the actual 41 native bones, not an independent animation approximation.
  const skeleton=new T.Skeleton(nativeBones,nativeBones.map(b=>b.matrixWorld.clone().invert()));
@@ -71,10 +71,10 @@ export function createRempart({elite=false,environment=null,detail='high'}={}){
  const soleSamples=[];
  for(const side of ['Right','Left']){
   const bone=pose.bones.get('mixamorig'+side+'Foot'),inverse=bone.matrixWorld.clone().invert();
-  for(const p of footSupportPoints(detail).get(side))soleSamples.push({bone,p:p.clone().applyMatrix4(inverse)});
+  for(const p of footSupportPoints(detail,chassisFinish).get(side))soleSamples.push({bone,p:p.clone().applyMatrix4(inverse)});
  }
  const contactPoint=new T.Vector3();rempartRig.soleY=()=>{let min=Infinity;for(const sample of soleSamples)min=Math.min(min,contactPoint.copy(sample.p).applyMatrix4(sample.bone.matrixWorld).y);return min;};
- for(const part of geometryCache.get(detail)){
+ for(const part of geometryCache.get(variant)){
   const mesh=new T.SkinnedMesh(part.geometry,materials[part.key]);mesh.name='B-11 / '+part.key;mesh.bindMode=T.DetachedBindMode;mesh.bind(skeleton,new T.Matrix4());mesh.castShadow=!['red','eye','decal'].includes(part.key);mesh.receiveShadow=mesh.castShadow;mesh.boundingSphere=part.geometry.boundingSphere?.clone()||new T.Sphere(new T.Vector3(0,1,0),2);mesh.boundingSphere.radius+=.6;visual.add(mesh);
  }
  Object.assign(root.userData,{form:'bulwark',designRevision:'B-11 / reference chassis / native RECO1 rig',nativeSkeleton:pose.skeleton,skeleton,humanoidReference:{source:asset.source,sourceBoneCount:41},optics:materials.eye,reco1Pose:pose,profile:{name:'Rempart B-11'},sensorAnchor:[0,REMPART.sensorY],supportHeight:0});
@@ -92,7 +92,8 @@ export function createRempart({elite=false,environment=null,detail='high'}={}){
   lastEnemy=enemy;setRempartWeaponMotion(enemy,weaponOffset);
   materials.eye.color.setHex(ENEMY_OPTICS[alert]);root.userData.alertState=alert;root.userData.motionSpeed=speed;root.userData.nativeMotion=states.motion;
  };
+ if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / collier et axes du Rempart';
  root.userData.animate(0,0,false,{},0);
- root.userData.modelStats={nativeBones:41,batches:geometryCache.get(detail).length,triangles:geometryCache.get(detail).reduce((n,p)=>n+p.geometry.attributes.position.count/3,0)};
+ root.userData.modelStats={nativeBones:41,batches:geometryCache.get(variant).length,triangles:geometryCache.get(variant).reduce((n,p)=>n+p.geometry.attributes.position.count/3,0)};
  let disposed=false;const dispose=()=>{if(disposed)return;disposed=true;if(lastEnemy)clearRempartWeaponMotion(lastEnemy,weaponOffset);pose.dispose();skeleton.dispose();materials.eye.dispose();};root.addEventListener('removed',dispose);root.userData.dispose=dispose;return root;
 }

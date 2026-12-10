@@ -24,15 +24,15 @@ test('field missions retain the first wave and do not clear until the finite rei
  assert.equal(api.game.enemies.length,1);
  const guard=api.game.enemies[0],initialX=guard.x;
  api.update(p,.016,false,aim);
- assert.deepEqual(required().map(e=>e.form),['probe','stalker','stalker']);
+ assert.deepEqual(required().map(e=>e.form),fieldRoster(8).slice(0,6).map(e=>e.form));
  // The active combat can alert nearby allies; test the quiet round before such a relay.
  for(const e of required())e.iemUntil=Infinity;
  for(let f=0;f<35;f++)api.update(p,.016,false,aim);
  assert.equal(guard.awareness,'patrol');assert.ok(guard.x>initialX+.25);
- clearRequired();pass();assert.equal(done,0);assert.equal(required().length,3);
- let total=6;
- for(let i=0;i<4;i++){clearRequired();pass();total+=required().length;}
- assert.equal(total,11);assert.equal(done,1);
+ pass();assert.equal(required().length,6,'aucune apparition au milieu de la vague');
+ clearRequired();pass();assert.equal(done,0);assert.equal(required().length,0,'respiration après combat');
+ pass();assert.equal(required().length,5);assert.equal(done,0);
+ clearRequired();pass();assert.equal(done,1);
  assert.ok(!api.game.enemies.includes(guard),'the optional patrol cannot block the objective');
 });
 test('migration copies only the most recent matching hero and keeps protected special routes',()=>{

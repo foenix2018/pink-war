@@ -1,3 +1,4 @@
+import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 // LIGNE 9 — mission flow, independent from rendering so that the whole mission runs in tests. Stages follow
 // Tome II M05: entrance → platform → pumps → control post (« pomper deux secteurs ; ouvrir écluse ; éviter
@@ -133,7 +134,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     if (enc.portal) { h.openPortal(enc.portal.x, 0, enc.portal.z, { charge: PORTAL_CHARGE }); h.cue('portal'); h.notice('PORTAIL ORDRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE }); groups.set(name, []); }
     else { deploy(name, { alert: true }); if (enc.emerge) { h.cue('emerge'); h.notice('MOUVEMENT SOUS LE QUAI'); } }
   }
-  function startHold(name) { hold = { name, start: game.time, until: game.time + HOLDS[name], waves: [...HOLD_WAVES[name]] }; h.cue('hold'); }
+  function startHold(name) { hold = { name, start: game.time, until: game.time + HOLDS[name], waves: groupDefenceWaves(HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
   function supplies() {
     // The Épars left medkits and cells in their shelter, and a few caches along the route.
     for (const [kind, x, z] of [['heal', 92, 12.5], ['heal', 94, 17.5], ['cell', 90, 18], ['cell', 24, -58], ['heal', -66, 30], ['cell', -88, 68], ['heal', 30, 92]])

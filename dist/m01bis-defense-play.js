@@ -1,3 +1,5 @@
+import {fieldAttackSize} from './campaign-wave-rhythm.js';
+import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {createEnemyFactory} from './enemies.js';
@@ -36,7 +38,7 @@ export function createGeneratorDefense(options){return makeDefense('groupe',opti
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
 export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
-function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,done=()=>{},failed=()=>{}}){
+function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
@@ -60,9 +62,9 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
    if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);}continue;}
    ids.add(e.id);let mesh=marks.get(e.id);
    if(!mesh){mesh=enemies.create(e.elite,e.ranged,e.form);marks.set(e.id,mesh);scene.add(mesh);}
-   mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);
+   mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,mesh,dt);
   }
-  for(const [id,m] of marks)if(!ids.has(id)){scene.remove(m);marks.delete(id);}
+  for(const [id,m] of marks)if(!ids.has(id)){removeRebuiltRobot(scene,m,game,id,m===bossModel?.root?null:feedback);marks.delete(id);}
 
  }
  function start(){
@@ -102,8 +104,9 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
   const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});
   const required=field?game.enemies.reduce((n,e)=>n+Number(!e.optionalRound),0):0;
-  if(field&&queue.length&&game.time>=refill){
-   const count=required===0?Math.min(3,queue.length):Math.min(1,Math.max(0,4-required));
+  if(field&&queue.length){
+   if(required>0)refill=game.time+4;
+   const count=required===0&&game.time>=refill?fieldAttackSize(queue.length):0;
    for(let i=0;i<count;i++)addEnemy(queue.shift(),'field-'+fieldStage);
    if(count)refill=game.time+1.25;
   }

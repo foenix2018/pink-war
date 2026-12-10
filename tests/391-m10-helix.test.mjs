@@ -9,12 +9,27 @@ import {ArenaGame,segmentBox} from '../dist/game-logic.js';
 import * as L from '../dist/m10-layout.js';
 import {createM10Mission} from '../dist/m10-mission.js';
 import {linesFor,ENDING} from '../dist/m10-story.js';
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 const store=()=>{const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
 const opened=['access','security','laboratoires','archives','evacuation'];
 const overlaps=(p,b,r=.55)=>p.y<(b.y||0)+b.height-.02&&p.y+1.8>(b.y||0)&&Math.abs(p.x-b.x)<b.hx+r&&Math.abs(p.z-b.z)<b.hz+r;
 const fixture=(hero='ghju',storage=store(),resume=false)=>{const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),hero),m=createM10Mission({game:g,characterId:hero,storage});m.start({resume});g.invulnerable=1e9;return{g,m,storage};};
-function use(g,m,it){g.enemies=[];Object.assign(g.player,{x:it.x,z:it.z,elevation:it.y,grounded:true,verticalSpeed:0});assert.ok(m.interact(),it.id);if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}}
+function place(g,x,z,y){Object.assign(g.player,{x,z,elevation:y,grounded:true,verticalSpeed:0});}
+function clearBoss(g,m){
+ place(g,77.5,-64,12);m.update();
+ const boss=g.enemies.find(e=>e.bastionRx);assert.ok(boss,'BASTION must spawn inside its annex');
+ boss.hp=0;m.update();assert.ok(m.bossDefeated);
+}
+function use(g,m,it){
+ if(it.id==='extraction'&&!m.bossDefeated)clearBoss(g,m);
+ place(g,it.x,it.z,it.y);m.update(); // entry deploys the current wave
+ g.enemies=[];
+ if(automaticStage(10,it.id))m.update();
+ else assert.ok(m.interact(),it.id);
+ if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}
+ assert.notEqual(m.stageId,it.id);
+}
 
 test('HELIX has an ordered infiltration, laboratories, Kessler, evidence, confinement and separate east exit',()=>{
  assert.deepEqual(L.INTERACTIONS.map(i=>i.id),['access','esplanade','security','laboratoires','kessler','archives','confinement','extraction']);assert.equal(L.ROOMS.length,2);assert.equal(L.STAGES.length,9);assert.ok(L.INTERACTIONS.at(-1).x>44);assert.equal(L.createTraversal().height(90,0),-165,'empty sky is not an invisible floor');
@@ -41,8 +56,15 @@ for(const hero of ['ghju','lylu'])test(hero+': all eight guarded stages complete
  for(const it of L.INTERACTIONS){assert.equal(m.stageId,it.id);if(!['access','kessler'].includes(it.id)){Object.assign(g.player,{x:it.x,z:it.z,elevation:it.y});assert.equal(m.interact(),null,'guards are not optional');}use(g,m,it);}
  assert.ok(m.completed);assert.equal(m.done.length,8);assert.equal(m.stageId,'fin');assert.ok(m.opened.includes('evacuation'));assert.match(ENDING.text[hero],/archives/i);
 });
-test('archive transfer is interrupted if the player walks away; it cannot finish remotely',()=>{
- const{g,m}=fixture();for(const it of L.INTERACTIONS.slice(0,5))use(g,m,it);g.enemies=[];const p=L.INTERACTIONS[5];Object.assign(g.player,{x:p.x,z:p.z,elevation:p.y});assert.ok(m.interact());g.player.x=0;g.time+=20;m.update();assert.equal(m.stageId,'archives');assert.equal(m.hold,null);
+test('archive transfer starts at the terminal and continues while the player moves away',()=>{
+ const{g,m}=fixture();
+ for(const it of L.INTERACTIONS.slice(0,5))use(g,m,it);
+ const p=L.INTERACTIONS[5];g.enemies=[];
+ assert.equal(m.interact(),null,'cannot initiate remotely');
+ place(g,p.x,p.z,p.y);m.update();g.enemies=[];
+ assert.ok(m.interact());assert.equal(m.hold.name,'archives');
+ place(g,15,-69,12);g.time+=20;m.update();
+ assert.equal(m.stageId,'confinement');assert.ok(m.done.includes('archives'));
 });
 test('checkpoint resumes at a cleared position per hero, restores real doors and rejects forged progression',()=>{
  const{g,m,storage}=fixture();for(const it of L.INTERACTIONS.slice(0,5))use(g,m,it);const again=fixture('ghju',storage,true);again.m.start({resume:true});assert.equal(again.m.stageId,'archives');assert.equal(again.g.player.elevation,12);assert.ok(again.m.opened.includes('archives'));assert.equal(again.g.obstacles.some(b=>b.doorId==='archives'),false);
@@ -59,10 +81,18 @@ test('new props come from a finite Blender model with usable UVs and exactly mat
 
 test('the live HUD waypoints guide the player around the fountain, reception desk, glass and stair sides',()=>{
  const{g,m}=fixture();
- for(const it of L.INTERACTIONS){g.enemies=[];let frames=0;
-  while(!m.nearInteraction()&&frames++<14000){const p=L.guideTarget(m.stage,g.player),dx=p.x-g.player.x,dz=p.z-g.player.z,d=Math.hypot(dx,dz),yaw=-Math.atan2(dx,-dz);g.step(1/60,{z:-Math.min(1,d/.30),yaw,moveYaw:yaw});m.update();assert.ok(g.player.elevation>=-.02);}
-  assert.ok(frames<14000,'guidance trapped the player '+JSON.stringify({stage:m.stageId,player:g.player,target:L.guideTarget(m.stage,g.player)}));assert.ok(m.interact());if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}
+ for(const it of L.INTERACTIONS){
+  if(it.id==='extraction')break; // annex travel is covered by m10-bastion-rx.test.mjs
+  const auto=automaticStage(10,it.id);let frames=0;
+  while(m.stageId===it.id&&!m.nearInteraction()&&frames++<14000){
+   const p=L.guideTarget(m.stage,g.player),dx=p.x-g.player.x,dz=p.z-g.player.z,d=Math.hypot(dx,dz),yaw=-Math.atan2(dx,-dz);
+   g.step(1/60,{z:-Math.min(1,d/.30),yaw,moveYaw:yaw});m.update();g.enemies=[];
+   assert.ok(g.player.elevation>=-.02);
+  }
+  assert.ok(frames<14000,'guidance trapped the player '+JSON.stringify({stage:m.stageId,player:g.player,target:L.guideTarget(m.stage,g.player)}));
+  if(!auto){assert.ok(m.interact());if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}}
  }
+ use(g,m,L.INTERACTIONS.at(-1));
  assert.ok(m.completed);
 });
 

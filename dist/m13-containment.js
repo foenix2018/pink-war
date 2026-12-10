@@ -1,3 +1,4 @@
+import {attachM13Rocketbox} from './m13-rocketbox.js';
 // Display-only machinery for the fictional PINK facility. Metres match the layout.
 export const CONTAINMENT_ROWS=Object.freeze([
  {id:'bio',x:40,z:25,width:29.0,base:8,feed:6.62,top:4.8,tint:0x9bd5ed,accent:'blue',label:'ANALYSE NEURALE',sub:'04 CUVE(S) / RÉSEAU ACTIF'},
@@ -10,15 +11,18 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
  const radial=compact?12:20,lathe=(profile,segments=radial,start=0,len=Math.PI*2)=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),segments,start,len);
  geo.containmentBase=lathe([[0,0],[.74,0],[.96,.07],[.97,.24],[.89,.38],[.82,.57],[.75,.65],[0,.65]]);
  geo.containmentHead=lathe([[0,0],[.76,0],[.93,.17],[.96,.40],[.89,.62],[.69,.75],[.40,.89],[.28,.97],[0,.97]]);
+ geo.bioTankBase=lathe([[0,0],[.82,0],[.94,.075],[.94,.18],[.88,.23],[.88,.47],[.81,.59],[.79,.65],[0,.65]]);
+ geo.bioTankHead=lathe([[0,0],[.77,0],[.85,.052],[.85,.17],[.91,.23],[.91,.48],[.85,.55],[.65,.60],[.52,.68],[.52,.84],[.40,.91],[.27,.97],[0,.97]]);
  geo.containmentBrace=lathe([[.77,.08],[.92,.16],[.98,.24],[.94,.39],[.82,.50],[.76,.58]],radial,-.2,Math.PI*1.35);
  geo.containmentRib=new T.TorusGeometry(.78,.042,6,radial);
  geo.containmentJack=new T.CylinderGeometry(.63,1,1,8);
+ mats.bioTankEnamel=new T.MeshStandardMaterial({color:0xbfc6bf,metalness:.14,roughness:.58});
  mats.containmentIvory=new T.MeshStandardMaterial({color:0xb6c1cb,metalness:.37,roughness:.43});
  mats.containmentGraphite=new T.MeshStandardMaterial({color:0x344953,metalness:.58,roughness:.48});
  mats.containmentSeal=new T.MeshStandardMaterial({color:0x26373e,metalness:.04,roughness:.78});
  const visorGeo=new T.CylinderGeometry(.745,.797,1,radial,1,true,Math.PI*.50,Math.PI*1.92);
  const heads=new T.SphereGeometry(1,compact?10:14,8),suit=new T.CapsuleGeometry(.29,.64,4,compact?8:12),limbs=new T.CapsuleGeometry(.106,.56,3,8);
- const visorMats=[0x6799a1,0x966f58].map(color=>new T.MeshStandardMaterial({color,transparent:true,opacity:.27,roughness:.23,metalness:.20,depthWrite:false,side:T.DoubleSide}));
+ const visorMats=[0x6799a1,0x966f58].map((color,i)=>new T.MeshStandardMaterial({color,transparent:true,opacity:.27,roughness:i?.23:.16,metalness:i?.20:.15,depthWrite:false,side:T.DoubleSide}));
  const source=[heads,suit,limbs].map(g=>g.toNonIndexed());
  heads.dispose();suit.dispose();limbs.dispose();
  const subjectMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.76});
@@ -63,7 +67,7 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
  for(const row of CONTAINMENT_ROWS){
   const stase=row.id==='stase', y=row.base, z=row.z;
   const rowTanks=tanks.filter(s=>s.id.startsWith(row.id+'-'));
-  const cap=stase?'containmentGraphite':'containmentIvory',luminous=stase?'containmentAmber':'containmentIce';
+  const cap=stase?'containmentGraphite':'bioTankEnamel',luminous=stase?'containmentAmber':'containmentIce';
   const pl=row.x-row.width/2,pr=row.x+row.width/2,fy=y+row.feed;
   for(const k of [-1,1]){
    const zz=z-.28+k*.26;
@@ -83,12 +87,12 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
    box(x,headY,pz,2.4,.15,.45,'containmentGraphite');
    box(x,headY-.09,pz,2.15,.048,.29,luminous);
    for(const a of [-1,1])beam([x+a*.91,headY,pz],[x+a*.91,y+(stase?10:9),pz],.065,'steel','cyl');
-   light(x,y+3.85,z+2.5,row.tint,123,15);
+   light(x,y+3.85,z+2.5,row.tint,stase?123:83,15);
   }
   for(const s of rowTanks){
    const {x,h}=s,r=Math.min(s.w,s.d)*.5;
-   inst('containmentBase',cap,x,y,z,r,1.11,r);
-   inst('containmentHead',cap,x,y+h-.93,z,r,.95,r);
+   inst(stase?'containmentBase':'bioTankBase',cap,x,y,z,r,1.11,r);
+   inst(stase?'containmentHead':'bioTankHead',cap,x,y+h-.93,z,r,.95,r);
    const v1=.70,v2=h-1.10,mid=(v1+v2)*.5;
    inst('containmentBrace','containmentGraphite',x,y+v1-.12,z,r,1.18,r,0,Math.PI*.35);
    inst('containmentBrace',cap,x,y+v2-.30,z,r,.74,r,0,Math.PI*.35);
@@ -109,13 +113,23 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
    beam([x,fy,z],[x,fy,z-.54],.13,'copper','cyl');
    cyl(x,y+h-.03,z,.26,.23,'steel');
    box(x,y+v1-.17,z+r*.88,.30,.055,.028,stase?'containmentLive':'blue');
+   if(!stase){
+    for(const dy of [h-.53,.40])inst('containmentRib','containmentGraphite',x,y+dy,z,r*1.14,r*1.14,.62,Math.PI/2);
+    // Gasket flanges seat the overhead branches instead of a bare pipe crossing the cap.
+    for(const yy of [y+h+.067,fy-.26])cyl(x,yy,z,.215,.106,'containmentGraphite');
+    cyl(x,y+h+.13,z,.170,.064,'steel');
+    box(x,y+.31,z+r*.92,.29,.12,.064,'containmentSeal');
+    for(const q of [-1,1])box(x+q*.067,y+.315,z+r*.95,.034,.043,.018,q>0?'containmentIce':'steel');
+   }
    const occupant=person(x,y+.85+Math.max(0,h-4.8)*.21,z-.12,stase);
    pods.push({id:s.id,o:occupant,visor});index++;
   }
  }
  source.forEach(g=>g.dispose());
+ const occupantsModel=attachM13Rocketbox(T,pods);
  return {
-  stats:()=>({pods:pods.length,rows:CONTAINMENT_ROWS.length,staseReleased,occupants:pods.filter(p=>p.o.visible).length}),
+  ready:occupantsModel.ready,dispose(){occupantsModel.dispose();for(const g of subjects.values())g.dispose();subjectMat.dispose();},
+  stats:()=>({model:occupantsModel.stats(),pods:pods.length,rows:CONTAINMENT_ROWS.length,staseReleased,occupants:pods.filter(p=>p.o.visible).length}),
   liberate(val){if(staseReleased===val)return;staseReleased=val;for(const p of pods.filter(p=>p.id.startsWith('stase')))p.o.visible=!val;liveStatus.emissive.setHex(val?0x5ae7bc:0xffa45b);liveStatus.color.setHex(val?0x4ab097:0xcd8a51);}
  };
 }

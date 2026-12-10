@@ -1,3 +1,4 @@
+import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 // M02 extension flow: prologue (enclave of the covered market) before the street's first objective, epilogue
 // (transit tower) after its last one. The M02 page keeps its numeric stages 0–3 for the street; this controller
 // owns the 'x-' stages around them and is independent from rendering, so the whole flow runs in tests.
@@ -63,7 +64,7 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
     for (let i = game.pickups.length - 1; i >= 0; i--) if (game.pickups[i].extension) game.pickups.splice(i, 1);
     for(const s of X.SUPPLIES){const key=s.kind+':'+s.x+':'+s.z;if(collectedSupplies.has(key)||zone&&X.ZONE[X.roomAt(s.x,s.z)]!==zone)continue;const id=game.nextId++;supplyIds.set(id,key);game.pickups.push({id,kind:s.kind,x:s.x,y:0,z:s.z,until:Infinity,extension:true,supplyKey:key});}
   }
-  function startHold(name) { hold = { name, start: game.time, until: game.time + X.HOLDS[name], waves: [...X.HOLD_WAVES[name]] }; h.cue('hold'); }
+  function startHold(name) { hold = { name, start: game.time, until: game.time + X.HOLDS[name], waves: groupDefenceWaves(X.HOLD_WAVES[name] || [],X.ENCOUNTERS) }; h.cue('hold'); }
 
   // ---------- Stages ----------
   const setStage = id => { stage = id; h.stage(id, X.STAGE[id] || null); };

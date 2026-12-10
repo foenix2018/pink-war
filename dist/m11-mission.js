@@ -3,7 +3,7 @@ import {syncChapterRound} from './campaign-local-patrols.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m11-layout.js?v=clearance-1';
+import * as L from './m11-layout.js?v=quai-evacuation-1';
 const noop=()=>{};
 export function createM11Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
  const zones=createZoneProgression(11,L);

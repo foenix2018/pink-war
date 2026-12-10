@@ -4,7 +4,8 @@ import {FLOORS,buildCollisions,DOORS,walkSurfaces} from './m10-layout.js?v=m10-s
 export const HELIX_PHOTO='./assets/cc0-m10-env/couronne-aube.webp';
 export const HELIX_DEPTH_TOWERS=Object.freeze([
   [77,78,13,12,25],[91,12,13,13,40],[-76,38,12,14,30],
-  [-91,-38,12,14,36],[105,-76,14,16,24],[-58,-118,15,12,28],
+  // East skyline clears the later BASTION annex footprint.
+  [-91,-38,12,14,36],[123,-76,14,16,24],[-58,-118,15,12,28],
 ].map(([x,z,hx,hz,y])=>Object.freeze({x,z,hx,hz,y})));
 const inside=(a,x,z,pad=0)=>x>=a.x1+pad&&x<=a.x2-pad&&z>=a.z1+pad&&z<=a.z2-pad;
 const pointOnWall=(o,a,t)=>o.hx>o.hz?[o.x+a,o.z+t]:[o.x+t,o.z+a];

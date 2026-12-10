@@ -39,3 +39,24 @@ test('seven gorge spurs have unequal slopes and no shared rectangular crown on t
   m.dispose();
  }
 });
+
+test('the AEGIS entry repeats the low amber guide on supported floor only, with the lane clear',async()=>{
+ const {southRefugeGuide}=await import('../dist/m12-refuge-shell.js');
+ const {linesFor}=await import('../dist/m12-story.js');
+ const p=SOUTH_PORTAL,at=southRefugeGuide();
+ assert.equal(at.length,8);
+ for(const [x,y,z] of at){
+  assert.ok(Math.abs(y-floorAt(x,z)-.016)<1e-8);
+  assert.ok(Math.abs(x-p.x)>2&&Math.abs(x-p.x)<3);
+  assert.ok(z>p.z);
+ }
+ const boxes=[],lights=[],noop=()=>{};
+ const mats={steel:new T.MeshStandardMaterial(),concrete:new T.MeshStandardMaterial()};
+ const fixture=buildRefugeShell(T,new T.Group(),{box:(...p)=>boxes.push(p),beam:noop,mesh:noop,light:(...p)=>lights.push(p),fixed:noop,mats});
+ assert.equal(boxes.filter(([x,y,z,w,h,d,m])=>z>72&&m==='gold'&&h===.008).length,8);
+ assert.equal(boxes.filter(([x,y,z,w,h,d,m])=>z>73&&m==='warm'&&h===.63).length,8);
+ assert.equal(lights.filter(([x,y,z])=>z>73).length,2,'retain both existing entry lights only');
+ assert.match(linesFor('intro')[0].text,/corridor du barrage/);
+ assert.match(linesFor('intro')[0].text,/ORDRE a coupé les sorties/);
+ fixture.dispose();
+});

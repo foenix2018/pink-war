@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArenaGame,moveInArena,clipMuzzleOrigin} from '../dist/game-logic.js';
-import {BRIDGE_RAILS,CREST_RAILS,buildCollisions} from '../dist/m11-layout.js';
+import {AEGIS_RAILS,BRIDGE_RAILS,CREST_RAILS,buildCollisions} from '../dist/m11-layout.js';
 import {drawM11OpenRail,m11OpenRailCollision} from '../dist/m11-open-rails.js';
 import {segmentBox,segmentShotTube,traceShotCollider} from '../dist/world-collision.js';
 
@@ -11,8 +11,8 @@ const line=(height,x0=x)=>[{x:x0,y:a[1]+height,z:z-1.6},{x:x0,y:a[1]+height,z:z+
 
 test('the game mounts the open geometry on the actual N11 bridge and crest rails',()=>{
  const rails=buildCollisions().filter(o=>o.shotParts);
- assert.equal(rails.length,CREST_RAILS.length+BRIDGE_RAILS.length);
- for(const [style,segments] of [['crest',CREST_RAILS],['bridge',BRIDGE_RAILS]])for(const [a,b] of segments){
+ assert.equal(rails.length,CREST_RAILS.length+BRIDGE_RAILS.length+AEGIS_RAILS.length);
+ for(const [style,segments] of [['crest',[...CREST_RAILS,...AEGIS_RAILS]],['bridge',BRIDGE_RAILS]])for(const [a,b] of segments){
   const c=m11OpenRailCollision(a,b,style),parts=[];
   drawM11OpenRail({rod:(...v)=>parts.push(v),box:(...v)=>parts.push(v)},a,b,style);
   assert.equal(parts.length,c.shotParts.length);

@@ -1,3 +1,4 @@
+import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {assignAuthoredRound,authoredRound} from './authored-patrol.js';
 import {configureUnit} from './ligne9-mission.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
@@ -22,7 +23,7 @@ const block=(door)=>[
  ...(door?[]:[wall(0,80,3.04,.24)]),
  ...MARKET_PROPS.map(o=>({...o,kind:'cover'}))
 ];
-export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,hooks={}}){
+export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,feedback=null,hooks={}}){
  const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
  const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
@@ -104,15 +105,15 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
  const securityFactory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0xe9ecee,roughness:.48,metalness:.45}),monsterFace:new T.MeshStandardMaterial({color:0x0b0d10}),cyan:glow(0xff2f45),rose:glow(0xff2f45),violet:glow(0x671425),pale:glow(0xc1121f)},{detail:'low'});
  const enemies=new Map(),bullets=[];
  const orb=new T.SphereGeometry(.062,6,5),friendly=glow(0x89eaff),hostile=glow(0xf8517e);
- function mirror(){
+ function mirror(dt){
   const live=new Set();
   for(const e of game.enemies){
    live.add(e.id);let o=enemies.get(e.id);
    if(!o){o=(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
    o.position.set(e.x,e.elevation||0,e.z);o.rotation.y=e.yaw||0;
-   o.userData.animate?.(game.time,e.phase,true,e,game.time);
+   o.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,o,dt);
   }
-  for(const[id,o]of enemies)if(!live.has(id)){scene.remove(o);enemies.delete(id);}
+  for(const[id,o]of enemies)if(!live.has(id)){removeRebuiltRobot(scene,o,game,id,feedback);enemies.delete(id);}
   if(renderLegacyBolts)for(let i=0;i<Math.max(bullets.length,Math.min(game.bullets.length,70));i++){
    const bullet=game.bullets[i];let mesh=bullets[i];
    if(!mesh){mesh=new T.Mesh(orb,friendly);bullets[i]=mesh;scene.add(mesh);}
@@ -136,7 +137,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
    game.step(dt,{yaw:p.yaw});if(streetInUse)street.update();else ext.update();
    if(game.state==='over'){over=true;hooks.failed?.();}
   }
-  mirror();
+  mirror(dt);
  }
  function crank(p){
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0});

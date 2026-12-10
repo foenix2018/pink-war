@@ -82,8 +82,8 @@ export const SUPPLIES=Object.freeze([
 const surveillance=authoredRound([[76,-63],[78.5,-63],[78.5,-59.5],[76,-59.5]],18);
 export const CONTROL_PATROLS=Object.freeze([{form:'listener',x:76,z:-63,patrolRoute:surveillance}]);
 export const ENCOUNTERS=Object.freeze({
- access:[{form:'probe',x:-111,z:103},{form:'stalker',x:-100,z:101}],
- research:[{form:'scuttler',x:-95,z:68},{form:'stalker',x:-85,z:66},{form:'probe',x:-88,z:47}],
+ access:[],
+ research:[{form:'scuttler',x:-95,z:68},{form:'stalker',x:-85,z:66},{form:'probe',x:-88,z:47},{form:'probe',x:-103,z:72},{form:'stalker',x:-94,z:57}],
  pavilion:[{form:'bulwark',x:-62,z:1},{form:'stalker',x:-71,z:1}],
  bridge:[{form:'probe',x:-10,z:20},{form:'probe',x:-2,z:25}],
  core:[{form:'synth',x:-17,z:-74},{form:'stalker',x:1,z:-79},{form:'probe',x:8,z:-105}],

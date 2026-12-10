@@ -53,7 +53,16 @@ export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
   for(let i=0;i<3;i++){B(-.31,.40+i*.10,.23,.22,.077,.025,'steel');B(-.31,.41+i*.10,.25,.10,.018,.025,'rubber');}
   if(p.material!=='bench'){
    R([.12,.76,-.22],[.12,.91,-.22],.027,'steel');
-   B(.12,.89,-.27,.53,.20,.08,'dark');B(.12,.89,-.222,.47,.16,.012,'blue');
+   B(.12,.89,-.27,.53,.20,.08,'dark');B(.12,.89,-.222,.47,.16,.012,'polymer');
+   B(.12,.942,-.211,.44,.017,.007,'blue');
+   for(let j=0;j<3;j++)B(.105-j*.024,.908-j*.031,-.211,.34-j*.048,.013,.008,'paint');
+   for(const a of [-1,1]){
+    const z0=-.32+a*.037,x0=.29+a*.049;
+    B(x0,.85,z0,.063,.050,.056,'steel');
+    R([x0,.85,z0],[x0,.77,z0],.014,'rubber');R([x0,.77,z0],[.38,.73,z0],.014,'rubber');
+    R([.38,.73,z0],[.39,.23,z0],.012,'rubber');
+    B(.39,.24,z0,.066,.059,.089,'steel');
+   }
    for(let i=0;i<(compact?5:8);i++)for(let j=0;j<3;j++)B(-.16+i*.08,.78,.02+j*.065,.052,.025,.04,'rubber');
   }else{
    B(-.09,.79,-.19,.44,.035,.25,'dark');for(let i=0;i<5;i++)C(-.27+i*.09,.84,-.19,.025,.12,'ceramic');
@@ -110,6 +119,7 @@ export function dressServiceEquipment(p,{box,cyl,beam,compact=false}){
    for(const v of [.29,.69])B(q*.38,v,.40,.05,.10,.05,'dark');
    B(q*.065,.58,.40,.035,.14,.065,'rubber');
    B(q*.20,.73,.39,.15,.065,.025,'dark');
+   for(const a of [-1,1])B(q*.20+a*.037,.73,.408,.029,.026,.012,a<0?'green':'warm');
    C(q*.20,.79,-.10,.04,.07,'ceramic');
    R([q*.20,.85,-.10],[q*.32,.93,-.20],.025,'copper');
    R([q*.32,.93,-.20],[q*.32,.22,-.32],.025,'copper');
@@ -148,7 +158,12 @@ export function dressServerRack(p,{box,cyl,beam,compact=false}){
   for(const a of [-1,1]){
    B(u+a*.185,.52,0,.024,.72,.67,'grate');
    const A=[x+(u+a*.12)*w*factor,y+.12*h,z-.38*d],D=[x+(u+a*.12)*w*factor,y+.83*h,z-.38*d];
-   beam(A,D,Math.min(w,d)*.018,'copper','cyl');
+   beam(A,D,Math.min(w,d)*.018,a<0?'copper':'rubber','cyl');
+   for(const v of [.12,.83]){
+    B(u+a*.12,v,-.393,.063,.050,.120,'steel');
+    B(u+a*.12,v+(v<.5?.036:-.036),-.38,.044,.035,.068,a<0?'yellowPaint':'dark');
+   }
+   for(const v of [.32,.58])B(u+a*.12,v,-.38,.053,.021,.065,'dark');
   }
   for(const a of [-1,1])B(u+a*.18,.5,.445,.025,.81,.035,'steel');
  }

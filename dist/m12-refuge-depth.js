@@ -10,8 +10,9 @@ export const REFUGE_OUTPOSTS=Object.freeze([
 const rngFrom=n=>()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
 // A near and a far ridge disappear below the reservoir. Shape is asymmetric,
 // with the highest summits behind the north base rather than a decorative ring.
-export function refugeRidgeGeometry(T,{low=false}={}){
+export function refugeRidgeGeometry(T,{low=false,vapor=false}={}){
  const positions=[],colors=[],index=[],n=low?84:132,rnd=rngFrom(61302);
+ const vaporColor=new T.Color(0x596c83);
  const colorsByBand=[[0x273b53,0x40516a],[0x2d3e53,0x4c5c71]];
  for(let b=0;b<2;b++){
   const start=positions.length/3, radius=234+b*126, cold=new T.Color(colorsByBand[b][0]),light=new T.Color(colorsByBand[b][1]);
@@ -25,6 +26,10 @@ export function refugeRidgeGeometry(T,{low=false}={}){
    for(const [offset,height,f] of [[-16,-49,0],[-8,top*.39-8,.36],[0,top,.65+peaks[i]*.30],[19,top*.62-.19,.43]]){
     positions.push((spin+offset)*c,height,(spin+offset)*s);
     const color=cold.clone().lerp(light,f);
+    if(vapor){
+     const u=Math.max(0,Math.min(1,(height+24)/52));
+     color.lerp(vaporColor,(1-u*u*(3-2*u))*(b?.92:.94));
+    }
     colors.push(color.r,color.g,color.b);
    }
   }
@@ -38,11 +43,11 @@ export function refugeRidgeGeometry(T,{low=false}={}){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(index);g.computeBoundingSphere();return g;
 }
 
-export function paintRefugeDepth({box,inst,beam},{compact=false}={}){
+export function paintRefugeDepth({box,inst,beam},{compact=false,buildingTrim=true,outpostTrim=true}={}){
  let pieces=0,shutters=0,covers=0;
  const draw=(...v)=>{pieces++;box(...v);};
  const rod=(...v)=>{pieces++;beam(...v);};
- for(const [i,[x,z,y,w,d,h]] of BUILDINGS.entries()){
+ if(buildingTrim)for(const [i,[x,z,y,w,d,h]] of BUILDINGS.entries()){
   const industrial=i>=8&&i<=10;
   for(const s of [-1,1])for(const axis of ['x','z']){
    const side=axis==='x',span=side?d:w,fixed=side?x:z,centre=side?z:x,half=(side?w:d)*.5;
@@ -80,7 +85,7 @@ export function paintRefugeDepth({box,inst,beam},{compact=false}={}){
    for(const a of [-.25,.04,.32])draw(x,2.52+a,z+front*.05,3.16,.037,.07,'grate');
   }
  }
- for(const {x,z,y,w,d,h} of REFUGE_OUTPOSTS){
+ if(outpostTrim)for(const {x,z,y,w,d,h} of REFUGE_OUTPOSTS){
   draw(x,y-.22,z,w+.8,.84,d+.8,'concrete');
   draw(x,y+h*.38,z,w,h*.76,d,'dark');
   for(const s of [-1,1]){

@@ -1,5 +1,6 @@
 import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
-import {createLaserFX} from './laser-fx.js';
+import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
+import {createHitFeedback} from './hit-feedback.js';
 import {seatM02TowerApproach} from './m02bis-surface-stability.js';
 import {createStationRange} from './m01bis-range.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
@@ -394,7 +395,9 @@ async function boot(){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  const {scene:model}=await loader.loadAsync('./assets/m02bis/arrivee-bas-niveaux.glb?v=marche-3');
  scene.add(model);const geometryRoots=[model];
- const laser=official?createLaserFX(T,scene):null,range=official?createStationRange(T,()=>geometryRoots):null;
+ const feedback=official?createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>combatSound&&!document.hidden?audioContext:null,getListener:()=>hudGame()?.player,getYaw:()=>-p.yaw}):null;
+ const hitFeedback=official?createHitFeedback(T,camera,{shieldCue:true}):null;
+ const range=official?createStationRange(T,()=>geometryRoots):null;
  let openRangeGame=null,shots=0,impacts=0;
  const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],marketEntry=[],marketExitMesh=[];
  model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
@@ -446,7 +449,7 @@ async function boot(){
  let dropBadge=()=>{};
  function initFight(){
   if(encounter||stage<7||!encounterFactory)return;
-  encounter=encounterFactory({T,hero,scene,renderLegacyBolts:!official,stage:()=>stage,hooks:{
+  encounter=encounterFactory({T,hero,scene,renderLegacyBolts:!official,feedback,stage:()=>stage,hooks:{
     cleared(){if(stage===7){stage=8;save();update();}},
     opened(){if(stage===8){stage=9;save();update();}},
     failed(){combatFailed=true;firing=false;update();
@@ -471,7 +474,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=rondes-2')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=combat-commun-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -842,12 +845,13 @@ async function boot(){
     const events=g.drainEvents();
     if(official&&!inFight)events.push(...range.step(g,dt));
     for(const event of events){
-     if(event.type==='shot'||event.type==='enemy-shot'||event.type==='turret-shot'){laser?.shot(event);if(event.type==='shot'&&!event.hostile)shots++;}
-     if(event.type==='impact'){laser?.impact(event);if(!event.hostile)impacts++;}
+     feedback?.event(event,g,event.type==='shot'&&screenView==='fps'&&!xr?.active?fpsView?.rayOrigin(null,event.hand):null);hitFeedback?.hit(event);
+     if(event.type==='shot'&&!event.hostile&&!event.companion)shots++;
+     if(event.type==='impact'&&!event.hostile)impacts++;
      arcFX?.handle(event);
     }
     if(events.length){fpsView?.events(events,fpsAim);combatAudio?.consumeChapterAudio(events,g,p.yaw);}
-    laser?.update(g.bullets,dt,g);
+    feedback?.update(g,dt);hitFeedback?.update(dt);
    }
    if(encounter)update();else refreshCombatHud();
   }else refreshCombatHud();

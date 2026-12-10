@@ -61,6 +61,12 @@ export function createReco1Pose(asset,states,rig={}){
   }
   if(rig.retargetLegs){rig.retargetLegs({actor,bones,pose,states,ik});actor.updateMatrixWorld(true);}
   if(states.motion!=='run'){actor.position.y+=ground-(rig.soleY?rig.soleY():soleY());actor.updateMatrixWorld(true);}
+  else if(rig.limitRunHover&&pose.grounded){
+   // Keep the brief run suspension, but remove the retargeting lift that made
+   // the entire silhouette skate above the deck. Never alter simulation height.
+   const y=soleY(),correction=T.MathUtils.clamp(y,ground,ground+.026)-y;
+   actor.position.y+=correction;actor.updateMatrixWorld(true);
+  }
   if(states.mode==='search')bone('Head').quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,Math.sin(t*.65)*.22,0)));
   actor.updateMatrixWorld(true);drive(torsoBind);drive(headBind);
   // This is the simulation's authoritative carbine frame, not an independent visual aim.

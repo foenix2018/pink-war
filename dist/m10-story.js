@@ -2,13 +2,13 @@ import {SPEAKERS as SHARED} from './m04-story.js';
 const SPEAKERS={...SHARED,kessler:{name:'ADRIAN KESSLER · HELIX',color:'#ffbc80'},chercheuse:{name:'SCIENTIFIQUE HELIX',color:'#8cdddf'}};
 export const LOGS={};
 const script={
- intro:[['voss','Le siège HELIX domine encore Vesper. Les Jardins nous ont ouvert une liaison privée. Entrez par le quai et trouvez les laboratoires.']],
+ intro:[['voss','Le siège HELIX domine encore Vesper. Les Jardins nous ont ouvert une liaison privée. Vous arrivez par l’héliport de service. Passez le sas ; les laboratoires sont plus haut.']],
  access:[['gaby','Le sas est ouvert. La surveillance extérieure reste connectée au Directoire.']],
  esplanade:[['cara','Leurs capteurs sont isolés. Le hall commande les accès de recherche.']],
  security:[['voss','Le laboratoire est au niveau supérieur, à l’ouest. Des chercheurs sont encore à l’intérieur.']],
  laboratoires:[['chercheuse','Vous n’êtes pas du Directoire. Nous sommes retenus ici. Le bureau de Kessler reçoit encore nos transmissions.'],['gaby','Le passage est ouvert. Restez hors des couloirs surveillés.'],['ghju','Je préviens AEGIS. Éloignez-vous du hall et gardez la radio ouverte.']],
- kessler:[['lylu','À JANUS, j’ai vu votre signature. Vous avez retiré le seul moyen d’arrêter ORDRE.'],['kessler','J’ai signé. Je pensais empêcher la Chute, pas livrer Vesper. Un réseau divisé ne tiendrait pas.'],['ghju','Vous nous avez retiré le dernier recours. À qui avez-vous demandé son avis ?']],
- archives:[['cara','Je vois le registre des autorisations, pas seulement la signature de Kessler. Je lance une copie locale.']],
+ kessler:[['lylu','J’ai vu votre signature à JANUS. La copie de HELIX dira ce que vous avez autorisé.'],['kessler','J’ai signé. Je pensais empêcher la Chute, pas livrer Vesper. Un réseau divisé ne tiendrait pas.'],['ghju','Vous nous avez retiré le dernier recours. À qui avez-vous demandé son avis ?']],
+ archives:[['cara','J’ai le registre des autorisations. JANUS nous a donné un nom ; ces archives documentent le transfert d’autorité à ORDRE. Je copie hors réseau.']],
  capture:[['kessler','Ces deux sphères… Elles viennent de notre ancien laboratoire. Sécurité, capturez-les. Toutes les sorties sous confinement.'],['cara','La copie est hors réseau. Et nous, pas encore.'],['gaby','Le pupitre de sûreté ouvre le quai est. Restez avec moi.']],
  'route-resume':[['voss','Reprenez depuis le dernier objectif. Les laboratoires sont au niveau supérieur.']],
  'archive-resume':[['voss','La copie n’est pas terminée. Reprenez au terminal des archives.']],

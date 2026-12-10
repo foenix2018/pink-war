@@ -47,7 +47,7 @@ import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
-import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
+import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -87,7 +87,7 @@ let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
-let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
+let yaw=0,pitch=0,noticeUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
 let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMenu=null,enemyFactory=null,armorFx=null,combatHud=null;
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
@@ -97,7 +97,7 @@ let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePla
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
-const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
+const keys=new Set(),enemyMeshes=new Map(),pickupMeshes=new Map();
 let plannedCollisions=[],doorCollisionToken='';
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
@@ -242,7 +242,7 @@ function setupPlayer(){
  catch(error){console.warn('M04 / arme simplifiée',error);weapon=new T.Group();Object.assign(weapon.userData,{index:0,setVariant(index){this.index=index;},setCombatState(){}});}
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
  attachViewmodelLight(camera,{rim:characterId==='lylu'?0x5fb0ff:0xff6fb8});
- combatEffects=createCampaignCombatEffects(T,scene,characterId);
+ combatEffects=createCampaignCombatEffects(T,scene,characterId,{low:low()});
  companion=createAICompanion(T,scene,characterId);
  companionSkills=createCompanionSkills({characterId,mission:4,mode:'campaign'});
  skillMenu=createCompanionMenu({getStatus:()=>companionSkills.snapshot(game),onUse:id=>companionSkills.use(id,{game,...aimRay()}),
@@ -264,7 +264,6 @@ function startMission({resume=true}={}){
 function clearVisuals(){
  arrivalPresentation?.reset();janusSecurity?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
- for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
  combatEffects?.reset();companion?.reset?.();
 }
@@ -388,8 +387,7 @@ function aimRay(){
 }
 
 // ---------- Rendering of the simulation ----------
-const projectileCore=new T.SphereGeometry(.07,6,4);
-const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
+const fallbackEnemyMaterial=new T.MeshBasicMaterial({color:0xff4659,toneMapped:false});
 
 function updateActors(dt){
  const live=new Set();
@@ -397,7 +395,7 @@ function updateActors(dt){
   live.add(e.id);let model=enemyMeshes.get(e.id);
   if(!model){
    try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M04 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),fallbackEnemyMaterial);body.position.y=1.04;model.add(body);}
    if(e.boss)model.scale.setScalar(e.guardian?1.7:1.25);
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
   }
@@ -405,18 +403,12 @@ function updateActors(dt){
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
     const dead=game.events?.some(event=>event.type==='kill'&&event.id===id);
-    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:o.position.y-(o.userData.form==='probe'?2:0)});
+    if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:robotFallGround(game,o.position.x,o.position.y,o.position.z)});
     else scene.remove(o);
     enemyMeshes.delete(id);
   }
   enemyDestructionFX?.update(dt);
- const active=new Set();
- for(const b of game.bullets){
-  active.add(b.id);let mesh=shotMeshes.get(b.id);
-  if(!mesh){mesh=new T.Mesh(projectileCore,b.hostile?shotMaterial.hostile:shotMaterial.friendly);shotMeshes.set(b.id,mesh);scene.add(mesh);}
-  mesh.position.set(b.x,b.y,b.z);
- }
- for(const [id,o] of shotMeshes)if(!active.has(id)){scene.remove(o);shotMeshes.delete(id);}
+
  const items=new Set();
  for(const p of game.pickups){
   const id=p.id??(p.x+':'+p.z);items.add(id);let mesh=pickupMeshes.get(id);
@@ -485,7 +477,7 @@ function gameTick(dt){
   if(enableAudio&&audioCtx&&!document.hidden)playEnemyEvent(audioCtx,e,{game,yaw,head:xr?.active?renderer.xr.getCamera(camera).position:null});
   combatEffects?.event(e);armorFx.handle(e);
   if(e.type==='shot'){shotsFired++;xr?.haptic('shot',e.weapon,e.hand);weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,aimBlend>.5);if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e,e.power||1,game.weapon.id);}catch{}}
-  if(e.type==='hit'){hits++;hitUntil=clock+.12;}
+  if(e.type==='hit'&&e.playerSource!==false&&e.damage>0)hits++;
   if(e.type==='damage'){$('damage').style.boxShadow='inset 0 0 105px #c52c5e77';cameraFeel.shake(.45);filmLook?.hit(.55);}
   if(e.type==='kill')cameraFeel.shake(Math.max(.06,.55-Math.hypot((e.x||0)-game.player.x,(e.z||0)-game.player.z)/16));
   if(e.type==='shot'&&!e.companion)cameraFeel.shake(.045);
@@ -523,7 +515,6 @@ function updateHUD(){
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'MISSION 04 · '+(area?.label||'Le Protocole Interdit'),detail:stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
- $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
  missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The guardian of the gantry: health and phase shield.

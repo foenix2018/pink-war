@@ -53,6 +53,7 @@ export function createM11Materials(T,scene,{low=false}={}){
  solid('olive',0x454d35,.92,0);
  for(const name of ['leaf','redleaf'])materials[name].side=T.DoubleSide;
  solid('line',0xbcc1c5,.92,.02);
+ solid('nosing',0xa48e6b,.96,.01);
  solid('curbJoint',0x535f69,.95,.005);
  for(const [name,color] of [['red',0xe66e53],['warm',0xffd6a0],['blue',0x72bfc9],['green',0x78d6a1],['pink',0xf652a1]])
   materials[name]=new T.MeshBasicMaterial({name:'M11 · '+name,color,toneMapped:false});

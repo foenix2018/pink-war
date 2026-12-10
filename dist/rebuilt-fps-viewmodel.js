@@ -23,8 +23,8 @@ export function mountRebuiltViewmodel(T,scene,camera,hero){
  const origin=new T.Vector3();
  return {
   gun,get aimBlend(){return blend;},
-  rayOrigin(fallback){
-   const f=gun.userData.flash;if(!gun.visible||!f)return fallback;
+  rayOrigin(fallback,hand){
+   const f=gun.userData.flashFor?.(hand)||gun.userData.flash;if(!gun.visible||!f)return fallback;
    camera.updateMatrixWorld(true);f.getWorldPosition(origin);
    return origin;
   },

@@ -88,16 +88,16 @@ export function nanoYield(enemy,{wave=1,bonus=0}={}){
 }
 export function configureNanoForge(game,{storage=browserStorage(),allowCreator=true}={}){
  const campaign=game.mode==='campaign',hero=game.characterId==='lylu'?'lylu':'ghju',previous=game.nano;
- if(previous?.hero===hero&&previous.campaign===campaign&&previous.level===game.missionLevel)return previous;
+ const creatorStage=campaign&&allowCreator?creatorSuit(undefined,storage):null;
+ if(previous?.hero===hero&&previous.campaign===campaign&&previous.level===game.missionLevel&&previous.creatorStage===creatorStage)return previous;
  const profile=campaign?readNanoProfile(hero,storage):freshNanoProfile();
- const creatorStage=campaign&&allowCreator?creatorSuit():null;
  if(creatorStage){
   profile.suitStage=MAX_SUIT_STAGE;profile.equippedSuit=creatorStage;
   for(const s of ARMOR_STAGES.slice(1))if(!profile.discovered.includes('tenue-'+s.level))profile.discovered.push('tenue-'+s.level);
  }
  if(!campaign){profile.balance=1500;profile.discovered=NANO_BLUEPRINTS.map(b=>b.id);profile.suitStage=5;profile.equippedSuit=5;}
  const level=game.missionLevel||1;
- game.nano={hero,campaign,level,profile,creator:!!creatorStage,storage:campaign&&!creatorStage?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
+ game.nano={hero,campaign,level,profile,creator:!!creatorStage,creatorStage,salvageStorage:creatorStage?storage:null,pendingSalvage:0,storage:campaign&&!creatorStage?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
  // Mission wear applies to the actual equipment, outside Creator test runs.
  game.maintenanceUse=campaign&&!game.inHideout&&!creatorStage?freshMaintenanceUse():null;
  applyNanoLoadout(game);return game.nano;
@@ -124,6 +124,18 @@ function persist(game){
  if(!n.campaign||n.creator)return true;
  if(!n.storage){n.saveOK=false;return false;}
  try{n.storage.setItem(NANO_STORAGE_PREFIX+n.hero,JSON.stringify(n.profile));n.saveOK=true;return true;}catch{n.saveOK=false;return false;}
+}
+// Only material physically recovered in Creator Play leaves the sandbox.
+// Never write the test suit, discovered plans, upgrades or experimental purchases.
+function persistCreatorSalvage(n){
+ if(!n.pendingSalvage)return;
+ try{
+  if(!n.salvageStorage)throw Error('Storage unavailable');
+  const key=NANO_STORAGE_PREFIX+n.hero,raw=JSON.parse(n.salvageStorage.getItem(key)??'null');
+  const profile=raw?.version===1?raw:freshNanoProfile(),value=n.pendingSalvage;
+  n.salvageStorage.setItem(key,JSON.stringify({...profile,balance:integer(integer(profile.balance)+value),totalCollected:integer(integer(profile.totalCollected)+value),revision:integer(integer(profile.revision)+1)}));
+  n.saveOK=true;n.pendingSalvage=0;
+ }catch{n.saveOK=false;}
 }
 export function discoverNanoBlueprint(game,id){
  const n=game.nano,b=NANO_BLUEPRINTS.find(b=>b.id===id);if(!n||!b||n.profile.discovered.includes(id)||n.campaign&&b.level>n.level)return false;
@@ -309,7 +321,12 @@ export function updateNanoForge(game,trace,dt=0){
  const reachable=(d,r)=>Math.hypot(p.x-d.x,p.z-d.z)<=r&&Math.abs((p.elevation||0)-d.y)<1.1&&!game.obstacles.some(b=>!b.noCollision&&!b.trigger&&trace(eye,{x:d.x,y:d.y+.4,z:d.z},b)!==null);
  let recovered=0,lastDrop=null;
  for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
- if(recovered){n.profile.balance+=recovered;n.profile.totalCollected+=recovered;persist(game);game.event('nano-collected',{value:recovered,balance:n.profile.balance,x:lastDrop.x,y:lastDrop.y+.5,z:lastDrop.z});}
+ if(recovered){
+  n.profile.balance+=recovered;n.profile.totalCollected+=recovered;
+  persist(game);
+  if(n.creator){n.pendingSalvage+=recovered;persistCreatorSalvage(n);}
+  game.event('nano-collected',{value:recovered,balance:n.profile.balance,saved:n.saveOK,x:lastDrop.x,y:lastDrop.y+.5,z:lastDrop.z});
+ }
  for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);
  }

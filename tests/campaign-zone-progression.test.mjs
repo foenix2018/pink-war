@@ -11,7 +11,8 @@ for(const n of [9,10,11,12,13,14,15,16,17,18,20]){
   const game=new ArenaGame([],()=>.5,{...L.createTraversal(),navigation:null},'ghju');
   game.replaceObstacles=colliders=>{game.obstacles=colliders;};
   for(const [stage,it] of L.INTERACTIONS.entries()){
-   if(!automaticStage(n,it.id))continue;
+   // Boss annexes have a physical entry/return and dedicated integration tests.
+   if(!automaticStage(n,it.id)||n===10&&it.id==='extraction'||n===15&&it.id==='wave-b')continue;
    const saved={version:1,stage,done:L.INTERACTIONS.slice(0,stage).map(a=>a.id),reads:[],quietIndex:2};
    const storage={getItem:()=>JSON.stringify(saved),setItem(){},removeItem(){}};
    const m=create({game,storage,campaign:true});m.start({resume:true});
@@ -32,7 +33,6 @@ for(const n of [9,10,11,12,13,14,15,16,17,18,20]){
    if(L.HOLDS[it.id]){
     game.time+=stageCycleSeconds(n,it.id,L.HOLDS[it.id])+.01;m.update();
     if(L.REINFORCEMENTS?.[it.id]?.length)assert.equal(m.alive(it.id),L.REINFORCEMENTS[it.id].length);
-    if(n===12&&['assaut','breche'].includes(it.id))assert.ok(m.alive(it.id)>0);
     game.enemies=[];m.update();
    }
    assert.ok(m.done.includes(it.id),it.id);

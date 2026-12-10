@@ -77,12 +77,12 @@ export function buildM11Roads(k){
       const p=tread[side],q=tread[1-side],end=tread[side?2:3];
       // Painted replaceable nosing, split at the stair centreline. Its
       // border reads as material rather than an emissive bar on every step.
-      const l=p.map((v,i)=>v+(q[i]-v)*.08),r=p.map((v,i)=>v+(q[i]-v)*.77);
-      const n=end.map((v,i)=>(v-p[i])*.19);
+      const l=p.map((v,i)=>v+(q[i]-v)*.08),r=p.map((v,i)=>v+(q[i]-v)*.58);
+      const n=end.map((v,i)=>(v-p[i])*.136);
       const strip=[l,r,r.map((v,i)=>v+n[i]),l.map((v,i)=>v+n[i])].map(([x,y,z])=>[x,y+.006,z]);
       const [u,v,w]=strip;
       if((v[2]-u[2])*(w[0]-u[0])-(v[0]-u[0])*(w[2]-u[2])<0)strip.reverse();
-      quad(...strip,Math.abs(rise)>=.091?'line':'gold');
+      quad(...strip,'nosing');
      }
 
     }

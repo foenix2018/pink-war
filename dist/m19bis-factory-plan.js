@@ -14,6 +14,8 @@ export const SLEEPERS=Object.freeze([
  {id:'po-07-aval',form:'stalker',x:173.50,z:FACTORY_Z+4.85,due:5.2},
  {id:'sy-05-aval',form:'synth',x:183.20,z:FACTORY_Z-4.92,due:6.65}
 ]);
+// Racks still charge in order, but ORDRE releases all three together.
+const WAVE_ONSET=Math.max(...SLEEPERS.map(s=>s.due));
 const solid=(id,x,z,hx,hz,y,height)=>({id,x,z,hx,hz,y,height,kind:'assemblage',surface:'metal'});
 export function factoryWalk(x,z){
  for(const p of FACTORY_FLOORS)if(Math.abs(p.x-x)<=p.hx&&Math.abs(p.z-z)<=p.hz)return {id:p.id,height:FACTORY_Y,surface:'metal'};
@@ -59,7 +61,7 @@ export function createFactoryEncounter(){
  function step(dt,game,inRoom){
   if(finished)return;
   if(inRoom&&!awake)awake=true;
-  if(awake){clock+=dt;for(const s of SLEEPERS)if(clock>=s.due&&!units.has(s.id))spawn(game,s);}
+  if(awake){clock+=dt;for(const s of SLEEPERS)if(clock>=WAVE_ONSET&&!units.has(s.id))spawn(game,s);}
   if(release>0&&release<2.45){release=Math.min(2.45,release+dt);sync();}
  }
  function snapshot(game){

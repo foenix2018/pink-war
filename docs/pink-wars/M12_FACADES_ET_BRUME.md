@@ -1,0 +1,7 @@
+# Chapitre 12 · Bâtiments du refuge et brume extérieure
+
+Treize bâtiments fermés du refuge ont été repris sur quatre faces, dans les emprises physiques existantes : 52 façades, 271 ouvertures de styles distincts (civil, service, défense, quais). Les baies ont de vraies embrasures ; vitrages tamisés avec meneaux, appuis, volets selon les façades, socles, bandeaux et petits auvents soutenus. Le béton et les tôles réutilisent les textures PBR du niveau. Les façades latérales ne portent plus de vitrages collés en saillie. Les panneaux gardent leur orientation et leur support plein ; les abris visitables et le parcours ne sont pas reconstruits.
+
+Le lac continue sous les crêtes au lieu de s’arrêter à un rectangle proche des garde-corps. La brume de périphérie provient d’un banc bas continu et de trois couches denses vers le fond, réunis dans un seul maillage translucide. Les terrasses et les objectifs n’entrent pas dans ces couches. Ni shader plein écran supplémentaire, ni nouvelle lumière, ni téléchargement de texture.
+
+Géométrie des façades : 13 534 triangles regroupés en huit matériaux ; 10 806 en profil compact. Brume : 2 856 triangles normaux ou 1 764 en compact. Même cadrage côté civil dans le moteur WebGL : 232 → 224 appels de rendu, 344 501 → 320 509 triangles. Bord sud-est : 40 → 43 appels. Vérification des captures au sol et en hauteur et du chargement compact. 154 tests ciblés réussis, dont géométrie des ouvertures, dégagement des panneaux et position de la brume. Pas de mesure sur iPhone ou MacBook, ni de publication.

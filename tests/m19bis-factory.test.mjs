@@ -29,8 +29,8 @@ test('walk from the cathedral into the factory and pass the real herse only afte
 test('sleeping optics charge first; three native enemies can be defeated and release the console',()=>{
  const {f,g,place}=setup();place(143.8,FACTORY_Z);
  f.step(2.45,g,true);assert.equal(g.enemies.length,0);assert.ok(f.snapshot(g).units[0].charge>0);
- f.step(1.3,g,true);assert.equal(g.enemies.length,1);assert.equal(g.enemies[0].form,SLEEPERS[0].form);
- f.step(3.0,g,true);assert.equal(g.enemies.length,3);assert.ok(!f.activateConsole(g));
+ f.step(1.3,g,true);assert.equal(g.enemies.length,0);
+ f.step(3.0,g,true);assert.equal(g.enemies.length,3);assert.deepEqual(g.enemies.map(e=>e.form),SLEEPERS.map(e=>e.form));assert.ok(!f.activateConsole(g));
  for(const e of [...g.enemies]){
   for(let i=0;i<9&&g.enemies.includes(e);i++){
    const oz=e.z+(e.z<FACTORY_Z?2.45:-2.45),x=e.x-1.6;

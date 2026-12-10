@@ -67,7 +67,7 @@ export function attachHelixRoomObjects(T,root,plan){
   }
  }
  for(const [name,x,y,z,yaw] of [
-  ['Héliport · arrimage des caisses',8.5,1.496,68.5,0],['Esplanade · filtration',1.45,.740,31.25,0],['Terrasse est · entretien des bacs',35,3.94,40.5,0],
+  ['Esplanade · filtration',1.45,.740,31.25,0],['Terrasse est · entretien des bacs',35,3.94,40.5,0],
   ['Parvis · arrosage de bordure',-12,6.94,-4.04,0],['Couronne · accessoires de diagnostic',-23,13.48,-44,0],['Liaison · fixation rail',42.78,12.41,-51.14,0],
   ['Quai · regard de service',51.3,12.016,-77.91,0]]){
   const p=kit.mk(name,[x,y,z],yaw);
@@ -78,7 +78,7 @@ export function attachHelixRoomObjects(T,root,plan){
   }else if(name.startsWith('Quai')){
    p.shell([0,0,0],[1.23,.033,.75],muted);
    for(const u of [-.42,-.21,0,.21,.42])p.box([u,.025,0],[.073,.022,.54],dark);
-  }else if(name.startsWith('Héliport')||name.startsWith('Couronne')){
+  }else if(name.startsWith('Couronne')){
    p.shell([0,.038,0],[.63,.081,.52],muted);
    for(const w of [-.192,.192])p.box([0,.079,w],[.61,.045,.054],amber);
    p.shell([0,.096,0],[.249,.03,.19],white);

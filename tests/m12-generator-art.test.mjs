@@ -42,3 +42,19 @@ test('both profiles use batched mesh and witnesses; power changes only the chose
   for(const mat of Object.values(mats))mat.dispose();
  }
 });
+
+test('all generator return shoes terminate on the service deck clear of the route and guardrails',async()=>{
+ const {generatorReturn}=await import('../dist/m12-generator-art.js');
+ const {nearRoute}=await import('../dist/m12-layout.js');
+ const {footprintContains,bodyOverlapsHeight}=await import('../dist/world-collision.js');
+ const deck=createTraversal(),collisions=buildCollisions();
+ for(const site of REFUGE_GENERATOR_SITES){
+  const {line,shoe,brackets}=generatorReturn(site),[x,y,z]=shoe;
+  assert.equal(deck.height(x,z),site.y);
+  assert.equal(nearRoute(x,z,site.y,2.4),false);
+  assert.ok(Math.abs(y-.095-site.y)<1e-8);
+  assert.ok(Math.abs(line.at(-1)[1]-y)<.02);
+  assert.equal(brackets.length,3);
+  assert.ok(!collisions.some(c=>!c.walkableSurface&&footprintContains(c,x,z,.26)&&bodyOverlapsHeight({x,z,elevation:site.y,bodyHeight:.22},c)));
+ }
+});

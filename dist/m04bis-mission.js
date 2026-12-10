@@ -1,3 +1,4 @@
+import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // MISSION 04 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
 // Ligne 9 and the chapter 03). The guardian of the gantry is on the ring from the start of the stabiliser stage; its
@@ -57,7 +58,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
     if (enc.portal) { h.openPortal(enc.portal.x, 0, enc.portal.z, { charge: PORTAL_CHARGE }); h.cue('portal'); h.notice('PORTAIL ORDRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE }); groups.set(name, []); }
     else deploy(name, { alert: true });
   }
-  function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: [...(L.HOLD_WAVES[name] || [])] }; h.cue('hold'); }
+  function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: groupDefenceWaves(L.HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
   function supplies() { for (const s of L.SUPPLIES) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
   function armWeapons() {
     game.ownedWeapons = new Set([...game.ownedWeapons, game.weaponIndex, 0, 1, 2, 3, 4, 10].filter(i => weaponAllowedForCharacter(i, characterId) && game.isWeaponAvailable(i) && !WEAPONS[i].melee));

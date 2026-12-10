@@ -6,29 +6,71 @@ export const MASSIF_RIDGES=Object.freeze([
  {x:-35,z:-151,w:80,d:39,h:82},{x:65,z:-163,w:98,d:35,h:66},
  {x:153,z:-141,w:72,d:41,h:59},{x:179,z:-89,w:35,d:31,h:39}
 ].map(Object.freeze));
+const gauss=(v)=>Math.exp(-v*v);
+const sat=v=>Math.min(1,Math.max(0,v));
+const eased=v=>sat(v)**2*(3-2*sat(v));
 export function massifRidgeGeometry(T){
- const verts=[],colors=[],indices=[],n=48;
- const ash=new T.Color(0x263244),snow=new T.Color(0x576478);
- for(let row=0;row<5;row++)for(let i=0;i<=n;i++){
-  const x=-234+i*468/n;
-  let crest=16;
-  for(const m of MASSIF_RIDGES){
-   const dd=(x-m.x)/(m.w*.42);
-   crest=Math.max(crest,14+m.h*.83*Math.exp(-dd*dd)*(.91+.071*Math.sin(x*.19)+.043*Math.sin(x*.36)));
+ const verts=[],colors=[],indices=[],samples=[];
+ const bands=[
+  {segments:32,width:628,z:-212,rows:[[0,-49,0],[.31,1,.48],[.64,4,.93],[1,-28,.24]],offset:37,far:true},
+  {segments:60,width:526,z:-144,rows:[[0,-48,0],[.21,-25,.18],[.43,-12,.49],[.63,-3,.82],[.80,-6,.90],[1,-34,.36]],offset:0,far:false}
+ ];
+ // A continuous saddle between summits replaces the max-of-peaks seams.
+ for(const b of bands){
+  const first=verts.length/3,step=b.segments+1;
+  for(const [row,[depth,bias,gain]] of b.rows.entries())for(let i=0;i<step;i++){
+   const x0=-b.width*.5+i*b.width/b.segments,x=x0+depth*(5*Math.sin(x0*.028)+2*Math.cos(x0*.062));
+   const u=x0+b.offset,edge=eased((b.width*.5-Math.abs(x0))/71);
+   let numerator=0,denominator=.30,yaw=0;
+   for(const peak of MASSIF_RIDGES){
+    const influence=gauss((u-peak.x)/(peak.w*.53));
+    numerator+=influence*peak.h;denominator+=influence;yaw+=influence*(peak.z+145)*.16;
+   }
+   const crest=(19+numerator/denominator+
+    6.4*Math.sin(u*.073+Math.sin(u*.023))+2.6*Math.sin(u*.152+depth*2))*edge;
+   const folds=(3.6*Math.sin(u*.107-depth*5)+1.2*Math.sin(u*.234+depth*8))*edge*gain;
+   const y=bias+crest*gain+folds+(b.far?3*gain:0);
+   const z=b.z-depth*(b.far?61:84)+yaw+5.9*Math.sin(x0*.035+depth*3)+2.4*Math.sin(x0*.079);
+   verts.push(x,y,z);samples.push({x,y,depth,far:b.far,edge,crest});
+   if(row&&i<b.segments){
+    const a=first+(row-1)*step+i,c=a+step;
+    indices.push(a,a+1,c,a+1,c+1,c);
+   }
   }
-  crest+=Math.pow(Math.sin(x*.078),2)*9;
-  const z=-133-row*19.5+3.1*Math.sin(x*.047+row*.7)+1.8*Math.sin(x*.19);
-  const relief=[-48,-13+crest*.48,crest*.90,crest*.73,-1+crest*.47][row];
-  verts.push(x,z>-126?-45:relief+Math.sin(x*.21)*row*.63,z);
-  const f=[0,.14,.71,.55,.31][row]+Math.sin(x*.11+.2)*.07;
-  const c=ash.clone().lerp(snow,Math.max(0,f));colors.push(c.r,c.g,c.b);
- }
- for(let r=0;r<4;r++)for(let i=0;i<n;i++){
-  const a=r*(n+1)+i,b=a+n+1;
-  indices.push(a,b,a+1,a+1,b,b+1);
  }
  const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeBoundingSphere();return g;
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
+ const n=g.attributes.normal;
+ const bottom=new T.Color(0x45495b),stone=new T.Color(0x636575),shade=new T.Color(0x424757),farTint=new T.Color(0x777687);
+ const c=new T.Color();
+ for(const [i,p] of samples.entries()){
+  const normalLight=sat((-.33*n.getX(i)+.86*n.getY(i)+.33*n.getZ(i))*.7+.34);
+  const ledges=.044*Math.sin(p.y*.38+p.x*.027)+.027*Math.sin(p.x*.143-p.y*.044);
+  const tint=sat(.22+.39*normalLight+.25*sat((p.y+20)/82)+ledges);
+  c.copy(bottom).lerp(stone,tint).lerp(shade,(1-normalLight)*.13);
+  if(p.far)c.lerp(farTint,.36);
+  colors.push(c.r,c.g,c.b);
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeBoundingSphere();
+ g.userData.relief={layers:bands.length,vertices:verts.length/3,triangles:indices.length/3,draws:1};
+ return g;
+}
+
+export function sculptMassifOutcrop(T,compact=false){
+ const g=new T.IcosahedronGeometry(1,compact?1:2),p=g.attributes.position;
+ const smooth=new Float32Array(g.attributes.normal.array);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),fault=.084*Math.sin(5.1*x+2.7*y+3.4*z),bed=.053*Math.sin(y*12.1+z*.87);
+  const f=1+fault+bed;
+  p.setXYZ(i,x*f+.04*y,y*f,z*f-.027*y);
+ }
+ g.computeVertexNormals();
+ const n=g.attributes.normal,v=new T.Vector3(),w=new T.Vector3();
+ for(let i=0;i<n.count;i++){
+  v.fromBufferAttribute(n,i);w.fromArray(smooth,i*3);
+  v.lerp(w,compact?.42:.57).normalize();n.setXYZ(i,v.x,v.y,v.z);
+ }
+ g.computeBoundingSphere();return g;
 }
 export function massifFacadePlan({compact=false}={}){
  const planned=[];
@@ -98,4 +140,13 @@ export function paintMassifDepth({box,beam,inst},{compact=false}={}){
   if(p.bridge){inst('rock','terrainRock',p.x,y-17,z-1.4,2.15,10.7,2.8,0,.32);parts++;}
  }
  return {facadeBays:facades.length,supports:supports.length,roofVents:ROOMS.length*2,ridges:MASSIF_RIDGES.length,parts};
+}
+
+// The distant textured sheet must fade to bedrock on all four sides.
+// Otherwise a viewer below its crest sees the unsupported vertical-looking limit.
+export function distantMassifHeight(x,z){
+ const edge=eased((325-Math.abs(x))/68)*eased((130-Math.abs(z))/57);
+ const spine=.52+.36*Math.sin(x*.022+Math.sin(z*.023)*1.3)+.12*Math.cos(x*.043-z*.021);
+ const layers=4.2*Math.sin(x*.064+z*.074)*Math.cos(z*.051-x*.038)+4.8*Math.sin(z*.043);
+ return -14+edge*(26+54*spine+layers);
 }

@@ -1,0 +1,3 @@
+# Chapitre 12 · Descente d’évacuation
+Seize petits balisages ambrés, posés sur les montants des garde-corps du pont qui sépare le relais ORDRE du quai AEGIS. Les repères ne surchargent pas la piste et utilisent les matériaux et les lots statiques existants, sans nouveau point lumineux dynamique.
+Le test fait avancer le vrai personnage à 30 pas de simulation par seconde, sans téléportation après le relais, sur la descente jusqu’à la fin de la mission. Les rencontres sont neutralisées dans ce test pour isoler navigation, déclencheurs, reprise de sauvegarde et obstacles. Les deux personnages sont vérifiés ainsi, avec la navette C-07R. Ce test n’est ni une partie de combat complète ni une mesure de FPS sur appareil physique.

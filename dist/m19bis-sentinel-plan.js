@@ -24,6 +24,7 @@ export const HALL_ACTORS=Object.freeze([
  {id:'sentinelle',form:'se04',x:335.3,z:z+.94,delay:1.5,hp:470,aimHeight:3.1,radius:1.35,speed:1.05},
  {id:'escorte',form:'synth',x:337.8,z:z-5.06,delay:3.35,hp:118,aimHeight:1.18,radius:.73,speed:1.62},
 ]);
+const HALL_WAVE_ONSET=Math.max(...HALL_ACTORS.map(a=>a.delay));
 const c=(id,x,z,hx,hz,y,height)=>({id,x,z,hx,hz,y,height,surface:'metal',kind:'salle des sentinelles'});
 export const HALL_STATIC=Object.freeze([
  ...HALL_FLOORS.map(p=>({...c(p.id,p.x,p.z,p.hx,p.hz,y-.52,.52),groundSurface:true,walkableSurface:true})),
@@ -59,7 +60,7 @@ export function createSentinelHall(){
   if(inRoom)active=true;
   if(active){
    clock+=dt;
-   for(const a of HALL_ACTORS)if(clock>=a.delay&&!actors.has(a.id)){
+   for(const a of HALL_ACTORS)if(clock>=HALL_WAVE_ONSET&&!actors.has(a.id)){
     const id=game.nextId++;
     const e={id,x:a.x,z:a.z,form:a.form,hp:a.hp,maxHp:a.hp,elevation:y,homeHeight:y,homeX:a.x,homeZ:a.z,
      grounded:true,verticalSpeed:0,elite:a.form==='se04',ranged:true,aimHeight:a.aimHeight,radius:a.radius,

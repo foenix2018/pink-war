@@ -75,7 +75,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   // Tenue 6 : canon à énergie du bras gauche (bouton, Y, clic molette ; casque : bouton ARC du poignet + gâchette gauche).
   const arc=camera?createArcFX(T,{scene,camera,renderer,getGame,getModel,getWeapon,getLeftController,canControl,audio,haptic}):null;
   const projectedFor=game=>{if(game?.projectedShieldsEnabled&&!projected)projected=createProjectedShieldFX(T,{scene,camera,renderer,getGame:()=>getGame()||game,getModel,getWeapon,getLeftController,canControl,low});return projected;};
-  const hitFeedback=camera?createHitFeedback(T,camera):null;
+  const hitFeedback=camera?createHitFeedback(T,camera,{shieldCue:true}):null;
   const colour = new T.Color(accent),spinAxis=new T.Vector3(),spinStep=new T.Quaternion();
   // Impulse grenade, modelled like a hand grenade: an ovoid forged body cut into raised fragmentation lugs, a fuse
   // head with its flange, a curved safety lever hugging the body, the pin and its pull ring, and an emissive band and
