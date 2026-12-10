@@ -12,6 +12,7 @@ import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js';
 import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
+import {attachCombatOutfits} from './hero-combat-outfits.js';
 import {suitStage} from './armor-progression.js';
 import {attachArmModule,ARM_MODULE_BONE} from './hero-arm-module.js';
 
@@ -30,7 +31,7 @@ export function applyShadowMaterials(kit,profile){
   }
 }
 
-export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,loadHeroTexture}={}){
+export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,combatLoad,loadHeroTexture}={}){
   if(model.shadowUnit)return model.shadowUnit;
   const armour=attachShadowConcept(model,profile);
   const cape=addCapeToOriginalSoldier(model,profile);
@@ -58,10 +59,13 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,load
     Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
   const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
+  // Tenues 1 à 5 : plaques propres à chaque tenue (Blender, d'après la planche), qui remplacent l'ancienne armure partagée.
+  const combat=attachCombatOutfits(model,profile,{...(combatLoad?{load:combatLoad}:{}),loadHeroTexture,onReady:()=>outfits.refreshCombat()});
+  outfits.setCombatOverride(()=>combat.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
   // Planche des tenues (décembre 2026) : cape et tabard réservés à la tenue 6 ; les tenues 1 à 5 n'en ont pas.
   const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;};
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);combat.sync(n);if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
   gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
 
   // Drive the cape with the soldier's actual animation clock. This covers
@@ -83,10 +87,10 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,load
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    arm?.dispose();ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
+    arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,ultimate,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
+  model.shadowUnit={outfits,helmet,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
   return model.shadowUnit;
 }

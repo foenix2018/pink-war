@@ -23,6 +23,25 @@ Col montant de la veste (reconstruit le 9 décembre 2026, demande « Oui » à l
 - La cape et le tabard ne s'affichent plus qu'à la tenue 6 (Ultimate Carbon), comme sur la planche ; les tenues 1 à 5 n'en ont pas.
 - Tenue 1 (tissu technique) : casque noir, plaques gris clair. Le casque a déjà ses propres matières (aucun appel de dessin ajouté) ; elles sont repérées par `userData.helmetShell`.
 
+### Armures des tenues 1 à 5 remodélisées (demande : « Un a 5 », 10 décembre 2026)
+Avant : les tenues 1 à 5 partageaient la même armure « Shadow » (coques en boîtes, simplement recolorées d'une tenue à l'autre), sans rapport avec la planche.
+
+Maintenant chaque tenue a ses propres plaques, modélisées dans Blender par `tools/blender/combat_outfits.py` :
+- **Méthode** : chaque plaque est découpée sur la combinaison réelle du jeu (`tools/blender/ref/ghju_suit_bind.obj.gz`, relevée dans le jeu en pose de liaison). Son contour est dessiné dans une carte de la surface autour de l'os porteur, triangulé, puis projeté sur la combinaison par des rayons partant de l'axe de l'os. Les rayons ne voient que la partie du corps portée par cet os (le tronc ne « voit » pas les bras, la cuisse ne voit pas l'autre jambe). La plaque est bombée vers son centre, épaissie vers l'extérieur et ses arêtes sont adoucies ; les liserés sont posés sur sa surface.
+- **01 Tissu technique** : plaques gris clair sur le haut du buste avec bande noire au sternum et logo, plaques d'omoplates, avant-bras, genouillères et grèves, liserés des flancs et sous le buste.
+- **02 Céramique** : buste et col, flancs, abdominaux segmentés, côtes, bas du dos, épaulettes et bras, coquille, cuisses et fessiers, genoux, tibias, mollets et chevilles (blanc, grain alvéolé).
+- **03 Titane** : coques plus épaisses à pans coupés, épaulières à deux lames, cuisses et avant-bras en deux lames (gris métal).
+- **04 Carbonatium** : coques ajustées plus fines, épaulière haute, nombreux liserés (noir).
+- **05 Bastion** : plastron d'un seul tenant, épaulières à trois lames, cuisses et jambes surcouchées (gris acier).
+- **En jeu** (`hero-combat-outfits.js`, branché dans `shadow-unit-game.js` et `hero-outfit-stages.js`) : les pièces de la tenue portée ne sont téléchargées qu'à sa première mise, fusionnées par matière en 2 à 4 lots skinnés sur le squelette du héros (comme la tenue 6). Une fois prêtes, elles masquent les coques partagées (buste, épaules, ventre, bassin, bras, avant-bras, cuisses, jambes) et les protections Bastion ajoutées. Le casque, les bottes, la ceinture, les étuis, le système dorsal, le projecteur et le lance-grappin restent ceux du jeu. Mêmes pièces pour LYLU, liserés bleus.
+- **Poids** : de 7 800 (tenue 1) à 29 000 triangles (tenue 5).
+
+Limites :
+- La combinaison reste le « collant hexagonal prune » des versions précédentes ; la planche la montre noire.
+- Les casques des tenues 1 à 5 n'ont pas été remodélisés.
+- LYLU n'a pas de planche propre : elle porte les mêmes pièces que GHJU.
+- La plaque de fessier est portée par l'os de la cuisse (elle suit la jambe).
+
 ## Mouvements des héros sans tenue (demande : « les animations ne sont pas bonnes, cherche des squelettes open source comme Mixamo »)
 Constat en jeu : en civil, les mouvements étaient soit calculés à la main (`lylu-civil-motion.js` : en pas chassé, mains levées devant le visage, jambes fléchies), soit recopiés du soldat en armure (pas chassé « fusil » de Mixamo, bras levés).
 
@@ -37,6 +56,7 @@ Cou et tête : le repos Mixamo garde la tête penchée d'environ 20° vers le so
 Dans la planque (`lylu-civil-hideout.js`) : les pistes sont renommées comme les os (Hips → Pelvis…), les captures remplacent les poses calculées au sol, et le squelette de campagne ne prend la main qu'en l'air (saut, réception). L'assise et le sport restent calculés.
 
 ## Vérifications
+- Armures 1 à 5 : rendus Cycles dans Blender (face, trois-quarts, dos) des cinq tenues sur la combinaison, captures de la page des tenues (face et dos) en Chromium avec rendu logiciel ; test `tests/433-combat-outfits.test.mjs`.
 - Rendus Cycles dans Blender (face, trois-quarts, dos, buste) en pose bras le long du corps.
 - Captures dans le vrai jeu (planque, vue à la troisième personne et portrait) et page des tenues, en Chromium avec rendu logiciel.
 - Planches image par image dans Blender et images successives en jeu (marche, course, pas chassés, marche arrière) pour LYLU et GHJU.
