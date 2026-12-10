@@ -182,7 +182,7 @@ function refreshCombatHud(){
  if(!shown)return;
  if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
  combatHud.update(game);
- combatHud.setObjective({label:'MISSION 02 · LES PROFONDEURS',detail:STAGES[stage]});
+ combatHud.setObjective({label:'MISSION 02',detail:STAGES[stage]});
  combatHud.setContext(action.hidden?'':action.textContent);
  const combat=!!encounter?.activeAt(p);
  // Posture and mobility are always available. Attacks remain contextual.
