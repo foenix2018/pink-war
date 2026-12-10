@@ -1,4 +1,5 @@
 import {buildShadowHelmet} from './shadow-helmet.js';
+import {HERO_LIGHT} from './hero-lights.js';
 import {reflectedGeometry,symmetricGeometry,mirrorAttachmentFrame} from './shadow-symmetry.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {merge,bevelBox,loft} from './geo.js';
@@ -17,7 +18,7 @@ export function attachShadowConcept(model, profile) {
   }
   model.root.updateMatrixWorld(true);
   const blue=!!profile.masculine;
-  const accent=blue?0x51b5ff:0xff148b;
+  const accent=blue?0x51b5ff:HERO_LIGHT.ghju;
   const dark=new T.MeshStandardMaterial({color:0x222731,roughness:.43,metalness:.58,flatShading:false,side:T.DoubleSide});
   const graphite=new T.MeshStandardMaterial({color:0x343b46,roughness:.34,metalness:.68,flatShading:false,side:T.DoubleSide});
   const steel=new T.MeshStandardMaterial({color:0x687280,roughness:.38,metalness:.74,side:T.DoubleSide});

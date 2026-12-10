@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {HERO_LIGHT} from './hero-lights.js';
 import {parsePWM} from './blender-models.js';
 import {batchHeroArmor} from './hero-armor-batches.js';
 import {suitStage} from './armor-progression.js';
@@ -46,7 +47,7 @@ export function combatMaterials(profile, stage) {
  return {
   co_plate: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / coques', color: f.color, metalness: f.metalness, roughness: f.roughness}),
   co_dark: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / panneaux noirs', color: 0x101116, metalness: .25, roughness: .7}),
-  co_glow: new T.MeshBasicMaterial({name: 'Tenue ' + stage + ' / liserés', color: blue ? 0x3fa8ff : 0xff1f8f, toneMapped: false}),
+  co_glow: new T.MeshBasicMaterial({name: 'Tenue ' + stage + ' / liserés', color: blue ? 0x3fa8ff : HERO_LIGHT.ghju, toneMapped: false}),
   co_edge: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / arêtes', color: 0x0c0e12, metalness: .6, roughness: .45})
  };
 }

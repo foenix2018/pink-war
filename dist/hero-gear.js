@@ -4,6 +4,7 @@ import {SUIT_MODULES} from './weapon-attachments.js';
 import {bevelBox} from './geo.js';
 import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
 import {parsePWM} from './blender-models.js';
+import {HERO_LIGHT} from './hero-lights.js';
 
 // GHJU / LYLU Shadow Unit gear made in Blender (tools/blender/heroes_assets.py), after the concept art:
 //  · torn cloak (frayed hem, holes, a rose or blue band) on the existing animated cape, and a torn front tabard;
@@ -43,7 +44,8 @@ export function plateUV(geometry, tile = PLATE_TILE) {
 
 export function attachHeroGear(model, profile, { cape = null, tabard = null, armour = null, loadHeroTexture } = {}) {
   const texture=loadHeroTexture?(name,options)=>loadHeroTexture(BASE+name,options):textureDefault;
-  const blue = !!profile.masculine, accent = blue ? 0x51b5ff : 0xff148b, owned = [], anchors = [], geometries = [];
+  // GHJU's lights are pale pink on outfits 1 to 5; outfit 6 keeps the former vivid pink (setUltimate).
+  const blue = !!profile.masculine, accent = blue ? 0x51b5ff : HERO_LIGHT.ghju, ultimateAccent = blue ? 0x51b5ff : 0xff148b, owned = [], anchors = [], geometries = [], lights = [];
   let disposed = false;
   const mat = (o, Kind = T.MeshStandardMaterial) => { const m = new Kind(o); owned.push(m); return m; };
   const M = {
@@ -65,6 +67,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   function place(parent, model3d, ao) {
     for (const p of model3d.primitives) {
       const base = M[p.material] || M.gunDark, m = base.clone(); owned.push(m);
+      if (base === M.glow || base === M.lens) lights.push(m);
       if (ao && !m.isMeshBasicMaterial) { m.aoMap = ao; m.aoMapIntensity = 1; }
       if (!p.geometry.attributes.uv) plateUV(p.geometry, 1);
       geometries.push(p.geometry); const mesh = new T.Mesh(p.geometry, m); mesh.castShadow = !m.isMeshBasicMaterial; mesh.receiveShadow = true; mesh.name = parent.name + ' / ' + p.material; parent.add(mesh);
@@ -103,8 +106,13 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
       mesh.userData.ultimateCloth = map !== clothMaps.get(m);
     }
   }
+  function tintLights() {
+    const c = ultimateWanted ? ultimateAccent : accent;
+    for (const m of [M.glow, M.lens, ...lights]) { m.color.setHex(c); if (m.emissive) m.emissive.setHex(c); }
+  }
   function setUltimate(on) {
     ultimateWanted = !!on;
+    tintLights();
     if (ultimateWanted && !ultimatePending && typeof window !== 'undefined') ultimatePending = Promise.all(Object.entries(ultimateFiles).map(([key, name]) => texture(name).then(t => [key, t])))
       .then(entries => { if (disposed) return false; ultimateMaps = Object.fromEntries(entries); applyUltimateCloth(); return true; })
       .catch(error => { console.warn('Shadow Unit / tissu Ultimate Carbon indisponible', error); return false; });
@@ -137,10 +145,11 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     if (disposed) return;
     place(anchor(chest, 'capuche drapée'), mantle, aoMantle);
     place(anchor(hips, 'ceinture tactique'), belt, aoBelt);
+    tintLights();
     if (!blue) { // GHJU's figure
       const hipsGuard = await file('hips').then(b => parsePWM(T, b)), aoHips = await texture('hips_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false });
       if (disposed) return;
-      place(anchor(hips, 'protections de hanche'), hipsGuard, aoHips);
+      place(anchor(hips, 'protections de hanche'), hipsGuard, aoHips); tintLights();
     }
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });

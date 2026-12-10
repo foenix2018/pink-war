@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {HERO_LIGHT} from './hero-lights.js';
 import {suitStage} from './armor-progression.js';
 import {parsePWM} from './blender-models.js';
 
@@ -10,6 +11,8 @@ export const HELMET_STAGES=Object.freeze([4,5,6]);
 // noire translucide aux liserés rose (GHJU) ou bleu (LYLU) ; GHJU porte sa queue de cheval qui sort sous la calotte.
 export const ULTIMATE_HELMET_STAGE=6;
 export const HELMET_ACCENTS=Object.freeze({ghju:0xff2a95,lylu:0x3aa6ff});
+// GHJU's trims on outfits 4 and 5 are pale pink (hero-lights.js); outfit 6 keeps the helmet's own vivid pink.
+const PALE_TRIMS=Object.freeze({'Rose emissif':1,'Rose blanc':1,'Rose secondaire':.42});
 // Tenue 6 : visière noire translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
 // des modèles du jeu (tenues civiles de la planque) par tools/blender/hero_faces.py, avec un demi-masque qui couvre le
 // nez et la bouche ; seul le regard reste devinable.
@@ -161,8 +164,9 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     for(const m of asset.materials){
       if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite});
       const b=base.get(m);
-      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,transparent:b.transparent,opacity:b.opacity,depthWrite:b.depthWrite});m.color.copy(b.color);m.emissive.copy(b.emissive);m.needsUpdate=true;continue;}
+      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,transparent:b.transparent,opacity:b.opacity,depthWrite:b.depthWrite});m.color.copy(b.color);m.emissive.copy(b.emissive);if(id==='ghju'&&PALE_TRIMS[m.name]){const k=PALE_TRIMS[m.name];m.color.setHex(HERO_LIGHT.ghju).multiplyScalar(k);m.emissive.setHex(HERO_LIGHT.ghju).multiplyScalar(k*.85);}m.needsUpdate=true;continue;}
       // Black, slightly see-through glass: the coloured trims of the helmet stay lit around it.
+      if(PALE_TRIMS[m.name]){m.color.copy(b.color);m.emissive.copy(b.emissive);}
       if(m.name==='Visiere opaque'){m.color.setHex(ULTIMATE_VISOR.color);m.emissive.setHex(0);m.emissiveIntensity=1;m.metalness=ULTIMATE_VISOR.metalness;m.roughness=ULTIMATE_VISOR.roughness;m.transparent=true;m.opacity=ULTIMATE_VISOR.opacity;m.depthWrite=false;}
       else if(PLATE_MATERIALS.test(m.name)){m.color.copy(b.color).multiplyScalar(.8).lerp(new T.Color(0x2b2e34),.25);m.metalness=Math.min(.7,b.metalness);m.roughness=.3;if(carbon)Object.assign(m,carbon);}
       m.needsUpdate=true;

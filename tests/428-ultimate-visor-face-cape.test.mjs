@@ -79,13 +79,17 @@ for(const profile of CHARACTERS){
     assert.equal(visor.transparent,true);assert.equal(visor.opacity,ULTIMATE_VISOR.opacity);assert.equal(visor.depthWrite,false);
     assert.ok(visor.opacity>.7&&visor.opacity<.9,'un peu transparente');
     const c=visor.color;assert.ok(c.r+c.g+c.b<.01,'visière noire');assert.equal(visor.emissive.getHex(),0);
-    assert.ok(trim.emissive.equals(glow),'liserés de couleur conservés');
+    if(id==='ghju'){const e=trim.emissive;assert.ok(e.r>.9&&e.g<.1,'tenue 6 : liserés roses vifs du casque conservés');}
+    else assert.ok(trim.emissive.equals(glow),'liserés de couleur conservés');
     assert.equal(helmet.face.visible,true);assert.equal(helmet.face.parent.parent,helmet.anchor,'visage dans le repère du casque');
     let layered=true;helmet.face.traverse(o=>{if((o.layers.mask&helmet.anchor.layers.mask)!==helmet.anchor.layers.mask)layered=false;});assert.ok(layered,'calques de la planque');
     assert.equal(helmet.openedLining,id==='ghju','doublure ouverte derrière la visière de GHJU');
     model.setLevel(5);helmet.sync(5);
     assert.equal(helmet.face.visible,false);assert.equal(visor.transparent,false);assert.equal(visor.depthWrite,true);assert.ok(visor.color.equals(visorColor),'visière des tenues 4-5 rétablie');
     assert.equal(helmet.openedLining,false);
+    // Outfits 4-5: GHJU's trims are pale pink (hero-lights.js), LYLU's stay blue.
+    if(id==='ghju'){const e=trim.emissive;assert.ok(e.r>.6&&e.g>.2&&e.b>.3,'tenues 4-5 : liserés rose pâle');}
+    else assert.ok(trim.emissive.equals(glow),'tenues 4-5 : liserés bleus');
     model.setLevel(6);helmet.sync(6);assert.equal(faceLoads,before+1,'visage téléchargé une seule fois');
     helmet.dispose();model.dispose();
   });

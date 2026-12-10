@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {heroLight} from './hero-lights.js';
 import {suitStage,ARMOR_STAGES} from './armor-progression.js';
 import {bevelBox,loft} from './geo.js';
 import {batchHeroArmor} from './hero-armor-batches.js';
@@ -8,7 +9,7 @@ import {batchHeroArmor} from './hero-armor-batches.js';
 export function installOutfitStages(model,profile,{armour,gear}={}){
  const pose=model.actor.bones.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));for(let i=0;i<pose.length;i++){model.actor.bones[i].position.fromArray(model.actor.data.bones[i].p);model.actor.bones[i].quaternion.fromArray(model.actor.data.bones[i].q);}model.root.updateMatrixWorld(true);
  const groups=[],owned=[],originalMaterials=new Map();let current=0,disposed=false;
- const accent=new T.MeshBasicMaterial({color:profile.masculine?0x51b5ff:0xff148b,toneMapped:false}),shell=new T.MeshStandardMaterial({color:0x28313b,metalness:.65,roughness:.36}),trim=new T.MeshStandardMaterial({color:0x697683,metalness:.8,roughness:.32});owned.push(accent,shell,trim);
+ const accent=new T.MeshBasicMaterial({color:heroLight(profile),toneMapped:false}),shell=new T.MeshStandardMaterial({color:0x28313b,metalness:.65,roughness:.36}),trim=new T.MeshStandardMaterial({color:0x697683,metalness:.8,roughness:.32});owned.push(accent,shell,trim);
  function anchor(boneName,minStage){const b=model.actor.bone(boneName),g=new T.Group(),i=model.actor.bones.indexOf(b);new T.Matrix4().fromArray(model.actor.data.bones[i].inverse).decompose(g.position,g.quaternion,g.scale);b.add(g);g.userData.outfitStage=minStage;groups.push(g);return g;}
  function add(parent,g,m,p,r=[0,0,0]){const o=new T.Mesh(g,m);o.position.set(...p);o.rotation.set(...r);parent.add(o);return o;}
  // Actual arm-mounted field projector and shock actuator, separate from the later dorsal thrusters.

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {HERO_LIGHT} from '../dist/hero-lights.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
@@ -67,6 +68,7 @@ for(const profile of CHARACTERS){
     for(const b of batches){assert.equal(b.skeleton,model.nativeSkeleton);assert.equal(b.visible,b.userData.combatOutfit===3,'lot tenue '+b.userData.combatOutfit);}
     const glow=batches.find(b=>b.visible&&b.material.isMeshBasicMaterial).material.color;
     assert.ok(blue?glow.b>glow.r:glow.r>glow.b,'liserés '+(blue?'bleus':'roses'));
+    assert.equal(glow.getHex(),blue?0x3fa8ff:HERO_LIGHT.ghju,'lumières : bleu pour LYLU, rose pâle pour GHJU');
     // La tenue 6 rend la main à Ultimate Carbon : aucune plaque de combat visible.
     model.setLevel(6);assert.equal(combat.visible,false);assert.ok(batches.every(b=>!b.visible));
     model.setLevel(2);assert.equal(combat.visible,true);
