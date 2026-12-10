@@ -36,7 +36,9 @@ const add=[
  prop('court-pylon',-27,-26,.8,.58,9.3),prop('court-pylon',27,-26,.8,.58,9.3),
  prop('archive-support',-5.5,-81,.18,.22,5),prop('archive-support',5.5,-81,.18,.22,5),
  prop('archive-vault',0,-79.2,2.65,.36,2.8),prop('archive-power',-3.85,-77,.65,.6,1.85),
- prop('relay-transformer',86.3,34.8,1.22,1.48,2.35),
+ ...[[50.14,1],[53.86,-1]].flatMap(([x,facing])=>[15,43].map(z=>prop('server-aisle',x,z,.56,6.20,3.02,{facing}))),
+ prop('server-workstation',50.16,6.48,.65,1.12,1.77),prop('server-workstation',60,5.15,.62,.75,1.77),
+ prop('relay-transformer',86.3,36.8,1.22,1.48,2.35),
  prop('rear-wall',0,-95.7,60,.23,13.4,{surface:'concrete'}),
  prop('edge-rail',26,-90.9,6,.10,1.01,{y:5.9,traversalFloor:true})
 ];

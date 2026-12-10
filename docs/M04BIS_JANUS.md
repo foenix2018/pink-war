@@ -30,3 +30,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Cour : portails de service encadrés, prises d’air et conduites à brides, traverse de refroidissement et éclairage sur support, renforts sous le tablier. Les rampes et la passerelle existantes gardent leur accès.
 - Hangar : verrières alignées sur les véritables volumes de toiture, treuil détaillé, établis de maintenance avec étau et drone ouvert, dévidoirs et berceaux de drones variés. Les baies sont volontairement partiellement occupées.
 - Les objectifs, vagues et clés de sauvegarde du 4 bis ne changent pas. Les tests contrôlent le parcours vers le relais, les nouveaux obstacles, les points d’apparition et la rampe principale. Pas de changement du chapitre 4 officiel.
+
+### Passe environnement 05–06 : atelier serveur et relais est
+
+- Atelier : allées denses de baies avec modules en retrait, câbles raccordés aux chemins suspendus, grilles latérales et postes de diagnostic. Les étagères privilégient un nombre raisonnable de modules visibles par profil.
+- Relais est : nouvelle armoire à levier et voyant, transformateur raccordé, hotte et cheminement des câbles fixé. Le levier et le voyant suivent l’état du relais existant. Le transformateur est placé à distance du point d’apparition du renfort.
+- Interface, temporisation, sauvegardes et accès du chapitre officiel sont inchangés. Tests ciblés sur les passages de l’atelier, l’accès au relais et la reprise.

@@ -33,6 +33,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.48,clearcoat:.65,clearcoatRoughness:.29,transparent:true,opacity:.38,depthWrite:false});
  const platform=M.concrete.clone();platform.color.setHex(0x69717a);platform.roughness=.29;platform.metalness=.07;
  const courtFloor=M.asphalt.clone();courtFloor.color.setHex(0xa6a7ab);courtFloor.roughness=.44;courtFloor.metalness=.13;
+ const technicalFloor=M.concrete.clone();technicalFloor.color.setHex(0x747879);technicalFloor.roughness=.38;technicalFloor.metalness=.10;
  const shopFloor=M.concrete.clone();shopFloor.color.setHex(0x7d7e83);shopFloor.roughness=.40;shopFloor.metalness=.075;
  const inspection=M.concrete.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.33;inspection.metalness=.055;
  const castWall=M.concrete.clone();castWall.color.setHex(0x818080);castWall.roughness=.71;
@@ -48,7 +49,16 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  let lastRegion=null,lightTick=-1;
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
- const at=(x,z)=>region(sectionOverride||areaAt(x,z)||'enceinte').a;
+ const racksByHall=new Map();
+ function rackBatch(z){
+  const key=z<28?'sud':'nord';
+  if(!racksByHall.has(key)){
+   const a=new Assembly(),group=new T.Group();group.name='JANUS / baies '+key;
+   region('atelier').group.add(group);racksByHall.set(key,{a,group});
+  }
+  return racksByHall.get(key).a;
+ }
+ const at=(x,z)=>sectionOverride==='rack-hall'?rackBatch(z):region(sectionOverride||areaAt(x,z)||'enceinte').a;
  const smooth=(x,y)=>Math.min(.022,x/7,y/7);
  function b(mat,x,y,z,w,h,d,r=0,a=null){
   if(Math.min(w,h,d)<=.003)return;
@@ -133,11 +143,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function puddle(x,z,w,d){
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
-  g.computeVertexNormals();at(x,z).add(g,['quai','sas','cour','hangar'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
+  g.computeVertexNormals();at(x,z).add(g,['quai','sas','cour','hangar','atelier','relais-est'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
  }
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;
-   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?courtFloor:p.id==='quai'?platform:p.id==='sas'?inspection:p.id==='hangar'?shopFloor:M.concrete,x,-.13,z,w,.26,d);
+   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?courtFloor:p.id==='quai'?platform:p.id==='sas'?inspection:p.id==='hangar'?shopFloor:['atelier','relais-est'].includes(p.id)?technicalFloor:M.concrete,x,-.13,z,w,.26,d);
    for(let i=p.x1+4;i<p.x2-.5;i+=6)line(i,z,.023,d-.1,M.black,.009);
    for(let i=p.z1+4;i<p.z2-.5;i+=6)line(x,i,w-.1,.023,M.black,.009);
   }
@@ -329,6 +339,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    case 'transformer':case 'relay-transformer':case 'archive-power':case 'generator':transformer(x,z,w,d,h,y);return;
    case 'tank':case 'coolant':tank(x,z,Math.min(hx,hz),h,y);return;
    case 'relay cabinet':{
+    if(x>0){eastRelayCabinet(o);return;}
     const id=x<0?'relais-ouest':'relais-est';cabinet(x,y,z,d,h,w,{paint:M.blue,button:id,yaw:x<0?Math.PI/2:-Math.PI/2});light(x*.982,y+h+.46,z,0xffc18c,26,10);
     for(const off of [-.69,-.47,.47,.69])poly(M.red,[[x,y+h-.1,z+off],[x,y+h+.64,z+off],[x,y+h+1.1,z+off+.25],[x,y+h+1.1,z+off+2]],.071);return;}
    case 'workbench':case 'terminal':case 'console':
@@ -377,11 +388,19 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const v of [-.49,.49])for(const u of [-.48,-.17,.16])pipe(M.iron,[x+u*w,y+.09,z+v*d],[x+(u+.28)*w,y+5.25,z+v*d],.046);
     for(const u of [-.44,0,.44])poly(M.red,[[x+u*w,y+.43,z-d*.57],[x+u*w,y+2.6,z-d*.57],[x+u*w,y+3.0,z-d*.53],[x+u*w,y+5.37,z-d*.56]],.038);
     return;}
-   case 'servers':{
-    const n=Math.ceil(d/1.26);
-    for(let i=0;i<n;i++){const Z=z+((i+.5)/n-.5)*d,D=d/n*.97;cabinet(x,y,Z,D,h,w,{paint:M.iron,yaw:Math.PI/2,sides:1});
-     for(let j=0;j<(low?5:9);j++){const Y=y+.26+j*(h-.53)/(low?5:9);b(M.black,x+w*.516,Y,Z,.043,.115,D*.73);if(j%2===0)b(M.cyan,x+w*.545,Y,Z+D*.28,.016,.018,.065);}
-    }return;}
+   case 'server-aisle':case 'servers':
+    sectionOverride='rack-hall';dataRack(x,y,z,w,h,d,o.facing??1,kind==='server-aisle');sectionOverride=null;return;
+   case 'server-workstation':{
+    workshopBench(x,z,w,d);
+    for(const k of [-.30,.30]){
+     b(M.black,x-.34,1.31,z+d*k,.087,.434,.45);b(M.iron,x-.282,1.31,z+d*k,.020,.34,.366);
+     for(let i=0;i<5;i++)b(M.cyan,x-.270,1.36-i*.024,z+d*k-(i%2)*.057,.008,.006,.21+(i%2)*.024);
+     b(M.iron,x-.34,1.01,z+d*k,.26,.067,.25);
+    }
+    b(M.ivory,x+.075,1.013,z+d*.03,.395,.035,.267);
+    b(M.black,x+.218,1.037,z-d*.24,.127,.080,.132);
+    return;
+   }
    case 'reactor':reactor(x,z,w);return;
    case 'stabilizer':case 'gantry stabilizer':columnMachines(x,y,z,w,d,h);return;
    case 'archive-vault':
@@ -668,6 +687,138 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const z of [17.6,30.23,38.04,46.6])line(-86.2,z,7.8,.05,M.ivory);
   sectionOverride=null;
  }
+ function dataRack(x,y,z,w,h,d,facing=1,clad=false){
+  const n=Math.max(1,Math.round(d/(low?1.18:.99)));
+  b(M.black,x,y+h*.51,z,w*.87,h*.95,d-.06);
+  for(const end of [-1,1]){
+   const Z=z+end*d*.497;
+   b(M.iron,x,y+h*.51,Z,w*.835,h*.88,.052);
+   b(M.black,x,y+h*.53,Z+end*.031,w*.70,h*.68,.026);
+   for(let j=0;j<(low?9:14);j++)b(M.steel,x,y+h*.29+j*h*.45/(low?9:14),Z+end*.046,w*.55,.039,.028);
+   for(const k of [-.32,.32])b(M.steel,x+w*k,y+h*.53,Z+end*.055,.037,h*.73,.041);
+   b(M.ivory,x-w*.15,y+h*.83,Z+end*.055,w*.22,.084,.013);
+  }
+  for(let i=0;i<n;i++){
+   const Z=z+((i+.5)/n-.5)*d,D=d/n*.97,F=x+w*.50*facing;
+   // Recessed active modules inside an open frame; the rear is sheet metal.
+   b(M.iron,x-facing*w*.44,y+h*.53,Z,.113,h*.89,D-.027);
+   for(const k of [-.47,.47]){
+    b(M.steel,x,y+h*.5,Z+k*D,w,.998*h,.049);
+    b(M.iron,F,y+h*.5,Z+k*D,.125,h,.078);
+   }
+   for(const Y of [.094,h-.091])b(M.iron,x,y+Y,Z,w,.12,D);
+   const shelves=h>2.65?(low?5:10):(low?4:8);
+   for(let j=0;j<shelves;j++){
+    const Y=y+.32+j*(h-.66)/shelves;
+    if((i+j)%7===3&&!clad){b(M.iron,F-facing*.091,Y,Z,.037,.139,D*.77);continue;}
+    b(j%3===0?M.iron:M.steel,F-facing*.027,Y,Z,.085,.128,D*.76);
+    b(M.black,F+facing*.022,Y-.019,Z,.026,.041,D*.51);
+    if(j%2===0||!low)b(M.black,F+facing*.051,Y+.008,Z-D*.31,.047,.064,.043);
+    if(j%2===0)b(M.cyan,F+facing*.038,Y+.011,Z+D*.28,.018,.019,.052);
+   }
+   b(M.iron,F,y+h-.204,Z,.14,.12,D*.84);
+   b(M.black,F+facing*.085,y+h*.53,Z+D*.407,.073,.27,.059);
+   if((clad&&i%(low?3:2)===0)||(!clad&&i%(low?4:2)===0)){
+    for(const k of (low?[-.16,.16]:[-.24,0,.24])){
+     const zz=Z+k*D;
+     poly(k===0?M.black:M.red,[[x,y+h-.04,zz],[x,y+h+.35,zz],[x-facing*.12,y+h+.57,zz],[x-facing*.35,y+h+.79,zz]],.036);
+    }
+   }
+  }
+ }
+ function eastRelayCabinet(o){
+  const {x,z,y,height:h,hx,hz}=o,w=hz*2,d=hx*2;
+  const yy=y||0;
+  // Same object footprint and interaction origin as the original breaker.
+  b(M.black,x,yy+.075,z,d,.15,w);
+  b(M.rust,x+.145,yy+h*.53,z,d*.53,h*.89,w*.982);
+  const F=x-d*.439;
+  b(M.iron,F,yy+h*.53,z,.18,h*.897,w*.97);
+  b(M.steel,F+.01,yy+h-.038,z,.228,.076,w);
+  for(const zOff of [-w*.247,w*.247]){
+   const Z=z+zOff;
+   b(M.black,F-.099,yy+h*.505,Z,.034,h*.803,w*.477);
+   b(M.steel,F-.123,yy+h*.505,Z,.048,h*.777,w*.448);
+   for(const cy of [.45,2.1])for(let i=0;i<5;i++)b(M.black,F-.149,yy+cy+i*.053,Z,.014,.025,w*.345);
+   for(const hy of [.36,1.33,2.25])b(M.iron,F-.148,yy+hy,Z+Math.sign(zOff)*w*.218,.041,.18,.063);
+   for(const hbolt of [.24,1.84,2.39])pipe(M.iron,[F-.118,yy+hbolt,Z-Math.sign(zOff)*w*.178],[F-.165,yy+hbolt,Z-Math.sign(zOff)*w*.178],.030);
+  }
+  b(M.iron,F-.159,yy+1.39,z+.51,.059,.43,.29);
+  b(M.black,F-.194,yy+1.42,z+.51,.026,.321,.07);
+  b(M.iron,F-.157,yy+1.53,z-.52,.044,.267,.36);
+  b(M.cyan,F-.185,yy+1.53,z-.54,.021,.089,.192);
+  const hinge=new T.Group();hinge.name='JANUS / levier du relais est';hinge.position.set(F-.213,yy+1.27,z+.51);root.add(hinge);
+  for(const [a,end,r,mat] of [[[0,0,-.055],[0,0,.055],.074,M.iron],[[0,0,0],[-.18,.27,0],.033,M.steel],[[-.18,.27,-.031],[-.18,.27,.031],.059,M.red]]){
+   const geo=limb(a,end,r,r,8);hinge.add(new T.Mesh(geo,mat));
+  }
+  const q=new T.Mesh(new T.BoxGeometry(.032,.036,w*.76),M.alert.clone());q.position.set(F-.157,yy+.146,z);root.add(q);
+  controls.set('relais-est',{q,hinge,done:false,powered:false,available:false});
+  lights.push({x:F-.7,y:2.96,z:z+.77,color:0xffae69,intensity:57,distance:11,accent:true});
+ }
+ function serverServices(){
+  sectionOverride='atelier';
+  for(const Z of [15,43]){
+   // Suspended trays follow the two populated aisles, with physical supports.
+   for(const [X,face] of [[50.14,1],[53.86,-1]]){
+    const U=X-face*.34;
+    b(M.black,U,4.14,Z,.55,.13,12.86);
+    for(const side of [-1,1])b(M.steel,U+side*.261,4.086,Z,.041,.10,12.86);
+    for(let z=Z-6.1;z<Z+6.25;z+=.42)b(M.iron,U,4.04,z,.53,.04,.067);
+    for(let z=Z-5.0;z<=Z+5.1;z+=2.50){
+     b(M.steel,U,4.053,z,.69,.08,.092);
+     for(const side of [-1,1])pipe(M.iron,[U+side*.28,4.08,z],[U+side*.28,4.48,z],.024);
+    }
+    for(const k of [-.142,0,.142])poly(k===0?M.black:M.red,[[U+k,4.17,Z-6.82],[U+k,4.17,Z+6.78]],.032);
+    grat(X+face*.655,0,Z,.27,12.6);
+   }
+   for(const z of [Z-6.1,Z-2.7,Z+1.1,Z+5.2]){
+    b(M.iron,52,4.19,z,.37,.14,1.80);b(M.white,52,4.108,z,.195,.026,1.56);
+    lights.push({x:52,y:3.978,z,color:0xdde8f0,intensity:80,distance:13,accent:true});
+   }
+   for(const z of [Z-4.9,Z,Z+4.9])b(M.iron,52,4.36,z,7.36,.18,.24);
+   for(const x of [51.23,52.77])line(x,Z,.036,12.0,M.ivory,.013);
+  }
+  // Visible chilled-water risers just outside the active cabinets.
+  for(const z of [9.13,37.13]){
+   const X=53.51;
+   for(const shift of [0,.34]){
+    const Z=z+shift;
+    poly(M.steel,[[X,1.08,Z+.63],[X,1.08,Z+.25],[X,1.18,Z+.04],[X,1.43,Z],[X,3.55,Z],[X+.07,3.79,Z],[X+.29,3.96,Z],[X+.81,3.96,Z]],.118);
+    for(const y of [1.50,2.38,3.41])pipe(M.iron,[X,y,Z],[X,y+.073,Z],.153);
+   }
+   pipe(M.iron,[X-.028,1.73,z],[X-.233,1.73,z],.05);
+   const v=new T.TorusGeometry(.098,.019,5,14);at(X,z).add(v,M.red,matrix([X-.234,1.73,z],[0,Math.PI/2,0]));v.dispose();
+   for(const u of [-.07,.07])pipe(M.red,[X-.236,1.73-u,z+u],[X-.236,1.73+u,z-u],.013);
+  }
+  sectionOverride='relais-est';
+  // Trunking is bolted to the wall and descends onto the transformer bushings.
+  const RX=86.45,RZ=36.8;
+  b(M.rust,89.40,3.54,34.1,.64,.59,8.35);
+  for(const z of [30.26,32.35,34.40,36.57,38.10]){
+   b(M.iron,89.40,3.23,z,.78,.105,.12);
+   pipe(M.steel,[89.06,3.24,z],[89.06,4.48,z],.045);
+  }
+  for(const off of [-.26,0,.26]){
+   poly(off===0?M.black:M.red,[[91.26,2.53,28+off],[91.26,3.35,28+off],[91.12,3.65,28+off],[90.82,3.84,28+off],[89.46,3.84,29.24+off],[89.46,3.84,RZ+off],[88.65,3.84,RZ+off],[87.84,3.83,RZ+off],[86.3+off*2.52,3.63,RZ],[86.3+off*2.52,3.23,RZ],[86.3+off*2.52,2.31,RZ]],.076);
+   for(const z of [30.75,33.10,34.87])b(M.steel,89.48,3.84,z+off*.15,.36,.076,.084);
+  }
+  b(M.rubber,89.77,.013,28,1.89,.025,2.40);
+  for(const z of [26.83,29.17])line(89.77,z,1.88,.038,M.ivory,.029);
+  // Extraction hood, intake louvres and independent amber work lamp.
+  const hood=loft([[0,1.14,.91],[.17,1.15,.92],[.61,.62,.48],[.70,.57,.45]],low?8:12);
+  at(RX,RZ).add(hood,M.rust,matrix([RX,3.28,RZ]));hood.dispose();
+  b(M.iron,RX,4.26,RZ,1.07,.59,.79);
+  grat(RX,3.27,RZ,1.64,1.27,'x');
+  for(const z of [22.45,33.80]){
+   b(M.iron,91.68,1.37,z,.19,1.14,1.76);
+   b(M.black,91.566,1.37,z,.044,.98,1.59);
+   for(let j=0;j<8;j++)b(M.steel,91.536,.955+j*.107,z,.031,.048,1.47);
+  }
+  b(M.iron,91.62,3.19,29.28,.25,.41,.26);b(M.amber,91.46,3.20,29.28,.13,.24,.14);
+  for(let j=0;j<3;j++)b(M.steel,91.375,3.114+j*.071,29.28,.020,.025,.27);
+  light(88.62,3.71,36.68,0xffc18c,83,14,0,true);
+  sectionOverride=null;
+ }
  function architecture(){
   sectionOverride='quai';
   b(M.yellow,1.5,8.3,84,38.2,.66,.68);b(M.iron,1.5,8.68,84,39,.117,.86);
@@ -746,8 +897,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    for(const z of [8,17,28,38,47])light(x,4.21,z,0xb7d2fa,64,16);
    for(let i=0;i<3;i++){const X=x-.26+i*.11;poly(i===0?M.red:M.black,[[X,3.15,1],[X,3.92,4],[X,3.92,21],[X,3.64,22.9],[X,3.92,25],[X,3.92,54]],.049);}
   }
-  sectionOverride='relais-est';grat(88,0,27,1.4,5);light(89,4.2,29.3,0xffc18c,76,15);light(82.5,4.24,28,0xb7d2fa,34,13);
-  for(const d of [0,.16,.32,.48])poly(d===.16?M.black:M.red,[[91.45,3.3,27+d],[91.45,3.83,27.5+d],[90.93,3.98,28+d],[86.2,3.98,28+d],[85.8,3.79,31+d],[85.8,2.09,33.3+d]],.064);
+  sectionOverride='relais-est';grat(88,0,27,1.09,4.27);light(82.5,4.24,28,0xb7d2fa,49,11);
   for(const z of [18.5,20.8,23.1,25.4,32.5,37])b(M.iron,91.74,2.6,z,.11,3.95,.16);
   sectionOverride='maintenance';
   const pipeX=1.56;
@@ -780,13 +930,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const k of [-.32,-.11,.11,.32])b(M.black,x+w*k,h+.68,z+.40,.078,.28,.036);
  }
  function build(obstacles){
-  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();
+  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();serverServices();
   for(const s of OBJECTIVE_STATIONS)if(s.id.startsWith('stab-')){
    const x=s.x,z=s.z,y=s.y;
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
   }
   for(const d of DOORS)makeDoor(d);
-  for(const {a,group} of regions.values()){
+  for(const {a,group} of [...regions.values(),...racksByHall.values()]){
    pieces+=a.items.length;
    for(const mesh of a.build(group)){triangles+=((mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3);}
    for(const it of a.items)it.geometry.dispose();a.items.length=0;
@@ -800,10 +950,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const p=camera.position;
   const zone=p.y>22?null:areaAt(p.x,p.z);
   if(lastRegion!==zone){lastRegion=zone;const set=visibleFrom[zone];for(const [id,r] of regions)r.group.visible=!set||set.includes(id);}
+  // No sightline from a deep server hall through two orthogonal partition walls.
+  const insideHall=zone==='atelier'&&p.x<79.5&&p.y<4.2;
+  for(const [key,r] of racksByHall)r.group.visible=!insideHall||(key==='nord'?p.z>=25.8:p.z<=30.3);
   for(const d of doors.values()){d.open+=Math.sign(d.target-d.open)*Math.min(Math.abs(d.target-d.open),Math.max(0,dt)*1.7);d.g.position.y=d.open*(d.h+.36);d.g.visible=d.open<.97;}
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
-  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(['quai','sas','cour','hangar'].includes(zone))?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
+  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(['quai','sas','cour','hangar','atelier','relais-est'].includes(zone))?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
   pools.forEach((lamp,i)=>{const a=nearest[i]?.[0];if(!a){lamp.intensity=0;return;}
    lamp.position.set(a.x,a.y,a.z);lamp.color.setHex(a.color);lamp.distance=a.distance;lamp.intensity=a.intensity*(a.reactor?power:1);
   });}
@@ -812,7 +965,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    o.group.lookAt(p.x,o.group.position.y,p.z);o.fx.update(t,{age:o.t,closingAge});
    if(closingAge!==null&&closingAge>=PORTAL_CLOSE_SECONDS){o.fx.dispose();portals.splice(i,1);}
   }
-  for(const d of controls.values())d.q.material.color.setHex(d.done||d.powered?0x59d0cb:d.available?0xffba70:0x9a3227);
+  for(const d of controls.values()){
+   d.q.material.color.setHex(d.done||d.powered?0x59d0cb:d.available?0xffba70:0x9a3227);
+   if(d.hinge)d.hinge.rotation.z+=( (d.done||d.powered?-.98:d.available?-.19:0)-d.hinge.rotation.z)*Math.min(1,dt*4.5);
+  }
  }
  return {root,sun,M,openPortal,get ready(){return Promise.all(tasks);},build,update,setDoor(id,v){const d=doors.get(id);if(d)d.target=v?1:0;},
   setPower(id,v){const d=controls.get(id);if(d)d.powered=!!v;},breach(v){targetPower=v;},

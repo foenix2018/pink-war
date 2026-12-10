@@ -95,3 +95,25 @@ test('court gantry and hangar service bay preserve relay and ramp crossings',()=
  for(let i=0;i<3300&&west.player.x>-87.5;i++)west.step(1/60,{x:-1,z:0,yaw:0,moveYaw:0});
  assert.ok(west.player.x<=-87.5,'walk from courtyard through the west entrance to the relay');
 });
+
+test('server service lanes reach the east switch, document and reinforcement positions',()=>{
+ const shapes=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ const fixtures=shapes.filter(o=>['server-aisle','server-workstation','relay-transformer'].includes(o.kind));
+ assert.equal(fixtures.filter(o=>o.kind==='server-aisle').length,4);
+ for(const encounter of ['atelier','atelier2']){
+  for(const u of L.ENCOUNTERS[encounter].units){
+   assert.ok(!fixtures.some(o=>Math.abs(o.x-u.x)<o.hx+.56&&Math.abs(o.z-u.z)<o.hz+.56),encounter+' spawn must be clear');
+  }
+ }
+ const walk=(x,z,axis,target)=>{
+  const g=new ArenaGame(shapes,()=>.43,L.createTraversal(),'lylu');
+  g.nextWave=Infinity;g.toSpawn=0;
+  Object.assign(g.player,{x,z,elevation:0,grounded:true});
+  for(let i=0;i<1800&&g.player[axis]<target;i++)g.step(1/60,{x:axis==='x'?1:0,z:axis==='z'?1:0,yaw:0,moveYaw:0});
+  assert.ok(g.player[axis]>=target,'accessible route ended at '+g.player[axis]);
+ };
+ walk(52,6,'z',27.15);
+ walk(58,28,'x',89.65);
+ const paper=L.INTERACTIONS.find(i=>i.id==='doc-serveur');
+ assert.equal(Math.hypot(paper.x-60,paper.z-6),0);
+});
