@@ -1,5 +1,8 @@
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
-import {createPinkWarsTouch} from './level2-input.js';
+import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
+import {createStationRange} from './m01bis-range.js';
+import {createLaserFX} from './laser-fx.js';
+import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=campagne-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
@@ -66,14 +69,14 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=fps-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=touch-2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
  }).catch(error=>{fieldBroken=true;console.error('Patrouille indisponible',error);$('status').textContent='Patrouille indisponible. Recharge la page.';}).finally(()=>{fieldTask=null;});
 }
-let combatAudio=null,combatAudioTask=null,gestureAudio=null;
+let gestureAudio=null;
 let gameSound=true;try{gameSound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 function unlockAudio(){
  if(!gameSound)return;
@@ -82,10 +85,11 @@ function unlockAudio(){
   if(!gestureAudio&&Context)gestureAudio=new Context();
   if(gestureAudio?.state==='suspended')void gestureAudio.resume().catch(()=>{});
  }catch{}
- if(combatAudio){combatAudio.wakeChapterAudio(gestureAudio);return;}
- combatAudioTask??=import('./m01bis-combat-audio.js?v=campagne-1').then(m=>{combatAudio=m;m.wakeChapterAudio(gestureAudio);}).catch(()=>{});
+ wakeChapterAudio(gestureAudio);
 }
-window.addEventListener('pointerdown',unlockAudio,{passive:true});
+// Capture before HUD buttons stop propagation. iOS also gates touch audio on release.
+window.addEventListener('pointerdown',unlockAudio,{passive:true,capture:true});
+window.addEventListener('touchend',unlockAudio,{passive:true,capture:true});
 window.addEventListener('keydown',unlockAudio,{passive:true});
 function exposedKit(g){return {ammo:[...g.ammo],health:g.player.hp,shield:g.player.shield,charges:g.charges,weaponIndex:g.weaponIndex,owned:[...g.ownedWeapons],dualAmmo:{...g.dual.ammo}};}
 function restoreKit(g,kit){
@@ -125,7 +129,7 @@ let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveC
 let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3();
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=fps-1').then(m=>{
+ return defenseTask??=import('./m01bis-defense-play.js?v=touch-2').then(m=>{
   defense=m.createGeneratorDefense({T,hero,scene,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
@@ -135,7 +139,7 @@ function startGroupe(){
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
 }
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=fps-1').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=touch-2').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -337,9 +341,9 @@ function togglePause(){
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
 const fireBtn=$('fire');
-fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=true;};
+fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=fireEdge=true;};
 fireBtn.onlostpointercapture=()=>{firing=false;};
-window.addEventListener('pointerup',()=>{firing=false;});
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.pointerType==='mouse'&&e.button!==2)firing=false;});
 function touchStick(e){
   const r=$('stick').getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/34,z=(e.clientY-r.top-r.height/2)/34,n=Math.max(1,Math.hypot(x,z));
   joystick.x=x/n;joystick.z=z/n;$('stick').firstElementChild.style.transform='translate('+joystick.x*25+'px,'+joystick.z*25+'px)';
@@ -813,7 +817,7 @@ async function boot(){
    if(e.pointerType==='mouse'&&e.button===0&&document.pointerLockElement!==canvas){
      try{void canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}
    }
-   if(e.pointerType==='mouse'&&e.button===0&&!screenPaused)firing=true;
+   if(e.pointerType==='mouse'&&e.button===0&&!screenPaused)firing=fireEdge=true;
    if(touchControls?.root&&e.pointerType!=='mouse')return;
    drag=e.pointerId;canvas.setPointerCapture(e.pointerId);
  };
@@ -831,6 +835,17 @@ async function boot(){
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
  const fps=mountRebuiltViewmodel(T,scene,camera,hero);
+ const laser=createLaserFX(T,scene);
+ const range=createStationRange(T,()=>[baseModel,shutter,gateFoot,rescueModel,annexModel,westModel,bridgeModel,a3Model,archiveModel,greenhouseModel,bridgeWreck,...Object.values(licensedProps)]);
+ let shotCount=0,impactCount=0;
+ function shotFeedback(events,g,aiming){
+  for(const e of events){
+   if(e.type==='shot'||e.type==='enemy-shot'||e.type==='turret-shot')laser.shot(e);
+   if(e.type==='shot'&&!e.hostile)shotCount++;
+   if(e.type==='impact'){laser.impact(e);if(!e.hostile)impactCount++;}
+  }
+  fps.events(events,aiming);consumeChapterAudio(events,g,player.yaw);
+ }
  let rig=null,rigTask=null,gloveFactory,traceSight,rigMoving=false,rigSprint=false,rigFiring=false;
  const loadRig=()=>{
   if(rigTask)return rigTask;
@@ -908,7 +923,7 @@ async function boot(){
 
  }
  ready=true;
- touchControls=createPinkWarsTouch(canvas,{onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
+ touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
  if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
@@ -934,8 +949,15 @@ async function boot(){
    if(freeze&&xr?.active){draw();return;}
    if(screenPaused){chapterHud?.setVisible(false);document.body.classList.add('pw-m01-input-locked');draw();return;}
    const mobile=touchControls?.state;
-   touchControls?.step(dt);
-   if(mobile){if(!freeze&&!xr?.active){player.yaw-=mobile.lookDX*.003*(aimIntent?.60:1);player.pitch=T.MathUtils.clamp(player.pitch-mobile.lookDY*.0027*(aimIntent?.60:1),-1.35,1.35);}mobile.lookDX=mobile.lookDY=0;}
+   const orbit=touchControls?.step(dt)||0;
+   if(mobile){
+    if(!freeze&&!xr?.active&&!defenseFailed&&stage<28){
+     const gain=aimIntent?.60:1;
+     player.yaw-=(mobile.lookDX*.003+orbit*.65)*gain;
+     player.pitch=T.MathUtils.clamp(player.pitch-mobile.lookDY*.0027*gain,-1.35,1.35);
+    }
+    mobile.lookDX=mobile.lookDY=0;
+   }
    document.body.classList.toggle('pw-m01-input-locked',freeze||defenseFailed||stage>=28);
    if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    for(const [n,p] of controlModels)if(n!==stage)p.g.visible=false;
@@ -996,38 +1018,42 @@ async function boot(){
    rigFiring=!freeze&&!defenseFailed&&stage<28&&(controls?.fire??!!(firing||padFiring||fireEdge));
    fireEdge=false;
    applyCamera(dt);
-   if(activeFight()&&!freeze&&document.visibilityState==='visible'){
-    const battle=fightRuntime();
-    battle.game.player.crouched=player.crouched;
-    const aim=()=>{
-     if(xr?.active)return xr.aim();
-     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
-     if(screenView==='third'&&rig){
-      const target=traceSight(T,camera.position,shotDirection,{obstacles:battle.game.obstacles,enemies:battle.game.enemies});
-      shotOrigin.set(player.x,eye(),player.z);shotDirection.copy(target).sub(shotOrigin).normalize();
-     }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.21);
-     return {origin:shotOrigin,direction:shotDirection};
-    };
-    battle.update(player,dt,rigFiring,aim,Math.min(.20,elapsed));
-    const events=battle.game.drainEvents();fps.events(events,aimIntent);combatAudio?.consumeChapterAudio(events,battle.game,player.yaw);
+   const combat=activeFight(),aiming=aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim;
+   const g=combat?fightRuntime().game:idleGame();
+   function aim(){
+    if(xr?.active)return xr.aim();
+    camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
+    if(screenView==='third'&&rig){
+     const target=traceSight(T,camera.position,shotDirection,{obstacles:g.obstacles,enemies:g.enemies});
+     shotOrigin.set(player.x,eye(),player.z);shotDirection.copy(target).sub(shotOrigin).normalize();
+    }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.045);
+    return {origin:shotOrigin,direction:shotDirection};
    }
-   if(!activeFight()&&!freeze&&!defenseFailed&&stage<28){
-    const g=idleGame();
-    if(g.reloadRemaining===0&&rigFiring){
-     g.player.elevation=floorY()+player.jumpY;g.cooldown=Math.max(0,g.cooldown-dt);g.nextWave=Infinity;
-     camera.getWorldDirection(shotDirection);shotOrigin.set(player.x,eye(),player.z).addScaledVector(shotDirection,.21);
-     g.trigger(true,dt,shotOrigin,shotDirection);
-    }else if(!rigFiring){g.trigger(false,dt,shotOrigin,shotDirection);}
-    // No target encounter is active here. Release projectiles from this idle inventory; impacts and AI are owned by the active sector.
-    g.bullets.length=0;
-    const events=g.drainEvents();fps.events(events,aimIntent);combatAudio?.consumeChapterAudio(events,g,player.yaw);
-    if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);save();}
-   }
+   if(!freeze&&!defenseFailed&&stage<28&&document.visibilityState==='visible'){
+    g.aimingPrecision=aiming;
+    if(combat){
+     if(hudIdle?.bullets.length)range.clear(hudIdle);
+     g.player.crouched=player.crouched;
+     fightRuntime().update(player,dt,rigFiring,aim,Math.min(.20,elapsed));
+     shotFeedback(g.drainEvents(),g,aiming);
+    }else{
+     g.player.elevation=floorY()+player.jumpY;
+     g.cooldown=Math.max(0,g.cooldown-dt);
+     if(rigFiring||g.triggerHeld){
+      const ray=aim();g.trigger(rigFiring,dt,ray.origin,ray.direction);
+     }
+     const events=g.drainEvents(),impacts=range.step(g,dt);
+     shotFeedback([...events,...impacts],g,aiming);
+     if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);save();}
+    }
+    laser.update(g.bullets,dt,g);
+   }else if(!freeze){laser.reset();if(hudIdle?.bullets.length)range.clear(hudIdle);}
    if(!freeze)tickMissionHud(dt);
    if(xr?.active){xr.update(dt);xr.renderScope();}
    if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001,player.x>110&&player.z>-65.34);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
+  inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,trails:laser.stats().trails,sound:gestureAudio?.state}),
   routeWarmup:()=>({warmed,total:routeWarmup.length}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},

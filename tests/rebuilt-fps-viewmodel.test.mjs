@@ -20,10 +20,12 @@ test('rebuilt campaign chapters mount the same canonical weapon and articulated 
 });
 test('chapter one restores native touch handlers and does not tie the shot button to a spawned encounter',()=>{
  const game=read('m01bis-play.js');
- assert.match(game,/createPinkWarsTouch\(canvas,\{onAim/);
+ assert.match(game,/createPinkWarsTouch\(canvas,\{swipeLook:true,onAim/);
  assert.match(game,/if\(value\)fireEdge=true/);
  assert.match(game,/onJump:tryJump/);
- assert.match(game,/g.trigger\(true,dt,shotOrigin,shotDirection\)/);
+ assert.match(game,/lookDX\*\.003\+orbit\*\.65/);
+ assert.match(game,/range.step\(g,dt\)/);
+ assert.match(game,/g.trigger\(rigFiring,dt,ray.origin,ray.direction\)/);
  assert.match(game,/m01-pause-panel/);
  assert.match(game,/hudCommand\('reload'\)/);
  assert.match(read('m01bis-defense-play.js'),/elevation:height\(p.x,p.z\)\+\(p.jumpY\|\|0\)/);

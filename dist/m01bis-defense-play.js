@@ -49,7 +49,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
  const flare=(c)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.55,roughness:.65});
  const shared=new T.MeshStandardMaterial({color:0x374150,metalness:.45,roughness:.63});
  const enemies=createEnemyFactory({monster:shared,monsterFace:new T.MeshStandardMaterial({color:0x161b23}),cyan:flare(0x82eaf6),rose:flare(0xeb416f),violet:flare(0x905ae1),pale:flare(0xe3e9ee)},{detail:'low'});
- const marks=new Map(), bolts=[];const bead=new T.SphereGeometry(.055,6,5),friend=flare(0x92e4ff),foe=flare(0xff4a74);
+ const marks=new Map();
  function render(dt=0){
   const ids=new Set();
   for(const e of game.enemies){
@@ -59,11 +59,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
    mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);
   }
   for(const [id,m] of marks)if(!ids.has(id)){scene.remove(m);marks.delete(id);}
-  for(let i=0;i<Math.max(bolts.length,Math.min(game.bullets.length,56));i++){
-   const b=game.bullets[i];let m=bolts[i];
-   if(!m){m=new T.Mesh(bead,friend);bolts.push(m);scene.add(m);}
-   m.visible=!!b;if(b){m.material=b.team==='enemy'||b.hostile?foe:friend;m.position.set(b.x,b.y,b.z);}
-  }
+
  }
  function start(){
   if(running||resolved)return false;

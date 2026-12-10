@@ -47,7 +47,7 @@ export function createPinkWarsInput(){
 }
 // Shared Pink Wars / RLH mobile input: left movement stick, right half swipe-camera.
 // Keep gamepad/keyboard mappings from DesktopGamepadInput unchanged.
-export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onReload,onCrouch,onView,onPause,onAim}={}){
+export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onReload,onCrouch,onView,onPause,onAim,swipeLook=false}={}){
  const touch=(window.matchMedia?.('(pointer:coarse)')?.matches??(navigator.maxTouchPoints>0));
  if(!touch)return {state:{x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false},step(){return 0;},reset(){}};
  const root=document.createElement('div');root.id='m02-touch-controls';
@@ -93,18 +93,19 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  };
  bindStick('#m02-move','x','z');
  // A free swipe on the right half looks around; it never fires.
- const orbit=createTouchOrbit();let lookPointer=null;
+ const orbit=createTouchOrbit();let lookPointer=null,lastLookX=0;
  const forceEndLook=()=>{if(lookPointer!==null){orbit.end(lookPointer);try{host.releasePointerCapture(lookPointer);}catch{}lookPointer=null;}};releasers.add(forceEndLook);
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||e.clientX<innerWidth*.5)return;
   if(lookPointer!==null)forceEndLook();
-  lookPointer=e.pointerId;orbit.start(e.pointerId,e.clientX,e.clientY);
+  lookPointer=e.pointerId;lastLookX=e.clientX;orbit.start(e.pointerId,e.clientX,e.clientY);
   try{host.setPointerCapture(e.pointerId)}catch{}
  });
  host.addEventListener('pointermove',e=>{
   if(e.pointerId!==lookPointer)return;
   const delta=orbit.move(e.pointerId,e.clientX,e.clientY);
-  state.lookDX+=delta.fineX;
+  state.lookDX+=swipeLook?Math.max(-120,Math.min(120,e.clientX-lastLookX))*1.5:delta.fineX;
+  lastLookX=e.clientX;
   state.lookDY+=delta.deltaY;
   // The orbit continues independently of pointermove until the finger is recentered.
  });
@@ -131,7 +132,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
     if(!last||e.pointerId!==last.id||!state.fire)return;
     const dx=e.clientX-last.x,dy=e.clientY-last.y;last.x=e.clientX;last.y=e.clientY;
     const r=b.getBoundingClientRect();
-    if(Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))>Math.max(r.width,r.height)/2*1.15)return;
+    if(!swipeLook&&Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))>Math.max(r.width,r.height)/2*1.15)return;
     state.lookDX+=Math.max(-90,Math.min(90,dx))*1.5;state.lookDY+=Math.max(-90,Math.min(90,dy))*1.5;
    });
    for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{last=null;});

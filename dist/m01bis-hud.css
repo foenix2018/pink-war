@@ -30,3 +30,6 @@ body.pw-m01-standard-touch #m02-touch-controls .m02-stick-knob{position:absolute
 body.pw-m01-input-locked #m02-touch-controls,body.xr-mode #m02-touch-controls{display:none!important}
 body.xr-mode #m01-pause{display:none!important}
 #m01-pause-panel a{margin-left:10px}
+
+/* The shared HUD docks the native fire button outside its original mobile wrapper. */
+body.pw-m01-input-locked .pw-m01-hud .pw-hud-engine-fire{visibility:hidden!important;pointer-events:none!important}
