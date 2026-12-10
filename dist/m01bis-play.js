@@ -12,18 +12,19 @@ import {readHideoutProfile,recordHideoutArrival} from './hideout-state.js';
 import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
-import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=serre-1";
-import {finishArchives} from './m01bis-archives-finish.js?v=archives-1';
+import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
+import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
-import {makeTerraceWear} from './m01bis-a3-wear.js?v=a3-1';
-import {makeViaductWear} from './m01bis-viaduct-wear.js?v=viaduc-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=archives-1';
-import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-1';
-import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=quartier-patine-1';
+import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
+import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=surface-1';
+import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=surface-1';
+import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=quartier-patine-1';
-import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=quartier-patine-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=quartier-patine-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=surface-1';
+import {joinM01StationSlabs} from './m01bis-station-seams.js';
+import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=surface-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -437,44 +438,10 @@ const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
 engineLamp.position.set(-4.54,1.61,-22.274);engineLamp.visible=false;
 scene.add(workLight,bayLight,fillLight,engineLamp);
-// A restrained, baked reflection atlas for the wet concrete and its luminaires.
-// No second scene render; highlights stay local to the service aisle.
 const apronLight=new T.PointLight(0xc4d8eb,110,14,2);
 apronLight.position.set(1.2,2.77,-43.92);apronLight.visible=false;scene.add(apronLight);
 const benchLight=new T.PointLight(0xffebce,100,10.5,2);
 benchLight.position.set(7.47,3.02,-20.40);benchLight.visible=false;scene.add(benchLight);
-const floorAtlas=document.createElement('canvas');floorAtlas.width=384;floorAtlas.height=384;
-const fg=floorAtlas.getContext('2d');let seed=731;
-function sparkle(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-const reflections=[
- [5.1,-35.55,'223,80,141',.34,6.0,.38],
- [-10.8,-23.2,'191,64,127',.27,3.8,.29],
- [-5.5,-21.95,'174,202,220',.33,4.4,.31],
- [-3.6,-25.15,'196,216,239',.34,4.3,.26],
- [ .9,-29.20,'181,204,238',.37,5.2,.36],
- [4.6,-32.72,'169,195,223',.34,3.2,.25],
- [-1.6,-33.5,'160,181,212',.22,3.7,.26],
- [3.8,-19.2,'175,72,131',.19,1.65,.25],
- [7.47,-20.40,'214,190,154',.33,2.15,.22]
-];
-for(const [x,z,rgb,width,length,strength] of reflections){
- const u=(x+12.6)*384/25.2,v=(z+36.60)*384/23.25;
- const steps=Math.ceil(length*16);
- for(let j=0;j<steps;j++){
-  const t=j/steps,y=v+j,span=(width*384/25.2)*(.48+t*.73)*(.55+sparkle()*.45);
-  const dx=(sparkle()-.5)*span*1.1;
-  const river=.55+.45*Math.sin(j*.43+.35);
-  const intensity=Math.max(.0,(1-t)*strength*river*(.46+sparkle()*.54));
-  const g=fg.createLinearGradient(u+dx-span*1.45,y,u+dx+span*1.45,y);
-  g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.51,'rgba('+rgb+','+intensity+')');g.addColorStop(1,'rgba('+rgb+',0)');
-  fg.fillStyle=g;fg.fillRect(u+dx-span*1.45,y,2*span*1.45,1.25);
- }
-}
-const floorTexture=new T.CanvasTexture(floorAtlas);floorTexture.colorSpace=T.SRGBColorSpace;
-const floorSheen=new T.Mesh(new T.PlaneGeometry(25.2,23.25),new T.MeshBasicMaterial({
- map:floorTexture,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1
-}));
-floorSheen.rotation.x=-Math.PI*.5;floorSheen.position.set(0,.015,-24.975);scene.add(floorSheen);
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
@@ -545,7 +512,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
  const visible=!street&&(z<-13||(z<-8&&Math.abs(x)<3.2));
- shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;floorSheen.visible=bay;
+ shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;
  for(const mesh of workshopMeshes)mesh.visible=visible;
  for(const mesh of apronDressing)mesh.visible=z<-22&&lift>.55;
 }
@@ -603,7 +570,7 @@ async function boot(){
    if(isApron(o)){apronDressing.push(o);o.visible=false;return;}
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
- baseModel=model;scene.add(model);
+ const repairedSlabSeams=joinM01StationSlabs(T,model);baseModel=model;scene.add(model);
  if(stage<3)void loadVehicle('yard');
  if(stage>=6)void loadVehicle('apron');
  let rescueTask=null;
@@ -1054,6 +1021,7 @@ async function boot(){
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
   inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,trails:laser.stats().trails,sound:gestureAudio?.state}),
+  repairedSlabSeams:()=>repairedSlabSeams,
   routeWarmup:()=>({warmed,total:routeWarmup.length}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},

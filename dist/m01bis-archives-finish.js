@@ -22,6 +22,6 @@ export function finishArchives(T,root){
  for(const [x,z,rx,rz] of [[115.36,-59.70,1.6,.89],[122.49,-44.67,1.65,.85],[113.08,-57.44,.63,.74],[125.17,-51.41,.63,.74],[111.64,-56.5,.57,7.4],[125.99,-53.8,.66,9.0]])
   patch(238.30-x,z,rx,rz,'6,8,7',.63);
  const tex=new T.CanvasTexture(b);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
- const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.91,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
- mesh.name='Archives / joints, flaques et ombres ancrées';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,.034,z0+d*.5);root.add(mesh);
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.91,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+ mesh.name='Archives / joints, flaques et ombres ancrées';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,.045,z0+d*.5);root.add(mesh);
 }

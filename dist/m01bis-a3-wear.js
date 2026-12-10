@@ -20,6 +20,6 @@ export function makeTerraceWear(T,root){
   }
  }
  const tex=new T.CanvasTexture(b);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
- const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.93,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
- mesh.name='Terrasse A3 / pluie au sol et reflets';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,4.804,z0+d*.5);root.add(mesh);
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.93,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+ mesh.name='Terrasse A3 / pluie au sol et reflets';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,4.819,z0+d*.5);root.add(mesh);
 }

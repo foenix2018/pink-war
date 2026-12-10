@@ -39,19 +39,20 @@ export function makeRescueWeather(T,scene,{low=false}={}){
    for(let i=0;i<150;i++){
      const a=random()*2-1,b=random()*2-1;
      const xx=u(x+w*a),yy=v(z+d*b),span=(1+random()*12)*(1-.70*Math.abs(b));
-     const s=(1-Math.abs(a))*(1-Math.abs(b))*power*(.35+.65*random());
+     const s=(1-Math.abs(a))*(1-Math.abs(b))*power*(.56+.44*random());
      const g=lg.createLinearGradient(xx-span,yy,xx+span,yy);
      g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.52,'rgba('+rgb+','+s+')');g.addColorStop(1,'rgba('+rgb+',0)');
-     lg.fillStyle=g;lg.fillRect(xx-span,yy,span*2,.68+random()*1.25);
+     lg.fillStyle=g;lg.fillRect(xx-span,yy,span*2,1.35+random()*1.35);
    }
  }
- const geo=new T.PlaneGeometry(L,D);
- function plane(b,y,mat){const map=new T.CanvasTexture(b);map.colorSpace=T.SRGBColorSpace;map.anisotropy=low?2:4;
-  const mesh=new T.Mesh(geo,new mat({map,transparent:true,opacity:.87,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
-  mesh.rotation.x=-Math.PI*.5;mesh.position.set(40,y,-41.8);group.add(mesh);return mesh;}
- const asphaltFilm=plane(wet,.017,T.MeshStandardMaterial);
- asphaltFilm.material.roughness=.29;asphaltFilm.material.metalness=.19;
- const sheen=plane(glow,.021,T.MeshBasicMaterial);sheen.material.blending=T.AdditiveBlending;sheen.material.opacity=.82;
+ // The wash and soft reflections share one planar atlas, without a second glossy film.
+ wg.globalAlpha=.58;wg.drawImage(glow,0,0);wg.globalAlpha=1;
+ const map=new T.CanvasTexture(wet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=low?4:8;
+ const roadWear=new T.Mesh(new T.PlaneGeometry(L,D),new T.MeshBasicMaterial({
+   map,transparent:true,opacity:.87,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
+ }));
+ roadWear.name='Quartier 04 / patine et reflets du bitume';
+ roadWear.rotation.x=-Math.PI*.5;roadWear.position.set(40,.032,-41.8);group.add(roadWear);
  const n=low?164:280,drop=new Float32Array(n*6),records=[];
  for(let i=0;i<n;i++)records.push([random(),random(),random()*10.8,5.6+random()*4]);
  const geoRain=new T.BufferGeometry();const rainPos=new T.BufferAttribute(drop,3).setUsage(T.DynamicDrawUsage);

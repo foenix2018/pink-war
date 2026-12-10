@@ -23,6 +23,6 @@ export function makeViaductWear(T,root){
   streak(x,z,rx,rz,'6,7,9',.61);
  }
  const t=new T.CanvasTexture(b);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;
- const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:t,transparent:true,opacity:.93,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
- mesh.name='Carrefour / nappes de chaussée et ombres ancrées';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,.0195,z0+d*.5);root.add(mesh);
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:t,transparent:true,opacity:.93,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+ mesh.name='Carrefour / nappes de chaussée et ombres ancrées';mesh.rotation.x=-Math.PI*.5;mesh.position.set(x0+w*.5,.0295,z0+d*.5);root.add(mesh);
 }

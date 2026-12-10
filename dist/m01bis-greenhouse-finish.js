@@ -30,9 +30,9 @@ export function finishGreenhouse(T,building,{low=false}={}){
   for(let j=0;j<65;j++)streak(x+(rnd()-.5)*.54,z-rnd()*1.90,.06+rnd()*.24,.021+rnd()*.13,rgb,.10+rnd()*.25);
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
- const mat=new T.MeshBasicMaterial({map,transparent:true,opacity:.80,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const mat=new T.MeshBasicMaterial({map,transparent:true,opacity:.80,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const atlas=new T.Mesh(new T.PlaneGeometry(w,d),mat);
  atlas.name='Ombres de verrière et traces humides';
- atlas.rotation.x=-Math.PI*.5;atlas.position.set(x0+w/2,.037,z0+d/2);
+ atlas.rotation.x=-Math.PI*.5;atlas.position.set(x0+w/2,.046,z0+d/2);
  building.add(atlas);
 }

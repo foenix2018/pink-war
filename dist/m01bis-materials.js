@@ -1,15 +1,15 @@
 // The Blender UV atlas is in world metre units (one UV tile = 2.4 m).
 const cc=stem=>[stem+'_diff_512.jpg',stem+'_normal_512.jpg',stem+'_rough_512.jpg'];
 export const M01BIS_MATERIAL_PROFILES=Object.freeze({
-  road:{maps:cc('asphalt_03'),tint:0x858890,repeat:1.04,rough:.69,relief:.52},
-  polished:{maps:cc('concrete_floor'),tint:0x666a70,repeat:1,rough:.30,relief:.27},
+  road:{maps:cc('asphalt_03'),tint:0x858890,repeat:1.04,rough:.78,relief:.42},
+  polished:{maps:cc('concrete_floor'),tint:0x666a70,repeat:1,rough:.46,relief:.21},
   concrete:{maps:cc('concrete_floor'),tint:0xaaa9a1,repeat:1,rough:.93,relief:.38},
   ceiling:{maps:cc('concrete_floor'),tint:0x8e8a82,repeat:1.12,rough:1,relief:.18},
-  brick:{maps:['m01-brick-diff_512.jpg','m01-brick-normal_512.jpg','m01-brick-orm_512.jpg'],tint:0xc9a18f,repeat:1.08,rough:.96,relief:.68},
+  brick:{maps:['m01-brick-diff_512.jpg','m01-brick-normal_512.jpg','m01-brick-orm_512.jpg'],tint:0xc9a18f,repeat:1.08,rough:.96,relief:.53},
   coated:{maps:cc('rusty_painted_metal'),tint:0x626e76,repeat:1.32,rough:.88,relief:.33},
   redSteel:{maps:['vesper-paint_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0xa64e56,repeat:1.61,rough:.86,relief:.28},
   brushed:{maps:['vesper-steel_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0x989d9a,repeat:1.49,rough:.72,relief:.14},
-  tile:{made:'tile',tint:0xd9d3c7,repeat:1,rough:.81,relief:.66},
+  tile:{made:'tile',tint:0xd9d3c7,repeat:1,rough:.86,relief:.53},
   wood:{made:'wood',tint:0xd3b298,repeat:1.34,rough:.87,relief:.39},
   paper:{made:'paper',tint:0xf0d6aa,repeat:2.5,rough:.99,relief:.14},
 });
@@ -75,7 +75,8 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
     return cache.get(key);
   };
   function configure(t,repeat,albedo){
-    t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=low?2:4;
+    t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=low?4:8;
+    t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
     t.colorSpace=albedo?T.SRGBColorSpace:T.NoColorSpace;t.needsUpdate=true;return t;
   }
   root.traverse(o=>{

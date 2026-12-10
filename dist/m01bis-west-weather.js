@@ -63,7 +63,7 @@ export function makeWestWeather(T,scene,{low=false}={}){
     trace(x,z,.35+rng()*1.2,.09+rng()*.24,'123,117,148',.055+rng()*.17);
  }
  const mirrored=new T.Mesh(new T.PlaneGeometry(L,D),new T.MeshBasicMaterial({
-  map:tex(ground),transparent:true,opacity:.94,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
+  map:tex(ground),transparent:true,opacity:.94,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
  }));
  mirrored.rotation.x=-Math.PI*.5;mirrored.position.set(ox+L*.5,.030,oz+D*.5);group.add(mirrored);
  const n=low?144:228,drop=new Float32Array(n*6);

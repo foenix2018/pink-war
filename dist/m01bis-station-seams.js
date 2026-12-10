@@ -1,0 +1,34 @@
+// The Blender slabs meet at the three thresholds. The original upper faces
+// overlapped by 4, 5 and 15 cm at the same elevation, causing depth flicker.
+// Match the edge of one slab to its neighbour; keep the original UVs and collision map.
+export function joinM01StationSlabs(T,root){
+ const find=name=>{
+  const group=root.getObjectByName(name);let mesh=null;
+  group?.traverse(o=>{if(!mesh&&o.isMesh&&o.geometry?.getAttribute('position'))mesh=o;});
+  return mesh;
+ };
+ const yard=find('Station_Asphalte_humide');
+ const tile=find('Station_Carrelage_technique_·_station');
+ const concrete=find('Hangar03_Béton_atelier_poli_humide');
+ const apron=find('Hangar03_Asphalte_humide');
+ if(!yard||!tile||!concrete||!apron)return 0;
+ root.updateWorldMatrix(true,true);
+ const box=o=>new T.Box3().setFromObject(o,true),v=new T.Vector3(),inv=new T.Matrix4();
+ function join(mesh,edge,neighbour,nearEdge){
+  const z=box(mesh)[edge].z,target=box(neighbour)[nearEdge].z;
+  if(!Number.isFinite(z)||!Number.isFinite(target)||Math.abs(z-target)>.20||Math.abs(z-target)<1e-5)return false;
+  const old=mesh.geometry.getAttribute('position'),positions=new Float32Array(old.count*3);
+  inv.copy(mesh.matrixWorld).invert();let altered=0;
+  for(let i=0;i<old.count;i++){
+   v.fromBufferAttribute(old,i).applyMatrix4(mesh.matrixWorld);
+   if(Math.abs(v.z-z)<.0025){v.z=target;altered++;}
+   v.applyMatrix4(inv).toArray(positions,i*3);
+  }
+  if(!altered)return false;
+  const g=mesh.geometry.clone();
+  g.setAttribute('position',new T.BufferAttribute(positions,3));
+  g.computeBoundingBox();g.computeBoundingSphere();mesh.geometry=g;
+  return true;
+ }
+ return Number(join(tile,'max',yard,'min'))+Number(join(concrete,'max',tile,'min'))+Number(join(apron,'max',concrete,'min'));
+}

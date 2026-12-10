@@ -19,7 +19,7 @@ export function makeRescueWallWear(T,root){
    g.fillStyle=blot;g.fillRect(x-r,y-r,2*r,2*r);
  }
  const t=new T.CanvasTexture(b);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;
- const m=new T.MeshBasicMaterial({map:t,transparent:true,opacity:.87,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const m=new T.MeshBasicMaterial({map:t,transparent:true,opacity:.87,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const planes=[
    [19,-48.864,8.48,1],[37.1,-48.864,7.99,1],[46.1,-48.864,8.48,1],[55.2,-48.864,8.24,1],
    [20,-34.69,10.58,-1],[31.4,-34.735,10.70,-1],[43,-34.735,10.90,-1],

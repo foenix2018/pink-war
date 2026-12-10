@@ -24,10 +24,10 @@ export function makeAnnexFloorWear(T){
      stain(x+(rng()-.5)*(.19+a*.68),z+a*2.35,.04+rng()*.21,.031+rng()*.085,rgb,(1-a)*(.075+rng()*.18));
    }
  }
- const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
- const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),mat);
- mesh.name='Annexe 05 / ombres de contact et traces de sol';mesh.rotation.x=-Math.PI*.5;mesh.position.set(xMin+w*.5,.0195,zMin+d*.5);
+ mesh.name='Annexe 05 / ombres de contact et traces de sol';mesh.rotation.x=-Math.PI*.5;mesh.position.set(xMin+w*.5,.031,zMin+d*.5);
  return mesh;
 }
 
