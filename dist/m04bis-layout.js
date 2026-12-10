@@ -1,6 +1,9 @@
 import * as Canon from './m04-layout.js?v=janus-securite-v1';
 export * from './m04-layout.js?v=janus-securite-v1';
-export const LEVEL_ID='janus-4bis';
+export const LEVEL_ID='janus-4';
+export const STAGES=Object.freeze(Canon.STAGES.map(stage=>stage.id==='journal'
+ ?Object.freeze({...stage,checkpoint:Object.freeze({x:0,z:-75.42,yaw:0})})
+ :stage));
 export const START=Object.freeze({x:20,z:93,yaw:.99});
 export const SEQUENCES=Object.freeze([
  ['quai','Quai du train sanitaire 7',[20.3,1.67,93.4],[-14,2.55,83.5]],

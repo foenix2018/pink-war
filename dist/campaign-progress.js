@@ -1,5 +1,6 @@
 import {readM01Checkpoint,readM01ExtensionCheckpoint,readRebuiltCheckpoint} from './checkpoint-index.js';
 import {readM19Checkpoint} from './m19-checkpoint-index.js';
+import {readJanusCheckpoint} from './m04bis-checkpoint.js';
 import {readM02CampaignCheckpoint} from './m02-campaign-checkpoint.js';
 import {CHAPTER_ROUTES,HIDEOUT_KEY,readHideoutProfile} from './hideout-state.js';
 import {chapterForMode} from './score-catalogue.js';
@@ -20,6 +21,7 @@ export function readCampaignCheckpoint(level,hero,storage=localProgressStorage()
  level=Number(level);
  if(level===1)return readRebuiltCheckpoint(hero,storage)||readM01ExtensionCheckpoint(hero,storage)||readM01Checkpoint(hero,storage);
  if(level===2)return readM02CampaignCheckpoint(hero,storage);
+ if(level===4){const saved=readJanusCheckpoint(storage,hero);return saved?.stage!=='quai'?saved:null;}
  if(level===19)return readM19Checkpoint(hero,storage);
  // The early missions restore their checkpoints within the current session.
  if(level<9||!CHAPTER_ROUTES[level])return null;

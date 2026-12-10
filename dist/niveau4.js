@@ -11,11 +11,15 @@ import {createCampaignArrivalPresentation} from './campaign-arrival-presentation
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
 import {addHideoutDebrief} from './hideout-links.js';
+import {finishM04Campaign,m04NextChapterURL} from './m04-campaign.js';
 import {nanoSnapshot} from './nano-forge.js';
+import {m02bisShadowStorage} from './m02bis-handoff.js';
+import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js';
+import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {frameDelta} from './frame-timing.js';
-import {createWorldShadows} from './world-shadows.js';
+import {createWorldShadows} from './world-shadows.js?v=janus-shadow-cache-1';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {playEndCinematic} from './end-cinematic.js';
 import {upgradeForWebGPU} from './webgpu-upgrade.js';
@@ -58,14 +62,23 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m04-layout.js?v=janus-securite-v1';
-import {createM04Art} from './m04-art.js?v=amenagement-pieces-v1';
-import {createM04Mission} from './m04-mission.js';
+import * as L from './m04bis-layout.js?v=janus-campagne-v1';
+import {createM04BisArt} from './m04bis-art.js?v=janus-7';
+import {createM04Mission} from './m04bis-mission.js?v=janus-campagne-v1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const durable=(()=>{try{return localStorage;}catch{return null;}})();
+const rehearsal=params.has('debug'),sessionOnly=rehearsal?m02bisShadowStorage(durable):null;
+const writeCheckpoint=()=>!rehearsal&&writeJanusCheckpoint(durable,characterId,mission?.exportCheckpoint());
+let safeToken='';
+function checkpointChanged(){
+ if(!mission||params.has('debug')||mission.completed||mission.hold||mission.pending.length)return;
+ const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads]);
+ if(safeToken!==token&&writeCheckpoint())safeToken=token;
+}
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
@@ -84,6 +97,7 @@ const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
+let plannedCollisions=[],doorCollisionToken='';
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
@@ -178,7 +192,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM04Art(T,scene,{compact:/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM04BisArt(T,scene,{compact:/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -190,14 +204,31 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
+function syncDoorCollisions(force=false){
+ if(!art||!game)return;
+ const blocks=art.blockingDoors();
+ const token=blocks.join('|');
+ if(!force&&token===doorCollisionToken)return;
+ doorCollisionToken=token;
+ const extra=blocks.filter(id=>!plannedCollisions.some(o=>o.door===id)).map(id=>L.doorCollider(L.DOORS.find(d=>d.id===id)));
+ collisions=[...plannedCollisions,...extra];
+ game.replaceObstacles(collisions);
+}
 function setupPlayer(){
- collisions=L.buildCollisions();
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:4});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ collisions=plannedCollisions=L.buildCollisions();
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);
+ if(rehearsal){
+  const configure=game.configureWeaponAccess.bind(game);
+  game.configureWeaponAccess=options=>{const out=configure(options);if(game.nano)game.nano.storage=sessionOnly;game.hideoutPreparationChecked=true;return out;};
+  isolateM02bisSelection(game);
+ }
+ game.configureWeaponAccess({mode:'campaign',level:4});
+ game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  janusSecurity=createM04JanusSecurity(T,scene,{notice,ground:(x,z)=>traversal.height(x,z)});
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?janusSecurity.hitbox(a,b,t):null;
  game.onCampaignPropImpact=target=>janusSecurity.impact(target,game);
  mission=createM04Mission({game,characterId,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),breach:v=>{breachLevel=v;art.breach(v);},
+  setObstacles:list=>{plannedCollisions=list;syncDoorCollisions(true);},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),breach:v=>{breachLevel=v;art.breach(v);},
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
@@ -221,10 +252,13 @@ function setupPlayer(){
 }
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
-// ---------- Mission presentation (rules in m04-mission.js) ----------
-function startMission(){
+// ---------- Mission presentation (rules in m04bis-mission.js) ----------
+function startMission({resume=true}={}){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ safeToken='';const saved=resume&&params.get('resume')!=='0'?readJanusCheckpoint(durable,characterId):null;
+ if(saved&&mission.restoreCheckpoint(saved)){lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();}
+ else{mission.start();lookFrom(L.START);}
+ checkpointChanged();missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();janusSecurity?.reset();
@@ -245,14 +279,23 @@ function syncDevices(){
 }
 function finishMission(){
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,4)));}catch{}
+ if(!rehearsal&&mission.completed)finishM04Campaign(durable,characterId,game);
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Protocole <em>Interdit</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 4 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
-  $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:4,characterId,game});};
+  $('home').hidden=false;
+  const host=$('panel-text').parentElement;
+  addHideoutDebrief(host,{level:4,characterId,game,record:false});
+  const sheet=host.querySelector('.pw-debrief-sheet'),copy=sheet?.querySelector('section:last-of-type p');
+  if(copy&&!copy.querySelector('[data-m04-next]')){
+   const next=document.createElement('a');next.href=m04NextChapterURL(location.href,characterId);
+   next.dataset.m04Next='';next.textContent='Ouvrir la Ligne 9';next.style.color='inherit';
+   copy.append(' ',next);
+  }
+ };
  // In-engine end scene under the gantry (the hero and her sphere, their exchange in the transmission panel), once the
  // archive has been read and closed. The headset goes straight to the end panel.
  const stage=()=>{
@@ -276,7 +319,7 @@ function missionLost(){
 // ---------- Camera, weapon and rig ----------
 function snapCamera(){
  if(xr?.active){xr.syncPose();return;}
- if(debugCam){camera.fov=debugCam.fov;camera.position.set(debugCam.x,debugCam.y,debugCam.z);camera.up.set(0,debugCam.top?0:1,debugCam.top?-1:0);camera.lookAt(debugCam.lx,debugCam.ly,debugCam.lz);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);weapon.visible=false;return;}
+ if(debugCam){camera.fov=debugCam.fov;camera.position.set(debugCam.x,debugCam.y,debugCam.z);camera.up.set(0,debugCam.top?0:1,debugCam.top?-1:0);camera.lookAt(debugCam.lx,debugCam.ly,debugCam.lz);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);weapon.visible=false;if(companion?.root)companion.root.visible=false;return;}
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);
  camera.rotation.set(pitch+weaponFeel.state.pitch*.18,yaw+weaponFeel.state.yaw*.07,0,'YXZ');
@@ -445,7 +488,7 @@ function gameTick(dt){
   if(e.type==='impact'&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='over')missionLost();
  }
- if(running)mission.update(dt);
+ if(running)mission.update(dt);checkpointChanged();
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game,{ground:m04GroundSurface}),shelter:acousticMix(game.player).shelter});
@@ -503,10 +546,16 @@ function animation(t,frame){
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M04 end cinematic frame:',error);endCine.skip();}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M04 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player);syncDoorCollisions();}catch(error){console.warn('M04 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
-  sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+  if(sunShadows){
+   const actors=visibleCampaignEnemies(game),p=game.player,mv=game.playerVelocity;
+   const animated=!!endCine||(running&&(actors.length>0||!p.grounded||Math.hypot(mv?.x||0,mv?.z||0)>.045||weaponFeel.state.kick>.01));
+   // Keep the existing cadence while fighting. Keep the last complete shadow map in calm areas.
+   const revision=animated?null:[art.shadowSignature(),view,!!playerRig,!!p.crouched,Math.round(yaw*20)].join(';');
+   sunShadows.update(clock,p,{revision,entities:[...actors,p],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+  }
   try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
@@ -557,7 +606,7 @@ async function boot(){
    return;
   }
   // WebGPU finish: rounded edges, rounder parts, clear-coated surfaces (again once late textures/models are in).
-  const finishWebGPU=()=>{if(!(renderer?.backend?.isWebGPUBackend||params.get('finish')==='1')||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M04 WebGPU finish skipped:',error);return null;}};
+  const finishWebGPU=()=>{if(params.get('finish')!=='1'||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M04 WebGPU finish skipped:',error);return null;}};
   finishWebGPU();setTimeout(finishWebGPU,8000);
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});
@@ -591,8 +640,8 @@ function begin(){
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
- if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
- if(completed()){startMission();}
+ if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint(readJanusCheckpoint(durable,characterId),{recover:true});lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
+ if(completed()){startMission({resume:false});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());
@@ -644,20 +693,22 @@ window.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(e.button===0||e.pointerId===dragPointer){heldFire=false;dragPointer=null;}if(e.button===2)mouseAim=false;});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
-window.__PINK_M04=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m04-sols-v2',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+const janusRuntime=Object.freeze({
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'janus-chapitre-04-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),guardian:mission?.guardian,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,webgpuFinish,art:art?.stats(),janusSecurity:janusSecurity?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
- debug:params.has('debug')?{game:()=>game,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m04GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};snapCamera();},endScene:()=>finishMission(),cine:()=>endCine,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{views:L.SEQUENCES,focus(id){const v=L.SEQUENCES.find(x=>x.id===id);if(!v)return false;const [x,y,z]=v.eye,[lx,ly,lz]=v.target;debugCam={x,y,z,lx,ly,lz,fov:66,top:false};snapCamera();return true;},game:()=>game,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m04GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};snapCamera();},endScene:()=>finishMission(),cine:()=>endCine,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepGuardian=false)=>{game.enemies=game.enemies.filter(e=>keepGuardian&&e.guardian);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
   portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
 });
+window.__PINK_M04=janusRuntime;
+window.__PINK_M04BIS=janusRuntime; // Keep existing inspection tooling compatible.
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();janusSecurity?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{writeCheckpoint();if(!e.persisted){arrivalPresentation?.dispose();janusSecurity?.dispose();cityBed?.dispose();ambience?.dispose();}});

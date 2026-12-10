@@ -54,3 +54,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Sur le profil compact, ne pas soumettre la cour au GPU derrière le sas fermé. Depuis la cour, les berceaux et baies qui ne peuvent pas être vus à travers les ouvertures sont écartés ; les façades restent visibles. Le contrôle par ouverture ne s’applique pas aux caméras XR.
 - Carte d’ombres réutilisée lorsque la scène est immobile. Une porte qui bouge, le changement de point de vue du personnage ou les combattants actifs rétablissent le rafraîchissement. Les chapitres qui n’utilisent pas cette option conservent le comportement antérieur.
 - Aucune géométrie visible supprimée, aucune texture réduite et aucun changement de collision ou progression.
+
+### Passage en campagne
+
+- La reconstruction JANUS est le chapitre 04 de la campagne à `/niveau4.html`. La sélection et la sortie du chapitre 03 utilisent cette adresse ; l’ancien lien d’aperçu redirige dessus avec ses paramètres. L’ancien rendu n’est plus chargé et l’ancien script d’aperçu n’est plus publié.
+- La sauvegarde persistante par personnage reprend la clé du 4 bis, sans migration destructive. L’ancienne version n’avait que des points de contrôle de session ; la progression de campagne AEGIS déjà enregistrée est inchangée. À la fin du nouveau chapitre, seule la reprise de la partie terminée est effacée une fois son résultat enregistré.
+- Le compte rendu conserve « Retour au refuge » et « Accueil ». Le lien dans « Suite à donner » ouvre directement la Ligne 9 avec le même personnage, le profil graphique et l’intention VR. Les ouvertures en mode de test n’écrivent pas dans la campagne.

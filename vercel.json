@@ -5,6 +5,7 @@
   "installCommand": "",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/niveau4bis.html", "destination": "/niveau4.html", "permanent": false },
     { "source": "/level2-test.html", "destination": "/niveau2.html", "permanent": false },
     {
       "source": "/vesper-level1-v7.html",

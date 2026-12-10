@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pink Wars — 04 Le Protocole Interdit</title>
+<title>Pink Wars — 04 · Le Protocole Interdit</title>
 <meta name="description" content="Pink Wars, chapitre 04 : avec la cellule AEGIS de Mara Voss, la station énergétique Est de JANUS, deux relais, trois stabilisateurs, le gardien de portique et une archive oubliée des anciens systèmes de secours.">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#05070a;color:#eef1f6}
@@ -91,8 +91,13 @@ import {decorateShade} from './mission-briefing.js?v=3.76.0';
 decorateShade(document.getElementById('shade'),{mission:4,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
-if(lylu)document.getElementById('compat').href='./niveau4.html?character=lylu&renderer=webgl';
-import('./niveau4.js?v=amenagement-pieces-v1').catch(error=>{
+const compat=new URL(location.href);compat.searchParams.set('renderer','webgl');
+document.getElementById('compat').href=compat.href;
+for(const hero of ['ghju','lylu']){
+ const next=new URL(location.href);next.searchParams.set('character',hero);
+ document.getElementById('pick-'+hero).href=next.href;
+}
+import('./niveau4.js?v=janus-campagne-v1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

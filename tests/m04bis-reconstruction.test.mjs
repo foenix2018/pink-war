@@ -7,13 +7,12 @@ import * as L from '../dist/m04bis-layout.js';
 import {createM04Mission} from '../dist/m04bis-mission.js';
 import {JANUS_CHECKPOINT,readJanusCheckpoint,writeJanusCheckpoint} from '../dist/m04bis-checkpoint.js';
 const source=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
-test('ten independent art locations; old level route and art remain independent',()=>{
+test('ten rebuilt sectors are loaded by the sole canonical chapter 4 entry',()=>{
  assert.equal(L.SEQUENCES.length,10);
  assert.equal(new Set(L.SEQUENCES.map(z=>z.id)).size,10);
  assert.match(source('niveau4.html'),/niveau4\.js/);
- assert.match(source('niveau4bis.html'),/niveau4bis\.js/);
- assert.match(source('niveau4bis.js'),/m04bis-art\.js/);
- assert.doesNotMatch(source('niveau4bis.js'),/['"]\.\/m04-art\.js/);
+ assert.match(source('niveau4.js'),/m04bis-art\.js/);
+ assert.doesNotMatch(source('niveau4.js'),/['"]\.\/m04-art\.js/);
  assert.notDeepEqual(L.START,Canon.START);
  assert.match(source('m04bis-art.js'),/terminal-pink\.glb/);
 });
