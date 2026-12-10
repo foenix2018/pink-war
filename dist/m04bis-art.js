@@ -29,6 +29,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  };
  M.concrete.map=tex('vesper-concrete_diff_512.jpg',true);
  M.concrete.roughnessMap=tex('concrete_floor_rough_512.jpg');
+ const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.48,clearcoat:.65,clearcoatRoughness:.29,transparent:true,opacity:.38,depthWrite:false});
+ const platform=M.concrete.clone();platform.color.setHex(0x69717a);platform.roughness=.29;platform.metalness=.07;
+ const inspection=M.concrete.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.33;inspection.metalness=.055;
+ const castWall=M.concrete.clone();castWall.color.setHex(0x818080);castWall.roughness=.71;
  const wet=new T.MeshPhysicalMaterial({color:0x343b46,metalness:.20,roughness:.36,clearcoat:1,clearcoatRoughness:.17});
  const regions=new Map(),lights=[],doors=new Map(),controls=new Map(),portals=[],reactorFX=[];
  let power=1,targetPower=1,pieces=0,triangles=0,sectionOverride=null;
@@ -52,9 +56,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function pipe(mat,a,c,r=.068,rr=r,group=null){const g=limb(a,c,r,rr,low?7:10);(group??at(a[0],a[2])).add(g,mat);g.dispose();}
  function poly(mat,points,r=.059){for(let i=1;i<points.length;i++)pipe(mat,points[i-1],points[i],r);}
  const bolt=(x,y,z,r=.035,ray=1)=>pipe(M.steel,[x,y,z],[x,y+ray*.035,z],r);
- function light(x,y,z,color=0xffc18c,intensity=11,distance=11,orientation=0){
+ function light(x,y,z,color=0xffc18c,intensity=11,distance=11,orientation=0,accent=false){
   b(M.black,x,y,z,.77,.13,.36,orientation);b(M[ color===0xffc18c?'amber':'white'],x,y-.08,z,.67,.035,.23,orientation);
-  lights.push({x,y:y-.20,z,color,intensity,distance});
+  lights.push({x,y:y-.20,z,color,intensity,distance,accent});
  }
  function line(x,z,w,d,mat=M.yellow,y=.016){b(mat,x,y,z,w,.012,d);}
  function grat(x,y,z,w,d,axis='z'){
@@ -126,11 +130,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function puddle(x,z,w,d){
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
-  g.computeVertexNormals();at(x,z).add(g,wet,matrix([x,.020,z]),false);g.dispose();
+  g.computeVertexNormals();at(x,z).add(g,['quai','sas'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
  }
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;
-   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?M.asphalt:M.concrete,x,-.13,z,w,.26,d);
+   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?M.asphalt:p.id==='quai'?platform:p.id==='sas'?inspection:M.concrete,x,-.13,z,w,.26,d);
    for(let i=p.x1+4;i<p.x2-.5;i+=6)line(i,z,.023,d-.1,M.black,.009);
    for(let i=p.z1+4;i<p.z2-.5;i+=6)line(x,i,w-.1,.023,M.black,.009);
   }
@@ -226,16 +230,59 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    case 'pillar':case 'janus-gantry-leg':case 'court-pylon':
     b(kind==='court-pylon'?M.concrete:kind==='pillar'?M.iron:M.yellow,x,y+h/2,z,w*.66,h,d*.67);for(const s of [-1,1])b(M.steel,x+s*w*.4,y+h/2,z,w*.20,h,d);
     b(M.steel,x,y+.08,z,w+.27,.16,d+.23);b(M.iron,x,y+h-.12,z,w+.13,.24,d+.12);if(kind==='court-pylon'){light(x,y+h-1,z+.41,0xffc18c,335,33);light(x,y+h-1,z-.41,0xb7d2fa,350,34);}return;
+   case 'quay-med-trolley': {
+    b(M.steel,x,.73,z,w-.045,.095,d-.055);
+    b(M.black,x,.24,z,w-.14,.13,d-.12);
+    for(const u of [-.40,.40])for(const v of [-.38,.38]){
+     const X=x+w*u,Z=z+d*v;pipe(M.steel,[X,.15,Z],[X,.75,Z],.029);
+     pipe(M.rubber,[X-.029,.12,Z],[X+.028,.12,Z],.088);
+    }
+    for(const u of [-.39,.39])pipe(M.steel,[x+w*u,.75,z-d*.44],[x+w*u,1.08,z-d*.44],.026);
+    pipe(M.steel,[x-w*.39,1.08,z-d*.44],[x+w*.39,1.08,z-d*.44],.027);
+    trunk(x,.78,z+.09,w*.79,.28,d*.48);
+    b(M.ivory,x,1.077,z+.08,.23,.012,.06);b(M.red,x,1.080,z+.08,.06,.012,.20);
+    return;
+   }
+   case 'quay-breakers':
+    cabinet(x,y,z,w,h,d,{paint:M.iron,sides:2});for(const u of [-.28,.28])
+     poly(M.black,[[x+w*u,1.83,z],[x+w*u,2.24,z],[x+w*u,2.42,z-.35],[x+w*u,2.42,z-1.10]],.049);
+    b(M.yellow,x,1.43,z+d*.58,.17,.16,.018);return;
    case 'guard-post':
     b(M.concrete,x,y+.50,z,w,1,d);b(M.concrete,x,y+h-.11,z,w+.12,.24,d+.12);
     for(const u of [-.46,.46])for(const v of [-.46,.46])b(M.iron,x+u*w,y+h*.61,z+v*d,.17,h*.74,.17);
     b(M.glass,x,y+1.7,z-d*.47,w-.28,1.36,.06);b(M.glass,x-w*.47,y+1.7,z,.058,1.36,d-.28);
-    bench(x,y,z+.45,w*.72,.67);screen(x+.31,y+.98,z+.42);light(x,y+h-.25,z,0xffc18c,22,10);return;
-   case 'scanner':
-    b(M.iron,x,y+h/2,z,w*.76,h,d*.68);for(const s of [-.40,.40]){b(M.steel,x+s*w,y+h/2,z,w*.22,h,d);b(M.white,x+s*w*1.22,y+h*.54,z,w*.08,h*.78,.15);}
+    for(const u of [-.44,0,.44])b(M.steel,x+w*u,y+1.72,z-d*.502,.062,1.44,.09);
+    b(M.glass,x,y+1.72,z+d*.47,w-.28,1.34,.064);
+    b(M.rust,x+w*.468,y+1.73,z,.087,1.39,d-.27);
+    b(M.steel,x,y+1.025,z+d*.48,w-.14,.075,.18);
+    b(M.iron,x,y+h+.035,z,w+.14,.12,d+.14);
+    b(M.rust,x,y+h+.102,z,w+.04,.050,d+.05);
+    bench(x,y,z+.45,w*.72,.67);screen(x+.31,y+.98,z+.42);
+    b(M.ivory,x-.52,1.022,z+.49,.36,.027,.29);
+    b(M.black,x+.98,1.083,z+.48,.24,.14,.24);
+    b(M.amber,x+.98,1.13,z+.61,.095,.028,.017);
+    poly(M.iron,[[x+w*.47,y+.27,z-d*.13],[x+w*.47,y+2.55,z-d*.13],[x+w*.33,y+2.71,z-d*.13]],.053);
+    light(x,y+h-.25,z,0xffc18c,28,10);light(x,y+2.54,z+d*.55,0xffc18c,48,13);return;
+   case 'scanner': {
+    // Shielded service stations flank the walk-through opening.
+    const facing=x<0?1:-1;
+    b(M.black,x,.14,z,w,.28,d);b(M.iron,x,1.26,z,w*.85,h*.81,d*.82);
+    b(M.steel,x,2.25,z,w*.93,.22,d*.93);
+    for(const k of [-.43,.43]){
+     b(M.steel,x,1.29,z+k*d,w*.97,2.03,.095);
+     b(M.black,x+facing*w*.27,1.64,z+k*d,.36,.95,.18);
+     b(M.white,x+facing*w*.44,1.73,z+k*d,.041,.65,.085);
+    }
+    for(const k of [-.25,.25])for(let i=0;i<8;i++)b(M.black,x+facing*w*.435,.72+i*.065,z+k*d,.025,.032,.51);
     return;
+   }
    case 'badge-stand':return;
-   case 'badge-reader':cabinet(x,y,z,w,h,d,{paint:M.blue,button:'scanner',sides:1});return;
+   case 'badge-reader':
+    cabinet(x,y,z,w,h,d,{paint:M.iron,button:'scanner',sides:1});
+    b(M.black,x,1.47,z+.454,.41,.145,.093);b(M.glass,x,1.47,z+.502,.34,.100,.024);
+    for(let i=0;i<3;i++)b(M.cyan,x-.070-i%2*.04,1.444+i*.021,z+.519,.144-i%2*.034,.005,.006);
+    b(M.steel,x,1.20,z+.460,.36,.055,.11);b(M.black,x-.08,1.215,z+.522,.155,.018,.019);
+    return;
    case 'transformer':case 'relay-transformer':case 'archive-power':case 'generator':transformer(x,z,w,d,h,y);return;
    case 'tank':case 'coolant':tank(x,z,Math.min(hx,hz),h,y);return;
    case 'relay cabinet':{
@@ -308,6 +355,111 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   lights.push({x,y:5,z,color:0xa275ff,intensity:80,distance:36,reactor:true});
  }
+ function entranceDetails(){
+  sectionOverride='quai';
+  // A platform canopy carried by bay frames. Glazing occupies real gaps between the posts.
+  for(const s of [-1,1]){
+   const X=s*15.3;
+   b(M.roof,X,5.08,76.45,16.75,.17,4.0);
+   b(M.iron,X,4.81,78.38,16.75,.33,.23);
+   b(M.steel,X,5.18,78.30,16.82,.16,.21);
+   for(const x of [s*7.13,s*13.40,s*21.35]){
+    b(M.steel,x,2.4,78.25,.25,4.8,.31);
+    b(M.black,x,.14,78.25,.43,.28,.48);
+    b(M.iron,x,4.76,76.45,.21,.23,3.8);
+    pipe(M.iron,[x,3.75,74.55],[x,4.65,76.13],.077);
+    light(x,4.65,77.69,0xffc18c,41,12);
+   }
+   for(const x of [s*9.86,s*16.46,s*19.14,s*22.05]){
+    b(M.black,x,4.01,74.37,2.18,1.30,.31);
+    for(const k of [-1,1]){
+     b(M.steel,x+k*1.065,4.01,74.56,.075,1.34,.13);
+     b(M.iron,x,4.01+k*.638,74.53,2.18,.075,.19);
+    }
+    for(const u of [-.70,0,.70]){
+     b(M.glass,x+u,4.01,74.557,.62,1.15,.020);
+     b(M.steel,x+u-.348,4.01,74.60,.045,1.17,.064);
+    }
+    b(M.steel,x,3.32,74.63,2.25,.063,.34);
+   }
+   // Downpipes end at drains, not mid-air.
+   poly(M.iron,[[s*23.49,5.06,78.22],[s*23.49,4.72,77.78],[s*23.49,.22,77.78],[s*23.19,.10,77.78]],.087);
+   for(const y of [.48,2.05,3.60])pipe(M.steel,[s*23.49,y,77.78],[s*23.49,y+.05,77.78],.102);
+   grat(s*22.72,0,77.78,.74,.36,'x');
+  }
+  for(const x of [-18.4,-12.1,10.6,20.2]){
+   grat(x,0,81.1,2.15,.30,'x');
+   line(x+1.12,81.1,.035,1.75,M.black,.018);
+  }
+  // Railway electrical cabinets, trolley and medical cases all occupy defined colliders.
+  // Faded safety paint follows the platform edge, but keeps boarding gaps clear.
+  for(let i=0;i<20;i++){const x=-22+i*2.28;if(i%6===4)continue;line(x,94.82,1.49,.064,M.ivory,.013);}
+  for(let i=0;i<21;i++){const x=-21+i*2.04;line(x,85.10,.66,.041,M.ivory,.014);}
+  for(const [x,z,r] of [[-12.4,84.86,1.7],[-7,88.4,2.7],[10.3,87.7,1.82],[19.4,84.73,2.0]])puddle(x,z,r,.22);
+  sectionOverride='sas';
+  // The reader and both gates share a cable tray. Industrial ribs hold it above the walkthrough.
+  for(const side of [-1,1]){
+   const x=side*3.03;
+   const sideWall=side*3.72;
+   // Narrow service gallery with a steel dado and concrete between the vertical stiffeners.
+   b(castWall,sideWall,2.1,68,11.44,4.2,.24,Math.PI/2);b(M.rust,sideWall-side*.151,.62,68,11.47,1.24,.11,Math.PI/2);
+   b(M.steel,sideWall-side*.20,1.26,68,.13,.065,11.49);
+   b(M.black,sideWall-side*.12,.063,68,.15,.126,11.49);
+   for(const z of [62.41,65.53,68.14,71.72,73.58]){
+    b(M.steel,sideWall-side*.115,2.09,z,.21,4.18,.19);
+    b(M.black,sideWall-side*.19,.093,z,.28,.186,.33);
+    b(M.steel,sideWall-side*.20,3.98,z,.31,.16,.28);
+   }
+   for(const z of [64.5,70.35]){
+    b(M.iron,sideWall-side*.156,2.41,z,.13,.47,.29);
+    b(M.amber,sideWall-side*.233,2.41,z,.054,.25,.13);
+    for(let i=0;i<3;i++)b(M.steel,sideWall-side*.263,2.32+i*.08,z,.020,.023,.20);
+    lights.push({x:sideWall-side*.38,y:2.41,z,color:0xffae6b,intensity:28,distance:8,accent:true});
+   }
+   for(const [z,k] of [[65.53,-1],[70.7,1]]){
+    const radioX=sideWall-side*.191;
+    b(M.iron,radioX,1.63,z,.164,.65,.49);b(M.black,radioX-side*.091,1.62,z,.039,.49,.35);
+    b(M.cyan,radioX-side*.114,1.75,z+.101,.018,.052,.044);
+    for(let j=0;j<3;j++)poly(j===1?M.black:M.red,[[radioX-side*.10,1.94,z+j*.08],[radioX-side*.10,3.33,z+j*.08],[radioX-side*.25,3.54,z+k*.28+j*.08],[x,3.86,z+k*.28+j*.08]],.041);
+   }
+   b(M.iron,x,3.91,67.98,.59,.19,11.50);
+   b(M.black,x,3.99,67.98,.41,.13,11.4);
+   for(let z=62.65;z<74;z+=.42)b(M.steel,x,3.818,z,.46,.040,.066);
+   for(const u of [-.12,.02,.14])poly(u===.02?M.red:M.black,[[x+u,3.88,62.24],[x+u,3.88,70],[x+u,3.88,73.6]],.037);
+   for(const z of [64.1,67.9,71.15,73.35]){
+    b(M.iron,side*5.95,4.02,z,7.96,.28,.18);
+    b(M.steel,side*5.95,3.858,z,8.0,.049,.35);
+   }
+   for(const z of [64.4,69.2,72.5]){
+    b(M.black,side*9.72,1.06,z,.15,2.12,1.69);
+    b(M.rust,side*9.61,1.09,z,.065,1.89,1.51);
+    for(let i=0;i<7;i++)b(M.iron,side*9.572,1.34+i*.063,z,.022,.031,1.24);
+   }
+   line(side*1.99,67.98,.075,11.75,M.ivory);
+   line(side*2.41,67.98,.044,11.75,M.yellow);
+   grat(side*2.85,0,68,.49,9.20);
+  }
+  for(const z of [65.6,71.8]){
+   for(const side of [-1,1]){
+    const x=side*1.91;
+    b(M.black,x,.085,z,.34,.17,.48);b(M.steel,x,2.95,z,.30,.34,.48);
+    b(M.rust,x,1.57,z+.192,.31,2.67,.11);
+    b(M.black,x,1.44,z+.253,.24,1.38,.034);
+    for(let i=0;i<6;i++)b(M.steel,x,1.26+i*.085,z+.275,.139,.028,.018);
+    b(M.alert,x,2.80,z+.26,.12,.064,.03);
+    poly(M.red,[[x,3.14,z],[x,3.54,z],[side*2.23,3.82,z],[side*3.03,3.89,z]],.039);
+   }
+   b(M.iron,0,3.12,z+.31,4.15,.25,.15);
+   for(let i=0;i<12;i++)pipe(M.steel,[-1.88+i*.34,3.17,z+.396],[-1.88+i*.34,3.17,z+.437],.025);
+   for(const x of [-.9,.9])b(M.white,x,3.065,z+.397,1.34,.034,.024);
+  }
+  for(const x of [-2.35,2.35]){
+   b(M.black,x,2.7,62.29,.29,.45,.18);b(M.amber,x,2.73,62.40,.17,.22,.036);
+   poly(M.iron,[[x,2.92,62.28],[x,3.61,62.28],[x,3.82,62.6],[Math.sign(x)*3.02,3.88,62.77]],.053);
+  }
+  light(0,3.85,68.12,0xe8ecfb,40,9,0,true);
+  sectionOverride=null;
+ }
  function architecture(){
   sectionOverride='quai';
   b(M.yellow,1.5,8.3,84,38.2,.66,.68);b(M.iron,1.5,8.68,84,39,.117,.86);
@@ -315,7 +467,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   pipe(M.yellow,[-17,9.23,83.64],[20,9.23,83.64],.039);b(M.iron,8,7.90,84,1.35,.55,.9);
   pipe(M.black,[8,7.75,84],[8,6.16,84],.035);
   const hook=new T.TorusGeometry(.24,.062,8,20,5);at(8,84).add(hook,M.steel,matrix([8,6.15,84],[0,0,-Math.PI/2]));hook.dispose();
-  light(-6,8.05,84,0xffc18c,185,31);light(15,8.05,84,0xffc18c,205,32);
+  light(-6,8.05,84,0xffc18c,170,26,0,true);light(15,8.05,84,0xffc18c,228,27,0,true);
   // Two parallel trusses carry the full bridge; the open web makes its load path legible.
   for(const z of [82.96,85.04]){
    b(M.yellow,1.5,8.35,z,38.2,.36,.29);b(M.yellow,1.5,9.33,z,38.2,.25,.27);
@@ -402,7 +554,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const k of [-.32,-.11,.11,.32])b(M.black,x+w*k,h+.68,z+.40,.078,.28,.036);
  }
  function build(obstacles){
-  ground();for(const o of obstacles)detail(o);architecture();
+  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();
   for(const s of OBJECTIVE_STATIONS)if(s.id.startsWith('stab-')){
    const x=s.x,z=s.z,y=s.y;
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
@@ -425,7 +577,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const d of doors.values()){d.open+=Math.sign(d.target-d.open)*Math.min(Math.abs(d.target-d.open),Math.max(0,dt)*1.7);d.g.position.y=d.open*(d.h+.36);d.g.visible=d.open<.97;}
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
-  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort((a,b)=>a[1]-b[1]);
+  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(zone==='quai'||zone==='sas')?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
   pools.forEach((lamp,i)=>{const a=nearest[i]?.[0];if(!a){lamp.intensity=0;return;}
    lamp.position.set(a.x,a.y,a.z);lamp.color.setHex(a.color);lamp.distance=a.distance;lamp.intensity=a.intensity*(a.reactor?power:1);
   });}

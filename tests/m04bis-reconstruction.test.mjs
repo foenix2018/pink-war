@@ -52,3 +52,17 @@ test('saved badge, caserne doors and canonical enemy roster restore for both her
  }
  assert.equal(storage.getItem('pink-wars-last-cleared'),'12');
 });
+
+test('quay equipment has solid footprints and does not obstruct the inspection lane',()=>{
+ const shapes=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ assert.equal(shapes.filter(o=>o.kind==='quay-med-trolley').length,2);
+ assert.equal(shapes.filter(o=>o.kind==='quay-breakers').length,2);
+ assert.equal(shapes.filter(o=>o.kind==='quay-canopy-post').length,6);
+ assert.equal(shapes.filter(o=>o.kind==='sas-service-partition').length,2);
+ assert.equal(shapes.filter(o=>o.kind==='sas-frame-post').length,4);
+ for(const z of [74,71.8,69.56,65.6,62]){
+  const blocks=shapes.filter(o=>(o.y||0)<1.65 && Math.abs(z-o.z)<o.hz+.24 && Math.abs(o.x)<o.hx+.70);
+  assert.deepEqual(blocks.map(o=>o.kind),[], 'clear center of sas at z='+z);
+ }
+ assert.equal(Canon.buildCollisions().some(o=>o.kind==='quay-med-trolley'),false);
+});

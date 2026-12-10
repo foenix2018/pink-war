@@ -16,6 +16,12 @@ export const SEQUENCES=Object.freeze([
 ].map(([id,title,eye,target])=>Object.freeze({id,title,eye,target})));
 const prop=(kind,x,z,hx,hz,height,extra={})=>({kind,x,z,hx,hz,height,y:0,surface:'metal',...extra});
 const add=[
+ // Side equipment stays out of the apron crossing and the 4m inspection threshold.
+ prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
+ prop('quay-breakers',21.6,75.12,.78,.36,1.90),prop('quay-breakers',-16.5,75.00,.78,.36,1.90),
+ ...[-1,1].map(s=>prop('sas-service-partition',s*3.72,68,.27,5.75,4.2,{surface:'concrete'})),
+ ...[-1,1].flatMap(s=>[65.6,71.8].map(z=>prop('sas-frame-post',s*1.86,z,.235,.30,3.12))),
+ ...[-1,1].flatMap(s=>[7.13,13.40,21.35].map(x=>prop('quay-canopy-post',s*x,78.25,.22,.24,4.8))),
  prop('janus-gantry-leg',-17,84,.42,.42,8.5),prop('janus-gantry-leg',20,84,.42,.42,8.5),
  prop('court-pylon',-24,57,.8,.58,9.3),prop('court-pylon',24,57,.8,.58,9.3),
  prop('court-pylon',-27,-26,.8,.58,9.3),prop('court-pylon',27,-26,.8,.58,9.3),

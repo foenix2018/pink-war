@@ -17,3 +17,10 @@ La scène est construite dans un nouveau module de rendu. Elle reprend la géogr
 10. Archive sous les poutres, terminal PINK hors réseau.
 
 Les deux relais, les trois stabilisateurs, la réduction progressive du blindage du gardien, les renforts et le journal utilisent la logique de JANUS. En mode `?debug=1`, dix vues de référence sont disponibles, sans écrire dans les sauvegardes. La fidélité de la première version reste à resserrer sur la densité architecturale, les matériaux et les ombres : ce ne sont pas des décors validés par rapport aux références ni des tests sur appareils physiques.
+
+### Passe environnement 01–02 : quai et sas
+
+- Quai : deux auvents à ossature ancrée, vitrages en retrait des châssis, drains et descentes d’eau, chariots sanitaires et coffrets électriques latéraux. Le poste du badge reçoit un plan de travail avec registre, radio et éclairage ambre.
+- Sas : cloisonnement du passage, soubassement métallique, boîtes de dérivation raccordées aux chemins de câbles, portiques carénés, marquage latéral et lecteur identifiable. Le plan du seuil et les interactions existantes sont conservés.
+- Les objets et cloisons au sol ont des collisions limitées à leur empreinte. Les matériaux restent partagés et les éléments fixes assemblés par secteur. Le nombre de lumières dynamiques actives ne change pas.
+- Cette passe est limitée au 4 bis. Le chapitre officiel, le format des sauvegardes et les rencontres ne changent pas.
