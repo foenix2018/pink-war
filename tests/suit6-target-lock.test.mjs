@@ -55,3 +55,75 @@ test('campaign finales use the equipped suit and never place the cue in the fare
   if(n===20){assert.match(s,/game.suitStats\?\.level===6&&!mission.inSilence/);assert.match(s,/mission\?\.farewell.active\)suitLock.clear/);}
  }
 });
+
+test('the first actual laser follows a strafing target after the aim button is released',()=>{
+ const target={...foe(6,'mobile'),z:-20,x:2.1,hp:500,hitRadius:.33,stepCustom(_g,dt){this.x+=dt*4.8;}};
+ const t=harness([target]),g=new ArenaGame([],()=>.5,null,'ghju');
+ g.suitStats={level:6};g.nextWave=Infinity;g.player.x=0;g.player.z=0;g.enemies=[target];
+ const update=()=>t.lock.update({game:g,camera:t.camera,origin:t.camera.position,direction:t.direction});
+ assert.equal(update(),target);
+ const ammo=g.ammo[g.weaponIndex];
+ t.lock.fire(g,false,.016,t.camera.position,t.direction);
+ assert.equal(g.ammo[g.weaponIndex],ammo);
+ t.lock.fire(g,true,.016,t.camera.position,t.direction);
+ assert.equal(g.ammo[g.weaponIndex],ammo-1);
+ assert.ok(g.bullets[0].suit6Guide);
+ const old=g.bullets[0].vx;
+ t.lock.clear();
+ for(let i=0;i<60&&g.bullets.length;i++){
+  g.step(.012,{});
+  if(i===2)assert.ok(g.bullets[0].vx>old,'the beam steers after leaving the muzzle');
+ }
+ assert.ok(target.hp<500,'the engine resolved a real hit on the moving target');
+ assert.equal(g.suit6Guide,null);
+});
+
+test('a moving target cannot pull the beam around cover or transfer lock to another robot',()=>{
+ const target={...foe(0,'occluded'),z:-20,hp:500,hitRadius:.35,stepCustom(){this.x=2;}};
+ const alternate={...foe(10,'other'),z:-21,hp:500,stepCustom(){}};
+ const t=harness([target,alternate]),g=new ArenaGame([],()=>.5,null,'ghju');
+ g.suitStats={level:6};g.nextWave=Infinity;g.player.x=0;g.player.z=0;g.enemies=[target,alternate];
+ assert.equal(t.lock.update({game:g,camera:t.camera,origin:t.camera.position,direction:t.direction}),target);
+ t.lock.fire(g,true,.016,t.camera.position,t.direction);
+ const b=g.bullets[0];
+ g.replaceObstacles([{x:1,z:-8,hx:3,hz:.1,y:0,height:3}]);
+ g.step(.012,{});
+ assert.equal(b.suit6Guide,null);
+ for(let i=0;i<60&&g.bullets.length;i++)g.step(.012,{});
+ assert.equal(target.hp,500);assert.equal(alternate.hp,500);
+ assert.ok(g.drainEvents().some(e=>e.type==='impact'));
+});
+
+test('an active Citadel REC-04 exposes a real mission hitbox to the same lock',async()=>{
+ const {createFrontCombat}=await import('../dist/m19bis-front-combat.js');
+ const t=harness([]),c=createFrontCombat();
+ const game={...t.game,time:0,player:{x:0,z:-115,elevation:0},blocked:()=>false};
+ c.tick(game,true);
+ const scout=c.lockTargets()[0];
+ t.camera.position.set(scout.x,scout.elevation+scout.aimHeight,scout.z+11);
+ const update=()=>t.lock.update({game,camera:t.camera,origin:t.camera.position,direction:t.direction,enemies:c.lockTargets()});
+ assert.equal(update(),scout);
+ const heading=t.lock.directionFor(t.camera.position,t.direction);
+ const to=t.camera.position.clone().addScaledVector(heading,18);
+ assert.equal(c.hitbox(t.camera.position,to,1).id,scout.id);
+ c.reset(true);assert.equal(update(),null);
+});
+
+test('every canonical playable campaign chapter wires the equipped-suit lock',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(let n=1;n<=20;n++){
+  const name={1:'m01bis-play',2:'m02bis-play',5:'ligne9'}[n]||'niveau'+n;
+  const source=readFileSync(new URL('../dist/'+name+'.js',import.meta.url),'utf8');
+  assert.match(source,/createSuit6TargetLock/,name);
+  assert.match(source,/suitLock\.fire|resolveShot/,name);
+ }
+});
+
+test('the red square does not select a robot hidden behind another one',()=>{
+ const behind={...foe(0,'rear'),z:-15,hitRadius:.45};
+ const inFront={...foe(0,'front'),x:.24,z:-10,hitRadius:.6};
+ const t=harness([behind,inFront]);
+ assert.equal(t.update(),inFront);
+ inFront.x=4;
+ assert.equal(t.update(),behind);
+});

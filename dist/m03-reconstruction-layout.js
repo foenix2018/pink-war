@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 // Coordinates of the opening and logistics sectors built in Blender; the remaining sectors have not been mapped.
 // This module is for an isolated test entry, not the public campaign.
 import * as Canon from './m03-layout.js';
@@ -115,6 +116,11 @@ const middleSpawns={
 const middleEncounters=Object.fromEntries(Object.entries(middleSpawns).map(([name,pins])=>{
   const e=remapEncounter(name,pins);return [name,e.portal?Object.freeze({...e,portal:pin(...pins[0])}):e];
 }));
+const depotRound=(form,points,range)=>Object.freeze({form,x:points[0][0],z:points[0][1],patrolRoute:authoredRound(points,range)});
+const rondesDepot=Object.freeze({wave:3,units:Object.freeze([
+ depotRound('stalker',[[21,-34],[24.5,-34],[24.5,-31.5],[21,-31.5]],15),
+ depotRound('seer',[[32,-34],[35.5,-34],[35.5,-31.5],[32,-31.5]],18)
+])});
 const path=[pin(-5.9,-19.4),pin(-5.9,-28),pin(0,-73.2,{stop:'barriere'}),
   pin(0,-84.6),pin(0,-100),pin(0,-112),pin(0,-121.76,{stop:'remorque'}),pin(0,-142.9),pin(-5.35,-159.14,{stop:'quai'})];
 const box=(x,z,hx,hz,y,height,kind)=>({x,z,hx,hz,y,height,kind,surface:'metal',blocksInteraction:true});
@@ -124,7 +130,7 @@ const arms=box(0,-77.32,7.23,.11,1.04,.24,'barrage 03');
 export const reconstructionOpening = Object.freeze({
   ...Canon, START, AREAS, areaAt, STAGES, INTERACTIONS,
   VAN_PATH:Object.freeze(path),VAN:Object.freeze({...Canon.VAN,halfLength:3.64,halfWidth:1.28,height:3.01}),ESCORT_TRIGGERS:Object.freeze({route1:-38,route2:-55,voie:-89,gare:-144}),
-  ENCOUNTERS:Object.freeze({...Canon.ENCOUNTERS,annexe,atelier,depot,depot2,...middleEncounters}),
+  ENCOUNTERS:Object.freeze({...Canon.ENCOUNTERS,annexe,atelier,depot,depot2,rondesDepot,...middleEncounters}),
   m03RainCover:(x,z)=>Boolean(AREAS.find(a=>a.id===areaAt(x,z))?.roof),
   SUPPLIES:Object.freeze([pin(-3.7,-48,{kind:'heal'}),pin(10.03,-81.0,{kind:'cell',y:3.402}),pin(-14.35,-71.0,{kind:'heal'}),pin(-18.15,-83.5,{kind:'cell'})]),
   MOVABLE:Object.freeze({cellule:true,barriere:true,remorque:true}),

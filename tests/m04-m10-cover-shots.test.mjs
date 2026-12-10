@@ -19,7 +19,7 @@ for(const [n,L,count,filter,gap,stop] of [
  [4,C04,4,c=>c.kind==='rail',.70,1.03],
  [6,C06,3,c=>c.kind==='rail',.70,1.03],
  [8,C08,2,c=>c.look==='roof-rail',.80,1.04],
- [10,C10,7,c=>c.kind.startsWith('rail'),.78,1.12]
+ [10,C10,8,c=>c.kind.startsWith('rail'),.78,1.12]
 ])test(`N${n} keeps the whole actual rail for movement but allows air between the visible bars`,()=>{
  const rails=L.buildCollisions().filter(c=>filter(c)&&c.shotParts);
  assert.equal(rails.length,count);

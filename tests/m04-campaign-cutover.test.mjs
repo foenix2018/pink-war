@@ -51,7 +51,7 @@ test('chapter 3, map and refuge target the rebuilt chapter and old URL redirects
  assert.match(chapterURL(4,{characterId:'lylu'}),/^\.\/niveau4\.html/);
  assert.match(chapterURL(5,{characterId:'lylu'}),/^\.\/ligne9\.html/);
  assert.match(read('dist/entry.js'),/mission===4\?'\.\/niveau4\.html'/);
- assert.match(read('dist/niveau4.html'),/import\('\.\/niveau4\.js\?v=janus-campagne-v1/);
+ assert.match(read('dist/niveau4.html'),/import\('\.\/niveau4\.js\?v=[\w.-]+'\)/);
  assert.match(read('dist/niveau4.js'),/import \{createM04BisArt\}/);
  assert.doesNotMatch(read('dist/niveau4.js'),/from '\.\/m04-art\.js/);
  assert.equal(existsSync(relative('dist/niveau4bis.html')),false);

@@ -13,7 +13,7 @@ const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
 
 test('campaign and refuge keep the public chapter 19 route, now served by the citadel',()=>{
  assert.match(chapterURL(19,{characterId:'lylu',resume:true,renderer:'webgl'}),/^\.\/niveau19\.html\?character=lylu.*resume=1.*renderer=webgl/);
- assert.match(read('niveau19.html'),/niveau19\.js\?v=citadelle-campagne/);
+ assert.match(read('niveau19.html'),/niveau19\.js\?v=[\w.-]+/);
  assert.match(read('niveau19.js'),/import .*createApproach.*m19bis-approach/);
  assert.match(read('niveau19bis.html'),/niveau19\.html'\+location\.search\+location\.hash/);
  assert.match(chapterURL(20,{characterId:'ghju'}),/^\.\/niveau20\.html\?character=ghju/);

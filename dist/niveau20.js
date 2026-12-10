@@ -1,4 +1,4 @@
-import {createSuit6TargetLock} from './suit6-target-lock.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
 import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-arena-v2';
@@ -59,7 +59,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-prime-arena-v2';
 import {createM20Art} from './m20-art.js?v=m20-prime-arena-v2';
-import {createM20Mission} from './m20-mission.js?v=m20-prime-arena-v2';
+import {createM20Mission} from './m20-mission.js?v=rondes-4';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
 const $=id=>document.getElementById(id);
@@ -481,9 +481,10 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
- if(aiming&&!xr?.active&&view==='fps'&&game.suitStats?.level===6&&!mission.inSilence){
-  camera.getWorldDirection(suitLockRay);
-  suitLock.update({game,camera,origin:camera.position,direction:suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ if((mouseAim||touch.aim||controls.aim)&&game.reloadRemaining<=0&&!xr?.active&&game.suitStats?.level===6&&!mission.inSilence){
+  const lockAim=view==='third'?aimRay():null;
+  if(!lockAim)camera.getWorldDirection(suitLockRay);
+  suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}

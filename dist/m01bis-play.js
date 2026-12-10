@@ -1,3 +1,5 @@
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
+import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
 import {createFireBuffer} from './fire-input.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
@@ -6,7 +8,7 @@ import {createStationRange} from './m01bis-range.js?v=feel-1';
 import {createLaserFX} from './laser-fx.js?v=feel-1';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
-import {ArenaGame,starterWeaponIndex} from './game-logic.js';
+import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {missionVRRequested} from './mission-view-continuity.js';
@@ -74,9 +76,9 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=feel-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=guidage-2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
-  const options={T,hero,scene,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
+  const options={T,hero,scene,official,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
  }).catch(error=>{fieldBroken=true;console.error('Patrouille indisponible',error);$('status').textContent='Patrouille indisponible. Recharge la page.';}).finally(()=>{fieldTask=null;});
@@ -132,10 +134,12 @@ const greenhouseLeaves=[],liftLeaves=[],liftDeck=[];
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
 let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveComplete=false;
 let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
-const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3();
+const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T.Vector3();
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
+window.addEventListener('blur',()=>suitLock.clear());
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=feel-1').then(m=>{
-  defense=m.createGeneratorDefense({T,hero,scene,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+ return defenseTask??=import('./m01bis-defense-play.js?v=guidage-2').then(m=>{
+  defense=m.createGeneratorDefense({T,hero,scene,official,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
 }
@@ -144,8 +148,8 @@ function startGroupe(){
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
 }
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=feel-1').then(m=>{
-  archiveDefense=m.createArchivesDefense({T,hero,scene,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=guidage-2').then(m=>{
+  archiveDefense=m.createArchivesDefense({T,hero,scene,official,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
@@ -188,7 +192,7 @@ function tickMissionHud(dt,immediate=false){
    if(!g.reloadRemaining)g.refillWeapon();
   }
   if((carried&&g.weaponIndex!==carried.weaponIndex)||(!carried&&g.weaponIndex!==defaultWeaponIndex)||(!g.reloadRemaining&&carried?.ammo?.[g.weaponIndex]!==undefined&&g.ammo[g.weaponIndex]!==carried.ammo[g.weaponIndex])){
-   carried=appliedKit=exposedKit(g);save();
+   carried=appliedKit=exposedKit(g);saveQueue.queue();
   }
  }
  hudClock+=dt;
@@ -212,8 +216,14 @@ function restore(){
     }
   }catch{}
 }
-function save(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried}));}catch{}}
-window.addEventListener('pagehide',()=>{if(ready&&(stage===ARCHIVE_COPY_STAGE||stage>=GREENHOUSE_STAGE))save();});
+function writeCheckpoint(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried}));}catch{}}
+const saveQueue=createM01SaveQueue(writeCheckpoint);
+function save(){saveQueue.flush();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveQueue.flushPending();});
+window.addEventListener('pagehide',()=>{
+ if(ready&&(stage===ARCHIVE_COPY_STAGE||stage>=GREENHOUSE_STAGE))save();
+ else saveQueue.flushPending();
+});
 function interact(){
   if(!ready||$('journal').open||xr?.reading||chapterHud?.isOpen||screenPaused)return false;
   if(defenseFailed){
@@ -999,6 +1009,11 @@ async function boot(){
    rigFiring=canShoot&&(controls?.fire??fireBuffer.requested(firing||padFiring,g.weapon,nowSeconds));
    fireEdge=false;
    applyCamera(dt);
+   if(!freeze&&combat&&!xr?.active&&aiming&&g.suitStats?.level===6){
+    const lockAim=screenView==='third'?aim():null;
+    if(!lockAim)camera.getWorldDirection(lockForward);
+    suitLock.update({game:g,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??lockForward,viewport:canvas});
+   }else suitLock.clear();
    const shotsBefore=shotCount;
    function aim(){
     if(xr?.active)return xr.aim();
@@ -1014,7 +1029,9 @@ async function boot(){
     if(combat){
      if(hudIdle?.bullets.length)range.clear(hudIdle);
      g.player.crouched=player.crouched;
-     fightRuntime().update(player,dt,rigFiring,aim,Math.min(.20,elapsed));
+     try{fightRuntime().update(player,dt,rigFiring,()=>{
+      const ray=aim();ray.direction=suitLock.resolveShot(g,ray.origin,ray.direction);return ray;
+     },Math.min(.20,elapsed));}finally{g.suit6CentralRay=false;g.suit6Guide=null;}
      shotFeedback(g.drainEvents(),g,aiming);
     }else{
      g.player.elevation=floorY()+player.jumpY;
@@ -1024,7 +1041,7 @@ async function boot(){
      }
      const events=g.drainEvents(),impacts=range.step(g,dt);
      shotFeedback([...events,...impacts],g,aiming);
-     if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);save();}
+     if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);saveQueue.queue();}
     }
     laser.update(g.bullets,dt,g);
    }else if(!freeze){laser.reset();if(hudIdle?.bullets.length)range.clear(hudIdle);}

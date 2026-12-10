@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 import {attachGardenRailShots} from './m09-rail-shots.js';
 import {cultureTubeCollisions} from './m09-botanical-plan.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -78,6 +79,8 @@ export const SUPPLIES=Object.freeze([
  {kind:'heal',x:100,z:12,y:32},{kind:'cell',x:111,z:75,y:22}
 ]);
 // Small squads arrive on the actual terrace at the correct height, never through a wall.
+const surveillance=authoredRound([[76,-63],[78.5,-63],[78.5,-59.5],[76,-59.5]],18);
+export const CONTROL_PATROLS=Object.freeze([{form:'listener',x:76,z:-63,patrolRoute:surveillance}]);
 export const ENCOUNTERS=Object.freeze({
  access:[{form:'probe',x:-111,z:103},{form:'stalker',x:-100,z:101}],
  research:[{form:'scuttler',x:-95,z:68},{form:'stalker',x:-85,z:66},{form:'probe',x:-88,z:47}],

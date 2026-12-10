@@ -1,3 +1,4 @@
+import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guidance.js';
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
 import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
@@ -339,6 +340,7 @@ export class ArenaGame {
     this.arcEnabled=false;this.arc=createArcState();this.arcAim=null;
     this.bladePrevious=null;this.bladeHitTimes=new Map();this.bladeSlashAt=-99;this.bladeSlashSide=1;this.bladeSpeed=0;this.bladeGuard=false;this.bladeHumAt=0;
     this.enemies = []; this.bullets = []; this.events = [];
+    this.suit6Guide=null;this.suit6CentralRay=false;
     this.turrets=this.fortressArena?createArenaTurrets():[];
     this.wave = 0; this.score = 0; this.kills = 0; this.time = 0;
     this.combo = 0; this.comboUntil = -1; this.bestCombo = 0; this.pickups = [];
@@ -665,10 +667,12 @@ export class ArenaGame {
       const sx = centerPellet?0:w.pellets > 1 && i > 0 ? Math.cos(angle) * spread : (this.random() - .5) * spread;
       const sy = centerPellet?0:w.pellets > 1 && i > 0 ? Math.sin(angle) * spread : (this.random() - .5) * spread;
       const vx = nx + rx * sx+(w.id==='m12'?ux*sy:0), vy = ny + (w.id==='m12'?uy*sy:sy), vz = nz + rz * sx+(w.id==='m12'?uz*sy:0), n = Math.hypot(vx, vy, vz);
-      this.bullets.push({ id: this.nextId++, x: origin.x, y: origin.y, z: origin.z,
+      const bullet={ id: this.nextId++, x: origin.x, y: origin.y, z: origin.z,
         vx: vx / n * w.speed, vy: vy / n * w.speed, vz: vz / n * w.speed, life: 2.4,
         originX:origin.x,originY:origin.y,originZ:origin.z,originElevation:this.player.elevation,
-        damage: w.damage * power, splash: w.splash * power, power, weapon: w.id, hostile: false, ...(w.stunSeconds!==undefined&&w.id==='iem'?{stunSeconds:w.stunSeconds}:{}) });
+        damage: w.damage * power, splash: w.splash * power, power, weapon: w.id, hostile: false, ...(w.stunSeconds!==undefined&&w.id==='iem'?{stunSeconds:w.stunSeconds}:{}) };
+      if(i===0&&this.suitStats?.level===6&&this.suit6CentralRay===true)attachSuit6Guidance(this,bullet);
+      this.bullets.push(bullet);
     }
     this.ammo[this.weaponIndex]--;this.charge = 0;
     if(w.dual){this.dual.ammo[hand]--;this.dual.readyAt[hand]=this.time+w.interval;this.dual.shotAt[hand]=this.time;this.dual.next=hand==='right'?'left':'right';}
@@ -976,7 +980,7 @@ export class ArenaGame {
       const facing=e.yaw===undefined?(e.patrolAngle||0):e.yaw-Math.PI;
       const facingX=Math.sin(facing),facingZ=Math.cos(facing);
       const directionDot=(facingX*dx+facingZ*dz)/horizontalDistance;
-      const seen=unobstructed && horizontalDistance<(e.elite?50:38)
+      const seen=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.elite?50:38))
         && (horizontalDistance<5 || directionDot>-.28);
       if(seen){
         if(e.awareness!=='engaged')this.event('spotted',{id:e.id});
@@ -990,6 +994,16 @@ export class ArenaGame {
       let destinationX=e.lastKnownX,destinationZ=e.lastKnownZ;
       const pursuit=e.awareness==='engaged'?this.player:{x:e.lastKnownX,z:e.lastKnownZ,elevation:e.lastKnownHeight||0};
       if(e.awareness==='engaged'){destinationX=this.player.x;destinationZ=this.player.z;}
+      else if(e.awareness==='patrol'&&e.patrolRoute){
+        const {points}=e.patrolRoute;
+        let target=points[e.patrolIndex??0];
+        if(Math.hypot(target[0]-e.x,target[1]-e.z)<.83){
+          e.patrolIndex=((e.patrolIndex??0)+1)%points.length;
+          target=points[e.patrolIndex];
+        }
+        destinationX=target[0];destinationZ=target[1];
+        e.patrolAngle=Math.atan2(destinationX-e.x,destinationZ-e.z);
+      }
       else if(e.awareness==='patrol'){
         // Loiter near the portal, occasionally changing direction. This isn't a
         // global navigation path to the player: hidden players remain undetected.
@@ -1065,7 +1079,7 @@ export class ArenaGame {
       const goalDistance=Math.hypot(dx,dz)||1;
       dx/=goalDistance;dz/=goalDistance;
       if(this.obstacles.some(b=>!b.walkableSurface&&segmentBox(motionOrigin,{x:destinationX,y:motionOrigin.y,z:destinationZ},{...b,hx:b.hx+e.radius+.08,hz:b.hz+e.radius+.08})!==null)){
-        if(e.awareness!=='patrol'&&!stairRoute){
+        if((e.awareness!=='patrol'||e.patrolRoute)&&!stairRoute){
           const waypoint=e.awareness==='engaged'&&!order?this.navigation.waypoint(e):this.searchWaypoint(e,{x:destinationX,z:destinationZ});
           if(waypoint){dx=waypoint.x-e.x;dz=waypoint.z-e.z;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;}
           else { e.patrolAngle=(e.patrolAngle||0)+.6;dx=Math.sin(e.patrolAngle);dz=Math.cos(e.patrolAngle); }
@@ -1143,6 +1157,7 @@ export class ArenaGame {
     const {min: bulletMin = -99, max: bulletMax = 99} = this.player.worldBounds || {};
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i], start = { x: b.x, y: b.y, z: b.z };
+      if(b.suit6Guide)steerSuit6Projectile(this,b,dt);
       const end = { x: b.x + b.vx * dt, y: b.y + b.vy * dt, z: b.z + b.vz * dt };
       if(b.hostile&&this.weapon.melee&&this.bladePrevious?.extension>.95){
         const contact=bladeBulletContact(start,end,this.bladePrevious.base,this.bladePrevious.tip,this.bladeGuard?.10:.075);

@@ -1,3 +1,4 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 07 — déroulé de la mission, indépendant du rendu (même schéma que m06-mission.js, joué de bout en bout
 // dans les tests). Sous-bois sous les sondes, gué tenu 30 s pendant que la passerelle remonte, moulin et aqueduc, cascade,
 // grotte et turbine du relais (45 s), Centre de la Cascade (journal et dossier TRANSCENDANCE), cour d'extraction tenue
@@ -22,7 +23,12 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {} }) {
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
-  const setStage = next => { stage = typeof next === 'string' ? S[next] : next; game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    stage = typeof next === 'string' ? S[next] : next;
+    if((stage===S.lisiere||stage===S.sousbois)&&!groups.has('rondesSousBois'))deploy('rondesSousBois');
+    if(stage>=S.gue&&groups.has('rondesSousBois')){
+      const ids=new Set(groups.get('rondesSousBois'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesSousBois');
+    } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const n08 = () => game.enemies.find(e => e.n08);
 
@@ -34,7 +40,11 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {} }) {
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
       if (u.n08) Object.assign(e, { n08: true, maxHp: e.hp, damageScale: 1, radius: 1.1, homeX: u.x, homeZ: u.z });
-      if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if(u.patrolRoute){
+        assignAuthoredRound(e,u.patrolRoute);
+        e.elevation=e.homeHeight=e.lastKnownHeight=game.surfaceHeight(e.x,e.z);
+      }
+      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;

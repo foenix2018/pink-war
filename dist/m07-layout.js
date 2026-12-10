@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 import {m07PerimeterShots} from './mid-campaign-cover-shapes.js';
 import {MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
@@ -129,7 +130,12 @@ export const SUPPLIES = Object.freeze([['heal', -78, 60], ['cell', -66, 22], ['h
 
 // ---------- Encounters (budget of m07-story.js: 6 · 8 · 14 · 6 · 12 · 4 · 18 · 8 units) ----------
 const unit = (form, x, z, extra = {}) => { const p = freeSpot(x, z, form==='se04'?1.85:form === 'brute' || extra.elite || form === 'bulwark' ? 1.2 : 1); return Object.freeze({ form, x: p.x, z: p.z, ...extra }); };
+const patrolUnit=(form,points,range)=>Object.freeze({form,x:points[0][0],z:points[0][1],patrolRoute:authoredRound(points,range)});
 export const ENCOUNTERS = Object.freeze({
+  rondesSousBois:{wave:3,units:[
+    patrolUnit('stalker',[[-77,63],[-74.5,63],[-74.5,66.5],[-77,66.5]],15),
+    patrolUnit('scuttler',[[-53,59],[-50.5,59],[-50.5,62.5],[-53,62.5]],12)
+  ]},
   sousbois: { wave: 3, units: [unit('probe', -72, 40), unit('stalker', -60, 30), unit('scuttler', -66, 20), unit('probe', -50, 10), unit('stalker', -76, 26), unit('scuttler', -56, 22)] },
   gue: { wave: 4, units: [unit('stalker', -6, 14), unit('bulwark', -4, 2), unit('probe', -10, -4)] },
   gue1: { wave: 4, portal: { x: 2, z: 20 }, units: [unit('stalker', 2, 20), unit('scuttler', 0, 18), unit('scuttler', 4, 22)] },

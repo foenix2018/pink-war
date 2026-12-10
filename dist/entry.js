@@ -1,11 +1,11 @@
-import {m03ChapterURL,m03PreviewMaps} from './m03-reconstruction-campaign.js?v=canonique-2';
+import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
-import {STORY_MAPS} from './story-map-data.js';
+import {campaignStorySource} from './campaign-story-source.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
-import {readCampaignCheckpoint,readCampaignProgress} from './campaign-progress.js?v=janus-04';
+import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
 import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
@@ -25,7 +25,7 @@ let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,l
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
 try{character=localStorage.getItem('pink-war-character')==='lylu'?'lylu':'ghju';Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
 const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
-if(refugeRange)character=launchParams.get('character')==='lylu'?'lylu':'ghju';
+if(refugeRange||launchParams.get('source')==='refuge-map')character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','breach'].includes(requestedMode))mode=requestedMode;
 const profile=graphicsProfile(navigator,settings.quality);
 document.documentElement.classList.toggle('iphone-launch',profile.ios);
@@ -98,15 +98,7 @@ function openPrequel(){if(!loading)location.assign('./prologue.html');}
 let storyMap=null;
 function ensureStoryMap(){
   return storyMap||=createStoryMap(chapters,{
-    maps:m03PreviewMaps(STORY_MAPS),
-    hero:()=>character,startMode:()=>mode,
-    progress:()=>{
-      const progress=readCampaignProgress();
-      if(progress[3]?.state!=='completed'&&readM03ReconstructionSave(character))
-        progress[3]={state:'checkpoint',heroes:[character]};
-      return progress;
-    },
-    save:level=>level===3?readM03ReconstructionSave(character):readCampaignCheckpoint(level,character),
+    ...campaignStorySource(()=>character),startMode:()=>mode,
     onBack:()=>showStory(false),onPrequel:openPrequel,
     onPlay:choice=>{
       if(loading)return;

@@ -1,3 +1,4 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 06 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
 // chapters 03, 04 and 05). The SY-05 learns: every ADAPT_EVERY seconds of fighting it records where the player shoots
 // from, and while the player stays within ADAPT_RADIUS of that spot it only takes ADAPTED of the damage. Changing
@@ -21,7 +22,12 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
-  const setStage = next => { stage = typeof next === 'string' ? S[next] : next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    stage = typeof next === 'string' ? S[next] : next;
+    if((stage===S.varenne||stage===S.chaine)&&!groups.has('rondesAssemblage'))deploy('rondesAssemblage');
+    if(stage>=S.pont&&groups.has('rondesAssemblage')){
+      const ids=new Set(groups.get('rondesAssemblage'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesAssemblage');
+    } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
@@ -37,7 +43,8 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
       if (u.n08) Object.assign(e, { n08: true, maxHp: e.hp, damageScale: 1, radius: 1.1, homeX: u.x, homeZ: u.z });
-      if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if(u.patrolRoute)assignAuthoredRound(e,u.patrolRoute);
+      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;

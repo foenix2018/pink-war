@@ -29,11 +29,14 @@ const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3
 const archiveBounds={minX:111.08,maxX:127.30,minZ:-65.36,maxZ:-41.88};
 const archiveCover=BIS_ARCHIVE_BALLISTICS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<6||hz>4?3.5:Math.min(1.82,.81+Math.max(hx,hz)*.19),kind:i<6?'wall':'cover'}));
 const CHARGE=3.2;
+export const AVENUE_ROUND=Object.freeze({
+ range:12,points:Object.freeze([[48,-45],[50.5,-45],[50.5,-42.5],[48,-42.5]].map(Object.freeze))
+});
 export function createGeneratorDefense(options){return makeDefense('groupe',options);}
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
 export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
-function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done=()=>{},failed=()=>{}}){
+function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
@@ -43,6 +46,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
  const height=(x,z)=>fieldStage===18||boss?archiveGround(z):0;
  game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
  game.player.worldBounds=boss?{...area,min:Math.min(area.minX,area.minZ)-3,max:Math.max(area.maxX,area.maxZ)+3}:area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
+ if(official)game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();
  const bossModel=boss&&bossAsset?bindM01CerbereModel(T,bossAsset):null;
  let running=false,resolved=false,planned=[],end=0,over=false,pending=[],queue=[],refill=0;
@@ -65,6 +69,11 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
   if(running||resolved)return false;
   running=true;over=false;
   if(field){queue=boss?[]:fieldRoster(fieldStage);refill=game.time;planned=[];end=Infinity;
+   if(fieldStage===8&&!boss){
+    const [[x,z],[nx,nz]]=AVENUE_ROUND.points,heading=Math.atan2(nx-x,nz-z);
+    const guard=addEnemy({form:'stalker',x,z},'avenue-round');
+    Object.assign(guard,{optionalRound:true,awareness:'patrol',alertedUntil:0,lastKnownX:x,lastKnownZ:z,patrolRoute:AVENUE_ROUND,patrolIndex:1,patrolAngle:heading,yaw:heading+Math.PI});
+   }
    if(boss)game.enemies.push(attachM01Cerbere(game.makeEnemy('scuttler',{...CERBERE_SPAWN,id:0,yaw:0}),game));
   }
   else {planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
@@ -77,7 +86,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
    e.extension=id;e.worldBounds=area;
    if(site.elite){e.elite=true;e.hp*=1.8;e.maxHp=e.hp;e.radius=Math.max(e.radius,1.05);}
    if(site.role){e.defense={x:site.x,z:site.z,role:site.role,facing:site.facing||0};e.awareness='patrol';}
-   game.enemies.push(e);
+   game.enemies.push(e);return e;
  }
  function deploy(id){
   const before=game.encounter;game.encounter=(ENCOUNTERS[id].tier||1)-1;
@@ -92,8 +101,9 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
   if(clockDt>dt)game.time+=clockDt-dt;
   const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});
+  const required=field?game.enemies.reduce((n,e)=>n+Number(!e.optionalRound),0):0;
   if(field&&queue.length&&game.time>=refill){
-   const count=game.enemies.length===0?Math.min(3,queue.length):Math.min(1,Math.max(0,4-game.enemies.length));
+   const count=required===0?Math.min(3,queue.length):Math.min(1,Math.max(0,4-required));
    for(let i=0;i<count;i++)addEnemy(queue.shift(),'field-'+fieldStage);
    if(count)refill=game.time+1.25;
   }
@@ -108,7 +118,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
   }
   while(pending[0]?.at<=game.time){deploy(pending.shift().id);if(!pending.length)game.activePortals=[];}
   if(game.state==='over'){over=true;failed();}
-  else if(running&&(field?!queue.length&&!game.enemies.length:game.time>=end)){running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
+  else if(running&&(field?!queue.length&&!game.enemies.some(e=>!e.optionalRound):game.time>=end)){if(field)game.enemies=game.enemies.filter(e=>!e.optionalRound);running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
   render(dt);
  }
  function resumeExit(){

@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 import {BASTION_ARENA,bastionArenaCollisions} from './m10-bastion-arena.js?v=1';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {HELIX_VIGIE_POST} from './m10-esplanade-camera-site.js';
@@ -72,9 +73,12 @@ export const INTERACTIONS=Object.freeze([
  {id:'extraction',x:56,z:-60,y:12,label:'Vaincre BASTION-RX et rejoindre AEGIS',hint:'Depuis le quai est, entre dans l’annexe des essais HELIX. Neutralise le gardien, puis reviens au pupitre d’extraction sur le quai.'}
 ].map((p,i)=>Object.freeze({...p,number:i+1,radius:2.5})));
 export const STAGES=Object.freeze([...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Les archives sont hors réseau',hint:'Retourne à la planque.',checkpoint:{...INTERACTIONS.at(-1),yaw:0}}]);
+export const STAGE_INDEX=Object.freeze(Object.fromEntries(STAGES.map((s,i)=>[s.id,i])));
 export const HOLDS=Object.freeze({archives:12,confinement:10,extraction:15});
 export const OPEN_FOR=Object.freeze({access:['access'],security:['security','laboratoires'],kessler:['archives'],confinement:['evacuation']});
 export const SUPPLIES=Object.freeze([{kind:'heal',x:7,z:63,y:0},{kind:'cell',x:27,z:47,y:0},{kind:'heal',x:7,z:-27,y:6},{kind:'cell',x:-22,z:-64,y:12},{kind:'heal',x:21,z:-62,y:12},{kind:'cell',x:47,z:-54,y:12},{kind:'heal',x:78.6,z:-58.2,y:12},{kind:'cell',x:87.3,z:-75.5,y:12}]);
+const esplanadeRound=authoredRound([[-24,43],[-20.5,43],[-20.5,47],[-24,47]],22);
+export const ESPLANADE_PATROLS=Object.freeze([{form:'seer',x:-24,z:43,patrolRoute:esplanadeRound}]);
 export const ENCOUNTERS=Object.freeze({
  access:[{form:'stalker',x:3,z:69},{form:'probe',x:0,z:66}],
  esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'probe',x:0,z:44}],

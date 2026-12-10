@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {janusRoofBands} from './m08-joint-roofs.js';
@@ -209,7 +210,12 @@ export const SUPPLIES = Object.freeze([['heal', -14, 80], ['cell', 30, 62], ['he
 
 // ---------- Encounters ----------
 const unit = (form, x, z, extra = {}) => Object.freeze({ form, x, z, ...extra });
+const patrolUnit=(form,points,range)=>Object.freeze({form,x:points[0][0],z:points[0][1],patrolRoute:authoredRound(points,range)});
 export const ENCOUNTERS = Object.freeze({
+  rondesQuai:{wave:4,units:[
+    patrolUnit('listener',[[40,63],[42.5,63],[42.5,66.5],[40,66.5]],19),
+    patrolUnit('stalker',[[68,79],[70.5,79],[70.5,82.5],[68,82.5]],16)
+  ]},
   quai: { wave: 4, units: [unit('stalker', 30, 66), unit('probe', 50, 60), unit('se04', 56, 86), unit('stalker', 76, 80), unit('probe', 20, 84), unit('scuttler', 46, 92)] },
   ateliers: { wave: 5, units: [unit('stalker', -36, 50), unit('scuttler', -48, 30), unit('scuttler', -66, 50), unit('probe', -50, 64), unit('seer', -80, 32), unit('stalker', -20, 14), unit('bulwark', -74, 16), unit('stalker', -30, 64), unit('listener', -56, 14)] },
   ateliers2: { wave: 5, portal: { x: -84, z: 60 }, units: [unit('brute', -84, 60)] },

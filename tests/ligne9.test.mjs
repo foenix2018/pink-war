@@ -99,7 +99,7 @@ test('the whole mission plays through: power, relays, three holds, valves, lock,
   const use=id=>{const it=L.INTERACTIONS.find(i=>i.id===id);go(it.x,it.z);const done=m.interact();assert.ok(done&&done.id===id,`${id} used`);return done;};
   m.start();assert.equal(m.stage,0);assert.deepEqual(log.said,['intro']);assert.ok(g.ownedWeapons.size>=5,'an arsenal for a long mission');
   assert.ok(g.pickups.length>=6,'supplies along the line');
-  go(0,-66);assert.equal(m.stage,1);assert.equal(g.enemies.length,5);
+  go(0,-66);assert.equal(m.stage,1);assert.equal(m.alive('hall'),5);assert.equal(m.alive('rondesGuichets'),2);
   go(0,-58);assert.equal(m.nearInteraction(),null);use('tableau');assert.equal(m.stage,2);assert.equal(log.doors.service,true);assert.equal(log.power.station,'secours');
   assert.ok(!m.collisions.some(o=>o.door==='service'),'the service door leaves the colliders');
   kill();go(8,-36);assert.ok(log.said.includes('secours'));

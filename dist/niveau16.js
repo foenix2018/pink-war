@@ -1,3 +1,4 @@
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -52,7 +53,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m16-layout.js';
 import {createM16Art} from './m16-art.js?v=m16-mobilier-v1';
-import {createM16Mission} from './m16-mission.js';
+import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js';
 
 const $=id=>document.getElementById(id);
@@ -364,6 +365,8 @@ function updateActors(dt){
 }
 
 // ---------- Simulation tick ----------
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
+window.addEventListener('blur',()=>suitLock.clear());
 function gameTick(dt){
  const xc=xr?.active?xr.controls:null;
  const controls=xc?{moveX:xc.x,moveZ:xc.z,lookX:0,lookY:0,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}
@@ -405,9 +408,14 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
+ if((mouseAim||touch.aim||controls.aim)&&!xr?.active&&game.suitStats?.level===6&&game.reloadRemaining<=0){
+  const lockAim=view==='third'?aimRay():null;
+  if(!lockAim)camera.getWorldDirection(suitLockRay);
+  suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
+ else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -464,6 +472,7 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
+ if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen)suitLock.clear();
  if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',16,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);

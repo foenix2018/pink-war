@@ -9,6 +9,7 @@ import {parsePWM} from '../dist/blender-models.js';
 import {ArenaGame,segmentBox,moveInArena} from '../dist/game-logic.js';
 import {sweepGrapplePlayer} from '../dist/grapple-logic.js';
 import * as L from '../dist/m09-layout.js';
+import {automaticStage} from '../dist/campaign-zone-progression.js';
 import {createM09Mission} from '../dist/m09-mission.js';
 import {REUNION_DURATION,SPHERE_EXCHANGE_DURATION} from '../dist/m09-reunion-rules.js';
 import {gardenGeometrySectors} from '../dist/m09-geometry.js';
@@ -52,12 +53,27 @@ test('all enemy squads spawn on their own visible terrace with finite original m
 });
 test('all nine mission steps are ordered, combat gated, held and completed with real chapter 9 weapon access',()=>{
  const {g,m}=fixture();assert.equal(g.missionLevel,9);assert.equal(g.isWeaponAvailable(9),false,'IEM remains gated until chapter 10');assert.equal(m.available('core'),false);
- for(const target of L.INTERACTIONS){assert.equal(m.stageId,target.id);place(g,target);if(target.id!=='access'&&target.id!=='meeting'&&g.enemies.length){assert.equal(m.interact(),null,'guards must be defeated');}g.enemies=[];assert.ok(m.interact(),target.id);if(target.id==='meeting'){assert.equal(m.reunion.phase,'film');m.update(REUNION_DURATION);assert.equal(m.reunion.phase,'combat');g.enemies=[];m.update(.016);assert.equal(m.reunion.phase,'sphere');m.update(SPHERE_EXCHANGE_DURATION);}if(L.HOLDS[target.id]){assert.equal(m.stageId,target.id);g.time+=L.HOLDS[target.id]+.01;m.update();}}
+ for(const target of L.INTERACTIONS){
+  assert.equal(m.stageId,target.id);
+  place(g,target);m.update();
+  if(target.id==='access'||target.id==='meeting'){
+   assert.ok(m.interact(),target.id);
+  }else{
+   if(m.alive(target.id)>0){
+    assert.equal(m.available(target.id),false,'required guards must be defeated');
+    g.enemies=g.enemies.filter(e=>e.m09Group!==target.id);
+   }
+   if(automaticStage(9,target.id))m.update();
+   else assert.ok(m.interact(),target.id);
+  }
+  if(target.id==='meeting'){assert.equal(m.reunion.phase,'film');m.update(REUNION_DURATION);assert.equal(m.reunion.phase,'combat');g.enemies=[];m.update(.016);assert.equal(m.reunion.phase,'sphere');m.update(SPHERE_EXCHANGE_DURATION);}
+  if(L.HOLDS[target.id]){assert.equal(m.stageId,target.id);g.time+=L.HOLDS[target.id]+.01;m.update();}
+ }
  assert.ok(m.completed);assert.equal(m.stageId,'fin');assert.equal(m.done.length,9);assert.equal(m.hold,null);
 });
 test('checkpoints persist per hero, restore completed actions and reject a forged future stage',()=>{
  const store=storage(),{g,m}=fixture('lylu',store);
- for(const target of L.INTERACTIONS.slice(0,3)){g.enemies=[];place(g,target);assert.ok(m.interact());}
+ for(const target of L.INTERACTIONS.slice(0,3)){place(g,target);m.update();g.enemies=[];assert.ok(m.interact());}
  const next=fixture('lylu',store,true);assert.equal(next.m.stageId,'bridge');assert.deepEqual(next.m.done,['access','research','pavilion']);assert.ok(next.m.opened.includes('access'));next.m.restoreCheckpoint();assert.equal(next.m.stageId,'bridge');assert.equal(next.g.player.elevation,22);
  const independent=fixture('ghju',store);independent.m.start({resume:true});assert.equal(independent.m.stageId,'access');
  store.setItem('pink-wars-m09-checkpoint-v1-ghju',JSON.stringify({version:1,stage:8,done:['access']}));independent.m.start({resume:true});assert.equal(independent.m.stageId,'access');

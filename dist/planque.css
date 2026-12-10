@@ -121,15 +121,15 @@ body[data-view=drone] #stick{display:block}
  min-height:0; overflow:auto; overscroll-behavior:contain;
  display:grid; gap:13px; padding:14px;
 }
-#refuge-menu .hub-heroes,#refuge-menu .hub-nav,.refuge-menu-actions {
+ #refuge-menu .hub-heroes,.refuge-menu-actions {
  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; min-width:0;
 }
-#refuge-menu .hub-nav {padding-block:12px; border-block:1px solid #a6b9d333;}
+.refuge-menu-footer {border-top:1px solid #a6b9d333;padding-top:10px;}
 #refuge-menu button,#refuge-menu a {
  min-height:44px; padding:7px 9px; font-size:12px; text-align:center;
 }
 #refuge-menu a {display:grid; place-items:center; border-radius:9px; border:1px solid #a6b9d344;}
-#civil-outfit,#stow-weapon {grid-column:1 / -1;}
+#civil-outfit {grid-column:1 / -1;}
 #refuge-menu-toggle,#refuge-menu button,#refuge-menu a,#action,#panel-return-outfit {-webkit-tap-highlight-color:transparent;}
 #refuge-menu-toggle:active,#refuge-menu button:active,#action:active,#panel-return-outfit:active {background:#29415a;}
 #refuge-menu button[aria-pressed=true],#refuge-menu button[aria-current=true],#civil-outfit {border-color:var(--accent);}
@@ -175,7 +175,6 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
  #action {bottom:calc(env(safe-area-inset-bottom) + 24px);}
  #panel {top:calc(env(safe-area-inset-top) + 18px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 36px);}
  #refuge-menu {width:min(420px,calc(100vw - 36px));}
- #refuge-menu .hub-nav {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 
 /* Keep the physical TV and workshop readable with the controls open. */
@@ -193,3 +192,13 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
 .hub-suit-service-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 .hub-suit-service-actions .hub-primary{width:auto;min-height:44px}
 .hub-suit-service [hidden]{display:none!important}
+
+/* Fit the shared campaign map above the browser safe areas; no second 3D canvas. */
+#panel.refuge-mission-panel {
+ inset:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom)) 12px;
+ margin:auto; width:min(660px,calc(100vw - 24px)); height:fit-content;
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+ padding:12px 14px; overscroll-behavior:contain;
+}
+#panel.refuge-mission-panel #story-map {padding-bottom:4px;}
+#panel.refuge-mission-panel .refuge-story-error {color:#ffd2dd;}

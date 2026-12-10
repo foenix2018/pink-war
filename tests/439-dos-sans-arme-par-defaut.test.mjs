@@ -37,7 +37,7 @@ test('the back stays empty with the pistol alone, and carries a long gun only wh
 test('armory, screen and VR: an explicit “no long gun” choice',()=>{
  const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
  assert.match(src,/function chooseDorsalWeapon\(index\)\{\n if\(index===null\)/);
- assert.match(src,/data-hub-weapon="none"|hubWeapon='none'/);
+ assert.match(src,/data-hub-weapon="none"|hubWeapon='none'|id:'stow',label:'Reposer l’arme longue'/);
  const calls=[],ctx=packed=>({game:{characterId:'lylu',weaponIndex:0,hideoutLoadout:packed?[0,1]:[0],ownedWeapons:new Set([0,1]),isWeaponAvailable:()=>true,nanoWeaponAllowed:i=>i<4,missionLevel:3},
   weapons:WEAPONS,actions:{selectWeapon:i=>calls.push(i)}});
  let m=stationMenu('weapons',ctx(false)),none=m.buttons.at(-1);
@@ -47,13 +47,11 @@ test('armory, screen and VR: an explicit “no long gun” choice',()=>{
  none.onSelect();assert.deepEqual(calls,[null]);
 });
 
-test('a “Reposer l’arme” button, with or without the armour: refuge menu and armory',()=>{
+test('the compact pause leaves long-gun storage at the armory, with or without armour',()=>{
  const html=readFileSync(new URL('../dist/planque.html',import.meta.url),'utf8'),src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
- assert.match(html,/<button id="stow-weapon" type="button" hidden>Reposer l’arme<\/button>/);
+ const menu=html.match(/<dialog id="refuge-menu"[\s\S]*?<\/dialog>/)?.[0];
+ assert.ok(menu);assert.doesNotMatch(menu,/stow-weapon|Reposer l’arme/);
  assert.match(src,/function stowLongGun\(\)\{/);
- assert.match(src,/\$\('stow-weapon'\)\.onclick=\(\)=>\{if\(stowLongGun\(\)\)/);
- assert.match(src,/primary\('REPOSER L’ARME · '/);
- // The button only depends on the packed long gun, never on the civil/armour mode.
- const hud=src.slice(src.indexOf('function refreshRefugeHud'),src.indexOf('function refreshRefugeHud')+1400);
- assert.match(hud,/stow\.hidden=packed==null/);assert.doesNotMatch(hud.slice(hud.indexOf('stow-weapon'),hud.indexOf('stow-weapon')+300),/civilMode/);
+ assert.match(src,/id:'stow',label:'Reposer l’arme longue'/);
+ assert.match(src,/if\(stowLongGun\(\)\)gallery.refresh/);
 });

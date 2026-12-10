@@ -1,3 +1,5 @@
+import {assignAuthoredRound} from './authored-patrol.js';
+import {syncChapterRound} from './campaign-local-patrols.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {m15WorldCollisions} from './m15-environment.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
@@ -34,10 +36,10 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
  function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:15});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;nyxReady=nyxCleared=false;nyx.clear();setResonance(false);h.clear();world(true);place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}
  const alive=id=>(groups.get(id)||[]).filter(i=>game.enemies.some(e=>e.id===i&&e.hp>0)).length;
  function deploy(id,units=L.ENCOUNTERS[id]||[],extra=false){if(groups.has(id)&&!extra)return;const ids=extra?[...(groups.get(id)||[])]:[];game.wave=15;if(!Number.isFinite(game.spawned))game.spawned=0;
-  for(const u of units){game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];const old=game.enemies.length;game.spawnEnemy();const e=game.enemies.at(-1);if(!e||game.enemies.length===old)continue;configureUnit(e,u,15);const floor=game.surfaceHeight(u.x,u.z,game.time,u.y+.3);e.x=u.x;e.z=u.z;e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m15Group=id;ids.push(e.id);}
+  for(const u of units){game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];const old=game.enemies.length;game.spawnEnemy();const e=game.enemies.at(-1);if(!e||game.enemies.length===old)continue;configureUnit(e,u,15);const floor=game.surfaceHeight(u.x,u.z,game.time,u.y+.3);e.x=u.x;e.z=u.z;e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m15Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}ids.push(e.id);}
   game.toSpawn=0;groups.set(id,ids);
  }
- function setStage(i){stage=i;if(L.STAGES[i]?.id!==NYX_STAGE){nyxReady=nyxCleared=false;}world();const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(false);save();}
+ function setStage(i){stage=i;if(L.STAGES[i]?.id!==NYX_STAGE){nyxReady=nyxCleared=false;}world();const s=L.STAGES[i];syncChapterRound(15,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(false);save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(15,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};h.say(it.id);h.cue('hold');if(it.id==='truth')setResonance(true);}else advance();}
  function resumeNyx(saved,ready,cleared){

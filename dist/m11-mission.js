@@ -1,3 +1,5 @@
+import {assignAuthoredRound} from './authored-patrol.js';
+import {syncChapterRound} from './campaign-local-patrols.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
@@ -18,15 +20,15 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
   for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
  }
  const alive=id=>(groups.get(id)||[]).filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
- function deploy(id){
+ function deploy(id,units=L.ENCOUNTERS[id]||[]){
   if(groups.has(id))return;const ids=[];game.wave=11;if(!Number.isFinite(game.spawned))game.spawned=0;
-  for(const u of L.ENCOUNTERS[id]||[]){
+  for(const u of units){
    game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];game.spawnEnemy();const e=game.enemies.at(-1);if(!e)continue;
-   configureUnit(e,u,11);const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m11Group=id;ids.push(e.id);
+   configureUnit(e,u,11);const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m11Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}ids.push(e.id);
   }
   game.toSpawn=0;groups.set(id,ids);
  }
- function setStage(i){stage=i;const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
+ function setStage(i){stage=i;const s=L.STAGES[i];syncChapterRound(11,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(11,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
  const api={

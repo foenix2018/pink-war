@@ -11,7 +11,7 @@ import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js'
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {createSuit6TargetLock} from './suit6-target-lock.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {mountCombatHud} from './combat-hud.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
@@ -384,8 +384,8 @@ async function boot(){
  const targetLock=official?createSuit6TargetLock(T,{traceEnemyHit}):null;
  const lockForward=new T.Vector3();
  function suitAim(){
-  const ray=targetAim(),direction=targetLock?.directionFor(ray.origin,ray.direction)??ray.direction;
-  const g=encounter?.game;if(g)g.suit6CentralRay=direction!==ray.direction;
+  const ray=targetAim(),g=encounter?.game;
+  const direction=targetLock&&g?targetLock.resolveShot(g,ray.origin,ray.direction):ray.direction;
   return {origin:ray.origin,direction};
  }
  window.addEventListener('blur',()=>targetLock?.clear());
@@ -471,7 +471,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=audit-1')]);
+   const [glb,script]=await Promise.all([loader.loadAsync('./assets/m02bis/marche-couvert.glb?v=mecanique-1'),import('./m02bis-market-play.js?v=rondes-2')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -819,9 +819,10 @@ async function boot(){
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
   syncArc();
   if(targetLock){
-   if(!blocked&&stage<21&&!xr?.active&&screenView==='fps'&&fpsAim&&encounter?.activeAt(p)){
-    camera.getWorldDirection(lockForward);
-    targetLock.update({game:encounter.game,camera,origin:camera.position,direction:lockForward,viewport:canvas});
+   if(!blocked&&stage<21&&!xr?.active&&fpsAim&&encounter?.activeAt(p)){
+    const lockAim=screenView==='third'?targetAim():null;
+    if(!lockAim)camera.getWorldDirection(lockForward);
+    targetLock.update({game:encounter.game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??lockForward,viewport:canvas});
    }else targetLock.clear();
   }
   if(!blocked&&stage<21){
@@ -829,7 +830,7 @@ async function boot(){
    if(openRangeGame&&(inFight||g!==openRangeGame)){range.clear(openRangeGame);openRangeGame=null;}
    if(inFight||!official&&encounter){
     g.aimingPrecision=fpsAim;
-    try{encounter.update(p,dt,shooting,official?suitAim:targetAim,motion);}finally{g.suit6CentralRay=false;}
+    try{encounter.update(p,dt,shooting,official?suitAim:targetAim,motion);}finally{g.suit6CentralRay=false;g.suit6Guide=null;}
    }
    else if(official&&g){
     if(openRangeGame!==g){range.clear(g);openRangeGame=g;}

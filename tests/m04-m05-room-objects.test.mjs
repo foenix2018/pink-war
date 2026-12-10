@@ -4,11 +4,12 @@ import * as T from '../dist/vendor/three.core.min.js';
 import * as A from '../dist/m04-layout.js';
 import * as B from '../dist/ligne9-layout.js';
 import {M04_ROOM_OBJECTS,M05_ROOM_OBJECTS,attachIndustrialRoomObjects} from '../dist/m04-m05-room-objects.js';
+import {CERBERE_ARENA} from '../dist/m05-cerbere-arena.js';
 import {attachM04HangarBenchKit} from '../dist/m04-hangar-bench-kit.js';
 
 for(const [chapter,plans,layout,expected] of [
  [4,M04_ROOM_OBJECTS,A,A.AREAS.flatMap(o=>o.id==='atelier'?['atelier-sud','atelier-couloir','atelier-nord']:[o.id])],
- [5,M05_ROOM_OBJECTS,B,B.ROOMS.map(o=>o.id)]]){
+ [5,M05_ROOM_OBJECTS,B,B.ROOMS.map(o=>o.id).filter(id=>id!==CERBERE_ARENA.room&&id!==CERBERE_ARENA.corridor)]]){
  test('N'+chapter+' each surveyed fitting docks into actual masonry or railing',()=>{
   const colliders=layout.buildCollisions({open:layout.DOORS.map(x=>x.id)});
   assert.deepEqual(plans.map(o=>o.id).sort(),expected.sort());

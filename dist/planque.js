@@ -311,7 +311,7 @@ function terminalStart(family){
  const part={optic:'visee',laser:'laser',barrel:'canon',magazine:'chargeur'}[family];
  return{family:'weapons',item:weapon?.id||null,part:weapon?.parts.some(p=>p.id===part)?part:null};
 }
-function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel','armory-carousel-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
+function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel','armory-carousel-panel','refuge-mission-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
 function stowLongGun(){
  const packed=game?.hideoutLoadout?.find(isDorsalWeapon);
  if(packed==null||!chooseDorsalWeapon(null))return false;
@@ -624,10 +624,7 @@ function openStation(id){
   }};nanoUI.refresh();
   previewSelection();
  }else if(id==='mission'){
-  content.append(element('p','Paquetage · '+game.hideoutLoadout.map(i=>WEAPONS[i].name).join(' · ')));
-  const next=nextHideoutChapter(profile);content.append(element('p',next?'Prépare ton équipement, puis rejoins le chapitre suivant. Tu peux aussi repartir librement dans un chapitre disponible.':'Les vingt chapitres sont archivés. Tu peux retourner dans Vesper et rejouer les missions.'));
-  if(next)content.append(primary('PARTIR · '+HIDEOUT_HISTORY.find(c=>c.level===next).title,()=>depart(next)));
-  const list=element('div','','hub-list');for(const c of HIDEOUT_HISTORY){const b=element('button');b.dataset.hubMission=String(c.level);b.append(element('strong',String(c.level).padStart(2,'0')+' · '+c.title),element('small',profile.completed.includes(c.level)?'REJOUER CE CHAPITRE':'REJOINDRE CE CHAPITRE'));b.onclick=()=>depart(c.level);list.append(b);}content.append(list);
+  void mountRefugeStoryMap(content);
  }else if(id==='briefing'){
   const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
   content.append(element('p',next?'Prochaine opération · '+next.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
@@ -641,6 +638,39 @@ function openStation(id){
   const b=primary(meal?'PRENDRE UN REPAS':rest?'SE REPOSER ET RÉGÉNÉRER':'RECHARGER L’ÉQUIPEMENT',()=>{b.disabled=true;progress.hidden=false;healing={rest,meal,age:0,life:rest?2.6:1.8,startHP:game.player.hp,startShield:game.player.shield,progress,button:b};$('close').disabled=true;});b.dataset.hubRecover=rest?'rest':'charge';content.append(b);
  }
 }
+let refugeStoryModules=null;
+async function mountRefugeStoryMap(content){
+ const root=element('section');
+ root.id='story-map';root.setAttribute('aria-label','Carte aérienne de l’histoire · Les héritiers du silence');
+ root.append(element('p','Chargement de la carte…','sm-loading'));
+ content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
+ try{
+  const [{createStoryMap},{campaignStorySource},zone]=await(refugeStoryModules??=Promise.all([
+   import('./story-map.js?v=m03-campagne-reconstruite-1'),import('./campaign-story-source.js'),import('./story-start.js')
+  ]).catch(e=>{refugeStoryModules=null;throw e;}));
+  if(openedStation!=='mission'||root.parentNode!==content)return;
+  const source=campaignStorySource(()=>characterId);
+  const bonus=()=>{
+   saveCurrent();
+   const q=new URLSearchParams({mode:'breach',source:'refuge-map',character:characterId});
+   if(params.get('renderer')==='webgl')q.set('renderer','webgl');
+   location.assign('./index.html?'+q);
+  };
+  const map=createStoryMap(root,{
+   ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
+   onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},
+   onPlay:choice=>{
+    if(choice.mode==='breach'){bonus();return;}
+    if(choice.level)depart(choice.level,{choice,source,zone});
+   },
+  });
+  root.querySelector('.sm-back').textContent='← RETOUR À LA PLANQUE';
+  map.open();
+ }catch(error){
+  if(openedStation==='mission'&&root.parentNode===content)root.replaceChildren(element('p','La carte n’a pas pu être ouverte. Ferme-la et réessaie.','refuge-story-error'));
+  console.warn('Planque / carte de campagne',error);
+ }
+}
 async function travel(door,url,text){
  leaving=true;clearMotion();art.openDoor(door);message(text,6);
  if(vr?.active)await vr.exit().catch(()=>{});
@@ -651,13 +681,24 @@ function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
 }
-function depart(level){
+function depart(level,map=null){
  if(leaving)return;
- const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume:!profile.completed.includes(level)&&level===profile.lastChapter});
+ const resume=map?!!map.source.save(level):!profile.completed.includes(level)&&level===profile.lastChapter;
+ const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume});
  if(!url)return;
  const launch=dest=>{
   saveCurrent();
   if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
+  const selected=map?.choice;
+  if(selected?.startable&&map.zone.zoneStartSupported(level)){
+   const prep=map.zone.prepareZoneStart({level,hero:characterId,stage:selected.stage,ids:selected.ids,storage:localStorage});
+   if(prep.reason==='storage'){message('La zone n’a pas pu être sauvegardée. Réessaie avant de partir.',7);return;}
+   if(prep.reason!=='unsupported'){
+    const next=new URL(dest,location.href);
+    if(prep.resume)next.searchParams.set('resume','1');else next.searchParams.delete('resume');
+    dest=next.href;
+   }
+  }
   return travel('aegis-mission',dest,'Ouverture du sas de surface…');
  };
  if(chooseCreatorLaunch(url,{onPlay:dest=>launch(dest.href),onControl:dest=>travel('aegis-mission',dest.href,'Ouverture du contrôle du niveau…')}))return;
@@ -706,10 +747,6 @@ function refreshRefugeHud(){
  const blocked=!!(paused||opened||leaving||vr?.active);
  $('refuge-hud').hidden=blocked;document.body.classList.toggle('refuge-ui-blocked',blocked);
  $('civil-outfit').disabled=(!rig&&!stagedRefuge)||!civil||armorTransferBusy();
- // Put the packed long gun back at the armory, with or without the armour: nothing left on the back.
- const packed=game.hideoutLoadout?.find(isDorsalWeapon),stow=$('stow-weapon');
- if(stow.hidden!==(packed==null))stow.hidden=packed==null;
- if(packed!=null&&stow.dataset.weapon!==String(packed)){stow.dataset.weapon=String(packed);stow.textContent='Reposer l’arme · '+WEAPONS[packed].name;}
  const interactive=!paused&&!opened&&!training&&!leaving&&!refugeMenuOpen()&&view!=='portrait'&&view!=='drone';
  const action=$('action'),returning=near?.id===returnStation?.id;
  action.hidden=!interactive||!near;
@@ -765,8 +802,6 @@ function bindWorld(){
   const r=menu.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setRefugeMenu(false);
  });
- for(const b of menu.querySelectorAll('[data-station]'))b.onclick=()=>{setRefugeMenu(false);chooseStation(b.dataset.station);};
- for(const b of menu.querySelectorAll('[data-refuge-action]'))b.onclick=()=>{setRefugeMenu(false);if(!['visit','third'].includes(view))setView(lastPlayView);refugeHudAction(b.dataset.refugeAction);};
  for(const id of ['view','overview-view','drone-view','civil-portrait','vr'])$(id).addEventListener('click',()=>setRefugeMenu(false),{capture:true});
  $('panel-return-outfit').onclick=requestOutfitReturn;
  $('drone-view').onclick=enterDrone;$('drone-frame').onclick=frameDrone;
@@ -798,7 +833,6 @@ function bindWorld(){
   requestOutfitReturn();
  };
  $('civil-portrait').onclick=()=>{if(!civilMode)return;setView(view==='portrait'?lastPlayView:'portrait');};
- $('stow-weapon').onclick=()=>{if(stowLongGun())setRefugeMenu(false);};
  const pointers=new Map();let pinch=0;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('pointerdown',e=>{if(opened||paused||refugeMenuOpen()||e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false});if(pointers.size>1){const p=[...pointers.values()];for(const q of p)q.moved=true;if(pointers.size===2)pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}});

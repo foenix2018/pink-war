@@ -1,10 +1,11 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 // MISSION 04 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
 // Ligne 9 and the chapter 03). The guardian of the gantry is on the ring from the start of the stabiliser stage; its
 // phase shield (damageScale) lets through more damage with each stabiliser neutralised, and all of it after the third.
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m04bis-layout.js?v=janus-campagne-v1';
+import * as L from './m04bis-layout.js?v=rondes-2';
 import {validJanusCheckpoint} from './m04bis-checkpoint.js';
 import {captureM02bisKit,restoreM02bisKit} from './m02bis-kit.js';
 
@@ -24,7 +25,11 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
-  const setStage = next => { stage = typeof next === 'string' ? S[next] : next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    stage = typeof next === 'string' ? S[next] : next;
+    if(stage>=S.relais&&groups.has('rondesCour')){
+      const ids=new Set(groups.get('rondesCour'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesCour');
+    } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
@@ -41,7 +46,8 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
       if (u.guardian) Object.assign(e, { guardian: true, maxHp: e.hp, damageScale: SHIELD[stabsDone()], radius: 1.25, speed: e.speed * .8, homeX: u.x, homeZ: u.z });
-      if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if(u.patrolRoute)assignAuthoredRound(e,u.patrolRoute);
+      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;
@@ -92,6 +98,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       freshGame(L.STAGES[at].checkpoint); setStage(at);
       if(validated?.kit)restoreM02bisKit(game,validated.kit,{recover});
       for (const name of RESTORE[sid] || []) deploy(name);
+      if(sid==='sas'||sid==='cour')deploy('rondesCour');
       if (sid === 'gardien') { const g = guardian(); if (g) g.damageScale = 1; }
       setWorld(); game.state = 'playing';
       h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
@@ -127,7 +134,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
         return it;
       }
       const key = it.id;
-      if (key === 'poste') { done.add(key); say('badge'); setStage(S.sas); h.cue('console'); h.notice('BADGE JANUS · NIVEAU 2'); }
+      if (key === 'poste') { done.add(key); say('badge'); setStage(S.sas); deploy('rondesCour'); h.cue('console'); h.notice('BADGE JANUS · NIVEAU 2'); }
       else if (key === 'scanner') { done.add(key); openDoor('sas'); setStage(S.cour); deploy('cour', { alert: true }); say('cour'); h.cue('alarm'); }
       else if (RELAYS.includes(key)) { say('relais'); startHold(key); h.notice('RELAIS · RÉACTIVATION EN COURS'); }
       else if (STABS.includes(key)) { startHold(key); h.notice('STABILISATEUR · NEUTRALISATION EN COURS'); }

@@ -1,3 +1,4 @@
+import {authoredRound} from './authored-patrol.js';
 import {attachMidRailShots,attachM06ChainLinkShots} from './mid-campaign-cover-shapes.js';
 import {M06_N08_TERMINAL} from './m06-n08-archive.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -187,7 +188,12 @@ export const SUPPLIES = Object.freeze([['heal', 14, 90], ['cell', -24, 74], ['he
 
 // ---------- Encounters (ORDRE: sondes on the routes, remparts at the accesses, brutes from the chain, the N-08) ----------
 const unit = (form, x, z, extra = {}) => Object.freeze({ form, x, z, ...extra });
+const foundryRound=(form,points,range)=>unit(form,...points[0],{patrolRoute:authoredRound(points,range)});
 export const ENCOUNTERS = Object.freeze({
+  rondesAssemblage:{wave:5,units:[
+    foundryRound('stalker',[[59,20],[62.5,20],[62.5,24],[59,24]],17),
+    foundryRound('bulwark',[[73,36],[76.5,36],[76.5,40],[73,40]],21)
+  ]},
   voie: { wave: 3, units: [unit('probe', 10, 72), unit('probe', -20, 70)] },
   ferraille: { wave: 4, units: [unit('scuttler', -70, 60), unit('scuttler', -64, 66), unit('stalker', -84, 74), unit('probe', -50, 80), unit('scuttler', -76, 46), unit('seer', -40, 60)] },
   portail1: { wave: 4, portal: { x: 30, z: 74 }, units: [unit('bulwark', 30, 74), unit('stalker', 28, 78)] },

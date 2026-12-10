@@ -1,3 +1,5 @@
+import {assignAuthoredRound,authoredRound} from './authored-patrol.js';
+import {configureUnit} from './ligne9-mission.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 import {towerBlocks} from './m02bis-tower.js?v=quai-1';
 import {ArenaGame} from './game-logic.js';
@@ -5,6 +7,14 @@ import {createM02Extension} from './m02-extension.js';
 import {createEnemyFactory} from './enemies.js';
 import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=quai-1';
 import {createM02Street} from './m02-street.js';
+export const M02_STREET_ROUNDS=Object.freeze([
+ authoredRound([[-1,22],[-1,18],[1,18],[1,22]],11),
+ authoredRound([[1,7],[1,3],[-1,3],[-1,7]],12),
+ authoredRound([[0,-3],[2,-3],[2,-7],[0,-7]],13),
+ authoredRound([[2,-25],[2,-29],[.5,-29],[.5,-25]],14),
+ authoredRound([[-1,-34],[1,-34],[1,-38],[-1,-38]],14)
+]);
+const M02_STREET_FORMS=['stalker','scuttler','seer','scuttler','stalker'];
 const wall=(x,z,hx,hz)=>({x,z,hx,hz,height:6,kind:'wall'});
 const block=(door)=>[
  wall(-30,89,.19,9.12),wall(12,89,.18,9.12),wall(-9,98,21.1,.19),
@@ -36,13 +46,13 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
    game.activePortals=[{id:100+i,x,z,yaw:0,openedAt:game.time}];game.spawnEnemy();
    const enemy=game.enemies.at(-1);
    if(enemy){
-    if(enemy.form==='stalker')enemy.ranged=true;
-    Object.assign(enemy,{awareness:'search',alertedUntil:game.time+9,lastKnownX:game.player.x,lastKnownZ:game.player.z});
+    configureUnit(enemy,{form:M02_STREET_FORMS[i],x,z},2);
+    assignAuthoredRound(enemy,M02_STREET_ROUNDS[i]);
    }
   }
   game.activePortals=[];game.toSpawn=0;game.spawnTimer=Infinity;game.nextWave=Infinity;
  }
- const street=createM02Street(game,{deploy:deployPatrol,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
+ const street=createM02Street(game,{deploy:deployPatrol,earlyPatrol:true,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
  const streetBlocks=()=>[wall(-13.66,18.4,.15,61.06),wall(13.66,18.4,.15,61.06),wall(0,79.94,13.60,.16),wall(0,-42.46,13.77,.18),...STREET_PROPS.map(o=>({...o,kind:'cover'}))];
  function epilogueBlocks(open,vault){
   return [wall(-13.66,-51.8,.15,9.3),wall(13.66,-51.8,.15,9.3),

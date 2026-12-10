@@ -32,10 +32,10 @@ test('both colors reach the heart, where the voice and light are cut without a c
  assert.doesNotMatch(ENDING.text.ghju,/laser|pixel|enfant/i);
  assert.doesNotMatch(ENDING.text.lylu,/laser|pixel|enfant/i);
 });
-function replaySetup(){
- const key='pink-wars-preview-m20-checkpoint-v1-ghju',data=new Map(),plays=[];
- const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),'ghju');
- const mk=()=>createM20Mission({game:g,storage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},hooks:{say:id=>plays.push(id)}});
+function replaySetup(hero='ghju'){
+ const key='pink-wars-preview-m20-checkpoint-v1-'+hero,data=new Map(),plays=[];
+ const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),hero);
+ const mk=()=>createM20Mission({game:g,characterId:hero,storage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},hooks:{say:id=>plays.push(id)}});
  const set=(name,patch={})=>{const stage=L.INTERACTIONS.findIndex(x=>x.id===name);data.set(key,JSON.stringify({version:1,stage,done:L.INTERACTIONS.slice(0,stage).map(x=>x.id),reads:[],...patch}));};
  const at=s=>Object.assign(g.player,{x:s.face.x,z:s.face.z,elevation:s.y,grounded:true,verticalSpeed:0});
  return {g,data,plays,set,mk,at,key};
@@ -88,4 +88,37 @@ test('the two sisters voice individual consent before the physical cutoff, witho
  assert.equal(m.interact()?.id,'truth');assert.deepEqual(plays,['truth']);
  g.time+=L.HOLDS.truth+.1;m.update();g.enemies=[];m.update();
  assert.equal(m.stageId,'s7-2');assert.equal(m.farewell.active,false);
+});
+
+for(const hero of ['ghju','lylu'])test('a live relay patrol does not block the 42-second farewell or quiet exit: '+hero,()=>{
+ const {g,set,mk,at}=replaySetup(hero);
+ set('s2-1');
+ let m=mk();m.start({resume:true});
+ const patrol=g.enemies.filter(e=>e.patrolRoute);
+ assert.equal(patrol.length,2);
+ const station=id=>L.objectiveStations().find(p=>p.id===id);
+ at(station('s2-1'));m.update();
+ g.enemies=g.enemies.filter(e=>e.patrolRoute);
+ m.update();
+ g.time+=L.HOLDS['s2-1']+.1;m.update();
+ g.enemies=g.enemies.filter(e=>e.patrolRoute);m.update();
+ assert.equal(m.stageId,'s3-0');
+ assert.equal(g.enemies.filter(e=>e.patrolRoute).length,0);
+ set('s7-2');m=mk();m.start({resume:true});
+ // Inject a leftover robot and projectile rather than clearing all enemies as part of the fixture.
+ const stray={...patrol[0],id:900001,m20Group:undefined};
+ g.enemies.push(stray);
+ g.bullets.push({id:900002,hostile:true});
+ at(station('s7-2'));m.update();
+ g.enemies=g.enemies.filter(e=>e===stray);
+ assert.equal(m.interact()?.id,'s7-2');
+ g.time+=L.HOLDS['s7-2']+.1;m.update();
+ g.enemies=g.enemies.filter(e=>e===stray);m.update();
+ assert.ok(m.farewell.active);assert.equal(g.enemies.length,0);
+ assert.ok(!g.bullets.some(b=>b.hostile));
+ g.time+=41.99;m.update();assert.ok(m.farewell.active);
+ g.time+=.02;m.update();assert.ok(m.inSilence);
+ m=mk();m.start({resume:true});assert.equal(m.stageId,'s8-0');assert.equal(g.enemies.length,0);
+ for(const relay of QUIET_RELAYS){at(relay);assert.equal(m.interact()?.id,relay.id);g.time+=relay.delay+.01;m.update();}
+ at(station('s8-0'));m.update();assert.equal(m.stageId,'extract');assert.equal(g.enemies.length,0);
 });

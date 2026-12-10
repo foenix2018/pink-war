@@ -7,7 +7,9 @@ const blocked=(game,a,b)=>typeof game.blockedByShot==='function'
  ?game.blockedByShot(a,b)
  :(game.obstacles||[]).some(o=>shotIntersection(a,b,o)!==null)||(game.traversal?.traceGround?.(a,b)??null)!==null;
 const permitted=g=>g?.suitStats?.level===6&&g.state==='playing'&&!g.weapon?.melee;
-const living=e=>e?.hp>0&&!e.inactive&&!e.untargetable&&!e.intangible;
+const living=e=>e?.hp>0&&!e.inactive&&!e.untargetable&&!e.intangible&&!e.arrivalPending;
+const liveIn=(game,e)=>living(e)&&(e.suit6Exists?e.suit6Exists(game):game.enemies?.includes(e));
+const trace=(fn,origin,point,e)=>e.suit6Trace?e.suit6Trace(origin,point):!fn||!!fn(origin,point,e);
 
 // Aiming cue only; input, ammunition, fire cadence and collision remain engine-owned.
 export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceEnemyHit=null,fullAngle=SUIT6_LOCK.fullAngle,range=SUIT6_LOCK.range}={}){
@@ -20,8 +22,23 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
   box.setAttribute('aria-hidden','true');
   Object.assign(box.style,{position:'fixed',left:'0',top:'0',boxSizing:'border-box',border:'2px solid #ff3158',borderRadius:'2px',boxShadow:'0 0 7px #ff3158b8,inset 0 0 4px #ff315866',pointerEvents:'none',zIndex:'12',display:'none'});
  }
- let target=null,runtime=null;
- function clear(){if(target&&box)box.style.display='none';target=null;runtime=null;return null;}
+ let target=null,runtime=null,targetOffset=0,aimOffset=0,roster=[];
+ function intervenes(from,to,e,candidates){
+  if(!traceEnemyHit)return false;
+  const dx=to.x-from.x,dz=to.z-from.z,n=dx*dx+dz*dz;
+  if(n<.001)return false;
+  const front=e.suit6Trace?1:traceEnemyHit(from,to,e)?.t??1;
+  for(const other of candidates){
+   if(other===e||!living(other)||other.suit6Trace)continue;
+   const t=Math.max(0,Math.min(1,((other.x-from.x)*dx+(other.z-from.z)*dz)/n));
+   const width=Math.max(2,other.radius||0,other.hitRadius||0);
+   if(Math.hypot(from.x+dx*t-other.x,from.z+dz*t-other.z)>width)continue;
+   const hit=traceEnemyHit(from,to,other);
+   if(hit&&hit.t<front-.001)return true;
+  }
+  return false;
+ }
+ function clear(){if(target&&box)box.style.display='none';target=null;runtime=null;roster=[];return null;}
  function update({game,camera,origin,direction,viewport,enabled=true,enemies=game?.enemies||[]}={}){
   if(!enabled||!permitted(game)||!camera||!origin||!direction)return clear();
   if(runtime!==game)clear();
@@ -40,19 +57,19 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
     if(cos<minDot)continue;
     ndc.copy(candidate).project(camera);
     if(!(Math.abs(ndc.x)<=1&&Math.abs(ndc.y)<=1&&ndc.z>=-1&&ndc.z<=1))continue;
-    if(blocked(game,origin,candidate)||traceEnemyHit&&!traceEnemyHit(origin,candidate,e))continue;
-    depth=dist;return cos-.00001*dist;
+    if(blocked(game,origin,candidate)||!trace(traceEnemyHit,origin,candidate,e)||intervenes(origin,candidate,e,enemies))continue;
+    aimOffset=candidate.y-base;depth=dist;return cos-.00001*dist;
    }
    return null;
   };
-  if(target&&enemies.includes(target)&&eligible(target)!==null){best=target;bestDepth=depth;point.copy(candidate);projection.copy(ndc);}
+  if(target&&enemies.includes(target)&&eligible(target)!==null){best=target;bestDepth=depth;point.copy(candidate);projection.copy(ndc);targetOffset=aimOffset;}
   if(!best)for(const e of enemies){
    const next=eligible(e);
    if(next===null||next<=score)continue;
-   best=e;score=next;bestDepth=depth;point.copy(candidate);projection.copy(ndc);
+   best=e;score=next;bestDepth=depth;point.copy(candidate);projection.copy(ndc);targetOffset=aimOffset;
   }
   if(!best)return clear();
-  target=best;runtime=game;
+  target=best;runtime=game;roster=enemies;
   if(box){
    if(!box.parentNode)doc.body.append(box);
    const rect=viewport?.getBoundingClientRect?.()||{left:0,top:0,width:doc.documentElement.clientWidth,height:doc.documentElement.clientHeight};
@@ -65,14 +82,24 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
  }
  function directionFor(origin,fallback){
   if(!target||!permitted(runtime))return fallback;
-  if(!runtime.enemies?.includes(target)||!living(target))return clear(),fallback;
-  if(blocked(runtime,origin,point)||traceEnemyHit&&!traceEnemyHit(origin,point,target))return clear(),fallback;
+  if(!liveIn(runtime,target))return clear(),fallback;
+  point.set(target.x,(target.elevation||0)+targetOffset,target.z);
+  if(blocked(runtime,origin,point)||!trace(traceEnemyHit,origin,point,target)||intervenes(origin,point,target,roster))return clear(),fallback;
   return corrected.copy(point).sub(origin).normalize();
  }
- function fire(game,held,dt,origin,direction){
-  const next=directionFor(origin,direction);
+ function resolveShot(game,origin,direction){
+  const next=game===runtime?directionFor(origin,direction):direction;
+  const tracked=target,offset=targetOffset;
   game.suit6CentralRay=next!==direction;
-  try{return game.trigger(held,dt,origin,next);}finally{game.suit6CentralRay=false;}
+  game.suit6Guide=game.suit6CentralRay?(owner=>{
+   if(!liveIn(owner,tracked))return null;
+   return {x:tracked.x,y:(tracked.elevation||0)+offset,z:tracked.z};
+  }):null;
+  return next;
  }
- return {update,directionFor,fire,clear,dispose(){clear();box?.remove();},get target(){return target;}};
+ function fire(game,held,dt,origin,direction){
+  const next=resolveShot(game,origin,direction);
+  try{return game.trigger(held,dt,origin,next);}finally{game.suit6CentralRay=false;game.suit6Guide=null;}
+ }
+ return {update,directionFor,resolveShot,fire,clear,dispose(){clear();box?.remove();},get target(){return target;}};
 }

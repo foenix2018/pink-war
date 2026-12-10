@@ -1,7 +1,8 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m09-layout.js?v=m09-botanique-v1';
+import * as L from './m09-layout.js?v=rondes-3';
 import {GARDEN_REUNION,REUNION_IMPACT,REUNION_DURATION,REUNION_RETURN,SPHERE_EXCHANGE_DURATION} from './m09-reunion-rules.js';
 const noop=()=>{};
 export function createM09Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
@@ -30,11 +31,17 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
     e.arrivalPending=false;e.arrivalVisible=true;e.yaw=1.54;e.attackTimer=Math.max(e.attackTimer||0,.95);
     game.event('spawn',{id:e.id,x:u.x,y:game.surfaceHeight(u.x,u.z)+e.aimHeight,z:u.z});
    }
-   const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m09Group=id;ids.push(e.id);
+   const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m09Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}ids.push(e.id);
   }
   game.toSpawn=0;groups.set(id,ids);
  }
- function setStage(i){stage=i;const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
+ function setStage(i){
+  stage=i;
+  if(stage===L.STAGE_INDEX.control)deploy('rondesControle',L.CONTROL_PATROLS);
+  if(stage>L.STAGE_INDEX.control&&groups.has('rondesControle')){
+   const ids=new Set(groups.get('rondesControle'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesControle');
+  }
+  const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(id!=='meeting')h.say(id);if(id==='access')h.cue('door');h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function fight(){
   breached=true;scene={phase:'combat',elapsed:0};world();place(REUNION_RETURN);

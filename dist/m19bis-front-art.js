@@ -1,4 +1,4 @@
-import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js';
+import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js?v=rondes-4';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';

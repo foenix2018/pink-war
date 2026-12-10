@@ -235,7 +235,12 @@ export const INTERACTIONS = Object.freeze([
 // Encounters: units by chassis; `wave` scales durability and speed like the Arena; `portal` announces an ORDRE
 // tactical portal; `emerge` brings crawlers out of the flooded tracks (no portal). `boss` multiplies durability.
 const unit = (form, x, z, extra = {}) => Object.freeze({ form, x, z, ...extra });
+const ticketRound=(form,points)=>unit(form,...points[0],{patrolRoute:{range:15,points}});
 export const ENCOUNTERS = Object.freeze({
+  rondesGuichets: { wave: 2, units: [
+    ticketRound('stalker',[[-5,-64],[-2.5,-64],[-2.5,-61],[-5,-61]]),
+    ticketRound('stalker',[[13.5,-62],[11,-62],[11,-66],[13.5,-66]])
+  ] },
   hall: { wave: 3, units: [unit('scuttler', -6, -54), unit('scuttler', 8, -53), unit('scuttler', 2, -50.5), unit('listener', -4, -60), unit('stalker', 12, -66)] },
   correspondance: { wave: 3, units: [unit('stalker', 24, -20), unit('stalker', 32, -20.5), unit('seer', 37, -19.5), unit('scuttler', 18, -19.5), unit('scuttler', 28, -19.8)] },
   halles: { wave: 4, units: [unit('stalker', 50, -24), unit('stalker', 84, -24), unit('stalker', 70, -38), unit('seer', 84, -42), unit('seer', 60, -4), unit('seer', 88, -6),

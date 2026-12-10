@@ -1,4 +1,4 @@
-import {createSuit6TargetLock} from './suit6-target-lock.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createAICompanion} from './ai-companions.js';
@@ -27,7 +27,7 @@ import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
 import {graphicsProfile,rendererBackend,renderPixelRatio,createCompatibleRenderer} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {FRONT_ENTRY_Z,FRONT_PATH,FRONT_EXIT,isNearFrontExit} from './m19bis-front-plan.js';
-import {createFrontCombat} from './m19bis-front-combat.js';
+import {createFrontCombat} from './m19bis-front-combat.js?v=rondes-4';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {buildGun,attachViewmodelLight} from './weapons.js';
 import {loadCombatSamples,playEnemyEvent,playLaserShot,playWeaponAction} from './laser-sound.js';
@@ -346,8 +346,11 @@ async function boot(){
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
     game.aimingPrecision=!!(mouseAim||c.aim||st.aim);
     updateCamera();
-    if(!xr.active&&view==='fps'&&game.aimingPrecision&&game.suitStats?.level===6){
-     camera.getWorldDirection(suitLockRay);suitLock.update({game,camera,origin:camera.position,direction:suitLockRay,viewport:canvas});
+    if(!xr.active&&game.aimingPrecision&&game.suitStats?.level===6){
+     const lockAim=view==='third'?aimRay():null;
+     if(!lockAim)camera.getWorldDirection(suitLockRay);
+     suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,
+      viewport:canvas,enemies:frontEngaged?[...game.enemies,...combat.lockTargets()]:game.enemies});
     }else suitLock.clear();
     if(meleeQueued||c.melee||chargeQueued||c.charge){
      const {origin,direction}=aimRay();

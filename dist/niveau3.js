@@ -1,3 +1,4 @@
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {readM02CampaignChoice} from './m02-campaign-checkpoint.js';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -61,17 +62,17 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
-import {reconstructionTarget} from './m03-reconstruction-layout.js';
+import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
 import {m03NextChapterURL} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Mission} from './m03-mission.js';
+import {createM03Mission} from './m03-mission.js?v=rondes-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
- import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),
+ import('./m03-reconstruction-layout.js?v=rondes-2').then(m=>m.reconstructionOpening),
  import('./m03-reconstruction-art.js?v=cables-rouges-1'),
  import('./m03-reconstruction-sector.js?v=surface-1')
 ]);
@@ -410,6 +411,8 @@ function updateActors(dt){
 }
 
 // ---------- Simulation tick ----------
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
+window.addEventListener('blur',()=>suitLock.clear());
 function gameTick(dt){
  const xc=xr?.active?xr.controls:null;
  const controls=xc?{moveX:xc.x,moveZ:xc.z,lookX:0,lookY:0,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}
@@ -450,9 +453,14 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
+ if((mouseAim||touch.aim||controls.aim)&&!xr?.active&&game.suitStats?.level===6&&game.reloadRemaining<=0){
+  const lockAim=view==='third'?aimRay():null;
+  if(!lockAim)camera.getWorldDirection(suitLockRay);
+  suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();game.trigger(firing,dt,aim.origin,aim.direction);}
+ else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -525,6 +533,7 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
+ if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen)suitLock.clear();
  if(started&&!inspectMission)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',3,undefined,{game,dialogue:!!subtitle});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);

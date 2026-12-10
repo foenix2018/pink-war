@@ -55,7 +55,11 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
 
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
   const say = (id, { again = false } = {}) => { if (!again && said.has(id)) return; said.add(id); h.say(id); };
-  const setStage = next => { stage = next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    if(next>S.courant&&groups.has('rondesGuichets')){
+      const sentries=new Set(groups.get('rondesGuichets'));game.enemies=game.enemies.filter(e=>!sentries.has(e.id));groups.delete('rondesGuichets');
+    }
+    stage = next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const roomOfPlayer = () => L.roomAt(game.player.x, game.player.z);
   function rebuild() { collisions = L.buildCollisions({ open: [...opened], drained: [...drained] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function openDoor(id) { if (opened.has(id)) return; opened.add(id); rebuild(); h.setDoor(id, true); h.cue('door'); }
@@ -77,6 +81,10 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       game.toSpawn = 1; game.activePortals = [{ id: 900 + (serial++), x: u.x, z: u.z, yaw: 0, openedAt: game.time }];
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); ids.push(e.id);
+      if(u.patrolRoute){
+        const [[x,z],[nx,nz]]=u.patrolRoute.points,heading=Math.atan2(nx-x,nz-z);
+        Object.assign(e,{patrolRoute:u.patrolRoute,patrolIndex:1,patrolAngle:heading,yaw:heading+Math.PI});
+      }
       if (alert || enc.emerge || u.emerge) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
       if (enc.emerge || u.emerge) h.emerge(u.x, u.z);
     }
@@ -155,7 +163,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;cerbereStarted=false;
       opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false; reinforced = false; escapeUntil = null;
       collisions = L.buildCollisions(); freshGame(L.START); supplies();
-      setStage(S.descente); setWorld(); say('intro');
+      setStage(S.descente); deploy('rondesGuichets'); setWorld(); say('intro');
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.transmettre);
@@ -167,6 +175,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       const returnToFight=at===S.transmettre&&cerbereStarted&&!cerbereCleared;
       freshGame(returnToFight?CERBERE_ARENA.checkpoint:L.STAGES[at].checkpoint); setStage(at);
       if(returnToFight)game.checkpointPosition={...CERBERE_ARENA.checkpoint,id:'cerbere-omega',label:'CELLULE ORME'};
+      if(at<=S.courant)deploy('rondesGuichets');
       for (const name of RESTORE[at] || []) deploy(name);
       cerbere=null;cerbereDrones=[];if(returnToFight)launchCerbere();
       if (at === S.fuite) escapeUntil = game.time + ESCAPE_SECONDS;

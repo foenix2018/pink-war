@@ -1,3 +1,4 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 08 — déroulé de la mission, indépendant du rendu (même schéma que m06/m07, joué de bout en bout dans les
 // tests). Entrée de service, badge au quai (portique), ateliers et sas, nœud d’interconnexion tenu 45 s, surveillance
 // coupée, archives copiées en 30 s, chambre de supervision (note du 17/11/2189, autorisation de Kessler, gardien qui
@@ -23,7 +24,12 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
-  const setStage = next => { stage = typeof next === 'string' ? S[next] : next; game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    stage = typeof next === 'string' ? S[next] : next;
+    if((stage===S.entree||stage===S.quai)&&!groups.has('rondesQuai'))deploy('rondesQuai');
+    if(stage>=S.ateliers&&groups.has('rondesQuai')){
+      const ids=new Set(groups.get('rondesQuai'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesQuai');
+    } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const boss = () => game.enemies.find(e => e.n08);
   function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
@@ -37,7 +43,11 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
       if (u.n08) Object.assign(e, { n08: true, maxHp: e.hp, damageScale: 1, radius: 1.1, homeX: u.x, homeZ: u.z });
-      if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if(u.patrolRoute){
+        assignAuthoredRound(e,u.patrolRoute);
+        e.elevation=e.homeHeight=e.lastKnownHeight=game.surfaceHeight(e.x,e.z);
+      }
+      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;

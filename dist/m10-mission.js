@@ -1,8 +1,9 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {discoverNanoBlueprint} from './nano-forge.js';
-import * as L from './m10-layout.js?v=m10-bastion-arena1';
+import * as L from './m10-layout.js?v=rondes-3';
 import {bastionStatus,configureBastionRx} from './m10-bastion-rx.js?v=arena1';
 import {BASTION_ARENA,inBastionArena} from './m10-bastion-arena.js?v=1';
 const noop=()=>{};
@@ -25,10 +26,10 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
  const alive=id=>(groups.get(id)||[]).filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
  function deploy(id){
   if(groups.has(id))return;const ids=[];game.wave=10;if(!Number.isFinite(game.spawned))game.spawned=0;
-  for(const u of L.ENCOUNTERS[id]||[]){
+  for(const u of (id==='rondesEsplanade'?L.ESPLANADE_PATROLS:L.ENCOUNTERS[id])||[]){
    if(u.bastionRx&&bossDefeated)continue;
    game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];game.spawnEnemy();const e=game.enemies.at(-1);if(!e)continue;
-   configureUnit(e,u,10);const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m10Group=id;
+   configureUnit(e,u,10);const floor=game.surfaceHeight(u.x,u.z);e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m10Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}
    if(u.bastionRx){
     bastion=configureBastionRx(e,game,{phase:bossPhase,notice:h.notice});h.say('bastion-arrival');
    }
@@ -44,7 +45,13 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
  }
  function recap(){const id=L.STAGES[stage].id;h.say(id==='archives'?'archive-resume':id==='confinement'?'capture-resume':id==='extraction'?'escape-resume':stage===0?'intro':'route-resume');}
  function refreshCheckpoint(){const s=L.STAGES[stage];game.checkpointPosition={...checkpoint(),id:s.id,label:s.label};}
- function setStage(i){stage=i;const s=L.STAGES[i];refreshCheckpoint();h.stage(i,s);zones.reset();save();}
+ function setStage(i){
+  stage=i;
+  if(stage<=L.STAGE_INDEX.esplanade)deploy('rondesEsplanade');
+  if(stage>L.STAGE_INDEX.esplanade&&groups.has('rondesEsplanade')){
+   const ids=new Set(groups.get('rondesEsplanade'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesEsplanade');
+  }
+  const s=L.STAGES[i];refreshCheckpoint();h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(id==='archives')h.say('capture');if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(10,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
  const api={

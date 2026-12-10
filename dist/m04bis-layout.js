@@ -1,5 +1,10 @@
+import {authoredRound} from './authored-patrol.js';
 import * as Canon from './m04-layout.js?v=janus-securite-v1';
 export * from './m04-layout.js?v=janus-securite-v1';
+const janusRound=authoredRound([[-20,51],[-16,51],[-16,56],[-20,56]],19);
+export const ENCOUNTERS=Object.freeze({...Canon.ENCOUNTERS,rondesCour:Object.freeze({wave:4,units:Object.freeze([
+ Object.freeze({form:'listener',x:-20,z:51,patrolRoute:janusRound})
+])})});
 export const LEVEL_ID='janus-4';
 export const STAGES=Object.freeze(Canon.STAGES.map(stage=>stage.id==='journal'
  ?Object.freeze({...stage,checkpoint:Object.freeze({x:0,z:-75.42,yaw:0})})

@@ -1,4 +1,4 @@
-import {createSuit6TargetLock} from './suit6-target-lock.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -54,7 +54,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
 import {createM18Art} from './m18-art.js?v=m18-mobilier-v1';
-import {createM18Mission} from './m18-mission.js';
+import {createM18Mission} from './m18-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js';
 
 const $=id=>document.getElementById(id);
@@ -422,9 +422,10 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
- if(aiming&&!xr?.active&&view==='fps'&&game.suitStats?.level===6){
-  camera.getWorldDirection(suitLockRay);
-  suitLock.update({game,camera,origin:camera.position,direction:suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ if((mouseAim||touch.aim||controls.aim)&&game.reloadRemaining<=0&&!xr?.active&&game.suitStats?.level===6){
+  const lockAim=view==='third'?aimRay():null;
+  if(!lockAim)camera.getWorldDirection(suitLockRay);
+  suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}

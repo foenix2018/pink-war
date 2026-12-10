@@ -3,8 +3,8 @@ import {BUNKERS} from './m19bis-front-plan.js';
 import {height} from './m19bis-layout.js';
 
 export const SCOUTS=Object.freeze([
- {id:'rec04-ouest',label:'REC-04 ouest',x:-8,z:-114,scale:1.55,offset:6.25},
- {id:'rec04-est',label:'REC-04 est',x:10,z:-137,scale:1.38,offset:6.55},
+ {id:'rec04-ouest',label:'REC-04 ouest',x:-8,z:-114,scale:1.55,offset:6.25,patrolX:2.4,patrolZ:5.0,pace:.46},
+ {id:'rec04-est',label:'REC-04 est',x:10,z:-137,scale:1.38,offset:6.55,patrolX:3.3,patrolZ:4.2,pace:.39},
 ]);
 export const BASTIONS=Object.freeze(BUNKERS.map((b,i)=>({
  id:'bastion-'+(i?'est':'ouest'),label:'Bastion '+(i?'est':'ouest'),
@@ -12,7 +12,7 @@ export const BASTIONS=Object.freeze(BUNKERS.map((b,i)=>({
 })));
 
 export function scoutRoot(site,t,index){
- const a=t*.54+index*2.35,x=site.x+Math.sin(a)*2.1,z=site.z+Math.cos(a)*1.3;
+ const a=t*site.pace+index*2.35,x=site.x+Math.sin(a)*site.patrolX,z=site.z+Math.cos(a)*site.patrolZ;
  return {x,y:height(site.x,site.z)+site.offset+Math.cos(a*1.6)*.52,z};
 }
 
@@ -25,6 +25,12 @@ export function createFrontCombat({onHit=()=>{}}={}){
    ...u,body:u.type==='rec04'?scoutRoot(u.site,0,u.index):u.site,hp:cleared?0:u.max,deadAt:cleared?0:null,
    alarm:false,at:null,readyAt:1.1+i*.36,yaw:0
   }));
+  for(const u of units)u.lockTarget={
+   id:u.site.id,get hp(){return u.hp;},get x(){return u.body.x;},get z(){return u.body.z;},
+   get elevation(){return center(u).y-.45;},aimHeight:.45,radius:u.site.scale,
+   suit6Exists:()=>active&&units.includes(u)&&u.hp>0,
+   suit6Trace:(from,to)=>hitbox(from,to,1.01)?.id===u.site.id
+  };
  }
  reset();
  const remaining=()=>units.filter(u=>u.hp>0).length;
@@ -74,5 +80,5 @@ export function createFrontCombat({onHit=()=>{}}={}){
   game.event('front-hit',{id:u.site.id,label:u.site.label,killed:u.hp===0,...center(u)});
   return true;
  }
- return {reset,tick,hitbox,impact,snapshot,remaining};
+ return {reset,tick,hitbox,impact,snapshot,remaining,lockTargets:()=>active?units.map(u=>u.lockTarget):[]};
 }

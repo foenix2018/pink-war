@@ -1,3 +1,4 @@
+import {assignAuthoredRound} from './authored-patrol.js';
 // MISSION 03 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
 // Ligne 9). Stages in m03-layout.js; the medical van follows VAN_PATH, waits at each stop until its stage clears the
 // way, waits for the player (leash) and for the machines in front of it, and loses integrity while machines sabotage
@@ -29,7 +30,11 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
-  const setStage = next => { stage = typeof next === 'string' ? S[next] : next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
+  const setStage = next => {
+    stage = typeof next === 'string' ? S[next] : next;
+    if(stage>=S.escorte&&groups.has('rondesDepot')){
+      const ids=new Set(groups.get('rondesDepot'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesDepot');
+    } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   function rebuild() { collisions = [...base, ...L.extraObstacles({ open: [...opened] }), ...L.CHECKPOINT_POSTS.map(o => ({ ...o })), van.obstacle]; syncVanObstacle(); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function open(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setMovable(name, true); h.cue('door'); }
@@ -44,7 +49,8 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       game.toSpawn = 1; game.activePortals = [{ id: 900 + (serial++), x: u.x, z: u.z, yaw: 0, openedAt: game.time }];
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
-      if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if(u.patrolRoute)assignAuthoredRound(e,u.patrolRoute);
+      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;
@@ -55,6 +61,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
     else deploy(name, { alert: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: [...L.HOLD_WAVES[name]] }; h.cue('hold'); }
+  function deployDepotRounds(){if(L.ENCOUNTERS.rondesDepot&&stage>=S.atelier&&stage<S.escorte&&!groups.has('rondesDepot'))deploy('rondesDepot');}
   function supplies() { for (const s of L.SUPPLIES) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
   function armWeapons() {
     game.ownedWeapons = new Set([game.weaponIndex, 0, 1, 2, 3, 4, 10].filter(i => weaponAllowedForCharacter(i, characterId) && !WEAPONS[i].melee));
@@ -148,6 +155,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       if (sid === 'arrimage') done.delete('arrimage');
       placeVan(VAN_AT[sid]); freshGame(L.STAGES[at].checkpoint); setStage(at);
       for (const name of RESTORE[sid] || []) deploy(name);
+      deployDepotRounds();
       setWorld(); game.state = 'playing';
       h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
     },
@@ -245,6 +253,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       }
       // Places and events.
       if (s === 'kit' && done.has('kit') && groups.has('annexe') && alive('annexe') === 0) { say('kitOk'); setStage(S.atelier); }
+      deployDepotRounds();
       if (s === 'atelier' && room === 'atelier' && !groups.has('atelier')) { deploy('atelier', { alert: true }); say('atelier'); }
       if (s === 'verin' && !groups.has('atelier')) deploy('atelier', { alert: true });
       if (s === 'depot' && room === 'depot' && !groups.has('depot')) { deploy('depot', { alert: true }); say('depot'); }
