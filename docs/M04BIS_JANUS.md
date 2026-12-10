@@ -24,3 +24,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Sas : cloisonnement du passage, soubassement métallique, boîtes de dérivation raccordées aux chemins de câbles, portiques carénés, marquage latéral et lecteur identifiable. Le plan du seuil et les interactions existantes sont conservés.
 - Les objets et cloisons au sol ont des collisions limitées à leur empreinte. Les matériaux restent partagés et les éléments fixes assemblés par secteur. Le nombre de lumières dynamiques actives ne change pas.
 - Cette passe est limitée au 4 bis. Le chapitre officiel, le format des sauvegardes et les rencontres ne changent pas.
+
+### Passe environnement 03–04 : cour et hangar
+
+- Cour : portails de service encadrés, prises d’air et conduites à brides, traverse de refroidissement et éclairage sur support, renforts sous le tablier. Les rampes et la passerelle existantes gardent leur accès.
+- Hangar : verrières alignées sur les véritables volumes de toiture, treuil détaillé, établis de maintenance avec étau et drone ouvert, dévidoirs et berceaux de drones variés. Les baies sont volontairement partiellement occupées.
+- Les objectifs, vagues et clés de sauvegarde du 4 bis ne changent pas. Les tests contrôlent le parcours vers le relais, les nouveaux obstacles, les points d’apparition et la rampe principale. Pas de changement du chapitre 4 officiel.

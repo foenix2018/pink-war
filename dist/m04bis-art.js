@@ -2,6 +2,7 @@ import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
 import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt} from './m04bis-layout.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
+import {m04HangarRoofPlan,m04HangarLantern} from './m04-hangar-roof.js';
 import {M04_BASE_PANELS} from './m04-floor-finish.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 
@@ -31,6 +32,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  M.concrete.roughnessMap=tex('concrete_floor_rough_512.jpg');
  const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.48,clearcoat:.65,clearcoatRoughness:.29,transparent:true,opacity:.38,depthWrite:false});
  const platform=M.concrete.clone();platform.color.setHex(0x69717a);platform.roughness=.29;platform.metalness=.07;
+ const courtFloor=M.asphalt.clone();courtFloor.color.setHex(0xa6a7ab);courtFloor.roughness=.44;courtFloor.metalness=.13;
+ const shopFloor=M.concrete.clone();shopFloor.color.setHex(0x7d7e83);shopFloor.roughness=.40;shopFloor.metalness=.075;
  const inspection=M.concrete.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.33;inspection.metalness=.055;
  const castWall=M.concrete.clone();castWall.color.setHex(0x818080);castWall.roughness=.71;
  const wet=new T.MeshPhysicalMaterial({color:0x343b46,metalness:.20,roughness:.36,clearcoat:1,clearcoatRoughness:.17});
@@ -130,11 +133,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function puddle(x,z,w,d){
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
-  g.computeVertexNormals();at(x,z).add(g,['quai','sas'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
+  g.computeVertexNormals();at(x,z).add(g,['quai','sas','cour','hangar'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
  }
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;
-   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?M.asphalt:p.id==='quai'?platform:p.id==='sas'?inspection:M.concrete,x,-.13,z,w,.26,d);
+   const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?courtFloor:p.id==='quai'?platform:p.id==='sas'?inspection:p.id==='hangar'?shopFloor:M.concrete,x,-.13,z,w,.26,d);
    for(let i=p.x1+4;i<p.x2-.5;i+=6)line(i,z,.023,d-.1,M.black,.009);
    for(let i=p.z1+4;i<p.z2-.5;i+=6)line(x,i,w-.1,.023,M.black,.009);
   }
@@ -221,7 +224,47 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function detail(o){
   const {kind,x,z,hx,hz,height:h}=o,y=o.y||0,w=hx*2,d=hz*2;
   switch(kind){
-   case 'dalle':case 'rampe solide':case 'door':case 'hangar-fascia':case 'versant JANUS':case 'verrière JANUS':return;
+   case 'dalle':case 'rampe solide':case 'door':case 'versant JANUS':case 'verrière JANUS':return;
+   case 'hangar-fascia':
+    sectionOverride='hangar';b(M.rust,x,y+h*.5,z,d,h,w,Math.PI/2);b(M.steel,x-w*.45,y+.085,z,.12,.17,d);sectionOverride=null;return;
+   case 'drone-service-bench':
+    workshopBench(x,z,w,d);droneService(x,z);return;
+   case 'shop-spool':{
+    b(M.steel,x,.29,z,w*.84,.12,d*.94);
+    const r=Math.min(w,d)*.38;
+    for(const u of [-.40,.40]){
+     b(M.iron,x+u*w,.61,z,.064,.66,d*.77);
+     pipe(M.steel,[x+u*w-.058,.145,z+d*.33],[x+u*w+.058,.145,z+d*.33],.127);
+    }
+    const Y=.64;
+    pipe(M.black,[x-w*.36,Y,z],[x+w*.36,Y,z],r*.72);
+    for(const u of [-.34,.34])pipe(M.steel,[x+w*u-.039,Y,z],[x+w*u+.039,Y,z],r);
+    const count=low?8:12;
+    for(let i=0;i<count;i++){const X=x+(-.305+(i+.5)*.61/count)*w;pipe(M.red,[X-.02,Y,z],[X+.02,Y,z],r*.82);}
+    poly(M.red,[[x+w*.24,Y+r*.71,z],[x+w*.33,Y+r*.65,z+.13],[x+w*.43,Y+.11,z+.25],[x+w*.37,.16,z+.37]],.043);return;
+   }
+   case 'court-pump-skid':{
+    b(M.steel,x,.132,z,w,.263,d);
+    for(const k of [-.40,.40])b(M.black,x+w*k,.26,z,.22,.15,d*.90);
+    for(const k of [-.23,.23]){
+     const Z=z+d*k;
+     pipe(M.black,[x-.56,.78,Z],[x+.43,.78,Z],.38);
+     pipe(M.rust,[x-.25,.78,Z],[x+.67,.78,Z],.305);
+     for(const u of [-.54,-.22,.45,.62])pipe(M.steel,[x+u,.78,Z],[x+u+.067,.78,Z],.365);
+     for(let i=0;i<5;i++)pipe(M.iron,[x-.18+.126*i,.78,Z],[x-.15+.126*i,.78,Z],.337);
+     poly(M.red,[[x-.48,1.10,Z],[x-.48,1.42,Z],[x-.75,1.65,Z],[x-1.10,1.65,Z]],.098);
+     b(M.iron,x+.37,.36,Z,.61,.23,.50);b(M.black,x+.66,1.02,Z,.21,.23,.26);
+    }
+    cabinet(x-1.06,0,z-d*.32,.50,1.46,.44,{paint:M.iron,sides:1});
+    b(M.yellow,x+1.23,.61,z,.12,1.05,d*.94);
+    for(const k of [-.42,.42])b(M.steel,x+1.23,.18,z+k*d,.27,.25,.23);
+    return;
+   }
+   case 'court-isolation': {
+    cabinet(x,y,z,w,h,d,{paint:M.iron,sides:2});
+    for(const u of [-.27,.27])poly(M.red,[[x+w*u,h-.1,z],[x+w*u,h+.35,z],[x+w*u,h+.60,z-.26],[x+w*u,h+.60,z-.52]],.078);
+    b(M.yellow,x,1.51,z+d*.559,.195,.16,.022);return;
+   }
    case 'toiture':if(areaAt(x,z)!=='hangar')b(M.roof,x,y+h*.5,z,w,h,d);return;
    case 'wall':case 'rear-wall':wall(o);return;
    case 'train':train(o);return;
@@ -311,12 +354,26 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(let j=0;j<4;j++)pipe(j%2?M.red:M.rust,[x-hx,h*.4+j*.34,z],[x+hx,h*.4+j*.34,z],.125);return;
    case 'rack':{
     for(const u of [-.49,-.16,.16,.49])for(const v of [-.46,.46])b(M.iron,x+u*w,y+h/2,z+v*d,.11,h,.10);
-    for(const yy of [.22,1.6,2.98,4.36]){b(M.steel,x,y+yy,z,w,.11,d);for(let i=0;i<6;i++){
+    for(const [row,yy] of [.22,1.6,2.98,4.36].entries()){
+     b(M.steel,x,y+yy,z,w,.11,d);
+     b(M.iron,x,y+yy+.083,z+d*.491,w,.115,.049);
+     for(let i=0;i<6;i++){
       const X=x+((i+.5)/6-.5)*w,sz=w/6;
-      b(M.black,X,y+yy+.17,z,sz*.67,.22,d*.60);b(M.ivory,X,y+yy+.43,z,sz*.76,.35,d*.72);
-      b(M.iron,X,y+yy+.37,z+d*.40,sz*.55,.21,.11);for(const u of [-.17,.17])pipe(M.black,[X+u*sz,y+yy+.43,z+d*.41],[X+u*sz,y+yy+.43,z+d*.48],.098);
-      b(M.red,X,y+yy+.62,z,sz*.18,.017,d*.64);b(M.amber,X,y+yy+.10,z+d*.52,sz*.22,.027,.014);
-    }}
+      // Empty docking stations and a few exposed chassis break the identical silhouettes.
+      if((i*3+row+Math.floor(x/9)+Math.round(z))%5===0){
+       b(M.black,X,y+yy+.087,z,sz*.63,.067,d*.67);b(M.steel,X,y+yy+.12,z-d*.27,sz*.56,.091,.077);continue;
+      }
+      const dark=(row+i)%5===0;
+      const body=loft([[0,sz*.28,d*.30],[.10,sz*.39,d*.39],[.29,sz*.31,d*.36],[.35,sz*.17,d*.25]],low?6:9);
+      at(X,z).add(body,dark?M.rust:M.ivory,matrix([X,y+yy+.24,z]));body.dispose();
+      b(M.black,X,y+yy+.17,z,sz*.68,.18,d*.58);
+      b(M.iron,X,y+yy+.37,z+d*.396,sz*.63,.17,.10);
+      b(M.cyan,X,y+yy+.39,z+d*.443,sz*.20,.025,.018);
+      for(const u of [-.22,.22]) b(M.black,X+u*sz,y+yy+.39,z+d*.441,.139,.084,.026);
+      b(M.red,X,y+yy+.595,z+.038,sz*.102,.019,d*.46);
+      b(M.amber,X,y+yy+.10,z+d*.52,sz*.15,.021,.014);
+     }
+    }
     for(const v of [-.49,.49])for(const u of [-.48,-.17,.16])pipe(M.iron,[x+u*w,y+.09,z+v*d],[x+(u+.28)*w,y+5.25,z+v*d],.046);
     for(const u of [-.44,0,.44])poly(M.red,[[x+u*w,y+.43,z-d*.57],[x+u*w,y+2.6,z-d*.57],[x+u*w,y+3.0,z-d*.53],[x+u*w,y+5.37,z-d*.56]],.038);
     return;}
@@ -460,6 +517,157 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   light(0,3.85,68.12,0xe8ecfb,40,9,0,true);
   sectionOverride=null;
  }
+ function courtSystems(){
+  sectionOverride='cour';
+  // Service doors connect the two working buildings to the court.
+  for(const s of [-1,1]){
+   const half=s<0?3:2,z=28,x=s*39.68;
+   const pier=s<0?.91:.74;
+   for(const k of [-1,1]){
+    const Z=z+k*(half+pier*.5);
+    b(M.concrete,x,3.54,Z,1.08,7.08,pier);
+    b(M.rust,x-s*.58,2.95,Z,.14,5.90,pier*.79);
+    b(M.steel,x-s*.65,.22,Z,.22,.44,pier*.92);
+    b(M.steel,x,6.53,Z,1.18,.15,pier+.06);
+   }
+   b(M.concrete,x,8.35,z,1.89,.81,2*half+2*pier+.38);
+   b(M.iron,x-s*1.04,8.14,z,.28,.43,2*half+2*pier+.41);
+   for(const k of [-.6,.6])light(x-s*.85,7.81,z+k*half,0xffc18c,126,17,Math.PI/2);
+   for(const Z of [17,22,34,41]){
+    poly(M.red,[[s*39.57,2.1,Z],[s*39.57,6.73,Z],[s*39.45,7.05,Z+.34],[s*38.85,7.05,Z+.69]],.125);
+    for(const y of [2.26,4.35,6.10])pipe(M.steel,[s*39.57,y,Z],[s*39.57,y+.065,Z],.154);
+   }
+   // The parapet masks plant behind each facade, with visible intake banks.
+   for(const Z of [1,15,42,55]){
+    b(M.iron,s*40.8,8.37,Z,1.75,.71,5.6);
+    b(M.rust,s*41.11,9.43,Z,2.12,1.9,5.1);
+    b(M.steel,s*39.994,10.36,Z,.18,.19,5.21);
+    for(let i=0;i<7;i++)b(M.black,s*39.988,9.05+.14*i,Z,.101,.064,4.53);
+   }
+   for(const z of [-18,-8,3,14,39,50]){
+    grat(s*30.50,0,z,2.52,.40,'x');
+    line(s*32.43,z,.088,2.1,M.ivory);
+   }
+  }
+  // Existing traversable deck retains its original ramp and clearances.
+  for(const side of [-1,1]){
+   const x=side*1.97;
+   b(M.black,x,4.26,6,.17,.42,59.86);
+   b(M.steel,x,4.09,6,.23,.095,59.88);
+   for(let z=-20;z<33;z+=8){
+    pipe(M.iron,[side*2.35,2.91,z],[x,4.13,z+2.35],.094);
+    pipe(M.iron,[side*2.35,2.91,z],[x,4.13,z-2.35],.094);
+    b(M.steel,0,4.20,z,4.53,.168,.26);
+   }
+   for(const u of [.29,.50,.73])poly(u===.50?M.red:M.black,[[side*u,4.04,-24],[side*u,4.04,34],[side*u,3.98,36]],.052);
+  }
+  // The coolant supply crosses the court above the existing walkway.
+  for(const x of [-16.1,16.1]){
+   b(M.concrete,x,3.8,25.9,.75,7.6,1.08);b(M.steel,x,.16,25.9,1.04,.32,1.37);
+   b(M.iron,x,7.22,25.9,1.35,.67,1.46);
+   light(x,6.80,26.29,0xffc18c,178,27,0,true);
+  }
+  for(const z of [25.51,26.27]){
+   pipe(M.steel,[-17,7.35,z],[17,7.35,z],.234);
+   for(const side of [-1,1]){
+    poly(M.steel,[[side*16.1,7.35,z],[side*16.8,7.35,z],[side*17.27,7.14,z],[side*17.47,6.70,z],[side*17.47,1.29,z],[side*17.92,.88,z],[side*18.57,.88,z]],.228);
+    for(const y of [2.28,4.35,6.24])pipe(M.iron,[side*17.47,y,z],[side*17.47,y+.095,z],.277);
+   }
+   for(const x of [-15.2,-8.4,0,8.4,15.2])pipe(M.iron,[x-.09,7.35,z],[x+.09,7.35,z],.29);
+  }
+  b(M.iron,0,7.007,25.90,34.4,.15,1.27);
+  for(let x=-15.3;x<16;x+=2.9){pipe(M.steel,[x,7.016,25.35],[x+2.6,7.49,26.45],.048);}
+  for(const x of [-5.7,5.7])light(x,6.81,26.25,0xffc18c,150,26,0,true);
+  for(const x of [-3.02,3.02]){b(M.iron,x,2.4,44.1,.19,4.8,.22);b(M.steel,x,.084,44.1,.32,.16,.34);}
+  b(M.iron,0,4.72,44.1,6.34,.26,.24);
+  for(const x of [-2.64,2.64])light(x,4.68,44.15,0xffc18c,103,23,0,true);
+  // Coolant return header above the west wall; each run has a support and collars.
+  for(const dz of [0,1.18]){
+   const z0=10.4+dz;
+   poly(M.steel,[[-37.70,13.07,z0],[-37.70,11.38,z0],[-37.82,10.87,z0],[-38.18,10.49,z0],[-38.74,10.26,z0],[-43.96,10.26,z0]],.43);
+   for(const y of [11.60,12.76])pipe(M.iron,[-37.70,y,z0],[-37.70,y+.14,z0],.52);
+   b(M.concrete,-37.72,12.99,z0,.99,.17,1.08);
+   b(M.steel,-38.47,11.60,z0,1.44,.19,.30);
+  }
+  for(const [x,z,r,h] of [[-45.5,9.2,2.60,8.4],[-49,15.8,1.83,6.9]]){
+   tank(x,z,r,h,6.0);
+   b(M.black,x,6.0,z,r*2.6,.48,r*2.6);
+  }
+  light(16.6,3.8,45.1,0xffc18c,62,12,0,true);
+  b(M.iron,16.6,2.01,45.13,.14,4.02,.16);
+  b(M.steel,16.6,.105,45.13,.33,.21,.34);
+  sectionOverride=null;
+ }
+ function workshopBench(x,z,w,d){
+  // Oriented along the maintenance row: an actual worktop with a vise and instrument.
+  b(M.black,x,.14,z,w*.88,.18,d*.94);
+  for(const k of [-.36,.36]){
+   b(M.iron,x,.48,z+k*d,w*.87,.69,d*.26);
+   for(const i of [0,1,2]){b(M.steel,x+w*.453,.27+i*.19,z+k*d,.061,.14,d*.225);b(M.black,x+w*.49,.297+i*.19,z+k*d,.031,.023,d*.13);}
+  }
+  b(M.rust,x,.92,z,w,.135,d);
+  b(M.steel,x+w*.515,.922,z,.065,.09,d+.08);
+  b(M.steel,x-w*.1,1.057,z+.31*d,.29,.12,.32);
+  b(M.black,x-w*.1,1.15,z+.31*d,.27,.11,.24);
+  for(const k of [-1,1])b(M.steel,x-w*.1,1.21,z+.31*d+k*.086,.24,.059,.046);
+  pipe(M.iron,[x-w*.1,1.13,z+.31*d],[x+w*.15,1.13,z+.31*d],.027);
+  pipe(M.steel,[x+w*.15,1.065,z+.31*d],[x+w*.15,1.18,z+.31*d],.013);
+  const ax=x-w*.39,az=z-d*.34;
+  poly(M.yellow,[[ax,1,az],[ax,1.52,az],[ax+.31,1.80,az+.20],[ax+.47,1.62,az+.34]],.034);
+  b(M.black,ax+.48,1.52,az+.36,.28,.15,.25);b(M.amber,ax+.48,1.435,az+.36,.20,.027,.175);
+  lights.push({x:ax+.36,y:1.40,z:az+.35,color:0xffbc7b,intensity:22,distance:7});
+ }
+ function droneService(x,z){
+  cabinBox(x,z);
+  for(const side of [-1,1]){
+   pipe(M.steel,[x,1.18,z],[x+side*.52,1.11,z+.13],.095);
+   pipe(M.black,[x+side*.49,1.04,z+.13],[x+side*.49,1.15,z+.13],.228);
+   pipe(M.steel,[x+side*.49,1.15,z+.13],[x+side*.49,1.188,z+.13],.202);
+   for(let i=0;i<4;i++){const a=i*Math.PI/2+.24;
+    pipe(M.iron,[x+side*.49,1.175,z+.13],[x+side*.49+.149*Math.cos(a),1.175,z+.13+.149*Math.sin(a)],.019);}
+  }
+  function cabinBox(X,Z){
+   b(M.black,X,1.064,Z,.53,.127,.65);
+   const fairing=loft([[0,.32,.50],[.06,.37,.45],[.18,.27,.41],[.24,.15,.30]],low?8:12);
+   at(X,Z).add(fairing,M.ivory,matrix([X,1.107,Z]));fairing.dispose();
+   b(M.red,X,1.338,Z+.085,.065,.020,.222);
+   b(M.black,X,1.185,Z+.458,.252,.125,.095);b(M.cyan,X,1.181,Z+.510,.153,.041,.018);
+  }
+ }
+ function shopSystems(){
+  sectionOverride='hangar';
+  for(const z of [8.6,15.1,21.0,28.0,35.8,43.2,50.2]){
+   b(M.iron,-90.96,5.95,z,1.84,.165,5.97);
+   b(M.steel,-90.20,6.043,z,.13,.076,5.97);
+   for(const u of [-2.7,2.7]){
+    b(M.steel,-91.75,3.15,z+u,.23,6.18,.26);
+    pipe(M.iron,[-91.74,4.88,z+u],[-90.02,5.93,z+u],.064);
+   }
+   rail(-90.01,z-2.95,-90.01,z+2.95,6.07,1.02,M.yellow);
+   poly(M.red,[[-91.69,7,z-2.9],[-91.69,7,z+2.9]],.065);
+  }
+  for(const [x,z] of [[-60.2,27.75],[-76.5,27.75],[-86.25,28.30]]){
+   const supportX=x;
+   pipe(M.black,[supportX,11.58,z],[supportX,7.65,z],.05);
+   const sh=loft([[0,.35,.35],[.13,.31,.31],[.22,.13,.13]],low?9:13);
+   at(x,z).add(sh,M.iron,matrix([x,7.41,z]));sh.dispose();
+   pipe(M.amber,[x,7.36,z],[x,7.409,z],.273);
+   lights.push({x,y:7.34,z,color:0xffc690,intensity:155,distance:23,accent:true});
+  }
+  for(const z of [12,26,40]){
+   const X=-47.0;
+   grat(X,0,z,2.72,.47,'x');line(X-1.6,z,.084,2.3,M.yellow);
+  }
+  // Rail trolley, cable and hook belong to the overhead crane rather than floating loose.
+  b(M.steel,-69,9.41,34,.72,.15,1.50);
+  for(const x of [-69.43,-68.57])for(const z of [33.47,34.53])pipe(M.black,[x-.09,9.37,z],[x+.09,9.37,z],.165);
+  for(const x of [-69.16,-68.84])pipe(M.black,[x,9.05,34],[x,7.10,34],.024);
+  b(M.yellow,-69,7.08,34,.46,.24,.31);
+  const hook=new T.TorusGeometry(.23,.059,6,16,5.05);at(-69,34).add(hook,M.steel,matrix([-69,6.75,34],[0,Math.PI/2,-.53]));hook.dispose();
+  for(const [x,z] of [[-85.2,32.4],[-87.6,26.3],[-81.1,32.4],[-58.4,32.4],[-54.9,26.35]])puddle(x,z,1.37,.31);
+  for(const z of [17.6,30.23,38.04,46.6])line(-86.2,z,7.8,.05,M.ivory);
+  sectionOverride=null;
+ }
  function architecture(){
   sectionOverride='quai';
   b(M.yellow,1.5,8.3,84,38.2,.66,.68);b(M.iron,1.5,8.68,84,39,.117,.86);
@@ -499,15 +707,33 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const x of [-12.2,12.2]){line(x,20,.14,67);for(let z=-24;z<59;z+=7)line(x+(x<0?-.44:.44),z,.09,2.6);}
   for(const z of [-20,-6,9,23,37,52]){light(-2,4.24,z,0xffc18c,32,13);light(2,4.24,z,0xffc18c,30,13);}
   sectionOverride='hangar';
-  for(let z=2;z<57;z+=7.5){
-   for(const [x,X] of [[-92,-66],[-66,-40]]){pipe(M.iron,[x,12,z],[X,16,z],.14);pipe(M.steel,[x,12,z],[X,12,z],.12);}
-   pipe(M.iron,[-92,12,z],[-40,12,z],.16);
-   for(let x=-86;x<-43;x+=6)pipe(M.steel,[x,12,z],[x+3,14,z],.075);
-   light(-76,10.64,z,0xffc18c,240,31);light(-57,10.64,z,0xb7d2fa,211,30);
+  const hangar=AREAS.find(a=>a.id==='hangar'),roof=m04HangarRoofPlan(hangar,.2);
+  for(const z of [1.8,10.43,18.1,26.8,34.5,42.4,50.7,55.8]){
+   const y=11.94;
+   b(M.steel,-66,y-.59,z,51.83,.24,.14);
+   b(M.iron,-66,y-.08,z,51.9,.17,.15);
+   for(let x=-90;x<-42;x+=5.4)pipe(M.iron,[x,y-.59,z],[x+3.1,y-.16,z],.062);
+   light(-76,y-1.42,z,0xffc18c,255,31);light(-57,y-1.42,z,0xc0d4ef,197,27);
   }
-  // Two real roof slopes, including a continuous glazed strip below the ridge.
-  for(const [x,r] of [[-79,-.151],[-53,.151]]){
-    const g=bevelBox(26.4,.15,55.8,.025,1);at(x,28).add(g,M.roof,matrix([x,13.70,28],[0,0,r]));g.dispose();
+  for(const f of roof.solid)b(M.roof,(f.x1+f.x2)/2,hangar.roof+.149,(f.z1+f.z2)/2,f.x2-f.x1,.296,f.z2-f.z1);
+  function roofSlope(mat,x1,x2,z1,z2,y1,y2){
+   const depth=Math.hypot(z2-z1,y2-y1),g=new T.BoxGeometry(x2-x1,.093,depth),coords=g.attributes.uv;
+   if(mat.map)for(let i=0;i<coords.count;i++)coords.setXY(i,coords.getX(i)*(x2-x1)/2.8,coords.getY(i)*depth/2.1);
+   at((x1+x2)/2,(z1+z2)/2).add(g,mat,matrix([(x1+x2)/2,(y1+y2)/2,(z1+z2)/2],[-Math.atan2(y2-y1,z2-z1),0,0]));g.dispose();
+  }
+  for(const pane of roof.panes){
+   const {x1,x2,z1,z2}=pane,{eave,top,ridge}=m04HangarLantern(hangar,pane);
+   roofSlope(M.glass,x1,x2,z1,ridge,eave,top);roofSlope(M.roof,x1,x2,ridge,z2,top,eave);
+   for(const [Z,Y] of [[z1,eave],[z2,eave],[ridge,top]])b(M.steel,(x1+x2)/2,Y,Z,x2-x1+.10,.142,.135);
+   for(let u=x1;u<=x2+.01;u+=2.5)pipe(M.iron,[u,eave,z1],[u,top,ridge],.056);
+   for(const u of [x1,x2]){
+    const cheek=new T.BufferGeometry();
+    const a=[u,eave,z1],b1=[u,top,ridge],c=[u,eave,z2];
+    cheek.setAttribute('position',new T.Float32BufferAttribute([...a,...b1,...c,...c,...b1,...a],3));cheek.setAttribute('uv',new T.Float32BufferAttribute([0,0,.4,1,1,0,1,0,.4,1,0,0],2));cheek.computeVertexNormals();
+    at(u,z1).add(cheek,M.roof);cheek.dispose();
+   }
+   // Filtered night light admits cool highlights through the northlights.
+   lights.push({x:-66,y:eave-.45,z:ridge,color:0x96b4ff,intensity:166,distance:23});
   }
   b(M.yellow,-65,9.6,34,48,.56,.58);b(M.iron,-69,9.15,34,1.42,.51,1.15);pipe(M.black,[-69,9.04,34],[-69,6.71,34],.047);
   for(const z of [8,20,36,49]){
@@ -554,7 +780,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const k of [-.32,-.11,.11,.32])b(M.black,x+w*k,h+.68,z+.40,.078,.28,.036);
  }
  function build(obstacles){
-  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();
+  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();
   for(const s of OBJECTIVE_STATIONS)if(s.id.startsWith('stab-')){
    const x=s.x,z=s.z,y=s.y;
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
@@ -577,7 +803,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const d of doors.values()){d.open+=Math.sign(d.target-d.open)*Math.min(Math.abs(d.target-d.open),Math.max(0,dt)*1.7);d.g.position.y=d.open*(d.h+.36);d.g.visible=d.open<.97;}
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
-  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(zone==='quai'||zone==='sas')?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
+  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(['quai','sas','cour','hangar'].includes(zone))?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
   pools.forEach((lamp,i)=>{const a=nearest[i]?.[0];if(!a){lamp.intensity=0;return;}
    lamp.position.set(a.x,a.y,a.z);lamp.color.setHex(a.color);lamp.distance=a.distance;lamp.intensity=a.intensity*(a.reactor?power:1);
   });}

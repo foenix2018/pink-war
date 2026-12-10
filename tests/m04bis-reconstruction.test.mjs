@@ -66,3 +66,32 @@ test('quay equipment has solid footprints and does not obstruct the inspection l
  }
  assert.equal(Canon.buildCollisions().some(o=>o.kind==='quay-med-trolley'),false);
 });
+
+test('court gantry and hangar service bay preserve relay and ramp crossings',()=>{
+ const shapes=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ const g=new ArenaGame(shapes,()=>.43,L.createTraversal(),'ghju');
+ const path=(x1,z1,x2,z2)=>g.blocked({x:x1,y:1.55,z:z1},{x:x2,y:1.55,z:z2});
+ assert.equal(path(-13,51,-13,27.35),false);
+ assert.equal(path(-13,27.35,-87.5,27.35),false);
+ assert.equal(shapes.filter(o=>o.kind==='drone-service-bench').length,3);
+ assert.equal(shapes.filter(o=>o.kind==='shop-spool').length,3);
+ for(const encounter of ['cour','hangar','hangar2']){
+  for(const u of L.ENCOUNTERS[encounter].units){
+   const fixture=shapes.find(o=>['drone-service-bench','shop-spool','court-header-column','court-apron-post','court-isolation','court-pump-skid','court-return-plumbing','court-task-light'].includes(o.kind)&&Math.abs(o.x-u.x)<o.hx+.5&&Math.abs(o.z-u.z)<o.hz+.5);
+   assert.equal(fixture,undefined,'enemy spawn remains open in '+encounter);
+  }
+ }
+ for(const bench of shapes.filter(o=>o.kind==='drone-service-bench')){
+  assert.equal(shapes.some(o=>o.kind==='rack'&&Math.abs(o.x-bench.x)<o.hx+bench.hx&&Math.abs(o.z-bench.z)<o.hz+bench.hz),false);
+ }
+ g.player.x=0;g.player.z=47;g.player.grounded=true;
+ g.nextWave=Infinity;g.toSpawn=0;
+ for(let i=0;i<800&&g.player.z>34;i++)g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0});
+ assert.ok(g.player.z<=34,'south ramp remains walkable');
+ assert.ok(Math.abs(g.player.elevation-4.5)<.2,'ramp reaches the existing deck');
+ const west=new ArenaGame(shapes,()=>.43,L.createTraversal(),'lylu');
+ west.nextWave=Infinity;west.toSpawn=0;
+ Object.assign(west.player,{x:-13,z:27.35,elevation:0,grounded:true});
+ for(let i=0;i<3300&&west.player.x>-87.5;i++)west.step(1/60,{x:-1,z:0,yaw:0,moveYaw:0});
+ assert.ok(west.player.x<=-87.5,'walk from courtyard through the west entrance to the relay');
+});
