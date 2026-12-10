@@ -5,8 +5,8 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#f4eef5;background:#090e18;font-family:system-ui,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:#f4eef5}
 button{border:1px solid #80677d;background:#24202d;border-radius:9px;padding:.65rem 1rem;cursor:pointer}a{color:#f3b4cf}
-header{position:fixed;left:1rem;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
-header nav{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}header button{pointer-events:auto}header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
+body>header{position:fixed;left:1rem;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+body>header nav{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}header button{pointer-events:auto}header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
 #objective{background:#101622ec;border-left:3px solid #ee6b9f;padding:.59rem .75rem;margin:.28rem 0 0;max-width:31rem;font-size:.87rem}
 #status{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);max-width:58vw;text-align:center;background:#101622a0;padding:.4rem;border-radius:5px;font-size:.72rem;pointer-events:none}
 #action{position:fixed;bottom:max(2.4rem,env(safe-area-inset-bottom));right:1.4rem;z-index:2;background:#49273e;max-width:38vw}
@@ -25,8 +25,26 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 @media (pointer:fine){#fire{display:none}}@media(pointer:coarse){#combat{bottom:7rem}}
 #pw-grapple{bottom:13.6rem;right:max(1.4rem,env(safe-area-inset-right))}
 #pw-arc{bottom:13.6rem;right:max(5.9rem,calc(env(safe-area-inset-right) + 4.5rem))}
+body.pw-unified-hud :is(#combat,#action,#crouch){display:none!important}
+body.pw-unified-hud>header{top:auto;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);z-index:19;width:max-content;max-width:65vw}
+body.pw-unified-hud>header>section{display:none}
+body.pw-unified-hud>header nav{justify-content:center;gap:.3rem}
+body.pw-unified-hud>header nav :is(button,a){padding:.4rem .55rem;font-size:.73rem}
+body.pw-unified-hud #status{bottom:max(3.2rem,calc(env(safe-area-inset-bottom) + 2.4rem))}
+body.pw-immersion-hud .pw-hud :is(#fire,.pw-hud-melee-direct,.pw-hud-grenade-direct)[hidden]{display:none!important}
+body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){display:flex!important}
+body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){display:block!important}
+@media (pointer:coarse){
+ body.pw-immersion-hud .pw-hud .pw-hud-crouch-direct,body.pw-unified-hud #mobility{
+  bottom:max(5.15rem,calc(env(safe-area-inset-bottom) + 4.65rem))!important
+ }
+ body.pw-immersion-hud .pw-hud .pw-hud-crouch-direct{left:calc(50% + 32px)!important}
+ body.pw-unified-hud #mobility{right:auto;left:calc(50% - 32px);transform:translateX(-50%)}
+ body.pw-unified-hud #mobility #jump{width:46px;height:46px;min-height:44px;border-radius:50%;padding:0}
+}
+body.pw-immersion-hud .pw-hud .pw-hud-context:not([hidden]) span{display:block!important;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);width:max-content;max-width:45vw;padding:.45rem .6rem;border-radius:.5rem;background:#132332d9;text-align:right}
 .xr-mode :is(header,#dot,#stick,#action,#status,#combat,#fire,#mobility,[data-mission-countdown]){display:none!important}
 </style><link rel="stylesheet" href="./mission-countdown.css"></head>
 <body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · CHAPITRE 02</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./index.html">Accueil</a></nav></header>
-<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" type="button">Saut</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog>
-<script type="module" src="./m02bis-play.js?v=campaign-1"></script></body></html>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" data-m02="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" data-m02="jump" type="button">Saut</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog>
+<script type="module" src="./m02bis-play.js?v=hud-1"></script></body></html>

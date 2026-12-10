@@ -1,0 +1,25 @@
+/* Chapter 1 uses the shared combat HUD, while retaining its native joystick, fire and mode switch. */
+body.pw-unified-hud>#combat,
+body.pw-unified-hud:not(.pw-m01-ko)>#action,
+body.pw-unified-hud>header>section{display:none!important}
+body.pw-unified-hud>header{justify-content:flex-end;top:calc(max(16px,env(safe-area-inset-top)) + 70px);z-index:19}
+body.pw-unified-hud>header nav{max-width:37vw}
+body.pw-unified-hud #boss-hud{top:calc(max(16px,env(safe-area-inset-top)) + 117px);width:min(27rem,78vw);z-index:16}
+.pw-m01-hud:not(.pw-m01-in-fight) :is(.pw-hud-melee-direct,.pw-hud-grenade-direct){display:none!important}
+body.pw-unified-hud #status{max-width:min(38vw,320px)}
+body.pw-unified-hud #fire{z-index:19;bottom:max(7.7rem,calc(env(safe-area-inset-bottom) + 7.25rem));min-width:55px;min-height:48px}
+body.pw-unified-hud.pw-m01-ko #action{z-index:19}
+.xr-mode .pw-m01-hud{display:none!important}
+@media(pointer:coarse){
+ body.pw-unified-hud #status{display:none}
+ body.pw-unified-hud>header nav{max-width:43vw;gap:4px}
+ body.pw-unified-hud>header :is(button,a){font-size:.7rem;padding:.45rem .55rem}
+ body.pw-unified-hud>header{top:calc(max(16px,env(safe-area-inset-top)) + 63px)}
+}
+body.pw-immersion-hud .pw-hud.pw-m01-hud:not(.pw-m01-in-fight) :is(.pw-hud-melee-direct,.pw-hud-grenade-direct){display:none!important}
+body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
+ display:flex!important;left:var(--pw-left);top:calc(var(--pw-top) + 70px);transform:none;max-width:38vw;
+}
+body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-objective:not([hidden]){
+ display:block!important;left:var(--pw-left);top:calc(var(--pw-top) + 111px);transform:none;z-index:20;
+}

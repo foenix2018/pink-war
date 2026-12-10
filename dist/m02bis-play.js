@@ -4,6 +4,9 @@ import {touchAnalogSprint} from './locomotion.js';
 import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
+import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
+import {ArenaGame} from './game-logic.js';
+import {mountCombatHud} from './combat-hud.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
@@ -42,6 +45,8 @@ let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSyst
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
+let combatHud=null;
+const hudGame=()=>encounter?.game??standby;
 
 const saveKey=(official?M02_CAMPAIGN_KEY:M02_PREVIEW_KEY)+hero;
 let stage=0,gate=0,seenIntro=false,ready=false,checkpointKit=null,preparation=null,verifiedMobility=null,failureUI=null;
@@ -81,6 +86,7 @@ const save=()=>{
  if(!ready||preserveSave||combatFailed||!official&&mobilitySuit>1)return false;
  if(official&&encounter?.hold&&!preparation)return false; // Don’t replace the safe checkpoint during a defence.
  if(encounter?.game.player.hp>0)checkpointKit=encounter.captureKit();
+ else if(!encounter&&official&&standby)checkpointKit=captureM02bisKit(standby,hero);
  const snapshot=checkpointSnapshot();
  if(official){
   const valid=validateM02CampaignSave(snapshot,hero);
@@ -154,6 +160,40 @@ function interact(){
  }
 }
 action.onclick=interact;
+function hudAction(kind){
+ if(!ready||dialog.open||xr?.active||combatFailed||stage>=21)return;
+ const game=hudGame();
+ if(kind==='interact'){if(!action.hidden)interact();return;}
+ if(kind==='crouch'){crouchToggle=true;return;}
+ if(!game)return;
+ if(kind==='reload'){game.reload();return;}
+ if(kind==='next'){if(game.cycleWeapon())save();return;}
+ if(!encounter?.activeAt(p))return;
+ const aim=targetAim();
+ Object.assign(game.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
+ if(kind==='melee')game.melee(aim.direction);
+ else if(kind==='charge')game.throwCharge(aim.origin,aim.direction);
+}
+function refreshCombatHud(){
+ const game=hudGame();
+ if(!combatHud||!game)return;
+ const shown=ready&&!dialog.open&&!xr?.active&&!combatFailed&&!finalShown;
+ if(combatHud.root.hidden===shown)combatHud.setVisible(shown);
+ if(!shown)return;
+ if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
+ combatHud.update(game);
+ combatHud.setObjective({label:'MISSION 02 · LES PROFONDEURS',detail:STAGES[stage]});
+ combatHud.setContext(action.hidden?'':action.textContent);
+ const combat=!!encounter?.activeAt(p);
+ // Posture and mobility are always available. Attacks remain contextual.
+ for(const button of combatHud.root.querySelectorAll('.pw-hud-melee-direct,.pw-hud-grenade-direct'))button.hidden=!combat;
+}
+function tickExplorationReload(dt){
+ const game=hudGame();
+ if(!game||encounter?.activeAt(p)||game.reloadRemaining<=0)return;
+ game.reloadRemaining=Math.max(0,game.reloadRemaining-dt);
+ if(game.reloadRemaining===0){game.refillWeapon();save();}
+}
 function update(){
  $('objective').textContent=STAGES[stage];
  const crank=stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK);
@@ -165,6 +205,7 @@ function update(){
  const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
  action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
  action.textContent=dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ refreshCombatHud();
 }
 function next(){
  const i=step(stage,p);
@@ -192,7 +233,7 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat){if(e.code==='KeyC')crouchToggle=true;else jumpPressed=true;}
   keys.add(e.code);e.preventDefault();return;
  }
- if(e.code==='KeyR'&&encounter){encounter.game.reload();return;}
+ if(e.code==='KeyR'&&hudGame()&&!dialog.open&&!combatFailed){hudGame().reload();return;}
  if(e.code==='KeyE'&&!e.repeat){interact();return;}
  if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|KeyF|Shift(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
@@ -285,7 +326,7 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
   const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear());
   camera.position.set(pose.x,pose.y,pose.z);
   model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);model.root.rotation.y=p.yaw;
-  const game=encounter?.game;
+  const game=hudGame();
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=official?equipped:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
@@ -297,15 +338,6 @@ function loadRig(){
  rigTask=Promise.all([import('./level2-player.js'),import('./hands.js'),import('./game-logic.js'),import('./sight-line.js')])
  .then(async ([avatars,hands,engine,sight])=>{
   rig=await avatars.installPinkWarsSoldier(T,scene,hero,{});
-  standby=new engine.ArenaGame([],Math.random,null,hero);
-  standby.grappleEnabled=false;
-  if(official){
-   const {configureNanoForge}=await import('./nano-forge.js');
-   standby.mode='campaign';standby.missionLevel=2;standby.nanoWeapons=engine.WEAPONS;
-   configureNanoForge(standby,{storage,allowCreator:false});
-   standby.grappleEnabled=false;standby.arcEnabled=false;
-  }
-  Object.assign(standby.player,{x:p.x,z:p.z,elevation:p.y});
   traceSight=sight.sightPoint;
   gloves=()=>hands.createGlove(rig.kit.gloves,{sleeve:false});
   return rig;
@@ -313,6 +345,15 @@ function loadRig(){
  return rigTask;
 }
 async function boot(){
+ standby=new ArenaGame([],Math.random,null,hero);
+ standby.grappleEnabled=false;standby.arcEnabled=false;
+ Object.assign(standby.player,{x:p.x,z:p.z,elevation:p.y});
+ if(official){
+  standby.mode='campaign';standby.missionLevel=2;isolateM02bisSelection(standby);
+  // Read the same prepared loadout as the combat runtime without consuming
+  // or saving AEGIS preparation outside the normal encounter entry path.
+  officialState.prepareM02CampaignCombat(standby,hero,storage,{kit:checkpointKit});
+ }else restoreM02bisKit(standby,checkpointKit);
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
@@ -385,7 +426,8 @@ async function boot(){
     towerStage(id){const n=({'x-tour':15,'x-badge':16,'x-coffre':17,'x-manifeste':18,'x-quai':19,'x-fin':20})[id];if(n&&stage<21){stage=n;dropBadge();save();update();}}
   }});
   if(official){
-   preparation=officialState.prepareM02CampaignCombat(encounter.game,hero,storage,{kit:checkpointKit});
+   const carried=captureM02bisKit(standby,hero)??checkpointKit;
+   preparation=officialState.prepareM02CampaignCombat(encounter.game,hero,storage,{kit:carried});
    checkpointKit=preparation.kit;
    const g=encounter.game;
    verifiedMobility={doubleJump:g.player.doubleJumpEnabled===true,jetpack:g.player.jetpackEnabled===true,
@@ -548,7 +590,7 @@ async function boot(){
    if(controls.action&&openDialog.contains(document.activeElement)&&document.activeElement.matches('button,a[href]'))document.activeElement.click();
   }else{
    if(controls.action&&!action.hidden)interact();
-   if(controls.reload&&!combatFailed&&!$('combat').hidden)encounter?.game.reload();
+   if(controls.reload&&!combatFailed&&!dialog.open)hudGame()?.reload();
    if(!combatFailed&&!dialog.open){
     p.yaw-=controls.look.x*2.7*dt;p.pitch=T.MathUtils.clamp(p.pitch-controls.look.z*2.15*dt,-1.30,1.30);
    }
@@ -644,6 +686,7 @@ async function boot(){
   const dt=time?Math.min(.066,Math.max(0,(now-time)/1000)):0;time=now;
   let controls=null;
   if(xr?.active){
+   refreshCombatHud();
    const g=currentGame();Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});
    const space=renderer.xr.getReferenceSpace();
    const localHeight=space?xrFrame.getViewerPose(space)?.transform.position.y:undefined;
@@ -686,8 +729,10 @@ async function boot(){
   let moving=false;
   const touchSprint=touchAnalogSprint(stick.x,stick.z);
   const sprint=controls?.sprint??!!(pad?.sprint||held('ShiftLeft','ShiftRight')||touchSprint);
-  const shooting=(controls?.fire??(firing||pad?.fire||held('KeyF')))&&!combatFailed&&!dialog.open;
-  if(!dialog.open&&!combatFailed){
+  const blocked=dialog.open||combatFailed||combatHud?.isOpen;
+  const shooting=(controls?.fire??(firing||pad?.fire||held('KeyF')))&&!blocked;
+  if(!blocked){
+   tickExplorationReload(dt);
    const oldCrouched=motion.crouched,ox=p.x,oz=p.z;
    const jump=controls?.jump??(!!pad?.jump||touchJump||held('KeyJ','Space'));
    const jumpEdge=controls?.jumpPressed??(!!pad?.jumpPressed||jumpPressed);
@@ -708,7 +753,7 @@ async function boot(){
    }
    moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
-  }else if(dialog.open||combatFailed){
+  }else if(blocked){
    grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
    updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility});
@@ -717,12 +762,12 @@ async function boot(){
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
   cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
   syncArc();
-  if(!dialog.open&&encounter){
+  if(!blocked&&encounter){
    encounter.update(p,dt,shooting,targetAim,motion);
    const events=encounter.game.drainEvents();
    if(events.length){combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);for(const event of events)arcFX?.handle(event);}
    update();
-  }
+  }else refreshCombatHud();
   if(xr?.active){xr.update(dt);xr.renderScope();}
   arcFX?.update(encounter?.game,dt);
   if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
@@ -732,7 +777,12 @@ async function boot(){
   missionCountdown(countdown,hold?{key:hold.name,title:hold.name==='quai'?'VERROUILLAGE DU CONVOI':'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:key=>key==='quai'?stage>=20:stage>=9});
   draw();
  }
- setGate(gate);cameraFor();draw();ready=true;save();update();
+ setGate(gate);cameraFor();draw();ready=true;
+ if(official){
+  combatHud=mountCombatHud({characterId:hero,onAction:hudAction});
+  combatHud.root.querySelector('.pw-hud-context kbd').textContent='E';
+ }
+ save();update();
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(!official&&mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(!official&&query.get('debug')==='1')window.__M02_BIS_TEST={
