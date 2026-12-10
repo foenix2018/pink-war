@@ -65,8 +65,8 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   // Tenue 6 : cape et tabard nets, découpés en lanières.
   // Planche des tenues (décembre 2026) : cape et tabard réservés à la tenue 6 ; les tenues 1 à 5 n'en ont pas.
   const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;};
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);helmet.sync(n);ultimate.sync(n);combat.sync(n);if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
-  gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.

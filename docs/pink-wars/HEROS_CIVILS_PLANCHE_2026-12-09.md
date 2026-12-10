@@ -40,8 +40,9 @@ Maintenant chaque tenue a ses propres plaques, modélisées dans Blender par `to
 
 - **Texture « plaques mécaniques striées » (demande du 10 décembre 2026 : « type strié robotique, un peu à la Iron Man »)** : `tools/make_mech_plates_texture.py` produit une carte de hauteur raccordable (un tour = 0,24 m) : panneaux séparés par des joints en V, stries fines usinées, cannelures, ouïes, panneau rapporté chanfreiné, vis aux coins. On en tire `mech_nor.jpg` (relief), `mech_diff.jpg` (joints et creux plus sombres) et `mech_rough.jpg` (stries brossées plus brillantes). Les cinq tenues l'utilisent, chacune avec sa teinte et son échelle (de 0,22 à 0,30 m par tour). Le grain alvéolé de la tenue 2 et le grain riveté de la tenue 3 sont remplacés. Elle ajoute environ 210 Ko au premier chargement d'une tenue 1 à 5.
 
+- **Combinaison noire mate pour les tenues 1 à 5** (réponse « Oui », 10 décembre 2026) : `applyHexSuit` (`hero-suit.js`) expose `setStage`, appelé par `setLevel` de `shadow-unit-game.js`. Tenues 1 à 5 : couleur multipliée par `MATTE_BLACK` (0x2a2b30), rugosité 0,86, métal 0,08, liserés lumineux des alvéoles éteints, relief des alvéoles conservé (0,7). Tenue 6 : valeurs d'origine inchangées (blanc, rugosité 0,62, métal 0,22, liserés 0,28), contrôlées dans le navigateur et par le test `392-collant-hexagonal`.
+
 Limites :
-- La combinaison reste le « collant hexagonal prune » des versions précédentes ; la planche la montre noire.
 - Les casques des tenues 1 à 5 n'ont pas été remodélisés.
 - LYLU n'a pas de planche propre : elle porte les mêmes pièces que GHJU.
 - La plaque de fessier est portée par l'os de la cuisse (elle suit la jambe).

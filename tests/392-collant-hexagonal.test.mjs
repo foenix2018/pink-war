@@ -6,7 +6,7 @@ import {createCharacterKit,createSoldier} from '../dist/soldier.js';
 import {CHARACTERS} from '../dist/characters.js';
 import {buildGun} from '../dist/weapons.js';
 import {installShadowUnit,applyShadowMaterials} from '../dist/shadow-unit-game.js';
-import {projectHexUV,SUIT_TILE} from '../dist/hero-suit.js';
+import {projectHexUV,SUIT_TILE,MATTE_BLACK} from '../dist/hero-suit.js';
 
 const ctx=new Proxy({},{get:(t,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
 globalThis.document??={createElement:()=>({width:0,height:0,getContext:()=>ctx,style:{}}),createElementNS:()=>({addEventListener(){},removeEventListener(){},style:{},setAttribute(){}})};
@@ -53,5 +53,14 @@ test('GHJU and LYLU wear their own honeycomb suit; the original geometry and mat
   assert.match(mesh.material.name,id==='lylu'?/bleu/:/prune/);
   const own=mesh.geometry;m.dispose();assert.notEqual(mesh.geometry,own,'the pattern copy is released');assert.doesNotMatch(mesh.material.name,/hexagonal/,'the plain suit material is back');
  }
+});
+test('outfits 1–5 wear the suit in matte black without glowing outlines; outfit 6 keeps the coloured honeycomb',()=>{
+ const profile=CHARACTERS.find(c=>c.id==='ghju'),m=hero(profile),mesh=suitMesh(m),suit=m.shadowUnit.suit;
+ for(const level of [1,2,3,4,5]){m.setLevel(level);assert.equal(suit.stage,level);
+  assert.equal(mesh.material.color.getHex(),MATTE_BLACK,level+': near-black matte');assert.equal(mesh.material.emissiveIntensity,0,level+': no outline glow');
+  assert.ok(mesh.material.roughness>=.8&&mesh.material.metalness<=.1,level+': matte, not metal');}
+ m.setLevel(6);assert.equal(suit.stage,6);assert.equal(mesh.material.color.getHex(),0xffffff);
+ assert.equal(mesh.material.roughness,.62);assert.equal(mesh.material.metalness,.22);
+ m.dispose();
 });
 test.after?.(()=>{console.warn=warn;});

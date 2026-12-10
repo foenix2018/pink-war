@@ -8,7 +8,8 @@ import * as T from './vendor/three.webgpu.min.js';
 // metres, on a non-indexed copy of the geometry (a seam is then a clean pattern shift along a triangle edge, never a smear);
 // the pattern is attached to the skin and follows every animation. The shared geometry and material are never edited.
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
-export const SUIT_TILE = .30;      // metres covered by one texture tile (10 × 17 hexagon periods → hexagons about 2 cm across)
+export const SUIT_TILE = .30;
+export const MATTE_BLACK = 0x2a2b30; // multiplies the honeycomb colour map: near-black matte for outfits 1–5      // metres covered by one texture tile (10 × 17 hexagon periods → hexagons about 2 cm across)
 const loader = new T.TextureLoader(), cache = new Map();
 function textureDefault(name, { srgb = true } = {}) {
   if (!cache.has(name)) cache.set(name, new Promise((resolve, reject) => loader.load(BASE + name, t => {
@@ -39,7 +40,17 @@ export function applyHexSuit(model, profile,{loadHeroTexture}={}) {
   const texture=loadHeroTexture?(name,options)=>loadHeroTexture(BASE+name,options):textureDefault;
   const meshes = []; model.root.traverse(o => { if (o.isSkinnedMesh && o.name === 'AÉGIS IV suit' && o.geometry.attributes.skinIndex) meshes.push(o); });
   const blue = !!profile.masculine, restored = [], owned = [];
-  let disposed = false;
+  let disposed = false, loaded = false, stage = 6;
+  // Outfits 1–5 wear the suit in matte black, as on the concept sheet: the honeycomb keeps its relief but loses the hero's
+  // colour and its glowing outlines. Outfit 6 (Ultimate Carbon) keeps the coloured suit untouched.
+  const tint = () => {
+    for (const [mesh] of restored) {
+      const m = mesh.material, matte = stage <= 5;
+      m.color.setHex(matte ? MATTE_BLACK : 0xffffff); m.metalness = matte ? .08 : .22; m.roughness = matte ? .86 : .62;
+      if (matte) m.emissiveIntensity = 0; else if (loaded) m.emissiveIntensity = .28;
+      if (loaded) m.normalScale.set(matte ? .7 : .5, matte ? .7 : .5);
+    }
+  };
   for (const mesh of meshes) {
     const geometry = projectHexUV(mesh.geometry), material = mesh.material.clone();
     material.name = 'Collant hexagonal ' + (blue ? 'bleu' : 'prune'); material.metalness = .22; material.roughness = .62;
@@ -52,14 +63,16 @@ export function applyHexSuit(model, profile,{loadHeroTexture}={}) {
   ]).then(([map, normalMap, roughnessMap, glowMap]) => {
     if (disposed) return false;
     for (const [mesh] of restored) {
-      const m = mesh.material; m.color.setHex(0xffffff); m.map = map; m.normalMap = normalMap; m.normalScale.set(.5, .5); m.roughnessMap = roughnessMap;
-      m.emissive.setHex(0xffffff); m.emissiveMap = glowMap; m.emissiveIntensity = .28; // the outlines, very discreetly
-      m.needsUpdate = true;
+      const m = mesh.material; m.map = map; m.normalMap = normalMap; m.normalScale.set(.5, .5); m.roughnessMap = roughnessMap;
+      m.emissive.setHex(0xffffff); m.emissiveMap = glowMap; m.needsUpdate = true;
     }
+    loaded = true; tint();
     return true;
   }).catch(error => { console.warn('Collant hexagonal indisponible', error); return false; });
   return {
     ready, meshes: restored.length,
+    get stage() { return stage; },
+    setStage(n) { stage = n; tint(); },
     dispose() { disposed = true; for (const [mesh, geometry, material] of restored) { mesh.geometry = geometry; mesh.material = material; } for (const o of owned) o.dispose(); }
   };
 }
