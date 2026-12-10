@@ -5,8 +5,9 @@
 # Repère : celui du squelette Mixamo en pose de référence (mètres, y en haut, face vers -z, droite du héros +x),
 # relevé sur le rig du jeu (hanches 1,03 m, épaules 1,49 m, tête 1,63 m).
 # Produit, dans dist/assets/heroes/ :
-#   mantle.pwm / mantle_ao.jpg     capuche-écharpe drapée par une vraie simulation de tissu Blender sur le buste,
-#                                  les épaulières et le casque (anneau intérieur épinglé au cou), bord déchiré ;
+#   mantle.pwm / mantle_ao.jpg     écharpe : col tubulaire autour du cou (rouleaux, fronces, haut glissé sous le
+#                                  casque) prolongé par un pan court drapé sur les épaules par une simulation de
+#                                  tissu Blender ; tissu plein de 7 mm, ourlet fermé (10 décembre 2026) ;
 #   belt.pwm / belt_ao.jpg         ceinture tactique : sangle, boucle, six poches à rabat et pression, attaches ;
 #   rifle.pwm / rifle_ao.jpg       ancien fusil porté dans le dos : retiré de la tenue (5 décembre 2026), exporté
 #                                  seulement sur demande explicite (only == 'rifle') ;
@@ -125,59 +126,72 @@ def plates():
     Image.fromarray((rough * 255).astype(np.uint8)).resize((512, 512)).save(os.path.join(OUT, 'plates_rough.jpg'), quality=86)
     print('plates baked')
 
-# ---------------------------------------------------------------- mantle: cloth draped on the shoulders
+# ---------------------------------------------------------------- mantle: neck scarf (snood + short drape)
+# Remodelled on 10 December 2026 (« quand il y a l'écharpe, modélise-la mieux »): the former flat torn sheet read as a
+# ragged black ruff. Now a real thick scarf: a snood wrapped round the neck (soft rolls and vertical gathers, its top
+# tucked under the helmet rim) continued by a short drape that a Blender cloth simulation settles on the shoulders,
+# shorter in front, longer at the back. Solid fabric 7 mm thick with a closed hem, no alpha cut-outs.
 def mantle():
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-    def proxy(kind, c, size, rot=None):
-        if kind == 'sphere': bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=G(*c))
-        else: bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1, depth=1, location=G(*c))
-        o = bpy.context.active_object; o.scale = (size[0], size[2], size[1])
-        if rot: o.rotation_euler = rot
-        bpy.ops.object.transform_apply(scale=True, rotation=True); m = o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .006; o.collision.cloth_friction = 8
-        return o
-    # The game's real armour in bind pose (exported from the rig: tools/blender/ref), minus the helmet, is the
-    # collision body: the cowl settles on the actual shoulder plates and cuirass.
     import gzip, tempfile
-    tmp = os.path.join(tempfile.gettempdir(), 'shadow_armour_bind.obj')
-    with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/shadow_armour_bind.obj.gz')) as src, open(tmp, 'wb') as dst: dst.write(src.read())
-    bpy.ops.wm.obj_import(filepath=tmp); body = bpy.context.selected_objects[0]
-    bpy.context.view_layer.objects.active = body; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)  # Y-up → Z-up into the vertices
-    bm = bmesh.new(); bm.from_mesh(body.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 1.575 or v.co.z < 1.1], context='VERTS'); bm.to_mesh(body.data); bm.free()
-    body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .008; body.collision.cloth_friction = 8
-    proxies = [body, proxy('cyl', (0, 1.6, .025), (.085, .14, .085))]
-    rin, rout, rings, seg = .1, .46, 16, 72
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); grid = []
-    for j in range(rings + 1):
+    tmp = os.path.join(tempfile.gettempdir(), 'ghju_suit_bind.obj')
+    with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/ghju_suit_bind.obj.gz')) as src, open(tmp, 'wb') as dst: dst.write(src.read())
+    bpy.ops.wm.obj_import(filepath=tmp, forward_axis='NEGATIVE_Z', up_axis='Y'); body = bpy.context.selected_objects[0]
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bm = bmesh.new(); bm.from_mesh(body.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 1.60 or v.co.z < 1.30], context='VERTS'); bm.to_mesh(body.data); bm.free()
+    # The suit carries the combat plates (up to 14 mm, pauldrons higher): the collision distance keeps the scarf above them.
+    body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .015; body.collision.cloth_friction = 10
+    rng = random.Random(7)
+    seg, tube_rows, drape_rows = 96, 10, 14
+    cz = .012                                        # the neck sits slightly behind the rig axis
+    phase = [rng.uniform(0, TAU) for _ in range(3)]
+    hem = [rng.uniform(-.008, .008) for _ in range(12)]
+    def hem_jitter(a):                               # smooth, slightly irregular hem (periodic)
+        k = a / TAU * 12; i = int(k) % 12; f = k - int(k); f = f * f * (3 - 2 * f)
+        return hem[i] * (1 - f) + hem[(i + 1) % 12] * f
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); grid = []; pin = []
+    rows = tube_rows + drape_rows
+    for j in range(rows + 1):
         row = []
         for i in range(seg):
-            a = TAU * i / seg
-            # Short in front (a scarf under the chin), full on the shoulders and longest at the back (game +z).
-            reach = .5 + .5 * (1 + math.sin(a)) / 2
-            r = rin + (rout - rin) * j / rings * reach
-            row.append(bm.verts.new(G(math.cos(a) * r, 1.66 - .02 * j / rings, math.sin(a) * r)))
+            a = TAU * i / seg; back = (1 + math.sin(a)) / 2   # 0 in front (-z), 1 at the back (+z)
+            gather = math.sin(7 * a + phase[0]) * .55 + math.sin(11 * a + phase[1]) * .45
+            if j <= tube_rows:                           # snood: top inside the helmet, two soft rolls
+                t = j / tube_rows; y = 1.628 - .092 * t
+                r = .086 + .014 * t + .006 * math.sin(math.pi * 2 * t) ** 2 + .004 * gather * (.4 + .6 * t)
+                w = 1.0 if j < tube_rows - 1 else .7
+            else:                                        # drape: flares out over the shoulders
+                t = (j - tube_rows) / drape_rows; reach = .42 + .58 * back ** .8
+                r = .100 + (.075 + .12 * reach) * t + hem_jitter(a) * t + .006 * gather * t
+                y = 1.536 - .03 * t
+                w = .5 if j == tube_rows + 1 else 0.0
+            row.append(bm.verts.new(G(math.cos(a) * r, y, cz + math.sin(a) * r * .97)))
+            pin.append(w)
         grid.append(row)
-    for j in range(rings):
+    for j in range(rows):
         for i in range(seg):
             f = bm.faces.new((grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]))
             for l, (jj, ii) in zip(f.loops, ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))):
-                l[uvl].uv = (ii / seg * 2.4, (rings - jj) / rings * .36)
+                l[uvl].uv = (ii / seg * 2.6, (rows - jj) / rows * .42)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new('mantle'); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('mantle', me); sc.collection.objects.link(ob)
-    vg = ob.vertex_groups.new(name='pin'); vg.add(list(range(seg * 2)), 1.0, 'REPLACE')
+    vg = ob.vertex_groups.new(name='pin')
+    for idx, w in enumerate(pin):
+        if w > 0: vg.add([idx], w, 'REPLACE')
     cl = ob.modifiers.new('cloth', 'CLOTH'); st = cl.settings
-    st.quality = 10; st.mass = .12; st.tension_stiffness = 12; st.compression_stiffness = 12; st.bending_stiffness = .25; st.air_damping = 2
-    st.vertex_group_mass = 'pin'; cl.collision_settings.distance_min = .006; cl.collision_settings.use_self_collision = False
-    sc.frame_start, sc.frame_end = 1, 90; cl.point_cache.frame_end = 90
-    for f in range(1, 91): sc.frame_set(f)
+    st.quality = 12; st.mass = .2; st.tension_stiffness = 18; st.compression_stiffness = 18; st.bending_stiffness = 1.2; st.air_damping = 3
+    st.vertex_group_mass = 'pin'; st.pin_stiffness = 1; cl.collision_settings.distance_min = .004; cl.collision_settings.use_self_collision = False
+    sc.frame_start, sc.frame_end = 1, 80; cl.point_cache.frame_end = 80
+    for f in range(1, 81): sc.frame_set(f)
     bpy.context.view_layer.objects.active = ob; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     bpy.ops.object.modifier_apply(modifier='cloth')
-    # Relax the creases left by the armour's hard edges, then lift the cloth off the plates by a few millimetres.
-    sm = ob.modifiers.new('relax', 'SMOOTH'); sm.factor = .6; sm.iterations = 6; bpy.ops.object.modifier_apply(modifier='relax')
-    dp = ob.modifiers.new('lift', 'DISPLACE'); dp.strength = .006; bpy.ops.object.modifier_apply(modifier='lift')
-    sm = ob.modifiers.new('s', 'SUBSURF'); sm.levels = 1; bpy.ops.object.modifier_apply(modifier='s')
+    sm = ob.modifiers.new('relax', 'SMOOTH'); sm.factor = .5; sm.iterations = 4; bpy.ops.object.modifier_apply(modifier='relax')
+    so = ob.modifiers.new('thick', 'SOLIDIFY'); so.thickness = .007; so.offset = 1; so.use_rim = True; so.use_even_offset = False; so.use_quality_normals = True
+    bpy.ops.object.modifier_apply(modifier='thick')
     bpy.ops.object.shade_smooth()
-    mat = bpy.data.materials.new('fabric'); me.materials.append(mat)
-    for p in proxies: p.hide_render = False
-    finish(ob, 'mantle', 1024, 48, OUT, keep_uv0=True, ao_distance=.12, floor=False)
+    bpy.data.objects.remove(body)
+    mat = bpy.data.materials.new('scarf'); me.materials.append(mat)
+    finish(ob, 'mantle', 1024, 48, OUT, keep_uv0=True, ao_distance=.10, floor=False)
 
 # ---------------------------------------------------------------- tactical belt with pouches (on the hips)
 def belt():

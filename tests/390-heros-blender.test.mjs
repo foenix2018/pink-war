@@ -16,7 +16,7 @@ test('the cowl was draped on the shoulders (cloth simulation), around the neck a
  const m=load('mantle.pwm');
  assert.ok(m.max[1]<1.7&&m.min[1]>1.3,'between the collar and the upper chest: '+m.min[1]+'…'+m.max[1]);
  assert.ok(m.max[0]>.15&&m.min[0]<-.15,'over both shoulders');
- assert.ok(m.primitives[0].geometry.attributes.uv,'authored fabric UV (torn edge on the rim)');
+ assert.ok(m.primitives[0].geometry.attributes.uv,'authored fabric UV (knit along the scarf)');
 });
 test('the belt rides on the hips',()=>{
  const b=load('belt.pwm');assert.ok(b.min[1]>.9&&b.max[1]<1.1);assert.ok(b.max[0]-b.min[0]>.4);

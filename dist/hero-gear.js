@@ -7,7 +7,8 @@ import {parsePWM} from './blender-models.js';
 
 // GHJU / LYLU Shadow Unit gear made in Blender (tools/blender/heroes_assets.py), after the concept art:
 //  · torn cloak (frayed hem, holes, a rose or blue band) on the existing animated cape, and a torn front tabard;
-//  · a cowl/scarf draped by a real cloth simulation on the shoulders, pinned at the neck (follows the chest);
+//  · a thick neck scarf: snood round the neck (top under the helmet) and a short drape settled on the shoulders by a
+//    real cloth simulation, solid fabric without cut-outs (follows the chest);
 //  · a tactical belt with six flapped pouches (follows the hips);
 //  · the graphite armour re-surfaced as small riveted plates (texture baked from a detailed model).
 // Pieces are rigid children of the native bones, authored in the rig's bind frame, like the cape anchor.
@@ -47,6 +48,8 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   const mat = (o, Kind = T.MeshStandardMaterial) => { const m = new Kind(o); owned.push(m); return m; };
   const M = {
     fabric: mat({ color: 0x7a7a80, roughness: .92, metalness: 0, side: T.DoubleSide, alphaTest: .5 }),
+    // The neck scarf (mantle.pwm): solid knitted fabric, closed 7 mm thick, no torn alpha (10 December 2026).
+    scarf: mat({ color: 0x5c5d64, roughness: .95, metalness: 0 }),
     strap: mat({ color: 0x1b1c20, roughness: .86, metalness: .05 }), pouch: mat({ color: blue ? 0x22262c : 0x272128, roughness: .82, metalness: .05 }),
     gunDark: mat({ color: 0x1c2027, roughness: .42, metalness: .6 }), gunSteel: mat({ color: 0x4b525c, roughness: .34, metalness: .82 }),
     black: mat({ color: 0x0b0c0f, roughness: .6, metalness: .3 }), rubber: mat({ color: 0x121214, roughness: .9, metalness: 0 }),
@@ -111,6 +114,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     const cloak = await texture('cloak_' + (blue ? 'lylu' : 'ghju') + '.png'), fabric = await texture('fabric.png'), fabricNor = await texture('fabric_nor.jpg', { srgb: false });
     if (disposed) return;
     M.fabric.map = fabric; M.fabric.normalMap = fabricNor; M.fabric.normalScale.set(.6, .6); M.fabric.needsUpdate = true;
+    M.scarf.map = fabric; M.scarf.normalMap = fabricNor; M.scarf.normalScale.set(.8, .8); M.scarf.needsUpdate = true;
     // Cape and tabard: same animated cloth, now torn fabric with alpha cut-outs instead of neon piping.
     for (const [cloth, map] of [[cape, cloak], [tabard, fabric]]) {
       const mesh = cloth?.anchor?.children.find(o => o.isMesh); if (!mesh) continue;

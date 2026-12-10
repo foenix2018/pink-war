@@ -164,9 +164,10 @@ export function attachShadowConcept(model, profile) {
   // Nouveau casque à facettes : volume resserré au menton, épaissi au front.
   // La géométrie reprend les proportions du casque de référence, sans réemployer
   // la coque ronde d'AÉGIS. Vue de face = -Z.
-  const helmet=boneAnchor(model.actor.bone('Head'),[0,1.751,.018]);
+  // Seated 4 cm lower than the original 1.751 (feedback 10 Dec 2026: « le casque est trop haut par rapport au corps »).
+  const helmet=boneAnchor(model.actor.bone('Head'),[0,1.726,.018]);
   helmet.name='Shadow V6 / casque tactique polygonal';
-  helmet.scale.setScalar(.73);
+  helmet.scale.set(.70,.80,.72); // was .73 uniform: taller and narrower, as on the concept sheet (10 Dec 2026, « casques écrasés »)
 
   function facetHull(rings,steps=16){
     const verts=[],indices=[];

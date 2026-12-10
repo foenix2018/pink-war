@@ -28,7 +28,8 @@ export const HERO_HELMETS=Object.freeze({
 });
 // Pose sur la tête du rig (repère de liaison du personnage, face vers -Z) :
 // le col coiffe le haut du cou, la calotte enveloppe la tête du rig.
-export const HELMET_FIT=Object.freeze({position:[0,1.617,.026],scale:.86,yaw:Math.PI});
+// y was 1.617: seated 4 cm lower (feedback 10 Dec 2026: « le casque est trop haut par rapport au corps »).
+export const HELMET_FIT=Object.freeze({position:[0,1.577,.026],scale:.86,yaw:Math.PI});
 export const helmetForStage=stage=>HELMET_STAGES.includes(suitStage(stage));
 // Opening behind the visor, helmet frame (glTF: y up from the neck ring, face +z) — same box as tools/blender/hero_faces.py.
 export const VISOR_OPENING=Object.freeze({front:.06,x:.118,ymin:.02,ymax:.158});
