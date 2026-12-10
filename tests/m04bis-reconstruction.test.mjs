@@ -117,3 +117,25 @@ test('server service lanes reach the east switch, document and reinforcement pos
  const paper=L.INTERACTIONS.find(i=>i.id==='doc-serveur');
  assert.equal(Math.hypot(paper.x-60,paper.z-6),0);
 });
+
+test('maintenance passage, reactor perimeter and stabilizer approaches stay traversable',()=>{
+ const shapes=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ assert.equal(shapes.filter(o=>o.kind==='north-coolant-main').length,1);
+ assert.equal(shapes.filter(o=>o.kind==='ring-electrical-bay').length,2);
+ for(const hero of ['ghju','lylu']){
+  const g=new ArenaGame(shapes,()=>.43,L.createTraversal(),hero);
+  g.toSpawn=0;g.nextWave=Infinity;
+  Object.assign(g.player,{x:0,z:-28,elevation:0,grounded:true});
+  for(let i=0;i<800&&g.player.z>-50.7;i++)g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0});
+  assert.ok(g.player.z<=-50.7,'north flow crosses both doors: '+g.player.z);
+  for(const key of ['stab-1','stab-2']){
+   const station=L.INTERACTIONS.find(i=>i.id===key);
+   assert.equal(g.blocked({x:station.x,y:1.55,z:station.z+3.0},{x:station.x,y:1.55,z:station.z}),false);
+  }
+  assert.equal(g.blocked({x:7.7,y:1.55,z:-48},{x:7.7,y:1.55,z:-72}),false,'east branch alongside containment remains clear');
+ }
+ const props=shapes.filter(o=>['ring-electrical-bay','ring-liquid-exchanger','ring-back-pier'].includes(o.kind));
+ for(const k of ['anneau','gardien','stab1','stab2','stab3']){
+  for(const u of L.ENCOUNTERS[k].units)assert.ok(!props.some(o=>Math.abs(o.x-u.x)<o.hx+.52&&Math.abs(o.z-u.z)<o.hz+.52),k+' spawn must be clear');
+ }
+});

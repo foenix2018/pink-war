@@ -34,6 +34,14 @@ const add=[
  prop('shop-spool',-50.12,23.4,.59,.56,1.15),prop('shop-spool',-87.6,25.13,.55,.57,1.15),
  prop('court-pylon',-24,57,.8,.58,9.3),prop('court-pylon',24,57,.8,.58,9.3),
  prop('court-pylon',-27,-26,.8,.58,9.3),prop('court-pylon',27,-26,.8,.58,9.3),
+ prop('north-coolant-main',1.50,-36.06,.512,5.51,1.53),
+ ...[-33.12,-39.47].map(z=>prop('north-junction-box',-1.771,z,.204,.28,1.85)),
+ ...[-1,1].flatMap(side=>[
+  prop('ring-electrical-bay',side*9.52,-51.27,.81,.82,5.77),
+  prop('ring-liquid-exchanger',side*13.9,-59.2,1.38,1.03,2.47),
+  prop('ring-back-pier',side*13,-77.20,.85,.67,7.3),
+  prop('ring-back-pier',side*21.35,-77.20,.85,.67,7.3)
+ ]),
  prop('archive-support',-5.5,-81,.18,.22,5),prop('archive-support',5.5,-81,.18,.22,5),
  prop('archive-vault',0,-79.2,2.65,.36,2.8),prop('archive-power',-3.85,-77,.65,.6,1.85),
  ...[[50.14,1],[53.86,-1]].flatMap(([x,facing])=>[15,43].map(z=>prop('server-aisle',x,z,.56,6.20,3.02,{facing}))),

@@ -36,3 +36,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Atelier : allées denses de baies avec modules en retrait, câbles raccordés aux chemins suspendus, grilles latérales et postes de diagnostic. Les étagères privilégient un nombre raisonnable de modules visibles par profil.
 - Relais est : nouvelle armoire à levier et voyant, transformateur raccordé, hotte et cheminement des câbles fixé. Le levier et le voyant suivent l’état du relais existant. Le transformateur est placé à distance du point d’apparition du renfort.
 - Interface, temporisation, sauvegardes et accès du chapitre officiel sont inchangés. Tests ciblés sur les passages de l’atelier, l’accès au relais et la reprise.
+
+### Passe environnement 07–08 : passage nord et anneau
+
+- Passage nord : conduite de refroidissement sur selles et brides boulonnées, boîtes de dérivation et faisceaux ancrés, trappes affleurantes et accès de maintenance factice contre le mur. Le passage au centre et les portes existantes restent libres.
+- Anneau : colonne sur un socle de béton et d’acier, pylônes reliés à des anneaux de maintien, refroidissement et distribution électriques visibles, stabilisateurs détaillés. Le rendu évolue avec la puissance de mission déjà existante.
+- Positions des objectifs, des ennemis, règles de progression et clés de sauvegarde conservées. Tests sur traversée, accès des deux stabilisateurs au sol et points d’apparition.
