@@ -91,13 +91,14 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
  }
  const glow=color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.3,roughness:.6});
  const factory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0x333943,roughness:.65,metalness:.5}),monsterFace:new T.MeshStandardMaterial({color:0x222334}),cyan:glow(0x54d4fd),rose:glow(0xd94967),violet:glow(0xb362ee),pale:glow(0xe4eeed)},{detail:'low'});
+ const securityFactory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0xe9ecee,roughness:.48,metalness:.45}),monsterFace:new T.MeshStandardMaterial({color:0x0b0d10}),cyan:glow(0xff2f45),rose:glow(0xff2f45),violet:glow(0x671425),pale:glow(0xc1121f)},{detail:'low'});
  const enemies=new Map(),bullets=[];
  const orb=new T.SphereGeometry(.062,6,5),friendly=glow(0x89eaff),hostile=glow(0xf8517e);
  function mirror(){
   const live=new Set();
   for(const e of game.enemies){
    live.add(e.id);let o=enemies.get(e.id);
-   if(!o){o=factory.create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
+   if(!o){o=(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
    o.position.set(e.x,e.elevation||0,e.z);o.rotation.y=e.yaw||0;
    o.userData.animate?.(game.time,e.phase,true,e,game.time);
   }
@@ -116,11 +117,12 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
   return ext.interaction()?.id==='commande-quai'&&ext.interact();
  }
  function enableDock(p){if(dockAvailable)return;dockAvailable=true;over=true;towerStart(stage(),p);}
- const activeAt=p=>!over&&((towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18));
+ const activeAt=p=>!over&&(!!ext.hold||(towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18));
  function update(p,dt,fire,aim,motion={elevation:0,verticalSpeed:0,grounded:true,crouched:false}){
   if(activeAt(p)){
    Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y+motion.elevation,verticalSpeed:motion.verticalSpeed,grounded:motion.grounded,crouched:motion.crouched});
-   const facing=aim();game.trigger(fire,dt,facing.origin,facing.direction);
+   if(fire||game.charge>0){const facing=aim();game.trigger(fire,dt,facing.origin,facing.direction);}
+   else if(game.triggerHeld){game.triggerHeld=false;game.semiPending=false;}
    game.step(dt,{yaw:p.yaw});if(streetInUse)street.update();else ext.update();
    if(game.state==='over'){over=true;hooks.failed?.();}
   }

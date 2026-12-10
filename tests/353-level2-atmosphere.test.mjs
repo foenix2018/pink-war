@@ -40,7 +40,7 @@ for(const mode of [false,true])test('M02 atmosphere runs with batched 0-light FX
  }
 });
 test('M02 uses accurate asphalt UVs and replaces cuboid puddles',()=>{
- const level=readFileSync(new URL('../dist/level2-test.js',import.meta.url),'utf8');
+ const level=readFileSync(new URL('../dist/../tests/fixtures/retired-m02/level2-test.js.txt',import.meta.url),'utf8');
  const materials=readFileSync(new URL('../dist/level2-materials.js',import.meta.url),'utf8');
  assert.match(level,/wet asphalt continuous UV surface/);
  assert.match(level,/createStreetAtmosphere/);

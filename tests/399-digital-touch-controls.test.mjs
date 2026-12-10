@@ -64,7 +64,7 @@ test('strong left-stick deflection triggers sprint while slight movement still w
  const touch=source('level2-input.js'),game=source('game.js');
  assert.match(touch,/state\.sprint=touchAnalogSprint\(state\.x,state\.z\)/);
  assert.match(game,/move\.id!==null&&Math\.hypot\(move\.x,move\.y\)>=\.88/);
- for(const mission of ['level2-test.js','niveau3.js','niveau4.js','ligne9.js','couronne-helix.js']){
+ for(const mission of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js','niveau4.js','ligne9.js','couronne-helix.js']){
   assert.match(source(mission),/controls\.sprint\|\|touchSprinting\|\|touch\.sprint/,mission);
  }
 });

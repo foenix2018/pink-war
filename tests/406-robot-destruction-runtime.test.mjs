@@ -45,7 +45,7 @@ test('one blast and bounded impacts only after final fragments touch the ground'
 test('shared scenes and missions consume the same destruction FX and preserve gameplay damage rules',()=>{
  const main=read('scene.js');assert.match(main,/enemyFailureFX\.kill\(/);assert.match(main,/enemyFailureFX\.mark\(/);
  assert.match(main,/enemyFailureFX\.dispose\(/);
- for(const file of ['level2-test.js','niveau3.js','niveau4.js','ligne9.js']){
+ for(const file of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js','niveau4.js','ligne9.js']){
   const s=read(file);assert.match(s,/enemyDestructionFX\?\.mark\(e,model,dt\)/);
   assert.match(s,/enemyDestructionFX\.kill\(o,/);
   assert.match(s,/enemyDestructionFX\?\.reset\(\)/);

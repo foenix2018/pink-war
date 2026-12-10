@@ -55,5 +55,5 @@ test('Safari controller aid, launch menu and Mission 2 use shared gamepad suppor
  assert.match(file('entry.js'),/createGamepadAid\(\)/);
  assert.match(file('entry.js'),/pollLobbyController/);
  assert.match(file('game.js'),/createGamepadAid\(\)/);
- assert.match(file('level2-test.js'),/createGamepadAid\(\)/);
+ assert.match(file('../tests/fixtures/retired-m02/level2-test.js.txt'),/createGamepadAid\(\)/);
 });

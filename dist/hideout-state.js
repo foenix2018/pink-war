@@ -8,7 +8,7 @@ const MAX_SAVED_SHIELD=Math.max(...ARMOR_STAGES.map(s=>s.shield))+
   Math.max(0,...Object.values(SUIT_MODULES).filter(m=>m.stat==='shieldBonus').map(m=>m.value));
 // Shared campaign travel and preparation. No renderer, DOM, network or combat imports.
 export const HIDEOUT_KEY='pink-wars-hideout-v1-';
-export const CHAPTER_ROUTES=Object.freeze({1:'niveau1bis.html',2:'level2-test.html',3:'niveau3.html',4:'niveau4.html',5:'ligne9.html',6:'niveau6.html',7:'foret.html',8:'niveau8.html',9:'niveau9.html',10:'niveau10.html',11:'niveau11.html',12:'niveau12.html',13:'niveau13.html',14:'niveau14.html',15:'niveau15.html',16:'niveau16.html',17:'niveau17.html',18:'niveau18.html',19:'niveau19.html',20:'niveau20.html'});
+export const CHAPTER_ROUTES=Object.freeze({1:'niveau1bis.html',2:'niveau2.html',3:'niveau3.html',4:'niveau4.html',5:'ligne9.html',6:'niveau6.html',7:'foret.html',8:'niveau8.html',9:'niveau9.html',10:'niveau10.html',11:'niveau11.html',12:'niveau12.html',13:'niveau13.html',14:'niveau14.html',15:'niveau15.html',16:'niveau16.html',17:'niveau17.html',18:'niveau18.html',19:'niveau19.html',20:'niveau20.html'});
 export const HIDEOUT_HISTORY=Object.freeze([
  {level:1,title:'Le Dernier Signal',text:'Les Archives végétales ont rendu une transmission VEILLE-4. Les parents ont demandé de suivre les relais indépendants et de ne jamais perdre les deux unités. La piste mène aux Bas-Niveaux.'},
  {level:2,title:'Les Profondeurs',text:'Le module de décryptage a été récupéré. ORDRE recherche les deux sphères. Le convoi 02 est déjà parti vers l’Anneau logistique avec ses prisonniers.'},

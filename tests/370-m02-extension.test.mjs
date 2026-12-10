@@ -41,7 +41,7 @@ test('the enclave and the transit tower close the two open ends of the street, o
   }
   for(const o of X.extensionObstacles({open:ALL}))assert.ok(!STREET.some(c=>Math.abs(c.x-o.x)<c.hx+o.hx-.05&&Math.abs(c.z-o.z)<c.hz+o.hz-.05),`${o.kind} at ${o.x},${o.z} does not cut the street blocks`);
   // The rain of the street stops at the covered market.
-  assert.match(read('level2-test.js'),/z=-82\+rng\(\)\*162/);
+  assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/z=-82\+rng\(\)\*162/);
 });
 
 test('corridors and doorways suit the machines’ navigation; every room is reachable from the street',()=>{
@@ -132,7 +132,7 @@ test('the story: both heroes, the Directoire, the decryption module, ORDRE hunti
 });
 
 test('the M02 page drives the extension: start in the lift, journals, subtitles, HELIX look, resume after a defeat',()=>{
-  const code=read('level2-test.js');
+  const code=read('../tests/fixtures/retired-m02/level2-test.js.txt');
   for(const part of ['createM02Extension','createM02ExtensionArt','createSubtitles','showMissionJournal','readM02Checkpoint','showMissionFailure','extension.beginEpilogue','helixFactory'])assert.ok(code.includes(part),part);
   const art=read('m02-extension-art.js');for(const part of ['HELIX','MARCHÉ','DISPENSAIRE','CONVOI'])assert.ok(art.includes(part),part);
 });

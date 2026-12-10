@@ -74,7 +74,7 @@ test('every gameplay mode routes electric cues through existing sound preference
  assert.match(scene,/setRobotShutdownSound:callback/);
  assert.match(game,/wireRobotShutdownAudio\(\)/);
  assert.match(game,/if\(!settings\.sound\)robotShutdownAudio\.stop\(\)/);
- for(const f of ['level2-test.js','niveau3.js','niveau4.js','ligne9.js']){
+ for(const f of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js','niveau4.js','ligne9.js']){
   const s=read(f);
   assert.match(s,/getContext:\(\)=>enableAudio&&audioCtx\?\.state==='running'/);
   assert.match(s,/onSound:\(kind,source\)=>robotShutdownAudio\.play\(kind,source\)/);

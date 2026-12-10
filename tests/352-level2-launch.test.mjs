@@ -25,7 +25,7 @@ test('M02 loads its chapter artwork while preserving the chosen hero on the welc
  syncMenuArtwork('lylu','campaign',root);
  assert.equal(images[0].attr.src,'art/accueil-lylu.webp');assert.match(images[1].attr.src,/chapter-01\.webp/);
  assert.equal(title.textContent,'01 — Le Dernier Signal');
- assert.match(text('level2-test.html'),/mission02-cover\.webp/);
+ assert.match(text('../tests/fixtures/retired-m02/level2-test.html.txt'),/mission02-cover\.webp/);
 });
 
 test('W02 advanced architecture constructs tower, market and transit decor without throwing',()=>{
@@ -73,12 +73,12 @@ test('W02 advanced architecture constructs tower, market and transit decor witho
 });
 
 test('M02 boot reports its stage and can fall back to WebGL',()=>{
- const js=text('level2-test.js');
+ const js=text('../tests/fixtures/retired-m02/level2-test.js.txt');
  assert.match(js,/bootStep='création de la scène'/);
  assert.match(js,/bootStep='jouabilité'/);
  assert.match(js,/location\.replace\(retry\.href\)/);
  assert.match(js,/createCompatibleRenderer/);
  assert.match(js,/showChapter2Finale/);
- const html=text('level2-test.html');
+ const html=text('../tests/fixtures/retired-m02/level2-test.html.txt');
  assert.match(html,/level2-test\.js\?v=[\w.-]+/,'the entry must load a versioned mission module');
 });

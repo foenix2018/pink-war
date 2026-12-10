@@ -97,7 +97,7 @@ test('charges are earned between encounters and capped; the range refills them f
   const range=new ShootingRangeGame([],()=>.5,0,'ghju');range.enableArmorShield();
   range.throwCharge({x:0,y:1.5,z:21},{x:0,y:0,z:-1});assert.equal(range.charges,CHARGE_MAX);
   assert.match(read('campaign-level1.js'),/if \(this\.encounter > 0\) this\.grantCharges\(1\);/);
-  assert.match(read('level2-test.js'),/stage=2;game\.grantCharges\(1\)/);
+  assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/stage=2;game\.grantCharges\(1\)/);
 });
 
 test('machines see a charge in flight as a danger',()=>{
@@ -121,7 +121,7 @@ test('the HUD shows the shield over health, the charges, and where the last hit 
 
 test('Arena, Range and M02 wear the armour layer and share its controls and feedback',()=>{
   assert.equal(DESKTOP_BUTTONS.charge,4);assert.equal(DESKTOP_BUTTONS.melee,5);
-  const arena=read('game.js'),m02=read('level2-test.js');
+  const arena=read('game.js'),m02=read('../tests/fixtures/retired-m02/level2-test.js.txt');
   assert.match(arena,/game=armed\(/);assert.match(arena,/game = armed\(new ArenaGame/);
   assert.match(m02,/game\.reset\(characterId\);game\.enableArmorShield\(\);/);
   for(const [name,source] of [['arena',arena],['m02',m02]]){

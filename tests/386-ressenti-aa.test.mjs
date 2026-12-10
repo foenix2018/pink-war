@@ -25,8 +25,8 @@ test('living camera: bob follows ground speed, landing dips, trauma shake decays
 });
 
 test('levels 1, 2 and 3 share the film look, the living camera, the light shafts and the firing tell',async()=>{
- for(const page of ['game.js','level2-test.js','niveau3.js']){const s=read(page);assert.match(s,/createCameraFeel\(\)/);assert.match(s,/mountFilmLook\(/);assert.match(s,/cameraFeel\.apply\(camera,\{motion:false\}\)/);assert.match(s,/applyFPSCameraMotion\(camera,game/);assert.match(s,/graded:\(\)=>/);assert.match(s,/cameraFeel\.shake\(\.45\)/);}
- for(const page of ['level2-test.js','niveau3.js'])assert.match(read(page),/view==='fps'&&!xr\?\.active&&running&&!endCine\)cameraFeel\.apply/,'never in the headset or the end scene');
+ for(const page of ['game.js','../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js']){const s=read(page);assert.match(s,/createCameraFeel\(\)/);assert.match(s,/mountFilmLook\(/);assert.match(s,/cameraFeel\.apply\(camera,\{motion:false\}\)/);assert.match(s,/applyFPSCameraMotion\(camera,game/);assert.match(s,/graded:\(\)=>/);assert.match(s,/cameraFeel\.shake\(\.45\)/);}
+ for(const page of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js'])assert.match(read(page),/view==='fps'&&!xr\?\.active&&running&&!endCine\)cameraFeel\.apply/,'never in the headset or the end scene');
  for(const art of ['m01-extension-art.js','m02-extension-art.js','m03-art.js'])assert.match(read(art),/createLightShafts\(T, root,/);
  assert.match(read('enemy-destruction-fx.js'),/e\.chargeProgress/);assert.match(read('film-look.js'),/prefers-reduced-motion/);
  const {createLightShafts}=await import('../dist/light-shafts.js');

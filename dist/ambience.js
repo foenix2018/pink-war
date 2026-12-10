@@ -54,7 +54,7 @@ export function ambienceChapter(path=''){
  if(/planque/.test(p))return 'hideout';
  if(/stand|training|range/.test(p))return 'stand';
  if(/vesper-level1|niveau1(?:bis)?\b|campaign-level1/.test(p))return 'm01';
- if(/level2/.test(p))return 'm02';
+ if(/level2|niveau2(?:bis)?\b/.test(p))return 'm02';
  if(/ligne9/.test(p))return 'ligne9';
  if(/foret/.test(p))return 'foret';
  const n=/niveau(20|1[0-9]|[1-9])\b/.exec(p);if(!n)return 'arena';return ({5:'ligne9',7:'foret'})[n[1]]||'m'+String(n[1]).padStart(2,'0');

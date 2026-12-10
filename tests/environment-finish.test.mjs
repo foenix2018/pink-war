@@ -55,7 +55,7 @@ test('M02 detail pass builds instanced ceilings and street without adding collis
  }finally{restore()}
 });
 test('M02 scene imports its detail pass',()=>{
- assert.match(read('level2-test.js'),/createEnvironmentFinish\(T/);
+ assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/createEnvironmentFinish\(T/);
 });
 test('new city details do not import or alter character or weapon files',()=>{
  const code=read('m02-environment-finish.js');

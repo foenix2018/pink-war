@@ -44,8 +44,8 @@ test('native viewer uses original character, enemy and weapon builders', () => {
   assert.match(js, /galleryResetView/);
 });
 
-test('M02 exposes and uses the Balanced+ mode', () => {
-  assert.match(source('level2-test.html'), /value="balanced"/);
-  assert.match(source('level2-test.js'), /renderingQuality\(\)/);
+test('M02 honours the shared quality preference', () => {
+  assert.match(source('niveau2.html'), /m02bis-play\.js/);
+  assert.match(source('m02bis-play.js'), /query.get\('quality'\)/);
   assert.match(source('entry.js'), /balanced/);
 });

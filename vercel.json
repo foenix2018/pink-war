@@ -5,6 +5,7 @@
   "installCommand": "",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/level2-test.html", "destination": "/niveau2.html", "permanent": false },
     {
       "source": "/vesper-level1-v7.html",
       "has": [{ "type": "query", "key": "chapter", "value": "3" }],
@@ -14,7 +15,7 @@
     {
       "source": "/vesper-level1-v7.html",
       "has": [{ "type": "query", "key": "chapter", "value": "2" }],
-      "destination": "/level2-test.html",
+      "destination": "/niveau2.html",
       "permanent": false
     },
     {
@@ -1006,7 +1007,7 @@
       ]
     },
     {
-      "source": "/level2-test.html",
+      "source": "/niveau2.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1015,7 +1016,7 @@
       ]
     },
     {
-      "source": "/level2-test.js",
+      "source": "/m02bis-play.js",
       "headers": [
         {
           "key": "Cache-Control",

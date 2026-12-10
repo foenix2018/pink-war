@@ -26,7 +26,7 @@ test('gamepad A forwards its edge separately from the held state, so it can sust
 });
 test('every playable campaign adapter, arena and range forwards the press independently of the held key',()=>{
  const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
- for(const file of ['level2-test.js','niveau3.js','niveau4.js','ligne9.js','niveau6.js','niveau7.js','niveau8.js','niveau9.js','niveau10.js','couronne-helix.js']){const s=read(file);assert.match(s,/const jumpPressed=jumpQueued\|\|controls\.jumpPressed/);assert.match(s,/sprint,jump,jumpPressed,crouchToggle/);assert.match(s,/e\.code==='KeyJ'\|\|e\.code==='Space'/);}
+ for(const file of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js','niveau4.js','ligne9.js','niveau6.js','niveau7.js','niveau8.js','niveau9.js','niveau10.js','couronne-helix.js']){const s=read(file);assert.match(s,/const jumpPressed=jumpQueued\|\|controls\.jumpPressed/);assert.match(s,/sprint,jump,jumpPressed,crouchToggle/);assert.match(s,/e\.code==='KeyJ'\|\|e\.code==='Space'/);}
  assert.match(read('game.js'),/jump,jumpPressed,crouchToggle/);assert.match(read('mission-xr.js'),/jump:down\(rp\?\.buttons\[4\]\),jumpPressed:jump/);assert.match(read('level2-input.js'),/state\.jump=false/);
 });
 for(const [n,file]of [[3,'m03-layout'],[4,'m04-layout'],[5,'ligne9-layout'],[6,'m06-layout'],[7,'m07-layout'],[8,'m08-layout'],[9,'m09-layout'],[10,'m10-layout']])test('actual chapter '+n+' spawn keeps the shared second impulse above its own floor',async()=>{

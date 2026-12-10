@@ -120,3 +120,11 @@ Comparatif jouable à l'adresse `niveau2bis.html`, distinct de `level2-test.html
 - Autorisé seulement quand l’affrontement simule réellement. Annule la charge en pause, hors secteur ou quand le personnage est hors combat. Le grappin et l’ARC n’occupent pas le même bras en même temps. Le tir reste soumis aux collisions existantes du combat.
 - La répétition isolée valide la tenue 6 réellement fabriquée et équipée. Les 16 cas de reprise représentatifs (y compris les étapes de rue et la batterie) ont été contrôlés pour chacun des deux héros ; les deux fins proposent le bon état au chapitre 3 sans modifier les clés d’origine. Un format non reconnu conserve le chapitre stable.
 - La préparation est terminée ; aucun remplacement de l’entrée de campagne ou écriture de migration n’a été activé. Les tests de casque et de téléphone ont été faits sous émulation, pas sur appareils physiques.
+
+## Chapitre officiel
+
+La campagne, la sortie du chapitre 1 et les départs du refuge ouvrent `niveau2.html`. Les anciens liens redirigent sans perdre le personnage ni les préférences. L’ancien HTML et l’ancien moteur de niveau ne sont plus distribués. `niveau2bis.html` reste un aperçu isolé, sans effet sur la campagne.
+
+Les checkpoints classiques validés sont copiés vers le point sûr correspondant de la reconstruction, par personnage. L’original n’est jamais effacé. Le kit et la préparation AEGIS sont repris quand les rencontres se chargent ; les capacités viennent de la tenue réellement fabriquée et équipée. La reprise du combat reconstruit les groupes liés à l’objectif et ne sauvegarde ni un KO, ni une transition à moitié chargée.
+
+Les deux choix d’extraction et le compte rendu fonctionnent en écran plat et restent dans le casque si la mission est jouée en VR. Choisir le chapitre 3 conserve le personnage, les options graphiques et l’intention VR ; le chapitre suivant redemande le geste d’activation WebXR. Une sauvegarde de fin enregistre le choix pour ce héros et ne fait pas reculer une campagne déjà plus avancée.

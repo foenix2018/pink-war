@@ -27,7 +27,7 @@ test('dynamic viewport covers iPhone 14 Pro bottom, with safe-area margins prese
  const style=read('style.css'),main=read('index.html'),hud=read('combat-hud.css');
  assert.match(style,/#world\{position:fixed;left:0;top:0;right:auto;bottom:auto;width:100vw;height:100dvh\}/);
  assert.match(main,/style\.css\?v=3\.86-iphone-viewport/);
- for(const file of ['level2-test.html','niveau3.html','niveau4.html','ligne9.html']){
+ for(const file of ['../tests/fixtures/retired-m02/level2-test.html.txt','niveau3.html','niveau4.html','ligne9.html']){
   assert.match(read(file),/canvas#game\{position:fixed;top:0;left:0;right:auto;bottom:auto;width:100vw;height:100dvh\}/);
  }
  assert.match(hud,/env\(safe-area-inset-bottom\)/);

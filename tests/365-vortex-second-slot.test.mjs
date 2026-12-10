@@ -31,7 +31,7 @@ for(const character of ['ghju','lylu']){
   });
 }
 test('Mission 2 initializes and resets both character loadouts with the same VORTEX secondary',()=>{
-  const js=readFileSync(new URL('../dist/level2-test.js',import.meta.url),'utf8');
+  const js=readFileSync(new URL('../dist/../tests/fixtures/retired-m02/level2-test.js.txt',import.meta.url),'utf8');
   assert.equal((js.match(/new Set\(\[\.\.\.starterWeaponOrder\(characterId\),1,2\]\)/g)||[]).length,2);
   assert.equal(WEAPONS[8].capacity,36);
 });

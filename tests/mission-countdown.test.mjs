@@ -48,7 +48,7 @@ test('existing timed mission pages all feed remaining seconds into the shared cl
   assert.doesNotMatch(read(script),/\$\('timer-bar'\)/);
  }
  assert.match(read('m01bis-play.js'),/missionCountdown\(countdown,/);
- assert.match(read('level2-test.js'),/missionCountdown\(holdBar,/);
+ assert.match(read('m02bis-play.js'),/missionCountdown\(countdown,/);
  assert.match(read('niveau3.js'),/van-bar.*van\.hp/);
  assert.doesNotMatch(read('planque.js'),/missionCountdown|event-countdown/);
 });

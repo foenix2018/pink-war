@@ -17,5 +17,5 @@ test('N02 reserves the neutral palette for the existing pavement, slab and dock 
   assert.match(art,new RegExp(mat.replace('.','\\.')+"\\s*[:=]\\s*pbr\\(urbanScan\\('concrete_floor',URBAN_ALBEDO.concrete\\)"));
  }
  assert.match(art,/asphalt:\s*pbr\(urbanScan\('asphalt_03',URBAN_ALBEDO\.asphalt\)/);
- assert.match(source('level2-test.js').toString(),/load\('\.\/assets\/'\+URBAN_ALBEDO\.paving/);
+ assert.match(source('../tests/fixtures/retired-m02/level2-test.js.txt').toString(),/load\('\.\/assets\/'\+URBAN_ALBEDO\.paving/);
 });

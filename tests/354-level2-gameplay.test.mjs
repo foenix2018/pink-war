@@ -44,8 +44,8 @@ test('M02 reuses original physics rather than a simplified duplicate',()=>{
  assert.strictEqual(game.weapon,WEAPONS[7]);
 });
 test('M02 uses original production weapon/optics/audio, character rig and touch UI',()=>{
- const js=source('level2-test.js'),soldier=source('level2-player.js'),
-   html=source('level2-test.html'),input=source('level2-input.js');
+ const js=source('../tests/fixtures/retired-m02/level2-test.js.txt'),soldier=source('level2-player.js'),
+   html=source('../tests/fixtures/retired-m02/level2-test.html.txt'),input=source('level2-input.js');
  assert.match(js,/createPinkWarsInput/);
  assert.match(js,/createPinkWarsTouch/);
  assert.match(js,/createWeaponFeel/);

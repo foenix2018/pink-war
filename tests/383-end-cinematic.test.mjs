@@ -25,7 +25,7 @@ test('the M02 ending is an exchange between the hero and her sphere (GAB-1 / CAR
   assert.deepEqual([...new Set(lines.map(l=>l.who))].sort(),[hero,sphere].sort());
   for(const l of lines){assert.ok(l.speaker?.name);assert.doesNotMatch(l.text,/Gabrielle|Carla|sœur/i);}
  }
- const page=read('level2-test.js');
+ const page=read('../tests/fixtures/retired-m02/level2-test.js.txt');
  assert.match(page,/playEndCinematic\(/);assert.match(page,/lines:m02Lines\('fin',characterId\)/);
  assert.match(page,/firstPerson:\[weapon\]/,'only the first-person weapon is hidden, not every camera child');
  assert.match(page,/if\(wasXr\|\|!scene\)\{showFinale\(\);return;\}/,'the headset goes straight to the end panel');

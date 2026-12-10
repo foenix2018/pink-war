@@ -5,7 +5,7 @@ import {move} from './m02bis-world.js?v=mobility-1';
 
 export function createM02bisGrapple(hero,p,a,{stage=()=>0,gates=()=>[],enabled=()=>true,hp=()=>100,verified=null,event=()=>{}}={}){
  const player={x:0,z:0,elevation:0,yaw:0,hp:100};
- const game={characterId:hero,time:0,grappleEnabled:true,state:'playing',player,nanoStats:verified?{grappleRange:verified.grappleRange,grappleSpeed:verified.grappleSpeed}:undefined,grapple:createGrappleState(),event,obstacles:[]};
+ const game={characterId:hero,time:0,grappleEnabled:true,state:'playing',player,get nanoStats(){const stats=typeof verified==='function'?verified():verified;return stats?.grappleRange&&stats?.grappleSpeed?{grappleRange:stats.grappleRange,grappleSpeed:stats.grappleSpeed}:undefined;},grapple:createGrappleState(),event,obstacles:[]};
  const sync=()=>Object.assign(player,{x:p.x,z:p.z,elevation:p.y+a.elevation,yaw:p.yaw,crouched:a.crouched,hp:hp(),grounded:a.grounded});
  const release=reason=>releaseGrapple(game,{reason});
  const blockers=()=>m02bisReboundWalls(p,stage());

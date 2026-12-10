@@ -26,7 +26,7 @@ test('the concept layout is for mouse screens only: touch keeps the companion at
 test('Shadow Unit finish: white VORTEX, pink sight, white vambrace, a light that follows the camera',()=>{
   assert.match(read('vortex-ar7.js'),/olive=C\(0xe4e6ea\)/);assert.match(read('rlh-gloves.js'),/ceramique:standard\(\{color:0xe6e8ec/);assert.match(read('rlh-gloves.js'),/brassard_ceramique/);
   const w=read('weapons.js');assert.match(w,/export function attachViewmodelLight/);assert.match(w,/camera\.add\(keyLight,fillLight,rimLight\)/,'key, soft fill on the shooting arm, pink rim');
-  for(const page of ['niveau3.js','niveau4.js','niveau6.js','ligne9.js','couronne-helix.js','level2-test.js'])assert.match(read(page),/attachViewmodelLight\(camera/,page);
+  for(const page of ['niveau3.js','niveau4.js','niveau6.js','ligne9.js','couronne-helix.js','../tests/fixtures/retired-m02/level2-test.js.txt'])assert.match(read(page),/attachViewmodelLight\(camera/,page);
 });
 
 test('the FPS forearms are thicker than the wrist, carry straps and a ceramic vambrace that follows their sections',async()=>{

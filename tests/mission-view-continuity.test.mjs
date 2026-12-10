@@ -23,7 +23,7 @@ test('Use the same third-person preference before and after the canonical chapte
   assert.equal(resolveM01View(''),'fps');
   assert.equal(keepM01View('third'),'third');
   const next=chapterOneNext({hero:'lylu',official:true,search:new URLSearchParams('quality=low&renderer=webgl')});
-  assert.match(next,/^\.\/level2-test\.html\?character=lylu&source=campaign&autostart=1/);
+  assert.match(next,/^\.\/niveau2\.html\?character=lylu&source=campaign&autostart=1/);
   assert.equal(resolveM01View(next.split('?')[1]),'third');
   assert.equal(resolveM01View('?view=fps'),'fps');
   assert.equal(resolveM01View(''),'third');

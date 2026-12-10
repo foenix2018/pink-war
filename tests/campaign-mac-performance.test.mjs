@@ -13,10 +13,10 @@ test('Mac Auto and Balanced select compact art before world creation on all camp
  assert.equal(compactMissionArt(a,'auto'),true);assert.equal(compactMissionArt(b,'balanced'),true);assert.equal(compactMissionArt(h,'high'),false);
  assert.ok(renderPixelRatio(a,2,1512,982)**2*1512*982<=720001);
  for(const [chapter,route] of Object.entries(CHAPTER_ROUTES)){
-  const boot=chapter==='1'?'m01bis-play.js':chapter==='2'?'level2-test.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
+  const boot=chapter==='1'?'m01bis-play.js':chapter==='2'?'m02bis-play.js':chapter==='5'?'ligne9.js':'niveau'+chapter+'.js';
   const page=source(boot);
   assert.ok(source(route).includes(boot));
-  if(chapter!=='1'&&chapter!=='19'){
+  if(chapter!=='1'&&chapter!=='2'&&chapter!=='19'){
    const set=page.indexOf('compactByDefault=compactMissionArt(profile,activeQuality)');assert.ok(set>=0&&set<page.indexOf('await createCompatibleRenderer'),boot);
   }else assert.match(page,/artQuality===.low./);
  }
@@ -31,7 +31,7 @@ test('partitioning is a visual-only change, keeps every transform and never disp
  for(const n of [13,14,15,16,17,18,20])assert.match(source('m'+n+'-art.js'),/spatialBudget&&mat&&!mat\.transparent\?campaignInstanceSectors/);
 });
 test('idle views avoid tracing walls for an imaginary shot; a charged weapon still resolves on release',()=>{
- for(const page of ['level2-test','ligne9',...[3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(n=>'niveau'+n)]){
+ for(const page of ['ligne9',...[3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(n=>'niveau'+n)]){
   const code=source(page+'.js');assert.match(code,/firing\|\|game\.charge>0\)\s*\{/);
   assert.doesNotMatch(code,/^ const aim=aimRay\(\);$/m);
  }

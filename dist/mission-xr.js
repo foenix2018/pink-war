@@ -15,7 +15,7 @@ export async function immersiveRendererPreferred(){
 }
 // Screen missions keep their actual world, simulation, inventory and progress in XR.
 export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false,canEnter=()=>true}){
- let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null,continuation=null,chapterEnded=false;
+ let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,readingDismissible=true,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null,continuation=null,chapterEnded=false;
  const down=b=>!!b?.pressed||(b?.value||0)>.15,adsScratch={},sightScratch={},aimScratch={};
  // The right eye looks through the optic of the right-hand weapon (XR eye cameras carry world matrices only).
  const eyeCamera=()=>{const w=getWorld(),source=session&&w.renderer.xr.getCamera(w.camera).cameras?.[1];if(!source)return null;const eye=opticalEye ||=new w.T.PerspectiveCamera();eye.matrixAutoUpdate=false;eye.matrix.copy(source.matrixWorld);eye.matrixWorld.copy(source.matrixWorld);eye.matrixWorldInverse.copy(source.matrixWorld).invert();eye.projectionMatrix.copy(source.projectionMatrix);eye.projectionMatrixInverse.copy(source.projectionMatrixInverse);return eye;};
@@ -47,7 +47,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
    const w=getWorld(),T=w.T;syncTrackedHands(entries,session,frame,w.renderer.xr.getReferenceSpace());api.syncPose();
    const left=entries.find(e=>e.source?.handedness==='left'),right=entries.find(e=>e.source?.handedness==='right');const lp=left?.source?.gamepad,rp=right?.source?.gamepad;
    const edge=(name,value)=>{const hit=value&&!previous.get(name);previous.set(name,value);return hit;};
-   const pause=edge('pause',!!left?.tracked&&down(lp?.buttons[4]));if(pause){blocked=true;if(reading)api.closeJournal();else if(!session.visibilityState||session.visibilityState==='visible'){isPaused()?onResume():onPause();}}
+   const pause=edge('pause',!!left?.tracked&&down(lp?.buttons[4]));if(pause){blocked=true;if(reading){if(readingDismissible)api.closeJournal();}else if(!session.visibilityState||session.visibilityState==='visible'){isPaused()?onResume():onPause();}}
    const trigger=down(rp?.buttons[0]),leftTrigger=down(lp?.buttons[0]);
    if(!trigger&&!leftTrigger&&right?.tracked)blocked=false;
    // A lost right-hand tracking sample blocks firing, but must not
@@ -101,7 +101,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
   },
   gun(hand='right'){return entries.find(e=>e.source?.handedness===hand&&e.tracked)?.gun;},
   get reading(){return !!reading;},
-  showJournal(entry,close){const w=getWorld();reading?.dispose();closeReading=close;reading=createXRJournal(w.T,w.scene,entry,()=>api.closeJournal());blocked=true;},
+  showJournal(entry,close){const w=getWorld();reading?.dispose();closeReading=close;readingDismissible=entry.dismissible!==false;reading=createXRJournal(w.T,w.scene,entry,()=>api.closeJournal());blocked=true;},
   closeJournal(){reading?.dispose();reading=null;const close=closeReading;closeReading=null;close?.();blocked=true;},
   update(dt,feel={},flash=0){
    if(!session)return;const w=getWorld(),g=w.game;api.syncPose();

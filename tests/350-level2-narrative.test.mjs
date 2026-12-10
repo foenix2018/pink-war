@@ -37,15 +37,15 @@ test('M01 and M02 each include a drawable narrative image',()=>{
 });
 
 test('M02 is linked into the normal mission selection and M01 finale',()=>{
- const home=file('index.html'),entry=file('entry.js'),game=file('game.js'),level=file('level2-test.js');
+ const home=file('index.html'),entry=file('entry.js'),game=file('game.js'),level=file('m02bis-play.js');
  assert.match(file('story-map-data.js'),/"mode":"campaign2"/,'chapter 02 is chosen from the Histoire map');assert.ok(home.includes('id="story-map"'));
  assert.match(game,/querySelectorAll\('\[data-chapter\]'\)/,'the game module honours the chapter choice after a first launch');
  assert.match(entry,/mode==='campaign2'/);
- assert.match(entry,/level2-test\.html/);
+ assert.match(entry,/niveau2\.html/);
  assert.match(game,/attachCampaignStory/);
- assert.match(level,/showChapter2Finale/);
- assert.match(level,/createDistrictArchitecture/);
- assert.match(level,/from '\.\/game-logic\.js'/);
+ assert.match(level,/showBisFinale/);
+ assert.match(level,/arrivee-bas-niveaux\.glb/);
+ assert.match(file('m02bis-market-play.js'),/from '\.\/game-logic\.js'/);
 });
 
 test('M02 upgraded architecture retains direct simulation colliders',()=>{

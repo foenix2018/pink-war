@@ -1,0 +1,1 @@
+Text fixtures for the pre-reconstruction Chapter 02. Not executable assets and not in the deployed `dist/` tree. They keep historical assertions about the retired renderer separate from the rebuilt chapter's live tests (`m02bis-*.test.mjs`, especially `m02bis-official.test.mjs`).

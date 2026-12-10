@@ -23,7 +23,7 @@ test('WebGPU upgrades M02 objects to physical clearcoat/sheen materials, WebGL a
 });
 
 test('hi-res PBR (1k maps, anisotropy 8) only when the renderer runs WebGPU and not in Performance',()=>{
- const page=read('level2-test.js'),lean=read('level2-materials.js');
+ const page=read('../tests/fixtures/retired-m02/level2-test.js.txt'),lean=read('level2-materials.js');
  assert.match(page,/hiRes:!!renderer\?\.backend\?\.isWebGPUBackend/);
  assert.match(lean,/HI_RES_PBR/);assert.match(lean,/hiRes&&!performance|!performance&&hiRes/);
 });
@@ -59,6 +59,6 @@ test('WebGPU finish: rounded boxes keep their size, round parts get facets by re
  assert.equal(gun.geometry.type,'BoxGeometry');assert.ok(!gun.material.isMeshPhysicalMaterial,'first-person weapon untouched');
  assert.ok(st.addedTriangles<350000);assert.equal(coatFor({roughness:.95,metalness:0}),null);
  const again=upgradeForWebGPU(T,scene,{camera});assert.equal(again.rounded+again.smoothed+again.materials,0,'idempotent: a second pass changes nothing');
- for(const page of ['level2-test.js','niveau3.js'])assert.match(read(page),/upgradeForWebGPU\(T,scene,\{camera\}\)/);
- assert.match(read('level2-test.js'),/get\('finish'\)==='1'\)\|\|low\(\)\|\|profile\.phone\)return null/);
+ for(const page of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js'])assert.match(read(page),/upgradeForWebGPU\(T,scene,\{camera\}\)/);
+ assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/get\('finish'\)==='1'\)\|\|low\(\)\|\|profile\.phone\)return null/);
 });

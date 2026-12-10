@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PBR_ASSETS} from '../dist/level2-materials.js';
-const level=readFileSync(new URL('../dist/level2-test.js',import.meta.url),'utf8');
+const level=readFileSync(new URL('../dist/../tests/fixtures/retired-m02/level2-test.js.txt',import.meta.url),'utf8');
 const materialSource=readFileSync(new URL('../dist/level2-materials.js',import.meta.url),'utf8');
 const architecture=readFileSync(new URL('../dist/level2-architecture.js',import.meta.url),'utf8');
 

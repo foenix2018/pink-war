@@ -371,7 +371,7 @@ function openMissionPage(mission){
     appendMissionQuality(page.searchParams,settings.quality);
     location.assign(page.href);return;
   }
-  const url=new URL(mission===2?'./level2-test.html':'./niveau1bis.html',location.href);
+  const url=new URL(mission===2?'./niveau2.html':'./niveau1bis.html',location.href);
   for(const [key,value] of [['source','campaign'],['autostart','1'],['character',character.id],['v',GAME_VERSION]])url.searchParams.set(key,value);
   if(new URLSearchParams(location.search).get('renderer')==='webgl')url.searchParams.set('renderer','webgl');
   appendMissionQuality(url.searchParams,settings.quality);

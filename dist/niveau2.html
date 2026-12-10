@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e18"><title>Pink Wars • Chapitre 2 — Les Profondeurs</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#f4eef5;background:#090e18;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:#f4eef5}
+button{border:1px solid #80677d;background:#24202d;border-radius:9px;padding:.65rem 1rem;cursor:pointer}a{color:#f3b4cf}
+header{position:fixed;left:1rem;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+header nav{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}header button{pointer-events:auto}header a{pointer-events:auto;background:#111522eb;padding:.5rem .85rem;border-radius:6px;white-space:nowrap}header b{font:700 .72rem monospace;letter-spacing:.13em;color:#ff88b4}
+#objective{background:#101622ec;border-left:3px solid #ee6b9f;padding:.59rem .75rem;margin:.28rem 0 0;max-width:31rem;font-size:.87rem}
+#status{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);max-width:58vw;text-align:center;background:#101622a0;padding:.4rem;border-radius:5px;font-size:.72rem;pointer-events:none}
+#action{position:fixed;bottom:max(2.4rem,env(safe-area-inset-bottom));right:1.4rem;z-index:2;background:#49273e;max-width:38vw}
+#stick{display:none;position:fixed;bottom:max(1.45rem,env(safe-area-inset-bottom));left:1.4rem;width:86px;height:86px;border:1px solid #afb6c67c;border-radius:100%;background:#27283c8c;touch-action:none;align-items:center;justify-content:center}
+#stick span{width:37px;height:37px;border:1px solid #f0c1db8c;border-radius:100%;background:#c9a0b45c;pointer-events:none}
+@media (pointer:coarse){#stick{display:flex}}
+#dot{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:100%;background:#ebdbe96e;pointer-events:none}
+dialog :is(button,a[href]):focus{outline:2px solid #9ed5ff;outline-offset:3px}
+dialog{color:#e9dfcf;background:#1a1e2a;border:1px solid #a68d81;border-radius:10px;width:min(34rem,90vw);max-height:80vh;padding:1.3rem;overflow:auto}dialog::backdrop{background:#0009}
+dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.4;margin:.7rem 0;font-size:.91rem}dialog .stamp{color:#e1c590;font:600 .75rem monospace}dialog button{margin-top:.7rem}
+#combat{position:fixed;left:1rem;bottom:1.55rem;font:600 .8rem monospace;color:#e3efec;background:#141a21c9;padding:.35rem .65rem}
+#fire{position:fixed;right:1.4rem;bottom:7.15rem;background:#3a2854;touch-action:none}
+#mobility{display:none;position:fixed;right:max(1.4rem,env(safe-area-inset-right));bottom:10rem;gap:.45rem}
+#mobility button{touch-action:none;min-height:44px;background:#24202dec}
+@media(pointer:coarse){#mobility:not([hidden]){display:flex}}
+@media (pointer:fine){#fire{display:none}}@media(pointer:coarse){#combat{bottom:7rem}}
+#pw-grapple{bottom:13.6rem;right:max(1.4rem,env(safe-area-inset-right))}
+#pw-arc{bottom:13.6rem;right:max(5.9rem,calc(env(safe-area-inset-right) + 4.5rem))}
+.xr-mode :is(header,#dot,#stick,#action,#status,#combat,#fire,#mobility,[data-mission-countdown]){display:none!important}
+</style><link rel="stylesheet" href="./mission-countdown.css"></head>
+<body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · CHAPITRE 02</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./index.html">Accueil</a></nav></header>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" type="button">Saut</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog>
+<script type="module" src="./m02bis-play.js?v=campaign-1"></script></body></html>

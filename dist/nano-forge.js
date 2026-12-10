@@ -86,11 +86,11 @@ export function nanoYield(enemy,{wave=1,bonus=0}={}){
  const mass={scuttler:0,probe:1,hunter:2,synth:4,spectre:5,listener:4,brute:7,bulwark:9,sentinel:12}[enemy.form]??2;
  return Math.round((5+tier*2+mass+(enemy.elite?8:0))*(1+Math.max(0,Math.min(.3,bonus))));
 }
-export function configureNanoForge(game,{storage=browserStorage()}={}){
+export function configureNanoForge(game,{storage=browserStorage(),allowCreator=true}={}){
  const campaign=game.mode==='campaign',hero=game.characterId==='lylu'?'lylu':'ghju',previous=game.nano;
  if(previous?.hero===hero&&previous.campaign===campaign&&previous.level===game.missionLevel)return previous;
  const profile=campaign?readNanoProfile(hero,storage):freshNanoProfile();
- const creatorStage=campaign?creatorSuit():null;
+ const creatorStage=campaign&&allowCreator?creatorSuit():null;
  if(creatorStage){
   profile.suitStage=MAX_SUIT_STAGE;profile.equippedSuit=creatorStage;
   for(const s of ARMOR_STAGES.slice(1))if(!profile.discovered.includes('tenue-'+s.level))profile.discovered.push('tenue-'+s.level);

@@ -24,16 +24,18 @@ export function createXRPauseMenu(T,scene,{accent='#f28ab1',onResume=()=>{},onHo
 
 export function createXRJournal(T,scene,entry,onClose){
  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=1200;const c=canvas.getContext('2d');
+ const custom=Array.isArray(entry.choices)&&entry.choices.length>0,buttons=custom?entry.choices.slice(0,3):[{label:"FERMER L’ARCHIVE / REPRENDRE",action:onClose}];
+ const buttonY=i=>custom?1200-48-(buttons.length-i)*104:1060,buttonHeight=90;let hover=-1;
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;let disposed=false;
  function paint(){
  c.clearRect(0,0,1536,1200);c.textAlign='left';
  c.fillStyle='#101c29';c.beginPath();c.roundRect(0,0,1536,1200,50);c.fill();c.fillStyle='#ef91b4';c.font='800 27px '+DOTO_CANVAS;c.fillText(entry.stamp,70,78,1390);c.fillStyle='white';c.font='800 39px '+DOTO_CANVAS;c.fillText(entry.title,70,144,1390);
  c.font='750 31px '+DOTO_CANVAS;c.fillStyle='#dae1e6';let y=218;
- for(const paragraph of [...(entry.lines||[]),entry.footer].filter(Boolean)){let line='';for(const word of paragraph.split(/\s+/)){if(c.measureText(line+word).width>1360){c.fillText(line,70,y);y+=43;line='';}line+=word+' ';}c.fillText(line,70,y);y+=65;}
- c.fillStyle='#ef91b4';c.beginPath();c.roundRect(240,1060,1056,90,45);c.fill();c.fillStyle='#101c29';c.textAlign='center';c.font='800 31px '+DOTO_CANVAS;c.fillText('FERMER L’ARCHIVE / REPRENDRE',768,1117);texture.needsUpdate=true;
+ for(const paragraph of [...(entry.lines||[]),entry.footer].filter(Boolean)){let line='';for(const word of paragraph.split(/\s+/)){if(c.measureText(line+word).width>1360){if(y<buttonY(0)-24)c.fillText(line,70,y);y+=43;line='';}line+=word+' ';}if(y<buttonY(0)-24)c.fillText(line,70,y);y+=65;}
+ buttons.forEach(({label},i)=>{const y=buttonY(i);c.fillStyle=i===hover?'#f7b7d1':'#ef91b4';c.beginPath();c.roundRect(150,y,1236,buttonHeight,45);c.fill();c.fillStyle='#101c29';c.textAlign='center';c.font='800 31px '+DOTO_CANVAS;c.fillText(label,768,y+57,1160);});texture.needsUpdate=true;
  }
  paint();void refreshDoto(()=>{if(!disposed)paint();});
- const mesh=new T.Mesh(new T.PlaneGeometry(1.38,1.078125),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));mesh.frustumCulled=false;mesh.renderOrder=210;scene.add(mesh);let pressed=true;
+ const mesh=new T.Mesh(new T.PlaneGeometry(1.38,1.078125),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));mesh.name=custom?'Pink Wars / choix XR':'Pink Wars / journal XR';mesh.frustumCulled=false;mesh.renderOrder=210;scene.add(mesh);let pressed=true;
  const point=new T.Vector3(),direction=new T.Vector3(),q=new T.Quaternion(),caster=new T.Raycaster();
- return{update(camera,ray,trigger){camera.getWorldPosition(mesh.position);camera.getWorldQuaternion(mesh.quaternion);mesh.position.addScaledVector(direction.set(0,0,-1).applyQuaternion(mesh.quaternion),1.7);mesh.updateMatrixWorld(true);let hit=null;if(ray){ray.getWorldPosition(point);ray.getWorldQuaternion(q);caster.set(point,direction.set(0,0,-1).applyQuaternion(q));hit=caster.intersectObject(mesh)[0];}const click=trigger&&!pressed;pressed=!!trigger;if(click&&hit&&hit.uv.x>.156&&hit.uv.x<.844&&hit.uv.y<.117)onClose();},dispose(){disposed=true;mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();texture.dispose();}};
+ return{update(camera,ray,trigger){camera.getWorldPosition(mesh.position);camera.getWorldQuaternion(mesh.quaternion);mesh.position.addScaledVector(direction.set(0,0,-1).applyQuaternion(mesh.quaternion),1.7);mesh.updateMatrixWorld(true);let hit=null;if(ray){ray.getWorldPosition(point);ray.getWorldQuaternion(q);caster.set(point,direction.set(0,0,-1).applyQuaternion(q));hit=caster.intersectObject(mesh)[0];}const click=trigger&&!pressed;pressed=!!trigger;let next=-1;if(hit&&hit.uv.x>150/1536&&hit.uv.x<1386/1536){const y=(1-hit.uv.y)*1200;next=buttons.findIndex((_,i)=>y>=buttonY(i)&&y<=buttonY(i)+buttonHeight);}if(next!==hover){hover=next;paint();}if(click&&next>=0)buttons[next].action();},dispose(){disposed=true;mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();texture.dispose();}};
 }

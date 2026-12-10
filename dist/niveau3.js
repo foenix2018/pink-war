@@ -1,3 +1,4 @@
+import {readM02CampaignChoice} from './m02-campaign-checkpoint.js';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -77,7 +78,7 @@ const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Pro
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
-const choice=(()=>{try{const v=localStorage.getItem('pink-wars-m02-choice');return v==='proof'||v==='escort'?v:null;}catch{return null;}})();
+const choice=(()=>{try{return readM02CampaignChoice(characterId,localStorage);}catch{return null;}})();
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);

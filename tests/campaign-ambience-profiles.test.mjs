@@ -4,7 +4,7 @@ import {ambienceChapter,AMBIENCE_PROFILES} from '../dist/ambience.js';
 import {NATURE_FILES,createNatureAudio} from '../dist/nature-audio.js';
 import {existsSync} from 'node:fs';
 test('All twenty actual chapter URLs and hideout resolve to distinct authored profiles',()=>{
- const paths=['niveau1bis.html','level2-test.html','niveau3.html','niveau4.html','ligne9.html','niveau6.html','foret.html',...Array.from({length:13},(_,i)=>'niveau'+(i+8)+'.html'),'planque.html'];
+ const paths=['niveau1bis.html','niveau2.html','niveau3.html','niveau4.html','ligne9.html','niveau6.html','foret.html',...Array.from({length:13},(_,i)=>'niveau'+(i+8)+'.html'),'planque.html'];
  const keys=paths.map(ambienceChapter);
  assert.equal(new Set(keys).size,21);for(const k of keys)assert.ok(AMBIENCE_PROFILES[k],k);
 });

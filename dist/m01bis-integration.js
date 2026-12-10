@@ -25,5 +25,5 @@ export function chapterOneNext({hero,official,search}){
  const params=new URLSearchParams({character:hero==='lylu'?'lylu':'ghju'});
  if(official){params.set('source','campaign');params.set('autostart','1');}
  for(const name of ['renderer','quality'])if(search.has(name))params.set(name,search.get(name));
- return (official?'./level2-test.html':'./niveau2bis.html')+'?'+params;
+ return (official?'./niveau2.html':'./niveau2bis.html')+'?'+params;
 }
