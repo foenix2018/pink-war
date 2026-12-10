@@ -1,10 +1,10 @@
 // Silhouettes capturées hors ligne pour le terminal de l’atelier (planque) : aucune héroïne animée supplémentaire.
 // Fichiers produits par tools/bake-terminal-silhouettes.mjs à partir du vrai rig du jeu : remplissage simplifié,
 // arêtes vives, groupes isolables (tête, gants, module d’avant-bras), cadrages et points des pièces.
-const GROUPS={all:null,head:[1],hands:[2],leftArm:[4]};
+export const GROUPS={all:null,head:[1],hands:[2],leftArm:[4]};
 const MAX_CACHED=2;
 
-async function inflate(buffer){
+export async function inflate(buffer){
  const bytes=new Uint8Array(buffer);
  // Un serveur peut livrer le fichier déjà décompressé (Content-Encoding) : on le reconnaît à l’absence d’en-tête gzip.
  if(bytes[0]!==0x1f||bytes[1]!==0x8b)return buffer;
@@ -12,7 +12,8 @@ async function inflate(buffer){
  const {gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(bytes);return raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
 }
 
-export function parseBakedSilhouette(T,buffer){
+// `normals:false` : vue à plat (canevas 2D), les normales ne servent à rien.
+export function parseBakedSilhouette(T,buffer,{normals=true}={}){
  const length=new DataView(buffer).getUint32(0,true),header=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
  if(header.version!==2||header.encoding!=='delta')throw Error('Silhouette du terminal : format inconnu');
  let at=4+length;at+=(4-at%4)%4;
@@ -33,7 +34,7 @@ export function parseBakedSilhouette(T,buffer){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.BufferAttribute(fill.slice(g.vertexStart*3,(g.vertexStart+g.vertexCount)*3),3));
   const local=index.slice(g.indexStart,g.indexStart+g.indexCount);for(let i=0;i<local.length;i++)local[i]-=g.vertexStart;
-  geo.setIndex(new T.BufferAttribute(g.vertexCount>65535?local:Uint16Array.from(local),1));geo.computeVertexNormals();
+  geo.setIndex(new T.BufferAttribute(g.vertexCount>65535?local:Uint16Array.from(local),1));if(normals)geo.computeVertexNormals();
   meshes.set(g.group,geo);
  }
  for(const g of header.edges.groups){

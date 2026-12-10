@@ -15,6 +15,15 @@ recouvraient en outre les capsules actuelles.
   leurs réservoirs séparés ; la navigation utilise ces mêmes empreintes.
 - En profil mobile, économique Mac ou de secours, l’atelier donne accès à
   ses pièces, réparations, améliorations et à la forge sans lancer un
-  second contexte WebGL ni télécharger une silhouette. Les coûts, effets
-  et sauvegardes sont inchangés. Sur les autres profils, la vue 3D
-  peut retomber sur le catalogue si l’aperçu ne s’initialise pas.
+  second contexte WebGL. **Les silhouettes des tenues, casques et
+  équipements y sont dessinées sur un canevas 2D**
+  (`workshop-terminal-flat.js`, mêmes silhouettes capturées, même caméra
+  et mêmes repères que la vue 3D, une seule tenue en mémoire à la fois
+  plus la précédente ; arêtes réduites pendant le geste, remplissage et
+  tracé complet au repos). Les armes gardent le carrousel photo. Avant
+  décembre 2026, ce profil n’affichait aucune silhouette. Les coûts,
+  effets et sauvegardes sont inchangés. Sur les autres profils, la vue
+  3D peut retomber sur le catalogue si l’aperçu ne s’initialise pas.
+- Les douze silhouettes capturées (`assets/terminal/`) ont été refaites
+  après les nouvelles armures, casques et écharpe ; à refaire avec
+  `tools/bake-terminal-silhouettes.mjs` chaque fois qu’une tenue change.

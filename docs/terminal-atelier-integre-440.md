@@ -60,7 +60,8 @@ l’étiquette `EFFET À VENIR` : elles ne s’usent pas, ne se réparent pas et
 - `workshop-terminal-baked.js` : lecture des silhouettes capturées.
 - `workshop-terminal-models.js` : armes du jeu pour le terminal ; `workshop-terminal-hero-live.js` : rig vivant, réservé à
   l’aperçu et à l’outil de capture.
-- Tests : `tests/440-terminal-integre.test.mjs`, `tests/437-terminal-atelier.test.mjs`.
+- `workshop-terminal-flat.js` : même vue sur canevas 2D pour les profils compacts de la planque (sans WebGL).
+- Tests : `tests/440-terminal-integre.test.mjs`, `tests/437-terminal-atelier.test.mjs`, `tests/441-terminal-silhouette-2d.test.mjs`.
 
 ## Vérifications faites
 

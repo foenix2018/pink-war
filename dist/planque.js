@@ -37,7 +37,8 @@ import {createTerminalView} from './workshop-terminal-view.js?v=terminal-integre
 import {createGameTerminalProfile,equipmentRepairOffer,repairAllEquipment} from './workshop-terminal-game.js?v=terminal-integre-1';
 import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v=terminal-carousel-2';
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
-import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-integre-1';
+import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-plat-1';
+import {createFlatTerminalView} from './workshop-terminal-flat.js?v=terminal-plat-1';
 import {createNanoForgeFX} from './nano-forge-fx.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
@@ -468,7 +469,8 @@ function mountRefugeWorkshop(content,focus){
    if(changed)void nanoChambers.inject(characterId,armorLevel);
   };
   const start=typeof focus==='number'?{family:'weapons',item:'arme-'+WEAPONS[focus].id,options:true}:terminalStart(focus);
-  let view=null,modelCanvas=null;const partsOnly=stagedRefuge;
+  // Profil compact (iPhone, économie, mode sûr) : silhouettes dessinées sur un canevas 2D, sans second contexte WebGL.
+  let view=null,modelCanvas=null;const partsOnly=false,flatView=stagedRefuge;
   const terminal=createWorkshopTerminal({parent:content,hero:characterId,partsOnly,weaponCarousel:true,weaponSelection:{
     read(i){return refugeWeaponSelection(i);},
     equip(i){if(chooseDorsalWeapon(i)){sync();refreshRefugeHud();vrRefresh();}}
@@ -486,11 +488,12 @@ function mountRefugeWorkshop(content,focus){
    if(partsOnly||terminal.state.partsOnly)return null;
    if(view)return view;
    try{
-    view=createTerminalView({T,WebGLRenderer,canvas:modelCanvas,
-     loadWeapons:scene=>loadTerminalWeapons(T,scene),loadHero:scene=>Promise.resolve(createBakedHero(T,{hero:characterId,scene}))});
+    view=flatView?createFlatTerminalView({T,canvas:modelCanvas,hero:characterId})
+     :createTerminalView({T,WebGLRenderer,canvas:modelCanvas,
+      loadWeapons:scene=>loadTerminalWeapons(T,scene),loadHero:scene=>Promise.resolve(createBakedHero(T,{hero:characterId,scene}))});
     if(workshopTerminal?.terminal===terminal)workshopTerminal.view=view;
     view.resize(modelCanvas.clientWidth,modelCanvas.clientHeight);
-    modelCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();useCatalogue();},{once:true});
+    if(!flatView)modelCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();useCatalogue();},{once:true});
     return view;
    }catch(error){useCatalogue();console.warn('Planque / aperçu 3D de l’atelier indisponible',error);return null;}
   }
