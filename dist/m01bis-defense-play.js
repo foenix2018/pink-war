@@ -6,6 +6,8 @@ import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} 
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
 import {fieldRoster} from './m01bis-field-data.js?v=campagne-1';
+import {attachM01Cerbere,bindM01CerbereModel} from './m01bis-cerbere.js';
+import {CERBERE_STAGE,CERBERE_SPAWN} from './m01bis-cerbere-config.js';
 const locations=Object.freeze({
  nid:[[0,-7.2],[-4.0,-14.45],[2.65,-14.13]],
  nid2:[[-4.55,-30.6],[2.8,-30.3],[7.0,-29.3]],
@@ -30,25 +32,28 @@ const CHARGE=3.2;
 export function createGeneratorDefense(options){return makeDefense('groupe',options);}
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
-function makeDefense(key,{T,hero,scene,fieldStage,done=()=>{},failed=()=>{}}){
+export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
+function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
  ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))].map(o=>fieldStage===18?{...o,y:0,height:8}:o):null;
  const game=new CampaignLevel1(fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover),Math.random,hero);
  // Keep the legacy chapter's mission state machine out of this alternate route.
- const height=(x,z)=>fieldStage===18?archiveGround(z):0;
+ const height=(x,z)=>fieldStage===18||boss?archiveGround(z):0;
  game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
- game.player.worldBounds=area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
+ game.player.worldBounds=boss?{...area,min:Math.min(area.minX,area.minZ)-3,max:Math.max(area.maxX,area.maxZ)+3}:area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
  game.enableArmorShield();game.enableProjectedShields();
+ const bossModel=boss&&bossAsset?bindM01CerbereModel(T,bossAsset):null;
  let running=false,resolved=false,planned=[],end=0,over=false,pending=[],queue=[],refill=0;
  const flare=(c)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.55,roughness:.65});
  const shared=new T.MeshStandardMaterial({color:0x374150,metalness:.45,roughness:.63});
  const enemies=createEnemyFactory({monster:shared,monsterFace:new T.MeshStandardMaterial({color:0x161b23}),cyan:flare(0x82eaf6),rose:flare(0xeb416f),violet:flare(0x905ae1),pale:flare(0xe3e9ee)},{detail:'low'});
  const marks=new Map(), bolts=[];const bead=new T.SphereGeometry(.055,6,5),friend=flare(0x92e4ff),foe=flare(0xff4a74);
- function render(){
+ function render(dt=0){
   const ids=new Set();
   for(const e of game.enemies){
+   if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);}continue;}
    ids.add(e.id);let mesh=marks.get(e.id);
    if(!mesh){mesh=enemies.create(e.elite,e.ranged,e.form);marks.set(e.id,mesh);scene.add(mesh);}
    mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);
@@ -63,7 +68,9 @@ function makeDefense(key,{T,hero,scene,fieldStage,done=()=>{},failed=()=>{}}){
  function start(){
   if(running||resolved)return false;
   running=true;over=false;
-  if(field){queue=fieldRoster(fieldStage);refill=game.time;planned=[];end=Infinity;}
+  if(field){queue=boss?[]:fieldRoster(fieldStage);refill=game.time;planned=[];end=Infinity;
+   if(boss)game.enemies.push(attachM01Cerbere(game.makeEnemy('scuttler',{...CERBERE_SPAWN,id:0,yaw:0}),game));
+  }
   else {planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
   game.player.hp=100;game.invulnerable=0;game.state='playing';game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;
   return true;
@@ -106,7 +113,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,done=()=>{},failed=()=>{}}){
   while(pending[0]?.at<=game.time){deploy(pending.shift().id);if(!pending.length)game.activePortals=[];}
   if(game.state==='over'){over=true;failed();}
   else if(running&&(field?!queue.length&&!game.enemies.length:game.time>=end)){running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
-  render();
+  render(dt);
  }
  function resumeExit(){
   if(key!=='copie'||running||resolved)return false;

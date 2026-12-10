@@ -28,3 +28,11 @@ Après la première intégration, les quatre boss ont été déplacés hors des 
 - **20 · Annexe CONVERGENCE** : salle de 36 × 36 m accessible après le consentement, à l'est du point de séparation. CONVERGENCE PRIME et ses infrastructures restent dans l'annexe. Le retour à la commande canonique est à pied ; les 42 secondes d'adieu et le passage silencieux restent les étapes d'origine.
 
 Aucun portail de téléportation ni levier de fiction superflu ajouté à la traversée. Les portes et couvertures utilisent les volumes de collision du niveau. Pour le N05, les accessoires fixes sont fusionnés par matériau avant rendu.
+
+## 01 · Le Dernier Signal — Cerbère-Ω
+
+La grande serre est réservée à l'affrontement final, après VEILLE-4. Le boss Blender V16 remplace la patrouille de la serre (étape 25). Le sas des Archives se ferme derrière le joueur et le monte-charge reste verrouillé pendant le combat. Les couvertures sont les bacs et équipements existants. L'entrée en campagne, les sauvegardes GHJU/LYLU et la descente canonique vers le chapitre 2 conservent leurs identifiants. Une sauvegarde qui a déjà passé la serre n'est pas réinitialisée ; un KO pendant le combat redémarre la serre à 2 000 PV.
+
+Cerbère se déplace à 5,25 m/s, puis 6 m/s à mi-vie. Ses charges et bonds sont précédés d'un mouvement d'appel, d'un signal optique et d'un avertissement. Il doit reprendre ses appuis après l'attaque ; les bacs interrompent une charge et les coups n'atteignent pas le joueur à travers les couverts. Les 2 000 PV ne sont pas multipliés selon le personnage. Le montage antérieur du chapitre 5 n'est pas modifié ici.
+
+Modèle original : Cerbère-Ω V16, Blender, GLB meshopt 1,92 Mo, 85 462 triangles, 15 maillages et sept animations. Il n'est téléchargé qu'à l'approche de la serre. Contrôles automatisés : `node --test tests/m01bis-cerbere.test.mjs tests/m01bis-{campaign,greenhouse,generator}.test.mjs`. Aucun essai physique iPhone, Mac ou Quest.

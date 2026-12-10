@@ -23,6 +23,7 @@ import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=campagne-1';
+import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
 const $=id=>document.getElementById(id);
@@ -45,15 +46,24 @@ const controlModels=new Map();
 let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null;
 const padSprint=createM01PadSprint(),padButtons=new Set();
 let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false;
+let getCerbereAsset=null;
+const bossLocked=()=>stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE)&&fieldBattleStage===CERBERE_STAGE&&!!fieldBattle;
+const bossEnemy=()=>stage===CERBERE_STAGE&&fieldBattleStage===CERBERE_STAGE?fieldBattle?.game.enemies.find(e=>e.cerbere01):null;
+function walkInStation(dx,dz,flags){
+ moveStation(player,dx,dz,...flags);
+ if(bossLocked()&&player.z<CERBERE_GATE_FACE)player.z=CERBERE_GATE_FACE;
+}
 async function enterField(){
  const n=stage,spec=FIELD_SECTORS[n];
  if(!spec||fieldControl()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
+ if(n===CERBERE_STAGE&&(!greenhouseReady||!cerbereBegins(player)||!getCerbereAsset))return;
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
- if(fieldBattle){fieldBattle.reset();}
+ if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=import('./m01bis-defense-play.js?v=campagne-1').then(m=>{
-  if(stage!==n)return;
-  fieldBattle=m.createFieldEncounter(n,{T,hero,scene,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=cerbere-v16'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+  if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
+  const options={T,hero,scene,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
+  fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
  }).catch(error=>{fieldBroken=true;console.error('Patrouille indisponible',error);$('status').textContent='Patrouille indisponible. Recharge la page.';}).finally(()=>{fieldTask=null;});
 }
@@ -139,6 +149,7 @@ function restore(){
       for(const a of [10,12,15])if(a<stage||s.armedFields?.includes?.(a))armedFields.add(a);
       carried=s.carried??null;
       groupeComplete=stage>=6||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);ride=stage===GREENHOUSE_END?1:0;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=s.x;player.z=s.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
+      if(stage===CERBERE_STAGE&&!clearedFields.has(stage)&&!cerbereBegins(player))Object.assign(player,CERBERE_CHECKPOINT);
     }
   }catch{}
 }
@@ -148,6 +159,11 @@ function interact(){
   if(!ready||$('journal').open||xr?.reading)return false;
   if(defenseFailed){
    defenseFailed=false;
+   if(stage===CERBERE_STAGE&&fieldBattleStage===stage){
+    fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;
+    if(carried)carried={...carried,health:100};
+    Object.assign(player,CERBERE_CHECKPOINT);void enterField();save();ui();return true;
+   }
    if(fieldBattleStage===stage&&FIELD_SECTORS[stage]){
     fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;if(carried)carried={...carried,health:100};
     const [x,z]=FIELD_SECTORS[stage].start;Object.assign(player,{x,z,yaw:0,pitch:0});
@@ -223,7 +239,11 @@ function showEnding(){
 }
 function ui(){
   const o=OPENING[stage],panel=fieldControl();
-  $('objective').textContent=defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):panel?panel.hint:gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label;
+  const boss=bossEnemy();
+  const arena=stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
+  $('boss-hud').hidden=!boss||defenseFailed;
+  if(boss){const hp=Math.ceil(Math.max(0,boss.hp)),cue=boss.bossMotion==='tell'?'ÉCARTE-TOI':boss.bossMotion==='recover'?'À TOI DE JOUER':'';if($('boss-hp').value!==hp)$('boss-hp').value=hp;if($('boss-cue').textContent!==cue)$('boss-cue').textContent=cue;}
+  $('objective').textContent=defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label;
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
   $('combat').textContent=fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'';
@@ -484,6 +504,8 @@ async function boot(){
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ let cerbereModelTask=null,cerberePreload=false;
+ getCerbereAsset=()=>cerbereModelTask??=(loader.loadAsync(CERBERE_ASSET).catch(error=>{cerbereModelTask=null;throw error;}));
  const vehicleTasks={};
  function loadVehicle(key){
    return vehicleTasks[key]??=(mountLicensedVehicle(T,loader,CC0_VEHICLES[key]).then(prop=>{
@@ -717,7 +739,7 @@ async function boot(){
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  const floorY=()=>player.x>106.2&&player.z>-86.22?archiveGround(player.z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):player.x>85.08&&player.z<-75?terraceHeight(player.x):0;
- const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&greenhouseGate>=.97,greenhouseReady&&liftGate>=.97];
+ const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const eye=()=>floorY()+1.68;
  let rig=null,rigTask=null,gloveFactory,standby,traceSight,rigMoving=false,rigSprint=false,rigFiring=false;
  const loadRig=()=>{
@@ -771,6 +793,7 @@ async function boot(){
    getWorld:()=>({T,scene,camera,renderer,game:getGame(),soldier:rig?.model.root,obstacles:activeFight()?fightRuntime().game.obstacles:[],
     createGun:()=>rig.createGun({sleeve:false}),createHand:()=>gloveFactory(),accent:hero==='lylu'?'#80baff':'#ef91b4',
     objective:()=>{
+     const boss=bossEnemy();if(boss&&!defenseFailed)return 'CERBÈRE-Ω · '+Math.ceil(boss.hp)+' / 2 000 PV'+(boss.bossMotion==='tell'?' · ÉCARTE-TOI':'');
      const hold=(stage===5?defense:stage===22?archiveDefense:null)?.hold;
      return (hold?Math.ceil(hold.remaining)+' s · ':'')+$('objective').textContent;
     },playerElevation:floorY}),
@@ -837,7 +860,9 @@ async function boot(){
    if(stage>=ARCHIVE_STAGE&&a3Ready&&archiveReady&&archiveGrille<1&&Math.hypot(player.x-118.55,player.z+86.1)<4.0)openArchiveGrille(Math.min(1,archiveGrille+dt*1.6));
    if(stage>=20&&archiveReady&&archiveDoor<1)openArchiveDoor(Math.min(1,archiveDoor+dt*1.75));
    if(archiveReady&&stage>=GREENHOUSE_STAGE&&!greenhouseTask)void loadGreenhouse();
-   if(greenhouseReady&&stage>=GREENHOUSE_STAGE&&greenhouseGate<1&&Math.hypot(player.x-119.15,player.z+41.51)<3.1)
+   if(!cerberePreload&&greenhouseReady&&stage===GREENHOUSE_STAGE&&!clearedFields.has(CERBERE_STAGE)){cerberePreload=true;void getCerbereAsset().catch(()=>{});}
+   if(greenhouseReady&&bossLocked()&&greenhouseGate>0)setGreenhouseGate(Math.max(0,greenhouseGate-dt*1.85));
+   else if(greenhouseReady&&!bossLocked()&&stage>=GREENHOUSE_STAGE&&greenhouseGate<1&&Math.hypot(player.x-119.15,player.z+41.51)<3.1)
      setGreenhouseGate(Math.min(1,greenhouseGate+dt*1.50));
    if(greenhouseReady&&stage>=26&&stage<28&&liftGate<1)setLiftGate(Math.min(1,liftGate+dt*1.24));
    if(greenhouseReady&&stage===28){
@@ -861,7 +886,7 @@ async function boot(){
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z+padMoving.z);
      rigSprint=controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost);const speed=rigSprint?4.6:2.9+(controls?0:padMoving.runBlend)*1.12,n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
-     if(stage<28&&(x||z)){const oldX=player.x,oldZ=player.z;moveStation(player,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,...space());rigMoving=player.x!==oldX||player.z!==oldZ;}
+     if(stage<28&&(x||z)){const oldX=player.x,oldZ=player.z;walkInStation((x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,space());rigMoving=player.x!==oldX||player.z!==oldZ;}
      let next=gateField()?stage:stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
@@ -886,8 +911,9 @@ async function boot(){
    if(rescueWeather?.group.visible)rescueWeather.step(player.x,player.z,now*.001);if(westWeather?.group.visible)westWeather.step(player.x,player.z,now*.001,player.x>110&&player.z>-65.34);draw();
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
+  boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
-  move(x,z){if(stage>=28)return [player.x,player.z];moveStation(player,x,z,clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&greenhouseGate>=.97,greenhouseReady&&liftGate>=.97);const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
+  move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, defense:()=>fightRuntime(), capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
