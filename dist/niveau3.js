@@ -37,7 +37,7 @@ import {m03GroundSurface} from './m03-floor-finish.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
-import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
+import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js?v=touch-2';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
@@ -73,7 +73,7 @@ const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js').then(m=>m.reconstructionOpening),
  import('./m03-reconstruction-art.js?v=cables-rouges-1'),
- import('./m03-reconstruction-sector.js?v=ordre-1')
+ import('./m03-reconstruction-sector.js?v=surface-1')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
@@ -424,7 +424,7 @@ function gameTick(dt){
  yaw-=(controls.lookX*1.8+touch.lookX*1.8)*sensitivity*dt;
  pitch=clamp(pitch-(controls.lookY+touch.lookY)*1.35*sensitivity*dt,-.85,.7);
  yaw-=(touch.lookDX||0)*.004*sensitivity;pitch=clamp(pitch-(touch.lookDY||0)*.004*sensitivity,-.85,.7);touch.lookDX=touch.lookDY=0;
- yaw-=(touchControls?.step(dt)||0)*sensitivity; // Rotation continue, controle tactile iPhone
+ yaw-=(touchControls?.step(dt)||0)*.65*sensitivity; // Rotation continue, controle tactile iPhone
  const x=controls.moveX+touch.x,z=controls.moveZ+touch.z;
  const aiming=!!weaponOptic(game.weapon)&&game.reloadRemaining<=0&&(mouseAim||touch.aim||controls.aim);
  aimBlend+=(Number(aiming)-aimBlend)*(1-Math.exp(-dt*14));document.body.classList.toggle('aiming',aiming);
@@ -642,7 +642,7 @@ async function boot(){
   }
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
-  touchControls=createPinkWarsTouch(canvas,{onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
+  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
   begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();
  }catch(error){
@@ -721,7 +721,7 @@ window.__PINK_M03=Object.freeze({
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),van:mission?.van,reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,renderBudget:renderer?.frameBudget?.stats(),quality:quality.value,rig:!!playerRig,webgpuFinish,art:art?.stats(),rec04:rec04?.snapshot(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction, move the van.
- debug:params.has('debug')?{game:()=>game,audio:()=>ambience?.stats.enemyAudio,weather:()=>ambience?.stats.weather,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m03GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};if(scene.fog)scene.fog.density=debugCam?.top?0:.0095;snapCamera();},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{fpsWeaponVisible:()=>!!weapon?.visible,game:()=>game,audio:()=>ambience?.stats.enemyAudio,weather:()=>ambience?.stats.weather,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m03GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};if(scene.fog)scene.fog.density=debugCam?.top?0:.0095;snapCamera();},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},

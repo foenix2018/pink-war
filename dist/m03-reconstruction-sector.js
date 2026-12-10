@@ -1,5 +1,5 @@
 import {orderRackObstacles} from './m03-order-props.js';
-import {TextureLoader,RepeatWrapping} from './vendor/three.module.min.js';
+import {TextureLoader,RepeatWrapping,LinearMipmapLinearFilter,LinearFilter} from './vendor/three.module.min.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 
@@ -83,6 +83,22 @@ export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=c
   }catch(error){controller.abort();throw error;}
 }
 
+// These are the authored base surfaces, not gameplay colliders. Their overlaps
+// support other meshes, so seat concealed layers instead of deleting the slabs.
+export function seatM03SurfaceLayers({avenue,echangeur,gare}){
+  let seated=0;
+  for(const [root,name,dy] of [
+    [echangeur,'Tuilage_echangeur059',-.045], // overlapping concrete terrain rectangles
+    [gare,'Tuilage_gare014',-.028],         // asphalt under the approach/continuation
+    [avenue,'Tuilage_avenue052',.010],      // shallow water patches clear their asphalt
+  ]){
+    const node=root?.getObjectByName(name);
+    if(!node||node.userData.m03Seated)continue;
+    node.position.y+=dy;node.userData.m03Seated=true;seated++;
+  }
+  return seated;
+}
+
 export async function fetchSector(){
   const json=async name=>{const req=await fetch(new URL(name,url));if(!req.ok)throw Error('Manifeste '+name+' introuvable ('+req.status+')');return req.json();};
   const [opening,logistics,middle,last]=await Promise.all(['ouverture.json','logistique.json','relais.json','terminus.json'].map(json));
@@ -90,21 +106,30 @@ export async function fetchSector(){
     lights:[...opening.lights,...logistics.lights,...middle.lights,...last.lights],landmarks:{...opening.landmarks,...logistics.landmarks,...middle.landmarks,...last.landmarks}};
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const {avenue,annexe,ambulance,atelier,depot,...mid}=await loadSectorModels(loader);
-  const surfaces=new TextureLoader(),maps=new Map();
+  seatM03SurfaceLayers({avenue,echangeur:mid.echangeur,gare:mid.gare});
+  const surfaces=new TextureLoader(),maps=new Map(),seen=new Set();
   function addRelief(root){
     root.traverse(o=>{
       if(!o.isMesh)return;
       for(const m of Array.isArray(o.material)?o.material:[o.material]){
-        if(!m||m.normalMap)continue;
+        if(!m||seen.has(m))continue;seen.add(m);
+        const water=/poches d’eau/i.test(m.name),road=/asphalte/i.test(m.name);
+        if(road||water){
+          m.roughness=Math.max(m.roughness,water?.38:.50);
+          if(m.clearcoat>0){m.clearcoat=Math.min(m.clearcoat,.45);m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.32);}
+        }
+        for(const t of [m.map,m.normalMap,m.roughnessMap])if(t){t.anisotropy=4;t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;t.needsUpdate=true;}
+        if(m.normalMap)continue;
         const family=/asphalte|poches d’eau/i.test(m.name)?'asphalt_03':
           /béton|enduit|pierre|plâtre/i.test(m.name)?'concrete_floor':
           /acier|volet|inox|aluminium/i.test(m.name)?'rusty_painted_metal':null;
         if(!family)continue;
         if(!maps.has(family)){
           const t=surfaces.load(new URL('../cc0/'+family+'_normal_512.jpg',url).href);
-          t.wrapS=t.wrapT=RepeatWrapping;t.flipY=false;maps.set(family,t);
+          t.wrapS=t.wrapT=RepeatWrapping;t.flipY=false;t.anisotropy=4;
+          t.minFilter=LinearMipmapLinearFilter;maps.set(family,t);
         }
-        m.normalMap=maps.get(family);m.normalScale.set(.38,.38);
+        m.normalMap=maps.get(family);m.normalScale.setScalar(water?.12:road?.22:.34);
       }
     });
   }

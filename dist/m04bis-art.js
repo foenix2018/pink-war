@@ -4,6 +4,7 @@ import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {m04HangarRoofPlan,m04HangarLantern} from './m04-hangar-roof.js';
 import {M04_BASE_PANELS} from './m04-floor-finish.js';
+import {reserveM04WetPatch} from './m04bis-surface-stability.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 
 export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortalClose=()=>{},webgpu=false}={}){
@@ -16,13 +17,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   scene.background=sky;scene.backgroundRotation.y=.88;scene.backgroundIntensity=.78;scene.backgroundBlurriness=.012;resolve();
  },undefined,resolve);}));
 
- function tex(file,srgb=false){let t;tasks.push(new Promise(resolve=>{t=load.load('./assets/cc0/'+file,resolve,undefined,()=>resolve(null));}));t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=low?2:6;return t;}
+ function tex(file,srgb=false){let t;tasks.push(new Promise(resolve=>{t=load.load('./assets/cc0/'+file,resolve,undefined,()=>resolve(null));}));t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=low?4:8;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;return t;}
  const photo=(prefix,c,m,r,b=.3)=>new T.MeshStandardMaterial({color:c,map:tex(prefix+'_diff_512.jpg',true),normalMap:tex(prefix+'_normal_512.jpg'),normalScale:new T.Vector2(b,b),roughness:r,metalness:m});
  const metal=(c,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color:c,roughness,metalness});
  const lit=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const glass=new T.MeshPhysicalMaterial({color:0x426580,metalness:.2,roughness:.36,opacity:.58,transparent:true,depthWrite:false,side:T.DoubleSide});
  const M={
-  concrete:photo('concrete_floor',0xb3bdc8,.10,.46),asphalt:photo('asphalt_03',0x929dad,.26,.33,.20),
+  concrete:photo('concrete_floor',0xb3bdc8,.10,.60),asphalt:photo('asphalt_03',0x929dad,.20,.53,.18),
   roof:photo('corrugated_iron',0x667587,.55,.72,.24),rust:photo('corrugated_iron',0x687382,.55,.54,.30),
   iron:metal(0x354151),steel:metal(0x86939b,.39,.62),black:metal(0x18212a,.78,.28),yellow:metal(0xad782c,.58,.41),
   red:metal(0x6d2921,.58,.39),ivory:metal(0xa6a7a0,.67,.23),blue:metal(0x3c596b,.54,.42),rubber:metal(0x1d2123,.89,.02),
@@ -30,9 +31,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  };
  M.concrete.map=tex('vesper-concrete_diff_512.jpg',true);
  M.concrete.roughnessMap=tex('concrete_floor_rough_512.jpg');
- const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.48,clearcoat:.65,clearcoatRoughness:.29,transparent:true,opacity:.38,depthWrite:false});
- const platform=M.concrete.clone();platform.color.setHex(0x69717a);platform.roughness=.29;platform.metalness=.07;
- const courtFloor=M.asphalt.clone();courtFloor.color.setHex(0xa6a7ab);courtFloor.roughness=.44;courtFloor.metalness=.13;
+ const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.70,clearcoat:.18,clearcoatRoughness:.49,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const platform=M.concrete.clone();platform.color.setHex(0x69717a);platform.roughness=.46;platform.metalness=.07;
+ const courtFloor=M.asphalt.clone();courtFloor.color.setHex(0xa6a7ab);courtFloor.roughness=.54;courtFloor.metalness=.13;
  // A small generated relief map gives the walkable deck pressed diamonds rather than deep roof corrugation.
  function pressedDeckNormal(){
   const n=96,period=12,data=new Uint8Array(n*n*4);
@@ -53,12 +54,12 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  const catwalkFloor=photo('rusty_painted_metal',0x90979d,.34,.49,.38);
  catwalkFloor.normalMap=pressedDeckNormal();catwalkFloor.roughnessMap=tex('rusty_painted_metal_rough_512.jpg');
- const ringFloor=M.concrete.clone();ringFloor.color.setHex(0x7d838a);ringFloor.roughness=.38;ringFloor.metalness=.10;
- const technicalFloor=M.concrete.clone();technicalFloor.color.setHex(0x747879);technicalFloor.roughness=.38;technicalFloor.metalness=.10;
- const shopFloor=M.concrete.clone();shopFloor.color.setHex(0x7d7e83);shopFloor.roughness=.40;shopFloor.metalness=.075;
- const inspection=M.concrete.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.33;inspection.metalness=.055;
+ const ringFloor=M.concrete.clone();ringFloor.color.setHex(0x7d838a);ringFloor.roughness=.54;ringFloor.metalness=.10;
+ const technicalFloor=M.concrete.clone();technicalFloor.color.setHex(0x747879);technicalFloor.roughness=.51;technicalFloor.metalness=.10;
+ const shopFloor=M.concrete.clone();shopFloor.color.setHex(0x7d7e83);shopFloor.roughness=.50;shopFloor.metalness=.075;
+ const inspection=M.concrete.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.49;inspection.metalness=.055;
  const castWall=M.concrete.clone();castWall.color.setHex(0x818080);castWall.roughness=.71;
- const wet=new T.MeshPhysicalMaterial({color:0x343b46,metalness:.20,roughness:.36,clearcoat:1,clearcoatRoughness:.17});
+ const wetPatches=[];
  const regions=new Map(),lights=[],doors=new Map(),controls=new Map(),portals=[],reactorFX=[];
  let power=1,targetPower=1,pieces=0,triangles=0,sectionOverride=null;
  const visibleFrom={
@@ -190,9 +191,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const k of [-.37,.37])poly(M.red,[[x+k*w,y+.28,z-d*.40],[x+k*w,y+.51,z-d*.43],[x+k*w,y+1.33,z-d*.43],[x+k*w*.52,y+1.63,z-d*.32]],.069);
  }
  function puddle(x,z,w,d){
+  if(!reserveM04WetPatch(wetPatches,x,z,w,d))return;
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
-  g.computeVertexNormals();at(x,z).add(g,['quai','sas','cour','hangar','atelier','relais-est','anneau'].includes(sectionOverride)?damp:wet,matrix([x,.020,z]),false);g.dispose();
+  g.computeVertexNormals();at(x,z).add(g,damp,matrix([x,.009,z]),false);g.dispose();
  }
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;

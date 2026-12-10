@@ -12,7 +12,7 @@ const block=(door)=>[
  ...(door?[]:[wall(0,80,3.04,.24)]),
  ...MARKET_PROPS.map(o=>({...o,kind:'cover'}))
 ];
-export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
+export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,hooks={}}){
  const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
  const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
@@ -103,7 +103,7 @@ export function createMarketEncounter({T,hero,scene,stage,hooks={}}){
    o.userData.animate?.(game.time,e.phase,true,e,game.time);
   }
   for(const[id,o]of enemies)if(!live.has(id)){scene.remove(o);enemies.delete(id);}
-  for(let i=0;i<Math.max(bullets.length,Math.min(game.bullets.length,70));i++){
+  if(renderLegacyBolts)for(let i=0;i<Math.max(bullets.length,Math.min(game.bullets.length,70));i++){
    const bullet=game.bullets[i];let mesh=bullets[i];
    if(!mesh){mesh=new T.Mesh(orb,friendly);bullets[i]=mesh;scene.add(mesh);}
    mesh.visible=!!bullet&&bullet.weapon!=='arc';if(!mesh.visible)continue;

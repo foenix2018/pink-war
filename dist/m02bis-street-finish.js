@@ -34,8 +34,10 @@ export function makeStreetAtmosphere(T,low=false){
   const x=(rng()-.5)*13,z=78-rng()*120;
   streak(x,z,.13+rng()*.67,.12+rng()*.99,i%4?'22,31,37':'161,184,199',.08+rng()*.14);
  }
- const wet=new T.Mesh(new T.PlaneGeometry(15.64,122.18),new T.MeshBasicMaterial({map:texture(gnd),transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
- wet.rotation.x=-Math.PI*.5;wet.position.set(0,.026,18.67);
+ const roadTexture=texture(gnd);roadTexture.anisotropy=low?4:8;roadTexture.minFilter=T.LinearMipmapLinearFilter;
+ // Keep this single soft wash between the asphalt and its raised kerbs.
+ const wet=new T.Mesh(new T.PlaneGeometry(15.64,122.18),new T.MeshBasicMaterial({map:roadTexture,transparent:true,opacity:.65,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+ wet.rotation.x=-Math.PI*.5;wet.position.set(0,.034,18.67);
  const group=new T.Group();group.add(background,wet);group.visible=false;
  return {group,update(x,z){background.position.set(x,0,z);}};
 }

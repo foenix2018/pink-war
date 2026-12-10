@@ -97,7 +97,7 @@ for(const hero of ['ghju','lylu']){
  const next=new URL(location.href);next.searchParams.set('character',hero);
  document.getElementById('pick-'+hero).href=next.href;
 }
-import('./niveau4.js?v=janus-campagne-v1').catch(error=>{
+import('./niveau4.js?v=audit-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

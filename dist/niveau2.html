@@ -46,7 +46,13 @@ body.pw-immersion-hud .pw-hud .pw-hud-context:not([hidden]) span{display:block!i
 #m02-aim[aria-pressed=true]{border-color:#f8aac9;background:#513244}
 body.pw-unified-hud #mobility #m02-aim{position:absolute;right:calc(100% + 15px);bottom:0;border-radius:26px;min-width:50px}
 .xr-mode :is(header,#dot,#stick,#action,#status,#combat,#fire,#mobility,[data-mission-countdown]){display:none!important}
-</style><link rel="stylesheet" href="./mission-countdown.css"></head>
-<body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · CHAPITRE 02</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./index.html">Accueil</a></nav></header>
-<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" data-m02="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" data-m02="jump" type="button">Saut</button><button id="m02-aim" type="button" aria-label="Viser" aria-pressed="false">Viser</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog>
-<script type="module" src="./m02bis-play.js?v=fps-1"></script></body></html>
+body.pw-m02-standard-touch :is(#stick,#fire,#mobility){display:none!important}
+body.pw-m02-standard-touch #m02-touch-controls .m02-stick-ring{position:relative}
+body.pw-m02-standard-touch #m02-touch-controls .m02-stick-knob{position:absolute;left:calc(50% - 23px);top:calc(50% - 23px)}
+body.pw-m02-standard-touch .pw-hud .pw-hud-crouch-direct,body.pw-m02-standard-touch #m02-touch-controls [data-m02=interact]{display:none!important}
+body.pw-m02-input-locked #m02-touch-controls,body.xr-mode :is(#m02-touch-controls,#m02-pause){display:none!important}
+body.pw-m02-input-locked .pw-hud-engine-fire{visibility:hidden!important;pointer-events:none!important}
+</style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./mission-countdown.css"></head>
+<body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · CHAPITRE 02</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m02-pause" type="button" aria-label="Pause">Ⅱ</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./index.html">Accueil</a></nav></header>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" data-m02="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" data-m02="jump" type="button">Saut</button><button id="m02-aim" type="button" aria-label="Viser" aria-pressed="false">Viser</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog><dialog id="m02-pause-panel" aria-label="Pause"><h2>PAUSE</h2><button id="m02-resume" type="button">Reprendre</button> <a href="./index.html">Retour à l’accueil</a></dialog>
+<script type="module" src="./m02bis-play.js?v=audit-1"></script></body></html>
