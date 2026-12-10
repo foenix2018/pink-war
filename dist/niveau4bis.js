@@ -18,7 +18,7 @@ import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {frameDelta} from './frame-timing.js';
-import {createWorldShadows} from './world-shadows.js';
+import {createWorldShadows} from './world-shadows.js?v=janus-shadow-cache-1';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {playEndCinematic} from './end-cinematic.js';
 import {upgradeForWebGPU} from './webgpu-upgrade.js';
@@ -62,7 +62,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-6';
-import {createM04BisArt} from './m04bis-art.js?v=janus-6';
+import {createM04BisArt} from './m04bis-art.js?v=janus-7';
 import {createM04Mission} from './m04bis-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 
@@ -538,7 +538,13 @@ function animation(t,frame){
  try{art.update(clock,dt,eye,game?.player);syncDoorCollisions();}catch(error){console.warn('M04 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
-  sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+  if(sunShadows){
+   const actors=visibleCampaignEnemies(game),p=game.player,mv=game.playerVelocity;
+   const animated=!!endCine||(running&&(actors.length>0||!p.grounded||Math.hypot(mv?.x||0,mv?.z||0)>.045||weaponFeel.state.kick>.01));
+   // Keep the existing cadence while fighting. Keep the last complete shadow map in calm areas.
+   const revision=animated?null:[art.shadowSignature(),view,!!playerRig,!!p.crouched,Math.round(yaw*20)].join(';');
+   sunShadows.update(clock,p,{revision,entities:[...actors,p],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
+  }
   try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
@@ -677,7 +683,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M04BIS=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'janus-4bis-portique-archive-v6',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'janus-4bis-rendu-v7',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

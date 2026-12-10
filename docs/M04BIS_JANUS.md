@@ -48,3 +48,9 @@ Les deux relais, les trois stabilisateurs, la réduction progressive du blindage
 - Portique : charpente à poteaux ancrés, poutres traversantes, contreventements et éclairage de travail. Grilles, crochets et câbles restent en rive, hors de la rampe et de l’accès au stabilisateur.
 - Archive : poste sous portique habillé de panneaux, câbles fixés, casier batteries et pièces, fauteuil, tiroirs, lampe de travail et carnet. Le véritable terminal PINK et son interaction sont conservés.
 - Vérification mécanique de l’accès depuis la rampe et de l’accès de face ou latéral vers l’archive. Aucun changement de phase du gardien, de texte, de sauvegarde ou de chapitre officiel.
+
+### Passe de rendu
+
+- Sur le profil compact, ne pas soumettre la cour au GPU derrière le sas fermé. Depuis la cour, les berceaux et baies qui ne peuvent pas être vus à travers les ouvertures sont écartés ; les façades restent visibles. Le contrôle par ouverture ne s’applique pas aux caméras XR.
+- Carte d’ombres réutilisée lorsque la scène est immobile. Une porte qui bouge, le changement de point de vue du personnage ou les combattants actifs rétablissent le rafraîchissement. Les chapitres qui n’utilisent pas cette option conservent le comportement antérieur.
+- Aucune géométrie visible supprimée, aucune texture réduite et aucun changement de collision ou progression.

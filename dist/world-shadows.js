@@ -29,9 +29,9 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
  const geometry=new T.PlaneGeometry(1,1),material=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.27,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
  const contacts=new T.InstancedMesh(geometry,material,64);contacts.name='Ombres de contact mobiles';contacts.frustumCulled=false;contacts.count=0;contacts.visible=shadowsEnabled();contacts.renderOrder=1;scene.add(contacts);
  const matrix=new T.Matrix4(),rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2),position=new T.Vector3(),scale=new T.Vector3();
- let lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0,managesRenderer=true;
+ let lastRevision=null,lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0,managesRenderer=true;
  const stopPreference=watchShadows(on=>{if(!on){if(managesRenderer)renderer.shadowMap.enabled=false;light.castShadow=false;for(const lamp of extraLights)lamp.castShadow=false;contacts.visible=false;contacts.count=0;lastEnabled=false;}});
- function update(time,focus,{enabled=true,maps=true,manageRenderer=true,entities=[],heightAt=()=>0,force=false}={}){
+ function update(time,focus,{enabled=true,maps=true,manageRenderer=true,entities=[],heightAt=()=>0,force=false,revision=null}={}){
   if(!focus)return;managesRenderer=manageRenderer;enabled=!!enabled&&shadowsEnabled();
   const shadowMaps=enabled&&maps&&!renderer.frameBudget?.stats().shadowsSuppressed;
   if(shadowMaps&&(force||time<lastFlags||time-lastFlags>.75)){applyWorldShadows(scene);lastFlags=time;}
@@ -41,10 +41,11 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
   const y=Number(focus.elevation)||0,texel=budget.span/budget.size,x=Math.round(focus.x/texel)*texel,z=Math.round(focus.z/texel)*texel;
   light.target.position.set(x,y,z);light.position.set(x+direction.x,y+direction.y,z+direction.z);
   const moved=Math.hypot(x-lastFocus.x,z-lastFocus.z,y-lastFocus.y)>(profile.shadowMoveThreshold??.3);
-  if(shadowMaps&&(force||lastEnabled!==shadowMaps||time<lastMap||time-lastMap>=1/budget.hz||moved)){
+  const needsPeriodicRefresh=revision===null||revision!==lastRevision;
+  if(shadowMaps&&(force||lastEnabled!==shadowMaps||time<lastMap||moved||(needsPeriodicRefresh&&time-lastMap>=1/budget.hz))){
    renderer.shadowMap.needsUpdate=true;light.shadow.needsUpdate=true;
    for(const source of extraLights)if(source.visible)source.shadow.needsUpdate=true;
-   lastMap=time;lastFocus={x,y,z};updates++;
+   lastMap=time;lastFocus={x,y,z};lastRevision=revision;updates++;
   }
   lastEnabled=shadowMaps;let count=0;
   if(enabled&&!scene.userData?.softCoverageActive)for(const e of entities){

@@ -80,7 +80,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   return racksByHall.get(key).a;
  }
- const at=(x,z)=>sectionOverride==='rack-hall'?rackBatch(z):region(sectionOverride||areaAt(x,z)||'enceinte').a;
+ const hangarRacks=new Assembly(),hangarRackGroup=new T.Group();
+ hangarRackGroup.name='JANUS / berceaux intérieurs';
+ region('hangar').group.add(hangarRackGroup);
+ const at=(x,z)=>sectionOverride==='rack-hall'?rackBatch(z):sectionOverride==='rack-west'?hangarRacks:region(sectionOverride||areaAt(x,z)||'enceinte').a;
+ const windowLeft=new T.Box3(new T.Vector3(-40.7,-.15,24.4),new T.Vector3(-39.25,8.35,31.6));
+ const windowRight=new T.Box3(new T.Vector3(39.25,-.15,25.4),new T.Vector3(40.7,8.35,30.6));
+ const viewerFrustum=new T.Frustum(),viewProjection=new T.Matrix4();
  const smooth=(x,y)=>Math.min(.022,x/7,y/7);
  function b(mat,x,y,z,w,h,d,r=0,a=null){
   if(Math.min(w,h,d)<=.003)return;
@@ -408,6 +414,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const u of [-.47,.0,.47]){b(M.iron,x+u*w,h*.5,z,.15,h,.15);b(M.steel,x+u*w,.10,z,.42,.18,d);}
     for(let j=0;j<4;j++)pipe(j%2?M.red:M.rust,[x-hx,h*.4+j*.34,z],[x+hx,h*.4+j*.34,z],.125);return;
    case 'rack':{
+    sectionOverride=low?'rack-west':null;
     for(const u of [-.49,-.16,.16,.49])for(const v of [-.46,.46])b(M.iron,x+u*w,y+h/2,z+v*d,.11,h,.10);
     for(const [row,yy] of [.22,1.6,2.98,4.36].entries()){
      b(M.steel,x,y+yy,z,w,.11,d);
@@ -431,7 +438,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     }
     for(const v of [-.49,.49])for(const u of [-.48,-.17,.16])pipe(M.iron,[x+u*w,y+.09,z+v*d],[x+(u+.28)*w,y+5.25,z+v*d],.046);
     for(const u of [-.44,0,.44])poly(M.red,[[x+u*w,y+.43,z-d*.57],[x+u*w,y+2.6,z-d*.57],[x+u*w,y+3.0,z-d*.53],[x+u*w,y+5.37,z-d*.56]],.038);
-    return;}
+    sectionOverride=null;return;}
    case 'server-aisle':case 'servers':
     sectionOverride='rack-hall';dataRack(x,y,z,w,h,d,o.facing??1,kind==='server-aisle');sectionOverride=null;return;
    case 'server-workstation':{
@@ -1271,7 +1278,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
   }
   for(const d of DOORS)makeDoor(d);
-  for(const {a,group} of [...regions.values(),...racksByHall.values()]){
+  for(const {a,group} of [...regions.values(),...racksByHall.values(),{a:hangarRacks,group:hangarRackGroup}]){
    pieces+=a.items.length;
    for(const mesh of a.build(group)){triangles+=((mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3);}
    for(const it of a.items)it.geometry.dispose();a.items.length=0;
@@ -1290,14 +1297,23 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    &&(camera.aspect||1)<2.4&&(camera.fov||90)<85
    &&camera.getWorldDirection(viewDirection).z<-.97;
   const rearOutside=forwardNorth&&(zone==='maintenance'?p.z< -30.72:p.z< -42.40);
-  const regionKey=(zone??'all')+':'+Number(rearOutside);
+  const insideSas=low&&camera.isPerspectiveCamera&&!camera.isArrayCamera&&zone==='sas'&&p.y>0&&p.y<3.12&&p.z>=62.69&&p.z<=73.69;
+  const solidSas=insideSas&&(doors.get('sas')?.open??1)<.035;
+  const regionKey=(zone??'all')+':'+Number(rearOutside)+':'+Number(solidSas);
   if(lastRegion!==regionKey){
    lastRegion=regionKey;const set=visibleFrom[zone];
-   for(const [id,r] of regions)r.group.visible=(!set||set.includes(id))&&!(rearOutside&&(zone==='maintenance'?id==='cour':id==='maintenance'));
+   for(const [id,r] of regions)r.group.visible=(!set||set.includes(id))&&!(rearOutside&&(zone==='maintenance'?id==='cour':id==='maintenance'))&&!(solidSas&&id==='cour');
   }
-  // No sightline from a deep server hall through two orthogonal partition walls.
+  // Never cull an exterior facade or use these single-view portal checks in XR.
+  let westVisible=true,eastVisible=true;
+  if(low&&zone==='cour'&&p.y>.30&&p.y<4.20&&p.x> -39.1&&p.x<39.1&&camera.isPerspectiveCamera&&!camera.isArrayCamera){
+   viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+   viewerFrustum.setFromProjectionMatrix(viewProjection,camera.coordinateSystem);
+   westVisible=viewerFrustum.intersectsBox(windowLeft);eastVisible=viewerFrustum.intersectsBox(windowRight);
+  }
+  hangarRackGroup.visible=westVisible;
   const insideHall=zone==='atelier'&&p.x<79.5&&p.y<4.2;
-  for(const [key,r] of racksByHall)r.group.visible=!insideHall||(key==='nord'?p.z>=25.8:p.z<=30.3);
+  for(const [key,r] of racksByHall)r.group.visible=eastVisible&&(!insideHall||(key==='nord'?p.z>=25.8:p.z<=30.3));
   for(const d of doors.values()){d.open+=Math.sign(d.target-d.open)*Math.min(Math.abs(d.target-d.open),Math.max(0,dt)*1.7);d.g.position.y=d.open*(d.h+.36);d.g.visible=d.open<.97;}
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
@@ -1320,5 +1336,6 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   markDone(id,v=true){const d=controls.get(id);if(d)d.done=!!v;},
   setAvailable(list){const set=new Set(list);for(const [id,d]of controls)d.available=set.has(id);},
   blockingDoors:()=>[...doors].filter(([,d])=>(d.h+.36)*d.open<2).map(([id])=>id),
+  shadowSignature:()=>String(lastRegion)+':'+Array.from(doors.values(),d=>Math.round(d.open*24)).join(','),
   stats:()=>({independent:true,sequences:SEQUENCES.length,regions:regions.size,pieces,triangles:Math.round(triangles),lightPool:pools.length,portals:portals.length,doors:Object.fromEntries([...doors].map(([k,v])=>[k,v.open]))})};
 }
