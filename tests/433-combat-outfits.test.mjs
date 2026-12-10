@@ -20,7 +20,7 @@ const createHero=profile=>{
 };
 const map=()=>{const t=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);t.needsUpdate=true;return t;};
 const loaded=[];
-const combatLoad=async stage=>(loaded.push(stage),{pieces:combatPieces(stage).map(([name])=>parsePWM(T,buffer('assets/heroes/'+name+'.pwm'))),maps:{normalMap:COMBAT_FINISH[stage].normal?map():null,roughnessMap:COMBAT_FINISH[stage].rough?map():null}});
+const combatLoad=async stage=>(loaded.push(stage),{pieces:combatPieces(stage).map(([name])=>parsePWM(T,buffer('assets/heroes/'+name+'.pwm'))),maps:{normalMap:map(),roughnessMap:map(),map:map()}});
 const indexed=binding=>[...binding.batch.geometry.index.array].includes(binding.first);
 const SHARED=/thorax|épaule|abdomen| ForeArm$| Leg$/;
 

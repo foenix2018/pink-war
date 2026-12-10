@@ -16,15 +16,16 @@ export function combatPieces(stage) {
  if (!COMBAT_STAGES.includes(stage)) return [];
  return [...BASE_PIECES, ...(stage >= 2 ? FULL_PIECES : [])].map(([part, bone]) => Object.freeze(['cs' + stage + '_' + part, bone]));
 }
-// Grain de chaque coque (projection métrique comme la tenue 6). Tenues 1 et 2 en métal (plus de blanc, demande du
-// 10 décembre 2026) : aluminium satiné, acier poli à alvéoles de 4 cm ; titane riveté,
-// écailles fines du carbonatium, composite usé de Bastion.
+// Grain des coques : texture « plaques mécaniques striées » (tools/make_mech_plates_texture.py, demande du 10 décembre
+// 2026 : joints de panneaux, stries usinées, cannelures, ouïes, vis), projetée en mètres comme la tenue 6. Chaque tenue
+// garde sa teinte et son échelle : tenues 1 et 2 en métal (plus de blanc), titane, carbonatium noir, Bastion acier.
+const MECH = {normal: 'mech_nor.jpg', rough: 'mech_rough.jpg', map: 'mech_diff.jpg'};
 export const COMBAT_FINISH = Object.freeze({
- 1: {color: 0xaab0b8, metalness: .80, roughness: .42},
- 2: {color: 0x8f969f, metalness: .85, roughness: .30, normal: 'suit_hex_nor.jpg', tile: .16, normalScale: .7},
- 3: {color: 0x9ea3ad, metalness: .86, roughness: .33, normal: 'plates_nor.jpg', rough: 'plates_rough.jpg', tile: .34, normalScale: .8},
- 4: {color: 0x2c2e35, metalness: .52, roughness: .44, normal: 'suit_hex_nor.jpg', tile: .07, normalScale: .9},
- 5: {color: 0x3b3f48, metalness: .60, roughness: .50, normal: 'uc_carbon_nor.jpg', rough: 'uc_carbon_rough.jpg', tile: .24, normalScale: .6}
+ 1: {...MECH, color: 0xaab0b8, metalness: .80, roughness: .62, tile: .30, normalScale: .8},
+ 2: {...MECH, color: 0x8f969f, metalness: .85, roughness: .50, tile: .26, normalScale: .9},
+ 3: {...MECH, color: 0x9ea3ad, metalness: .86, roughness: .50, tile: .24, normalScale: 1},
+ 4: {...MECH, color: 0x2c2e35, metalness: .52, roughness: .66, tile: .22, normalScale: 1},
+ 5: {...MECH, color: 0x3b3f48, metalness: .60, roughness: .68, tile: .28, normalScale: 1.1}
 });
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
 const files = new Map(), textures = new Map();
@@ -37,8 +38,8 @@ async function defaultLoad(stage, loadHeroTexture) {
  const texture = loadHeroTexture ? (name, srgb = true) => loadHeroTexture(BASE + name, {srgb}) : textureOf;
  const pieces = await Promise.all(combatPieces(stage).map(([name]) => fileOf(name).then(b => parsePWM(T, b))));
  const f = COMBAT_FINISH[stage];
- const [normalMap, roughnessMap] = await Promise.all([f.normal ? texture(f.normal, false) : null, f.rough ? texture(f.rough, false) : null]);
- return {pieces, maps: {normalMap, roughnessMap}};
+ const [normalMap, roughnessMap, map] = await Promise.all([f.normal ? texture(f.normal, false) : null, f.rough ? texture(f.rough, false) : null, f.map ? texture(f.map) : null]);
+ return {pieces, maps: {normalMap, roughnessMap, map}};
 }
 export function combatMaterials(profile, stage) {
  const blue = !!profile?.masculine || profile?.id === 'lylu', f = COMBAT_FINISH[stage];
@@ -80,6 +81,7 @@ export function attachCombatOutfits(model, profile, {load = defaultLoad, loadHer
    const f = COMBAT_FINISH[s], plate = set.materials.co_plate;
    if (maps.normalMap) { plate.normalMap = maps.normalMap; plate.normalScale.setScalar(f.normalScale ?? 1); }
    if (maps.roughnessMap) plate.roughnessMap = maps.roughnessMap;
+   if (maps.map) plate.map = maps.map;
    plate.needsUpdate = true;
    // Pose de liaison le temps de fusionner, puis l'animateur retrouve sa pose (même méthode que la tenue 6).
    const bones = model.actor.bones, data = model.actor.data.bones, pose = bones.map(b => ({p: b.position.clone(), q: b.quaternion.clone()}));
