@@ -23,3 +23,10 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
 body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-objective:not([hidden]){
  display:block!important;left:var(--pw-left);top:calc(var(--pw-top) + 111px);transform:none;z-index:20;
 }
+body.pw-m01-standard-touch>#stick,body.pw-m01-standard-touch>#fire{display:none!important}
+body.pw-m01-standard-touch #m02-touch-controls{position:fixed;inset:0;pointer-events:none;z-index:16}
+body.pw-m01-standard-touch #m02-touch-controls .m02-stick-ring{position:relative}
+body.pw-m01-standard-touch #m02-touch-controls .m02-stick-knob{position:absolute;left:calc(50% - 23px);top:calc(50% - 23px)}
+body.pw-m01-input-locked #m02-touch-controls,body.xr-mode #m02-touch-controls{display:none!important}
+body.xr-mode #m01-pause{display:none!important}
+#m01-pause-panel a{margin-left:10px}

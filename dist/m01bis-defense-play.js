@@ -92,7 +92,7 @@ function makeDefense(key,{T,hero,scene,fieldStage,boss=false,bossAsset=null,done
  }
  function update(p,dt,pressed,aim,clockDt=dt){
   if(over||!running&&!game.enemies.length)return;
-  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z),verticalSpeed:0,grounded:true});
+  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z)+(p.jumpY||0),verticalSpeed:0,grounded:!(p.jumpY>0)});
   if(clockDt>dt)game.time+=clockDt-dt;
   const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});

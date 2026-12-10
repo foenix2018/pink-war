@@ -1,3 +1,5 @@
+import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
+import {createPinkWarsTouch} from './level2-input.js';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
@@ -33,7 +35,8 @@ const query=new URLSearchParams(location.search);
 const official=query.get('official')==='1';
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
-const player={...START,pitch:0,crouched:false};
+const player={...START,pitch:0,crouched:false,jumpY:0};
+let rising=0,touchControls=null,screenPaused=false,fireEdge=false;
 let chapterHud=null,hudIdle=null,appliedKit=null;
 let screenView=resolveM01View(location.search),xr=null,xrPaused=false;
 let changeScreenView=()=>{},exitingForEnding=false;
@@ -48,7 +51,7 @@ const controlNear=o=>Math.hypot(player.x-o.at[0],player.z-o.at[1])<1.38;
 const controlModels=new Map();
 let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null;
 const padSprint=createM01PadSprint(),padButtons=new Set();
-let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false;
+let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false,padAim=false;
 let getCerbereAsset=null;
 const bossLocked=()=>stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE)&&fieldBattleStage===CERBERE_STAGE&&!!fieldBattle;
 const bossEnemy=()=>stage===CERBERE_STAGE&&fieldBattleStage===CERBERE_STAGE?fieldBattle?.game.enemies.find(e=>e.cerbere01):null;
@@ -63,7 +66,7 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=cerbere-v16'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=fps-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,bossAsset,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
@@ -98,12 +101,12 @@ function restoreKit(g,kit){
 const gateField=()=>!!FIELD_SECTORS[stage]&&!clearedFields.has(stage);
 function pollPad(dt,blocked){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
- if(!pad){padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=false;padSprint.reset();return;}
+ if(!pad){padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
  function tap(id){const pressed=!!pad.buttons[id]?.pressed,edge=pressed&&!padButtons.has(id);if(pressed)padButtons.add(id);else padButtons.delete(id);return edge;}
- const action=tap(M01_GAMEPAD.interact),sprint=tap(M01_GAMEPAD.sprint),reload=tap(3);
+ const action=tap(M01_GAMEPAD.interact),sprint=tap(M01_GAMEPAD.sprint),reload=tap(3),jump=tap(1),crouch=tap(2);
  padMoving=m01StickMotion(pad.axes[0]||0,pad.axes[1]||0);
  padBoost=padSprint.update(padMoving,sprint,blocked);
- padFiring=!blocked&&(pad.buttons[7]?.value||0)>.45;
+ padFiring=!blocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
  if(action){
   if($('journal').open){const close=$('journal').querySelector('button');close?.click();}
   else interact();
@@ -111,7 +114,7 @@ function pollPad(dt,blocked){
  if(blocked)return;
  const look=m01StickMotion(pad.axes[2]||0,pad.axes[3]||0);
  player.yaw-=look.x*2.7*dt;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch-look.z*2.15*dt));
- if(reload)hudCommand('reload');
+ if(reload)hudCommand('reload');if(jump)tryJump();if(crouch)hudCommand('crouch');
 }
 
 let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false,bridgeReady=false,bridgeLift=0,bridgeFailed=false,a3Ready=false,a3Lift=0,a3Failed=false,archiveReady=false,archiveGrille=0,archiveDoor=0,archiveFailed=false;
@@ -122,7 +125,7 @@ let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveC
 let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3();
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=campagne-1').then(m=>{
+ return defenseTask??=import('./m01bis-defense-play.js?v=fps-1').then(m=>{
   defense=m.createGeneratorDefense({T,hero,scene,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
@@ -132,7 +135,7 @@ function startGroupe(){
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
 }
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=campagne-1').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=fps-1').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -141,7 +144,7 @@ const fightRuntime=()=>fieldBattleStage===stage?fieldBattle:stage>=ARCHIVE_COPY_
 const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!battle&&(battle.running||battle.game.enemies.length>0)&&((stage>=5&&stage<=6)||(stage===22||stage===23)||gateField());};
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
- if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.enableArmorShield();}
+ if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.enableArmorShield();hudIdle.player.doubleJumpEnabled=hudIdle.player.jetpackEnabled=false;}
  if(appliedKit!==carried){
   // Reset magazine baselines when changing to a new checkpoint snapshot.
   for(let i=0;i<hudIdle.ammo.length;i++)if(Number.isFinite(carried?.ammo?.[i]))hudIdle.ammo[i]=carried.ammo[i];
@@ -152,7 +155,7 @@ function idleGame(){
 }
 function liveHudGame(){return activeFight()||defenseFailed?fightRuntime()?.game||idleGame():idleGame();}
 function hudCommand(kind){
- if(!ready||$('journal').open||xr?.reading||xrPaused)return;
+ if(!ready||$('journal').open||xr?.reading||xrPaused||screenPaused)return;
  if(kind==='interact'){interact();return;}
  if(defenseFailed)return;
  const combat=activeFight(),g=liveHudGame();
@@ -175,7 +178,6 @@ function tickMissionHud(dt){
    g.reloadRemaining=Math.max(0,g.reloadRemaining-dt);
    if(!g.reloadRemaining)g.refillWeapon();
   }
-  g.drainEvents();
   if((carried&&g.weaponIndex!==carried.weaponIndex)||(!carried&&g.weaponIndex!==defaultWeaponIndex)||(!g.reloadRemaining&&carried?.ammo?.[g.weaponIndex]!==undefined&&g.ammo[g.weaponIndex]!==carried.ammo[g.weaponIndex])){
    carried=appliedKit=exposedKit(g);save();
   }
@@ -203,7 +205,7 @@ function restore(){
 function save(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried}));}catch{}}
 window.addEventListener('pagehide',()=>{if(ready&&(stage===ARCHIVE_COPY_STAGE||stage>=GREENHOUSE_STAGE))save();});
 function interact(){
-  if(!ready||$('journal').open||xr?.reading||chapterHud?.isOpen)return false;
+  if(!ready||$('journal').open||xr?.reading||chapterHud?.isOpen||screenPaused)return false;
   if(defenseFailed){
    defenseFailed=false;
    if(stage===CERBERE_STAGE&&fieldBattleStage===stage){
@@ -294,7 +296,7 @@ function ui(){
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
   $('combat').textContent=fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'';
-  $('fire').hidden=!fight||defenseFailed;
+  $('fire').hidden=!!touchControls?.root||!ready||defenseFailed||stage>=28;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
   action.hidden=panel&&!defenseFailed?!controlNear(panel):!defenseFailed&&(!near||startingGroupe||defense?.running&&stage===5||stage===23&&!archiveComplete||gateField());
   action.textContent=defenseFailed?'Reprendre au checkpoint':stage===5&&!groupeComplete?'Lancer la mise en charge':panel?.title||o.button||'Interagir';
@@ -302,7 +304,7 @@ function ui(){
    chapterHud.setContext(ready&&!action.hidden&&!defenseFailed&&!$('journal').open?action.textContent:'');
    chapterHud.setObjective({label:'MISSION 01',detail:$('objective').textContent});
    chapterHud.root.classList.toggle('pw-m01-in-fight',fight);
-   chapterHud.root.hidden=!!(xr?.active||$('journal').open);
+   chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    document.body.classList.toggle('pw-m01-ko',defenseFailed);
   }
 }
@@ -312,10 +314,28 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyR'&&!e.repeat){hudCommand('reload');return;}
   if(e.code==='KeyC'&&!e.repeat){hudCommand('crouch');return;}
   if(e.code==='KeyE'&&!e.repeat){interact();return;}
-  if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Shift(?:Left|Right)|Space)$/.test(e.code)){keys.add(e.code);e.preventDefault();}
+  if(e.code==='KeyF'&&!e.repeat){interact();return;}
+  if(e.code==='KeyB'&&!e.repeat){hudCommand('charge');return;}
+  if(e.code==='KeyX'&&!e.repeat){hudCommand('melee');return;}
+  if(e.code==='Tab'&&!e.repeat&&ready&&!$('journal').open&&!screenPaused){e.preventDefault();hudCommand('next');return;}
+  if((e.code==='Space'||e.code==='KeyJ')&&!e.repeat){tryJump();e.preventDefault();return;}
+  if(e.code==='Escape'&&ready&&!$('journal').open&&!xr?.active){togglePause();return;}
+  if(/^(Key[WAZSDQ]|Arrow(?:Up|Down|Left|Right)|Shift(?:Left|Right)|Control(?:Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();firing=false;});
+function tryJump(){
+ if(!ready||screenPaused||xr?.active||defenseFailed||$('journal').open||chapterHud?.isOpen||player.crouched||stage>=27||rising||player.jumpY>.01)return;
+ rising=3.35;
+}
+function togglePause(){
+ if(!ready||defenseFailed||xr?.active||$('journal').open)return;
+ screenPaused=!screenPaused;
+ keys.clear();firing=fireEdge=false;touchControls?.reset();chapterHud?.reset();
+ if(screenPaused){document.exitPointerLock?.();$('m01-pause-panel').showModal();}else $('m01-pause-panel').close();
+}
+$('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
+$('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=true;};
 fireBtn.onlostpointercapture=()=>{firing=false;};
@@ -793,18 +813,24 @@ async function boot(){
    if(e.pointerType==='mouse'&&e.button===0&&document.pointerLockElement!==canvas){
      try{void canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}
    }
-   if(e.pointerType==='mouse'&&e.button===0&&activeFight())firing=true;
+   if(e.pointerType==='mouse'&&e.button===0&&!screenPaused)firing=true;
+   if(touchControls?.root&&e.pointerType!=='mouse')return;
    drag=e.pointerId;canvas.setPointerCapture(e.pointerId);
  };
  canvas.onlostpointercapture=()=>{drag=null;};
  const rotate=e=>{player.yaw-=e.movementX*.0030;player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.0027,-1.35,1.35);};
  canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&drag===e.pointerId)rotate(e);};
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!$('journal').open)rotate(e);});
+ let aimIntent=false;
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===2)aimIntent=true;});
+ window.addEventListener('pointerup',e=>{if(e.button===2&&e.pointerType==='mouse')aimIntent=false;});
+ window.addEventListener('blur',()=>{aimIntent=false;});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  const floorY=()=>player.x>106.2&&player.z>-86.22?archiveGround(player.z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):player.x>85.08&&player.z<-75?terraceHeight(player.x):0;
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
- const eye=()=>floorY()+(player.crouched?1.16:1.68);
+ const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
+ const fps=mountRebuiltViewmodel(T,scene,camera,hero);
  let rig=null,rigTask=null,gloveFactory,traceSight,rigMoving=false,rigSprint=false,rigFiring=false;
  const loadRig=()=>{
   if(rigTask)return rigTask;
@@ -819,16 +845,17 @@ async function boot(){
  const getGame=liveHudGame;
  function applyCamera(dt=0){
   sectorLighting(player.z,player.x,Math.cos(player.yaw)<.30,Math.sin(player.yaw)>.30);
-  if(xr?.active){if(rig)rig.model.root.visible=false;xr.syncPose();return;}
+  if(xr?.active){fps.update(getGame(),{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(screenView==='third'&&rig){
-   const flags=space(),pose=m01Shoulder(player,floorY()-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags));
+   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags));
    camera.position.set(pose.x,pose.y,pose.z);
    const m=rig.model,g=getGame();
-   m.root.visible=pose.showHero;m.root.position.set(player.x,floorY(),player.z);m.root.rotation.y=player.yaw;
+   m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);m.root.rotation.y=player.yaw;
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:false,firing:rigFiring});
+   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
   }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
+  fps.update(getGame(),{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed});
  }
  let nowSeconds=0,viewBusy=false;
  const screenViewButton=bindViewButton($('mission-view'),{getView:()=>screenView,onSelect:next=>changeScreenView(next),canChange:()=>!xr?.active&&!viewBusy});
@@ -881,6 +908,10 @@ async function boot(){
 
  }
  ready=true;
+ touchControls=createPinkWarsTouch(canvas,{onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
+   onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
+   onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
+ if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
  chapterHud=mountCombatHud({characterId:hero,onAction:hudCommand});
  chapterHud.root.classList.add('pw-m01-hud');chapterHud.root.querySelector('.pw-hud-context kbd').textContent='E';tickMissionHud(0);ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  resumeScreenView();
@@ -898,10 +929,15 @@ async function boot(){
     const g=getGame();Object.assign(g.player,{x:player.x,z:player.z,elevation:floorY()});
     controls=xr.input(xrFrame,dt);
     if(controls?.interact&&!xrPaused){if(xr.reading)xr.closeJournal();else interact();}
-   }else pollPad(dt,$('journal').open||defenseFailed||chapterHud?.isOpen);
-   const freeze=!!($('journal').open||xrPaused||xr?.reading||chapterHud?.isOpen);
+   }else pollPad(dt,$('journal').open||defenseFailed||chapterHud?.isOpen||screenPaused);
+   const freeze=!!($('journal').open||xrPaused||xr?.reading||chapterHud?.isOpen||screenPaused);
    if(freeze&&xr?.active){draw();return;}
-   if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open);
+   if(screenPaused){chapterHud?.setVisible(false);document.body.classList.add('pw-m01-input-locked');draw();return;}
+   const mobile=touchControls?.state;
+   touchControls?.step(dt);
+   if(mobile){if(!freeze&&!xr?.active){player.yaw-=mobile.lookDX*.003*(aimIntent?.60:1);player.pitch=T.MathUtils.clamp(player.pitch-mobile.lookDY*.0027*(aimIntent?.60:1),-1.35,1.35);}mobile.lookDX=mobile.lookDY=0;}
+   document.body.classList.toggle('pw-m01-input-locked',freeze||defenseFailed||stage>=28);
+   if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    for(const [n,p] of controlModels)if(n!==stage)p.g.visible=false;
    showFieldPanel(stage);
    if(gateField())void enterField();
@@ -948,15 +984,17 @@ async function boot(){
    missionCountdown(countdown,gen?{key:'groupe',title:'GROUPE ÉLECTROGÈNE',remaining:gen.remaining}:arc?{key:'veille-4',title:'RESTAURATION VEILLE-4',remaining:arc.remaining}:null,{now:now/1000,complete:k=>k==='groupe'?groupeComplete:stage>ARCHIVE_COPY_STAGE});
    rigMoving=false;
    if(!freeze&&!defenseFailed){
-     const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+joystick.x+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+joystick.z+padMoving.z);
-     rigSprint=!player.crouched&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost));const speed=player.crouched?1.65:rigSprint?4.6:2.9+(controls?0:padMoving.runBlend)*1.12,n=Math.max(1,Math.hypot(x,z));
+     if(player.jumpY>0||rising){player.jumpY=Math.max(0,player.jumpY+rising*dt);rising-=9.81*dt;if(!player.jumpY&&rising<0)rising=0;}
+     const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
+     rigSprint=!player.crouched&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:rigSprint?4.6:2.9+(controls?0:padMoving.runBlend)*1.12,n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      if(stage<28&&(x||z)){const oldX=player.x,oldZ=player.z;walkInStation((x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,space());rigMoving=player.x!==oldX||player.z!==oldZ;}
      let next=gateField()?stage:stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();
    }
-   rigFiring=controls?.fire??!!(firing||padFiring||held('Space'));
+   rigFiring=!freeze&&!defenseFailed&&stage<28&&(controls?.fire??!!(firing||padFiring||fireEdge));
+   fireEdge=false;
    applyCamera(dt);
    if(activeFight()&&!freeze&&document.visibilityState==='visible'){
     const battle=fightRuntime();
@@ -971,7 +1009,19 @@ async function boot(){
      return {origin:shotOrigin,direction:shotDirection};
     };
     battle.update(player,dt,rigFiring,aim,Math.min(.20,elapsed));
-    const events=battle.game.drainEvents();combatAudio?.consumeChapterAudio(events,battle.game,player.yaw);
+    const events=battle.game.drainEvents();fps.events(events,aimIntent);combatAudio?.consumeChapterAudio(events,battle.game,player.yaw);
+   }
+   if(!activeFight()&&!freeze&&!defenseFailed&&stage<28){
+    const g=idleGame();
+    if(g.reloadRemaining===0&&rigFiring){
+     g.player.elevation=floorY()+player.jumpY;g.cooldown=Math.max(0,g.cooldown-dt);g.nextWave=Infinity;
+     camera.getWorldDirection(shotDirection);shotOrigin.set(player.x,eye(),player.z).addScaledVector(shotDirection,.21);
+     g.trigger(true,dt,shotOrigin,shotDirection);
+    }else if(!rigFiring){g.trigger(false,dt,shotOrigin,shotDirection);}
+    // No target encounter is active here. Release projectiles from this idle inventory; impacts and AI are owned by the active sector.
+    g.bullets.length=0;
+    const events=g.drainEvents();fps.events(events,aimIntent);combatAudio?.consumeChapterAudio(events,g,player.yaw);
+    if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);save();}
    }
    if(!freeze)tickMissionHud(dt);
    if(xr?.active){xr.update(dt);xr.renderScope();}
@@ -979,6 +1029,7 @@ async function boot(){
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
   routeWarmup:()=>({warmed,total:routeWarmup.length}),
+  combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},

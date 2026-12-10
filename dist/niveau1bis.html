@@ -24,9 +24,9 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 #boss-hud progress::-webkit-progress-bar{background:#252431;border-radius:4px}#boss-hud progress::-webkit-progress-value{background:#e45289;border-radius:4px}
 #boss-cue{font-size:.67rem;letter-spacing:.075em;color:#ffe1b1}
 .xr-mode :is(#boss-hud,header,#dot,#stick,#action,#status,#combat,#fire,[data-mission-countdown]){display:none!important}
-</style><link rel="stylesheet" href="./m01bis-hud.css"></head>
-<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a href="./index.html">Accueil</a></nav></header>
-<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog>
+</style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./m01bis-hud.css?v=fps-1"></head>
+<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m01-pause" type="button" aria-label="Pause">Ⅱ</button><button id="mission-vr" type="button" hidden>VR</button><a href="./index.html">Accueil</a></nav></header>
+<div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog><dialog id="m01-pause-panel" aria-label="Pause"><h2>PAUSE</h2><button id="m01-resume" type="button">Reprendre</button> <a href="./index.html">Retour à l’accueil</a></dialog>
 <div id="boss-hud" hidden><span>CERBÈRE-Ω</span><progress id="boss-hp" aria-label="Points de vie de Cerbère" value="2000" max="2000"></progress><span id="boss-cue"></span></div>
 <div id="combat" hidden></div><button id="fire" hidden>Tir</button>
-<script type="module" src="./m01bis-play.js?v=hud-route-1"></script></body></html>
+<script type="module" src="./m01bis-play.js?v=fps-1"></script></body></html>

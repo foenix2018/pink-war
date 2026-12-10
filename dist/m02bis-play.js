@@ -1,3 +1,4 @@
+import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint} from './locomotion.js';
@@ -288,6 +289,7 @@ const hallGlow=point(0xafdfef,184,19,-4.5,5.56,-87.7);
 const hallAlarm=point(0xe3867b,102,13,7.3,4.08,-91.1);
 const skyWash=new T.DirectionalLight(0xb9c7e4,0);skyWash.position.set(6,12,4);scene.add(skyWash);
 const camera=new T.PerspectiveCamera(63,1,.065,65);
+let fpsView=null,fpsAim=false;
 function lighting(x,z){
  cab.visible=x>34.5&&z>88;
  tunnel.visible=x>25&&z>88;
@@ -320,7 +322,7 @@ function lighting(x,z){
 function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
  lighting(p.x,p.z);
  const model=rig?.model;
- if(xr?.active){if(model)model.root.visible=false;xr.syncPose();return;}
+ if(xr?.active){fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
   const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear());
@@ -332,6 +334,7 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
   if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive})});
  }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
+ fpsView?.update(hudGame(),{dt,aim:fpsAim,moving,firing:fire,visible:screenView==='fps'&&stage<21&&!combatFailed});
 }
 function loadRig(){
  if(rigTask)return rigTask;
@@ -563,6 +566,15 @@ async function boot(){
   if(e.pointerType==='mouse'&&e.button===0&&((stage>=7&&p.x<11.38&&p.z>=80.42)||(stage===11&&p.z<79.2)||((stage===15||stage===18)&&p.z< -75)||dockFight()))firing=true;
   drag=e.pointerId;canvas.setPointerCapture(e.pointerId);
  };
+ const aimButton=$('m02-aim');
+ if(aimButton){
+  const setAim=value=>{fpsAim=value;aimButton.setAttribute('aria-pressed',String(value));};
+  aimButton.onclick=()=>setAim(!fpsAim);
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===2)setAim(true);});
+  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===2)setAim(false);});
+  window.addEventListener('blur',()=>setAim(false));
+  canvas.oncontextmenu=e=>e.preventDefault();
+ }
  canvas.onlostpointercapture=()=>{drag=null;};
  canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&drag===e.pointerId)rotate(e);};
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!dialog.open)rotate(e);});
@@ -765,7 +777,7 @@ async function boot(){
   if(!blocked&&encounter){
    encounter.update(p,dt,shooting,targetAim,motion);
    const events=encounter.game.drainEvents();
-   if(events.length){combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);for(const event of events)arcFX?.handle(event);}
+   if(events.length){fpsView?.events(events,fpsAim);combatAudio?.consumeChapterAudio(events,encounter.game,p.yaw);for(const event of events)arcFX?.handle(event);}
    update();
   }else refreshCombatHud();
   if(xr?.active){xr.update(dt);xr.renderScope();}
@@ -777,6 +789,7 @@ async function boot(){
   missionCountdown(countdown,hold?{key:hold.name,title:hold.name==='quai'?'VERROUILLAGE DU CONVOI':'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:key=>key==='quai'?stage>=20:stage>=9});
   draw();
  }
+ if(official)fpsView=mountRebuiltViewmodel(T,scene,camera,hero);
  setGate(gate);cameraFor();draw();ready=true;
  if(official){
   combatHud=mountCombatHud({characterId:hero,onAction:hudAction});
