@@ -714,12 +714,12 @@ function materialSet(gloves){
   }
   const set={materials,labels,stages:new Map()};materialSets.set(gloves,set);syncRLHMaterials(gloves);return set;
 }
-// Planche LYLU « Armor lineup » : Standard (tenues 1–2 blanc cassé, 3 titane), Stealth (4, graphite, accents
+// Planche LYLU « Armor lineup » : Standard (tenues 1–2 en métal depuis le 10 décembre 2026, plus de blanc ; 3 titane), Stealth (4, graphite, accents
 // atténués), Heavy (5, plaques composites blanc cassé, blocs d'accent vifs). GHJU reprend les mêmes formes en rose.
 // Stage materials are shared by a kit and a stage (not per mesh or frame).
 export const GLOVE_FINISHES=Object.freeze([
-  {plate:0xe0e2e6,edge:0x353c46,metalness:.14,roughness:.52,accent:.65},
-  {plate:0xe6e7e9,edge:0x333b46,metalness:.14,roughness:.52,accent:1},
+  {plate:0xaab0b8,edge:0x353c46,metalness:.80,roughness:.42,accent:.65},
+  {plate:0x8f969f,edge:0x333b46,metalness:.85,roughness:.30,accent:1},
   {plate:0x929ca8,edge:0x414a56,metalness:.82,roughness:.29,accent:.82},
   {plate:0x343d48,edge:0x222832,metalness:.58,roughness:.38,accent:.54},
   {plate:0xdadde2,edge:0x262c35,metalness:.20,roughness:.44,accent:1.2},

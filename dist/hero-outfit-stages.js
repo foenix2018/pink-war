@@ -35,8 +35,8 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  for(const m of plateMaterials)originalMaterials.set(m,{map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap});
  // Planche « Tenue 01 · Tissu technique » : plaques gris clair, casque noir.
  const HELMET_STAGE1=0x25272e;
- const palette=[0,0xe0e2e6,0xe6e7e9,0x929ca8,0x343d48,0x202733,0x2c3038];
- function refresh(){for(const m of plateMaterials){m.color.setHex(current===1&&m.userData.helmetShell?HELMET_STAGE1:palette[current]);m.map=finish(current);m.normalMap=null;m.roughnessMap=null;m.bumpMap=m.map;m.bumpScale=current===2?.0004:.00015;m.metalness=current<=2?.14:current===3?.82:current>=6?.52:.58;m.roughness=current<=2?.52:current===3?.29:current>=6?.30:.38;m.needsUpdate=true;}
+ const palette=[0,0xaab0b8,0x8f969f,0x929ca8,0x343d48,0x202733,0x2c3038]; // tenues 1 et 2 : métal (plus de blanc), demande du 10 décembre 2026
+ function refresh(){for(const m of plateMaterials){m.color.setHex(current===1&&m.userData.helmetShell?HELMET_STAGE1:palette[current]);m.map=finish(current);m.normalMap=null;m.roughnessMap=null;m.bumpMap=m.map;m.bumpScale=current===2?.0004:.00015;m.metalness=current<=3?.82:current>=6?.52:.58;m.roughness=current===1?.42:current===2?.30:current===3?.29:current>=6?.30:.38;m.needsUpdate=true;}
   model.jetpackFX?.setStage?.(current);
   for(const g of gear.anchors)if(/protections de hanche/.test(g.name))g.visible=current>=5&&!replacedByCombat();
  }

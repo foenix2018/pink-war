@@ -16,11 +16,12 @@ export function combatPieces(stage) {
  if (!COMBAT_STAGES.includes(stage)) return [];
  return [...BASE_PIECES, ...(stage >= 2 ? FULL_PIECES : [])].map(([part, bone]) => Object.freeze(['cs' + stage + '_' + part, bone]));
 }
-// Grain de chaque coque (projection métrique comme la tenue 6) : céramique à alvéoles de 4 cm, titane riveté,
+// Grain de chaque coque (projection métrique comme la tenue 6). Tenues 1 et 2 en métal (plus de blanc, demande du
+// 10 décembre 2026) : aluminium satiné, acier poli à alvéoles de 4 cm ; titane riveté,
 // écailles fines du carbonatium, composite usé de Bastion.
 export const COMBAT_FINISH = Object.freeze({
- 1: {color: 0xc3c7ce, metalness: .08, roughness: .58},
- 2: {color: 0xe2e2e6, metalness: .05, roughness: .42, normal: 'suit_hex_nor.jpg', tile: .16, normalScale: .7},
+ 1: {color: 0xaab0b8, metalness: .80, roughness: .42},
+ 2: {color: 0x8f969f, metalness: .85, roughness: .30, normal: 'suit_hex_nor.jpg', tile: .16, normalScale: .7},
  3: {color: 0x9ea3ad, metalness: .86, roughness: .33, normal: 'plates_nor.jpg', rough: 'plates_rough.jpg', tile: .34, normalScale: .8},
  4: {color: 0x2c2e35, metalness: .52, roughness: .44, normal: 'suit_hex_nor.jpg', tile: .07, normalScale: .9},
  5: {color: 0x3b3f48, metalness: .60, roughness: .50, normal: 'uc_carbon_nor.jpg', rough: 'uc_carbon_rough.jpg', tile: .24, normalScale: .6}

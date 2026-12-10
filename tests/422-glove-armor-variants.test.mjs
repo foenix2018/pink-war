@@ -35,7 +35,7 @@ test('raccord de poignet circulaire dès la tenue 2 sur tous les gants (FPS, VR,
 
 test('finitions : Standard blanc cassé, titane, Stealth graphite aux accents atténués, Heavy blanc cassé aux accents vifs',()=>{
   const lum=hex=>(Math.max(hex>>16&255,hex>>8&255,hex&255)+Math.min(hex>>16&255,hex>>8&255,hex&255))/510;
-  assert.ok(lum(GLOVE_FINISHES[0].plate)>.8&&lum(GLOVE_FINISHES[1].plate)>.8,'Standard');
+  assert.ok([0,1].every(i=>GLOVE_FINISHES[i].metalness>.7&&lum(GLOVE_FINISHES[i].plate)<.75),'Standard : métal, plus de blanc');
   assert.ok(GLOVE_FINISHES[2].metalness>.7,'titane');
   assert.ok(lum(GLOVE_FINISHES[3].plate)<.3&&GLOVE_FINISHES[3].accent<.7,'Stealth');
   assert.ok(lum(GLOVE_FINISHES[4].plate)>.8&&GLOVE_FINISHES[4].accent>1,'Heavy');

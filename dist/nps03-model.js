@@ -4,7 +4,8 @@ export const NPS03_SCALE=.118;
 export const NPS03_OFFSET_Z=.09;
 export const NPS03_PIVOT=Object.freeze({x:1.02,y:-1.01,z:0});
 export const NPS03_EXIT_Y=-.51;
-const P={metal:0xa7adb4,dark:0x343b46,trim:0xcdd5df,gas:0x38667e,gold:0x97683c,black:0x141923};
+// Métal brossé et arêtes acier (plus de blanc, demande du 10 décembre 2026).
+const P={metal:0x878e98,dark:0x343b46,trim:0x9da5af,gas:0x38667e,gold:0x97683c,black:0x141923};
 const TAU=Math.PI*2;
 
 // Collect the original forms into one opaque mesh per moving assembly.
