@@ -63,7 +63,7 @@ export function spacePlan(){
  for(const r of L.FLOORS.filter(f=>outdoor[f.id])){
   for(const q of [-1,1]){
    let made=false;
-   for(const u of [.38,.29,.43])for(const v of [-.38,.38,-.16,.16]){
+   for(const u of [.38,.29,.43])for(const v of (r.id==='access'?[-.429]:[-.38,.38,-.16,.16])){
     if(made)continue;
     const x=r.x+q*r.w*u,z=r.z+r.d*v,y=r.height,w=5.8,d=5.0,id=r.id+'-shelter-'+q;
     const footprint=solid(id,r.id,x,z,y,w,d,3.8,'shelter');

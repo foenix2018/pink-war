@@ -464,6 +464,10 @@ function updateHUD(){
  if(g){$('van-label').textContent=g.name+' · '+Math.ceil(100*Math.max(0,g.hp)/g.maxHp)+' %'+(g.shield<1?' · ADAPTÉE À TA POSITION · CHANGE DE PLACE':'');$('van-bar').style.width=(100*Math.max(0,g.hp)/g.maxHp).toFixed(1)+'%';bar.classList.toggle('danger',true);}
  const available=L.INTERACTIONS.filter(i=>mission.available(i.id)).map(i=>i.id),key=available.join(',')+'|'+mission.done.length+'|'+mission.reads.length+'|'+mission.stage;
  if(key!==lastDevices){lastDevices=key;art.setAvailable(available);syncDevices();}
+ art.setResearchHold(hold?.name==='lab-scan');
+ art.setArchiveHold(hold?.name==='data-copy');
+ art.setNetworkHold(hold?.name);
+ art.setRadioHold(hold?.name==='upload');
 }
 
 // ---------- Loop, pause, boot ----------

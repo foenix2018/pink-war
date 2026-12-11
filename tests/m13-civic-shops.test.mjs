@@ -37,8 +37,9 @@ test('each shop uses its own canopy profile and visible interior props, with no 
   assert.equal(m.windows,2);assert.equal(facade.length,1);
   assert.ok(shapes.every(s=>s.points.length===4&&s.points.flat().every(Number.isFinite)));
   const glass=relative.filter(b=>b.mat==='shopGlass');
-  assert.equal(glass.length,item.id==='laverie'?6:2);
+  assert.equal(glass.length,item.id==='laverie'?8:4);
   assert.ok(glass.every(b=>Math.abs(b.x-item.x)-b.w/2>=.60));
+  assert.equal(glass.filter(b=>Math.abs(b.z-(76.35+.156))<.004).length,2,"two parked glass leaves");
   assert.ok(relative.length<150);
   assert.ok(relative.some(b=>b.z>79&&b.y>CIVIC_BLOCK.y+.3));
  }

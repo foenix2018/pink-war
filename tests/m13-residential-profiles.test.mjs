@@ -34,6 +34,13 @@ test('the middle apartment has a real cutout before its recessed glazing',()=>{
  const jambAt=-1+2*3/7,oblique=photos(f.abscissa(jambAt));
  assert.match(oblique.object.name,/silk/);
  assert.ok(oblique.point.z<f.line(jambAt,-1)+.06);
+ assert.equal(result.stats.entries,3);
+ for(const h of RESIDENCES){
+  const front=residentialFloor(h,-1),u=.055,z=front.line(u,-1);
+  const hits=new T.Raycaster(new T.Vector3(front.abscissa(u),CIVIC_BLOCK.y+1.6,z-3),new T.Vector3(0,0,1),.01,5).intersectObjects(world.children);
+  assert.match(hits[0].object.name,/dimWin/);
+  assert.ok(hits[0].point.z-z>.2&&hits[0].point.z-z<.42,'entrance recessed behind the masonry');
+ }
  assert.equal(result.stats.bays,164);
  assert.equal(result.stats.sideBays,42);
  assert.ok(result.stats.batches<=9);

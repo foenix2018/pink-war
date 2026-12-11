@@ -7,11 +7,11 @@ import * as L from './m13-layout.js';
 const noop=()=>{};
 export function createM13Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false}={}){
  const zones=createZoneProgression(13,L);
- const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,...hooks};
+ const h={setObstacles:noop,extendObstacles:cols=>cols,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,...hooks};
  const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=13000,resonance=false;
  const key=(campaign?'pink-wars-m13-checkpoint-v3-':'pink-wars-preview-m13-checkpoint-v3-')+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done]}));}catch{}};
- function world(){const cols=L.buildCollisions();game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('shutdown'));}
+ function world(){const cols=h.extendObstacles(L.buildCollisions());game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('shutdown'));}
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
  function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:13});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;setResonance(false);h.clear();world();place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}

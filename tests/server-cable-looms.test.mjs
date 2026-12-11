@@ -30,7 +30,7 @@ for(const n of SERVER_LOOM_CHAPTERS)test('N'+n+' actual racks anchor three suspe
  assert.equal(art.stats.lights,0);assert.equal(art.stats.batches,plans.length*4);
  assert.ok(art.stats.triangles<5000);
  art.root.traverse(o=>{assert.ok(!o.isLight);if(o.isMesh){assert.ok(o.userData.noWorldShadow);assert.ok(o.geometry.boundingSphere.radius>0);}});
- assert.match(readFileSync(new URL('../dist/m'+id+'-art.js',import.meta.url),'utf8'),new RegExp('attachServerCableLooms\\(T,root,'+n));
+ assert.match(readFileSync(new URL('../dist/m'+id+'-art.js',import.meta.url),'utf8'),n===13?/createM13ArchiveWiring\(T,root,L,mats/:new RegExp('attachServerCableLooms\\(T,root,'+n));
  art.dispose();assert.equal(root.children.length,0);
 });
 test('unrelated levels do not get suspended server cables',()=>{

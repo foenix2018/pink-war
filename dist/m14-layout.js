@@ -1,3 +1,17 @@
+import {m14FinalRoomCollisions,replacesM14Furniture} from './m14-final-rooms.js';
+import {OLD_CONSERVATION_FURNITURE,conservationCollisions} from './m14-conservation-room.js';
+import {preparationRoomCollisions} from './m14-preparation-room.js';
+import {analysisRoomCollisions} from './m14-analysis-room.js';
+import {OLD_COMPUTE_FURNITURE,computeRoomCollisions} from './m14-compute-room.js';
+import {OLD_FIBRE_FURNITURE,fibreRoomCollisions} from './m14-fibre-room.js';
+import {OLD_BRIEFING_FURNITURE,aegisBriefingCollisions} from './m14-coordination.js';
+import {OLD_RADIO_FURNITURE,aegisRadioCollisions} from './m14-transfer-room.js';
+import {pinkSupervisionCollisions} from './m14-supervision-room.js';
+import {planM14Chairs,m14ChairCollisions} from './m14-desk-chairs.js';
+import {planM14Furniture} from './m14-room-props.js';
+import {badgeDeskCollisions} from './m14-admin-badge.js';
+import {adminDoorCollisions,researchDoorCollisions,archiveDoorCollisions,networkDoorCollisions} from './m14-admin-doors.js';
+import {entrySasCollisions} from './m14-entry-sas.js';
 import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
@@ -54,7 +68,7 @@ const deckAndRoofCollisions=[
  ...RAMPS.map(r=>rampCollision([(r.x1+r.x2)/2,r.y0,r.from],[(r.x1+r.x2)/2,r.y1,r.to],(r.x2-r.x1)/2,.8)),
  ...ROOMS.map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...atriumColliders(),...chamberPiers(),...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));const movement=Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});const a=[r.x,r.y0,r.z],b=[r.b,r.y1,r.d];return detailedRailShots(a,b,movement,m14HighRailFixtures(a,b));})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...adminDoorCollisions(ROOMS.find(r=>r.id==='admin')),...researchDoorCollisions(ROOMS.find(r=>r.id==='lab')),...archiveDoorCollisions(ROOMS.find(r=>r.id==='data')),...networkDoorCollisions(ROOMS.find(r=>r.id==='locks')),...atriumColliders(),...chamberPiers(),...solid,...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));const movement=Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});const a=[r.x,r.y0,r.z],b=[r.b,r.y1,r.d];return detailedRailShots(a,b,movement,m14HighRailFixtures(a,b));})];}
 const defs=[
  ['access',-100,88,8,'Infiltrer le sas ORDRE'],['scan',-100,69,8,'Détourner le contrôle d’accès'],
  ['admin',-100,14,20,'Sécuriser l’administration'],['badge',-92,14,20,'Collecter les habilitations'],['admin-exit',-100,2,20,'Ouvrir le passage de recherche'],
@@ -64,6 +78,9 @@ const defs=[
  ['arena',105,-50,56,'Résister à la contre-offensive'],['wave-b',105,-40,56,'Repousser les unités lourdes'],['transfer',105,25,44,'Rejoindre la baie de transmission'],['upload',105,35,44,'Transférer les données vers AEGIS'],['evac',105,111,8,'Sécuriser l’héliport'],['extract',105,120,8,'Embarquer et évacuer']
 ];
 const mountedControls=Object.freeze({
+ 'admin-exit':{x:-91.45,z:.638,yaw:0,mount:'cabinet',kind:'breaker'},
+ 'data-copy':{x:-37.38,z:-69.35,yaw:0,mount:'cabinet',kind:'terminal'},
+ 'lab-scan':{x:-91.45,z:-69.35,yaw:0,mount:'wall',kind:'scanner'},
  'lock-a':{x:-44.5,z:-134.02,yaw:0,mount:'machine',kind:'breaker'},
  'lock-b':{x:-36.6,z:-140.42,yaw:0,mount:'wall',kind:'breaker'},
  'lock-c':{x:-15.5,z:-134.02,yaw:0,mount:'machine',kind:'breaker'},
@@ -75,7 +92,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
  const [dx,dz]=shoulder[it.id]??[1.65,0];
  return {...it,x:it.x+dx,z:it.z+dz,yaw:Math.atan2(-dx,-dz)};
 });
-const stationColliders=OBJECTIVE_STATIONS.filter(s=>!automaticStage(14,s.id)).map(s=>({id:'m14-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
+const stationColliders=OBJECTIVE_STATIONS.filter(s=>!automaticStage(14,s.id)).flatMap(s=>s.id==='badge'?badgeDeskCollisions(s):s.id==='data-copy'?[{id:'m14-console-data-copy',kind:'lecteur des archives',x:s.x,z:s.z,y:s.y,hx:.442,hz:.345,height:1.174,navPad:.08},{kind:'tête du lecteur',x:s.x,z:s.z-.01,y:s.y+1.153,hx:.479,hz:.28,height:.537,navPad:.01}]:s.id==='lab-scan'?[{id:'m14-console-lab-scan',kind:'analyseur mural',x:s.x,z:s.z-.105,y:s.y+.98,hx:.442,hz:.245,height:.722,navPad:.07},...[-.155,.155].map(q=>({id:'m14-console-lab-scan-cable-'+q,kind:'conduit mural',x:s.x+q,z:s.z-.30,y:s.y+.413,hx:.041,hz:.05,height:.57,navPad:0}))]:[{id:'m14-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount==='wall'||s.mount==='machine' ? .88:0),hx:s.mount==='wall'||s.mount==='machine' ? .32:.36,hz:s.mount==='wall'||s.mount==='machine' ? .28:.36,height:s.mount==='wall'||s.mount==='machine' ? .64:1.75,navPad:s.mount ? .08:.35}]);
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Tour évacuée',checkpoint:INTERACTIONS.at(-1)}];STAGES[13].checkpoint={...INTERACTIONS[13],yaw:0};
 export const HOLDS={scan:18,badge:16,'admin-exit':10,'lab-scan':22,'data-copy':25,'lock-a':15,'lock-b':15,'lock-c':15,lift:12,pink:28,disrupt:32,arena:40,'wave-b':35,upload:30,extract:22};
 export const SUPPLIES=INTERACTIONS.filter((_,i)=>i%2===0&&i!==12).map((p,i)=>({kind:i%2?'cell':'heal',x:p.x,z:p.z+2,y:p.y}));
@@ -84,7 +101,7 @@ export const RAW_ENCOUNTERS=mergeCampaignSquads(Object.fromEntries(INTERACTIONS.
 const RAW_REINFORCEMENTS=Object.fromEntries(INTERACTIONS.filter(p=>['data-copy','pink','disrupt','arena','wave-b','upload','extract'].includes(p.id)).map(p=>[p.id,[-1,1].map((q,i)=>({form:['arena','wave-b'].includes(p.id)?(i?'seer':'brute'):(i?'synth':'stalker'),x:p.x+q*3,z:p.z+3,y:p.y}))]));
 export const {encounters:ENCOUNTERS,reinforcements:REINFORCEMENTS}=packCombatReserves(RAW_ENCOUNTERS,RAW_REINFORCEMENTS,["arena","wave-b"]);
 const way=[
- [[-100,88]], [[-100,69]], [[-100,61],[-100,32],[-100,14]], [[-92,14]], [[-100,14],[-100,2]], [[-100,-4],[-100,-36],[-100,-50]], [[-100,-62]], [[-100,-55],[-30,-55]], [[-30,-64]], [[-30,-74],[-30,-105],[-30,-125],[-42,-125]], [[-30,-125],[-30,-133]], [[-30,-125],[-18,-125]], [[35,-125]], [[35,-125]], [[105,-125]], [[105,-117]], [[105,-105],[105,-72],[105,-50]], [[105,-40]], [[105,-28],[105,5],[105,25]], [[105,35]], [[105,45],[105,75],[105,95],[105,111]], [[105,120]]
+ [[-100,88]], [[-100,69]], [[-100,61],[-100,32],[-100,14]], [[-92,14]], [[-100,14],[-100,4],[-91.45,4]], [[-100,2],[-100,-4],[-100,-36],[-100,-50]], [[-100,-61],[-91.45,-63.5]], [[-91.45,-55],[-30,-55]], [[-30,-64]], [[-30,-74],[-30,-105],[-30,-125],[-42,-125]], [[-30,-125],[-30,-133]], [[-30,-125],[-18,-125]], [[-15.5,-125],[-9,-125],[35,-125]], [[35,-125]], [[105,-125]], [[105,-117]], [[105,-105],[105,-72],[105,-50]], [[105,-40]], [[105,-28],[105,5],[105,25]], [[105,35]], [[105,45],[105,75],[105,95],[105,111]], [[105,120]]
 ];
 export const GUIDES=way.map((nodes,i)=>{const p=INTERACTIONS[i],prev=i?INTERACTIONS[i-1]:START;let y=prev.y;return [prev,...nodes.map(([x,z])=>{const list=walkSurfaces(x,z);let v=list.sort((a,b)=>Math.abs(a.height-y)-Math.abs(b.height-y))[0];if(i===13)v={height:68};if(i===14&&x>=35)v={height:68};y=v?.height??p.y;return{x,z,y};}),...(mountedControls[INTERACTIONS[i].id]?[INTERACTIONS[i]]:[])];});
 export const ROUTE=GUIDES.flat().map(p=>[p.x,p.y,p.z]);
@@ -93,4 +110,4 @@ export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
 export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:14,sectorProfiles:{pink:{wanted:1,theme:{type:'server',labels:['CONVERGENCE / SUPERVISION OPTIQUE']},compactSizes:[[5.2,4.4],[4.4,5.2],[4.4,4.2],[4.0,3.8]],positions:[.96,.82,.67,.50,.30,.15],offsets:[[-1,1],[1,1],[-1,-1],[1,-1]]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:["lift","core"]});}return authoredSpaceCache;}
-export function buildCollisions(...args){return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),14,chapterSpaceCollisions(chapterSpaces())),...stationColliders];}
+export function buildCollisions(...args){return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),14,chapterSpaceCollisions(chapterSpaces()).filter(c=>![OLD_RADIO_FURNITURE,OLD_BRIEFING_FURNITURE,OLD_FIBRE_FURNITURE,OLD_COMPUTE_FURNITURE,OLD_CONSERVATION_FURNITURE].some(id=>c.id===id||c.id?.startsWith(id+'-part-'))&&!replacesM14Furniture(c.id?.replace(/-part-\d+$/,'')))),...aegisRadioCollisions(),...aegisBriefingCollisions(),...fibreRoomCollisions(),...computeRoomCollisions(),...analysisRoomCollisions(),...preparationRoomCollisions(),...conservationCollisions(),...m14FinalRoomCollisions(),...stationColliders,...pinkSupervisionCollisions(),...m14ChairCollisions(planM14Chairs(planM14Furniture(chapterSpaces()))),...entrySasCollisions()];}

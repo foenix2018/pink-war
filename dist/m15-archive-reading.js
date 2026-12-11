@@ -1,0 +1,90 @@
+import {parsePWM} from './blender-models.js';
+import {gunzipSync} from './vendor/fflate.module.js';
+import {createContactShadows} from './contact-shadows.js';
+import {watchShadows} from './shadow-options.js';
+
+export const ARCHIVE_READING=Object.freeze({
+ 'lab-suite-0-furn-0':{asset:new URL('./assets/m15/chimie-spectrometrie.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'lab-suite-0-furn-1':{asset:new URL('./assets/m15/chimie-echantillons.pwm.gz',import.meta.url),yaw:0},
+ 'lab-suite-1-furn-0':{asset:new URL('./assets/m15/biologie-microscopie.pwm.gz',import.meta.url),yaw:0},
+ 'lab-suite-1-furn-1':{asset:new URL('./assets/m15/biologie-documentation.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'lab-suite-2-furn-0':{asset:new URL('./assets/m15/sterile-enceinte.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'lab-suite-2-furn-1':{asset:new URL('./assets/m15/sterile-rangement.pwm.gz',import.meta.url),yaw:0},
+ 'lab-suite-3-furn-0':{asset:new URL('./assets/m15/observation-consoles.pwm.gz',import.meta.url),yaw:0},
+ 'lab-suite-3-furn-1':{asset:new URL('./assets/m15/observation-enregistreurs.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'archives-suite-0-furn-0':{asset:new URL('./assets/m15/registres-rayons.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'archives-suite-0-furn-1':{asset:new URL('./assets/m15/registres-depouillement.pwm.gz',import.meta.url),yaw:0},
+ 'archives-suite-3-furn-0':{asset:new URL('./assets/m15/transferts-numerisation.pwm.gz',import.meta.url),yaw:0},
+ 'archives-suite-3-furn-1':{asset:new URL('./assets/m15/transferts-expedition.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'data-suite-0-furn-0':{asset:new URL('./assets/m15/donnees-calcul.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'data-suite-0-furn-1':{asset:new URL('./assets/m15/donnees-calcul.pwm.gz',import.meta.url),yaw:0},
+ 'data-suite-1-furn-0':{asset:new URL('./assets/m15/donnees-optique.pwm.gz',import.meta.url),yaw:0},
+ 'data-suite-1-furn-1':{asset:new URL('./assets/m15/donnees-optique.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'data-suite-2-furn-0':{asset:new URL('./assets/m15/donnees-cartouches.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'data-suite-2-furn-1':{asset:new URL('./assets/m15/donnees-cartouches.pwm.gz',import.meta.url),yaw:0},
+ 'data-suite-3-furn-0':{asset:new URL('./assets/m15/donnees-supervision.pwm.gz',import.meta.url),yaw:-Math.PI/2},
+ 'data-suite-3-furn-1':{asset:new URL('./assets/m15/donnees-telemetrie.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'destruct-suite-0-furn-0':{asset:new URL('./assets/m15/technique-thermique.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'destruct-suite-0-furn-1':{asset:new URL('./assets/m15/technique-filtration.pwm.gz',import.meta.url),yaw:0},
+ 'destruct-suite-1-furn-0':{asset:new URL('./assets/m15/technique-distribution.pwm.gz',import.meta.url),yaw:0},
+ 'destruct-suite-1-furn-1':{asset:new URL('./assets/m15/technique-verification.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'destruct-suite-2-furn-0':{asset:new URL('./assets/m15/technique-isolement.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'destruct-suite-2-furn-1':{asset:new URL('./assets/m15/technique-balisage.pwm.gz',import.meta.url),yaw:0},
+ 'destruct-suite-3-furn-0':{asset:new URL('./assets/m15/technique-etabli.pwm.gz',import.meta.url),yaw:0},
+ 'destruct-suite-3-furn-1':{asset:new URL('./assets/m15/technique-servante.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'pods-suite-0-furn-0':{asset:new URL('./assets/m15/stase-surveillance.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'pods-suite-0-furn-1':{asset:new URL('./assets/m15/stase-divan.pwm.gz',import.meta.url),yaw:0},
+ 'pods-suite-1-furn-0':{asset:new URL('./assets/m15/stase-lit.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'pods-suite-1-furn-1':{asset:new URL('./assets/m15/stase-chariot.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'access-shelter--1-console':{asset:new URL('./assets/m15/abri-controle-acces.pwm.gz',import.meta.url),yaw:Math.PI/2,ceiling:3.4},
+ 'access-shelter-1-console':{asset:new URL('./assets/m15/abri-controle-acces.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
+ 'security-shelter--1-console':{asset:new URL('./assets/m15/abri-garde-radio.pwm.gz',import.meta.url),yaw:Math.PI/2,ceiling:3.4},
+ 'security-shelter-1-console':{asset:new URL('./assets/m15/abri-garde-radio.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
+ 'archives-suite-1-furn-0':{asset:new URL('./assets/m15/archives-fonds-papier.pwm.gz',import.meta.url),yaw:0},
+ 'archives-suite-1-furn-1':{asset:new URL('./assets/m15/archives-negatifs.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'archives-suite-2-furn-0':{asset:new URL('./assets/m15/archives-lecture.pwm.gz',import.meta.url),yaw:Math.PI},
+ 'archives-suite-2-furn-1':{asset:new URL('./assets/m15/archives-index.pwm.gz',import.meta.url),yaw:0},
+ 'arena-shelter--1-console':{asset:new URL('./assets/m15/abri-premiers-secours.pwm.gz',import.meta.url),yaw:Math.PI/2,ceiling:3.4},
+ 'arena-shelter-1-console':{asset:new URL('./assets/m15/abri-transmissions.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
+ 'evac-shelter--1-console':{asset:new URL('./assets/m15/abri-accueil-evac.pwm.gz',import.meta.url),yaw:Math.PI/2,ceiling:3.4},
+ 'evac-shelter-1-console':{asset:new URL('./assets/m15/abri-reserve-evac.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
+});
+
+export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=globalThis.fetch,steelSurface,catalog=ARCHIVE_READING,fetchTimeout=6000}={}){
+ const group=new T.Group();group.name='PINK / Mobilier des annexes';parent.add(group);
+ const make=(color,emissive,roughness=.64,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:.24});
+ const mat={dark:make(0x293740,0x354752),steel:make(0x8c9497,0x8b948b),tan:make(0xaf835a,0x896a55,.83,.03),paper:make(0xe4ddbb,0x998e6d,.86,.02),slate:make(0x51656c,0x374b56),screen:make(0x6daaa5,0x44877c,.25,.13),pane:new T.MeshPhysicalMaterial({color:0x9bd3e5,transparent:true,opacity:.22,roughness:.2,metalness:.06,depthWrite:false})};
+ if(steelSurface?.normalMap)for(const m of [mat.steel,mat.slate]){m.normalMap=steelSurface.normalMap;m.roughnessMap=steelSurface.roughnessMap;m.normalScale.set(.27,.27);}
+ const data=plans.filter(p=>Object.hasOwn(catalog,p.id)),states={},fallbacks=new Set();
+ const shadow=createContactShadows(T,group,data.length,{opacity:.40,rectangular:true});
+ shadow.mesh.userData.noWorldShadow=true;
+ const unwatch=watchShadows(on=>{if(on)shadow.update(data.map(p=>({x:p.x,y:p.y+.021,z:p.z,w:p.w+.27,d:p.d+.26})));});
+ let disposed=false;
+ const sources=new Map();
+ function obtain(asset){
+  if(!sources.has(asset.href))sources.set(asset.href,(async()=>{
+   const r=await fetchImpl(asset,{signal:globalThis.AbortSignal?.timeout?.(fetchTimeout)});
+   if(!r.ok)throw Error('Mobilier indisponible');
+   const packed=new Uint8Array(await r.arrayBuffer());
+   if(packed.length>42000)throw Error('Mobilier hors budget');
+   const raw=gunzipSync(packed);return {buffer:raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),bytes:packed.length};
+  })());
+  return sources.get(asset.href);
+ }
+ const ready=Promise.all(data.map(async p=>{
+  const fallback=renderFallback([p]);fallbacks.add(fallback);
+  states[p.id]={mode:'native'};
+  try{
+   const {buffer,bytes}=await obtain(catalog[p.id].asset);if(disposed)return false;
+   const model=parsePWM(T,buffer);
+   if(!model.triangles||model.triangles>4200||model.primitives.some(x=>!Object.hasOwn(mat,x.material))){
+    for(const x of model.primitives)x.geometry.dispose();throw Error('Géométrie hors budget');
+   }
+   const o=new T.Group();o.position.set(p.x,p.y,p.z);o.rotation.y=catalog[p.id].yaw;group.add(o);
+   for(const x of model.primitives){const m=new T.Mesh(x.geometry,mat[x.material]);m.receiveShadow=true;m.userData.noWorldShadow=true;o.add(m);}
+   fallback.dispose();fallbacks.delete(fallback);
+   states[p.id]={mode:'blender',triangles:model.triangles,bytes};return true;
+  }catch(error){states[p.id].reason=error.name;return false;}
+ }));
+ return {ready,stats:()=>states,dispose(){if(disposed)return;disposed=true;sources.clear();unwatch();shadow.dispose();for(const f of fallbacks)f.dispose();group.traverse(o=>o.geometry?.dispose());Object.values(mat).forEach(m=>m.dispose());group.removeFromParent();}};
+}

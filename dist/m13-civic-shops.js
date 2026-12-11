@@ -1,5 +1,5 @@
 // The Directoire's storefronts are visual scenery on the isolated podium.
-// Openings, panes and interiors are physical scene geometry; no new doors,
+// Openings, panes and doors are physical scene geometry; no new gates,
 // collision, activity sensing or changes to inhabitants are introduced.
 export const CIVIC_STORE_FRONTS=Object.freeze({
  alimentation:Object.freeze({paint:'ochre',roof:'redCloth',profile:Object.freeze([[0,3.073],[.36,3.056],[.79,2.964],[1.16,2.826],[1.45,2.744]].map(Object.freeze))}),
@@ -38,6 +38,12 @@ export function buildCivicShop(T,shop,y,{M,p,q,plaque,shape,round,compact=false}
  for(const s of [-1,1]){
   box('rail',s*(door*.5+.034),1.280,.044,.073,2.48,.13);
   box('dark',s*(door*.5+.025),.092,.064,.125,.184,.20);
+  // Decorative storefronts remain visibly open: parked glazed leaves in their track.
+  const leaf=s*(door*.5+.267);
+  box('shopGlass',leaf,1.406,.156,.489,1.978,.034);
+  for(const u of [-.26,.26])box('rail',leaf+u,1.260,.167,.048,2.38,.074);
+  for(const yy of [.081,.444,2.448])box('rail',leaf,yy,.168,.550,.078,.073);
+  box('dark',leaf-s*.164,1.146,.218,.057,.206,.055);
  }
  // Different silhouettes along the same covered street: cloth over the
  // grocer, a mild pressed-metal overhang at the laundry, a steep workshop hood.

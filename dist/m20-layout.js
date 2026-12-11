@@ -1,3 +1,5 @@
+import {gallerySpacePlan,galleryCollisions} from './m20-gallery-workrooms.js';
+import {refugeSpacePlan,refugeCollisions} from './m20-refuge.js';
 import {mergeCampaignSquads,mergeReserveFront} from './campaign-wave-rhythm.js';
 import {PRIME_ARENA_DECKS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
 import {automaticStage} from './campaign-zone-progression.js';
@@ -99,7 +101,7 @@ export function objectiveStations(){
  }
  return stationCache.stations;
 }
-export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),20,chapterSpaceCollisions(chapterSpaces())),...stationCache.extras,...quietRelayColliders(),...groundTowerColliders(SKYLINE_TOWERS),...labColliders(labPlan())];}
+export function buildCollisions(...args){objectiveStations();return [...baseBuildCollisions(...args),...lateRoomShotCollisions(chapterSpaces(),20,chapterSpaceCollisions(gallerySpacePlan(refugeSpacePlan(chapterSpaces())))),...refugeCollisions(chapterSpaces()),...galleryCollisions(chapterSpaces()),...stationCache.extras,...quietRelayColliders(),...groundTowerColliders(SKYLINE_TOWERS),...labColliders(labPlan())];}
 // Bords de la fosse et appuis contre les murs de la halle, lus sur la grille physique réelle.
 let labCache=null;
 export function labPlan(){return labCache||(labCache=labEdges(groundSamples(),GROUND_GRID));}

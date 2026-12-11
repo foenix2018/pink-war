@@ -1,8 +1,27 @@
+import {replacesM14Furniture,attachM14FinalRooms} from './m14-final-rooms.js';
+import {OLD_CONSERVATION_FURNITURE,attachM14Conservation} from './m14-conservation-room.js';
+import {LAB_PREP,preparationRoomCollisions} from './m14-preparation-room.js';
+import {LAB_ANALYSIS,analysisRoomCollisions} from './m14-analysis-room.js';
+import {OLD_COMPUTE_FURNITURE,COMPUTE_ROOM,computeRoomCollisions} from './m14-compute-room.js';
+import {OLD_FIBRE_FURNITURE,attachM14Fibre} from './m14-fibre-room.js';
+import {AEGIS_BRIEFING,OLD_BRIEFING_FURNITURE,aegisBriefingCollisions,attachBriefingMap} from './m14-coordination.js';
+import {AEGIS_RADIO,OLD_RADIO_FURNITURE,aegisRadioCollisions} from './m14-transfer-room.js';
+import {PINK_SUPERVISION_DESK,pinkSupervisionCollisions} from './m14-supervision-room.js';
+import {createM14ArchiveRacks,planM14ArchiveRacks} from './m14-archive-racks.js';
+import {createM14LabBenches,selectM14LabBenches} from './m14-lab-benches.js';
+import {createM14LabStructure,planM14LabStructure} from './m14-wall-structure.js';
+import {createM14WallDisplays,planM14WallDisplays} from './m14-wall-displays.js';
+import {createM14Chairs,planM14Chairs} from './m14-desk-chairs.js';
+import {createM14ResearchPods} from './m14-research-pods.js';
+import {createAdminDevice} from './m14-admin-dispatch.js';
+import {hardwareDisplay} from './hardware-display.js';
+import {createM14BadgeDesk} from './m14-admin-badge.js';
+import {createM14AdminDoors,createM14ResearchDoors,createM14ArchiveDoors,createM14NetworkDoors} from './m14-admin-doors.js';
 import {campaignInstanceSectors} from './campaign-render-sectors.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {m14HighRailFixtures} from './infrastructure-shot-collisions.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import {planM14Furniture,renderM14Furniture} from './m14-room-props.js';
+import {planM14Furniture,renderFurnitureList} from './m14-room-props.js';
 import {createM14Source,SOURCE_M14} from './m14-local-atmosphere.js?v=1';
 import {attachM14SpireMassing} from './m14-spire-massing.js';
 import {attachM14YardWallFolds,planM14YardWallFolds} from './m14-yard-wall-folds.js';
@@ -28,6 +47,7 @@ import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m14-layout.js';
+import {createM14EntrySas,ENTRY_SAS} from './m14-entry-sas.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M14 — Tour de convergence';scene.add(root);
@@ -98,6 +118,8 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  function rail(a,b){renderInfrastructure(railDetail(a,b,{compact}),{box,beam});}
 
  const Y=L.Y,pods=[],water=[],coreParts=[];
+ const entrySas=createM14EntrySas(T,root,mats);
+ mounted({title:'SAS DE LA TOUR',sub:'LECTURE D’ACCÈS / CONVERGENCE',family:'occupation',x:ENTRY_SAS.x,y:ENTRY_SAS.y+4.615,z:ENTRY_SAS.z+.916,w:3.20,h:.37});
  // Physical neon tube, support profile, electrical endcaps and metal clips.
  function tube(a,b,col='pink'){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A).normalize();if(A.distanceTo(B)<.35)return;
  beam([a[0],a[1]-.15,a[2]],[b[0],b[1]-.15,b[2]],.13,'dark','cyl');beam(A.clone().addScaledVector(v,.12).toArray(),B.clone().addScaledVector(v,-.12).toArray(),.055,col,'cyl');
@@ -105,7 +127,6 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  function pipe(a,b,r=.3){renderInfrastructure(pipeDetail(a,b,r,{compact}),{box,beam});}
 
  // Vertical complex: every playable deck and ramp is built from authoritative layout.
- const glass=new T.MeshPhysicalMaterial({color:0x6eb9db,roughness:.19,metalness:.10,transparent:true,opacity:.30,depthWrite:false,side:T.DoubleSide});
  const ring=(x,y,z,r,t,m='steel',n=64)=>{const o=mesh(new T.TorusGeometry(r,t,6,n),mats[m],x,y,z);o.rotation.x=Math.PI/2;return o;};
  const floorLoader=new T.TextureLoader(),floorReads=[],floorBatches=new Map();
  let floorLoaded=0,floorFailed=0;
@@ -139,11 +160,19 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  for(const r of L.RAMPS){const w=r.x2-r.x1,d=r.z2-r.z1,x=(r.x1+r.x2)/2,z=(r.z1+r.z2)/2,mid=(r.y0+r.y1)/2,g=new T.BoxGeometry(w,.8,d,1,1,Math.ceil(d/3)),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+L.rampHeight(r,x+p.getX(i),z+p.getZ(i))-mid);const uv=g.attributes.uv,tile=M14_FLOORS.serviceFloor.tile,ratio=Math.hypot(d,r.y1-r.y0)/d;for(let i=0;i<uv.count;i++){if(g.attributes.normal.getY(i)<.9)continue;uv.setXY(i,p.getX(i)/tile,-p.getZ(i)*ratio/tile);}g.computeVertexNormals();mesh(g,mats.serviceFloor,x,mid-.4,z);for(let j=0;j<d;j+=5){const zz=r.z1+j,yy=L.rampHeight(r,x,zz),base=L.terrainHeight(x,zz);if(yy-base>2){box(x,(yy+base)/2-.5,zz,1.4,yy-base-1,1.4,'dark');box(x,yy-1.0,zz,w,.4,.65,'steel');}}}
  for(const r of [...L.UPPER_RAILS,...L.SLOPE_RAILS]){const a=[r.x,r.y0,r.z],b=[r.b,r.y1,r.d];rail(a,b);renderInfrastructure(m14HighRailFixtures(a,b),{box,beam});}
- // Glass-walled offices, labs and data galleries. Doorways remain open.
+ const adminDoors=createM14AdminDoors(T,root,mats,L.ROOMS.find(r=>r.id==='admin'));
+ const researchDoors=createM14ResearchDoors(T,root,mats,L.ROOMS.find(r=>r.id==='lab'));
+ const archiveDoors=createM14ArchiveDoors(T,root,mats,L.ROOMS.find(r=>r.id==='data'));
+ const networkDoors=createM14NetworkDoors(T,root,mats,L.ROOMS.find(r=>r.id==='locks'));
+ // Keep the existing traversals; the leaves are retained in their pockets.
  for(const r of L.ROOMS){
   const y=r.height;box(r.x,y+r.h+.18,r.z,r.w+.5,.36,r.d+.5,'dark');
   for(let k=-r.w/2+2;k<r.w/2;k+=5)box(r.x+k,y+r.h-.24,r.z,.23,.35,r.d,'steel');
-  const door=sectorDoor(r);mount(door.mount);door.signs.forEach(mounted);
+  const door=sectorDoor(r);
+  if(r.id==='admin'||r.id==='lab')door.signs.forEach((s,i)=>mounted({...s,z:door.mount.z+(i===0?1:-1)*.64,yaw:i===0?door.mount.yaw:door.mount.yaw+Math.PI}));
+  else if(r.id==='locks')door.signs.forEach((s,i)=>mounted({...s,z:door.mount.z+(i===0?1:-1)*.642}));
+  else if(r.id==='data')door.signs.forEach((s,i)=>mounted({...s,x:door.mount.x+(i===0?-1:1)*.64}));
+  else{mount(door.mount);door.signs.forEach(mounted);}
   const ceiling=sectorCeiling(r);ceilingFixtureCount+=ceiling.length;
   for(const c of ceiling){
    box(c.x,c.y,c.z,c.w,c.h,c.d,c.m);
@@ -159,16 +188,104 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const wall of L.WALLS)if(!foldedWalls.has(wall.id))facadeTrim(box,wall,{compact});
  const yardWallFolds=attachM14YardWallFolds(T,root,L.WALLS,mats);
  const serverLooms=attachServerCableLooms(T,root,14,L,{compact:compact});
- const authoredSpaces=L.chapterSpaces(),roomFurnitureIds=new Set(planM14Furniture(authoredSpaces).map(p=>p.id));
- renderCampaignSpaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(p=>!roomFurnitureIds.has(p.id))},{box,beam,sign,light,compact,floors:L.FLOORS});
- const roomFurniture=renderM14Furniture(T,authoredSpaces,{geo,mats,mesh});
+ const rackPlan=planM14ArchiveRacks(L.PROPS);
+ const rackIds=new Set(rackPlan.racks.map(p=>p.id));
+ const archiveRacks=createM14ArchiveRacks(T,root,rackPlan,serverLooms.root,{compact});
+ const authoredSpaces=L.chapterSpaces(),roomPlan=planM14Furniture(authoredSpaces),roomFurnitureIds=new Set(roomPlan.map(p=>p.id));
+ const pinkRoom=authoredSpaces.shelters.find(p=>p.room==='pink');
+ const isPinkFixture=(x,y,z)=>pinkRoom&&Math.abs(x-pinkRoom.x)<.001&&Math.abs(z-pinkRoom.z)<.001&&y>pinkRoom.y+2.9&&y<pinkRoom.y+3.33;
+ renderCampaignSpaces({...authoredSpaces,furniture:authoredSpaces.furniture.filter(p=>!roomFurnitureIds.has(p.id))},{
+  box:(x,y,z,w,h,d,m)=>box(x,y,z,w,h,d,m==='warm'&&isPinkFixture(x,y,z)?'white':m),beam,sign,compact,floors:L.FLOORS,
+  light:(x,y,z,color,energy,range)=>light(x,y,z,isPinkFixture(x,y,z)?0xcfe8ff:color,energy,range)
+ });
+ const deskChairs=createM14Chairs(T,root,mats,planM14Chairs(roomPlan));
+ const wallDisplays=createM14WallDisplays(T,root,mats,planM14WallDisplays(authoredSpaces,L.WALLS),{compact});
+ const labStructure=createM14LabStructure(T,root,mats,planM14LabStructure(L.ROOMS.find(r=>r.id==='lab'),L.WALLS,authoredSpaces));
+ const opticalPlan=roomPlan.find(p=>p.type==='controlcore');
+ const dispatchPlan=roomPlan.find(p=>p.room==='admin'&&p.type==='dispatch');
+ const labBenchPlans=selectM14LabBenches(roomPlan);
+ const roomFurniture=renderFurnitureList(T,roomPlan.filter(p=>p!==dispatchPlan&&p!==opticalPlan&&p.id!==OLD_RADIO_FURNITURE&&p.id!==OLD_BRIEFING_FURNITURE&&p.id!==OLD_FIBRE_FURNITURE&&p.id!==OLD_COMPUTE_FURNITURE&&p.id!==OLD_CONSERVATION_FURNITURE&&!replacesM14Furniture(p.id)&&!labBenchPlans.includes(p)),{geo,mats,mesh});
+ const labFallbacks=labBenchPlans.map(p=>{
+  const fallback=new T.Group();fallback.name='Secours / '+p.type;root.add(fallback);
+  const props=renderFurnitureList(T,[p],{geo,mats,mesh:(g,m,x,y,z)=>{
+   const o=new T.Mesh(g,m);o.position.set(x,y,z);fallback.add(o);return o;
+  }});
+  return {plan:{...p,fallback},dispose(){props.dispose();fallback.removeFromParent();}};
+ });
+ const labBenches=createM14LabBenches(T,root,labFallbacks.map(a=>a.plan));
+ const dispatchFallback=new T.Group();root.add(dispatchFallback);
+ const dispatchNative=renderFurnitureList(T,dispatchPlan?[dispatchPlan]:[],{geo,mats,mesh:(g,m,x,y,z)=>{
+  const o=new T.Mesh(g,m);o.position.set(x,y,z);dispatchFallback.add(o);return o;
+ }});
+ const dispatchDesk=dispatchPlan?createAdminDevice(T,root,mats,'dispatch',dispatchPlan,dispatchFallback):null;
+ const opticalFallback=new T.Group();root.add(opticalFallback);
+ const opticalNative=renderFurnitureList(T,opticalPlan?[opticalPlan]:[],{geo,mats,mesh:(g,m,x,y,z)=>{
+  const o=new T.Mesh(g,m);o.position.set(x,y,z);opticalFallback.add(o);return o;
+ }});
+ const opticalDesk=opticalPlan?createAdminDevice(T,root,mats,'optical',opticalPlan,opticalFallback):null;
+ const operatorFallback=new T.Group();operatorFallback.name='Secours / poste opérateur PINK';root.add(operatorFallback);
+ for(const p of pinkSupervisionCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);operatorFallback.add(b);
+ }
+ const operatorDesk=createAdminDevice(T,root,mats,'operator',PINK_SUPERVISION_DESK,operatorFallback);
+ const radioFallback=new T.Group();radioFallback.name='Secours / transmissions AEGIS';root.add(radioFallback);
+ for(const p of aegisRadioCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);radioFallback.add(b);
+ }
+ const radioDesk=createAdminDevice(T,root,mats,'radio',AEGIS_RADIO,radioFallback);
+ const briefingFallback=new T.Group();briefingFallback.name='Secours / coordination AEGIS';root.add(briefingFallback);
+ for(const p of aegisBriefingCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);briefingFallback.add(b);
+ }
+ const briefingDesk=createAdminDevice(T,root,mats,'briefing',AEGIS_BRIEFING,briefingFallback);
+ let briefingMap;
+ briefingDesk.ready.then(ok=>{if(ok&&!disposed)briefingMap=attachBriefingMap(T,root);});
+ const fibreRoom=attachM14Fibre(T,root,{compact});
+ const computeFallback=new T.Group();computeFallback.name='Secours / salle de calcul';root.add(computeFallback);
+ for(const p of computeRoomCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);computeFallback.add(b);
+ }
+ const computeDesk=createAdminDevice(T,root,mats,'compute',COMPUTE_ROOM,computeFallback,{compact});
+ const analysisFallback=new T.Group();analysisFallback.name='Secours / banc d’analyses';root.add(analysisFallback);
+ for(const p of analysisRoomCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);analysisFallback.add(b);
+ }
+ const analysisBench=createAdminDevice(T,root,mats,'analysis',LAB_ANALYSIS,analysisFallback);
+ const prepFallback=new T.Group();prepFallback.name='Secours / préparation des échantillons';root.add(prepFallback);
+ for(const p of preparationRoomCollisions()){
+  const b=new T.Mesh(new T.BoxGeometry(p.hx*2,p.height,p.hz*2),mats.dark);
+  b.position.set(p.x,p.y+p.height/2,p.z);prepFallback.add(b);
+ }
+ const prepBench=createAdminDevice(T,root,mats,'prep',LAB_PREP,prepFallback);
+ const conservationRoom=attachM14Conservation(T,root,{compact});
+ const finalRooms=attachM14FinalRooms(T,root);
+ const researchPods=createM14ResearchPods(T,root,mats,L.PROPS);
+ const watchDisplays=[],networkDisplays=new Map();
+ const watchTexture=hardwareDisplay(T,'adminWatch');
  for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;
-  if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
-  else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
+  if(k==='pod')continue;
+  else if(k==='rack'){if(!rackIds.has(p.id))dressServerRack(p,{box,cyl,beam,compact});}
   else if(k==='gate'){box(x,y+1.65,z,w,3.3,d,'dark');for(const q of [-1,1]){box(x+q*1.6,y+1.7,z+.8,.25,3.2,.3,'steel');tube([x+q*1.6,y+.3,z+1],[x+q*1.6,y+3,z+1],'pink');}}
   else if(k==='cover'){const height=Math.min(h,1.56);inst('profiledCover','concrete',x,y,z,w,height,d);coverDetail(box,x,y,z,w,height,d,{compact});}
-  else{for(const q of [-1,1])box(x+q*1.45,y+.48,z,.65,.95,d*.78,'dark');box(x,y+1.02,z,w,.16,d,'steel');box(x,y+1.65,z-.65,w*.63,1.05,.18,'dark');box(x,y+1.65,z-.53,w*.57,.88,.035,'blue');for(let j=0;j<9;j++)box(x-w*.34+j*w*.085,y+1.13,z+.35,.12,.03,.28,'rubber');}
+  else{for(const q of [-1,1])box(x+q*1.45,y+.48,z,.65,.95,d*.78,'dark');box(x,y+1.02,z,w,.16,d,'steel');if(k==='desk'){box(x,y+1.65,z-.65,w*.46,.89,.18,'dark');watchDisplays.push([x,y+1.65,z-.552,w*.41,.75]);}
+  else{box(x,y+1.65,z-.65,w*.63,1.05,.18,'dark');const channel=p.id==='locks-prop--1--1'?'lock-a':p.id==='locks-prop-1--1'?'lock-c':null;
+   box(x,y+1.65,z-.53,w*.57,.88,.035,channel?'dark':'blue');
+   if(channel)networkDisplays.set(channel,{x,y:y+1.65,z:z-.508,w:w*.56,h:.86});}for(let j=0;j<9;j++)box(x-w*.34+j*w*.085,y+1.13,z+.35,.12,.03,.28,'rubber');}
  }
+
+ const watchGeo=new T.PlaneGeometry(1,1);
+ const watchMat=new T.MeshBasicMaterial({map:watchTexture,color:watchTexture?0xd4e5ee:0x334959,toneMapped:false});
+ const watchBatch=new T.InstancedMesh(watchGeo,watchMat,watchDisplays.length),watchPose=new T.Object3D();
+ watchBatch.name='M14 / écrans de surveillance intégrés';watchBatch.userData.noWorldShadow=true;
+ for(const [i,[x,y,z,w,h]] of watchDisplays.entries()){
+  watchPose.position.set(x,y,z);watchPose.scale.set(w,h,1);watchPose.updateMatrix();watchBatch.setMatrixAt(i,watchPose.matrix);
+ }
+ watchBatch.instanceMatrix.needsUpdate=true;root.add(watchBatch);
 
  // Detailed industrial families with bounded dimensions and physical subcomponents.
  geo.chamfer=new T.BoxGeometry(1,1,1,4,4,4);{const p=geo.chamfer.attributes.position;for(let i=0;i<p.count;i++){const v=new T.Vector3(p.getX(i),p.getY(i),p.getZ(i)),c=v.clone().clampScalar(-.42,.42),a=v.sub(c).normalize().multiplyScalar(.08).add(c);p.setXYZ(i,a.x,a.y,a.z);}geo.chamfer.computeVertexNormals();}
@@ -190,9 +307,9 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const localAtmosphere=createM14Source(T,root,SOURCE_M14.at,{compact});
  let coolantLive=true;
  const yardShelters=attachM14YardShelters(T,L.EQUIPMENT,{mats,mesh,beam,box});
- // The existing consoles and pods now have visible housings, cable connectors, fasteners and panel seams.
+ // The existing consoles now have visible housings, cable connectors, fasteners and panel seams.
  for(const p of L.PROPS){const {x,y,z,w,d,material:k}=p;
-  if(k==='pod'){for(const q of [-1,1]){pipe([x+q*1.32,y+.24,z-.55],[x+q*1.32,y+2.84,z-.55],.085);box(x+q*1.22,y+.48,z+.7,.27,.26,.20,'dark');}for(let i=0;i<8;i++){const a=i*Math.PI/4;box(x+Math.cos(a)*1.06,y+.51,z+Math.sin(a)*1.06,.16,.09,.16,'steel');}}
+  if(k==='pod')continue;
   else if(k==='rack'){for(const q of [-1,1]){box(x+q*.95,y+3.19,z,1.52,.13,2.35,'steel');for(let i=0;i<4;i++)box(x+q*.95,y+3.28,z-.65+i*.42,1.15,.04,.085,'rubber');for(let i=0;i<6;i++)box(x+q*.95+.48,y+.40+i*.42,z+1.38,.055,.10,.035,'rubber');}}
   else if(k==='desk'||k==='terminal'){rounded(x,y+1.18,z-.57,w*.67,.18,.28,'dark');for(const q of [-1,1]){box(x+q*w*.30,y+1.16,z+.40,.19,.08,.20,'dark');box(x+q*w*.30,y+1.22,z+.40,.12,.045,.13,'green');}pipe([x+w*.32,y+.14,z-.9],[x+w*.32,y+1.0,z-.9],.045);}
  }
@@ -240,6 +357,30 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const ax=117,az=132;const hull=(pts,y,depth,m)=>{const sh=new T.Shape();pts.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));sh.closePath();const o=mesh(new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.09,bevelSize:.12,bevelSegments:2}),mats[m],ax,y,az);o.rotation.x=-Math.PI/2;};
  hull([[-1.5,-4],[-2,1],[-1,4],[1,4],[2,1],[1.5,-4]],8.8,1.2,'dark');inst('sphere','glass',ax,10.1,az+1.9,1.25,.55,1.55);
  for(const q of [-1,1]){hull([[q*1,-2],[q*6,-2.5],[q*6,0],[q*2,2]],9.1,.30,'steel');cyl(ax+q*4.8,9.55,az-.5,1.22,.65,'dark');cyl(ax+q*4.8,9.91,az-.5,.96,.12,'steel');for(let j=0;j<6;j++){const a=j*Math.PI/3;box(ax+q*4.8+Math.cos(a)*.48,10.01,az-.5+Math.sin(a)*.48,.15,.06,.64,'dark',a);}beam([ax+q*1.1,9,az-2],[ax+q*1.45,8.15,az-2],.18);box(ax+q*1.45,8.10,az,.28,.2,4.8,'rubber');}
+ // Deck services fit outside the central walking lanes. They do not alter collision.
+ for(const x of [88.8,121.2]){
+  for(let z=-67;z<-32;z+=3.8){
+   box(x,56.014,z,.34,.018,2.54,'dark');
+   box(x+.025,56.026,z,.24,.013,2.31,'grate');
+   for(const q of [-1,1])box(x+q*.17,56.024,z,.035,.012,2.53,'steel');
+  }
+  for(const z of [-64,-39]){
+   box(x,56.043,z,.47,.058,.44,'dark');
+   box(x,56.077,z,.26,.025,.22,'warm');
+  }
+ }
+ // Work lighting for ground handling is mounted on the existing edge rails.
+ for(const [x,z,q] of [[131.77,125,-1],[131.77,139,-1],[78.23,128,1]]){
+  box(x,8.17,z,.34,.31,.50,'dark');box(x,9.21,z,.13,2.34,.14,'steel');
+  box(x+q*.13,10.43,z,.39,.272,.52,'dark');
+  box(x+q*.35,10.39,z,.11,.182,.394,'white');
+  light(x+q*1.1,10.22,z,0xc6deff,24,16);
+ }
+ const dockZ=132;
+ // Local handling light is anchored on the right-side railing, not a new stand in the pad.
+ box(131.77,8.17,dockZ,.38,.31,.56,'dark');box(131.77,9.22,dockZ,.16,2.32,.16,'steel');
+ box(131.53,10.44,dockZ,.48,.30,.64,'dark');box(131.27,10.42,dockZ,.06,.190,.41,'white');
+ light(130.9,10.22,dockZ,0xe9ebed,44,20);
  // Mountain silhouettes and atmospheric sunset: soft haze rather than overtexturing.
  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
 
@@ -267,7 +408,22 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mistC=document.createElement('canvas');mistC.width=mistC.height=128;const mc=mistC.getContext('2d'),mg=mc.createRadialGradient(64,64,2,64,64,64);mg.addColorStop(0,'rgba(195,202,224,.58)');mg.addColorStop(1,'rgba(195,202,224,0)');mc.fillStyle=mg;mc.fillRect(0,0,128,128);const mt=new T.CanvasTexture(mistC);textures.push(mt);const mm=new T.SpriteMaterial({map:mt,transparent:true,opacity:.38,depthWrite:false});const mist=[];for(let j=0;j<(compact?18:32);j++){const o=new T.Sprite(mm),x=(rnd()-.5)*430,z=(rnd()-.5)*400,y=-22+rnd()*15;o.position.set(x,y,z);o.scale.set(80+rnd()*45,19+rnd()*10,1);root.add(o);mist.push({o,x,y,z});}
  // Distant surveillance drones; no collision with player path.
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
- for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(14,it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:14,low:compact});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ const networkControls=new Map();let networkHold=null,pinkCoupled=false,pinkInterrupted=false,radioReady=false,radioSent=false,radioSending=false,evacReached=false;
+ let badgeDesk,passageControl,researchScan,archiveCopy,researchHold=false,archiveHold=false;
+ for(const it of L.OBJECTIVE_STATIONS){
+  if(automaticStage(14,it.id))continue;
+  const station=createObjectiveStation(T,root,it,{chapter:14,low:compact});
+  markers.set(it.id,{r:station.lamp,done:false,active:false});
+  if(/^lock-[abc]$/.test(it.id)){
+   const device=createAdminDevice(T,root,mats,'network',it,station.root),display=networkDisplays.get(it.id);
+   if(display)device.ready.then(ok=>{if(ok)device.mirror(display);});
+   networkControls.set(it.id,device);
+  }
+  if(it.id==='badge')badgeDesk=createM14BadgeDesk(T,root,mats,it,station.root);
+  if(it.id==='data-copy')archiveCopy=createAdminDevice(T,root,mats,'archive',it,station.root);
+  if(it.id==='lab-scan')researchScan=createAdminDevice(T,root,mats,'research',it,station.root);
+  if(it.id==='admin-exit')passageControl=createAdminDevice(T,root,mats,'passage',it,station.root);
+ }
  const convergenceDepth=paintConvergenceDepth({box,beam,inst,cyl},{compact});
  let total=0,spatialParts=0;
  for(const [key,matrices] of batch){
@@ -284,7 +440,31 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
   total+=matrices.length;
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,loadHeroTexture,showcase:{x:-100,y:8,z:107}});let liftTarget=44;
- function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='lift')liftTarget=val?68:44;
-  if(id==='pink')coolantLive=!val;if(id==='pink'||id==='disrupt')convergenceMachine.setState(!!markers.get('pink')?.done,!!markers.get('disrupt')?.done);}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!noMotion?.matches,powered:coolantLive});updateLights(t,player);convergenceMachine.update(dt,!!noMotion?.matches);lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({spatialParts,serverCables:serverLooms.stats,roomFurniture,localAtmosphere:localAtmosphere.stats(),spireMassing:spireMassing.stats,yardWallFolds,yardShelters:yardShelters.stats,sectorCrowns:sectorCrowns.stats,photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,convergenceMachine:convergenceMachine.stats(),roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;serverLooms.dispose();roomFurniture.dispose();localAtmosphere.dispose();spireMassing.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();sectorCrowns.dispose();yardShelters.dispose();convergenceMachine.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ function syncRadio(){radioDesk.setState(radioSent,radioReady,radioSending);briefingDesk.setState(evacReached,radioSent,radioReady);}
+ function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='badge')badgeDesk?.setState(val,p?.active);if(id==='badge'||id==='admin-exit'){
+   const badge=markers.get('badge')?.done,exit=markers.get('admin-exit');
+   dispatchDesk?.setState(exit?.done,false,badge);
+   passageControl?.setState(exit?.done,exit?.active,badge);
+  }
+  if(networkControls.has(id)){
+   fibreRoom.setChannel(id.at(-1).toUpperCase(),val);
+   const mask=['lock-a','lock-b','lock-c'].reduce((m,key,i)=>m+(markers.get(key)?.done?1<<i:0),0);
+   computeDesk.setState(false,false,mask);
+  }
+  networkControls.get(id)?.setState(val,p?.active,networkHold===id);
+  if(id==='data-copy')archiveCopy?.setState(val,p?.active,archiveHold);
+  if(id==='lab-scan'){researchPods.setState(val,p?.active||researchHold);researchScan?.setState(val,p?.active,researchHold);wallDisplays.setState(val,researchHold);analysisBench.setState(val,p?.active,researchHold);prepBench.setState(val,p?.active,researchHold);}
+  if(id==='lift')liftTarget=val?68:44;if(id==='scan')entrySas.setBypassed(val);
+  if(id==='transfer'){radioReady=val;syncRadio();}
+  if(id==='upload'){radioSent=val;syncRadio();}
+  if(id==='evac'){evacReached=val;syncRadio();}
+  // The PINK coupling is a zone objective and has no physical marker.
+  if(id==='pink'){pinkCoupled=val;coolantLive=!val;}
+  if(id==='disrupt')pinkInterrupted=val;
+  if(id==='pink'||id==='disrupt'){
+   convergenceMachine.setState(pinkCoupled,pinkInterrupted);
+   opticalDesk?.setState(pinkInterrupted,pinkCoupled,false);
+   operatorDesk.setState(pinkInterrupted,pinkCoupled,false);
+  }}
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,entrySas.ready,adminDoors.ready,researchDoors.ready,archiveDoors.ready,networkDoors.ready,archiveRacks.ready,researchPods.ready,deskChairs.ready,wallDisplays.ready,labStructure.ready,labBenches.ready,researchScan?.ready,archiveCopy?.ready,...Array.from(networkControls.values(),d=>d.ready),badgeDesk?.ready,dispatchDesk?.ready,passageControl?.ready,opticalDesk?.ready,operatorDesk.ready,radioDesk.ready,briefingDesk.ready,fibreRoom.ready,computeDesk.ready,analysisBench.ready,prepBench.ready,conservationRoom.ready,finalRooms.ready,skyTask]),liftAudioSource(){return {x:lift.position.x,y:lift.position.y,z:lift.position.z,moving:Math.abs(liftTarget-lift.position.y)>.06,speed:Math.abs(liftTarget-lift.position.y)*.7};},build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setRadioHold(on){if(radioSending===on)return;radioSending=on;syncRadio();},setNetworkHold(id){id=networkControls.has(id)?id:null;if(id===networkHold)return;const previous=networkHold;networkHold=id;for(const key of [previous,id])if(key)markDone(key,markers.get(key)?.done===true);},setArchiveHold(on){if(archiveHold===on)return;archiveHold=on;markDone('data-copy',markers.get('data-copy')?.done===true);},setResearchHold(on){if(researchHold===on)return;researchHold=on;markDone('lab-scan',markers.get('lab-scan')?.done===true);},setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!noMotion?.matches,powered:coolantLive});updateLights(t,player);convergenceMachine.update(dt,!!noMotion?.matches);lift.position.y+=(liftTarget-lift.position.y)*Math.min(1,dt*.7);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(35+Math.cos(a)*72,80+i*3,-83+Math.sin(a)*63);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({entrySas:entrySas.stats(),adminDoors:adminDoors.stats(),researchDoors:researchDoors.stats(),archiveDoors:archiveDoors.stats(),networkDoors:networkDoors.stats(),archiveRacks:archiveRacks.stats(),researchPods:researchPods.stats(),deskChairs:deskChairs.stats(),wallDisplays:wallDisplays.stats(),labStructure:labStructure.stats(),labBenches:labBenches.stats(),researchScan:researchScan?.stats(),archiveCopy:archiveCopy?.stats(),networkControls:Object.fromEntries(Array.from(networkControls,([key,d])=>[key,d.stats()])),badgeDesk:badgeDesk?.stats(),dispatchDesk:dispatchDesk?.stats(),passageControl:passageControl?.stats(),opticalSupervision:opticalDesk?.stats(),supervisionWorkstation:operatorDesk.stats(),aegisRadio:radioDesk.stats(),aegisBriefing:briefingDesk.stats(),fibreRoom:fibreRoom.stats(),computeRoom:computeDesk.stats(),analysisBench:analysisBench.stats(),prepBench:prepBench.stats(),conservationRoom:conservationRoom.stats(),finalRooms:finalRooms.stats(),watchDisplays:watchDisplays.length,spatialParts,serverCables:serverLooms.stats,roomFurniture,localAtmosphere:localAtmosphere.stats(),spireMassing:spireMassing.stats,yardWallFolds,yardShelters:yardShelters.stats,sectorCrowns:sectorCrowns.stats,photoSky,convergenceDepth,mountedSignCount,ceilingFixtureCount,padLights:PAD_LIGHTS.length,floorMaterials:floorBatches.size,objectiveStations:markers.size,floorLoaded,floorFailed,revision:'m14-convergence-chamber-v1',atrium,coreChamber,convergenceMachine:convergenceMachine.stats(),roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,platforms:L.FLOORS.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;serverLooms.dispose();roomFurniture.dispose();dispatchNative.dispose();dispatchDesk?.dispose();opticalNative.dispose();opticalDesk?.dispose();operatorDesk.dispose();for(const b of operatorFallback.children)b.geometry.dispose();operatorFallback.removeFromParent();radioDesk.dispose();for(const b of radioFallback.children)b.geometry.dispose();radioFallback.removeFromParent();briefingDesk.dispose();briefingMap?.dispose();fibreRoom.dispose();computeDesk.dispose();for(const b of computeFallback.children)b.geometry.dispose();computeFallback.removeFromParent();analysisBench.dispose();for(const b of analysisFallback.children)b.geometry.dispose();analysisFallback.removeFromParent();prepBench.dispose();for(const b of prepFallback.children)b.geometry.dispose();prepFallback.removeFromParent();conservationRoom.dispose();finalRooms.dispose();for(const b of briefingFallback.children)b.geometry.dispose();briefingFallback.removeFromParent();passageControl?.dispose();watchGeo.dispose();watchMat.dispose();localAtmosphere.dispose();spireMassing.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();scanMaterials.dispose();entrySas.dispose();adminDoors.dispose();researchDoors.dispose();archiveDoors.dispose();networkDoors.dispose();archiveRacks.dispose();researchPods.dispose();deskChairs.dispose();wallDisplays.dispose();labStructure.dispose();labBenches.dispose();for(const a of labFallbacks)a.dispose();researchScan?.dispose();archiveCopy?.dispose();for(const d of networkControls.values())d.dispose();badgeDesk?.dispose();sectorCrowns.dispose();yardShelters.dispose();convergenceMachine.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

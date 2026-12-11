@@ -109,3 +109,9 @@ body {
   .prequel-actions button { padding-inline: 8px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .prequel-cursor::after { animation: none; } }
+
+.prequel-detail { margin-top: 16px; }
+.prequel-detail[hidden] { display: none; }
+.prequel-detail summary { color: var(--prequel-accent); padding: 8px 0; cursor: pointer; font-weight: 850; }
+.prequel-detail img { width: 100%; max-height: 53dvh; height: auto; object-fit: contain; display: block; border: 1px solid var(--prequel-border); border-radius: 6px; background: #080e10; }
+.prequel-detail p { color: var(--prequel-muted); font-weight: 750; font-size: 14px; }

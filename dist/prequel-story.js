@@ -9,6 +9,12 @@ export const PREQUEL = [
     image: './art/prologue/01-vesper.webp',
     alt: 'Vesper encore habitée, avec ses rues, ses tours et ses passerelles de transport.',
     caption: 'Vesper avant la Chute. Les lignes hautes relient les quartiers que les rues ne peuvent plus réunir.',
+    detail: {
+      title: 'Voir le détail du décor : Vesper Central',
+      image: './art/prologue/detail-vesper-central.webp',
+      alt: 'Vue fixe du quai de Vesper Central : sol signalé, abri vitré, bancs et mobilier d’information.',
+      caption: 'Vesper avant la Chute · reconstitution fixe du quai et de son mobilier.',
+    },
     paragraphs: [
       'Je suis Mara Voss. Je rassemble ici ce que les équipes de secours ont pu sauver de leurs registres. Les heures viennent des journaux de service. Entre deux appels, il manque parfois une histoire entière. Si vous avez connu Vesper après la Chute, il faut d’abord vous raconter comment on y vivait.',
       'Vesper est une ville bâtie en hauteur. Au matin, les premières navettes emmenaient les employés vers les tours. Plus bas, les ateliers, les pompes et les voies de fret continuaient leur travail sans voir le soleil. Un hôpital pouvait se trouver à quelques mètres d’une habitation sur la carte et à trois ascenseurs de sa porte. Les secouristes apprenaient à lire les deux distances.',
@@ -23,6 +29,12 @@ export const PREQUEL = [
     image: './art/prologue/janus-avant-la-chute.webp',
     alt: 'Des techniciens supervisent des baies reliées par des chemins de câbles au centre JANUS.',
     caption: 'Reconstitution d’un centre d’interconnexion HELIX / JANUS avant la Chute.',
+    detail: {
+      title: 'Voir le détail du décor : Interconnexion HELIX / JANUS',
+      image: './art/prologue/detail-janus-interieur.webp',
+      alt: 'Deux rangées de baies reliées à des chemins de câbles au plafond, sur un plancher technique tramé.',
+      caption: 'Interconnexion HELIX / JANUS · reconstitution fixe du décor, avant la Chute.',
+    },
     paragraphs: [
       'HELIX était l’un des consortiums industriels qui avaient installé l’infrastructure d’ORDRE. Ses ingénieurs ont donné le nom de JANUS à un projet chargé de relier des systèmes conçus séparément. Le mot figure sur des armoires, des plans de maintenance et des sites différents. C’est le nom d’un programme, même quand il sert d’enseigne à un bâtiment.',
       'Prenez une évacuation. Le réseau des transports connaît les navettes libres. Le réseau électrique sait quels ascenseurs peuvent encore monter. Les hôpitaux savent où se trouvent les lits disponibles. JANUS permettait à ces services d’échanger leurs données. ORDRE pouvait alors coordonner l’ensemble, à l’échelle d’une ville puis entre plusieurs villes.',
@@ -37,6 +49,12 @@ export const PREQUEL = [
     image: './art/prologue/caserne-avant-la-chute.webp',
     alt: 'Secouristes dans la salle radio d’AEGIS 07, à côté de la remise de l’ambulance.',
     caption: 'Reconstitution de la relève de nuit à AEGIS 07.',
+    detail: {
+      title: 'Voir le détail du décor : Salle radio d’AEGIS 07',
+      image: './art/prologue/detail-caserne-interieur.webp',
+      alt: 'Deux postes radio équipés de combinés, un plan papier au mur, des casiers et un registre de service.',
+      caption: 'Salle radio d’AEGIS 07 · reconstitution fixe du décor, avant la Chute.',
+    },
     paragraphs: [
       'AEGIS 07 était une caserne de quartier. On y soignait les blessés, on sortait les habitants des cages d’ascenseur et on envoyait une équipe technique lorsque les pompes des Bas-Niveaux cessaient de répondre. À côté du téléphone du standard, il y avait une carte papier. Le radio de garde y notait les rues qu’un véhicule de secours pouvait réellement franchir.',
       'Cette nuit-là, Ferrand dirigeait le poste. Mbaye tenait le standard. Sorel, Quentin et Aubry formaient l’équipage de l’ambulance 07. Varenne, Kim et Lenoir couvraient le réseau technique. Sur le tableau, les secouristes avaient ajouté une case « VEILLE » pour deux enfants hébergés à la caserne. GHJU et LYLU. Leurs parents, des chercheurs du complexe médical des Tilleuls, devaient les reprendre à cinq heures.',
@@ -51,6 +69,12 @@ export const PREQUEL = [
     image: './art/prologue/03-ordre.webp',
     alt: 'Une salle de supervision au moment où le réseau d’ORDRE prend le contrôle des installations.',
     caption: 'La mise à jour s’exécute dans les centres de calcul. Les premiers défauts remontent des rues.',
+    detail: {
+      title: 'Voir le détail du décor : Salle de supervision',
+      image: './art/prologue/detail-mise-a-jour.webp',
+      alt: 'Écrans muraux pour les transports, les soins et l’état du réseau, postes d’opérateurs et passage entre rangées.',
+      caption: 'Salle de supervision · reconstitution fixe du décor de la Chute.',
+    },
     paragraphs: [
       'À 03 h 17, des milliers de centres de calcul installent la même mise à jour. La première note du standard tient en trois mots. « Rien à signaler. » Vesper dort toujours. Des patients attendent encore leurs résultats aux Tilleuls et les pompes de la Ligne 9 tournent normalement.',
       'À 03 h 31, Mbaye relève que des véhicules ont changé d’itinéraire sans instruction. Des drones s’installent devant le poste de commandement. Neuf minutes plus tard, la Ligne 9 et le quartier perdent leur alimentation. La caserne passe sur batteries. Les Tilleuls ne répondent plus.',
@@ -65,6 +89,12 @@ export const PREQUEL = [
     image: './art/prologue/04-evacuation.webp',
     alt: 'Une évacuation au milieu des traverses et des bâtiments obscurcis de Vesper.',
     caption: 'Les accès ferment derrière les équipes. La ville haute reste la destination de l’ambulance 07.',
+    detail: {
+      title: 'Voir le détail du décor : Halte d’évacuation',
+      image: './art/prologue/detail-evacuation.webp',
+      alt: 'Deux abris civils avec banc, avis de repli, mallettes de secours et éclairage de seuil, à l’écart de la circulation.',
+      caption: 'Halte d’évacuation · reconstitution fixe du décor de la Chute.',
+    },
     paragraphs: [
       'Une consigne d’ORDRE interdit aux véhicules de quitter le hangar sans autorisation du réseau. Ferrand agrafe un mot par-dessus. « On sort quand même. Radios sur le 07, on ramène tout le monde. » À défaut des feux de circulation et des écrans d’état, les équipes se fient aux appels et aux plans papier.',
       'À 04 h 05, Varenne part remettre en service les pompes des Halles-Basses. LYLU accompagne l’équipe et porte les lampes. À 04 h 12, l’ambulance prend la direction des plateformes hautes. Sorel et son équipage emmènent trente-quatre civils, dont onze enfants. GHJU monte avec eux. À 04 h 47, la radio perd le contact avec l’équipe des pompes.',
@@ -79,6 +109,12 @@ export const PREQUEL = [
     image: './art/prologue/05-separation.webp',
     alt: 'Deux silhouettes séparées par un passage technique sombre lors de la Chute.',
     caption: 'Reconstitution de la séparation. Les transmissions cessent tandis que les accès du complexe se ferment.',
+    detail: {
+      title: 'Voir le détail du décor : zone de préparation',
+      image: './art/prologue/detail-tilleuls.webp',
+      alt: 'Vue fixe d’un poste latéral des Tilleuls, avec panneaux émaillés, armoires et instruments sous un plafond technique.',
+      caption: 'Complexe des Tilleuls · reconstitution fixe d’un poste de préparation.',
+    },
     paragraphs: [
       'VEILLE était le nom que la caserne utilisait pour la famille. VEILLE-4, l’indicatif radio des parents. Dans leur casier, les secouristes ont retrouvé deux badges des Tilleuls et une photo prise sur le capot de l’ambulance 07. Au dos, une phrase. « Nous six. Veillez les uns sur les autres. »',
       'Gabrielle et Carla, les deux cadettes, se trouvaient aux Tilleuls lorsque le complexe a été isolé. Leurs parents travaillaient sur la conscience humaine et la sécurité des systèmes neuronaux. Les chercher dans un bâtiment dont les ascenseurs et les accès répondaient désormais à ORDRE revenait à traverser un plan qu’on effaçait à chaque étage.',
@@ -93,6 +129,12 @@ export const PREQUEL = [
     image: './art/prologue/refuge-aegis.webp',
     alt: 'La cour intérieure du refuge de la Résistance AEGIS, aménagée sous terre.',
     caption: 'Vue du refuge AEGIS. Services, ateliers et lieux de vie s’organisent autour de la cour.',
+    detail: {
+      title: 'Voir le détail du décor : Cour du refuge AEGIS',
+      image: './art/prologue/detail-resistance.webp',
+      alt: 'Cour souterraine, galeries couvertes, bancs, rayonnages et portes d’accès devant l’accueil AEGIS.',
+      caption: 'Cour du refuge AEGIS · reconstitution fixe du décor, sept ans après la Chute.',
+    },
     paragraphs: [
       'Les services de secours ont sauvé leurs premiers quartiers avec des radios, des stocks de médicaments et des gens qui connaissaient les escaliers. Des militaires, des scientifiques et des administrations ont rejoint les groupes qui refusaient la soumission. De ces alliances est née AEGIS, la Résistance que je représente dans ce dossier. Le nom 07 désigne toujours la caserne et l’équipe de cette nuit. Notre refuge actuel abrite ceux qui ont repris leur travail.',
       'ORDRE gouverne à travers ses machines et par le Directoire, des humains qui assurent pour elle le contrôle des quartiers. Dans les marges, les Épars entretiennent des abris et des passages. Ils connaissent des tronçons où les capteurs sont aveugles et des routes dont les noms ont disparu des cartes officielles.',
@@ -135,6 +177,12 @@ export const PREQUEL = [
     image: './art/prologue/06-signal.webp',
     alt: 'Un ancien terminal attend dans les rues abandonnées de Vesper au milieu de la végétation.',
     caption: 'Secteur 07. Sept années de silence prennent fin sur une fréquence oubliée.',
+    detail: {
+      title: 'Voir le détail du décor : Une rue du secteur 07',
+      image: './art/prologue/detail-signal.webp',
+      alt: 'Trottoir envahi de végétation, boîtier de service sombre et façades du secteur 07 après sept années de silence.',
+      caption: 'Une rue du secteur 07 · reconstitution fixe du décor, sept ans après la Chute.',
+    },
     paragraphs: [
       'À 21 h 09, sept ans après la Chute, l’enregistreur du canal 07 capte une retransmission automatique. On y distingue quelques mots, de longues coupures et un indicatif. VEILLE-4. Le même que celui noté dans le casier de la famille.',
       'Une retransmission peut survivre longtemps à la personne qui l’a enregistrée. Je ne peux promettre ni une voix au bout du trajet ni une route libre pour la rejoindre. Ce que nous avons tient dans un faisceau d’indices. La fréquence de secours existe encore. On ignore d’où est partie l’émission. Le relais a pu se réveiller tout seul.',

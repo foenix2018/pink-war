@@ -13,7 +13,7 @@ export function memoryDepthWalls({compact=false}={}){
  }
  return b;
 }
-export function paintMemoryDepth({box,beam,inst},{compact=false}={}){
+export function paintMemoryDepth({box,beam,inst},{compact=false,replaceMemoryNorth=false}={}){
  const walls=memoryDepthWalls({compact});let count=0,sconces=0,roofSupports=0;
  const draw=(...a)=>{count++;box(...a);};const rod=(...a)=>{count++;beam(...a);};
  for(const p of walls)for(const side of [-1,1]){
@@ -22,6 +22,7 @@ export function paintMemoryDepth({box,beam,inst},{compact=false}={}){
   const mul=Math.abs((along?room.z:room.x)-(along?a.z:a.x)-side),opposite=Math.abs((along?room.z:room.x)-(along?a.z:a.x)+side);
   const inward=mul<opposite;
   const gallery=a.id.startsWith('memory')||a.id.startsWith('archives');
+  if(inward&&replaceMemoryNorth&&a.id.startsWith("memory-n-1"))continue;
   const f=(m,u,y,w,h,t,o=0)=>{
    const at=(along?a.z:a.x)+side*((along?a.d:a.w)*.5+t/2+o),span=centre+u;
    draw(along?a.x+span:at,base+y,along?at:a.z+span,along?w:t,h,along?t:w,m);

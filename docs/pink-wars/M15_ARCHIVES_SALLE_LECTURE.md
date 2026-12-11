@@ -1,0 +1,7 @@
+# Chapitre 15 · Archives du site PINK : salle de lecture et index
+
+Références : [salle des lecteurs de microfilms, NARA (photo, rapport de 1985)](https://www.archives.gov/files/about/history/sources/reports/1985-annual-report.pdf#page=37) et [pratique de consultation des originaux](https://www.archives.gov/publications/general-info-leaflets/57-research-room-guidelines.html). La référence sépare l'outil de consultation, le dépouillement à plat et le rangement des supports. Aucune image ni donnée réelle n'est intégrée.
+
+Dans l'annexe `archives-suite-2` : deux places assises avec des usages distincts, un lecteur câblé avec ses bobines et une table de dépouillement avec registres ouverts ; meuble d'index indépendant, tiroirs identifiables, boîtes et dossier de transport. Les deux ensembles se font face de part et d'autre du passage. Les suspentes des éclairages rejoignent le plafond de la salle ; leur éclairage réutilise le budget de sources de proximité. Le métal réutilise les cartes de relief et de rugosité du chapitre. Ombres de contact désactivables avec l'option commune.
+
+Les deux modèles Blender totalisent 3 168 triangles et 28 810 octets compressés ; le modèle de secours de chaque poste reste disponible indépendamment. Les bornes de collision sont celles du mobilier remplacé : pas de nouvelle étape ni modification des révélations des archives, des sauvegardes, de la salle familiale ou du boss NYX-9.

@@ -1,3 +1,7 @@
+import {attachVesperSignalDecor} from './m00-vesper-signal-decor.js';
+import {attachVesperEvacDecor} from './m00-vesper-evac-decor.js';
+import {attachVesperStreetFinish} from './m00-vesper-street-finish.js';
+import {createTilleulsDecor} from './m00-medical-finishes.js';
 import {createVesperRoomDetails} from './m00-vesper-rooms.js';
 import {createVesperUtilities} from './m00-vesper-utilities.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
@@ -16,6 +20,8 @@ export function createVesperWorld(T,{compact=false}={}){
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
  const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
+ const streetFinish=attachVesperStreetFinish(T,city,{compact});
+ const evacDecor=attachVesperEvacDecor(T,city);
  const localizedFx=createVesperUtilities(T,city,{compact});
  const exteriorTint=new T.Color(CAMPAIGN_EXTERIORS[0].dome);
  const sky1=new T.Color(0x9cb4bd),sky2=new T.Color(0x182b45),timeSky=new T.Color();
@@ -71,6 +77,7 @@ export function createVesperWorld(T,{compact=false}={}){
  // straight green line of a park. A small layered foreground makes the
  // very same street read differently after seven years.
  const ruins=new T.Group();ruins.name='Vesper / la rue après sept ans';city.add(ruins);
+ const signalDecor=attachVesperSignalDecor(T,ruins,{compact});
  const growth=new T.InstancedMesh(plantGeo,foliage,compact?72:120);ruins.add(growth);
  for(let i=0;i<growth.count;i++){
   const n=Math.sin(i*12.77+5.23)*37388.414,u=n-Math.floor(n);
@@ -120,6 +127,7 @@ export function createVesperWorld(T,{compact=false}={}){
   return {g,s,model:createCompanionModel(T,g,s<0)};
  });
  const roomDetails=createVesperRoomDetails(T,{city,archive:city,ward,ruins},{compact});
+ const clinicalFinish=createTilleulsDecor(T,ward,{compact});
  const wardLight=new T.PointLight(0x82bdcf,34,13,2);wardLight.position.set(shellPos.x+2.18,2.72,-36.8);scene.add(wardLight);
  const signal=new T.PointLight(0xd17fb1,0,9,2);signal.position.set(shellPos.x-2.18,2.64,-36.8);scene.add(signal);
  let previous=null;
@@ -136,7 +144,7 @@ export function createVesperWorld(T,{compact=false}={}){
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
   sun.color.copy(cool).lerp(warm,f.daylight);sun.intensity=inside?.24:.38+3.0*f.daylight;
   fill.intensity=inside?.97:.60+1.50*f.daylight;landBounce.intensity=inside?.24:.12+.96*Math.max(0,f.daylight-.34);
-  life.update(index,seconds,f,reduced);localizedFx.update(index,seconds,f,camera,{reduced});
+  evacDecor.update(index);life.update(index,seconds,f,reduced);localizedFx.update(index,seconds,f,camera,{reduced});
   if(inside){
    signal.intensity=10+43*f.signal;wardLight.intensity=34+19*f.signal;
    cradles.signal(f.signal);
@@ -151,6 +159,6 @@ export function createVesperWorld(T,{compact=false}={}){
   }
   return {scene,camera,frame:f};
  }
- return {update,stats:()=>({architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+ return {update,stats:()=>({signalDecor:signalDecor.stats(),evacDecor:evacDecor.stats(),streetFinish:streetFinish.stats(),clinicalFinish:clinicalFinish.stats(),architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();evacDecor.dispose();signalDecor.dispose();streetFinish.dispose();clinicalFinish.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

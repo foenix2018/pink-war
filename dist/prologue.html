@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1014">
   <title>Pink Wars · Préquel · Le jour de la Chute</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="./story-prologue.css?v=archive-aegis">
+  <link rel="stylesheet" href="./story-prologue.css?v=archive-details-tilleuls">
 </head>
 <body>
   <main class="pw-prequel">
@@ -26,6 +26,11 @@
         <img id="prequel-image" width="1600" height="900" alt="">
         <figcaption id="prequel-caption"></figcaption>
       </figure>
+      <details id="prequel-detail" class="prequel-detail" hidden>
+        <summary id="prequel-detail-title"></summary>
+        <img id="prequel-detail-image" width="1120" height="625" loading="lazy" decoding="async" alt="">
+        <p id="prequel-detail-context"></p>
+      </details>
       <noscript>Le préquel nécessite JavaScript pour afficher les archives illustrées.</noscript>
     </div>
     <nav class="prequel-actions" aria-label="Navigation dans le préquel">
@@ -34,6 +39,6 @@
       <button type="button" id="prequel-next">Suivant <span aria-hidden="true">→</span></button>
     </nav>
   </main>
-  <script type="module" src="./story-prologue.js?v=archive-aegis"></script>
+  <script type="module" src="./story-prologue.js?v=archive-details-tilleuls"></script>
 </body>
 </html>

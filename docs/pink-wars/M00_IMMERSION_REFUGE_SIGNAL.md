@@ -1,0 +1,6 @@
+# Prologue · refuge AEGIS et Dernier Signal
+
+- **Refuge AEGIS** : cour souterraine, accès aux pièces latérales, office d'accueil, coursives couvertes et éclairées, bancs, table commune et étagères de ravitaillement. L'axe d'entrée reste ouvert. Références de disposition seulement : [accueil civil du HCR](https://www.unhcr.org/registration-guidance/chapter6/reception/) et [cour avec abris du NPS](https://www.nps.gov/deva/planyourvisit/upload/Sensory-Guide.pdf#page=12).
+- **Dernier Signal** : un boîtier de service sombre, débris et végétation en bord de chaussée. Le boîtier est inerte et le signal ne lui est jamais attribué. L'état du monde, le récit, les heures et la retransmission de VEILLE-4 restent inchangés. Les ajouts n'apparaissent que dans le dernier tableau de Vesper.
+
+Le comparatif du refuge montre son volume de base puis son aménagement. Celui de la rue reprend le même cadrage dans les deux versions du décor. Les références ne sont pas incluses comme textures. Les deux vues WebP fixes complètent les images d'origine, comme celles de Vesper Central, JANUS, AEGIS 07, supervision, évacuation et Tilleuls. Les deux portraits de Gaby et Cara ne sont pas retouchés. Le récit reste un lecteur de dix entrées, sans moteur 3D chargé par le prologue. Aucun test de performance sur téléphone réel.

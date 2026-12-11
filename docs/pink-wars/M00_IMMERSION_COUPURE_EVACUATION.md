@@ -1,0 +1,6 @@
+# Prologue · supervision et halte de repli
+
+- **Supervision du réseau** : sol de circulation, parois renforcées, plafond par travées, six postes équipés de sièges et trois écrans fictifs (transports, réseau, soins). Les deux passages latéraux restent lisibles. Référence spatiale : [salle principale de l’ESOC](https://www.esa.int/ESA_Multimedia/Images/2026/09/Main_Control_Room_at_ESA_s_ESOC). Ce décor ne reproduit aucun système d’exploitation, de supervision ou de contrôle réel.
+- **Évacuation** : deux abris de bord de rue avec éclairage local intégré, avis, banc et caisses d’assistance. À l’extérieur des voies et distincts de la station. Leur présence découle du tableau d’évacuation, sans modifier la circulation ni provoquer de clignotement. Références [VanMAT](https://www.who.int/republicofkorea/news/feature-stories/detail/grab-and-go-vanmat) et [RTA, quai accessible](https://www.rta.ae/links/magazine/salama210_en.pdf#page=11).
+
+Les deux détails fixes sont ajoutés sans remplacer les illustrations d'origine et sans modifier le texte ni le calendrier de la coupure. La comparaison de la supervision oppose son volume de base au décor aménagé ; celle de la rue reprend le cadrage exact sur les deux versions du décor. Rendu Chromium / WebGL, pas un test sur téléphone réel.

@@ -241,7 +241,7 @@ class CoverNavigation {
     this.size = terrain?.size || 99; this.cell = 2; this.edge = terrain?.edge ?? -98; this.obstacles = obstacles;
     this.solid = new Uint8Array(this.size * this.size); this.distance = new Int16Array(this.solid.length);
     this.queue = new Int32Array(this.solid.length); this.refreshAt = -1; this.goal = -1;
-    const groundSolids=obstacles.filter(b=>solidCollider(b)&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2));
+    const groundSolids=obstacles.filter(b=>solidCollider(b)&&!b.passageDoor&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2));
     for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
       const wx = this.edge + x * 2, wz = this.edge + z * 2;
       const floor=terrain?.surface?terrain.surface(wx,wz):0;

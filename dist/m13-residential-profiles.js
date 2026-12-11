@@ -27,7 +27,7 @@ export function buildResidentialDistrict(T,world,M,p,q,base,{low=false}={}){
   const pos=store(k),col=tint.get(k),light=shade(k,seed);
   for(const v of (reverse?[a,d,c,a,c,b]:[a,b,c,a,c,d])){pos.push(...v);col.push(light*.99,light,light*1.012);}
  }
- const stats={volumes:[],bays:0,sideBays:0,loggias:0,skybridges:0,batches:0,triangles:0};
+ const stats={volumes:[],entries:0,bays:0,sideBays:0,loggias:0,skybridges:0,batches:0,triangles:0};
  for(const h of RESIDENCES){
   const sillMat=h.id==='gradins'?'cement':h.id==='proue'?'silk':'slate';
   const hoodMat=h.id==='gradins'?'cream':h.id==='proue'?'slate':'cement';
@@ -71,7 +71,20 @@ export function buildResidentialDistrict(T,world,M,p,q,base,{low=false}={}){
   // Bent podium follows the footprint; no flat bright windows pasted onto a solid exterior wall.
   for(const [lo,hi] of podium.wings){
    sides(podium,[lo,hi],base,base+2.84,'slate',h.shift);
-   for(const side of [-1,1])for(let i=0;i<8;i++)face(podium,side,-1+i/4,-1+(i+1)/4,base,base+2.84,'cement',i+h.shift);
+   for(let i=0;i<8;i++)face(podium,1,-1+i/4,-1+(i+1)/4,base,base+2.84,'cement',i+h.shift);
+   // Split the front masonry around the entrance instead of laying a flat decal over it.
+   const side=-1,halfDoor=Math.min(.18,2.38/podium.w),l=-halfDoor,r=halfDoor,top=base+2.43,recess=.33;
+   for(const [a,b] of [[lo,l],[r,hi]])for(let i=0;i<4;i++)face(podium,side,a+(b-a)*i/4,a+(b-a)*(i+1)/4,base,base+2.84,'cement',i+h.shift);
+   face(podium,side,l,r,top,base+2.84,'cement',h.shift);
+   returns(podium,side,l,r,base+.022,top,recess,h.shift);
+   face(podium,side,l,r,base+.022,top,'dark',h.shift,recess);
+   const v=l+.010,w=r-.010;
+   for(const [a,b] of [[v,-.004],[.004,w]]){
+    face(podium,side,a,b,base+.056,top-.10,'slate',h.shift,recess-.035);
+    face(podium,side,a+.009,b-.009,base+1.00,top-.19,'dimWin',h.shift,recess-.052);
+   }
+   for(const [a,b] of [[-.028,-.010],[.010,.028]])face(podium,side,a,b,base+.88,base+1.20,'cream',h.shift,recess-.068);
+   stats.entries++;
    roof(podium,[lo,hi],base+2.84,'walk',h.shift);
   }
   if(h.id==='proue'){

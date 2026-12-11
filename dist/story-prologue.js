@@ -9,6 +9,8 @@ const image = byId('image');
 const back = byId('back');
 const reveal = byId('reveal');
 const next = byId('next');
+const detail = byId('detail');
+const detailImage = byId('detail-image');
 const chapterMenu = './index.html?screen=chapters';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let index = 0;
@@ -105,6 +107,14 @@ function show({animate = true, focus = true} = {}) {
   next.textContent = illustration && index === PREQUEL.length - 1 ? 'Retour aux chapitres' : 'Suivant →';
   text.hidden = illustration;
   figure.hidden = !illustration;
+  detail.hidden = !illustration || !entry.detail;
+  detail.open = false;
+  detailImage.removeAttribute('src');
+  if (!detail.hidden) {
+    byId('detail-title').textContent = entry.detail.title;
+    byId('detail-context').textContent = entry.detail.caption;
+    detailImage.alt = entry.detail.alt;
+  }
   if (illustration) {
     const caption = byId('caption');
     const unavailable = () => {
@@ -147,6 +157,10 @@ function backward() {
   show({animate:false});
 }
 
+detail.addEventListener('toggle', () => {
+  const entry = PREQUEL[index];
+  if (detail.open && !detail.hidden && entry.detail) detailImage.src = entry.detail.image;
+});
 back.addEventListener('click', backward);
 next.addEventListener('click', forward);
 reveal.addEventListener('click', () => finishTyping?.());
