@@ -128,6 +128,18 @@ box('Surface translucide terminal',-18.51,1.45,-85.365,.77,.62,.034,chill,.017)
 for i in range(5):
  box('Lignes d’interface · déchiffrement',-18.56,1.26+i*.094,-85.387,.53-.066*(i%3),.015,.009,steel,.002)
 box('Module déchiffrable amovible',-18.74,1.11,-85.62,.28,.078,.26,rust,.019)
+# Side fixture beside the removable module, with a clamp and test probes.
+x,z=-19.35,-85.35
+box('Berceau de diagnostic · semelle',x,1.109,z,.46,.058,.36,plate,.025)
+for dx in [-.151,.151]:
+ box('Berceau · mors isolants',x+dx,1.19,z,.069,.118,.296,rub,.014)
+bar('Berceau · axe de serrage',(x-.216,1.18,z),(x+.216,1.18,z),.024,silver,10)
+bar('Berceau · molette',(x+.211,1.18,z),(x+.261,1.18,z),.057,rust,12)
+for dx in [-.05,.05]:
+ tube('Sonde · cordon',[(x+dx,1.19,z+.13),(x+dx,1.26,z+.18),(x+.18+dx,1.108,z+.21)],.009,rub)
+box('Porte-instruments à joint',(x+.01),.815,z,.34,.19,.41,plate,.026)
+bar('Poignée rabattable du tiroir',(x-.101,.815,z-.222),(x+.101,.815,z-.222),.019,silver)
+
 for x in [-22,-19,-16.5]:
  box('Unité de climatisation suspendue',x,3.97,-82.76,1.32,.68,.78,plate,.069)
  for i in range(7):

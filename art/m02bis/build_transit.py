@@ -168,6 +168,13 @@ for x in [-4.3,4.3]:
 box('Appareil de transit au centre du pont',0,12.41,-19.67,1.18,.79,.63,wrought,.073)
 box('Écran du pont sous parement',0,12.88,-19.337,.83,.31,.05,green,.018)
 bar('Conduit raccordé à la boîte',(0,12.26,-19.38),(0,12.26,-19.92),.078,rust,8)
+# The rail accepts bolt-on route lanterns above the handrail, clear of the stair exits.
+for x in [-4.7,3.8]:
+ z=-20.05
+ tube('Lanterne de tablier · bras recourbé',[(x,12.25,z),(x,13.43,z),(x,13.57,z+.14),(x,13.57,z+.24)],.030,steel)
+ box('Lanterne · capot étanche',x,13.54,z+.28,.37,.14,.30,wrought,.025)
+ box('Lanterne · diffuseur',x,13.459,z+.28,.27,.030,.20,white,.010)
+
 zone='SasTransit02'
 # Plinth, rebates, ribs and an actual aperture to the vestibule.
 for x,w in [(-10.52,6.42),(5.47,16.56)]:
@@ -190,6 +197,15 @@ lamp(-5,3.97,-65.29,white)
 box('Console sur son piétement et fourreau',-5,.64,-58.59,.66,1.22,.58,wrought,.056)
 box('Écran rentrant de l’accès de transit',-5,1.15,-58.27,.48,.262,.074,cold,.019)
 bar('Câble principal au sol, protégé',(-5,.060,-58.7),(-5,.060,-60.7),.048,rust,8)
+# Service intercom mounted beside the gate, with a folded hinge and cable gland.
+x,z=-7.085,-63.17
+box('Interphone · platine contre le mur',x,1.53,z,.075,.52,.33,wrought,.019)
+box('Interphone · face vissée',x+.047,1.53,z,.046,.446,.264,steel,.016)
+for row in range(5):
+ box('Interphone · fente de haut-parleur',x+.073,1.563+row*.026,z,.010,.009,.169,wrought,.002)
+bar('Interphone · bouton protégé',(x+.068,1.399,z),(x+.10,1.399,z),.038,ochre,10)
+tube('Interphone · conduite',[(x,1.25,z),(x,1.05,z),(x,.99,z-.17),(x,.99,z-.52)],.021,steel)
+
 zone='TransitVantail02'
 box('Vantail mobile à doubles nervures',-5,1.89,-61.035,4.31,3.78,.24,wrought,.048)
 for i in range(7):

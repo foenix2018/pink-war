@@ -141,7 +141,7 @@ for x in [30.48,33.52]:
 for x in [31.16,32.06,32.87]:
  box('Face avant du récepteur',x,1.20,81.71,.78,.415,.72,fer,.042)
  box('Capot d’accès radio',x,1.428,81.69,.75,.052,.64,steel,.018)
- for j in range(7):
+ for j in range(5):
   box('Aération du récepteur',x+.31,1.456,81.41+j*.086,.056,.025,.048,rubber,.006)
  for dx in [-.245,.23]:
   bar('Molette striée du récepteur',(x+dx,1.17,82.06),(x+dx,1.17,82.142),.049,steel,12)
@@ -151,7 +151,7 @@ for x in [31.16,32.06,32.87]:
 zone='RadioEcrans02'
 for x in [31.16,32.06,32.87]:
  box('Fenêtre analogique rétroéclairée',x,1.306,82.107,.419,.089,.015,green,.009)
- for j in range(9):box('Repère d’accord',x-.16+j*.04,1.293,82.117,.009,.021,.005,paper,.001)
+ for j in range(7):box('Repère d’accord',x-.16+j*.04,1.293,82.117,.009,.021,.005,paper,.001)
 zone='Radio02'
 bar('Base du microphone',(33.40,.976,81.92),(33.40,1.028,81.92),.119,steel,16)
 tube('Col orientable du microphone',[(33.40,1.028,81.92),(33.40,1.27,81.86),(33.44,1.424,81.96)],.022,steel)
@@ -182,7 +182,7 @@ zone='Radio02'
 for x in [32,34.35,36.70]:
  for y in [1.73,2.17]:
   box('Étagère au fond du poste',x,y,80.38,2.05,.076,.57,steel,.014)
-  for k in range(4):
+  for k in range(2 if x>32 else 4):
    xx=x-.69+k*.44
    box('Boîtier de pièces de rechange',xx,y+.138,80.33,.34,.188,.31,plast if k%2 else rust,.022)
    box('Repère papier de boîtier',xx,y+.149,80.495,.173,.066,.015,paper,.005)
@@ -192,6 +192,20 @@ for i in range(3):
  for y in [.44,.94,1.47]:
   box('Caisson de récupération',x-.065,y,z,1.05,.37,.73,rust,.038)
   bar('Tirette latérale',(x-.602,y,z-.18),(x-.602,y,z+.18),.019,steel)
+# Service instruments on the unused end of the bench and vertically on the wall.
+x,z=33.46,81.45
+box('Multimètre · coque antichoc',x,1.044,z,.31,.141,.32,plast,.036)
+box('Multimètre · écran encastré',x,1.118,z-.043,.18,.012,.090,rubber,.007)
+bar('Multimètre · sélecteur',(x,1.111,z+.066),(x,1.15,z+.066),.043,steel,10)
+for dx in [-.10,.10]:
+ tube('Multimètre · cordon',[(x+dx,1.018,z+.16),(x+dx,.989,z+.22),(x+dx+.065,.989,z+.26)],.009,wire)
+box('Panneau d’outils muraux',34.93,1.32,80.19,1.27,.63,.094,steel,.020)
+for j in range(4):
+ x=34.55+j*.25
+ bar('Tournevis · tige acier',(x,1.19,80.27),(x,1.48,80.27),.014,steel,8)
+ bar('Tournevis · manche',(x,1.30+j*.016,80.27),(x,1.46+j*.016,80.27),.036,wire if j%2 else wire_return,10)
+ tube('Patère · fil coudé',[(x-.04,1.33,80.22),(x-.04,1.33,80.32),(x+.04,1.33,80.32),(x+.04,1.33,80.22)],.009,fer,5)
+
 # Ventilation : cadre, volets à 45° et deux brides au plafond.
 for z in [82.45,87.39]:
  box('Caison de reprise d’air',39.54,2.74,z,.73,.47,1.51,fer,.037)

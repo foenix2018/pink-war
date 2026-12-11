@@ -100,6 +100,18 @@ for side in [-1,1]:
  for j in range(6):
   box('Marque au bas du vantail',40.122,.145,z+(j-2.5)*.216,.025,.13,.115,ochre,.006)
 zone='BasNiveaux'
+# A recessed emergency handset and a folded hand grip share the existing cab jamb.
+for z in [90.34,93.62]:
+ tube('Main courante de la cabine',[(45.83,.97,z),(45.61,.97,z),(45.61,.97,z+.64),(45.83,.97,z+.64)],.031,steel,10)
+box('Téléphone de service · plaque de fixation',45.80,1.42,91.16,.11,.44,.33,fer,.028)
+box('Téléphone de service · corps pressé',45.722,1.43,91.16,.087,.355,.27,plast,.023)
+for y in [1.32,1.54]:
+ bar('Téléphone · coque de combiné',(45.658,y-.048,91.24),(45.658,y+.043,91.24),.036,fer,10)
+bar('Téléphone · poignée du combiné',(45.648,1.32,91.24),(45.648,1.54,91.24),.023,fer)
+tube('Cordon du téléphone',[(45.66,1.30,91.24),(45.68,1.17,91.20),(45.72,1.14,91.08),(45.73,1.29,91.06)],.012,rubber)
+for z in [91.07,91.145,91.22]:
+ for y in [1.43,1.49]:box('Touches de service',45.667,y,z,.031,.027,.028,paper,.003)
+
 # Corridors: service pipes, paired supports, molded plates and continuous lit walkway.
 box('Voile nord du couloir',26,1.62,94,28.30,3.24,.31,beton,.023)
 for x,w in [(15.19,6.43),(27.00,10.96),(37.78,4.52)]:
@@ -179,11 +191,40 @@ box('Registre · couverture',22,.884,83.81,.28,.031,.32,plast,.007)
 box('Registre · cahier cousu',22,.901,83.81,.257,.027,.297,paper,.008)
 for i in range(7):
  box('Registre · ligne imprimée',22,.917,83.71+i*.026,.183,.002,.006,fer,.0008)
-for z in [81.57,83.14,84.76]:
- box('Armoire médicale · fond et portes',27.64,1.08,z,.59,2.10,1.18,plast,.041)
- for zo in [-.29,.29]:
-  box('Vitrage encastré de l’armoire',27.326,1.58,z+zo,.028,.81,.47,glass,.007)
-  bar('Poignée fixe de meuble',(27.28,.97,z+zo),(27.28,1.20,z+zo),.016,steel,8)
+# Three enamel cabinets use the original footprint. One is left partly open.
+for index,z in enumerate([81.57,83.14,84.76]):
+ box('Armoire · fond vissé',27.902,1.08,z,.074,2.1,1.18,plast,.019)
+ for zz in [z-.56,z+.56]:
+  box('Armoire · flanc replié',27.615,1.08,zz,.52,2.1,.046,plast,.010)
+ for y in [.11,.72,1.26,1.68,2.10]:
+  box('Armoire · étagère bordée',27.615,y,z,.52,.041,1.10,steel,.008)
+ for row,y in enumerate([.72,1.26,1.68]):
+  for j in range(3):
+   zz=z-.34+j*.32
+   if (j+row+index)%2==0:
+    bar('Flacon de pharmacopée',(27.55,y+.022,zz),(27.55,y+.166,zz),.064,blankets[(row+j)%3],10)
+    bar('Bouchon cannelé',(27.55,y+.165,zz),(27.55,y+.197,zz),.050,rubber,10)
+    box('Étiquette du flacon',27.484,y+.102,zz,.010,.060,.083,paper,.004)
+   else:
+    box('Boîte de pansements',27.57,y+.076,zz,.19,.109,.21,linen,.016)
+    box('Bande de dosage',27.47,y+.086,zz,.010,.031,.16,plast,.003)
+ for side in (-1,1):
+  zz=z+side*.278
+  if index==1 and side==1:continue
+  box('Armoire · allège',27.343,.45,zz,.033,.69,.54,plast,.008)
+  for y in [.80,2.065]:
+   box('Armoire · traverse de vantail',27.34,y,zz,.052,.061,.55,plast,.006)
+  for dz in [-.251,.251]:
+   box('Armoire · cadre vitré',27.34,1.44,zz+dz,.052,1.22,.033,plast,.006)
+  box('Vitre encadrée de sécurité',27.343,1.445,zz,.014,1.18,.478,glass)
+  tube('Poignée tirée d’armoire',[(27.31,1.13,zz+.16),(27.27,1.13,zz+.16),(27.27,1.30,zz+.16),(27.31,1.30,zz+.16)],.016,steel)
+for y in [.32,1.95]:
+ bar('Fixation de sécurité de l’étagère',(27.33,y,82.58),(27.39,y,82.58),.022,steel,6)
+# A separate wall finish leaves the anti-slip floor in its own material batch.
+faience=mat('Faïence des Bas-Niveaux',(.57,.60,.55),.64)
+for item in bpy.data.objects:
+ if 'Liseré de faïence à joints' in item.name:
+  item.data.materials[0]=faience
 # Oxygène : bouteilles de réserve fixées contre un mur, détendeurs lisibles.
 for z in [84.73,85.04,85.35]:
  bar('Bouteille intégrée au rack',(12.41,.054,z),(12.41,.91,z),.108,plast,14)
@@ -238,6 +279,18 @@ for x in [23.38,24.05]:
   for z in [89.21,89.69]:bar('Pied de chaise',(xx,.035,z),(xx,.47,z),.037,steel,7)
  box('Assise de salle de soins',x,.487,89.46,.57,.093,.53,plast,.041)
  box('Dossier creusé',x,.831,89.707,.56,.47,.088,plast,.043)
+# A case of instruments on the desk and bedside monitors above its existing footprints.
+box('Trousse · base en toile renforcée',22.51,.929,83.37,.42,.122,.18,blankets[2],.032)
+tube('Trousse · tirette et poignée',[(22.42,.97,83.463),(22.42,1.03,83.474),(22.60,1.03,83.474),(22.60,.97,83.463)],.014,rubber)
+bar('Trousse · glissière',(22.33,.979,83.469),(22.69,.979,83.469),.009,steel)
+for x,z in [(17.47,81.04),(26.61,86.45)]:
+ box('Moniteur de chevet · sabot lesté',x,.794,z,.22,.059,.21,fer,.014)
+ bar('Moniteur · rotule', (x,.82,z),(x,.938,z),.038,steel,10)
+ box('Moniteur · coque caoutchouc',x,1.03,z,.277,.203,.127,plast,.026)
+ box('Moniteur · verre éteint',x,1.045,z+.066,.208,.114,.014,fer,.013)
+ for i in range(3):
+  box('Moniteur · touche en relief',x-.065+i*.065,.957,z+.068,.032,.018,.012,linen,.004)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

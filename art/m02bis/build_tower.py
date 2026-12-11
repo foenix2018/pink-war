@@ -181,6 +181,21 @@ for x in [-1.85,1.85]:
 for x in [-6,-4.7,4.7,6]:
  box('Casiers ventilés de contrôle',x,1.02,-93.68,1.19,2.01,.50,titan,.061)
  for i in range(4):box('Persienne sur casier',x,1.45+i*.085,-93.41,.63,.036,.034,black,.009)
+# The officer's workplace is assembled around the original badge position.
+x,z=1.87,-90.62
+box('Clavier de contrôle · châssis',x,1.025,z,.79,.063,.272,black,.023)
+for row in range(3):
+ for col in range(9):
+  box('Clavier · touche moulée',x-.28+col*.068,1.062,z-.075+row*.069,.053,.019,.048,titan,.005)
+box('Combiné de contrôle · berceau',-1.11,1.043,-90.68,.37,.084,.257,black,.024)
+for x in [-1.23,-.99]:
+ bar('Combiné · écouteur',(x,1.086,-90.69),(x,1.162,-90.69),.056,titan,12)
+bar('Combiné · poignée profilée',(-1.23,1.15,-90.69),(-.99,1.15,-90.69),.032,black)
+tube('Combiné · câble de liaison',[(-1.26,1.095,-90.69),(-1.36,1.007,-90.85),(-1.56,1.009,-90.99),(-1.81,1.019,-91.22)],.012,black)
+for x in (-5.85,5.85):
+ box('Armoire · porte-étiquette et verrou',x,1.14,-93.397,.33,.15,.035,titan,.012)
+ bar('Armoire · poignée sur platine',(x,1.004,-93.358),(x,1.15,-93.358),.029,black)
+
 zone='TourBadge02'
 box('Badge de l’officier · support et bague',0,1.022,-90.49,.21,.048,.29,copper,.016)
 box('Bande réfléchissante du badge',0,1.05,-90.49,.15,.011,.11,ochre,.005)

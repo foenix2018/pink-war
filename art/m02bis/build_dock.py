@@ -137,6 +137,16 @@ for side in [-1,1]:
   box('Gond extérieur assemblé',x+side*.90,y,z-2.30,.33,.13,.09,titan,.020)
  box('Soupirail de ventilation en retrait',x+side*.64,2.07,z-2.31,.45,.205,.048,charcoal,.024)
 box('Plaque de scellé cargo',x,1.35,z-2.320,.36,.15,.048,yellow,.014)
+# Guide rollers and inspection pockets fixed to the convoi crate itself.
+for dx in [-.93,.93]:
+ cx=x+dx
+ box('Porte-documents plombé · châssis',cx,1.57,z-2.367,.44,.47,.093,charcoal,.031)
+ box('Porte-documents · verre sous rebord',cx,1.57,z-2.424,.323,.318,.023,prison,.010)
+ for j in range(3):
+  box('Porte-documents · marquage gravé',cx,1.503+j*.064,z-2.439,.216,.017,.007,titan,.002)
+ for r in [-.134,.134]:
+  bar('Fixation de plaque cargo',(cx+r,1.74,z-2.414),(cx+r,1.74,z-2.434),.018,titan,6)
+
 zone='QuaiCommande02'
 box('Pupitre du verrouillage à montant consolidé',44.25,.62,-84.60,.79,1.26,.94,charcoal,.084)
 box('Capot pare-éclats de commande',44.05,1.31,-84.60,.45,.29,1.03,titan,.048)
@@ -145,6 +155,15 @@ bar('Levier du verrouillage sur pupitre',(43.80,1.09,-84.71),(43.62,1.12,-84.71)
 for z in [-94,-86.08]:
  box('Glissière de porte du convoi',45.91,2.98,z,.59,5.96,.28,titan,.042)
  lamp(45.44,4.8,z,vermilion,'z')
+# Stack light, protection ribs and operating hardware on the terminal's existing pedestal.
+x,z=44.45,-84.62
+bar('Balise de pupitre · mât',(x,1.32,z),(x,1.66,z),.034,titan,10)
+bar('Balise de pupitre · boîtier',(x,1.635,z),(x,1.69,z),.076,charcoal,12)
+bar('Balise de pupitre · lentille rainurée',(x,1.69,z),(x,1.814,z),.061,vermilion,12)
+bar('Balise de pupitre · chapeau',(x,1.814,z),(x,1.856,z),.078,charcoal,12)
+for dz in [-.36,.36]:
+ tube('Arceau de protection du pupitre',[(44.29,.82,z+dz),(43.92,.82,z+dz),(43.91,1.07,z+dz),(44.14,1.13,z+dz)],.027,titan)
+
 zone='PorteConvoi02'
 box('Porte sectionnelle du convoi',46.03,2.89,-90.04,.27,5.78,7.82,charcoal,.041)
 for i in range(9):box('Lames cannelées de la porte de convoi',45.847,.36+i*.619,-90.04,.17,.535,7.62,prison,.038)

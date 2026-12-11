@@ -168,6 +168,18 @@ for z in [71.4,53.0,36.8,20.8,5.4,-12.1,-28.3]:
  # Cabling belongs to the underlying architecture; straight cable segment dips before pulling taut.
  if z not in (5.4,-12.1,-28.3):
   tube('Faisceau aérien soutenu',[(-13.89,6.93,z),(-8.1,6.29,z+.35),(0,5.97,z+.53),(8.2,6.40,z+.24),(13.89,6.95,z)],.032,rubber,7)
+# Wall-mounted details keep the pavement and patrol paths open.
+for side,z in [(1,42.6),(-1,34.8),(1,23.2)]:
+ x=side*13.67
+ box('Boîte de distribution murale · enveloppe',x,1.51,z,.26,.81,1.14,fer,.042)
+ box('Boîte de distribution · capot profilé',x-side*.143,1.51,z,.078,.70,1.01,plast,.023)
+ for dz in [-.397,.397]:
+  for y in [1.32,1.71]:
+   bar('Capot · rivet captive',(x-side*.180,y,z+dz),(x-side*.204,y,z+dz),.028,steel,6)
+ for j in range(6):
+  box('Ouïe de distribution',x-side*.185,1.65,z-.26+j*.102,.019,.082,.040,fer,.009)
+ tube('Gaine de distribution',[(x,1.12,z),(x,.91,z),(x+side*.04,.75,z+.34),(x+side*.04,.53,z+.56)],.035,rust,8)
+
 zone='PosteSoins02'
 # Hallway roof over the first medical refuge, attached to façade and room partitions.
 box('Banquette de soins · sol antidérapant',-6.25,.015,53.0,11.7,.079,10.58,cer,.025)
@@ -206,6 +218,17 @@ for i,(x,z) in enumerate([(-4.48,44.5),(4.89,37.4),(-4.7,27.0),(4.61,18.5),(3.80
  for dx in [-.65,.65]:
   box('Zone de pose et talon de butée',x+dx,.09,z,.28,.18,.84,fer,.032)
   box('Étiquette retroréfléchissante',x+dx,.52,z+.372,.18,.122,.018,ochre,.006)
+# At Inès's contact desk, the lamp and diagnostic case sit clear of the register.
+x,z=-2.38,52.95
+bar('Lampe de tri · pied lesté',(x,.874,z),(x,.930,z),.131,fer,14)
+tube('Lampe de tri · bras coudé',[(x,.93,z),(x,1.27,z),(x+.18,1.37,z+.10)],.022,steel,10)
+bar('Lampe de tri · cône de lumière',(x+.18,1.29,z+.10),(x+.18,1.416,z+.10),.121,plast,14)
+bar('Lampe de tri · verre dépoli',(x+.18,1.274,z+.10),(x+.18,1.295,z+.10),.106,white,14)
+box('Trousse de diagnostic · coque',-2.23,.936,53.18,.39,.12,.19,plast,.030)
+bar('Trousse · poignée articulée',(-2.33,1.011,53.245),(-2.13,1.011,53.245),.022,rubber)
+for dx in [-.13,.13]:
+ box('Trousse · crochet rapporté',-2.23+dx,.939,53.275,.048,.045,.02,steel,.006)
+
 zone='Galerie02'
 # Accessible HELIX terminal, under a fixed protective roof together with a power cabinet.
 box('Galerie HELIX · fond en dalle béton',-11.95,1.85,14.4,.33,3.7,8.05,beton,.041)
@@ -220,6 +243,14 @@ box('Clavier protégé du terminal',-8.39,1.115,13.962,.48,.067,.211,steel,.017)
 for z in [12.13,15.29]:
  box('Armoire électrique de la galerie',-11.54,.77,z,.65,1.49,.62,plast,.043)
  tube('Câble du terminal fixé en conduite',[(-11.54,1.44,z),(-11.54,3.27,z),(-8.54,3.27,z),(-8.46,3.27,13.47),(-8.46,1.37,13.47)],.041,rust)
+# The terminal's wall cabinet exposes an enclosed patch panel above the desk.
+box('HELIX · châssis de baie murale',-11.74,2.01,13.54,.21,.53,.80,fer,.029)
+box('HELIX · plaque vissée',-11.621,2.01,13.54,.041,.44,.69,steel,.014)
+for z in [13.28,13.41,13.54,13.67,13.8]:
+ box('HELIX · jack en retrait',-11.596,2.02,z,.022,.086,.081,fer,.011)
+for z in [13.28,13.54,13.8]:
+ tube('HELIX · jarretière', [(-11.586,2.02,z),(-11.539,1.92,z),(-11.66,1.70,z+.09),(-11.755,1.55,z+.12)],.012,rust,8)
+
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

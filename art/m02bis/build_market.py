@@ -175,6 +175,7 @@ for x,z in [(-27.03,81.48),(-20.24,81.48),(-13.49,81.48),(-7.3,81.48),(-18.7,96.
  for y in [1.01,1.73]:
   box('Rayonnage du fond de stand',x,y,z,2.38,.085,.38,steel,.015)
   for j in range(5):
+   if y<1.10 and x in [-13.49,-12.12]:continue
    xx=x-1.0+j*.49
    box('Boîte de rations',xx,y+.146,z,.34,.199,.29,blankets[j%3],.019)
    box('Marquage de stock',xx,y+.175,z+(.155 if z<89 else -.155),.151,.053,.015,paper,.003)
@@ -192,6 +193,35 @@ for x,z in [(7.80,84.27),(-27.45,85.45)]:
   for dz in [-.29,.29]:bar('Jambe de table',(x+dx,.02,z+dz),(x+dx,.82,z+dz),.046,fer,7)
  for j in range(3):
   box('Cahier de rations',x-.46+j*.41,.956,z,.27,.030,.24,paper,.011)
+# The recovery stall stores bags on its rear rack, leaving its combat cover in place.
+for z in [81.44,96.40]:
+ x=-13.37 if z<90 else -12.06
+ for dx in [-.65,.43]:
+  wax(x+dx,1.225,z,.51,.34,.28,blankets[1 if dx<0 else 2])
+  zz=z+(.155 if z<90 else -.155)
+  for off in [-.15,.15]:
+   box('Sac · sangle cousue',x+dx+off,1.247,zz,.029,.28,.022,cloth,.006)
+  tube('Sac · poignée de transport',[(x+dx-.09,1.40,z),(x+dx-.065,1.475,z),(x+dx+.065,1.475,z),(x+dx+.09,1.40,z)],.016,cloth,7)
+
+# Refill urn on a slatted trivet and mechanical scales at the distribution tables.
+x,z=7.38,84.27
+for j in range(4):box('Dessous-de-plat à lattes',x-.17+j*.11,.953,z,.074,.051,.37,steel,.008)
+bar('Fontaine · fût de distribution',(x,1.00,z),(x,1.38,z),.164,steel,16)
+bar('Fontaine · couvercle serti',(x,1.38,z),(x,1.432,z),.178,fer,16)
+tube('Fontaine · robinet',[(x,1.08,z+.13),(x,1.08,z+.225),(x,1.032,z+.247)],.022,brass)
+bar('Fontaine · poignée de robinet',(x-.046,1.119,z+.22),(x+.046,1.119,z+.22),.018,plast)
+for dx in (-.12,.12):
+ bar('Poignée du couvercle · fixation',(x+dx,1.428,z),(x+dx,1.485,z),.016,steel)
+bar('Poignée du couvercle',(x-.12,1.487,z),(x+.12,1.487,z),.019,fer)
+x,z=-27.96,85.44
+box('Balance · socle émaillé',x,1.003,z,.42,.154,.32,plast,.042)
+bar('Balance · montant',(x,1.04,z),(x,1.317,z),.039,fer)
+bar('Balance · pivot',(x-.19,1.288,z),(x+.19,1.288,z),.018,brass)
+bar('Balance · plateau circulaire',(x,1.11,z),(x,1.141,z),.166,steel,16)
+bar('Balance · cadran',(x,1.28,z+.023),(x,1.28,z+.066),.097,fer,16)
+bar('Balance · cadran imprimé',(x,1.28,z+.066),(x,1.28,z+.071),.078,paper,16)
+bar('Balance · aiguille',(x,1.261,z+.074),(x+.044,1.325,z+.074),.005,rust,5)
+
 # Work against the shell, never inside the collision envelope of the aisle.
 for z in [83.62,89.07,94.43]:
  box('Encadrement industriel du comptoir fermé',-29.820,2.38,z,.18,4.52,4.76,fer,.027)
