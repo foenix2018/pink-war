@@ -541,7 +541,10 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  yard.visible=!bay&&!street&&z>0;
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
- const visible=!street&&(z<-13||(z<-8&&Math.abs(x)<3.2));
+ // The yard door, corridor and bay threshold align on the same sightline.
+ // Keep the bay behind this opening even when the camera is still in the yard.
+ const throughStation = !lookingBack && z <= 26 && Math.abs(x) < 3.2;
+ const visible = !street && !west && (z < -13 || throughStation || (z < -8 && Math.abs(x) < 3.2));
  shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;
  for(const mesh of workshopMeshes)mesh.visible=visible;
  for(const mesh of apronDressing)mesh.visible=z<-22&&lift>.55;
