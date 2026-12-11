@@ -134,6 +134,17 @@ for k in range(10):
   for yy in [1.22,1.48,1.74,2.0]:
    r=2.94-yy*.23;cx=tx+c*r;cz=tz+s*r*.89
    bar('Tour · volet de ventilation',(cx-s*.29,yy,cz+c*.29),(cx+s*.29,yy,cz-c*.29),.032,black)
+# Louvered heat-exchanger cassettes follow the battered plinth, between structural ribs.
+for side in range(10):
+ angle=(side+.5)*math.tau/10
+ cx,sz=math.cos(angle),math.sin(angle)
+ def radiator(d,y,across):
+  return (tx+cx*d-sz*across,y,tz+sz*d*.90+cx*across)
+ for t in (-.46,.46):bar('Cassette · montant',radiator(3.02,.91,t),radiator(2.81,2.03,t),.040,steel)
+ for j in range(7):
+  h=.92+j*.16
+  d=3.02-.030*j
+  ac('Échangeur · lame de déflexion',radiator(d,h,-.43),radiator(d,h,.43),.155,.037,dark)
 for y,r,m,sz in [(9.19,1.44,steel,.055),(10.02,1.67,steel,.067),(10.70,2.16,dark,.106),(10.83,2.19,pink,.042),(11.55,2.16,steel,.056)]:
  pts=[(tx+r*math.cos(k*math.tau/22),y,tz+r*math.sin(k*math.tau/22))for k in range(23)]
  rail('Anneau de maintenance · segment de ceinture',pts,sz,m)

@@ -21,14 +21,14 @@ import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=surface-1';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=matieres-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=surface-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=surface-1';
 import {joinM01StationSlabs} from './m01bis-station-seams.js';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=surface-1';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=matieres-2';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -371,10 +371,10 @@ const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
 const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(-11,25,11);
-const portal=new T.PointLight(0xff9d55,84,11,2);portal.position.set(0,3.01,4.59);
-const watch=new T.PointLight(0xffa456,62,11,2);watch.position.set(-8.1,2.89,-11.4);
-const lockers=new T.PointLight(0xf94785,52,10,2);lockers.position.set(9.8,2.95,-10.38);
-const yard=new T.PointLight(0xff5291,58,18,2);yard.position.set(-10.2,4.39,4.1);
+const portal=new T.PointLight(0xffdcc2,65,11,2);portal.position.set(0,3.01,4.59);
+const watch=new T.PointLight(0xffdec1,43,11,2);watch.position.set(-8.1,2.89,-11.4);
+const lockers=new T.PointLight(0xffdec0,38,10,2);lockers.position.set(8.75,2.70,-11.84);
+const yard=new T.PointLight(0xf4789b,32,18,2);yard.position.set(-10.2,4.39,4.1);
 scene.add(hemi,sky,portal,watch,lockers,yard);
 // The steel curtain consists of linked profiled slats with a continuous
 // rubber weather seal. Only the part beneath the fixed lintel is submitted.
@@ -426,28 +426,28 @@ let lift=0,liftStarted=0;
 const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[],bridgeGate=[],a3Gate=[],archiveGate=[],archiveLeaves=[];
 let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather,bridgeModel,bridgeWreck,a3Model,archiveModel;
 const greenhouseWhite=new T.PointLight(0xdce9d3,124,19,2);greenhouseWhite.position.set(119.5,6.9,-34);scene.add(greenhouseWhite);
-const greenhousePink=new T.PointLight(0xef6c9e,54,10,2);greenhousePink.position.set(117.6,3.0,-20.4);scene.add(greenhousePink);
+const greenhousePink=new T.PointLight(0xda95ae,29,10,2);greenhousePink.position.set(117.6,3.0,-20.4);scene.add(greenhousePink);
 const cabinLight=new T.PointLight(0xece4c5,14,5,2);cabinLight.position.set(116.38,1.94,-16.2);scene.add(cabinLight);
 greenhouseWhite.visible=greenhousePink.visible=cabinLight.visible=false;
 const archiveAmber=new T.PointLight(0xffcf95,25,8.25,2);archiveAmber.position.set(123.42,1.57,-59.75);archiveAmber.visible=false;scene.add(archiveAmber);
 const archiveSky=new T.PointLight(0xe4f0ce,134,19,2);archiveSky.position.set(119.3,6.75,-54.4);archiveSky.visible=false;scene.add(archiveSky);
 const archiveTerminal=new T.PointLight(0xf4a7c7,25,7,2);archiveTerminal.position.set(115.40,1.83,-44.32);archiveTerminal.visible=false;scene.add(archiveTerminal);
-const a3Pink=new T.PointLight(0xff76ad,55,14,2);a3Pink.position.set(110.5,7.23,-94.86);a3Pink.visible=false;scene.add(a3Pink);
+const a3Pink=new T.PointLight(0xe395a5,28,14,2);a3Pink.position.set(110.5,7.23,-94.86);a3Pink.visible=false;scene.add(a3Pink);
 const a3White=new T.PointLight(0xebeddf,48,9,2);a3White.position.set(115.89,7.26,-97.08);a3White.visible=false;scene.add(a3White);
 const bridgePink=new T.PointLight(0xff67ac,102,20,2);bridgePink.position.set(71.37,3.61,-86.12);bridgePink.visible=false;scene.add(bridgePink);
 const bridgeLantern=new T.PointLight(0xe4ddf0,64,16,2);bridgeLantern.position.set(58.19,4.47,-88.75);bridgeLantern.visible=false;scene.add(bridgeLantern);
-const westPink=new T.PointLight(0xff68a4,36,11.0,2);westPink.position.set(24.6,2.88,-73.6);westPink.visible=false;scene.add(westPink);
+const westPink=new T.PointLight(0xd9869e,16,11.0,2);westPink.position.set(24.6,2.88,-73.6);westPink.visible=false;scene.add(westPink);
 const westAmber=new T.PointLight(0xffc694,9,4.7,2);westAmber.position.set(25.86,1.42,-72.32);westAmber.visible=false;scene.add(westAmber);
 const westStreetLight=new T.PointLight(0xe0c7ef,390,40,2);westStreetLight.position.set(34.1,10.5,-87.5);westStreetLight.visible=false;scene.add(westStreetLight);
-const annexCold=new T.PointLight(0xe4eeff,59,11,2);annexCold.position.set(30.9,2.88,-57.3);annexCold.visible=false;scene.add(annexCold);
-const annexRose=new T.PointLight(0xff5299,33,9,2);annexRose.position.set(24.67,2.64,-56.0);annexRose.visible=false;scene.add(annexRose);
+const annexCold=new T.PointLight(0xf4f2e9,52,11,2);annexCold.position.set(30.9,2.88,-57.3);annexCold.visible=false;scene.add(annexCold);
+const annexRose=new T.PointLight(0xe88aa2,8,9,2);annexRose.position.set(24.67,2.64,-56.0);annexRose.visible=false;scene.add(annexRose);
 const licensedProps={};
 const rescueLight=new T.PointLight(0xffc98e,92,16,2);
 rescueLight.position.set(21.9,5.86,-36.05);rescueLight.visible=false;scene.add(rescueLight);
 const porchLight=new T.PointLight(0xf3b695,52,14,2);
 porchLight.position.set(27.93,3.71,-47.6);porchLight.visible=false;scene.add(porchLight);
 const workLight=new T.PointLight(0xdce9f5,145,20,2);workLight.position.set(-5.6,4.7,-22);
-const bayLight=new T.PointLight(0xc9588a,72,22,2);bayLight.position.set(5.42,4.38,-35.28);
+const bayLight=new T.PointLight(0xd3869c,43,22,2);bayLight.position.set(5.42,4.38,-35.28);
 const fillLight=new T.PointLight(0xdce9f5,148,19,2);fillLight.position.set(.9,5.63,-29.2);
 const engineLamp=new T.Mesh(new T.BoxGeometry(.091,.061,.03),
  new T.MeshStandardMaterial({color:0x71a883,emissive:0x72ffa3,emissiveIntensity:2.4}));
@@ -457,6 +457,17 @@ const apronLight=new T.PointLight(0xc4d8eb,110,14,2);
 apronLight.position.set(1.2,2.77,-43.92);apronLight.visible=false;scene.add(apronLight);
 const benchLight=new T.PointLight(0xffebce,100,10.5,2);
 benchLight.position.set(7.47,3.02,-20.40);benchLight.visible=false;scene.add(benchLight);
+// Paper sheets on the wall fixtures use ordinary reflected light.
+function mountPrintedSheet(parent, file, x, y, z, width) {
+ const map = new T.TextureLoader().load('./assets/m01bis/'+file);
+ map.colorSpace = T.SRGBColorSpace;
+ map.anisotropy = 4;
+ const paper = new T.MeshStandardMaterial({map, roughness:.93});
+ const sheet = new T.Mesh(new T.PlaneGeometry(width, width/2), paper);
+ sheet.name = file;
+ sheet.position.set(x,y,z);
+ parent.add(sheet);
+}
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
@@ -468,6 +479,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const interior=street&&!west&&x>21.6&&x<34.4&&z<-50.68;
  const oldStreet=street&&!west;
  const bay=z<-13.2&&!street&&!west;
+ scene.environmentIntensity=greenhouse?.47:archive?.29:bay?.23:interior||shop?.24:street||z>2?.55:.22;
  if(baseModel)baseModel.visible=(!street&&!west)||(x<29&&z>-54);
  if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
  if(licensedProps.apron)licensedProps.apron.visible=bay&&z<-22&&lift>.55;
@@ -523,7 +535,10 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  apronLight.visible=bay&&z<-22&&lift>1.3;
  apronLight.intensity=110*T.MathUtils.smoothstep(lift,1.3,3.2);
  benchLight.visible=bay&&!apronLight.visible&&z>-32;
- portal.visible=!bay&&!street;watch.visible=!bay&&!street;lockers.visible=!bay&&!street;yard.visible=!bay&&!street;
+ portal.visible=!bay&&!street&&z>-5;
+ watch.visible=!bay&&!street&&z<2&&x<2;
+ lockers.visible=!bay&&!street&&z<2&&x>-2;
+ yard.visible=!bay&&!street&&z>0;
  workLight.intensity=stage>=5?174:145;
  engineLamp.visible=bay&&stage>=5;
  const visible=!street&&(z<-13||(z<-8&&Math.abs(x)<3.2));
@@ -560,6 +575,16 @@ async function boot(){
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
  const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
+ // The same photographed dawn appears through openings and in brushed metal.
+ const dawn=profile.artQuality==='low'?'./assets/m01bis/aube-256.webp':'./assets/cc0-m01-env/vesper-wasteland-dawn.webp';
+ new T.TextureLoader().load(dawn, panorama => {
+  panorama.colorSpace=T.SRGBColorSpace;
+  panorama.mapping=T.EquirectangularReflectionMapping;
+  scene.background=panorama;
+  scene.environment=panorama;
+  scene.backgroundIntensity=.72;
+  scene.backgroundRotation.y=scene.environmentRotation.y=.48;
+ });
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
@@ -573,9 +598,11 @@ async function boot(){
     licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=quartier-patine-1');
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=revision-2');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
- const surfaced=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});
+ mountPrintedSheet(model,"plan-veille.webp",-8.10,2.23,-12.659,2.05);
+ const surfaceOptions={loader:new T.TextureLoader(),low:profile.artQuality==='low'};
+ const surfaced=attachM01bisMaterials(T,model,surfaceOptions);
  // A slow image must not hold the first playable frame indefinitely.
  await Promise.race([surfaced.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
  model.updateMatrixWorld(true);
@@ -593,12 +620,12 @@ async function boot(){
    return rescueTask??=(async()=>{
      // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
      void loadVehicle('ambulance');void loadVehicle('wreck');
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=annexe-1');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=revision-2');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
-     const materials=attachM01bisMaterials(T,rescueModel,{low:profile.artQuality==='low'});
+     const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
      makeRescueWallWear(T,rescueModel);
      rescueReady=true;
@@ -614,10 +641,10 @@ async function boot(){
  }
  function loadAnnex(){
    return annexTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=boutique-1');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=revision-2');
      building.name='Annexe médicale / Blender';
      building.traverse(o=>{if(/^Annexe05_Ouest_[GD]/.test(o.name))westLeaves.push([o,o.position.x,o.name.startsWith('Annexe05_Ouest_G')?-1:1]);});building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
-     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      annexModel=building;annexReady=true;
    })().catch(error=>{
@@ -632,10 +659,10 @@ async function boot(){
  }
  function loadWest(){
    return westTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=viaduc-1');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=revision-2');
      building.name='Boutique et îlot / Blender';
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low'});westReady=true;
    })().catch(error=>{
@@ -653,10 +680,10 @@ async function boot(){
      void mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
       bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
      }).catch(error=>console.warn('Épave CC0 du viaduc',error));
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=a3-1');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=revision-2');
      building.name='Carrefour sous viaduc / Blender';
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);makeViaductWear(T,building);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
@@ -671,10 +698,11 @@ async function boot(){
  }
  function loadA3(){
    return a3Task??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/terrasse-a3.glb?v=archives-1');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/terrasse-a3.glb?v=revision-2');
      building.name='Terrasse A3 / Blender';
+     mountPrintedSheet(building,'schema-transmission.webp',115.63,6.61,-99.317,1.38);
      building.traverse(o=>{if(/^Sas09_/.test(o.name))archiveGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);makeTerraceWear(T,building);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeTerraceWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      a3Model=building;a3Ready=true;
    })().catch(error=>{
@@ -694,11 +722,11 @@ async function boot(){
  }
  function loadArchives(){
   return archiveTask??=(async()=>{
-   const {scene:building}=await loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=serre-1');
+   const {scene:building}=await loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2');
    building.name='Archives végétales / Blender';building.visible=false;scene.add(building);
    building.traverse(o=>{if(/^Porte09[GD]_/.test(o.name))archiveLeaves.push([o,o.position.x,o.name.startsWith('Porte09G_')?-1:1]);});
    building.traverse(o=>{if(/^Sas10[GD]_/.test(o.name))greenhouseLeaves.push([o,o.position.x,o.name.startsWith('Sas10G_')?-1:1]);});
-   const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);finishArchives(T,building);
+   const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishArchives(T,building);
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    archiveModel=building;archiveReady=true;
   })().catch(error=>{
@@ -709,14 +737,14 @@ async function boot(){
  let greenhouseTask=null;
  function loadGreenhouse(){
   return greenhouseTask??=(async()=>{
-   const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=serre-1');
+   const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=revision-2');
    building.name='Grande serre / Blender';building.visible=false;
    building.traverse(o=>{
     if(/^Lift10[GD]_/.test(o.name))liftLeaves.push([o,o.position.x,o.name.startsWith('Lift10G_')?-1:1]);
     if(/^Cabine10_/.test(o.name))liftDeck.push([o,o.position.y]);
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
-   const materials=attachM01bisMaterials(T,building,{low:profile.artQuality==='low'});attachWestPatina(T,building);finishGreenhouse(T,building,{low:profile.artQuality==='low'});
+   const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishGreenhouse(T,building,{low:profile.artQuality==='low'});
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
   })().catch(error=>{

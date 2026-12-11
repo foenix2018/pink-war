@@ -59,6 +59,15 @@ for x in [-15,-11.6,-8.2,-4.8,4.8,8.2,11.6,15]:
  box('Baie · retrait vitré',x,6.18,3.10,2.28,1.32,.05,glass,.015)
  for dx in [-1.12,-.38,.38,1.12]:box('Montant de vitrage',x+dx,6.18,3.17,.052,1.37,.054,steel)
  box('Appui extérieur',x,5.49,3.18,2.49,.084,.28,steel,.012)
+# Weather hood in folded zinc. Two returned edges cast a narrow shadow onto the brick.
+for x in [-15,-11.6,-8.2,-4.8,4.8,8.2,11.6,15]:
+ for dx in (-.89,.89):
+  bar('Console de brise-soleil',(x+dx,6.75,3.14),(x+dx,7.03,3.80),.032,steel)
+ for k in range(3):
+  z=3.27+k*.20
+  section=[(6.99,z),(7.08,z+.21),(7.046,z+.22),(6.956,z+.011)]
+  vs=[v(x+dx,y,zz) for dx in (-1.32,1.32) for y,zz in section]
+  obj('Volet de protection solaire en zinc',vs,[(0,1,2,3),(7,6,5,4)]+[(i,(i+1)%4,4+(i+1)%4,i+4) for i in range(4)],steel)
 for x in (-17.65,-13.3,-9.9,-6.5,6.5,9.9,13.3,17.65):
  box('Contrefort · parement plié',x,2.18,3.32,.30,4.33,.25,dark,.03)
  for y in (.22,2.05,3.86):
@@ -128,20 +137,44 @@ for x in (-12.15,-7.42,-3.83):
  for i in range(7):box('Radio · fente de convection',x-.28+i*.081,.99,-11.19,.022,.086,.051,steel)
  for i in range(4):box('Journal · pages',x+.7+i*.023,.877+i*.003,-10.48+i*.017,.43,.009,.31,paper,.003)
  bar('Radio · antenne brisée',(x-.24,1.07,-11.08),(x-.4,1.54,-11.16),.017,steel)
+# The operator's desk has a gooseneck microphone and a corded push-to-talk handset.
+x=-7.42
+box('Micro · embase lestée',x-.69,.907,-10.28,.33,.082,.24,dark,.026)
+for a,b in [((x-.69,.94,-10.32),(x-.69,1.21,-10.38)),((x-.69,1.21,-10.38),(x-.55,1.33,-10.33))]:
+ bar('Micro · col de cygne',a,b,.019,steel)
+bar('Capsule cardioïde',(x-.57,1.31,-10.34),(x-.47,1.39,-10.31),.052,dark,12)
+for dx in (-.15,.15):
+ bar('Combiné · écouteur',(x+dx,.93,-10.46),(x+dx,.99,-10.46),.077,dark,12)
+bar('Combiné · prise cintrée',(x-.15,1.00,-10.46),(x+.15,1.00,-10.46),.037,wine,8)
+points=[(x-.18-.29*i/38,.884+.008*math.cos(i*1.65),-10.46-.16*i/38+.025*math.sin(i*1.65)) for i in range(39)]
+for a,b in zip(points,points[1:]):bar('Cordon spiralé',a,b,.009,dark,5)
 box('Tableau mural veille',-8.12,2.34,-12.74,4.3,1.32,.15,tan,.022)
-text('Cartouche du journal','VEILLE · 17 NOV. 2189',-8.10,2.27,-12.64,.24,paper)
-for i in range(6):
- x=-9.9+i*.74;box('Plan punaisé',x,2.04,-12.643,.52,.33,.023,paper,.005)
+for x in (-9.79,-6.46):
+ box('Plan punaisé',x,2.04,-12.643,.52,.33,.023,paper,.005)
  for r in (-.18,.18): bar('Punaise',(x+r,2.17,-12.631),(x+r,2.17,-12.602),.024,dark,6)
 for x in (4.4,6.04,7.68,9.32,10.96,12.60):
  box('Vestiaires · corps galbé',x,1.03,-12.45,1.48,2.06,.86,dark,.052)
  for s in (-.365,.365):
   box('Vestiaires · battant',x+s,1.08,-11.98,.681,1.88,.141,wine,.029)
-  box('Vestiaires · poignée',x+s+.19,1.07,-11.891,.105,.19,.09,steel,.018)
+  for y in (.997,1.147):
+   bar('Poignée · pied recourbé',(x+s+.19,y,-11.911),(x+s+.19,y,-11.821),.021,steel)
+  bar('Poignée · étrier',(x+s+.19,.997,-11.821),(x+s+.19,1.147,-11.821),.024,steel)
+  box('Porte-étiquette embouti',x+s,1.40,-11.896,.27,.11,.03,steel,.01)
+  box('Fiche de casier',x+s,1.40,-11.877,.219,.062,.012,paper,.002)
+  for dx in [-.29,.29]:
+   for y in [.32,1.85]:bar('Rivet de battant',(x+s+dx,y,-11.911),(x+s+dx,y,-11.889),.019,steel,6)
   for y in [.46,.52,.58,1.70,1.76,1.82]:box('Vestiaires · fente de tôle',x+s,y,-11.898,.36,.027,.02,dark,.004)
 for x in (6.2,10.4):
  box('Vestiaires · banc de départ',x,.51,-8.54,3.37,.11,.57,tan,.024)
  for dx in (-1.25,1.25):box('Banc · embase',x+dx,.23,-8.54,.14,.45,.43,steel,.016)
+# Handrails return into the existing partitions before each doorway.
+for side in (-1,1):
+ x=side*1.76
+ for a,b in [(-11.96,-4.76),(.25,2.69)]:
+  bar('Couloir · main courante continue',(x,1.03,a),(x,1.03,b),.034,steel,12)
+  for z in [a,(a+b)/2,b]:
+   bar('Retour de main courante',(x,1.03,z),(side*1.86,.99,z),.026,dark)
+   box('Rosace de fixation',side*1.836,.99,z,.023,.12,.12,steel,.013)
 # Roof equipment and distant, original Vesper blocks beyond the playable enclosure.
 for i,(x,z,h,w) in enumerate([(-38,-13,15,12),(-25,-33,22,10),(-13,-45,15,11),(0,-54,28,12),(15,-47,23,10),(28,-36,20,12),(42,-18,27,13)]):
  box('Ville · tour en arrière-plan',x,h*.5,z,w,h,7.8,dark if i%2 else cement,.10)
@@ -290,6 +323,12 @@ for j in range(6):
  x=-8.51+j*.35
  bar('Groupe · descente de collecteur',(x,1.86,gz+.51),(x,1.20,gz+.82),.076,steel,8)
  gen('Groupe · bouchon d’inspection',x-gx,1.17,.73,.22,.21,.21,steel,.037)
+# Separate high-pressure lines are clamped to each cylinder bank.
+for j in range(6):
+ x=-8.48+j*.35
+ points=[(x,1.32,gz+.76),(x-.055,1.53,gz+.80),(x-.055,2.075,gz+.40),(x+.028,2.075,gz+.20)]
+ for a,b in zip(points,points[1:]):bar('Canalisation rigide de culasse',a,b,.024,steel)
+ bar('Ecrou de raccord',(x+.028,2.005,gz+.20),(x+.028,2.095,gz+.20),.044,dark,6)
 for a,b,r in [((-8.1,1.71,gz),(-8.1,3.36,gz),.19),((-8.1,3.36,gz),(-8.6,3.91,gz),.19),((-8.6,3.91,gz),(-9.7,3.91,gz),.208),((-9.7,3.91,gz),(-9.7,6.60,gz),.203)]:
  bar('Groupe · échappement à brides',a,b,r,steel,12)
 for x in (-9.62,-8.0,-5.7,-4.39):
@@ -384,9 +423,20 @@ for j in range(8):
  if j%2==0:
   bar('Atelier · levier suspendu',(x,1.20,-21.33),(x,1.69,-21.33),.029,zinc,8)
   bar('Atelier · manche caoutchouc',(x,1.20,-21.33),(x,1.38,-21.33),.048,rubber,8)
-for x,z in [(7.28,-20.88),(8.64,-21.13),(9.05,-20.90)]:
- box('Atelier · étau ou support de pièce',x,1.06,z,.38,.16,.28,wine,.023)
- for dx in (-.138,.138):box('Atelier · mors acier',x+dx,1.176,z,.11,.11,.23,zinc,.019)
+# Cast swivel vice with one sliding jaw; the spindle clears the bench lip.
+vx,vz=8.58,-20.67
+bar('Étau · couronne pivotante',(vx,1.008,vz),(vx,1.111,vz),.22,wine,20)
+for side in (-1,1):
+ bar('Étau · écrou de blocage',(vx+side*.158,1.106,vz),(vx+side*.158,1.14,vz),.040,zinc,6)
+bar('Étau · fût usiné',(vx,1.22,vz-.18),(vx,1.22,vz+.22),.122,wine,12)
+for dz in (-.145,.137):
+ box('Étau · épaulement de mors',vx,1.33,vz+dz,.34,.24,.134,wine,.039)
+ box('Mors rapporté',vx,1.448,vz+dz,.355,.056,.14,zinc,.008)
+bar('Vis de serrage',(vx,1.22,vz+.20),(vx,1.22,vz+.36),.039,zinc,12)
+bar('Étau · tête du moyeu',(vx,1.22,vz+.33),(vx,1.22,vz+.40),.073,wine,12)
+bar('Manivelle polie',(vx-.11,1.04,vz+.365),(vx+.135,1.43,vz+.365),.018,zinc)
+for xx,yy in [(-.11,1.04),(.135,1.43)]:
+ bar('Manivelle · butée',(vx+xx,yy-.016,vz+.365),(vx+xx,yy+.016,vz+.365),.033,zinc)
 for j in range(5):
  x=8.05+.095*j;z=-20.84
  bar('Atelier · clé posée',(x,1.019,z),(x+.10,1.019,z-.20),.034,zinc,6)
@@ -417,6 +467,11 @@ for x in (-.87,5.17):
  box('Baie principale · butoir renforcé',x,1.00,-36.543,.235,2.0,.22,iron,.028)
  for y in (.39,.73,1.07,1.42,1.78):
   p=box('Baie principale · bandes rabattues',x,y,-36.424,.223,.126,.024,worn,.007)
+# Diagonal gussets carry the roller housing onto the jambs.
+for x in (-.82,5.13):
+ for xx in (x-.07,x+.07):
+  vs=[v(xx+dx,y,z) for dx in (-.02,.02) for y,z in [(4.77,-36.78),(5.46,-36.78),(5.46,-36.29)]]
+  obj('Gousset triangulé du coffre',vs,[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],gal)
 box('Baie principale · coffre d’enroulement',2.15,5.72,-36.86,6.12,.66,.61,iron,.078)
 for y in (5.49,5.95):box('Baie principale · plis du coffre',2.15,y,-36.531,6.00,.046,.048,gal,.008)
 for x in (-.70,.47,1.61,2.74,3.90,5.03):
@@ -618,6 +673,15 @@ for x in (6.66,6.93,7.20,7.47,7.74,8.01,8.28):
 for z in (-20.63,-20.17):
  bar('Établi · bordure de protection',(6.43,3.055,z),(8.51,3.055,z),.023,iron,7)
 
+# Apron inspection point above the sealed rear wall. Keep the side exit clear.
+for x in (-7.2,7.2):
+ box('Quai · crapaudine du projecteur',x,3.51,-45.16,.28,.32,.11,gal,.018)
+ for dx in (-.22,.22):
+  bar('Projecteur · lyre tubulaire',(x,3.52,-45.12),(x+dx,3.52,-44.87),.030,iron)
+ bar('Projecteur · fût',(x,3.53,-44.95),(x,3.43,-44.66),.19,iron,12)
+ bar('Projecteur · verre cerclé',(x,3.43,-44.66),(x,3.42,-44.635),.159,white,12)
+ for dx in (-.091,0,.091):
+  bar('Projecteur · grille de lentille',(x+dx,3.31,-44.666),(x+dx,3.54,-44.59),.012,gal,6)
 before_apron_dressing=set(S.objects)
 # Fond de la desserte vu depuis le hangar. Toutes les constructions hautes
 # sont derrière le mur infranchissable à z=-45,4 : aucune voie ni nouvelle zone.

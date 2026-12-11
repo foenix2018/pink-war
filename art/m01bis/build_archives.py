@@ -94,6 +94,13 @@ def deck(a,b):
    bar('Montant ancré',(x,floor(z)+.055,z),(x,floor(z)+1.08,z),.039,iron)
 for a,b in [(-86.42,-86.08),(-86.08,-82.09),(-82.09,-78.10),(-78.10,-74.11),(-74.11,-70.12),(-70.12,-66.13),(-66.13,-65.94)]:
  deck(a,b)
+# Low stone kerbs and weathered bronze sockets carry the ramp rail uprights.
+for x in (117.16,119.94):
+ for j in range(5):
+  a=-86.04+j*3.988;b=a+3.94
+  ac('Chasse-roue en pierre',(x,floor(a)+.090,a),(x,floor(b)+.090,b),.16,.17,ash)
+  for z in [a+.05,(a+b)/2]:
+   prism('Sabot de montant démontable',x,floor(z)+.14,z,.086,.09,.12,bronze,8,.76)
 # masonry foundation bears the ramp instead of floating above the city.
 for z in [-83.81,-79.50,-75.16,-70.87]:
  h=floor(z)+2.25
@@ -247,6 +254,16 @@ for j in range(7):
   obj('Herbier ouvert · feuille pressée',p,[(0,1,2),(2,1,0)],leaves[(j+1)%5])
 box('Carnet du bivouac · couverture sous le presse-papier',116.12,.993,-59.96,.28,.071,.39,books[3],.012)
 box('Carnet du bivouac · étiquette vierge',116.12,1.032,-59.999,.177,.012,.093,ivory,.004)
+# A small, clamped herbarium press alongside the open folio.
+px,pz=114.64,-60.03
+for y in (1.035,1.205):
+ box('Presse à spécimen · traverse en noyer',px,y,pz,.63,.061,.44,brown2,.014)
+for j in range(6):
+ box('Papier buvard · feuillet intercalaire',px+.007*(j%2),1.082+j*.018,pz,.54,.014,.37,ivory,.002)
+for dx in (-.272,.272):
+ bar('Tige filetée de la presse',(px+dx,.99,pz),(px+dx,1.328,pz),.018,bronze)
+ bar('Écrou à oreilles',(px+dx,1.235,pz),(px+dx,1.272,pz),.043,bronze,6)
+ bar('Oreilles de serrage',(px+dx-.067,1.292,pz),(px+dx+.067,1.292,pz),.014,bronze)
 # Bespoke chair backs following curved cut timber.
 for x,z in [(117.07,-59.68),(115.54,-58.65),(123.27,-45.93)]:
  prism('Chaise de conservateur · assise profilée',x,.49,z,.237,.263,.083,brown,8,.94)

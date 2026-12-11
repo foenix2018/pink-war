@@ -90,28 +90,70 @@ export function makeWestWeather(T,scene,{low=false}={}){
  }
  return {group,step};
 }
-export function attachWestPatina(T,building){
- const n=256,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d'),rgba=ctx.createImageData(n,n);
- let seed=1046;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const grid=Array.from({length:40},()=>Array.from({length:40},rand));
- function valueNoise(x,y){
-  const u=Math.floor(x),v=Math.floor(y),a=x-u,b=y-v;
-  return (grid[v][u]*(1-a)+grid[v][u+1]*a)*(1-b)+(grid[v+1][u]*(1-a)+grid[v+1][u+1]*a)*b;
+// All streamed districts use the same texture objects for the same physical surface.
+const finishSets = new Map();
+const finishes = {
+ masonry: ['ligne9/l9-concrete_wall_006', 'nor', .40],
+ paving: ['cc0/concrete_floor', 'normal', .25],
+ road: ['cc0/asphalt_03', 'normal', .34],
+ oxidized: ['ligne9/l9-green_metal_rust', 'nor', .29],
+ enamel: ['cc0/rusty_painted_metal', 'normal', .17],
+ sheet: ['ligne9/l9-metal_plate', 'nor', .22],
+ soil: ['m01bis/substrat', 'nor', .64, '256.webp'],
+ canvas: ['m01bis/toile', 'nor', .20, '256.webp'],
+};
+
+function finishFor(name) {
+ if (/^(Terre des bacs|Habitat sec)/.test(name)) return 'soil';
+ if (/^Tissu effiloché/.test(name)) return 'canvas';
+ if (/alliage de capotage/.test(name)) return 'sheet';
+ if (/laiton patiné/.test(name)) return 'enamel';
+ if (/^Métal nu rouille/.test(name)) return 'oxidized';
+ if (/^Peinture écaillée/.test(name)) return 'enamel';
+ if (!name.startsWith('Patine du béton')) return null;
+ if (/bitume/.test(name)) return 'road';
+ if (/sol sous|dalles humides|béton humide/.test(name)) return 'paving';
+ return 'masonry';
+}
+
+function loadFinish(T, family) {
+ if (!finishSets.has(family)) {
+  const [stem, normal, , suffix = '512.jpg'] = finishes[family];
+  const loader = new T.TextureLoader();
+  const maps = ['diff', normal, 'rough'].map(async (channel) => {
+   const url = new URL('./assets/'+stem+'_'+channel+'_'+suffix, import.meta.url);
+   const t = await loader.loadAsync(url.href);
+   t.flipY = false;
+   t.wrapS = t.wrapT = T.RepeatWrapping;
+   t.colorSpace = channel === 'diff' ? T.SRGBColorSpace : T.NoColorSpace;
+   if (family === 'canvas' || family === 'soil') t.repeat.setScalar(family === 'canvas' ? 6 : 3);
+   t.anisotropy = 4;
+   return t;
+  });
+  finishSets.set(family, Promise.all(maps).catch(() => null));
  }
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const broad=(.48*valueNoise(x*.018,y*.018)+.32*valueNoise(x*.047,y*.051)+.2*valueNoise(x*.126,y*.117))-.5;
-   const pock=(rand()-.5)*47+(x%2===0&&y%2?7:-2);
-   const marks=Math.max(0,Math.sin(.21*x+.047*y)*Math.sin(.037*x-.17*y)-.68)*97;
-   const t=Math.max(68,Math.min(238,175+broad*33+pock-marks));
-   const j=4*(x+y*n);rgba.data[j]=t;rgba.data[j+1]=t*.97;rgba.data[j+2]=t*.92;rgba.data[j+3]=255;
- }
- ctx.putImageData(rgba,0,0);
- const patina=new T.CanvasTexture(c);patina.colorSpace=T.SRGBColorSpace;patina.flipY=false;patina.wrapS=patina.wrapT=T.RepeatWrapping;patina.anisotropy=2;
- building.traverse(o=>{
-   if(!o.isMesh||!o.material)return;
-   const m=o.material;
-   if(/^(Peinture écaillée boîte|Patine du béton fracassé|Tissu effiloché|Métal nu rouille)/.test(m.name)){
-    m.map=patina;m.needsUpdate=true;
-   }
+ return finishSets.get(family);
+}
+
+export function attachWestPatina(T, building) {
+ const visited = new Set();
+ const tasks = [];
+ building.traverse(object => {
+  if (!object.isMesh) return;
+  for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+   if (visited.has(material)) continue;
+   visited.add(material);
+   const family = finishFor(material.name);
+   if (!family) continue;
+   tasks.push(loadFinish(T, family).then(maps => {
+    if (!maps) return;
+    [material.map, material.normalMap, material.roughnessMap] = maps;
+    if (family === 'masonry' || family === 'paving') material.color.lerp(new T.Color(0xd3c8b9), .27);
+    if (family === 'soil') material.color.setHex(0xac9984);
+    material.normalScale.setScalar(finishes[family][2]);
+    material.needsUpdate = true;
+   }));
+  }
  });
+ return Promise.all(tasks);
 }

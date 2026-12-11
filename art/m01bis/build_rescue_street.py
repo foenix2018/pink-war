@@ -154,6 +154,16 @@ box('Porche · égout de marquise',ax,3.94,-47.04,6.83,.123,.14,st,.021)
 for x in (ax-2.40,ax+2.4):
  box('Porche · rail du diffuseur',x,3.845,-47.77,.67,.092,.29,st,.023)
  box('Porche · lampe chaude sous marquise',x,3.789,-47.77,.43,.045,.18,gold,.013)
+# Half-round zinc collector under the canopy and shoes returning water to the kerb.
+section=[(3.915-.154*math.sin(math.pi*k/10),-46.93+.154*math.cos(math.pi*k/10)) for k in range(11)]
+vs=[v(x,y,z) for x in [ax-3.4,ax+3.4] for y,z in section]
+obj('Gouttière roulée en demi-lune',vs,[(k,k+1,12+k,11+k) for k in range(10)],steel)
+for side in (-1,1):
+ x=ax+side*3.13
+ path=[(x,3.80,-46.93),(x,3.55,-46.93),(x,3.19,-48.20),(x,.46,-48.20),(x,.19,-47.92)]
+ for a,b in zip(path,path[1:]):bar('Chéneau · coude et chute',a,b,.084,steel,12)
+ for h in (1.0,2.45):
+  box('Collier de descente',x,h,-48.30,.20,.06,.24,st,.012)
 for x in (ax-2.08,ax-1.05,ax,ax+1.05,ax+2.08):
  h=1.18 if abs(x-ax)>2 else 1.68
  box('Porche · baie d’imposte sombre',x,4.71+h*.23,-49.65,.90,h,.092,st,.023)

@@ -93,6 +93,12 @@ for x in [89.72,94.82,99.91,104.98]:
  y=hx(x)-.27
  box('Rampe · pile adossée sur le remblai',x,y*.5,-92.35,.67,y,.90,wall,.034)
  box('Rampe · chapiteau et appui',x,y-.11,-92.35,.89,.24,1.87,iron,.026)
+# Expansion straps and protective rub rails run outside the clear ramp width.
+for z in (z0+.09,z1-.09):
+ for start,end in [(86.55,93.0),(93.06,99.53),(99.59,106.25)]:
+  ac('Rampe · glissière de protection',(start,hx(start)+.69,z),(end,hx(end)+.69,z),.075,.145,steel)
+  for x in (start+.20,end-.20):
+   bar('Glissière · boulon de liaison',(x,hx(x)+.69,z-.054),(x,hx(x)+.69,z+.054),.035,iron,6)
 # Landing slab, a service cabin to the left, exposed skyline to the right.
 box('Terrasse · dalle bordée et jointée',116.13,4.59,-92.27,19.51,.42,12.76,neutral,.029)
 for z in [-98.62,-86.01]:
@@ -172,6 +178,16 @@ box('Radio · verre du vumètre en retrait',x-.61,6.069,z+.226,.38,.074,.025,gla
 for i in range(7):
  box('Radio · graduation derrière la vitre',x-.76+i*.047,6.063,z+.240,.009,.035,.005,cold,.001)
 rail('Radio · conduite branchée sur l’antenne',[(x-.92,5.99,z-.23),(x-1.11,5.76,z-.24),(x-1.33,5.2,z-.66),(x-1.54,4.90,z-.85)],.031,black)
+# Dispatch headphones hang on a folded hook at the side of the set.
+cx,cy,cz=116.30,6.19,-98.27
+bar('Support casque · patère',(cx,5.81,cz),(cx,6.36,cz),.023,steel)
+bar('Support casque · retour',(cx,6.36,cz),(cx,6.36,cz+.12),.026,steel)
+rail('Arceau de casque',[(cx+.183*math.cos(k*math.pi/12),cy+.19*math.sin(k*math.pi/12),cz+.08) for k in range(13)],.024,black)
+for side in (-1,1):
+ xx=cx+side*.182
+ bar('Écouteur · coque',(xx-side*.045,cy-.037,cz+.08),(xx+side*.032,cy-.037,cz+.08),.092,iron,14)
+ bar('Écouteur · coussinet',(xx-side*.065,cy-.037,cz+.08),(xx-side*.044,cy-.037,cz+.08),.088,black,14)
+rail('Cordon du casque',[(cx-.182,cy-.11,cz+.08),(cx-.20,5.84,cz+.20),(115.77,5.816,-98.18),(115.42,5.91,-98.02)],.011,black)
 # Cabinet instruments and wiring remain on the wall, clear of the doorway.
 for x in [110.53,111.25,119.27,120.1]:
  box('Boîtier répartiteur · capot replié',x,5.79,-95.11,.57,.79,.24,iron,.036)

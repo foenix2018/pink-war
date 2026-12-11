@@ -94,9 +94,20 @@ box('Accueil · soubassement',x,.49,z,2.69,.96,.78,white,.058)
 box('Accueil · plateau rayé et chanfreiné',x,.995,z,2.86,.11,1.03,tan,.043)
 box('Accueil · panneau d’accent',x,.50,z+.405,2.53,.61,.039,red,.036)
 box('Accueil · tablette basse derrière le comptoir',x,.65,z-.48,2.47,.07,.29,dark,.016)
-for dx in [-.9,-.35,.2,.77]:
+for dx in [-.9,-.35]:
  box('Registre à couverture rigide',x+dx,1.077,z+.02,.31,.044,.32,paper,.007)
  box('Tranche de registre',x+dx,1.093,z+.159,.27,.029,.052,dark,.004)
+# Carried to triage on the admission desk; modeled two pressed halves and a folding grip.
+bx,bz=25.12,-55.47
+box('Mallette de tri · fond embouti',bx,1.20,bz,.76,.31,.38,white,.065)
+box('Mallette de tri · joint',bx,1.35,bz,.75,.042,.373,dark,.018)
+box('Mallette de tri · couvercle',bx,1.405,bz,.76,.09,.38,red,.038)
+for side in (-1,1):
+ bar('Poignée rabattable · pivot',(bx+side*.135,1.444,bz),(bx+side*.135,1.53,bz),.022,steel)
+ box('Fermoir inox',bx+side*.247,1.35,bz+.196,.065,.104,.036,steel,.012)
+bar('Poignée antidérapante',(bx-.135,1.53,bz),(bx+.135,1.53,bz),.029,dark)
+box('Croix de secours · traverse',bx,1.21,bz+.195,.176,.045,.01,red)
+for dy in (-.055,.055):box('Croix de secours · montant',bx,1.21+dy,bz+.195,.045,.066,.01,red)
 box('Document à lire · dossier de garde',24.85,1.09,-55.01,.36,.036,.255,red,.011)
 for i in range(6):
  box('Trace de texte sur le registre',24.85,1.110,-55.11+i*.031,.21 if i%2 else .25,.002,.006,paper)

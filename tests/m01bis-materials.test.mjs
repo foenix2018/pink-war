@@ -19,8 +19,8 @@ test('Blender station separates masonry, pavement, paint, metal and interior fin
  const requested=[];
  const binding=attachM01bisMaterials(T,scene,{low:true,loader:{loadAsync(url){requested.push(url);return Promise.resolve(new T.Texture());}}});
  await binding.ready;
- assert.equal(binding.stats().bound,8);
- assert.equal(requested.length,21);
+ assert.equal(binding.stats().bound,9);
+ assert.equal(requested.length,27);
  scene.traverse(o=>{if(!o.isMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    const f=m01bisSurfaceFamily(m.name);if(!M01BIS_MATERIAL_PROFILES[f]?.maps)return;

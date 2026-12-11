@@ -202,6 +202,15 @@ obj('Caisse · capot du terminal incliné',pts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1
 obj('Caisse · dalle de verre incrustée',[v(a,b,c) for a,b,c in [(24.062,1.354,-72.249),(24.459,1.354,-72.249),(24.459,1.626,-72.441),(24.062,1.626,-72.441)]],[(0,1,2,3),(3,2,1,0)],dust)
 for i in range(3):
  box('Comptoir · papiers gondolés',24.4+i*.22,1.168+i*.001,-71.933-i*.008,.30,.009,.21,paper,.004)
+# A roll-fed ticket printer feeding a curved paper slip beside the till.
+px,pz=24.74,-72.41
+section=[(-.14,1.17),(.14,1.17),(.13,1.32),(.07,1.402),(-.07,1.43),(-.14,1.38)]
+vs=[v(px+dx,y,pz+dz) for dx in (-.142,.142) for dz,y in section]
+obj('Imprimante de caisse · coque moulée',vs,[(0,1,2,3,4,5),(11,10,9,8,7,6)]+[(k,(k+1)%6,6+(k+1)%6,6+k) for k in range(6)],metal)
+bar('Imprimante · rouleau presseur',(px-.113,1.337,pz+.116),(px+.113,1.337,pz+.116),.020,black,10)
+strip=[(.12,1.345),(.19,1.369),(.23,1.33),(.21,1.25),(.25,1.185)]
+vs=[v(px+dx,y,pz+dz) for dx in (-.089,.089) for dz,y in strip]
+obj('Ticket enroulé sur le bord de caisse',vs,[(k,5+k,6+k,k+1) for k in range(4)],paper)
 x,z=25.86,-72.32
 bar('Lampe de réserve · socle',(x,1.16,z),(x,1.213,z),.115,metal,12)
 bar('Lampe de réserve · corps de verre épais',(x,1.22,z),(x,1.46,z),.066,amber,12)
@@ -250,6 +259,14 @@ for i in range(16):
 for i in range(12):
  x=19.46+i*2.77
  box('Marquage de l’ancienne chaussée effacé',x,.008,-86.46,1.23,.008,.078,pale)
+# Cast gutter grilles sit in ground-level frames at the edge of the surviving kerb.
+for x in (26.35,34.21,42.08):
+ z=-77.73
+ box('Avaloir · feuillure',x,.025,z,1.06,.045,.39,metal,.016)
+ for dx in (-.51,.51):box('Avaloir · rive',x+dx,.055,z,.035,.038,.39,steel)
+ for j in range(11):
+  xx=x-.43+j*.085
+  bar('Fonte · passage oblique',(xx,.066,z-.165),(xx+.063,.066,z+.165),.022,steel,6)
 # Jersey barriers with sloping sides, segmented reflectors and chipped paint.
 def jersey(x,z):
  q=[(x-.77,.055),(x+.77,.055),(x+.71,.30),(x+.50,.84),(x+.36,.96),(x-.45,.96),(x-.69,.37)]

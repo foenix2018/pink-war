@@ -136,12 +136,24 @@ for x,side in [(113.28,-1),(124.71,1)]:
     tx=bx+math.cos(a)*r;tz=bz+math.sin(a)*r;ey=.70+h*random.uniform(.51,.89)
     qx=(bx+tx)*.5;qz=(bz+tz)*.5;qy=ey+.094
     vx=-math.sin(a)*r*.32;vz=math.cos(a)*r*.32
-    quad('Feuille nervurée',(bx,.70,bz),(qx+vx,qy,qz+vz),(tx,ey,tz),(qx-vx,qy,qz-vz),random.choice(leaf))
+    # Raised midrib and curled tip give each blade two distinct planes in the skylight.
+    m=random.choice(leaf)
+    verts=[v(bx,.70,bz),v(qx+vx,qy,qz+vz),v(qx,qy+.045,qz),v(tx,ey-.032,tz),v(qx-vx,qy-.018,qz-vz)]
+    obj('Limbe plié autour de sa nervure',verts,[(0,1,2),(1,3,2),(0,2,4),(2,3,4)],m)
    if (k+j)%5==0:
     bar('Tige de floraison',(bx,.69,bz),(bx,.70+h,bz),.012,leaf[1],5)
     for t in range(5):
      a=t*math.tau/5;dx=math.cos(a)*.12;dz=math.sin(a)*.12
      quad('Pétale en couronne',(bx,.70+h,bz),(bx+dx*.6-dz*.36,.76+h,bz+dz*.6+dx*.36),(bx+dx,.73+h,bz+dz),(bx+dx*.6+dz*.36,.76+h,bz+dz*.6-dx*.36),random.choice(petal))
+# A valve with a real open handwheel feeds the capillary pipes of each bed.
+for z in (-38.1,-33.77,-29.44,-25.1):
+ x=114.505
+ bar('Raccord d’irrigation',(x,.76,z),(x,1.013,z),.052,galv,10)
+ prism('Presse-étoupe',x,.94,z,.085,.085,.054,rust,6)
+ for j in range(3):
+  a=j*math.tau/3
+  bar('Volant · rayon',(x,1.018,z),(x+.133*math.cos(a),1.018,z+.133*math.sin(a)),.012,frame)
+ rail('Volant · jante',[(x+.133*math.cos(j*math.tau/12),1.018,z+.133*math.sin(j*math.tau/12)) for j in range(13)],.017,frame)
 # Laissées en place après l'abandon : fougères et rosettes volumétriques.
 def frond(x,y,z,a,L,W,h,m):
  dx,dz=math.cos(a),math.sin(a);verts=[]
@@ -253,6 +265,12 @@ for x in [X-1.83,X+1.83]:
  box('Luminaire rose encastré dans jambage',x,3.01,D-.56,.14,.62,.077,rose,.021)
 box('Commande extérieure avec protecteur',X+2.09,1.04,D-.62,.26,.43,.22,frame,.027)
 box('Bouton extérieur matériel',X+2.09,1.10,D-.76,.109,.10,.043,cool,.015)
+# Side curtains shield the push button while leaving it visible from the approach.
+for dx in (-.147,.147):
+ pts=[v(X+2.09+dx+s,y,D+z) for s in (-.013,.013) for y,z in [(.87,-.69),(.93,-.85),(1.30,-.85),(1.33,-.69)]]
+ obj('Commande · joue pare-chocs',pts,[(0,1,2,3),(7,6,5,4)]+[(k,(k+1)%4,4+(k+1)%4,4+k) for k in range(4)],galv)
+bar('Presse-étoupe du boîtier',(X+2.09,.81,D-.64),(X+2.09,.87,D-.64),.047,galv,8)
+rail('Câble de commande protégé',[(X+2.09,.82,D-.64),(X+2.09,.59,D-.64),(X+2.31,.51,D-.62),(X+2.48,.54,D-.59),(X+2.48,1.04,D-.59)],.021,black)
 for j in range(14):
  box('Bande de vigilance incrustée',X-1.91+j*.29,.034,D-.58,.15,.025,.21,amber,.007)
 for side in [-1,1]:
