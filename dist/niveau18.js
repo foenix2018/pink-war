@@ -53,7 +53,7 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
-import {createM18Art} from './m18-art.js?v=m18-mobilier-v1';
+import {createM18Art} from './m18-art.js?v=m18-art-v2-entree-bunker';
 import {createM18Mission} from './m18-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js';
 

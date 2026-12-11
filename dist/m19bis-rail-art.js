@@ -1,5 +1,7 @@
+import {fitRailWagon} from './m19bis-rail-wagons.js';
+import {buildRailControl} from './m19bis-rail-control-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {RAIL_GATE,RAIL_PANEL,RAIL_END,RAIL_PIERS,RAIL_WAGONS,RAIL_TOWERS,railCollisionParts} from './m19bis-rail-plan.js';
+import {RAIL_GATE,RAIL_PANEL,RAIL_END,RAIL_PIERS,RAIL_WAGONS,RAIL_TOWERS,makeRailGate,railCollisionParts} from './m19bis-rail-plan.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {height} from './m19bis-layout.js';
 
@@ -132,7 +134,8 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
    }
   }
  }
- // The wrecks have doorless entryways and walk-through ends, not an outer cube.
+ // Keep the walk-through ends and park each broken side door clear of the opening.
+ const wagonFits=[];
  for(const [i,w] of RAIL_WAGONS.entries()){
   const {x,z,width,length,slant}=w,y=height(x,z),half=length/2;
   for(let j=0;j<6;j++){
@@ -159,6 +162,7 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   }
   rod('iron',[x-width*.5,y+.28,z+half],[x-width*.5,y+2.35,z+half],.12);
   rod('iron',[x+width*.5,y+.26,z+half],[x+width*.48,y+2.33,z+half],.12);
+  wagonFits.push(fitRailWagon(w,y,{box,rod}));
  }
  // Rail cut, wire fence and braided cable troughs along the shoulders.
  for(const side of [-1,1]){
@@ -198,12 +202,13 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   const y=height(x,z),k=.16+phase(i*7+3)*1.16;
   mesh(i%5?'railConcrete':'ash',x,z,[[y-.21,k*(1.35+phase(i)*1.2),k*1.66,0,0,.22],[y+k*.31,k*1.19,k*.64,-.10,.14,.35]],i+37);
  }
- for(const [i,site] of [RAIL_PANEL,RAIL_END].entries()){
-  const x=site.x+(i?1.85:-1.16),z=site.z,y=height(x,z);
+ const control=buildRailControl(T,group,RAIL_PANEL,height,{box,rod,cable});
+ {
+  const x=RAIL_END.x+1.85,z=RAIL_END.z,y=height(x,z);
   box('ash',[x,y+.58,z],[.64,1.18,.72],0,.14);
   box('railPlate',[x,y+1.23,z],[1.02,.27,.87],0,.09);
   box('rose',[x,y+.64,z+.39],[.085,.27,.022],0,0);
-  const monitor=new T.Mesh(new T.PlaneGeometry(.76,.38),screen(T,i?'ATELIER 04':'LIGNE R-19',i?['SORTIE CITADELLE','PASSAGE AUTORISÉ']:['PORTAIL // MANUEL','F / LIBÉRER LE RAIL']));
+  const monitor=new T.Mesh(new T.PlaneGeometry(.76,.38),screen(T,'ATELIER 04',['SORTIE CITADELLE','PASSAGE AUTORISÉ']));
   monitor.position.set(x,y+1.38,z+.23);monitor.rotation.x=-.48;group.add(monitor);
   cable('ash',[x+.24,y+.28,z-.3],[x+1.73,y+.17,z-1.98],.22,.041);
  }
@@ -225,6 +230,9 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   batch.build(leaf);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
   doors.push(leaf);
  }
+ // Starts at its authored position even before the first campaign update.
+ const sync=gate=>{for(const [i,v] of gate.leaves.entries())doors[i].position.set(v.x,v.y,v.z);control.update(gate);};
+ sync(makeRailGate(height));
  const beamCanvas=document.createElement('canvas');beamCanvas.width=64;beamCanvas.height=128;const c=beamCanvas.getContext('2d');
  for(let y=0;y<128;y++){const r=4+y*.21,g=c.createLinearGradient(32-r,0,32+r,0);g.addColorStop(0,'rgba(140,193,245,0)');g.addColorStop(.5,`rgba(182,222,255,${.62*(1-y/128)})`);g.addColorStop(1,'rgba(140,193,245,0)');c.fillStyle=g;c.fillRect(32-r,y,2*r,1);}
  const beamTex=new T.CanvasTexture(beamCanvas);
@@ -235,6 +243,6 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   const beam=new T.Mesh(new T.PlaneGeometry(7.5,delta.length()),new T.MeshBasicMaterial({map:beamTex,transparent:true,opacity:.76,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   beam.position.copy(src).lerp(to,.5);beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());group.add(beam);
  }
- return {sync(gate){for(const [i,v] of gate.leaves.entries())doors[i].position.set(v.x,v.y,v.z);},
-  stats:()=>({sourceConcept:3,towers:RAIL_TOWERS.length,accessibleWagons:RAIL_WAGONS.length,piers:RAIL_PIERS.length,batches:modelBatches})};
+ return {sync,
+  stats:()=>({sourceConcept:3,control:control.stats(),towers:RAIL_TOWERS.length,accessibleWagons:RAIL_WAGONS.length,wagonFits,piers:RAIL_PIERS.length,batches:modelBatches})};
 }

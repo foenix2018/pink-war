@@ -17,8 +17,8 @@ export function planM18HelixLintels(rooms){
   return [{...p,room,n,axis,base,stations,local}];
  });
 }
-export function attachM18HelixLintels(T,root,rooms,mats){
- const plans=planM18HelixLintels(rooms),buffers=new Map(),parts=[];
+export function attachM18HelixLintels(T,root,rooms,mats,{omit=null}={}){
+ const plans=planM18HelixLintels(rooms).filter(p=>!omit?.has(p.room.id)),buffers=new Map(),parts=[];
  function quad(key,a,b,c,d){if(!buffers.has(key))buffers.set(key,[]);buffers.get(key).push(...a,...b,...c,...a,...c,...d);}
  for(const {stations,local,skin} of plans){
   for(let i=1;i<stations.length;i++){

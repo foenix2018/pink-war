@@ -1,17 +1,20 @@
+import {detailThresholdGate,detailThresholdControl,detailHallJoint} from './m19bis-threshold-control.js';
+import {APPROACH_SPANS,SERVICE_SPANS,bridgeBearingSites,detailBridgeApproachSpan,detailBridgePedestal,mountBridgeBearings} from './m19bis-bridge-landing.js';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
 import { height } from './m19bis-layout.js';
 import { THRESHOLD as P } from './m19bis-threshold-plan.js';
 
-export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
- const {y,z,start,end,gate,halfWidth:w,control}=P;
+export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
+ const {y,z,start,end,gate,halfWidth:w}=P;
  const group=new T.Group();group.name='19 bis / Le Dernier seuil';group.visible=false;root.add(group);
  const stat=new Assembly(),leaf=new Assembly(),panel=new T.Group();group.add(panel);
- const metal={concrete:surfaces.thresholdConcrete,asphalt:surfaces.thresholdDeck,plate:surfaces.plate,coal:surfaces.burnt,
+ const brushed=new T.MeshStandardMaterial({color:0x52636c,metalness:.50,roughness:.65});
+ const metal={brushed,concrete:surfaces.thresholdConcrete,asphalt:surfaces.thresholdDeck,plate:surfaces.plate,coal:surfaces.burnt,
     black:M.dark,iron:M.iron,rose:M.rose,hot:M.hot,blue:M.blue};
  const rand=i=>{const f=Math.sin(i*78.233+4.38)*43758.5453;return f-Math.floor(f);};
  const block=(k,p,s,ch=.065,assembly=stat)=>{
-  const raw=bevelBox(...s,ch,1),tf=matrix(p);
+  const raw=ch===0?new T.BoxGeometry(...s):bevelBox(...s,ch,1),tf=matrix(p);
   const mapped=['concrete','asphalt','plate','coal'].includes(k)?metricUvs(raw,tf,k==='concrete'?5.8:k==='asphalt'?3.2:2.6):null;
   assembly.add(mapped||raw,metal[k],mapped?null:tf,false);if(mapped)mapped.dispose();raw.dispose();
  };
@@ -33,6 +36,7 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
  // The primary deck uses narrow drainage seams, paired edge girders and repeated
  // castellated joints, not a featureless concrete strip.
  for(let i=0;i<19;i++){
+   if(i<SERVICE_SPANS){detailBridgeApproachSpan(P,i,{block,bar},low);continue;}
    const x=start+2.49+i*(end-start)/19;
    block('asphalt',[x,y-.21,z],[4.96,.42,8.52],.035);
    for(const s of [-1,1]){
@@ -132,11 +136,7 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
  bar('rose',[gate-2.12,y+30,z],[gate-2.12,y+43,z],.085);
  for(const s of [-1,1])bar('plate',[gate,y+28.6,z+s*4.1],[gate+2,y+41.2,z+s*1.17],.60,.31);
  // A physical track and lift-mounted blind, rather than a wall that vanishes.
- for(const s of [-1,1]){
-   block('coal',[gate,y+7.25,z+s*4.68],[2.61,14.5,.51],.11);
-   block('plate',[gate-.77,y+7.18,z+s*4.59],[.27,14.36,.41],.055);
-   block('blue',[gate-.92,y+4.8,z+s*4.59],[.04,8.8,.055],.012);
- }
+ const gateLamp=detailThresholdGate(T,group,{block,bar});
  for(let i=0;i<10;i++){
    block(i%3===0?'plate':'coal',[gate,.51+i*.875,z],[1.10,.86,9.27],.11,leaf);
    block('black',[gate-.59,.56+i*.875,z],[.18,.16,9.10],.042,leaf);
@@ -145,11 +145,8 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
   block('plate',[gate-.70,4.44,z+s*2.2],[.14,8.3,.73],.16,leaf);
   block('rose',[gate-.81,4.44,z+s*2.2],[.055,7.85,.075],.014,leaf);
  }
- block('black',[control.x,y+.32,control.z],[.86,.64,.68],.13);
- block('plate',[control.x,y+.79,control.z],[.52,.98,.46],.12);
- block('coal',[control.x,y+1.28,control.z],[.73,.27,.54],.10);
- block('blue',[control.x-.37,y+1.30,control.z],[.04,.115,.38],.023);
- bar('iron',[control.x+.24,y+.19,control.z-.08],[control.x+.88,y+.14,z-w+.44],.052);
+ const controls=detailThresholdControl(T,group,metal,{block,bar});
+ detailHallJoint({block,bar});
  const logX=P.landing.x,logZ=z+1.72;
  block('black',[logX,y+.22,logZ],[.70,.44,.77],.09);
  bar('plate',[logX+.19,y+.22,logZ],[logX+.01,y+1.2,logZ],.145,.123);
@@ -157,10 +154,6 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
  block('coal',[logX-.41,y+1.24,logZ],[.04,.26,.56],.045);
  for(let i=0;i<3;i++)block('blue',[logX-.44,y+1.26,logZ+(i-1)*.14],[.024,.06,.09],.009);
  bar('iron',[logX+.22,y+.18,logZ],[logX+.64,y+.12,z+w-.26],.052);
- // Foreground-to-portal views share the same storm; rotate the existing cloud plate
- // for the new azimuth. Its terrain stays lit from the existing level's sky.
- const sky=new T.Mesh(new T.PlaneGeometry(840,430),skyMaterial);
- sky.rotation.y=-Math.PI/2;sky.position.set(465,100,z);sky.renderOrder=-10;group.add(sky);
  // The portal's light core is held by a crown and feed rails above the
  // playable opening. It goes dark as the lower shutter is released.
  const vein=new T.Group();group.add(vein);
@@ -205,7 +198,13 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
  }
  terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setIndex(indices);terrain.computeVertexNormals();
  const cliff=metricUvs(terrain,null,7.7);terrain.dispose();group.add(new T.Mesh(cliff,M.rock));
+ detailBridgePedestal(P,{block,bar});
  stat.build(group);leaf.build(panel);
+ const fallback=new T.Group();group.add(fallback);const fallbackBatch=new Assembly();
+ for(const [x,y,z] of bridgeBearingSites(P))
+  block('brushed',[x,y+.376,z],[1.28,.738,1.17],.064,fallbackBatch);
+ fallbackBatch.build(fallback);
+ const bearings=mountBridgeBearings(T,group,P,fallback);
  for(const a of [stat,leaf]){for(const it of a.items)it.geometry.dispose();a.items.length=0;}
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const mistCan=document.createElement('canvas');mistCan.width=mistCan.height=64;
@@ -217,16 +216,17 @@ export function buildThreshold(T,root,M,surfaces,skyMaterial,{low=false}={}) {
    const node=new T.Sprite(material),xx=202+rand(230+i)*82,zz=z+(rand(810+i)-.5)*125,yy=y-17-rand(i+500)*36;
    node.position.set(xx,yy,zz);node.scale.set(30+rand(i+670)*32,10+rand(i+445)*9,1);group.add(node);mist.push([node,xx,yy,zz]);
  }
- return {update(t,door,near){
+ return {ready:bearings.ready,update(t,door,near){
     group.visible=near;if(!near)return;
-    const p=door.progress;panel.position.y=y+12*p;
+    const p=door.progress;panel.position.y=y+P.travel*p;
+    gateLamp(door,t);controls.update(door);
     field.scale.y=Math.max(.001,1-p);field.position.y=y+4.5*(1-p);field.visible=p<.98;
-    fieldMaterial.opacity=(1-p)*(.25+(reduced?.matches?0:.036*Math.sin(t*5)));
+    fieldMaterial.opacity=(1-p)*(door.clear?.065:.25)+ (1-p)*((reduced?.matches?0:.036*Math.sin(t*5)));
     wash.intensity=25+65*(1-p);spill.intensity=50+180*(1-p);vein.visible=p<.94;
     lightning.setDrawRange(p>.10?54:0,Infinity);
     lineMat.opacity=reduced?.matches?.53:.54+.15*Math.sin(t*1.65)+.09*Math.sin(t*4.4);
     if(!reduced?.matches)for(let i=0;i<mist.length;i++){const [node,x,h,zz]=mist[i];node.position.set(x+4*Math.sin(t*.12+i),h,zz+5*Math.sin(t*.17+i));}
    },
-   stats:()=>({sourceConcept:10,bridgeMetres:Math.round(end-start),pylons:8,batches:stat.meshes.length+leaf.meshes.length}),
+   stats:()=>({approachSpans:APPROACH_SPANS,serviceSpans:SERVICE_SPANS,bearings:bearings.count(),sourceConcept:10,consoleSignal:controls.signal(),guideTravel:P.travel,bridgeMetres:Math.round(end-start),pylons:8,batches:stat.meshes.length+leaf.meshes.length}),
  };
 }

@@ -1,7 +1,7 @@
 import { FACTORY_Y, FACTORY_Z } from './m19bis-factory-plan.js';
 
 export const THRESHOLD = Object.freeze({
-  y: FACTORY_Y, z: FACTORY_Z, start: 199.4, gate: 280.5, end: 294, halfWidth: 4.65,
+  y: FACTORY_Y, z: FACTORY_Z, start: 199.4, gate: 280.5, end: 294, halfWidth: 4.65, travel:12, panelHeight:8.8,
   control: { x: 274.2, z: FACTORY_Z - 3.18, radius: 2.25 },
   landing: { x: 288, z: FACTORY_Z, radius: 2.4 },
 });
@@ -19,10 +19,11 @@ export const THRESHOLD_STATIC = [
   ...[-1,1].map(s=>block('seuil-pied-arche-'+s,gate,y+5,z+s*7.65,2.4,5,3.55)),
 ];
 export function createThresholdGate(opened = false) {
-  const panel = block('seuil-herse',gate,y+4.4,z,.55,4.4,4.65);
+  const half=THRESHOLD.panelHeight/2;
+  const panel = block('seuil-herse',gate,y+half,z,.55,half,4.65);
   let progress = 0;
   let opening = opened;
-  const sync = () => { panel.y = y+12*progress; };
+  const sync = () => { panel.y = y+THRESHOLD.travel*progress; };
   if (opened) { progress=1;sync(); }
   return {
     panel,

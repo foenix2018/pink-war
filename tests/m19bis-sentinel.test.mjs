@@ -51,3 +51,38 @@ test('restoring the final checkpoint leaves the real door raised and no enemies 
  hall.reset(true);hall.step(10,game,true);
  assert.equal(hall.snapshot(game).remaining,0);assert.equal(game.enemies.length,0);assert.ok(hall.door.y>P.y+7);
 });
+test('the lined vestibule preserves the level route and both walking lanes',async()=>{
+ const {VESTIBULE_FRAMES,VESTIBULE_SERVICE_LIMIT}=await import('../dist/m19bis-sentinel-vestibule.js');
+ const {sentinelWalk}=await import('../dist/m19bis-sentinel-plan.js');
+ const {game,walk}=setup();assert.equal(VESTIBULE_FRAMES.length,4);
+ assert.ok(VESTIBULE_FRAMES.every(x=>x>P.start&&x<304));
+ assert.ok(VESTIBULE_SERVICE_LIMIT>4.0);
+ for(const [x,z] of [[295.0,P.z-2.95],[301.1,P.z-2.95],[303.4,P.z],[300.2,P.z+2.95],[295.10,P.z+2.95]]){
+  walk(x,z);assert.ok(Math.hypot(game.player.x-x,game.player.z-z)<.31);
+  assert.ok(Math.abs(game.player.elevation-sentinelWalk(x,z).height)<1e-8);
+ }
+});
+test('the nave service bays and ties are inside the existing slab extents',async()=>{
+ const {HALL_RIBS,HALL_SERVICE_BAYS}=await import('../dist/m19bis-sentinel-nave.js');
+ const {HALL_FLOORS,sentinelWalk}=await import('../dist/m19bis-sentinel-plan.js');
+ const main=HALL_FLOORS[1];
+ assert.equal(HALL_RIBS.length,6);assert.equal(HALL_SERVICE_BAYS.length,4);
+ for(const x of [...HALL_RIBS,...HALL_SERVICE_BAYS]){
+  assert.ok(Math.abs(x-main.x)<main.hx);
+  assert.equal(sentinelWalk(x,P.z).height,P.y);
+ }
+});
+test('the exit keeps its real guided motion and permits a level return from ORDRE',async()=>{
+ const {HALL_DOOR_MOTION}=await import('../dist/m19bis-sentinel-plan.js');
+ const {hallExitSignal}=await import('../dist/m19bis-hall-exit.js');
+ const {ordreWalk}=await import('../dist/m19bis-ordre-plan.js');
+ const {hall,game,place,walk}=setup();
+ assert.equal(hallExitSignal(hall.snapshot(game)).key,'locked');
+ hall.reset(true);
+ assert.equal(hallExitSignal(hall.snapshot(game)).key,'open');
+ assert.equal(hall.door.y,P.y+HALL_DOOR_MOTION.travel);
+ place(349,P.z);walk(356.1,P.z);
+ assert.ok(game.player.x>355.8);
+ assert.ok(Math.abs(game.player.elevation-ordreWalk(game.player.x,P.z).height)<1e-8);
+ walk(347,P.z);assert.ok(game.player.x<347.3);assert.ok(Math.abs(game.player.elevation-P.y)<1e-8);
+});

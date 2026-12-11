@@ -2,13 +2,17 @@ export const TUNNEL_Y=-3.11;
 export const TUNNEL_CEILING=5.34;
 export const TUNNEL_START=Object.freeze([27.5,-301.2]);
 export const TUNNEL_PANEL=Object.freeze({x:31.2,z:-328.3,radius:1.75});
-export const TUNNEL_GATE=Object.freeze({x:27.5,z:-331.75,half:4.55,height:5.25});
+export const TUNNEL_GATE=Object.freeze({x:27.5,z:-331.75,half:4.55,height:5.25,travel:5.45});
 export const TUNNEL_END=Object.freeze({x:31.8,z:-344.8,radius:2.22});
 export const TUNNEL_DECKS=Object.freeze([
  {id:'entrée technique',x:27.60,z:-315.5,hx:6.25,hz:11.0},
  {id:'galerie de service',x:28.30,z:-336.37,hx:5.56,hz:11.24},
  {id:'poste des pompes',x:18.70,z:-322.8,hx:3.58,hz:3.1},
  {id:'cellule de maintenance',x:36.67,z:-315.3,hx:3.68,hz:3.11},
+]);
+export const TUNNEL_CELLS=Object.freeze([
+ Object.freeze({role:'pompes',x:16.05,z:-322.8,side:-1}),
+ Object.freeze({role:'maintenance',x:39.28,z:-315.3,side:1}),
 ]);
 export const TUNNEL_ROUTE=Object.freeze([TUNNEL_START,[27.6,-306],[28.2,-310],[27.5,-317],[27.2,-324],[31.2,-328.3],[27.5,-330],[27.5,-336],[28.1,-341],[31.8,-344.8]]);
 export const FAN_SITES=Object.freeze([{x:26.8,z:-311.4,r:2.26},{x:29.2,z:-320.8,r:1.9},{x:28.8,z:-340.5,r:2.14}]);
@@ -48,7 +52,9 @@ export function tunnelCollisionParts(){
   ...TUNNEL_DECKS.map(p=>({...solid(p.id,p.x,p.z,p.hx,p.hz,TUNNEL_Y-.32,.32),groundSurface:true,walkableSurface:true})),
   ...TUNNEL_SHELL.map((p,i)=>solid('paroi-technique-'+i,p.x,p.z,p.w*.5,p.d*.5,TUNNEL_Y,TUNNEL_CEILING-TUNNEL_Y)),
   ...TUNNEL_DECKS.map((p,i)=>solid('plafond-technique-'+i,p.x,p.z,p.hx,p.hz,TUNNEL_CEILING-.03,.68)),
-  ...TUNNEL_DECKS.slice(2).flatMap((p,i)=>[-1,0,1].map(n=>solid('armoire-technique',p.x+(i?1:-1)*(p.hx-1.08),p.z+n*1.47,.65,.59,TUNNEL_Y,2.77))),
+  ...TUNNEL_CELLS.flatMap(({role,x,z,side})=>role==='maintenance'
+   ? [solid('etabli-technique',x-side*.035,z,.58,1.79,TUNNEL_Y,1.47)]
+   : [-1.05,1.05].map(dz=>solid('groupe-de-relevage',x-side*.025,z+dz,.57,.91,TUNNEL_Y,1.12))),
   solid('porte-technique-montant-g',gate.x-gate.half-.27,gate.z,.61,.49,TUNNEL_Y,6.42),
   solid('porte-technique-montant-d',gate.x+gate.half+.30,gate.z,.62,.49,TUNNEL_Y,6.42),
   solid('commande-ventilation',TUNNEL_PANEL.x+1.23,TUNNEL_PANEL.z,.51,.46,TUNNEL_Y,1.42),
@@ -56,10 +62,10 @@ export function tunnelCollisionParts(){
  ];
 }
 export function makeTunnelVentilation(){
- const {x,z,half,height}=TUNNEL_GATE,leaf=solid('vantail-technique',x,z,half,.31,TUNNEL_Y,height);
+ const {x,z,half,height,travel}=TUNNEL_GATE,leaf=solid('vantail-technique',x,z,half,.31,TUNNEL_Y,height);
  let started=false,elapsed=0;
  function snapshot(){return {started,position:ease(elapsed/3.6),open:elapsed>=3.6};}
- function sync(){leaf.y=TUNNEL_Y+snapshot().position*5.45;}
+ function sync(){leaf.y=TUNNEL_Y+snapshot().position*travel;}
  function reset(done=false){started=done;elapsed=done?3.6:0;sync();}
  function start(){if(started)return false;started=true;return true;}
  function step(dt){if(started){elapsed=Math.min(3.6,elapsed+dt);sync();}}

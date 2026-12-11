@@ -40,9 +40,12 @@ test('twelve tall ground fittings stand in the corners of the three open plateau
 test('tower footprints are real colliders that touch no route, objective, supply, spawn or other solid',()=>{
  const plan=L.SKYLINE_TOWERS,colliders=groundTowerColliders(plan),all=L.buildCollisions();
  for(const c of colliders)assert.ok(all.some(a=>a.id===c.id&&a.x===c.x&&a.z===c.z&&a.height===c.height),c.id);
- // Les collisions du laboratoire (garde-corps, murs de halle) s'ajoutent ; les arbres de la vallée couverte disparaissent.
- assert.equal(all.filter(a=>!a.id?.startsWith('lab-')&&a.kind!=='tree').length,610+12-68);
- assert.ok(all.filter(a=>a.kind==='tree').every(a=>!inHall(a.x,a.z)),'no tree under the hall roof');
+ // Test ownership, not the historical total (furnishing and service work can change it).
+ const physicalTowers=all.filter(a=>a.id?.startsWith('skyline-'));
+ assert.equal(physicalTowers.length,colliders.length);
+ assert.deepEqual(physicalTowers.map(a=>a.id).sort(),colliders.map(a=>a.id).sort());
+ assert.ok(all.some(a=>a.id?.startsWith('lab-')),'actual hall still has collision volumes');
+ assert.equal(all.filter(a=>a.kind==='tree').length,0,'no invisible trunks: the level renders none');
  const others=all.filter(a=>!a.id?.startsWith('skyline-')&&a.kind!=='toiture'&&a.hx!=null);
  for(const t of plan){
   for(const p of gameplayPoints())assert.ok(Math.hypot(t.x-p.x,t.z-p.z)>=14,`${t.id} near ${p.id||'guide'}`);

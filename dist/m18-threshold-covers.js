@@ -12,9 +12,10 @@ export function m18ThresholdCoverPlan(){
  return profiles;
 }
 
-export function renderM18ThresholdCovers(T,root,mats){
+export function renderM18ThresholdCovers(T,root,mats,{entry=true}={}){
  const meshes=[];
  for(const p of m18ThresholdCoverPlan()){
+  if(!entry&&p.id==='entrée HELIX')continue;
   const {x,z,base,back,front,top}=p,a=top[0][0],b=top.at(-1)[0];
   const shape=new T.Shape([[a,base],[b,base],...top.slice().reverse()].map(pt=>new T.Vector2(...pt)));
   const g=new T.ExtrudeGeometry(shape,{depth:back+front,steps:1,bevelEnabled:false});

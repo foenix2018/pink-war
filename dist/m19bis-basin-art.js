@@ -1,3 +1,8 @@
+import {buildBasinGateFrame,drawBasinGateLeaf,trimBasinTunnelTail,drawBasinTunnelSill} from './m19bis-basin-gate-art.js';
+import {detailBasinTurbine,attachBasinRotors} from './m19bis-basin-turbines.js';
+import {installBasinValve} from './m19bis-basin-valve-art.js';
+import {basinWaterGeometry,forgeBasinFoam} from './m19bis-basin-water.js';
+import {buildBasinLanding,trimBasinEntry} from './m19bis-basin-landing.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {BASIN_DECK_Y,BASIN_DECKS,BASIN_RAILS,BASIN_VALVE,BASIN_OUT,BASIN_GATE,WATER_Y,TURBINES,SPILLS} from './m19bis-basin-plan.js';
@@ -9,8 +14,8 @@ function maps(T){
  const n=make(),ctx=n.getContext('2d'),im=ctx.createImageData(128,128);
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
   const u=x*tau/128,v=y*tau/128,k=(x+y*128)*4;
-  im.data[k]=128+34*Math.cos(u*2+v*5)+13*Math.cos(u*5-v*2);
-  im.data[k+1]=128+33*Math.sin(v*4+u)+24*Math.cos(v*7-u*3);
+  im.data[k]=128+26*Math.cos(u*3+v*5)+18*Math.cos(u*5-v*3)+8*Math.sin(v*9-u*7);
+  im.data[k+1]=128+28*Math.sin(v*4+2*u)+17*Math.cos(v*7-u*3)+11*Math.cos(u*7-v*2);
   im.data[k+2]=239;im.data[k+3]=255;
  }
  ctx.putImageData(im,0,0);
@@ -54,7 +59,9 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  const ring=(key,r,t,x,y,z,rot=[0,0,0])=>add(new T.TorusGeometry(r,t,low?5:7,low?26:40),key,matrix([x,y,z],rot));
  const y=BASIN_DECK_Y,waterMaps=maps(T),mist=[];
  // Segmented peer-level walkways, trusses and intermittent edge signals.
- for(const [j,p] of BASIN_DECKS.entries()){
+ const landing=buildBasinLanding(T,{box,rod,ring,add});
+ for(const [j,base] of BASIN_DECKS.entries()){
+  const p=j===0?trimBasinEntry(base):j===2?trimBasinTunnelTail(base):base;
   box('coal',[p.x,y-.166,p.z],[p.hx*2-.034,.31,p.hz*2-.035],0,.092);
   const xAxis=p.hx>p.hz,length=2*(xAxis?p.hx:p.hz),wide=2*(xAxis?p.hz:p.hx);
   for(let i=0;i<Math.floor(length/.98);i++){
@@ -119,8 +126,9 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  const rotors=[];
  for(const [j,p] of TURBINES.entries()){
   const {x,y:cy,z,r}=p;
+  detailBasinTurbine(T,p,j,{rod,box,ring});
   rod('coal',[x,cy,z-2.2],[x,cy,z+.26],r,r*.96);ring('wetSteel',r*.96,.22,x,cy,z+.55);
-  ring('coal',r*.87,.17,x,cy,z+.73);ring(j?'blue':'rose',r*.91,.091,x,cy,z+.69);
+  ring('coal',r*.87,.17,x,cy,z+.73);ring('frost',r*.91,.091,x,cy,z+.69);
   rod('wetSteel',[x,cy,z-1.5],[x,cy,z+.93],r*.25,r*.19);
   for(let i=0;i<22;i++){
    const a=i/22*tau,c=Math.cos(a),s=Math.sin(a);
@@ -136,6 +144,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   }
   part.build(rotor);for(const q of part.items)q.geometry.dispose();part.items.length=0;rotors.push(rotor);
  }
+ const rotorModels=attachBasinRotors(rotors,TURBINES);
  // Short damaged stairs and isolated half-submerged fragments show the older water line.
  for(let i=0;i<(low?46:72);i++){
   const x=-16+rand(i*3)*49,z=-246-rand(i*3+1)*57;if(BASIN_DECKS.some(p=>Math.abs(p.x-x)<p.hx+1&&Math.abs(p.z-z)<p.hz+1))continue;
@@ -143,33 +152,27 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   if(i%5===0)rod('coal',[x,WATER_Y-.64,z],[x+.25,WATER_Y+.21+rand(i)*.25,z+.61],k*.12,k*.11);
   else box(i%2?'wetConcrete':'coal',[x,WATER_Y-(i%4)*.20,z],[k*1.28,k*.55,k*1.1],rand(i*3+2)*tau,.24);
  }
- for(const [i,p] of [BASIN_VALVE,BASIN_OUT].entries()){
-  const x=i?29.6:15.8,z=p.z;
+ const valve=installBasinValve(T,group,y,BASIN_VALVE.z,mats,{box,rod});
+ {
+  const x=29.6,z=BASIN_OUT.z;
   box('coal',[x,y+.56,z],[.68,1.18,.69],0,.14);box('wetSteel',[x,y+1.21,z],[.92,.22,.71],0,.095);
-  const face=new T.Mesh(new T.PlaneGeometry(.72,.37),display(T,i?'BASSIN 05':'VANNE P-05',i?'POSTE DE SORTIE':'ÉQUILIBRER'));face.position.set(x,y+1.34,z+.23);face.rotation.x=-.48;group.add(face);
+  const face=new T.Mesh(new T.PlaneGeometry(.72,.37),display(T,'BASSIN 05','POSTE DE SORTIE'));
+  face.position.set(x,y+1.34,z+.23);face.rotation.x=-.48;group.add(face);
  }
- const wheel=new T.Group();wheel.position.set(15.8,y+.91,BASIN_VALVE.z+.416);group.add(wheel);
- const handle=new T.Mesh(new T.TorusGeometry(.24,.035,6,12),mats.rose);wheel.add(handle);
- for(let i=0;i<3;i++){const a=i*tau/3;const l=new T.Mesh(limb([0,0,0],[.22*Math.cos(a),.22*Math.sin(a),0],.024,.025,5),mats.iron);wheel.add(l);}
  const gate=BASIN_GATE;
- for(const s of [-1,1]){
-  const x=gate.x+s*(gate.width*.5+.14);
-  box('wetSteel',[x,y+2.62,gate.z],[.58,5.26,.74],0,.075);
-  rod('blue',[x,y+.06,gate.z+.40],[x,y+4.6,gate.z+.40],.044);
- }
- box('coal',[gate.x,y+5.25,gate.z],[gate.width+1.25,.63,1.22],0,.14);
+ const gateFrame=buildBasinGateFrame(T,group,mats,gate,{box,rod});
+ drawBasinTunnelSill(BASIN_OUT.x,y,{box,rod});
  const staticBatches=(batch.build(group),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
 
  // The pressure lock on the walkway moves as a single piece with its collider.
  const lock=new T.Group();lock.position.set(gate.x,y,gate.z);group.add(lock);batch=new Assembly();
- box('coal',[0,gate.height*.5,0],[gate.width-.08,gate.height,.57],0,.08);
- for(let i=0;i<8;i++){const x=(i-3.5)*gate.width*.111;box('wetSteel',[x,gate.height*.5,.34],[.24,gate.height-.14,.22],0,.054);}
- box('rose',[0,2.43,.47],[gate.width*.70,.102,.049],0,0);
+ drawBasinGateLeaf(gate,{box,rod});
  batch.build(lock);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
 
  waterMaps.normal.repeat.set(13,17);waterMaps.surface.repeat.set(4.5,6.3);
- const water=new T.Mesh(new T.PlaneGeometry(72.5,57.5),new T.MeshPhysicalMaterial({color:0x879db4,map:waterMaps.surface,metalness:.32,roughness:.32,clearcoat:.80,clearcoatRoughness:.23,normalMap:waterMaps.normal,normalScale:new T.Vector2(.45,.32),emissive:0x172236,emissiveIntensity:.32}));
+ const water=new T.Mesh(basinWaterGeometry(T,SPILLS,low),new T.MeshPhysicalMaterial({color:0xb4c5ce,map:waterMaps.surface,vertexColors:true,metalness:.23,roughness:.35,clearcoat:.59,clearcoatRoughness:.35,normalMap:waterMaps.normal,normalScale:new T.Vector2(.41,.36),emissive:0x142229,emissiveIntensity:.24}));
  water.rotation.x=-Math.PI/2;water.position.set(8.7,WATER_Y,-277.95);group.add(water);
+ const foam=forgeBasinFoam(T,group,SPILLS);
  const reflection=[];
  for(const [i,[x,z,w,l]] of [[-8,-259,5.7,14],[-9,-277,5.1,14],[1,-295,8.0,12],[23,-284,5.9,18],[13,-269,5.4,14],[31,-276,8.4,18],[8,-291,6.1,10],[14,-251,3.8,10]].entries()){
   const m=new T.Mesh(new T.PlaneGeometry(w,l),new T.MeshBasicMaterial({map:waterMaps.reflection,color:i%3===0?0xc1def6:0xff57c3,transparent:true,opacity:.66,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
@@ -198,15 +201,15 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   for(let i=0;i<2;i++){const v=new T.Sprite(new T.SpriteMaterial({map:waterMaps.spray,color:0xdfa6ce,transparent:true,depthWrite:false,opacity:.5}));group.add(v);mist.push({p:v,x:p.x+(i-.5)*3.2,z:p.z+1.44,f:rand(p.x+i)});}
  }
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:5,decks:BASIN_DECKS.length,turbines:rotors.length,waterfalls:sheets.length,batches:staticBatches}),
+ return {ready:rotorModels.ready,stats:()=>({sourceConcept:5,gateFrame:gateFrame.stats(),blenderRotors:rotorModels.count(),landing,valve:valve.stats(),foamPatches:foam.count,decks:BASIN_DECKS.length,turbines:rotors.length,waterfalls:sheets.length,batches:staticBatches}),
   update(time,state,cameraNear=true){
    group.visible=cameraNear;
    if(!cameraNear)return;
    const t=reduced?.matches?1:time,k=state.position;
-   lock.position.y=y+k*4.32;wheel.rotation.z=-k*tau*1.36;water.position.y=WATER_Y-k*.26;
+   lock.position.y=y+k*4.32;gateFrame.update(k);valve.update(state);water.position.y=WATER_Y-k*.26;
    waterMaps.normal.offset.set(t*.026,-t*.04);waterMaps.surface.offset.set(t*.019,t*.044);waterMaps.streak.offset.set(.025*Math.sin(t*.30),t*.72);
-   waterMaps.reflection.offset.y=t*.074;
-   for(const [i,m] of reflection.entries()){m.position.y=water.position.y+.025+i*.001;m.material.opacity=.52+.17*Math.sin(t*(.7+i*.035)+i*2.7);}
+   waterMaps.reflection.offset.y=t*.074;foam.update(t,water.position.y,k);
+   for(const [i,m] of reflection.entries()){m.position.y=water.position.y+.018+i*.0006;m.material.opacity=.32+.10*Math.sin(t*(.7+i*.035)+i*2.7);}
    for(const [i,r] of rotors.entries())r.rotation.z=(i?-1:1)*(.46*t+k*.65);
    for(const [i,s] of sheets.entries()){
     if(!low){

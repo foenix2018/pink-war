@@ -1,9 +1,11 @@
+import {attachChercheurCanopy} from './m18-chercheur-canopy.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {KESSLER_MARK,HELIX_SYNOPTIC,HELIX_SERVICE_RACKS,convergenceChoiceAt} from './m18-prise-de-decision.js';
 const modelPath='./assets/m18-convergence/adrian-kessler.glb';
 export function createHelixTestimony(T,world){
  const g=new T.Group();g.name='CONVERGENCE / témoignage de Kessler';world.add(g);
+ const chamber=attachChercheurCanopy(T,g);
  const source=new T.Group();source.name='HELIX / synoptique des services civils';
  source.position.set(HELIX_SYNOPTIC.x,HELIX_SYNOPTIC.y,HELIX_SYNOPTIC.z);source.rotation.y=HELIX_SYNOPTIC.yaw;g.add(source);
  let disposed=false,actor=null,lastCard='',lit='integrite',visual=null,loaded=false;
@@ -129,6 +131,6 @@ export function createHelixTestimony(T,world){
    b.Chest.rotation.y=ease(move)*-.15;
   }
  }
- return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.body.visible&&g.visible,loaded,serviceRacks:HELIX_SERVICE_RACKS.length,mode:lit,line:visual?.line?.key||null}),
-  dispose(){disposed=true;clear(pool);g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
+ return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.body.visible&&g.visible,loaded,serviceRacks:HELIX_SERVICE_RACKS.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
+  dispose(){disposed=true;chamber.dispose();clear(pool);g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
 }

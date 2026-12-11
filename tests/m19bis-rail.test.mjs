@@ -48,3 +48,29 @@ test('reset preserves physical gate state and the two leaves move symmetrically'
  gate.start();gate.step(.813);
  assert.ok(Math.abs((gate.leaves[0].x+gate.leaves[1].x)/2-RAIL_GATE.x)<1e-8);
 });
+
+test('the signal desk displays closed, moving, open and restored states of the existing gate',async()=>{
+ const {railControlState}=await import('../dist/m19bis-rail-control-art.js');
+ const gate=makeRailGate(height);
+ assert.equal(railControlState(gate.snapshot()),'closed');
+ gate.start();assert.equal(railControlState(gate.snapshot()),'moving');
+ gate.step(3.2);assert.equal(railControlState(gate.snapshot()),'open');
+ gate.reset(true);assert.equal(railControlState(gate.snapshot()),'open');
+ gate.reset();assert.equal(railControlState(gate.snapshot()),'closed');
+});
+
+test('wagon workshop and cargo storage give two distinct interiors without narrowing entrances',async()=>{
+ const {wagonWorkFit}=await import('../dist/m19bis-rail-wagons.js');
+ const fits=RAIL_WAGONS.map(wagonWorkFit);
+ assert.notEqual(fits[0].role,fits[1].role);
+ for(const [i,w] of RAIL_WAGONS.entries()){
+  const {walk,place,g}=setup();
+  place(w.x,w.z-w.length/2-1.08);
+  walk(w.x,w.z);walk(w.x,w.z+w.length/2+1.08);
+  assert.ok(g.player.grounded);
+  for(const p of fits[i].items){
+   assert.ok(p.x-p.hx>.68);
+   assert.ok(Math.abs(p.z)+p.hz<w.length/2-.65);
+  }
+ }
+});

@@ -36,3 +36,21 @@ Le WebGPU logiciel de Chromium a perdu son contexte. Une panne simulée
 démontre le redémarrage automatique sous WebGL avec le même personnage
 et le même checkpoint. Les appareils Apple physiques et le casque Quest
 restent à tester.
+
+## Passe d’immersion — viaduc, approche de la citadelle
+
+Les deux portées conservées forment un tablier continu, porté par trois
+piles. Les chevêtres et plaques d’appui relient le béton aux piles au lieu
+de laisser la dalle au-dessus du vide ou de faire dépasser un fût dans
+la voie. Les deux autres piles gardent leurs cassures. La rupture du
+tablier laisse les armatures visibles ; la voie conserve son wagon
+d’origine, recalé en hauteur, et reçoit rails et traverses distincts.
+Le béton est projeté à l’échelle sous le tablier sans importer de cartes.
+
+Référence structurelle : [viaduc ferroviaire, piles et tablier, relevé HAER
+DE-12-C](https://loc.gov/pictures/item/de0215/) et [appuis du pont Eads,
+archive photographique HAER](https://tile.loc.gov/storage-services/master/pnp/habshaer/mo/mo0300/mo0361/data/mo0361cap.pdf#page=2).
+Aucune photographie n’est intégrée. Les deux tracés à pied, la collision
+au pied des piles et les objectifs n’ont pas changé.
+Captures dans le module de rendu de la campagne en Chromium/WebGL compact,
+sans validation sur appareil physique.

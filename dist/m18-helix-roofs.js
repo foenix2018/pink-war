@@ -18,7 +18,7 @@ export function helixSectorRoof(room,i){
  ].map(([a,b])=>[x+a*w*W+u*3.15,base+y,z+b*d*D+v*4.8]));
  return {rings,material,base};
 }
-export function attachHelixSectorRoofs(T,root,rooms,mats,{compact=false}={}){
+export function attachHelixSectorRoofs(T,root,rooms,mats,{compact=false,omit=null}={}){
  const group=new T.Group();group.name='M18 / bâtiments HELIX';root.add(group);
  const model=new Assembly(),buckets=new Map();
  function add(m,points,tri=false){
@@ -28,6 +28,7 @@ export function attachHelixSectorRoofs(T,root,rooms,mats,{compact=false}={}){
  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  let glazedFields=0;
  for(const [i,r] of rooms.entries()){
+  if(omit?.has(r.id))continue;
   const {rings,material}=helixSectorRoof(r,i);
   for(let n=0;n<3;n++)for(let j=0;j<8;j++){
    const k=(j+1)%8,a=rings[n][j],b=rings[n][k],v=rings[n+1][j],w=rings[n+1][k];
@@ -57,6 +58,6 @@ export function attachHelixSectorRoofs(T,root,rooms,mats,{compact=false}={}){
   model.add(g,mats[m],undefined,false);g.dispose();
  }
  model.build(group,{name:group.name});for(const item of model.items)item.geometry.dispose();model.items.length=0;
- return {stats:{sectors:rooms.length,glazedFields,batches:group.children.length},
+ return {stats:{sectors:rooms.filter(r=>!omit?.has(r.id)).length,glazedFields,batches:group.children.length},
   dispose(){for(const m of group.children)m.geometry.dispose();group.removeFromParent();}};
 }

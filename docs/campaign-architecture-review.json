@@ -429,6 +429,8 @@
       "chapter": 20,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m20-refuge-recovery.test.mjs",
+        "docs/pink-wars/M20_IMMERSION_20261211.md",
         "tests/m20-memory-gallery-shell.test.mjs",
         "tests/m20-watch-facades.test.mjs",
         "tests/m20-pink-hall-crown.test.mjs",

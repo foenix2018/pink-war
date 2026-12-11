@@ -1,3 +1,6 @@
+import {detailHallExit,detailInnerHall} from './m19bis-hall-exit.js';
+import {detailHallNave,HALL_RIBS,HALL_SERVICE_BAYS} from './m19bis-sentinel-nave.js';
+import {detailHallVestibule,VESTIBULE_FRAMES} from './m19bis-sentinel-vestibule.js';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
 import { createEnemyFactory } from './enemies.js';
@@ -11,33 +14,27 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
  const mats={
   concrete:surfaces.thresholdConcrete,deck:surfaces.thresholdDeck,steel:surfaces.plate,coal:surfaces.burnt,
   iron:M.iron,dark:M.dark,
+  walkway:new T.MeshStandardMaterial({color:0x4a565e,roughness:.72,metalness:.18,normalMap:surfaces.plate.normalMap,normalScale:new T.Vector2(.2,.2)}),
   brass:new T.MeshStandardMaterial({color:0x9b6242,roughness:.72,metalness:.31}),
   rubber:new T.MeshStandardMaterial({color:0x252731,roughness:.92}),
   zinc:new T.MeshStandardMaterial({color:0x727d87,roughness:.58,metalness:.46}),
   glass:new T.MeshPhysicalMaterial({color:0x25445c,roughness:.29,metalness:.20,clearcoat:.65,emissive:0x143348,emissiveIntensity:.37}),
   soda:lamp(0xffbf86),cold:lamp(0xa6d7f0),red:lamp(0xef3d59),white:lamp(0xffead9),blue:lamp(0x5eceff),rose:M.rose
  };
- const met={concrete:5.24,deck:3.85,steel:3.0,coal:3.28};
+ const met={concrete:5.24,deck:3.85,steel:3.0,coal:3.28,walkway:2.14};
  const base=new Assembly(),top=new Assembly(),door=new Assembly();let a=base;
  const add=(g,key,m=null)=>{
   if(met[key]){const u=metricUvs(g,m,met[key]);a.add(u,mats[key],null,false);u.dispose();}
   else a.add(g,mats[key],m,false);
   g.dispose();
  };
- const box=(key,x,h,zz,w,th,d,r=.075,rot=[0,0,0])=>add(bevelBox(w,th,d,Math.min(r,Math.min(w,th,d)/3),1),key,matrix([x,h,zz],rot));
+ const box=(key,x,h,zz,w,th,d,r=.075,rot=[0,0,0])=>add(r===0?new T.BoxGeometry(w,th,d):bevelBox(w,th,d,Math.min(r,Math.min(w,th,d)/3),1),key,matrix([x,h,zz],rot));
  const bar=(key,start,end,r,r1=r,n=low?6:9)=>add(limb(start,end,r,r1,n),key);
  const panel=(key,x,points,width)=>add(profile(points,width,.045),key,matrix([x,y,z]));
  const r=(i)=>{const v=Math.sin(i*17.013+2.17)*43758.5453;return v-Math.floor(v);};
  // Shared floor support and visible grouted slabs at the exact walking height.
  for(const p of HALL_FLOORS)box('coal',p.x,y-.30,p.z,p.hx*2,.60,p.hz*2,.125);
- for(let i=0;i<11;i++)for(let j=0;j<7;j++){
-  const w=4.03,d=4.49,x=302.73+(i+.5)*w,zz=z+(j-3)*d;
-  box((i+j)%5?'deck':'concrete',x,y-.012,zz,w-.038,.044,d-.047,.008);
-  if(j===2||j===4){
-   box('iron',x,y+.012,zz+(j===2?-.67:.67),w-.06,.032,.106,.007);
-   if(i%3===0)box('brass',x,y+.026,zz+(j===2?-.67:.67),.39,.022,.092,.008);
-  }
- }
+ detailHallNave({box,bar},{low});
  for(const s of [-1,1]){
   const side=z+s*15.90;
   box('concrete',298.0,y+4.22,z+s*4.74,11.86,8.48,.61,.12);
@@ -68,13 +65,12 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
    }
   }
   // The arched ribs spring from actual abutments and the segments read as a load path.
-  for(const x of [304.02,311.67,319.61,327.67,335.64,343.55]){
+  for(const x of HALL_RIBS){
     panel('coal',x,[[s*14.64,.1],[s*13.72,.1],[s*13.72,7.1],[s*10.66,13.0],[s*11.72,13.85],[s*15.0,8.2]],1.37);
     panel('steel',x-.76,[[s*14.03,.22],[s*13.87,.22],[s*13.87,7.22],[s*10.52,13.35],[s*10.78,13.65],[s*14.17,7.70]],.23);
   }
-  bar('steel',[294.6,y+5.05,z+s*3.86],[303.4,y+5.05,z+s*3.86],.26,.26,9);
-  bar('iron',[347.20,y+4.07,z+s*3.61],[354.40,y+4.07,z+s*3.61],.27,.27,9);
  }
+ detailHallVestibule({box,bar},{low});
  for(const [i,p] of HALL_COVERS.entries()){
    const zz=z+p.dz,h=p.high;
    box('coal',p.x,y+h*.47,zz,p.hx*1.95,h*.93,p.hz*1.96,.14);
@@ -94,14 +90,8 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
    }
    box(i%2?'soda':'cold',p.x-.97*p.hx,y+h*.90,zz,.061,.092,.32,.022);
  }
- for(const spec of [{...P.console,lamp:'soda'},{...P.landing,lamp:'cold'}]){
-  box('dark',spec.x,y+.16,spec.z,.84,.32,.92,.10);
-  bar('steel',[spec.x+.23,y+.28,spec.z],[spec.x+.02,y+1.17,spec.z],.18,.15);
-  box('coal',spec.x-.08,y+1.18,spec.z,.67,.47,.86,.12,[0,0,-.17]);
-  box('iron',spec.x-.423,y+1.23,spec.z,.09,.307,.69,.049,[0,0,-.17]);
-  box(spec.lamp,spec.x-.478,y+1.24,spec.z,.047,.165,.49,.031,[0,0,-.17]);
-  bar('iron',[spec.x+.24,y+.19,spec.z],[spec.x+.49,y+.11,spec.z+.79],.054);
- }
+ const hallExit=detailHallExit(T,hall,mats,{box,bar});
+ detailInnerHall({box,bar});
  // Observation bay to one flank, distribution stack to the other.
  // The conduits can be followed from the insulated cabinet to the emplacements.
  const bx=345.37;
@@ -135,15 +125,14 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
  }
  // Recessed overhead aperture continues to the real gate behind the terminal.
  box('coal',345.75,y+13.34,z,1.79,13.40,8.64,.32);
- for(const s of [-1,1]){
-  box('iron',345.45,y+3.32,z+s*4.13,2.26,6.64,.57,.17);
-  box('soda',344.26,y+3.74,z+s*4.19,.08,4.30,.079,.019);
- }
  a=top;
+ detailInnerHall({box,bar},{overhead:true});
+ detailHallNave({box,bar},{overhead:true,low});
+ detailHallVestibule({box,bar},{overhead:true,low});
  box('coal',298.4,y+7.4,z,11.65,.72,9.78,.18);
  box('coal',350.85,y+7.8,z,8.45,.59,8.95,.18);
  box('concrete',324.88,y+19.2,z,44.30,1.10,32.06,.21);
- for(const x of [304.02,311.67,319.61,327.67,335.64,343.55]){
+ for(const x of HALL_RIBS){
   panel('coal',x,[[-11.70,13.85],[-7.4,17.90],[-4.8,18.65],[4.8,18.65],[7.4,17.90],[11.70,13.85],[10.61,12.83],[6.88,16.59],[4.59,17.39],[-4.59,17.39],[-6.88,16.59],[-10.61,12.83]],1.37);
   box('iron',x,y+17.7,z,.78,1.31,8.75,.22);
   box('dark',x,y+16.9,z,2.42,.51,5.8,.14);
@@ -156,8 +145,9 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
  for(const [assemblage,group] of [[base,hall],[top,shell],[door,gate]]){
   assemblage.build(group);for(const item of assemblage.items)item.geometry.dispose();assemblage.items.length=0;
  }
- const warm=new T.PointLight(0xffbc82,570,23,2),cool=new T.PointLight(0x8bc5ef,795,25,2);
+ const warm=new T.PointLight(0xffbc82,468,23,2),cool=new T.PointLight(0x8bc5ef,645,25,2);
  warm.position.set(312.7,y+7.83,z-4.1);cool.position.set(335.7,y+9.3,z+2.2);hall.add(warm,cool);
+ const entryLight=new T.PointLight(0xc8e8f4,67,13,1.78);entryLight.position.set(298.81,y+5.79,z);hall.add(entryLight);
  const props=createEnemyFactory({monster:mats.coal,monsterFace:mats.iron,cyan:mats.blue,rose:mats.rose,violet:mats.blue,pale:mats.white},{detail:low?'low':'medium'});
  let models=null;
  // Costlier rigs are constructed only when this sector is first seen.
@@ -166,11 +156,11 @@ export function buildSentinelHall(T,root,M,surfaces,{low=false}={}) {
  }
  return {update(t,state,{near,cutaway=false,gameTime=t}={}){
   hall.visible=near;if(!near)return;
-  shell.visible=!cutaway;gate.position.y=y+state.height;
+  shell.visible=!cutaway;gate.position.y=y+state.height;hallExit.update(state,t);
   if(!models&&state.actors.some(q=>q.body||state.active&&!state.done))spawnModels();
   models?.forEach((m,i)=>{
    const e=state.actors[i].body;m.visible=!!e;if(!e)return;
    m.position.set(e.x,e.elevation,e.z);m.rotation.set(0,e.yaw||0,0);m.userData.animate(gameTime,e.phase,true,e,gameTime);
   });
- },stats:()=>({batches:base.meshes.length+top.meshes.length+door.meshes.length,coverUnits:HALL_COVERS.length,closedRoof:true,physicalGate:true})};
+ },stats:()=>({batches:base.meshes.length+top.meshes.length+door.meshes.length,coverUnits:HALL_COVERS.length,closedRoof:true,physicalGate:true,exitSignal:hallExit.signal(),vestibuleFrames:VESTIBULE_FRAMES.length,naveRibs:HALL_RIBS.length,naveServiceBays:HALL_SERVICE_BAYS.length*2})};
 }

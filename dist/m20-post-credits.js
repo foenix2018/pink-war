@@ -1,3 +1,6 @@
+import {addReconstructionFixtures} from './m20-pixels-reconstruction.js';
+import {addCorridorFixtures} from './m20-pixels-corridor.js';
+import {addTerminalFurniture} from './m20-pixels-terminal-furniture.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {Assembly,matrix} from './geo.js';
 import {PIXELS_DURATION,pixelsAt,pixelsCamera,POST_CREDIT_CUES,ease} from './m20-post-credits-rules.js';
@@ -58,12 +61,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   for(let i=0;i<8;i++)box(a,black,x-w*.47+i*w*.13,.004,z,.012,.009,d*.97);
  }
  shell(A,0,.7,7.7,7.0,3.8);wall(A,stone,0,1.9,4.2,7.7,3.8,.15);
- // Heavy steel bench under the lead actor and a second closed instrumentation rack.
- box(A,enamel,0,1.10,0,2.52,.11,1.38);box(A,black,0,1.04,.64,2.51,.06,.10);
- for(const x of [-1.12,1.12])for(const z of [-.50,.50]){
-  box(A,slate,x,.55,z,.080,1.09,.080);box(A,black,x,.055,z,.156,.073,.156);
- }
- box(A,slate,0,.43,-.35,2.21,.075,.22);
+ const terminalFurniture=addTerminalFurniture(A,{enamel,black,slate,silver,olive,rust,rubber,bronze},box,rail);
  for(const s of [-1,1]){
   const x=s*2.85,z=-1.52;
   box(A,slate,x,.99,z,.91,1.98,.65);box(A,black,x,1.01,z+.337,.753,1.76,.037);
@@ -82,7 +80,6 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  const tubeHousing=basic(0xc0d5da);const deadTube=node(unit,tubeHousing,[0,3.407,-.42],room);deadTube.scale.set(1.81,.026,.13);
  const papers=std(0x93806a,.98,0);
  for(let i=0;i<6;i++)box(A,papers,-.9+value(i+30)*.26,1.16+i*.001,-.07+value(i+18)*.12,.25-i*.008,.003,.18,Math.PI*value(i+1));
- rail(A,rubber,[[.497,1.14,.02],[.64,1.16,-.16],[.77,1.14,-.50],[.89,.83,-.66],[.82,.38,-.88]],.017);
  const terminal=new T.Group();terminal.position.set(0,1.251,-.02);room.add(terminal);
  const stub=node(capture(new T.BoxGeometry(1.03,.69,.50)),olive,[0,.30,-.10],terminal);
  const crtCanvas=document.createElement('canvas');crtCanvas.width=512;crtCanvas.height=288;
@@ -111,10 +108,10 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  }
  box(V,slate,0,3.24,3.06,3.55,.39,.61);
  for(const q of [-1,1]){
-  rail(V,rubber,[[q*1.52,3.37,8.35],[q*1.57,3.12,6.12],[q*1.47,3.24,4.50],[q*1.31,3.26,3.11]],.043);
   for(const z of [6.8,4.8,2.1]){box(V,black,q*1.68,.78,z,.065,.69,.52);for(let n=0;n<9;n++)box(V,enamel,q*1.637,.49+n*.074,z,.023,.024,.44);}
  }
  box(V,white,0,2.97,1.18,2.83,.19,.22);box(V,black,0,.13,1.18,2.83,.23,.27);
+ const corridorFixtures=addCorridorFixtures(V,{black,slate,enamel,silver,bronze,rubber,olive},box,rail);
  const glazed=std(0x929186,.39,.14,{transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  node(capture(new T.PlaneGeometry(2.55,2.61)),glazed,[0,1.51,1.184],vault);
  const handOil=basic(0x8c7c69,{transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide});
@@ -131,6 +128,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   const light=new T.PointLight(0xbcd8eb,0,6);light.position.set(0,y-.25,z);vault.add(light);
   return{a,light,t:35.05+i*.46};
  });
+ const reconstruction=addReconstructionFixtures(V,{black,slate,enamel,silver,bronze,rubber,olive,white},box,rail);
  const chamber=new T.Group();chamber.position.set(0,0,-2.16);vault.add(chamber);
  const chamberBase=new Assembly();const C=(...a)=>box(chamberBase,...a);
  for(const y of [.11,.24,.31,3.41,3.63])disc(chamberBase,y===.24?enamel:y===3.41?bronze:slate,0,y,0,y===.31?1.39:1.55,y===.11?.23:.134);
@@ -236,7 +234,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  }
  return {scene,ready:gltf,presentation:()=>s,
   play(){t=0;lastCue=0;lastPaint='';s=pixelsAt(0);},tick:update,
-  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
+  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
   dispose(){disposed=true;for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
  };
 }

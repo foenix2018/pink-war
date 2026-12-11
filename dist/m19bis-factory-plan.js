@@ -3,7 +3,7 @@ export const FACTORY_Y=DATA_Y,FACTORY_Z=DATA_Z;
 export const FACTORY_START=Object.freeze([131.3,FACTORY_Z]);
 export const FACTORY_CONSOLE=Object.freeze({x:170.30,z:FACTORY_Z,radius:2.05});
 export const FACTORY_EXIT=Object.freeze({x:196.6,z:FACTORY_Z,radius:2.10});
-export const FACTORY_GATE=Object.freeze({x:190.10,z:FACTORY_Z,h:5.35,half:4.15});
+export const FACTORY_GATE=Object.freeze({x:190.10,z:FACTORY_Z,h:5.35,half:4.15,travel:5.50});
 export const FACTORY_FLOORS=Object.freeze([
  {id:'seuil machine',x:137.49,z:FACTORY_Z,hx:2.08,hz:2.76},
  {id:'chaîne d’assemblage',x:169.72,z:FACTORY_Z,hx:30.81,hz:17.1}
@@ -47,7 +47,7 @@ export function createFactoryEncounter(){
  const door=solid('herse-assemblage',FACTORY_GATE.x,FACTORY_GATE.z,.33,FACTORY_GATE.half,FACTORY_Y,FACTORY_GATE.h);
  let clock=0,awake=false,release=0,finished=false,units=new Map();
  function reset(done=false){awake=finished=done;clock=done?7:0;release=done?2.45:0;units=new Map();sync();}
- function sync(){door.y=FACTORY_Y+smooth(release/2.45)*5.50;}
+ function sync(){door.y=FACTORY_Y+smooth(release/2.45)*FACTORY_GATE.travel;}
  function spawn(game,s){
   const ranged=s.form==='synth',id=game.nextId++;
   const e={id,factoryId:s.id,x:s.x+.12,z:s.z+(s.z<FACTORY_Z?.58:-.58),elevation:FACTORY_Y,homeHeight:FACTORY_Y,grounded:true,verticalSpeed:0,homeX:s.x,homeZ:s.z,

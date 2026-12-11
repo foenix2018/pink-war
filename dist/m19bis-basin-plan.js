@@ -1,3 +1,4 @@
+import {basinLandingCollision} from './m19bis-basin-landing.js';
 export const WATER_Y=-7.65;
 export const BASIN_FLOOR=-14.60;
 export const BASIN_DECK_Y=-3.07;
@@ -49,8 +50,9 @@ const solid=(id,x,z,hx,hz,y,height)=>({id,x,z,hx,hz,y,height,kind:'basin',surfac
 export function basinCollisionParts(){
  return [
   ...BASIN_DECKS.map(p=>({...solid(p.id,p.x,p.z,p.hx,p.hz,BASIN_DECK_Y-.32,.32),groundSurface:true,walkableSurface:true})),
+  ...basinLandingCollision(),
   ...BASIN_RAILS.map(({a,b},i)=>solid('garde-corps-bassin-'+i,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(.115,Math.abs(a[0]-b[0])/2),Math.max(.115,Math.abs(a[1]-b[1])/2),BASIN_DECK_Y,1.26)),
-  solid('vanne-refroidissement',15.8,BASIN_VALVE.z,.47,.45,BASIN_DECK_Y,1.46),
+  solid('vanne-refroidissement',15.8,BASIN_VALVE.z,.55,.47,BASIN_DECK_Y,1.75),
   solid('poste-bassin',29.6,BASIN_OUT.z,.41,.38,BASIN_DECK_Y,1.32),
   solid('sas-vanne-ouest',BASIN_GATE.x-BASIN_GATE.width*.5-.13,BASIN_GATE.z,.30,.39,BASIN_DECK_Y,5.25),
   solid('sas-vanne-est',BASIN_GATE.x+BASIN_GATE.width*.5+.13,BASIN_GATE.z,.30,.39,BASIN_DECK_Y,5.25),

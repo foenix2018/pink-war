@@ -49,3 +49,16 @@ test('completed run restores lift and upper exit and cannot be restarted from th
  lift.reset(true);assert.ok(lift.snapshot().complete);assert.equal(lift.snapshot().y,LIFT_HIGH);
  assert.ok(!lift.start(g.player));assert.equal(lift.parts.find(x=>x.id==='cabine-portillon-est').y,LIFT_HIGH+3);
 });
+test('Blender guide rollers are authored in two instanced batches outside the platform',async()=>{
+ const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib');
+ const {liftGuideSites,LIFT_GUIDE_BYTES}=await import('../dist/m19bis-lift-guides.js');
+ const compressed=readFileSync(new URL('../dist/assets/m19bis/lift-guide.glb.gz',import.meta.url));
+ assert.ok(compressed.length<8000);
+ const bin=gunzipSync(compressed);
+ assert.equal(bin.toString('ascii',0,4),'glTF');assert.equal(bin.length,LIFT_GUIDE_BYTES);
+ const json=JSON.parse(bin.toString('utf8',20,20+bin.readUInt32LE(12)));
+ assert.equal(json.meshes.length,2);
+ assert.ok(json.nodes.filter(n=>n.mesh!==undefined).every(n=>n.name.startsWith('LiftGuidePart')));
+ const sites=liftGuideSites(LIFT_CAR);
+ assert.equal(sites.length,4);assert.ok(sites.every(p=>Math.abs(p.z)>LIFT_CAR.hz+.5));
+});

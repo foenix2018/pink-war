@@ -1,3 +1,9 @@
+import {buildForgeCarriers,detailForgeCarrierTrack} from './m19bis-forge-carriers.js';
+import {makeFlowGeometry,forgeSurfaceMaterials} from './m19bis-forge-flow.js';
+import {buildForgeBelvedere} from './m19bis-forge-belvedere.js';
+import {buildForgeControl} from './m19bis-forge-control-art.js';
+import {height} from './m19bis-layout.js';
+import {renderForgeTransfer} from './m19bis-forge-transfer.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {FORGE_DECK,FORGE_BALCONY,FORGE_CONSOLE,FORGE_EXIT,FORGE_FLOOR,VATS,forgeCollisionParts} from './m19bis-forge-plan.js';
@@ -13,28 +19,20 @@ function label(T,title,sub){
  return new T.MeshBasicMaterial({map:t,toneMapped:false});
 }
 function hotMaps(T){
- const cv=document.createElement('canvas');cv.width=cv.height=128;
- const c=cv.getContext('2d'),g=c.createLinearGradient(0,0,128,0);
- g.addColorStop(0,'#e53e16');g.addColorStop(.21,'#fd7725');g.addColorStop(.49,'#fff09a');g.addColorStop(.7,'#ffc251');g.addColorStop(1,'#da2017');
- c.fillStyle=g;c.fillRect(0,0,128,128);
- for(let i=0;i<38;i++){
-  const x=pr(i*3)*128,y=pr(i*3+1)*128,l=6+pr(i*3+2)*34;
-  c.strokeStyle=i%3?'rgba(255,235,140,.42)':'rgba(151,32,15,.36)';
-  c.lineWidth=.9+pr(i)*2.1;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+.9,y+l*.4,x+2,y+l);c.stroke();
- }
- const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.wrapT=T.RepeatWrapping;tex.wrapS=T.RepeatWrapping;
  const smoke=document.createElement('canvas');smoke.width=smoke.height=96;
  const p=smoke.getContext('2d');p.globalCompositeOperation='lighter';
  for(let i=0;i<20;i++){
   const x=26+pr(i*5)*44,y=27+pr(i*5+4)*42,r=8+pr(i*5+2)*21,g=p.createRadialGradient(x,y,0,x,y,r);
   g.addColorStop(0,'rgba(255,255,255,.075)');g.addColorStop(1,'rgba(255,255,255,0)');p.fillStyle=g;p.fillRect(x-r,y-r,2*r,2*r);
  }
- return {tex,smoke:new T.CanvasTexture(smoke)};
+ return new T.CanvasTexture(smoke);
 }
 export function buildForge(T,world,M,surfaces,{low=false}={}){
  const root=new T.Group();root.name='19 bis / 04 La Forge d’ORDRE';world.add(root);
  const panel=new T.MeshStandardMaterial({color:0x465059,metalness:.33,roughness:.72});
- const hot=hotMaps(T),liquid=new T.MeshBasicMaterial({map:hot.tex,color:0xff9f57,toneMapped:false,side:T.DoubleSide});
+ const hot=forgeSurfaceMaterials(T,low),smoke=hotMaps(T);
+ const liquid=new T.MeshBasicMaterial({map:hot.jet,toneMapped:false,side:T.DoubleSide});
+ const bath=new T.MeshBasicMaterial({map:hot.pool,toneMapped:false,side:T.DoubleSide});
  const hotCore=new T.MeshBasicMaterial({color:0xff8a30,toneMapped:false});
  const gold=new T.MeshStandardMaterial({color:0x9c6a37,metalness:.46,roughness:.69});
  const signal=new T.MeshBasicMaterial({color:0xff446f,toneMapped:false});
@@ -50,9 +48,11 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  const rod=(key,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?6:9),key);
  const ring=(key,r,t,x,y,z,rotation=[-Math.PI/2,0,0])=>add(new T.TorusGeometry(r,t,low?5:7,low?18:28),key,matrix([x,y,z],rotation));
  const d=FORGE_DECK,f=FORGE_FLOOR;
+ const transfer=renderForgeTransfer(T,d,height,{add,box,rod});
  // Steel catwalks and braces. The anti-slip ribs, visible rails and the playable
  // top use the same dimensions as the physics shapes.
- for(const p of [FORGE_DECK,FORGE_BALCONY]){
+ const belvedere=buildForgeBelvedere(FORGE_BALCONY,FORGE_DECK,{box,rod});
+ for(const p of [FORGE_DECK]){
   box('coal',[p.x,p.y-.15,p.z],[2*p.hx,.30,2*p.hz],0,.092);
   for(let i=0;i<Math.floor(p.hz*2/.69);i++){
    const z=p.z-p.hz+.34+i*.69;
@@ -159,16 +159,24 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
    box('gold',[x+.28+s*r*1.12,py+.12,z+.81],[.22,.39,r*2.4],0,.067);
    box('gold',[x+.28,py+.12,z+.81+s*r*1.12],[r*2.52,.38,.27],0,.063);
   }
-  const stream=new T.Mesh(new T.CylinderGeometry(.42,.85,y-1.68-py,9,6,true),liquid);
-  stream.rotation.x=.063;stream.position.set(x+.16,(y-1.68+py)*.5,z+.43);root.add(stream);columns.push(stream);
+  const flow=makeFlowGeometry(T,low),drop=y-1.68-py;
+  flow.update(drop,0,0,i);
+  const stream=new T.Mesh(flow.geometry,liquid);
+  stream.position.set(x,y-1.68,z+.19);stream.name='04 / coulée '+(i+1);root.add(stream);
+  columns.push({stream,flow,drop});
+  ring('coal',r*.98,.093,x+.27,py+.072,z+.81);
+  for(const s of [-1,1]){
+   rod('iron',[x+s*r*.88,py-.08,z+.81+r*1.10],[x+s*r*.88,py-1.11,z+.81+r*1.55],.071);
+   box('skin',[x+s*r*1.12,py-.22,z+.81+r*.73],[.29,.57,.59],0,.048);
+  }
   if(i===0||!low){const lamp=new T.PointLight(0xff7134,28,21,1.48);lamp.position.set(x,py+5.2,z+2.0);root.add(lamp);}
   for(let n=0;n<(low?3:6);n++){
-   const s=new T.Sprite(new T.SpriteMaterial({map:hot.smoke,transparent:true,opacity:.38,color:i?0x878293:0xc0a1a1,depthWrite:false}));root.add(s);
+   const s=new T.Sprite(new T.SpriteMaterial({map:smoke,transparent:true,opacity:.38,color:i?0x878293:0xc0a1a1,depthWrite:false}));root.add(s);
    embers.push({s,x,y:py,z,offset:pr(i*33+n)});
   }
  }
  function meshPool(x,y,z,r){
-  const mesh=new T.Mesh(new T.CircleGeometry(r,low?22:32),liquid);
+  const mesh=new T.Mesh(new T.CircleGeometry(r,low?22:32),bath);
   mesh.rotation.x=-Math.PI/2;mesh.scale.y=1.02;mesh.position.set(x,y+.012,z);root.add(mesh);pools.push(mesh);
  }
  // Molds and heat exchangers in the left bay break up the furnace silhouette.
@@ -190,7 +198,6 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  for(const x of [22.45,27.15]){
   box('coal',[x,f+1.02,-221],[3.76,1.87,43.2],0,.25);
   for(const off of [-1.52,1.52]){
-   rod('skin',[x+off,f+2.02,-200],[x+off,f+2.02,-243],.148);
    rod('rose',[x+off,f+1.64,-201],[x+off,f+1.64,-242.3],.045);
   }
   for(let i=0;i<22;i++){
@@ -199,22 +206,8 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
    if(i%4===0)box('coal',[x,f+.32,z],[3.79,.65,.56],0,.12);
   }
  }
- const movers=[];
- const makeMover=(x,z,index,cold=false)=>{
-  const mesh=new T.Group();root.add(mesh);mesh.position.set(x,f+2.16,z);
-  const a=new Assembly(),sz=cold?2.5:2.9;
-  for(const s of [-1,1]){
-   a.add(bevelBox(2.42,.62,sz,.114,1),mats.skin,matrix([0,.31,0]),false);
-   a.add(bevelBox(.23,1.06,sz,.075,1),mats.coal,matrix([s*.94,.84,0]),false);
-   a.add(limb([s*.77,.68,-sz*.37],[s*.77,.68,sz*.37],.15,.12,6),mats.gold,null,false);
-   a.add(new T.BoxGeometry(.78,.089,.055),cold?mats.blue:mats.signal,matrix([s*.53,.39,sz*.51]),false);
-   break;
-  }
-  a.add(bevelBox(.22,.96,sz,.069,1),mats.coal,matrix([.94,.83,0]),false);
-  a.build(mesh);for(const q of a.items)q.geometry.dispose();a.items.length=0;
-  movers.push({mesh,x,z,index});
- };
- for(let i=0;i<8;i++)makeMover(i%2?27.15:22.45,-203-i*4.62,i,Boolean(i%2));
+ detailForgeCarrierTrack(f,box,rod);
+ const carriers=buildForgeCarriers(T,root,mats,f,{low});
  // Actuated arms with distinct pivots, cylinders and protected cables.
  const robots=[];
  const buildRobot=(x,z,index)=>{
@@ -244,24 +237,27 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  const top=new T.Mesh(bevelBox(4.10,.43,2.0,.13,1),mats.iron);shuttle.add(top);
  const crate=new T.Mesh(bevelBox(3.55,.97,2.25,.18,1),mats.skin);crate.position.y=-3.05;shuttle.add(crate);
  for(const x of [-1.42,1.42])for(const z of [-.56,.56]){const l=new T.Mesh(limb([x,-.15,z],[x,-2.62,z],.043,.051,6),mats.gold);shuttle.add(l);}
- for(const [i,p] of [FORGE_CONSOLE,FORGE_EXIT].entries()){
-  const x=p.x+(i?2.55:1.50),z=p.z,y=d.y;
+ const control=buildForgeControl(T,root,FORGE_CONSOLE,d.y,{box,rod});
+ {
+  const x=FORGE_EXIT.x+2.55,z=FORGE_EXIT.z,y=d.y;
   box('coal',[x,y+.54,z],[.67,1.10,.65],0,.15);
   box('skin',[x,y+1.16,z],[1.03,.22,.71],0,.073);
-  const m=new T.Mesh(new T.PlaneGeometry(.76,.39),label(T,i?'BAIE 05':'FORGE 04',i?'SORTIE / CONTRÔLE':'DÉVIER LA COULÉE'));m.position.set(x,y+1.34,z+.23);m.rotation.x=-.48;root.add(m);
+  const m=new T.Mesh(new T.PlaneGeometry(.76,.39),label(T,'BAIE 05','SORTIE / CONTRÔLE'));
+  m.position.set(x,y+1.34,z+.23);m.rotation.x=-.48;root.add(m);
   box('rose',[x,y+.73,z+.35],[.051,.20,.030],0,0);
  }
  const n=low?24:60,spawn=new T.InstancedMesh(new T.IcosahedronGeometry(.043,0),mats.hotCore,n),pose=new T.Object3D();
  spawn.frustumCulled=false;root.add(spawn);
  batch.build(root);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:4,crucibles:VATS.length,robotArms:robots.length,carriers:movers.length,walkableDecks:2,materialBatches:batch.meshes.length}),
+ return {stats:()=>({sourceConcept:4,transfer,belvedere,control:control.stats(),crucibles:VATS.length,flowJets:columns.length,robotArms:robots.length,carriers:carriers.count,carrierWheels:carriers.wheels,walkableDecks:2,materialBatches:batch.meshes.length}),
   update(time,cycle){
    const t=reduced?.matches?1:time,redirect=cycle.position;
-   hot.tex.offset.y=-t*.73;
-   for(const [i,stream] of columns.entries()){stream.scale.x=1-redirect*(i===0?.37:.12)+Math.sin(t*8+i)*.037;stream.scale.z=stream.scale.x;stream.position.z=VATS[i].z+.43+redirect*.53;}
-   for(const [i,p] of pools.entries())p.scale.setScalar(1+Math.sin(t*2.2+i)*.023);
-   for(const v of movers)v.mesh.position.z=-201-((.87*t+(-201-v.z))%40+40)%40;
+   control.update(cycle);
+   hot.jet.offset.y=-t*.73;hot.pool.rotation=.12*Math.sin(t*.83);
+   for(const [i,{flow,drop}] of columns.entries())flow.update(drop,redirect,t,i);
+   for(const [i,p] of pools.entries())p.scale.setScalar(1+Math.sin(t*2.2+i)*.012);
+   carriers.update(t);
    for(const a of robots){
     const k=t*(.73+a.index*.028)+a.index*1.70;
     a.base.rotation.y=.21+Math.sin(k*.52)*.26;

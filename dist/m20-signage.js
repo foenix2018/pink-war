@@ -6,7 +6,7 @@ export const M20_GATE_SIGNS=Object.freeze({
 });
 export const M20_GATE_PLATE=Object.freeze({x:0,y:4.56,z:.448,width:1.75,height:.24});
 export const M20_MEMORIAL_TEXT='GABRIELLE  ·  CARLA';
-export const M20_MEMORIAL_PLATE=Object.freeze({x:0,y:2.65,z:-.269,width:2.5,height:.15});
+export const M20_MEMORIAL_PLATE=Object.freeze({x:0,y:2.707,z:.406,width:2.50,height:.15});
 
 export function mountM20Sign(T,support,title,{x,y,z,width,height}){
  const c=document.createElement('canvas');c.width=512;c.height=64;

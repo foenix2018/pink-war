@@ -1,6 +1,7 @@
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
+import {mountLiftGuideShoes,liftGuideSites} from './m19bis-lift-guides.js';
 import {metricUvs} from './m19bis-front-materials.js';
-import {SHAFT,LIFT_DECKS,LIFT_CAR,LIFT_CONTROL,LIFT_END,LIFT_LOW,LIFT_HIGH,liftCollisionParts} from './m19bis-lift-plan.js';
+import {SHAFT,LIFT_DECKS,LIFT_CAR,LIFT_CONTROL,LIFT_UPPER_STATION,LIFT_LOW,LIFT_HIGH,liftCollisionParts} from './m19bis-lift-plan.js';
 
 const tau=Math.PI*2;
 const rand=i=>{const n=Math.sin(198.63+i*73.481)*43155.773;return n-Math.floor(n);};
@@ -24,8 +25,10 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  const rose=new T.MeshBasicMaterial({color:0xf564bb,toneMapped:false});
  const energy=new T.MeshBasicMaterial({color:0xff9edb,toneMapped:false});
  const internal=new T.MeshBasicMaterial({color:0xffccfa,toneMapped:false,transparent:true,opacity:.77,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
- const cloth=new T.MeshStandardMaterial({color:0x672e56,roughness:.89,side:T.DoubleSide});
- const mats={...M,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,energy,internal,cloth};
+ const warn=new T.MeshStandardMaterial({color:0x8c642a,metalness:.32,roughness:.62});
+ const taskLamp=new T.MeshBasicMaterial({color:0xd3f2ff,toneMapped:false});
+ const satin=new T.MeshStandardMaterial({color:0x46565d,metalness:.44,roughness:.48});
+ const mats={...M,warn,satin,taskLamp,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,energy,internal};
  const scales={steel:4.15,coal:3.34,concrete:6.25};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
@@ -43,7 +46,7 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   const geo=new T.BufferGeometry();geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(Array(pts.length/3*2).fill(0),2));geo.computeVertexNormals();add(geo,key);
  }
  // Tall segmented concrete shaft, with staggered bracing and five ring galleries.
- const n=low?20:28;
+ const n=low?20:28;let maintenanceBrackets=0,inspectionLamps=0;
  for(let j=0;j<n;j++){
   const a=j*tau/n,b=(j+1)*tau/n,k=(a+b)*.5,portal=Math.abs(Math.atan2(Math.sin(k+.13),Math.cos(k+.13)))<.31;
   for(let i=0;i<6;i++){
@@ -59,20 +62,34 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
    const omit=(Math.abs(k-Math.PI-.14)<.28&&i===0)||(portal&&i===4);
    if(omit)continue;
    sector('steel',a,b,radius-3.1,radius-.05,y-.22,.39);
-   rod('iron',at(a,radius-3.08,y+.95),at(b,radius-3.08,y+.95),.051);
-   rod('iron',at(a,radius-3.04,y+.15),at(a,radius-3.04,y+.95),.047);
-   rod('steel',at(a+.017,radius-.18,y-2.85),at(k,radius-2.86,y-.36),.184,.121);
-   if(j%2===1)rod(i%3?'rose':'blue',at(a+.09,radius-3.16,y-.09),at(Math.min(b-.022,a+.18),radius-3.16,y-.09),.047);
-  }
-  if(j%4===0){
-   const b0=at(k,radius-.71,52.4),ps=[],ix=[];
-   for(let u=0;u<8;u++)for(let v=0;v<8;v++){
-    const s=(v/7-.5)*2,w=u/7,alpha=k+s*.071*(1-.18*w);
-    ps.push(...at(alpha,radius-.83-.13*Math.sin(s*9+.27*w),52.3-7.7*w+.44*(1-Math.abs(s))*w));
-    if(u<7&&v<7){const q=u*8+v;ix.push(q,q+1,q+8,q+1,q+9,q+8);}
+   // Continuous kick plate, then a doubly braced platform tied into the lining.
+   sector('satin',a+.009,b-.009,radius-3.105,radius-3.02,y+.02,.19);
+   rod('satin',at(a,radius-3.09,y+.99),at(b,radius-3.09,y+.99),.050);
+   rod('iron',at(a,radius-3.04,y+.15),at(a,radius-3.04,y+.99),.045);
+   rod('steel',at(k,radius-.14,y-2.64),at(k,radius-2.90,y-.23),.124,.092);
+   if(j%2===0){
+    const tangent=-k-Math.PI/2;
+    box('satin',at(k,radius-.23,y-1.88),[.43,1.96,.18],tangent,.027);
+    box('satin',at(k,radius-2.64,y-.22),[.46,.23,.37],tangent,.029);
+    rod('iron',at(a+.042,radius-.19,y-2.26),at(k,radius-2.76,y-.25),.083);
+    maintenanceBrackets++;
    }
-   const g=new T.BufferGeometry();g.setIndex(ix);g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('uv',new T.Float32BufferAttribute(Array(128).fill(0),2));g.computeVertexNormals();add(g,'cloth');
-   rod('iron',[b0[0]-.21,52.42,b0[2]-.26],[b0[0]+.21,52.33,b0[2]+.26],.091);
+   if((j+i*2)%5===1){
+    const tangent=-k-Math.PI/2;
+    box('dark',at(k,radius-.08,y+1.87),[.75,.49,.22],tangent,.066);
+    box('satin',at(k,radius-.38,y+2.02),[.63,.21,.54],tangent,.042);
+    box('taskLamp',at(k,radius-.42,y+1.895),[.49,.033,.29],tangent,0);
+    rod('iron',at(k,radius-.21,y+2.12),at(k,radius-.21,y+3.50),.044);
+    inspectionLamps++;
+   }
+  }
+  // Replace free hanging flags with sectioned ventilation access covers.
+  if(j%4===0&&!portal){
+   const y0=50.38,t=-k-Math.PI/2;
+   box('satin',at(k,radius-.20,y0),[1.74,2.22,.23],t,.093);
+   box('dark',at(k,radius-.347,y0),[1.48,1.93,.12],t,.061);
+   for(let k2=0;k2<6;k2++)
+    box('satin',at(k,radius-.423,y0-.77+k2*.293),[1.41,.103,.09],t,0);
   }
  }
  for(const y of [floor+.71,8.35,20.7,33.6,46.6,59.75]){
@@ -117,33 +134,47 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   }
   for(const k of [-.22,.0,.22])rod('dark',[x+k,floor+1.15,z+s*.43],[x+k,top-2.09,z+s*.43],.040);
  }
- // Lower boarding deck and the upper exit have resolved end landings.
+ // Segmented walkways are supported by paired triangular brackets;
+ // rail posts and plinths line up with the existing physics edges.
  for(const p of LIFT_DECKS){
-  box('coal',[p.x,p.y-.19,p.z],[p.hx*2-.031,.40,p.hz*2-.03],0,.13);
-  for(let i=0;i<Math.floor(p.hx*2/.81);i++){
-   const x=p.x-p.hx+.42+i*.81;
-   box('steel',[x,p.y-.009,p.z],[.765,.042,p.hz*2-.16],0,0);
-   if(i%5===1)for(const s of [-1,1])box('blue',[x,p.y+.011,p.z+s*(p.hz-.24)],[.31,.026,.076],0,0);
+  box('coal',[p.x,p.y-.195,p.z],[p.hx*2-.028,.39,p.hz*2-.035],0,.11);
+  const panels=Math.ceil(p.hx*2/.91),w=p.hx*2/panels;
+  for(let i=0;i<panels;i++){
+   const x=p.x-p.hx+(i+.5)*w;
+   box('steel',[x,p.y-.014,p.z],[w-.040,.052,p.hz*2-.20],0,0);
+   if(i===0||i===panels-1)box('satin',[x,p.y+.017,p.z],[.28,.023,p.hz*2-.08],0,0);
   }
-  for(const s of [-1,1]){
-   const z=p.z+s*(p.hz-.33);
-   rod('steel',[p.x-p.hx,p.y-.60,z],[p.x+p.hx,p.y-.60,z],.146);
-   for(let i=0;i<Math.floor(p.hx*2/2.1);i++){
-    const x=p.x-p.hx+.32+2.1*i;
-    rod('steel',[x,p.y-.46,z],[x+1.61,p.y-2.19,z],.100);
+  for(const side of [-1,1]){
+   const z=p.z+side*(p.hz-.15);
+   box('satin',[p.x,p.y-.07,z],[p.hx*2-.04,.18,.11],0,0);
+   for(let i=0,n=Math.max(2,Math.floor(p.hx*2/2.5));i<n;i++){
+    const x=p.x-p.hx+.56+i*(p.hx*2-1.12)/(n-1);
+    box('iron',[x,p.y-.27,z-side*.21],[.32,.23,.47],0,.045);
+    rod('satin',[x,p.y-.44,z-side*.13],[x,p.y-1.63,z-side*.13],.075);
+    rod('steel',[x,p.y-1.63,z-side*.13],[x+1.18,p.y-.45,z-side*.13],.091);
    }
   }
  }
  for(const p of liftCollisionParts().filter(z=>z.id.includes('garde-corps'))){
   const w=p.hx;
-  for(const h of [.48,1.14])rod('steel',[p.x-w,p.y+h,p.z],[p.x+w,p.y+h,p.z],h>.7?.053:.039);
-  for(let k=0,n=Math.ceil(2*w/1.94);k<=n;k++){const x=p.x-w+2*w*k/n;rod('iron',[x,p.y+.09,p.z],[x,p.y+1.15,p.z],.053);}
+  for(const h of [.53,1.18])rod('satin',[p.x-w,p.y+h,p.z],[p.x+w,p.y+h,p.z],h>.7?.053:.039);
+  box('satin',[p.x,p.y+.132,p.z],[2*w-.02,.20,.08],0,0);
+  for(let k=0,n=Math.ceil(2*w/1.94);k<=n;k++){
+   const x=p.x-w+2*w*k/n;
+   rod('iron',[x,p.y+.045,p.z],[x,p.y+1.18,p.z],.053);
+   box('satin',[x,p.y+.033,p.z],[.18,.067,.19],0,0);
+  }
  }
- const sx=LIFT_END.x+1.41,sz=LIFT_END.z+1.49;
+ // Light at each landing is placed on the fixed reveal, away from the car's path.
+ for(const [x,y,z] of [[38.08,LIFT_LOW,c.z],[47.12,LIFT_HIGH,c.z]]){
+  for(const side of [-1,1]){
+   box('dark',[x,y+1.30,z+side*2.13],[.35,.27,.14],0,.05);
+   box('taskLamp',[x,y+1.31,z+side*2.047],[.22,.075,.032],0,0);
+  }
+ }
+ const {x:sx,z:sz}=LIFT_UPPER_STATION;
  box('coal',[sx,LIFT_HIGH+.54,sz],[.70,1.14,.65],0,.14);
  const screen=new T.Mesh(new T.PlaneGeometry(.76,.38),label(T,'QUAI 50 M','VALIDER L’ARRIVÉE'));screen.position.set(sx,LIFT_HIGH+1.28,sz+.24);screen.rotation.x=-.48;root.add(screen);
- for(const s of [-1,1])box('steel',[65.69,LIFT_HIGH+2.52,c.z+s*2.85],[.63,5.1,.55],0,.16);
- box('steel',[65.69,LIFT_HIGH+5.08,c.z],[.63,.43,6.32],0,.16);
  const plinth=new T.Mesh(new T.CircleGeometry(radius-.08,low?32:48),mats.coal);plinth.position.set(cx,floor+.01,cz);plinth.rotation.x=-Math.PI/2;root.add(plinth);
  const archBatches=(batch.build(root),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  // The actual open lift cabin. Portillons are independent render parts kept
@@ -152,19 +183,40 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  batch=new Assembly();
  box('coal',[0,-.28,0],[c.hx*2,.55,c.hz*2],0,.18);
  for(let i=0;i<8;i++){
-  const x=(i-3.5)*c.hx*.24;box('steel',[x,-.013,0],[c.hx*.23,.045,c.hz*2-.16],0,0);
+  const w=c.hx*2/8,x=(i-3.5)*w;box('steel',[x,-.013,0],[w-.024,.045,c.hz*2-.14],0,0);
   if(i%3===0)for(const s of [-1,1])box('rose',[x,-.27,s*c.hz+.062],[.43,.10,.040],0,0);
  }
  for(const s of [-1,1]){
   const z=s*(c.hz-.07);
   for(const h of [.46,1.12])rod('steel',[-c.hx,h,z],[c.hx,h,z],.052);
   for(let j=0;j<5;j++){const x=(j-2)*c.hx*.48;rod('iron',[x,.025,z],[x,1.16,z],.053);}
+  box('satin',[0,.142,z],[c.hx*1.97,.224,.085],0,0);
   box('steel',[0,-.66,z],[c.hx*1.82,.38,.38],0,.09);
   for(let i=0;i<5;i++)rod('iron',[-2.25+i*.99,-.75,z],[-1.60+i*.99,-.22,z],.082);
+ }
+ // Both independent lift gates rise inside continuous guide channels.
+ for(const side of [-1,1]){
+  const x=side*(c.hx-.086);
+  for(const z of [-c.hz+.10,c.hz-.10]){
+   box('satin',[x,2.112,z],[.21,4.224,.19],0,.022);
+   box('dark',[x,2.037,z-Math.sign(z)*.103],[.105,3.99,.047],0,0);
+   box('warn',[x,.24,z],[.23,.37,.22],0,.026);
+  }
+  box('satin',[x,4.29,0],[.22,.22,c.hz*2-.018],0,.037);
+  box('dark',[x,4.05,0],[.26,.27,.57],0,.041);
+  box('taskLamp',[x,3.897,0],[.19,.047,.35],0,0);
+  box('warn',[x,.023,0],[.182,.022,c.hz*2-.23],0,0);
+ }
+ for(const s of liftGuideSites(c)){
+  rod('satin',[s.x,s.y-.07,s.side*(c.hz-.08)],[s.x,s.y-.07,s.z],.085);
  }
  box('coal',[.22,.53,1.48],[.72,1.07,.58],0,.13);
  const consoleFace=new T.Mesh(new T.PlaneGeometry(.68,.35),label(T,'NAVETTE 07','MONTER DE 50 M'));consoleFace.position.set(.22,1.17,1.28);consoleFace.rotation.set(.48,Math.PI,0);cabin.add(consoleFace);
  batch.build(cabin);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ const fallback=new T.Group();cabin.add(fallback);batch=new Assembly();
+ for(const s of liftGuideSites(c))box('satin',[s.x,s.y,s.z],[.69,.31,.43],0,.06);
+ batch.build(fallback);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ const guides=mountLiftGuideShoes(T,cabin,c,fallback);
  const shutters=[];
  for(const side of [-1,1]){
   const r=new T.Group();r.position.x=side*(c.hx-.086);cabin.add(r);batch=new Assembly();
@@ -183,11 +235,12 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   const s=new T.Sprite(new T.SpriteMaterial({map:plume,transparent:true,opacity:.59,depthWrite:false,color:i%3===0?0xda95bd:0xc2aac9}));
   root.add(s);mist.push({s,a,r,y:yy,phase:rand(i)*tau});
  }
- const topGlow=new T.PointLight(0xff58a4,84,38,1.7);topGlow.position.set(px,32,pz+.4);root.add(topGlow);
- const baseGlow=new T.PointLight(0xef66b7,64,28,1.63);baseGlow.position.set(px,5.2,pz+1.7);root.add(baseGlow);
+ const topGlow=new T.PointLight(0xf26ab2,69,38,1.7);topGlow.position.set(px,32,pz+.4);root.add(topGlow);
+ const baseGlow=new T.PointLight(0xc1def3,29,16,1.57);baseGlow.position.set(c.x+2.28,LIFT_LOW+2.8,c.z+1.34);root.add(baseGlow);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:7,ringLevels:5,travelMetres:50,shaftHeight:top-floor,mechanicalGuides:2,batches:archBatches}),update(time,state,near=true){
+ return {stats:()=>({sourceConcept:7,ringLevels:5,travelMetres:50,shaftHeight:top-floor,mechanicalGuides:2,guideShoes:guides.count(),gateTracks:4,maintenanceBrackets,inspectionLamps,pointLights:2,batches:archBatches}),ready:guides.ready,update(time,state,near=true){
   root.visible=near;if(!near)return;
+  baseGlow.position.y=state.y+2.8;
   cabin.position.y=state.y;shutters[0].position.y=state.started?0:3.0;shutters[1].position.y=state.complete?3.0:0;
   const t=reduced?.matches?1:time;
   for(let k=0;k<arc.length/6;k++){

@@ -1,4 +1,4 @@
-import {LIFT_HIGH} from './m19bis-lift-plan.js';
+import {LIFT_HIGH,LIFT_DECKS} from './m19bis-lift-plan.js';
 
 export const DATA_Y=LIFT_HIGH;
 export const DATA_Z=-344.70;
@@ -8,6 +8,15 @@ export const DATA_END=Object.freeze({x:131.30,z:-344.7,radius:2.25});
 export const DATA_CORE=Object.freeze({x:107.7,z:DATA_Z,r:4.15});
 export const DATA_BRIDGE=Object.freeze({id:'seuil de la cathédrale',x:70.25,z:DATA_Z,hx:5.07,hz:2.72});
 export const DATA_FLOOR=Object.freeze({id:'cathédrale numérique',x:105.24,z:DATA_Z,hx:30.27,hz:19.60});
+export const DATA_CONNECTOR=Object.freeze({
+ start:LIFT_DECKS[2].x+LIFT_DECKS[2].hx,
+ end:DATA_FLOOR.x-DATA_FLOOR.hx,
+ westPortal:66.24,wallPortal:74.47,railHalf:2.67,
+});
+export const DATA_OUT=Object.freeze({
+ naveEdge:DATA_FLOOR.x+DATA_FLOOR.hx,factoryFace:139.31,
+ railStart:135.63,railEnd:139.15,railHalf:2.63,
+});
 export const DATA_ROUTE=Object.freeze([DATA_IN,[71.3,-344.7],[78.9,-344.7],[87.0,-344.7],[91.9,-344.7],[97.55,-351.8],[111.4,-352.2],[121,-350.4],[126.2,-344.7],[131.3,-344.7]]);
 export const DATA_RACKS=Object.freeze(Array.from({length:2},(_,s)=>Array.from({length:7},(_,i)=>({
  id:'baie-'+(s?'sud-':'nord-')+(i+1),x:83.7+i*6.9,z:DATA_Z+(s?1:-1)*15.9,w:3.85,d:3.0,h:8.7+(i%3)*1.48,side:s?1:-1
@@ -40,6 +49,8 @@ export function dataCollisionParts(){
   {...solid('socle-données-haut',DATA_CORE.x,DATA_Z,4.52,4.52,y+.88,3.1),shape:'disc'},
   solid('garde-nord',DATA_BRIDGE.x,DATA_Z-2.67,DATA_BRIDGE.hx,.11,y,1.31),
   solid('garde-sud',DATA_BRIDGE.x,DATA_Z+2.67,DATA_BRIDGE.hx,.11,y,1.31),
+  ...[-1,1].map(side=>solid('garde-corps-atelier-'+side,(DATA_OUT.railStart+DATA_OUT.railEnd)/2,
+    DATA_Z+side*DATA_OUT.railHalf,(DATA_OUT.railEnd-DATA_OUT.railStart)/2,.095,y,1.22)),
   solid('commande-archives',DATA_CONTROL.x,DATA_Z+1.66,.47,.45,y,1.42),
   solid('poste-cathédrale',DATA_END.x,DATA_Z+1.54,.48,.41,y,1.34)
  ];

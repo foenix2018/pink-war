@@ -31,3 +31,17 @@ for(const b of BUNKERS)test(b.id+' has a walkable door, usable interior and a so
  assert.ok(g.player.z>b.z-b.hd,'player passed through the back wall');
  assert.ok(Math.abs(g.player.elevation-height(g.player.x,g.player.z))<.24);
 });
+
+test('both approach routes cross the reconnaissance gantry into the trench with no jump',()=>{
+ const starts=[[-7,-72],[1,-74]];
+ for(const start of starts){
+  const g=walkGame(start,[[1,-86],[1,-91],[1,-94],[1,-100]]);
+  assert.ok(g.player.z<-99.6);
+ }
+ assert.equal(COLLISIONS.filter(b=>b.id?.startsWith('recon-jamb-')).length,2);
+ for(const side of [-1,1]){
+  const x=END.x+side*4.08,z=END.z,y=height(x,z)+1;
+  const g=new ArenaGame(COLLISIONS,()=>.5,createTraversal());
+  assert.ok(g.blocked({x,y,z:z+3},{x,y,z:z-3}),'jamb must not be ghost geometry');
+ }
+});

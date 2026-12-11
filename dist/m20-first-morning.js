@@ -1,3 +1,6 @@
+import {morningFacadeTier,planMorningFacade,facadePose,facadeGlassGeometry} from './m20-morning-facades.js';
+import {buildMorningFixtures} from './m20-morning-roof-fixtures.js';
+import {mountMorningPavers} from './m20-morning-roof.js';
 import {loadCrowdPack} from './campaign-crowd.js';
 import {dawnBuildingPlan,morningTowerGeometry} from './m20-dawn-buildings.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
@@ -34,15 +37,20 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  const box=(m,x,y,z,w,h,d,r=0)=>a.add(unit,m,matrix([x,y,z],[0,r,0],[w,h,d]),false);
  // Rooftop, parapet and mended handrail: the camera never reuses the N20 battlefield.
  box(concrete,0,-.31,1.30,11.8,.61,10.8);box(shade,0,-.755,1.30,12.2,.30,11.2);box(tier[0],0,-18,1.30,11.26,34.8,10.2);
- for(let j=0;j<7;j++)for(let i=0;i<7;i++)box((j*7+i)%9===2?shade:concrete,-4.88+i*1.63,.023,-3.15+j*1.52,1.59,.05,1.48);
- box(concrete,0,.24,-3.78,11.8,.44,.47);box(steel,0,.92,-3.79,11.8,.053,.074);
- for(let i=0;i<9;i++){box(steel,-5.7+i*1.425,.65,-3.79,.041,.59,.050);if(i%2===0)box(steel,-5.7+i*1.425,.36,-3.57,.156,.085,.084);}
- for(const q of [-1,1]){
-  box(concrete,q*5.74,.22,1.52,.40,.43,10.9);box(steel,q*5.73,.92,1.53,.062,.047,10.62);
-  for(const z of [-2.5,-.4,1.7,3.8,5.9])box(steel,q*5.74,.68,z,.06,.52,.06);
-  box(steel,q*4.65,.52,-1.58,.48,.89,.48);box(plank,q*4.65,.985,-1.58,.55,.10,.55);
-  for(let i=0;i<5;i++)box(shade,q*4.66,.35+i*.10,-1.33,.36,.025,.023);
- }
+ const roof=mountMorningPavers(T,out);
+ box(concrete,0,.24,-3.78,11.8,.44,.47);
+ for(const q of [-1,1])box(concrete,q*5.74,.22,1.52,.40,.43,10.9);
+ const roofFixtures=buildMorningFixtures({
+  steel,shade,coat:std(0x5b6568,.69,.38),worn:std(0x75685e,.82,.22),
+  aluminum:std(0xa6a7a5,.52,.57),black:std(0x272d31,.87,.09),
+ },box);
+ const panes=[
+  std(0x32465a,.51,.28),std(0x617687,.42,.27),std(0x414d5e,.48,.29),
+  std(0xa49686,.58,.10),
+ ];
+ panes[3].emissive.setHex(0x916a4b);panes[3].emissiveIntensity=.20;
+ const faceTrim=[std(0x827f7b,.83,.08),std(0x5d6570,.68,.32),shade];
+ let detailedFacades=0,facadePanes=0;
  // Facades step towards the foreground and dense windows only near the visible axis.
  box(asphalt,0,-37,-149,526,.30,319);box(concrete,0,-36.79,-30,391,.18,12.0);
  for(let j=0;j<11;j++)box(tier[0],-208+j*41,-36.62,-129,7,.16,220);
@@ -61,7 +69,22 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
    box(concrete,ledge.x,top+.15,ledge.z,ledge.w+.45,.33,ledge.d+.45);
   }
   if(i%4===0){box(steel,ledge.x+ledge.w*.31,top+3,ledge.z-ledge.d*.27,.17,6.0,.17);box(steel,ledge.x+ledge.w*.31,top+4.2,ledge.z-ledge.d*.27,1.9,.12,.20);}
-  if(iz<6)for(let k=0;k<Math.min(compact?6:9,Math.floor(h/3.3));k++){
+  const level=morningFacadeTier(iz,ix),stories=Math.min(compact?6:9,Math.floor(h/3.3));
+  if(level&&stories){
+   const at=form?form.at:()=>({x,z,w,d}),kit=planMorningFacade({i,at,top,stories,detail:level});
+   for(const p of kit.surround){
+    const t=facadePose(at,p);a.add(unit,faceTrim[p.tone],matrix(t.pos,t.rot,t.scale),false);
+   }
+   for(let n=0;n<panes.length;n++){
+    const selected=kit.panes.filter(p=>p.tone===n);
+    if(selected.length){
+     const g=facadeGlassGeometry(T,at,selected);a.add(g,panes[n],undefined,false);g.dispose();
+    }
+   }
+   // The front service housing is fixed to the roof, with no free-floating lights.
+   for(const p of kit.rooftop)box(faceTrim[p.tone],p.x,p.y,p.z,p.w,p.h,p.d);
+   detailedFacades++;facadePanes+=kit.panes.length;
+  }else if(iz<6)for(let k=0;k<stories;k++){
    const y=top-1.6-k*3.35,p=form?form.at(y):{x,z,w,d};
    const frontAt=h=>{const f=form?form.at(h):p;return f.z+f.d*.5;};
    const f=frontAt(y),angle=Math.atan2(frontAt(y+.37)-frontAt(y-.37),.74);
@@ -197,7 +220,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   }
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades,facadePanes,city:st.city,credits:st.credit,done:st.done}),dispose(){
+  disposed=true;roof.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }

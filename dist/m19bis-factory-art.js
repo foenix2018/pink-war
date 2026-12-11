@@ -1,17 +1,14 @@
+import {buildFactoryPanel,detailFactoryGateFrame,detailBridgeJoint} from './m19bis-factory-controls.js';
+import {detailFactoryOutfeed,detailFactoryInspectionVat} from './m19bis-factory-outfeed.js';
+import {detailFactoryInfeed,INFEED_DRIVES,mountConveyorDrives} from './m19bis-factory-conveyor.js';
+import {DATA_OUT} from './m19bis-data-plan.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {createEnemyFactory} from './enemies.js';
-import {FACTORY_Y,FACTORY_Z,FACTORY_GATE,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_FLOORS,SLEEPERS} from './m19bis-factory-plan.js';
+import {FACTORY_Y,FACTORY_Z,FACTORY_GATE,FACTORY_FLOORS,SLEEPERS} from './m19bis-factory-plan.js';
 
 const tau=Math.PI*2;
 const rand=i=>{const n=Math.sin(282.19+i*70.87)*62791.88;return n-Math.floor(n);};
-function textMap(T,title,sub){
- const cv=document.createElement('canvas');cv.width=256;cv.height=128;
- const c=cv.getContext('2d');c.fillStyle='#18202a';c.fillRect(0,0,256,128);c.strokeStyle='#7faed7';c.strokeRect(4,4,248,120);
- c.fillStyle='#f0e2f5';c.font='bold 22px monospace';c.fillText(title,13,35);
- c.fillStyle='#eeadcb';c.font='15px monospace';c.fillText(sub,13,66);c.fillText('F  /  ACTION',13,95);
- const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,toneMapped:false,side:T.DoubleSide});
-}
 function hazeMap(T){
  const cv=document.createElement('canvas');cv.width=cv.height=128;
  const c=cv.getContext('2d');c.globalCompositeOperation='lighter';
@@ -30,34 +27,41 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
  const amber=new T.MeshStandardMaterial({color:0xa4713e,metalness:.40,roughness:.65});
  const wet=new T.MeshPhysicalMaterial({color:0x3e4555,metalness:.39,roughness:.31,clearcoat:.71,clearcoatRoughness:.24});
  const glass=new T.MeshPhysicalMaterial({color:0xc96ab7,transparent:true,opacity:.32,depthWrite:false,roughness:.26,metalness:.15,emissive:0x743c75,emissiveIntensity:.42,side:T.DoubleSide});
- const mats={...M,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,blue,white,wet,glass,amber};
- const scales={steel:3.94,coal:3.07,concrete:5.7};
+ const serviceSteel=new T.MeshStandardMaterial({color:0x69787c,roughness:.55,metalness:.48});
+ const castSlab=new T.MeshStandardMaterial({color:0x41494b,roughness:.81,metalness:.035,normalMap:surfaces.bunker.normalMap,normalScale:new T.Vector2(.29,.29)});
+ const mats={...M,serviceSteel,castSlab,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,blue,white,wet,glass,amber};
+ const scales={steel:3.94,coal:3.07,concrete:5.7,castSlab:2.26};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
  const box=(key,p,dim,r=0,c=.08)=>add(Math.min(...dim)<.12?new T.BoxGeometry(...dim):bevelBox(...dim,c,1),key,matrix(p,[0,r,0]));
  const rod=(key,a,b,r,r2=r)=>add(limb(a,b,r,r2,low?6:9),key);
  const ring=(key,r,t,x,y,z,rot=[-Math.PI/2,0,0])=>add(new T.TorusGeometry(r,t,low?5:7,low?24:34),key,matrix([x,y,z],rot));
  const y=FACTORY_Y,z=FACTORY_Z;
- for(const p of FACTORY_FLOORS){box('coal',[p.x,y-.19,z],[2*p.hx,.38,2*p.hz],0,.16);}
+ const entry=FACTORY_FLOORS[0],hall=FACTORY_FLOORS[1],hallStart=hall.x-hall.hx;
+ box('coal',[(DATA_OUT.naveEdge+hallStart)/2,y-.19,z],[hallStart-DATA_OUT.naveEdge,.38,entry.hz*2],0,.076);
+ box('coal',[hall.x,y-.19,z],[hall.hx*2,.38,hall.hz*2],0,.16);
+ const tread=(hallStart-DATA_OUT.naveEdge)/5;
+ for(let i=0;i<5;i++){
+  const x=DATA_OUT.naveEdge+(i+.5)*tread;
+  box('steel',[x,y-.012,z],[tread-.023,.047,5.23],0,0);
+ }
+ box('iron',[hallStart,y+.020,z],[.345,.023,5.20],0,0);
  const f=FACTORY_FLOORS[1];
  for(let i=0;i<19;i++)for(let j=0;j<12;j++){
   const w=f.hx*2/19,d=f.hz*2/12,xx=f.x-f.hx+(i+.50)*w,zz=z-f.hz+(j+.50)*d;
-  box((i+j)%4?'steel':'wet',[xx,y-.015,zz],[w-.064,.051,d-.057],0,0);
+  const surface='castSlab';
+  box(surface,[xx,y-.015,zz],[w-.043,.051,d-.041],0,0);
+  if((j===2||j===9)&&i%2===0){
+   box('serviceSteel',[xx,y+.019,zz],[.47,.016,d*.75],0,0);
+   for(let n=0;n<6;n++)box('dark',[xx,y+.03,zz+(n-2.5)*.24],[.30,.009,.071],0,0);
+  }
  }
+ const infeedRollers=detailFactoryInfeed(z,y,{box,rod});
+ const outfeedRollers=detailFactoryOutfeed(z,y,{box,rod},low);
  for(const s of [-1,1]){
   const rz=z+s*8.01;
   box('concrete',[169.7,y+10.76,z+s*17.27],[61.65,21.5,1.30],0,.25);
   box('concrete',[139.34,y+10.81,z+s*10.0],[1.00,21.6,14.4],0,.22);
-  box('steel',[166.4,y+.63,rz],[46.15,1.22,2.63],0,.18);
-  for(const d of [-1,1]){
-   rod('wet',[143.5,y+1.29,rz+d*1.13],[189.45,y+1.29,rz+d*1.13],.116);
-   rod('rose',[143.8,y+.69,rz+d*1.37],[189.1,y+.69,rz+d*1.37],.053);
-  }
-  for(let i=0;i<27;i++){
-   const x=143.55+i*1.71;
-   rod('iron',[x,y+1.25,rz-1.10],[x,y+1.25,rz+1.12],.095);
-   if(i%3===0)box('coal',[x,y+.26,rz-s*1.49],[.68,.37,.31],0,.10);
-  }
   for(let i=0;i<8;i++){
    const x=140.8+i*8.00,zz=z+s*16.40;
    box('coal',[x,y+10.72,zz],[1.97,21.23,1.97],0,.17);
@@ -82,7 +86,7 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
     if(i%3===0)box('rose',[x+.50,y+10.37,zz],[.73,.087,.11],0,0);
    }
   }
-  for(let i=0;i<6;i++){
+  for(let i=0;i<2;i++){
    const xx=144+i*8.2,zz=rz+s*3;
    const a=[xx,y+11.62,zz],b=[xx+1.54,y+9.32,zz-s*.94],c=[xx+3.62,y+10.43,zz-s*1.18];
    rod('coal',a,b,.056);rod('coal',b,c,.054);
@@ -106,6 +110,7 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
  // above the work line, clear of the center passage.
  for(const [i,[x,zz,r,hh]] of [[185.8,z-11.78,3.02,9.3],[190.7,z+11.9,2.15,6.6]].entries()){
   const CY=y+4.0+i*.20;
+  detailFactoryInspectionVat(y,z,{x,zz,r,base:CY},{box,rod});
   rod('coal',[x,CY-.18,zz],[x,CY+.47,zz],r*1.05,r*.98);
   rod('glass',[x,CY+.50,zz],[x,CY+hh,zz],r*.91,r*.88);
   for(const cy of [CY+.61,CY+hh-.16]){
@@ -116,19 +121,9 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
    rod('steel',[x+c*r,CY+.54,zz+s*r],[x+c*r*.94,CY+hh,zz+s*r*.94],.124);
   }
  }
- for(const [i,p] of [FACTORY_CONSOLE,FACTORY_EXIT].entries()){
-  const zz=z+(i?1.56:1.65);
-  box('coal',[p.x,y+.55,zz],[.70,1.17,.69],Math.PI*.5,.13);
-  box('steel',[p.x,y+1.15,zz],[.98,.27,.68],Math.PI*.5,.08);
-  const m=new T.Mesh(new T.PlaneGeometry(.76,.38),textMap(T,i?'ATELIER 09':'ARRÊT CHAÎNE',i?'SEUIL SÉCURISÉ':'ISOLER LES BAIES'));m.position.set(p.x-.28,y+1.32,zz);m.rotation.y=-Math.PI*.5;group.add(m);
- }
- const gate=FACTORY_GATE;
- for(const s of [-1,1]){
-  const zz=z+s*(gate.half+.26);
-  box('steel',[gate.x,y+3.21,zz],[1.12,6.43,1.13],0,.21);
-  rod('rose',[gate.x-.61,y+.65,zz],[gate.x-.61,y+5.73,zz],.053);
- }
- box('coal',[gate.x,y+6.30,z],[1.37,.67,gate.half*2+1.36],0,.18);
+ const panels=buildFactoryPanel(T,group,mats,{box,rod});
+ const gate=FACTORY_GATE,updateGateLamp=detailFactoryGateFrame(T,group,{box,rod});
+ detailBridgeJoint({box,rod});
  for(const s of [-1,1]){
   box('coal',[200.48,y+10.81,z+s*11.05],[1.05,21.55,12.42],0,.23);
   box('steel',[200.26,y+3.68,z+s*4.92],[1.65,7.36,.41],0,.082);
@@ -161,6 +156,14 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
   const frame=new T.Mesh(new T.TorusGeometry(.92,.064,6,22),mats.steel);frame.scale.y=1.48;frame.position.y=1.47;cap.add(frame);
   dormant.push({s,r,cap,i});
  }
+ const driveFallback=new T.Group();group.add(driveFallback);batch=new Assembly();
+ for(const side of [-1,1])for(const x of INFEED_DRIVES){
+  const zz=z+side*8.01;
+  rod('serviceSteel',[x-.39,y+.55,zz],[x+.34,y+.55,zz],.23);
+  box('dark',[x-.34,y+.53,zz],[.29,.40,.43],0,.049);
+ }
+ batch.build(driveFallback);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ const drives=mountConveyorDrives(T,group,z,y,driveFallback);
  // Articulated welders; sparks are a bounded visual pool. They are manufacturing
  // machines, not a fictional weapon or an enemy turret.
  const welders=[];
@@ -197,10 +200,11 @@ export function buildFactory(T,scene,M,surfaces,{low=false}={}){
  sparks.frustumCulled=false;group.add(sparks);
  const lamp=new T.PointLight(0xff548e,37,23,1.55);lamp.position.set(184.0,y+6.45,z-6.0);group.add(lamp);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:9,suspended:hanging.length,activeCapsules:dormant.length,welders:welders.length,batches:n}),update(time,state,{near=true,cutaway=false,gameTime=time}={}){
+ return {stats:()=>({sourceConcept:9,infeedRollers,outfeedRollers,inspectionBrackets:4,consoleSignal:panels.signal(),drives:drives.count(),suspended:hanging.length,activeCapsules:dormant.length,welders:welders.length,batches:n}),ready:drives.ready,update(time,state,{near=true,cutaway=false,gameTime=time}={}){
   group.visible=near;roof.visible=!cutaway;if(!near)return;
   const t=reduced?.matches?1:time;
-  gateModel.position.y=y+state.progress*5.50;
+  gateModel.position.y=y+state.progress*gate.travel;
+  updateGateLamp(state,t);panels.update(state);
   for(const h of hanging){h.r.position.y=h.y+.059*Math.sin(t*.92+h.i);h.r.rotation.z=.045*Math.sin(t*.72+h.i*.91);h.r.userData.optics.color.setHex(state.awake&&Math.sin(t+h.i)>.1?0x9b3b76:0x481733);}
   for(const [i,r] of vatActors.entries()){r.rotation.z=.067*Math.sin(t*.73+i);r.userData.optics.color.setHex(state.awake?0xffa4ef:0xaf4b8e);}
   for(const q of dormant){

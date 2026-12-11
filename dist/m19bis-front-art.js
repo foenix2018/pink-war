@@ -1,3 +1,6 @@
+import {dressFrontDoorway} from './m19bis-front-doorways.js';
+import {buildFrontDrainage} from './m19bis-front-drainage.js';
+import {installFrontShelters} from './m19bis-front-shelters.js';
 import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js?v=rondes-4';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {metricUvs} from './m19bis-front-materials.js';
@@ -56,6 +59,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
   const a=[x,y,z],b=[x+.24*(hash(seed)-.5),y+.21+hash(seed+26)*.34,z+.09+hash(seed+18)*.21],c=[b[0]+.37*(hash(seed+2)-.5),b[1]+.17+hash(seed+3)*.35,b[2]+.32];
   rod(m,a,b,.023,.022);rod(m,b,c,.022,.021);
  }
+ const doorways=[];
  for(const [j,b] of BUNKERS.entries()){
   const by=height(b.x,b.z),walls=bunkerWalls(b,by);
   // Actual open volumes. Freight doors have jambs, roof lintels and no invisible collider across the opening.
@@ -69,15 +73,8 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
     if(k%2===0)breakAt('ceramic',X,by-.46,Z,ww+.45,.57,dd+.31,k+i*9);
    }
   }
-  for(const sign of [-1,1]){
-   const x=b.x+sign*(b.opening/2+.24),z=b.z+b.hd+.55;
-   box('iron',[x,by+b.roof*.43,z],.41,b.roof*.9,.27,0,.11);
-   box('dark',[x,by+1.86,z+.16],.21,1.12,.15);
-   for(let y=.43;y<3.7;y+=1.03)rod('rust',[x,by+y,z-.12],[x,by+y,z+.30],.046);
-  }
   box('concrete',[b.x,by+b.roof-.51,b.z+b.hd+.13],b.opening+.91,.95,1.21,0,.22);
-  box('dark',[b.x,by+b.roof-1.05,b.z+b.hd-.24],b.opening+.26,.16,.64,0,.05);
-  box('blue',[b.x,by+b.roof-1.12,b.z+b.hd-.22],1.22,.09,.13);
+  doorways.push(dressFrontDoorway(T,b,by,height,{add,box,rod}));
   for(let k=0;k<5;k++){
    const x=b.x+(k-2)*(b.hw*.4), y=by+b.roof;
    breakAt('concrete',x,y-.35,b.z, b.hw*.47,.65+hash(k+j*9)*.35,b.hd*2.02,k+j*12);
@@ -85,11 +82,12 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
    rebar('rust',x,y+.01,b.z+b.hd,k*5+j);
   }
   rod('rust',[b.x-b.hw+.9,by+2.9,b.z-b.hd+.65],[b.x+b.hw-.9,by+2.9,b.z-b.hd+.65],.125);
-  for(const s of [-1,1]){
-   box('iron',[b.x+s*(b.hw-.83),by+.72,b.z-b.hd+1.35],.51,1.44,.74,0,.09);
-   box('blue',[b.x+s*(b.hw-.565),by+1.02,b.z-b.hd+1.34],.024,.20,.205);
-  }
-  const lamp=new T.PointLight(0xff9b58,5.5,8,1.8);lamp.position.set(b.x,by+2.5,b.z-.93);group.add(lamp);
+  const lx=b.x+(j===0?-3.48:3.7),lz=b.z-2.9;
+  box('iron',[lx,by+3.22,lz],1.50,.15,.37,0,.043);
+  box('hot',[lx,by+3.13,lz],1.32,.035,.23,0,.012);
+  for(const dx of [-.61,.61])rod('iron',[lx+dx,by+3.22,lz],[lx+dx,by+b.roof-.41,lz],.034);
+  const lamp=new T.PointLight(j===0?0xffba8b:0xafdbf1,8.5,7,1.8);
+  lamp.position.set(lx,by+3.04,lz);group.add(lamp);
  }
  for(const [i,[x,z,w,h]] of BROKEN_COVERS.entries()){
    const y=height(x,z);
@@ -225,7 +223,9 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
    }
   }
  };
- return {group,actors,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time,combatTime=time){
+ const drainage=buildFrontDrainage(T,group,height,pallet.rust);
+ const shelters=installFrontShelters(T,group,BUNKERS,height,M.dark);
+ return {group,actors,ready:shelters.ready,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,doorways,drainage,shelters:shelters.stats(),wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time,combatTime=time){
   const t=reduced?.matches?1:time;
   for(const [i,d] of drones.entries()){
    const u=flight.find(q=>q.id===d.site.id),body=u?.body||scoutRoot(d.site,t,i),phase=t*.54+i*2.35;

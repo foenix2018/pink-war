@@ -5,6 +5,7 @@ export const SENTINEL_HALL=Object.freeze({
  y,z,start:292.20,reveal:302.7,door:345.7,end:354.5,
  console:{x:342.0,z:z+3.45,radius:2.08},landing:{x:351.2,z:z-1.6,radius:2.0}
 });
+export const HALL_DOOR_MOTION=Object.freeze({height:6.60,travel:7.60,halfZ:4.18});
 export const HALL_FLOORS=Object.freeze([
  {id:'seuil-intérieur',x:298.15,z,hx:5.95,hz:4.55},
  {id:'hall-des-sentinelles',x:324.875,z,hx:22.175,hz:15.9},
@@ -48,11 +49,11 @@ export function sentinelNear(player,site){
  return Math.abs(player.elevation-y)<.85&&Math.hypot(player.x-site.x,player.z-site.z)<site.radius;
 }
 export function createSentinelHall(){
- const door=c('herse-sentinelles',SENTINEL_HALL.door,z,.57,4.18,y,6.6);
+ const door=c('herse-sentinelles',SENTINEL_HALL.door,z,.57,HALL_DOOR_MOTION.halfZ,y,HALL_DOOR_MOTION.height);
  let active=false,done=false,clock=0,progress=0,opening=false;
  const actors=new Map();
  function reset(completed=false){
-  active=false;done=completed;opening=completed;progress=completed?1:0;door.y=y+7.6*progress;
+  active=false;done=completed;opening=completed;progress=completed?1:0;door.y=y+HALL_DOOR_MOTION.travel*progress;
   clock=0;actors.clear();
  }
  function step(dt,game,inRoom){
@@ -74,7 +75,7 @@ export function createSentinelHall(){
   if(opening&&progress<1){
    progress=Math.min(1,progress+dt/2.95);
    const p=progress*progress*(3-2*progress);
-   door.y=y+7.6*p;
+   door.y=y+HALL_DOOR_MOTION.travel*p;
   }
  }
  function remaining(game){

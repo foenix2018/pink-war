@@ -41,3 +41,56 @@ test('the console cannot be used from underneath; redirection is not instant and
  assert.equal(r.snapshot().safe,false);r.step(3);assert.equal(r.snapshot().safe,true);
  assert.equal(r.start(),false);r.reset(true);assert.deepEqual(r.snapshot(),{started:true,position:1,safe:true});
 });
+
+test('the east edge of the rail-to-forge landing is solid without narrowing the main approach',()=>{
+ const {g,walk,place}=setup();place(12.4,-191.9);
+ walk(12.4,-195.4);walk(16.2,-195.4);
+ walk(18.9,-195.4,false);
+ assert.ok(g.player.x<FORGE_DECK.x+FORGE_DECK.hx);
+ assert.ok(Math.abs(g.player.elevation-FORGE_DECK.y)<.22);
+ walk(12.4,-197.3);walk(12.4,-202);
+});
+
+test('the real forge cycle feeds the ready, rerouting and diverted display states',async()=>{
+ const {forgeControlState}=await import('../dist/m19bis-forge-control-art.js');
+ const cycle=createForgeCycle();
+ assert.equal(forgeControlState(cycle.snapshot()),'ready');
+ cycle.start();cycle.step(0.8);assert.equal(forgeControlState(cycle.snapshot()),'redirecting');
+ cycle.step(3.2);assert.equal(forgeControlState(cycle.snapshot()),'stable');
+ cycle.reset(true);assert.equal(forgeControlState(cycle.snapshot()),'stable');
+ cycle.reset();assert.equal(forgeControlState(cycle.snapshot()),'ready');
+});
+
+test('the balcony plates terminate at the main deck and retain the original walkable join',async()=>{
+ const {forgeBelvederePlan}=await import('../dist/m19bis-forge-belvedere.js');
+ const p=forgeBelvederePlan(FORGE_BALCONY,FORGE_DECK);
+ assert.equal(p.join,FORGE_DECK.x-FORGE_DECK.hx);
+ assert.equal(p.y,FORGE_DECK.y);
+ for(const x of [p.join-.1,p.join,p.join+.1])
+  assert.equal(forgeWalkSurface(x,FORGE_BALCONY.z)?.height,p.y);
+ assert.ok(p.braceZ.every(z=>z>p.z0&&z<p.z1));
+});
+
+test('the fictional stream remains at its source while the lower flow follows the existing divergence',async()=>{
+ const {flowSection,makeFlowGeometry}=await import('../dist/m19bis-forge-flow.js');
+ const T=await import('../dist/vendor/three.webgpu.min.js');
+ for(const i of [0,1]){
+  assert.deepEqual(flowSection(0,0,0,i),flowSection(0,1,1.3,i));
+  assert.ok(flowSection(1,1,0,i).dz>flowSection(1,0,0,i).dz);
+  assert.ok(flowSection(1,1,0,i).radius<flowSection(1,0,0,i).radius);
+ }
+ const flow=makeFlowGeometry(T,true);flow.update(13,1,1.33,0);
+ const p=flow.geometry.attributes.position;
+ assert.ok(p.count<200);
+ assert.equal(p.getY(p.count-1),-13);
+ assert.ok(Array.from(p.array).every(Number.isFinite));
+});
+
+test('carrier wheels share the rail gauge and their spin follows the unchanged route',async()=>{
+ const {carrierPose,carrierRailCheck,FORGE_TRACK}=await import('../dist/m19bis-forge-carriers.js');
+ const check=carrierRailCheck();assert.ok(check.contactError<.001&&check.trackCoversPath&&check.clearance>3);
+ const a=carrierPose(-203,0),b=carrierPose(-203,2);
+ assert.equal(a.z,-203);
+ assert.ok(Math.abs(a.z-b.z-1.74)<1e-8);
+ assert.ok(Math.abs((b.spin-a.spin)*FORGE_TRACK.wheelRadius-1.74)<1e-8);
+});

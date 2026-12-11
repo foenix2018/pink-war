@@ -28,3 +28,41 @@ Réutilisation des commandes FPS clavier/souris, tactiles et manette et du
 modèle d'arme de Pink Wars, avec le compteur de munitions et le retour de touche.
 Sons des tirs et effets d'impact via le moteur existant. Le checkpoint
 ferroviaire 03 et la mise en scène des autres tableaux ne font pas partie de cette passe.
+
+### Intérieurs des deux abris
+
+L’abri ouest sert aux communications : un poste assis, deux terminaux, des
+documents et un schéma mural raccordé visuellement au poste par le cheminement
+des câbles. L’abri est sert à la distribution et à la ventilation : trois
+armoires au mur, un chemin de câbles suspendu et un bloc filtrant sur son socle.
+L’éclairage ponctuel existant est placé sous des luminaires suspendus aux
+dalles ; aucun éclairage supplémentaire. Les bords de toit endommagés et les
+ouvertures existantes sont conservés. Les équipements encombrants sont solides
+et restent sur les côtés, hors du passage vers le fond.
+
+Références d’usage, sans emprunt d’images ni de marques : [poste d’observation
+et de communications du Cabrillo National Monument](https://home.nps.gov/cabr/learn/historyculture/photographic-tour-of-the-base-end-station1.htm)
+et [intérieur des locaux techniques du relevé HAER NV-37-A](https://www.loc.gov/resource/hhh.nv0321.photos?st=gallery).
+Les deux ensembles sont réalisés dans Blender et exportés dans un GLB compact
+sans textures embarquées ; générateur : `tools/blender/build-m19-front-shelters.py`.
+
+### Sol de la tranchée et ruissellement
+
+Quatre tronçons courts longent les talus, avec rigoles, grilles et raccords
+au ras du sol. Le côté des tronçons et leurs interruptions laissent libres
+l’axe de marche et les approches des deux abris. Le matériau du terrain est
+assombri au pied des bords humides ; les grilles reprennent l’acier déjà
+chargé. L’intervention ne modifie ni les hauteurs de marche ni les collisions.
+Le décor ajouté tient dans deux maillages, sans nouvelle texture.
+Référence de principe visuel (aucune image importée) :
+[fossés et drainage du Red Rocks Park, HAER CO-102, figures 81–82](https://tile.loc.gov/storage-services/master/pnp/habshaer/co/co0900/co0994/data/co0994data.pdf#page=170).
+
+### Façades et seuils des abris
+
+Les façades lisent désormais comme deux vrais accès. Le battant ouest est
+rabattu le long de la façade, avec ses charnières ; le vantail est reste
+garé sous son rail. Les linteaux reçoivent des luminaires carénés reliés à
+leurs boîtiers. Le béton des seuils suit le sol existant entre les jambages.
+Aucun panneau ne réduit l’ouverture, aucune interaction n’est ajoutée.
+Référence de détail pour le cadre, la porte et le rail :
+[abris historiques de Cabrillo, National Park Service](https://www.nps.gov/articles/cabrilloww2.htm).

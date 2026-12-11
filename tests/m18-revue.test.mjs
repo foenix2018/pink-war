@@ -58,3 +58,37 @@ test('both anchors are supported and clear of the straight control aisle',async(
   for(const z of [27,28,29,30,31,32])assert.ok(anchors.every(a=>Math.abs(a.x-55)>a.hx+.42));
  }
 });
+
+test('HELIX portal posts are solid and leave the mission aisle clear in both directions',async()=>{
+ const {HELIX_ACCESS:e,helixAccessSolids}=await import('../dist/m18-helix-entry-plan.js');
+ const solids=helixAccessSolids(L.groundSample);
+ assert.equal(solids.length,3);
+ assert.ok(solids.every(s=>cols.some(c=>c.id===s.id)));
+ assert.ok(Math.abs((solids[1].x-solids[1].hx)-(solids[0].x+solids[0].hx)-e.clearWidth)<1e-8);
+ assert.ok(Math.abs(solids[2].y-L.groundSample(e.x,e.z)-e.clearHeight)<1e-8);
+ for(const side of [-1,1]){
+  const g=game(),x=e.x+side*.77;at(g,x,e.z+2.7);
+  assert.ok(walk(g,x,e.z-2.7,300));
+  assert.ok(walk(g,x,e.z+2.7,300));
+ }
+ const g=game();at(g,solids[0].x,e.z+2.7);
+ assert.equal(walk(g,solids[0].x,e.z,160),false);
+});
+
+test('JANUS service bays stay outside the roadway and both edges reach the workshop',async()=>{
+ const {JANUS_LINK:p,janusLinkSolids}=await import('../dist/m18-janus-link-plan.js');
+ const cases=janusLinkSolids(L.groundSample);
+ assert.equal(cases.length,6);
+ assert.ok(cases.every(c=>c.z-c.hz>p.z+p.roadHalf+1&&cols.some(v=>v.id===c.id)));
+ for(const s of [-1,1]){
+  const g=game(),z=p.z+s*1.65;
+  at(g,p.from,z);
+  assert.ok(walk(g,-69,z,1500),'reach the JANUS sill by the road edge');
+  assert.ok(walk(g,-69,p.z,160));
+  assert.ok(walk(g,-60.6,p.z,450),'move into the workshop through the existing opening');
+  assert.ok(walk(g,-69,p.z,450));
+  assert.ok(walk(g,-69,z,160));
+  assert.ok(walk(g,p.from,z,1500),'return to HELIX');
+ }
+ assert.ok(L.objectiveStations().find(o=>o.id==='s1-0').automatic);
+});

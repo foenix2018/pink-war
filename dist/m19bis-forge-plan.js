@@ -1,3 +1,4 @@
+import {FORGE_TRANSFER as TRANSFER} from './m19bis-forge-transfer.js';
 export const FORGE_DECK=Object.freeze({x:12.5,z:-219.8,hx:4.65,hz:26.0,y:-3.03});
 export const FORGE_BALCONY=Object.freeze({x:5.72,z:-210,hx:3.03,hz:2.6,y:FORGE_DECK.y});
 export const FORGE_CONSOLE=Object.freeze({x:14.25,z:-213.65,radius:1.75});
@@ -21,13 +22,16 @@ export function forgeCollisionParts(){
  const walk=(id,p)=>({...box(id,p.x,p.z,p.hx,p.hz,p.y-.29,.29),groundSurface:true,walkableSurface:true});
  return [
   walk('passerelle-forge',d),walk('belvedere-forge',s),
+  box('garde-entree-forge-est',d.x+d.hx-.095,(TRANSFER.guardStart+TRANSFER.guardEnd)*.5,.135,(TRANSFER.guardStart-TRANSFER.guardEnd)*.5,d.y,1.26),
   box('garde-forge-est',d.x+d.hx-.095,-221.2,.135,22.58,d.y,1.26),
   box('garde-forge-ouest-amont',d.x-d.hx+.085,-201.08,.135,6.31,d.y,1.26),
   box('garde-forge-ouest-aval',d.x-d.hx+.085,-228.42,.135,15.46,d.y,1.26),
   box('garde-belvedere-ouest',s.x-s.hx+.065,s.z,.13,s.hz,d.y,1.26),
   box('garde-belvedere-nord',s.x,s.z+s.hz-.055,s.hx,.14,d.y,1.26),
   box('garde-belvedere-sud',s.x,s.z-s.hz+.055,s.hx,.14,d.y,1.26),
-  box('console-forge',FORGE_CONSOLE.x+1.50,FORGE_CONSOLE.z,.51,.44,d.y,1.34),
+  ...[-1,1].map(side=>box('transfert-montant-'+side,TRANSFER.x+side*TRANSFER.frameX,TRANSFER.headZ,.23,.27,d.y,4.22)),
+  box('console-forge',FORGE_CONSOLE.x+1.50,FORGE_CONSOLE.z,.51,.47,d.y,1.66),
+  box('coffret-forge',FORGE_CONSOLE.x+2.25,FORGE_CONSOLE.z-.68,.24,.38,d.y,1.21),
   box('poste-forge',FORGE_EXIT.x+2.55,FORGE_EXIT.z,.47,.35,d.y,1.38)
  ];
 }

@@ -1,3 +1,4 @@
+import {wagonWorkFit} from './m19bis-rail-wagons.js';
 import {segmentDistance} from './m19bis-front-plan.js';
 
 export const RAIL_START=Object.freeze({x:1,z:-147});
@@ -45,7 +46,8 @@ export function railCollisionParts(height){
     b('wagon-paroi-'+i,w.x+w.width*.50,w.z,.14,w.length*.5,2.54,y),
     b('wagon-paroi-'+i,w.x-w.width*.50,w.z+offset,.14,side,2.46,y),
     b('wagon-paroi-'+i,w.x-w.width*.50,w.z-offset,.14,side,2.36,y),
-    b('wagon-toit-'+i,w.x,w.z,w.width*.49,w.length*.48,.30,y+2.47)
+    b('wagon-toit-'+i,w.x,w.z,w.width*.49,w.length*.48,.30,y+2.47),
+    ...wagonWorkFit(w).items.map(p=>b('wagon-'+p.id+'-'+i,w.x+p.x,w.z+p.z,p.hx,p.hz,p.h,y+.11))
    ];
   }),
   b('porte-pilier-ouest',5.94,RAIL_GATE.z,1.30,1.24,10.22),
@@ -56,7 +58,10 @@ export function railCollisionParts(height){
   b('mur-liaison-tour-ouest',3.65,RAIL_GATE.z,1.46,1.0,7.45,-2.94),
   b('mur-liaison-tour-est',21.1,RAIL_GATE.z,2.50,1.0,7.45,-2.94),
   b('mur-retour-est',33.95,RAIL_GATE.z-.92,4.85,1.05,9.0,-2.87),
-  b('rail-commande',RAIL_PANEL.x-1.16,RAIL_PANEL.z,.42,.49,1.38),
+  b('rail-commande',RAIL_PANEL.x-1.16,RAIL_PANEL.z,.42,.49,1.81),
+  b('rail-fond-abri',RAIL_PANEL.x-1.315,RAIL_PANEL.z-1.58,1.50,.14,2.95),
+  b('rail-montant-ouest',RAIL_PANEL.x-2.71,RAIL_PANEL.z-1.58,.22,.24,2.95),
+  b('rail-montant-est',RAIL_PANEL.x+.08,RAIL_PANEL.z-1.58,.22,.24,2.95),
   b('rail-sortie',RAIL_END.x+1.85,RAIL_END.z,.50,.40,1.32)
  ];
 }

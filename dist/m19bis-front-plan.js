@@ -1,3 +1,4 @@
+import {shelterFurnitureCollision} from './m19bis-front-shelter-plan.js';
 const clamp=n=>Math.min(1,Math.max(0,n));
 const smooth=n=>{const t=clamp(n);return t*t*(3-2*t);};
 export const FRONT_ENTRY_Z=-96;
@@ -54,7 +55,7 @@ export function bunkerWalls(b,y){
 }
 export function frontCollisions(height){
  return [
-  ...BUNKERS.flatMap(b=>bunkerWalls(b,height(b.x,b.z))),
+  ...BUNKERS.flatMap(b=>[...bunkerWalls(b,height(b.x,b.z)),...shelterFurnitureCollision(b,height(b.x,b.z))]),
   ...WRECKS.map(({x,z})=>({x,z,y:height(x,z)-.19,hx:1.04,hz:1.76,height:1.42,kind:'épave',surface:'metal'})),
   ...BROKEN_COVERS.map(([x,z,w,h])=>({x,z,y:height(x,z)-.25,hx:w*.43,hz:.43,height:h+.17,kind:'concrete',surface:'concrete'})),
   {x:FRONT_EXIT.x+2.35,z:FRONT_EXIT.z+.15,y:height(FRONT_EXIT.x+2.35,FRONT_EXIT.z+.15)-.1,hx:.50,hz:.44,height:1.48,kind:'console',surface:'metal'}

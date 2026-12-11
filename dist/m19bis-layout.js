@@ -1,3 +1,4 @@
+import {RECON_SAS,reconSasCollisions} from './m19bis-recon-sas-plan.js';
 import {ORDRE_STATIC,ordreWalk} from './m19bis-ordre-plan.js';
 import {HALL_STATIC,sentinelWalk} from './m19bis-sentinel-plan.js';
 import {THRESHOLD_STATIC,thresholdGrade,thresholdWalk} from './m19bis-threshold-plan.js';
@@ -23,7 +24,7 @@ export const ROUTES=Object.freeze([
  Object.freeze({id:'rampe-basse',points:[[-2,23.5],[1,8],[-1,-13],[1,-28],[2,-43],[-4,-61],[1,-75],[1,-91]]}),
  Object.freeze({id:'levée-du-viaduc',points:[[-2,23.5],[-10,9],[-14,-8],[-16,-26],[-15,-44],[-11,-57],[-7,-72],[1,-91]]})
 ]);
-export const END=Object.freeze({id:'ecluse-acces',x:1,z:-91,radius:2.7});
+export const END=Object.freeze({id:'ecluse-acces',x:RECON_SAS.x,z:RECON_SAS.z,radius:2.7});
 export const PIERS=Object.freeze([[-27,8,15.2],[-25,-8,15.2],[-24,-24,14.4],[-23,-39,8.2],[-22,-51,4.2]]);
 export const OUTCROPS=Object.freeze([
  [-17,26,10,7,10],[-12,21,5.5,2.4,5.8],[13,21,10,4.2,8],[21,13,9,4.3,12],
@@ -75,7 +76,7 @@ export const COLLISIONS=Object.freeze([
  ...PIERS.map(([x,z])=>({x,z,y:height(x,z)-.35,hx:.97,hz:1.55,height:8,kind:'concrete',surface:'concrete'})),
  ...OUTCROPS.map(([x,z,w,h,d])=>({x,z,y:height(x,z)-.65,hx:w*.35,hz:d*.36,height:h*.82,kind:'rock',surface:'gravel'})),
  {x:11.5,z:10.4,y:height(11.5,10.4)+.04,hx:1.55,hz:2.46,height:1.62,kind:'épave',surface:'metal'},
- {x:END.x+2.7,z:END.z,y:height(END.x+2.7,END.z),hx:.36,hz:.43,height:1.36,kind:'console',surface:'metal'}
+ ...reconSasCollisions(height)
 ]);
 const LIMITS=Object.freeze({x1:-43,x2:401,z1:-367,z2:29,min:-352,max:46});
 export function createTraversal(){

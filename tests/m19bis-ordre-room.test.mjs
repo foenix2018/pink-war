@@ -20,6 +20,11 @@ test('closed gate holds the player; the running collider releases the same conti
  walk(361,P.z);walk(P.relay.x-1.09,P.relay.z);assert.ok(ordreNear(game.player,P.relay));
  walk(381,P.z);walk(P.checkpoint.x,P.checkpoint.z);assert.ok(ordreNear(game.player,P.journal));
  assert.ok(Math.abs(game.player.elevation-P.y)<1e-8);
+ walk(381,P.z);walk(363,P.z);walk(361,P.z+2.6);
+ walk(356,P.z+2.6);assert.ok(Math.abs(game.player.x-356)<.3);
+ walk(356,P.z-2.6);walk(352,P.z-2.6);
+ assert.ok(Math.abs(game.player.x-352)<.3);
+ assert.ok(Math.abs(game.player.elevation-P.y)<1e-8);
 });
 test('projection matches canonical height and scale and faces the real approach axis',()=>{
  assert.ok(Math.abs(P.projection.y-P.y-ORDRE_DISPLAY_RISE)<1e-8);
@@ -36,4 +41,32 @@ test('canonical subtitles run in order; closing and checkpoint restoration never
  assert.equal(v.close(),false);v.step(4);assert.equal(v.close(),true);
  v.reset(true,true);assert.equal(v.snapshot().complete,true);assert.equal(v.snapshot().cue.beat,null);
  assert.equal(v.snapshot().access,1);assert.equal(v.start(),false);
+});
+
+test('the relay display follows the existing visit and never asks for a second activation',async()=>{
+ const {ordreRelayReadout}=await import('../dist/m19bis-ordre-art.js');
+ const visit=createOrdreVisit();
+ assert.equal(ordreRelayReadout(visit.snapshot()),'Canal en attente');
+ visit.start();
+ assert.equal(ordreRelayReadout(visit.snapshot()),'Réception du canal');
+ visit.step(19.25,true);
+ assert.equal(ordreRelayReadout(visit.snapshot()),'Journal disponible');
+ visit.close();
+ assert.equal(ordreRelayReadout(visit.snapshot()),'Journal associé');
+});
+
+test('journal becomes ready only after the actual audition and stays recorded after restoring the finish',async()=>{
+ const {ordreJournalReadout}=await import('../dist/m19bis-ordre-art.js');
+ const visit=createOrdreVisit();
+ assert.equal(ordreJournalReadout(visit.snapshot()),'En attente du canal');
+ visit.start();
+ visit.step(19.24);
+ assert.equal(ordreJournalReadout(visit.snapshot()),'Canal en réception');
+ assert.equal(visit.close(),false);
+ visit.step(.011);
+ assert.equal(ordreJournalReadout(visit.snapshot()),'Journal prêt');
+ assert.equal(visit.close(),true);
+ assert.equal(ordreJournalReadout(visit.snapshot()),'Rencontre consignée');
+ visit.reset(true,true);
+ assert.equal(ordreJournalReadout(visit.snapshot()),'Rencontre consignée');
 });

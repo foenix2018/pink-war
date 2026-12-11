@@ -5,6 +5,7 @@ export const SHAFT=Object.freeze({x:53.3,z:-342.4,r:17.3,floor:-12.5,top:60.5});
 export const LIFT_CAR=Object.freeze({x:43.15,z:-344.8,hx:2.79,hz:2.29});
 export const LIFT_CONTROL=Object.freeze({x:43.16,z:-344.27,radius:1.55});
 export const LIFT_END=Object.freeze({x:62.60,z:-344.7,radius:2.07});
+export const LIFT_UPPER_STATION=Object.freeze({x:LIFT_END.x+1.41,z:LIFT_END.z+2.32,hx:.49,hz:.39});
 export const LIFT_DECKS=Object.freeze([
  {id:'seuil-ascenseur-bas',x:37.11,z:-344.72,hx:3.34,hz:2.12,y:LIFT_LOW},
  {id:'palier-ascenseur-haut',x:54.00,z:-344.72,hx:8.10,hz:2.14,y:LIFT_HIGH},
@@ -34,7 +35,7 @@ export function liftCollisionParts(){
   box('haut-garde-corps-sud',54.0,z-2.08,8.05,.13,LIFT_HIGH,1.34),
   box('sortie-garde-corps-nord',62.8,z+3.32,2.88,.13,LIFT_HIGH,1.34),
   box('sortie-garde-corps-sud',62.8,z-3.32,2.88,.13,LIFT_HIGH,1.34),
-  box('terminal-haut',LIFT_END.x+1.41,LIFT_END.z+1.49,.49,.39,LIFT_HIGH,1.40)
+  box('terminal-haut',LIFT_UPPER_STATION.x,LIFT_UPPER_STATION.z,LIFT_UPPER_STATION.hx,LIFT_UPPER_STATION.hz,LIFT_HIGH,1.40)
  ];
 }
 export function makeAscentLift(){
