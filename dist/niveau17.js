@@ -56,7 +56,7 @@ import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=m17-helix-5';
 import {attachM17Zones} from './m17-zones.js?v=m17-helix-5';
 import {createM17Mission} from './m17-mission.js?v=m17-helix-5';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

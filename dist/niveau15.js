@@ -57,7 +57,7 @@ import {createM15Mission} from './m15-mission.js?v=rondes-4';
 import {createNyxLabArt} from './m15-nyx-lab-art.js';
 import {NYX_ENTRY,NYX_APPROACH} from './m15-nyx-lab-spec.js';
 import {createM15NyxArt,playNyxCue} from './m15-nyx-art.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

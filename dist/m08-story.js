@@ -10,6 +10,7 @@
 // jour du 17 novembre… C’est pour toi, LYLU. ») ; suite : 09 « Les jardins suspendus » (les héros se retrouvent).
 // Le chapitre se joue avec les deux héros ; le récit est celui de LYLU, GHJU suit la même piste par les relais d’AEGIS.
 import { SPEAKERS as M07_SPEAKERS } from './m07-story.js';
+import {withNoxRadio} from './nox-radio.js?v=1';
 
 export const SPEAKERS = Object.freeze({
   ...M07_SPEAKERS,
@@ -91,7 +92,7 @@ export const SCRIPT = Object.freeze({
     ghju: L(['ghju', 'Je suis là.'], ['gaby', 'Tu peux lâcher la radio. Je reste avec toi.'])
   }
 });
-export function linesFor(id, characterId = 'ghju') {
+function baseLinesFor(id, characterId = 'ghju') {
   const entry = SCRIPT[id]; if (!entry) return [];
   return [...(entry.all || []), ...(entry[characterId === 'lylu' ? 'lylu' : 'ghju'] || [])].map(([who, text]) => ({ who, speaker: SPEAKERS[who], text }));
 }
@@ -137,7 +138,7 @@ export const SEGMENTS = Object.freeze([
   seg('ascenseur', 'Exfiltration par ascenseur', 'Cage d’ascenseur est', { walk: 160, holds: [30], units: 6, lines: ['ascenseur', 'fin'] })
 ]);
 export function segmentSeconds(s, characterId = 'ghju') {
-  const speech = s.lines.flatMap(id => linesFor(id, characterId)).reduce((t, l) => t + lineSeconds(l.text), 0);
+  const speech = s.lines.flatMap(id => baseLinesFor(id, characterId)).reduce((t, l) => t + lineSeconds(l.text), 0);
   const reading = s.logs.map(id => logFor(id, characterId)).reduce((t, d) => t + [...d.lines, d.footer].join(' ').length / 15, 0);
   return s.walk / 3.5 + s.holds.reduce((a, b) => a + b, 0) + s.units * 9 + s.heavy * 36 + s.boss * 140 + s.stealth + s.puzzle + speech + reading;
 }
@@ -151,3 +152,4 @@ export const ENDING = Object.freeze({
   },
   next: 'Suite : 09 — Les jardins suspendus'
 });
+export const linesFor = withNoxRadio(8, baseLinesFor);

@@ -1,4 +1,5 @@
 import {SPEAKERS as SHARED} from './m04-story.js';
+import {withNoxRadio} from './nox-radio.js?v=1';
 const SPEAKERS={...SHARED,kessler:{name:'ADRIAN KESSLER · HELIX',color:'#ffbc80'},chercheuse:{name:'SCIENTIFIQUE HELIX',color:'#8cdddf'}};
 export const LOGS={};
 const script={
@@ -20,7 +21,8 @@ const script={
  extraction:[['voss','Navette en approche. Tenez le quai, les archives restent avec vous.']],
  fin:[['lylu','Kessler savait ce qu’il autorisait. On rapporte les preuves. Ensemble.']]
 };
-export const linesFor=id=>(script[id]||[]).map(([who,text])=>({who,text,speaker:SPEAKERS[who]||{name:who.toUpperCase(),color:'#ffd3e4'}}));
+const baseLinesFor=id=>(script[id]||[]).map(([who,text])=>({who,text,speaker:SPEAKERS[who]||{name:who.toUpperCase(),color:'#ffd3e4'}}));
 export const lineSeconds=text=>Math.max(3.5,text.length/17);
 export const logFor=()=>null;
 export const ENDING={title:'La Couronne HELIX',text:{ghju:'Un passage a été ouvert aux chercheurs. Leur évacuation n’est pas confirmée. Une partie des archives HELIX est hors réseau. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement grâce à AEGIS. Les preuves reviennent à la planque.',lylu:'Une partie des autorisations de HELIX a été copiée hors réseau. Le passage des chercheurs a été ouvert, mais leur évacuation n’est pas confirmée. Kessler a reconnu GAB-1 et CAR-14, puis lancé ses unités pour les capturer. LYLU et GHJU quittent la Couronne avec les archives et leurs deux sphères.'},next:'Retour à la planque'};
+export const linesFor=withNoxRadio(10,baseLinesFor);

@@ -56,7 +56,7 @@ import * as L from './m10-layout.js?v=m10-bastion-arena1';
 import {createM10Art} from './m10-art.js?v=m10-fret-blender-2';
 import {createM10Mission} from './m10-mission.js?v=rondes-3';
 import {createBastionModel} from './m10-bastion-model.js?v=1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=m10-bastion-arena1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

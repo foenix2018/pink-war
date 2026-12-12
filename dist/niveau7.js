@@ -56,7 +56,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js';
 import {createM07Art} from './m07-art.js?v=amenagement-pieces-v1';
 import {createM07Mission} from './m07-mission.js?v=rondes-3';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

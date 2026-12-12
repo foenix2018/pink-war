@@ -55,7 +55,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m11-layout.js?v=quai-evacuation-1';
 import {createM11Art} from './m11-art.js?v=quai-evacuation-1';
 import {createM11Mission} from './m11-mission.js?v=quai-evacuation-1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js?v=quai-evacuation-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

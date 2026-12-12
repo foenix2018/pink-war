@@ -57,7 +57,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=m08-sols-v1';
 import {createM08Art} from './m08-art.js?v=amenagement-pieces-v1';
 import {createM08Mission} from './m08-mission.js?v=rondes-3';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);

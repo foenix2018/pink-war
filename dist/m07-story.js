@@ -13,6 +13,7 @@
 // qui apprend). Suite : 08 « Les ordres de JANUS » (LYLU). Les compétences avancées des sphères s'ouvrent ici
 // (« compétences avancées à la mission 7 » dans companion-menu.js). Aucun lien sphères ↔ sœurs n'est dit.
 import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
+import {withNoxRadio} from './nox-radio.js?v=1';
 
 export const SPEAKERS = Object.freeze({
   ...M04_SPEAKERS,
@@ -101,7 +102,7 @@ export const SCRIPT = Object.freeze({
     lylu: L(['nira', 'Une archive JANUS vient de remonter par les relais. Kessler, la mise à jour du 17 novembre… C’est pour toi, LYLU.'], ['cara', 'Pour une fois, c’est moi qui te demande de partir vite d’un endroit.'])
   }
 });
-export function linesFor(id, characterId = 'ghju') {
+function baseLinesFor(id, characterId = 'ghju') {
   const entry = SCRIPT[id]; if (!entry) return [];
   return [...(entry.all || []), ...(entry[characterId === 'lylu' ? 'lylu' : 'ghju'] || [])].map(([who, text]) => ({ who, speaker: SPEAKERS[who], text }));
 }
@@ -155,7 +156,7 @@ export const SEGMENTS = Object.freeze([
 ]);
 // Temps estimé (secondes) d'un segment pour un héros : marche, attentes, combats, énigmes, sous-titres et lecture.
 export function segmentSeconds(s, characterId = 'ghju') {
-  const speech = s.lines.flatMap(id => linesFor(id, characterId)).reduce((t, l) => t + lineSeconds(l.text), 0);
+  const speech = s.lines.flatMap(id => baseLinesFor(id, characterId)).reduce((t, l) => t + lineSeconds(l.text), 0);
   const reading = s.logs.map(id => logFor(id, characterId)).reduce((t, d) => t + [...d.lines, d.footer].join(' ').length / 15, 0);
   return s.walk / 3.5 + s.holds.reduce((a, b) => a + b, 0) + s.units * 9 + s.stealth + s.puzzle + speech + reading;
 }
@@ -167,3 +168,4 @@ export const ENDING = Object.freeze({
     lylu: 'Dans la forêt des Sources, Tomas a vu passer une armure rose la veille. Tu n’as pas encore pu confirmer que c’était GHJU. Le Centre de la Cascade gardait le titre d’un dossier au nom de tes parents : projet TRANSCENDANCE. CAR-14 a refusé de lire la suite, et ne sait pas pourquoi. Une archive JANUS t’attend sur les relais.' },
   next: 'Suite : 08 — Les Ordres de JANUS'
 });
+export const linesFor = withNoxRadio(7, baseLinesFor);

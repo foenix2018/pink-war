@@ -3,16 +3,17 @@ import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // DOM-only overlay: no added renderer, no frame-by-frame canvas uploads, and no dialogue rewrite.
 import {paintCompanionPortrait} from './companion-portrait.js';
 
-const STYLESHEET='hologram-comms.css?v=doto';
+const STYLESHEET='hologram-comms.css?v=doto-nox';
 const kindOf=line=>{
  const key=String(line?.who||line?.speaker?.name||'').toLowerCase();
  if(key==='gaby'||key.includes('gab-1'))return 'gab';
  if(key==='cara'||key.includes('car-14'))return 'car';
  if(key==='ghju')return 'ghju';
  if(key==='lylu')return 'lylu';
+ if(key==='nox')return 'nox';
  return 'radio';
 };
-const names={gab:'GAB-1',car:'CAR-14',ghju:'GHJU',lylu:'LYLU'};
+const names={gab:'GAB-1',car:'CAR-14',ghju:'GHJU',lylu:'LYLU',nox:'NOX-1'};
 export const commsIdentity=kindOf;
 export function createHologramComms({doc=document,expanded=false,maxMessages=4,getAudioContext=()=>null,soundEnabled=()=>true}={}){
  const cues=createCompanionCuePlayer({getContext:getAudioContext,enabled:soundEnabled});
@@ -46,6 +47,8 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4,g
    const image=doc.createElement('img');image.alt='';
    image.loading='lazy';image.src=person==='ghju'?'./art/updates/3663/game-ghju.webp':'./art/updates/3663/game-lylu.webp';
    frame.append(image);
+  }else if(person==='nox'){
+   const image=doc.createElement('img');image.alt='';image.loading='lazy';image.src='./icons/pw-character-nox-icon.webp';frame.append(image);
   }else{
    const symbol=doc.createElement('span');symbol.textContent='◈';frame.append(symbol);
   }

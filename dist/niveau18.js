@@ -55,7 +55,7 @@ import * as originalLayout from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
 import {createM18Art} from './m18-art.js?v=m18-art-v2-entree-bunker';
 import {createM18Mission} from './m18-mission.js?v=rondes-4';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
