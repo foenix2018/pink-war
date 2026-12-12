@@ -2,6 +2,8 @@
 // Les modèles sont construits par art/m17/build.py ; une maille par matériau et par zone.
 // Le plan (collisions, emprises) est synchrone ; les modèles se chargent autour du joueur.
 import {ZONES} from './m17-zones-data.js?v=zones-2';
+import {REFINEMENT} from './m17-refinement-data.js?v=detail-1';
+const refinements=new Map(REFINEMENT.map(z=>[z.zone,z]));
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 const H=22,LINK=7,REACH=36,WALL=6;
@@ -63,7 +65,7 @@ const FINISH={
  'Pierre haussmannienne':{set:'pierre',color:0xe6e0d6,repeat:1},
  'Pierre ocre':{set:'pierre',color:0xcbc0ae,repeat:1},
  'Pierre sombre':{set:'pierre',color:0x77736c,repeat:1},
- 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.42,repeat:1.2,env:.9},
+ 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.58,repeat:1.2,env:.82},
  'Trottoir':{set:'trottoir',color:0x9a958e,rough:.6,repeat:1},
  'Bordure granit':{set:'pierre',color:0x8a8783,repeat:2},
  'Bois caisse':{set:'bois',color:0xc4a27e,repeat:1.4},
@@ -75,14 +77,14 @@ const FINISH={
  'Enseignes lumineuses':{atlas:true,glow:.55},
  'Pochoir rose':{atlas:true,color:0xd01a6e},
  'Écran rose':{atlas:true,glow:1.3},
- 'Flaque':{color:0x30343a,rough:.04,metal:.1,env:1.25},
+ 'Flaque':{color:0x292f35,rough:.15,metal:.02,env:1.16},
  'Brique':{set:'brique',color:0xd8c8bd,repeat:1},
  'Béton sol':{set:'beton',color:0x9c9a96,rough:.5,repeat:1,env:.6},
  'Dallage':{set:'marbre',color:0xd4cdc2,rough:.45,repeat:1,env:.55},
  'Vitrail atlas':{atlas:true,glow:1.1},
 };
 
-export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchImpl=globalThis.fetch,onZone=null}={}){
+export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchImpl=globalThis.fetch,onZone=null,details=true}={}){
  const root=new T.Group();root.name='M17 / zones Blender';root.position.y=floorY;scene.add(root);
  const loader=new T.TextureLoader(),texCache=new Map(),matCache=new Map(),loaded=new Map(),pending=new Map();
  const textures=[];
@@ -95,7 +97,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   const t=loader.load(path);t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=compact?2:8;
   texCache.set(path,t);textures.push(t);return t;
  }
- const size=compact?'512':'512';
+ const size='512';
  function material(src){
   const name=src.name;
   if(matCache.has(name))return matCache.get(name);
@@ -105,7 +107,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   if(f.set){
    const base=SETS[f.set];
    m.map=tex(base+'_diff_'+size+'.jpg',true);
-   if(!low){m.normalMap=tex(base+'_nor_'+size+'.jpg',false);m.normalScale=new T.Vector2(.9,.9);}
+   if(!low){m.normalMap=tex(base+'_nor_'+size+'.jpg',false);m.normalScale=new T.Vector2(.62,.62);}
    m.roughnessMap=tex(base+'_rough_'+size+'.jpg',false);m.roughness=f.rough??1;
    if(f.color!==undefined)m.color.setHex(f.color);
   }
@@ -125,12 +127,12 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   if(g.index)out.setIndex(new T.BufferAttribute(g.index.array.slice(),1));
   out.computeBoundingSphere();out.computeBoundingBox();return out;
  }
- async function load(z){
-  const url=new URL('./assets/m17/zone-'+z.zone+'.glb.gz?v='+z.bytes,import.meta.url);
+ async function load(z,detail=false){
+  const url=new URL('./assets/m17/'+(detail?'finition-':'zone-')+z.zone+'.glb.gz?v='+z.bytes,import.meta.url);
   const [{GLTFLoader},bytes]=await Promise.all([import('./vendor/s19-gltf-loader.js'),
    fetchPinkBinary(url,{fetchImpl,expectedBytes:z.bytes,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})]);
   const {scene:glb}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),new URL('.',url).href);
-  const group=new T.Group();group.name='Zone '+z.zone;let triangles=0;
+  const group=new T.Group();group.name=(detail?'Finitions Blender / ':'Zone ')+z.zone;let triangles=0;
   glb.updateMatrixWorld(true);
   glb.traverse(o=>{
    if(!o.isMesh)return;
@@ -146,21 +148,24 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   for(let k=-keep;k<=keep;k++){const z=ZONES[index+k];if(z)set.add(z.zone);}
   return set;
  }
- let current=-1,lightClock=0;
- function ensure(index){
-  const wanted=want(index);
+ let current=-1,lightClock=0,wanted=new Set();
+ const retryAt=new Map(),finishes=new Map(),finishPending=new Map();
+ function disposeGroup(group){group.removeFromParent();group.traverse(o=>o.geometry?.dispose());}
+ function ensure(index,all=false){
+  wanted=all?new Set(ZONES.map(z=>z.zone)):want(index);
   for(const z of ZONES){
-   if(wanted.has(z.zone)&&!loaded.has(z.zone)&&!pending.has(z.zone)){
-    pending.set(z.zone,load(z).then(group=>{
-     pending.delete(z.zone);
-     if(disposed)return;
-     loaded.set(z.zone,group);root.add(group);onZone?.(z.zone,group);
-    }).catch(error=>{pending.delete(z.zone);console.error('Zone '+z.zone+' du niveau 17 indisponible',error);}));
-   }
+   if(!wanted.has(z.zone)||loaded.has(z.zone)||pending.has(z.zone)||(retryAt.get(z.zone)??0)>Date.now())continue;
+   pending.set(z.zone,load(z).then(group=>{
+    if(disposed||!wanted.has(z.zone)){disposeGroup(group);return;}
+    loaded.set(z.zone,group);root.add(group);onZone?.(z.zone,group);
+    const f=details&&refinements.get(z.zone);
+    if(f&&!finishPending.has(z.zone))finishPending.set(z.zone,load(f,true).then(layer=>{
+      if(disposed||!wanted.has(z.zone)||!loaded.has(z.zone)){disposeGroup(layer);return;}
+      finishes.set(z.zone,layer);loaded.get(z.zone).add(layer);
+    }).catch(error=>console.warn('Finitions 17, zone '+z.zone,error)).finally(()=>finishPending.delete(z.zone)));
+   }).catch(error=>{retryAt.set(z.zone,Date.now()+5000);console.error('Zone '+z.zone+' du niveau 17 indisponible',error);}).finally(()=>pending.delete(z.zone)));
   }
-  for(const [n,group] of loaded)if(!wanted.has(n)){
-   root.remove(group);group.traverse(o=>o.geometry?.dispose());loaded.delete(n);
-  }
+  for(const [n,group] of loaded)if(!wanted.has(n)){disposeGroup(group);loaded.delete(n);finishes.delete(n);}
  }
  let disposed=false;
  function nearestIndex(x,z){
@@ -168,18 +173,20 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   ZONES.forEach((s,i)=>{const e=Math.hypot(x-s.center[0],z-s.center[1]);if(e<d){d=e;best=i;}});
   return best;
  }
- function update(x,z,dt=1/60){
+ let overview=false;
+ function update(x,z,dt=1/60,{all=false}={}){
   const i=nearestIndex(x,z);
-  if(i!==current){current=i;ensure(i);}
+  if(i!==current||all!==overview){current=i;overview=all;ensure(i,all);}
+  else if(ZONES.some(z=>wanted.has(z.zone)&&!loaded.has(z.zone)&&!pending.has(z.zone)&&(retryAt.get(z.zone)??0)<=Date.now()))ensure(i,all);
   lightClock-=dt;
   if(lights.length&&lightClock<=0){
    lightClock=.5;
-   const near=ZONES.flatMap(s=>loaded.has(s.zone)?s.lights:[]).map(l=>({l,d:Math.hypot(l.x-x,l.z-z)})).sort((a,b)=>a.d-b.d);
+   const near=ZONES.flatMap(s=>loaded.has(s.zone)?[...s.lights,...(finishes.has(s.zone)?refinements.get(s.zone)?.lights??[]:[])]:[]).map(l=>({l,d:Math.hypot(l.x-x,l.z-z)})).sort((a,b)=>a.d-b.d);
    lights.forEach((p,k)=>{const n=near[k];if(!n){p.intensity=0;return;}p.position.set(n.l.x,n.l.y+floorY,n.l.z);p.color.setHex(n.l.color);p.distance=n.l.distance;p.intensity=18*n.l.power;});
   }
  }
- function whenReady(x,z){update(x,z);return Promise.all([...pending.values()]);}
+ async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values()]);}
  return {root,update,whenReady,
-  stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size}),
-  dispose(){disposed=true;for(const g of loaded.values())g.traverse(o=>o.geometry?.dispose());loaded.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
+  stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size}),
+  dispose(){disposed=true;for(const g of loaded.values())g.traverse(o=>o.geometry?.dispose());loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
 }

@@ -54,7 +54,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js';
 import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=zones-2';
-import {attachM17Zones} from './m17-zones.js?v=zones-2';
+import {attachM17Zones} from './m17-zones.js?v=planche-finitions-1';
 import {createM17Mission} from './m17-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
 
@@ -500,7 +500,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- if(game?.player)zones?.update(game.player.x,game.player.z,dt);
+ if(game?.player)zones?.update(game.player.x,game.player.z,dt,{all:params.has('aerial')});
  try{art.update(clock,paused?0:dt,eye,game?.player,{stageId:mission?.stageId,hold:mission?.hold,time:game?.time});}catch(error){console.warn('M17 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
@@ -544,16 +544,16 @@ async function boot(){
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
-  bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
+  bootStep='décor';status.textContent='Chargement du Soulèvement des hommes…';
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
-  await Promise.race([zones.whenReady(L.START.x,L.START.z),new Promise(resolve=>setTimeout(resolve,9000))]);
+  await Promise.race([zones.whenReady(L.START.x,L.START.z,{all:params.has('aerial'),includeDetails:true}),new Promise(resolve=>setTimeout(resolve,9000))]);
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:17,characterId,layout:L,art,onError:onRenderFailure});
+   startCreatorInspection({T,scene,camera,renderer,chapter:17,characterId,layout:L,art:{update(t,dt,c,p,state){zones?.update(p.x,p.z,dt);art.update(t,dt,c,p,state);}},onError:onRenderFailure});
    return;
   }
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});
