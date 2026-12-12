@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {WEAPON_FRAME, KENNEY_HOLD, buildGun} from '../dist/weapons.js';
+import {WEAPON_FRAME, WEAPON_SOURCE_FRAME, KENNEY_HOLD, buildGun} from '../dist/weapons.js';
 import {upgradeKenneyWeapon} from '../dist/kenney-blasters.js';
 import {createCharacterKit} from '../dist/soldier.js';
 
@@ -17,7 +17,8 @@ const cuff=(gun,glove)=>{gun.updateMatrixWorld(true);return new T.Vector3(0,-1,0
 test('each Kenney blaster has a measured hold: grip below the barrel, raked, foregrip within reach ahead',()=>{
   assert.equal(KENNEY_HOLD.length,5);
   KENNEY_HOLD.forEach((hold,i)=>{
-    const frame=WEAPON_FRAME[i];
+    // KENNEY_HOLD is measured on the source GLBs, in their own (unscaled) frame.
+    const frame=WEAPON_SOURCE_FRAME[i];
     assert.ok(hold.slim>.45&&hold.slim<=1,`${frame.id}: narrowed, never widened`);
     assert.ok(hold.rake<-.2&&hold.rake>-.36,`${frame.id}: the hand follows the grip's rake`);
     assert.ok(hold.palm[1]<frame.muzzle[1]-.1,`${frame.id}: the palm is on the grip, under the receiver`);

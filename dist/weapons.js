@@ -20,7 +20,20 @@ import {createGroza40,GROZA40_FRAME,GROZA40_HOLD} from './groza40.js';
 // Every weapon is modelled in one frame: the origin is the centre of its pistol grip (where the palm rests),
 // -z is the barrel direction, +y is up. The gloved hand (hands.js) is built in the same frame, so any weapon
 // sits in the hand by construction. `support` is where the free hand takes hold (null: a one-handed weapon).
-export const WEAPON_FRAME = Object.freeze([
+// Ajustement à la main du jeu (sonde du 12 décembre 2026). La main gantée RLH se referme sur une poignée de
+// 3,6 × 4,7 cm (hands.js GRIP) ; les modèles d'origine avaient des poignées de 4,5 à 10,5 cm de large et un VX-9 de
+// 40 cm. Chaque modèle est mis à l'échelle autour de sa poignée (l'origine), et toutes les cotes exprimées dans le
+// repère de l'arme (bouche, main d'appui, viseur, émetteur) sont mises à la même échelle, si bien que la main, la
+// visée et les effets restent alignés. THORN et VORTEX gardent en plus une poignée amincie (GRIP_SLIM).
+export const WEAPON_FIT = Object.freeze({r9:.6,bloom:.62,lance:.88,thorn:.68,nova:1,aurora:.72,m12:.82,duor9:.6,vortex:.78,iem:.82,groza40:.74});
+export const weaponFit = id => WEAPON_FIT[id] ?? 1;
+const fitPoint = (p, s) => p && Object.freeze(p.map(v => v * s));
+function fitFrame(f) {
+  const s = weaponFit(f.id); if (s === 1) return f;
+  // The DUO "support" is the left pistol's separation, not a point on the model.
+  return Object.freeze({ ...f, muzzle: fitPoint(f.muzzle, s), support: f.dual ? f.support : fitPoint(f.support, s), length: f.length * s, fit: s });
+}
+const RAW_WEAPON_FRAME = Object.freeze([
   Object.freeze({ id: 'r9', muzzle: Object.freeze([0, .124, -.329]), support: null, length: .40 }),
   Object.freeze({ id: 'bloom', muzzle: Object.freeze([0, .108, -.600]), support: Object.freeze([0, .020, -.400]), length: .93 }),
   Object.freeze({ id: 'lance', muzzle: Object.freeze([0, .071, -.895]), support: Object.freeze([0, -.052, -.30]), length: 1.16 }),
@@ -33,6 +46,13 @@ export const WEAPON_FRAME = Object.freeze([
   IEM_FRAME,
   GROZA40_FRAME
 ]);
+export const WEAPON_FRAME = Object.freeze(RAW_WEAPON_FRAME.map(fitFrame));
+// The source GLB / authored files keep their own (unscaled) cotes: tests on those files read this frame.
+export const WEAPON_SOURCE_FRAME = RAW_WEAPON_FRAME;
+function fitHold(hold, index) {
+  const s = weaponFit(RAW_WEAPON_FRAME[index]?.id); if (!hold || s === 1) return hold;
+  return Object.freeze({ ...hold, palm: fitPoint(hold.palm, s), support: index === 7 ? hold.support : fitPoint(hold.support, s) });
+}
 // The Kenney blasters are placed by their muzzle, so their own pistol grips are not at the origin, and they are
 // toy-wide (grips 4.3 to 7.2 cm across). `slim` narrows each one (x only) to a 3.6 cm grip, which the glove's
 // fingers close round with their tips on its left face.
@@ -42,7 +62,7 @@ export const WEAPON_FRAME = Object.freeze([
 // Per-weapon attachment points in the common grip coordinate system (metres).
 // The trigger finger stays independent of the three fingers wrapped around the grip.
 // Coordinates refer to the glove wrist/palm anchor, not to the muzzle or optical sight.
-export const AUTHORED_HOLD = Object.freeze({
+const RAW_AUTHORED_HOLD = Object.freeze({
   0:Object.freeze({palm:Object.freeze([0,0,0]),support:null,rake:0}),
   1:Object.freeze({palm:Object.freeze([0,0,0]),support:Object.freeze([0,.020,-.400]),rake:0}),
   2:Object.freeze({palm:Object.freeze([0,0,0]),support:Object.freeze([0,-.052,-.300]),rake:0}),
@@ -52,6 +72,8 @@ export const AUTHORED_HOLD = Object.freeze({
   9:IEM_HOLD,
   10:GROZA40_HOLD
 });
+export const AUTHORED_HOLD = Object.freeze(Object.fromEntries(Object.entries(RAW_AUTHORED_HOLD).map(([i, hold]) => [i, fitHold(hold, +i)])));
+const FIT_M12_HOLD = fitHold(M12_HOLD, 6);
 export const KENNEY_HOLD = Object.freeze([
   // X offsets put the palm OUTSIDE the grip's right flank, not through its
   // centreline; the index curls inward around the real GLB trigger guard.
@@ -72,7 +94,7 @@ const PI = Math.PI;
 // The eye is put on each sight's own axis: y/z are the centre of the model's reticle (weapon frame, metres),
 // measured on the authored VX-9, NEXUS, ARES and THORN models (their userData.optic) and on the NOVA reflex sight.
 // eyeRelief (default radius × 7, at least 12 cm) is how far the eye sits behind that centre when aiming.
-export const OPTICS = Object.freeze({
+const RAW_OPTICS = Object.freeze({
   iem:Object.freeze({y:.23134,z:.01,radius:.018,magnification:1.15,eyeRelief:.56,xrEyeRelief:.3,iron:true}),
   r9:Object.freeze({y:.221,z:-.0487,radius:.0214,magnification:1.15,eyeRelief:.26}),
   bloom:Object.freeze({y:.2586,z:-.1939,radius:.0342,magnification:2}),
@@ -86,6 +108,11 @@ export const OPTICS = Object.freeze({
   m12:Object.freeze({y:.177,z:-.165,radius:.018,magnification:1.15,eyeRelief:.62,xrEyeRelief:.30,iron:true,hip:Object.freeze({x:.03,y:-.05,yaw:-.13,roll:.08})}),
   groza40:Object.freeze({y:.249,z:-.028,radius:.025,magnification:1.35,eyeRelief:.29,xrEyeRelief:.27})
 });
+// Sight centres follow the model's scale; the eye relief (a distance from the eye) does not.
+export const OPTICS = Object.freeze(Object.fromEntries(Object.entries(RAW_OPTICS).map(([id, o]) => {
+  const s = weaponFit(id);
+  return [id, s === 1 ? o : Object.freeze({ ...o, y: o.y * s, z: o.z * s, radius: o.radius * s, eyeRelief: o.eyeRelief ?? Math.max(.12, o.radius * 7) })];
+})));
 const accessoryOptics=new Map();
 export function weaponOptic(spec){
   const base=OPTICS[spec?.id],part=WEAPON_PARTS.optic[spec?.optic];
@@ -365,6 +392,68 @@ function weaponMetals(source) {
   }
   metalSets.set(source,set);metalSets.set(set,set);return set;
 }
+// Grip reshaped to the glove (sonde du 12 décembre 2026): the RLH fist covers the grip from just under the frame
+// (y ≈ +0.01) to y ≈ -0.02, so grips that hung 8 to 12 cm below it are shortened to end about 3 cm under the little
+// finger, and the two that stayed 6 to 8 cm wide after scaling (THORN, VORTEX) are thinned to 4 cm. Cotes in the
+// fitted weapon frame: `top` (frame underside, unchanged above), `bottom` → `to` (new grip bottom), `z` (grip span,
+// soft 6 mm edges), `kx` (width factor). Trigger guards, magazines and stocks outside the span are untouched.
+export const GRIP_SHAPE = Object.freeze({
+  r9: Object.freeze({ top: .006, bottom: -.08, to: -.05, z: Object.freeze([-.045, .05]), kx: 1 }),
+  bloom: Object.freeze({ top: .006, bottom: -.125, to: -.055, z: Object.freeze([-.03, .07]), kx: 1 }),
+  thorn: Object.freeze({ top: .03, bottom: -.10, to: -.05, z: Object.freeze([-.025, .08]), kx: .55 }),
+  vortex: Object.freeze({ top: .012, bottom: -.12, to: -.055, z: Object.freeze([-.055, .055]), kx: .52 }),
+  groza40: Object.freeze({ top: .006, bottom: -.08, to: -.05, z: Object.freeze([-.035, .02]), kx: 1 })
+});
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const gripCache = new WeakMap();
+export function gripReshape(shape, x, y, z) {
+  const { top, bottom, to, z: [z0, z1], kx } = shape, edge = .006;
+  const wz = smooth(z0 - edge, z0, z) * (1 - smooth(z1, z1 + edge, z));
+  if (wz <= 0 || y >= top) return [x, y, z, 1, 1];
+  const ky = (to - top) / (bottom - top), wy = smooth(top, top - .012, y), sx = 1 + wz * wy * (kx - 1), sy = 1 + wz * (ky - 1);
+  return [x * sx, top + (y - top) * sy, z, sx, sy];
+}
+function reshapeGrip(model, id) {
+  const shape = GRIP_SHAPE[id]; if (!shape) return;
+  model.updateMatrixWorld(true);
+  const toModel = new T.Matrix4(), back = new T.Matrix4(), n3 = new T.Matrix3(), n3b = new T.Matrix3(), p = new T.Vector3(), n = new T.Vector3();
+  const inverse = new T.Matrix4().copy(model.matrixWorld).invert();
+  model.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isSkinnedMesh) return;
+    toModel.multiplyMatrices(inverse, mesh.matrixWorld); back.copy(toModel).invert();
+    const key = id + ':' + toModel.elements.map(v => v.toFixed(5)).join(',');
+    let byKey = gripCache.get(mesh.geometry); if (!byKey) gripCache.set(mesh.geometry, byKey = new Map());
+    if (byKey.has(key)) { mesh.geometry = byKey.get(key); return; }
+    const source = mesh.geometry, pos = source.attributes.position; if (!pos) return;
+    let touched = false; const out = source.clone(), op = out.attributes.position, on = out.attributes.normal;
+    n3.getNormalMatrix(toModel); n3b.getNormalMatrix(back);
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(toModel);
+      const [x, y, z, sx, sy] = gripReshape(shape, p.x, p.y, p.z);
+      if (sx === 1 && sy === 1 && x === p.x && y === p.y) continue;
+      touched = true; p.set(x, y, z).applyMatrix4(back); op.setXYZ(i, p.x, p.y, p.z);
+      if (on) { n.fromBufferAttribute(on, i).applyMatrix3(n3); n.set(n.x / sx, n.y / sy, n.z).normalize().applyMatrix3(n3b).normalize(); on.setXYZ(i, n.x, n.y, n.z); }
+    }
+    if (!touched) { out.dispose(); byKey.set(key, source); return; }
+    out.computeBoundingBox(); out.computeBoundingSphere(); out.userData = { ...source.userData, gripShape: id };
+    byKey.set(key, out); mesh.geometry = out;
+  });
+}
+// Scales a model about its grip (WEAPON_FIT): its children move into one scaled group, and the cotes the model
+// publishes in the weapon frame (muzzle, own sight, magazine mount) follow.
+function fitModel(model, index) {
+  const s = weaponFit(RAW_WEAPON_FRAME[index]?.id); if (s === 1 || model.userData.fitScale) return model;
+  const wrap = new T.Group(); wrap.name = 'Ajustement à la main / ' + RAW_WEAPON_FRAME[index].id; wrap.scale.setScalar(s);
+  for (const child of [...model.children]) wrap.add(child);
+  model.add(wrap);
+  const u = model.userData;
+  if (u.muzzle) u.muzzle = u.muzzle.map(v => v * s);
+  if (u.optic) u.optic = { ...u.optic, y: u.optic.y * s, z: u.optic.z * s, radius: u.optic.radius * s };
+  if (u.magazineMount) u.magazineMount = u.magazineMount.map(v => v * s);
+  u.frame = WEAPON_FRAME[index]; u.fitScale = s;
+  reshapeGrip(model, RAW_WEAPON_FRAME[index].id);
+  return model;
+}
 export function createWeaponModels(mats) {
   mats=weaponMetals(mats);
   if (!prototypes.has(mats)) {
@@ -372,15 +461,15 @@ export function createWeaponModels(mats) {
       const group = index===0 ? createVX9Orbital() : index===1 ? createNexusV9() : index===2 ? createAresX9() : index===3 ? createThornV8() : new T.Group();
        if(index!==0&&index!==1&&index!==2&&index!==3)build(mats).build(group);
       group.userData.frame = WEAPON_FRAME[index];
-      return group;
+      return fitModel(group, index);
     }));
   }
-  const models=[...prototypes.get(mats).map(group => group.clone()),createM12Shotgun(mats.steel.envMap)];
+  const models=[...prototypes.get(mats).map(group => group.clone()),fitModel(createM12Shotgun(mats.steel.envMap),6)];
   const duo=new T.Group(),right=new T.Group(),left=new T.Group();
   duo.name='VX-9 DUO / GHJU';right.name='DUO right';left.name='DUO left';left.position.x=-.44;left.scale.x=-1;
   right.add(models[0].clone());left.add(models[0].clone());duo.add(right,left);
   Object.assign(duo.userData,{frame:WEAPON_FRAME[7],dual:true,integratedEmitter:true});models.push(duo);
-  const vortex=createVortexAR7();vortex.userData.frame=WEAPON_FRAME[8];models.push(vortex);models.push(createIEMWeapon(T));models.push(createGroza40());
+  const vortex=createVortexAR7();vortex.userData.frame=WEAPON_FRAME[8];models.push(fitModel(vortex,8));models.push(fitModel(createIEMWeapon(T),9));models.push(fitModel(createGroza40(),10));
   return models;
 }
 
@@ -520,7 +609,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   const heatRing=new T.Mesh(new T.TorusGeometry(.012,.0018,6,20),heatMaterial);actionRoot.add(heatRing);
   heatRing.name='Barrel heat ring';
   const iemTint=new T.Color(0x57ddff);
-  const emitterRadii=[.0105,.0165,.031,.029,.062,.023,.026,.0105,.022,.018,.023];let blade=null;
+  const emitterRadii=[.0105,.0165,.031,.029,.062,.023,.026,.0105,.022,.018,.023].map((r,i)=>r*weaponFit(RAW_WEAPON_FRAME[i].id));let blade=null;
   g.userData.getBladeSegment=()=>g.userData.index===5?blade?.segment():null;
   Object.defineProperty(g.userData,'blade',{get:()=>blade});
   // `gloves`: the glove material set, so another first-person arm (the outfit-6 energy cannon) wears the same sleeve.
@@ -600,7 +689,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     collar.visible=g.userData.index!==5&&!models[g.userData.index].userData.integratedEmitter;
     if(g.userData.index===5){heatRing.visible=false;flash.visible=false;return;}
     const accent = g.userData.index===9?iemTint:mats.rose?.color || new T.Color(0xff80b2);
-    const frame=WEAPON_FRAME[g.userData.index],muzzle=models[g.userData.index].userData.muzzle||frame.muzzle,radius=models[g.userData.index].userData.integratedEmitter?[.012,.017,.014,.022,.030,0,.026,.012,.022,.018][g.userData.index]:emitterRadii[g.userData.index];
+    const frame=WEAPON_FRAME[g.userData.index],muzzle=models[g.userData.index].userData.muzzle||frame.muzzle,radius=models[g.userData.index].userData.integratedEmitter?[.012,.017,.014,.022,.030,0,.026,.012,.022,.018,.023][g.userData.index]*weaponFit(frame.id):emitterRadii[g.userData.index];
     collar.position.set(muzzle[0],muzzle[1],muzzle[2]+.009+Math.min(.014,kick*.16));
     collar.scale.set(radius/.012,1,radius/.012);
     heatRing.position.set(muzzle[0],muzzle[1],muzzle[2]-.001);heatRing.scale.setScalar(radius/.012);
@@ -623,7 +712,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   g.userData.animateHands = (trigger = 0, grip = .18, reload = 0, dt = .016) => {
     if(!activeReload)reload=0;
     hand.userData.animate?.({ trigger, grip, reload: 0 }, dt);
-    if(g.userData.index===6&&support.visible){const p=M12_FRAME.support;support.userData.setBasePosition?.([p[0],p[1],p[2]+(models[6].userData.pumpOffset||0)]);}
+    if(g.userData.index===6&&support.visible){const p=WEAPON_FRAME[6].support;support.userData.setBasePosition?.([p[0],p[1],p[2]+(models[6].userData.pumpOffset||0)*weaponFit('m12')]);}
     // The free hand has no trigger: its index closes round the foregrip with the other fingers.
     if (support.visible) support.userData.animate?.({ trigger:g.userData.index===7?trigger:0, grip: reload ? 0 : grip, reload, wrap:g.userData.index!==7&&!reload }, dt);
     if(support.visible&&activeReload&&action.hand>0&&!g.userData.recoilTracked&&g.userData.index!==7){
@@ -650,14 +739,14 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     for(let i=0;i<magazines.length;i++)if(magazines[i]){magazines[i].position.copy(magazineBind[i].position);magazines[i].rotation.copy(magazineBind[i].rotation);}
     if(g.userData.index===6&&index!==6)models[6].userData.resetAnimation();
     models.forEach((model, i) => model.visible = i === index);
-    const frame = WEAPON_FRAME[index],hold=index===6?M12_HOLD:AUTHORED_HOLD[index]|| (g.userData.kenneyAssets?.loadedByIndex?.[index]?KENNEY_HOLD[index]:null);
+    const frame = WEAPON_FRAME[index],hold=index===6?FIT_M12_HOLD:AUTHORED_HOLD[index]|| (g.userData.kenneyAssets?.loadedByIndex?.[index]?KENNEY_HOLD[index]:null);
     if(index===7){dualRight.add(hand,flash);dualLeft.add(support);support.scale.x=Math.abs(support.scale.x);}
     else {actionRoot.add(hand,support,flash);support.scale.x=-Math.abs(support.scale.x);}
     dualLeft.visible=index===7&&!!g.userData.showSupport&&!g.userData.leftArmBusy;leftFlash.visible=false;
-    if(index===5&&!blade){blade=createEnergyBlade(mats.rose.color);actionRoot.add(blade.root);}
+    if(index===5&&!blade){blade=createEnergyBlade(mats.rose.color);blade.root.position.y=WEAPON_FRAME[5].muzzle[1];actionRoot.add(blade.root);}
     if(index!==5)blade?.reset?.();
-    refreshMuzzle(index);flash.scale.setScalar([.14,.12,.25,.19,.38,0,.27,.14,.18,.10,.21][index]);
-    leftFlash.scale.setScalar(.14);
+    refreshMuzzle(index);flash.scale.setScalar([.14,.12,.25,.19,.38,0,.27,.14,.18,.10,.21][index]*weaponFit(frame.id));
+    leftFlash.scale.setScalar(.14*weaponFit('duor9'));
     collar.visible=index!==5&&!models[index].userData.integratedEmitter;
     collar.position.set(frame.muzzle[0],frame.muzzle[1],frame.muzzle[2]+.009);collar.scale.set(emitterRadii[index]/.012,1,emitterRadii[index]/.012);
     heatRing.visible=false;

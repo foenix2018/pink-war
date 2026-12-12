@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.webgpu.min.js';
 import {createVortexAR7,updateVortexAmmo} from '../dist/vortex-ar7.js';
 import {WEAPONS} from '../dist/game-logic.js';
-import {WEAPON_FRAME,OPTICS} from '../dist/weapons.js';
+import {WEAPON_FRAME,WEAPON_SOURCE_FRAME,OPTICS} from '../dist/weapons.js';
 
 test('VORTEX AR-7 is appended without changing earlier weapon slots',()=>{
  assert.equal(WEAPONS[7].id,'duor9');
@@ -20,7 +20,8 @@ test('approved metallic V5 mesh and translucent optic are in the correct grip fr
  assert.equal(gun.userData.integratedEmitter,true);
  const bounds=new THREE.Box3().setFromObject(gun);
  assert.ok(bounds.containsPoint(new THREE.Vector3(0,0,0)));
- assert.ok(Math.abs(bounds.min.z-WEAPON_FRAME[8].muzzle[2])<.035);
+ // The bare model keeps its source cotes; buildGun scales it to the hand (WEAPON_FIT).
+ assert.ok(Math.abs(bounds.min.z-WEAPON_SOURCE_FRAME[8].muzzle[2])<.035);
  const lens=gun.getObjectByName('VORTEX / optic');
  assert.ok(lens?.material.transparent && lens.material.opacity<.5);
  assert.ok(gun.getObjectByName('VORTEX / solid')?.geometry.attributes.position.count>10000);

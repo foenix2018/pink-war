@@ -31,6 +31,7 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
   const pose={trigger:0,grip:0,reload:0,relax:0};
   Object.assign(group.userData,{source:'RLH V40',rlh:model,rig,skeleton:model.userData.skeleton,pose,digitBones,fingerJoints:digitBones.map(chain=>chain[1]),assembly:model.userData.assembly,
     setLevel:level=>model.userData.setLevel(level),
+    setVambrace:on=>model.userData.setVambrace?.(on),
     setBasePosition(position){base.set(...position);group.position.copy(base);},
     // Points the cuff along the forearm (a direction in this glove's frame, before mirroring).
     setForearm(direction=forearm){localDirection.set(...direction).normalize().applyQuaternion(toModel);rig.forearm.quaternion.setFromUnitVectors(cuffAxis,localDirection);},
@@ -44,6 +45,8 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
     },
     dispose:()=>model.userData.dispose()
   });
+  // Live views of the wrapped glove (Object.assign would freeze a getter's value).
+  Object.defineProperties(group.userData,{vambrace:{get:()=>model.userData.vambrace,enumerable:true},parts:{get:()=>model.userData.parts,enumerable:true}});
   // `wrap`: a hand on a foregrip has no trigger; its index closes round it like the other fingers.
   group.userData.animate=({trigger=0,grip=0,reload=0,relax=0,wrap=false}={},dt=.016,handedness=1)=>{
     Object.assign(pose,{trigger:clamp(trigger),grip:clamp(grip),reload:clamp(reload),relax:clamp(relax)});

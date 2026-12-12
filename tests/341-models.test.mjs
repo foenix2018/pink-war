@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {parseKenneyGLB,MK4_WEAPON_ASSETS} from '../dist/kenney-blasters.js';
-import {WEAPON_FRAME,KENNEY_HOLD,buildGun} from '../dist/weapons.js';
+import {WEAPON_FRAME,WEAPON_SOURCE_FRAME,KENNEY_HOLD,buildGun} from '../dist/weapons.js';
 import {createCharacterKit,createSoldier} from '../dist/soldier.js';
 import {CHARACTERS} from '../dist/characters.js';
 const buffer=file=>{const b=readFileSync(new URL('../dist/assets/pink-war/'+file,import.meta.url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);};
@@ -13,7 +13,7 @@ test('remaining GLB weapons use the live grip frame and a visible, centred bore'
  for(const [i,file] of MK4_WEAPON_ASSETS.entries()){
   if(i<=2)continue; // VX-9, NEXUS V9 et ARES X9 sont des modèles originaux, plus des GLB MK4.
   const root=parseKenneyGLB(buffer(file));root.updateMatrixWorld(true);
-  assert.equal(root.userData.pinkWarFrame,'grip-metres-v1');assert.equal(root.userData.muzzle[2],WEAPON_FRAME[i].muzzle[2]);
+  assert.equal(root.userData.pinkWarFrame,'grip-metres-v1');assert.equal(root.userData.muzzle[2],WEAPON_SOURCE_FRAME[i].muzzle[2]);
   assert.ok(root.userData.muzzle[1]-KENNEY_HOLD[i].palm[1]>.09&&root.userData.muzzle[1]-KENNEY_HOLD[i].palm[1]<.13,'human grip sits just below the bore, without a long disconnected web');
   const bounds=new T.Box3().setFromObject(root),muzzle=new T.Vector3(...root.userData.muzzle);
   assert.ok(Math.abs(bounds.min.z-muzzle.z)<.004,'barrel, flash and ballistic origin coincide');

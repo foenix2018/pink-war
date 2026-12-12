@@ -36,7 +36,22 @@ export async function installPinkWarsSoldier(T,scene,characterId,materials,{load
  model.root.scale.setScalar(model.heightScale);
  model.root.visible=false;
  scene.add(model.root);
- return {model,character,kit,createGun,dispose(){
+ // FPS arms (long sleeve) follow the chosen outfit: glove finish and the outfit's own forearm plates.
+ const {dressFPSArms}=await import('./fps-outfit-arms.js'),fpsArms=new Set();
+ const levelOf=()=>model.equipmentLevel||1,dress=gun=>{
+  const arms=dressFPSArms(T,gun,model,character,{loadHeroTexture});if(!arms)return;fpsArms.add(arms);gun.userData.outfitArms=arms;
+  const variant=gun.userData.setVariant;
+  if(variant)gun.userData.setVariant=index=>{const out=variant(index);arms.fit();return out;};
+  gun.userData.setLevel?.(levelOf());arms.setStage(levelOf());
+ };
+ // Every level calls model.setLevel(game.hideoutArmorLevel): the FPS gun (glove finish) and its outfit plates follow.
+ const stageLevel=model.setLevel;
+ model.setLevel=n=>{const out=stageLevel(n);for(const arms of fpsArms){arms.gun.userData.setLevel?.(n);arms.setStage(n);}return out;};
+ // Debug pages (?debug) can switch the outfit to check the FPS forearms.
+ try{if(new URLSearchParams(globalThis.location?.search||'').has('debug'))globalThis.__PW_SOLDIER={model,fpsArms};}catch{}
+ const fpsGun=options=>{const gun=createGun(options);if(options?.sleeve!==false)dress(gun);return gun;};
+ return {model,character,kit,createGun:fpsGun,fpsArms,dispose(){
+   for(const arms of fpsArms)arms.dispose();fpsArms.clear();
    model.root.removeFromParent();model.dispose();logo.dispose();
  }};
 }
