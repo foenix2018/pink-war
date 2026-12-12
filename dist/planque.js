@@ -15,6 +15,7 @@ import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js';
+import {noxMemoryAt} from './nox-story.js?v=histoire-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
@@ -73,6 +74,7 @@ let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,cam
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null;
 const noxTalk=createNoxTalk(20261212);
+let noxMem=-1;
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
@@ -429,7 +431,14 @@ function noxPanelModel(){
  const topics=noxTalk.topics.map(t=>({id:'nox-'+t.id,label:t.label,sub:t.sub,onSelect:()=>{noxTalk.ask(t.id,st.phase);noxBench?.speak(3.6,clock);refreshImmersionPanel();}}));
  const gifts=full?[]:[...NOX_DEPOSITS.map(v=>({id:'nox-give-'+v,label:'Verser '+v.toLocaleString('fr-FR')+' NP',sub:bal<1?'Réserve personnelle vide':'Tes nano : '+bal.toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(v)})),
   {id:'nox-give-all',label:'Tout verser',sub:'Jusqu’à '+Math.min(bal,NOX_TARGET-st.reserve).toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(NOX_TARGET)}];
- return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[...topics,...gifts]};
+ const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
+ const mem=noxMem>=0?noxMemoryAt(noxMem,st.stage,characterId):null;
+ if(mem){
+  const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));noxBench?.speak(3.6,clock);refreshImmersionPanel();};
+  const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;refreshImmersionPanel();}}];
+  return {title:'NOX-1',kicker:'DOSSIER NX-1 · '+m.stamp,body:['« '+m.text+' »','SOUVENIR '+(mem.index+1)+' / '+mem.total+' · '+m.title.toUpperCase()],buttons:[...nav,...gifts]};
+ }
+ return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[past,...topics,...gifts]};
 }
 function roomStationModel(id){
  if(id===FORUM_WELCOME.id){
@@ -489,6 +498,10 @@ function refreshImmersionPanel(){
   b.setAttribute('aria-pressed',String(!!entry.active));b.disabled=!!entry.disabled;
   b.onclick=()=>entry.onSelect();
  }
+ // Les boutons absents du modèle disparaissent et l'ordre du modèle est respecté (dossier de NOX, réserve pleine).
+ const keep=new Set(m.buttons.map(e=>e.id));
+ for(const [bid,b] of [...buttons]){if(!keep.has(bid)){b.remove();buttons.delete(bid);}}
+ for(const entry of m.buttons){const b=buttons.get(entry.id);if(b&&list.lastChild!==b)list.append(b);}
 }
 function tickImmersion(dt){
  loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.update(clock,game.player);noxBench?.update(dt,clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'&&!refugeMacEconomy||view==='drone'||!!vr?.active});
@@ -556,7 +569,7 @@ function openStation(id){
  const content=$('panel-content');
  if(otherSuite){content.append(element('p','Quart privé de '+s.hero.toUpperCase()+'. Ta propre chambre reste accessible depuis le hall.'));return;}
  if(id==='gym-access'){mountGymActivity(content);return;}
- if(id===NOX_TABLE.station.id){noxTalk.greet(noxStatus(profile).phase);noxBench?.speak(3.6,clock);}
+ if(id===NOX_TABLE.station.id){noxMem=-1;noxTalk.greet(noxStatus(profile).phase);noxBench?.speak(3.6,clock);}
  if(id===FORUM_WELCOME.id||id===NOX_TABLE.station.id||id==='lounge-tv'||id==='apartment-tv'||id==='robots'||id==='outfit-lockers'||DISTRICT_PLACES.some(p=>p.id===id)||RESISTANCE_ROOMS.some(r=>r.id===id)){mountImmersionPanel(id,content);return;}
  if(id.startsWith('fitness-')){
   const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];

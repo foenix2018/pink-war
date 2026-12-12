@@ -97,8 +97,8 @@ export const SCRIPT = Object.freeze({
     lylu: L(['lylu', 'Tout y est. L’échangeur, la station Est, la Ligne 9. Ils ont étudié chaque combat.'], ['voss', 'On ne se bat pas contre des machines, LYLU. On se bat contre quelque chose qui apprend.'])
   },
   nox: {
-    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Il est en pièces mais il ne s’arrête pas de causer. On le ramène.'], ['voss', 'Embarquez ce qui reste. L’atelier saura quoi en faire, et ses nanos le recolleront petit à petit.']),
-    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Il est vivant à sa manière. On l’emporte.'], ['voss', 'Prenez tout. L’atelier le remontera, avec ses propres nanos.'])
+    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Et regarde, rivetée sur le torse : « NX-1 · REBUT — À REFONDRE ». Ils l’ont jeté, GHJU. Il ne s’arrête pas de causer : on le ramène.'], ['voss', 'Embarquez ce qui reste. L’atelier saura quoi en faire, et ses nanos le recolleront petit à petit.']),
+    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Sur le torse, une plaque : « NX-1 · REBUT — À REFONDRE ». ORDRE l’a jeté, et il est encore vivant. On l’emporte.'], ['voss', 'Prenez tout. L’atelier le remontera, avec ses propres nanos.'])
   },
   sortie: { all: L(['varenne', 'Le camion est au quai de chargement ! Tenez-les le temps qu’on charge tout le monde !']) },
   fin: {

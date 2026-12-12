@@ -58,7 +58,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5';
 import {createM06Art} from './m06-art.js?v=amenagement-pieces-v2';
 import {createM06Mission} from './m06-mission.js?v=rondes-3';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
