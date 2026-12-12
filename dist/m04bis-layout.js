@@ -53,7 +53,7 @@ const crownSegments=Array.from({length:32},(_,i)=>{
   {y:8.73,collisionYaw:a});
 });
 // Four roof bays protect the ring and its rear gantry. The opening above
-// the breach is 18 x 28 metres and never intersects the active column.
+// the breach is 18 x 26 metres and never intersects the active column.
 export const CONTAINMENT_ROOF=Object.freeze([
  [-34.5,-69,25.5,26],[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]
 ].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28})));

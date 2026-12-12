@@ -432,6 +432,15 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     if(kind==='console'){
      const holder=new T.Group();holder.position.set(x,y+.97,z);holder.rotation.y=-.14;holder.scale.setScalar(1.16);root.add(holder);
      tasks.push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m04bis/terminal-pink.glb').then(g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});holder.add(g.scene);
+      // Swing the articulated lamp towards the paper log beside the terminal.
+      // Its foot and the power lead stay bolted at the original position.
+      const lampParts=g.scene.children.filter(node=>/^(Pied.de.lampe|Bras.de.lampe|Capot.lampe|Diffuseur.ambre)/i.test(node.name));
+      const foot=lampParts.find(node=>/^Pied/i.test(node.name));
+      if(foot){
+       const swivel=new T.Group();swivel.position.copy(foot.position);g.scene.add(swivel);
+       for(const node of lampParts)swivel.attach(node);
+       swivel.rotation.y=1.98;
+      }
       const crt=new T.Mesh(new T.PlaneGeometry(.536,.293),new T.MeshBasicMaterial({map:archiveDisplay,toneMapped:false}));
       crt.position.set(0,.50,.110);crt.rotation.x=-.156;holder.add(crt);}).catch(()=>{const display=new T.Mesh(new T.BoxGeometry(.61,.39,.2),M.iron);display.position.y=.36;holder.add(display);}));
      b(M.ivory,x+.95,y+.979,z+.25,.40,.028,.25);light(x+.8,2.55,z+.12,0xffc18c,9,5);
