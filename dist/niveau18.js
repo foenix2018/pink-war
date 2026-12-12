@@ -60,7 +60,8 @@ import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const isBisPreview=params.get('edition')==='18bis';
-const useBis=params.get('edition')!=='legacy'&&!params.has('aerial')&&creatorMode(params)!=='control';
+const useBis=params.get('edition')!=='legacy';
+document.documentElement.dataset.m18Edition=useBis?'18bis':'legacy';
 const L=useBis?await import('./m18bis-campaign-layout.js'):originalLayout;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
@@ -276,7 +277,7 @@ function missionLost(){
 
 // ---------- Camera, weapon and rig ----------
 function snapCamera(){
- if(params.has('aerial')&&!xr?.active){camera.fov=57;camera.position.set(230,165,280);camera.lookAt(0,20,-40);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
+ if(params.has('aerial')&&!xr?.active){camera.fov=57;if(useBis){camera.position.set(132,158,26);camera.lookAt(8,3,-111);}else{camera.position.set(230,165,280);camera.lookAt(0,20,-40);}camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
  if(xr?.active){xr.syncPose();return;}
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);
