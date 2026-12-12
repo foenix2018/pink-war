@@ -384,7 +384,9 @@
         "docs/pink-wars/M17_SOULEVEMENT_PLAQUES_ET_DRAINAGE_2026-12-03.md",
         "tests/m17-city-fixtures.test.mjs",
         "docs/pink-wars/M17_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m17-urban-depth.test.mjs"
+        "tests/m17-urban-depth.test.mjs",
+        "docs/pink-wars/M17_PLANCHE_ZONES_2026-12-12.md",
+        "tests/442-m17-zones-planche.test.mjs"
       ],
       "reviewer": null
     },

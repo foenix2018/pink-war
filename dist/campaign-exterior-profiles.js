@@ -21,7 +21,7 @@ export const CAMPAIGN_EXTERIORS=Object.freeze({
  14:p('Massif de la convergence','schiste bleu, arêtes sèches',[0x1b2c4c,0x414f6a,0x857991,0x414a60],0xa39ab2,0x4a556d,0xd5d9ef,.91,0x4a5b74,[.066,-.037,1.47],.53,.91),
  15:p('Massif PINK','schiste alpin noir et neige dans les creux',[0x232339,0x4c3a59,0x8e6277,0x444155],0xb789a3,0x5d5569,0xc1b1cf,.92,0x3d4d62,[.113,-.066,1.90],.59,.88),
  16:p('Laboratoire oublié','schiste verdâtre et moraine',[0x233d4a,0x425c65,0x818e86,0x435760],0x9caea8,0x546d6b,0xd0e5e3,.90,0x546967,[.031,.106,1.33],.48,.93),
- 17:p('Le soulèvement','granite ocre et cendres chaudes',[0x382c42,0x67454c,0xa9705c,0x594642],0xc09183,0x80605c,0xffccaf,.88,0x75594f,[.091,.033,1.11],.50,.97),
+ 17:p('Le soulèvement','pierre de Paris mouillée sous ciel couvert',[0x4a5058,0x777c85,0xa9a8a4,0x5b5e63],0xb9b8b3,0x8a8c90,0xf6f3ee,.96,0x77726b,[.091,.033,1.11],.50,.97),
  18:p('Approches du cœur','gneiss froid à filons clairs',[0x1b2d42,0x365660,0x79989c,0x394f59],0x97aeb6,0x4a6975,0xc3e6ee,.87,0x506473,[.071,-.081,1.78],.54,.91),
  19:p('Complexe ORDRE','basalte violet sous lune rouge',[0x1e162e,0x45304d,0x83536c,0x362b47],0xa97894,0x42374e,0xdfb1c8,.83,0x503f55,[.078,.086,1.28],.47,.96),
  20:p('Dernière veille','schiste et cendres avant l’aube',[0x222a45,0x514f68,0x988293,0x45495f],0xbea6b0,0x585a73,0xd9cff0,.93,0x645e73,[.047,-.093,1.20],.45,.95),

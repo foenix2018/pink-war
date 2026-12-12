@@ -1,7 +1,8 @@
 import {m17RuinRoofProfile} from './m17-ruin-profile-plan.js';
 import {WALLS,FLOORS,STREET,groundSample} from './m17-layout.js';
 
-export const UPRISING_SKY='./assets/cc0-m17-env/vesper-soulevement.webp';
+// Ciel couvert de la planche du niveau 17 : Poly Haven « Overcast Soil (Pure Sky) », CC0.
+export const UPRISING_SKY='./assets/cc0-m17-env/ciel-couvert-paris.webp';
 
 export function urbanSeamPlan(){
  const stations=[];
