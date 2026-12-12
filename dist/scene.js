@@ -233,7 +233,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     sun.color.setHex(0xb5d7ff);rim.color.setHex(0x9abfff);city?.setAccent(palette.rose);combatFX.setAccent(palette.rose);laserFX.setAccent(palette.rose);setKenneyAccent(palette.rose);
     dust.material.color.setHex(palette.pale);
     for(const sprite of themeHalos)sprite.material.color.setHex(palette.rose);
-    for(const [texture,paint] of [[skyTexture,paintSky],[emblem,paintEmblem]]){
+    for(const [texture,paint] of [[skyTexture,paintFortressSky],[emblem,paintEmblem]]){
       const canvas=texture.image;paint(canvas.getContext('2d'),canvas.width,canvas.height);texture.needsUpdate=true;
     }
     themeApplied=true;
