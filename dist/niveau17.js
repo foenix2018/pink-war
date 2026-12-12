@@ -53,8 +53,8 @@ import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=zones-1';
-import {attachM17Zones} from './m17-zones.js?v=zones-1';
+import {createM17Art} from './m17-art.js?v=zones-2';
+import {attachM17Zones} from './m17-zones.js?v=zones-2';
 import {createM17Mission} from './m17-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
 

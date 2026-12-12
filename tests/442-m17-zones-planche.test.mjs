@@ -19,11 +19,16 @@ test('chaque zone de la planche publie un GLB dont la taille correspond aux donn
  assert.deepEqual(BUILT_SECTORS,ZONES.map(z=>z.sector));
 });
 
-test('les collisions des zones ne recouvrent aucun point de guidage ni de parcours',()=>{
+test('les collisions des zones ne recouvrent aucun point de guidage, de parcours, de combat ni d’interaction',()=>{
  const cols=zoneColliders(L.Y);
- const pts=[...L.GUIDES.flat(),...L.EXPLORATION.flatMap(r=>r.points.map(([x,z])=>({x,z})))].filter(p=>Number.isFinite(p.x));
+ const along=[];
+ for(const r of L.EXPLORATION)for(let i=1;i<r.points.length;i++){
+  const [ax,az]=r.points[i-1],[bx,bz]=r.points[i],n=Math.ceil(Math.hypot(bx-ax,bz-az)/1.5);
+  for(let k=0;k<=n;k++)along.push({x:ax+(bx-ax)*k/n,z:az+(bz-az)*k/n});
+ }
+ const pts=[...L.GUIDES.flat(),...along,...Object.values(L.ENCOUNTERS).flat(),...L.INTERACTIONS].filter(p=>Number.isFinite(p.x));
  assert.ok(pts.length>20);
- for(const p of pts)for(const c of cols){
+ for(const p of pts)for(const c of cols.filter(c=>c.y-L.Y<2.5)){  // les toitures (au-dessus des têtes) ne comptent pas
   const inside=Math.abs(p.x-c.x)<c.hx+.35&&Math.abs(p.z-c.z)<c.hz+.35;
   assert.ok(!inside,`${c.kind} ${c.id} recouvre (${p.x.toFixed(1)},${p.z.toFixed(1)})`);
  }

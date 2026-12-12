@@ -170,6 +170,20 @@ paste(s, 768, 768)
 s = Image.new('RGBA', (256, 128), (0, 0, 0, 0)); d = ImageDraw.Draw(s)
 t = 'RÉSISTANCE'; f = font(34, C); w = d.textlength(t, font=f); d.text((128 - w / 2, 40), t, font=f, fill=(40, 38, 36, 255))
 paste(s, 768, 896)
+# 17 · vitrail au plomb (0,896)-(256,1024)
+s = Image.new('RGBA', (256, 128), (20, 18, 24, 255)); d = ImageDraw.Draw(s)
+pal = [(40, 70, 150), (30, 52, 120), (150, 30, 40), (190, 130, 40), (60, 110, 70), (120, 50, 120), (200, 180, 120)]
+rng = random.Random(9)
+for y in range(0, 128, 16):
+    for x in range(0, 256, 16):
+        c = pal[rng.randrange(len(pal))] if not (40 <= x <= 72 or 184 <= x <= 216) else pal[rng.choice((2, 3, 6))]
+        d.polygon([(x + rng.randint(0, 3), y + rng.randint(0, 3)), (x + 16 - rng.randint(0, 3), y + rng.randint(0, 3)),
+                   (x + 16 - rng.randint(0, 3), y + 16 - rng.randint(0, 3)), (x + rng.randint(0, 3), y + 16 - rng.randint(0, 3))],
+                  fill=c + (255,), outline=(18, 16, 20, 255))
+for cx in (56, 200):
+    d.ellipse((cx - 22, 40, cx + 22, 84), outline=(18, 16, 20, 255), width=4)
+s = s.filter(ImageFilter.GaussianBlur(.6))
+paste(s, 0, 896)
 OUT.mkdir(parents=True, exist_ok=True)
 A.save(OUT / 'm17-enseignes.png', optimize=True)
 print('atlas', OUT / 'm17-enseignes.png')

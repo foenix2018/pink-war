@@ -9,10 +9,10 @@ import {planM14Furniture,furnitureParts} from '../dist/m14-room-props.js';
 import {planLateRooms} from '../dist/m15-m20-room-program.js';
 import {traceShotCollider,segmentBox} from '../dist/world-collision.js';
 
-// N17 : 12 meubles de salle prévus, moins celui du secteur 1 remplacé par la zone Blender « Barrage des Épars ».
+// N17 : les neuf secteurs sont reconstruits d'après la planche (zones Blender) : plus aucun meuble de salle générique.
 const dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const stripped=({shotParts,shotBounds,ballistic,...move})=>move;
-for(const [chapter,expected] of [[14,14],[15,44],[16,22],[17,11],[18,16],[19,17],[20,13]])test(`N${chapter} uses the authored parts and real opening for every selected late-room fixture`,async()=>{
+for(const [chapter,expected] of [[14,14],[15,44],[16,22],[17,0],[18,16],[19,17],[20,13]])test(`N${chapter} uses the authored parts and real opening for every selected late-room fixture`,async()=>{
  const L=await import(`../dist/m${chapter}-layout.js`),special=chapter===15?await import('../dist/m15-spaces.js'):null;
  const plan=special?special.spacePlan():L.chapterSpaces(),all=special?special.spaceCollisions():L.buildCollisions();
  const list=chapter===14?planM14Furniture(plan):planLateRooms(plan,chapter);
@@ -35,7 +35,7 @@ for(const [chapter,expected] of [[14,14],[15,44],[16,22],[17,11],[18,16],[19,17]
    if(old.some(o=>segmentBox(...ray,o)!==null)&&!traceShotCollider(...ray,c))gaps++;
   }
  }
- assert.ok(gaps>0,'there are measured false-cover gaps, not just renamed volumes');
+ assert.ok(list.length===0||gaps>0,'there are measured false-cover gaps, not just renamed volumes');
 });
 
 test('the ten arena equipment covers follow the visible pieces and preserve movement limits',()=>{

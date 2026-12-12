@@ -1,7 +1,7 @@
 // Niveau 17 · décors Blender des neuf zones (d'après la planche « Le soulèvement des hommes »).
 // Les modèles sont construits par art/m17/build.py ; une maille par matériau et par zone.
 // Le plan (collisions, emprises) est synchrone ; les modèles se chargent autour du joueur.
-import {ZONES} from './m17-zones-data.js?v=zones-1';
+import {ZONES} from './m17-zones-data.js?v=zones-2';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 const H=22,LINK=7,REACH=36,WALL=6;
@@ -12,7 +12,7 @@ function footprints(z){
  const [cx,cz]=z.center,[fx,fz]=z.forward,rx=-fz,rz=fx,out=[{x1:cx-H-WALL,x2:cx+H+WALL,z1:cz-H-WALL,z2:cz+H+WALL}];
  const e=EXIT_DIR[z.exit];
  if(e){
-  const dx=rx*e[0]+fx*e[1],dz=rz*e[0]+fz*e[1],a=H,b=H+REACH,w=LINK+WALL;
+  const dx=rx*e[0]+fx*e[1],dz=rz*e[0]+fz*e[1],a=H,b=H+(z.link??REACH),w=LINK+WALL;
   const xs=[cx+dx*a,cx+dx*b],zs=[cz+dz*a,cz+dz*b];
   out.push(Math.abs(dx)>.5?{x1:Math.min(...xs),x2:Math.max(...xs),z1:cz-w,z2:cz+w}:{x1:cx-w,x2:cx+w,z1:Math.min(...zs),z2:Math.max(...zs)});
  }
@@ -57,12 +57,13 @@ export function retireLegacyInZones(T,root,keep){
 const SETS={
  pierre:'./assets/m17/sandstone_blocks_08',paves:'./assets/m17/cobblestone_floor_03',bois:'./assets/m17/wood_planks_dirt',
  marbre:'./assets/m17/marble_01',trottoir:'./assets/cc0-m17/pavement_05',
+ brique:'./assets/m17/red_brick_03',beton:'./assets/m17/concrete_floor_worn_001',
 };
 const FINISH={
  'Pierre haussmannienne':{set:'pierre',color:0xe6e0d6,repeat:1},
  'Pierre ocre':{set:'pierre',color:0xcbc0ae,repeat:1},
  'Pierre sombre':{set:'pierre',color:0x77736c,repeat:1},
- 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.42,repeat:1.2},
+ 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.42,repeat:1.2,env:.9},
  'Trottoir':{set:'trottoir',color:0x9a958e,rough:.6,repeat:1},
  'Bordure granit':{set:'pierre',color:0x8a8783,repeat:2},
  'Bois caisse':{set:'bois',color:0xc4a27e,repeat:1.4},
@@ -74,7 +75,11 @@ const FINISH={
  'Enseignes lumineuses':{atlas:true,glow:.55},
  'Pochoir rose':{atlas:true,color:0xd01a6e},
  'Écran rose':{atlas:true,glow:1.3},
- 'Flaque':{color:0x0b0d10,rough:.03,metal:.2},
+ 'Flaque':{color:0x30343a,rough:.04,metal:.1,env:1.25},
+ 'Brique':{set:'brique',color:0xd8c8bd,repeat:1},
+ 'Béton sol':{set:'beton',color:0x9c9a96,rough:.5,repeat:1,env:.6},
+ 'Dallage':{set:'marbre',color:0xd4cdc2,rough:.45,repeat:1,env:.55},
+ 'Vitrail atlas':{atlas:true,glow:1.1},
 };
 
 export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchImpl=globalThis.fetch,onZone=null}={}){
@@ -82,6 +87,9 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  const loader=new T.TextureLoader(),texCache=new Map(),matCache=new Map(),loaded=new Map(),pending=new Map();
  const textures=[];
  const lights=Array.from({length:low?0:compact?2:4},()=>{const l=new T.PointLight(0xffb36b,0,14,2);scene.add(l);return l;});
+ // Reflets : le ciel couvert du niveau sert de carte d'environnement aux seules matières des zones.
+ let envMap=null;
+ if(!low){envMap=loader.load(new URL('./assets/cc0-m17-env/ciel-couvert-paris.webp',import.meta.url).href);envMap.mapping=T.EquirectangularReflectionMapping;envMap.colorSpace=T.SRGBColorSpace;textures.push(envMap);}
  function tex(path,srgb){
   if(texCache.has(path))return texCache.get(path);
   const t=loader.load(path);t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=compact?2:8;
@@ -102,11 +110,12 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
    if(f.color!==undefined)m.color.setHex(f.color);
   }
   if(f.atlas){
-   m.map=tex('./assets/m17/m17-enseignes.png?v=1',true);m.alphaTest=.45;m.roughness=.78;m.metalness=0;
+   m.map=tex('./assets/m17/m17-enseignes.png?v=2',true);m.alphaTest=.45;m.roughness=.78;m.metalness=0;
    if(f.color!==undefined)m.color.setHex(f.color);else m.color.setHex(0xffffff);
    if(f.glow){m.emissive.setHex(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=f.glow;}
   }
   if(!f.set&&!f.atlas&&f.color!==undefined){m.color.setHex(f.color);m.roughness=f.rough??m.roughness;m.metalness=f.metal??m.metalness;}
+  if(envMap&&!f.atlas){m.envMap=envMap;m.envMapIntensity=f.env??(m.metalness>.3?.7:.35);}
   matCache.set(name,m);return m;
  }
  // Géométries recopiées dans l'instance de three du chapitre (le chargeur GLB embarque la sienne).

@@ -29,7 +29,7 @@ import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m17-layout.js';
-import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=zones-1';
+import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=zones-2';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M17 — Le soulèvement des hommes';scene.add(root);
@@ -312,7 +312,8 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
   for(const [j,s] of samples.entries()){
    for(const q of [-1,1]){
     const x=s.x+q*width*.5*s.nx,z=s.z+q*width*.5*s.nz;
-    p.push(x,L.groundSample(x,z)+bias,z);u.push((q+1)*.5*width/tile,s.along/tile);
+    // Sous les zones Blender, le ruban passe sous leur sol (il le recouvrait de 1 mm).
+    p.push(x,L.groundSample(x,z)+bias-(zoneOwns(x,z)?.4:0),z);u.push((q+1)*.5*width/tile,s.along/tile);
    }
    if(j){const v=j*2;ix.push(v-2,v,v-1,v-1,v,v+1);}
   }

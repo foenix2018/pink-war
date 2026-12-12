@@ -51,9 +51,14 @@ test('M17 material classification and trail mesh follow actual surface',()=>{
 
 test('the wagon body is solid and runs alongside, rather than across, the ravine route',async()=>{
  const {FREIGHT_CAR}=await import('../dist/m17-freight-yard.js');
- const o=cols.find(o=>o.kind==='wagon de fret');
- assert.ok(o&&o.x===FREIGHT_CAR.x&&o.z===FREIGHT_CAR.z&&o.height>4);
- assert.equal(footprintContains(o,o.x,o.z),true);
- for(let z=-134;z<=-113;z+=.2)assert.equal(footprintContains(o,10,z,.39),false);
- assert.equal(footprintContains(o,10,-115,.39),false);
+ const {BUILT_SECTORS}=await import('../dist/m17-zones.js');
+ // Quand la gare de fret (secteur 5) est reconstruite d'après la planche, ses wagons remplacent l'ancien.
+ const wagons=BUILT_SECTORS.includes('sector-5')?cols.filter(o=>o.kind==='wagon'):[cols.find(o=>o.kind==='wagon de fret')];
+ assert.ok(wagons.length>0&&wagons.every(o=>o&&o.height>4));
+ if(!BUILT_SECTORS.includes('sector-5'))assert.ok(wagons[0].x===FREIGHT_CAR.x&&wagons[0].z===FREIGHT_CAR.z);
+ for(const o of wagons){
+  assert.equal(footprintContains(o,o.x,o.z),true);
+  for(let z=-134;z<=-113;z+=.2)assert.equal(footprintContains(o,10,z,.39),false);
+  assert.equal(footprintContains(o,10,-115,.39),false);
+ }
 });

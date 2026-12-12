@@ -7,7 +7,7 @@ import {floorSound,roadPoints} from './m17-floor-spec.js';
 import {planStations} from './m16-objectives.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
-import {zoneOwns,zoneColliders,BUILT_SECTORS} from './m17-zones.js?v=zones-1';
+import {zoneOwns,zoneColliders,BUILT_SECTORS} from './m17-zones.js?v=zones-2';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m17-city',PLAN={chapter:17,title:"Le soulèvement des hommes"},Y=12,START={x:-145,z:135,y:12,yaw:0};
 const F=(id,x,z,w,d,height,label)=>({id,x,z,w,d,height,label,x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});

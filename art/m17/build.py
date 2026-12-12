@@ -24,7 +24,7 @@ def publish():
         n = m['zone']
         (cx, cz), (fx, fz) = zones.SECTORS[n]
         zs.append({'zone': n, 'sector': 'sector-%d' % (n - 1), 'center': [cx, cz], 'forward': [fx, fz],
-                   'exit': zones.EXITS[n], 'bytes': m['bytes'], 'triangles': m['triangles'],
+                   'exit': zones.EXITS[n], 'link': round(zones.link_len(n), 2), 'bytes': m['bytes'], 'triangles': m['triangles'],
                    'lights': m['lights'], 'colliders': m['colliders']})
     body = json.dumps(zs, ensure_ascii=False, separators=(',', ':'))
     js = ('// Généré par art/m17/build.py — ne pas modifier à la main.\n'
