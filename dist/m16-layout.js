@@ -1,3 +1,5 @@
+import {conceptColliders} from './m16-concept-plan.js';
+import {sasBastionColliders} from './m16-sas-bastion-plan.js';
 import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {memoryRoofCollisions} from './m16-gallery-roof.js';
@@ -7,7 +9,7 @@ export {GATE};
 import {floorSound} from './m16-floor-spec.js';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planSignature} from './m16-signature.js';
-import {planM16Density,m16DensityCollisions} from './m16-density.js';
+import {planM16Density,m16DensityCollisions} from './m16-density.js?v=m16-access-4';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m16-memoires',PLAN={chapter:16,title:'Ce qui reste de nous'},Y=12,START={x:-150,z:105,y:12,yaw:0};
@@ -134,4 +136,4 @@ let fixedCache=null;
 function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),16,chapterSpaceCollisions(chapterSpaces())),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
 let stationCache=null;
 export function objectiveStations(){if(!stationCache)stationCache=planStations({interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:[...fixedCollisions(),gatePanel()],ground:groundSample});return stationCache.stations;}
-export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...(gateOpen?[]:[gatePanel()])];}
+export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...sasBastionColliders(),...conceptColliders(),...(gateOpen?[]:[gatePanel()])];}

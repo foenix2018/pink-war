@@ -370,7 +370,7 @@
         "docs/pink-wars/M16_MEMOIRES_PORTIQUES_ET_PLAFONDS_2026-12-03.md",
         "tests/m16-fixed-plaques.test.mjs",
         "docs/pink-wars/M16_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m16-memory-depth.test.mjs"
+        "tests/m16-memory-depth.test.mjs", "docs/pink-wars/M16_ANCIEN_SAS_CONCEPT_2026-12-12.md", "tests/m16-pink-vestibule.test.mjs", "docs/pink-wars/M16_SAS_MASSE_ET_PLUIE_2026-12-12.md", "tests/m16-sas-bastion.test.mjs", "docs/pink-wars/M16_SAS_GUERITE_ET_LUMINAIRES_2026-12-12.md", "tests/m16-sas-service-practical.test.mjs", "docs/pink-wars/M16_NEUF_SECTEURS_CONCEPT_2026-12-13.md", "tests/m16-concept-finish.test.mjs"
       ],
       "reviewer": null
     },

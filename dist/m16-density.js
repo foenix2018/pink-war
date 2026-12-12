@@ -1,3 +1,4 @@
+import {attachSasPractical} from './m16-sas-service-practical.js?v=m16-access-4';
 // M16 authored density pass: every playable district, link and service yard has a distinct purpose.
 const THEME={
  access:['control','cargo','cover','locker'],archives:['archive','desk','archive','memorial'],medical:['medical','medical','locker','desk'],memory:['bunk','memorial','archive','desk'],maintenance:['bench','locker','cargo','bench'],security:['control','cover','locker','control'],arena:['cover','cargo','cover','control'],tunnel:['locker','control','cargo','cover'],evac:['cargo','control','medical','cover'],
@@ -73,7 +74,7 @@ export function renderM16Density(plan,{box,beam,sign,light,tube,photo,sphere}){
     if(kind==='memorial'&&sphere){const A=(u,v,t,a,b,c,m)=>sphere(...F(u,v,t),a,b,c,m);A(localW*.31,1.23,.38,.30,.40,.25,'fabric');A(localW*.31,1.48,.38,.25,.25,.24,'fabric');for(const q of [-1,1]){A(localW*.31+q*.17,1.57,.38,.13,.13,.11,'fabric');A(localW*.31+q*.18,1.22,.40,.14,.23,.17,'fabric');A(localW*.31+q*.10,1.10,.52,.15,.13,.19,'fabric');}top(localW*.31,1.37,.54,.25,.06,.07,'redPaint');}
    }
   }
-  if(!p.link){const a=F(-localW*.36,2.25,-localD*.34),b=F(localW*.36,2.25,-localD*.34);tube?.(a,b,['medical','control'].includes(kind)?'blue':['memory','memorial','archive','bunk'].includes(kind)?'pink':'warm');if(p.id.endsWith('-0')||p.id.endsWith('-3'))sign?.(labels[kind],...F(0,2.44,-localD*.34),Math.min(2.5,localW-.2),.36,'#e8cddd',{yaw:rot?Math.PI/2:0,sub:'REFUGE PINK / 16'});}
+  if(!p.link){const a=F(-localW*.36,2.25,-localD*.34),b=F(localW*.36,2.25,-localD*.34);if(!attachSasPractical(p,{top,B,bar,light,F}))tube?.(a,b,['medical','control'].includes(kind)?'blue':['memory','memorial','archive','bunk'].includes(kind)?'pink':'warm');if(p.id.endsWith('-0')||p.id.endsWith('-3'))sign?.(labels[kind],...F(0,2.44,-localD*.34),Math.min(2.5,localW-.2),.36,'#e8cddd',{yaw:rot?Math.PI/2:0,sub:'REFUGE PINK / 16'});}
  }
 }
 export function m16DensityCollisions(plan){

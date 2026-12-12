@@ -1,3 +1,4 @@
+import {CONCEPT_VIEWS} from './m16-concept-plan.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -51,8 +52,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m16-layout.js';
-import {createM16Art} from './m16-art.js?v=m16-mobilier-v1';
+import * as L from './m16-layout.js?v=m16-concept-final-1';
+import {createM16Art} from './m16-art.js?v=m16-concept-final-1';
 import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';
 
@@ -539,8 +540,8 @@ async function boot(){
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();
-   const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:16,characterId,layout:L,art,onError:onRenderFailure});
+   const {startCreatorInspection,inspectionWaypoints}=await import('./creator-inspection.js');
+   startCreatorInspection({T,scene,camera,renderer,chapter:16,characterId,layout:L,art,waypoints:[...CONCEPT_VIEWS,...inspectionWaypoints(L)],onError:onRenderFailure});
    return;
   }
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});

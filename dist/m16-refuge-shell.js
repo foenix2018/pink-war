@@ -41,7 +41,7 @@ export function gatePlaqueMount(g,q){
 export function gateMotionEnvelope(g){
  return {minX:g.x-g.width/2,maxX:g.x+g.width/2,minZ:g.z-.22,maxZ:g.z+.22,yTop:g.y+g.height+3.14};
 }
-export function refugeGateShell(T,g,{mesh,box,beam,mats,compact=false}){
+export function refugeGateShell(T,g,{mesh,box,beam,mats,compact=false,exposedCrown=true}){
  const mantle=mats.concrete.clone();mantle.color.setHex(0xa1979e);
  // Empty channel accommodates both carriage rails and the entire 3.14 m lift.
  for(const q of [-1,1]){
@@ -55,6 +55,7 @@ export function refugeGateShell(T,g,{mesh,box,beam,mats,compact=false}){
    box(px,g.y+3.63,g.z+q*.348,.34,.30,.163,'steel');
   }
  }
+ if(!exposedCrown){mantle.dispose();return;}
  const N=compact?10:17,S=g.width/2+.48,B=g.y+6.20,p=[],uv=[];
  function add(a,b,c,d){for(const v of [a,b,c,a,c,d]){p.push(...v);uv.push(v[0]/3,(v[1]+v[2])/3);}}
  const at=t=>{const u=(t*2-1),k=Math.max(0,1-u*u),x=g.x+u*S;

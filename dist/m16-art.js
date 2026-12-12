@@ -1,3 +1,4 @@
+import {archiveConservation,renderM16Concept} from './m16-concept-art.js?v=m16-concept-final-1';
 import {attachOutdoorRefuges} from './m16-outdoor-refuges.js';
 import {attachMemoryLinings} from './m16-memory-linings.js';
 import {attachArchiveReading} from './m15-archive-reading.js';
@@ -12,7 +13,9 @@ import {attachM16CourtyardEaves} from './m16-courtyard-eaves.js';
 import {renderM16ServiceRoofs} from './m16-service-roof-plan.js';
 import {attachMemoryRoof,memoryGableLintels} from './m16-gallery-roof.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
-import {archiveWindow,refugeGateShell,gatePlaqueMount} from './m16-refuge-shell.js';
+import {archiveWindow,refugeGateShell,gatePlaqueMount} from './m16-refuge-shell.js?v=m16-access-2';
+import {detailPinkEntryProp,mountPinkFront} from './m16-pink-entry-finish.js?v=m16-access-4';
+import {dressSasBastion,attachSasGlints} from './m16-sas-bastion-art.js?v=m16-access-3';
 import {MEMORY_SKY,paintMemoryDepth} from './m16-memory-depth.js?v=m16-refuge-fenetres-v2';
 import {memoryRoomDoor,memoryCeiling,memoryTrailPlaque} from './m16-fixed-plaques.js';
 import {renderMemoryGallery} from './m16-memory-gallery.js';
@@ -20,7 +23,7 @@ import {APRONS,ROOM_FLOORS,PRIMARY_PATH,SECONDARY_TILE,SECONDARY_WIDTH,m16TrailS
 import {loadM15Scans} from './m15-scan-materials.js';
 import {createVesperSurfaces} from './vesper-surfaces.js';
 import {renderSignature} from './m16-signature.js';
-import {renderM16Density} from './m16-density.js';
+import {renderM16Density} from './m16-density.js?v=m16-access-4';
 import {auditRenderedArchitecture} from './campaign-architecture-audit.js';
 import {renderCampaignSpaces} from './campaign-space-render.js';
 import {createPatrolFleet,animatePatrolRotors} from './patrol-fleet.js';
@@ -33,7 +36,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m16-layout.js';
+import * as L from './m16-layout.js?v=m16-concept-final-1';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M16 — Ce qui reste de nous';scene.add(root);
@@ -117,7 +120,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mounted=(p)=>sign(p.title,p.x,p.y,p.z,p.w,p.h,undefined,{yaw:p.yaw,sub:p.sub,family:p.family,mounted:true});
  const mount=(p)=>box(p.x,p.y,p.z,p.w,p.h,p.d,'steel',p.yaw||0);
 
- const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
+ const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>(a.d-(a.l.localPriority||0))-(b.d-(b.l.localPriority||0))).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
  function rail(a,b){renderInfrastructure(railDetail(a,b,{compact}),{box,beam});}
 
  const Y=L.Y,pods=[],water=[],coreParts=[];
@@ -205,7 +208,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
 
 
- for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(dressMechanical(p,{box,cyl,beam,compact}))continue;if(dressScientific(p,{box,cyl,beam,compact}))continue;
+ for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;if(detailPinkEntryProp(T,p,{box,mesh,beam,light,mats,glass,textures,compact}))continue;if(archiveConservation(p,{box,beam,light,compact}))continue;if(dressMechanical(p,{box,cyl,beam,compact}))continue;if(dressScientific(p,{box,cyl,beam,compact}))continue;
   if(k==='medbed'){box(x,y+.22,z,3.0,.3,2.2,'dark');box(x,y+.56,z,2.1,.42,1.25,'steel');box(x,y+.87,z,3.35,.18,1.62,'steel');box(x,y+1.02,z,3.18,.18,1.52,'ceramic');box(x-1.15,y+1.17,z,.62,.18,1.42,'ceramic');for(const q of [-1,1]){beam([x-1.05,y+1.28,z+q*.81],[x+1.05,y+1.28,z+q*.81],.055,'steel','cyl');}box(x+1.35,y+1.4,z-.5,.40,.6,.35,'dark');box(x+1.35,y+1.4,z-.30,.31,.43,.035,'blue');}else if(k==='pod'){cyl(x,y+.25,z,1.35,.5,'dark');cyl(x,y+3.02,z,1.25,.45,'steel');mesh(new T.CylinderGeometry(1.12,1.12,2.5,24,1,true),glass,x,y+1.62,z);inst('sphere','blue',x,y+2.15,z,.30,.34,.30);cyl(x,y+1.2,z,.32,1.4,'blue');for(const q of [-1,1]){box(x+q*1.13,y+1.6,z,.14,2.8,.14,'steel');tube([x+q*1.0,y+.6,z+.28],[x+q*1.0,y+2.6,z+.28],'blue');}light(x,y+2,z,0x4accff,16,8);}
   else if(k==='rack'){dressServerRack(p,{box,cyl,beam,compact});}
   else if(k==='gate'){box(x,y+1.65,z,w,3.3,d,'dark');for(const q of [-1,1]){box(x+q*1.6,y+1.7,z+.8,.25,3.2,.3,'steel');tube([x+q*1.6,y+.3,z+1],[x+q*1.6,y+3,z+1],'pink');}}
@@ -336,11 +339,25 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  mat('gatePaint',0x5d4460,.69,.18);mats.gatePaint.emissive.setHex(0x291822);mats.gatePaint.emissiveIntensity=.33;
  mat('gateSlat',0x99828d,.55,.18);mats.gateSlat.emissive.setHex(0x38212a);mats.gateSlat.emissiveIntensity=.37;
  const g=L.GATE,doorLeaf=new T.Group();doorLeaf.position.set(g.x,g.y,g.z);root.add(doorLeaf);doorLeaf.name='Rideau PINK / battant motorisé';
+ const gateParts=new Map();
  const gateBox=(w,h,d,x,y,z,mat)=>{
-  const o=new T.Mesh(new T.BoxGeometry(w,h,d),mats[mat]);o.position.set(x,y,z);doorLeaf.add(o);
+  const items=gateParts.get(mat)||[];items.push([w,h,d,x,y,z]);gateParts.set(mat,items);
  };
  gateBox(g.width,g.height,g.depth,0,g.height*.5,0,'gatePaint');
- for(let i=0;i<8;i++){const y=.24+i*.34;gateBox(g.width-.06,.24,.055,0,y,.19,'gateSlat');gateBox(g.width-.06,.24,.055,0,y,-.19,'gateSlat');}
+ for(const a of [-1,1]){
+  const width=g.width*.5-.11, x=a*g.width*.25;
+  gateBox(width,g.height-.12,.067,x,g.height*.5,.176,'gateSlat');
+  for(const y of [.29,1.31,2.71])gateBox(width-.1,.087,.038,x,y,.196,'dark');
+  gateBox(.12,2.77,.040,a*.144,1.51,.196,'dark');
+  for(const i of [0,1])gateBox(width*.34,.046,.026,a*.81,.82+i*.14,.207,'pink');
+  gateBox(.055,.43,.031,a*.116,1.05,.211,'pink');
+ }
+ for(let i=0;i<8;i++)gateBox(g.width-.06,.24,.055,0,.24+i*.34,-.19,'gateSlat');
+ for(const [mat,items] of gateParts){
+  const o=new T.InstancedMesh(geo.box,mats[mat],items.length),m=new T.Matrix4();
+  items.forEach(([w,h,d,x,y,z],i)=>{m.makeScale(w,h,d);m.setPosition(x,y,z);o.setMatrixAt(i,m);});
+  o.computeBoundingSphere();o.instanceMatrix.needsUpdate=true;doorLeaf.add(o);
+ }
  for(const q of [-1,1]){
   const x=g.x+q*(g.width/2+.24);
   box(x,g.y+1.855,g.z,.48,3.71,.86,'steel');
@@ -349,8 +366,11 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
   tube([x,g.y+.66,g.z+.45],[x,g.y+2.72,g.z+.45],'pink');
   light(x,g.y+2.85,g.z+1.65,0xffa4c6,28,12);
  }
+ const concept=renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sign,banner,compact});
  const familyFinishes=attachFamilyFinishes(authoredSpaces,{box,beam,light,compact});
- refugeGateShell(T,g,{mesh,box,beam,mats,compact});
+ refugeGateShell(T,g,{mesh,box,beam,mats,compact,exposedCrown:false});
+ const pinkVestibule=mountPinkFront(T,g,{mesh,box,beam,light,inst,mats,textures,compact});
+ const pinkBastion=dressSasBastion(T,g,{mesh,box,beam,inst,light,mats,compact}),sasGlints=attachSasGlints(T,root,g,{compact});
  for(const q of [-1,1])mounted({title:q===1?'SAS PINK':'SORTIE DU SAS',sub:'ACCÈS AU REFUGE',x:g.x,y:g.y+4.53,z:gatePlaqueMount(g,q).plateZ,yaw:q===1?0:Math.PI,w:3.65,h:.41,family:q===1?'restricted':'escape'});
  const gateLamp=mesh(new T.BoxGeometry(.8,.055,.05),new T.MeshBasicMaterial({color:0xf093a2,toneMapped:false}),g.x,g.y+3.35,g.z+.47);
  let gateOpen=false,gateBlend=0;
@@ -373,6 +393,6 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
   total+=matrices.length;
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,loadHeroTexture,showcase:{x:-150,y:12,z:105}});let alert=false;
- function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}memoryGallery.setDone(id,val);memoryReaders.setDone(id,val);if(id==='alarm')alert=val;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,familyModels.ready]),build(){},setDoor,setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!reducedAtmosphere?.matches});gateBlend=Math.max(0,Math.min(1,gateBlend+(gateOpen?1:-1)*dt*1.6));doorLeaf.position.y=g.y+gateBlend*3.14;memoryGallery.update(t,player);updateLights(t,player);for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({spatialParts,roomFurniture,familyFinishes,memoryLinings,outdoorRefuges:outdoorRefuges.posts,familyModels:familyModels.stats(),localAtmosphere:localAtmosphere.stats(),archiveVault:archiveVault.stats,technicalRoofs:technicalRoofs.stats,courtyardEaves:courtyardEaves.stats,serviceRoofs:serviceRoofs.stats,photoSky,memoryDepth,memoryRoof,mountedSignCount,ceilingFixtureCount,archiveWindows,memoryGallery:memoryGallery.stats(),memoryReaders:memoryReaders.stats(),revision:'m16-architecture-v5',scans:scanMaterials.stats(),objectiveStations:markers.size-L.EXPLORATION_LOGS.length,gateOpen,gateClearance:doorLeaf.position.y-g.y,signatureFrames:signature.frames.length,densityIslands:density.islands.length,densityCoverage:density.coverage,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();familyModels.dispose();outdoorRefuges.dispose();localAtmosphere.dispose();archiveVault.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();serviceRoofs.dispose();technicalRoofs.dispose();courtyardEaves.dispose();memoryReaders.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
+ function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}memoryGallery.setDone(id,val);memoryReaders.setDone(id,val);if(id==='alarm')alert=val;if(id==='seal')concept.setSeal(val);}
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...L.WALLS,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,familyModels.ready]),build(){},setDoor,setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!reducedAtmosphere?.matches});gateBlend=Math.max(0,Math.min(1,gateBlend+(gateOpen?1:-1)*dt*1.6));doorLeaf.position.y=g.y+gateBlend*3.14;sasGlints.update(camera,gateBlend>.24);memoryGallery.update(t,player);updateLights(t,player);for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({concept:concept.stats(),pinkBastion,sasGlints:sasGlints.stats(),pinkVestibule:{canopyClearance:pinkVestibule.canopyClearance,booth:pinkVestibule.booth,bufferCount:pinkVestibule.bufferCount,vines:pinkVestibule.vines,wetApproach:pinkVestibule.wetApproach},spatialParts,roomFurniture,familyFinishes,memoryLinings,outdoorRefuges:outdoorRefuges.posts,familyModels:familyModels.stats(),localAtmosphere:localAtmosphere.stats(),archiveVault:archiveVault.stats,technicalRoofs:technicalRoofs.stats,courtyardEaves:courtyardEaves.stats,serviceRoofs:serviceRoofs.stats,photoSky,memoryDepth,memoryRoof,mountedSignCount,ceilingFixtureCount,archiveWindows,memoryGallery:memoryGallery.stats(),memoryReaders:memoryReaders.stats(),revision:'m16-architecture-v5',scans:scanMaterials.stats(),objectiveStations:markers.size-L.EXPLORATION_LOGS.length,gateOpen,gateClearance:doorLeaf.position.y-g.y,signatureFrames:signature.frames.length,densityIslands:density.islands.length,densityCoverage:density.coverage,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;concept.dispose();sasGlints.dispose();pinkVestibule.dispose();roomFurniture.dispose();familyModels.dispose();outdoorRefuges.dispose();localAtmosphere.dispose();archiveVault.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();serviceRoofs.dispose();technicalRoofs.dispose();courtyardEaves.dispose();memoryReaders.dispose();partner.dispose();root.removeFromParent();sun.removeFromParent();}};
 }
