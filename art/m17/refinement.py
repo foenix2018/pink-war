@@ -9,7 +9,7 @@ import zones
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'dist/assets/m17'
 DETAILS={
-    1:('barrage', [(-8,6.5,5.0),(8,6.5,7.2)], [(-7.3,-13), (7.5,10)]),
+    1:('barrage', [(-5.6,6.5,5.35),(6.4,6.5,7.05)], [(-7.3,-13), (7.5,10)]),
     2:('atelier', [], [(-5.4,-12),(5.4,11)]),
     3:('aegis', [], [(-15,-12),(15,-7)]),
     4:('nef', [], [(-2.41,-16),(2.41,12)]),
@@ -73,7 +73,7 @@ def accents(n,g):
     grounded_details(F,g,role,points)
     for s,u,y in towers: beacon(F,s,u,y)
     if n==1:
-        for s in (-8.8,8.8): edge(F,s,6.0,1.2,role)
+        for s in (-5.99,6.77): edge(F,s,5.48,1.2,role)
     if n==2:
         for s, u in ((-8.5,-12.5),(-8.5,8.5),(8.5,12)):
             edge(F,s,u,1.9,role)
@@ -124,12 +124,75 @@ def accents(n,g):
             for u in (22,27,34,41):
                 F.box('Peinture blanche',s,.068,u,.095,.006,1.9)
 
+def clinic(F):
+    # The rebuilt shelter owns its cloth, shelving and beds. Keeping the old
+    # overlays would leave a duplicate tent and dangling supplies at their former positions.
+    for u in (-16.5,-11,-5.5,5.5,11,16.5):
+        for s in (-6,6):
+            F.cyl('Pierre humide nef',(s,.038,u),(s,.133,u),.791,10,r2=.761)
+            F.cyl('Bronze',(s,.421,u),(s,.454,u),.754,10,caps=False)
+    for u in (-14,-2,10):
+        for k in (-1,1):
+            # Lignes de toile fixées à la voûte, hors parcours.
+            kit.cable_run(F,[(k*6,8.35,u),(k*4,7.68,u),(k*2,7.30,u)],r=.019)
+        for x in (-2,2):
+            F.cyl('Fonte noire',(x,7.30,u),(x,6.17,u),.026,7)
+            F.cyl('Fonte noire',(x,6.22,u),(x,6.05,u),.07,9,r2=.27)
+            F.cyl('Ampoule chaude',(x,6.052,u),(x,6.035,u),.115,8)
+            F.light(x,6.0,u,0xffbb87,.65,13)
+
+def relay(F):
+    # Independent service rail in the upper workshop and actual light supports.
+    # No extra front trim over the revised screen wall or the new cable tray.
+    for u in (-18.0,-8.2,6.4,16.5):
+        F.box('Acier échafaudage',-2,8.65,u,20,.17,.22)
+        for s in (-9.0,4.0):
+            F.cyl('Acier rouillé',(s,8.57,u),(s,6.46,u),.021,6)
+            F.box('Fonte noire',s,6.46,u,1.42,.09,.24)
+            F.box('Mica relais',s,6.404,u,1.24,.016,.159)
+            F.light(s,6.31,u,0xffd9a0,.67,13)
+    for u in (11.4,16.8,20.0):
+        kit.cable_run(F,[(-11.30,7.67,u),(-11.04,7.31,u+.39),(-10.92,7.05,u+1.23),
+                         (-10.63,6.23,u+1.81)],r=.025,mat='Métal cuivre relais')
+
+def freight(F):
+    # Palette de quai arrimée et outillage dans l'emprise de la plateforme existante.
+    for u in (-17.7,-12.1,-5.9,4.7,12.0,17.2):
+        for x in (-20.1,-19.7,-19.3,-18.9):
+            F.box('Bois caisse',x,.963,u,.34,.085,1.26)
+        for dz in (-.48,0,.48):
+            F.box('Fonte noire',-19.5,.922,u+dz,1.56,.045,.092)
+        for i in range(2):
+            kit.crate(F,-19.5+(i-.5)*.67,1.28,u,.63,.54,.91,military=True,logo=False)
+        F.box('Acier jaune',-19.5,1.559,u-.22,1.45,.017,.068)
+        F.col('Palette de fret arrimée',-19.5,u,1.56,1.26,.68,y=.9)
+    for u in (-20,-15,-10,-5,0,5,10,15,20):
+        F.box('Peinture jaune',-15.45,.905,u,.085,.007,3.5)
+        for dz in (-1.6,1.6):
+            F.box('Fonte noire',-15.22,.921,u+dz,.102,.016,.14)
+    # Boîtes d'essieu, marchepieds et attelage visibles dans les silhouettes existantes.
+    for s, u0, count in ((-12,-17,3),(-7.5,-4,2)):
+        for i in range(count):
+            u=u0+14.2*i
+            for b in (-4.6,4.6):
+                for edge in (-1.25,1.25):
+                    F.box('Rail acier',s+edge,.49,u+b,.18,.25,.32)
+                    F.cyl('Acier rouillé',(s+edge-.04,.52,u+b-.53),(s+edge-.04,.52,u+b+.53),.046,8)
+            for sign in (-1,1):
+                F.box('Fonte noire',s,.94,u+sign*6.79,.56,.14,.12)
+                for x in (-.86,.86):
+                    F.cyl('Acier échafaudage',(s+x,.98,u+sign*6.68),(s+x,.98,u+sign*6.76),.12,8)
+            F.box('Acier rouillé',s+1.40,1.03,u+1.35,.105,.038,1.4)
+    for u in (-14.6,-7.3,0,7.3,14.6):
+        # Nervures sur le dessous du quai, avec une texture acier déjà partagée.
+        F.box('Acier rouillé',-15.09,.49,u,.09,.72,.16)
+
 def facade_overlays(n,g):
     # Rejoue l'implantation Blender existante sans en publier de seconde copie.
     # Chaque ajout est posé dans la baie déjà en retrait ou fixé à son trumeau.
     original=kit._building
-    def authored(base,s,a,b,side,height,stone,bays,lit,shops,balconies,ivy,depth,rng,awnings,graffiti):
-        original(base,s,a,b,side,height,stone,bays,lit,shops,balconies,ivy,depth,rng,awnings,graffiti)
+    def authored(base,s,a,b,side,height,stone,bays,lit,shops,balconies,ivy,depth,rng,awnings,graffiti,civic=None):
+        original(base,s,a,b,side,height,stone,bays,lit,shops,balconies,ivy,depth,rng,awnings,graffiti,civic)
         F=kit.Frame(g,base.cx,base.cz,base.fx,base.fz,base.y)
         nrm=-side; bw=(b-a)/bays
         for i in range(bays):
@@ -159,6 +222,7 @@ def facade_overlays(n,g):
 
 def export(n):
     g=kit.Geo(seed=17017+n); accents(n,g); facade_overlays(n,g)
+    if n in (4,5,6): {4:clinic,5:relay,6:freight}[n](zones.frame(g,n))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats=kit.MATERIALS
     triangles=0
@@ -181,7 +245,12 @@ def export(n):
     bpy.ops.export_scene.gltf(filepath=str(p),export_format='GLB',export_animations=False)
     data=p.read_bytes();p.unlink()
     (OUT/f'finition-{n}.glb.gz').write_bytes(gzip.compress(data,9,mtime=0))
-    return dict(zone=n,bytes=len(data),triangles=triangles,role=DETAILS[n][0],lights=g.lights)
-out=[export(n) for n in range(1,10)]
+    return dict(zone=n,bytes=len(data),triangles=triangles,role=DETAILS[n][0],lights=g.lights,**({'colliders':g.colliders} if g.colliders else {}))
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+selection={int(n) for n in args} or set(range(1,10))
+manifest=ROOT/'dist/m17-refinement-data.js'
+prev={item['zone']:item for item in json.loads(manifest.read_text().split('export const REFINEMENT=',1)[1].strip().rstrip(';'))} if manifest.exists() else {}
+for n in sorted(selection):prev[n]=export(n)
+out=[prev[n] for n in sorted(prev)]
 (ROOT/'dist/m17-refinement-data.js').write_text('// Généré par art/m17/refinement.py.\nexport const REFINEMENT='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n')
 print('M17 FINITIONS',json.dumps(out,ensure_ascii=False))

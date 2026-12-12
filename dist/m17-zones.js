@@ -1,12 +1,20 @@
 // Niveau 17 · décors Blender des neuf zones (d'après la planche « Le soulèvement des hommes »).
 // Les modèles sont construits par art/m17/build.py ; une maille par matériau et par zone.
 // Le plan (collisions, emprises) est synchrone ; les modèles se chargent autour du joueur.
-import {ZONES} from './m17-zones-data.js?v=zones-2';
-import {REFINEMENT} from './m17-refinement-data.js?v=detail-1';
+import {PERIMETER} from './m17-perimeter-data.js?v=vesper-remparts-1';
+import {ZONES} from './m17-zones-data.js?v=m17-helix-5';
+import {attachBarrageGlints} from './m17-wet-street.js?v=m17-helix-5';
+import {createEparsMirror} from './m17-wet-mirror.js?v=m17-helix-5';
+import {createEparsContacts,ATELIERS_CONTACTS,createAegisShadows,createAbriShadows,createRelaisShadows,createFretShadows,createOrdreShadows,createResistanceShadows,createHelixShadows} from './m17-epars-contact.js?v=m17-helix-5';
+import {REFINEMENT} from './m17-refinement-data.js?v=densite-1';
 const refinements=new Map(REFINEMENT.map(z=>[z.zone,z]));
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 const H=22,LINK=7,REACH=36,WALL=6;
+export {PERIMETER};
+export function perimeterColliders(y){
+ return PERIMETER.flatMap(section=>section.colliders.map((p,i)=>({id:'m17-rempart-'+section.key+'-'+i,kind:p.kind,x:p.x,z:p.z,y:y+p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.10})));
+}
 const EXIT_DIR={front:[0,1],right:[1,0],left:[-1,0]};
 
 // Emprise d'une zone construite : son secteur, ses fronts bâtis, et la rue qui mène à la suivante.
@@ -22,6 +30,10 @@ function footprints(z){
 }
 const AREAS=ZONES.map(z=>({zone:z.zone,sector:z.sector,rects:footprints(z)}));
 export const BUILT_SECTORS=ZONES.map(z=>z.sector);
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+export function eparsHazeWeight(x,z){
+ return smooth(100,115,z)*(1-smooth(139,153,z))*(1-smooth(8,18,Math.abs(x+145)));
+}
 export function zoneAt(x,z){for(const a of AREAS)if(a.rects[0].x1+WALL<=x&&x<=a.rects[0].x2-WALL&&a.rects[0].z1+WALL<=z&&z<=a.rects[0].z2-WALL)return a.zone;return 0;}
 /** Vrai si le point appartient au décor d'une zone reconstruite : l'ancien décor y est retiré. */
 export function zoneOwns(x,z){for(const a of AREAS)for(const r of a.rects)if(x>=r.x1&&x<=r.x2&&z>=r.z1&&z<=r.z2)return true;return false;}
@@ -29,6 +41,7 @@ export function zoneOwns(x,z){for(const a of AREAS)for(const r of a.rects)if(x>=
 export function zoneColliders(floorY){
  const out=[];
  for(const z of ZONES)z.colliders.forEach((c,i)=>out.push({id:'m17-zone'+z.zone+'-'+i,kind:c.kind,x:c.x,z:c.z,y:floorY+c.y,hx:c.w/2,hz:c.d/2,height:c.h,navPad:.12}));
+  for(const z of REFINEMENT)for(const [i,c] of (z.colliders??[]).entries())out.push({id:'m17-detail'+z.zone+'-'+i,kind:c.kind,x:c.x,z:c.z,y:floorY+c.y,hx:c.w/2,hz:c.d/2,height:c.h,navPad:.12});
  return out;
 }
 
@@ -59,15 +72,102 @@ export function retireLegacyInZones(T,root,keep){
 const SETS={
  pierre:'./assets/m17/sandstone_blocks_08',paves:'./assets/m17/cobblestone_floor_03',bois:'./assets/m17/wood_planks_dirt',
  marbre:'./assets/m17/marble_01',trottoir:'./assets/cc0-m17/pavement_05',
+ eparsPierre:'./assets/m17/epars-pierre',eparsBeton:'./assets/m17/epars-beton',
+ rempart:'./assets/m17/vesper-rempart',asphalteHelix:'./assets/m17/helix-asphalte',
+ garance:'./assets/m17/atelier-garance',chanvre:'./assets/m17/atelier-chanvre',
+ metalCaisse:'./assets/cc0/rusty_painted_metal',abriPierre:'./assets/m17/abri-pierre',abriLinge:'./assets/m17/abri-linge',zincAegis:'./assets/m17/aegis-zinc',
  brique:'./assets/m17/red_brick_03',beton:'./assets/m17/concrete_floor_worn_001',
 };
 const FINISH={
+ 'Reprise pierre ORDRE':{set:'paves',color:0x9a8d7e,rough:.69,repeat:1.04,env:.72},
+ 'Reprise sombre ORDRE':{set:'paves',color:0x5b5f65,rough:.61,repeat:1.02,env:.77},
+ 'Peinture calcaire ORDRE':{set:'beton',color:0xa69b85,rough:.84,repeat:1.9,env:.27},
+ 'Béton sombre ORDRE':{set:'beton',color:0x898891,rough:.91,repeat:1.04,env:.48},
+ 'Pochoir contrôlé ORDRE':{atlas:true,path:'./assets/m17/carrefour-pochoir.webp',cutoff:.35,rough:.93},
+ 'Pavés du carrefour':{set:'paves',color:0x777577,rough:.59,repeat:1.04,env:.96},
+ 'Peinture du carrefour':{set:'beton',color:0xd9d3bf,rough:.81,repeat:2.1,env:.4},
+ 'Toile camp Résistance':{fabric:'resistance-canevas.webp',color:0xb1a389,rough:.89,env:.12},
+ 'Toile camp huilée':{fabric:'resistance-canevas.webp',color:0x858574,rough:.81,env:.19},
+ 'Asphalte HELIX':{set:'asphalteHelix',color:0x9b9ba0,rough:.84,env:.64},
+ 'Reprises HELIX':{set:'asphalteHelix',color:0x83838a,rough:.93,env:.55},
+ 'Peinture HELIX patinée':{set:'beton',color:0xe9dfca,rough:.79,env:.35},
+ 'Coupole HELIX':{window:'epars-verre-froid',color:0xb6aea1,emission:.17,env:.72},
+ 'Plaque horizon HELIX':{atlas:true,path:'./assets/m17/helix-horizon-signal.webp',rough:.61,glow:.74,cutoff:.1},
+ 'Halo horizon HELIX':{softGlass:'helix-horizon-brume.webp?v=2'},
+ 'Plaque portique HELIX':{atlas:true,path:'./assets/m17/helix-portique.webp',rough:.73,cutoff:.1},
+ 'Feuillage Résistance':{atlas:true,path:'./assets/m17/resistance-feuillage.webp',cutoff:.35,rough:.91},
+ 'Bronze patiné Résistance':{color:0x636452,rough:.52,metal:.59,env:.86},
+ 'Calcaire du carrefour':{set:'pierre',diff:'./assets/m17/carrefour-calcaire-diff_512.jpg',color:0xd9c8b5,rough:.84,repeat:1.04,env:.58},
+ 'Calcaire ombré ORDRE':{set:'pierre',diff:'./assets/m17/carrefour-calcaire-diff_512.jpg',color:0xa69b88,rough:.87,repeat:1.04,env:.45},
+ 'Volets ternis ORDRE':{set:'bois',color:0x85826d,rough:.90,repeat:1.24,env:.46},
+ 'Zinc de Vesper':{set:'zincAegis',noNormal:true,color:0xa7aeb7,rough:.71,repeat:1.02,env:.74},
  'Pierre haussmannienne':{set:'pierre',color:0xe6e0d6,repeat:1},
  'Pierre ocre':{set:'pierre',color:0xcbc0ae,repeat:1},
  'Pierre sombre':{set:'pierre',color:0x77736c,repeat:1},
- 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.58,repeat:1.2,env:.82},
+ 'Pavés mouillés':{set:'paves',color:0x8d8b88,rough:.45,repeat:1.25,env:1.1},
+ 'Pierre Épars':{set:'eparsPierre',normal:'pierre',color:0xc9bbab,rough:.97,repeat:.87},
+ 'Béton Épars':{set:'eparsBeton',normal:'beton',color:0xb8a99a,rough:.93,repeat:1.55},
+ 'Vitrine Épars':{window:'epars-vitrine-chaude',emission:.84,env:.54},
+ 'Fenêtre Épars':{window:'epars-vitrine-chaude',emission:.63,env:.51},
+ 'Verre Épars froid':{window:'epars-verre-froid',emission:0,env:.69},
+ 'Rempart calcaire':{set:'rempart',color:0xcfbfa3,rough:.93,repeat:.75},
+ 'Rempart chaux':{set:'rempart',color:0xd9cbb5,rough:.93,repeat:.80},
+ 'Rempart fumée':{set:'rempart',color:0xadab98,rough:.93,repeat:.75},
+ 'Pavés repris des ateliers':{set:'paves',color:0x50535b,rough:.56,repeat:1.24,env:.89},
+ 'Mortier de rive des ateliers':{set:'eparsBeton',normal:'beton',color:0x3e3b39,rough:.95,repeat:1.8},
+ 'Marquage usé':{set:'eparsBeton',normal:'beton',color:0x8f8b80,rough:.85,repeat:1.67},
+ 'Lierre des ateliers':{atlas:true,path:'./assets/m17/atelier-lierre.webp',cutoff:.35,rough:.94,env:.22},
+ 'Pierre ateliers':{set:'eparsPierre',normal:'pierre',color:0xc1b1a1,rough:.95,repeat:.94},
+ 'Bouteille atelier':{set:'metalCaisse',normalSuffix:'normal',color:0xb0593a,rough:.80,repeat:.64},
+ 'Pochoir pavé AEGIS':{atlas:true,color:0x9e395e,rough:.78,env:.31,cutoff:.41},
+ 'Zinc patiné AEGIS':{set:'zincAegis',noNormal:true,color:0xadb8c3,rough:.93,repeat:.71,env:.77},
+ 'Parabole aluminium AEGIS':{set:'zincAegis',noNormal:true,color:0xfff0d7,rough:.91,repeat:1.12,env:.90},
+ 'Brique du relais':{set:'brique',color:0xaf9a89,rough:.87,repeat:1.04,env:.36},
+ 'Métal cuivre relais':{set:'metalCaisse',normalSuffix:'normal',color:0x9a7762,rough:.81,repeat:1.14,env:.535},
+ 'Pignon du fret':{set:'beton',color:0x8493a3,rough:.84,repeat:1.95,env:.38},
+ 'Pavés du fret':{set:'paves',color:0x887f79,rough:.49,repeat:1.55,env:1.06},
+ 'Quai gris de fret':{set:'beton',color:0xb6aaa0,rough:.69,repeat:1.32,env:.62},
+ 'Ballast':{set:'beton',diff:'./assets/m17/fret-ballast-diff_512.jpg',color:0xffffff,rough:.94,repeat:1.55},
+ 'Acier jaune':{set:'metalCaisse',diff:'./assets/m17/fret-portique-diff_512.jpg',normalSuffix:'normal',color:0xffffff,rough:.66,repeat:1.13,env:.69},
+ 'Wagon rouge':{set:'metalCaisse',diff:'./assets/m17/fret-wagon-diff_512.jpg',normalSuffix:'normal',color:0xffffff,rough:.79,repeat:.97,env:.57},
+ 'Conteneur olive':{set:'metalCaisse',diff:'./assets/m17/fret-conteneur-diff_512.jpg',normalSuffix:'normal',color:0xffffff,rough:.78,repeat:1.01,env:.53},
+ 'Conteneur gris':{set:'metalCaisse',normalSuffix:'normal',color:0x969da4,rough:.73,repeat:1.01,env:.61},
+ 'Fonte de la halle':{set:'metalCaisse',diff:'./assets/m17/fret-fonte-diff_512.jpg',normalSuffix:'normal',color:0xffffff,rough:.74,repeat:.94,env:.64},
+ 'Verre de la halle':{window:'epars-verre-froid',color:0xadc9e1,emission:.11,env:.91},
+ 'Pavés du relais':{set:'paves',color:0x787272,rough:.53,repeat:1.55,env:.92},
+ 'Beton du relais':{set:'eparsBeton',normal:'beton',color:0x5d6571,rough:.64,repeat:.87,env:.81},
+ 'Plan imprimé du relais':{screen:'relais-ecrans.jpg',emission:0,env:.22},
+ 'Écrans du relais':{screen:'relais-ecrans.jpg',emission:1.24,env:.34},
+ 'Pierre patinée nef':{set:'abriPierre',color:0xc2b7a8,rough:.91,repeat:.91,env:.37},
+ 'Pierre humide nef':{set:'abriPierre',color:0x777576,rough:.87,repeat:1.04,env:.29},
+ 'Pierre claire nef':{set:'abriPierre',color:0xcfbfa8,rough:.91,repeat:1.08,env:.39},
+ 'Jour poussiéreux refuge':{softGlass:'abri-jour.png'},
+ 'Verrière travaillée refuge':{window:'abri-verriere',emission:.67,env:.45},
+ 'Linge épais refuge':{set:'abriLinge',noNormal:true,color:0xf9fcff,rough:.99,repeat:1.29,env:.28},
+ 'Ardoise nef':{set:'eparsBeton',normal:'beton',color:0x626975,rough:.69,repeat:1.55,env:.72},
+ 'Ardoise nef sombre':{set:'eparsBeton',normal:'beton',color:0x4c5158,rough:.81,repeat:1.81,env:.41},
+ 'Drap refuge':{set:'chanvre',noNormal:true,color:0x9aa8b9,rough:.98,repeat:1.12,env:.23},
+ 'Pavés place AEGIS':{set:'paves',color:0x626068,rough:.36,repeat:1.09,env:1.31},
+ 'Pierre place AEGIS':{set:'pierre',color:0xc2b6a7,rough:.94,repeat:.87},
+ 'Pavés ateliers':{set:'paves',color:0x565963,rough:.41,repeat:1.24,env:1.1},
+ 'Verre lanterne Épars':{lantern:true,color:0x5e514a,rough:.72,metal:.01,env:.26},
+ 'Garance atelier':{set:'garance',noNormal:true,rough:.94,repeat:.94,env:.31},
+ 'Chanvre atelier':{set:'chanvre',noNormal:true,rough:.98,repeat:1.04,env:.22},
+ 'Pavés Épars':{set:'paves',color:0x666972,rough:.43,repeat:1.25,env:1.02},
+ 'Enduit délavé':{set:'pierre',color:0xa8a093,rough:.84,repeat:.87},
+ 'Pied de mur mouillé':{set:'pierre',color:0x585852,rough:.70,repeat:.76,env:.62},
+ 'Épars dalle brisée':{set:'eparsBeton',normal:'beton',color:0x8d9092,rough:.74,repeat:2.5},
+ 'Épars éclat pierre':{set:'eparsPierre',normal:'pierre',color:0x9a9c9a,rough:.78,repeat:2.3},
+ 'Épars mortier':{set:'eparsBeton',normal:'beton',color:0x60646b,rough:.89,repeat:2.6},
+ 'Épars poussière humide':{set:'eparsBeton',normal:'beton',color:0x585b63,rough:.74,repeat:1.65},
+ 'Toile portée Épars':{atlas:true,path:'./assets/m17/epars-toile.webp?v=1',rough:.95,env:.14},
+ 'Ourlet Épars':{color:0x64313e,rough:.94,env:.14},
+ 'Contreventement naval':{set:'bois',color:0x735445,rough:.83,repeat:1.44},
+ 'Béton reprise Épars':{set:'eparsBeton',normal:'beton',color:0x8e8881,rough:.89,repeat:1.25},
+ 'Filigrane de pluie':{color:0x232e40,rough:.105,metal:.03,env:1.32},
  'Trottoir':{set:'trottoir',color:0x9a958e,rough:.6,repeat:1},
  'Bordure granit':{set:'pierre',color:0x8a8783,repeat:2},
+ 'Caisse peinte Épars':{set:'metalCaisse',normalSuffix:'normal',color:0x859176,rough:.88,repeat:.83,env:.49},
  'Bois caisse':{set:'bois',color:0xc4a27e,repeat:1.4},
  'Menuiserie':{set:'bois',color:0x6b4a31,repeat:1},
  'Marbre':{set:'marbre',color:0xe8e2d8,repeat:.6},
@@ -77,17 +177,30 @@ const FINISH={
  'Enseignes lumineuses':{atlas:true,glow:.55},
  'Pochoir rose':{atlas:true,color:0xd01a6e},
  'Écran rose':{atlas:true,glow:1.3},
- 'Flaque':{color:0x292f35,rough:.15,metal:.02,env:1.16},
+ 'Flaque':{color:0x303743,rough:.12,metal:.025,env:1.32},
  'Brique':{set:'brique',color:0xd8c8bd,repeat:1},
  'Béton sol':{set:'beton',color:0x9c9a96,rough:.5,repeat:1,env:.6},
  'Dallage':{set:'marbre',color:0xd4cdc2,rough:.45,repeat:1,env:.55},
  'Vitrail atlas':{atlas:true,glow:1.1},
 };
 
-export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchImpl=globalThis.fetch,onZone=null,details=true}={}){
+export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchImpl=globalThis.fetch,onZone=null,details=true,renderer=null}={}){
  const root=new T.Group();root.name='M17 / zones Blender';root.position.y=floorY;scene.add(root);
+ let eparsMirror=null,reflectingZone=0,wantedReflection=0;
+ let baseFog=null;const distanceHaze=new T.Color(0xa7a7b0);
+
+ const wetStreet=details?attachBarrageGlints(T,root):null;
+ const eparsContacts=details?createEparsContacts(T,root):null;
+ const aegisShadows=details?createAegisShadows(T,root,{compact}):null;
+ const abriShadows=details?createAbriShadows(T,root,{compact}):null;
+ const relaisShadows=details?createRelaisShadows(T,root,{compact}):null;
+ const fretShadows=details?createFretShadows(T,root,{compact}):null;
+ const helixShadows=details?createHelixShadows(T,root,{compact}):null;
+ const resistanceShadows=details?createResistanceShadows(T,root,{compact}):null;
+ const ordreShadows=details?createOrdreShadows(T,root,{compact}):null;
+ const shopContacts=details?createEparsContacts(T,root,ATELIERS_CONTACTS):null;
  const loader=new T.TextureLoader(),texCache=new Map(),matCache=new Map(),loaded=new Map(),pending=new Map();
- const textures=[];
+ const textures=[],ramparts=new Map();
  const lights=Array.from({length:low?0:compact?2:4},()=>{const l=new T.PointLight(0xffb36b,0,14,2);scene.add(l);return l;});
  // Reflets : le ciel couvert du niveau sert de carte d'environnement aux seules matières des zones.
  let envMap=null;
@@ -101,18 +214,36 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  function material(src){
   const name=src.name;
   if(matCache.has(name))return matCache.get(name);
-  const f=FINISH[name]||{},m=new T.MeshStandardMaterial({name,side:T.DoubleSide});
+  const f=FINISH[name]||{};
+  if(f.softGlass){
+   const m=new T.MeshBasicMaterial({name,map:tex('./assets/m17/'+f.softGlass,true),color:0xffffff,
+       transparent:true,depthWrite:false,opacity:compact?.53:.79,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false});
+   matCache.set(name,m);return m;
+  }
+  const m=new T.MeshStandardMaterial({name,side:T.DoubleSide});
   m.color.setRGB(src.color.r,src.color.g,src.color.b);m.roughness=src.roughness??.8;m.metalness=src.metalness??0;
   if(src.emissive&&(src.emissive.r+src.emissive.g+src.emissive.b)>0){m.emissive.copy(src.emissive);m.emissiveIntensity=Math.min(4,src.emissiveIntensity||1);}
   if(f.set){
    const base=SETS[f.set];
-   m.map=tex(base+'_diff_'+size+'.jpg',true);
-   if(!low){m.normalMap=tex(base+'_nor_'+size+'.jpg',false);m.normalScale=new T.Vector2(.62,.62);}
+   m.map=tex(f.diff??base+'_diff_'+size+'.jpg',true);
+   if(!low&&!f.noNormal){m.normalMap=tex((f.normal?SETS[f.normal]:base)+'_'+(f.normalSuffix??'nor')+'_'+size+'.jpg',false);m.normalScale=new T.Vector2(.62,.62);}
    m.roughnessMap=tex(base+'_rough_'+size+'.jpg',false);m.roughness=f.rough??1;
    if(f.color!==undefined)m.color.setHex(f.color);
   }
+  if(f.fabric){
+   m.map=tex('./assets/m17/'+f.fabric,true);m.roughness=f.rough;m.color.setHex(f.color);
+   if(!low){m.bumpMap=m.map;m.bumpScale=.021;}
+  }
+  if(f.screen){m.map=tex('./assets/m17/'+f.screen,true);m.roughness=.76;
+    m.emissive.setHex(0xffffff);m.emissiveMap=f.emission?m.map:null;m.emissiveIntensity=f.emission;}
+  if(f.lantern){
+   m.map=tex('./assets/m17/atelier-lanterne-albedo.webp',true);
+   m.emissiveMap=tex('./assets/m17/atelier-lanterne-emission.webp',true);
+   m.emissive.setHex(0xffffff);m.emissiveIntensity=1.07;
+  }
+  if(f.window){m.map=tex('./assets/m17/'+f.window+'.jpg',true);m.emissive.setHex(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=f.emission;m.roughness=.28;}
   if(f.atlas){
-   m.map=tex('./assets/m17/m17-enseignes.png?v=2',true);m.alphaTest=.45;m.roughness=.78;m.metalness=0;
+   m.map=tex(f.path??'./assets/m17/m17-enseignes.png?v=2',true);m.alphaTest=f.cutoff??.45;m.roughness=f.rough??.78;m.metalness=0;
    if(f.color!==undefined)m.color.setHex(f.color);else m.color.setHex(0xffffff);
    if(f.glow){m.emissive.setHex(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=f.glow;}
   }
@@ -128,20 +259,34 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   out.computeBoundingSphere();out.computeBoundingBox();return out;
  }
  async function load(z,detail=false){
-  const url=new URL('./assets/m17/'+(detail?'finition-':'zone-')+z.zone+'.glb.gz?v='+z.bytes,import.meta.url);
+  const url=new URL('./assets/m17/'+(z.perimeter?'perimetre-':detail?'finition-':'zone-')+z.zone+'.glb.gz?v='+z.bytes,import.meta.url);
   const [{GLTFLoader},bytes]=await Promise.all([import('./vendor/s19-gltf-loader.js'),
    fetchPinkBinary(url,{fetchImpl,expectedBytes:z.bytes,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})]);
   const {scene:glb}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),new URL('.',url).href);
-  const group=new T.Group();group.name=(detail?'Finitions Blender / ':'Zone ')+z.zone;let triangles=0;
+  const group=new T.Group();group.name=z.perimeter?'Rempart de Vesper / '+z.key:(detail?'Finitions Blender / ':'Zone ')+z.zone;let triangles=0;
   glb.updateMatrixWorld(true);
   glb.traverse(o=>{
    if(!o.isMesh)return;
    const g=copyGeometry(o.geometry);g.applyMatrix4(new T.Matrix4().fromArray(o.matrixWorld.elements));
-   const mesh=new T.Mesh(g,material(o.material));mesh.name=o.name;mesh.receiveShadow=true;mesh.castShadow=false;
+   let surface=material(o.material);
+   if((z.zone>=7&&z.zone<=9)&&!detail&&!z.perimeter&&surface.name==='Filigrane de pluie'){
+    surface=surface.clone();
+    surface.alphaMap=tex('./assets/m17/carrefour-ruissellement.webp',false);
+    surface.transparent=true;surface.opacity=z.zone===9?(compact?.59:.70):(compact?.72:.90);
+    surface.depthWrite=false;surface.alphaTest=.024;surface.envMapIntensity=.84;
+   }
+   const mesh=new T.Mesh(g,surface);if(surface.alphaMap)mesh.userData.ownsRunoff=true;mesh.name=o.name;mesh.receiveShadow=true;mesh.castShadow=false;
    mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);triangles+=(g.index?g.index.count:g.attributes.position.count)/3;
    o.geometry.dispose?.();
   });
-  group.userData.triangles=triangles;return group;
+  group.userData.triangles=triangles;
+  if(z.zone===7&&!z.perimeter&&!detail&&typeof document!=='undefined'){
+   try{
+    const {installCarrefourWreck}=await import('./m17-carrefour-wreck.js?v=2');
+    await installCarrefourWreck(T,group);
+   }catch(error){console.warn('Carrefour : épave simple de secours',error);}
+  }
+  return group;
  }
  function want(index){
   const keep=compact?1:2,set=new Set();
@@ -150,14 +295,15 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  }
  let current=-1,lightClock=0,wanted=new Set();
  const retryAt=new Map(),finishes=new Map(),finishPending=new Map();
- function disposeGroup(group){group.removeFromParent();group.traverse(o=>o.geometry?.dispose());}
+ function disposeGroup(group){group.userData.disposeCarrefourWreck?.();group.removeFromParent();group.traverse(o=>{o.geometry?.dispose();if(o.userData.ownsRunoff)o.material.dispose();});}
  function ensure(index,all=false){
   wanted=all?new Set(ZONES.map(z=>z.zone)):want(index);
   for(const z of ZONES){
    if(!wanted.has(z.zone)||loaded.has(z.zone)||pending.has(z.zone)||(retryAt.get(z.zone)??0)>Date.now())continue;
    pending.set(z.zone,load(z).then(group=>{
     if(disposed||!wanted.has(z.zone)){disposeGroup(group);return;}
-    loaded.set(z.zone,group);root.add(group);onZone?.(z.zone,group);
+    loaded.set(z.zone,group);root.add(group);
+    onZone?.(z.zone,group);
     const f=details&&refinements.get(z.zone);
     if(f&&!finishPending.has(z.zone))finishPending.set(z.zone,load(f,true).then(layer=>{
       if(disposed||!wanted.has(z.zone)||!loaded.has(z.zone)){disposeGroup(layer);return;}
@@ -165,9 +311,14 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
     }).catch(error=>console.warn('Finitions 17, zone '+z.zone,error)).finally(()=>finishPending.delete(z.zone)));
    }).catch(error=>{retryAt.set(z.zone,Date.now()+5000);console.error('Zone '+z.zone+' du niveau 17 indisponible',error);}).finally(()=>pending.delete(z.zone)));
   }
-  for(const [n,group] of loaded)if(!wanted.has(n)){disposeGroup(group);loaded.delete(n);finishes.delete(n);}
+  for(const [n,group] of loaded)if(!wanted.has(n)){if(n===reflectingZone){eparsMirror?.dispose();eparsMirror=null;reflectingZone=0;}disposeGroup(group);loaded.delete(n);finishes.delete(n);}
  }
  let disposed=false;
+ const rampartReady=Promise.all(PERIMETER.map(entry=>load(entry).then(group=>{
+  if(disposed){disposeGroup(group);return;}
+  ramparts.set(entry.key,group);root.add(group);lightClock=0;
+ }).catch(error=>console.error('Rempart absent : '+entry.key,error))));
+
  function nearestIndex(x,z){
   let best=0,d=Infinity;
   ZONES.forEach((s,i)=>{const e=Math.hypot(x-s.center[0],z-s.center[1]);if(e<d){d=e;best=i;}});
@@ -178,15 +329,81 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   const i=nearestIndex(x,z);
   if(i!==current||all!==overview){current=i;overview=all;ensure(i,all);}
   else if(ZONES.some(z=>wanted.has(z.zone)&&!loaded.has(z.zone)&&!pending.has(z.zone)&&(retryAt.get(z.zone)??0)<=Date.now()))ensure(i,all);
+  const ateliers=!all&&i===1&&z>23&&z<68&&Math.abs(x+145)<9.3;
+  const relais=!all&&i===4&&x>-12.5&&x<32.45&&z>-47.7&&z<-12.7;
+  const fret=!all&&i===5&&x>-14&&x<32.45&&z>-145&&z<-86.5;
+  const helix=!all&&i===8&&x>92.9&&x<117.1&&z>42.9&&z<87.1;
+  const resistance=!all&&i===7&&x>82.9&&x<127.1&&z>-47.1&&z<-2.9;
+  const ordre=!all&&i===6&&x>80.8&&x<127.5&&z>-138&&z<-92;
+  const abri=!all&&i===3&&x>-80.5&&x<-59.5&&z>-57.5&&z<-12.5;
+  const aegis=!all&&i===2&&x>-92&&x<-48&&Math.abs(z-45)<18;
+  wantedReflection=details&&!compact&&!low&&renderer?.isWebGLRenderer&&!all
+    ?(i===0&&z>102&&z<149?1:ateliers?2:aegis?3:abri?4:relais?5:fret?6:ordre?7:resistance?8:helix?9:0):0;
+  if(wantedReflection!==reflectingZone) {
+   eparsMirror?.dispose();eparsMirror=null;reflectingZone=0;
+   const group=loaded.get(wantedReflection);
+   if(group){eparsMirror=createEparsMirror(T,renderer,group,floorY,wantedReflection===2?{zMin:23,zMax:68}:wantedReflection===3?{zMin:27,zMax:63,xMin:-92,xMax:-48,strength:1.28,flipX:true}:wantedReflection===4?{zMin:-57.5,zMax:-12.5,xMin:-80.5,xMax:-59.5,strength:1.13,flipX:true,planeY:.065,skyColor:0x2a3035}:wantedReflection===5?{zMin:-47.7,zMax:-12.7,xMin:-12.5,xMax:32.45,strength:1.18,flipX:true,planeY:.061,skyColor:0x3c4659,jointContrast:.23}:wantedReflection===6?{zMin:-145,zMax:-86.5,xMin:-14,xMax:32.45,strength:1.03,flipX:true,planeY:.073,skyColor:0x394550,jointContrast:.20}:wantedReflection===7?{zMin:-138,zMax:-92,xMin:80.8,xMax:127.5,strength:1.04,flipX:true,planeY:.072,skyColor:0x434956,jointContrast:.23}:wantedReflection===8?{zMin:-47,zMax:-3,xMin:83,xMax:127,strength:.94,flipX:true,planeY:.073,skyColor:0x55596a,jointContrast:.23}:wantedReflection===9?{zMin:43,zMax:87,xMin:93,xMax:117,strength:.99,flipX:true,planeY:.073,skyColor:0x4d5562,jointContrast:.21}:{});reflectingZone=wantedReflection;}
+  }
+  const haze=(details&&!all&&i===0)?eparsHazeWeight(x,z):0;
+  if(haze>.001&&scene.fog?.isFogExp2){
+   if(!baseFog)baseFog={fog:scene.fog,density:scene.fog.density,color:scene.fog.color.clone()};
+   if(scene.fog===baseFog.fog){scene.fog.density=baseFog.density+(.0084-baseFog.density)*haze;scene.fog.color.copy(baseFog.color).lerp(distanceHaze,haze*.42);}
+  }else if(baseFog){if(scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}baseFog=null;}
+  eparsContacts?.show(i===0&&loaded.has(1)&&!all);
+  shopContacts?.show(ateliers&&loaded.has(2));
+  aegisShadows?.show(!all&&i===2&&x>-99&&x<-41&&z>14&&z<76);
+  abriShadows?.show(abri);
+  relaisShadows?.show(relais);
+  fretShadows?.show(fret);
+  ordreShadows?.show(ordre);
+  resistanceShadows?.show(resistance);
+  helixShadows?.show(helix);
+  wetStreet?.update(x,z,helix&&loaded.has(9)||resistance&&loaded.has(8)||ordre&&loaded.has(7)||fret&&loaded.has(6)||relais&&loaded.has(5)||abri&&loaded.has(4)||aegis&&loaded.has(3)||ateliers&&loaded.has(2)||!all&&i===0&&loaded.has(1)&&Math.abs(x-ZONES[0].center[0])<15&&z>102&&z<149,helix?8:resistance?7:ordre?6:fret?5:relais?4:abri?3:aegis?2:ateliers?1:0);
   lightClock-=dt;
   if(lights.length&&lightClock<=0){
    lightClock=.5;
-   const near=ZONES.flatMap(s=>loaded.has(s.zone)?[...s.lights,...(finishes.has(s.zone)?refinements.get(s.zone)?.lights??[]:[])]:[]).map(l=>({l,d:Math.hypot(l.x-x,l.z-z)})).sort((a,b)=>a.d-b.d);
+   const near=[...PERIMETER.flatMap(s=>ramparts.has(s.key)?s.lights:[]),...ZONES.flatMap(s=>loaded.has(s.zone)?[...s.lights,...(finishes.has(s.zone)?refinements.get(s.zone)?.lights??[]:[])]:[])].map(l=>({l,d:Math.hypot(l.x-x,l.z-z)})).sort((a,b)=>a.d-b.d);
+   if(i===0&&z>111&&z<145){
+    const strong=near.filter(({l})=>l.y>=5.4&&l.power>=2).slice(0,2);
+    const shop=near.find(({l})=>l.y<3.6&&l.power>=1.55);
+    const focus=lights.length>=4?[...strong,...(shop?[shop]:[])]:[];
+    for(let k=focus.length-1;k>=0;k--){const a=focus[k];const j=near.indexOf(a);if(j>=0)near.splice(j,1);near.unshift(a);}
+   }
+   if(aegis&&lights.length){
+    const already=near.filter(({l})=>l.x>-64.15&&l.x<-63.55&&Math.abs(l.y-4.97)<.06)
+      .sort((a,b)=>a.d-b.d).slice(0,lights.length>=4?2:1);
+    for(let k=already.length-1;k>=0;k--){const a=already[k];near.splice(near.indexOf(a),1);near.unshift(a);}
+   }
+   if(abri&&lights.length){
+    const fixture=near.filter(({l})=>l.y>=4.37&&l.y<=5.25&&l.power>=2.1&&Math.abs(l.x+70)<2.5);
+    const anchors=fixture.slice(0,lights.length>=4?2:1);
+    const local=near.find(({l,d})=>l.x>-64&&l.x<-63.1&&l.y<3&&l.power>=2&&d<14);
+    if(local&&lights.length>=4)anchors.push(local);
+    for(let k=anchors.length-1;k>=0;k--){const a=anchors[k];near.splice(near.indexOf(a),1);near.unshift(a);}
+   }
+   if(relais&&lights.length){
+    const hall=near.filter(({l})=>l.x>-5.1&&l.x<2.2&&l.z<-30&&l.y<5.4&&l.power>=1.05);
+    const focus=hall.slice(0,lights.length>=4?3:2);
+    for(let k=focus.length-1;k>=0;k--){const a=focus[k];near.splice(near.indexOf(a),1);near.unshift(a);}
+   }
+   if(fret&&lights.length){
+    // Give the platform's mounted lamps a slot before distant point sources.
+    // The global 2/4-light budget is unchanged.
+    const clock=near.find(({l,d})=>Math.abs(l.x-4.88)<.03&&Math.abs(l.y-7.68)<.03&&d<25);
+    const platform=near.find(({l,d})=>Math.abs(l.x-5.5)<.03&&Math.abs(l.y-5.84)<.03&&d<21);
+    for(const a of [platform,clock])if(a){near.splice(near.indexOf(a),1);near.unshift(a);}
+   }
+   if(ordre&&lights.length){
+    const podium=near.filter(({l})=>l.y>7.81&&l.y<7.9&&l.x>109&&l.x<117&&l.power>=2).slice(0,lights.length>=4?2:1);
+    const lowWall=near.find(({l,d})=>l.y===3.22&&l.power>1.6&&d<37.5);
+    if(lowWall&&lights.length>=4)podium.push(lowWall);
+    for(const a of podium.reverse()){near.splice(near.indexOf(a),1);near.unshift(a);}
+   }
    lights.forEach((p,k)=>{const n=near[k];if(!n){p.intensity=0;return;}p.position.set(n.l.x,n.l.y+floorY,n.l.z);p.color.setHex(n.l.color);p.distance=n.l.distance;p.intensity=18*n.l.power;});
   }
  }
- async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values()]);}
- return {root,update,whenReady,
-  stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size}),
-  dispose(){disposed=true;for(const g of loaded.values())g.traverse(o=>o.geometry?.dispose());loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
+ async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([rampartReady,...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values(),aegisShadows?.ready(),abriShadows?.ready(),relaisShadows?.ready(),fretShadows?.ready(),ordreShadows?.ready(),resistanceShadows?.ready(),helixShadows?.ready()]);}
+ return {root,update,whenReady,renderReflections(camera,dt){try{eparsMirror?.update(camera,dt);}catch(error){console.warn('Reflets du Barrage désactivés',error);eparsMirror?.dispose();eparsMirror=null;}},
+  stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),perimeter:[...ramparts.keys()].sort(),perimeterTriangles:[...ramparts.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size,haze:!!baseFog,aegisShadows:aegisShadows?.stats()??null,abriShadows:abriShadows?.stats()??null,relaisShadows:relaisShadows?.stats()??null,fretShadows:fretShadows?.stats()??null,ordreShadows:ordreShadows?.stats()??null,resistanceShadows:resistanceShadows?.stats()??null,helixShadows:helixShadows?.stats()??null,ordreWreck:loaded.get(7)?.userData.carrefourWreck??null,mirror:eparsMirror?.stats()??null}),
+  dispose(){disposed=true;if(baseFog&&scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}wetStreet?.dispose();eparsContacts?.dispose();shopContacts?.dispose();aegisShadows?.dispose();abriShadows?.dispose();relaisShadows?.dispose();fretShadows?.dispose();ordreShadows?.dispose();resistanceShadows?.dispose();helixShadows?.dispose();eparsMirror?.dispose();for(const g of ramparts.values())disposeGroup(g);ramparts.clear();for(const g of loaded.values())disposeGroup(g);loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
 }

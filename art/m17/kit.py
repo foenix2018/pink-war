@@ -12,6 +12,27 @@ from pathlib import Path
 # nom → (couleur de base linéaire, rugosité, métal, émission). Le moteur ajoute les cartes CC0
 # d'après le préfixe du nom (voir dist/m17-zones.js, FINISHES).
 MATERIALS = {
+    'Flamme du carrefour': ((.87,.22,.036),.72,0,1.0),
+    'Braise du carrefour': ((.95,.58,.18),.63,0,1.85),
+    'Roues de secours Vesper': ((.075,.068,.060),.9,.05,0),
+    'Reprise pierre ORDRE': ((.30,.278,.249),.71,.04,0),
+    'Reprise sombre ORDRE': ((.20,.214,.23),.63,.045,0),
+    'Peinture calcaire ORDRE': ((.57,.54,.48),.82,.02,0),
+    'Béton sombre ORDRE': ((.21,.23,.25),.87,.02,0),
+    'Pochoir contrôlé ORDRE': ((.89,.83,.76),.91,0,0),
+    'Reprises HELIX': ((.11,.12,.13),.79,0,0),
+    'Peinture HELIX patinée': ((.75,.71,.64),.8,0,0),
+    'Asphalte HELIX': ((.17,.18,.19),.56,.025,0),
+    'Coupole HELIX': ((.39,.38,.32),.43,.12,0),
+    'Plaque horizon HELIX': ((.62,.60,.51),.52,0,.51),
+    'Halo horizon HELIX': ((.59,.66,.72),.87,0,0),
+    'Plaque portique HELIX': ((.9,.86,.74),.72,0,0),
+    'Pavés du carrefour': ((.24,.25,.27),.46,.06,0),
+    'Peinture du carrefour': ((.64,.62,.56),.73,0,0),
+    'Calcaire ombré ORDRE': ((.39,.35,.30),.89,.02,0),
+    'Volets ternis ORDRE': ((.25,.25,.19),.84,.01,0),
+    'Calcaire du carrefour': ((.62,.53,.43),.82,.02,0),
+    'Zinc de Vesper': ((.22,.25,.29),.69,.35,0),
     'Pierre haussmannienne': ((.62, .55, .45), .86, 0, 0),
     'Pierre ocre': ((.55, .46, .34), .88, 0, 0),
     'Pierre sombre': ((.34, .31, .27), .9, 0, 0),
@@ -19,6 +40,41 @@ MATERIALS = {
     'Trottoir': ((.40, .39, .37), .55, 0, 0),
     'Bordure granit': ((.36, .36, .36), .6, 0, 0),
     'Flaque': ((.05, .055, .065), .04, .1, 0),
+    'Vitrine Épars': ((1,.91,.80), .27, .03,.42),
+    'Fenêtre Épars': ((1,.96,.85), .23, .04,.33),
+    'Verre Épars froid': ((.82,.91,1), .29, .1,0),
+    'Pierre Épars': ((.52,.46,.39), .86, 0, 0),
+    'Béton Épars': ((.45,.42,.39), .84, 0, 0),
+    'Épars dalle brisée': ((.32,.33,.32),.81,0,0),
+    'Épars éclat pierre': ((.46,.46,.43),.72,0,0),
+    'Épars mortier': ((.22,.23,.22),.91,0,0),
+    'Épars poussière humide': ((.18,.19,.20),.79,0,0),
+    'Bouteille atelier': ((.26,.071,.039), .51,.2,0),
+    'Pierre ateliers': ((.43,.35,.28), .88,0,0),
+    'Marquage usé': ((.29,.29,.26),.65,0,0),
+    'Pavés repris des ateliers': ((.11,.12,.14),.52,0,0),
+    'Mortier de rive des ateliers': ((.12,.11,.105),.82,0,0),
+    'Lierre des ateliers': ((.21,.31,.11), .93,0,0),
+    'Garance atelier': ((.34,.073,.135), .89,0,0),
+    'Chanvre atelier': ((.36,.27,.15), .97,0,0),
+    'Rempart calcaire': ((.39,.31,.23), .88,0,0),
+    'Rempart chaux': ((.48,.41,.35), .86,0,0),
+    'Rempart fumée': ((.26,.24,.21), .93,0,0),
+    'Pochoir pavé AEGIS': ((.32,.081,.17), .84,0,0),
+    'Pavés place AEGIS': ((.19,.18,.19), .47,0,0),
+    'Pierre place AEGIS': ((.44,.39,.33), .89,0,0),
+    'Pavés ateliers': ((.17,.18,.19), .39, 0, 0),
+    'Verre lanterne Épars': ((.64,.36,.10), .36, 0, .61),
+    'Pavés Épars': ((.19,.18,.17), .39, 0, 0),
+    'Enduit délavé': ((.48,.46,.40), .79, 0, 0),
+    'Pied de mur mouillé': ((.24,.23,.20), .74, 0, 0),
+    'Filigrane de pluie': ((.18,.19,.21), .21, .03, 0),
+    'Horizon parisien': ((.13,.14,.16), .91, 0, 0),
+    'Horizon pierre': ((.17,.18,.19), .87, 0, 0),
+    'Zinc patiné AEGIS': ((.11,.15,.19), .68, .43, 0),
+    'Parabole aluminium AEGIS': ((.38,.36,.33), .64, .48, 0),
+    'Fresnel ambre AEGIS': ((.91,.37,.09), .31, .06, 1.65),
+    'Fresnel ivoire AEGIS': ((.91,.79,.53), .32, .06, 2.15),
     'Zinc toiture': ((.22, .25, .28), .45, .7, 0),
     'Fonte noire': ((.035, .037, .04), .55, .6, 0),
     'Vitre sombre': ((.03, .045, .055), .12, .2, 0),
@@ -29,13 +85,20 @@ MATERIALS = {
     'Enseignes': ((1, 1, 1), .75, 0, 0),
     'Enseignes lumineuses': ((1, 1, 1), .6, 0, .55),
     'Pochoir rose': ((.75, .05, .28), .8, 0, 0),
+    'Toile portée Épars': ((1,1,1),.94,0,0),
+    'Ourlet Épars': ((.17,.037,.055),.98,0,0),
+    'Contreventement naval': ((.22,.135,.08),.80,.25,0),
+    'Béton reprise Épars': ((.47,.45,.37),.86,0,0),
     'Toile rose': ((.50, .03, .16), .85, 0, 0),
     'Toile blanche': ((.74, .71, .65), .9, 0, 0),
     'Toile écrue': ((.40, .36, .30), .9, 0, 0),
+    'Toile camp Résistance': ((.30,.27,.19),.87,0,0),
+    'Toile camp huilée': ((.20,.22,.17),.79,0,0),
     'Toile kaki': ((.22, .22, .15), .9, 0, 0),
     'Sacs de sable': ((.42, .36, .25), .95, 0, 0),
     'Bois caisse': ((.55, .42, .28), .82, 0, 0),
     'Caisse militaire': ((.14, .17, .10), .7, .25, 0),
+    'Caisse peinte Épars': ((.21, .24, .17), .7, .18, 0),
     'Acier échafaudage': ((.10, .10, .10), .5, .75, 0),
     'Acier rouillé': ((.22, .12, .07), .8, .5, 0),
     'Acier jaune': ((.72, .52, .06), .55, .45, 0),
@@ -50,12 +113,34 @@ MATERIALS = {
     'Marbre': ((.70, .68, .64), .3, 0, 0),
     'Brique': ((.42, .22, .16), .85, 0, 0),
     'Béton sol': ((.40, .40, .39), .7, 0, 0),
+    'Brique du relais': ((.34,.25,.20),.86,0,0),
+    'Métal cuivre relais': ((.31,.20,.12),.76,.41,0),
+    'Pavés du relais': ((.28,.27,.25), .51, .01, 0),
+    'Beton du relais': ((.15,.16,.17),.68,0,0),
+    'Plan imprimé du relais': ((.90,.85,.77),.82,0,0),
+    'Écrans du relais': ((1,.83,.88),.51,.02,1.22),
+    'Mica relais': ((.68,.46,.24),.32,.08,1.25),
+    'Pierre patinée nef': ((.42,.37,.31),.83,0,0),
+    'Pierre humide nef': ((.29,.27,.25),.80,0,0),
+    'Pierre claire nef': ((.46,.41,.35),.86,0,0),
+    'Jour poussiéreux refuge': ((.82,.76,.58),.92,0,0),
+    'Verrière travaillée refuge': ((.76,.70,.58),.40,.03,0),
+    'Linge épais refuge': ((.52,.51,.47),.97,0,0),
+    'Ardoise nef': ((.11,.12,.13),.71,.03,0),
+    'Ardoise nef sombre': ((.080,.087,.10),.79,.02,0),
+    'Drap refuge': ((.35,.32,.26),.89,0,0),
+    'Verrière ambre refuge': ((.68,.37,.11),.41,.03,.62),
+    'Verrière bleue refuge': ((.24,.39,.61),.38,.03,.52),
+    'Verrière rose refuge': ((.59,.19,.24),.4,.03,.58),
+    'Verrière claire refuge': ((.73,.69,.55),.39,.03,.81),
     'Dallage': ((.45, .43, .40), .3, 0, 0),
     'Couverture': ((.42, .06, .16), .9, 0, 0),
     'Tapis': ((.30, .05, .06), .95, 0, 0),
     'Vitrail atlas': ((1, 1, 1), .5, 0, 0),
     'Écran rose': ((1, 1, 1), .4, 0, 1.4),
     'Vitrail': ((.35, .45, .75), .5, 0, 1.6),
+    'Bronze patiné Résistance': ((.18,.16,.12),.51,.64,0),
+    'Feuillage Résistance': ((.8,.66,.46),.83,0,0),
     'Bronze': ((.16, .12, .08), .45, .85, 0),
     'Peinture blanche': ((.70, .70, .68), .6, 0, 0),
     'Peinture jaune': ((.75, .55, .05), .6, 0, 0),
@@ -64,6 +149,11 @@ MATERIALS = {
     'Citerne': ((.10, .10, .11), .55, .5, 0),
     'Wagon rouge': ((.32, .06, .05), .7, .3, 0),
     'Rail acier': ((.30, .30, .31), .35, .9, 0),
+    'Pignon du fret': ((.18,.225,.264), .83,.02,0),
+    'Pavés du fret': ((.30,.31,.32), .49,.01,0),
+    'Quai gris de fret': ((.35,.34,.31),.69,.01,0),
+    'Fonte de la halle': ((.16,.17,.18),.64,.52,0),
+    'Verre de la halle': ((.35,.39,.45),.33,.16,0),
     'Ballast': ((.26, .25, .24), .95, 0, 0),
     'Bâche': ((.12, .14, .15), .8, 0, 0),
     'Plastique bidon': ((.85, .85, .82), .5, 0, 0),
@@ -294,7 +384,7 @@ STORY = 3.05
 
 
 def facade(F, s, u0, u1, side, height=17.0, stone='Pierre haussmannienne', lit=.22, shops=True,
-           balconies=(2, 5), ivy=0.0, depth=6.0, gaps=(), awnings=(), graffiti=(), seed=0):
+           balconies=(2, 5), ivy=0.0, depth=6.0, gaps=(), awnings=(), graffiti=(), seed=0, civic=False):
     """Front d'immeubles haussmanniens le long de u ∈ [u0,u1] sur la ligne latérale s.
     side = +1 : l'immeuble est à droite (façade tournée vers -s) ; -1 : à gauche.
     gaps : intervalles (a,b) en u laissés ouverts (rues, accès)."""
@@ -312,7 +402,11 @@ def facade(F, s, u0, u1, side, height=17.0, stone='Pierre haussmannienne', lit=.
             ua, ub = a + i * bw, a + (i + k) * bw
             hh = height + rng.choice((-1.2, 0, 0, .8))
             st = stone if rng.random() < .7 else rng.choice(('Pierre ocre', 'Pierre haussmannienne'))
-            _building(F, s, ua, ub, side, hh, st, k, lit, shops, balconies, ivy, depth, rng, awnings, graffiti)
+            # La place juxtapose plusieurs immeubles : teintes, travées, balcons et profils de comble propres.
+            variant=(i+seed+int(a))%4 if civic else None
+            if civic:
+                st=('Pierre ocre','Pierre haussmannienne','Pierre sombre','Pierre haussmannienne')[variant]
+            _building(F, s, ua, ub, side, hh, st, k, lit, shops, balconies, ivy, depth, rng, awnings, graffiti, variant)
             i += k
         # collision : bloc plein derrière le nu de façade
         F.col('immeuble', s + side * depth / 2, (a + b) / 2, depth, b - a, height)
@@ -348,13 +442,15 @@ def _gable(F, s, u, side, height, depth, stone, sgn):
     F.P('Pierre sombre', p)
 
 
-def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, ivy, depth, rng, awnings, graffiti):
+def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, ivy, depth, rng, awnings, graffiti, civic=None):
     n = -side  # normale de façade vers la rue (en s)
     bw = (ub - ua) / bays
     gf = 4.3  # rez-de-chaussée
     floors = max(3, int((height - gf - 3.2) / STORY))
     top = gf + floors * STORY
     wall = stone
+    roof='Zinc patiné AEGIS' if civic is not None else 'Zinc toiture'
+    if civic is not None:balconies=((2,), (3,), (), (2,4))[civic]
 
     def plane(a, b, y0, y1, mat=wall, ds=0.0):
         ss = s + n * ds
@@ -364,7 +460,24 @@ def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, iv
         F.P(mat, pts)
 
     def reveal(a, b, y0, y1, dep, mat=wall, back='Vitre sombre'):
-        plane(a, b, y0, y1, back, -dep)
+        epars=getattr(F,'zone',None) in (1,2,3) and back in ('Boutique éclairée','Fenêtre éclairée','Vitre sombre')
+        if epars:
+            bmat={'Boutique éclairée':'Vitrine Épars','Fenêtre éclairée':'Fenêtre Épars','Vitre sombre':'Verre Épars froid'}[back]
+            x=s-n*dep; yy=.035 if y0<.04 else 0
+            coords=[(x,y0+yy,a),(x,y0+yy,b),(x,y1,b),(x,y1,a)]
+            tex=(0.,0.,1.,1.)
+            if side<0:coords=[coords[1],coords[0],coords[3],coords[2]]
+            F.g.quad_uv(bmat,[F.W(*p) for p in coords],tex)
+            bar='Fonte noire' if back=='Vitre sombre' else 'Menuiserie'
+            detailed=y0<8.9 and (a+b)*.5<22 and (getattr(F,'zone',None)==1 or y0<.1)
+            for u in ((a+.066,(a+b)*.5,b-.065) if detailed else ((a+b)*.5,)):
+                F.box(bar,x+n*.034,(y0+y1)*.5,u,.071,y1-y0-.051,.062)
+            for y in ((y0+.085,y0+(y1-y0)*.62,y1-.074) if detailed else (y0+(y1-y0)*.62,)):
+                F.box(bar,x+n*.039,y,(a+b)*.5,.075,.061,b-a-.041)
+            if y0<.04 and detailed:
+                F.box('Acier rouillé',x+n*.085,1.15,(a+b)*.5+.13,.030,.105,.035)
+        else:
+            plane(a, b, y0, y1, back, -dep)
         for (p, q) in ((a, a), (b, b)):
             pts = [(s, y0, p), (s - n * dep, y0, p), (s - n * dep, y1, p), (s, y1, p)]
             if (p == a) == (side > 0):
@@ -407,30 +520,45 @@ def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, iv
                 _band(F, s, wa - .12, wb + .12, side, wy1 + .08, .16, .12, wall)
             # garde-corps individuel aux étages sans balcon filant
             if (f + 2) not in balconies:
-                _rail(F, s + n * .16, wa, wb, side, wy0 + .02, .62)
+                _rail(F, s + n * .16, wa, wb, side, wy0 + .02, .62, reduced=civic is not None)
         if (f + 2) in balconies:
             # balcon filant : dalle, consoles, garde-corps en fonte
             F.box(wall, s + n * .45, y0 + .07, (ua + ub) / 2, .9, .16, ub - ua - .2, rot=0, skip=())
             for i in range(bays + 1):
                 F.box(wall, s + n * .3, y0 - .18, ua + i * bw if i < bays else ub - .1, .55, .3, .22)
-            _rail(F, s + n * .88, ua + .1, ub - .1, side, y0 + .15, .95)
+            _rail(F, s + n * .88, ua + .1, ub - .1, side, y0 + .15, .95, reduced=civic is not None)
         _band(F, s, ua, ub, side, y0 + STORY, .12, .1, wall)
     # corniche et toit mansardé (zinc), lucarnes
     _band(F, s, ua - .05, ub + .05, side, top, .45, .38, wall)
-    m0, m1 = top + .3, top + 3.4
+    m0, m1 = top + .3, top + (3.4 if civic is None else (4.62,3.8,2.42,3.2)[civic])
     pts = [(s + n * .2, m0, ua), (s + n * .2, m0, ub), (s - n * 1.7, m1, ub), (s - n * 1.7, m1, ua)]
     if side < 0:
         pts = [pts[1], pts[0], pts[3], pts[2]]
-    F.P('Zinc toiture', pts)
+    F.P(roof, pts)
     tp = [(s - n * 1.7, m1, ua), (s - n * 1.7, m1, ub), (s + side * depth, m1, ub), (s + side * depth, m1, ua)]
     if side > 0:
         tp = [tp[1], tp[0], tp[3], tp[2]]
-    F.P('Zinc toiture', tp)
+    F.P(roof, tp)
+    if civic is not None:
+        for j in (ua,ub):
+            F.P(roof,[(s+n*.20,m0,j),(s-n*1.7,m1,j),(s+side*depth,m1,j),(s+side*depth,m0,j)])
+        F.box('Fonte noire',s+n*.24,m0, (ua+ub)/2,.115,.118,ub-ua+.10)
     for i in range(bays):
         if i % 2:
             continue
         c = ua + (i + .5) * bw
-        F.box('Zinc toiture', s - n * .55, m0 + 1.25, c, 1.3, 1.5, 1.2)
+        if civic is None:
+            F.box(roof, s - n * .55, m0 + 1.25, c, 1.3, 1.5, 1.2)
+            continue
+        x=s-n*.18
+        y=m0+.98
+        F.box(wall,x,y,c,.66,1.34,1.14)
+        F.box('Verre Épars froid',x+n*.337,y+.037,c,.025,.78,.62)
+        F.box('Fonte noire',x+n*.364,y+.037,c,.035,.80,.034)
+        F.box('Pierre sombre',x+n*.356,y-.42,c,.231,.108,1.05)
+        for k in (-1,1):
+            F.P(roof,[(x+n*.41,y+.57,c+k*.65),(x+n*.41,y+1.06,c),
+                      (x-n*1.28,y+1.84,c),(x-n*.94,y+1.05,c+k*.65)])
         F.box('Vitre sombre' if rng.random() > lit else 'Fenêtre éclairée', s + n * .07, m0 + 1.2, c, .05, .95, .7)
     for c in (ua + .6, ub - .6):
         F.box('Pierre ocre', s + side * 2.2, m1 + .9, c, .9, 1.8, .7)
@@ -469,25 +597,30 @@ def _band(F, s, a, b, side, y, h, dep, mat):
     F.box(mat, s + n * dep / 2, y, (a + b) / 2, dep, h, b - a)
 
 
-def _rail(F, s, a, b, side, y, h):
+def _rail(F, s, a, b, side, y, h, reduced=False):
     """Garde-corps en fonte : main courante, lisse basse et barreaux."""
     F.box('Fonte noire', s, y + h, (a + b) / 2, .05, .05, b - a)
     F.box('Fonte noire', s, y + .08, (a + b) / 2, .04, .04, b - a)
-    nb = max(2, int((b - a) / .22))
+    slim=getattr(F.g,'slimFacadeRails',False) and (reduced or getattr(F.g,'slimAllRails',False))
+    nb = max(2, int((b - a) / (.30 if reduced or slim else .22)))
     for i in range(nb + 1):
         u = a + (b - a) * i / nb
-        F.box('Fonte noire', s, y + h / 2, u, .025, h, .025, skip=('top', 'bottom'))
+        if slim:
+            F.P('Fonte noire',[(s,y,u-.0125),(s,y,u+.0125),(s,y+h,u+.0125),(s,y+h,u-.0125)])
+            F.P('Fonte noire',[(s-.0125,y,u),(s+.0125,y,u),(s+.0125,y+h,u),(s-.0125,y+h,u)])
+        else:
+            F.box('Fonte noire', s, y + h / 2, u, .025, h, .025, skip=('top', 'bottom'))
     # volutes simplifiées
-    for i in range(int((b - a) / .9)):
-        u = a + .45 + i * .9
+    for i in range(int((b - a) / (1.80 if reduced else .9))):
+        u = a + .45 + i * (1.80 if reduced else .9)
         F.cyl('Fonte noire', (s, y + h * .55, u - .18), (s, y + h * .55, u + .18), .07, 6, caps=False)
 
 
-def street(F, s0, s1, u0, u1, sidewalk=3.2, curb=True, puddles=6, seed=1):
+def street(F, s0, s1, u0, u1, sidewalk=3.2, curb=True, puddles=6, seed=1, surface='Pavés mouillés'):
     """Chaussée pavée mouillée entre s0 et s1, trottoirs le long des façades, flaques."""
     rng = random.Random(seed)
     y = .046
-    F.P('Pavés mouillés', [(s0 + sidewalk, y, u1), (s1 - sidewalk, y, u1), (s1 - sidewalk, y, u0), (s0 + sidewalk, y, u0)])
+    F.P(surface, [(s0 + sidewalk, y, u1), (s1 - sidewalk, y, u1), (s1 - sidewalk, y, u0), (s0 + sidewalk, y, u0)])
     for a, b in ((s0, s0 + sidewalk), (s1 - sidewalk, s1)):
         F.P('Trottoir', [(a, y + .012, u1), (b, y + .012, u1), (b, y + .012, u0), (a, y + .012, u0)])
     if curb:

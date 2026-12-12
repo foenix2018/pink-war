@@ -33,10 +33,10 @@ def publish():
     (ROOT / 'dist/m17-zones-data.js').write_text(js)
 
 
-def export(n, blend_dir):
+def export(n, blend_dir, make=None, prefix="zone", publish_manifest=True):
     import bpy
     g = Geo(seed=170 + n)
-    zones.BUILD[n](g)
+    (make if make is not None else zones.BUILD[n])(g)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     mats = {}
@@ -72,20 +72,22 @@ def export(n, blend_dir):
     blend_dir = Path(blend_dir)
     blend_dir.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    glb = blend_dir / ('zone-%d.glb' % n)
+    glb = blend_dir / ('%s-%d.glb' % (prefix,n))
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', export_animations=False,
                               export_materials='EXPORT', export_normals=True, export_tangents=False,
                               export_yup=True, export_apply=False)
-    bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir / ('zone-%d.blend' % n)), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir / ('%s-%d.blend' % (prefix,n))), compress=True)
     raw = glb.read_bytes()
-    (OUT / ('zone-%d.glb.gz' % n)).write_bytes(gzip.compress(raw, 9, mtime=0))
+    (OUT / ('%s-%d.glb.gz' % (prefix,n))).write_bytes(gzip.compress(raw, 9, mtime=0))
     meta = {'zone': n, 'bytes': len(raw), 'triangles': tris, 'materials': len(g.buckets),
             'colliders': g.colliders, 'lights': g.lights}
     DATA.mkdir(parents=True, exist_ok=True)
-    (DATA / ('zone-%d.json' % n)).write_text(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
-    publish()
+    if publish_manifest:
+        (DATA / ('zone-%d.json' % n)).write_text(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
+        publish()
     print('zone', n, 'triangles', tris, 'matériaux', len(g.buckets), 'octets', len(raw),
-          'gz', (OUT / ('zone-%d.glb.gz' % n)).stat().st_size, 'collisions', len(g.colliders))
+          'gz', (OUT / ('%s-%d.glb.gz' % (prefix,n))).stat().st_size, 'collisions', len(g.colliders))
+    return meta
 
 
 if __name__ == '__main__':

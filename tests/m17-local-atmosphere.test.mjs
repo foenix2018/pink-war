@@ -29,3 +29,13 @@ test('M17 standard quality is also bounded',()=>{
  const scene=new T.Scene(),fx=createM17Source(T,scene,[0,0,0]);
  assert.equal(fx.stats().quads,9);assert.equal(scene.children.length,1);fx.dispose();
 });
+test('la fumée du Carrefour part du brasero et coupe hors du secteur',async()=>{
+ const {SOURCE_CARREFOUR}=await import('../dist/m17-local-atmosphere.js');
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+ camera.position.set(82,13.7,-116);camera.lookAt(87,13,-119.95);camera.updateMatrixWorld(true);
+ const fx=createM17Source(T,scene,[87,13,-119.95],{compact:true,spec:SOURCE_CARREFOUR});
+ fx.update(1,camera,{x:82,elevation:13.7,z:-116});
+ assert.equal(fx.stats().draws,1);assert.equal(fx.stats().quads,4);
+ fx.update(1,camera,{x:25,elevation:13.7,z:-116});assert.equal(fx.stats().draws,0);
+ fx.dispose();assert.equal(scene.children.length,0);
+});
