@@ -23,6 +23,40 @@ export const SEQUENCES=Object.freeze([
  ['archive','Archive hors réseau du protocole PINK',[2.2,1.67,-75.5],[0,1.36,-77.6]]
 ].map(([id,title,eye,target])=>Object.freeze({id,title,eye,target})));
 const prop=(kind,x,z,hx,hz,height,extra={})=>({kind,x,z,hx,hz,height,y:0,surface:'metal',...extra});
+const tube=(a,b,r)=>({a,b,r,surface:'metal'});
+function coolantFeeder(side){
+ const x=side*21.5,z=46,h=1.57,hz=6.6,r=h*.34,y=h-r-.06;
+ const shotParts=[tube([x,y,z-hz],[x,y,z+hz],r)];
+ for(const fraction of [-.83,-.35,.15,.68]){
+  const Z=z+hz*fraction;
+  shotParts.push(tube([x,y,Z-.084],[x,y,Z+.084],r+.056),
+   prop('footing',x,Z,.86,.33,.28,{surface:'concrete'}));
+  for(const s of [-1,1])shotParts.push(tube([x+s*1.72*.36,.25,Z],[x+s*r*.66,y-.4*r,Z],.089));
+ }
+ return prop('coolant-feeder',x,z,.86,hz,h,{shotParts});
+}
+function hangingDrone(){
+ const x=-67,y=4.7,z=28,shotParts=[tube([x-1.82,y+.60,z],[x+1.81,y+.60,z],.41)];
+ for(const side of [-1,1]){
+  shotParts.push(tube([x-.84,y+.56,z+side*1.52],[x+.49,y+.56,z+side*1.52],.245));
+  // Three progressively swept wing sections preserve the air beside the tail and nose.
+  for(const [u,v,hx,hz] of [[-.02,.76,.83,.43],[-.47,1.56,.66,.42],[-1.10,2.18,.43,.27]]){
+   shotParts.push(prop('wing',x+u,z+side*v,hx,hz,.15,{y:y+.49}));
+  }
+ }
+ return prop('suspended-survey-drone',x,z,2.04,2.5,1.15,{y,shotParts});
+}
+// Collision follows the perimeter of the circular crane and leaves its centre open.
+const crownSegments=Array.from({length:32},(_,i)=>{
+ const a=(i+.5)*Math.PI/16,r=9.99;
+ return prop('crown-deck',r*Math.sin(a),-64+r*Math.cos(a),r*Math.tan(Math.PI/32),.68,.54,
+  {y:8.73,collisionYaw:a});
+});
+// Four roof bays protect the ring and its rear gantry. The opening above
+// the breach is 18 x 28 metres and never intersects the active column.
+export const CONTAINMENT_ROOF=Object.freeze([
+ [-34.5,-69,25.5,26],[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]
+].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28})));
 const add=[
  // Side equipment stays out of the apron crossing and the 4m inspection threshold.
  prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
@@ -37,6 +71,7 @@ const add=[
  prop('court-task-light',16.6,45.13,.165,.17,4.01),
  ...[-1,1].map(s=>prop('court-return-plumbing',s*17.47,25.89,.29,.69,7.14)),
  prop('court-isolation',-35.3,36.4,1.02,.52,1.94),prop('court-isolation',34.8,34.7,1.02,.52,1.94),
+ ...[-1,1].map(coolantFeeder),hangingDrone(),...crownSegments,...CONTAINMENT_ROOF,
  prop('drone-service-bench',-48.4,23.1,.69,1.80,1.82),prop('drone-service-bench',-52.1,31.17,.69,1.80,1.82),
  prop('drone-service-bench',-83.0,31.8,.69,1.80,1.82),prop('shop-spool',-85.2,32.4,.62,.56,1.15),
  prop('shop-spool',-50.12,23.4,.59,.56,1.15),prop('shop-spool',-87.6,25.13,.55,.57,1.15),

@@ -63,9 +63,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m04bis-layout.js?v=janus-campagne-v1';
-import {createM04BisArt} from './m04bis-art.js?v=surface-1';
-import {createM04Mission} from './m04bis-mission.js?v=rondes-2';
+import * as L from './m04bis-layout.js?v=janus-station-2';
+import {createM04BisArt} from './m04bis-art.js?v=janus-station-2';
+import {createM04Mission} from './m04bis-mission.js?v=janus-station-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 
 const $=id=>document.getElementById(id);

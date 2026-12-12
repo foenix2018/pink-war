@@ -6,7 +6,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m04bis-layout.js?v=rondes-2';
+import * as L from './m04bis-layout.js?v=janus-station-2';
 import {validJanusCheckpoint} from './m04bis-checkpoint.js';
 import {captureM02bisKit,restoreM02bisKit} from './m02bis-kit.js';
 
