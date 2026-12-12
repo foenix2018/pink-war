@@ -107,3 +107,16 @@ export function installNoxTable(layout, found) {
   for (const c of NOX_TABLE_COLLIDERS) layout.colliders.push({ ...c });
   return !had;
 }
+
+// Vrai quand NOX est complètement réparé sur la sauvegarde de planque d'un des deux héros (clé de hideout-state.js). Sert à l'offrir
+// dans les menus ; ne dépend d'aucun module du jeu, donc utilisable par le menu d'accueil avant tout chargement 3D.
+export function noxRepairedInStorage(storage) {
+  try {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store) return false;
+    return ['ghju', 'lylu'].some(hero => {
+      const raw = store.getItem('pink-wars-hideout-v1-' + hero); if (!raw) return false;
+      const p = JSON.parse(raw); return p?.version === 1 && noxStatus(p).repaired;
+    });
+  } catch { return false; }
+}

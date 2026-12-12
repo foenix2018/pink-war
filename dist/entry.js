@@ -5,6 +5,7 @@ import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
+import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
 import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
@@ -13,7 +14,7 @@ import {DesktopGamepadInput} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
 import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=hq-20261106b';
+import {syncMenuArtwork} from './menu-art.js?v=hq-20261212';
 import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=hq-20261106b';
 import {createMissionLoading} from './mission-loading.js';
 import {mountViewControl,readPreferredView,savePreferredView} from './view-options.js?v=3.74.0';
@@ -21,9 +22,10 @@ import {mountViewControl,readPreferredView,savePreferredView} from './view-optio
 // This menu has no Three.js or character imports. It is usable before the user
 // chooses to download/build the 3D scene, including inside an iPhone web view.
 const $=id=>document.getElementById(id);
+const noxOffered=noxRepairedInStorage();
 let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null,startZone=null;
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
-try{character=localStorage.getItem('pink-war-character')==='lylu'?'lylu':'ghju';Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
+try{{const saved=localStorage.getItem('pink-war-character');character=saved==='lylu'?'lylu':saved==='nox'&&noxOffered?'nox':'ghju';}Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
 const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
 if(refugeRange||launchParams.get('source')==='refuge-map')character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','breach'].includes(requestedMode))mode=requestedMode;
@@ -36,13 +38,13 @@ function refresh(){
  const restartControl=$('restart-m03');
  if(restartControl)restartControl.hidden=loading||!resumeM03;
   setScreenMusic(loading?'loading':'menu',chapterForMode(mode),settings.music!==false,{mode});
-  document.documentElement.dataset.universe=character==='lylu'?'blue':'pink';
-  $('hideout-open').href=hideoutURL({characterId:character,renderer:new URLSearchParams(location.search).get('renderer')});
+  document.documentElement.dataset.universe=character==='lylu'||character==='nox'?'blue':'pink';
+  $('hideout-open').href=hideoutURL({characterId:character==='nox'?'ghju':character,renderer:new URLSearchParams(location.search).get('renderer')});
   syncMenuArtwork(character,mode);
-  $('character-choice-status').textContent=character==='lylu'?'LYLU · UNIVERS BLEU':'GHJU · UNIVERS ROSE';
-  $('lobby-character-name').textContent=character==='lylu'?'LYLU':'GHJU';
-  $('character-description').textContent=character==='lylu'?'LYLU cherche sa sœur GHJU dans les ruines de Vesper.':'GHJU cherche son frère LYLU dans les ruines de Vesper.';
-  for(const b of document.querySelectorAll('[data-character]')){const yes=b.dataset.character===character;b.classList.toggle('selected',yes);b.setAttribute('aria-pressed',String(yes));}
+  $('character-choice-status').textContent=character==='nox'?'NOX-1 · ARÈNE ET STAND DE TIR':character==='lylu'?'LYLU · UNIVERS BLEU':'GHJU · UNIVERS ROSE';
+  $('lobby-character-name').textContent=character==='nox'?'NOX-1':character==='lylu'?'LYLU':'GHJU';
+  $('character-description').textContent=character==='nox'?'NOX-1, remonté pièce par pièce à la planque, ne joue pour l’instant que l’arène et le stand de tir.':character==='lylu'?'LYLU cherche sa sœur GHJU dans les ruines de Vesper.':'GHJU cherche son frère LYLU dans les ruines de Vesper.';
+  for(const b of document.querySelectorAll('[data-character]')){if(b.dataset.character==='nox')b.hidden=!noxOffered;document.querySelector('.character-cards')?.classList.toggle('has-nox',noxOffered);const yes=b.dataset.character===character;b.classList.toggle('selected',yes);b.setAttribute('aria-pressed',String(yes));}
   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   document.querySelector('.mission-kicker').textContent=mode==='campaign8'?'ACTE II · CHAPITRE 08':mode==='campaign17'?"ACTE V · CHAPITRE 17":mode==='campaign18'?"ACTE V · CHAPITRE 18":mode==='campaign19'?"ACTE V · CHAPITRE 19":mode==='campaign20'?"ACTE V · CHAPITRE 20":mode==='campaign16'?'ACTE IV · CHAPITRE 16':mode==='campaign15'?'ACTE IV · CHAPITRE 15':mode==='campaign14'?'ACTE IV · CHAPITRE 14':mode==='campaign13'?'ACTE IV · CHAPITRE 13':mode==='campaign12'?'ACTE III · CHAPITRE 12':mode==='campaign11'?'ACTE III · CHAPITRE 11':mode==='campaign10'?'ACTE III · CHAPITRE 10':mode==='campaign9'?'ACTE III · CHAPITRE 09':mode==='foret'?'ACTE II · CHAPITRE 07':mode==='campaign6'?'ACTE II · CHAPITRE 06':mode==='ligne9'?'ACTE II · CHAPITRE 05':mode==='campaign4'?'ACTE I · CHAPITRE 04':mode==='campaign3'?'ACTE I · CHAPITRE 03':mode==='campaign2'?'ACTE I · CHAPITRE 02':mode==='campaign'?'ACTE I · CHAPITRE 01':'PINK WARS · JOUER';
   $('mission-title').textContent=mode==='campaign8'?'08 — Les ordres de JANUS':mode==='campaign17'?"17 — Le soulèvement des hommes":mode==='campaign18'?"18 — Le prix de la liberté":mode==='campaign19'?"19 — Débrancher un dieu":mode==='campaign20'?"20 — La dernière veille":mode==='campaign16'?'16 — Ce qui reste de nous':mode==='campaign15'?'15 — Les quatre enfants':mode==='campaign14'?'14 — La Tour de convergence':mode==='campaign13'?'13 — Les vies sous contrôle':mode==='campaign12'?'12 — La nuit d’ORDRE':mode==='campaign11'?'11 — La Traversée':mode==='campaign10'?'10 — La Couronne HELIX':mode==='campaign9'?'09 — Les Jardins suspendus':mode==='foret'?'07 — Mémoires Locales':mode==='campaign6'?'06 — Le Cœur d’Acier':mode==='breach'?'Opération Brèche — mission bonus':mode==='ligne9'?'05 — La Ligne Noyée':mode==='campaign4'?'04 — Le Protocole Interdit':mode==='campaign3'?'03 — Le Convoi des Oubliés':mode==='campaign2'?'02 — Les Profondeurs':mode==='campaign'?'01 — Le Dernier Signal':mode==='arena'?'Survie — Les brèches':'Centre de tir — Qualification';
@@ -90,7 +92,7 @@ restartButton.onclick=()=>{
   if(token)openMission(3,{restart:token});
   else $('launch-status').textContent='Redémarrage indisponible : la sauvegarde a été conservée.';
 };
-for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!loading){character=b.dataset.character;save();refresh();}};
+for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!loading&&(b.dataset.character!=='nox'||noxOffered)){character=b.dataset.character;save();refresh();}};
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{if(!loading){mode=b.dataset.mode;refresh();}};
 const lobby=$('lobby'),chapters=$('story-map');
 function openPrequel(){if(!loading)location.assign('./prologue.html');}
@@ -129,6 +131,9 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
+  // NOX-1 n'est encore implémenté que dans l'arène et le stand de tir : les chapitres sont écrits pour GHJU et LYLU.
+  if(character==='nox'&&intent==='outfit'){$('launch-status').textContent='NOX-1 n’a pas d’armures à essayer : c’est un robot.';return;}
+  if(character==='nox'&&(intent==='play'||intent==='vr')&&mode!=='arena'&&mode!=='training'){$('launch-status').textContent='NOX-1 ne joue pas encore la campagne : choisis l’arène ou le stand de tir, ou GHJU / LYLU.';return;}
   // Départ à une zone choisie sur la carte : écrit le point de contrôle de l'étape puis reprend.
   const zonePrep=(intent==='play'||intent==='vr')&&startZone&&chapterForMode(mode)===startZone.level&&zoneStartSupported(startZone.level)
     ?prepareZoneStart({level:startZone.level,hero:character,stage:startZone.stage,ids:startZone.ids,storage:localStorage}):null;
@@ -182,7 +187,7 @@ async function begin(intent='play'){
   if(settings.sound||settings.music!==false)try{const Audio=window.AudioContext||window.webkitAudioContext;
     window.__PINKWAR_BOOT_AUDIO ||=new Audio();window.__PINKWAR_BOOT_AUDIO.resume().catch(()=>{});}catch{}
   try{
-    modulePromise ||=import('./game.js?v=hub-ios-ultra-3');await modulePromise;
+    modulePromise ||=import('./game.js?v=hub-ios-ultra-4');await modulePromise;
     for(const d of document.querySelectorAll('dialog'))d.removeEventListener('cancel',earlyCancel);
     if(!window.__PINKWAR||window.__PINKWAR.snapshot().phase==='error')throw new Error('Initialisation interrompue.');
     loading=false;

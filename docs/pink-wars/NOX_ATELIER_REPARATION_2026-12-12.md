@@ -53,5 +53,17 @@ que NOX est sur son établi, cette borne passe côté entrée (`NOX_ROBOTS_BAY`)
 
 - Le chapitre 6 n'a pas été rejoué de bout en bout en jeu : l'interaction, la logique et la sauvegarde sont testées, pas le trajet dans la fonderie.
 - La table n'est abordable que par son bout ouest (l'atelier est trop étroit pour un passage de chaque côté) : NOX se voit en bout.
-- NOX reste jouable seulement avec `?character=nox` ; il n'est pas dans le menu des personnages.
 - Aucun essai sur iPhone, Dell, Quest ni MacBook ; aucune cadence mesurée.
+
+## Menu des personnages (ajout du 12 décembre 2026)
+
+- Une carte **NOX-1** apparaît **entre LYLU et GHJU** dans le menu d'accueil, seulement quand NOX est complètement réparé sur la sauvegarde de
+  planque de l'un ou l'autre héros (`noxRepairedInStorage`, `nox-repair.js`, sans dépendance : lisible par le menu avant tout chargement 3D).
+  Sinon la carte reste cachée et une sélection mémorisée retombe sur GHJU.
+- Icône `icons/pw-character-nox-icon.webp` (96 × 96) dans le style des deux autres : tuile vitrée, buste rendu depuis le modèle, lettrage chromé vert.
+- **NOX ne joue pour l'instant que l'arène et le stand de tir**, seuls modes où il est implémenté. En campagne (ou en VR) avec NOX choisi, le
+  bouton Jouer affiche « NOX-1 ne joue pas encore la campagne » et ne lance rien ; l'atelier des armures est refusé (c'est un robot). Les
+  chapitres, la planque et la réalité augmentée restent écrits pour GHJU et LYLU : le lien de la planque ouvre celle de GHJU.
+- Le modèle de NOX (4,6 Mo) n'est construit que s'il est le personnage choisi (ou forcé par `?character=nox`, `NOX_FORCED`) ; changer de personnage
+  dans le lobby le construit à la demande (`makeSoldier` de `scene.js`).
+- Tests : `446-nox-menu` (déblocage, `characterForId`, ordre des cartes, garde de campagne, construction à la demande).

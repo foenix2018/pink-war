@@ -14,13 +14,13 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=hub-ios-ultra-3';
+import { createScene } from './scene.js?v=hub-ios-ultra-4';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import { EQUIPMENT, equipmentForCharacter } from './equipment.js';
-import { characterForId, NOX_ENABLED } from './characters.js';
+import { characterForId, NOX_FORCED } from './characters.js';
 import { playLaserShot,playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
 import { createAmbience } from './ambience.js';
 import { ACTIVE_INSTALLATIONS, BRIDGES, BRIDGE_LANDINGS, BRIDGE_APPROACHES, bridgeSegments } from './world-layout.js';
@@ -40,7 +40,7 @@ import {clearHideoutDebrief} from './hideout-links.js';
 import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=hq-20261106b';
+import {syncMenuArtwork} from './menu-art.js?v=hq-20261212';
 import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=hq-20261106b';
 import {createAICompanion} from './ai-companions.js?v=3.80-gab1-communication';
 import {bindViewButton,mountViewControl,readPreferredView,savePreferredView,normalizeView} from './view-options.js?v=3.74.0';
@@ -134,7 +134,7 @@ for(const button of document.querySelectorAll('[data-range-weapon]'))button.oncl
   }
 };
 try{character=characterForId(localStorage.getItem('pink-war-character'));}catch{}
-if(boot?.characterId)character=characterForId(boot.characterId);if(NOX_ENABLED)character=characterForId('nox');
+if(boot?.characterId)character=characterForId(boot.characterId);if(NOX_FORCED)character=characterForId('nox');
 let clock = 0, lastTime = 0, hudTimer = 0, flashTimer = 0, recoil = 0, reloadLift = 0, announcementUntil = 0, damageUntil = 0, pickupNotice = null;
 let outfitReturn = 'lobby', previewLevel = 1, equipmentUntil = 0;
 const touchOrbit=createTouchOrbit();
@@ -217,7 +217,7 @@ function selectCharacter(id,save=true){
   $('character-choice-status').textContent=`${character.name} · ${character.universeName}`;
   $('lobby-character-name').textContent=$('hud-character-name').textContent=character.name;
   $('character-ready').textContent=character.masculine?'PRÊT AU COMBAT':'PRÊTE AU COMBAT';
-  $('character-description').innerHTML=character.masculine?'LYLU. Séparé de sa sœur GHJU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.':'GHJU. Séparée de son frère LYLU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.';
+  $('character-description').innerHTML=character.robot?'NOX-1. Robot de combat remonté pièce par pièce à l’atelier de la planque.<br class="desktop-break">Le plus mobile du groupe, et le plus grossier.':character.masculine?'LYLU. Séparé de sa sœur GHJU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.':'GHJU. Séparée de son frère LYLU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.';
   $('help-character').textContent=`BRIEFING / ${character.name}`;$('help-color').textContent=`Du ${character.colorWord}.`;
   $('pause-character').textContent=`${character.name} / EN ATTENTE`;
   $('pause-title').textContent='En pause.';

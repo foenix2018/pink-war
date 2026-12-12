@@ -16,7 +16,7 @@ import { installShadowUnit, applyShadowMaterials } from './shadow-unit-game.js';
 import { buildGun } from './weapons.js';
 import { setKenneyAccent } from './kenney-blasters.js';
 import { createGlove } from './hands.js';
-import { CHARACTERS, characterForId, NOX_ENABLED, NOX_PROFILE } from './characters.js';
+import { CHARACTERS, characterForId, NOX_ENABLED, NOX_FORCED, NOX_PROFILE } from './characters.js';
 import { createNoxSoldier } from './nox-soldier.js';
 import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
@@ -201,13 +201,17 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // A bare gloved right hand with its forearm, for the free controller in a headset.
   const createHand = (options = {}) => createGlove(characterKit.gloves,options);
   const createGun = (options = {}) => buildGun({ mats, gloves: characterKit.gloves, sleeve: options.sleeve !== false, makeFlash: parent => halo(parent, [0, 0, 0], .6, palette.rose, .7) });
-  const soldiers=Object.fromEntries([...CHARACTERS,...(NOX_ENABLED?[NOX_PROFILE]:[])].map(profile=>{
+  // GHJU and LYLU are built up front; NOX-1 (a 4,6 Mo model) only when he is the chosen character or is forced with ?character=nox.
+  const makeSoldier=profile=>{
     const model=profile.robot?createNoxSoldier(characterKit,createGun,profile):buildSoldier(characterKit,createGun,profile);
     if(!profile.robot)installShadowUnit(model,profile);
-    model.root.visible=profile.id===(NOX_ENABLED?'nox':'ghju');scene.add(model.root);return [profile.id,model];
-  }));
-  let soldier=soldiers[NOX_ENABLED?'nox':'ghju'];
-  if(NOX_ENABLED)Object.defineProperty(window,'__NOX_DEBUG',{configurable:true,get:()=>({soldier,soldiers,camera,scene,renderer})});
+    model.root.visible=false;scene.add(model.root);return model;
+  };
+  const soldiers=Object.fromEntries([...CHARACTERS,...(NOX_FORCED||characterId==='nox'&&NOX_ENABLED?[NOX_PROFILE]:[])].map(profile=>[profile.id,makeSoldier(profile)]));
+  const startId=NOX_FORCED||characterId==='nox'&&NOX_ENABLED?'nox':'ghju';
+  soldiers[startId].root.visible=true;
+  let soldier=soldiers[startId];
+  if(NOX_FORCED)Object.defineProperty(window,'__NOX_DEBUG',{configurable:true,get:()=>({soldier,soldiers,camera,scene,renderer})});
   function setPlayerVisible(visible){for(const [id,model] of Object.entries(soldiers))model.root.visible=!!visible&&id===character.id;}
   const weapon=new T.Group();const fpsGun=createGun();weapon.add(fpsGun);weapon.position.set(.19,-.24,-.56);camera.add(weapon);weapon.visible=false;
   // A separate camera-relative sword survives the instant model switch: the
@@ -221,7 +225,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function setCharacter(id){
     const next=characterForId(id);if(themeApplied&&next.id===character.id)return;
     character=next;Object.assign(palette,character.palette);
-    const previous=soldier;soldier=soldiers[character.id];
+    const previous=soldier;soldier=soldiers[character.id]||=makeSoldier(character);
     if(previous!==soldier){
       soldier.root.position.copy(previous.root.position);soldier.root.rotation.copy(previous.root.rotation);soldier.root.scale.copy(previous.root.scale);
       soldier.root.visible=previous.root.visible;previous.root.visible=false;soldier.setLevel(previous.equipmentLevel);

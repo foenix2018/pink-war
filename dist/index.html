@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="fracture.css?v=3.96.0"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="scenario-loading.css?v=20261112-art-only"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261107-fullbleed-v2">
+<link rel="stylesheet" href="scenario-loading.css?v=20261112-art-only"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261212-nox-2">
 <style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script></head>
 <body>
   <canvas id="world" aria-label="Arène 3D de Pink war"></canvas>
@@ -52,6 +52,9 @@
         <div class="character-cards">
           <button class="character-card" data-character="lylu" aria-pressed="false" aria-label="Choisir LYLU, soldat dans l’univers bleu">
             <span class="pw-helmet"><img src="icons/pw-character-lylu-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">LYLU</span><span class="character-check" aria-hidden="true"></span>
+          </button>
+          <button class="character-card" data-character="nox" hidden aria-pressed="false" aria-label="Choisir NOX-1, robot de combat réparé à la planque">
+            <span class="pw-helmet"><img src="icons/pw-character-nox-icon.webp?v=20261212" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">NOX-1</span><span class="character-check" aria-hidden="true"></span>
           </button>
           <button class="character-card selected" data-character="ghju" aria-pressed="true" aria-label="Choisir GHJU, soldate dans l’univers rose">
             <span class="pw-helmet"><img src="icons/pw-character-ghju-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">GHJU</span><span class="character-check" aria-hidden="true"></span>
@@ -133,7 +136,7 @@
     const {showTitleSplash}=await import('./title-splash.js?v=archive-aegis');
     await showTitleSplash();
   } catch(error) { console.warn('Pink Wars: écran de présentation indisponible',error); }
-  await import('./entry.js?v=carte-refuge-3');
+  await import('./entry.js?v=carte-refuge-4');
 </script>
 <link rel="stylesheet" href="./chapter-cover-gallery.css?v=doto-chapters">
 <link rel="stylesheet" href="./story-map.css?v=carte-20261206">
