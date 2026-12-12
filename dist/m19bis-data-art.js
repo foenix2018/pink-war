@@ -1,3 +1,5 @@
+import {addCathedralPracticals,addCathedralFloorGlancingLight,DATA_DISPLAY_BAYS,dataDisplayMount} from './m19bis-cathedral-finish.js';
+import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {buildArchiveConsole} from './m19bis-data-console.js';
 import {buildDataRackServices} from './m19bis-data-service.js';
@@ -39,16 +41,19 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  const group=new T.Group();group.name='19 bis / 08 La Cathédrale numérique';group.visible=false;scene.add(group);
  const roof=new T.Group();roof.name='08 / toiture pour coupe';group.add(roof);
  const rose=new T.MeshBasicMaterial({color:0xf461bc,toneMapped:false});
+ const statusRed=new T.MeshBasicMaterial({color:0xe45871,toneMapped:false});
+ const statusGold=new T.MeshBasicMaterial({color:0xf0b77b,toneMapped:false});
  const blue=new T.MeshBasicMaterial({color:0x7ad8fc,toneMapped:false});
  const white=new T.MeshBasicMaterial({color:0xffe6fc,toneMapped:false});
+ const acoustic=new T.MeshStandardMaterial({color:0x303940,metalness:.27,roughness:.72});
  const floorAlloy=new T.MeshStandardMaterial({color:0x3e4b54,metalness:.24,roughness:.76,normalMap:surfaces.plate.normalMap,normalScale:new T.Vector2(.19,.19)});
  const accessAlloy=floorAlloy.clone();accessAlloy.color.setHex(0x48525b);
  const fiber=new T.MeshStandardMaterial({color:0xba7745,metalness:.05,roughness:.72});
  const cloth=new T.MeshStandardMaterial({color:0x69334f,roughness:.81,side:T.DoubleSide});
  const thresholdSteel=new T.MeshStandardMaterial({color:0x657279,metalness:.49,roughness:.51});
  const lens=new T.MeshBasicMaterial({color:0xd7f2ff,toneMapped:false});
- const mats={...M,thresholdSteel,lens,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,blue,white,floorAlloy,accessAlloy,fiber,cloth};
- const scales={steel:3.74,coal:3.13,concrete:5.7,floorAlloy:1.55,accessAlloy:1.55};
+ const mats={...M,thresholdSteel,lens,statusRed,statusGold,acoustic,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,blue,white,floorAlloy,accessAlloy,tread:surfaces.treads.interior,fiber,cloth};
+ const scales={steel:3.74,coal:3.13,concrete:5.7,floorAlloy:1.55,accessAlloy:1.55,tread:1.02};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
  const box=(key,p,dim,r=0,c=.08)=>add(Math.min(...dim)<.12?new T.BoxGeometry(...dim):bevelBox(...dim,c,1),key,matrix(p,[0,r,0]));
@@ -119,15 +124,12 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  tag.position.set(wallPortal-.29,y+5.16,z);tag.rotation.y=-Math.PI/2;group.add(tag);
  const floor=DATA_FLOOR;
  box('coal',[floor.x,y-.20,z],[floor.hx*2,.40,floor.hz*2],0,.19);
- const columns=30,lanes=21,dw=floor.hx*2/columns,dd=floor.hz*2/lanes;
- for(let j=0;j<columns;j++)for(let i=0;i<lanes;i++){
-  const x=floor.x-floor.hx+(j+.50)*dw,zz=z-floor.hz+(i+.50)*dd;
-  box((i===4||i===16)&&j%3===0?'accessAlloy':'floorAlloy',[x,y-.015,zz],[dw-.031,.043,dd-.027],0,0);
- }
+ const fields=staggeredDeckPanels(floor.hz*2-.036,floor.hx*2-.04,{laneWidth:2.22,span:3.55,phase:21});
+ for(const q of fields)box('floorAlloy',[floor.x+q.z,y-.015,z+q.x],[q.d-.022,.043,q.w-.018],0,0);
  for(const side of [-1,1]){
   for(let i=0;i<16;i++){
    const x=76.7+i*3.52,zz=z+side*4.85;
-   box('accessAlloy',[x,y+.015,zz],[3.17,.029,.81],0,0);
+   box('tread',[x,y+.015,zz],[3.17,.029,.81],0,0);
    box(i>=8&&i%2?'rose':'blue',[x,y+.032,zz+side*.30],[.68,.016,.075],0,0);
    for(const end of [-1,1])box('thresholdSteel',[x+end*1.43,y+.037,zz],[.064,.013,.26],0,0);
   }
@@ -154,8 +156,8 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  for(const [j,x] of [74.6,81.4,90.2,99.9,110.5,121.2,131.7].entries()){
   for(let i=1;i<arched.length;i++){
    const a=[x,y+arched[i-1][1],z+arched[i-1][0]],b=[x,y+arched[i][1],z+arched[i][0]];
-   rod('steel',a,b,j%2?.23:.33);
-   rod('coal',[a[0]+.37,a[1]+.59,a[2]],[b[0]+.37,b[1]+.59,b[2]],.27);
+   rod('thresholdSteel',a,b,j%2?.23:.33);
+   rod('acoustic',[a[0]+.37,a[1]+.59,a[2]],[b[0]+.37,b[1]+.59,b[2]],.27);
    if(i===2||i===4)rod(j%2?'blue':'rose',[a[0]-.08,a[1]-.12,a[2]],[b[0]-.08,b[1]-.12,b[2]],.051);
   }
  }
@@ -195,6 +197,8 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  box('thresholdSteel',[DATA_OUT.naveEdge,y+.025,z],[.34,.031,5.18],0,0);
  // One shared optical and cooling backbone per side, now feeding all 14 bays.
  const serviced=DATA_RACKS;
+ const fixtures=addCathedralPracticals(T,{add,box,rod,z,y,low});
+ addCathedralFloorGlancingLight(T,group,serviced,y,low);
  const fanRing=(key,r,t,x,v,zz)=>add(new T.TorusGeometry(r,t,low?3:5,low?8:15),key,matrix([x,v,zz],[0,0,0]));
  buildDataRackServices(serviced,y,{box,rod,ring:fanRing,low});
  // The central octagonal plinth and doubled magenta ring suspend the main data crystal.
@@ -228,6 +232,16 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
    if(j===1&&n%3===0)rod('coal',[cx+c*r,cy+.14,z+s*r],[cx+c*(r+1.67),y+22.1,z+s*(r+1.67)],.244);
   }
  }
+ const yFrame=y+14.28;
+ ring('thresholdSteel',4.38,.173,cx,yFrame,z);
+ ring('rose',4.28,.031,cx,yFrame-.117,z);
+ for(let i=0;i<8;i++){
+  const a=(i+.5)*tau/8,at=(r,h)=>[cx+r*Math.cos(a),y+h,z+r*Math.sin(a)];
+  rod('thresholdSteel',at(4.34,9.12),at(4.37,18.33),.094);
+  rod('thresholdSteel',at(4.37,18.33),at(7.14,18.33),.107);
+  rod('iron',at(4.38,14.18),at(4.38,14.49),.158);
+  if(i%2===0)rod('statusRed',at(4.25,14.58),at(4.25,15.92),.033);
+ }
  const beam=new T.Mesh(new T.CylinderGeometry(.24,.38,16.0,12,1,true),new T.MeshBasicMaterial({color:0xf589ce,transparent:true,opacity:.57,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false}));
  beam.position.set(cx,y+11.65,z);group.add(beam);
  // Monoliths in different dimensions hang as volumetric geometry, not billboards.
@@ -239,20 +253,20 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
   const inner=new T.Mesh(new T.OctahedronGeometry((i?1.15:2.33),0),new T.MeshBasicMaterial({color:i%2?0x99a3fd:0xfa9cda,transparent:true,opacity:.56,depthWrite:false,wireframe:true,toneMapped:false}));
   inner.scale.y=i?1.28:1.55;r.add(inner);jewels.push({r,base:yy,i,inner});
  }
- // Screens are real planar displays anchored to their supports in the room.
+ // Routine displays are bolted to rack faces, not projected over the public floor.
+ // The floating monoliths and GAB-1 / CAR-14 remain unchanged narrative elements.
  const displays=[];
- for(const [i,[x,zz,h,w,dh,title,pink]] of [
-  [91.0,z-11.8,y+7.21,7.6,3.68,'CARTE / FLUX HELIX',true],
-  [111.7,z+11.8,y+8.70,8.6,4.6,'ORDRE / NŒUDS ACTIFS',true],
-  [120.0,z-11.35,y+7.25,8.1,4.12,'AEGIS / JOURNAL TECHNIQUE',false],
-  [83.7,z+8.85,y+4.75,5.90,2.50,'ARCHIVES / ACCÈS LOCAL',false],
-  [99.2,z+9.70,y+2.50,5.55,2.20,'CONVERGENCE / TÉLÉMÉTRIE',true],
-  [124.5,z+8.73,y+3.65,5.65,2.24,'ATELIER / LIAISON',false]
+ for(const [i,[title,pink]] of [
+  ['CARTE / FLUX HELIX',true],['ORDRE / NŒUDS ACTIFS',true],
+  ['AEGIS / JOURNAL TECHNIQUE',false],['ARCHIVES / ACCÈS LOCAL',false],
+  ['CONVERGENCE / TÉLÉMÉTRIE',true],['ATELIER / LIAISON',false]
  ].entries()){
-  const mat=new T.MeshBasicMaterial({map:chart(T,title,pink),side:T.FrontSide,transparent:true,opacity:.73,depthWrite:false,toneMapped:false});
-  const m=new T.Mesh(new T.PlaneGeometry(w,dh),mat);m.position.set(x,h,zz);m.rotation.y=-Math.PI/2+(zz>z?-.38:.38);group.add(m);displays.push(m);
-  rod('steel',[x,h-dh*.62,zz-w*.48],[x,h-dh*.62,zz+w*.48],.098);
-  rod('iron',[x+.12,h-dh*.64,zz],[x+.36,y+.35,zz+(zz>z?2.36:-2.36)],.126);
+  const rack=DATA_RACKS[DATA_DISPLAY_BAYS[i]],p=dataDisplayMount(rack,y);
+  box('thresholdSteel',[p.x,p.h,p.z+rack.side*.027],[p.w,1.66,.114],0,.043);
+  box('dark',[p.x,p.h,p.z-rack.side*.039],[p.w-.17,1.53,.036],0,.013);
+  const mat=new T.MeshBasicMaterial({map:chart(T,title,pink),side:T.FrontSide,toneMapped:false,color:0xb8c3d0});
+  const m=new T.Mesh(new T.PlaneGeometry(p.w-.24,p.d-.14),mat);
+  m.position.set(p.x,p.h,p.z-rack.side*.063);m.rotation.y=p.yaw;group.add(m);displays.push(m);
  }
  // The archive console remains at its existing action and collision site.
  const archiveConsole=buildArchiveConsole(T,group,mats,{box,rod});
@@ -263,7 +277,12 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  exitDisplay.position.set(DATA_END.x-.24,y+1.31,exitZ);exitDisplay.rotation.set(0,-Math.PI/2,0);group.add(exitDisplay);
  const count=(batch.build(group),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  batch=new Assembly();
- for(let i=0;i<8;i++){const x=77.2+i*7.58;box('coal',[x,y+23.06,z],[7.53,.61,39.65],0,.20);box('steel',[x,y+22.61,z],[5.98,.29,39.51],0,.18);}
+ for(let i=0;i<8;i++){
+  const x=77.2+i*7.58;
+  box('coal',[x,y+23.06,z],[7.53,.61,39.65],0,.20);
+  box('acoustic',[x,y+22.61,z],[5.98,.29,39.51],0,.18);
+  for(const s of [-1,1])box('thresholdSteel',[x+s*2.83,y+22.447,z],[.14,.033,37.42],0,0);
+ }
  batch.build(roof);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  const companions=[true,false].map((s,i)=>{
   const r=new T.Group();r.name=s?'GAB-1 / accès données':'CAR-14 / accès données';r.scale.setScalar(1.48);group.add(r);
@@ -275,16 +294,16 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
   const s=new T.Sprite(new T.SpriteMaterial({map:haze,color:i%3===0?0xda95bd:0xafb6cf,transparent:true,opacity:.49,depthWrite:false}));
   group.add(s);fog.push({x,z:zz,s,phase:rand(i)*tau});
  }
- const light=new T.PointLight(0xff478f,61,24,1.53);light.position.set(cx,y+7.86,z);group.add(light);
- if(!low){const fill=new T.PointLight(0x53a7eb,35,20,1.65);fill.position.set(cx+4,y+12,z+8);group.add(fill);}
+ const light=new T.PointLight(0xf34572,81,27,1.53);light.position.set(cx,y+7.86,z);group.add(light);
+ if(!low){const fill=new T.PointLight(0xb7d2ef,53,28,1.60);fill.position.set(cx-7,y+14.58,z+7.49);group.add(fill);}
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:8,servicedRacks:serviced.length,serviceTrays:2,racks:DATA_RACKS.length,monoliths:jewels.length,displays:displays.length,companions:companions.length,archiveSignal:archiveConsole.signal(),batches:count}),update(time,state,{near=true,cutaway=false}={}){
+ return {stats:()=>({sourceConcept:8,fixtures,servicedRacks:serviced.length,serviceTrays:2,racks:DATA_RACKS.length,monoliths:jewels.length,displays:displays.length,companions:companions.length,archiveSignal:archiveConsole.signal(),batches:count}),update(time,state,{near=true,cutaway=false}={}){
   group.visible=near;roof.visible=!cutaway;if(!near)return;
   const t=reduced?.matches?1:time,p=state.position;
   archiveConsole.update(state);
   beam.material.opacity=.45+.138*Math.sin(t*1.5)+p*.18;
   for(const j of jewels){j.r.rotation.y=t*(.22+j.i*.032);j.r.position.y=j.base+.23*Math.sin(t*.43+j.i);j.inner.rotation.set(t*.29,-t*.47,t*.28);}
-  for(const [i,m] of displays.entries())m.material.opacity=.59+.11*Math.sin(t*.61+i*1.45)+.20*p;
+  for(const [i,m] of displays.entries())m.material.color.setScalar(.68+.045*Math.sin(t*.61+i*1.45)+.12*p);
   for(const q of companions){
    q.r.visible=state.active;q.r.position.set(DATA_CONTROL.x+.39+q.i*.73,y+1.90+Math.sin(t*1.70+q.i)*.15,z+(q.i?-.85:2.50));
    q.r.rotation.y=-Math.PI*.5+.15*Math.sin(t*.8);q.m.update(.025,{pulse:p});

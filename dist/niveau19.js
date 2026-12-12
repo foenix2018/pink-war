@@ -46,7 +46,7 @@ import {walkingSurface} from './surface-steps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
-import {createApproach} from './m19bis-approach.js';
+import {createApproach} from './m19bis-approach.js?v=m19-modernisation-19';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
 const characterId=q.get('character')==='lylu'?'lylu':'ghju',quality=readMissionQuality(q);

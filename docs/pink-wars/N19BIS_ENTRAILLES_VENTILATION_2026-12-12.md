@@ -1,0 +1,5 @@
+# Chapitre 19 · Les Entrailles de la citadelle
+
+Passe locale au-dessus de la finition des sols v12. Le panneau 6 de la planche d’Antony guide les trois extracteurs à pales courbes, leurs collerettes et le conduit partagé qui retourne dans la paroi ouest. Les supports et les petits conduits rejoignent le réseau, au-dessus des circulations. Le gros conduit a maintenant un habillage satiné, des lignes d’assemblage et des colliers distincts, plutôt que des taches à fort contraste. Les trois rotors partagent une géométrie Blender, et les éléments fixes rejoignent les lots de matériaux existants. Un point lumineux existant est déplacé vers cette installation ; le profil compact ne gagne pas de source dynamique.
+
+La commande, le cycle de purge, la porte mobile, les deux cellules, les collisions, les sauvegardes et l’accès au quai inférieur restent inchangés. Les tests de parcours et de reprise sont dans `tests/m19bis-tunnel.test.mjs`, les tests d’encombrement et de maillage dans `tests/m19bis-tunnel-vent.test.mjs`. Comparaisons dans le module de scène officiel sous Chromium/WebGL ; ni essai sur appareil physique, ni revue complète du chapitre, ni publication.

@@ -1,0 +1,5 @@
+# Chapitre 19 · La Cathédrale numérique : la nef et les baies
+
+D’après le panneau 8 de la planche d’Antony : deux lignes de luminaires à capots et diffuseurs modélisés dans Blender, suspendues aux nervures et raccordées à des conduits continus ; douze luminaires en standard et dix en compact. Les arceaux techniques sont satinés et le parement du plafond est plus sobre. La cage du noyau s’appuie sur un anneau intermédiaire et huit montants. Les monolithes narratifs restent libres et mobiles. Les baies calcul et optique gardent leur équipement distinct, avec de petits voyants rouges et ambrés et une lueur rasante limitée au pied des baies. Les six écrans techniques sont fixés aux baies et orientés vers la nef.
+
+Conserve les sols à joints décalés, commandes, accès, collisions, sauvegardes et apparition de GAB-1/CAR-14. Les nouvelles pièces sont regroupées par matière ; aucune lumière dynamique supplémentaire. Comparatifs au même angle en standard et compact dans le module de scène officiel sous Chromium/WebGL ; pas de test sur appareil physique et pas de mise en ligne.

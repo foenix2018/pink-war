@@ -1,6 +1,7 @@
+import {dressForgeHeatShield} from './m19bis-forge-heat-shield.js';
 import {buildForgeCarriers,detailForgeCarrierTrack} from './m19bis-forge-carriers.js';
 import {makeFlowGeometry,forgeSurfaceMaterials} from './m19bis-forge-flow.js';
-import {buildForgeBelvedere} from './m19bis-forge-belvedere.js';
+import {buildForgeBelvedere} from './m19bis-forge-belvedere.js?v=m19-modernisation-11';
 import {buildForgeControl} from './m19bis-forge-control-art.js';
 import {height} from './m19bis-layout.js';
 import {renderForgeTransfer} from './m19bis-forge-transfer.js';
@@ -36,8 +37,9 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  const hotCore=new T.MeshBasicMaterial({color:0xff8a30,toneMapped:false});
  const gold=new T.MeshStandardMaterial({color:0x9c6a37,metalness:.46,roughness:.69});
  const signal=new T.MeshBasicMaterial({color:0xff446f,toneMapped:false});
- const mats={...M,skin:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,panel,hotCore,gold,signal};
- const scale={skin:2.55,coal:2.40,concrete:4.7};
+ const refractory=new T.MeshStandardMaterial({color:0x81706a,roughness:.99,metalness:0});
+ const mats={...M,refractory,tread:surfaces.treads.warm,skin:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,castShadow:surfaces.castShadow,panel,hotCore,gold,signal};
+ const scale={tread:1.16,skin:2.55,coal:2.40,concrete:4.7,castShadow:3.3};
  let batch=new Assembly();
  const add=(g,key,t=null)=>{
   if(scale[key]){const u=metricUvs(g,t,scale[key]);batch.add(u,mats[key],null,false);u.dispose();}
@@ -56,7 +58,7 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
   box('coal',[p.x,p.y-.15,p.z],[2*p.hx,.30,2*p.hz],0,.092);
   for(let i=0;i<Math.floor(p.hz*2/.69);i++){
    const z=p.z-p.hz+.34+i*.69;
-   box('skin',[p.x,p.y-.003,z],[p.hx*2-.18,.032,.638],0,0);
+   box('tread',[p.x,p.y-.003,z],[p.hx*2-.18,.032,.638],0,0);
    if(i%2===0)box('iron',[p.x,p.y+.019,z-.20],[2*p.hx-.32,.031,.061],0,0);
    if(i%5===0)for(const side of [-1,1])box('gold',[p.x+side*(p.hx-.26),p.y+.024,z],[.29,.032,.64],.025,0);
   }
@@ -89,7 +91,7 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
    box(i%2?'rose':'blue',[x-side*1.16,f+hh*.62,z+.71],[.064,.93,.12],0,0);
    if(i<7){
     const zz=z-3.13;
-    box('coal',[x,f+7.0,zz],[1.75,13.50,5.93],0,.23);
+    box('castShadow',[x,f+7.0,zz],[1.75,13.50,5.93],0,.23);
     box('skin',[x-side*.92,f+7.25,zz],[.22,5.84,5.86],0,.07);
     for(let n=0;n<6;n++)box('iron',[x-side*1.08,f+8.84-n*.21,zz],[.18,.093,4.23],0,0);
     box('skin',[x-side*1.65,f+hh+.78,zz],[3.1,.37,6.15],0,.085);
@@ -125,7 +127,7 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
   }
  }
  // Tapered crucibles, segmented hoops, pouring lip, inlet pipe, support trunnions.
- const pools=[],columns=[],embers=[];
+ const pools=[],columns=[],embers=[];let shieldTriangles=0;
  for(const [i,v] of VATS.entries()){
   const {x,z,r}=v,y= i===0?8.05:6.1;
   rod('skin',[x,y-1.68,z],[x-.56,y+3.46,z-.62],r*.72,r*.99);
@@ -152,7 +154,24 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
    const xx=x-1.0+k*(-15.0-x)/6;
    ring('iron',.59,.077,xx,y+5.33,z-1.48,[0,Math.PI/2,0]);
   }
+  // The upper offtake meets an actual vertical extraction riser rather than
+  // disappearing unsupported into the side of the room.
+  const cz=z-1.48,lateral=-15.78,high=y+5.33,foot=f+.21;
+  rod('skin',[lateral,high-.35,cz],[lateral,high+.11,cz],.86,.59);
+  rod('skin',[lateral,foot+.64,cz],[lateral,high-.28,cz],.61,.64);
+  box('coal',[lateral,foot+.31,cz],[1.68,.64,1.52],0,.13);
+  for(let k=0;k<4;k++){
+   const h=foot+2.55+k*(high-foot-3.2)/4.2;
+   ring('iron',.681,.073,lateral,h,cz);
+   box('iron',[lateral-.65,h,cz],[.87,.17,1.21],0,.038);
+   for(const side of [-1,1])rod('iron',[lateral-.02,h,cz+side*.51],[lateral-1.07,h-.53,cz+side*.72],.062);
+  }
+  const access=high-6.02;
+  box('coal',[lateral+.54,access,cz],[.43,2.14,1.38],0,.10);
+  box('gold',[lateral+.781,access+.08,cz],[.043,.39,1.10],0,.02);
+  for(let k=0;k<5;k++)box('iron',[lateral+.828,access-.73+k*.20,cz],[.061,.052,1.01],0,.020);
   const py=f+2.05;
+  shieldTriangles+=dressForgeHeatShield(T,v,py-.38,{add,box,rod});
   meshPool(x+.27,py,z+.81,r*.95);
   box('coal',[x+.28,py-.51,z+.81],[r*2.70,1.03,r*2.66],0,.28);
   for(const s of [-1,1]){
@@ -250,7 +269,7 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  spawn.frustumCulled=false;root.add(spawn);
  batch.build(root);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:4,transfer,belvedere,control:control.stats(),crucibles:VATS.length,flowJets:columns.length,robotArms:robots.length,carriers:carriers.count,carrierWheels:carriers.wheels,walkableDecks:2,materialBatches:batch.meshes.length}),
+ return {stats:()=>({sourceConcept:4,transfer,belvedere,control:control.stats(),crucibles:VATS.length,heatShields:VATS.length,extractionRisers:VATS.length,shieldTriangles,flowJets:columns.length,robotArms:robots.length,carriers:carriers.count,carrierWheels:carriers.wheels,walkableDecks:2,materialBatches:batch.meshes.length}),
   update(time,cycle){
    const t=reduced?.matches?1:time,redirect=cycle.position;
    control.update(cycle);

@@ -1,3 +1,5 @@
+import {addTunnelExtraction,extractionSpeed} from './m19bis-tunnel-vent.js';
+import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {addTunnelCells} from './m19bis-tunnel-cells-art.js';
 import {LIFT_DECKS} from './m19bis-lift-plan.js';
@@ -50,8 +52,10 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
  const cellFloor=new T.MeshStandardMaterial({color:0x37434a,metalness:.25,roughness:.71});
  const benchSteel=new T.MeshStandardMaterial({color:0x778389,metalness:.46,roughness:.48});
  const workWhite=new T.MeshBasicMaterial({color:0xdef2f2,toneMapped:false});
- const mats={...M,pumpPaint,workWhite,cellFloor,benchSteel,dark,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,damp,red,dimBlue};
- const scales={steel:3.64,coal:3.0,concrete:3.76};
+ const jacket=new T.MeshStandardMaterial({color:0x555d64,metalness:.59,roughness:.55});
+ const jacketDark=new T.MeshStandardMaterial({color:0x454c54,metalness:.57,roughness:.61});
+ const mats={...M,jacket,jacketDark,pumpPaint,workWhite,cellFloor,benchSteel,dark,tread:surfaces.treads.service,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,castShadow:surfaces.castShadow,damp,red,dimBlue};
+ const scales={tread:1.18,steel:3.64,coal:3.0,concrete:3.76,castShadow:3.0};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
  const box=(key,p,dim,r=0,c=.08)=>add(Math.min(...dim)<.12?new T.BoxGeometry(...dim):bevelBox(...dim,c,1),key,matrix(p,[0,r,0]));
@@ -61,12 +65,11 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
  // Dense load-bearing shell with actual cutouts at its two maintenance cells.
  for(const [di,p] of TUNNEL_DECKS.entries()){
   box(di>1?'cellFloor':'coal',[p.x,y-.18,p.z],[p.hx*2-.026,.36,p.hz*2-.025],0,.092);
-  const rows=di>1?Math.ceil(p.hz*2/1.26):Math.floor(p.hz*2/1.26),cols=Math.ceil(p.hx*2/2.1);
-  const pitch=di>1?p.hz*2/rows:1.26;
-  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-   const w=p.hx*2/cols,x=p.x-p.hx+(j+.50)*w,z=p.z-p.hz+(i+.50)*pitch;
-   box(di>1?'cellFloor':(i+j)%5?'steel':'damp',[x,y-.014,z],[w-(di>1?.020:.065),.050,pitch-(di>1?.020:.058)],0,0);
-   if(di<2&&(j===0||j===cols-1)&&i%3===0)box('iron',[x,y+.018,z],[w-.14,.027,.41],0,0);
+  const sheets=staggeredDeckPanels(p.hx*2-.037,p.hz*2-.031,{laneWidth:di>1?1.32:1.55,span:di>1?2.45:3.26,phase:di*13+1});
+  for(const q of sheets){
+   const x=p.x+q.x,z=p.z+q.z,joint=di>1?.018:.023;
+   box(di>1?'cellFloor':'tread',[x,y-.014,z],[q.w-joint,.050,q.d-joint],0,0);
+   if(di<2&&Math.abs(q.x)>p.hx-1.6&&q.k%3===0)box('iron',[x,y+.018,z],[q.w-.14,.027,.41],0,0);
   }
   for(const s of di>1?[]:[-1,1]){
    const x=p.x+s*(p.hx-.46);
@@ -75,7 +78,7 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
   }
  }
  for(const [i,p] of TUNNEL_SHELL.entries()){
-  box(i%2?'concrete':'coal',[p.x,(y+h)*.5,p.z],[p.w,h-y,p.d],0,.16);
+  box(i%2?'concrete':'castShadow',[p.x,(y+h)*.5,p.z],[p.w,h-y,p.d],0,.16);
   const long=p.d>p.w,steps=Math.max(1,Math.floor((long?p.d:p.w)/2.45));
   for(let k=0;k<steps;k++){
    const u=(k+.5)/steps-.5, x=p.x+(long?0:u*p.w),z=p.z+(long?u*p.d:0);
@@ -107,15 +110,20 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
  // before each cell entrance, so the detours aren't blocked by decorator props.
  const pipe=(chain,r,key,phase=0)=>{
   for(let i=1;i<chain.length;i++){
-   const a=chain[i-1],b=chain[i],s=r*(1-(i%3)*.035);rod(key,a,b,s);
+   const a=chain[i-1],b=chain[i],s=r*(1-(i%3)*.035);
+   rod(key==='jacket'&&[3,6].includes(i)?'jacketDark':key,a,b,s);
    const axis=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a)).normalize();
    const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),axis),o=new T.Euler().setFromQuaternion(q);
    const p=(u)=>[lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)];
-   for(const t of [.09,.78]){const at=p(t);ring(i%3?'iron':'steel',s+.039,.080,...at,[o.x,o.y,o.z]);}
+   for(const t of [.09,.78]){const at=p(t);ring(key==='jacket'?'jacketDark':i%3?'iron':'steel',s+.039,.080,...at,[o.x,o.y,o.z]);}
+   if(key==='jacket'){
+    const seam=p(.42);ring('jacketDark',s+.009,.016,...seam,[o.x,o.y,o.z]);
+    rod('jacketDark',[a[0]+s*.91,a[1]+s*.31,a[2]],[b[0]+s*.91,b[1]+s*.31,b[2]],.025);
+   }
    if(phase===1&&i%2===0)rod('red',[a[0]+s*.68,a[1]-s*.61,a[2]],[b[0]+s*.68,b[1]-s*.61,b[2]],.025);
   }
  };
- pipe([[22.88,.18,-305],[22.87,.18,-310.6],[22.79,.21,-316.0],[23.10,1.15,-318.60],[23.46,2.38,-322.7],[23.52,2.39,-329],[23.64,2.33,-335.7],[23.64,2.29,-343.9],[21.5,2.44,-346.1]],1.18,'steel',1);
+ pipe([[22.88,.18,-305],[22.87,.18,-310.6],[22.79,.21,-316.0],[23.10,1.15,-318.60],[23.46,2.38,-322.7],[23.52,2.39,-329],[23.64,2.33,-335.7],[23.64,2.29,-343.9],[21.5,2.44,-346.1]],1.18,'jacket',1);
  pipe([[31.87,3.57,-305],[31.87,3.68,-312.5],[32.15,3.7,-320],[32.14,3.31,-328.75],[31.97,3.55,-337],[31.97,3.55,-346]],.54,'coal',1);
  for(const [i,[z0,z1]] of [[-305.9,-311.1],[-318.95,-327.19],[-333.0,-341.82]].entries()){
   for(let j=0;j<4;j++){
@@ -186,6 +194,8 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
   }
   a.build(rotor);for(const q of a.items)q.geometry.dispose();a.items.length=0;fanRoot.push(rotor);
  }
+ const extraction=addTunnelExtraction(T,root,{add,box,rod,ring,mats,low});
+ // Reuse the gallery lighting budget: the first practical now illuminates the extraction bank.
  const gate=TUNNEL_GATE;
  // The moving door disappears inside a real pocket instead of the visible header.
  for(const s of [-1,1]){
@@ -230,18 +240,33 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
   root.add(item);fog.push({x,z,item,phase:rand(i)*tau});
  }
  const puddles=[];
+ const moisture=document.createElement('canvas');moisture.width=moisture.height=64;
+ const wet=moisture.getContext('2d'),pixels=wet.createImageData(64,64);
+ for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+  const u=(i-31.5)/31.5,v=(j-31.5)/31.5,r=Math.hypot(u,v),a=Math.atan2(v,u);
+  const contour=.78+.10*Math.sin(3*a+.8)+.065*Math.cos(5*a+.23)+.041*Math.sin(8*a);
+  const fade=Math.max(0,Math.min(1,(contour-r)/.19));
+  const k=4*(i+j*64),f=Math.round(249*fade*fade*(3-2*fade));
+  pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=f;pixels.data[k+3]=255;
+ }
+ wet.putImageData(pixels,0,0);
+ const feather=new T.CanvasTexture(moisture);
  for(let i=0;i<16;i++){
-  const x=23.0+rand(i*4+13)*8.9,z=-308-rand(i*4+14)*37;
-  const m=new T.Mesh(new T.CircleGeometry(.55+rand(i*7)*.98,14),new T.MeshPhysicalMaterial({color:0x343b50,metalness:.38,roughness:.23,clearcoat:.91,emissive:i%4===0?0x8c2662:0x275873,emissiveIntensity:.32,transparent:true,opacity:.54,depthWrite:false}));
-  m.position.set(x,y+.037+i*.0005,z);m.rotation.x=-Math.PI/2;m.scale.y=.39+rand(i)*.56;root.add(m);puddles.push(m);
+  const x=23.0+rand(i*4+13)*8.9,z=-308-rand(i*4+14)*37,r=.54+rand(i*7)*.98;
+  const m=new T.Mesh(new T.PlaneGeometry(2*r,1.9*r),new T.MeshPhysicalMaterial({
+   color:0x333e4b,metalness:.27,roughness:.37,clearcoat:.70,emissive:i%4===0?0x562b50:0x293f4d,
+   emissiveIntensity:.13,transparent:true,opacity:.43,alphaMap:feather,depthWrite:false
+  }));
+  m.position.set(x,y+.037+i*.0005,z);m.rotation.set(-Math.PI/2,0,i*1.63);m.scale.y=.39+rand(i)*.56;root.add(m);puddles.push(m);
  }
  const scout=buildCampaignRecMesh(T,root,{x:26.3,y:.1,z:-318.3,scale:.98},approvedRec04Vertices(),{name:'ORDRE / REC-04 de maintenance',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
  for(const [i,z] of [-309.4,-321.7,-335.2].entries()){
   if(low&&i===1)continue;
-  const lamp=new T.PointLight(i%2?0x4278d6:0xdb3c98,14.4,11.8,1.6);lamp.position.set(i%2?31.2:23.9,y+3.3,z);root.add(lamp);
+  const lamp=new T.PointLight(i===0?0xd4e7fd:i===1?0x608ed6:0xb53f79,i===0?22:14.4,i===0?10.2:11.8,1.6);
+  lamp.position.set(i===0?24.75:i===1?31.2:23.9,i===0?2.45:y+3.3,z);root.add(lamp);
  }
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:6,accessibleCells:2,ventilators:FAN_SITES.length,patrols:1,batches:count}),
+ return {stats:()=>({sourceConcept:6,accessibleCells:2,ventilators:FAN_SITES.length,wallExtraction:extraction.length,patrols:1,batches:count}),
   update(time,state,{near=true,cutaway=false}={}){
    root.visible=near;roof.visible=!cutaway;if(!near)return;
    const t=reduced?.matches?1:time,k=state.position;
@@ -251,6 +276,7 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
    lamp.emissive.setHex(state.open?0x84e9cb:0xffae65);
    lamp.emissiveIntensity=state.started&&!state.open?.62+.23*Math.sin(t*7):.8;
    for(const [i,o] of fanRoot.entries())o.rotation.y=(i%2?-1:1)*(.77*t+1.29*k);
+   for(const [i,rotor] of extraction.entries())rotor.rotation.x=extractionSpeed(t,k,i);
    scout.root.position.set(26.8+1.7*Math.sin(t*.40),-.05+.15*Math.sin(t*1.9),-319.2+Math.cos(t*.32)*3.25);
    scout.root.rotation.y=Math.PI+Math.sin(t*.38)*.81;scout.rotate.rotation.y=t*1.26;
    for(const p of fog){

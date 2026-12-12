@@ -23,7 +23,7 @@ export function detailBridgeApproachSpan(p,i,{block,bar},low=false){
  block('asphalt',[x,y-.16,z],[n-.022,.32,6.42],.031);
  for(const d of [-1,1]){
   const rz=z+d*w;
-  block('brushed',[x,y-.158,z+d*3.79],[n-.026,.322,1.15],.023);
+  block('tread',[x,y-.158,z+d*3.79],[n-.026,.322,1.15],.023);
   block('brushed',[x,y-.36,z+d*4.5],[n-.025,.73,.61],.068);
   block('black',[x,y+.201,rz],[n-.025,.40,.16],.028);
   for(const off of [-1.68,0,1.68]){

@@ -1,3 +1,4 @@
+import {detailOrdreFinish} from './m19bis-ordre-finish.js?v=m19-modernisation-19';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
 import { createOrdreProjection } from './m19-projection.js?v=m19-visage-face';
@@ -24,7 +25,7 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
  room.name='19 bis / salle de projection d’ORDRE';room.add(roof,gate);root.add(room);room.visible=false;
  const light=(color)=>new T.MeshBasicMaterial({color,toneMapped:false});
  const mk=(c,r,m)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
- const mats={stone:surfaces.thresholdConcrete,deck:surfaces.thresholdDeck,steel:surfaces.plate,coal:surfaces.burnt,
+ const mats={stone:surfaces.thresholdConcrete,deck:surfaces.treads.interior,steel:surfaces.plate,coal:surfaces.burnt,
     iron:M.iron,dark:mk(0x151925,.61,.38),titanium:mk(0x737680,.53,.60),bronze:mk(0x805b49,.64,.50),
     paint:mk(0x363e47,.68,.36), satin:mk(0x596370,.49,.42), graphite:mk(0x272d36,.72,.24),
     cast:mk(0x65696b,.91,.035), castPale:mk(0x737371,.91,.035),
@@ -32,8 +33,8 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
     rib:mk(0x404752,.68,.39), flange:mk(0x646973,.53,.44),
     track:mk(0x2d353d,.77,.24), acoustic:mk(0x24252a,.94,.06),
     wire:mk(0x242735,.81,.21),glass:mk(0x20364d,.24,.25),ice:light(0x9bd5ff),white:light(0xfce6df),
-    rose:light(0xff6280),ember:light(0xec9860)};
- const scale={stone:5.76,deck:4.20,steel:3.40,coal:3.34,cast:2.79,castPale:2.79,slab:1.75,slabPale:1.75,rib:2.8,flange:2.45,track:2.30};
+    rose:light(0xff6280),ember:light(0xec9860),ruby:light(0xff284a),rubyEdge:light(0xbd182b)};
+ const scale={stone:5.76,deck:1.12,steel:3.40,coal:3.34,cast:2.79,castPale:2.79,slab:1.75,slabPale:1.75,rib:2.8,flange:2.45,track:2.30};
  const base=new Assembly(),top=new Assembly(),door=new Assembly();let a=base;
  function add(g,k,m=null){
   if(scale[k]){const uv=metricUvs(g,m,scale[k]);a.add(uv,mats[k],null,false);uv.dispose();}
@@ -166,10 +167,11 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
     for(const n of [-1,1])bar('flange',[x-.80,y+h,z+s*12.64+n*.57],[x-.89,y+h,z+s*12.64+n*.57],.075,.075,6);
    }
    cat('flange',x-.77,[[s*12.34,1.33],[s*12.34,5.85],[s*11.57,8.75],[s*9.15,13.3]],.107);
-   box(i%2?'ice':'ember',x-.89,y+5.56,z+s*12.13,.061,1.31,.172,.022);
+   box(i%2?'ice':'ember',x-.89,y+4.49,z+s*12.13,.061,1.31,.172,.022);
    for(const n of [-1,1])bar('iron',[x+n*.37,y+.31,z+u-s*.49],[x+n*.37,y+.96,z+u-s*.49],.093,.091);
   }
  }
+ const finish=detailOrdreFinish(T,{add,box,bar,low});
  box('cast',399.48,y+11.04,z,1.22,22.11,29.07,.15);
  // Matte acoustic backing behind the original face: no visible background
  // behind its optical texture, and no new surface drawn on the face.
@@ -264,9 +266,9 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
  let reliefReady=false;
  // Keep the small irregularities of the real scan but compress its full
  // range before using it as interior albedo. One neutral tile is shared by
- // the walls and slabs; the material itself still provides the tint.
- function mineralAlbedo(){
-   const src=surfaces.thresholdConcrete.map?.image;
+ // the slabs; the walls use the level’s shared cast concrete.
+ function slabAlbedo(){
+   const src=surfaces.rubble.map?.image;
    const c=globalThis.document?.createElement('canvas'),ctx=c?.getContext('2d',{willReadFrequently:true});
    if(!src||!ctx)return null;
    c.width=c.height=256;
@@ -287,12 +289,16 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
  // rock. Re-use their normal maps only, with much subtler indoor scales.
  function fitInteriorNormals(){
    if(reliefReady||!surfaces.thresholdConcrete.normalMap||!surfaces.plate.normalMap)return;
-   const mineralTile=mineralAlbedo();
+   const slabTile=slabAlbedo();
    for(const k of ['cast','castPale','slab','slabPale','rib','flange','track']){
-     const mineral=k.startsWith('cast')||k.startsWith('slab');
-     mats[k].normalMap=(mineral?surfaces.thresholdConcrete:surfaces.plate).normalMap;
-     if(mineral)mats[k].map=mineralTile;
-     mats[k].normalScale.setScalar(mineral?(low?.085:.13):(low?.075:.11));
+     const wall=k.startsWith('cast'),slab=k.startsWith('slab');
+     mats[k].normalMap=(wall?surfaces.thresholdConcrete:slab?surfaces.rubble:surfaces.plate).normalMap;
+     if(wall){
+       mats[k].map=surfaces.thresholdConcrete.map;
+       mats[k].roughnessMap=surfaces.thresholdConcrete.roughnessMap;
+       mats[k].color.multiplyScalar(1.47);
+     }else if(slab)mats[k].map=slabTile;
+     mats[k].normalScale.setScalar(wall?(low?.34:.46):slab?(low?.085:.13):(low?.075:.11));
      mats[k].needsUpdate=true;
    }
    reliefReady=true;
@@ -338,5 +344,5 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
   fitInteriorNormals();activate();relayReadout.update(state);journalReadout.update(state);roof.visible=!cutaway;gate.position.y=y+state.gateLift;
   portrait.update(t,state.cue,{near,reduced:!!reduced?.matches});
   sight.intensity=state.cue?.speaking?326:265;
- },stats:()=>({canonicalFace:true,interiorRelief:reliefReady,relayText:relayReadout.text(),journalText:journalReadout.text(),projection:portrait?.stats()??null,batches:base.meshes.length+top.meshes.length+door.meshes.length})};
+ },stats:()=>({canonicalFace:true,finish,interiorRelief:reliefReady,relayText:relayReadout.text(),journalText:journalReadout.text(),projection:portrait?.stats()??null,batches:base.meshes.length+top.meshes.length+door.meshes.length})};
 }

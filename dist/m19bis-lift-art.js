@@ -1,3 +1,4 @@
+import {addShaftCrown} from './m19bis-shaft-crown.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {mountLiftGuideShoes,liftGuideSites} from './m19bis-lift-guides.js';
 import {metricUvs} from './m19bis-front-materials.js';
@@ -26,10 +27,11 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  const energy=new T.MeshBasicMaterial({color:0xff9edb,toneMapped:false});
  const internal=new T.MeshBasicMaterial({color:0xffccfa,toneMapped:false,transparent:true,opacity:.77,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
  const warn=new T.MeshStandardMaterial({color:0x8c642a,metalness:.32,roughness:.62});
+ const railAmber=new T.MeshBasicMaterial({color:0xf9bd79,toneMapped:false});
  const taskLamp=new T.MeshBasicMaterial({color:0xd3f2ff,toneMapped:false});
  const satin=new T.MeshStandardMaterial({color:0x46565d,metalness:.44,roughness:.48});
- const mats={...M,warn,satin,taskLamp,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,rose,energy,internal};
- const scales={steel:4.15,coal:3.34,concrete:6.25};
+ const mats={...M,warn,satin,railAmber,taskLamp,tread:surfaces.treads.service,steel:surfaces.plate,coal:surfaces.burnt,concrete:surfaces.bunker,castShadow:surfaces.castShadow,rose,energy,internal};
+ const scales={tread:1.16,steel:4.15,coal:3.34,concrete:6.25,castShadow:5.7};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(scales[key]){const u=metricUvs(g,t,scales[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
  const box=(key,p,d,r=0,c=.08)=>add(Math.min(...d)<.12?new T.BoxGeometry(...d):bevelBox(...d,c,1),key,matrix(p,[0,r,0]));
@@ -53,15 +55,15 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
    const lowY=floor+i*12.01;
    if(i===0&&Math.abs(k-Math.PI-.14)<.31)continue;
    if(portal&&i===4)sector('concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,LIFT_HIGH-.47-lowY);
-   else if(portal&&i===5)sector('coal',a+.007,b-.007,radius-.16,radius+1.23,LIFT_HIGH+5.33,Math.max(1,lowY+11.93-LIFT_HIGH-5.33));
-   else sector(i%2?'coal':'concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,11.93);
+   else if(portal&&i===5)sector('castShadow',a+.007,b-.007,radius-.16,radius+1.23,LIFT_HIGH+5.33,Math.max(1,lowY+11.93-LIFT_HIGH-5.33));
+   else sector(i%2?'castShadow':'concrete',a+.007,b-.007,radius-.16,radius+1.23,lowY,11.93);
    if(!(portal&&i===4))sector('steel',a+.016,b-.016,radius-.44,radius+.18,lowY+10.20,1.21);
   }
   if(!portal&&Math.abs(k-Math.PI-.14)>.27)rod('steel',at(b,radius-.61,floor+.12),at(b,radius-.61,top-.10),.178,.122);
   for(const [i,y] of [1.50,13.50,26.50,39.50,53.35].entries()){
    const omit=(Math.abs(k-Math.PI-.14)<.28&&i===0)||(portal&&i===4);
    if(omit)continue;
-   sector('steel',a,b,radius-3.1,radius-.05,y-.22,.39);
+   sector('tread',a,b,radius-3.1,radius-.05,y-.22,.39);
    // Continuous kick plate, then a doubly braced platform tied into the lining.
    sector('satin',a+.009,b-.009,radius-3.105,radius-3.02,y+.02,.19);
    rod('satin',at(a,radius-3.09,y+.99),at(b,radius-3.09,y+.99),.050);
@@ -124,24 +126,44 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  }
  for(const [i,s] of [-1,1].entries()){
   const x=c.x-.16+i*.18,z=c.z+s*(c.hz+.59);
-  rod('steel',[x,floor+1.79,z],[x,top-3.3,z],.18);
+  rod('satin',[x,floor+1.79,z],[x,top-3.3,z],.18);
   rod('iron',[x+.63,floor+1.79,z],[x+.63,top-3.3,z],.14);
-  rod('rose',[x+.40,floor+2.4,z+.18],[x+.40,top-3.80,z+.18],.040);
+  rod('dark',[x+.40,floor+2.4,z-s*.18],[x+.40,top-3.80,z-s*.18],.065);
   for(let j=0;j<11;j++){
    const y=floor+2+j*5.61;
    box('coal',[x+.29,y,z+s*.038],[1.13,.53,.78],0,.102);
-   rod('steel',[x+.47,y-.11,z],[x+2.45,y+.85,z+s*1.65],.133);
+   rod('satin',[x+.47,y-.11,z],[x+2.45,y+.85,z+s*1.65],.133);
+   if(!low||j%2===0){
+    const px=x+.40,pz=z-s*.18;
+    rod('railAmber',[px,y+.23,pz-s*.049],[px,y+.97,pz-s*.049],.031);
+   }
   }
   for(const k of [-.22,.0,.22])rod('dark',[x+k,floor+1.15,z+s*.43],[x+k,top-2.09,z+s*.43],.040);
  }
  // Segmented walkways are supported by paired triangular brackets;
  // rail posts and plinths line up with the existing physics edges.
  for(const p of LIFT_DECKS){
-  box('coal',[p.x,p.y-.195,p.z],[p.hx*2-.028,.39,p.hz*2-.035],0,.11);
+  box(p===LIFT_DECKS[1]?'satin':'coal',[p.x,p.y-.195,p.z],[p.hx*2-.028,.39,p.hz*2-.035],0,.11);
+  if(p===LIFT_DECKS[1]){
+   // Readable bridge assembly from directly below, clear of the cabin envelope.
+   for(const side of [-1,1]){
+    const z=p.z+side*1.52;
+    box('dark',[p.x,p.y-.57,z],[p.hx*2-.32,.45,.26],0,.035);
+    box('satin',[p.x,p.y-.80,z],[p.hx*2-.31,.091,.35],0,0);
+   }
+   for(let j=0;j<5;j++){
+    const x=p.x+(j-2)*3.11;
+    box('iron',[x,p.y-.51,p.z],[.19,.28,3.3],0,.025);
+    if(j%2===0){
+     box('dark',[x,p.y-.68,p.z+.22],[.17,.094,.71],0,0);
+     box('railAmber',[x,p.y-.73,p.z+.22],[.112,.014,.58],0,0);
+    }
+   }
+  }
   const panels=Math.ceil(p.hx*2/.91),w=p.hx*2/panels;
   for(let i=0;i<panels;i++){
    const x=p.x-p.hx+(i+.5)*w;
-   box('steel',[x,p.y-.014,p.z],[w-.040,.052,p.hz*2-.20],0,0);
+   box('tread',[x,p.y-.014,p.z],[w-.040,.052,p.hz*2-.20],0,0);
    if(i===0||i===panels-1)box('satin',[x,p.y+.017,p.z],[.28,.023,p.hz*2-.08],0,0);
   }
   for(const side of [-1,1]){
@@ -176,6 +198,7 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
  box('coal',[sx,LIFT_HIGH+.54,sz],[.70,1.14,.65],0,.14);
  const screen=new T.Mesh(new T.PlaneGeometry(.76,.38),label(T,'QUAI 50 M','VALIDER L’ARRIVÉE'));screen.position.set(sx,LIFT_HIGH+1.28,sz+.24);screen.rotation.x=-.48;root.add(screen);
  const plinth=new T.Mesh(new T.CircleGeometry(radius-.08,low?32:48),mats.coal);plinth.position.set(cx,floor+.01,cz);plinth.rotation.x=-Math.PI/2;root.add(plinth);
+ const crown=addShaftCrown(T,root,{cx,cz,radius,top,low,add,rod,ring});
  const archBatches=(batch.build(root),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
  // The actual open lift cabin. Portillons are independent render parts kept
  // with the sim collider and slide up only on their docked side.
@@ -235,10 +258,10 @@ export function buildAscent(T,scene,M,surfaces,{low=false}={}){
   const s=new T.Sprite(new T.SpriteMaterial({map:plume,transparent:true,opacity:.59,depthWrite:false,color:i%3===0?0xda95bd:0xc2aac9}));
   root.add(s);mist.push({s,a,r,y:yy,phase:rand(i)*tau});
  }
- const topGlow=new T.PointLight(0xf26ab2,69,38,1.7);topGlow.position.set(px,32,pz+.4);root.add(topGlow);
+ const topGlow=new T.PointLight(0xb9d8fa,145,54,1.58);topGlow.position.set(cx-2.6,top-5.8,cz-2.7);root.add(topGlow);
  const baseGlow=new T.PointLight(0xc1def3,29,16,1.57);baseGlow.position.set(c.x+2.28,LIFT_LOW+2.8,c.z+1.34);root.add(baseGlow);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {stats:()=>({sourceConcept:7,ringLevels:5,travelMetres:50,shaftHeight:top-floor,mechanicalGuides:2,guideShoes:guides.count(),gateTracks:4,maintenanceBrackets,inspectionLamps,pointLights:2,batches:archBatches}),ready:guides.ready,update(time,state,near=true){
+ return {stats:()=>({sourceConcept:7,roofArches:crown.arches,roofPanes:crown.panes,ringLevels:5,travelMetres:50,shaftHeight:top-floor,mechanicalGuides:2,guideShoes:guides.count(),gateTracks:4,maintenanceBrackets,inspectionLamps,pointLights:2,batches:archBatches}),ready:guides.ready,update(time,state,near=true){
   root.visible=near;if(!near)return;
   baseGlow.position.y=state.y+2.8;
   cabin.position.y=state.y;shutters[0].position.y=state.started?0:3.0;shutters[1].position.y=state.complete?3.0:0;

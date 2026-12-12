@@ -1,3 +1,4 @@
+import {FRONT_FIXTURE_MESH} from './m19bis-front-fixture-mesh.js';
 import {dressFrontDoorway} from './m19bis-front-doorways.js';
 import {buildFrontDrainage} from './m19bis-front-drainage.js';
 import {installFrontShelters} from './m19bis-front-shelters.js';
@@ -43,9 +44,12 @@ function brokenSection(T,x,y,z,w,h,d,seed){
 export function buildFront(T,root,M,{low=false,surfaces}={}){
  const group=new T.Group();group.name='19 bis / 02 Première ligne de défense';root.add(group);
  const stripe=new T.MeshBasicMaterial({color:0x9b3264});
- const pallet={...M,concrete:surfaces.bunker,ceramic:surfaces.rubble,rust:surfaces.plate,ash:surfaces.burnt,stripe};
+ const lampWarm=new T.MeshBasicMaterial({color:0xf9aa59}),
+       lampCore=new T.MeshBasicMaterial({color:0xffe6bd});
+ const facade=surfaces.facade;
+ const pallet={...M,lampWarm,lampCore,facade,concrete:surfaces.bunker,ceramic:surfaces.rubble,rust:surfaces.plate,ash:surfaces.burnt,stripe};
  const A=new Assembly();
- const metre={concrete:2.55,ceramic:1.75,ash:1.70,rust:2.33};
+ const metre={facade:1.55,concrete:2.55,ceramic:1.75,ash:1.70,rust:2.33};
  const add=(g,m,p,ry=0)=>{
   const t=p?matrix(p,[0,ry,0]):null;
   if(metre[m]){const u=metricUvs(g,t,metre[m]);A.add(u,pallet[m],null,false);u.dispose();}
@@ -59,22 +63,49 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
   const a=[x,y,z],b=[x+.24*(hash(seed)-.5),y+.21+hash(seed+26)*.34,z+.09+hash(seed+18)*.21],c=[b[0]+.37*(hash(seed+2)-.5),b[1]+.17+hash(seed+3)*.35,b[2]+.32];
   rod(m,a,b,.023,.022);rod(m,b,c,.022,.021);
  }
+ let fixtureTriangles=0;
+ function installFixture(x,y,z,yaw,site,casts){
+  for(const [material,[positions,indices]] of Object.entries(FRONT_FIXTURE_MESH)){
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+   g.setIndex(indices);g.computeVertexNormals();
+   const uv=new Float32Array(positions.length/3*2);
+   for(let i=0;i<positions.length/3;i++){uv[i*2]=positions[i*3]*.71;uv[i*2+1]=(positions[i*3+1]+positions[i*3+2])*.71;}
+   g.setAttribute('uv',new T.BufferAttribute(uv,2));
+   add(g,material,[x,y,z],yaw);fixtureTriangles+=indices.length/3;
+  }
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const local=(u,v,d)=>[x+u*cos+d*sin,y+v,z-u*sin+d*cos];
+  for(const side of [-1,1]){
+   rod('dark',local(.81*side,0,.03),local(1.02*side,0,.027),.023);
+   rod('iron',local(1.02*side,0,.027),local(1.02*side,.44,.03),.023);
+   box('iron',local(1.02*side,.19,.018),.08,.055,.057,yaw,.009);
+  }
+  if(casts){
+   const lamp=new T.PointLight(site===0?0xffbe7d:0xffce98,site===0?16:13,7.6,2);
+   lamp.position.set(...local(0,-.135,.48));group.add(lamp);
+  }
+ }
  const doorways=[];
  for(const [j,b] of BUNKERS.entries()){
   const by=height(b.x,b.z),walls=bunkerWalls(b,by);
   // Actual open volumes. Freight doors have jambs, roof lintels and no invisible collider across the opening.
   for(const [i,w] of walls.entries()){
    if(i===5)continue;
-   const cols=i===0||i>2?Math.ceil(w.hx):Math.ceil(w.hz);
+   const cols=i===0||i>2?Math.ceil(w.hx*2/2.82):Math.ceil(w.hz*2/2.82);
    for(let k=0;k<cols;k++){
     const X=w.x+(i===0||i>2?(-1+(k+.5)*2/cols)*w.hx:0),Z=w.z+(i===1||i===2?(-1+(k+.5)*2/cols)*w.hz:0);
     const ww=i===0||i>2?w.hx*2/cols:1.02,dd=i===1||i===2?w.hz*2/cols:1.02;
-    box('concrete',[X,by+b.roof*.5-.24,Z],ww-.025,b.roof-.19,dd,0,.115);
-    if(k%2===0)breakAt('ceramic',X,by-.46,Z,ww+.45,.57,dd+.31,k+i*9);
+    box('facade',[X,by+b.roof*.5-.24,Z],ww-.018,b.roof-.19,dd-(i===1||i===2?.018:0),0,.031);
+    if((k+i+j)%3===0)breakAt('ceramic',X,by-.46,Z,Math.min(ww+.28,1.66),.43,Math.min(dd+.21,1.43),k+i*9);
    }
   }
   box('concrete',[b.x,by+b.roof-.51,b.z+b.hd+.13],b.opening+.91,.95,1.21,0,.22);
   doorways.push(dressFrontDoorway(T,b,by,height,{add,box,rod}));
+  installFixture(b.x,by+b.roof-.62,b.z+b.hd+.765,0,j,!low&&j===1);
+  // A second fixture faces the trench, anchored to the near bunker side.
+  const side=j===0?1:-1;
+  installFixture(b.x+side*(b.hw+.515),by+b.roof-.66,b.z+1.4,side*Math.PI/2,j,j===0);
   for(let k=0;k<5;k++){
    const x=b.x+(k-2)*(b.hw*.4), y=by+b.roof;
    breakAt('concrete',x,y-.35,b.z, b.hw*.47,.65+hash(k+j*9)*.35,b.hd*2.02,k+j*12);
@@ -91,7 +122,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  }
  for(const [i,[x,z,w,h]] of BROKEN_COVERS.entries()){
    const y=height(x,z);
-   breakAt('concrete',x,y-.24,z,w,h+.39,1.42,i*7);
+   breakAt('ceramic',x,y-.24,z,w,h+.39,1.42,i*7);
    for(let k=0;k<4;k++)rebar('rust',x+(k-1.5)*w*.19,y+h*.54,z+.27,i*9+k);
    if(i===0||i===2||i===7)box('stripe',[x-w*.1,y+h*.32,z+.70],.85,.13,.025,0,0);
  }
@@ -122,7 +153,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
   const z=-96-hash(i*4+21)*54,x=(hash(i*4+25)-.5)*62;
   if(segmentDistance(x,z,FRONT_PATH)<2.2||BUNKERS.some(b=>Math.abs(x-b.x)<b.hw+1&&z>b.z-b.hd-.8&&z<b.z+b.hd+5.25))continue;
   const q=.19+1.22*hash(i*4+26)**2,r=.23+hash(i*4+27)*.62,y=height(x,z);
-  breakAt(i%5===0?'rust':i%3?'concrete':'ash',x,y-.16,z,q*1.76,r*q,q*1.4,i+42);
+  breakAt(i%5===0?'rust':i%3?'ceramic':'ash',x,y-.16,z,q*1.76,r*q,q*1.4,i+42);
  }
  // Contracted lengths of trench revetment with exposed anchors on the shoulders.
  for(const [i,[x,z,s]] of [[-1.8,-103,-1],[9.2,-109,1],[-1.45,-118,-1],[-9,-128,-1],[2.5,-130,1],[5.7,-136,1]].entries()){
@@ -139,7 +170,22 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  box('dark',[ex,ey+1.13,ez],1.06,.24,.82,0,.082);
  box('blue',[ex,ey+1.18,ez+.424],.65,.094,.026,0,0);
  for(let i=0;i<3;i++)box(i?'blue':'rose',[ex+(i-1)*.164,ey+.77,ez+.352],.07,.042,.019,0,0);
- A.build(group);for(const q of A.items)q.geometry.dispose();A.items.length=0;
+ A.build(group);
+ // Give the cast faces restrained, position-aware weathering rather than repeating stains.
+ for(const mesh of A.meshes)if(mesh.material===facade){
+  const pos=mesh.geometry.attributes.position,colors=new Float32Array(pos.count*3);
+  const bases=BUNKERS.map(b=>height(b.x,b.z));
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i);
+   const id=x<0?0:1,base=bases[id];
+   const damp=Math.max(0,1-(y-base+.08)/1.07);
+   const variation=.95+.043*Math.sin(x*.48+z*.70)+.027*Math.sin(z*1.17-x*.81);
+   const lower=variation-.16*damp;
+   colors.set([lower+.014*damp,lower+.001*damp,lower-.026*damp],i*3);
+  }
+  mesh.geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+ }
+ for(const q of A.items)q.geometry.dispose();A.items.length=0;
 
  // Local flame cards and lofted soot. The visual light is bounded to one visible wreck on low.
  const smoke=roughBillboard(T,'smoke'),fire=roughBillboard(T,'fire'),patches=[];
@@ -225,7 +271,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  };
  const drainage=buildFrontDrainage(T,group,height,pallet.rust);
  const shelters=installFrontShelters(T,group,BUNKERS,height,M.dark);
- return {group,actors,ready:shelters.ready,stats:()=>({sourceConcept:2,bunkers:BUNKERS.length,doorways,drainage,shelters:shelters.stats(),wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time,combatTime=time){
+ return {group,actors,ready:shelters.ready,stats:()=>({sourceConcept:2,fixtureTriangles,fixtures:BUNKERS.length*2,bunkers:BUNKERS.length,doorways,drainage,shelters:shelters.stats(),wrecks:WRECKS.length,materialBatches:A.meshes.length,drones:drones.length,bastions:bastions.length}),update(time,combatTime=time){
   const t=reduced?.matches?1:time;
   for(const [i,d] of drones.entries()){
    const u=flight.find(q=>q.id===d.site.id),body=u?.body||scoutRoot(d.site,t,i),phase=t*.54+i*2.35;

@@ -12,7 +12,7 @@ export function buildForgeBelvedere(balcony,deck,{box,rod}){
  box('coal',[cx,y-.155,zc],[w,.30,dz],0,.075);
  for(let i=0;i<5;i++){
   const z=z0+(i+.5)*dz/5;
-  box('skin',[cx,y-.012,z],[w-.12,.039,dz/5-.037],0,.013);
+  box('tread',[cx,y-.012,z],[w-.12,.039,dz/5-.037],0,.013);
   for(const off of [-.30,.04,.33])box('iron',[cx,y+.017,z+off],[w-.44,.022,.064],0,.008);
   for(const x of [x0+.14,join-.12])
    rod('iron',[x,y+.006,z+.37],[x,y+.037,z+.37],.034);

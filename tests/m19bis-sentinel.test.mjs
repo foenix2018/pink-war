@@ -86,3 +86,23 @@ test('the exit keeps its real guided motion and permits a level return from ORDR
  assert.ok(Math.abs(game.player.elevation-ordreWalk(game.player.x,P.z).height)<1e-8);
  walk(347,P.z);assert.ok(game.player.x<347.3);assert.ok(Math.abs(game.player.elevation-P.y)<1e-8);
 });
+test('the three practicals attach above the playable volume, with no extra real light sources',async()=>{
+ const {HALL_PRACTICALS,installHallPracticals}=await import('../dist/m19bis-hall-modern.js');
+ const {HALL_RIBS}=await import('../dist/m19bis-sentinel-nave.js');
+ assert.equal(HALL_PRACTICALS.length,3);
+ assert.equal(new Set(HALL_PRACTICALS.map(p=>p.color)).size,3);
+ assert.ok(HALL_PRACTICALS.slice(1).every(p=>HALL_RIBS.includes(p.x)&&p.anchor===18.47));
+ const samples=[];
+ installHallPracticals(T,{add:g=>{assert.ok(g.index.count>50);g.dispose();},box:(k,x,y)=>samples.push(y),bar:(k,a,b)=>samples.push(a[1],b[1]),low:true});
+ assert.ok(samples.every(y=>y>P.y+5.9));
+});
+test('new ruby jamb markers stay outside the opening and cover plates do not widen the floor footprint',async()=>{
+ const {detailHallFootlights,hallCoverFace}=await import('../dist/m19bis-hall-modern.js');
+ const {HALL_COVERS,HALL_DOOR_MOTION}=await import('../dist/m19bis-sentinel-plan.js');
+ let count=0;
+ detailHallFootlights({box:(key,x,y,z,w,h,d)=>{assert.ok(Math.abs(z-P.z)-d/2>HALL_DOOR_MOTION.halfZ);if(key==='red')count++;},bar:(key,a,b,r)=>{assert.ok(Math.abs(a[2]-P.z)-r>HALL_DOOR_MOTION.halfZ);}});
+ assert.equal(count,2);
+ for(const [i,p] of HALL_COVERS.entries())hallCoverFace({box:(k,x,y,z,w,h,d)=>{
+  assert.ok(Math.abs(z-P.z-p.dz)+d/2<p.hz&&y-h/2>P.y+.18);
+ }},p,i);
+});

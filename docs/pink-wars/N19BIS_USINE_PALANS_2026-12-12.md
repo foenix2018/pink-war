@@ -1,0 +1,5 @@
+# Chapitre 19 · Naissance des machines : soudure et manutention
+
+D’après le panneau 9 de la planche d’Antony : quatre bras de soudure avec carters moulés, pistons, câbles et buses en cuivre, modélisés dans Blender. Les modèles réutilisent les pivots, la trajectoire et le point des étincelles du décor existant. Les bras sont montés sur des supports latéraux raccordés aux bâtis des convoyeurs ; les traverses plafonnières portent des éclairages de travail. Douze chariots, sept en compact, s’appuient sur les deux rails de manutention . Les pinces et câbles sont rendus en deux groupes instanciés et suivent les châssis décoratifs suspendus. Les joints du sol sont décalés et les grilles gardent leur place.
+
+Aucun changement aux collisions, à la vague, au panneau d’arrêt, à la course de la herse ou au passage vers le Dernier seuil. Tests de maillage, de dégagement et de progression. Comparatifs au même angle dans le module de scène officiel Chromium/WebGL, pas d’essai sur appareil physique et pas de mise en ligne.

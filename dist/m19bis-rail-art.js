@@ -1,3 +1,4 @@
+import {dressRailHeader} from './m19bis-rail-header.js';
 import {fitRailWagon} from './m19bis-rail-wagons.js';
 import {buildRailControl} from './m19bis-rail-control-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
@@ -35,8 +36,8 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
  const ash=surfaces.burnt,railConcrete=surfaces.bunker,railPlate=surfaces.plate;
  const optics=new T.MeshPhysicalMaterial({color:0x273242,metalness:.20,roughness:.27,emissive:0x6a284e,emissiveIntensity:.42});
  const fabric=new T.MeshStandardMaterial({color:0x662840,roughness:.89,side:T.DoubleSide});
- const mats={...M,ash,railConcrete,railPlate,optics,fabric};
- const scales={ash:2.5,railConcrete:2.65,railPlate:3.1};
+ const mats={...M,ash,railConcrete,railRubble:surfaces.rubble,railPlate,optics,fabric};
+ const scales={ash:2.5,railConcrete:2.65,railRubble:1.75,railPlate:3.1};
  let batch=new Assembly();
  const add=(g,key,t=null)=>{
   if(scales[key]){
@@ -103,11 +104,7 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
  const gx=RAIL_GATE.x;
  box('railConcrete',[gx,gateY+8.63,archZ],[10.22,1.64,2.55],0,.23);
  box('ash',[gx,gateY+7.78,archZ+.13],[10.62,.31,2.88],0,.10);
- for(let i=0;i<9;i++){
-  const x=gx+(i-4)*1.30;
-  rod('dark',[x-.39,gateY+8.2,archZ+1.57],[x+.30,gateY+9.17,archZ+1.51],.086);
-  if(i%2===1)box('rose',[x,gateY+7.83,archZ+1.59],[.64,.095,.07],0,0);
- }
+ const header=dressRailHeader(T,group,{x:gx,y:gateY,z:archZ,half:RAIL_GATE.half},{box,rod});
  // Elevated broken track on the left. Concrete webs, offset ends and cables
  // sag below the fractured spans, rather than a floating filled deck.
  for(const [i,p] of RAIL_PIERS.entries()){
@@ -200,7 +197,7 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   const z=-149-phase(i*7+1)*42,x=-36+phase(i*7+2)*72;
   if((x>1&&x<17)||RAIL_WAGONS.some(w=>Math.abs(x-w.x)<w.width+1&&Math.abs(z-w.z)<w.length*.66))continue;
   const y=height(x,z),k=.16+phase(i*7+3)*1.16;
-  mesh(i%5?'railConcrete':'ash',x,z,[[y-.21,k*(1.35+phase(i)*1.2),k*1.66,0,0,.22],[y+k*.31,k*1.19,k*.64,-.10,.14,.35]],i+37);
+  mesh(i%5?'railRubble':'ash',x,z,[[y-.21,k*(1.35+phase(i)*1.2),k*1.66,0,0,.22],[y+k*.31,k*1.19,k*.64,-.10,.14,.35]],i+37);
  }
  const control=buildRailControl(T,group,RAIL_PANEL,height,{box,rod,cable});
  {
@@ -231,7 +228,7 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   doors.push(leaf);
  }
  // Starts at its authored position even before the first campaign update.
- const sync=gate=>{for(const [i,v] of gate.leaves.entries())doors[i].position.set(v.x,v.y,v.z);control.update(gate);};
+ const sync=gate=>{for(const [i,v] of gate.leaves.entries())doors[i].position.set(v.x,v.y,v.z);control.update(gate);header.sync(gate.snapshot());};
  sync(makeRailGate(height));
  const beamCanvas=document.createElement('canvas');beamCanvas.width=64;beamCanvas.height=128;const c=beamCanvas.getContext('2d');
  for(let y=0;y<128;y++){const r=4+y*.21,g=c.createLinearGradient(32-r,0,32+r,0);g.addColorStop(0,'rgba(140,193,245,0)');g.addColorStop(.5,`rgba(182,222,255,${.62*(1-y/128)})`);g.addColorStop(1,'rgba(140,193,245,0)');c.fillStyle=g;c.fillRect(32-r,y,2*r,1);}
@@ -244,5 +241,5 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   beam.position.copy(src).lerp(to,.5);beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());group.add(beam);
  }
  return {sync,
-  stats:()=>({sourceConcept:3,control:control.stats(),towers:RAIL_TOWERS.length,accessibleWagons:RAIL_WAGONS.length,wagonFits,piers:RAIL_PIERS.length,batches:modelBatches})};
+  stats:()=>({sourceConcept:3,header:header.stats(),control:control.stats(),towers:RAIL_TOWERS.length,accessibleWagons:RAIL_WAGONS.length,wagonFits,piers:RAIL_PIERS.length,batches:modelBatches})};
 }

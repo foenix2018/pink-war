@@ -1,3 +1,6 @@
+import {buildBasinRockFaces} from './m19bis-basin-rock-faces.js';
+import {height} from './m19bis-layout.js';
+import {paintSpillFilm,detailSpillMouth} from './m19bis-basin-spill-finish.js';
 import {buildBasinGateFrame,drawBasinGateLeaf,trimBasinTunnelTail,drawBasinTunnelSill} from './m19bis-basin-gate-art.js';
 import {detailBasinTurbine,attachBasinRotors} from './m19bis-basin-turbines.js';
 import {installBasinValve} from './m19bis-basin-valve-art.js';
@@ -19,13 +22,7 @@ function maps(T){
   im.data[k+2]=239;im.data[k+3]=255;
  }
  ctx.putImageData(im,0,0);
- const streak=make(),s=streak.getContext('2d');
- for(let i=0;i<36;i++){
-  const x=rand(i*3)*128, w=.7+rand(i*3+1)*3.2;
-  const g=s.createLinearGradient(x-w,0,x+w,0);g.addColorStop(0,'rgba(169,201,222,0)');g.addColorStop(.5,`rgba(191,224,242,${.16+rand(i)*.56})`);g.addColorStop(1,'rgba(164,193,221,0)');
-  s.fillStyle=g;s.fillRect(x-w,0,w*2,128);
- }
- for(let i=0;i<22;i++){s.fillStyle=i%4?'rgba(246,250,255,.28)':'rgba(242,117,185,.38)';s.fillRect(rand(i*6)*128,rand(i*6+1)*125,.9+rand(i)*1.5,4+rand(i*6+2)*26);}
+ const streak=make();paintSpillFilm(streak);
  const spray=make(),b=spray.getContext('2d');
  for(let i=0;i<22;i++){const x=28+rand(i*4)*72,y=31+rand(i*4+2)*58,r=10+rand(i)*23,g=b.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');b.fillStyle=g;b.fillRect(x-r,y-r,r*2,r*2);}
  const refl=make(),r=refl.getContext('2d');
@@ -50,8 +47,9 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  const group=new T.Group();group.name='19 bis / 05 Bassin de refroidissement';scene.add(group);
  const frost=new T.MeshStandardMaterial({color:0x233d48,metalness:.40,roughness:.48,emissive:0x0c2432,emissiveIntensity:.20});
  const luminous=new T.MeshBasicMaterial({color:0xff7ac9,toneMapped:false});
- const mats={...M,wetSteel:surfaces.plate,coal:surfaces.burnt,wetConcrete:surfaces.bunker,frost,luminous};
- const sizes={wetSteel:2.9,coal:2.2,wetConcrete:5.25};
+ const tread=surfaces.treads.wet;
+ const mats={...M,tread,bankRock:M.outcrop,wetSteel:surfaces.plate,coal:surfaces.burnt,wetConcrete:surfaces.castDamp,wetRubble:surfaces.rubble,frost,luminous};
+ const sizes={tread:1.04,bankRock:2.55,wetSteel:2.9,coal:2.2,wetConcrete:5.25,wetRubble:2.0};
  let batch=new Assembly();
  const add=(g,key,t)=>{if(sizes[key]){const u=metricUvs(g,t,sizes[key]);batch.add(u,mats[key],null,false);u.dispose();}else batch.add(g,mats[key],t,false);g.dispose();};
  const box=(key,p,dim,r=0,c=.12)=>add(Math.min(...dim)<.12?new T.BoxGeometry(...dim):bevelBox(...dim,c,1),key,matrix(p,[0,r,0]));
@@ -59,6 +57,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  const ring=(key,r,t,x,y,z,rot=[0,0,0])=>add(new T.TorusGeometry(r,t,low?5:7,low?26:40),key,matrix([x,y,z],rot));
  const y=BASIN_DECK_Y,waterMaps=maps(T),mist=[];
  // Segmented peer-level walkways, trusses and intermittent edge signals.
+ const bank=buildBasinRockFaces(T,height,{low});add(bank.geo,'bankRock');
  const landing=buildBasinLanding(T,{box,rod,ring,add});
  for(const [j,base] of BASIN_DECKS.entries()){
   const p=j===0?trimBasinEntry(base):j===2?trimBasinTunnelTail(base):base;
@@ -66,7 +65,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   const xAxis=p.hx>p.hz,length=2*(xAxis?p.hx:p.hz),wide=2*(xAxis?p.hz:p.hx);
   for(let i=0;i<Math.floor(length/.98);i++){
    const off=-length/2+i*.98+.49,x=p.x+(xAxis?off:0),z=p.z+(xAxis?0:off);
-   box('wetSteel',[x,y-.012,z],[xAxis?.94:wide-.16,.045,xAxis?wide-.16:.94],0,0);
+   box('tread',[x,y-.012,z],[xAxis?.94:wide-.16,.045,xAxis?wide-.16:.94],0,0);
    if(i%3===0)box('iron',[x,y+.015,z],[xAxis?.069:wide-.22,.026,xAxis?wide-.22:.069],0,0);
   }
   for(const s of [-1,1]){
@@ -114,6 +113,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  }
  for(const [i,s] of SPILLS.entries()){
   const near=i===3;
+  detailSpillMouth(s,near,{box,rod});
   box('wetSteel',[s.x,s.top-.78,s.z],[near?s.w+.65:3.73,1.45,near?2.16:s.w+1.1],0,.23);
   box('iron',[s.x+(near?0:1.75),s.top-.22,s.z+(near?.97:0)],[near?s.w+.72:.42,.47,near?.42:s.w+1.34],0,.13);
   for(let j=0;j<5;j++){
@@ -150,7 +150,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   const x=-16+rand(i*3)*49,z=-246-rand(i*3+1)*57;if(BASIN_DECKS.some(p=>Math.abs(p.x-x)<p.hx+1&&Math.abs(p.z-z)<p.hz+1))continue;
   const k=.48+rand(i*7)*1.50;
   if(i%5===0)rod('coal',[x,WATER_Y-.64,z],[x+.25,WATER_Y+.21+rand(i)*.25,z+.61],k*.12,k*.11);
-  else box(i%2?'wetConcrete':'coal',[x,WATER_Y-(i%4)*.20,z],[k*1.28,k*.55,k*1.1],rand(i*3+2)*tau,.24);
+  else box(i%2?'wetRubble':'coal',[x,WATER_Y-(i%4)*.20,z],[k*1.28,k*.55,k*1.1],rand(i*3+2)*tau,.24);
  }
  const valve=installBasinValve(T,group,y,BASIN_VALVE.z,mats,{box,rod});
  {
@@ -162,7 +162,8 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  const gate=BASIN_GATE;
  const gateFrame=buildBasinGateFrame(T,group,mats,gate,{box,rod});
  drawBasinTunnelSill(BASIN_OUT.x,y,{box,rod});
- const staticBatches=(batch.build(group),batch.meshes.length);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
+ const staticBatches=(batch.build(group),batch.meshes.length);
+ for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
 
  // The pressure lock on the walkway moves as a single piece with its collider.
  const lock=new T.Group();lock.position.set(gate.x,y,gate.z);group.add(lock);batch=new Assembly();
@@ -186,12 +187,12 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
    for(let k=0;k<=cols;k++){
     const u=k/cols-.5,spread=s.w*(1+.19*v),fl=spread*u;
     vertices.push(s.x+(s.tx-s.x)*v+(near?fl:0),s.top+(WATER_Y-s.top-.18)*v,s.z+(s.tz-s.z)*v+(near?0:fl));
-    uv.push((u+.5)*2,v*1.65);
+    uv.push(u+.5,v*1.85+i*.217);
     const q=j*(cols+1)+k;if(j<rows&&k<cols)ix.push(q,q+1,q+cols+1,q+1,q+cols+2,q+cols+1);
    }
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
-  const flow=new T.Mesh(g,new T.MeshBasicMaterial({map:waterMaps.streak,color:i===1?0xf9bde0:0xc9dfed,side:T.DoubleSide,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));group.add(flow);sheets.push({flow,base:vertices});
+  const flow=new T.Mesh(g,new T.MeshBasicMaterial({map:waterMaps.streak,color:i===1?0xeed4df:0xd9e8ef,side:T.DoubleSide,transparent:true,opacity:.82,depthWrite:false,toneMapped:false}));group.add(flow);sheets.push({flow,base:vertices});
   for(let j=0;j<(low?3:6);j++){
    const p=new T.Sprite(new T.SpriteMaterial({map:waterMaps.spray,color:i===1?0xe5a9c5:0xbac8db,transparent:true,opacity:.56,depthWrite:false}));group.add(p);
    mist.push({p,x:s.tx+(near?(j-1)*1.63:0),z:s.tz+(near?0:(j-1)*1.62),f:rand(i*9+j)});
@@ -201,13 +202,13 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
   for(let i=0;i<2;i++){const v=new T.Sprite(new T.SpriteMaterial({map:waterMaps.spray,color:0xdfa6ce,transparent:true,depthWrite:false,opacity:.5}));group.add(v);mist.push({p:v,x:p.x+(i-.5)*3.2,z:p.z+1.44,f:rand(p.x+i)});}
  }
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {ready:rotorModels.ready,stats:()=>({sourceConcept:5,gateFrame:gateFrame.stats(),blenderRotors:rotorModels.count(),landing,valve:valve.stats(),foamPatches:foam.count,decks:BASIN_DECKS.length,turbines:rotors.length,waterfalls:sheets.length,batches:staticBatches}),
+ return {ready:rotorModels.ready,stats:()=>({sourceConcept:5,rockShelves:bank.sites,rockTriangles:bank.triangles,treadMaps:surfaces.treads.stats(),gateFrame:gateFrame.stats(),blenderRotors:rotorModels.count(),landing,valve:valve.stats(),foamPatches:foam.count,decks:BASIN_DECKS.length,turbines:rotors.length,waterfalls:sheets.length,spillMounts:SPILLS.length*2,batches:staticBatches}),
   update(time,state,cameraNear=true){
    group.visible=cameraNear;
    if(!cameraNear)return;
    const t=reduced?.matches?1:time,k=state.position;
    lock.position.y=y+k*4.32;gateFrame.update(k);valve.update(state);water.position.y=WATER_Y-k*.26;
-   waterMaps.normal.offset.set(t*.026,-t*.04);waterMaps.surface.offset.set(t*.019,t*.044);waterMaps.streak.offset.set(.025*Math.sin(t*.30),t*.72);
+   waterMaps.normal.offset.set(t*.026,-t*.04);waterMaps.surface.offset.set(t*.019,t*.044);waterMaps.streak.offset.set(0,-t*.53);
    waterMaps.reflection.offset.y=t*.074;foam.update(t,water.position.y,k);
    for(const [i,m] of reflection.entries()){m.position.y=water.position.y+.018+i*.0006;m.material.opacity=.32+.10*Math.sin(t*(.7+i*.035)+i*2.7);}
    for(const [i,r] of rotors.entries())r.rotation.z=(i?-1:1)*(.46*t+k*.65);
@@ -217,7 +218,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
      for(let q=0;q<g.count;q++){const p=q*3;g.array[p]=s.base[p]+.14*Math.sin(t*5+q*.53+i);g.array[p+2]=s.base[p+2]+.16*Math.sin(t*4+q*.39);}
      g.needsUpdate=true;
     }
-    s.flow.material.opacity=.68-.22*k+(i%2)*.08;
+    s.flow.material.opacity=.84-.22*k+(i%2)*.042;
    }
    for(const s of mist){
     const a=(t*.24+s.f)%1,sz=3.0+a*10.4;s.p.position.set(s.x+a*1.86,water.position.y+.65+a*2.48,s.z+a*2.8);

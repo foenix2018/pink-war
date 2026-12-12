@@ -1,5 +1,6 @@
+import {addThresholdBeaconFinish} from './m19bis-threshold-beacons.js';
 import {detailThresholdGate,detailThresholdControl,detailHallJoint} from './m19bis-threshold-control.js';
-import {APPROACH_SPANS,SERVICE_SPANS,bridgeBearingSites,detailBridgeApproachSpan,detailBridgePedestal,mountBridgeBearings} from './m19bis-bridge-landing.js';
+import {APPROACH_SPANS,SERVICE_SPANS,bridgeBearingSites,detailBridgeApproachSpan,detailBridgePedestal,mountBridgeBearings} from './m19bis-bridge-landing.js?v=m19-modernisation-11';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
 import { height } from './m19bis-layout.js';
@@ -10,17 +11,21 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
  const group=new T.Group();group.name='19 bis / Le Dernier seuil';group.visible=false;root.add(group);
  const stat=new Assembly(),leaf=new Assembly(),panel=new T.Group();group.add(panel);
  const brushed=new T.MeshStandardMaterial({color:0x52636c,metalness:.50,roughness:.65});
- const metal={brushed,concrete:surfaces.thresholdConcrete,asphalt:surfaces.thresholdDeck,plate:surfaces.plate,coal:surfaces.burnt,
+ const archSteel=new T.MeshStandardMaterial({color:0x414951,roughness:.58,metalness:.43});
+ const beaconLens=new T.MeshBasicMaterial({color:0xdf3e50,toneMapped:false});
+ const beaconHot=new T.MeshBasicMaterial({color:0xff9a78,toneMapped:false});
+ const metal={brushed,archSteel,beaconLens,beaconHot,tread:surfaces.treads.service,concrete:surfaces.thresholdConcrete,asphalt:surfaces.thresholdDeck,plate:surfaces.plate,coal:surfaces.burnt,
     black:M.dark,iron:M.iron,rose:M.rose,hot:M.hot,blue:M.blue};
  const rand=i=>{const f=Math.sin(i*78.233+4.38)*43758.5453;return f-Math.floor(f);};
  const block=(k,p,s,ch=.065,assembly=stat)=>{
   const raw=ch===0?new T.BoxGeometry(...s):bevelBox(...s,ch,1),tf=matrix(p);
-  const mapped=['concrete','asphalt','plate','coal'].includes(k)?metricUvs(raw,tf,k==='concrete'?5.8:k==='asphalt'?3.2:2.6):null;
+  const mapped=['concrete','asphalt','plate','coal','tread'].includes(k)?metricUvs(raw,tf,k==='concrete'?5.8:k==='asphalt'?3.2:k==='tread'?1.16:2.6):null;
   assembly.add(mapped||raw,metal[k],mapped?null:tf,false);if(mapped)mapped.dispose();raw.dispose();
  };
  const bar=(k,a,b,r1,r2=r1,n=7)=>{
    const g=limb(a,b,r1,r2,n);stat.add(g,metal[k],null,false);g.dispose();
  };
+ const beaconCount=addThresholdBeaconFinish(T,group,P,{part:(key,g)=>stat.add(g,metal[key],null,false),block,bar,low});
  const face=(k,points,x0,thick)=>{
    const shape=profile(points,thick,.035);
    const mapped=metricUvs(shape,matrix([x0,y,z]),4.1);
@@ -88,9 +93,9 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
  }
  // Deep stacked arch profiles continue into structural wall ribs and watch galleries.
  arch(gate+1.1,14.4,18.3,10.4,14.5,'concrete',4.6);
- arch(gate-1.57,13.2,17.4,11.8,15.95,'plate',.87);
+ arch(gate-1.57,13.2,17.4,11.8,15.95,'archSteel',.87);
  arch(gate-2.2,12.1,16.3,11.5,15.65,'black',.55);
- arch(gate-2.53,11.64,15.76,11.49,15.58,'rose',.13);
+ arch(gate-2.53,11.64,15.76,11.49,15.58,'beaconLens',.13);
  arch(gate+2.1,10.5,14.4,9.98,13.9,'coal',1.25);
  for(const s of [-1,1]){
   for(let i=0;i<10;i++){
@@ -138,12 +143,12 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
  // A physical track and lift-mounted blind, rather than a wall that vanishes.
  const gateLamp=detailThresholdGate(T,group,{block,bar});
  for(let i=0;i<10;i++){
-   block(i%3===0?'plate':'coal',[gate,.51+i*.875,z],[1.10,.86,9.27],.11,leaf);
+   block(i%3===0?'brushed':'archSteel',[gate,.51+i*.875,z],[1.10,.86,9.27],.11,leaf);
    block('black',[gate-.59,.56+i*.875,z],[.18,.16,9.10],.042,leaf);
  }
  for(const s of [-1,1]){
-  block('plate',[gate-.70,4.44,z+s*2.2],[.14,8.3,.73],.16,leaf);
-  block('rose',[gate-.81,4.44,z+s*2.2],[.055,7.85,.075],.014,leaf);
+  block('brushed',[gate-.70,4.44,z+s*2.2],[.14,8.3,.73],.16,leaf);
+  block('beaconLens',[gate-.81,4.44,z+s*2.2],[.055,7.85,.075],.014,leaf);
  }
  const controls=detailThresholdControl(T,group,metal,{block,bar});
  detailHallJoint({block,bar});
@@ -157,12 +162,12 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
  // The portal's light core is held by a crown and feed rails above the
  // playable opening. It goes dark as the lower shutter is released.
  const vein=new T.Group();group.add(vein);
- const power=new T.MeshBasicMaterial({color:0xff68ba,toneMapped:false});
+ const power=new T.MeshBasicMaterial({color:0xff6a69,toneMapped:false});
  for(const offset of [-.22,.22]){
    const tube=limb([gate-1.92,y+9.1,z+offset],[gate-1.92,y+37.5,z+offset],.09,.135,7);
    vein.add(new T.Mesh(tube,power));
  }
- const spill=new T.PointLight(0xff3f99,260,32,2);spill.position.set(gate-5,y+15,z);group.add(spill);
+ const spill=new T.PointLight(0xf03c54,240,32,2);spill.position.set(gate-5,y+15,z);group.add(spill);
  // Floodlights: a pair of small fixtures with distinct pool and haze,
  // never a global cyan fill. Cheap low-opacity beam proxy, no shadow maps.
  const beamMaterial=new T.MeshBasicMaterial({color:0x9acfff,transparent:true,opacity:.085,depthWrite:false,blending:T.AdditiveBlending});
@@ -172,8 +177,13 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
    bar('blue',a,[a[0]-.36,a[1]-.17,a[2]-s*.09],.23,.23,10);
    group.add(new T.Mesh(limb(a,b,.12,3.7,low?7:12),beamMaterial));
  }
- const wash=new T.PointLight(0xff288f,75,35,2);wash.position.set(gate-3.1,y+5.9,z);group.add(wash);
- const fieldMaterial=new T.MeshBasicMaterial({color:0xe5218d,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide,toneMapped:false,blending:T.AdditiveBlending});
+ const wash=new T.PointLight(0xf93447,72,35,2);wash.position.set(gate-3.1,y+5.9,z);group.add(wash);
+ const fieldCanvas=document.createElement('canvas');fieldCanvas.width=128;fieldCanvas.height=64;
+ const fctx=fieldCanvas.getContext('2d'),fg=fctx.createLinearGradient(0,0,0,64);
+ fg.addColorStop(0,'rgba(255,255,255,.10)');fg.addColorStop(.37,'rgba(255,255,255,.50)');
+ fg.addColorStop(.76,'rgba(255,255,255,.16)');fg.addColorStop(1,'rgba(255,255,255,0)');
+ fctx.fillStyle=fg;fctx.fillRect(0,0,128,64);
+ const fieldMaterial=new T.MeshBasicMaterial({color:0xfc4260,map:new T.CanvasTexture(fieldCanvas),transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide,toneMapped:false,blending:T.AdditiveBlending});
  const field=new T.Mesh(new T.PlaneGeometry(9.2,9),fieldMaterial);field.rotation.y=-Math.PI/2;field.position.set(gate-1.12,y+4.5,z);group.add(field);
  const rays=[],lightning=new T.BufferGeometry();
  for(let i=0;i<8;i++){
@@ -227,6 +237,6 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
     lineMat.opacity=reduced?.matches?.53:.54+.15*Math.sin(t*1.65)+.09*Math.sin(t*4.4);
     if(!reduced?.matches)for(let i=0;i<mist.length;i++){const [node,x,h,zz]=mist[i];node.position.set(x+4*Math.sin(t*.12+i),h,zz+5*Math.sin(t*.17+i));}
    },
-   stats:()=>({approachSpans:APPROACH_SPANS,serviceSpans:SERVICE_SPANS,bearings:bearings.count(),sourceConcept:10,consoleSignal:controls.signal(),guideTravel:P.travel,bridgeMetres:Math.round(end-start),pylons:8,batches:stat.meshes.length+leaf.meshes.length}),
+   stats:()=>({approachSpans:APPROACH_SPANS,serviceSpans:SERVICE_SPANS,bearings:bearings.count(),sourceConcept:10,beacons:beaconCount,consoleSignal:controls.signal(),guideTravel:P.travel,bridgeMetres:Math.round(end-start),pylons:8,batches:stat.meshes.length+leaf.meshes.length}),
  };
 }

@@ -33,6 +33,11 @@ export function buildDataRackServices(rows,y,{box,rod,ring,low=false}){
    for(let j=0;j<modules;j++){
     const yy=y+.89+j*(h-1.71)/modules;
     box(j%4===0?'thresholdSteel':'coal',[xx,yy,front(.19)],[bayW-.28,.48,.115],0,0);
+    // Short, broken indicators: warm red for processing, amber for fiber.
+    if((j+2*i)%5!==0){
+     const key=kind==='calcul'?'statusRed':'statusGold';
+     box(key,[xx,yy-.215,front(.255)],[bayW*(kind==='calcul'?.68:.39),.030,.015],0,0);
+    }
     if(kind==='calcul'){
      for(const a of [-1,1]){
       const fanX=xx+a*.32;

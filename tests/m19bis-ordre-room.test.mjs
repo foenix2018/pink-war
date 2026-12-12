@@ -70,3 +70,28 @@ test('journal becomes ready only after the actual audition and stays recorded af
  visit.reset(true,true);
  assert.equal(ordreJournalReadout(visit.snapshot()),'Rencontre consignée');
 });
+test('the rib-mounted light array is symmetric, noncolliding and scales down for compact mode',async()=>{
+ const {ordreFinishLayout}=await import('../dist/m19bis-ordre-finish.js');
+ const {ORDRE_RIBS,ORDRE_FLOORS}=await import('../dist/m19bis-ordre-plan.js');
+ const high=ordreFinishLayout(),low=ordreFinishLayout(true);
+ assert.equal(high.rails.length,10);assert.equal(low.rails.length,6);
+ for(const p of high.rails){
+  assert.ok(ORDRE_RIBS.some(x=>Math.abs(p.x+.91-x)<1e-8));
+  assert.ok(p.base<ORDRE_FLOORS[1].hz&&p.tip>6&&p.h0>5);
+  assert.ok(high.rails.some(r=>r.x===p.x&&r.side===-p.side));
+ }
+ for(const p of high.markers){
+  const z=P.z+p.dz;
+  assert.ok(ordreWalk(p.x,z));assert.ok(Math.abs(p.dz)>4.8);
+  assert.ok(Math.hypot(p.x-P.journal.x,z-P.journal.z)>P.journal.radius+.18);
+ }
+});
+test('the Blender folded housings batch outside the original facial projection axis',async()=>{
+ const {ORDRE_SCONCE}=await import('../dist/m19bis-ordre-sconce-mesh.js');
+ const {detailOrdreFinish}=await import('../dist/m19bis-ordre-finish.js');
+ const T=await import('../dist/vendor/three.webgpu.min.js');
+ assert.ok(ORDRE_SCONCE.index.length>60);
+ assert.ok(ORDRE_SCONCE.index.every(i=>i<ORDRE_SCONCE.position.length/3));
+ const stats=detailOrdreFinish(T,{add:g=>g.dispose(),box:(k,x,y,z)=>{assert.ok(Math.abs(z-P.z)>4.8);},bar:(k,a,b)=>{assert.ok(a[1]>P.y+12&&b[1]>P.y+12);}});
+ assert.deepEqual(stats,{rails:10,markers:6});
+});

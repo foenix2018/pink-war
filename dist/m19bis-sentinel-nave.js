@@ -1,3 +1,4 @@
+import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
 import {HALL_FLOORS,SENTINEL_HALL} from './m19bis-sentinel-plan.js';
 
 export const HALL_RIBS=Object.freeze([304.02,311.67,319.61,327.67,335.64,343.55]);
@@ -26,12 +27,9 @@ export function detailHallNave({box,bar},{overhead=false,low=false}={}){
   }
   return;
  }
- // Floor complete to the wall; only small service lids differ in material.
- const lanes=13,columns=18,dx=room.hx*2/columns,dz=room.hz*2/lanes;
- for(let i=0;i<columns;i++)for(let j=0;j<lanes;j++){
-  const x=left+(i+.5)*dx,zz=z-room.hz+(j+.50)*dz;
-  box((j===1||j===11)?'zinc':'walkway',x,y-.012,zz,dx-.035,.039,dz-.023,0);
- }
+ // Continuous tread with staggered edges instead of contrasting square panels.
+ const rows=staggeredDeckPanels(room.hz*2-.022,room.hx*2-.031,{laneWidth:2.86,span:4.9,phase:93});
+ for(const q of rows)box(Math.abs(q.x)>12.5?'walkway':'concrete',room.x+q.z,y-.012,z+q.x,q.d-.020,.039,q.w-.018,0);
  // Elevated service line on both perimeters. It doesn't cross any walkway.
  for(const s of [-1,1]){
   const face=z+s*14.907;
