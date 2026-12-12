@@ -15,7 +15,7 @@ const trackedElbowPlate=armorPanel([[-.034,-.047],[.034,-.047],[.049,.020],[.031
 const trackedPlateGeometry=merge([bake(trackedElbowPlate,matrix([0,-.351,.046],[0,Math.PI,0])),bake(trackedElbowPlate,matrix([0,-.285,.049],[0,Math.PI,0],[.83,.58,.75]))]);
 export const syncGloveMaterials=syncRLHMaterials;
 export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forearm=GRIP.forearm}={}){
-  const group=new T.Group(),model=createRLHGlove(materials,{mirror,sleeve,arm}),base=new T.Vector3();
+  const group=new T.Group(),model=createRLHGlove(materials,{mirror,sleeve,arm}),base=new T.Vector3();let baseQuat=null;
   // Reflection belongs to the outer game frame, so hands/grips and IK agree.
   model.scale.setScalar(.81);model.quaternion.copy(orientation);model.position.set(...GRIP.wrist);group.add(model);
   if(mirror)group.scale.x=-1;
@@ -33,6 +33,8 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
     setLevel:level=>model.userData.setLevel(level),
     setVambrace:on=>model.userData.setVambrace?.(on),
     setBasePosition(position){base.set(...position);group.position.copy(base);},
+    // null: back to Euler rotations set by the caller (rake), with no base orientation.
+    setBaseQuaternion(q){baseQuat=q?q.clone():null;if(baseQuat)group.quaternion.copy(baseQuat);else group.quaternion.identity();},
     // Points the cuff along the forearm (a direction in this glove's frame, before mirroring).
     setForearm(direction=forearm){localDirection.set(...direction).normalize().applyQuaternion(toModel);rig.forearm.quaternion.setFromUnitVectors(cuffAxis,localDirection);},
     extendForearm(){
@@ -69,7 +71,9 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
     for(let i=0;i<3;i++)index[i].rotation.x=index[i].rotation.x*(1-held)+angles[i]*held;
     const sign=(mirror?-1:1)*handedness;
     model.userData.setSide(sign<0?'G':'D');
-    group.rotation.z=sign*r*.09;group.position.set(base.x,base.y+r*.014,base.z-r*.02);
+    // A base orientation (support hand under a handguard) is kept; the reload tilt turns about the hand's own z.
+    if(baseQuat){group.quaternion.copy(baseQuat);if(r)group.rotateZ(sign*r*.09);}else group.rotation.z=sign*r*.09;
+    group.position.set(base.x,base.y+r*.014,base.z-r*.02);
   };
   group.userData.animate({},1);return group;
 }

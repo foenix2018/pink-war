@@ -116,7 +116,6 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
     for(const mesh of meshes){const p=mesh.geometry.attributes.position;for(let n=0;n<p.count;n++){const x=p.getX(n),y=p.getY(n),z=p.getZ(n);
       const k=key(Math.round(x/ALONG),Math.round(Math.atan2(z,y)/ANGLE)),r=Math.hypot(y,z);inner.set(k,Math.min(inner.get(k)??9,r));}}
     const push=new Map();for(const [k,r] of inner){const c=cuff.get(k);if(c!==undefined)push.set(k,Math.max(0,c+gap-r));}
-    globalThis.__conformLog?.push({stage,side:h.side,push:push.size,max:+Math.max(0,...push.values()).toFixed(4),scale:+h.scale.toFixed(3)});
     const at=(x,a)=>{const fi=x/ALONG,fj=a/ANGLE,i0=Math.floor(fi),j0=Math.floor(fj),ti=fi-i0,tj=fj-j0;let s=0,w=0;
       for(const [di,wi] of [[0,1-ti],[1,ti]])for(const [dj,wj] of [[0,1-tj],[1,tj]]){const d=push.get(key(i0+di,j0+dj));if(d!==undefined){s+=d*wi*wj;w+=wi*wj;}}return w?s/w:0;};
     for(const mesh of meshes){const g=mesh.geometry,p=g.attributes.position;

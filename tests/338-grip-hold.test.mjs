@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {WEAPON_FRAME, WEAPON_SOURCE_FRAME, KENNEY_HOLD, buildGun} from '../dist/weapons.js';
+import {WEAPON_FRAME, WEAPON_SOURCE_FRAME, KENNEY_HOLD, SUPPORT_GRIP, buildGun} from '../dist/weapons.js';
 import {upgradeKenneyWeapon} from '../dist/kenney-blasters.js';
 import {createCharacterKit} from '../dist/soldier.js';
 
@@ -50,8 +50,10 @@ test('a loaded Kenney blaster puts the palm on its own grip and both cuffs towar
     const short=cuff(tracked,tracked.userData.hand);
     assert.ok(short.y<-.5&&short.z>.3&&short.x>0,`${WEAPON_FRAME[i].id}: the short shooting cuff heads down and back, away from the eye`);
     if(hold.support){
-      assert.ok(near(support.position.toArray(),hold.support),`${WEAPON_FRAME[i].id}: free hand on the foregrip`);
-      assert.deepEqual(gun.userData.supportPoint,hold.support);
+      // 12 décembre 2026 : la main libre se pose au point mesuré sur la poignée avant (SUPPORT_GRIP), sans la traverser.
+      const at=SUPPORT_GRIP[WEAPON_FRAME[i].id]?.at||hold.support;
+      assert.ok(near(support.position.toArray(),at),`${WEAPON_FRAME[i].id}: free hand on the foregrip`);
+      assert.deepEqual(gun.userData.supportPoint,[...at]);
       const free=cuff(gun,support);
       assert.ok(free.y<-.15&&free.z>.6&&free.x<0,`${WEAPON_FRAME[i].id}: the free forearm heads back, down and left`);
       const shortFree=cuff(tracked,tracked.userData.support);
@@ -60,7 +62,7 @@ test('a loaded Kenney blaster puts the palm on its own grip and both cuffs towar
   });
   // Les trois modèles originaux sont centrés sur la main par construction.
   for(const i of [0,1,2,3]){gun.userData.setVariant(i);assert.deepEqual(hand.position.toArray(),[0,0,0]);assert.equal(hand.rotation.x,0)}
-  gun.userData.setVariant(2);assert.deepEqual(support.position.toArray(),[...WEAPON_FRAME[2].support]);
+  gun.userData.setVariant(2);assert.deepEqual(support.position.toArray(),[...SUPPORT_GRIP.lance.at]); // main libre sous le garde-main (SUPPORT_GRIP)
 });
 
 test('the free hand closes every finger round a foregrip; the shooting index stays on the trigger',()=>{

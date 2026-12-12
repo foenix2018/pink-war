@@ -88,6 +88,28 @@ export const KENNEY_HOLD = Object.freeze([
 const KENNEY_CUFF = Object.freeze([.28, -.72, .62]), KENNEY_SUPPORT_CUFF = Object.freeze([-.22, -.88, .42]);
 // Flat-screen forearms (weapon frame): from the grip back towards the right elbow, and from the
 // foregrip back towards the left elbow, so both sleeves leave the screen instead of ending in view.
+// Support hand (demande du 12 décembre 2026 : « la main avant gauche doit reposer de manière conforme ») : under the
+// handguard like on an assault rifle, palm up, fingers closed round its side, instead of the pistol-grip fist that went
+// through the weapon. Points in the fitted grip frame, fitted on the real geometry (no glove vertex inside the weapon):
+// `roll` turns the hand about the barrel, `relax` opens the fingers on wide handguards; `vertical` keeps the
+// pistol-grip hold on a real vertical foregrip (NOVA).
+export const SUPPORT_GRIP = Object.freeze({
+  bloom:  Object.freeze({at:Object.freeze([.0103,-.0210,-.2480]),roll:.3,relax:0}),
+  lance:  Object.freeze({at:Object.freeze([-.0304,.0039,-.2640]),roll:.3,relax:0}),
+  thorn:  Object.freeze({at:Object.freeze([-.0118,.0042,-.2312]),roll:.3,relax:0}),
+  nova:   Object.freeze({at:Object.freeze([-.0650,-.1200,-.3490]),vertical:true,relax:0}),
+  m12:    Object.freeze({at:Object.freeze([-.0560,.0580,-.3567]),roll:.3,arm:Object.freeze([-.30,-.75,.59]),relax:0}),
+  vortex: Object.freeze({at:Object.freeze([0,-.0209,-.3198]),roll:0,relax:.85}),
+  iem:    Object.freeze({at:Object.freeze([-.0291,.0411,-.2706]),roll:.6,relax:0}),
+  groza40:Object.freeze({at:Object.freeze([-.0100,-.0273,-.1961]),roll:.3,relax:.5})
+});
+// Mirrored glove frame → weapon frame for the underhand hold: palm (glove −x) under the handguard, index (glove +y)
+// towards the muzzle, back of the hand (glove +z) on the left; then `roll` about the barrel.
+const UNDERHAND = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,-1),new T.Vector3(-1,0,0)));
+export function supportGripQuaternion(grip){
+  if(!grip||grip.vertical)return new T.Quaternion();
+  return new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),grip.roll||0).multiply(UNDERHAND);
+}
 export const FPS_ARMS = Object.freeze({hand:Object.freeze([.24,-.27,.93]),support:Object.freeze([-.40,-.40,.82])});
 
 const PI = Math.PI;
@@ -712,14 +734,14 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   g.userData.animateHands = (trigger = 0, grip = .18, reload = 0, dt = .016) => {
     if(!activeReload)reload=0;
     hand.userData.animate?.({ trigger, grip, reload: 0 }, dt);
-    if(g.userData.index===6&&support.visible){const p=WEAPON_FRAME[6].support;support.userData.setBasePosition?.([p[0],p[1],p[2]+(models[6].userData.pumpOffset||0)*weaponFit('m12')]);}
+    if(g.userData.index===6&&support.visible){const p=SUPPORT_GRIP.m12.at;support.userData.setBasePosition?.([p[0],p[1],p[2]+(models[6].userData.pumpOffset||0)*weaponFit('m12')]);}
     // The free hand has no trigger: its index closes round the foregrip with the other fingers.
-    if (support.visible) support.userData.animate?.({ trigger:g.userData.index===7?trigger:0, grip: reload ? 0 : grip, reload, wrap:g.userData.index!==7&&!reload }, dt);
+    if (support.visible) support.userData.animate?.({ trigger:g.userData.index===7?trigger:0, grip: reload ? 0 : grip, reload, relax:g.userData.supportGrip?.relax||0, wrap:g.userData.index!==7&&!reload }, dt);
     if(support.visible&&activeReload&&action.hand>0&&!g.userData.recoilTracked&&g.userData.index!==7){
       const mag=magazines[g.userData.index];
       if(mag){actionRoot.updateWorldMatrix(true,true);const p=new T.Box3().setFromObject(mag).getCenter(new T.Vector3());actionRoot.worldToLocal(p);p.x-=.035;support.position.lerp(p,Math.min(1,action.hand*1.5));}
       else{support.position.y+=action.magazineY*.72;support.position.z+=action.magazineZ;}
-      support.rotation.z-=action.hand*.18;
+      support.rotateZ(-action.hand*.18);
     }
   };
   const supportCuff=[...KENNEY_SUPPORT_CUFF];supportCuff[0]=-supportCuff[0];
@@ -757,7 +779,8 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     // (never up at the eye, where its open end would show).
     g.userData.palm.set(...(hold?.palm||[0,0,0]));
     hand.userData.setBasePosition?.(g.userData.palm.toArray());hand.rotation.x=hold?.rake||0;
-    const rake=hold?.rake||0;
+    const rake=hold?.rake||0,grip=index===7?null:SUPPORT_GRIP[frame.id];
+    support.userData.setBaseQuaternion?.(null);g.userData.supportGrip=grip||null;
     if(arm){
       // Directions are given in the weapon frame: undo the hand's rake, and the mirror of the free glove.
       hand.userData.setForearm?.(handCuff.set(...(hold?.arm||FPS_ARMS.hand)).applyAxisAngle(rakeAxis,-rake).toArray());
@@ -768,6 +791,12 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       hand.userData.setForearm?.(hold?handCuff.set(...KENNEY_CUFF).applyAxisAngle(rakeAxis,-hold.rake).toArray():undefined);
       support.rotation.x=index===7?hold?.rake||0:0;
       support.userData.setForearm?.(index===7&&hold?handCuff.toArray():hold?supportCuff:undefined);
+    }
+    if(grip){
+      // Same forearm direction as before, in the weapon frame, carried into the turned (and mirrored) glove frame.
+      const q=supportGripQuaternion(grip),d=new T.Vector3(...(arm?(grip.arm||hold?.supportArm||FPS_ARMS.support):KENNEY_SUPPORT_CUFF)).normalize().applyQuaternion(q.clone().invert());
+      g.userData.supportPoint=[...grip.at];support.userData.setBasePosition?.(grip.at);support.userData.setBaseQuaternion?.(q);
+      support.userData.setForearm?.([-d.x,d.y,d.z]);
     }
     g.userData.index = index;
   };

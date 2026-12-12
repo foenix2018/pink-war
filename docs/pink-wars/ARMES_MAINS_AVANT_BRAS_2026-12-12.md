@@ -47,6 +47,28 @@ tenue 1 quelle que soit la tenue portée.
   (30 à 100 Ko par tenue pour les deux avant-bras).
 - Pages de débogage (`?debug`) : `window.__PW_SOLDIER` donne accès au personnage pour changer de tenue.
 
+## Main gauche des armes à deux mains (12 décembre 2026, suite)
+
+Demande : « La main avant gauche doit aussi reposer de manière conforme comme quand je prends un fusil d'assaut […]
+La elle passe à travers. »
+
+- Avant : la main libre reprenait le poing vertical de la main de tir, posé sur l'axe du canon : elle traversait le
+  garde-main (jusqu'à 18 000 sommets du gant à l'intérieur de l'arme, 7,7 cm de profondeur sur le VORTEX ; ARES : main
+  dans le vide sous l'arme).
+- Maintenant : prise par-dessous, comme sur un fusil d'assaut : paume sous le garde-main, index vers la bouche, doigts
+  refermés sur le flanc droit, pouce sur le flanc gauche (`SUPPORT_GRIP` et `supportGripQuaternion` dans `weapons.js`).
+  Point de prise, rotation autour du canon et ouverture des doigts mesurés arme par arme sur les vrais modèles :
+  la main touche l'arme sans la traverser (0 à 3 sommets à l'intérieur, au plus 4 mm sur le THORN).
+- NOVA (poignée avant verticale) : poing fermé sur la poignée, décalé pour ne plus la traverser. VORTEX : main à plat
+  sous l'arme (doigts plus ouverts, son garde-main est trop large pour être empoigné).
+- M12 (pompe) : main refermée sur la pompe, qui suit son va-et-vient ; avant-bras orienté plus bas pour que le bout
+  de la manche gauche ne rentre pas dans l'écran à la visée.
+- `hands.js` : `setBaseQuaternion` garde cette orientation d'une image à l'autre (l'animation du gant écrasait la
+  rotation à chaque image). La réalité virtuelle vise toujours `supportPoint`, qui suit le nouveau point de prise.
+- Test `436-support-hand` : prise définie pour chaque arme à deux mains (pas pour les pistolets DUO), orientation
+  conservée par l'animation, main posée sans traverser (manche courte et bras complet). Tests `338-grip-hold`
+  adaptés au nouveau point de prise.
+
 ## Vérifications
 
 - Tests `434-weapon-hand-fit` (largeur des poignées, cotes, bouche et viseur) et `435-fps-outfit-arms` (six
