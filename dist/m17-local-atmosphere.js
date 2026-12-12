@@ -1,7 +1,11 @@
 // Local world-space atmospheric source. Fixed buffers; no lights or gameplay collision changes.
 export const SOURCE_M17=Object.freeze({name:'M17 / poussière au pied de la façade éventrée',drift:Object.freeze([0.9, 3.9]),rise:0.54,tone:Object.freeze([0.35, 0.28, 0.21]),opacity:0.36,radius:30,period:3.25});
-export function createM17Source(T,root,at,{compact=false}={}){
- const spec=SOURCE_M17, count=compact?5:9, vertices=count*4;
+export const SOURCE_CARREFOUR=Object.freeze({
+ name:'M17 / fumée du brasero du Carrefour',drift:Object.freeze([-.38,1.08]),rise:2.22,
+ tone:Object.freeze([.64,.59,.56]),opacity:.53,radius:28,period:3.60,quads:7,compactQuads:4
+});
+export function createM17Source(T,root,at,{compact=false,spec=SOURCE_M17}={}){
+ const count=compact?(spec.compactQuads??5):(spec.quads??9), vertices=count*4;
  const pixels=new Uint8Array(32*32*4);
  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
   const u=(x-15.5)/15.5,v=(y-15.5)/15.5;

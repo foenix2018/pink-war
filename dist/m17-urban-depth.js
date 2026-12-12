@@ -16,11 +16,11 @@ export function urbanSeamPlan(){
  }
  return stations;
 }
-export function paintUrbanDepth({box,beam,inst},{compact=false}={}){
+export function paintUrbanDepth({box,beam,inst},{compact=false,walls=WALLS}={}){
  let count=0,bays=0;
  const draw=(...x)=>{count++;box(...x);};
  const rod=(...x)=>{count++;beam(...x);};
- for(const a of WALLS){
+ for(const a of walls){
   const along=a.w>a.d,len=along?a.w:a.d,n=Math.max(2,Math.round(len/(compact?4.6:3.3))),width=len/n;
   for(let i=0;i<n;i++){
    const k=(i+.5-n/2)*width; bays++;

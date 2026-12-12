@@ -40,14 +40,15 @@ export function nearbyJumpWall(player,obstacles){
 export function tryJump(player,obstacles,time){
   if(player.crouched)return null;
   const ground=player.grounded||(time-(player.lastGroundedAt??-99)<JUMP_RULES.coyote&&!player.airJumps);
-  if(ground){player.grounded=false;player.verticalSpeed=JUMP_RULES.ground;player.airJumps=0;player.lastGroundedAt=-99;player.jetpackArmed=false;player.jetpackActive=false;player.jetpackElapsed=0;player.nps03Pulse=0;return 'ground';}
-  if(player.doubleJumpEnabled!==true||(player.airJumps||0)>=1)return null;
+  if(ground){player.grounded=false;player.verticalSpeed=JUMP_RULES.ground*(player.jumpMul||1);player.airJumps=0;player.lastGroundedAt=-99;player.jetpackArmed=false;player.jetpackActive=false;player.jetpackElapsed=0;player.nps03Pulse=0;return 'ground';}
+  // NOX-1 (and any hero with `maxAirJumps`) chains more air jumps; everyone else keeps exactly one.
+  if(player.doubleJumpEnabled!==true||(player.airJumps||0)>=(player.maxAirJumps||1))return null;
   const wall=nearbyJumpWall(player,obstacles);
-  player.airJumps=1;player.verticalSpeed=wall?JUMP_RULES.wall:JUMP_RULES.air;
+  player.airJumps=(player.airJumps||0)+1;player.verticalSpeed=(wall?JUMP_RULES.wall:JUMP_RULES.air)*(player.jumpMul||1);
   player.nps03Pulse=wall?0:NPS03_PULSE_DURATION;
-  player.jetpackArmed=!wall&&player.jetpackEnabled===true;player.jetpackActive=player.jetpackArmed;player.jetpackElapsed=0;
+  player.jetpackArmed=!wall&&player.jetpackEnabled===true&&player.airJumps===1;player.jetpackActive=player.jetpackArmed;player.jetpackElapsed=0;
   if(wall){player.jumpImpulseX=wall.x*JUMP_RULES.wallPush;player.jumpImpulseZ=wall.z*JUMP_RULES.wallPush;}
-  return wall?'wall':'double';
+  return wall?'wall':player.airJumps>1?'triple':'double';
 }
 
 // Exact integration of a damped horizontal velocity: acceleration and braking
@@ -83,7 +84,7 @@ export function startSlide(player,velocity){
 }
 export function endSlide(player){
   if(!player.sliding)return;
-  player.sliding=false;player.slideTime=0;player.slideSpeed=0;player.crouched=false;player.slideCooldown=SLIDE_RULES.cooldown;
+  player.sliding=false;player.slideTime=0;player.slideSpeed=0;player.crouched=false;player.slideCooldown=SLIDE_RULES.cooldown*(player.slideCooldownMul||1);
 }
 // Advance the slide by dt: returns the planar velocity to apply, or null when it is over (the player stands up).
 export function slideVelocity(player,dt){

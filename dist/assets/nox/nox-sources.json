@@ -1,0 +1,115 @@
+{
+ "model": {
+  "name": "NOX-1 (CAR-G1)",
+  "origin": "Fourni par l'utilisateur dans NOX-1_LAB_V7_Mouvements.html (GLB intégré). Variante noire à néons verts : dist/nox-variant.js, portée du laboratoire."
+ },
+ "clips": {
+  "count": 38,
+  "retargeting": "tools/bake_nox_mocap.py (squelette Mixamo du GLB, pose monde par image, hanches à l'échelle, dérive horizontale retirée)",
+  "map": {
+   "nox_idle": "idle",
+   "nox_walk": "walking",
+   "nox_run": "running",
+   "nox_sprint": "fast_run",
+   "nox_ninjaRun": "naruto_run",
+   "nox_walkBack": "walking_backwards",
+   "nox_runBack": "running_backwards",
+   "nox_walkLeft": "left_strafe_walking",
+   "nox_walkRight": "right_strafe_walking",
+   "nox_runLeft": "left_strafe",
+   "nox_runRight": "right_strafe",
+   "nox_crouchIdle": "crouch_idle",
+   "nox_crouchWalk": "sneaking_forward",
+   "nox_crouchBack": "sneaking_forward",
+   "nox_crouchLeft": "crouched_sneaking_left",
+   "nox_crouchRight": "crouched_sneaking_right",
+   "nox_crouchDown": "standing_to_crouched",
+   "nox_crouchUp": "crouched_to_standing",
+   "nox_jump": "jump",
+   "nox_doubleJump": "jump_double",
+   "nox_fall": "falling_idle",
+   "nox_land": "landing",
+   "nox_landHard": "landing_2",
+   "nox_hit": "pain_back",
+   "nox_rifleAim": "rifle_aiming_idle",
+   "nox_rifleIdle": "rifle_idle",
+   "nox_pistolAim": "pistol_aiming_idle",
+   "nox_roll": "UAL1:Roll",
+   "nox_slideStart": "UAL2:Slide_Start",
+   "nox_slideLoop": "UAL2:Slide_Loop",
+   "nox_slideExit": "UAL2:Slide_Exit",
+   "nox_climb": "UAL2:ClimbUp_1m_RM",
+   "nox_flipStart": "UAL2:NinjaJump_Start",
+   "nox_flipLoop": "UAL2:NinjaJump_Idle_Loop",
+   "nox_flipLand": "UAL2:NinjaJump_Land",
+   "nox_knockback": "UAL2:Hit_Knockback",
+   "nox_pistolReload": "UAL1:Pistol_Reload",
+   "nox_punch": "UAL1:Punch_Cross"
+  }
+ },
+ "sources": [
+  {
+   "author": "Adobe Mixamo",
+   "license": "Adobe Mixamo terms — royalty-free use in games",
+   "terms": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+   "mirror": {
+    "repository": "webaverse/app",
+    "revision": "561630539fe2055c117309c3d24c2cfc4d6763d5",
+    "directory": "public/animations"
+   },
+   "files": [
+    "crouch_idle",
+    "crouched_sneaking_left",
+    "crouched_sneaking_right",
+    "crouched_to_standing",
+    "falling_idle",
+    "fast_run",
+    "idle",
+    "jump",
+    "jump_double",
+    "landing",
+    "landing_2",
+    "left_strafe",
+    "left_strafe_walking",
+    "naruto_run",
+    "pain_back",
+    "pistol_aiming_idle",
+    "rifle_aiming_idle",
+    "rifle_idle",
+    "right_strafe",
+    "right_strafe_walking",
+    "running",
+    "running_backwards",
+    "sneaking_forward",
+    "standing_to_crouched",
+    "walking",
+    "walking_backwards"
+   ],
+   "note": "voir aussi ../motion/mixamo-sources.json"
+  },
+  {
+   "author": "Quaternius",
+   "pack": "Universal Animation Library (UAL1, UAL2)",
+   "license": "CC0 1.0",
+   "copy": "../motion/QUATERNIUS-LICENSE.txt",
+   "files": {
+    "UAL1": [
+     "Pistol_Reload",
+     "Punch_Cross",
+     "Roll"
+    ],
+    "UAL2": [
+     "ClimbUp_1m_RM",
+     "Hit_Knockback",
+     "NinjaJump_Idle_Loop",
+     "NinjaJump_Land",
+     "NinjaJump_Start",
+     "Slide_Exit",
+     "Slide_Loop",
+     "Slide_Start"
+    ]
+   }
+  }
+ ],
+ "tools": "tools/blender/fbx2glb_mixamo.py (FBX -> GLB), tools/bake_nox_mocap.py"
+}

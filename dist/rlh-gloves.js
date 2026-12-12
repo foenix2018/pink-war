@@ -748,6 +748,8 @@ function stageMaterials(set,gloves,level){
   }
   return set.stages.get(stage);
 }
+// Protections d'avant-bras propres au gant FPS : masquables quand la vue FPS porte celles de la tenue (fps-outfit-arms.js).
+const VAMBRACE=/brassard|blindage|manche_tactique|sangle_avant_bras|boucle_avant_bras|boucle_fenetre|liseré_avant_bras/;
 function template(sleeve,arm=false){
   const templateKey=sleeve?(arm?'arm':'sleeve'):'short';
   if(templates.has(templateKey))return templates.get(templateKey);
@@ -765,8 +767,8 @@ function template(sleeve,arm=false){
   for(const mesh of meshes){
     let joint=mesh.parent;while(joint&&!joint.isBone)joint=joint.parent;
     const bone=bones.indexOf(joint),g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);
-    const key=mesh.material.name,level=mesh.userData.minLevel||1,max=mesh.userData.maxLevel||10,batchKey=key+':'+level+':'+max;
-    if(!groups.has(batchKey))groups.set(batchKey,{key,level,max,parts:[],indices:[],blend:[],count:0});
+    const key=mesh.material.name,level=mesh.userData.minLevel||1,max=mesh.userData.maxLevel||10,vambrace=arm&&VAMBRACE.test(mesh.name||''),batchKey=key+':'+level+':'+max+(vambrace?':v':'');
+    if(!groups.has(batchKey))groups.set(batchKey,{key,level,max,vambrace,parts:[],indices:[],blend:[],count:0});
     const group=groups.get(batchKey),y=g.attributes.position,blend=onForearm(joint);group.parts.push(g);group.count++;
     for(let i=0;i<y.count;i++){
       group.indices.push(bone);
@@ -822,16 +824,19 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
     mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,long?-.10:.02,0),long?.66:.39);
     group.add(mesh);meshes.push({mesh,part});
   }
-  const rig=controlRig(root);let disposed=false,level=1,side=mirror?'G':'D',appliedLevel=0;
+  const rig=controlRig(root);let disposed=false,vambrace=true,level=1,side=mirror?'G':'D',appliedLevel=0;
   Object.assign(group.userData,{source:'RLH V40',armor:'AEGIS-II',arm:sleeve&&arm,skeleton,rig,parts:meshes,materials:set.materials,
     setSide(next){if(next===side||!set.labels[next])return;side=next;for(const {mesh,part} of meshes)if(part.key==='label')mesh.material=set.labels[side];},
     get finishStage(){return Math.min(GLOVE_FINISHES.length,level);},
     setLevel(n){level=Math.max(1,Math.min(10,Math.floor(n||1)));if(appliedLevel===level)return;appliedLevel=level;
       const finish=stageMaterials(set,gloves,level);group.userData.materials=finish;
-      for(const {mesh,part} of meshes){mesh.visible=part.level<=level&&level<=(part.max||10);if(part.key!=='label')mesh.material=finish[part.key];}
+      for(const {mesh,part} of meshes){mesh.visible=part.level<=level&&level<=(part.max||10)&&!(part.vambrace&&!vambrace);if(part.key!=='label')mesh.material=finish[part.key];}
     },
+    setVambrace(on){vambrace=!!on;appliedLevel=0;group.userData.setLevel(level);},
     dispose(){if(disposed)return;disposed=true;skeleton.dispose();},
     assembly:{get count(){return meshes.filter(({part})=>part.level<=level&&level<=(part.max||10)).reduce((sum,{part})=>sum+part.count,0);}}
   });
+  // Live value (a getter inside Object.assign would be read only once).
+  Object.defineProperty(group.userData,'vambrace',{get:()=>vambrace,enumerable:true});
   if(mirror)group.scale.x=-1;group.userData.setLevel(1);return group;
 }

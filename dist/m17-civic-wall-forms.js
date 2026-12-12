@@ -4,6 +4,10 @@ const styles=[
  {code:4,face:'relais',inset:'relaisCreux',section:[[-1,0],[-.87,.21],[-.54,.41],[-.15,.42],[.08,.24],[.24,-.14],[.52,-.14],[.82,.11],[1,0]]},
  {code:5,face:'fret',inset:'fretCreux',section:[[-1,0],[-.81,-.19],[-.48,-.19],[-.27,.23],[0,.44],[.27,.23],[.48,-.19],[.81,-.19],[1,0]]}
 ];
+// Two walls from the original south room were already replaced in the Blender Relais.
+const REPLACED_WALLS=new Set(['wall-4-1--1-n','wall-4-1-1-n','wall-5-1--1-n','wall-5-1-1-n']);
+export const visibleM17CivicWall=wall=>!REPLACED_WALLS.has(wall.id);
+export const visibleM17CivicRoof=room=>room.id!=='sector-5';
 export function planM17CivicWallForms(walls,rooms){
  return rooms.flatMap(room=>{
   const style=styles.find(p=>'sector-'+p.code===room.id);

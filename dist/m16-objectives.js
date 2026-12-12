@@ -44,8 +44,8 @@ export function planStations({interactions,guides,trails,obstacles,ground,chapte
   // Leave the waypoint and checkpoint in place. Choose a wall or machine with
   // a clear same-height operator position, preferably close to the route.
   let mounted=null;
-  if(['breaker','valve'].includes(objectiveKind(it))){
-   const nearby=obstacles.filter(o=>solidCollider(o)&&!o.slope&&o.height>=1.55&&
+  if(it.mountAgainst||['breaker','valve'].includes(objectiveKind(it))){
+   const nearby=obstacles.filter(o=>(!it.mountAgainst||o.kind===it.mountAgainst.kind&&Math.abs(o.x-it.mountAgainst.x)<.03)&&solidCollider(o)&&!o.slope&&o.height>=1.55&&
     !/rail|garde|tree|arbre|gate-closed|chapter-door/.test(o.kind||'')&&o.y<=it.y+.94&&o.y+o.height>=it.y+1.43&&
     Math.hypot(Math.max(0,Math.abs(o.x-it.x)-o.hx),Math.max(0,Math.abs(o.z-it.z)-o.hz))<8.9);
    const options=[];
@@ -58,7 +58,7 @@ export function planStations({interactions,guides,trails,obstacles,ground,chapte
       const x=body.x+lx*c+lz*s,z=body.z-lx*s+lz*c,y=ground(x,z);
       const dx=u*c+v*s,dz=v*c-u*s,yaw=Math.atan2(dx,dz),face={x:x+dx*1.22,z:z+dz*1.22};
       const d=Math.hypot(x-it.x,z-it.z);
-      if(d>8.9||Math.abs(it.y-y)>.14||Math.abs(ground(face.x,face.z)-y)>.12||
+      if(d>8.9||(it.mountAgainst&&dx*it.mountAgainst.dx+dz*it.mountAgainst.dz<.99)||Math.abs(it.y-y)>.14||Math.abs(ground(face.x,face.z)-y)>.12||
         segments.some(([a,b])=>distBetween(x,z,a,b)<1.36)||
         !clearBody(x,y,z,.14)||!clearBody(face.x,y,face.z,.53)||!clearBody(x+dx*.69,y,z+dz*.69,.28)||
         !supportAt({x,y,z,dx,dz}))continue;
@@ -66,9 +66,9 @@ export function planStations({interactions,guides,trails,obstacles,ground,chapte
      }
     }
    }
-   options.sort((a,b)=>a.d-b.d);mounted=options[0];
+   options.sort((a,b)=>it.mountAgainst?Math.abs(a.z-it.mountAgainst.z)-Math.abs(b.z-it.mountAgainst.z):a.d-b.d);mounted=options[0];
   }
-  const c=mounted||tests.find(({x,z,y,face})=>Math.abs(it.y-y)<.15&&Math.abs(ground(face.x,face.z)-y)<.12&&safe(x,y,z,.54)&&safe(face.x,y,face.z,.53)&&segments.every(([a,b])=>distBetween(x,z,a,b)>1.18));
+  const c=mounted||(!it.mountAgainst&&tests.find(({x,z,y,face})=>Math.abs(it.y-y)<.15&&Math.abs(ground(face.x,face.z)-y)<.12&&safe(x,y,z,.54)&&safe(face.x,y,face.z,.53)&&segments.every(([a,b])=>distBetween(x,z,a,b)>1.18)));
   if(!c)throw new Error('Station M'+chapter+' sans emplacement : '+it.id);
   stations.push({...it,...c});
   const id='m'+chapter+'-console-'+it.id;

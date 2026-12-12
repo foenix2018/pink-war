@@ -14,13 +14,13 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=hub-ios-ultra-1';
+import { createScene } from './scene.js?v=hub-ios-ultra-3';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
 import {createGamepadAid} from './ios-gamepad.js';
 import { EQUIPMENT, equipmentForCharacter } from './equipment.js';
-import { characterForId } from './characters.js';
+import { characterForId, NOX_ENABLED } from './characters.js';
 import { playLaserShot,playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
 import { createAmbience } from './ambience.js';
 import { ACTIVE_INSTALLATIONS, BRIDGES, BRIDGE_LANDINGS, BRIDGE_APPROACHES, bridgeSegments } from './world-layout.js';
@@ -82,8 +82,10 @@ function syncRangeArmory(){
   rangeArmoryMenu?.sync({active:phase==='playing'&&!recovering,xrMode:vr?.mode==='xr'});
 }
 // Every session wears the armour layer of 3.63 (shield, strike, impulse charges).
-const armed=session=>{session.enableArmorShield();session.enableProjectedShields();session.configureWeaponAccess({mode:session.mode||'arena',level:session.campaign?.level||session.missionLevel||1});return session;};
-const heroAccent=()=>character.id==='lylu'?0x80baff:0xef91b4;
+// A hero profile may carry a `mobility` block (NOX-1): extra air jumps, faster legs, quicker slide recovery. Others are untouched.
+const applyHeroMobility=session=>{const m=character.mobility;if(m&&session.player)Object.assign(session.player,m);return session;};
+const armed=session=>{applyHeroMobility(session);session.enableArmorShield();session.enableProjectedShields();session.configureWeaponAccess({mode:session.mode||'arena',level:session.campaign?.level||session.missionLevel||1});return session;};
+const heroAccent=()=>character.id==='nox'?0x5dff8f:character.id==='lylu'?0x80baff:0xef91b4;
 function armorFeedback(){
   // The scene changes when the renderer is recovered: rebuild the effects on the live one.
   if(armorFxScene!==world.scene){armorFx?.dispose();armorFxScene=world.scene;
@@ -132,7 +134,7 @@ for(const button of document.querySelectorAll('[data-range-weapon]'))button.oncl
   }
 };
 try{character=characterForId(localStorage.getItem('pink-war-character'));}catch{}
-if(boot?.characterId)character=characterForId(boot.characterId);
+if(boot?.characterId)character=characterForId(boot.characterId);if(NOX_ENABLED)character=characterForId('nox');
 let clock = 0, lastTime = 0, hudTimer = 0, flashTimer = 0, recoil = 0, reloadLift = 0, announcementUntil = 0, damageUntil = 0, pickupNotice = null;
 let outfitReturn = 'lobby', previewLevel = 1, equipmentUntil = 0;
 const touchOrbit=createTouchOrbit();
@@ -528,7 +530,7 @@ function updateWeaponVisuals(dt, firing, moving) {
       airborne: !game.player.grounded, verticalSpeed: game.player.verticalSpeed,...heroFlightFlags(game.player), // full on the ground, spent once released in the air,
       velocity:game.playerVelocity,
       ground:(x,z,y)=>game.footGroundHeight(x,z,y),
-      crouched: game.player.crouched, firing: trigger>0,
+      crouched: game.player.crouched, airJumps: game.player.airJumps||0, firing: trigger>0,
       sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null
     });
     if (view === 'fps') world.fpsGun.userData.animateHands?.(trigger, trigger ? .34 : .18, reloadLift, dt);

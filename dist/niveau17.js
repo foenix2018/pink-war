@@ -51,11 +51,11 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m17-layout.js';
+import * as L from './m17-layout.js?v=m17-helix-5';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=zones-2';
-import {attachM17Zones} from './m17-zones.js?v=planche-finitions-1';
-import {createM17Mission} from './m17-mission.js?v=rondes-4';
+import {createM17Art} from './m17-art.js?v=m17-helix-5';
+import {attachM17Zones} from './m17-zones.js?v=m17-helix-5';
+import {createM17Mission} from './m17-mission.js?v=m17-helix-5';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js';
 
 const $=id=>document.getElementById(id);
@@ -187,7 +187,7 @@ function createWorld(profile){
  art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
- zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||!!profile.phone,low:low()});
+ zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||!!profile.phone,low:low(),renderer});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -505,7 +505,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{zones?.renderReflections(camera,dt);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -553,7 +553,7 @@ async function boot(){
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:17,characterId,layout:L,art:{update(t,dt,c,p,state){zones?.update(p.x,p.z,dt);art.update(t,dt,c,p,state);}},onError:onRenderFailure});
+   startCreatorInspection({T,scene,camera,renderer,chapter:17,characterId,layout:L,art:{update(t,dt,c,p,state){zones?.update(p.x,p.z,dt);art.update(t,dt,c,p,state);zones?.renderReflections(c,dt);}},onError:onRenderFailure});
    return;
   }
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});
@@ -567,7 +567,7 @@ async function boot(){
   bootStep='premier rendu';status.textContent='Premier rendu…';
   await arrivalPresentation.prepare(renderer,camera);
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
-  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  zones?.renderReflections(camera,1);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});

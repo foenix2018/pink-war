@@ -29,3 +29,15 @@ test('three profile families keep the first 2.72 m straight and preserve physics
  assert.equal(JSON.stringify(buildCollisions()),c);
  p.dispose();assert.equal(root.children.length,0);
 });
+
+test('les parois héritées ne masquent plus les annexes Blender du Relais',async()=>{
+ const {visibleM17CivicWall,visibleM17CivicRoof}=await import('../dist/m17-civic-wall-forms.js');
+ const plans=planM17CivicWallForms(WALLS.filter(visibleM17CivicWall),ROOMS);
+ assert.deepEqual(plans.map(p=>p.room.id),['sector-3','sector-3']);
+ const retired=WALLS.filter(w=>!visibleM17CivicWall(w));
+ assert.deepEqual(retired.map(w=>[w.x,w.z]),[[-1.5,-17],[21.5,-17],[-1.5,-97],[21.5,-97]]);
+ assert.deepEqual(ROOMS.filter(r=>!visibleM17CivicRoof(r)).map(r=>r.id),['sector-5']);
+ const physics=buildCollisions();
+ for(const w of retired)assert.ok(!physics.some(c=>c.x===w.x&&c.z===w.z&&c.hx===w.w/2&&c.hz===w.d/2));
+ assert.equal(physics.filter(c=>c.kind==='Annexe de maintenance du relais').length,3);
+});
