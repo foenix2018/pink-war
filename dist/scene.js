@@ -16,7 +16,8 @@ import { installShadowUnit, applyShadowMaterials } from './shadow-unit-game.js';
 import { buildGun } from './weapons.js';
 import { setKenneyAccent } from './kenney-blasters.js';
 import { createGlove } from './hands.js';
-import { CHARACTERS, characterForId } from './characters.js';
+import { CHARACTERS, characterForId, NOX_ENABLED, NOX_PROFILE } from './characters.js';
+import { createNoxSoldier } from './nox-soldier.js';
 import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
@@ -200,12 +201,13 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // A bare gloved right hand with its forearm, for the free controller in a headset.
   const createHand = (options = {}) => createGlove(characterKit.gloves,options);
   const createGun = (options = {}) => buildGun({ mats, gloves: characterKit.gloves, sleeve: options.sleeve !== false, makeFlash: parent => halo(parent, [0, 0, 0], .6, palette.rose, .7) });
-  const soldiers=Object.fromEntries(CHARACTERS.map(profile=>{
-    const model=buildSoldier(characterKit,createGun,profile);
-    installShadowUnit(model,profile);
-    model.root.visible=profile.id==='ghju';scene.add(model.root);return [profile.id,model];
+  const soldiers=Object.fromEntries([...CHARACTERS,...(NOX_ENABLED?[NOX_PROFILE]:[])].map(profile=>{
+    const model=profile.robot?createNoxSoldier(characterKit,createGun,profile):buildSoldier(characterKit,createGun,profile);
+    if(!profile.robot)installShadowUnit(model,profile);
+    model.root.visible=profile.id===(NOX_ENABLED?'nox':'ghju');scene.add(model.root);return [profile.id,model];
   }));
-  let soldier=soldiers.ghju;
+  let soldier=soldiers[NOX_ENABLED?'nox':'ghju'];
+  if(NOX_ENABLED)Object.defineProperty(window,'__NOX_DEBUG',{configurable:true,get:()=>({soldier,soldiers,camera,scene,renderer})});
   function setPlayerVisible(visible){for(const [id,model] of Object.entries(soldiers))model.root.visible=!!visible&&id===character.id;}
   const weapon=new T.Group();const fpsGun=createGun();weapon.add(fpsGun);weapon.position.set(.19,-.24,-.56);camera.add(weapon);weapon.visible=false;
   // A separate camera-relative sword survives the instant model switch: the
