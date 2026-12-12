@@ -166,6 +166,7 @@ export function moveInArena(entity, dx, dz, radius, obstacles) {
   const high = (entity.worldBounds?.max ?? (ARENA_SIZE / 2 - 1)) - radius;
   const low = (entity.worldBounds?.min ?? -(ARENA_SIZE / 2 - 1)) + radius;
   let x = clamp(entity.x + dx, low, high), z = clamp(entity.z + dz, low, high);
+  if(entity.worldCanWalk&&!entity.worldCanWalk(x,entity.z,radius,entity))x=entity.x;
   for (const b of obstacles) {
     if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
     // Treads advance under the body; the sides of the flight remain solid.
@@ -176,6 +177,10 @@ export function moveInArena(entity, dx, dz, radius, obstacles) {
     if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
     if (b.stairBody && Math.abs(entity.x-b.x)<b.hx-.08 && Math.abs(x-b.x)<b.hx-.08 && (b.y||0)+b.height<=(entity.elevation||0)+.62) continue;
     z = clipWalkAxis(entity.z,z,x,false,radius,b);
+  }
+  if(entity.worldCanWalk){
+    if(!entity.worldCanWalk(x,entity.z,radius,entity))x=entity.x;
+    if(!entity.worldCanWalk(x,z,radius,entity))z=entity.z;
   }
   entity.x = x; entity.z = z;
 }
@@ -334,6 +339,7 @@ export class ArenaGame {
     this.navigation.refreshAt = -1; this.navigation.goal = -1;
     this.player = { x: 0, z: 22, elevation: 0, hp: 100, yaw: 0, verticalSpeed: 0, grounded: true, jumpHeld: false, crouched:false,sliding:false,slideTime:0,slideCooldown:0,airJumps:0,jumpImpulseX:0,jumpImpulseZ:0,lastGroundedAt:0,doubleJumpEnabled:this.mode!=='campaign',jetpackEnabled:this.mode!=='campaign',jetpackArmed:false,jetpackActive:false,jetpackElapsed:0 };
     if(this.traversal?.bounds)this.player.worldBounds=this.traversal.bounds;
+    if(this.traversal?.canWalk)this.player.worldCanWalk=this.traversal.canWalk;
     this.playerVelocity={x:0,y:0,z:0};this.planarVelocity={x:0,z:0};
     this.grappleEnabled=true;this.grapple=createGrappleState();this.grappleAim=null;this.grappleCollider=null;this.grappleLastPosition=null;
     // Canon à énergie du bras gauche : débloqué par la tenue 6 (applySuitLoadout), visé par l'effet du bras (arcAim).
@@ -610,6 +616,7 @@ export class ArenaGame {
 
     if(form==='sentinel'){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
     if(this.traversal?.bounds)enemy.worldBounds=this.traversal.bounds;
+    if(this.traversal?.canWalk)enemy.worldCanWalk=this.traversal.canWalk;
     enemy.maxHp=enemy.hp;if(this.projectedShieldsEnabled)ensureEnemyBubble(enemy);
     this.enemies.push(enemy); this.toSpawn--; if(!queueCampaignArrival(this,enemy))this.event('spawn', { id: enemy.id, x: enemy.x, y: enemy.elevation + enemy.aimHeight, z: enemy.z });
   }

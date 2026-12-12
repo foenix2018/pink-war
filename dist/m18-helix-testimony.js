@@ -3,11 +3,11 @@ import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {KESSLER_MARK,HELIX_SYNOPTIC,HELIX_SERVICE_RACKS,convergenceChoiceAt} from './m18-prise-de-decision.js';
 const modelPath='./assets/m18-convergence/adrian-kessler.glb';
-export function createHelixTestimony(T,world){
+export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_SYNOPTIC,serviceRacks=HELIX_SERVICE_RACKS}={}){
  const g=new T.Group();g.name='CONVERGENCE / témoignage de Kessler';world.add(g);
  const chamber=attachChercheurCanopy(T,g);
  const source=new T.Group();source.name='HELIX / synoptique des services civils';
- source.position.set(HELIX_SYNOPTIC.x,HELIX_SYNOPTIC.y,HELIX_SYNOPTIC.z);source.rotation.y=HELIX_SYNOPTIC.yaw;g.add(source);
+ source.position.set(synoptic.x,synoptic.y,synoptic.z);source.rotation.y=synoptic.yaw;g.add(source);
  let disposed=false,actor=null,lastCard='',lit='integrite',visual=null,loaded=false;
  const geometries=new Set(),mats=new Set();
  const pbr=(color,r=.61,m=.27)=>{const a=new T.MeshStandardMaterial({color,roughness:r,metalness:m});mats.add(a);return a;};
@@ -30,8 +30,8 @@ export function createHelixTestimony(T,world){
  const lightGlass=new T.MeshBasicMaterial({color:0xffe6c1,toneMapped:false});mats.add(lightGlass);
  const cluster=new T.Group();cluster.name='HELIX / armoires séparées des services civils';g.add(cluster);
  const status=new T.MeshBasicMaterial({color:0x77bcb0,toneMapped:false});mats.add(status);
- for(let i=0;i<HELIX_SERVICE_RACKS.length;i++){
-  const r=HELIX_SERVICE_RACKS[i],a=new T.Group();
+ for(let i=0;i<serviceRacks.length;i++){
+  const r=serviceRacks[i],a=new T.Group();
   a.name='Baie civile / '+r.label;a.position.set(r.x,12,r.z);a.rotation.y=Math.PI*.5;cluster.add(a);
   for(const x of [-.40,.40]){
    place(box,frame,[x,1.22,0],[.094,2.38,.83],a);
@@ -113,7 +113,7 @@ export function createHelixTestimony(T,world){
  drawCard('integrite');
  refreshDoto(()=>{if(!disposed)drawCard(lit);});
  function update({stage,timestamp=0,hold=null,player,reduced=false}={}){
-  const here=['s4-0','s4-1','s4-2'].includes(stage),near=!player||Math.abs(player.x-KESSLER_MARK.x)<34&&Math.abs(player.z-KESSLER_MARK.z)<26;
+  const here=['s4-0','s4-1','s4-2'].includes(stage),near=!player||Math.abs(player.x-mark.x)<34&&Math.abs(player.z-mark.z)<26;
   g.visible=near;
   if(actor)actor.body.visible=here&&near;
   if(!g.visible)return;
@@ -121,8 +121,8 @@ export function createHelixTestimony(T,world){
   lit=visual?.lit||(stage==='s4-2'?'separer':'integrite');
   if(lit!==lastCard){lastCard=lit;drawCard(lit);status.color.setHex(lit==='services'?0xfaa779:lit==='separer'?0x93f1ba:0x77bcb0);}
   if(actor&&here){
-   const {body,bones:b}=actor;body.visible=true;body.position.set(KESSLER_MARK.x,KESSLER_MARK.y+.016,KESSLER_MARK.z);
-   body.rotation.y=KESSLER_MARK.yaw-(visual?.indicate||0)*.39;
+   const {body,bones:b}=actor;body.visible=true;body.position.set(mark.x,mark.y+.016,mark.z);
+   body.rotation.y=mark.yaw-(visual?.indicate||0)*.39;
    const move=visual?.indicate||0,breath=visual?.breath??(reduced?0:Math.sin(timestamp*1.25)*.017);
    b.Chest.rotation.x=.055+breath;b.Head.rotation.x=.10+breath;
    b.Head.rotation.y=-.21*move+.05;b.UpperL.rotation.x=-.19-.71*move;
@@ -131,6 +131,6 @@ export function createHelixTestimony(T,world){
    b.Chest.rotation.y=ease(move)*-.15;
   }
  }
- return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.body.visible&&g.visible,loaded,serviceRacks:HELIX_SERVICE_RACKS.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
+ return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.body.visible&&g.visible,loaded,serviceRacks:serviceRacks.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
   dispose(){disposed=true;chamber.dispose();clear(pool);g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
 }

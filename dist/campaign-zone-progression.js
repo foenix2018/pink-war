@@ -26,7 +26,7 @@ export function createZoneProgression(chapter,layout){
   active(){return visited;},
   enter(player,stageIndex,deploy){
    const stage=layout.INTERACTIONS[stageIndex];
-   if(visited||!stage||!playerInStageZone(player,stage))return false;
+   if(visited||!stage||!playerInStageZone(player,stage)||layout.canActivate?.(stage,player)===false)return false;
    visited=true;
    deploy(stage.id);
    return true;

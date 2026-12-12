@@ -1,0 +1,57 @@
+import * as T from './vendor/three.webgpu.min.js';
+import {WebGLRenderer} from './vendor/three.module.min.js';
+import {buildM18Bis} from './m18bis-art.js';
+import {CORE_VIEW,CORE_MATCH_VIEW,CORE_ENTRY_VIEW,ANCHORS_VIEW,ANCHORS_ENTRY_VIEW,arrivalGroundAt,ANALYSE_VIEW,ARCHIVES_VIEW,ARRIVAL,BUNKER_VIEW,CHAMBRE_VIEW,JANUS_VIEW,SEPARATION_VIEW,SEPARATION_RESERVE_VIEW,SEPARATION_ENTRY_VIEW,SHAFT_VIEW,SHAFT_ENTRY_VIEW,moveArrival} from './m18bis-layout.js';
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search),compact=q.get('quality')==='compact';
+const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.065,124);
+const inputs=new Set(),eye=new T.Vector3(),look=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
+let rotor=null,moving=false,high=false,renderer;
+try{
+ if(q.get('renderer')==='webgpu'){
+  renderer=new T.WebGPURenderer({canvas,antialias:true});await renderer.init();
+ }else renderer=new WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:q.has('clean')});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1:1.55));
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
+ renderer.shadowMap.enabled=!compact;if(T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const size=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);};
+ function restart(aerial=false,zone='helix'){
+  high=aerial;const a=zone==='seuil-coeur'?CORE_ENTRY_VIEW:zone==='rampe-coeur'?{x:9.62,y:1.70,z:-218.4,look:[9.62,2.7,-224.05],fov:64}:zone==='coeur-compare'?CORE_MATCH_VIEW:zone==='coeur'?CORE_VIEW:zone==='seuil-ancrages'?ANCHORS_ENTRY_VIEW:zone==='escalier-ancrages'?{x:2.08,y:1.70,z:-177.93,look:[2.08,1.70,-181.60],fov:64}:zone==='ancrages'?ANCHORS_VIEW:zone==='seuil-puits'?SHAFT_ENTRY_VIEW:zone==='puits'?SHAFT_VIEW:zone==='reserve-separation'?SEPARATION_RESERVE_VIEW:zone==='seuil-separation'?SEPARATION_ENTRY_VIEW:zone==='separation'?SEPARATION_VIEW:zone==='analyse'?ANALYSE_VIEW:zone==='chambre'?CHAMBRE_VIEW:zone==='bunker'?BUNKER_VIEW:zone==='archives'?ARCHIVES_VIEW:zone==='janus'?JANUS_VIEW:ARRIVAL;
+  camera.fov=aerial?58:(a.fov??58);camera.updateProjectionMatrix();
+  camera.position.set(aerial?25:a.x,aerial?19:a.y,aerial?6:a.z);
+  camera.lookAt(...(aerial?[1,0,-18]:a.look));
+  euler.setFromQuaternion(camera.quaternion);eye.copy(camera.position);
+ }
+ restart(false,q.get('zone'));size();window.addEventListener('resize',size);
+ const result=await buildM18Bis(T,scene,{compact});
+ $('load').hidden=true;
+ $('restart').onclick=()=>restart();$('workshop').onclick=()=>restart(false,'janus');$('archives').onclick=()=>restart(false,'archives');$('bunker').onclick=()=>restart(false,'bunker');$('chambre').onclick=()=>restart(false,'chambre');$('high').onclick=()=>restart(!high);$('separation').onclick=()=>restart(false,'separation');$('puits').onclick=()=>restart(false,'puits');$('ancrages').onclick=()=>restart(false,'ancrages');$('coeur').onclick=()=>restart(false,'coeur');
+ $('hide').onclick=()=>document.body.classList.toggle('clean');
+ document.body.classList.toggle('clean',q.has('clean'));
+ window.addEventListener('keydown',e=>{inputs.add(e.code);if(e.code==='KeyH'&&!e.repeat)document.body.classList.toggle('clean');if(e.code==='Escape')inputs.clear();});
+ window.addEventListener('keyup',e=>inputs.delete(e.code));window.addEventListener('blur',()=>inputs.clear());
+ canvas.addEventListener('pointerdown',e=>{rotor=e.pointerId;canvas.setPointerCapture(rotor);moving=true;});
+ canvas.addEventListener('pointermove',e=>{if(!moving||e.pointerId!==rotor)return;
+  euler.y-=e.movementX*.006;euler.x=Math.max(-1.38,Math.min(1.38,euler.x-e.movementY*.006));camera.quaternion.setFromEuler(euler);
+ });
+ for(const s of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(s,e=>{if(e.pointerId===rotor){rotor=null;moving=false;}});
+ for(const b of document.querySelectorAll('[data-key]')){
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inputs.add(b.dataset.key);};
+  for(const s of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(s,()=>inputs.delete(b.dataset.key));
+ }
+ let time=performance.now();
+ function frame(t){
+  const dt=Math.min(.05,(t-time)/1000);time=t;
+  const x=+(['KeyD','ArrowRight'].some(k=>inputs.has(k)))-+(['KeyA','KeyQ','ArrowLeft'].some(k=>inputs.has(k)));
+  const z=+(['KeyW','KeyZ','ArrowUp'].some(k=>inputs.has(k)))-+(['KeyS','ArrowDown'].some(k=>inputs.has(k)));
+  if((x||z)&&!high){
+   look.set(x,0,-z).normalize().applyAxisAngle(T.Object3D.DEFAULT_UP,euler.y).multiplyScalar(dt*(inputs.has('ShiftLeft')?6.7:4.2));
+   const p=moveArrival(eye,look.x,look.z);eye.x=p.x;eye.z=p.z;
+  }
+  if(!high){eye.y+=(1.70+arrivalGroundAt(eye.x,eye.z)-eye.y)*Math.min(1,dt*15);camera.position.copy(eye);}
+  result.followSky(camera.position);
+  renderer.render(scene,camera);
+ }
+ if(q.has('still'))frame(performance.now());else renderer.setAnimationLoop(frame);
+ window.__M18BIS_QA__={stats:result.stats,position:()=>camera.position.toArray(),overview:()=>restart(true),restart:()=>restart(),freeze:()=>renderer.setAnimationLoop(null),resume:()=>{time=performance.now();renderer.setAnimationLoop(frame);},render:()=>({...renderer.info.render})};
+}catch(e){$('load').textContent='Le 18 bis ne démarre pas : '+e.message;console.error(e);}
