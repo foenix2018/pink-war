@@ -175,6 +175,10 @@ export function createNoxSoldier(kit, createGun, profile) {
       const lower = !aiming && !reload && !meleeWeapon && !flight.airborne && !flight.crouched && !flight.slide;
       carry += (Number(lower) - carry) * (1 - Math.exp(-dt * 7));
       mount.position.copy(anchor).add(delta); mount.position.z += recoil * .06;
+      // Low carry: the weapon hangs at the right hip, so the right hand follows it and the left arm keeps the animation. Pulling
+      // both hands to a weapon in front of the chest folded the arms across it.
+      const dual = !!WEAPON_FRAME[weapon]?.dual;
+      if (carry > .001 && !dual) mount.position.x += carry * .1, mount.position.y -= carry * .2, mount.position.z += carry * .08;
       gun.rotation.x = clamp(reload, 0, 1) * Math.PI / 2 + recoil * .17 + (flight.aimPitch || 0) - carry * (moving ? .5 : .85);
       if (meleeWeapon) { const slash = flight.saberSwing || {}; gun.rotation.set((slash.x || 0) - .12, slash.y || 0, slash.z || 0); } else gun.rotation.y = gun.rotation.z = 0;
       if (flight.arcArm && !meleeWeapon) mount.position.y -= .05;
@@ -182,7 +186,7 @@ export function createNoxSoldier(kit, createGun, profile) {
       gun.userData.animateHands?.(trigger, .18, reload, dt);
       for (const glove of [gun.userData.hand, gun.userData.support]) if (glove) glove.visible = false;   // the robot's own hands hold the weapon
       mount.updateMatrixWorld(true);
-      if (!flight.unarmed) { solveArm(1, dt, true); solveArm(0, dt, supported() && !flight.arcArm); }
+      if (!flight.unarmed) { solveArm(1, dt, true); solveArm(0, dt, supported() && !flight.arcArm && (carry < .35 || dual)); }
       model.updateMatrixWorld(true);
     },
     dispose() { mixer?.stopAllAction(); model?.traverse(o => { o.geometry?.dispose?.(); }); gun.userData.disposeDynamic?.(); }
