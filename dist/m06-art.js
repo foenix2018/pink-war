@@ -1,7 +1,7 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {midRailParts,midFenceParts,paintChainLinkMask} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v4';
+import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v5';
 import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js';
@@ -34,7 +34,7 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v4';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v5';
 import { createSignage } from './signage.js';
 import { M06_THRESHOLD_PLATES } from './m06-threshold-plates.js';
 import { m06RoofSpans, renderM06RoofTrim } from './m06-roof-spans.js';
@@ -508,6 +508,22 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Interaction markers ----------
   const devices = new Map();
+  // Débris de NOX-1 : des pièces de robot noires aux néons verts, éparpillées sur le quai ; une diode clignote encore sur la tête.
+  function createNoxDebris(g) {
+    const pile = new T.Group(); g.add(pile);
+    const black = std(0x15191e, .7, .4), neon = glow(0x39ff8a), scrapMat = M.oxidised || std(0x4a3a30, .6, .6);
+    const part = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); pile.add(m); return m; };
+    part(new T.SphereGeometry(.24, 14, 10), black, -.35, .22, .1);                                          // tête
+    const diode = part(new T.SphereGeometry(.035, 8, 6), neon, -.36, .43, .1);
+    part(new T.BoxGeometry(.5, .3, .32), black, .3, .17, -.15, 0, .5, .1);                                  // torse
+    part(new T.CylinderGeometry(.06, .06, .62, 8), black, -.1, .06, .65, 0, 0, Math.PI / 2 - .3);           // bras
+    part(new T.CylinderGeometry(.07, .07, .7, 8), black, .9, .07, .35, 0, 0, Math.PI / 2 + .5);             // jambe
+    part(new T.BoxGeometry(.3, .16, .24), black, .55, .1, .75, .2, .8, 0);                                  // bassin
+    for (const [x, z, r] of [[-.2, -.5, .3], [.1, .55, .9], [-.7, .6, .4], [.7, -.6, 1.2], [1.2, .05, .2]]) part(new T.BoxGeometry(.25 + r * .1, .08, .12), scrapMat, x, .05, z, 0, r, .1);
+    part(new T.TorusGeometry(.3, .012, 6, 20), neon, .3, .06, -.15, Math.PI / 2, 0, 0);
+    const mark = new T.Mesh(new T.RingGeometry(1.35, 1.45, 28), glow(0x39ff8a)); mark.rotation.x = -Math.PI / 2; mark.position.y = .03; g.add(mark);
+    return { setState(done, available) { pile.visible = !done; mark.visible = !done && available; mark.material.opacity = .5; diode.visible = Math.sin(performance.now() / 180) > -.2; } };
+  }
   function buildDevices() {
     for (const it of INTERACTIONS) {
       const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
@@ -522,7 +538,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,1.35,.014);mount.add(bracket);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=it.id==='noyau'?createM06N08Archive(T,root,M,{low,makeLabel:(lines,width,height,{accent})=>{
+      const station=it.id==='nox'?createNoxDebris(g):it.id==='noyau'?createM06N08Archive(T,root,M,{low,makeLabel:(lines,width,height,{accent})=>{
         const paint=(c,w,h)=>{
           c.fillStyle='#182328';c.fillRect(0,0,w,h);c.fillStyle=accent;c.font='700 41px '+DOTO_CANVAS;c.fillText(lines[0],14,54,352);
           c.fillStyle='#bed2d2';c.font='700 23px '+DOTO_CANVAS;c.fillText(lines[1],14,93,352);

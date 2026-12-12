@@ -7,7 +7,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m06-layout.js?v=foundry-sols-v4';
+import * as L from './m06-layout.js?v=foundry-sols-v5';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () => {};
@@ -119,6 +119,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       if (BREAKERS.includes(key)) return s === 'chaine' && !done.has(key) && alive('chaine') <= 2;
       if (key === 'kim') return s === 'pont' && alive('pont') <= 1;
       if (key === 'noyau') return s === 'noyau';
+      if (key === 'nox') return s === 'sortie' && !done.has('nox');
       return false;
     },
     interact() {
@@ -135,6 +136,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       else if (key === 'commande') { say('portail'); startHold(key); h.notice('GRILLE · OUVERTURE FORCÉE EN COURS'); }
       else if (key === 'varenne') { done.add(key); say('varenne'); setStage(S.chaine); h.cue('stage'); game.grantCharges(1); }
       else if (BREAKERS.includes(key)) { startHold(key); h.notice('CHAÎNE · COUPURE EN COURS'); }
+      else if (key === 'nox') { done.add(key); say('nox'); h.cue('console'); h.notice('NOX-1 · PIÈCES RECUEILLIES · RETOUR À L’ATELIER APRÈS L’ÉVACUATION'); }
       else if (key === 'kim') { done.add(key); say('kim'); openDoor('coeur'); setStage(S.coeur); h.cue('stage'); game.grantCharges(1); }
       else return null;
       return it;
@@ -163,7 +165,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       if (s === 'chaine' && room === 'chaine' && !groups.has('chaine')) { deploy('chaine', { alert: true }); say('chaine'); }
       if (s === 'coeur' && room === 'coeur' && !groups.has('n08')) { deploy('n08', { alert: true }); deploy('escorte', { alert: true }); nextAdapt = game.time + ADAPT_EVERY; say('coeur'); say('n08'); h.cue('alarm'); }
       if (s === 'coeur' && groups.has('n08')) { adaptation(); if (alive('n08') === 0) { say('n08Ok'); setStage(S.noyau); } }
-      if (s === 'sortie' && room === 'quai' && !hold && !done.has('evac')) { say('sortie'); startHold('evac'); h.notice('ÉVACUATION · LE CAMION CHARGE LES TECHNICIENS'); }
+      if (s === 'sortie' && room === 'quai' && done.has('nox') && !hold && !done.has('evac')) { say('sortie'); startHold('evac'); h.notice('ÉVACUATION · LE CAMION CHARGE LES TECHNICIENS'); }
     }
   };
   return api;

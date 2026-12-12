@@ -1,5 +1,8 @@
 # Laboratoire de NOX-1 dans le refuge (12 décembre 2026)
 
+> **Remplacé le 12 décembre 2026 par l'établi de l'atelier nano** (voir `NOX_ATELIER_REPARATION_2026-12-12.md`) : le laboratoire de l'aile ingénierie, ses volumes, sa station `quarter-nox-lab` et les modules `hideout-nox-lab.js` / `hideout-nox-lab-layout.js` ont été retirés. Le modèle `assets/nox/nox-lab.glb` et le caractère (`nox-character.js`, désormais par phase) sont conservés.
+
+
 Demande : NOX a un caractère de **tête brûlée** (comme Ted dans le film, langage limite grossier) ; pour l'instant il vit dans le **laboratoire du refuge**, **allongé sur une table, en cours de création**.
 
 ## Le lieu

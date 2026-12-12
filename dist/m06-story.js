@@ -96,6 +96,10 @@ export const SCRIPT = Object.freeze({
     ghju: L(['ghju', 'La station Est. La Ligne 9. Nos combats, chacun d’eux, analysés.'], ['voss', 'Elle apprend de chacune de nos défaites, GHJU. Et maintenant de nos victoires. Chaque SY-05 de Vesper sait ce que celle-ci savait.']),
     lylu: L(['lylu', 'Tout y est. L’échangeur, la station Est, la Ligne 9. Ils ont étudié chaque combat.'], ['voss', 'On ne se bat pas contre des machines, LYLU. On se bat contre quelque chose qui apprend.'])
   },
+  nox: {
+    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Il est en pièces mais il ne s’arrête pas de causer. On le ramène.'], ['voss', 'Embarquez ce qui reste. L’atelier saura quoi en faire, et ses nanos le recolleront petit à petit.']),
+    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Il est vivant à sa manière. On l’emporte.'], ['voss', 'Prenez tout. L’atelier le remontera, avec ses propres nanos.'])
+  },
   sortie: { all: L(['varenne', 'Le camion est au quai de chargement ! Tenez-les le temps qu’on charge tout le monde !']) },
   fin: {
     ghju: L(['voss', 'Tout le monde est à bord. Le soleil se couche, ORDRE nous voit moins. Le dossier des Tilleuls parle d’une antenne de terrain dans la forêt des Sources : on te dépose à la lisière.'], ['gaby', 'Les Tilleuls… Pourquoi j’ai l’impression de connaître ce nom ?']),
@@ -158,7 +162,7 @@ export const SEGMENTS = Object.freeze([
   seg('pont', 'Le pont roulant', 'Rampe, pont à 6 m, bureau', { walk: 220, units: 4, lines: ['pont', 'kim', 'requisition'], logs: ['requisition'] }),
   seg('coeur', 'Le cœur', 'Salle de coordination, la SY-05', { walk: 260, units: 6, heavy: 1, boss: 1, lines: ['coeur', 'n08', 'n08Adapt', 'n08Mi', 'n08Ok'] }),
   seg('noyau', 'Le journal d’apprentissage', 'Terminal de la colonne', { walk: 40, lines: ['noyau'], logs: ['journal-n08'] }),
-  seg('sortie', 'Le quai de chargement', 'Évacuation des techniciens au coucher du soleil', { walk: 120, holds: [40], units: 5, heavy: 1, lines: ['sortie', 'fin'], logs: ['depart'] })
+  seg('sortie', 'Le quai de chargement', 'Évacuation des techniciens au coucher du soleil', { walk: 120, holds: [40], units: 5, heavy: 1, lines: ['nox', 'sortie', 'fin'], logs: ['depart'] })
 ]);
 export function segmentSeconds(s, characterId = 'ghju') {
   const speech = s.lines.flatMap(id => linesFor(id, characterId)).reduce((t, l) => t + lineSeconds(l.text), 0);

@@ -1,6 +1,6 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly} from './geo.js';
-import {GYM_ACTIVITY_WALL} from './hideout-district-layout.js?v=access-v2';
+import {GYM_ACTIVITY_WALL} from './hideout-district-layout.js?v=access-v3';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,TREADMILL_SIZE,TREADMILL_SPEED,fitnessBonuses,fitnessTime} from './hideout-fitness.js';
 
 const TAU=Math.PI*2;

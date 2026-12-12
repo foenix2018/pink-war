@@ -1,4 +1,4 @@
-import {APARTMENT_WINGS} from './hideout-district-layout.js?v=access-v2';
+import {APARTMENT_WINGS} from './hideout-district-layout.js?v=access-v3';
 
 // Planque wallpaper: the rooms read as arched concrete openings, not as
 // rectangular doors stuck onto a wall. Keep the actual leaf travel and wall

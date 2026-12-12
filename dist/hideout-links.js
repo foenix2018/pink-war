@@ -42,14 +42,15 @@ export function clearHideoutDebrief(parent){
  if(!parent)return;
  parent.querySelector(selector)?.remove();parent.classList.remove('pw-debrief-host');
 }
-export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,choice=null,record=true}={}){
- const copy=missionDebriefCopy(level,{characterId,choice});
+export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,choice=null,record=true,noxFound=false}={}){
+ let copy=missionDebriefCopy(level,{characterId,choice});
+ if(copy&&noxFound&&level===6)copy={...copy,next:String(copy.next||'')+' NOX-1, retrouvé en pièces dans les débris, est ramené à l\u2019atelier nano : il sera remonté à chaque mission, avec ses propres nanos.'};
  if(!parent||!copy)return null;
  const doc=parent.ownerDocument??document;
  const existing=parent.querySelector(selector);
  if(existing?.dataset.level===String(level)&&existing.dataset.hero===characterId)return existing.querySelector('[data-hideout-return]');
  clearHideoutDebrief(parent);styles(doc);
- if(record)recordHideoutArrival({level,characterId,game,choice,completed:true});
+ if(record)recordHideoutArrival({level,characterId,game,choice,noxFound,completed:true});
  if(record)try {
   const best=Number(localStorage.getItem('pink-wars-last-cleared'))||0;
   if(level>best)localStorage.setItem('pink-wars-last-cleared',String(level));

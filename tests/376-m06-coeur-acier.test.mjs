@@ -58,6 +58,8 @@ test('the whole mission: scrap yard key, gate, casting hall, Varenne, three brea
   g.enemies.length=0;go(g,m,10,-30);assert.ok(m.n08,'the N-08 wakes in the core');assert.ok(log.said.includes('n08'));
   g.enemies=g.enemies.filter(e=>e.n08);step(g,m);g.enemies.length=0;step(g,m);assert.equal(m.stageId,'noyau');assert.ok(log.said.includes('n08Ok'));
   assert.equal(use(g,m,'noyau').log,'journal-n08');assert.equal(log.doors.quai,true);assert.equal(m.stageId,'sortie');
+  go(g,m,-80,-66);assert.ok(!m.hold,'pas d\u2019évacuation avant NOX');assert.equal(m.available('nox'),true);
+  assert.equal(use(g,m,'nox').id,'nox');assert.ok(log.said.includes('nox'));assert.ok(m.done.includes('nox'));
   go(g,m,-80,-66);assert.ok(m.hold?.name==='evac');run(g,m,L.HOLDS.evac+1,{clear:true});
   assert.equal(m.completed,true);assert.equal(log.finished,1);assert.equal(m.stageId,'fin');assert.ok(log.said.includes('fin'));
 });

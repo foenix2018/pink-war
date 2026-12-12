@@ -3,7 +3,7 @@ import {mountAegisCourEntry} from './aegis-cour-entry-blender.js';
 // Rue des Passerelles: the public high street between the private AEGIS apartment and its service wings.
 // All freestanding silhouettes are overhead; the three entrance clearances and promenade stay unobstructed.
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DISTRICT_ENTRIES,streetFrameMembers} from './hideout-district-layout.js?v=access-v2';
+import {DISTRICT_ENTRIES,streetFrameMembers} from './hideout-district-layout.js?v=access-v3';
 
 export const DISTRICT_PORTALS=Object.freeze([
  {id:'signal',...DISTRICT_ENTRIES.command,code:'01',title:'COMMANDEMENT',sub:'TRANSMISSIONS  /  LIAISON AEGIS',color:'#f8bc74',hex:0xf8bc74},

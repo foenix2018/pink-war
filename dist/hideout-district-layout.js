@@ -36,7 +36,6 @@ export const GYM_ACTIVITY_WALL=Object.freeze({
  mount:Object.freeze({x:7.78,y:1.67,z:3.479,yaw:0}),
  approach:Object.freeze({x:6.95,z:4.45})
 });
-import {NOX_LAB} from './hideout-nox-lab-layout.js';
 export const DISTRICT_PLACES=Object.freeze([
  {id:'quarter-street',name:'Rue des Passerelles',action:'Lire le plan de la rue',x:0,z:15.10,y:0,elevation:0,room:'district-street',radius:1.55,
   copy:'Côté ouest : transmissions et commandement. Côté est : ingénierie et clinique. Le sas central mène à l’appartement ; armurerie, tenues, atelier et gym se rejoignent depuis l’intérieur.'},
@@ -45,9 +44,7 @@ export const DISTRICT_PLACES=Object.freeze([
  {id:'gym-access',name:'Gym des Passerelles',action:'Consulter l’activité du gym',...GYM_ACTIVITY_WALL.approach,y:0,elevation:0,room:'gym',radius:1.55,
   copy:'Suivi des séances de GHJU et LYLU dans le gym AEGIS.'},
  {id:'quarter-clinic',name:'Clinique AEGIS',action:'Lire le panneau de la clinique',x:18.5,z:-4.9,y:0,elevation:0,room:'aegis-medical',radius:1.6,
-  copy:'Trois postes de soins sont réservés aux habitants du refuge. Les salles techniques et l’appartement ont leurs propres accès.'},
- {id:NOX_LAB.station.id,name:NOX_LAB.station.name,action:NOX_LAB.station.action,x:NOX_LAB.station.x,z:NOX_LAB.station.z,y:0,elevation:0,room:NOX_LAB.room,radius:NOX_LAB.station.radius,
-  copy:'Sur la table de fabrication, NOX-1 attend son assemblage : un bras en moins, une antenne à part, et beaucoup trop de choses à dire.'}
+  copy:'Trois postes de soins sont réservés aux habitants du refuge. Les salles techniques et l’appartement ont leurs propres accès.'}
 ]);
 export const DISTRICT_PUBLIC_ROOMS=Object.freeze(['aegis-command','aegis-intel','aegis-medical','aegis-engineering','district-street']);
 export function wallAroundOpenings(left,right,openings){

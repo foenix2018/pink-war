@@ -1,7 +1,7 @@
 import {createAegisCeilingKit} from './aegis-ceiling-kit.js';
 import {attachAegisClinic} from './aegis-clinic-blender.js';
 import {attachApartmentPortals} from './aegis-apartment-portals.js';
-import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
+import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createOperationsArt,CLINIC_PARTITIONS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=clinic-command-v1';
@@ -14,7 +14,6 @@ export const AEGIS_WINGS = [
 ];
 const gate={z:.45,half:1.3,height:2.65};
 const H=3.65;
-import {NOX_LAB_COLLIDERS} from './hideout-nox-lab-layout.js';
 function solid(layout,kind,x,z,w,d,h=H,y=0){layout.colliders.push({kind,x,z,hx:w/2,hz:d/2,height:h,y});}
 function architecture(layout,add){
  const wall=(x,z,w,d,h=H,y=0,kind='AEGIS / cloison')=>{solid(layout,kind,x,z,w,d,h,y);add?.('Béton sombre',x,y+h/2,z,w,h,d);};
@@ -54,7 +53,6 @@ function equipment(layout,add){
  obj('AEGIS / armoire médicale','Peinture médicale',25.7,-7.6,.8,4,2.15);
  for(const x of [14.5,18.5,22.5])obj('AEGIS / établi','Acier patiné',x,8.60,3.1,1.15,.98);
  for(const z of [5.1,8.0])obj('AEGIS / cellule technique','Cadres anthracite',25.4,z,1.4,1.4,2.45);
- for(const c of NOX_LAB_COLLIDERS)solid(layout,c.kind,c.x,c.z,c.w,c.d,c.h);
 }
 export function extendAegisLayout(layout){
  if(layout.aegisRevision)return layout;

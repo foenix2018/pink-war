@@ -55,9 +55,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m06-layout.js?v=foundry-sols-v4';
-import {createM06Art} from './m06-art.js?v=amenagement-pieces-v1';
-import {createM06Mission} from './m06-mission.js?v=rondes-2';
+import * as L from './m06-layout.js?v=foundry-sols-v5';
+import {createM06Art} from './m06-art.js?v=amenagement-pieces-v2';
+import {createM06Mission} from './m06-mission.js?v=rondes-3';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js';
 
 const $=id=>document.getElementById(id);
@@ -247,11 +247,11 @@ function finishMission(){
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,6)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Cœur <em>d’Acier</em>';
- $('panel-text').textContent=ENDING.text[characterId];
+ $('panel-text').textContent=ENDING.text[characterId]+(mission.done.includes('nox')?' Dans le camion, une caisse de pièces noires jure en boucle : NOX-1 rentre à la planque.':'');
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 6 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:6,characterId,game});
+ $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:6,characterId,game,noxFound:mission.done.includes('nox')});
 }
 function missionLost(){
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();

@@ -1,5 +1,5 @@
 import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
-import {DISTRICT_ENTRIES} from './hideout-district-layout.js?v=access-v2';
+import {DISTRICT_ENTRIES} from './hideout-district-layout.js?v=access-v3';
 export const COUR_SIDES_BYTES=231920;
 export const COUR_SIDE_VENTS=Object.freeze([-23.5,-13.03,13.05,23.5]);
 export const COUR_SIDE_PLACEMENTS=Object.freeze([

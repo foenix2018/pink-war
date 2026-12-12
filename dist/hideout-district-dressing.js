@@ -1,5 +1,5 @@
 import {Assembly,bevelBox,matrix} from './geo.js';
-import {DISTRICT_ENTRIES,STREET_BAYS as BAYS} from './hideout-district-layout.js?v=access-v2';
+import {DISTRICT_ENTRIES,STREET_BAYS as BAYS} from './hideout-district-layout.js?v=access-v3';
 
 // Surface-mounted secondary architecture, deliberately kept off the public route.
 export const STREET_BAYS=BAYS;

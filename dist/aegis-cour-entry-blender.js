@@ -1,5 +1,5 @@
 import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
-import {DISTRICT_ENTRIES} from './hideout-district-layout.js?v=access-v2';
+import {DISTRICT_ENTRIES} from './hideout-district-layout.js?v=access-v3';
 export const COUR_ENTRY_BYTES=93076;
 const names=['cour-entry'],finishes=['Steel','Graphite','SlateEnamel','Copper','PorcelainLight'];
 export function loadAegisCourEntryKit(read){

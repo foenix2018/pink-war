@@ -174,6 +174,7 @@ export const INTERACTIONS = Object.freeze([
   it('disj-3', 48.0, -14, 'COUPER LE DISJONCTEUR SUD DE LA CHAÎNE'),
   it('kim', 60, -15, 'LIBÉRER KIM DE LA CABINE DU PONT', { y: HEIGHTS.pont }),
   it('noyau', 0, -61.4, 'LIRE LE JOURNAL D’APPRENTISSAGE N-08', { log: 'journal-n08' }),
+  it('nox', -74, -64, 'RECUEILLIR LES PIÈCES DE NOX-1 DANS LES DÉBRIS', { radius: 2.8 }),
   // Documents (always readable).
   it('doc-bon', -10, 86, 'LIRE LE BON DE COMMANDE P-0', { log: 'bon-p0' }),
   it('doc-wagon', 30, 92, 'LIRE LA FEUILLE DE WAGON', { log: 'wagon' }),
@@ -225,7 +226,7 @@ export const STAGES = Object.freeze([
   stage('pont', 'LIBÉRER KIM SUR LE PONT ROULANT', 'Rampe au sud-est de la chaîne, puis le pont à 6 m.', { x: 90, z: 6, yaw: 0 }),
   stage('coeur', 'ABATTRE LA N-08', 'Elle apprend : change de position quand elle s’adapte.', { x: 10, z: -26, yaw: 0 }),
   stage('noyau', 'LIRE LE JOURNAL D’APPRENTISSAGE', 'Terminal au pied de la colonne de coordination.', { x: 0, z: -56, yaw: 0 }),
-  stage('sortie', 'ÉVACUER LES TECHNICIENS', 'Quai de chargement, porte ouest du cœur. Tenir jusqu’au départ du camion.', { x: -54, z: -68, yaw: Math.PI / 2 }),
+  stage('sortie', 'RECUEILLIR NOX-1, PUIS ÉVACUER LES TECHNICIENS', 'Quai de chargement, porte ouest du cœur : des pièces d’un robot fument dans les débris, au centre du quai. Les prendre, puis tenir jusqu’au départ du camion.', { x: -54, z: -68, yaw: Math.PI / 2 }),
   stage('fin', 'LE CŒUR D’ACIER', 'Le camion d’AEGIS part vers la forêt des Sources.', { x: -80, z: -66, yaw: Math.PI / 2 })
 ]);
 export const STAGE_INDEX = Object.freeze(Object.fromEntries(STAGES.map((s, i) => [s.id, i])));
@@ -247,7 +248,7 @@ const ZONES = [
 function dressingProps() {
   let seed = 90210; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const base = [...chapterCovers('m06'), ...walls(), ...supports(), ...props(), ...DOORS.map(doorCollider)].filter(o => (o.y || 0) < 3);
-  const keep = [...INTERACTIONS.map(i => [i.x, i.z, 4.5]), ...SUPPLIES.map(i => [i.x, i.z, 2.5]), ...STAGES.map(s => [s.checkpoint.x, s.checkpoint.z, 5]), [START.x, START.z, 6],
+  const keep = [...INTERACTIONS.filter(i => i.id !== 'nox').map(i => [i.x, i.z, 4.5]), ...SUPPLIES.map(i => [i.x, i.z, 2.5]), ...STAGES.map(s => [s.checkpoint.x, s.checkpoint.z, 5]), [START.x, START.z, 6],
     ...DOORS.map(d => d.axis === 'x' ? [d.centre, d.fixed, 6] : [d.fixed, d.centre, 6]), ...Object.values(ENCOUNTERS).flatMap(e => [...e.units.map(u => [u.x, u.z, 3.5]), ...(e.portal ? [[e.portal.x, e.portal.z, 5]] : [])])];
   const out = [];
   for (const [kind, count, x1, x2, z1, z2, hx0, hz0, height, face] of ZONES) {
@@ -266,5 +267,5 @@ function dressingProps() {
 export const DRESSING = dressingProps();
 
 let midSpacesCache=null;
-export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
+export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS.filter(i=>i.id!=='nox'),encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
 export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'?attachMidRailShots(6,c):c.look==='fence'?attachM06ChainLinkShots(c):c),...chapterSpaceCollisions(midChapterSpaces())];}

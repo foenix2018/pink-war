@@ -1,7 +1,7 @@
 import {COURTYARD_SHAFT,RESISTANCE_BANK,RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {FORUM_WELCOME} from './aegis-forum-welcome.js';
 import {CANTEEN_COUNTER,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
-import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v2';
+import {APARTMENT_WINGS,wallAroundOpenings} from './hideout-district-layout.js?v=access-v3';
 // Metres in the hideout coordinate system. The apartment stays on the upper deck.
 export const REFUGE_HEIGHTS=Object.freeze([0,-4.6,-9.2]);
 const [upper,social,service]=REFUGE_HEIGHTS;
