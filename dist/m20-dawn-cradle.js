@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky} from './campaign-cloud-sky.js';
 export const DAWN_PHOTO='./assets/cc0-m20-env/vesper-aurore.webp';
 export const DAWN_HEADING=Object.freeze({elevation:12,rose:0xff7cac,ice:0x79dfff});
 const smooth=(a,b,t)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u);};
@@ -6,11 +7,7 @@ export function dawnShot(time){
  return {x:7.5+open*2.7,y:3.85+open*1.35,z:9.6-open*.95,target:2.08+open*.40,fov:46+open*5};
 }
 export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>true}){
- const c=document.createElement('canvas');c.width=compact?512:1024;c.height=compact?256:512;
- const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,c.height);
- for(const [u,color] of [[0,'#1b2b4a'],[.25,'#355579'],[.43,'#977c97'],[.493,'#f5ba88'],[.54,'#ffe0af'],[.61,'#bf8e72'],[1,'#433c57']])g.addColorStop(u,color);
- ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
- const dawn=new T.CanvasTexture(c);dawn.colorSpace=T.SRGBColorSpace;textures.push(dawn);
+ const dawn=buildCampaignCloudSky(T,scene,'epilogue',{low:compact,light:[-132,32,-110],surface:true});dawn.repeat.x=-1;dawn.offset.x=1;dawn.updateMatrix();textures.push(dawn);
  const oldFog=scene.fog?.color.clone(),fogTint=new T.Color(0xcc9b83),oldDensity=scene.fog?.density;
  const oldSun=sun.color.clone(),sunTint=new T.Color(0xffc28d),base=sun.intensity;
  const oldPosition=sun.position.clone(),rimPosition=new T.Vector3(-132,32,-110);
@@ -30,6 +27,7 @@ export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>tr
  }).catch(()=>{});
  function dawnWeather({active,time}){
   const t=active?smooth(0,6.2,time):0;
+  dome.position.copy(sky.position);dome.scale.copy(sky.scale).multiplyScalar(.985);
   dome.visible=active;dome.material.opacity=smooth(0,3.8,active?time:0);
   sun.color.copy(oldSun).lerp(sunTint,t*.68);sun.intensity=base+t*.57;
   sun.position.copy(oldPosition).lerp(rimPosition,t*.68);

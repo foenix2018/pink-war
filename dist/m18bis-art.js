@@ -1,3 +1,4 @@
+import {attachCloudFallback} from './campaign-cloud-sky.js';
 import {directionToSun} from './campaign-aperture-daylight.js';
 import {buildCoreAccess18Bis} from './m18bis-core-access.js';
 import {buildAnchors18Bis} from './m18bis-anchors.js';
@@ -101,6 +102,7 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
  sky.renderOrder=-75;root.add(sky);
  const hemi=new T.HemisphereLight(0xb9cdee,0x666058,2.12);scene.add(hemi);
  const sun=new T.DirectionalLight(0xe4eeff,1.10);sun.position.set(6,12,10);scene.add(sun);
+ attachCloudFallback(T,scene,18,{low:compact,light:sun.position.toArray()});
  sun.castShadow=!compact;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:24,top:25,bottom:-25,near:.8,far:90});sun.shadow.normalBias=.027;
  sun.target.position.set(1,0,-13);scene.add(sun.target);
  const lamp=(x,y,z,power,r)=>{const o=new T.PointLight(0xffb05f,power,r,2);o.position.set(x,y,z);root.add(o);};

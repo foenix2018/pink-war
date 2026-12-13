@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky} from './campaign-cloud-sky.js';
 import {restoreHudContrast} from './hud-appearance.js';
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
@@ -156,10 +157,12 @@ function progress(value,text){$('loading').querySelector('progress').value=value
 function saveCurrent(){
  if(!game)return;const fresh=readHideoutProfile(characterId);Object.assign(fresh,{owned:[...new Set([...fresh.owned,...game.ownedWeapons])],selectedWeapon:game.weaponIndex,missionWeapons:[...game.hideoutLoadout],armorLevel,health:game.player.hp,shield:game.player.shield||0,charges:game.charges});profile=fresh;saveHideoutProfile(characterId,profile);
 }
-const REFUGE_SKY_FALLBACK=new T.Color(0x9aaabe);
+let refugeClouds=null;
 function refreshExteriorSky(){
- scene.background=refugeSkyVisible(game?.player,view)?(art?.exteriorSky??REFUGE_SKY_FALLBACK):INTERIOR_BACKGROUND;
- if(scene.background!==INTERIOR_BACKGROUND)scene.backgroundRotation.y=.61;
+ const exterior=refugeSkyVisible(game?.player,view);
+ if(exterior&&!art?.exteriorSky&&!refugeClouds)refugeClouds=buildCampaignCloudSky(T,scene,'refuge',{low:true,light:REFUGE_SUN_DIRECTION});
+ scene.background=exterior?(art?.exteriorSky??refugeClouds):INTERIOR_BACKGROUND;
+ if(exterior)scene.backgroundRotation.y=art?.exteriorSky ? .61 : 0;
 }
 const INTERIOR_BACKGROUND=new T.Color(0x10121d);
 function environment(){
@@ -1273,6 +1276,6 @@ function vrFrame(now,xrFrame){
  renderer.render(scene,camera);
 }
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){refugeClouds?.dispose();stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
 const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
 void boot().finally(()=>clearTimeout(recoveryWait));

@@ -1,3 +1,4 @@
+import {attachCloudFallback} from './campaign-cloud-sky.js';
 import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
@@ -422,6 +423,7 @@ const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
 const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(...M01_MORNING_LIGHT);
+const skyFallback=attachCloudFallback(T,scene,1,{low:true,light:M01_MORNING_LIGHT});
 const portal=new T.PointLight(0xffdcc2,65,11,2);portal.position.set(0,3.01,4.59);
 const watch=new T.PointLight(0xffdec1,43,11,2);watch.position.set(-8.1,2.89,-11.4);
 const lockers=new T.PointLight(0xffdec0,38,10,2);lockers.position.set(8.75,2.70,-11.84);
@@ -652,7 +654,7 @@ async function boot(){
  const dawnReady=images.loadAsync(dawn).then(panorama => {
   panorama.colorSpace=T.SRGBColorSpace;
   panorama.mapping=T.EquirectangularReflectionMapping;
-  scene.background=panorama;
+  skyFallback.dispose();scene.background=panorama;
   scene.environment=panorama;
   scene.backgroundIntensity=.72;
   scene.backgroundRotation.y=scene.environmentRotation.y=.48;

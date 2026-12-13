@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky} from './campaign-cloud-sky.js';
 import {mountainHorizon} from './campaign-massif-sculpt.js?v=cretes-1';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import { createVesperBuildings } from './vesper-altitude.js';
@@ -27,48 +28,6 @@ export const CHAPTER_HORIZONS = Object.freeze({
   8: { id: 'vesper-rain-towers', sky: [0x100d22, 0x28243f, 0x514557, 0x242339], cloud: 0x786c92,
     city: [220, 364, 570], height: [36, 163], ground: [-.12, 0x272333] },
 });
-
-function skyTexture(T, profile, low, seed) {
-  const canvas = document.createElement('canvas');
-  canvas.width = low ? 512 : 1024; canvas.height = canvas.width / 2;
-  const ctx = canvas.getContext('2d'), { width, height } = canvas;
-  const image = ctx.createImageData(width, height);
-  const random = seeded(seed), waves = Array.from({length: 9}, () => random() * TAU);
-  const colors = profile.sky.map(n => [(n >> 16) & 255, (n >> 8) & 255, n & 255]);
-  const cloud = [(profile.cloud >> 16) & 255, (profile.cloud >> 8) & 255, profile.cloud & 255];
-  const solar = Math.PI * (.85 + random() * .6);
-  for (let y = 0; y < height; y++) {
-    const altitude = Math.cos((y + .5) / height * Math.PI);
-    const below = altitude < 0;
-    const blend = below ? smooth(0, .4, -altitude) : smooth(0, .28, altitude);
-    const upper = smooth(.22, .96, altitude);
-    for (let x = 0; x < width; x++) {
-      const a = x / width * TAU;
-      const light = Math.max(0, Math.cos(a - solar)) ** 4 * (1 - smooth(0, .56, Math.abs(altitude)));
-      // Several wind-stretched, periodic noise fields. No seam at the azimuth wrap.
-      const u = a + Math.sin(a * 2 + altitude * 13 + waves[0]) * .18;
-      const noise = Math.sin(u * 3 + altitude * 22 + waves[1]) * .42
-        + Math.sin(u * 7 - altitude * 34 + waves[2]) * .28
-        + Math.sin(u * 15 + altitude * 45 + waves[3]) * .17
-        + Math.sin(u * 31 - altitude * 69 + waves[4]) * .085;
-      const bank = smooth(-.04, .08, altitude) * (1 - smooth(.56, 1, altitude));
-      const opacity = smooth(.08, .60, noise) * bank * (.39 + light * .29);
-      const grain = (random() - .5) * 1.9;
-      const i = 4 * (y * width + x);
-      for (let k = 0; k < 3; k++) {
-        let c = colors[2][k] * (1 - blend) + colors[below ? 3 : 1][k] * blend;
-        if (!below) c = c * (1 - upper) + colors[0][k] * upper;
-        c += light * [12, 7, 5][k];
-        image.data[i + k] = c * (1 - opacity) + cloud[k] * opacity * (.78 + light * .22) + grain;
-      }
-      image.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  const map = new T.CanvasTexture(canvas);
-  map.mapping = T.EquirectangularReflectionMapping; map.colorSpace = T.SRGBColorSpace;
-  return map;
-}
 
 // Coarse circular terrain with no rectangular horizon. The existing playable surface overlays it.
 export function radialGround(T, { radius, segments = 96, radii, sample, uvMetres = 1, fillCentre = true }) {
@@ -212,7 +171,8 @@ export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = 
   group.name = 'Horizon · ' + profile.id; group.userData.keepDynamic = true;
   if (profile.origin) group.position.set(profile.origin[0], 0, profile.origin[1]);
   scene.add(group);
-  const map = profile.existingSky ? null : skyTexture(T, profile, low, chapter * 907);
+  const skyLight={3:[-40,70,30],4:[-34,62,20],5:[-26,65,58],6:[-70,45,40],7:[-.78,.16,-.6],8:[60,90,-40]}[chapter];
+  const map = profile.existingSky ? null : buildCampaignCloudSky(T,scene,chapter,{low,light:skyLight});
   let district;
   if (profile.ground) group.add(distantGround(T, profile, low, opening));
   if (profile.city) {
@@ -233,6 +193,7 @@ export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = 
     visible = outside; group.visible = outside;
     if (map) {
       scene.background = outside ? map : original;
+      if(outside)scene.backgroundRotation.y=0;
       scene.backgroundIntensity = outside ? 1 : savedIntensity;
     }
   }

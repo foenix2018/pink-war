@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky,placeSkyDome} from './campaign-cloud-sky.js';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {renderRelayServices} from './m20-relay-services.js';
 import {renderGalleryServices} from './m20-gallery-services.js';
@@ -402,7 +403,7 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(const r of L.ROOMS){const o=mesh(new T.SphereGeometry(.15,10,8),new T.MeshBasicMaterial({color:0x382122}),r.x,r.height+4.5,r.z+r.d/2+.1);alarmLamps.push(o);}
 
   // Mountain silhouettes and atmospheric sunset: soft haze rather than overtexturing.
- const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
+ const skyTex=buildCampaignCloudSky(T,scene,20,{low:compact,light:sun.position.toArray(),surface:true});textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}),0,30,0);skyTex.repeat.x=-1;skyTex.offset.x=1;skyTex.updateMatrix();
 
  let photoSky=false,disposed=false;
  const skyTask=new T.TextureLoader().loadAsync(new URL(VEILLE_SKY,import.meta.url).href).then(tex=>{

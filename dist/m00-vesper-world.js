@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky,placeSkyDome} from './campaign-cloud-sky.js';
 import {attachVesperSignalDecor} from './m00-vesper-signal-decor.js';
 import {attachVesperEvacDecor} from './m00-vesper-evac-decor.js';
 import {attachVesperStreetFinish} from './m00-vesper-street-finish.js';
@@ -31,7 +32,8 @@ export function createVesperWorld(T,{compact=false}={}){
  const fill=new T.HemisphereLight(0xd0dcef,0x89a6a0,1.90),landBounce=new T.AmbientLight(0xf8e4c8,.72);scene.add(sun,fill,landBounce);
  const owned=[],materials=[];
  const mat=(color,r=.7,m=.1)=>{const a=new T.MeshStandardMaterial({color,roughness:r,metalness:m});materials.push(a);return a;};
- const panorama=new T.TextureLoader().load(new URL('./assets/cc0/vesper-morning-sky.webp',import.meta.url).href,t=>{if(disposed)t.dispose();},undefined,()=>{});
+ const cloudMap=buildCampaignCloudSky(T,scene,0,{low:compact,light:sun.position.toArray(),surface:true});
+ const panorama=new T.TextureLoader().load(new URL('./assets/cc0/vesper-morning-sky.webp',import.meta.url).href,t=>{if(disposed){t.dispose();return;}skyMat.map=t;skyMat.needsUpdate=true;sky.rotation.y=-.83;},undefined,()=>{});
  panorama.colorSpace=T.SRGBColorSpace;
  // Reflets : le même panorama éclaire les vitrages, l'acier et les carrosseries
  // (copie dédiée, le ciel affiché garde son mappage d'origine).
@@ -39,8 +41,8 @@ export function createVesperWorld(T,{compact=false}={}){
  scene.environment=reflections;scene.environmentIntensity=compact?.55:.7;
  const skyGeometry=new T.SphereGeometry(650,40,22),skyUV=skyGeometry.attributes.uv;
  for(let i=0;i<skyUV.count;i++)skyUV.setX(i,1-skyUV.getX(i));
- const skyMat=new T.MeshBasicMaterial({map:panorama,color:0xffffff,side:T.BackSide,toneMapped:false,depthWrite:false,fog:false});
- const sky=new T.Mesh(skyGeometry,skyMat);sky.rotation.y=-.83;sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
+ const skyMat=new T.MeshBasicMaterial({map:cloudMap,color:0xffffff,side:T.BackSide,toneMapped:false,depthWrite:false,fog:false});
+ const sky=new T.Mesh(skyGeometry,skyMat);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
  const active=(color)=>{const a=new T.MeshBasicMaterial({color,toneMapped:false});materials.push(a);return a;};
  const box=new T.BoxGeometry(1,1,1);owned.push(box);
  const frame=mat(0x5c757e,.43,.58),concrete=mat(0x949e96,.91),rubber=mat(0x283534,.81),steel=mat(0x6b7972,.48,.41),glass=mat(0x263e48,.21,.53),foliage=mat(0x4f7754,.85);
@@ -140,7 +142,7 @@ export function createVesperWorld(T,{compact=false}={}){
    camera.position.set(shellPos.x-.35+.27*q,2.04,-24.3-2.95*q);camera.lookAt(shellPos.x+.07,1.80,-37.4);
   }else{camera.position.set(...f.eye);camera.lookAt(...f.focus);}
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  sky.visible=!inside;sky.position.copy(camera.position);skyMat.color.setRGB(.42+.58*f.daylight,.47+.53*f.daylight,.57+.43*f.daylight).multiply(exteriorTint);
+  sky.visible=!inside;placeSkyDome(sky,camera);skyMat.color.setRGB(.42+.58*f.daylight,.47+.53*f.daylight,.57+.43*f.daylight).multiply(exteriorTint);
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
   sun.color.copy(cool).lerp(warm,f.daylight);sun.intensity=inside?.24:.38+3.0*f.daylight;
   fill.intensity=inside?.97:.60+1.50*f.daylight;landBounce.intensity=inside?.24:.12+.96*Math.max(0,f.daylight-.34);
@@ -160,5 +162,5 @@ export function createVesperWorld(T,{compact=false}={}){
   return {scene,camera,frame:f};
  }
  return {update,stats:()=>({signalDecor:signalDecor.stats(),evacDecor:evacDecor.stats(),streetFinish:streetFinish.stats(),clinicalFinish:clinicalFinish.stats(),architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();evacDecor.dispose();signalDecor.dispose();streetFinish.dispose();clinicalFinish.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();evacDecor.dispose();signalDecor.dispose();streetFinish.dispose();clinicalFinish.dispose();cloudMap.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

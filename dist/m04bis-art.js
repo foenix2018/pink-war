@@ -1,3 +1,4 @@
+import {attachCloudFallback} from './campaign-cloud-sky.js';
 import {createJanusDisplays} from './m04-future-displays.js';
 import {paintArchiveDesk,paintArchiveShelf,mountArchiveWorkLight} from './m04-pink-archive.js';
 import {porticoLightPlan,PORTICO_ROOF_LIGHT,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
@@ -18,10 +19,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const low=compact||quality==='low',root=new T.Group();root.name='JANUS / 4 bis / environnement indépendant';scene.add(root);
  scene.background=new T.Color(0x6a747d);scene.fog=new T.FogExp2(0x768089,low?.006:.0047);
  const sun=new T.DirectionalLight(0xf4f3ef,1.48);sun.position.set(-34,62,20);scene.add(sun,sun.target,new T.HemisphereLight(0xd4dae1,0x50545c,1.42));
+ const clouds=attachCloudFallback(T,scene,4,{low,light:sun.position.toArray()});
  const load=new T.TextureLoader(),tasks=[];
  tasks.push(new Promise(resolve=>{load.load('./assets/cc0-m03-env/convoi-overcast.webp',sky=>{
   sky.name='JANUS / ciel couvert CC0';sky.mapping=T.EquirectangularReflectionMapping;sky.colorSpace=T.SRGBColorSpace;
-  scene.background=sky;scene.backgroundRotation.y=.88;scene.environment=sky;scene.environmentIntensity=.26;scene.backgroundIntensity=1.30;scene.backgroundBlurriness=.012;resolve();
+  clouds.dispose();scene.background=sky;scene.backgroundRotation.y=.88;scene.environment=sky;scene.environmentIntensity=.26;scene.backgroundIntensity=1.30;scene.backgroundBlurriness=.012;resolve();
  },undefined,resolve);}));
 
  function tex(file,srgb=false,folder='cc0'){let t;tasks.push(new Promise(resolve=>{t=load.load('./assets/'+folder+'/'+file,resolve,undefined,()=>resolve(null));}));t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=low?4:8;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;return t;}

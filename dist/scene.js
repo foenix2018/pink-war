@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky,cloudDomeUV,placeSkyDome} from './campaign-cloud-sky.js';
 import {hubProfile} from './hub-performance.js?v=hub-ios-ultra-1';
 import {shadowsEnabled} from './shadow-options.js';
 import { rangeDynamicShadows } from './range-shadows.js?v=hub-ios-ultra-1';
@@ -22,7 +23,7 @@ import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
 import {probeRotorAt} from './probe-damage.js';
-import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw-water-2';
+import { createFortifiedArena } from './arena-fortress.js?v=pw-water-2';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
@@ -100,8 +101,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     const s = new T.Sprite(m); s.position.set(...pos); s.scale.set(size, size, 1); parent.add(s);themeHalos.push(s);return s;
   }
 
-  const skyTexture = canvasTexture(profile.skyWidth,profile.skyWidth/2,paintFortressSky);
-  const sky = new T.Mesh(new T.SphereGeometry(490, 32, 16), new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, fog: false, dithering: true })); scene.add(sky);
+  const skyTexture=buildCampaignCloudSky(T,scene,'arena',{low:profile.artQuality==='low',light:[-30,50,20],surface:true});
+  const sky = new T.Mesh(cloudDomeUV(new T.SphereGeometry(490, 32, 16)), new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, fog: false, dithering: true })); sky.frustumCulled=false;sky.renderOrder=-1000;sky.material.depthWrite=false;sky.material.toneMapped=false;scene.add(sky);
   // The moon is a camera-relative celestial backdrop, not a world obstacle.
   // The depth buffer still lets buildings and smoke geometry occlude its glow.
   const moon = createMoon(scene, glow);
@@ -240,7 +241,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     sun.color.setHex(0xb5d7ff);rim.color.setHex(0x9abfff);city?.setAccent(palette.rose);combatFX.setAccent(palette.rose);laserFX.setAccent(palette.rose);setKenneyAccent(palette.rose);
     dust.material.color.setHex(palette.pale);
     for(const sprite of themeHalos)sprite.material.color.setHex(palette.rose);
-    for(const [texture,paint] of [[skyTexture,paintFortressSky],[emblem,paintEmblem]]){
+    for(const [texture,paint] of [[emblem,paintEmblem]]){
       const canvas=texture.image;paint(canvas.getContext('2d'),canvas.width,canvas.height);texture.needsUpdate=true;
     }
     themeApplied=true;
@@ -364,7 +365,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     }
   }
   function setWeapon(index){ if(fpsGun.userData.index===index&&soldier.weapon===index)return;fpsGun.userData.setVariant(index);soldier.setWeapon(index); }
-  function animatePortal(time){portalFrame=time;electricPortals.sync(portalSites,portalTime,time);if(arenaRoot.visible)city?.update(time,camera.position);sky.rotation.y=time*.00035;if(portal.visible)primaryPortal.update(time,{age:4});dust.rotation.y=Math.sin(time*.1)*.06;}
+  function animatePortal(time){portalFrame=time;electricPortals.sync(portalSites,portalTime,time);if(arenaRoot.visible)city?.update(time,camera.position);placeSkyDome(sky,camera);if(portal.visible)primaryPortal.update(time,{age:4});dust.rotation.y=Math.sin(time*.1)*.06;}
   function lobby(time,level=1){
     trackShadows(0,7);camera.clearViewOffset();setEquipment(level);portal.visible=true;const portrait=innerHeight>innerWidth;
     soldier.root.scale.setScalar((portrait?1.2:2.6)*soldier.heightScale);soldier.root.position.set(portrait?0:3.1,0,7);soldier.root.rotation.y=Math.PI-.28;

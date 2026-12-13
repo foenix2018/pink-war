@@ -1,3 +1,4 @@
+import {attachCloudFallback} from './campaign-cloud-sky.js';
 import {directionToSun,mountDaylightBays,planGardenDaylight} from './campaign-aperture-daylight.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachGardenRoomObjects} from './m09-room-objects.js';
@@ -76,12 +77,13 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const loader=new T.TextureLoader(),base=new URL('./assets/m09/',import.meta.url);
  const radiance=createWorldRadiance(T,{cool:0xa7aed9,warm:0xfbc2aa,low});
  scene.background=new T.Color(0x716078);scene.fog=new T.FogExp2(0x82768e,.00115);applyExteriorAtmosphere(T,scene,9);
+ const clouds=attachCloudFallback(T,scene,9,{low,light:sun.position.toArray()});
  scene.environment=radiance;scene.environmentIntensity=.8;
  const skyReady=loader.loadAsync(new URL(GARDEN_PHOTO_SKY,import.meta.url).href)
  .then(texture=>{photoSky=true;return texture;},()=>loader.loadAsync(new URL('jardins-crepuscule.webp',base).href)).then(texture=>{
   if(disposed){texture.dispose();return;}
   skyMap=texture;skyMap.colorSpace=T.SRGBColorSpace;skyMap.mapping=T.EquirectangularReflectionMapping;
-  scene.background=skyMap;scene.backgroundRotation.y=photoSky?1.12:-.66;applyExteriorAtmosphere(T,scene,9,{photo:true});
+  clouds.dispose();scene.background=skyMap;scene.backgroundRotation.y=photoSky?1.12:-.66;applyExteriorAtmosphere(T,scene,9,{photo:true});
  }).catch(error=>console.warn('M09 / ciel crépusculaire',error));
  const coreLight=new T.PointLight(0xff4598,1900,67,2);coreLight.position.set(-8,59,-102);root.add(coreLight);
  if(!low){const light=new T.PointLight(0x5de7f1,700,55,2);light.position.set(92,52,-50);root.add(light);}
@@ -264,7 +266,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    for(const g of ownedGeometry)g.dispose();
    for(const m of materials.values())m.dispose();
    for(const texture of textures)texture.dispose();
-   if(scene.background===skyMap)scene.background=null;
+   clouds.dispose();if(scene.background===skyMap)scene.background=null;
    if(scene.environment===radiance)scene.environment=null;
    daylight.dispose();sun.removeFromParent();fill.removeFromParent();ambient.removeFromParent();
    skyMap?.dispose();radiance.dispose();foamMap.dispose();cascade.dispose();waterFX.dispose();

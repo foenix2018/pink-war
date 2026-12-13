@@ -1,3 +1,4 @@
+import {buildCampaignCloudSky} from './campaign-cloud-sky.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1';
 import {m02RouteEdges,m02Scene,M02_SCENERY,settleM02Surfaces,warmM02Scenery} from './m02bis-preload.js?v=chargement-1';
@@ -299,7 +300,8 @@ function touch(e){
 $('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);touch(e);};
 $('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))touch(e);};
 $('stick').onlostpointercapture=()=>{stick.x=stick.z=0;$('stick').firstElementChild.style.transform='';};
-const scene=new T.Scene();scene.background=new T.Color(0x171a20);scene.fog=new T.FogExp2(0x171a20,.019);
+const scene=new T.Scene(),insideSky=new T.Color(0x171a20);scene.background=insideSky;scene.fog=new T.FogExp2(0x171a20,.019);
+let streetClouds=null;
 scene.add(new T.HemisphereLight(0xe4f0e9,0x535947,1.19));
 const fill=new T.DirectionalLight(0xfaf2d8,1.30);fill.position.set(-5,12,8);scene.add(fill);
 function point(color,w,d,x,y,z){const obj=new T.PointLight(color,w,d,2);obj.position.set(x,y,z);scene.add(obj);return obj;}
@@ -366,6 +368,8 @@ function lighting(x,z){
  if(marketCrankLight.visible){marketCrankLight.intensity=encounter?.hold?.name==='grille'?86:70;}
  const indoors=towerReady&&z< -82.15;
  const street=streetReady&&z<79.44&&!indoors;
+ if(street&&!streetClouds)streetClouds=buildCampaignCloudSky(T,scene,2,{low:true,light:[6,12,4]});
+ scene.background=street?streetClouds:insideSky;
  streetCool.visible=streetAmber.visible=street;skyWash.intensity=street?1.09:0;
  if(streetAtmosphere){streetAtmosphere.group.visible=street;if(street)streetAtmosphere.update(x,z,performance.now()/1000);}
  bridgeLamp.visible=transitReady&&Math.abs(z+18)<13;

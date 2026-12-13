@@ -1,3 +1,4 @@
+import {attachCloudFallback,placeSkyDome} from './campaign-cloud-sky.js';
 import {rockRib,strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachM11RoomFitouts,createM11FitoutKit} from './m11-room-fitouts.js';
@@ -46,12 +47,13 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const sky=new T.HemisphereLight(0xced0ec,0x504b57,1.66);scene.add(sun,sky);
  const gorgeBounce=new T.DirectionalLight(0xb5c9e6,.76);gorgeBounce.position.set(45,28,98);scene.add(gorgeBounce);
  let disposed=false,skyMap=null,skyDome=null,photoSky=false;
+ const clouds=attachCloudFallback(T,scene,11,{low,light:sun.position.toArray()});
  const loader=new T.TextureLoader();
  const skyReady=loader.loadAsync(new URL(VESPER_CLEARING_SKY,import.meta.url).href)
  .then(tex=>{photoSky=true;return tex;},()=>loader.loadAsync(new URL('./assets/m11/vesper-crepuscule.webp',import.meta.url).href))
  .then(texture=>{
   if(disposed){texture.dispose();return;}
-  skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
+  clouds.dispose();skyMap=texture;texture.colorSpace=T.SRGBColorSpace;
   // Raise the cloud contrast at eye height (shared dome, no post-process).
   // Sampling the authored sky as an actual surface also preserves WebGPU visibility.
   const geometry=new T.SphereGeometry(1600,48,20),uv=geometry.getAttribute('uv');
@@ -283,7 +285,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    for(const [id,p] of markers){p.active=active.has(id);markDone(id,p.done);}
   },
   update(t,dt,camera){
-   if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
+   if(skyDome&&camera)placeSkyDome(skyDome,camera);
    kit.update(camera?.position);climbFrame.update(camera?.position);fitoutKit.update(camera?.position);cascade.update(t);spillMist.update(t);windMist.update(t,camera);stormTrace.update(t);tailrace.update(t);effects.update(t,camera?.position);
    neon.update(t,dt,camera?.position);hydraulics.update(dt);
    partner.update(t,dt,camera);
@@ -293,7 +295,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
-   if(scene.background===skyMap)scene.background=null;
+   clouds.dispose();if(scene.background===skyMap)scene.background=null;
    if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}
    skyMap?.dispose();
    partner.dispose();

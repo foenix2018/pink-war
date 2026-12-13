@@ -1,3 +1,4 @@
+import {attachCloudFallback} from './campaign-cloud-sky.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {HELIX_PHOTO} from './m10-crown-depth.js';
 import {createNeonFixtures} from './neon-fixtures.js';
@@ -13,6 +14,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
   let disposed = false, sky, photoSky=false;
   scene.background = new T.Color(0x624566);
   scene.fog = new T.Fog(0x80647f, 135, 820);applyExteriorAtmosphere(T,scene,10);
+  const clouds=attachCloudFallback(T,scene,10,{low,light:[-.78,.24,-.62]});
   scene.environment = radiance;
   scene.environmentIntensity = .79;
 
@@ -23,7 +25,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
     sky = texture;
     sky.colorSpace = T.SRGBColorSpace;
     sky.mapping = T.EquirectangularReflectionMapping;
-    scene.background = sky;
+    clouds.dispose();scene.background = sky;
     scene.backgroundRotation.y = photoSky ? .90 : -.71;applyExteriorAtmosphere(T,scene,10,{photo:true});
   }).catch(error => console.warn('M10 / ciel crépusculaire', error));
 
@@ -53,7 +55,7 @@ export function createHelixAtmosphere(T, scene, floor, {low = false} = {}) {
     texture: path => maps.get(path),
     stats: () => ({duskSky: Boolean(sky), photoSky, pavingMaps: maps.size}),
     dispose() {
-      disposed = true;
+      disposed = true;clouds.dispose();
       if (scene.background === sky) scene.background = null;
       if (scene.environment === radiance) scene.environment = null;
       sky?.dispose();
