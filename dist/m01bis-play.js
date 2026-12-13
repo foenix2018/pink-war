@@ -1,3 +1,4 @@
+import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
 import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
 import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
 import {makeM01Guide,guidanceGoal} from './m01bis-guide.js';
@@ -801,7 +802,12 @@ async function boot(){
  }
  function loadArchives(){
   return archiveTask??=(async()=>{
-   const {scene:building}=await loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2');
+   const [{scene:building},{scene:front}]=await Promise.all([
+    loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2'),
+    loader.loadAsync('./assets/m01bis/archives-porche-detail.glb?v=1')
+   ]);
+   removeOldArchiveCanopy(T,building);
+   front.name='Porche et pignon vitré des Archives';building.add(front);
    building.name='Archives végétales / Blender';building.visible=false;scene.add(building);
    building.traverse(o=>{if(/^Porte09[GD]_/.test(o.name))archiveLeaves.push([o,o.position.x,o.name.startsWith('Porte09G_')?-1:1]);});
    building.traverse(o=>{if(/^Sas10[GD]_/.test(o.name))greenhouseLeaves.push([o,o.position.x,o.name.startsWith('Sas10G_')?-1:1]);});
