@@ -1,3 +1,4 @@
+import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=brume-a3-2';
 import {attachA3Fitout} from './m01bis-a3-fitout.js?v=relais-a3-1';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
@@ -382,6 +383,7 @@ $('stick').onpointerdown=e=>{joystick.pointer=e.pointerId;$('stick').setPointerC
 $('stick').onpointermove=e=>{if(joystick.pointer===e.pointerId)touchStick(e);};
 $('stick').onlostpointercapture=()=>{joystick.pointer=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='';};
 const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T.FogExp2(0x464d60,.018);
+const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
 const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(-11,25,11);
@@ -547,6 +549,8 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  hemi.color.setHex(greenhouse?0xd9e7d5:archive?0xe1e8cf:west?0xdbd2e8:street?0xcad3ec:0xb2c5e0);
  scene.fog.color.setHex(greenhouse?0x4a5852:archive?0x566052:terrace?0x626071:bridge?0x4d4b5c:west?0x52475e:street?0x4b5164:0x464d60);
  scene.fog.density=greenhouse?.008:archive?.011:terrace?.018:bridge?.018:west?.016:interior?.011:street?.025:.018;
+ const mistMix=a3Mist?.update(x,z,a3Ready&&!archive&&!greenhouse)??0;
+ if(mistMix>.012){scene.fog.color.lerp(a3MistColor,mistMix);scene.fog.density+=(MIST_FOG.density-scene.fog.density)*mistMix;}
  if(hangarWear)hangarWear.visible=bay;
  hemi.groundColor.setHex(archive?0x413f33:bay?0x34383f:0x574b4a);
  hemi.intensity=greenhouse?(1.45-ride*.96):archive?1.32:west?(shop?1.62:2.41):interior?1.01:street?1.90:bay?.83:1.06;
@@ -747,6 +751,7 @@ async function boot(){
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'a3',liveOptions);
      attachA3Fitout(T,building,liveOptions);
+     a3Mist=makeA3Mist(T,scene,liveOptions);
      a3Model=building;a3Ready=true;
    })().catch(error=>{
      a3Failed=true;console.error('Terrasse A3 / chargement',error);
