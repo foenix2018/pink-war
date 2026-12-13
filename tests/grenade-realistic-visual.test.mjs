@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createArmorFeedback} from '../dist/armor-feedback.js';
+import {loadRobotSamples} from '../dist/enemy-shutdown-audio.js';
 import {audioMock} from './audio-mock.mjs';
 import {createGrenadeExplosionV4} from '../dist/grenade-explosion-v4.js';
 
@@ -38,14 +39,16 @@ test('existing raised floor drives dust height and an airborne impact cannot cre
  fx.dispose();
 });
 
-test('both grenade variants use the layered detonation on their game event',()=>{
+test('both grenade variants use the layered detonation on their game event',async()=>{
  for(const kind of [undefined,'launcher']){
   const {ctx,calls}=audioMock(),scene=new T.Scene();
+  ctx.decodeAudioData=async()=>({duration:3});
+  await loadRobotSamples(ctx,async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}));
   const fx=createArmorFeedback({T,scene,low:true,audio:()=>ctx,listener:()=>({x:3,z:4})});
   fx.handle({type:'charge-blast',kind,x:0,y:.06,z:0,radius:kind?5.5:7.5});
-  assert.equal(calls.oscillators,1);
-  assert.equal(calls.buffers,4);
-  assert.equal(calls.starts,5);
+  assert.equal(calls.oscillators,0);
+  assert.equal(calls.buffers,0);
+  assert.equal(calls.starts,2);
   assert.equal(scene.children.filter(o=>o.isInstancedMesh).length,3);
   fx.dispose();
  }

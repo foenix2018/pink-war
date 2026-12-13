@@ -417,12 +417,12 @@ async function boot(){
     fx.event(visualOrigin?{...e,visualOrigin}:e);armor.handle(e);
     if(e.type==='shot'){lastShot=game.time;if(audio?.state==='running')playLaserShot(audio,e,e.power||1);}
     if(audio?.state==='running'&&!document.hidden)playEnemyEvent(audio,e,{game,yaw,head:xr.active?renderer.xr.getCamera(camera).position:null});
-    if(e.type==='impact'&&audio?.state==='running'&&!document.hidden)playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});
+    if(e.type==='impact'&&!e.splash&&!e.launcher&&audio?.state==='running'&&!document.hidden)playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});
     if(e.type==='reload'&&audio?.state==='running')playWeaponAction(audio,game.weapon.id,'reload');
     if(e.type==='kill')shutdown(e);
     if(e.type==='front-hit'){
      armor.handle({...e,type:'hit',damage:1,playerSource:true});
-     if(e.killed){shutdown({...e,form:e.id.startsWith('rec04')?'probe':'sentinel'});notice=e.label+' hors service.';noticeUntil=t+1.45;}
+     if(e.killed){shutdown({...e,form:e.form||'sentinel'});notice=e.label+' hors service.';noticeUntil=t+1.45;}
     }
    }
    fx.update(game,dt,camera);destruction?.update(dt);

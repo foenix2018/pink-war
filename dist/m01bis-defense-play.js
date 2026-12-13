@@ -65,7 +65,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
    if(!mesh){mesh=enemies.create(e.elite,e.ranged,e.form);marks.set(e.id,mesh);scene.add(mesh);}
    mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,mesh,dt);
   }
-  for(const [id,m] of marks)if(!ids.has(id)){removeRebuiltRobot(scene,m,game,id,m===bossModel?.root?null:feedback);marks.delete(id);}
+  for(const [id,m] of marks)if(!ids.has(id)){removeRebuiltRobot(scene,m,game,id,feedback,m===bossModel?.root?'cerbere':null);marks.delete(id);}
 
  }
  function start(){

@@ -1,7 +1,7 @@
 // Artistic footprint only. Never feed these values back into collision or damage.
 const chassis=Object.freeze({
- probe:1.75, sensor:1.95, scuttler:2.45, seer:3.25, spectre:3.5,
- bulwark:4.65, brute:5.25, bastion:6.25, se04:7.2, sentinel:7.2
+ probe:1.75, sensor:1.95, rec02:2.1, rec03:2.35, rec04:2.6, turret:3, scuttler:2.45, seer:3.25, spectre:3.5,
+ bulwark:4.65, brute:5.25, bastion:6.25, cerbere:6.6, se04:7.2, sentinel:7.2
 });
 const positive=(n,fallback)=>Number.isFinite(n)&&n>0?n:fallback;
 export function blastRadius(radius){
@@ -9,7 +9,7 @@ export function blastRadius(radius){
 }
 export function chassisRadius(form,scale){
  // Roots already include elite and room scaling. Ignore animated extremities and held props.
- const k=scale?Math.cbrt(positive(scale.x,1)*positive(scale.y,1)*positive(scale.z,1)):1;
+ const k=Number.isFinite(scale)?positive(scale,1):scale?Math.cbrt(positive(scale.x,1)*positive(scale.y,1)*positive(scale.z,1)):1;
  return blastRadius((chassis[form]??3.8)*k);
 }
 export function explosionProfile(radius){

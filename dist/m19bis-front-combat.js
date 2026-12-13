@@ -77,7 +77,7 @@ export function createFrontCombat({onHit=()=>{}}={}){
   if(!active||!u?.hp)return false;
   u.hp--;if(u.hp===0){u.deadAt=game.time;u.alarm=false;u.at=null;}
   onHit(u.site.id,game.time,u.hp===0);
-  game.event('front-hit',{id:u.site.id,label:u.site.label,killed:u.hp===0,...center(u)});
+  game.event('front-hit',{id:u.site.id,scale:u.site.scale,form:u.type,label:u.site.label,killed:u.hp===0,...center(u)});
   return true;
  }
  return {reset,tick,hitbox,impact,snapshot,remaining,lockTargets:()=>active?units.map(u=>u.lockTarget):[]};

@@ -30,7 +30,7 @@ export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=(
  const basis=new T.Matrix4(),basis2=new T.Matrix4(),mirrorX=new T.Matrix4().makeScale(-1,1,1),qa=new T.Quaternion(),qb=new T.Quaternion(),qw=new T.Quaternion(),qp=new T.Quaternion(),old=new T.Quaternion(),grip=new T.Vector3(...GRIP.wrist);
  const shoulder=new T.Vector3(),elbow=new T.Vector3(),hand=new T.Vector3(),dir=new T.Vector3(),pole=new T.Vector3(),joint=new T.Vector3(),reach=new T.Vector3(),wrist=new T.Vector3(),offset=new T.Vector3(),base=[0,0,0];
  const aim={origin:{x:0,y:0,z:0},eye:{x:0,y:0,z:0},forward:{x:0,y:0,z:-1},xr:false},aimPoint={x:0,y:0,z:0,distance:0};
- const shots=new Map(),impacts=new Map(),hidden=new Map(),busyGuns=new Map(),lowered=new Set(),backup=[new T.Quaternion(),new T.Quaternion()];
+ const shots=new Map(),hidden=new Map(),busyGuns=new Map(),lowered=new Set(),backup=[new T.Quaternion(),new T.Quaternion()];
  let lastGame=null,amount=0,fpsAmount=0,chargeGlow=0,disposed=false;
  const put=(o,p)=>{o.x=p.x;o.y=p.y;o.z=p.z;};
 
@@ -114,20 +114,18 @@ export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=(
 
  // ---------------------------------------------------------------- sound: WebAudio, generated, no sample to load
  function sound(type){const ctx=audio();if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime,out=ctx.createGain();out.connect(ctx.destination);
-  const noise=(d,from,to,q,gain,shape=.22)=>{const n=Math.floor(ctx.sampleRate*d),buffer=ctx.createBuffer(1,n,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(n*shape))*(type==='arc-impact'?.55+.45*Math.sign(Math.sin(i*.045)):1);
+  const noise=(d,from,to,q,gain,shape=.22)=>{const n=Math.floor(ctx.sampleRate*d),buffer=ctx.createBuffer(1,n,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(n*shape));
    const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=buffer;f.type='bandpass';f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+d);f.Q.value=q;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(f);f.connect(g);g.connect(out);src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};src.start(t);src.stop(t+d+.02);};
   const tone=(d,from,to,gain,kind='sawtooth')=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=kind;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+Math.min(.04,d*.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+d+.02);};
   if(type==='arc-charge'){tone(ARC.charge,140,880,.045);noise(ARC.charge,900,4200,4,.05,.9);}
   else if(type==='arc-shot'){tone(.22,1500,160,.09,'square');noise(.2,5200,700,1.4,.16);}
-  else if(type==='arc-impact'){noise(.34,3600,500,.9,.17,.35);tone(.18,420,70,.06);}
   setTimeout(()=>out.disconnect(),900);}
 
- function reset(){for(const shot of shots.values())fx.retire(shot);shots.clear();impacts.clear();restoreOffHand();undip();amount=fpsAmount=chargeGlow=0;fpsRoot.visible=false;fx.setCharge(0);}
+ function reset(){for(const shot of shots.values())fx.retire(shot);shots.clear();restoreOffHand();undip();amount=fpsAmount=chargeGlow=0;fpsRoot.visible=false;fx.setCharge(0);}
  return {
   handle(event){
    if(event.type==='arc-charge'){sound('arc-charge');haptic('weapon');}
    else if(event.type==='arc-shot'){sound('arc-shot');haptic('weapon');if(event.bulletId!=null&&event.origin){muzzle.set(event.origin.x,event.origin.y,event.origin.z);direction.set(event.direction.x,event.direction.y,event.direction.z).normalize();shots.set(event.bulletId,fx.fire(muzzle,direction,{speed:ARC.speed,range:ARC.range}));}}
-   else if(event.type==='impact'&&event.weapon==='arc'){impacts.set(event.bulletId,{point:new T.Vector3(event.x,event.y,event.z),normal:new T.Vector3(event.normal?.x??0,event.normal?.y??1,event.normal?.z??0)});sound('arc-impact');}
   },
   update(game,dt){
    if(disposed||!game)return;if(lastGame!==game){reset();lastGame=game;}
@@ -157,8 +155,8 @@ export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=(
    if(a?.phase==='charge'&&busy){if(!xr||tracked){direction.copy(forward);fx.setCharge(Math.max(.05,k),muzzle,direction);}chargeGlow=k;}
    else{fx.setCharge(0);chargeGlow=Math.max(0,chargeGlow-dt*2.5);}
    arm?.setCharge(chargeGlow);
-   // The ball rides the engine projectile, then bursts where the engine resolved the impact.
-   for(const [id,shot] of shots){const b=game.bullets.find(b=>b.id===id);if(b){v.set(b.x,b.y,b.z);fx.follow(shot,v);}else{const hit=impacts.get(id);fx.retire(shot,hit?.point,hit?.normal);shots.delete(id);impacts.delete(id);}}
+   // The ball follows the projectile. Activity explosions handle the impact.
+   for(const [id,shot] of shots){const b=game.bullets.find(b=>b.id===id);if(b){v.set(b.x,b.y,b.z);fx.follow(shot,v);}else{fx.retire(shot);shots.delete(id);}}
    fx.update(Math.min(dt,.05));control.sync();
   },
   stats:()=>({...fx.stats(),pose:amount,fps:fpsRoot.visible,shots:shots.size}),

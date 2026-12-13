@@ -38,7 +38,7 @@ export function consumeChapterAudio(events,game,yaw){
  if(!audio||audio.state!=='running'||document.hidden)return;
  for(const e of events){
   if(e.type==='shot')playLaserShot(audio,e,e.power);
-  else if(e.type==='impact')playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});
+  else if(e.type==='impact'&&!e.splash&&!e.launcher)playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});
   else if(e.type==='enemy-melee-windup'&&e.cerbereAttack)playCerbereTell(audio,e,game,yaw);
   else playEnemyEvent(audio,e.type==='enemy-melee'&&e.cerbereAttack?{...e,form:'brute'}:e,{game,yaw:-yaw});
  }

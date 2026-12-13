@@ -36,7 +36,6 @@ export function createCombatFX(T, scene, palette = {}) {
   const glowMaterial = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
   const chipMaterial = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .89, metalness: .13 });
   const dustMaterial = new T.MeshBasicMaterial({ color: 0xffffff, map: dustTexture, transparent: true, opacity: .51, depthWrite: false, side: T.DoubleSide });
-  const ringMaterial = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
   function pool(name, capacity, geometry, material) {
     const mesh = new T.InstancedMesh(geometry, material, capacity);
     mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
@@ -48,8 +47,7 @@ export function createCombatFX(T, scene, palette = {}) {
   const sparks = pool('Hot metal and plasma', 128, new T.SphereGeometry(1, 6, 4), glowMaterial);
   const chips = pool('Concrete and armor fragments', 96, new T.TetrahedronGeometry(1), chipMaterial);
   const dust = pool('Dust and scorch marks', 72, new T.PlaneGeometry(1, 1), dustMaterial);
-  const waves = pool('Capacitor shock rings', 12, new T.TorusGeometry(1, .017, 4, 32), ringMaterial);
-  const pools = [sparks, chips, dust, waves];
+  const pools = [sparks, chips, dust];
 
   function emit(target, type, event, tint, lifetime, radius, speed, gravity = 0) {
     const p = target.particles[target.cursor]; target.cursor = (target.cursor + 1) % target.capacity;
@@ -82,37 +80,30 @@ export function createCombatFX(T, scene, palette = {}) {
     if (normal.lengthSq() < .001) normal.copy(up); else normal.normalize();
     const plasma = event.hostile ? hostile : accent;
     const hot = isMetal ? gold : plasma;
-    const flash = emit(sparks, 'flash', event, white, .085 + splash * .013, profile.flash * strength, 0);
-    flash.vx = flash.vy = flash.vz = 0;
-    const sparkCount = Math.round(profile.sparks * (isMetal ? 1.35 : .65));
-    for (let i = 0; i < sparkCount; i++) {
-      emit(sparks, 'spark', event, i % 3 === 0 ? plasma : hot, .14 + Math.random() * .38,
-        .008 + Math.random() * .012, profile.speed * (.25 + Math.random() * .75) * strength, 6);
-    }
-    const chipColor = isMetal ? metal : isGround ? earth : stone;
-    for (let i = 0; i < profile.debris; i++) {
-      emit(chips, 'chip', event, chipColor, .5 + Math.random() * .65, (.016 + Math.random() * .034) * strength,
-        (1.1 + Math.random() * profile.speed * .42) * strength, 9.8);
-    }
-    for (let i = 0; i < Math.max(1, Math.round(profile.dust * (isMetal ? .35 : 1))); i++) {
-      const p = emit(dust, 'dust', event, isGround ? earth : stone, .65 + Math.random() * .7,
-        (.32 + Math.random() * .42) * (1 + splash * .10), .24 + Math.random() * .48, -.09);
-      p.vy += .08;
+    if (!(splash || event.launcher)) {
+      const flash = emit(sparks, 'flash', event, white, .085, profile.flash * strength, 0);
+      flash.vx = flash.vy = flash.vz = 0;
+      const sparkCount = Math.round(profile.sparks * (isMetal ? 1.35 : .65));
+      for (let i = 0; i < sparkCount; i++) {
+        emit(sparks, 'spark', event, i % 3 === 0 ? plasma : hot, .14 + Math.random() * .38,
+          .008 + Math.random() * .012, profile.speed * (.25 + Math.random() * .75) * strength, 6);
+      }
+      const chipColor = isMetal ? metal : isGround ? earth : stone;
+      for (let i = 0; i < profile.debris; i++) {
+        emit(chips, 'chip', event, chipColor, .5 + Math.random() * .65, (.016 + Math.random() * .034) * strength,
+          (1.1 + Math.random() * profile.speed * .42) * strength, 9.8);
+      }
+      for (let i = 0; i < Math.max(1, Math.round(profile.dust * (isMetal ? .35 : 1))); i++) {
+        const p = emit(dust, 'dust', event, isGround ? earth : stone, .65 + Math.random() * .7,
+          (.32 + Math.random() * .42), .24 + Math.random() * .48, -.09);
+        p.vy += .08;
+      }
     }
     // Persistent feathered burn marks are only attached to static surfaces. A mark
     // on a moving robot would otherwise remain floating after it moved away.
     if (surface !== 'robot' && !event.enemy && !event.hostile && !event.noDecal) {
       const p = emit(dust, 'scorch', event, scorch, 7 + Math.random() * 3, .12 + profile.flash * .55, 0);
       p.vx = p.vy = p.vz = 0;
-    }
-    if (splash > .1) {
-      const p = emit(waves, 'wave', event, plasma, .32 + splash * .045, splash, 0);
-      p.vx = p.vy = p.vz = 0;
-      // Radius matches the damage volume, but the ring remains on the contact plane.
-      if (splash > 3) {
-        const inner = emit(waves, 'wave', event, white, .27, splash * .65, 0);
-        inner.vx = inner.vy = inner.vz = 0;
-      }
     }
     return true;
   }
@@ -151,8 +142,6 @@ export function createCombatFX(T, scene, palette = {}) {
           scale.setScalar(p.radius * (.5 + progress * 1.8) * Math.sqrt(fade));
         } else if (p.type === 'scorch') {
           scale.setScalar(p.radius * Math.min(1, p.life / 2));
-        } else {
-          scale.setScalar(p.radius * Math.sqrt(progress)); color.multiplyScalar(fade * (1 - progress));
         }
         matrix.compose(position, rotation, scale); target.mesh.setMatrixAt(count, matrix); target.mesh.setColorAt(count, color); count++;
       }

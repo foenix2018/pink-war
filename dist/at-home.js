@@ -1,3 +1,4 @@
+import {createActivityExplosions} from './activity-explosions.js';
 import {installShadowReach} from './shadow-reach.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 const audioYaw=q=>Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.x*q.x+q.y*q.y));
@@ -102,6 +103,9 @@ const scannedRoom={hasFloor:()=>floors().length>0,floorAt:p=>roomFloorAt({...p,y
  findPoint,canStand,canStandOnField,trace:traceRoom,waypoint:(from,target)=>navigation?.waypoint(from,target)};
 const room=createHomeBattlefield({room:scannedRoom,obstacles:()=>assets?.architecture.obstacles||[],forward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(orientation)});
 const game=new RoomGame(room,Math.random,hero.id);
+const roomBlasts=createActivityExplosions(THREE,scene,{camera,instantKill:true,low:true,
+ getContext:()=>!document.hidden&&mode==='combat'?audio:null,getListener:()=>head,getYaw:()=>audioYaw(orientation),
+ groundAt:at=>room.floorAt(at)??game.player.elevation});
 let beforePause='ready';
 function pauseHome(){if(mode==='paused')return;beforePause=mode;mode='paused';game.stop();cancelFire();ambience?.pause();if(!session)pauseMenu.show();}
 function resumeHome(){if(mode!=='paused')return;mode=beforePause;if(mode==='combat'){game.running=true;}cancelFire();pauseMenu.hide(false);}
@@ -198,7 +202,7 @@ function startCombat(){
  const point=findPoint({purpose:'companion',head});if(point)assets.placeCompanion(new THREE.Vector3(point.x,point.y,point.z),head);else assets.companion.root.visible=false;
  info('INTRUSION DANS LE LABORATOIRE');announce('INTRUSION / '+hero.name);
 }
-function clearBots(){for(const model of bots.values())model.removeFromParent();bots.clear();}
+function clearBots(){roomBlasts.reset();for(const model of bots.values())model.removeFromParent();bots.clear();}
 function syncModels(){
  for(const [id,model] of bots)if(!game.enemies.some(e=>e.id===id)){model.removeFromParent();bots.delete(id);}
  for(const e of game.enemies){let model=bots.get(e.id);if(!model){model=assets.makeEnemy(e.form,e.elite,e.ranged);model.scale.multiplyScalar(e.roomScale||1);scene.add(model);bots.set(e.id,model);}model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw;model.userData.animate(game.time,e.phase,e.moving,e,game.time);}
@@ -206,6 +210,9 @@ function syncModels(){
 }
 function processEvents(){
  for(const event of game.drainEvents()){
+  // RoomGame only emits contact, even for launchers. Use the scanned room's scale.
+  roomBlasts.handle(event.type==='kill'?{...event,scale:bots.get(event.id)?.scale}:
+   event.type==='impact'&&event.launcher?{...event,launcher:false}:event,game);
   if(event.type==='hit')hitFeedback.hit(event);
   if(['weapon','over','won'].includes(event.type))hitFeedback.reset();
   if(event.type==='wave'){announce('BRÈCHE / VAGUE '+String(event.wave).padStart(2,'0'));assets.setPortals(game.activePortals,head);assets.setWeapon(game.weaponIndex,Math.min(10,game.wave));}
@@ -219,7 +226,7 @@ function processEvents(){
   if(event.type==='shot'){feel.fire(event.weapon,event.power,controllerHandState.offGrip>.5);laser.shot(event);muzzleUntil=game.time+.075;try{playLaserShot(audio,event,event.power);}catch{}haptic('shot',event.weapon,event.hand);}
   if(event.type==='reload'){haptic('reload');try{playWeaponAction(audio,game.weapon.id,'reload-out');}catch{}}
   if(event.type==='reloaded'){haptic('reloaded');try{playWeaponAction(audio,game.weapon.id,'reload-in');}catch{}}
-  if(event.type==='impact'){laser.impact(event);try{playLaserImpact(audio,{surface:event.surface,distance:Math.hypot(event.x-head.x,event.y-head.y,event.z-head.z),splash:event.splash,power:event.power});}catch{}}
+  if(event.type==='impact'){laser.impact(event);if(!event.splash&&!event.launcher)try{playLaserImpact(audio,{surface:event.surface,distance:Math.hypot(event.x-head.x,event.y-head.y,event.z-head.z),splash:event.splash,power:event.power});}catch{}}
   if(event.type==='blade-hit'||event.type==='blade-parry'){laser.impact({...event,weapon:'aurora',enemy:event.type==='blade-hit'});saberAudio?.impact(event.type==='blade-parry');haptic(event.type==='blade-parry'?'parry':'hit');}
   if(event.type==='damage')haptic('damage');
   if(event.type==='weapon')haptic('weapon');
@@ -288,7 +295,7 @@ function tick(ms,frame){
   }
   if(mode==='ready'){if(!assets)info(assetError||'CHARGEMENT DU LABORATOIRE');else if(floors().length)info(playAreaSource==='quest-boundary'?'ZONE QUEST PRÊTE : A OU GÂCHETTE DROITE':'SOL SCANNÉ PRÊT : A OU GÂCHETTE DROITE');else if(seconds-startTime>2)info(startRequested?'DÉMARRAGE EN ATTENTE : SCAN GÂCHETTE GAUCHE':'SOL NON DÉTECTÉ : GÂCHETTE GAUCHE POUR SCANNER');}
   ambience?.update(dt,{active:active&&mode==='combat',position:head,moving:true,grounded:true,elevation:game.player.elevation,yaw:audioYaw(orientation),probes:game.enemies,enemyContext:{head,time:game.time,blocked:(a,b)=>game.blocked(a,b)}});
-  laser.update(game.bullets,dt,game);updateBoards();
+  roomBlasts.update(dt);laser.update(game.bullets,dt,game);updateBoards();
  }worldShadows.update(seconds,game.player,{enabled:mode!=='idle',entities:game.enemies,heightAt:e=>room.floorAt({x:e.x,y:e.elevation,z:e.z})??game.player.elevation});renderer.render(scene,camera);frames++;
 }
 async function initiateScan(){

@@ -310,17 +310,17 @@ export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
 }
 
 // Contact sound follows the material hit, at the actual impact distance. Robots spark,
-// masonry breaks up into a short dusty crack; a charged splash gets a deeper pressure tail.
-export function playLaserImpact(ctx,{surface='concrete',distance=0,power=1,splash=0,pan=0}={}){
+// masonry breaks up into a short dusty crack. Blasts have a separate sampled mix.
+export function playLaserImpact(ctx,{surface='concrete',distance=0,power=1,pan=0}={}){
   if(!ctx||ctx.state!=='running')return false;
   const space=spaceFor(ctx),now=ctx.currentTime;
   if(!space.enabled||space.impactVoices>=10||now-space.impactTime<.038)return false;
   const attenuation=1/(1+Math.max(0,Number(distance)||0)*.095);
   if(attenuation<.095)return false;
   space.impactTime=now;space.impactVoices++;
-  const metal=surface==='metal'||surface==='robot',explosive=splash>0;
+  const metal=surface==='metal'||surface==='robot';
   const strength=Math.max(.25,Math.min(1,Number(power)||1))*attenuation;
-  const duration=explosive?.46:metal?.34:.15,t=now+.002;
+  const duration=metal?.34:.15,t=now+.002;
   const bus=ctx.createGain();bus.gain.value=.68;bus.connect(space.master);
   if(space.reflections)bus.connect(space.reflections);
   const panner=ctx.createStereoPanner?.();
@@ -338,7 +338,7 @@ export function playLaserImpact(ctx,{surface='concrete',distance=0,power=1,splas
   env(gain,t,(metal?(realMetal?.025:.12):.09)*strength,Math.min(.17,duration));
   noise.connect(filter);filter.connect(gain);gain.connect(output);noise.start(t);noise.stop(t+.18);
   remember(space,noise,[noise,filter,gain]);
-  oscillator(ctx,output,t,'sine',explosive?105:metal?520:145,explosive?38:metal?210:65,duration,(realMetal?.018:.075)*strength,space);
+  oscillator(ctx,output,t,'sine',metal?520:145,metal?210:65,duration,(realMetal?.018:.075)*strength,space);
   if(metal&&!realMetal)oscillator(ctx,output,t+.006,'triangle',1900,720,.105,.017*strength,space);
   const cleanup=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;cleanup.connect(silent);silent.connect(bus);
   cleanup.start(t+duration+.03);cleanup.stop(t+duration+.04);

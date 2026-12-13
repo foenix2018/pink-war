@@ -103,6 +103,10 @@ export function createCompanionSkills({characterId='ghju',mission=1,mode='campai
   for(let i=bursts.length-1;i>=0;i--){bursts[i].age+=dt;if(bursts[i].age>.65)bursts.splice(i,1);}
  }
  return {...identity,definitions,projectiles,bursts,ward,unlocked,use,update,
+  flushEffects(feedback){
+   for(const e of events)if(e.type==='companion-explosion')feedback.handle(e);
+   events.length=0;
+  },
   drainEvents(){return events.splice(0);},
   snapshot(game=gameRef){return {...identity,unlocked,mission,mode,energy:Math.floor(energy),ward:ward.until>(game?.time||0)&&ward.remaining>0,
    activeProjectiles:projectiles.length,skills:definitions.map(s=>({...s,remaining:remaining(s.id,game),enabled:unlocked&&energy>=s.cost&&remaining(s.id,game)<=1e-7}))};},

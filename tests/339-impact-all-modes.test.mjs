@@ -22,7 +22,9 @@ test('AT HOME uses the SAME contact lighting for laser shots and blade impacts',
  assert.match(src,/createLaserFX\(THREE,scene,hero\.palette\)/);
  assert.match(src,/if\(event\.type==='impact'\)\{laser\.impact\(event\)/);
  assert.match(src,/if\(event\.type==='blade-hit'\|\|event\.type==='blade-parry'\)\{laser\.impact\(\{\.\.\.event,weapon:'aurora'/);
- assert.match(src,/laser\.update\(game\.bullets,dt\)/);
+ assert.match(src,/roomBlasts\.handle\(/);
+ assert.match(src,/roomBlasts\.update\(dt\)/);
+ assert.match(src,/laser\.update\(game\.bullets,dt,game\)/);
 });
 
 test('shared marks handle walls, floor, robot armor and different blasters with one GPU pool',()=>{

@@ -29,17 +29,18 @@ test('impact materials determine fragments and robot hits leave no suspended sco
   fx.dispose();
 });
 
-test('heavy capacitors produce a larger pulse and sustained fire has a fixed graphics budget',()=>{
+test('area impacts leave only a scorch and sustained fire has a fixed graphics budget',()=>{
   const {fx,group,meshes}=setup(),geometry=meshes.map(mesh=>mesh.geometry);
   assert.ok(IMPACT_PROFILES.nova.flash>IMPACT_PROFILES.r9.flash);
-  fx.impact({x:0,y:0,z:0,weapon:'r9',surface:'ground'});fx.update(.016);assert.equal(meshes[3].count,0);
-  fx.impact({x:0,y:0,z:0,weapon:'nova',splash:5,surface:'ground'});fx.update(.016);assert.equal(meshes[3].count,2);
+  fx.impact({x:0,y:0,z:0,weapon:'r9',surface:'ground'});fx.update(.016);assert.ok(meshes[0].count>0);
+  fx.reset();assert.ok(!meshes.some(m=>m.geometry.isTorusGeometry));
+  fx.impact({x:0,y:0,z:0,weapon:'nova',splash:5,surface:'ground'});fx.update(.016);assert.deepEqual(meshes.map(m=>m.count),[0,0,1]);
   for(let i=0;i<500;i++){
-    fx.impact({x:i%7,y:1,z:i%11,weapon:'nova',splash:5,surface:i%2?'metal':'concrete',normal:{x:0,y:1,z:0}});
+    fx.impact({x:i%7,y:1,z:i%11,weapon:i%3?'nova':'r9',splash:i%3?5:0,surface:i%2?'metal':'concrete',normal:{x:0,y:1,z:0}});
     fx.update(.016);
   }
-  assert.equal(group.children.length,4,'effects never create a mesh or light per hit');
-  assert.ok(fx.stats().active<=308);assert.ok(fx.stats().draws<=4);
+  assert.equal(group.children.length,3,'effects never create a mesh or light per hit');
+  assert.ok(fx.stats().active<=296);assert.ok(fx.stats().draws<=3);
   for(const [index,mesh] of meshes.entries()){
     assert.equal(mesh.geometry,geometry[index]);assert.ok(mesh.count<=mesh.instanceMatrix.count);
     assert.ok(Array.from(mesh.instanceMatrix.array.slice(0,mesh.count*16)).every(Number.isFinite));
@@ -63,6 +64,6 @@ test('effects reset without reallocating and dispose all owned GPU resources exa
   assert.equal(fx.impact({x:Infinity,y:1,z:1}),false,'malformed positions cannot poison a draw buffer');
   fx.impact({x:0,y:1,z:0,direction:{x:Infinity,y:0,z:0}});fx.update(.016);
   assert.ok(meshes.every(mesh=>Array.from(mesh.instanceMatrix.array.slice(0,mesh.count*16)).every(Number.isFinite)));
-  fx.dispose();fx.dispose();assert.deepEqual(counts,{geometry:4,material:4,mesh:4,texture:1});
+  fx.dispose();fx.dispose();assert.deepEqual(counts,{geometry:3,material:3,mesh:3,texture:1});
   assert.deepEqual(scene.children,[sentinel]);assert.equal(fx.impact({x:0,y:0,z:0}),false);
 });

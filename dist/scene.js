@@ -297,10 +297,16 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // existing footprint and self-destruct. The original rig stays in the scene
   // until the blast, so skeletal models never get reparented/disposed early.
   const enemyFailureFX=createEnemyDestructionFX(T,scene,{camera,low:profile.phone||profile.headset||quality==='low',maxDeaths:9});
+  // sync observes normal deaths before invisible rigs are culled. A melee hit
+  // can also arrive afterwards, just before the same event queue is drained.
+  const seenDeaths=new WeakSet();
   function beginDeath(id,sim,event){
-    const original=monsters.get(id);if(!original)return;
+    if(seenDeaths.has(event))return;
+    seenDeaths.add(event);
+    const original=monsters.get(id);
+    if(!original){enemyFailureFX.burstAt(event,sim.surfaceHeight(event.x,event.z,sim.time,event.y));return;}
     monsters.delete(id);
-    const ground=sim.surfaceHeight(event.x,event.z,sim.time,0);
+    const ground=sim.surfaceHeight(event.x,event.z,sim.time,original.position.y+.1);
     enemyFailureFX.kill(original,{id,form:event.form||original.userData.form,x:event.x,z:event.z,groundY:ground});
   }
   const electricPortals=createElectricPortalSet(T,scene,{low:profile.phone||profile.headset||quality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
@@ -333,7 +339,6 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);
       if(event.type==='probe-rotor-destroyed')burst(event.x,event.y,event.z,palette.violet,8);
-      if(event.type==='probe-crash')burst(event.x,event.y,event.z,palette.rose,14);
     }
     enemyFailureFX.update(dt);
     soldier.root.scale.setScalar(soldier.heightScale);soldier.root.position.set(sim.player.x,sim.player.elevation||0,sim.player.z);soldier.root.rotation.y=sim.player.yaw;
@@ -482,7 +487,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     arenaRoot.visible=true;
     obstacles.push(...arenaObstacles);
   }
-  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }

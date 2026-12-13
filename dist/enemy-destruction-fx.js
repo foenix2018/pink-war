@@ -155,7 +155,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  const tiltAxis=new T.Vector3(.8,.4,.7),anchorScratch=new T.Vector3();
  let elapsed=0;
  const blastOptions={camera,maxBlasts:low?2:4,quality:low?'low':'normal'};
- let explosions=createGrenadeExplosionV4(T,scene,blastOptions);
+ const explosions=createGrenadeExplosionV4(T,scene,blastOptions);
  const rnd=()=>Math.random();
  function emit(kind,x,y,z,size=.2){
   if(particles.length>=budget)return;
@@ -264,7 +264,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   const {x,y,z,form='synth'}=event;
   if(![x,y,z].every(Number.isFinite))return false;
   const floor=Number.isFinite(groundY)?Math.min(y,groundY):y;
-  const kb=robotKnockback(form),radius=chassisRadius(form,event.scale);
+  const kb=robotKnockback(form),radius=chassisRadius(form,event.scale??(event.elite?1.3:1));
   rupture(x,y,z,floor,0,0,radius/3.8,kb.chunks);
   detonate(event.id,form,x,y,z,floor,radius);
   return true;
@@ -373,7 +373,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  function reset(){
   for(const d of deaths)scene.remove(d.model);deaths.length=0;
   timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=glows.count=chunks.count=scorches.count=0;elapsed=0;
-  explosions.dispose();explosions=createGrenadeExplosionV4(T,scene,blastOptions);
+  explosions.reset();
  }
  function dispose(){
   for(const d of deaths)scene.remove(d.model);deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;

@@ -1,4 +1,4 @@
-import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
+import {createActivityExplosions} from './activity-explosions.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createCheckpointBeacon} from './checkpoint-beacon.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
@@ -10,7 +10,6 @@ import {createNanoForgeFX} from './nano-forge-fx.js';
 // No dynamic light is added (a new light recompiles every material on Quest): additive meshes only.
 import { MELEE_COOLDOWN, MELEE_IMPACT_DELAY } from './armor-combat.js';
 import {createHitFeedback} from './hit-feedback.js';
-import {createGrenadeExplosionV4} from './grenade-explosion-v4.js';
 
 // Butt-stroke (« coup de crosse »). The weapon is drawn back and up (muzzle rising), driven forward across the screen
 // in an arc so that the stock lands at MELEE_IMPACT_DELAY, bounces off the target and settles back. Keys are offsets
@@ -68,7 +67,7 @@ export const MELEE_POSE = Object.freeze({ x: -.07, y: .03, z: -.2, pitch: -.45,
     weapon.rotation.x += pose.pitch; weapon.rotation.y += pose.yaw; weapon.rotation.z += pose.roll; return true;
   } });
 
-export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGame=()=>null,getModel=()=>null,getWeapon=()=>null,getLeftController=()=>null,canControl=()=>true,low=false,checkpointStyle, audio = () => null, haptic = () => {}, listener = () => null, accent = 0xffffff } = {}) {
+export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGame=()=>null,getModel=()=>null,getWeapon=()=>null,getLeftController=()=>null,canControl=()=>true,low=false,instantKill=false,checkpointStyle, audio = () => null, haptic = () => {}, listener = () => null, accent = 0xffffff } = {}) {
   let projected=null,checkpoint=null;
   const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:low||globalThis.navigator?.maxTouchPoints>1});
   const nano=createNanoForgeFX(T,{scene,camera,getWeapon});
@@ -100,8 +99,6 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   const rimMaterial=new T.MeshBasicMaterial({color:colour,toneMapped:false});
   const coreMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   const flying=new Map();
-  // Volumetric adaptation of the approved IX-09 WebGPU V4: fire, smoke, dust, flying fragments. No decorative rings.
-  const explosion=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:4,quality:low?'low':'normal'});
   const ensureCharge = id => {
     let g = flying.get(id); if (g) return g;
     g=new T.Group();g.name='Grenade à impulsion · blindage et émetteur';
@@ -125,23 +122,14 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     scene.add(g); flying.set(id, g); return g;
   };
   const right=new T.Vector3(1,0,0),orientation=new T.Quaternion();
-  const blastAudio=createRobotShutdownAudio({
+  const explosions=createActivityExplosions(T,scene,{camera,low,instantKill,
     getContext:audio,getListener:()=>listener()||getGame()?.player,
     getYaw:()=>{
       if(!camera)return 0;
       right.set(1,0,0).applyQuaternion(camera.getWorldQuaternion(orientation));
       return Math.atan2(-right.z,right.x);
-    },maxVoices:low?2:4
+    }
   });
-  const blast=at=>{
-    const game=getGame();
-    const groundY=game?.surfaceHeight?.(at.x,at.z,game.time,at.y+.1);
-    const fx=explosion.spawn({...at,groundY});
-    const ctx=audio();
-    if(ctx?.state!=='running')return;
-    if(ctx.decodeAudioData)blastAudio.play('blast',{...at,radius:fx.radius,form:'grenade'});
-    else play('charge-blast',distanceGain(at)); // Legacy contexts without sample decoding only.
-  };
 
   // Short synthesised cues, filtered and kept quiet under the weapons.
   const play = (kind, gain = 1) => {
@@ -185,7 +173,6 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         noise(.28, 600, .55, 'bandpass', .12, 2400); tone('sine', 130, 70, .18, .25, .12);
       }
       else if (kind === 'charge-bounce') { tone('triangle', 780, 640, .13, .45); tone('sine', 96, 52, .12, .5); noise(.06, 2600, .3, 'highpass'); }
-      else if (kind === 'charge-blast') { tone('sine', 110, 39, .48, 1.12); noise(.66, 680, 1.25, 'lowpass', 0, 160); noise(.13, 1280, .74, 'bandpass', 0, 510); noise(.068, 3200, .32, 'highpass'); noise(.52, 420, .25, 'lowpass', .09, 160); }
       else if (kind === 'charge-gain') tone('sine', 880, 1180, .09, .35);
     } catch {}
   };
@@ -194,6 +181,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   return {
     // Engines pass every event here; confirmed hits and armour events are used.
     handle(event) {
+      explosions.handle(event,getGame());
       nano.handle(event);
       grapple?.handle(event);
       arc?.handle(event);
@@ -211,7 +199,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'melee': play(event.hit ? 'melee-hit' : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
-        case 'charge-blast': blast(event); haptic('damage'); break;
+        case 'charge-blast': haptic('damage'); break;
         case 'charge-gain': play('charge-gain'); break;
       }
     },
@@ -236,9 +224,10 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         g.userData.core.visible = Math.floor(game.time * rate) % 2 === 0;
       }
       for (const [id, g] of flying) if (!live.has(id)) { scene.remove(g); flying.delete(id); }
-      blastAudio.sync();
-      explosion.update(dt);
+      explosions.update(dt);
     },
+    resetExplosions:explosions.reset,
+    explosionStats:explosions.stats,
     shadowStats(){return shadowCoverage.stats();},
     shieldStats(){return projected?.stats()||null;},
     grappleStats(){return grapple?.stats()||null;},
@@ -252,7 +241,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       checkpoint?.dispose();shadowCoverage.dispose();
       hitFeedback?.dispose();
       for (const g of flying.values()) scene.remove(g); flying.clear();
-      blastAudio.dispose();explosion.dispose();
+      explosions.dispose();
       for(const item of [bodyGeometry,lugGeometry,headGeometry,flangeGeometry,collarGeometry,leverGeometry,leverTipGeometry,pinGeometry,ringGeometry,bandGeometry,lensGeometry,bodyMaterial,lugMaterial,steelMaterial,darkMaterial,rimMaterial,coreMaterial])item.dispose();
     }
   };

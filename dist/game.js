@@ -228,7 +228,7 @@ function selectCharacter(id,save=true){
   $('outfit-rotation').ariaLabel=`Faire tourner ${character.name}`;
   $('arsenal-title').innerHTML=`La puissance<br>en ${character.colorWord}.`;
   world?.setCharacter(character.id);combatHud?.setCharacter(character.id);armorFx?.setAccent(heroAccent());
-  if(changed&&game){game.reset(character.id);world.resetDynamic();world.setWeapon(game.weaponIndex);world.setEquipment(1);resetInput();updateHud();}
+  if(changed&&game){game.reset(character.id);world.resetDynamic();armorFx?.resetExplosions();world.setWeapon(game.weaponIndex);world.setEquipment(1);resetInput();updateHud();}
   if(save)try{localStorage.setItem('pink-war-character',character.id);}catch{}
 }
 for(const button of document.querySelectorAll('[data-character]'))button.onclick=()=>selectCharacter(button.dataset.character);
@@ -376,7 +376,7 @@ async function home() {
     location.replace(hideoutURL({characterId:character.id,renderer:params.get('renderer'),entrance:'range',quality:settings.quality}));return;
   }
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
-  document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();
+  document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();armorFx?.resetExplosions();
   saberAudio?.update({active:false,equipped:false});
   noxLabHud(null);stopNoxVoice();world.setLabActive(false);world.setRangeActive(false);world.setCampaignActive(false);selectMode(selectedMode);
   $('damage-flash').style.setProperty('--injury', '0'); $('damage-flash').classList.remove('active'); $('wave-announcement').classList.remove('show');
@@ -421,7 +421,7 @@ async function start() {
     selectedMode==='noxlab'?new NoxLabGame(world.obstacles,Math.random,'nox',{storage:window.localStorage}):
     selectedMode==='training'?new ShootingRangeGame(world.obstacles,Math.random,trainingWeaponIndex??starterWeaponIndex(character.id),character.id):new ArenaGame(world.obstacles,Math.random,null,character.id));
   if(checkpoint)game.resumeCheckpoint(checkpoint);
-  portalAudio.reset();world.resetDynamic(); phase = 'loading'; yaw = 0; pitch = -.075;
+  portalAudio.reset();world.resetDynamic();armorFx?.resetExplosions(); phase = 'loading'; yaw = 0; pitch = -.075;
   weaponFeel.reset();reloadInserted=false;lastShotAt=-99;flashTimer = 0; recoil = 0; damageUntil = 0; announcementUntil = 0;pickupNotice=null;equipmentUntil=0;crouchCameraBlend=0;currentSprinting=false; resetInput(); audioReady();
   world.setWeapon(game.weaponIndex);world.setEquipment(1);
   lastWeaponSlot=0;holsterRemaining=0;
@@ -609,8 +609,8 @@ function handleEvents() {
       // Permanent marks belong to the articulated plate, not the empty world
       // coordinates it leaves behind when folding into its carrier.
       world.impact?.({...event,noDecal:true});
-      world.burst(event.x,event.y,event.z,0xffce83,event.weapon==='m12'?18:9);
-      if(settings.sound&&audioContext){
+      if(!event.launcher&&!event.splash)world.burst(event.x,event.y,event.z,0xffce83,event.weapon==='m12'?18:9);
+      if(settings.sound&&audioContext&&!event.launcher&&!event.splash){
         const distance=Math.hypot(event.x-game.player.x,event.z-game.player.z);
         const heading=listenerHeading(),pan=((event.x-game.player.x)*Math.cos(heading)-(event.z-game.player.z)*Math.sin(heading))/Math.max(1,distance);
         playLaserImpact(audioContext,{surface:'metal',distance,pan,power:event.power});
@@ -639,14 +639,13 @@ function handleEvents() {
     if (event.type === 'spawn') world.burst(event.x, event.y??1, event.z, world.palette.violet, 7);
     if(event.type==='turret-armoured'){pickupNotice={text:'TOURELLE BLINDÉE · SNIPER OU MOINS DE 5 M',until:clock+2};tone(210,140,.08,.018);}
     if(event.type==='turret-hit'){vr.haptic('hit');world.burst(event.x,event.y,event.z,0xffb66b,5);tone(420,180,.07,.025);}
-    if(event.type==='turret-destroyed'){world.impact({...event,splash:3,weapon:'nova',surface:'metal',power:1});world.burst(event.x,event.y,event.z,0xff9962,28);vr.haptic('kill');tone(120,35,.4,.06,'sawtooth');pickupNotice={text:'TOURELLE DÉTRUITE · +300',until:clock+2};}
+    if(event.type==='turret-destroyed'){vr.haptic('kill');pickupNotice={text:'TOURELLE DÉTRUITE · +300',until:clock+2};}
     if(event.type==='probe-rotor-destroyed'){tone(500,80,.24,.055,'sawtooth');vr.haptic('hit');}
-    if(event.type==='probe-crash')tone(150,35,.32,.07,'triangle');
     if (event.type === 'probe-charge') { const d=Math.hypot(event.x-game.player.x,event.z-game.player.z);tone(760,1300,.35,.022/(1+d*.065),'sine'); }
     if(settings.sound&&audioContext&&!document.hidden)playEnemyEvent(audioContext,event,{game,yaw:listenerHeading(),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null});
     if (event.type === 'impact') {
       world.impact?.(event);
-      if(settings.sound){
+      if(settings.sound&&!event.splash&&!event.launcher){
         const dx=event.x-game.player.x,dz=event.z-game.player.z;
         const distance=Math.hypot(dx,dz,event.y-game.player.elevation-1.3);
         const heading=listenerHeading(),pan=(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(1,distance);
@@ -654,7 +653,7 @@ function handleEvents() {
       }
     }
     if (event.type === 'hit') { vr.haptic('hit'); if(event.zone==='head')tone(1300,680,.075,.032); tone(300, 190, .06, .035); }
-    if (event.type === 'kill') { vr.haptic('kill'); world.burst(event.x, event.y, event.z, world.palette.violet, 12); tone(130, 50, .15, .06, 'square'); }
+    if (event.type === 'kill') {world.beginDeath(event.id,game,event);vr.haptic('kill');}
     if (event.type === 'combo') {
       vr.haptic('combo',event.count);tone(380+event.count*80,760+event.count*110,.13,.03,'triangle');
     }
@@ -1060,9 +1059,9 @@ function stepFrame(timestamp, xrFrame) {
     skillMenu.setVisible(phase==='playing');skillMenu.refresh();
     if(active&&!skillMenu.isOpen)companionSkills.update(dt,{game});
     skillFX?.update();
-    for(const event of companionSkills.drainEvents())if(settings.sound&&audioContext){
-      if(event.type==='companion-phase')playLaserShot(audioContext,'nova',.55);
-      if(event.type==='companion-explosion')playLaserImpact(audioContext,{...event,surface:'metal'});
+    for(const event of companionSkills.drainEvents()){
+      if(settings.sound&&audioContext&&event.type==='companion-phase')playLaserShot(audioContext,'nova',.55);
+      if(event.type==='companion-explosion')armorFeedback().handle(event);
     }
     vr.renderScope();if(vr.mode==='stereo')world.renderStereo();else world.render();frames++;
   }

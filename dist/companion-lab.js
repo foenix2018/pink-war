@@ -10,7 +10,8 @@ import {createAICompanion} from './ai-companions.js';
 import {createEnemyFactory} from './enemies.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createEnemyFoley} from './enemy-foley.js';
-import {playLaserImpact,playLaserShot,playEnemyEvent,stopEnemyShots,loadCombatSamples} from './laser-sound.js';
+import {createActivityExplosions} from './activity-explosions.js';
+import {playLaserShot,playEnemyEvent,stopEnemyShots,loadCombatSamples} from './laser-sound.js';
 
 const $=id=>document.getElementById(id),status=$('status');
 const params=new URLSearchParams(location.search),profile=graphicsProfile(navigator,'auto',params.get('renderer')==='webgl');
@@ -28,13 +29,17 @@ function audioReady(){
 }
 function quietEnemies(){enemyFoley?.mute();stopEnemyShots(audio);}
 function aim(){camera.updateMatrixWorld(true);return {origin:camera.getWorldPosition(new T.Vector3()),direction:camera.getWorldDirection(new T.Vector3()),emitter:orb.root.position};}
+let explosions;
 function reset(){
+ explosions?.dispose();
  menu?.dispose();fx?.dispose();orb?.dispose();effects?.dispose();skills?.reset();
  const discarded=new Set();for(const model of models.values()){model.traverse(o=>{if(o.geometry)discarded.add(o.geometry);});model.removeFromParent();}for(const geometry of discarded)geometry.dispose();models.clear();
  const hero=$('hero').value;
  game=new ArenaGame(obstacles,()=>.5);game.mode='lab';game.wave=0;game.nextWave=-1;game.toSpawn=0;game.invulnerable=1e9;game.enemies=[];
  Object.assign(game.player,{x:0,z:9,elevation:0});
  skills=createCompanionSkills({characterId:hero,mode:'lab'});orb=createAICompanion(T,scene,hero);fx=createCompanionSkillFX(T,scene,skills);effects=createCampaignCombatEffects(T,scene,hero);
+ explosions=createActivityExplosions(T,scene,{camera,instantKill:true,low:profile.phone||profile.headset,
+  getContext:()=>sound&&!document.hidden&&!menu?.isOpen?audio:null,getListener:()=>camera.position,getYaw:()=>yaw});
  const factory=createEnemyFactory(mats);
  for(const [i,form,x,z]of [[0,'synth',-3,-16],[1,'seer',4,-20],[2,'listener',0,-28]]){
   const e={id:i+1,form,x,z,elevation:0,aimHeight:1.35,hitRadius:.9,hp:450,ranged:true,elite:false,tier:2,speed:2.2,radius:.65,phase:i,attackTimer:1+i,awareness:'engaged',lastKnownX:0,lastKnownZ:9,lastKnownHeight:0,alertedUntil:10,homeX:x,homeZ:z,patrolTimer:2,yaw:0,grounded:true,verticalSpeed:0};
@@ -56,13 +61,17 @@ function tick(t){
  for(const [id,model]of models)if(!game.enemies.some(e=>e.id===id)){model.removeFromParent();models.delete(id);}
  const audiblyPlaying=audio?.state==='running'&&!document.hidden&&!menu.isOpen;
  for(const event of game.drainEvents()){
-  effects.event(event);
+  effects.event(event);explosions.handle(event,game);
   if(audiblyPlaying)playEnemyEvent(audio,event,{game,yaw,head:camera.position});
  }
  if(audiblyPlaying)enemyFoley?.update({listener:camera.position,yaw,actors:game.enemies,now:game.time,
   blocked:(a,b)=>game.blocked(a,b),surfaceAt:()=> 'metal'});
  else enemyFoley?.mute();
- for(const event of skills.drainEvents())if(audio){if(event.type==='companion-phase')playLaserShot(audio,'nova',.55);if(event.type==='companion-explosion')playLaserImpact(audio,{...event,surface:'metal'});}
+ for(const event of skills.drainEvents()){
+  if(event.type==='companion-phase'&&audiblyPlaying)playLaserShot(audio,'nova',.55);
+  explosions.handle(event,game);
+ }
+ explosions.update(dt);
  fx.update();effects.update(game,dt,camera);menu.refresh();
  $('readout').textContent='G : '+skills.name.toUpperCase()+' · '+game.enemies.length+' robots · Boule d’énergie : '+Math.ceil(skills.snapshot(game).skills[0].remaining)+' s · Viser avec la souris ou un glissement. ZQSD / WASD : bouger. Simulation hors campagne.';
  if(!pending){try{const draw=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(draw?.then){pending=true;draw.then(()=>pending=false).catch(fail);}frames++;}catch(error){fail(error);}}

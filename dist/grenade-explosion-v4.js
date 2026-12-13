@@ -231,5 +231,5 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
    if(!volume.users){volume.texture?.dispose();volumes.delete(T);}
   }
  }
- return {spawn,update,dispose,stats:()=>({active:blasts.length,draws:blasts.length*3,smokePerBlast:smokeCount,firePerBlast:fireCount})};
+ return {spawn,update,reset(){for(const b of blasts)drop(b);blasts.length=0;},dispose,stats:()=>({active:blasts.length,draws:blasts.length*3,smokePerBlast:smokeCount,firePerBlast:fireCount})};
 }

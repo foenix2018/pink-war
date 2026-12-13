@@ -154,6 +154,11 @@ export function createLaserFX(T,scene,palette={}) {
     }
     history.delete(event.bulletId);
     const normal=event.normal||{x:0,y:1,z:0};
+    if(event.splash>0||event.launcher){
+      // Keep direct light on nearby surfaces. The shared blast owns the visible flash.
+      illuminate({x:event.x+normal.x*.08,y:event.y+normal.y*.08,z:event.z+normal.z*.08},profile.light*.50,.12,0xffbb75);
+      return;
+    }
     illuminate({x:event.x+normal.x*.08,y:event.y+normal.y*.08,z:event.z+normal.z*.08},profile.light*(event.hostile?.30:.50),.12,projectileTint(profile,event.color));
     {
       const raw=event.normal;
@@ -161,8 +166,7 @@ export function createLaserFX(T,scene,palette={}) {
       if(!Number.isFinite(contactNormal.lengthSq())||contactNormal.lengthSq()<1e-5)contactNormal.set(0,1,0);
       contactNormal.normalize();
       const diameter=(event.hostile?Math.min(.6,.11+profile.radius*9):(IMPACT_GLOW[event.weapon]||IMPACT_GLOW.r9))*
-        Math.max(.68,Math.min(1.6,Number(event.power)||1))*
-        (1+Math.min(5,Math.max(0,event.splash||0))*.075);
+        Math.max(.68,Math.min(1.6,Number(event.power)||1));
       const surfaceTint=palette.surfaceFeedback&&!event.hostile
        ?({metal:0xffbe72,concrete:0xc2bbb0,ground:0xc2bbb0,rock:0xb4a38d,robot:0xffd9a1})[event.surface]:undefined;
       contactMarks.push({x:event.x+contactNormal.x*.017,y:event.y+contactNormal.y*.017,z:event.z+contactNormal.z*.017,

@@ -264,7 +264,7 @@ export class ShootingRangeGame extends ArenaGame {
     }
     if(best){
       this.pendingHits.push({id:best.hit.target.id,due:this.time+best.travel,
-        bulletId:best.bulletId,hit:best.hit,weapon:this.weapon.id,power:charge,
+        bulletId:best.bulletId,hit:best.hit,weapon:this.weapon.id,power:charge,splash:spawned.find(b=>b.id===best.bulletId)?.splash||0,
         contacts:contacts.filter(c=>c.hit.target.id===best.hit.target.id),
         impulse:(TARGET_IMPULSE[this.weapon.id]||.35)*Math.max(.3,charge)});
     }else{this.trainingCombo=0;this.event('training-miss',{});}
@@ -306,7 +306,7 @@ export class ShootingRangeGame extends ArenaGame {
       const hit=pending.hit;
       if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
-        bulletId:pending.bulletId,launcher:pending.grenade,weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
+        bulletId:pending.bulletId,launcher:pending.grenade,splash:pending.splash,weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});
     }
     // Safety officer's firing line: nobody can run or jump into the live lanes.
