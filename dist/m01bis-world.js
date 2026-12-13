@@ -1,3 +1,4 @@
+import {A3_FITOUT_FOOTPRINTS} from './m01bis-a3-fitout-plan.js';
 import {VIADUC_SERVICE_FOOTPRINTS} from './m01bis-viaduc-service-plan.js';
 import {WEST_CURTAIN_FOOTPRINTS} from './m01bis-perimeter-plan.js';
 import {COLLAPSE_FOOTPRINTS} from './m01bis-collapse-plan.js';
@@ -102,6 +103,7 @@ export function terraceHeight(x){
  return x<=86.4?0.018:0.018+4.782*Math.min(1,(x-86.4)/20);
 }
 const A3_PROPS=Object.freeze([
+ ...A3_FITOUT_FOOTPRINTS,
  [109.34,-94.1,.39,.27],[110.26,-94.34,.43,.27],[112.51,-94.59,.36,.27],
  [123.01,-95.6,.43,.27],[123.98,-96.38,.36,.27],
  [109.84,-92.96,.07,.07],[113.68,-92.96,.07,.07],

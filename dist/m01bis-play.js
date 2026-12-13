@@ -1,3 +1,4 @@
+import {attachA3Fitout} from './m01bis-a3-fitout.js?v=relais-a3-1';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
 import {attachWestRoad} from './m01bis-road-wear.js?v=chaussee-1';
@@ -46,7 +47,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=viaduc-service-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=relais-a3-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -745,6 +746,7 @@ async function boot(){
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeTerraceWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'a3',liveOptions);
+     attachA3Fitout(T,building,liveOptions);
      a3Model=building;a3Ready=true;
    })().catch(error=>{
      a3Failed=true;console.error('Terrasse A3 / chargement',error);
