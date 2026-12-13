@@ -24,6 +24,14 @@ export function ringWorkstationCollisions(){
 }
 export function ringWorkstationLamps(){return RING_WORK_BAYS.map(b=>b.lamp);}
 
+// Save one of the existing lamp slots for the pink floor wash. Nearby
+// workbench lights must not switch it off as the viewer enters the ring.
+export function prioritizeRingLights(sorted,limit,power){
+ const active=power>.015?sorted:sorted.filter(([l])=>!l.reactor);
+ const wash=active.find(([l])=>l.reactor&&l.y<2);
+ return (wash?[wash,...active.filter(l=>l!==wash)]:active).slice(0,limit);
+}
+
 export function paintRingWorkstations({b,pipe,M,low,concrete}){
  const [west,east]=RING_WORK_BAYS;
  const {iron,steel,black,blue,red,ivory,rubber,amber,white,cyan,alert,rust,yellow}=M;

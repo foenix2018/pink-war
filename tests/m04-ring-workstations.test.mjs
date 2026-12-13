@@ -5,7 +5,7 @@ import * as L from '../dist/m04bis-layout.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {traceShotCollider} from '../dist/world-collision.js';
 import {getShadowMode,setShadowMode} from '../dist/shadow-options.js';
-import {RING_WORK_BAYS,ringWorkstationCollisions,ringWorkstationLamps,ringProjectedPose,createRingWorkShadows,paintRingWorkstations} from '../dist/m04-ring-workstations.js';
+import {RING_WORK_BAYS,ringWorkstationCollisions,ringWorkstationLamps,ringProjectedPose,createRingWorkShadows,paintRingWorkstations,prioritizeRingLights} from '../dist/m04-ring-workstations.js';
 
 test('each ring workstation has a distinct task lamp fixed to its adjacent electrical tower',()=>{
  const towers=L.buildCollisions().filter(o=>o.kind==='ring-electrical-bay');
@@ -47,4 +47,11 @@ test('central approach and both stabilizer routes are clear; shots pass through 
   assert.ok(obstacles.some(o=>o.kind===b.kind));
   assert.ok(L.INTERACTIONS.every(it=>Math.hypot(it.x-b.x,it.z-b.z)>it.radius+b.hx));
  }
+});
+
+test('ring keeps the reactor floor wash in the same mobile light budget until power is cut',()=>{
+ const ops=RING_WORK_BAYS.map(b=>[b.lamp,1]),wash=[{reactor:true,y:1.04},10],top=[{reactor:true,y:5},6];
+ const sorted=[...ops,[{reactor:false,y:5},2],top,wash];
+ assert.deepEqual(prioritizeRingLights(sorted,3,1),[wash,...ops]);
+ assert.deepEqual(prioritizeRingLights(sorted,3,0),sorted.slice(0,3));
 });

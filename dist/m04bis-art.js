@@ -1,4 +1,4 @@
-import {paintRingWorkstations,ringWorkstationLamps,createRingWorkShadows} from './m04-ring-workstations.js';
+import {paintRingWorkstations,ringWorkstationLamps,createRingWorkShadows,prioritizeRingLights} from './m04-ring-workstations.js';
 import {addNorthGallery} from './m04-north-gallery.js';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
@@ -1345,7 +1345,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
   if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(['quai','sas','cour','hangar','atelier','relais-est','maintenance','anneau','portique'].includes(zone))?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
-  pools.forEach((lamp,i)=>{const a=nearest[i]?.[0];if(!a){lamp.intensity=0;return;}
+  const readyLights=zone==='anneau'?prioritizeRingLights(nearest,pools.length,power):nearest;
+  pools.forEach((lamp,i)=>{const a=readyLights[i]?.[0];if(!a){lamp.intensity=0;return;}
    lamp.position.set(a.x,a.y,a.z);lamp.color.setHex(a.color);lamp.distance=a.distance;lamp.intensity=a.intensity*(a.reactor?power:1);
   });}
   for(let i=portals.length-1;i>=0;i--){const o=portals[i];o.t+=dt;const end=o.charge+o.hold,closingAge=o.t>=end?o.t-end:null;
