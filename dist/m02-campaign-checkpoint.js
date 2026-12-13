@@ -1,8 +1,8 @@
-import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=desserte-1';
+import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=usages-1';
 import {readM02Checkpoint} from './m02-checkpoint-index.js';
 import {planM02bisCheckpoint} from './m02bis-checkpoint-migration.js';
 import {m02bisKit} from './m02bis-kit-data.js';
-import {canOccupy,STAGES} from './m02bis-world.js?v=desserte-1';
+import {canOccupy,STAGES} from './m02bis-world.js?v=usages-1';
 import {transitRestore} from './m02bis-transit.js?v=transit-1';
 export const M02_CAMPAIGN_KEY='pink-wars-m02-campaign-v1-';
 export const M02_PREVIEW_KEY='pink-wars-edition-2bis-arrivee-1-';

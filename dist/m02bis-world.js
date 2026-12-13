@@ -1,5 +1,6 @@
-import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=desserte-1';
-import {towerGround} from './m02bis-tower.js?v=quai-1';
+import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
+import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=usages-1';
+import {towerGround} from './m02bis-tower.js?v=usages-1';
 import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
@@ -9,6 +10,7 @@ export const CRANK=Object.freeze({x:4.6,z:81.6,radius:1.42});
 const stalls=[[-26.4,82.51],[-20.1,82.51],[-13.81,82.51],[-7.3,82.51],[-25.5,95.43],[-18.9,95.43],[-12.2,95.43],[-5.3,95.43],[4.1,95.43]];
 const stock=[[-25.4,88.95],[-19.1,87.82],[-12.55,91.89],[-6.60,87.61],[2.81,89.41],[-23.19,85.04],[-15.27,94.08],[-4.37,93.59],[6.09,96.34]];
 export const MARKET_PROPS=Object.freeze([
+ ...M02_PURPOSE_LAYOUT.market,
  ...stalls.map(([x,z])=>({x,z,hx:1.38,hz:.66,height:1.04})),
  ...stock.map(([x,z])=>({x,z,hx:.64,hz:.42,height:.82})),
  {x:7.8,z:84.27,hx:.87,hz:.39,height:.96},{x:-27.45,z:85.45,hx:.87,hz:.39,height:.96},
@@ -18,6 +20,7 @@ export const STREET_CLINIC=Object.freeze({x:0,z:53,radius:1.75});
 export const STREET_TERMINAL=Object.freeze({x:-8,z:14,radius:1.73});
 export const STREET_PATROL=Object.freeze([[-1,22],[1,7],[0,-3],[2,-25],[-1,-34]]);
 export const STREET_PROPS=Object.freeze([
+ ...M02_PURPOSE_LAYOUT.street,
  ...[[-4.48,44.5],[4.89,37.4],[-4.7,27.0],[4.61,18.5],[3.80,6.0],[-5.65,-11.2],[4.5,-21.5],[-3.9,-34.2]]
    .map(([x,z])=>({x,z,hx:.85,hz:.43,height:.95})),
  {x:-1.89,z:53,hx:.89,hz:.38,height:.86},

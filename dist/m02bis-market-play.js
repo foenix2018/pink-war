@@ -2,11 +2,11 @@ import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {assignAuthoredRound,authoredRound} from './authored-patrol.js';
 import {configureUnit} from './ligne9-mission.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
-import {towerBlocks} from './m02bis-tower.js?v=quai-1';
+import {towerBlocks} from './m02bis-tower.js?v=usages-1';
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js?v=fronts-1';
 import {createEnemyFactory} from './enemies.js';
-import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=quai-1';
+import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=usages-1';
 import {createM02Street} from './m02-street.js';
 export const M02_STREET_ROUNDS=Object.freeze([
  authoredRound([[-1,22],[-1,18],[1,18],[1,22]],11),

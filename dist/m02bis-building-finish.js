@@ -1,5 +1,5 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {M02_SERVICE_FURNITURE} from './m02bis-service-furniture.js?v=desserte-1';
+import {M02_SERVICE_FURNITURE} from './m02bis-service-furniture.js?v=usages-1';
 
 export const BUILDING_SECTIONS=Object.freeze({
  arrival:['cabine','couloir','dispensaire'],
