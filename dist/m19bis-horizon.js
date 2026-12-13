@@ -25,16 +25,16 @@ export function buildCitadelHorizon(T,{grid,height,low=false,fogColor=0x8e899d})
   const away=Math.max(0,r-edge),rise=smooth(2,106,away),old=height(ex,ez);
   const lip=lobe(away,107,105),ridge=.51+.22*Math.sin(dz*5+dx*3.1)+.14*Math.sin(dx*12-dz*13)+.085*Math.cos(dx*24+dz*9);
   const n19=2.2*Math.sin(x*.062-z*.033)+1.55*Math.cos(z*.077+x*.033);
-  const y=k===0?height(x,z)-2.5:old-.46+rise*(lip*37*ridge+n19-.052*away);
+  const base=k===0?height(x,z)-2.5:old-.46+rise*(lip*37*ridge+n19-.052*away);
+  // Continue the fog valley underneath the deeply recessed citadel as well,
+  // well below every play surface, without making a ceiling above the rooms.
+  const behind=dz<0?smooth(grid.min+9,grid.min-18,z)*(1-smooth(112,155,Math.abs(x-10))):0;
+  const y=blend(base,-52-.018*away+n19*.35,behind);
   points.push(x,y,z);
   c.copy(grit).lerp(stone,.19+.21*Math.cos(x*.042-z*.037)).lerp(fog,.49*smooth(0,205,away));
   color.push(c.r,c.g,c.b);
  }
  for(let k=0;k<rings.length-1;k++)for(let j=0;j<n;j++){
-  const [a,b]=direction(j),[c,d]=direction((j+1)%n);
-  const x=center+(a+c)*rings[k]*.5,z=center+(b+d)*rings[k]*.5;
-  // No cosmetic slab over the northern citadel's playable chambers.
-  if(z<=grid.min+10&&x>-128&&x<145)continue;
   const p=k*n+j,q=k*n+(j+1)%n;
   indices.push(p,q,p+n,q,q+n,p+n);
  }

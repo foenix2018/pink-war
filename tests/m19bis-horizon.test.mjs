@@ -16,7 +16,8 @@ test('horizon connects to the existing terrain from below and leaves all routes 
  h.updateMatrixWorld(true);scene.add(h);
  const down=(x,z)=>new T.Raycaster(new T.Vector3(x,260,z),new T.Vector3(0,-1,0)).intersectObject(h);
  assert.equal(down(START.x,START.z).length,0);
- assert.equal(down(10,-405).length,0,'citadel interiors do not get a cosmetic terrain ceiling');
+ assert.ok(down(10,-405).length>0,'the valley continues underneath the citadel');
+ assert.ok(down(10,-405).every(h=>h.point.y < -41),'citadel interiors do not get a cosmetic ceiling');
  assert.ok(down(GRID.max+3,32).length>0,'rock continues directly past the grid');
  assert.ok(down(GRID.max+138,20).length>0,'fog folds into terrain');
  let seen=0;
