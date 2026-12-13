@@ -1,3 +1,4 @@
+import {restoreHudContrast} from './hud-appearance.js';
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
@@ -70,7 +71,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
-document.body.classList.add('hideout-page');document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
+document.body.classList.add('hideout-page');restoreHudContrast(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
 let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
@@ -834,9 +835,9 @@ function refreshRefugeHud(){
  action.disabled=returning&&!canReturnArmor();
  action.classList.toggle('outfit-return',returning);
  const actionLabel=action.querySelector('span');
- if(near&&actionLabel.textContent!==near.action)actionLabel.textContent=near.action;
- const jump=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'SAUT ×2':'SAUT';
- if(jump.textContent!==jumpLabel)jump.textContent=jumpLabel;
+ if(near&&actionLabel.textContent!==near.action){actionLabel.textContent=near.action;action.setAttribute('aria-label',near.action);action.title=near.action;}
+ const jump=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'Double saut':'Sauter';
+ if(jump.getAttribute('aria-label')!==jumpLabel){jump.setAttribute('aria-label',jumpLabel);jump.title=jumpLabel;}
  const status=[Math.ceil(game.player.hp),Math.ceil(game.player.shield),game.shieldCapacity,game.nano.profile.balance].join(':');
  if(status!==lastStatus){
   lastStatus=status;

@@ -1,6 +1,6 @@
 /* Shared HUD finish. The fight view stays full-res: only panel-sized layers
    have a backdrop filter; small controls use painted reflection gradients. */
-body.pw-immersion-hud{
+body:is(.pw-immersion-hud,[data-pw-glass-module]){
  --pw-glass-tint:#365b83;--pw-glass-ink:#111f39;
  --pw-glass-edge:#e9f4ffa6;--pw-glass-rim:#ffffff63;--pw-glass-depth:#070f25;
  --pw-game-glass:radial-gradient(ellipse 96% 72% at 20% 0%,#e0f6ff47,transparent 71%),
@@ -10,18 +10,18 @@ body.pw-immersion-hud{
  --pw-glass-filter:blur(11px) saturate(143%);
 }
 body.pw-immersion-hud[data-pw-hero=lylu]{--pw-glass-tint:#326991}
-body.pw-immersion-hud.pw-hud-opaque{
+body:is(.pw-immersion-hud,[data-pw-glass-module]).pw-hud-opaque{
  --pw-game-glass:linear-gradient(155deg,#30455f,#17263b 65%,#263d55);
  --pw-glass-filter:none;--pw-glass-edge:#c5dbeecc;
 }
 @media(prefers-reduced-transparency:reduce){
- body.pw-immersion-hud{
+ body:is(.pw-immersion-hud,[data-pw-glass-module]){
   --pw-game-glass:linear-gradient(155deg,#30455f,#17263b 65%,#263d55);
   --pw-glass-filter:none;--pw-glass-edge:#c5dbeecc;
  }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- body.pw-immersion-hud{
+ body:is(.pw-immersion-hud,[data-pw-glass-module]){
   --pw-game-glass:radial-gradient(ellipse 96% 65% at 20% 0%,#d1eafe3d,transparent 78%),linear-gradient(153deg,#30455fe8,#16243add 76%,#2c405be9)
  }
 }
@@ -135,4 +135,83 @@ body.pw-immersion-hud .pw-hud .pw-hud-gear-tabs button{font-size:10px;letter-spa
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:510px){
  body.pw-immersion-hud .pw-comms[data-expanded=false]{width:min(280px,38vw)}
+}
+
+
+/* Shared material in the safe modules: no combat HUD or extra commands are
+   mounted in the refuge, reader or gallery. */
+body[data-pw-glass-module=refuge] :is(#vitals,#refuge-menu,#panel,#pause-dialog,#fitness-hud,#drone-controls),
+body[data-pw-glass-module=prologue] :is(.prequel-reader,.prequel-actions),
+body[data-pw-glass-module=gallery] :is(#tabs,.viewer-panel),
+body.pw-immersion-hud :is(#noxlab-hud,#training-hud,dialog#pause-dialog,dialog#settings-dialog){
+ background:var(--pw-game-glass)!important;border-color:var(--pw-glass-edge)!important;
+ box-shadow:var(--pw-glass-lip)!important;text-shadow:0 1px 3px #081125e3;
+ backdrop-filter:var(--pw-glass-filter)!important;-webkit-backdrop-filter:var(--pw-glass-filter)!important;
+}
+body[data-pw-glass-module=refuge] :is(#refuge-menu-toggle,#stick,#refuge-jump,#action,[data-drone-lift]),
+body[data-pw-glass-module=prologue] :is(.prequel-exit,.prequel-actions button),
+body[data-pw-glass-module=gallery] :is(#tabs button,.viewer-actions button),
+body.pw-immersion-hud :is(#epilogue-close,#range-weapon-selector button){
+ background:var(--pw-game-glass)!important;border-color:var(--pw-glass-edge)!important;
+ box-shadow:var(--pw-glass-lip)!important;-webkit-tap-highlight-color:transparent;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body[data-pw-glass-module=refuge] :is(#refuge-menu,#panel,#pause-dialog) button,
+body[data-pw-glass-module=refuge] #refuge-menu a{
+ overflow-wrap:anywhere;line-height:1.16;
+}
+body[data-pw-glass-module=refuge] #vitals{
+ width:clamp(111px,34vw,125px);padding:7px 8px;gap:4px;
+}
+body[data-pw-glass-module=refuge] .refuge-id{font-size:9px;letter-spacing:.04em}
+body[data-pw-glass-module=refuge] .refuge-values b{font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
+body[data-pw-glass-module=refuge] .refuge-values svg{width:12px;height:12px;flex:none}
+body[data-pw-glass-module=refuge] .refuge-values small{display:none}
+body[data-pw-glass-module=refuge] .refuge-values>span{gap:3px;min-width:0}
+body[data-pw-glass-module=refuge] #refuge-menu-toggle{font-size:11px}
+body[data-pw-glass-module=refuge] #refuge-menu-title{
+ font-size:clamp(15px,4vw,18px);overflow-wrap:anywhere
+}
+body[data-pw-glass-module=refuge] #nanites{font-size:11px;font-variant-numeric:tabular-nums}
+body[data-pw-glass-module=refuge] #stick i{
+ background:radial-gradient(ellipse at 32% 16%,#f3fcffbf,transparent 87%),linear-gradient(155deg,#a9c5e165,#172746c8)!important;
+ border-color:#eff9ffd1!important;box-shadow:var(--pw-glass-lip)!important
+}
+body[data-pw-glass-module=refuge] :is(#refuge-jump,#action) svg{
+ width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;
+ stroke-linecap:round;stroke-linejoin:round;pointer-events:none
+}
+body[data-pw-glass-module=refuge] #action>span{
+ min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px
+}
+body[data-pw-glass-module=prologue] :is(.prequel-metadata,.prequel-actions button){font-size:11px;letter-spacing:0}
+body[data-pw-glass-module=prologue] :is(.prequel-metadata p,.prequel-actions button){overflow-wrap:anywhere}
+body[data-pw-glass-module=prologue] .prequel-actions button{min-width:0;min-height:44px}
+body[data-pw-glass-module=gallery] #tabs button{font-size:10px;letter-spacing:.025em}
+body[data-pw-glass-module=gallery] #tabs button[aria-selected=true],
+body[data-pw-glass-module=gallery] .viewer-actions #ar-launch:not(:disabled){
+ border-color:#fbc2dc!important;box-shadow:var(--pw-glass-lip),0 0 0 1px #ff8acb77!important
+}
+body[data-pw-glass-module=gallery] .viewer-head{gap:10px}
+body[data-pw-glass-module=gallery] .viewer-head h2{min-width:0;overflow-wrap:anywhere}
+body.pw-immersion-hud :is(#noxlab-hud,#training-hud){box-sizing:border-box;overflow-wrap:anywhere}
+body.pw-immersion-hud #noxlab-hud .pips i{min-width:0;flex:0 1 17px}
+body.pw-immersion-hud .training-stats>span{min-width:0;white-space:normal}
+@media(pointer:coarse){
+ body[data-pw-glass-module=refuge] :is(#refuge-jump,#action){
+  width:50px;min-width:50px;height:50px;min-height:50px;box-sizing:border-box;
+  padding:0;border-radius:50%;text-align:center;place-items:center
+ }
+ body[data-pw-glass-module=refuge] #refuge-jump svg{display:block;margin:auto}
+ body[data-pw-glass-module=refuge] #action[hidden]{display:none}
+ body[data-pw-glass-module=refuge] #action :is(span,kbd){display:none}
+ body.pw-immersion-hud #noxlab-hud{
+  width:min(390px,calc(100vw - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)) - 48px));
+  top:calc(max(16px,env(safe-area-inset-top)) + 79px);padding:7px 9px;
+  max-height:34dvh;overflow:auto
+ }
+ body.pw-immersion-hud #noxlab-hud small{font-size:9px;letter-spacing:.075em}
+ body.pw-immersion-hud #noxlab-hud b{font-size:12px;letter-spacing:.025em}
+ body.pw-immersion-hud #noxlab-hud span,body.pw-immersion-hud #noxlab-hud p{font-size:10px;line-height:1.2}
+ body.pw-immersion-hud #noxlab-hud em{font-size:11px;letter-spacing:0}
 }

@@ -22,3 +22,16 @@ test('long numbers are compacted rather than replaced; weapon details stay withi
  assert.match(css,/position:static;grid-row:3;min-width:0;max-width:100%/);
  assert.match(css,/text-overflow:ellipsis/);
 });
+
+test('all safe modes receive the same finish without mounting combat controls',()=>{
+ for(const [file,module] of [['planque.html','refuge'],['prologue.html','prologue'],['galerie.html','gallery']]){
+  const h=read(file);assert.match(h,/combat-liquid-glass\.css\?v=jeu-entier-1/);
+  assert.match(h,new RegExp('data-pw-glass-module="'+module+'"'));assert.doesNotMatch(h,/pw-hud-engine-fire/);
+ }
+ const refuge=read('planque.html'),runtime=read('planque.js'),css=read('combat-liquid-glass.css');
+ assert.match(refuge,/id="refuge-jump"[^>]+aria-label="Sauter"[^>]*><svg/);
+ assert.match(runtime,/action.setAttribute\('aria-label',near.action\)/);
+ assert.match(runtime,/restoreHudContrast\(document\)/);
+ for(const id of ['#noxlab-hud','#training-hud','#epilogue-close','#refuge-menu'])assert.ok(css.includes(id),id);
+ assert.match(read('galerie.html'),/gallery-glass-style'\)\.disabled=true/);
+});

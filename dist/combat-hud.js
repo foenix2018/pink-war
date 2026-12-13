@@ -74,7 +74,7 @@ function ensureStylesheet(doc) {
   if (doc.querySelector('link[data-pw-hud]')) return;
   const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = new URL(STYLESHEET, import.meta.url).href; link.dataset.pwHud = '';
   doc.head.append(link);
-  const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=compact-1',import.meta.url).href;glass.dataset.pwHudGlass='';
+  const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=jeu-entier-1',import.meta.url).href;glass.dataset.pwHudGlass='';
   doc.head.append(glass);
 }
 
