@@ -1,3 +1,4 @@
+import {attachMarketJunction} from './m02bis-market-junction.js?v=halle-1';
 import {attachM02ArrivalFitout} from './m02bis-arrival-fitout.js?v=quai-1';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
@@ -302,6 +303,8 @@ const radioScreen=point(0xfce6be,31,5.1,32.07,2.38,81.29);
 const marketWarm=point(0xf0af6c,118,22,-19,4.11,87);
 const marketPink=point(0xe782b7,110,19,-3.3,4.54,94.1);
 const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
+const marketThreshold=point(0xf4ddae,15,5.4,11.44,2.45,90.66);
+const corridorThreshold=point(0xd0e7dc,10,5.1,12.66,2.43,93.32);
 const marketCrankLight=point(0xffcf8f,70,7.1,4.66,2.88,80.98);
 let marketWheel=null;
 const streetCool=point(0x9bdce8,103,20,7.8,4.52,71.4);
@@ -337,6 +340,9 @@ function lighting(x,z){
  marketWarm.visible=marketReady&&x<2&&z>=78.05;
  marketPink.visible=marketReady&&x<15&&z>=78.05;
  marketUp.visible=marketReady&&x<10&&z>=78.05;
+ const portalRegion=x>=3&&x<=21&&z>86.9&&z<97;
+ corridorThreshold.visible=portalRegion&&x>11;
+ marketThreshold.visible=portalRegion&&marketReady&&(x<11.85||marketGate>.14);
  marketCrankLight.visible=marketReady&&z>=79.1&&z<88.0&&x>-.5&&x<11.61;
  if(marketCrankLight.visible){marketCrankLight.intensity=encounter?.hold?.name==='grille'?86:70;}
  const indoors=towerReady&&z< -82.15;
@@ -419,6 +425,8 @@ async function boot(){
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
  const arrivalFitout=attachM02ArrivalFitout(T,model);
+ const marketJunction=attachMarketJunction(T,model);
+ marketJunction.setGate(0,false);
  await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
  function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;arrivalFitout.setGate(n);}
  let radioTask=null,plugProgress=0,powerPhase=-1,radioTail=null;
@@ -461,7 +469,7 @@ async function boot(){
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  let marketTask=null,encounterFactory=null;
- function setMarketGate(n){marketGate=n;for(const [o,y] of marketEntry)o.position.y=y+2.86*n;}
+ function setMarketGate(n){marketGate=n;for(const [o,y] of marketEntry)o.position.y=y+2.86*n;marketJunction.setGate(n,marketReady);}
  function setMarketExit(n){marketExit=n;for(const [o,y] of marketExitMesh)o.position.y=y+3.16*n;}
  let dropBadge=()=>{};
  function initFight(){
@@ -908,7 +916,7 @@ async function boot(){
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
   combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
