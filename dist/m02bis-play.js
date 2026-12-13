@@ -1,3 +1,4 @@
+import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1';
 import {attachM02PurposeProps} from './m02bis-purpose-props.js?v=usages-1';
 import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=usages-1';
 import {attachM02BuildingFinish} from './m02bis-building-finish.js?v=usages-1';
@@ -61,7 +62,7 @@ let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSyst
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
 let rig=null,rigTask=null,standby,traceSight,gloves,shoulderClear=()=>()=>true;
-let combatHud=null,touchControls=null,fireEdge=false;
+let combatHud=null,touchControls=null,fireEdge=false,routeHint=null,routeHintStage=-1;
 const pauseDialog=$('m02-pause-panel');
 const hudGame=()=>encounter?.game??standby;
 
@@ -202,7 +203,8 @@ function refreshCombatHud(){
  if(!shown)return;
  if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
  combatHud.update(game);
- combatHud.setObjective({label:'MISSION 02',detail:STAGES[stage]});
+ const guidance=routeHintStage===stage?routeHint:null;
+ combatHud.setObjective({label:'MISSION 02',detail:STAGES[stage],guided:!!guidance,guidance});
  combatHud.setContext(action.hidden?'':action.textContent);
  const combat=!!encounter?.activeAt(p);
  // Posture and mobility are always available. Attacks remain contextual.
@@ -708,6 +710,13 @@ async function boot(){
   return controls;
  }
  const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady];
+ const routeGuide=createM02RouteGuide();
+ function showRouteGuide(now){
+  const flags=gates();
+  const enabled=official&&ready&&!xr?.active&&!dialog.open&&!pauseDialog?.open&&!combatFailed&&!document.hidden;
+  const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0}):null;
+  routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);
+ }
  const canGrapple=()=>ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;
  const arcActive=()=>mobilitySuit===6&&ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21&&!document.hidden&&encounter?.activeAt(p);
  function syncArc(){
@@ -915,8 +924,9 @@ async function boot(){
     if(events.length){fpsView?.events(events,fpsAim);combatAudio?.consumeChapterAudio(events,g,p.yaw);}
     feedback?.update(g,dt);hitFeedback?.update(dt);
    }
+   showRouteGuide(now);
    if(encounter)update();else refreshCombatHud();
-  }else refreshCombatHud();
+  }else{showRouteGuide(now);refreshCombatHud();}
   if(xr?.active){xr.update(dt);xr.renderScope();}
   arcFX?.update(encounter?.game,dt);
   if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
@@ -937,13 +947,13 @@ async function boot(){
   combatHud=mountCombatHud({characterId:hero,onAction:hudAction});
   combatHud.root.querySelector('.pw-hud-context kbd').textContent='E';
  }
- save();update();
+ showRouteGuide(performance.now());save();update();
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(!official&&mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
   combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+  snapshot:()=>({ready,stage,hero,guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
