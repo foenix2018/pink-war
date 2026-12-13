@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
 import {hardwareDisplayMaterial} from './hardware-display.js';
@@ -30,6 +31,16 @@ export function attachM02SectorFitout(T,area,sector){
   terminal.position.set(x,y,z);
   terminal.castShadow=terminal.receiveShadow=true;
   root.add(terminal);
+  // Only the protected dock console gets a replaceable polished rim.
+  if(kind==='cargo'){
+   const trim=campaignPolishedTrim(T,'instrument',{compact:true});
+   const rim=new T.Group();rim.name='Liseré de la console du quai';terminal.add(rim);
+   const sh=(u,v,a,b)=>{
+    const o=new T.Mesh(new T.BoxGeometry(a,.020,b),trim);o.position.set(u,h*.5+.002,v);
+    o.receiveShadow=true;rim.add(o);
+   };
+   for(const q of [-1,1]){sh(q*(w*.5-.009),0,.017,d);sh(0,q*(d*.5-.009),w-.034,.017);}
+  }
  };
 
  const strut=(id,a,b,width,depth,round=false)=>{

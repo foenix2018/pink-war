@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {hardwareDisplayAtlas,hardwareAtlasUV} from './hardware-display.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 const types={
@@ -20,7 +21,7 @@ export function furnitureParts(p){
  const panel=(m='steel')=>{feet();shelf(.935-drop);for(const q of [-1,1]){cut(q*.39,.51-drop/2,-.08,.12,.87-drop,.79,m);b(q*.37,.105,+.23,.16,.055,.33,'steel');}b(0,.35,-.3,.73,.11,.08,'dark');};
  const tray=(x,y,z,m='paint')=>{cut(x,y,z,.32,.052,.28,m);b(x,y+.039,z-.115,.32,.04,.025,'steel');for(const q of [-1,1])b(x+q*.151,y+.039,z,.022,.04,.23,'steel');};
  const console=(x,z,m='dark',t='blue')=>{
-  cut(x,.949,z,.47,.074,.29,m,-.30);
+  cut(x,.949,z,.47,.074,.29,['relay','mapping'].includes(p.type)?'polished-instrument':m,-.30);
   screen(p.type==='relay'?'relay':p.type==='screening'?'defense':'console','y',x,.967,z+.028,.34,.017,.106,t,-.30);
   for(const q of [-1,0,1])b(x+q*.083,.947,z+.104,.042,.016,.028,'ceramic',-.30);
  };
@@ -29,8 +30,8 @@ export function furnitureParts(p){
   for(const q of [-1,1]){cut(q*.31,.29,0,.085,.38,.72,'dark');b(q*.31,.40,0,.087,.11,.73,'steel');}
   cut(0,.61,0,.86,.12,.85,'steel');cut(0,.695,.095,.79,.092,.60,'fabric');cut(0,.743,-.261,.76,.14,.22,'ceramic',-.14);
   for(const q of [-1,1]){r(q*.43,.745,-.18,.018,.20,'steel');r(q*.43,.745,.23,.018,.20,'steel');b(q*.43,.826,.027,.037,.036,.47,'steel');}
-  cut(-.31,.671,-.35,.156,.036,.13,'steel');r(-.31,.759,-.35,.033,.179,'steel');
-  cut(-.31,.91,-.35,.20,.14,.11,'dark');screen('medical','z',-.31,.911,-.287,.155,.091,.012,p.tint||'blue');
+  cut(-.31,.671,-.35,.156,.036,.13,'steel');r(-.31,.759,-.35,.033,.179,'polished-hygienic');
+  cut(-.31,.91,-.35,.20,.14,.11,'polished-hygienic');screen('medical','z',-.31,.911,-.287,.155,.091,.012,p.tint||'blue');
  }else if(['register','vault','index','patch','compute','controlcore'].includes(p.type)){
   feet();for(const q of [-1,1])cut(q*.435,.51,-.015,.095,.93,.92,p.type==='controlcore'?'steel':'dark');
   cut(0,.98,-.015,.96,.04,.92,'steel');b(0,.52,-.43,.88,.89,.07,'polymer');
@@ -61,7 +62,7 @@ export function furnitureParts(p){
   if(p.type==='optics'||p.type==='samples'){
    const tall=p.type==='optics';cut(0,.917,0,.96,.053,.91,'ceramic');tray(.27,.957,.15,'paint');
    for(let i=0;i<4;i++){r(.14+i*.073,.992,.15,.026,.008,'glass');}
-   if(tall){r(-.26,.950,-.15,.12,.036,'dark');r(-.26,.966,-.18,.05,.058,'steel');r(-.26,.981,-.106,.037,.026,'dark');b(-.26,.977,-.14,.074,.023,.10,'copper',-.40);}
+   if(tall){r(-.26,.950,-.15,.12,.036,'dark');r(-.26,.966,-.18,.05,.058,'polished-machined');r(-.26,.981,-.106,.037,.026,'dark');b(-.26,.977,-.14,.074,.023,.10,'copper',-.40);}
    else{for(const q of [-1,1]){cut(q*.24,.956,-.25,.30,.043,.19,'polymer');b(q*.24,.976,-.25,.24,.018,.14,'glass');}}
   }else if(p.type==='dispatch'||p.type==='mapping'){
    tray(-.23,.964,.19,'fabric');cut(-.19,.965,-.12,.25,.04,.22,'ceramic',.10);console(.22,-.13,'dark',p.tint||(p.type==='mapping'?'green':'blue'));b(.25,.545,-.06,.40,.55,.49,'paint');
@@ -124,7 +125,7 @@ export function furnitureParts(p){
   for(const part of a)if(part.y>.89)part.y-=drop;
   // Room-specific instruments have an actual raised stand on the lower bench.
   if(p.detail==='distillation'){
-   r(-.22,.858,-.23,.061,.118,'steel');r(-.22,.939,-.23,.065,.044,'glass');
+   r(-.22,.858,-.23,.061,.118,'polished-machined');r(-.22,.939,-.23,.065,.044,'glass');
    r(-.22,.974,-.23,.028,.022,'copper');cut(-.14,.957,-.23,.14,.026,.057,'steel');
    r(-.09,.891,-.23,.037,.119,'glass');r(-.09,.953,-.23,.043,.031,'steel');
   }else if(p.detail==='microplates'){
@@ -149,6 +150,7 @@ export function renderFurnitureList(T,list,{geo,mats,mesh}){
  const standard=new T.MeshStandardMaterial({name:'Mobilier / émail, bois et acier patinés',vertexColors:true,roughness:.72,metalness:.18});
  const indicator=new T.MeshBasicMaterial({name:'Mobilier / plaques lumineuses',vertexColors:true,toneMapped:false});
  const atlas=hardwareDisplayAtlas(T),displayMaterial=atlas?new T.MeshBasicMaterial({name:'Mobilier / faces informatiques JANUS',map:atlas,vertexColors:true,toneMapped:false}):null;
+ const trimKinds=['instrument','hygienic','machined'];
  const emit=new Set(['blue','pink','warm','green','violet','red']);
  const byRoom={},objects=[],sectors=new Map(),pose=new T.Object3D(),normalMatrix=new T.Matrix3(),point=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color();
  let triangles=0,inputBatches=0;
@@ -156,29 +158,31 @@ export function renderFurnitureList(T,list,{geo,mats,mesh}){
   const g=new T.BufferGeometry();
   for(const [name,data,size] of [['position',b.P,3],['normal',b.N,3],['uv',b.U,2],['color',b.C,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
   compactFixedVertices(T,g);g.computeBoundingSphere();
-  const o=mesh(g,b.i===2?displayMaterial:b.i===1?indicator:standard,...b.origin);o.name='Mobilier fixe / '+key;o.receiveShadow=!b.i;o.userData.noWorldShadow=true;objects.push(o);
+  const finish=b.i>=3?campaignPolishedTrim(T,trimKinds[b.i-3],{compact:true}):b.i===2?displayMaterial:b.i===1?indicator:standard;
+  const o=mesh(g,finish,...b.origin);o.name='Mobilier fixe / '+key;o.receiveShadow=b.i===0||b.i>=3;o.userData.noWorldShadow=true;objects.push(o);
  };
  for(const p of list){const sn=Math.sin(p.face),cs=Math.cos(p.face);
   const items=furnitureParts(p);byRoom[p.id]=items.length;
-  const buffers=[{P:[],N:[],U:[],C:[]},{P:[],N:[],U:[],C:[]},{P:[],N:[],U:[],C:[]}];
+  const buffers=Array.from({length:6},()=>({P:[],N:[],U:[],C:[]}));
   for(const a of items){
    const u=a.x*p.front,v=a.z*p.depth,g=a.shape==='pwRoomChamfer'?chamfer:geo[a.shape];
    const pA=g.attributes.position,nA=g.attributes.normal,uA=g.attributes.uv,idx=g.index;
    pose.position.set(u*cs+v*sn,a.y*p.renderHeight,-u*sn+v*cs);
    pose.rotation.set(a.tilt,p.face,0);pose.scale.set(a.w*p.front,a.h*p.renderHeight,a.d*p.depth);pose.updateMatrix();
    normalMatrix.getNormalMatrix(pose.matrix);
+   const role=a.m.startsWith('polished-')?trimKinds.indexOf(a.m.slice(9)):-1;
    const computer=!!(atlas&&a.display),glowing=!computer&&emit.has(a.m);
    tint.copy((computer?mats.dark:mats[a.m])?.color||mats.steel.color);
    if(glowing)tint.multiplyScalar(.72);
    for(let j=0;j<(idx?.count||pA.count);j++){
     const k=idx?idx.getX(j):j;
     const screenFace=computer&&(a.displayAxis==='y'?nA.getY(k)>.95:nA.getZ(k)>.95);
-    const {P,N,U,C}=buffers[screenFace?2:Number(glowing)];
+    const {P,N,U,C}=buffers[screenFace?2:role>=0?3+role:Number(glowing)];
     point.fromBufferAttribute(pA,k).applyMatrix4(pose.matrix);normal.fromBufferAttribute(nA,k).applyMatrix3(normalMatrix).normalize();
     P.push(point.x,point.y,point.z);N.push(normal.x,normal.y,normal.z);
     const uv=[uA?.getX(k)||0,uA?.getY(k)||0];
     U.push(...(screenFace?hardwareAtlasUV(a.display,...uv):uv));
-    C.push(...(screenFace?[1,1,1]:[tint.r,tint.g,tint.b]));
+    C.push(...(screenFace||role>=0?[1,1,1]:[tint.r,tint.g,tint.b]));
    }
   }
   for(const [i,{P,N,U,C}] of buffers.entries())if(P.length){

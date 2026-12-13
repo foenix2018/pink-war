@@ -1,6 +1,6 @@
 import {createSentryEncounter} from './fortification-sentries.js';
-import {attachFortSentries} from './fortification-sentry-art.js';
-import {M16_SENTRY_SITES} from './fortification-sentry-sites.js';
+import {attachFortSentries} from './fortification-sentry-art.js?v=ground-posts-1';
+import {M16_SENTRY_SITES} from './fortification-sentry-sites.js?v=ground-posts-1';
 import {EVAC_VIEWS} from './m16-evac-plan.js?v=m16-sans-pancartes-1';
 import {ESCAPE_VIEWS} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
 import {ASSAUT_VIEWS} from './m16-assaut-plan.js?v=m16-assaut-3';
@@ -65,7 +65,7 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m16-layout.js?v=eau-vents-1';
+import * as L from './m16-layout.js?v=ground-posts-1';
 import {createM16Art} from './m16-art.js?v=parvis-1';
 import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';

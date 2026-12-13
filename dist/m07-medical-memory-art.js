@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {MEDICAL_BAY as BAY,MEDICAL_CASES,memoryPhase} from './m07-medical-bay-spec.js';
 
@@ -71,7 +72,7 @@ export function createMedicalMemory(T,root,{floor=3.8,low=false,characterId='ghj
  part(gasket,75,2.72,-10,2.03,.185,.31,round);
  part(amber,75,2.622,-10,1.85,.034,.15);
  part(gasket,75.2,1.70,BAY.z1+.126,2.43,1.2,.164);
- part(steel,75.2,1.70,BAY.z1+.195,2.32,1.10,.089);
+ part(campaignPolishedTrim(T,'hygienic',{compact:low}),75.2,1.70,BAY.z1+.195,2.32,1.10,.089);
  for(const [m,meshes] of G){
   const g=mergeGeometries(meshes);meshes.forEach(o=>o.dispose());
   if(g){const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;group.add(mesh);}

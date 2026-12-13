@@ -2,10 +2,11 @@ import {makeOrdreDefenses} from './ordre-defense-models.js?v=4';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 
 export function attachFortSentries(T,scene,encounter,{present=()=>true}={}){
- const root=new T.Group();root.name='Pink Wars / vigies des remparts';scene.add(root);
+ const root=new T.Group();root.name='Pink Wars / postes de vigie au sol';scene.add(root);
  const plate=new T.BoxGeometry(1,1,1),foot=new T.CylinderGeometry(.075,.075,.10,8);
  const signal=new T.BoxGeometry(.14,.08,.075);
  const mounting=new T.MeshStandardMaterial({color:0x445159,roughness:.40,metalness:.74});
+ const slab=new T.MeshStandardMaterial({color:0x626666,roughness:.88,metalness:.09});
  const bolt=new T.MeshStandardMaterial({color:0x919a9f,roughness:.32,metalness:.71});
  const ally=new T.MeshBasicMaterial({color:0x81dfff,toneMapped:false});
  const armed=new T.MeshBasicMaterial({color:0xffae5f,toneMapped:false});
@@ -19,12 +20,15 @@ export function attachFortSentries(T,scene,encounter,{present=()=>true}={}){
    const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);
    o.castShadow=true;o.receiveShadow=true;pivot.add(o);return o;
   };
-  const saddle=s.base==='ridge',h=saddle?.54:s.base==='ouest'?.26:.23;
-  const w=s.base==='ouest'?1.22:1.55,d=s.base==='ouest'?.57:1.52;
-  E(plate,mounting,0,-h/2,0,w,h,d);
-  // Raised isolator and four anchors match the existing architectural support.
-  for(const x of [-w*.42,w*.42])for(const z of [-d*.40,d*.40])E(foot,bolt,x,.029,z);
-  const pilot=E(signal,s.ally?ally:armed,0,.095,d*.498);
+  // A floor foundation and rubber isolation; low cheeks carry the guard rails.
+  E(plate,slab,0,-.125,0,2.18,.18,2.18).rotation.y=-s.yaw;
+  E(plate,mounting,0,-.017,0,1.30,.055,1.22);
+  for(const x of [-.54,.54])for(const z of [-.48,.48])E(foot,bolt,x,.029,z);
+  for(const x of [-.79,.79]){
+   E(plate,mounting,x,.052,0,.23,.18,1.15);
+   E(plate,bolt,x,.149,-.20,.142,.028,.63);
+  }
+  const pilot=E(signal,s.ally?ally:armed,0,.095,.64);
   pilot.userData.noWorldShadow=true;pilot.visible=false;
   return {u,design,model,pivot,pilot,parts,lastHp:3};
  });
@@ -49,13 +53,13 @@ export function attachFortSentries(T,scene,encounter,{present=()=>true}={}){
   dispose(){
    const geo=new Set(),mats=new Set(),tex=new Set();
    root.traverse(o=>{if(o.geometry&&o.geometry!==plate&&o.geometry!==foot&&o.geometry!==signal)geo.add(o.geometry);
-    for(const m of [].concat(o.material??[]))if(![mounting,bolt,ally,armed].includes(m)){
+    for(const m of [].concat(o.material??[]))if(![mounting,slab,bolt,ally,armed].includes(m)){
      mats.add(m);if(m.map)tex.add(m.map);
     }
    });
    for(const q of mounts)for(const inst of q.parts)inst.dispose();
    for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();
-   for(const g of [plate,foot,signal])g.dispose();for(const m of [mounting,bolt,ally,armed])m.dispose();root.removeFromParent();
+   for(const g of [plate,foot,signal])g.dispose();for(const m of [mounting,slab,bolt,ally,armed])m.dispose();root.removeFromParent();
   },
  };
 }

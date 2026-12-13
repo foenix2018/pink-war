@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {limb,loft,ball,merge} from './geo.js';
 import {ANNEX_CARE_SOLIDS,ANNEX_MONITORS} from './m01bis-annex-care-plan.js';
 
@@ -10,7 +11,7 @@ const color={
 };
 function medicalKit(T,name,{x,y=.018,z,yaw=0,low=false}){
  const group=new T.Group();group.name='Annexe 05 · '+name;group.position.set(x,y,z);group.rotation.y=yaw;
- const buckets=[[],[],[],[]];
+ const buckets=[[],[],[],[],[]];
  let seed=594+name.length;
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  function add(geo,c,k=0){
@@ -104,7 +105,7 @@ function medicalKit(T,name,{x,y=.018,z,yaw=0,low=false}){
   box('steel',0,1.631,-.405,.253,.251,.052,1);
   pipe('metal',[[0,1.618,-.392],[0,1.618,-.245],[.127,1.634,-.169],[.136,1.662,-.077]],.037);
   box('pale',.124,1.648,-.014,.598,.438,.149);
-  box('graphite',.124,1.678,.064,.529,.349,.017);
+  box('pale',.124,1.678,.064,.529,.349,.017,4);
   box('screen',.124,1.689,.073,.471,.270,.010);
   for(let i=0;i<4;i++)round('ivory',-.035+i*.095,1.500,.068,.018,.016,.009);
   for(const [row,levels] of [[1.725,[0,0,.018,-.003,.061,-.026,0,0,.016,0,0]],[1.637,[0,.012,.016,.012,.002,-.004,0,.008,.012,.005,0]]]){
@@ -161,7 +162,8 @@ function medicalKit(T,name,{x,y=.018,z,yaw=0,low=false}){
    const g=merge(parts.map(({geo})=>geo)),data=new Float32Array(g.getAttribute('position').count*3);
    let i=0;for(const p of parts){data.set(p.data,i);i+=p.data.length;p.geo.dispose();}
    g.setAttribute('color',new T.BufferAttribute(data,3));g.computeBoundingSphere();
-   const m=new T.Mesh(g,shaders[k]);m.castShadow=k<2;m.receiveShadow=k<2;group.add(m);
+   const material=k===4?campaignPolishedTrim(T,'hygienic',{compact:low}):shaders[k];
+   const m=new T.Mesh(g,material);m.castShadow=k<2;m.receiveShadow=k<2||k===4;group.add(m);
   }
   parent.add(group);return group;
  }

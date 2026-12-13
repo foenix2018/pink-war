@@ -1,3 +1,4 @@
+import {M16_SENTRY_SITES,sentryPostColliders} from './fortification-sentry-sites.js?v=ground-posts-1';
 import {alpineBedrock,alpineShoulder} from './m16-massif.js?v=cretes-1';
 import {evacColliders} from './m16-evac-plan.js?v=m16-evac-1';
 import {escapeTunnelColliders,escapePlanningReservations} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
@@ -152,4 +153,4 @@ let fixedCache=null;
 function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),16,chapterSpaceCollisions(chapterSpaces())),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
 let stationCache=null;
 export function objectiveStations(){if(!stationCache)stationCache=planStations({interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:[...fixedCollisions(),gatePanel()],ground:groundSample});return stationCache.stations;}
-export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions().filter(c=>c.id!==SECURITY_REMOVED_PROP&&c.kind!=='medbed'&&c.kind!=='écran de mémoire'),...PROPS.filter(p=>p.material==='medbed').flatMap(bedsideColliders),...medicalStructureColliders(),...fullMemoryColliders(),...stationCache.solids,...sasBastionColliders(),...throatColliders(),...archiveLinkColliders(),...conceptColliders(),...(gateOpen?[]:[gatePanel()])];}
+export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions().filter(c=>c.id!==SECURITY_REMOVED_PROP&&c.kind!=='medbed'&&c.kind!=='écran de mémoire'),...PROPS.filter(p=>p.material==='medbed').flatMap(bedsideColliders),...medicalStructureColliders(),...fullMemoryColliders(),...stationCache.solids,...sasBastionColliders(),...throatColliders(),...archiveLinkColliders(),...conceptColliders(),...sentryPostColliders(M16_SENTRY_SITES),...(gateOpen?[]:[gatePanel()])];}

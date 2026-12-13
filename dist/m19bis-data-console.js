@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {paintHardwareInterface} from './hardware-display.js';
 import {bevelBox} from './geo.js';
 import {DATA_CONTROL,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
@@ -18,7 +19,7 @@ export function buildArchiveConsole(T,root,mats,{box,rod}){
  box('thresholdSteel',[x,y+1.053,z],[.89,.16,.87],0,.057);
  const panel=new T.Group();panel.position.set(x-.12,y+1.277,z);panel.rotation.y=-Math.PI*.5;
  const tilted=new T.Group();tilted.rotation.x=-.25;panel.add(tilted);root.add(panel);
- const frame=new T.Mesh(bevelBox(.865,.455,.095,.037,1),mats.dark);tilted.add(frame);
+ const frame=new T.Mesh(bevelBox(.865,.455,.095,.037,1),campaignPolishedTrim(T,'instrument',{compact:true}));tilted.add(frame);
  const cv=document.createElement('canvas');cv.width=384;cv.height=192;
  const c=cv.getContext('2d'),t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;
  const screen=new T.Mesh(new T.PlaneGeometry(.784,.369),new T.MeshBasicMaterial({map:t,toneMapped:false}));

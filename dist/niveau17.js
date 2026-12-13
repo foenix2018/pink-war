@@ -1,6 +1,6 @@
 import {createSentryEncounter} from './fortification-sentries.js';
-import {attachFortSentries} from './fortification-sentry-art.js';
-import {m17SentrySites} from './fortification-sentry-sites.js';
+import {attachFortSentries} from './fortification-sentry-art.js?v=ground-posts-1';
+import {m17SentrySites} from './fortification-sentry-sites.js?v=ground-posts-1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -54,7 +54,7 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m17-layout.js?v=m17-helix-5';
+import * as L from './m17-layout.js?v=ground-posts-1';
 import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=m17-helix-5';
 import {attachM17Zones} from './m17-zones.js?v=vigies-remparts-1';
@@ -193,9 +193,8 @@ function createWorld(profile){
  art.build(L.buildCollisions());
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
  zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||!!profile.phone,low:low(),renderer});
- const present=site=>zones.hasRampart(site.section);
- sentryEncounter=createSentryEncounter(m17SentrySites(L.Y),{valid:present});
- sentryArt=attachFortSentries(T,scene,sentryEncounter,{present});
+ sentryEncounter=createSentryEncounter(m17SentrySites(L.Y));
+ sentryArt=attachFortSentries(T,scene,sentryEncounter);
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;

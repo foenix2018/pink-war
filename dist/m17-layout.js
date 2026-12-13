@@ -1,3 +1,4 @@
+import {m17SentrySites,sentryPostColliders} from './fortification-sentry-sites.js?v=ground-posts-1';
 import {mergeCampaignSquads,mergeReserveFront} from './campaign-wave-rhythm.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {frontageCollisions} from './m17-liberation-frontage.js';
@@ -98,4 +99,4 @@ export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal(
 let fixedCache=null,stationCache=null;
 function fixedCollisions(){return fixedCache??=[...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),17,chapterSpaceCollisions(chapterSpaces())).filter(outsideZones)];}
 export function objectiveStations(){if(!stationCache)stationCache=planStations({chapter:17,interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:fixedCollisions(),ground:groundSample});return stationCache.stations;}
-export function buildCollisions(){objectiveStations();return [...fixedCollisions(),...stationCache.solids];}
+export function buildCollisions(){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...sentryPostColliders(m17SentrySites(Y))];}

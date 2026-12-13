@@ -1,3 +1,4 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {hardwareDisplay} from './hardware-display.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly} from './geo.js';
@@ -30,6 +31,9 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  const root=new T.Group();root.name='Objectif physique / '+it.id;root.userData.objectiveId=it.id;
  root.userData.kind=it.mount&&it.kind?it.kind:objectiveKind(it);root.userData.faction=objectiveFaction(it,chapter);root.position.set(local?0:it.x,local?0:y,local?0:it.z);if(Number.isFinite(it.yaw))root.rotation.y=it.yaw;if(archive)root.scale.set(1.15,.80,1.1);parent.add(root);
  const kind=root.userData.kind,faction=root.userData.faction,metal=new T.MeshStandardMaterial({color:0x687986,roughness:.62,metalness:.68}),dark=new T.MeshStandardMaterial({color:0x202a32,roughness:.78,metalness:.35}),coat=new T.MeshStandardMaterial({color:kind==='breaker'||kind==='valve'?0x847034:faction==='AEGIS'?0x566c59:faction==='HELIX'?0x514660:0x384552,roughness:.68,metalness:.45}),status=new T.MeshBasicMaterial({color:0x526275,toneMapped:false});
+ const polishRole=kind==='valve'?'machined':kind==='resonance'?'instrument':kind==='data'&&it.mount&&faction==='HELIX'?'instrument':null;
+ const polish=polishRole?campaignPolishedTrim(T,polishRole,{compact:low}):null;
+ if(polishRole)root.userData.polishRole=polishRole;
  const accent=new T.MeshStandardMaterial({color:faction==='AEGIS'?0x9ab4a2:faction==='HELIX'?0xb54d88:0x9c3e41,metalness:.38,roughness:.63});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.receiveShadow=true;m.castShadow=false;root.add(m);return m;};
  const box=(m,w,h,d,x,y,z,rx=0)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,rx);
@@ -62,7 +66,7 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  }
  let lamp;
  if(kind==='valve'){
-  cyl(metal,.075,.16,0,1.12,.19,Math.PI/2);ring(coat,.17,.028,0,1.12,.29);
+  cyl(polish,.075,.16,0,1.12,.19,Math.PI/2);ring(coat,.17,.028,0,1.12,.29);
   for(let i=0;i<3;i++){const a=i*Math.PI/3;const spoke=box(metal,.025,.31,.028,0,1.12,.29);spoke.rotation.z=a;}
  }else if(kind==='breaker'){
   box(metal,.25,.12,.08,0,1.18,.19);const lever=box(dark,.075,.19,.085,0,1.10,.245);lever.rotation.x=-.32;
@@ -93,13 +97,13 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   for(const x of [-.16,.16])box(accent,.04,.26,.03,x,.59,.205);
   box(metal,.18,.12,.08,0,1.16,.20);box(status,.12,.065,.02,0,1.16,.25);
  }else if(kind==='resonance'){
-  cyl(metal,.11,.07,0,1.15,.17,Math.PI/2);ring(status,.095,.018,0,1.15,.22);cyl(status,.04,.035,0,1.15,.235,Math.PI/2);
+  cyl(polish,.11,.07,0,1.15,.17,Math.PI/2);ring(status,.095,.018,0,1.15,.22);cyl(status,.04,.035,0,1.15,.235,Math.PI/2);
   for(const x of [-.19,.19]){box(accent,.065,.31,.11,x,1.15,.21);cyl(metal,.03,.13,x,1.39,.05);}
   box(dark,.28,.08,.14,0,.92,.19);box(status,.20,.028,.025,0,.94,.27);
  }else if(kind==='data'){
   // Angled rugged terminal, document cartridge and separate keypad.
   const sh=new T.Shape();sh.moveTo(-.21,-.07);sh.lineTo(.21,-.07);sh.lineTo(.18,.21);sh.lineTo(-.18,.21);sh.closePath();
-  add(new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false}),metal,0,1.15,.17,-.20);
+  add(new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false}),polish||metal,0,1.15,.17,-.20);
   box(dark,.354,.218,.018,0,1.215,.222,-.20);
   if(!screen('data',.342,.202,0,1.215,.235,-.20))for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
   for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(metal,.051,.021,.030,-.12+i*.078,1.015+j*.031,.194);
@@ -121,7 +125,7 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  }
  // Merge static components by material; only the actual status lamp remains independent.
  const assembly=new Assembly();
- for(const m of [...root.children]){if(m===lamp||m.material?.map)continue;m.updateMatrix();assembly.add(m.geometry,m.material,m.matrix,false);root.remove(m);m.geometry.dispose();}
+ for(const m of [...root.children]){if(m===lamp||(m.material?.map&&m.material!==polish))continue;m.updateMatrix();assembly.add(m.geometry,m.material,m.matrix,false);root.remove(m);m.geometry.dispose();}
  assembly.build(root,{name:'Objectif / assemblage PBR',userData:{visualOnly:true}});
  for(const part of assembly.items)part.geometry.dispose();assembly.items.length=0;
  return {root,lamp,setState(done,active){status.color.setHex(done?0x65e9a1:active?0xffc65b:0x46535e);}};
