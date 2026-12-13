@@ -132,7 +132,7 @@ export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,reg
  pipe(M.black,[85.03,.68,36.64],[85.03,1.62,36.64],.088);
  pipe(M.amber,[85.03,.76,36.64],[85.03,1.31,36.64],.091);
  select('maintenance');
- plate('maintenance',6,-1.72,2.23,-37.4,1.76,.58,halfTurn);
+ plate('maintenance',6,-1.72,2.23,-37.4,.51,.168,halfTurn);
  select('anneau');
  // The hall bears on the existing perimeter walls. Keep a high clerestory
  // between their cap and the canopy, and leave the breach open to the sky.

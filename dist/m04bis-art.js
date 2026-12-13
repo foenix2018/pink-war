@@ -1,3 +1,4 @@
+import {addNorthGallery} from './m04-north-gallery.js';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
@@ -1008,63 +1009,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  function nordMaintenance(){
   sectionOverride='maintenance';
-  const X=1.48,Y=1.00,start=-30.7,end=-41.35;
-  pipe(M.rust,[X,Y,start],[X,Y,end],.398);
-  for(const z of [-32.7,-37.9])pipe(pink,[X,Y,z-.21],[X,Y,z+.21],.402);
-  pipe(M.steel,[1.66,.362,start],[1.66,.362,end],.088);
-  pipe(M.black,[1.86,.42,start],[1.86,.42,end],.073);
-  for(const z of [-31.68,-34.24,-36.92,-39.62,-41.0]){
-   pipe(M.iron,[X,Y,z-.09],[X,Y,z+.09],.469);
-   for(let i=0;i<8;i++){
-    const a=2*Math.PI*i/8,xx=X+.429*Math.cos(a),yy=Y+.429*Math.sin(a);
-    pipe(M.steel,[xx,yy,z-.119],[xx,yy,z-.067],.027);
-    if(!low)pipe(M.steel,[xx,yy,z+.067],[xx,yy,z+.119],.027);
-   }
-   b(M.concrete,1.56,.092,z,.76,.184,.57);
-   for(const k of [-.25,.25])pipe(M.steel,[X+k,.178,z],[X+k*.55,.71,z],.085);
-   b(M.iron,1.58,.174,z,.61,.077,.32);
-  }
-  for(const z of [start,end]){
-   poly(M.rust,[[X,Y,z],[X,Y+.28,z],[X+.058,Y+.51,z],[X+.24,Y+.68,z],[X+.60,Y+.72,z]],.355);
-  }
-  const cableX=-1.52;
-  b(M.black,cableX,3.54,-36,.54,.11,11.3);
-  for(const side of [-1,1])b(M.steel,cableX+side*.267,3.51,-36,.035,.117,11.32);
-  for(const z of [-31.58,-33.40,-35.28,-37.32,-39.16,-40.99]){
-   pipe(M.iron,[-1.95,3.15,z],[-1.24,3.53,z],.045);
-   b(M.steel,-1.59,3.524,z,.71,.108,.096);
-  }
-  for(const off of [-.154,-.048,.060,.155])poly(off===.060?M.black:M.red,[[cableX+off,3.565,-30.45],[cableX+off,3.565,-41.54]],.031);
-  for(const [z,y] of [[-33.12,1.29],[-39.47,1.54]]){
-   b(M.iron,-1.776,y,z,.221,.63,.54);
-   b(M.rust,-1.654,y,z,.075,.579,.488);
-   b(M.steel,-1.603,y-.017,z+.192,.044,.18,.057);
-   b(M.ivory,-1.610,y+.144,z-.074,.025,.073,.12);
-   for(const k of [-.143,0,.142])poly(k===0?M.black:M.red,[[-1.763,y+.30,z+k],[-1.763,2.93,z+k],[-1.71,3.20,z+k],[-1.49,3.56,z-.26+k]],.037);
-  }
-  // An inset service access against the wall, not a new game objective.
-  const Xdoor=-1.85,Zdoor=-35.59;
-  b(M.iron,Xdoor,1.31,Zdoor,.19,2.56,1.54);
-  b(M.rust,Xdoor+.113,1.31,Zdoor,.051,2.43,1.41);
-  b(M.black,Xdoor+.142,1.87,Zdoor,.021,.69,1.05);
-  b(M.glass,Xdoor+.159,1.87,Zdoor,.023,.60,.978);
-  for(const u of [-.45,.45])b(M.steel,Xdoor+.166,1.87,Zdoor+u,.035,.66,.05);
-  pipe(M.steel,[Xdoor+.16,1.08,Zdoor-.49],[Xdoor+.295,1.08,Zdoor-.49],.032);
-  pipe(M.steel,[Xdoor+.29,1.08,Zdoor-.49],[Xdoor+.29,1.08,Zdoor-.27],.030);
-  b(M.iron,0,3.92,-36,3.93,.16,11.89);
-  for(const z of [-31.33,-34.26,-37.22,-40.12]){
-   b(M.black,0,3.79,z,3.86,.14,.32);
-   b(M.steel,0,3.73,z,3.82,.045,.36);
-   b(M.iron,0,3.665,z,.408,.095,.34);
-   b(M.white,0,3.610,z,.293,.026,.254);
-   lights.push({x:0,y:3.47,z,color:0xddd4c6,intensity:38,distance:7.7,accent:true});
-  }
-  b(M.rubber,0,.013,-36.04,2.10,.025,11.66);
-  for(const z of [-31.62,-33.4,-35.2,-37.0,-38.8,-40.6])grat(0,.026,z,2.16,.33,'x');
-  for(const x of [-1.12,1.12]){
-   b(M.steel,x,.028,-36.04,.081,.043,11.64);
-   for(let i=0;i<16;i++)b(M.yellow,x,.054,-30.9-i*.67,.061,.010,.20);
-  }
+  const galleryDeck=platform.clone();galleryDeck.color.setHex(0x687075);galleryDeck.roughness=.81;
+  const galleryConcrete=apron.clone();galleryConcrete.color.setHex(0x818585);galleryConcrete.roughness=.83;
+  lights.push(...addNorthGallery({b,pipe,M,low,concrete:galleryConcrete,deck:galleryDeck,pink}));
   sectionOverride=null;
  }
  function ringService(){

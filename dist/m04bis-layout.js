@@ -1,3 +1,4 @@
+import {northCoolingShotParts,northVentCollisions} from './m04-north-gallery.js';
 import {authoredRound} from './authored-patrol.js';
 import * as Canon from './m04-layout.js?v=janus-securite-v1';
 export * from './m04-layout.js?v=janus-securite-v1';
@@ -77,7 +78,8 @@ const add=[
  prop('shop-spool',-50.12,23.4,.59,.56,1.15),prop('shop-spool',-87.6,25.13,.55,.57,1.15),
  prop('court-pylon',-24,57,.8,.58,9.3),prop('court-pylon',24,57,.8,.58,9.3),
  prop('court-pylon',-27,-26,.8,.58,9.3),prop('court-pylon',27,-26,.8,.58,9.3),
- prop('north-coolant-main',1.50,-36.06,.512,5.51,1.53),
+ prop('north-coolant-main',1.50,-36.04,.512,5.66,1.53,{shotParts:northCoolingShotParts()}),
+ ...northVentCollisions(),
  ...[-33.12,-39.47].map(z=>prop('north-junction-box',-1.771,z,.204,.28,1.85)),
  ...[-1,1].flatMap(side=>[
   prop('ring-electrical-bay',side*9.52,-51.27,.81,.82,5.77),
