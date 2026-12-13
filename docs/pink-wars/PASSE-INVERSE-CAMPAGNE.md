@@ -17,5 +17,6 @@ Ordre demandé : séquence de fin (« Premier matin » et « Les deux pixels »)
 | Partie | État |
 | --- | --- |
 | Séquence de fin | Premier matin : chantiers raccordés aux façades et au sol, grues ancrées, terrasse de service et ombres de contact. Les deux pixels : usure du béton, gaines de plafond et raccords de salle technique. Texte, caméra, chronométrage et révélation préservés. |
-| 20 | Prochaine passe : vérifier la liaison vers le dernier adieu et les abords jouables en partant de la version avec halo et métal poli. |
-| 19 → 1 | En attente, dans cet ordre. |
+| 20 | Prêt et vérifié : continuité du point de séparation à la terrasse de l’Aube, béton irrégulier, caniveaux affleurants, caissons et lanternes sur les appuis existants. Onze lignes franchissent le sas après l’adieu ; deux relais, verrou et cinématique inchangés. Halo, reliefs et métal poli préservés. Comparaison WebGL à cadrage identique ; pas de test Safari physique. |
+| 19 | Prochaine passe : entrée de campagne officielle, jonction vers la citadelle et ancrage des éléments. |
+| 18bis → 1 | En attente, dans cet ordre. |

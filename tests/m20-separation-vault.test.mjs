@@ -14,15 +14,20 @@ test('the barrel roof sits on the old walls and rises 5 m at the crest',()=>{
  }
 });
 function build(compact){
- const root=new T.Group(),mats=Object.fromEntries(['dark','steel','ceramic','pinkPanel','copper'].map(k=>[k,new T.MeshStandardMaterial()]));
+ const root=new T.Group(),mats=Object.fromEntries(['dark','steel','ceramic','pinkPanel','copper','bunker'].map(k=>[k,new T.MeshStandardMaterial()]));
  const requested=[];
  const model=buildSeparationStructure(T,root,L,mats,{compact,light:(...args)=>{const src={intensity:args[4]};requested.push(src);return src;}});
  return {root,model,requested};
 }
 test('mobile structure is batched, stays above the physical corridor, and respects egress posts',()=>{
  const {root,model}=build(true);
- assert.equal(root.children.length,7);
- assert.equal(model.ribs,7);assert.equal(model.canopySupports,4);assert.ok(model.triangles<3000);
+ assert.equal(root.children.length,8);
+ const cassette=root.children.find(x=>x.name.endsWith('bunker')).geometry.attributes.position;
+ for(let i=0;i<cassette.count;i++){
+  assert.ok(cassette.getZ(i)<-76&&cassette.getZ(i)>-103);
+  assert.ok(Math.abs(cassette.getX(i)-105)>3.96);
+ }
+ assert.equal(model.ribs,7);assert.equal(model.canopySupports,4);assert.ok(model.triangles<3500);
  const roof=[];
  for(const m of root.children){
   const pos=m.geometry.attributes.position;

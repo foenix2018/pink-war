@@ -76,7 +76,24 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
  }
  // Outgoing canopy: same posts and clear span, taper/bank toward the first uncovered view of dawn.
  const route=[-74.2,-76,-85,-94,-103,-106.5],canopy=(u,z)=>linkProfile(link,L.EGRESS_CANOPY_HALF_SPAN,u,z);
- for(let i=1;i<route.length;i++)lid(canopy,compact?10:16,route[i-1],route[i],i%2?'dark':'steel','ceramic');
+ for(let i=1;i<route.length;i++){
+  const a=route[i-1],b=route[i],span=a-b;
+  lid(canopy,compact?10:16,a,b,i%2?'dark':'steel','ceramic');
+  if(span<4)continue;
+  // Desolidarised lining cassettes on each haunch. Leave the existing
+  // ribs, apertures and central crown (sun axis) open.
+  for(const [lo,hi] of [[-.73,-.60],[.60,.73]]){
+   const f=a-.54,g=b+.54;
+   strip('bunker',canopy,4,lo,hi,f,g,-.045);
+   strip('dark',canopy,2,lo+.018,lo+.035,f,g,-.057);
+   strip('steel',canopy,2,hi-.020,hi-.007,f,g,-.059);
+   const count=span>7?6:3;
+   for(let j=1;j<=count;j++){
+    const z=f+(g-f)*j/(count+1);
+    strip('dark',canopy,4,lo+.036,hi-.023,z+.026,z-.026,-.058);
+   }
+  }
+ }
  for(const z of route.slice(1,-1)){
   strip('steel',canopy,compact?10:16,-1,1,z+.32,z-.32,-.22,true);
   for(const [u,v] of [[-.79,-.23],[.23,.79]])strip('egressAmber',canopy,6,u,v,z+.18,z+.08,-.234,true);
