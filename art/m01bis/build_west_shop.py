@@ -384,33 +384,70 @@ for i in range(26):
  x=20.1+random.random()*19;z=-89.57-random.random()*4.3
  w=.19+random.random()*.5;h=.095+random.random()*.15
  irregular('Éclat périphérique peu saillant',x,h*.38,z,w,h,w*.66,grit[i%6])
-# Real floor cavities open onto the street; no dark quads stuck across solid wall.
+# The ruin exposes four distinct buildings, recognizable from the remaining
+# masonry and room divisions. Everything is behind the retained street wall.
+liner=[mat('Patine du béton fracassé · ancien enduit '+str(i),c,.97) for i,c in enumerate([
+ (.223,.218,.193),(.126,.179,.156),(.207,.151,.151),(.176,.169,.146)
+])]
+facade=[brick,grit[0],grit[3],grit[2]]
+reserve=random.Random(61013)
 for i in range(4):
  x=21.2+i*4.15;z=-99.62
- n=[5,6,5,4][i];h=n*2.52
- box('Mur de refend derrière les baies éventrées',x,h*.5,z-2.37,4.0,h,.28,grit[3],.038)
+ n=[5,6,5,4][i];h=n*2.52;finish=liner[i]
+ # Jagged stairwell key, drawn as solid 24-cm masonry, not a silhouette sheet.
+ left=x-1.94;right=x+1.94;back=z-2.37
+ shape=[(left,0),(right,0),(right,h-1.37),(right-.46,h-.94),(right-.56,h-1.10),
+  (right-.95,h-.48),(x+.35,h-.27),(x-.03,h-.62),(x-.56,h-.10),(left+.44,h-.39),(left,h-.96)]
+ skin('Îlot · refend arrière ébréché au droit de la cage',shape,back,.28,facade[i])
  for k in range(n):
   y=k*2.52
-  # The first/last rows missing on the collapsed side are jagged, with interior depth behind.
-  left=x-1.94+(0.76 if i==3 and k<3 else 0)
-  r=x+1.94-(.89 if i>=2 and k>=n-2 else 0)
+  l=left+(.64 if i==3 and k<3 else 0)
+  r=right-(.88 if i>=2 and k>=n-2 else 0)
   front=z+1.75-(.35 if i>=2 and k>=n-2 else 0)
-  box('Façade · plancher de séparation visible',.5*(r+left),y+.08,z-.45,r-left,.23,4.28,grit[(i+k)%6],.028)
-  for xx in [left+.11,r-.11]:
-   box('Façade · colonne ruinée reliée au plancher',xx,y+1.25,z+.10,.255,2.50,3.54,grit[i%4],.029)
-  box('Façade · retombée du linteau',.5*(left+r),y+2.35,front,r-left,.28,.25,grit[1],.035)
+  yc=y+.135;drop=.14+.058*((i+k)%3)
+  edge=[(l,y-.008),(l+(r-l)*.29,y-.013),(x-.12,y+drop*.71),(x+.13,y-.012),
+    (r-.26,y+.051),(r,y+.017),(r,y+.263),(r-.55,y+.227),(x+.12,y+.273),(l,y+.224)]
+  # Intact rear half supports the irregular front edge in every bay.
+  box('Îlot · table de plancher sur refend',(l+r)*.5,y+.105,z-.60,r-l,.23,3.98,grit[(i+k)%6])
+  skin('Îlot · nez de plancher éclaté',edge,front-.16,.48,grit[(k+i+1)%6])
+  for xx in (l+.14,r-.14):
+   if k==n-1:
+    yy=y+(.92 if xx>x else 1.48)
+    poly=[(xx-.13,y),(xx+.13,y),(xx+.13,yy-.24),(xx+.018,yy),(xx-.04,yy-.10),(xx-.13,yy-.29)]
+    skin('Îlot · potelet de maçonnerie ébréché en rive haute',poly,z+.46,.55,facade[i])
+   else:
+    box('Îlot · poteau porteur lié au plancher',xx,y+1.25,z+.10,.255,2.50,3.54,facade[i],.016)
+  # Room divisions return onto the rear wall; finishes stay inside, behind the façade.
+  if k>=1 and (k+i)%3!=0:
+   xx=x+(.30 if (i+k)%2 else -.40)
+   box('Îlot · bout de cloison intérieure crevée',xx,y+.92,z-1.14,.109,1.63,2.02,finish)
+   skin('Îlot · placage intérieur écaillé',
+    [(l+.22,y+.28),(r-.26,y+.28),(r-.42,y+.69),(x+.23,y+.83),(x-.51,y+1.12),(l+.25,y+.98)],back+.157,.018,finish)
+  if k<n-1 and (k+i)%4!=2:
+   box('Îlot · retombée du linteau survivant',(l+r)*.5,y+2.35,front,r-l,.25,.23,facade[i],.015)
   for bay in range(2):
-   xx=left+(r-left)*(.28+.46*bay)
-   if (i>=2 and k>=n-2 and bay==1) or (y<8 and random.random()<.30):
-    irregular('Allège cassée, avec éclat en pointe',xx-0.18,y+.40,front,.79,.53,.27,grit[i%6]);continue
-   box('Façade · allège restante',xx,y+.37,front,1.56,.60,.27,grit[(i+k)%6],.034)
-   for a in [-1,1]:
-    box('Façade · embrasure de baie',xx+a*.66,y+1.49,front,.16,1.64,.33,grit[2],.022)
-    box('Façade · reste du cadre de fenêtre',xx+a*.55,y+1.45,front-.014,.045,1.61,.086,metal,.007)
+   xx=l+(r-l)*(.27+.47*bay);width=min(1.47,(r-l)*.41);bw=width*.5
+   battered=k==n-1 or (i>=2 and k>=n-2 and bay==1) or reserve.random()<.30
+   if battered:
+    if bay==0:
+     skin('Îlot · allège arrachée en dents de scie',[(xx-bw,y+.09),(xx+bw,y+.09),(xx+bw,y+.23),(xx+.11,y+.30),(xx-.08,y+.53),(xx-bw,y+.65)],front,.26,facade[i])
+    if (i+k+bay)%2==0:
+     cable('Îlot · fer torsadé fixé au nez de dalle',[(xx-.31,y+.16,front-.17),(xx-.29,y+.13,front+.18),(xx-.19,y-.23,front+.32),(xx-.1,y-.29,front+.58)],.017,rustr)
+    continue
+   box('Îlot · allège maçonnée',xx,y+.36,front,width,.576,.26,facade[i],.018)
+   box('Îlot · appui en pierre encore fiché',xx,y+.663,front+.056,width+.16,.095,.34,grit[2],.013)
+   for side in (-1,1):
+    if (i+k+bay)%5==0 and side==1:continue
+    box('Îlot · tableau de baie irrégulier',xx+side*(bw-.068),y+1.485,front-.027,.119,1.66,.35,grit[2])
+    box('Îlot · feuillure de fenêtre en bois peint',xx+side*(bw-.162),y+1.465,front-.123,.047,1.53,.083,metal,.007)
    if (k+bay+i)%3==0:
-    obj('Verre résiduel au fond de la feuillure',[v(xx-.51,y+.68,front-.046),v(xx-.51,y+1.89,front-.046),v(xx+.36,y+.68,front-.046)],[(0,1,2),(2,1,0)],glass0)
-   if k%2==0:
-    cable('Fer arraché au bord du plancher',[(xx+.6,y+.37,front),(xx+.63,y+.43,front+.18),(xx+.51,y+.22,front+.40)],.014,rustr)
+    skin('Îlot · vitre encore prise dans la feuillure',[(xx-bw+.18,y+.70),(xx+bw-.29,y+.70),(xx+.17,y+.97),(xx-.23,y+1.13),(xx-bw+.18,y+1.87)],front-.143,.013,glass0)
+# Preserve the legacy downstream random stream for the gravel and skyline.
+for i,n in enumerate((5,6,5,4)):
+ for k in range(n):
+  for bay in range(2):
+   if (i>=2 and k>=n-2 and bay==1) or (k*2.52<8 and random.random()<.30):
+    for _ in range(30):random.random()
 # Broken asphalt and structural fragments clustered outside the main travel lane.
 for i in range(18):
  x=18.7+random.random()*20.7;z=-89.5-random.random()*3.26
@@ -452,6 +489,18 @@ for z in [-77.93,-81.06,-84.19,-90.45,-93.58]:
 box('Portail direction viaduc · linteau monolithe',52.89,3.98,-87.32,.56,.63,3.26,cement,.045)
 for z in [-85.72,-88.92]:
  box('Portail direction viaduc · jambage et semelle',52.89,1.98,z,.59,3.96,.28,grit[1],.035)
+# Finishing the retained threshold: guards anchored either side of the open lane.
+for s in (-1,1):
+ zz=-87.32+s*1.72
+ box('Raccord viaduc · sabot de jambage posé sur le béton',52.70,.29,zz,.559,.575,.46,grit[1],.031)
+ box('Raccord viaduc · profil de reprise de baie',52.58,1.93,zz,.15,3.18,.169,rustr,.017)
+ for y in (.63,1.55,2.47,3.08):
+  box('Raccord viaduc · platine vissée sur jambage',52.497,y,zz,.083,.086,.146,steel,.008)
+box('Raccord viaduc · goutte d’eau sur linteau',52.55,3.88,-87.32,.16,.135,3.37,grit[2],.019)
+box('Raccord viaduc · boîtier de veille encastré',52.551,3.626,-87.32,.135,.174,.724,metal,.021)
+box('Raccord viaduc · veille diffuse sous capot',52.489,3.595,-87.32,.027,.059,.53,amber,.010)
+for d in (-.053,.053):
+ box('Raccord viaduc · rainure de seuil affleurante',53.087+d,.025,-87.32,.051,.018,3.01,steel)
 zone='Sas07'
 box('Tablier relevable · acier nervuré',52.92,1.71,-87.32,.18,3.42,3.03,metal,.046)
 for y in [.24,.74,1.24,2.24,2.74,3.24]:
