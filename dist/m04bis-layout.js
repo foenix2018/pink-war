@@ -1,3 +1,4 @@
+import {westContainmentRoofPanels,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
 import {ringWorkstationCollisions} from './m04-ring-workstations.js';
 import {northCoolingShotParts,northVentCollisions} from './m04-north-gallery.js';
 import {authoredRound} from './authored-patrol.js';
@@ -57,8 +58,9 @@ const crownSegments=Array.from({length:32},(_,i)=>{
 // Four roof bays protect the ring and its rear gantry. The opening above
 // the breach is 18 x 26 metres and never intersects the active column.
 export const CONTAINMENT_ROOF=Object.freeze([
- [-34.5,-69,25.5,26],[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]
-].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28})));
+ ...westContainmentRoofPanels().map(o=>({...o,kind:'containment-roof',surface:'metal'})),
+ ...[[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28}))
+]);
 const add=[
  // Side equipment stays out of the apron crossing and the 4m inspection threshold.
  prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
@@ -89,6 +91,7 @@ const add=[
   prop('ring-back-pier',side*13,-77.20,.85,.67,7.3),
   prop('ring-back-pier',side*21.35,-77.20,.85,.67,7.3)
  ]),
+ ...PORTICO_CUBBIES,...PORTICO_LANTERN_TRIMMERS,
  ...[-93.85,-87.56].flatMap(z=>[-10.45,10.45].map(x=>prop('gantry-frame-post',x,z,.29,.26,4.92,{y:6}))),
  ...[-1,1].map(s=>prop('archive-back-panel',s*4.22,-79.2,1.06,.22,3.8,{surface:'concrete'})),
  prop('archive-seat',-1.78,-75.99,.53,.53,1.34),

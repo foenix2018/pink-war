@@ -1,3 +1,5 @@
+import {porticoLightPlan,PORTICO_ROOF_LIGHT,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
+import {createContactShadows} from './contact-shadows.js';
 import {paintRingWorkstations,ringWorkstationLamps,createRingWorkShadows,prioritizeRingLights} from './m04-ring-workstations.js';
 import {addNorthGallery} from './m04-north-gallery.js';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
@@ -92,7 +94,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const viewDirection=new T.Vector3();
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
- let workShadows=null;
+ let workShadows=null,porticoSun=null,porticoShadows=null;
  const racksByHall=new Map();
  function rackBatch(z){
   const key=z<28?'sud':'nord';
@@ -1091,8 +1093,36 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    pipe(M.steel,[x,9.88,-91.03],[x,10.56,-87.61],.070);
   }
   grat(0,6.015,-87.1,39.76,.38,'x');
-  for(let x=-18;x<20;x+=2.2)b(M.black,x,6.005,-90.5,.018,.009,8.52);
-  b(M.black,0,6.005,-90.61,39.77,.009,.025);
+  // Real deck panels: 3 staggered runs, no recurring squares.
+  const plates=catwalkFloor.clone();plates.roughness=.76;plates.metalness=.29;
+  const serviceSteel=inspection.clone();serviceSteel.roughness=.75;
+  const lanes=[[-94.91,-92.68],[-92.65,-89.48],[-89.45,-87.39],[-86.85,-86.03]];
+  for(const [row,[z1,z2]] of lanes.entries()){
+   const joints=[-19.96,-13.1+(row%2)*1.45,-6.7+(row%2)*.75,.39,6.9-(row%2)*1.32,13.4-(row%2)*.62,19.96];
+   for(let i=1;i<joints.length;i++){
+    const x1=joints[i-1],x2=joints[i];
+    b((i+row)%5===0?serviceSteel:plates,(x1+x2)/2,6.014,(z1+z2)/2,x2-x1-.020,.030,z2-z1);
+   }
+  }
+  for(const x of [-19.5,19.5])b(M.rust,x,6.040,-90.69,.13,.024,8.29);
+  for(const {x,y,z,hx,hz,height} of PORTICO_CUBBIES){
+   cabinet(x,y,z,2*hx,height,2*hz,{paint:M.blue,sides:2});
+   b(M.rust,x,y+.154,z,2*hx+.055,.118,2*hz+.061);
+   b(M.ivory,x-.31,y+1.14,z+hz+.067,.114,.057,.015);
+   for(const q of [-1,1])bolt(x+q*.53,y+.22,z+hz,.028);
+  }
+  // The missing roof panels are replaced with a curb, mullion and roof
+  // flashings. The glazing lies in the same hole as the daylight calculation.
+  const skylight=PORTICO_ROOF_LIGHT;
+  const sx=(skylight.x1+skylight.x2)/2,sz=(skylight.z1+skylight.z2)/2;
+  for(const t of PORTICO_LANTERN_TRIMMERS)b(M.iron,t.x,t.y+t.height/2,t.z,2*t.hx,t.height,2*t.hz);
+  for(const z of [skylight.z1,skylight.z2])b(M.steel,sx,18.653,z,skylight.x2-skylight.x1+.19,.145,.154);
+  for(const x of [skylight.x1,sx,skylight.x2])b(M.steel,x,18.653,sz,.114,.145,skylight.z2-skylight.z1);
+  // Two clear, shallow panes: far lighter tint than the industrial windows.
+  const clearGlass=M.glass.clone();clearGlass.opacity=.19;clearGlass.roughness=.24;
+  for(const x of [(sx+skylight.x1)/2,(sx+skylight.x2)/2])b(clearGlass,x,18.704,sz,(skylight.x2-skylight.x1)/2-.107,.028,skylight.z2-skylight.z1-.15);
+  porticoShadows?.dispose();
+  porticoShadows=createContactShadows(T,region('portique').group,8,{name:'JANUS · appuis du portique',rectangular:true,opacity:.38});
   for(const x of [-13,-7,7,13]){
    line(x,-90.78,.089,6.63,M.ivory,6.016);
    // Tie-down lugs and cables are kept tight to the rails.
@@ -1294,9 +1324,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  let daylight;
  function build(obstacles){
   const sunDirection=directionToSun(sun),hangar=AREAS.find(a=>a.id==='hangar');
-  daylight?.dispose();
+  daylight?.dispose();porticoSun?.dispose();
   const clear=obstacles.filter(o=>o.kind!=='verrière JANUS'&&o.kind!=='versant JANUS');
   daylight=mountDaylightBays(T,root,planNorthlights(hangar,m04HangarRoofPlan,m04HangarLantern,sunDirection,clear),{low,sunDirection,dustStrength:.024,groundStrength:.51,name:'JANUS · lumière filtrée par les lanterneaux',radius:22,maxActive:low?2:3});
+  porticoSun=mountDaylightBays(T,root,porticoLightPlan(sunDirection,clear),{low,sunDirection,dustStrength:.060,groundStrength:.65,name:'JANUS · soleil sur le portique',radius:27,maxActive:1});
   ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();serverServices();nordMaintenance();ringService();inspectionDeck();archiveNiche();
   buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,region,
    select:id=>{sectionOverride=id;}});
@@ -1315,7 +1346,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const fx=createElectricPortal(T,{height:3.6,low,webgpu}),group=fx.group;
   group.position.set(x,y,z);root.add(group);portals.push({fx,group,charge,hold,t:0,closing:false});
  }
- function update(t,dt,camera,player){runoff.update(t);daylight?.update(camera);workShadows?.update(player);
+ function update(t,dt,camera,player){runoff.update(t);daylight?.update(camera);workShadows?.update(player);porticoSun?.update(camera);
+  if(porticoShadows){const nearby=player&&Math.hypot(player.x,(player.elevation||0)-6,player.z+90)<30;porticoShadows.update(nearby?[
+   ...PORTICO_CUBBIES.map(o=>({x:o.x,z:o.z,y:6.047,w:1.99,d:1.24})),
+   ...[-10.45,10.45].flatMap(x=>[-93.85,-87.56].map(z=>({x,z,y:6.047,w:1.04,d:1.02})))
+  ]:[]);}
   const p=camera.position;
   const zone=p.y>22?null:areaAt(p.x,p.z);
   // The courtyard lies entirely behind the north door whenever the viewer is facing through
