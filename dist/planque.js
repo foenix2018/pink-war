@@ -5,7 +5,7 @@ import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
-import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
+import {createShadowControl,shadowsEnabled,watchShadowMode,shadowAppearance,SHADOW_MODE_ORDER,getShadowMode,setShadowMode} from './shadow-options.js';
 import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js?v=hub-ios-ultra-1';
 import {prepareMissionQuality,rememberMissionQuality,missionQualityURL} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
@@ -173,7 +173,7 @@ async function boot(){
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
   renderer.onDeviceLost=()=>stopRefugeRender('Le moteur graphique a été interrompu.');
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
   scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(graphics.iosUltra?512:1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.5,far:42});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
   const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
@@ -197,7 +197,11 @@ async function boot(){
     renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
    }
   };
-  const unwatchShadows=watchShadows(()=>syncRefugeShadows());
+  const unwatchShadows=watchShadowMode(()=>{
+   const {intensity,radius}=shadowAppearance();
+   sun.shadow.intensity=intensity;sun.shadow.radius=radius;
+   syncRefugeShadows();
+  });
   window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
   for(const [color,x,z,intensity]of [[0xffc48e,-7,-7,40],[0xaad9e4,7,-2,30]]){const light=new T.PointLight(color,intensity,18,2);light.position.set(x,3,z);scene.add(light);}
   if(lylu){
@@ -1211,7 +1215,7 @@ function openVRStation(id){vrMenuId=id;vr.menu.show(stationMenu(id,vrContext()))
 function vrRefresh(){if(vr?.menu?.open&&vrMenuId&&vrMenuId!=='pause')vr.menu.refresh(stationMenu(vrMenuId,vrContext()),{keepPage:true});}
 function closeVRMenu(){vr.menu.hide();vrMenuId=null;}
 const vrPauseModel=()=>pauseMenu({settings:vr.settings,stations:art.layout.stations,actions:vrPauseActions});
-const vrPauseActions={resume:()=>closeVRMenu(),toggleTurn:()=>{vr.toggleTurn();vr.menu.refresh(vrPauseModel());},goTo:s=>vrGoTo(s),
+const vrPauseActions={resume:()=>closeVRMenu(),toggleTurn:()=>{vr.toggleTurn();vr.menu.refresh(vrPauseModel());},goTo:s=>vrGoTo(s),cycleShadows:()=>{const i=SHADOW_MODE_ORDER.indexOf(getShadowMode());setShadowMode(SHADOW_MODE_ORDER[(i+1)%SHADOW_MODE_ORDER.length]);vr.menu.refresh(vrPauseModel());},
  home:()=>{saveCurrent();void vr.exit().then(()=>location.assign('./index.html'));},exit:()=>{rememberMissionVR(false,{clearURL:true});closeVRMenu();void vr.exit();}};
 function openVRPause(){vrMenuId='pause';vr.menu.show(vrPauseModel());}
 function vrGoTo(station){

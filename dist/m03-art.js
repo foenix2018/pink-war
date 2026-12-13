@@ -604,7 +604,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   }
 
   return {
-    root, M, build, openPortal, collapse,
+    root, M, sun:moon, build, openPortal, collapse,
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;

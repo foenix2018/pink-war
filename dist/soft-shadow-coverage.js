@@ -1,5 +1,5 @@
 import {createContactShadows} from './contact-shadows.js';
-import {shadowsEnabled,watchShadows} from './shadow-options.js';
+import {shadowsEnabled,watchShadowMode,getShadowMode} from './shadow-options.js';
 import {targetPosition} from './shooting-range.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -38,8 +38,12 @@ export function softShadowPose(box,floor,lights=[],{actor=false}={}){
   const max=actor?1.06:Math.min(6.6,1+height*.56),length=Math.hypot(dx,dz);
   if(length>max){dx*=max/length;dz*=max/length;}
  }
+ // In realistic mode the visible penumbra hugs the caster and stretches away from the actual light.
+ const realistic=getShadowMode()==='realistic';
+ if(realistic){dx*=1.18;dz*=1.18;}
  const pad=actor?.36+Math.max(0,by-support)*.12:.45+Math.min(height,5)*.11;
- const x=box.x+dx*.42,z=box.z+dz*.42,y=floor(x,z,support+.32);
+ const offset=realistic?.49:.42;
+ const x=box.x+dx*offset,z=box.z+dz*offset,y=floor(x,z,support+.32);
  if(!Number.isFinite(y)||Math.abs(y-support)>.31)return null;
  let w=2*box.hx+pad*2+Math.abs(dx),d=2*box.hz+pad*2+Math.abs(dz);
  // On ledges, stairs and bridges keep the penumbra on its receiving deck.
@@ -71,7 +75,7 @@ export function createSoftShadowCoverage(T,scene,{compact=false}={}){
  let decor=null,actors=null,lastBoxes=null,lastStat=-Infinity,lastScan=-Infinity,lastAct=-Infinity,revision=0,marked=[],lights=[],art=[],seen={x:Infinity,z:Infinity,y:Infinity},alive=true;
  const debug=Boolean(globalThis.location&&new URLSearchParams(location.search).has('debug'));
  if(debug)globalThis.__PINK_SOFT_SHADOWS=()=>stats();
- const unwatch=watchShadows(()=>{lastBoxes=null;lastScan=lastStat=lastAct=-Infinity;});
+ const unwatch=watchShadowMode(()=>{lastBoxes=null;lastScan=lastStat=lastAct=-Infinity;});
  const position=new T.Vector3(),target=new T.Vector3(),worldBox=new T.Box3();
  let staticCount=0,actorCount=0,totalEligible=0;
  function refreshScene(focus){

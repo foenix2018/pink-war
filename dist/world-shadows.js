@@ -1,4 +1,4 @@
-import {shadowsEnabled,watchShadows} from './shadow-options.js';
+import {shadowsEnabled,watchShadows,watchShadowMode,shadowAppearance} from './shadow-options.js';
 // One restrained sun shadow per world, plus the existing M01 flashlight.
 // Budgets depend on the device, independently from the material-detail setting.
 export function shadowBudget(profile={}){
@@ -30,7 +30,13 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
  const contacts=new T.InstancedMesh(geometry,material,64);contacts.name='Ombres de contact mobiles';contacts.frustumCulled=false;contacts.count=0;contacts.visible=shadowsEnabled();contacts.renderOrder=1;scene.add(contacts);
  const matrix=new T.Matrix4(),rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2),position=new T.Vector3(),scale=new T.Vector3();
  let lastRevision=null,lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0,managesRenderer=true;
- const stopPreference=watchShadows(on=>{if(!on){if(managesRenderer)renderer.shadowMap.enabled=false;light.castShadow=false;for(const lamp of extraLights)lamp.castShadow=false;contacts.visible=false;contacts.count=0;lastEnabled=false;}});
+ const stopPreference=watchShadowMode(()=>{
+  const {intensity,radius,contact}=shadowAppearance();
+  light.shadow.intensity=intensity;light.shadow.radius=radius;
+  material.opacity=Math.min(.82,.27*contact);
+  for(const lamp of extraLights){lamp.shadow.intensity=intensity*.88;lamp.shadow.radius=radius;}
+  lastEnabled=null;
+  if(!shadowsEnabled()){if(managesRenderer)renderer.shadowMap.enabled=false;light.castShadow=false;for(const lamp of extraLights)lamp.castShadow=false;contacts.visible=false;contacts.count=0;lastEnabled=false;}});
  function update(time,focus,{enabled=true,maps=true,manageRenderer=true,entities=[],heightAt=()=>0,force=false,revision=null}={}){
   if(!focus)return;managesRenderer=manageRenderer;enabled=!!enabled&&shadowsEnabled();
   const shadowMaps=enabled&&maps&&!renderer.frameBudget?.stats().shadowsSuppressed;
@@ -79,6 +85,6 @@ export function createGroundOcclusion(T,parent,boxes,{compact=false,floor=0}={})
  for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(alpha[i]*255);
  const texture=new T.DataTexture(data,size,size);texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
  const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
- const geometry=new T.PlaneGeometry(w,d),mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.position.set((bounds.minX+bounds.maxX)/2,floor+.018,(bounds.minZ+bounds.maxZ)/2);mesh.renderOrder=1;root.add(mesh);const unwatch=watchShadows(on=>{mesh.visible=on;});
+ const geometry=new T.PlaneGeometry(w,d),mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.position.set((bounds.minX+bounds.maxX)/2,floor+.018,(bounds.minZ+bounds.maxZ)/2);mesh.renderOrder=1;root.add(mesh);const unwatch=watchShadowMode(()=>{mesh.visible=shadowsEnabled();material.opacity=shadowAppearance().projection;});
  return {root,stats:()=>({boxes:solids.length,draws:1,resolution:size}),dispose(){unwatch();root.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
 }

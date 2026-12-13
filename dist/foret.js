@@ -4,7 +4,7 @@ import {m07PerimeterParts} from './mid-campaign-cover-shapes.js';
 import {buildM07Footing} from './m07-centre-footing.js';
 import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
-import {watchShadows,shadowsEnabled} from './shadow-options.js';
+import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
@@ -1229,13 +1229,18 @@ export async function boot() {
   const backend = rendererLabel(renderer);
   renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFShadowMap;
   const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
   const cull = new T.PerspectiveCamera(100, innerWidth / innerHeight * 1.25, .1, 650), lastView = { yaw: 0, pitch: 0, x: 0, z: 0 };
   const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG });
   const { skyDome, horizon, hemi, sun, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks, Q } = W;
-  sun.shadow.intensity=.42;const unwatchShadows=watchShadows(on=>{sun.castShadow=renderer.shadowMap.enabled=shadows&&on;});
+  sun.shadow.intensity=.42;const unwatchShadows=watchShadowMode(()=>{
+   const {intensity,radius}=shadowAppearance();
+   sun.shadow.intensity=intensity;sun.shadow.radius=radius;
+   sun.castShadow=renderer.shadowMap.enabled=shadows&&shadowsEnabled();
+   if(sun.castShadow)renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
+  });
   window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
   // Player.
   const planarVelocity={x:0,z:0},motion=createFPSMotion();let actualVelocity={x:0,z:0};

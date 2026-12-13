@@ -1,35 +1,61 @@
 export const SHADOW_PREFERENCE='pink-wars-soft-shadows';
+export const SHADOW_MODES=Object.freeze({realistic:'Réaliste',soft:'Adouci',off:'Sans ombre'});
+export const SHADOW_MODE_ORDER=Object.freeze(Object.keys(SHADOW_MODES));
+export const normalizeShadowMode=value=>value==='off'?'off':value==='soft'?'soft':'realistic';
+
 function read(){
- try{return globalThis.localStorage?.getItem(SHADOW_PREFERENCE)!=='off';}
- catch{return true;}
+ try{return normalizeShadowMode(globalThis.localStorage?.getItem(SHADOW_PREFERENCE));}
+ catch{return 'realistic';}
 }
-let enabled=read();
-const listeners=new Set();
-export const shadowsEnabled=()=>enabled;
+let mode=read();
+const listeners=new Set(),modeListeners=new Set();
+export const getShadowMode=()=>mode;
+export const shadowsEnabled=()=>mode!=='off';
+export const shadowAppearance=()=>mode==='realistic'
+ ? {intensity:.88,radius:1.25,contact:2.05,projection:1.85}
+ : {intensity:.42,radius:2.7,contact:1,projection:1};
 function update(next){
- if(next===enabled)return;
- enabled=next;for(const listener of listeners)listener(enabled);
+ if(next===mode)return;
+ const wasEnabled=shadowsEnabled();mode=next;
+ // Existing owners of generated geometry only need notification on/off.
+ if(wasEnabled!==shadowsEnabled())for(const listener of listeners)listener(shadowsEnabled());
+ for(const listener of modeListeners)listener(mode);
+}
+export function setShadowMode(next){
+ next=normalizeShadowMode(next);
+ try{globalThis.localStorage?.setItem(SHADOW_PREFERENCE,next);}catch{}
+ update(next);return mode;
 }
 export function setShadowsEnabled(next){
- next=!!next;
- try{globalThis.localStorage?.setItem(SHADOW_PREFERENCE,next?'on':'off');}catch{}
- update(next);return enabled;
+ if(!next)setShadowMode('off');
+ else if(!shadowsEnabled())setShadowMode('realistic');
+ return shadowsEnabled();
 }
 export function watchShadows(listener){
- listeners.add(listener);listener(enabled);
+ listeners.add(listener);listener(shadowsEnabled());
  return()=>listeners.delete(listener);
 }
+export function watchShadowMode(listener){
+ modeListeners.add(listener);listener(mode);
+ return()=>modeListeners.delete(listener);
+}
 globalThis.addEventListener?.('storage',e=>{if(e.key===SHADOW_PREFERENCE||e.key===null)update(read());});
+
 export function createShadowControl(doc=document){
- const label=doc.createElement('label');label.className='setting-row pw-shadow-setting';
- label.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:48px;pointer-events:auto';
- const text=doc.createElement('span');text.textContent='Ombres douces';
- const input=doc.createElement('input');input.type='checkbox';input.dataset.shadowSetting='';input.setAttribute('role','switch');
- input.style.cssText='width:22px;height:22px;flex:0 0 22px;accent-color:var(--accent,#ef91b4);cursor:pointer';
- input.checked=enabled;input.onchange=()=>setShadowsEnabled(input.checked);
- const refresh=()=>{input.checked=enabled;};
- doc.defaultView?.addEventListener('storage',refresh);
- label.refresh=refresh;
- label.dispose=()=>doc.defaultView?.removeEventListener('storage',refresh);
- label.append(text,input);return label;
+ const root=doc.createElement('div');root.className='setting-row pw-shadow-setting';
+ root.dataset.shadowSetting='';root.setAttribute('role','group');root.setAttribute('aria-label','Ombres');
+ root.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:48px;pointer-events:auto';
+ const title=doc.createElement('span');title.textContent='Ombres';
+ const choices=doc.createElement('span');choices.style.cssText='display:flex;flex-wrap:wrap;gap:4px;max-width:100%';
+ const buttons=SHADOW_MODE_ORDER.map(value=>{
+  const b=doc.createElement('button');b.type='button';b.dataset.shadowMode=value;b.textContent=SHADOW_MODES[value];
+  b.style.cssText='border:1px solid #d4bdd465;border-radius:7px;padding:7px 9px;background:#191725;color:#fbeefa;font:inherit;font-size:.85rem;letter-spacing:0;text-transform:none;cursor:pointer';
+  b.onclick=()=>setShadowMode(value);choices.append(b);return b;
+ });
+ const refresh=()=>buttons.forEach(b=>{
+  const pressed=b.dataset.shadowMode===mode;b.setAttribute('aria-pressed',String(pressed));
+  b.style.background=pressed?'#654157':'#191725';
+  b.style.borderColor=pressed?'#ef91b4':'#d4bdd465';
+ });
+ root.refresh=refresh;root.dispose=watchShadowMode(refresh);root.append(title,choices);return root;
 }

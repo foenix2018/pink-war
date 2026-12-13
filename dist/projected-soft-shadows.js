@@ -1,4 +1,4 @@
-import {watchShadows} from './shadow-options.js';
+import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -78,7 +78,7 @@ export function createProjectedShadows(T,parent,receivers,boxes,options={}){
   }
  }
  let master=true;
- function sync(){root.visible=managed&&master;if(root.visible)build();}
- const unwatch=watchShadows(on=>{master=on;sync();});
+ function sync(){root.visible=managed&&master;if(root.visible){build();for(const o of owned)o.material.opacity=shadowAppearance().projection;}}
+ const unwatch=watchShadowMode(()=>{master=shadowsEnabled();sync();});
  return {root,setActive(on){managed=!!on;sync();},stats:()=>({visible:root.visible,casters,tiles,triangles,shadowPasses:0}),dispose(){unwatch();root.removeFromParent();for(const o of owned){o.texture.dispose();o.geometry.dispose();o.material.dispose();}}};
 }

@@ -1,3 +1,6 @@
+import {createShadowControl} from './shadow-options.js';
+import {createWorldShadows} from './world-shadows.js';
+import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
 import {createFireBuffer} from './fire-input.js';
@@ -355,6 +358,7 @@ function togglePause(){
  if(screenPaused){document.exitPointerLock?.();$('m01-pause-panel').showModal();}else $('m01-pause-panel').close();
 }
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
+$('m01-pause-panel').append(createShadowControl());
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=fireEdge=true;};
@@ -844,7 +848,8 @@ async function boot(){
  window.addEventListener('blur',()=>{aimIntent=false;});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- const floorY=()=>player.x>106.2&&player.z>-86.22?archiveGround(player.z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):player.x>85.08&&player.z<-75?terraceHeight(player.x):0;
+ const groundAt=(x,z)=>x>106.2&&z>-86.22?archiveGround(z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):x>85.08&&z<-75?terraceHeight(x):0;
+ const floorY=()=>groundAt(player.x,player.z);
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
  const fps=mountRebuiltViewmodel(T,scene,camera,hero);
@@ -926,12 +931,24 @@ async function boot(){
   });
  }
 
+ const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
+ const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,shadowMoveThreshold:1.6},direction:sky.position.clone()});
+ const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:groundAt};
+ function updateShadows(){
+   const g=getGame();
+   shadowScene.player={x:player.x,z:player.z,elevation:floorY()+player.jumpY,crouched:player.crouched};
+   shadowScene.enemies=g.enemies;shadowScene.obstacles=g.obstacles;
+   shadowScene.time=performance.now()*.001;
+   shadowCoverage.update(shadowScene);
+   shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'});
+ }
  function draw(){
    if(pending)return;
+   updateShadows();
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
- applyCamera();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+ applyCamera();updateShadows();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
  if(official){
   document.title='Pink Wars · 01 — Le Dernier Signal';
   const stamp=document.querySelector('header b');if(stamp)stamp.textContent='PINK WARS · CHAPITRE 01';

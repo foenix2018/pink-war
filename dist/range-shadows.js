@@ -1,4 +1,4 @@
-import {shadowsEnabled,watchShadows} from './shadow-options.js';
+import {shadowsEnabled,watchShadowMode,shadowAppearance} from './shadow-options.js';
 import {createProjectedShadows} from './projected-soft-shadows.js';
 import {applyWorldShadows,createGroundOcclusion} from './world-shadows.js';
 import {targetPosition} from './shooting-range.js';
@@ -81,7 +81,11 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false,casters=[]
     }
     lastTime=time;
   }
-  const stopPreference=watchShadows(()=>syncMaps());
+  const stopPreference=watchShadowMode(()=>{
+   const {intensity,radius}=shadowAppearance();
+   for(const lamp of lights){lamp.shadow.intensity=intensity*.91;lamp.shadow.radius=radius;}
+   syncMaps();
+  });
   return {setActive,update,occlusion,lights,budget,
     stats:()=>({...budget,active,mapsActive,passes,projections:projections.stats(),occlusion:occlusion.stats()}),
     dispose(){if(disposed)return;disposed=true;active=false;stopPreference();projections.dispose();occlusion.dispose();for(const lamp of lights){lamp.castShadow=false;lamp.shadow.dispose();}history.clear();}

@@ -51,12 +51,17 @@ for(const n of [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]){
 }
 test('the 20 gameplay entries and extra modes use the shared coverage rather than another graphics option',async()=>{
  const {readFile}=await import('node:fs/promises');
- const paths=['vesper-combat','level2-test','niveau3','niveau4','ligne9',...Array.from({length:15},(_,i)=>'niveau'+(i+6))];
+ const paths=['m01bis-play','m02bis-play','niveau3','niveau4','ligne9',...Array.from({length:15},(_,i)=>'niveau'+(i+6))];
  assert.equal(paths.length,20);
  for(const name of paths){
   const code=await readFile(new URL('../dist/'+name+'.js',import.meta.url),'utf8');
-  assert.match(code,/createArmorFeedback\(/,name);
-  assert.match(code,/armorFx\.update\(game,dt\)/,name);
+  if(name.startsWith('m0')){
+   assert.match(code,/createShadowControl\(/,name);
+   assert.match(code,/shadowCoverage\.update\(shadowScene\)/,name);
+  }else{
+   assert.match(code,/createArmorFeedback\(/,name);
+   assert.match(code,/(?:armorFx|armor)\??\.update\(game,dt\)/,name);
+  }
  }
  const game=await readFile(new URL('../dist/game.js',import.meta.url),'utf8');
  const refuge=await readFile(new URL('../dist/planque.js',import.meta.url),'utf8');

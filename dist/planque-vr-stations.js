@@ -1,3 +1,4 @@
+import {SHADOW_MODES,getShadowMode} from './shadow-options.js';
 import {CANTEEN_SERVICE_ID,canteenMenu} from './aegis-canteen-service.js';
 import {refugeLifePhase} from './aegis-refuge-life.js?v=cantine-v1';
 import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
@@ -85,7 +86,8 @@ export function stationMenu(id,ctx){
 export function pauseMenu(ctx){
   const {actions,stations,settings}=ctx,buttons=[
     {label:'Reprendre',sub:'',disabled:false,onSelect:actions.resume},
-    {label:'Rotation : '+(settings.snapTurn?'par à-coups de 30°':'fluide'),sub:'Stick droit',disabled:false,onSelect:actions.toggleTurn}
+    {label:'Rotation : '+(settings.snapTurn?'par à-coups de 30°':'fluide'),sub:'Stick droit',disabled:false,onSelect:actions.toggleTurn},
+    {label:'Ombres : '+SHADOW_MODES[getShadowMode()],sub:'Réaliste / Adouci / Sans ombre',disabled:false,onSelect:actions.cycleShadows}
   ];
   for(const s of stations)buttons.push({label:'Aller à : '+stationLabel(s.id,s.name),sub:'Se placer devant la station',disabled:false,onSelect:()=>actions.goTo(s)});
   buttons.push({label:'Retour à l’accueil',sub:'Quitte la VR',disabled:false,onSelect:actions.home},{label:'Quitter la VR',sub:'Reste dans la planque à l’écran',disabled:false,onSelect:actions.exit});

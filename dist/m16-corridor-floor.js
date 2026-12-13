@@ -1,3 +1,4 @@
+import {getShadowMode,shadowAppearance} from './shadow-options.js';
 import {CORRIDOR_SURFACES} from './m16-corridor-finish-plan.js?v=m16-escape-1';
 
 const clamp=(v,l=0,h=1)=>Math.min(h,Math.max(l,v));
@@ -13,7 +14,7 @@ function noise(x,y){
 }
 export function attachCorridorFinish(T,{root,mesh,box,compact=false,renderer=null,customSurfaceIds=[]}){
  const owned=[],keep=o=>{owned.push(o);return o;},stat={surfaces:0,wallContacts:0,shadowOn:true};
- const shadowMeshes=[];
+ const shadowMeshes=[],baseOpacities=new Map();let mode=null;
  let detailLight,goal,activeFixture='',lastMap=-Infinity;
  function texture(w,h,paint,linear=false){
   const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);
@@ -157,8 +158,8 @@ export function attachCorridorFinish(T,{root,mesh,box,compact=false,renderer=nul
   if(detailLight||compact||!T.SpotLight)return;
   detailLight=new T.SpotLight(0xffe6d5,0,11.1,Math.PI*.395,.65,2);detailLight.name='N16 | ombre des luminaires intérieurs';
   goal=new T.Object3D();root.add(detailLight,goal);detailLight.target=goal;
-  detailLight.shadow.intensity=.84;detailLight.shadow.autoUpdate=false;detailLight.shadow.mapSize.set(512,512);detailLight.shadow.camera.near=.23;detailLight.shadow.camera.far=11.2;
-  detailLight.shadow.bias=-.00015;detailLight.shadow.normalBias=.036;detailLight.shadow.radius=1.5;
+  const style=shadowAppearance();detailLight.shadow.intensity=style.intensity;detailLight.shadow.autoUpdate=false;detailLight.shadow.mapSize.set(512,512);detailLight.shadow.camera.near=.23;detailLight.shadow.camera.far=11.2;
+  detailLight.shadow.bias=-.00015;detailLight.shadow.normalBias=.036;detailLight.shadow.radius=style.radius;
  }
  function setShadows(enabled){
   stat.shadowOn=!!enabled;for(const m of shadowMeshes)m.visible=stat.shadowOn;
@@ -166,6 +167,16 @@ export function attachCorridorFinish(T,{root,mesh,box,compact=false,renderer=nul
  }
  function update(t,player,shadowsEnabled){
   if(typeof shadowsEnabled==='boolean'&&shadowsEnabled!==stat.shadowOn)setShadows(shadowsEnabled);
+  if(mode!==getShadowMode()){
+   if(detailLight)activeFixture="";
+   mode=getShadowMode();
+   for(const mesh of shadowMeshes){
+    const mat=mesh.material;
+    if(!baseOpacities.has(mat))baseOpacities.set(mat,mat.opacity);
+    mat.opacity=Math.min(.72,baseOpacities.get(mat)*(mode==='realistic'?1.48:1));
+   }
+   if(detailLight){const style=shadowAppearance();detailLight.shadow.radius=style.radius;detailLight.shadow.intensity=style.intensity;}
+  }
   if(!stat.shadowOn||compact||!player)return;
   const mapsAllowed=!renderer||renderer.shadowMap?.enabled!==false&&!renderer.frameBudget?.stats?.().shadowsSuppressed;
   if(!mapsAllowed){if(detailLight){detailLight.intensity=0;detailLight.castShadow=false;activeFixture='';}return;}

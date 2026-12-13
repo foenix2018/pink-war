@@ -1,3 +1,4 @@
+import {createWorldShadows} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
@@ -67,6 +68,7 @@ async function boot(){
  const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
+ const sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...p,shadowMoveThreshold:2},direction:art.sun.position.clone()});
  const draw=()=>renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
  if(creatorMode(q)==='control'||q.has('aerial')){
   camera.fov=70;camera.updateProjectionMatrix();
@@ -80,7 +82,8 @@ async function boot(){
   await art.ready;
   startCreatorInspection({T,scene,camera,renderer,chapter:19,characterId,waypoints,art:{
    update(time,_dt,camera){
-    const {x,z}=camera.position;
+    const {x,y,z}=camera.position;
+    sunShadows.update(time,{x,z,elevation:y},{maps:!p.phone&&!p.headset&&p.shadows&&quality!=="low"});
     art.showSkyline(!(x>32.6&&z<-326));
     art.update(time,time);
     art.rail.sync(gate);art.reconSas.sync(false);art.forge.update(time,forge.snapshot());art.basin.update(time,basin.snapshot(),z<-220);
@@ -323,7 +326,7 @@ async function boot(){
  arm();
  begin(q.get('resume')!=='0');
  updateCamera();loading.set(.72,'Chargement des matériaux');await art.ready;
- loading.set(.91,'Premier rendu');await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
+ loading.set(.91,'Premier rendu');sunShadows.update(0,game.player,{maps:!p.phone&&!p.headset&&p.shadows&&quality!=='low',force:true});await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
  if(!finished&&navigator.xr)void loadRig();
  function tick(now,frame){
@@ -504,6 +507,7 @@ async function boot(){
    hud.update(game);hud.setObjective({label:$('zone-title').textContent,detail:text});
    hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
+  sunShadows.update(t,game.player,{maps:!p.phone&&!p.headset&&p.shadows&&quality!=="low"});
   Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);
   }catch(error){fail(error);}
  }

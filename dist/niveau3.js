@@ -1,3 +1,4 @@
+import {createWorldShadows} from './world-shadows.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {readM02CampaignChoice} from './m02-campaign-checkpoint.js';
 import {missionCountdown} from './mission-countdown.js';
@@ -85,6 +86,7 @@ const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('qual
 const activeQuality=prepareMissionQuality(quality,params);
 let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
+let sunShadows=null,mapsAllowed=false;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -547,7 +549,7 @@ function animation(t,frame){
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
  if(!framePending&&!recovering){
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{sunShadows?.update(clock,game?.player,{maps:mapsAllowed});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;inspection?.afterRender();}).catch(err=>{framePending=false;onRenderFailure(err);});}
    else inspection?.afterRender();}
   catch(err){onRenderFailure(err);}
@@ -590,10 +592,12 @@ async function boot(){
   sector=await fetchSector();traversal=sectorTraversal(sector.meta);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,820);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
+  mapsAllowed=!profile.phone&&!profile.headset&&profile.shadows&&!low();
+  sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2},direction:art.sun.position.clone()});
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:3,characterId,layout:L,art,onError:onRenderFailure});
+   startCreatorInspection({T,scene,camera,renderer,chapter:3,characterId,layout:L,art:{update(t,dt,cam,point,state){art.update(t,dt,cam,point,state);sunShadows.update(t,point,{maps:mapsAllowed});}},onError:onRenderFailure});
    return;
   }
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';

@@ -7,7 +7,7 @@ import {ASSAUT_VIEWS} from './m16-assaut-plan.js?v=m16-assaut-3';
 import {SECURITY_VIEWS} from './m16-security-plan.js?v=m16-security-1';
 import {MAINTENANCE_VIEWS} from './m16-maintenance-plan.js?v=m16-maint-2';
 import {N16_WATER_VIEW} from './m16-drainage-view.js?v=vent-1';
-import {shadowsEnabled} from './shadow-options.js';
+import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {MEMORY_VIEWS} from './m16-memory-full-plan.js?v=m16-mem-full-1';
 import {MEDICAL_VIEWS} from './m16-medical-plan.js?v=m16-medical-1';
 import {ARCHIVE_LINK_VIEWS} from './m16-archive-link-plan.js?v=m16-archives-coffre-1';
@@ -21,6 +21,12 @@ status('Initialisation WebGL 2…');T=await timeout(import('./vendor/three.modul
 try{await init();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=!mobile&&q.get('quality')!=='low'&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));renderer.setSize(innerWidth,innerHeight,false);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.08,1400);
 status('Construction de la géométrie réelle M16…');const art=createM16Art(T,scene,{renderer,quality:mobile||q.get('quality')==='low'?'low':'normal',mobile,webgpu:!!renderer.backend?.isWebGPUBackend});await timeout(art.ready,45000);if(art.stats().scans.failed)console.warn('Un matériau M16 utilise sa texture de secours.');
+$('sector').parentElement.append(createShadowControl());
+watchShadowMode(()=>{
+ renderer.shadowMap.enabled=!mobile&&q.get('quality')!=='low'&&shadowsEnabled();
+ if(art.sun?.shadow){const {intensity,radius}=shadowAppearance();art.sun.shadow.intensity=intensity;art.sun.shadow.radius=radius;}
+ renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;
+});
 const cg=new T.Group(),ng=new T.Group(),g=new T.BoxGeometry(1,1,1),cm=new T.MeshBasicMaterial({color:0xff4488,wireframe:true,depthTest:false}),nm=new T.MeshBasicMaterial({color:0x39ff99,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});for(const c of L.buildCollisions({gateOpen:false})){const o=new T.Mesh(g,cm);o.scale.set(c.hx*2,c.height,c.hz*2);o.position.set(c.x,c.y+c.height/2,c.z);cg.add(o)}for(const r of L.EXPLORATION){const pts=r.points.map(([x,z])=>new T.Vector3(x,L.groundSample(x,z)+.32,z));const o=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x70ffd0,depthTest:false}));ng.add(o);}for(const g of L.GUIDES){const pts=g.map(p=>new T.Vector3(p.x,L.groundSample(p.x,p.z)+.26,p.z));ng.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff61aa,depthTest:false})));}cg.visible=ng.visible=false;scene.add(cg,ng);
 let yaw=0,pitch=0,orbit=false,angle=0,last=0,frames=0,elapsed=0,fps=0;const keys=new Set(),move=[0,0],look=[0,0],up={on:false},down={on:false};function pose(x,y,z,tx,ty,tz){orbit=false;camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.rotation.reorder('YXZ');yaw=camera.rotation.y;pitch=camera.rotation.x}function overview(){pose(245,165,290,0,12,25)}overview();
 const bind=(id,v)=>{const e=$(id),k=e.firstElementChild;let pointer=null;function set(p){const b=e.getBoundingClientRect(),x=(p.clientX-b.left-b.width/2)/(b.width/2),y=(p.clientY-b.top-b.height/2)/(b.height/2),n=Math.max(1,Math.hypot(x,y));v[0]=x/n;v[1]=y/n;k.style.transform='translate('+v[0]*32+'px,'+v[1]*32+'px)'}e.onpointerdown=p=>{pointer=p.pointerId;e.setPointerCapture(pointer);set(p)};e.onpointermove=p=>{if(p.pointerId===pointer)set(p)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>{pointer=null;v[0]=v[1]=0;k.style.transform=''}};bind('move',move);bind('look',look);

@@ -1,3 +1,4 @@
+import {shadowsEnabled} from './shadow-options.js';
 // Resolution follows sustained foreground frame cost, never a single loading hitch.
 // CSS/HUD size, world geometry, movement speed and offscreen/XR renders stay intact.
 export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36}={}){
@@ -33,7 +34,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
    if(renderer.shadowMap){savedShadows??=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;}
    if(renderer.fpsPresentation){savedGrade??=renderer.fpsPresentation.stats().enabled;renderer.fpsPresentation.setEnabled(false);}
   }else{
-   if(savedShadows!==null&&renderer.shadowMap){renderer.shadowMap.enabled=savedShadows;savedShadows=null;}
+   if(savedShadows!==null&&renderer.shadowMap){renderer.shadowMap.enabled=savedShadows&&shadowsEnabled();savedShadows=null;}
    if(savedGrade!==null&&renderer.fpsPresentation){renderer.fpsPresentation.setEnabled(savedGrade);savedGrade=null;}
   }
  }
