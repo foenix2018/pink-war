@@ -1,4 +1,5 @@
-import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=brume-a3-2';
+import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
+import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=porche-2';
 import {attachA3Fitout} from './m01bis-a3-fitout.js?v=beton-a3-2';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
@@ -33,7 +34,7 @@ import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=camp
 import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
-import {attachA3Floor} from './m01bis-a3-floor.js?v=beton-a3-2';
+import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
 import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-usage-1-pw-water-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
@@ -777,6 +778,7 @@ async function boot(){
    const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishArchives(T,building);
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    attachM01LivedIn(T,building,'archives',liveOptions);
+     attachArchiveApproach(T,building,liveOptions);attachArchiveRampFloor(T,building,liveOptions);
      archiveModel=building;archiveReady=true;
   })().catch(error=>{
     archiveFailed=true;console.error('Archives végétales / chargement',error);

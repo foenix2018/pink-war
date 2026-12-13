@@ -51,30 +51,52 @@ function makeFinishMaps(T,finish,which,low){
  }
  return [tex(col,true),tex(nor,false),tex(rough,false)];
 }
-export function attachA3Floor(T,root,{low=false}={}){
- const changes=[],materials=A3_FINISHES.map((f,k)=>{
-  const [map,normalMap,roughnessMap]=makeFinishMaps(T,f,k,low);
+const concreteCache=new WeakMap();
+function concrete(T,k,low){
+ if(!concreteCache.has(T))concreteCache.set(T,new Map());
+ const cache=concreteCache.get(T),key=k+':'+Number(low);
+ if(!cache.has(key)){
+  const f=A3_FINISHES[k],[map,normalMap,roughnessMap]=makeFinishMaps(T,f,k,low);
   const m=new T.MeshStandardMaterial({name:f.id,map,normalMap,roughnessMap,color:f.tint,
    roughness:f.rough,metalness:0,envMapIntensity:.12});
-  m.normalScale.set(f.normal,f.normal);
-  return m;
- });
- root.traverse(o=>{
-  if(!o.isMesh||o.material?.name!==A3_FLOOR_NAME)return;
-  o.updateWorldMatrix(true,false);
-  const old=o.geometry,geo=old.clone(),p=old.attributes.position,a=old.index;
-  const n=a?.count??p.count,X=new T.Vector3(),idx=[[],[],[]];
-  const world=i=>X.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray();
-  for(let i=0;i<n;i+=3){
-   const face=[i,i+1,i+2].map(j=>a?a.getX(j):j),k=a3FloorFamily(face.map(world));
-   idx[k].push(...face);
-  }
-  geo.setIndex(idx.flat());geo.clearGroups();
-  let at=0;idx.forEach((v,k)=>{if(v.length)geo.addGroup(at,v.length,k);at+=v.length;});
-  changes.push({mesh:o,prevGeo:old,prevMat:o.material,geo});
- });
- function setEnabled(on){
-  for(const entry of changes){entry.mesh.geometry=on?entry.geo:entry.prevGeo;entry.mesh.material=on?materials:entry.prevMat;}
+  m.normalScale.set(f.normal,f.normal);cache.set(key,m);
  }
- setEnabled(true);return {changes,materials,setEnabled};
+ return cache.get(key);
+}
+function faceGroups(T,o,classify,count){
+ o.updateWorldMatrix(true,false);
+ const old=o.geometry,geo=old.clone(),p=old.attributes.position,a=old.index;
+ const n=a?.count??p.count,X=new T.Vector3(),idx=Array.from({length:count},()=>[]);
+ const world=i=>X.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray();
+ for(let i=0;i<n;i+=3){
+  const face=[i,i+1,i+2].map(j=>a?a.getX(j):j),k=classify(face.map(world));
+  idx[k].push(...face);
+ }
+ geo.setIndex(idx.flat());geo.clearGroups();
+ let at=0;idx.forEach((v,k)=>{if(v.length)geo.addGroup(at,v.length,k);at+=v.length;});
+ return {mesh:o,prevGeo:old,prevMat:o.material,geo,idx};
+}
+function activate(changes,materials){
+ function setEnabled(on){
+  for(const entry of changes){entry.mesh.geometry=on?entry.geo:entry.prevGeo;entry.mesh.material=on?materials(entry):entry.prevMat;}
+ }
+ setEnabled(true);return setEnabled;
+}
+export function attachA3Floor(T,root,{low=false}={}){
+ const changes=[],materials=A3_FINISHES.map((_,k)=>concrete(T,k,low));
+ root.traverse(o=>{if(o.isMesh&&o.material?.name===A3_FLOOR_NAME)changes.push(faceGroups(T,o,a3FloorFamily,3));});
+ return {changes,materials,setEnabled:activate(changes,()=>materials)};
+}
+// Only the narrow exterior descent shares A3's swept concrete. The archives keep their stone flags.
+export function attachArchiveRampFloor(T,root,{low=false}={}){
+ const changes=[],m=concrete(T,0,low);
+ root.traverse(o=>{
+  if(!o.isMesh||o.material?.name!=='Patine du béton fracassé · dalles humides d’archives')return;
+  const e=faceGroups(T,o,points=>points.every(([x,y,z])=>x>116.99&&x<120.11&&z<-65.87)?1:0,2);
+  const uv=e.geo.attributes.uv;
+  // Turn the broom marks across this ramp (the A3 climb is on the other world axis).
+  if(uv)for(const i of new Set(e.idx[1]))uv.setXY(i,uv.getY(i),-uv.getX(i));
+  changes.push(e);
+ });
+ return {changes,setEnabled:activate(changes,e=>[e.prevMat,m])};
 }

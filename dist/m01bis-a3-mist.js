@@ -8,8 +8,12 @@ export const MIST_SHELLS=Object.freeze([
  Object.freeze({rx:78.5,rz:41.5,crest:8.4,depth:19.2,strength:.98})
 ]);
 export const MIST_FOG=Object.freeze({color:0x9ba4ad,density:.032});
-export function a3MistStrength(x,z){
+function zoneFog(x,z){
  return smooth(83.4,91.2,x)*(1-smooth(125.5,133.7,x))*smooth(-110.5,-100.8,z)*(1-smooth(-79.1,-74.7,z));
+}
+export function a3MistStrength(x,z){
+ const route=(1-smooth(1.30,2.75,Math.abs(x-118.55)))*smooth(-86.72,-83.35,z);
+ return zoneFog(x,z)*(1-route);
 }
 export function a3MistDensity(y,u,i){
  const {crest,depth,strength}=MIST_SHELLS[i],a=u*TAU;
@@ -45,7 +49,10 @@ export function a3LowMistDensity(x,z,i){
   *(1-smooth(VALLEY_BOUNDS.x+VALLEY_BOUNDS.w-18,VALLEY_BOUNDS.x+VALLEY_BOUNDS.w,x))
   *smooth(VALLEY_BOUNDS.z,VALLEY_BOUNDS.z+9,z)
   *(1-smooth(VALLEY_BOUNDS.z+VALLEY_BOUNDS.d-10,VALLEY_BOUNDS.z+VALLEY_BOUNDS.d,z));
- return (i===0?.73:.79)*outer;
+ const corridorWidth=1.75+8.50*smooth(-78.4,-69.1,z);
+ const corridor=smooth(corridorWidth,corridorWidth+3.35,Math.abs(x-118.55));
+ const descent=smooth(-86.91,-84.97,z)*(1-smooth(-60.5,-56.4,z));
+ return (i===0?.73:.79)*outer*(1-descent*(1-corridor));
 }
 function makeValleyBank(T,i,low){
  const {x,z,w,d}=VALLEY_BOUNDS,nu=low?128:256,nv=low?96:160,pix=new Uint8Array(nu*nv*4);
@@ -85,8 +92,10 @@ export function makeA3Mist(T,scene,{low=false}={}){
  const banks=[makeValleyBank(T,0,low),makeValleyBank(T,1,low)];group.add(...banks);
  function update(x,z,enabled=true){
   const k=enabled?a3MistStrength(x,z):0;
-  group.visible=k>.012;
-  for(const s of [...shells,...banks])s.material.opacity=k;
+  const lowGain=enabled?zoneFog(x,z):0;
+  group.visible=k>.012||lowGain>.012;
+  for(const s of shells)s.material.opacity=k;
+  for(const s of banks)s.material.opacity=lowGain;
   return k;
  }
  return {group,update};

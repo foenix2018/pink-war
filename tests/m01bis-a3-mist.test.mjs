@@ -14,6 +14,9 @@ test('la brume efface les basses limites et conserve la ligne du ciel',()=>{
  assert.equal(a3MistStrength(115,-96.8),1);
  assert.ok(a3MistStrength(87,-92.35)>0&&a3MistStrength(87,-92.35)<1);
  assert.equal(a3MistStrength(112,-70),0);
+ assert.equal(a3MistStrength(118.55,-83.0),0);
+ assert.ok(a3MistStrength(118.55,-85)>0&&a3MistStrength(118.55,-85)<1);
+ assert.equal(a3MistStrength(122.55,-83.0),1);
 });
 test('la brume reste en dehors de la montée et de la terrasse',()=>{
  for(const low of [false,true]){
@@ -28,6 +31,11 @@ test('la brume reste en dehors de la montée et de la terrasse',()=>{
    assert.ok(f<.92,[x,z,f]);
    assert.equal(a3LowMistDensity(x,z,0),0,[x,z]);
   }
+  assert.equal(m.update(118.55,-82.25),0);
+  assert.equal(m.group.visible,true);
+  assert.equal(a3LowMistDensity(118.55,-81.5,0),0);
+  for(const x of [110.65,118.55,126.65])assert.equal(a3LowMistDensity(x,-65.32,0),0);
+  assert.ok(a3LowMistDensity(125.2,-79,0)>.28);
   assert.equal(m.update(110.3,-92,false),0);
   assert.equal(m.group.visible,false);
  }
