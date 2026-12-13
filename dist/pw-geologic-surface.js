@@ -1,3 +1,4 @@
+import {slateAtlasTexel} from './m20-slate-weathering.js';
 // Natural rock: one packed mipmapped atlas plus a dip-aware, world-space material.
 // Shared by standard Three WebGL2 and WebGPU node conversion. No effect on colliders.
 const P={
@@ -10,7 +11,7 @@ const P={
  15:{detail:'fault',reflectance:0.39,stone:[.95,.99,1.10],dip:[.81,.31],scale:14,grain:.33},
  16:{detail:'fault',reflectance:0.37,stone:[.93,1.055,1.005],dip:[.28,-.43],scale:12.5,grain:.31},
  19:{detail:'fault',reflectance:0.21,stone:[.94,.99,1.06],dip:[.20,.39],scale:12,grain:.35},
- 20:{detail:'shale',reflectance:0.43,stone:[.97,.99,1.06],dip:[.45,-.66],scale:13.1,grain:.30}
+ 20:{detail:'shale',reflectance:0.60,stone:[.95,1.0,1.045],dip:[.34,-.42],scale:18.8,grain:.30,scanMix:.33,vertical:1.04,normalStrength:.31}
 };
 export const geologicalChapterIds=Object.freeze(Object.keys(P).map(Number));
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -25,6 +26,7 @@ function tileNoise(u,v,n,s){
 }
 export function geologicalTexel(chapter,u,v){
  const q=P[chapter];if(!q)throw new RangeError('No geological profile for chapter '+chapter);
+ if(chapter===20)return slateAtlasTexel(u,v,tileNoise,hash);
  const n=(u,v,count,key)=>tileNoise(u,v,count,key+chapter*31);
  const U=u+(n(u,v,5,21)-.5)*.24,V=v+(n(u,v,7,23)-.5)*.20;
  const base=n(U,V,7,2),vein=n(U+n(U,V,6,9)*.13,V,12,4),pore=n(U,V,45,7),spark=n(u,v,101,12);
@@ -53,9 +55,9 @@ const dipGlsl=q=>`
   float b=sin(dot(p,vec3(-.057,.042,.024))+1.9);
   vec3 w=pow(abs(n),vec3(3.0));
   w=w/max(.001,w.x+w.y+w.z);
-  vec2 u=vec2(p.z*0.91+a*1.25,t*1.72+b*.66);
+  vec2 u=vec2(p.z*0.91+a*1.25,t*${(q.vertical??1.72).toFixed(3)}+b*.66);
   vec2 v=vec2(p.x*1.09+b*.88,p.z*.89+t*.31+a*.75);
-  vec2 s=vec2(p.x*.97-b*1.17,t*1.59+a*.62);
+  vec2 s=vec2(p.x*.97-b*1.17,t*${(q.vertical?q.vertical*.93:1.59).toFixed(3)}+a*.62);
   vec4 ore=texture2D(pwStoneAtlas,u/${q.scale.toFixed(3)}+vec2(.31,.53))*w.x
      +texture2D(pwStoneAtlas,v/${q.scale.toFixed(3)}+vec2(.13,.21))*w.y
      +texture2D(pwStoneAtlas,s/${q.scale.toFixed(3)}+vec2(.67,.07))*w.z;
@@ -92,7 +94,7 @@ function attachWebGL(mat,tex,q,chapter,wet,strength){
     float rockFoot=max(length(stoneX),length(stoneY));
     vec3 stoneR=cross(stoneY,normal),stoneS=cross(normal,stoneX);
     float stoneDet=dot(stoneX,stoneR);
-    float stoneAmp=${wet?'.16':'.21'}*(1.-smoothstep(.15,.80,rockFoot));
+    float stoneAmp=${(wet?.16:q.normalStrength??.21).toFixed(3)}*(1.-smoothstep(.15,.80,rockFoot));
     vec3 stoneGrad=sign(stoneDet)*(dFdx(rockOre.a)*stoneR+dFdy(rockOre.a)*stoneS)*stoneAmp;
     normal=normalize(normal*max(abs(stoneDet),.00000001)-stoneGrad);`);
  };
@@ -103,16 +105,16 @@ function attachNodes(n,mat,tex,q,wet,strength){
   texture,vec2,vec3,float,materialColor,materialRoughness,mix,smoothstep,dFdx,dFdy,sign}=n;
  const t=p.y.add(p.x.mul(q.dip[0]),p.z.mul(q.dip[1])),a=p.dot(vec3(.039,.017,-.032)).sin(),b=p.dot(vec3(-.057,.042,.024)).add(1.9).sin();
  const abs=g.normalize().abs().pow(3),w=abs.div(abs.x.add(abs.y,abs.z).max(.001));
- const u=vec2(p.z.mul(.91).add(a.mul(1.25)),t.mul(1.72).add(b.mul(.66))).div(q.scale).add(vec2(.31,.53));
+ const u=vec2(p.z.mul(.91).add(a.mul(1.25)),t.mul(q.vertical??1.72).add(b.mul(.66))).div(q.scale).add(vec2(.31,.53));
  const v=vec2(p.x.mul(1.09).add(b.mul(.88)),p.z.mul(.89).add(t.mul(.31),a.mul(.75))).div(q.scale).add(vec2(.13,.21));
- const s=vec2(p.x.mul(.97).sub(b.mul(1.17)),t.mul(1.59).add(a.mul(.62))).div(q.scale).add(vec2(.67,.07));
+ const s=vec2(p.x.mul(.97).sub(b.mul(1.17)),t.mul(q.vertical?q.vertical*.93:1.59).add(a.mul(.62))).div(q.scale).add(vec2(.67,.07));
  const ore=texture(tex,u).mul(w.x).add(texture(tex,v).mul(w.y),texture(tex,s).mul(w.z));
  const minerals=smoothstep(.35,.76,ore.a);
  const patina=mix(vec3(.89,.94,.98),vec3(1.11,1.04,.92),minerals);
  mat.colorNode=materialColor.mul(mix(vec3(q.reflectance),ore.rgb.mul(patina).mul(ore.a.mul(.25).add(.83)).mul(q.reflectance),strength));
  mat.roughnessNode=materialRoughness.mul(mix(wet?.74:.89,wet?.96:1.06,ore.a));
  const normal=frontN.mul(faceDirection),dx=dFdx(pView),dy=dFdy(pView),R=dy.cross(normal),S=normal.cross(dx),det=dx.dot(R);
- const amp=smoothstep(.15,.80,dx.length().max(dy.length())).oneMinus().mul(wet?.16:.21);
+ const amp=smoothstep(.15,.80,dx.length().max(dy.length())).oneMinus().mul(wet?.16:q.normalStrength??.21);
  mat.normalNode=normal.mul(det.abs().max(.00000001)).sub(
   R.mul(dFdx(ore.a)).add(S.mul(dFdy(ore.a))).mul(sign(det),amp)).normalize();
 }
@@ -144,10 +146,10 @@ export function createGeologicalSurface(T,chapter,{compact=false}={}){
  let disposed=false;const bound=new WeakSet();
  const ready=readScan(q.detail,N).then(scan=>{
   if(!scan||disposed)return false;
-  const scale=q.stone;
+  const scale=q.stone,colMix=q.scanMix??.71,heightMix=q.scanMix??.73;
   for(let i=0;i<data.length;i+=4){
-   for(let c=0;c<3;c++)data[i+c]=Math.min(255,Math.round(data[i+c]*.29+scan[i+c]*scale[c]*.71));
-   data[i+3]=Math.round(data[i+3]*.27+scan[i+3]*.73);
+   for(let c=0;c<3;c++)data[i+c]=Math.min(255,Math.round(mix(data[i+c],scan[i+c]*scale[c],colMix)));
+   data[i+3]=Math.round(mix(data[i+3],scan[i+3],heightMix));
   }
   tex.needsUpdate=true;
   return true;
