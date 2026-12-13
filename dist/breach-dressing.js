@@ -150,8 +150,8 @@ export function createBreachDressing(T,root,api){
  for(const [j,p] of steamSites.entries())for(let i=0;i<2;i++){
   const material=ownM(new T.SpriteMaterial({map:spriteMap,color:0xbcc9d1,transparent:true,opacity:.05,depthWrite:false}));const sprite=new T.Sprite(material);sprite.position.set(...p);sprite.scale.setScalar(.65);root.add(sprite);vapour.push({sprite,p,offset:j*.73+i*.5});stats.vents++;
  }
- const sparkArray=new Float32Array(36*3),sparkGeo=ownG(new T.BufferGeometry());sparkGeo.setAttribute('position',new T.BufferAttribute(sparkArray,3));const sparkMat=ownM(new T.PointsMaterial({color:ELECTRIC_ROLE.exposedCable,size:.047,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}));const sparks=new T.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;root.add(sparks);
- const arc=createLocalCableArc(T,root,[[-16.835,2.435,11.6],[-16.78,2.365,11.6],[-16.66,2.225,11.6],[-16.565,2.045,11.6]]);dynamic.push(arc.mesh);
+ const sparkArray=new Float32Array(36*3),sparkGeo=ownG(new T.BufferGeometry());sparkGeo.setAttribute('position',new T.BufferAttribute(sparkArray,3));const sparkMat=ownM(new T.PointsMaterial({map:spriteMap,color:ELECTRIC_ROLE.exposedCable,size:.035,transparent:true,opacity:.85,alphaTest:.018,depthWrite:false,blending:T.AdditiveBlending}));const sparks=new T.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;root.add(sparks);
+ const arc=createLocalCableArc(T,root,[[-16.562,2.40,11.666],[-16.64,2.325,11.65],[-16.68,2.194,11.63],[-16.59,2.045,11.60]]);dynamic.push(arc.mesh);
  const dustPositions=new Float32Array(90*3);for(let i=0;i<90;i++){dustPositions[i*3]=((i*17)%48)-24;dustPositions[i*3+1]=.4+((i*13)%70)/10;dustPositions[i*3+2]=80-((i*23)%165);}const dustGeometry=ownG(new T.BufferGeometry());dustGeometry.setAttribute('position',new T.BufferAttribute(dustPositions,3));const dust=new T.Points(dustGeometry,ownM(new T.PointsMaterial({color:0xaec3d0,size:.026,transparent:true,opacity:.19,depthWrite:false})));root.add(dust);
  // Two local lights follow the closest work areas instead of lighting all sectors at once.
  const workLight=new T.PointLight(0x72c9e0,7,15,2);workLight.position.set(-22,3.3,52);root.add(workLight);
@@ -175,7 +175,7 @@ export function createBreachDressing(T,root,api){
   for(const h of holograms)h.rotation.y=time*.26;
   for(const v of vapour){const near=Math.hypot(p.x-v.p[0],p.z-v.p[2])<28,t=(time*.28+v.offset)%1;v.sprite.visible=near;v.sprite.position.set(v.p[0]+Math.sin(t*5+v.offset)*.18,v.p[1]+t*1.5,v.p[2]+t*.2);v.sprite.scale.setScalar(.45+t*1.35);v.sprite.material.opacity=near?Math.sin(t*Math.PI)*.065:0;}
   const sparking=Math.sin(time*6.1)>.72&&Math.hypot(p.x+17,p.z-12)<32;arc.update(sparking,time);sparks.visible=sparking;
-  if(sparking){for(let i=0;i<36;i++){const t=(time*1.9+i*.13)%1;sparkArray[i*3]=-16.7+Math.sin(i*2.7)*t*.65;sparkArray[i*3+1]=2.2+t*.25-t*t*2;sparkArray[i*3+2]=11.6+Math.cos(i*1.3)*t*.6;}sparkGeo.attributes.position.needsUpdate=true;}
+  if(sparking){for(let i=0;i<36;i++){const t=(time*1.9+i*.13)%1;sparkArray[i*3]=-16.562+Math.sin(i*2.7)*t*.43;sparkArray[i*3+1]=2.40+t*.14-t*t*1.7;sparkArray[i*3+2]=11.666+Math.cos(i*1.3)*t*.48;}sparkGeo.attributes.position.needsUpdate=true;}
   dust.position.y=Math.sin(time*.08)*.13;
   for(const indicator of stateLights)indicator.material=game.stage==='extraction'?green:m.blue;
   workLight.visible=Math.hypot(p.x+22,p.z-52)<35;tunnelLight.visible=Math.hypot(p.x+13,p.z-14)<29;
