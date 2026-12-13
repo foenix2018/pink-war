@@ -23,7 +23,7 @@ test('chaque événement existe vraiment dans les répliques du chapitre (rien n
   assert.ok(count >= 40, 'au moins 40 événements, trouvé ' + count);
 });
 test('NOX se tait tant qu\'il n\'est pas retrouvé', () => {
-  const st = noxStatus(prof(upTo(6), 0, false));
+  const st = noxStatus(prof(upTo(5), 0, false));
   assert.equal(st.found, false);
   assert.deepEqual(noxRadioLines({ chapter: 7, id: 'lisiere', hero: 'ghju', status: st, rng: first }), []);
   assert.deepEqual(noxRadioLines({ chapter: 7, id: 'fin', hero: 'ghju', status: null }), []);

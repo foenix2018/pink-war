@@ -45,7 +45,8 @@ export function noxUnlocked(profile) {
 export const noxPhase = stage => stage >= NOX_STAGES ? 'done' : stage >= 9 ? 'almost' : stage >= 4 ? 'mid' : 'wreck';
 
 export function noxStatus(profile) {
-  const nox = normalizeNox(profile?.nox), found = nox.found && (profile?.completed || []).includes(NOX_FOUND_CHAPTER);
+  // Retrouvé = chapitre 6 terminé. Les sauvegardes qui l'avaient fini avant l'arrivée de NOX le voient donc d'office (V. docs NOX_LABORATOIRE).
+  const nox = normalizeNox(profile?.nox), found = (profile?.completed || []).includes(NOX_FOUND_CHAPTER);
   const unlocked = found ? noxUnlocked(profile) : 0;
   const funded = Math.min(NOX_STAGES, Math.floor(nox.reserve / NOX_STEP + 1e-9));
   // Étape finale : il faut le chapitre 18 ET les 5 000 nano (les étapes intermédiaires suivent le plus petit des deux).
@@ -71,7 +72,7 @@ export function markNoxFound(profile) {
 // Verse des nano de la réserve du héros vers celle de NOX. Retourne le montant réellement versé.
 export function planNoxDeposit(profile, balance, amount) {
   const nox = normalizeNox(profile?.nox);
-  if (!nox.found) return 0;
+  if (!nox.found && !(profile?.completed || []).includes(NOX_FOUND_CHAPTER)) return 0;
   return Math.max(0, Math.min(int(amount, NOX_TARGET), int(balance), NOX_TARGET - nox.reserve));
 }
 export function applyNoxDeposit(profile, amount) {

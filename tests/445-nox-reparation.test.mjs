@@ -27,7 +27,7 @@ test('NOX : 12 étapes, 5 000 nano, une pièce par étape puis noyau, visage et 
 
 test('NOX : introuvable tant que le chapitre 6 n\'est pas terminé ; étapes = min(chapitres 7+, réserve)',()=>{
  assert.equal(noxStatus(prof(5,0,true)).found,false,'drapeau seul sans le chapitre 6');
- assert.equal(noxStatus(prof(6,0,false)).found,false,'chapitre 6 sans le drapeau');
+ assert.equal(noxStatus(prof(6,0,false)).found,true,'chapitre 6 fini avant l\u2019arrivée de NOX : retrouvé d\u2019office');
  const s6=noxStatus(prof(6,5000)); assert.equal(s6.found,true); assert.equal(s6.stage,0); assert.equal(s6.blocked,'mission'); assert.equal(s6.nextChapter,7);
  const a=noxStatus(prof(9,5000)); assert.equal(a.stage,3,'chapitres 7, 8, 9 faits'); assert.equal(a.blocked,'mission');
  const b=noxStatus(prof(12,1000)); assert.equal(b.stage,2,'1000 nano = 2 étapes (833)'); assert.equal(b.blocked,'nano'); assert.ok(b.need>0);
