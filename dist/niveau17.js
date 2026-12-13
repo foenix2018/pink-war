@@ -1,3 +1,6 @@
+import {createSentryEncounter} from './fortification-sentries.js';
+import {attachFortSentries} from './fortification-sentry-art.js';
+import {m17SentrySites} from './fortification-sentry-sites.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -54,7 +57,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js?v=m17-helix-5';
 import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=m17-helix-5';
-import {attachM17Zones} from './m17-zones.js?v=pw-water-1';
+import {attachM17Zones} from './m17-zones.js?v=vigies-remparts-1';
 import {createM17Mission} from './m17-mission.js?v=m17-helix-5';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1';
 
@@ -182,12 +185,17 @@ function closeDocument(){
 }
 
 // ---------- World ----------
+let sentryEncounter,sentryArt;
 function createWorld(profile){
+ sentryArt?.dispose();
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
  zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||!!profile.phone,low:low(),renderer});
+ const present=site=>zones.hasRampart(site.section);
+ sentryEncounter=createSentryEncounter(m17SentrySites(L.Y),{valid:present});
+ sentryArt=attachFortSentries(T,scene,sentryEncounter,{present});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -201,6 +209,7 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:17});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ sentryEncounter.bind(game);
  mission=createM17Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
@@ -230,6 +239,7 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m17-mission.js) ----------
 function startMission(){
+ sentryEncounter.reset();
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
@@ -407,6 +417,7 @@ function gameTick(dt){
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
+ sentryEncounter.tick(game,mission.stageId,activeCampaignEnemies(game));
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();
@@ -501,6 +512,7 @@ function animation(t,frame){
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  if(game?.player)zones?.update(game.player.x,game.player.z,dt,{all:params.has('aerial')});
+ sentryArt?.paint(game?.time??clock,game?.player);
  try{art.update(clock,paused?0:dt,eye,game?.player,{stageId:mission?.stageId,hold:mission?.hold,time:game?.time});}catch(error){console.warn('M17 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
@@ -588,7 +600,7 @@ function begin(){
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
- if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
+ if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();sentryEncounter.reset();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
  if(completed()){startMission();}
  begin();
 });
@@ -641,7 +653,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M17=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m17-fret-v1',aaaRevision:'m17-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({sentries:sentryEncounter?.snapshot(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m17-fret-v1',aaaRevision:'m17-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

@@ -15,6 +15,7 @@ test('silver has directional microtexture, roughness and a real reflection sourc
  }
  assert.ok(vertical>3000&&vertical>horizontal*10);
  for(const a of [albedo,normal,rough])assert.equal(a.length,W*H*4);
+ const hdr=veilleSilverReflection(128,64,{hdr:true});assert.ok(hdr.some((v,i)=>i%4===0&&v>3));
  const p=veilleSilverReflection(),light=[];
  for(let i=0;i<p.length;i+=4)light.push(p[i]);
  assert.ok(Math.max(...light)-Math.min(...light)>100);
@@ -22,6 +23,8 @@ test('silver has directional microtexture, roughness and a real reflection sourc
   const finish=createVeilleSilver(T,{compact}),m=finish.material;
   assert.ok(m.isMeshPhysicalMaterial&&m.metalness>.82&&m.roughness<.42&&m.anisotropy>.2);
   assert.equal(m.envMap.mapping,T.EquirectangularReflectionMapping);
+  assert.equal(m.envMap.type,T.HalfFloatType);assert.equal(m.envMap.colorSpace,T.LinearSRGBColorSpace);
+  assert.ok(m.roughness<.20&&m.metalness>.94);
   assert.equal(m.map.colorSpace,T.SRGBColorSpace);assert.equal(m.normalMap.colorSpace,T.NoColorSpace);
   assert.ok(m.map.image.width<=96&&m.envMap.image.width<=128);
   finish.dispose();

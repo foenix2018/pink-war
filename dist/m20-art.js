@@ -1,4 +1,4 @@
-import {createVeilleSilver} from './m20-brushed-silver.js';
+import {createVeilleSilver} from './m20-brushed-silver.js?v=argent-poli';
 import {buildVeilleFloor,createVeilleDisplays,renderTerraceFieldKit,renderVeilleRoofServices,renderVeilleInteriorWash,renderSilverBezel} from './m20-environment-finish.js?v=argent-brosse';
 import {buildCampaignCloudSky,placeSkyDome} from './campaign-cloud-sky.js';
 import {buildVeilleHorizon} from './m20-horizon.js';
