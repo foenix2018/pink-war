@@ -50,7 +50,7 @@ import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=t
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
 import {joinM01StationSlabs} from './m01bis-station-seams.js';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=matieres-2';
+import {attachM01bisMaterials} from './m01bis-materials.js?v=facades-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -679,7 +679,7 @@ async function boot(){
    return rescueTask??=(async()=>{
      // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
      void loadVehicle('ambulance');void loadVehicle('wreck');
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=revision-2');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=facades-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
@@ -748,7 +748,7 @@ async function boot(){
      void mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
       bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
      }).catch(error=>console.warn('Épave CC0 du viaduc',error));
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=revision-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-1');
      building.name='Carrefour sous viaduc / Blender';
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);

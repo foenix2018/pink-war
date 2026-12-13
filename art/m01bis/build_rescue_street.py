@@ -71,26 +71,62 @@ def shop(n,x,z,w,h,side):
  f=z+side*1.63
  mode=2 if side<0 and 30<x<33 else (int(x)+(2 if side<0 else 0))%3
  skin=(wall,coal,drab)[mode]
- if mode==2:
-  box(n+' · étage en retrait',x,(h+3.03)*.5,z,w,h-3.03,2.77,skin,.035)
-  box(n+' · arrière des boutiques',x,1.52,z-side*.35,w,3.04,1.98,skin,.028)
- else:box(n+' · maçonnerie en retrait',x,h*.5,z,w,h,2.77,skin,.035)
- box(n+' · corniche',x,h+.01,z,w+.20,.27,3.38,st,.047)
+ box(n+' · fond du rez-de-chaussée',x,1.52,z-side*.39,w,3.04,1.94,skin,.025)
+ # Rear shell behind genuine upper window recesses (no wall behind the glass until 49 cm).
+ box(n+' · maçonnerie de fond',x,(h+3.03)*.5,z-side*.33,w,h-3.03,2.77,skin,.03)
+ box(n+' · façades en retour sur pignons',x-w*.5+.09,(h+3.03)*.5,f-side*.37,.20,h-3.03,.82,skin,.022)
+ box(n+' · façades en retour sur pignons',x+w*.5-.09,(h+3.03)*.5,f-side*.37,.20,h-3.03,.82,skin,.022)
+ cornice=drab if mode==1 else cement
+ box(n+' · assise de corniche sur chaînage',x,h-.16,f-side*.14,w+.08,.31,.63,cornice,.034)
+ box(n+' · rive de zinc à double pli',x,h+.025,f-side*.18,w+.16,.058,.72,st,.011)
+ box(n+' · couvertine de parapet',x,h+.16,z,w+.14,.12,3.04,cornice,.028)
  for sx in (-1,1):
-  u=x+sx*(w*.5-.19)
-  box(n+' · jambage porteur',u,h*.5,f,.32,h,.26,cement,.042)
- for y in range(4,int(h),3):
-  box(n+' · bandeau de plancher',x,y-.85,f-side*.02,w-.52,.11,.21,cement)
-  box(n+' · allège',x,y-1.11,f-side*.08,w-.55,.56,.27,skin)
-  box(n+' · linteau filant',x,y+.77,f-side*.08,w-.52,.25,.28,skin)
-  for off in (-.31,0,.31):
+  u=x+sx*(w*.5-.18)
+  box(n+' · chaînage d’angle en pierre',u,h*.5,f-side*.034,.29,h,.35,cornice,.028)
+  for y in range(1,int(h),2):
+   box(n+' · boutisse sur angle',u-sx*.10,y,f+side*.015,.45,.17,.22,cornice,.014)
+ spans=[-.32,0,.32] if w>7 else [-.225,.225]
+ bounds=[x-w*.5+.27]+[x+(spans[j]+spans[j+1])*.5*w for j in range(len(spans)-1)]+[x+w*.5-.27]
+ levels=[y for y in range(4,int(h),3) if y+1.01<h]
+ lower=3.06
+ for row,y in enumerate(levels):
+  height=(1.34,1.58,1.13)[mode];head=y+height*.5;toe=y-height*.5
+  def F(label,u,yy,proj,ww,hh,dd,m,bevel=0):
+   return box(n+' · '+label,u,yy,f+side*proj,ww,hh,dd,m,bevel if 'larmier' in label or 'linteau acier' in label else 0)
+  if toe-lower>.035:F('bande de maçonnerie entre niveaux',x,(lower+toe)*.5,-.22,w,toe-lower+.019,.47,skin,.014)
+  lower=head
+  for j,off in enumerate(spans):
    u=x+off*w
-   ww=w*(.16 if mode==1 else .185)
-   box(n+' · vitrage en retrait',u,y,f-side*.178,ww,1.10,.035,light)
-   for si in (-1,1):
-    box(n+' · joue de tableau',u+si*(ww*.5+.074),y,f-side*.035,.146,1.21,.33,skin)
-   box(n+' · appui saillant',u,y-.575,f,ww+.35,.105,.375,cement)
-   box(n+' · montant de vitrage',u,y,f-side*.144,.058,1.10,.050,st)
+   ww=min((bounds[j+1]-bounds[j])*.67,1.79 if mode!=1 else 1.53)
+   for low,high in [(bounds[j],u-ww*.5),(u+ww*.5,bounds[j+1])]:
+    if high-low>.015:F('trumeau maçonné',(.5*(low+high)),y,-.22,high-low+.012,height,.48,skin,.018)
+   for sx in (-1,1):
+    F('jambage et retour profond',u+sx*(ww*.5-.075),y,-.104,.126,height,.36,cornice,.013)
+   F('appui de fenêtre incliné avec larmier',u,toe-.055,.028,ww+.20,.102,.41,cornice,.017)
+   if mode==0:
+    # Shallow segmental arch, formed by nine stone voussoirs rather than a black rectangle.
+    r=ww*.60;mid=head-r*.775
+    for k in range(9):
+     a=.92+k*1.30/9+.016;b=.92+(k+1)*1.30/9-.016
+     pts=[v(u+rr*math.cos(t),mid+rr*math.sin(t),f+side*d) for d in (-.135,.045) for t,rr in ((a,r),(b,r),(b,r+.135),(a,r+.135))]
+     obj(n+' · voussoir taillé',pts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],cornice)
+    F('sous-linteau discret du châssis',u,head-.054,-.157,ww-.19,.092,.24,st,.009)
+   else:F('linteau acier ou béton débordant',u,head+.038,-.012,ww+.15,.145,.29,cornice,.016)
+   for p in (-1,1):
+    F('deux feuilles vitrées encastrées',u+p*(ww-.229)*.25,y,-.285,(ww-.23)*.50-.032,height-.21,.029,light if (j+p+row)%3 else glaze,.010)
+   F('meneau vertical solidaire du dormant',u,y,-.239,.057,height-.16,.084,st,.008)
+   F('imposte horizontale',u,y+height*.193,-.231,ww-.19,.055,.081,st,.008)
+   if mode==1 and row==0 and j!=1:
+    F('tablette profonde de garde-manger',u,toe-.154,.062,ww+.18,.135,.43,cornice,.022)
+    F('lisse de balconnette',u,toe+.462,.201,ww+.06,.042,.049,st,.006)
+    for bolt in range(5):F('barreau de balconnette ancré',u+(bolt-2)*ww*.20,toe+.172,.184,.023,.55,.033,st)
+   if mode==2 and (j+row)%4==0:
+    F('volet de maintenance partiellement tiré',u-ww*.197,y,-.13,ww*.37,height-.18,.064,st,.011)
+  if mode!=0:F('bandeau de séparation des étages',x,toe-.22,-.030,w-.26,.10,.26,cornice,.014)
+ if h-lower>.10:box(n+' · attique maçonné',x,(h+lower)*.5,f-side*.22,w,h-lower,.46,skin,.018)
+ for yy in (2.90,6.28,9.2):
+  if yy<h-.50:box(n+' · collier sur descente',x+w*.44,yy,f+side*.022,.18,.045,.112,cornice,.009)
+ box(n+' · descente de corniche en zinc',x+w*.44,(h-.51)*.5,f+side*.014,.082,h-.55,.094,st,.012)
  if mode==2:
   for off in (-.24,.24):
    u=x+off*w
@@ -123,6 +159,16 @@ for x,z,w,h,side in [(19,-50.6,8.7,13.,1),(37.1,-50.6,8.2,13.2,1),(46.1,-50.6,8.
 # Le grand porche voûté est le repère du concept, avec linteau en pierre taillée.
 ax,az=27.93,-48.80
 box('Centre de secours · volume haut',ax,7.44,-51.87,8.98,8.32,3.74,wall,.077)
+# Upper dispatch room above the historical arch, with a folded canopy at the roof.
+for u in (25.01,27.93,30.85):
+ box('Centre de secours · appui travée haute',u,8.19,-49.92,1.83,.16,.51,cement,.023)
+ box('Centre de secours · vitrage de transmission',u,9.04,-49.946,1.57,1.52,.045,glaze,.026)
+ for sx in (-1,1):box('Centre de secours · retour et tableau de baie',u+sx*.83,9.04,-49.85,.141,1.68,.37,cement,.023)
+ box('Centre de secours · linteau de baie',u,9.90,-49.84,1.85,.158,.36,cement,.026)
+ box('Centre de secours · meneau vertical',u,9.05,-49.87,.072,1.49,.109,st,.009)
+ box('Centre de secours · imposte horizontale',u,9.35,-49.87,1.56,.053,.101,st,.009)
+box('Centre de secours · couvertine à goutte d’eau',ax,11.50,-49.91,9.03,.15,.69,st,.022)
+
 for s in (-1,1):
  box('Porche · pilier d’appui',ax+s*3.49,2.26,az,.83,4.52,.98,cement,.069)
  for y in (.37,3.38):

@@ -102,6 +102,10 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
         const tint=m.name.startsWith('Brique sombre · gris charbon')?0x878a93:
           m.name.startsWith('Brique sombre · quartier anthracite')?0x7d8590:
           m.name.startsWith('Béton gris · quartier érodé')?0x8e979b:
+          m.name.startsWith('Brique sombre · ancienne messagerie')?0xb47d65:
+          m.name.startsWith('Brique sombre · atelier sombre')?0x777d85:
+          m.name.startsWith('Béton gris · immeuble sur le carrefour')?0xbab1a1:
+          m.name.startsWith('Béton gris · revêtement de la conciergerie')?0x81979c:
           m.name.startsWith('Jaune sécurité · marquage')?0xa78b49:
           m.name.startsWith('Jaune sécurité')?0xf5c54d:
           m.name.startsWith('Acier thermolaqué · tôle charbon')?0x525a63:spec.tint;
