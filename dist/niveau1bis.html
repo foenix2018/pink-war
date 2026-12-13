@@ -24,9 +24,25 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 #boss-hud progress{display:block;width:100%;height:.5rem;margin:.5rem 0 .4rem;accent-color:#ea518a;color:#ea518a;border:0;border-radius:4px;background:#252431}
 #boss-hud progress::-webkit-progress-bar{background:#252431;border-radius:4px}#boss-hud progress::-webkit-progress-value{background:#e45289;border-radius:4px}
 .xr-mode :is(#boss-hud,header,#dot,#stick,#action,#status,#combat,#fire,[data-mission-countdown]){display:none!important}
+#m01-route-loading[hidden]{display:none}
+#m01-route-loading{z-index:10000;position:fixed;inset:0;display:grid;place-items:center;padding:clamp(20px,7vw,72px);background:#090e18}
+#m01-load-card{width:min(100%,520px);padding:clamp(17px,5vw,36px);border:1px solid #6d627d;border-radius:12px;background:#151c27}
+#m01-load-card header{color:#ff88b4;font:bold .76rem ui-monospace,monospace;letter-spacing:.13em}
+#m01-load-title{font-size:clamp(1.25rem,5vw,1.9rem);line-height:1.22;margin:.6rem 0}
+#m01-load-detail,#m01-load-count{margin:.75rem 0;color:#e3dce6}
+#m01-route-progress{width:100%;height:.65rem;accent-color:#ff88b4}
+#m01-load-card a:not([hidden]){display:inline-block;margin:.35rem .5rem .1rem 0;border:1px solid #6d627d;border-radius:5px;padding:.5rem .7rem}
 </style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./m01bis-hud.css?v=touch-2"></head>
-<body><canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m01-pause" type="button" aria-label="Pause">Ⅱ</button><button id="mission-vr" type="button" hidden>VR</button><a href="./index.html">Accueil</a></nav></header>
+<body><section id="m01-route-loading" aria-labelledby="m01-load-title">
+ <div id="m01-load-card"><header>PINK WARS · NIVEAU 01</header>
+ <h1 id="m01-load-title">Préparation du dernier signal</h1>
+ <p id="m01-load-detail" role="status">Caserne AEGIS 07</p>
+ <progress id="m01-route-progress" max="8" value="0" aria-label="Chargement du parcours"></progress>
+ <p id="m01-load-count">0 / 8 zones</p>
+ <a id="m01-load-retry" href="" hidden>Recharger</a><a id="m01-load-compat" hidden>Mode compatible</a><a href="./index.html">Accueil</a></div>
+</section>
+<canvas id="view" aria-label="Station AEGIS 07"></canvas><header><section><b>PINK WARS · 01 BIS</b><div id="objective">Chargement de la station 07…</div></section><nav aria-label="Quitter ou changer de version"><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m01-pause" type="button" aria-label="Pause">Ⅱ</button><button id="mission-vr" type="button" hidden>VR</button><a href="./index.html">Accueil</a></nav></header>
 <div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog><dialog id="m01-pause-panel" aria-label="Pause"><h2>PAUSE</h2><button id="m01-resume" type="button">Reprendre</button> <a href="./index.html">Retour à l’accueil</a></dialog>
 <div id="boss-hud" hidden><span>CERBÈRE-Ω</span><progress id="boss-hp" aria-label="Points de vie de Cerbère" value="2000" max="2000"></progress></div>
 <div id="combat" hidden></div><button id="fire" hidden>Tir</button>
-<script type="module" src="./m01bis-play.js?v=ilot-2"></script></body></html>
+<script type="module" src="./m01bis-play.js?v=parcours-complet-1"></script></body></html>

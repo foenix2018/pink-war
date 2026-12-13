@@ -1,12 +1,13 @@
+import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
 import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
 import {makeM01Guide,guidanceGoal} from './m01bis-guide.js';
 import {splitStationSkyline} from './m01bis-collision-repair.js';
 import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
 import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=porche-2';
-import {attachA3Fitout} from './m01bis-a3-fitout.js?v=beton-a3-2';
+import {attachA3Fitout} from './m01bis-a3-fitout.js?v=facade-1';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
-import {attachWestRoad} from './m01bis-road-wear.js?v=chaussee-1';
+import {attachWestRoad} from './m01bis-road-wear.js?v=parcours-complet-1';
 import {attachCollapsedIsland} from './m01bis-collapse.js?v=chaussee-1';
 import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
 import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
@@ -43,7 +44,7 @@ import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-usage-1-pw-water-2';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=parcours-complet-1';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
@@ -501,8 +502,9 @@ apronLight.position.set(1.2,2.77,-43.92);apronLight.visible=false;scene.add(apro
 const benchLight=new T.PointLight(0xffebce,100,10.5,2);
 benchLight.position.set(7.47,3.02,-20.40);benchLight.visible=false;scene.add(benchLight);
 // Paper sheets on the wall fixtures use ordinary reflected light.
-function mountPrintedSheet(parent, file, x, y, z, width) {
- const map = new T.TextureLoader().load('./assets/m01bis/'+file);
+async function mountPrintedSheet(parent, file, x, y, z, width, loader) {
+ const map = await loader.loadAsync('./assets/m01bis/'+file).catch(()=>null);
+ if(!map)return;
  map.colorSpace = T.SRGBColorSpace;
  map.anisotropy = 4;
  const paper = new T.MeshStandardMaterial({map, roughness:.93});
@@ -526,33 +528,34 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const shop=west&&!bridge&&z>-76.31;
  const interior=street&&!west&&x>21.6&&x<34.4&&z<-50.68;
  const oldStreet=street&&!west;
+ const visibleSet=m01SceneryVisibility(x,z,{ride});
  const bay=z<-13.2&&!street&&!west;
  scene.environmentIntensity=greenhouse?.47:archive?.29:bay?.23:interior||shop?.24:street||z>2?.55:.22;
  if(baseModel)baseModel.visible=(!street&&!west)||(x<29&&z>-54);
  if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
  if(licensedProps.apron)licensedProps.apron.visible=bay&&z<-22&&lift>.55;
  for(const k of ['ambulance','wreck'])if(licensedProps[k])licensedProps[k].visible=oldStreet;
- if(rescueModel)rescueModel.visible=x>6.0&&x<74&&(z>-68||lookingBack)&&z<-29&&lift>.55;
- if(annexModel)annexModel.visible=annexReady&&Math.abs(x-27.93)<19&&z< -39&&z>-77.5;
+ if(rescueModel)rescueModel.visible=visibleSet.street;
+ if(annexModel)annexModel.visible=annexReady&&visibleSet.annex;
  annexCold.visible=annexRose.visible=interior&&annexReady;
  if(interior)annexCare?.update(armedFields.has(10)||stage>10);
- const westInView=westReady&&z<-55&&x>14&&x<90;
+ const westInView=westReady&&visibleSet.west;
  if(westModel){
-   westModel.visible=westInView&&(!bridge||x<60.2||lookingWest);
+   westModel.visible=westInView;
    for(const chunk of westModel.children){
-    if(chunk.name.startsWith('Boutique06_'))chunk.visible=z>-79.0||lookingBack;
+    if(chunk.name.startsWith('Boutique06_'))chunk.visible=visibleSet.shop;
    }
  }
  if(westWeather)westWeather.group.visible=westInView||archive||greenhouse;
  if(bridgeModel){
-  bridgeModel.visible=bridgeReady&&x>39.0&&z<-71.0&&(x<112||lookingWest);
+  bridgeModel.visible=bridgeReady&&visibleSet.viaduct;
   for(const chunk of bridgeModel.children){
    if(chunk.name.startsWith('Horizon07_'))chunk.visible=x<82.4||!a3Ready;
   }
  }
- if(a3Model)a3Model.visible=a3Ready&&x>72&&(z<-62||!greenhouse&&lookingBack);
- if(archiveModel)archiveModel.visible=archiveReady&&x>102&&z>-96&&z<-24&&ride===0;
- if(greenhouseModel)greenhouseModel.visible=greenhouseReady&&x>109&&z>-60;
+ if(a3Model)a3Model.visible=a3Ready&&visibleSet.terrace;
+ if(archiveModel)archiveModel.visible=archiveReady&&visibleSet.archives;
+ if(greenhouseModel)greenhouseModel.visible=greenhouseReady&&visibleSet.greenhouse;
  greenhouseWhite.visible=greenhouse&&ride<.88;
  greenhousePink.visible=greenhouse&&ride<.75;
  cabinLight.visible=greenhouse&&z>-18.3;
@@ -594,7 +597,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  engineLamp.visible=bay&&stage>=5;
  // The yard door, corridor and bay threshold align on the same sightline.
  // Keep the bay behind this opening even when the camera is still in the yard.
- const throughStation = !lookingBack && z <= 26 && Math.abs(x) < 3.2;
+ const throughStation = z <= 26 && Math.abs(x) < 3.2;
  const visible = !street && !west && (z < -13 || throughStation || (z < -8 && Math.abs(x) < 3.2));
  shutter.visible=visible;gateFoot.visible=visible&&lift<5.24;
  for(const mesh of workshopMeshes)mesh.visible=visible;
@@ -622,6 +625,12 @@ function showFieldPanel(stage){
  }
  model.g.visible=true;model.led.material=armedFields.has(stage)?model.green:model.amber;
 }
+function loadingRoute(part,readyCount=0,max=8){
+ const meter=$('m01-route-progress');
+ meter.max=max;meter.value=readyCount;
+ $('m01-load-detail').textContent=part;
+ $('m01-load-count').textContent=readyCount+' / '+max+' zones';
+}
 async function boot(){
  restore();
  if(stage>=SHUTTER_STAGE)setLift(5.48);
@@ -630,20 +639,23 @@ async function boot(){
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
  const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
  // The same photographed dawn appears through openings and in brushed metal.
+ const imageLoader=new T.TextureLoader();
+ const images={loadAsync:url=>m01LoadDeadline(()=>imageLoader.loadAsync(url),{ms:7000,label:url,disposeLate:tex=>tex.dispose()})};
  const dawn=profile.artQuality==='low'?'./assets/m01bis/aube-256.webp':'./assets/cc0-m01-env/vesper-wasteland-dawn.webp';
- new T.TextureLoader().load(dawn, panorama => {
+ const dawnReady=images.loadAsync(dawn).then(panorama => {
   panorama.colorSpace=T.SRGBColorSpace;
   panorama.mapping=T.EquirectangularReflectionMapping;
   scene.background=panorama;
   scene.environment=panorama;
   scene.backgroundIntensity=.72;
   scene.backgroundRotation.y=scene.environmentRotation.y=.48;
- });
+ }).catch(()=>{});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const loader={loadAsync:url=>m01LoadDeadline(()=>gltf.loadAsync(url),{label:url})};
  let cerbereModelTask=null,cerberePreload=false;
  getCerbereAsset=()=>cerbereModelTask??=(loader.loadAsync(CERBERE_ASSET).catch(error=>{cerbereModelTask=null;throw error;}));
  const vehicleTasks={};
@@ -654,11 +666,10 @@ async function boot(){
  }
  const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=caserne-facade-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
- mountPrintedSheet(model,"plan-veille.webp",-8.10,2.23,-12.659,2.05);
- const surfaceOptions={loader:new T.TextureLoader(),low:profile.artQuality==='low'};
+ const stationSheet=mountPrintedSheet(model,'plan-veille.webp',-8.10,2.23,-12.659,2.05,images);
+ const surfaceOptions={loader:images,low:profile.artQuality==='low'};
  const surfaced=attachM01bisMaterials(T,model,surfaceOptions);
- // A slow image must not hold the first playable frame indefinitely.
- await Promise.race([surfaced.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+ const stationFinish=surfaced.ready;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3();
  const isApron=o=>o.name.startsWith('Desserte03_');
@@ -672,20 +683,16 @@ async function boot(){
  yardGallery=attachM01CivilInfra(T,model,'yard',liveOptions);
  hangarBay=attachM01CivilInfra(T,model,'hangar',liveOptions);
  stationRooms=attachM01StationRooms(T,model,liveOptions);
- if(stage<3)void loadVehicle('yard');
- if(stage>=6)void loadVehicle('apron');
  let rescueTask=null;
  function loadRescue(){
    return rescueTask??=(async()=>{
-     // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
-     void loadVehicle('ambulance');void loadVehicle('wreck');
      const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=annexe-facade-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
      const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
-     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+     await materials.ready;
      makeRescueWallWear(T,rescueModel);
      attachM01LivedIn(T,rescueModel,'street',liveOptions);
      attachM01CivilInfra(T,rescueModel,'street',liveOptions);
@@ -706,7 +713,7 @@ async function boot(){
      building.name='Annexe médicale / Blender';
      building.traverse(o=>{if(/^Annexe05_Ouest_[GD]/.test(o.name))westLeaves.push([o,o.position.x,o.name.startsWith('Annexe05_Ouest_G')?-1:1]);});building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);
-     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     await materials.ready;
      attachM01LivedIn(T,building,'annex',liveOptions);
      annexCare=attachAnnexCare(T,building,liveOptions);
      annexModel=building;annexReady=true;
@@ -725,12 +732,12 @@ async function boot(){
      const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=ilot-2');
      building.name='Boutique et îlot / Blender';
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
-     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});
+     await Promise.all([materials.ready,patina]);
      attachM01LivedIn(T,building,'west',liveOptions);
      attachShopFitout(T,building,liveOptions).name='Boutique06_Usage';
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
-     const roadFinish=attachWestRoad(T,building,liveOptions);void roadFinish.ready;
+     const roadFinish=attachWestRoad(T,building,{...liveOptions,loader:images});await roadFinish.ready;
      attachGroundedHorizon(T,building,'west');attachWestPerimeter(T,building,liveOptions);
      attachM01Edges(T,building,'west');westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
@@ -745,14 +752,11 @@ async function boot(){
  }
  function loadBridge(){
    return bridgeTask??=(async()=>{
-     void mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
-      bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
-     }).catch(error=>console.warn('Épave CC0 du viaduc',error));
      const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-2');
      building.name='Carrefour sous viaduc / Blender';
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);
-     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});makeViaductWear(T,building);
+     await Promise.all([materials.ready,patina]);
      attachM01LivedIn(T,building,'viaduct',liveOptions);
      attachViaductService(T,building,liveOptions);
      attachM01CivilInfra(T,building,'viaduct',liveOptions);
@@ -772,11 +776,11 @@ async function boot(){
    return a3Task??=(async()=>{
      const {scene:building}=await loader.loadAsync('./assets/m01bis/terrasse-a3.glb?v=revision-2');
      building.name='Terrasse A3 / Blender';
-     mountPrintedSheet(building,'schema-transmission.webp',115.63,6.61,-99.317,1.38);
+     const sheet=mountPrintedSheet(building,'schema-transmission.webp',115.63,6.61,-99.317,1.38,images);
      building.traverse(o=>{if(/^Sas09_/.test(o.name))archiveGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);attachA3Floor(T,building,liveOptions);
-     await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-     attachM01LivedIn(T,building,'a3',liveOptions);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});attachA3Floor(T,building,liveOptions);
+     await Promise.all([materials.ready,patina]);
+     await sheet;attachM01LivedIn(T,building,'a3',liveOptions);
      attachA3Fitout(T,building,liveOptions);
      a3Mist=makeA3Mist(T,scene,liveOptions);
      attachM01Edges(T,building,'a3');a3Model=building;a3Ready=true;
@@ -801,8 +805,8 @@ async function boot(){
    building.name='Archives végétales / Blender';building.visible=false;scene.add(building);
    building.traverse(o=>{if(/^Porte09[GD]_/.test(o.name))archiveLeaves.push([o,o.position.x,o.name.startsWith('Porte09G_')?-1:1]);});
    building.traverse(o=>{if(/^Sas10[GD]_/.test(o.name))greenhouseLeaves.push([o,o.position.x,o.name.startsWith('Sas10G_')?-1:1]);});
-   const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishArchives(T,building);
-   await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishArchives(T,building);
+   await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'archives',liveOptions);
      attachArchiveApproach(T,building,liveOptions);attachArchiveRampFloor(T,building,liveOptions);
      attachM01Edges(T,building,'archives');archiveModel=building;archiveReady=true;
@@ -821,8 +825,8 @@ async function boot(){
     if(/^Cabine10_/.test(o.name))liftDeck.push([o,o.position.y]);
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
-   const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishGreenhouse(T,building,{low:profile.artQuality==='low'});
-   await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});
+   await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
   })().catch(error=>{
@@ -830,15 +834,30 @@ async function boot(){
     if(ready)$('status').textContent='Grande serre indisponible : recharge la page pour réessayer.';
   });
  }
- const routeWarmup=[loadRescue,loadAnnex,loadWest,loadBridge,loadA3,loadArchives,async()=>{if(archiveReady)await loadGreenhouse();}];
- let warmed=0;
- async function warmChapterRoute(){
-  for(const load of routeWarmup){
-   await load();warmed++;
-   // Let visibility updates and controls breathe between model installs.
-   await new Promise(resolve=>setTimeout(resolve,35));
-  }
- }
+ const routeJobs=[
+  {label:'Quartier des secours',load:loadRescue,isReady:()=>rescueReady},
+  {label:'Annexe médicale',load:loadAnnex,isReady:()=>annexReady},
+  {label:'Boutique Ouest et îlot',load:loadWest,isReady:()=>westReady},
+  {label:'Carrefour du viaduc',load:loadBridge,isReady:()=>bridgeReady},
+  {label:'Relais A3',load:loadA3,isReady:()=>a3Ready},
+  {label:'Archives végétales',load:loadArchives,isReady:()=>archiveReady}
+ ];
+ const limit=surfaceOptions.low?2:3;
+ const maximum=routeJobs.length+2;
+ loadingRoute('Préparation du parcours',1,maximum);
+ const routeState=await preloadM01Route(routeJobs,{limit,onProgress:({ready,label})=>loadingRoute(label,1+ready,maximum)});
+ // The greenhouse installs its movement bindings only after the Archives doors exist.
+ await preloadM01Route([{label:'Grande serre',load:loadGreenhouse,isReady:()=>greenhouseReady}],{onProgress:({ready,label})=>loadingRoute(label,1+routeState.ready+ready,maximum)});
+ loadingRoute('Finitions et véhicules',maximum,maximum);
+ const decoration=['yard','apron','ambulance','wreck','viaduct'];
+ // Keep decodes bounded on mobile. Failed decorative files stay omitted rather than popping in later.
+ await Promise.all([dawnReady,stationFinish,stationSheet,preloadM01Route(decoration.map(key=>({
+  label:key,isReady:()=>true,load:()=>key!=='viaduct'?loadVehicle(key):mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
+   bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
+  }).catch(error=>console.warn('Épave CC0 du viaduc',error))
+ })),{limit})]);
+ const routeLoaded={warmed:routeState.ready+1,total:routeJobs.length+1};
+ loadingRoute('Préparation de la première image',maximum,maximum);
  function setGreenhouseGate(t){
   greenhouseGate=t;
   for(const [o,x,d] of greenhouseLeaves)o.position.x=x+d*1.88*t;
@@ -851,52 +870,26 @@ async function boot(){
   ride=t;const offset=greenhouseLiftY(t);
   for(const [o,y] of liftDeck)o.position.y=y+offset;
  }
- if(stage>=7){
-   await loadRescue();
-   if(!rescueReady&&player.x>12.40){player.x=2.15;player.z=-40;player.yaw=0;}
- }
  if(stage>=ANNEX_STAGE&&player.z<-49.6){
-   await loadAnnex();
-   if(annexReady&&rescueReady)openAnnex(1);
-   else {player.x=27.65;player.z=-47.98;}
+   openAnnex(1);
  }
  if(stage>=WEST_STAGE&&player.z<-63.30){
-   await loadWest();
-   if(westReady&&annexReady)openWest(1);
-   else if(annexReady){player.x=28.14;player.z=-62.8;}
+   openWest(1);
  }
  if(stage>=VIADUCT_STAGE&&player.x>52.2&&player.z<-74.8){
-   await loadBridge();
-   if(bridgeReady&&westReady)openBridge(1);
-   else if(westReady){player.x=50.92;player.z=-87.32;}
+   openBridge(1);
  }
  if(stage>=A3_STAGE&&player.x>85.0&&player.z<-75){
-   await loadA3();
-   if(a3Ready&&bridgeReady)openA3(1);
-   else if(bridgeReady){player.x=83.32;player.z=-92.15;}
+   openA3(1);
  }
  if(stage>=ARCHIVE_STAGE&&player.x>106.2&&player.z>-86.52){
-   // A saved position below the terrace also depends on the earlier scenes for a return trip.
-   if(!annexReady)await loadAnnex();
-   if(!westReady)await loadWest();
-   if(!bridgeReady)await loadBridge();
-   if(!a3Ready)await loadA3();
-   if(annexReady&&westReady&&bridgeReady&&a3Ready){openAnnex(1);openWest(1);openBridge(1);openA3(1);}
-   await loadArchives();
-   if(annexReady&&westReady&&bridgeReady&&a3Ready&&archiveReady){
-    openArchiveGrille(1);if(stage>=20)openArchiveDoor(1);
-   } else if(a3Ready){if(stage>=GREENHOUSE_STAGE)preserveUnavailableSave=true;player.x=118.56;player.z=-86.71;}
+   openAnnex(1);openWest(1);openBridge(1);openA3(1);openArchiveGrille(1);
+   if(stage>=20)openArchiveDoor(1);
  }
- if(stage>=GREENHOUSE_STAGE&&archiveReady){
-  await loadGreenhouse();
-  if(greenhouseReady){
-   if(stage>=25||player.z>-42.10)setGreenhouseGate(1);
-   if(stage>=26&&stage<GREENHOUSE_END)setLiftGate(1);
-   if(stage===GREENHOUSE_END)setRide(1);
-  } else if(stage>GREENHOUSE_STAGE||player.z>-43){
-   preserveUnavailableSave=true;stage=GREENHOUSE_STAGE;ride=0;
-   player.x=119.15;player.z=-43.23;
-  }
+ if(stage>=GREENHOUSE_STAGE){
+  if(stage>=25||player.z>-42.10)setGreenhouseGate(1);
+  if(stage>=26&&stage<GREENHOUSE_END)setLiftGate(1);
+  if(stage===GREENHOUSE_END)setRide(1);
  }
  let drag=null;
  canvas.oncontextmenu=e=>e.preventDefault();
@@ -1049,6 +1042,7 @@ async function boot(){
 
  }
  ready=true;
+ $('m01-route-loading').hidden=true;
  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
@@ -1095,22 +1089,13 @@ async function boot(){
    if(stage===4&&!defenseTask&&!defenseLoadProblem)void loadDefense();
    if(stage===5&&!groupeComplete&&!defenseFailed&&!defenseLoadProblem&&!defense?.running&&!startingGroupe)startGroupe();
    if(stage>6&&defense&&(defense.game.enemies.length||defense.game.bullets.length))defense.reset();
-   if(player.z>-5&&!vehicleTasks.yard)void loadVehicle('yard');
-   if(stage>=SHUTTER_STAGE&&!vehicleTasks.apron)void loadVehicle('apron');
-   if(stage>=SHUTTER_STAGE&&!rescueTask)void loadRescue();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
-   if(stage>=ANNEX_STAGE&&!annexTask)void loadAnnex();
    if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
-   if(stage>=WEST_STAGE&&!westTask)void loadWest();
    if(stage>=WEST_STAGE&&annexReady&&westReady&&westDoor<1&&Math.hypot(player.x-28.14,player.z+63.63)<3.22)openWest(Math.min(1,westDoor+dt*1.9));
-   if(stage>=VIADUCT_STAGE&&!bridgeTask)void loadBridge();
    if(stage>=VIADUCT_STAGE&&westReady&&bridgeReady&&bridgeLift<1&&Math.hypot(player.x-52.81,player.z+87.32)<5.0)openBridge(Math.min(1,bridgeLift+dt*1.28));
-   if(stage>=A3_STAGE&&!a3Task)void loadA3();
    if(stage>=A3_STAGE&&bridgeReady&&a3Ready&&a3Lift<1&&Math.hypot(player.x-85.73,player.z+92.35)<4.0)openA3(Math.min(1,a3Lift+dt*1.3));
-   if(stage>=ARCHIVE_STAGE&&!archiveTask)void loadArchives();
    if(stage>=ARCHIVE_STAGE&&a3Ready&&archiveReady&&archiveGrille<1&&Math.hypot(player.x-118.55,player.z+86.1)<4.0)openArchiveGrille(Math.min(1,archiveGrille+dt*1.6));
    if(stage>=20&&archiveReady&&archiveDoor<1)openArchiveDoor(Math.min(1,archiveDoor+dt*1.75));
-   if(archiveReady&&stage>=GREENHOUSE_STAGE&&!greenhouseTask)void loadGreenhouse();
    if(!cerberePreload&&greenhouseReady&&stage===GREENHOUSE_STAGE&&!clearedFields.has(CERBERE_STAGE)){cerberePreload=true;void getCerbereAsset().catch(()=>{});}
    if(greenhouseReady&&bossLocked()&&greenhouseGate>0)setGreenhouseGate(Math.max(0,greenhouseGate-dt*1.85));
    else if(greenhouseReady&&!bossLocked()&&stage>=GREENHOUSE_STAGE&&greenhouseGate<1&&Math.hypot(player.x-119.15,player.z+41.51)<3.1)
@@ -1219,7 +1204,7 @@ async function boot(){
   pacing:()=>{const v=[...frameSamples].sort((a,b)=>a-b),p=q=>v[Math.floor(q*Math.max(0,v.length-1))]??0;return {samples:v.length,medianMs:p(.5),p95Ms:p(.95),longFrames:v.filter(x=>x>50).length,triangles:renderer.info.render.triangles||0,drawCalls:renderer.info.render.calls||0};},
   inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,hits:hitCount,lastSurface,trails:feedback.stats().laser.trails,sound:gestureAudio?.state}),
   repairedSlabSeams:()=>repairedSlabSeams,
-  routeWarmup:()=>({warmed,total:routeWarmup.length}),
+  routeWarmup:()=>({...routeLoaded}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
@@ -1231,11 +1216,21 @@ async function boot(){
   }
  };
  queueFrame();
- setTimeout(()=>void warmChapterRoute(),100);
 }
 function fail(error){
  if(renderError)return;
- renderError=error;ready=false;$('objective').textContent='La station n’a pas pu être chargée.';
+ renderError=error;
+ const startup=!ready&&!$('m01-route-loading').hidden;
+ if(startup){
+  $('m01-load-title').textContent='Le niveau n’a pas pu être préparé.';
+  $('m01-load-detail').textContent=error instanceof IncompleteM01RouteError?'Zones indisponibles : '+error.missing.join(', ')+'.':'Le chargement s’est interrompu avant le départ.';
+  $('m01-load-retry').hidden=false;
+  if(!(error instanceof IncompleteM01RouteError)&&query.get('renderer')!=='webgl'){
+   const safe=new URL(location.href);safe.searchParams.set('renderer','webgl');
+   const a=$('m01-load-compat');a.href=safe.href;a.hidden=false;
+  }
+ }
+ ready=false;$('objective').textContent='La station n’a pas pu être chargée.';
  $('status').textContent='Recharge la page ou essaie le mode compatible.';
  if(query.get('renderer')!=='webgl'){
    query.set('renderer','webgl');const a=document.createElement('a');a.href=location.pathname+'?'+query;a.textContent=' MODE WEBGL';$('status').style.pointerEvents='auto';$('status').append(a);

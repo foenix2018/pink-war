@@ -98,6 +98,37 @@ export function attachA3Fitout(T,parent,{low=false}={}){
   }
   for(const [x,z] of [[122.06,-94.47],[122.63,-94.37],[123.29,-94.31]])box('iron',x,4.832,z,.192,.049,.186,1);
  }
+ function cabinFacade(){
+  // Wall-mounted exterior air intake and feedthroughs. The doorway at
+  // x=114.26–116.96 and the painted marking on the left stay unobstructed.
+  const x=118.82;
+  box('concrete',x,6.42,-95.125,2.77,1.27,.14);
+  box('iron',x,6.41,-95.023,2.63,1.14,.11,1);
+  box('black',x,6.43,-94.962,2.36,.88,.046);
+  for(const a of [-1.24,1.24]){
+   box('zinc',x+a,6.425,-94.945,.08,.966,.095,1);
+   for(const y of [6.018,6.826])bar('iron',[x+a,y,-94.90],[x+a,y,-94.881],.020);
+  }
+  for(const a of [-.566,.566]){
+   for(let i=0;i<6;i++){
+    const y=6.044+i*.149;
+    bar('iron',[x+a-.54,y+.026,-94.966],[x+a+.54,y+.026,-94.966],.024);
+    box('teal',x+a,y,-94.917,1.082,.041,.087,1);
+   }
+  }
+  box('zinc',x,6.955,-94.945,2.71,.067,.25,1);
+  box('dark',x,6.918,-94.811,2.70,.037,.039,1);
+  box('teal',x,5.60,-95.092,2.52,.072,.118,1);
+  for(const a of [-1.18,1.14]){
+   const u=x+a;
+   pipe('iron',[[u,5.61,-95.06],[u,5.25,-94.98],[u+.18,5.13,-95.02],[u+.42,5.13,-95.044]],.029);
+   for(const y of [5.24,5.46])box('zinc',u,y,-95.067,.096,.035,.15,1);
+  }
+  // Existing portal header sits below a folded weather drip with two ties.
+  box('iron',115.61,7.53,-94.942,2.99,.081,.235,1);
+  box('zinc',115.61,7.548,-94.803,3.04,.031,.067,1);
+  for(const u of [114.33,116.86])bar('iron',[u,7.45,-95.107],[u,7.527,-94.842],.022);
+ }
  function mount(name,x,y,z,create){
   sets=[[],[],[]];create();
   const g=new T.Group();g.name=name;g.position.set(x,y,z);root.add(g);
@@ -112,5 +143,6 @@ export function attachA3Fitout(T,parent,{low=false}={}){
  mount('Montée / balisage de rive',0,0,0,floorWork);
  for(const s of A3_FITOUT)mount(s.id,s.x,4.801,s.z,s.id==='secours'?rack:relay);
  mount('Départ des câbles fixé à la dalle',0,0,0,exteriorCable);
+ mount('Prise d’air et larmier de la cabine A3',0,0,0,cabinFacade);
  return root;
 }

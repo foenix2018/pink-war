@@ -18,7 +18,7 @@ function surfaceColor(x,z){
  const v=.85+wave-tracks+dust*.42;
  return [v+.135*dust,v+.013*dust,v-.10*dust];
 }
-export function attachWestRoad(T,parent,{low=false}={}){
+export function attachWestRoad(T,parent,{low=false,loader:providedLoader}={}){
  let original;
  parent.traverse(o=>{if(o.isMesh&&o.material?.name===WEST_ROAD_MATERIAL)original=o;});
  if(!original)return {root:null,ready:Promise.resolve(false),setEnabled(){}};
@@ -67,7 +67,7 @@ export function attachWestRoad(T,parent,{low=false}={}){
  }
  const ready=Promise.resolve().then(async()=>{
   if(typeof document==='undefined')return false;
-  const loader=new T.TextureLoader();
+  const loader=providedLoader??new T.TextureLoader();
   const maps=await Promise.all(['diff','normal','rough'].map(async type=>{
    try{
     const t=await loader.loadAsync(new URL('./assets/cc0/asphalt_03_'+type+'_512.jpg',import.meta.url).href);

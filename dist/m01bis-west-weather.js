@@ -120,10 +120,9 @@ function finishFor(name) {
  return 'masonry';
 }
 
-function loadFinish(T, family) {
+function loadFinish(T, family, loader) {
  if (!finishSets.has(family)) {
   const [stem, normal, , suffix = '512.jpg'] = finishes[family];
-  const loader = new T.TextureLoader();
   const maps = ['diff', normal, 'rough'].map(async (channel) => {
    const url = new URL('./assets/'+stem+'_'+channel+'_'+suffix, import.meta.url);
    const t = await loader.loadAsync(url.href);
@@ -139,7 +138,7 @@ function loadFinish(T, family) {
  return finishSets.get(family);
 }
 
-export function attachWestPatina(T, building) {
+export function attachWestPatina(T, building,{loader=new T.TextureLoader()}={}) {
  const visited = new Set();
  const tasks = [];
  building.traverse(object => {
@@ -149,7 +148,7 @@ export function attachWestPatina(T, building) {
    visited.add(material);
    const family = finishFor(material.name);
    if (!family) continue;
-   tasks.push(loadFinish(T, family).then(maps => {
+   tasks.push(loadFinish(T, family,loader).then(maps => {
     if (!maps) return;
     [material.map, material.normalMap, material.roughnessMap] = maps;
     if (family === 'masonry' || family === 'paving') material.color.lerp(new T.Color(0xd3c8b9), .27);

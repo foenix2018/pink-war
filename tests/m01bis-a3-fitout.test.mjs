@@ -23,7 +23,7 @@ test('le balisage suit la pente, les armoires reposent sur la dalle et restent l
   }
   let meshes=0,tris=0;
   m.traverse(o=>{if(o.isMesh){meshes++;tris+=o.geometry.attributes.position.count/3;}});
-  assert.ok(meshes<=12&&tris<(low?4600:7500),[meshes,tris]);
+  assert.ok(meshes<=14&&tris<(low?5100:7500),[meshes,tris]);
  }
 });
 test('la montée, le pupitre A3 et la descente restent accessibles',()=>{
@@ -38,4 +38,13 @@ test('la montée, le pupitre A3 et la descente restent accessibles',()=>{
  for(const [x,z] of [[115.70,-93.89],[118.50,-92.2],[118.55,-86.71],[118.55,-85.10]]){
   moveStation(p,x-p.x,z-p.z,...flags);assert.ok(Math.hypot(p.x-x,p.z-z)<.15,JSON.stringify(p));
  }
+});
+test('les grilles de prise d’air sont fixées en façade sans avancer dans l’ouverture de la cabine',()=>{
+ const root=attachA3Fitout(T,new T.Group(),{low:true});root.updateMatrixWorld(true);
+ const fitout=root.getObjectByName('Prise d’air et larmier de la cabine A3');
+ assert.ok(fitout?.children.length<=3);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(fitout,true);
+ assert.ok(ray([118.8,6.45,-94.5],[0,0,-1],.8).length);
+ assert.equal(ray([115.61,6.30,-94.15],[0,0,-1],1.3).length,0);
+ assert.ok(ray([115.61,7.53,-94.43],[0,0,-1],.7).length);
 });
