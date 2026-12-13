@@ -1,3 +1,4 @@
+import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
 import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
 import {attachM01StationRooms} from './m01bis-station-rooms.js?v=caserne-operationnelle-1';
 import {attachM01CivilInfra} from './m01bis-civil-infra.js?v=galeries-1';
@@ -28,7 +29,7 @@ import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=pw-water-2';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-usage-1-pw-water-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
@@ -41,7 +42,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=annexe-soins-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=boutique-usage-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -691,6 +692,7 @@ async function boot(){
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'west',liveOptions);
+     attachShopFitout(T,building,liveOptions).name='Boutique06_Usage';
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);

@@ -83,6 +83,7 @@ export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
    const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>89?125.2:x>50?84.9:51,x-11+22*u));
    let zz=Math.max(-99,Math.min(x>50?-74.8:-76.45,z-12+22*v));
    if(xx<106)zz=Math.max(-96,zz);
+   if(xx>21.34&&xx<34.67&&zz>-76.18&&zz<-65.98)zz=-76.35-v*1.35;
    // No visible rain under the A3 cabin roof or its canvas.
    if(xx>109.68&&xx<121.16&&zz<-95.0)zz=-94.70+v*5.2;
    if(xx>109.6&&xx<114.45&&zz<-92.75&&zz>-95.0)zz=-92.69+v*4.9;

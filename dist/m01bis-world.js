@@ -1,3 +1,4 @@
+import {SHOP_FOOTPRINTS} from './m01bis-shop-plan.js';
 import {ANNEX_CARE_FOOTPRINTS} from './m01bis-annex-care-plan.js';
 import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
 import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
@@ -157,6 +158,7 @@ function archiveOccupancy(x,z,r,door,greenhouse,liftGate){
  return x>111.04+r&&x<127.35-r&&z<-41.86-r&&!ARCHIVE_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 const WEST_STOCK=Object.freeze([
+ ...SHOP_FOOTPRINTS,
  [21.97,-68.42,.37,.98],[21.97,-71.18,.37,.98],[21.97,-73.9,.37,.98],
  [23.35,-74.18,.61,.54],[24.61,-74.18,.61,.54],
  [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
