@@ -32,15 +32,17 @@ test('all solid objects use the visual footprint and correct floor anchoring',()
   const scene=new T.Scene(),rooms=attachM01StationRooms(T,scene,{low});
   let max=0;
   for(const [i,it] of STATION_ROOM_ITEMS.entries()){
-   const mesh=rooms.root.getObjectByName('Caserne · '+it.id),{min,max:high}=new T.Box3().setFromObject(mesh,true);
+   const mesh=rooms.root.getObjectByName('Caserne · '+it.id);
+   const {min,max:high}=new T.Box3().setFromObject(mesh,true);
    const [x,z,w,d]=STATION_ROOM_COLLIDERS[i];
    assert.ok(min.y>=-.013&&min.y<.10,it.id+' floor='+min.y);
-   assert.ok(min.x>=x-w-.025&&high.x<=x+w+.025&&min.z>=z-d-.025&&high.z<=z+d+.025,it.id);
-   assert.ok(mesh.children.length<=3);
-   max+=mesh.children.reduce((sum,m)=>sum+m.geometry.getAttribute('position').count/3,0);
+   const wallMax=it.id==='reception'?STATION_ROOM_COLLIDERS.at(-1)[1]+STATION_ROOM_COLLIDERS.at(-1)[3]:z+d;
+   assert.ok(min.x>=x-w-.025&&high.x<=x+w+.025&&min.z>=z-d-.025&&high.z<=wallMax+.025,it.id);
+   assert.ok(mesh.children.filter(m=>m.isMesh).length<=3);
+   max+=mesh.children.reduce((sum,m)=>sum+(m.isMesh?m.geometry.getAttribute('position').count/3:0),0);
   }
   assert(max<28000,'station total '+max);
-  const indicator=rooms.root.getObjectByName('Caserne · electrical').children.find(m=>m.material.emissiveIntensity>.1);
+  const indicator=rooms.root.getObjectByName('Caserne · electrical').children.find(m=>m.material.emissive.getHex()!==0);
   rooms.update(-9,-16,false);assert.equal(indicator.material.emissiveIntensity,0);
   rooms.update(-9,-16,true);assert.equal(indicator.material.emissiveIntensity,.65);
   rooms.update(6,-7,false);assert.equal(rooms.root.getObjectByName('Caserne / lockers').visible,true);

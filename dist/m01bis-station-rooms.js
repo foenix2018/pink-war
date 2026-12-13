@@ -128,6 +128,29 @@ function buildRoom(T,low,parent,def,controller){
   for(let i=0;i<5;i++)box('dark',-.96,1.135+i*.026,.10,.41,.010,.020);
   handle(-.96,1.277,.10,.19);
   shelfTape(.26,1.08,-.096,1.29);thermos(1.11,1.076,-.073);
+  // An anchored key-and-log rack behind the intake counter; its slotted
+  // face reads as station furniture, not a directional sign.
+  box('dark',-.02,1.93,1.16,3.32,1.20,.098,1);
+  box('warm',-.02,1.94,1.089,3.18,1.115,.071);
+  for(const yy of [1.50,1.85,2.18,2.47])box('grey',-.02,yy,.985,3.18,.042,.247,1);
+  for(const xx of [-1.57,-.58,.46,1.54])box('dark',xx,1.99,1.006,.047,.98,.249,1);
+  for(let i=0;i<9;i++){
+   const h=.211+(i%3)*.022,xx=-1.38+i*.207;
+   box(['teal','warm','grey','blue'][i%4],xx,1.876+h/2,.987,.128,h,.158);
+   box('paper',xx,1.918,.899,.085,.039,.012);
+  }
+  for(const xx of [.73,.94,1.15,1.36]){
+   bar('metal',[xx,2.34,1.076],[xx,2.34,1.01],.014);
+   box('ochre',xx,2.268,1.008,.070,.103,.015);
+   bar('metal',[xx,2.219,1.015],[xx,2.172,1.009],.013);
+  }
+  box('dark',-.02,2.52,1.018,3.18,.084,.093,1);
+  box('lamp',-.02,2.468,.984,2.73,.024,.044,2);
+  // A low-output task light is active only at the counter, untied to the
+  // playable generator circuit (emergency / battery feed).
+  const fill=new T.PointLight(0xffdfbb,22,6,2);fill.position.set(-.05,2.40,.56);g.add(fill);
+  fill.visible=false;g.userData.taskLight=fill;
+
  }else if(id==='waiting'){
   for(const x of [-1.2,0,1.2]){
    line('steel',[[x,.015,-.189],[x,.443,-.182],[x,.46,.184],[x,.022,.21]],.03);
@@ -249,6 +272,8 @@ export function attachM01StationRooms(T,parent,{low=false}={}){
   groups.lockers.visible=x>-2.1&&z<2.65&&z>-14.1;
   groups.technical.visible=x<6.4&&z< -11.1&&z>-28;
   groups.maintenance.visible=z< -12&&z>-42;
+  const fixture=groups.hall.getObjectByName('Caserne · reception')?.userData.taskLight;
+  if(fixture)fixture.visible=groups.hall.visible&&x<-2.62&&x>-12.1;
   for(const material of controlled)material.emissiveIntensity=powered?.65:.0;
  }};
 }
