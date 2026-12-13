@@ -43,6 +43,7 @@ import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
 import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
+import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js';
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
@@ -420,7 +421,7 @@ const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T
 const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
-const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(-11,25,11);
+const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(...M01_MORNING_LIGHT);
 const portal=new T.PointLight(0xffdcc2,65,11,2);portal.position.set(0,3.01,4.59);
 const watch=new T.PointLight(0xffdec1,43,11,2);watch.position.set(-8.1,2.89,-11.4);
 const lockers=new T.PointLight(0xffdec0,38,10,2);lockers.position.set(8.75,2.70,-11.84);
@@ -837,6 +838,7 @@ async function boot(){
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
    const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});attachGreenhouseEntrance(T,building,liveOptions);
+   attachGreenhouseSun(T,building,{low:profile.artQuality==='low'});
    liftDetails=attachGreenhouseLiftDetails(T,building,liveOptions);liftDeck.push([liftDetails.cabin,liftDetails.cabin.position.y]);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
