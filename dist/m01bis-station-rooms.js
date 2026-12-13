@@ -1,10 +1,11 @@
+import {mountStationBreathingGear,makeStationExhaust,addPvoMonitors} from './m01bis-station-equipment.js';
 import {limb,loft,ball,merge} from './geo.js';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js';
 
 const palette={
  steel:0x606d71,metal:0x8c9695,dark:0x3e474b,black:0x272e31,brick:0x80514a,
  red:0x8f4e4b,warm:0x9b7856,fabric:0x696963,beige:0xaaa18d,silver:0xb1b5b2,
- grey:0x8d9597,yellow:0xd9ab62,ochre:0x9d7752,blue:0x617983,teal:0x698582,
+ grey:0x8d9597,yellow:0xd9ab62,ochre:0x9d7752,blue:0x617983,teal:0x698582,navy:0x323d49,rubber:0x4e5143,
  olive:0x626e53,paper:0xbfb5a0,off:0x644d34,ivory:0xb4ad9a,oxide:0x7d5342,chrome:0x969da0,cyan:0x9cc8ce,lamp:0xffe6c6,
  live:0xcebc78,screen:0x354e53
 };
@@ -37,7 +38,7 @@ function buildRoom(T,low,parent,def,controller){
  function handle(x,y,z,w=.18){
   line('silver',[[x-w/2,y,z],[x-w/2,y,z+.039],[x+w/2,y,z+.039],[x+w/2,y,z]],.013);
  }
- function casement(x,w,h,coat='steel',open=false){
+ function casement(x,w,h,coat='steel',open=false,stock=true){
   const back=-.18,front=.26;
   for(const a of [-w/2+.025,w/2-.025])box('dark',x+a,h/2,.037,.049,h,.454,1);
   box(coat,x,h-.025,.045,w,.05,.472,1);
@@ -46,8 +47,8 @@ function buildRoom(T,low,parent,def,controller){
   if(open){
    for(const y of [.35,.73,1.24,1.73].filter(v=>v<h-.13)){
     box('grey',x,y,.043,w-.07,.041,.396,1);
-    handle(x+.21,y+.089,.19,.075);
-    box(y>1?'blue':'ochre',x-.09,y+.087,.037,w*.42,.129,.232);
+    if(stock){handle(x+.21,y+.089,.19,.075);
+     box(y>1?'blue':'ochre',x-.09,y+.087,.037,w*.42,.129,.232);}
    }
   }else{
    box(coat,x,h*.53,front-.037,w-.079,h*.89,.027,1);
@@ -180,7 +181,7 @@ function buildRoom(T,low,parent,def,controller){
   for(const y of [.21,1.86,2.04])box(y===1.86?'steel':'dark',0,y,.031,2.56,.069,.551,1);
   for(const x of [-1.19,1.19])line('metal',[[x,.21,-.202],[x,1.61,-.200],[x,1.86,.284]],.026);
   for(const [i,x] of [-.77,0,.77].entries()){
-   coat(x,.04,i===1?'olive':'brick');helmet(x+.042,1.90,.033);
+   coat(x,.04,i===1?'olive':'navy');helmet(x+.042,1.90,.033);
    for(const dx of [-.095,.095]){
     round('dark',x+dx,.287,.098,.091,.039,.159);
     round('black',x+dx,.386,.017,.089,.15,.082);
@@ -226,13 +227,56 @@ function buildRoom(T,low,parent,def,controller){
   }
   thermos(.235,.999,-.109,'red',.061);shelfTape(-.09,1.002,.08,1.0);
  }else if(id==='spares'){
-  for(const [i,x] of [-.92,0,.92].entries())casement(x,.855,2.09,i===0?'blue':'steel',i>0);
+  for(const [i,x] of [-.92,0,.92].entries())casement(x,.855,2.09,i===0?'blue':'steel',i>0,false);
+  mountStationBreathingGear(T,g,{low});
   for(const x of [-1.17,0,.92]){
    const z=.286;bar('metal',[x,1.96,z],[x,2.32,z],.016);
    line('oxide',[[x-.22,2.17,z],[x+.22,2.17,z],[x+.22,2.22,z]],.023);
   }
   box('dark',0,2.13,.052,2.73,.066,.535,1);
   box('lamp',0,2.101,.287,2.37,.024,.094,2);
+ }else if(id==='washdown'){
+  // Returned kit stops here: deep service basin, glove rack, sealed bin
+  // with foot pedal and retained return hose. This is not the clean EPI shelf.
+  for(const x of [-1.69,-.29]){
+   box('dark',x,.414,-.043,.089,.77,.864,1);
+   box('metal',x,.059,-.042,.157,.111,.808,1);
+  }
+  box('steel',-.99,.746,-.061,1.48,.085,.815,1);
+  for(const x of [-1.705,-.269]){
+   box('silver',x,.937,-.060,.095,.147,.872,1);
+   box('metal',x,.811,-.063,.073,.12,.799,1);
+  }
+  for(const z of [-.474,.355]){
+   box('silver',-.986,.937,z,1.435,.146,.069,1);
+   box('metal',-.986,.818,z,1.392,.103,.059,1);
+  }
+  box('dark',-.986,.803,-.059,1.386,.040,.752,1);
+  for(let i=0;i<15;i++)box('steel',-1.602+i*.088,.820,-.063,.041,.013,.686,1);
+  box('grey',-.983,1.126,-.445,1.50,.39,.066,1);
+  line('chrome',[[-1.28,1.28,-.43],[-1.28,1.40,-.42],[-1.24,1.46,-.32],[-1.15,1.47,-.15],[-1.09,1.40,-.121]],.032);
+  for(const x of [-1.48,-1.05])bar('metal',[x,1.261,-.402],[x,1.261,-.327],.046);
+  box('dark',1.09,.49,-.072,1.33,.81,.875,1);
+  box('olive',1.09,.523,-.071,1.24,.806,.81);
+  box('grey',1.09,.946,-.094,1.38,.059,.878,1);
+  box('dark',1.09,.964,.25,1.18,.018,.138,1);
+  for(const x of [.713,1.437]){
+   handle(x,1.003,.16,.28);
+   round('black',x,.072,.235,.087,.071,.074);
+  }
+  box('yellow',1.09,.48,.366,.45,.18,.014);
+  bar('metal',[1.04,.081,.37],[1.04,.078,.49],.032);
+  box('black',1.04,.078,.495,.163,.032,.069);
+  box('steel',-.86,1.874,-.462,1.58,.088,.085,1);
+  for(const x of [-1.37,-.92,-.49]){
+   bar('metal',[x,1.868,-.435],[x,1.868,-.289],.019);
+   round('rubber',x,1.70,-.31,.102,.164,.049);
+   for(let j=0;j<4;j++)bar('ochre',[x-.071+j*.043,1.69,-.273],[x-.071+j*.043,1.49+(j%2)*.018,-.255],.018,0);
+  }
+  for(let i=0;i<17;i++){
+   const x=-1.85+i*.225;
+   box('yellow',x,.005,.524,.151,.008,.040);
+  }
  }else if(id==='worktop'){
   const wedges=[[-.90,.11],[-.48,-.17],[.48,.18],[.77,-.22]];
   for(const [x,z] of wedges){
@@ -264,6 +308,8 @@ export function attachM01StationRooms(T,parent,{low=false}={}){
  }));
  const controlled=[];
  for(const def of STATION_ROOM_ITEMS)buildRoom(T,low,groups[def.room],def,controlled);
+ const exhaust=makeStationExhaust(T,{low});groups.maintenance.add(exhaust);
+ if(typeof document!=='undefined')addPvoMonitors(T,groups.watch,{low});
  const worktop=buildRoom(T,low,groups.maintenance,{id:'worktop',x:8.39,z:-20.99,a:0},controlled);worktop.position.y=1.006;
  parent.add(root);
  return {root,update(x,z,powered){
