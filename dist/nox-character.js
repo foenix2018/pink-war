@@ -124,7 +124,7 @@ export const NOX_GRUMBLES = P('m',
   ['Prêt. Toujours prêt. Je t\'attends devant la porte. Magne-toi, bordel.',
    'Si on bouge pas bientôt, je vais ronger le mur.']);
 
-export function createNoxTalk(seed = 1) {
+export function createNoxTalk(seed = 1, { onSay = null } = {}) {
   let s = seed >>> 0 || 1;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const bag = new Map();
@@ -134,16 +134,17 @@ export function createNoxTalk(seed = 1) {
     return rest.pop();
   };
   const ph = p => NOX_PHASES.includes(p) ? p : 'wreck';
+  const say = line => { try { onSay?.(line); } catch { /* voix indisponible */ } return line; };
   let current = draw('greet:wreck', NOX_GREETINGS.wreck), turns = 0;
   return {
     get current() { return current; },
     get turns() { return turns; },
     topics: NOX_TOPICS,
-    greet(phase = 'wreck') { phase = ph(phase); current = draw('greet:' + phase, NOX_GREETINGS[phase]); turns = 0; return current; },
-    ask(topicId, phase = 'wreck') { phase = ph(phase); const t = NOX_TOPICS.find(x => x.id === topicId); if (!t) return current; current = draw(t.id + ':' + phase, t.replies[phase]); turns++; return current; },
-    thanks(phase = 'wreck') { phase = ph(phase); current = draw('thanks:' + phase, NOX_THANKS[phase]); turns++; return current; },
-    broke() { current = draw('broke', NOX_BROKE); turns++; return current; },
-    waiting() { current = draw('waiting', NOX_WAITING); turns++; return current; },
-    grumble(phase = 'wreck') { phase = ph(phase); current = draw('grumble:' + phase, NOX_GRUMBLES[phase]); return current; }
+    greet(phase = 'wreck') { phase = ph(phase); current = draw('greet:' + phase, NOX_GREETINGS[phase]); turns = 0; return say(current); },
+    ask(topicId, phase = 'wreck') { phase = ph(phase); const t = NOX_TOPICS.find(x => x.id === topicId); if (!t) return current; current = draw(t.id + ':' + phase, t.replies[phase]); turns++; return say(current); },
+    thanks(phase = 'wreck') { phase = ph(phase); current = draw('thanks:' + phase, NOX_THANKS[phase]); turns++; return say(current); },
+    broke() { current = draw('broke', NOX_BROKE); turns++; return say(current); },
+    waiting() { current = draw('waiting', NOX_WAITING); turns++; return say(current); },
+    grumble(phase = 'wreck') { phase = ph(phase); current = draw('grumble:' + phase, NOX_GRUMBLES[phase]); return say(current); }
   };
 }

@@ -35,7 +35,7 @@ export class NoxLabGame extends ArenaGame {
     for (const t of this.targets) { t.hit = false; delete t.hitAt; }
     this.player.x = LAB_START.x; this.player.z = LAB_START.z; this.player.elevation = 0; this.player.verticalSpeed = 0; this.player.yaw = LAB_START.yaw; this.player.grounded = true;
     this.ammo = WEAPONS.map(w => w.capacity); this.reloadRemaining = 0;
-    this.event('campaign', { title: 'MÉMOIRE EFFACÉE', subtitle: LAB_LINES.reset });
+    this.event('campaign', { title: 'MÉMOIRE EFFACÉE', subtitle: LAB_LINES.reset, nox: true });
   }
   learn(exam) {
     if (this.lab.learned.includes(exam.id)) return;
@@ -45,11 +45,11 @@ export class NoxLabGame extends ArenaGame {
     this.lab.diploma = this.lab.learned.includes('diploma'); this.lab.attempts = (this.lab.attempts || 0) + 1;
     this.persist(); this.run = null; this.reloadedInExam = false;
     this.event('lab-learned', { id: exam.id, title: exam.title });
-    this.event('campaign', { title: exam.title + ' · RETROUVÉ', subtitle: LAB_LINES.learned[exam.id] });
+    this.event('campaign', { title: exam.title + ' · RETROUVÉ', subtitle: LAB_LINES.learned[exam.id], nox: true });
   }
   fail(exam) {
     this.run = null; this.failedAt = this.time;
-    this.event('campaign', { title: exam.title + ' · TROP LENT', subtitle: LAB_LINES.fail[exam.id] || 'On la refait.' });
+    this.event('campaign', { title: exam.title + ' · TROP LENT', subtitle: LAB_LINES.fail[exam.id] || 'On la refait.', nox: true });
   }
   evaluate() {
     const p = this.player, exam = currentExam(this.lab.learned);

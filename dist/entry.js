@@ -1,3 +1,4 @@
+import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=voix-1';
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {campaignStorySource} from './campaign-story-source.js';
@@ -124,6 +125,7 @@ const earlyCancel=e=>e.currentTarget.close();
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',earlyCancel);
 $('sound-button').onclick=()=>{settings.sound=!settings.sound;save();refresh();};
 $('sound-setting').onchange=e=>{settings.sound=e.target.checked;save();};
+$('nox-voice-setting').checked=noxVoiceEnabled();$('nox-voice-setting').onchange=e=>{setNoxVoiceEnabled(e.target.checked);if(e.target.checked)speakNox('Je suis de retour, bordel.');};
 $('music-setting').onchange=e=>{settings.music=setMusicEnabled(e.target.checked);save();refresh();};
 $('sensitivity').oninput=e=>{settings.sensitivity=Number(e.target.value);save();};
 $('quality').onchange=e=>{settings.quality=e.target.value;save();};
@@ -190,7 +192,7 @@ async function begin(intent='play'){
   if(settings.sound||settings.music!==false)try{const Audio=window.AudioContext||window.webkitAudioContext;
     window.__PINKWAR_BOOT_AUDIO ||=new Audio();window.__PINKWAR_BOOT_AUDIO.resume().catch(()=>{});}catch{}
   try{
-    modulePromise ||=import('./game.js?v=noxlab-wallpaper-1');await modulePromise;
+    modulePromise ||=import('./game.js?v=noxlab-wallpaper-voix-1');await modulePromise;
     for(const d of document.querySelectorAll('dialog'))d.removeEventListener('cancel',earlyCancel);
     if(!window.__PINKWAR||window.__PINKWAR.snapshot().phase==='error')throw new Error('Initialisation interrompue.');
     loading=false;

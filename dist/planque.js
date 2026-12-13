@@ -14,7 +14,8 @@ import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
-import {createNoxTalk} from './nox-character.js';
+import {createNoxTalk} from './nox-character.js?v=voix-1';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
 import {noxMemoryAt} from './nox-story.js?v=histoire-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
@@ -73,7 +74,7 @@ let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null;
-const noxTalk=createNoxTalk(20261212);
+const noxTalk=createNoxTalk(20261212,{onSay:line=>speakNox(line)});
 let noxMem=-1;
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
@@ -435,11 +436,11 @@ function noxPanelModel(){
  const topics=noxTalk.topics.map(t=>({id:'nox-'+t.id,label:t.label,sub:t.sub,onSelect:()=>{noxTalk.ask(t.id,st.phase);noxBench?.speak(3.6,clock);refreshImmersionPanel();}}));
  const gifts=full?[]:[...NOX_DEPOSITS.map(v=>({id:'nox-give-'+v,label:'Verser '+v.toLocaleString('fr-FR')+' NP',sub:bal<1?'Réserve personnelle vide':'Tes nano : '+bal.toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(v)})),
   {id:'nox-give-all',label:'Tout verser',sub:'Jusqu’à '+Math.min(bal,NOX_TARGET-st.reserve).toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(NOX_TARGET)}];
- const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
+ const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
  const mem=noxMem>=0?noxMemoryAt(noxMem,st.stage,characterId):null;
  if(mem){
-  const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));noxBench?.speak(3.6,clock);refreshImmersionPanel();};
-  const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;refreshImmersionPanel();}}];
+  const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();};
+  const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;stopNoxVoice();refreshImmersionPanel();}}];
   return {title:'NOX-1',kicker:'DOSSIER NX-1 · '+m.stamp,body:['« '+m.text+' »','SOUVENIR '+(mem.index+1)+' / '+mem.total+' · '+m.title.toUpperCase()],buttons:[...nav,...gifts]};
  }
  const lab={id:'nox-lab',label:'Lancer le laboratoire',sub:'Dix épreuves : il réapprend chaque mouvement',onSelect:enterNoxLab};
@@ -1254,5 +1255,5 @@ function vrFrame(now,xrFrame){
  renderer.render(scene,camera);
 }
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
 void boot();

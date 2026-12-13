@@ -16,6 +16,7 @@ import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
 import { createScene } from './scene.js?v=noxlab-1';
 import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
+import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
@@ -323,7 +324,7 @@ function noxLabHud(lab){
   noxLabPanel.innerHTML=ex?`<small>ÉPREUVE ${String(ex.n).padStart(2,'0')} / ${lab.progress.total}</small><b>${ex.title}</b><span>${ex.goal}</span><p>${ex.hint}</p>${timer}${shots}<div class="pips">${pips}</div>`
     :`<small>DIPLÔME OBTENU</small><b>Les dix mouvements sont de retour</b><span>Reviens quand tu veux, putain.</span><div class="pips">${pips}</div>`;
 }
-function pause() { if (phase !== 'playing') return;document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl.refresh(); $('pause-lab-reset').hidden=game?.mode!=='noxlab'; if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
+function pause() { if (phase !== 'playing') return;stopNoxVoice();document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl.refresh(); $('pause-lab-reset').hidden=game?.mode!=='noxlab'; if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
 function resume() { if (phase !== 'paused') return; for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'playing'; resetInput(); audioReady(); }
 function openPanel(id) { document.exitPointerLock?.();if(id==='settings-dialog')optionsViewControl?.refresh(); if (phase === 'playing') { phase = 'paused'; resetInput();setScreenMusic('paused');ambience?.pause(); } for (const d of document.querySelectorAll('dialog[open]')) d.close(); $(id).showModal(); }
 function closePanel(dialog) { if(dialog.id==='outfit-dialog'){closeOutfit();return;} dialog.close(); if (phase === 'paused') $('pause-dialog').showModal(); }
@@ -377,7 +378,7 @@ async function home() {
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
   document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();
   saberAudio?.update({active:false,equipped:false});
-  noxLabHud(null);world.setLabActive(false);world.setRangeActive(false);world.setCampaignActive(false);selectMode(selectedMode);
+  noxLabHud(null);stopNoxVoice();world.setLabActive(false);world.setRangeActive(false);world.setCampaignActive(false);selectMode(selectedMode);
   $('damage-flash').style.setProperty('--injury', '0'); $('damage-flash').classList.remove('active'); $('wave-announcement').classList.remove('show');
 }
 $('quit-button').onclick = home; $('end-home').onclick = home;
@@ -590,6 +591,7 @@ function handleEvents() {
     if(game.mode==='campaign'&&settings.sound&&audioContext&&['circuit-isolated','workshop-power'].includes(event.type))playFieldCue(audioContext,'isolate',{source:event,listener:game.player,yaw:listenerHeading()});
     armorFeedback().handle(event);
     if(event.type==='campaign'){
+      if(event.nox&&settings.sound!==false)speakNox(event.subtitle);
       if(vr.mode!=='xr')announce(event.title,event.subtitle);
       tone(410,680,.16,.025,'sine');
     }
