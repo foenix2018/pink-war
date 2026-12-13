@@ -36,6 +36,6 @@ test('errors and late parse completion never replace the fallback; late kits are
 });
 test('all 23 optional Blender downloads are guarded without wrapping the essential layout',()=>{
  const source=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
- assert.equal([...source.matchAll(/=loadOptionalAegisDecor\(/g)].length,23);
+ assert.equal([...source.matchAll(/=optionalDecor\(/g)].length,23);
  assert.match(source,/'planque\.pwm\.gz','materials\.json','layout\.json'\]\.map\(f=>fetch/);
 });

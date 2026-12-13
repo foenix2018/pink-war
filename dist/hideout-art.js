@@ -50,7 +50,7 @@ import {createRefugeArt} from './aegis-refuge-art.js?v=vie-2';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=planter-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
-export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false}={}){
+export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false,compactBoot=false}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
  const [meshResponse,materialResponse,layoutResponse]=await Promise.all(['planque.pwm.gz','materials.json','layout.json'].map(f=>fetch(new URL('./assets/hideout/'+f,import.meta.url))));
  for(const response of [meshResponse,materialResponse,layoutResponse])if(!response.ok)throw Error('Ressource de la planque indisponible ('+response.status+')');
@@ -63,7 +63,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const retiredOutfitCrates=replaceLooseOutfitCrates(parsed.primitives,layout);
  const retiredDoorControls=removeOldDoorControls(parsed.primitives,layout.doors);
  const retiredFacades=removeObsoleteDistrictFaces(T,parsed.primitives),materials=new Map(),textures=[],loader=new T.TextureLoader();
- const maps=new Map();
+ const maps=new Map();let textureQueue=Promise.resolve();
  function configureTexture(t,{color=false,scale=1,clamp=false}={}){
   t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
   t.wrapS=t.wrapT=clamp?T.ClampToEdgeWrapping:T.RepeatWrapping;
@@ -71,34 +71,50 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  }
  async function texture(name,{space='hideout',color=false,scale=1,clamp=false}={}){
   const key=[space,name,color,scale,clamp].join('/');
-  if(!maps.has(key))maps.set(key,loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{configureTexture(t,{color,scale,clamp});textures.push(t);return t;}));
+  if(!maps.has(key)){
+   const load=()=>loader.loadAsync(new URL('./assets/'+space+'/'+name,import.meta.url).href).then(t=>{
+    if(compactBoot){
+     const im=t.image,w=im?.naturalWidth||im?.width,h=im?.naturalHeight||im?.height,cap=clamp?768:384;
+     if(w&&h&&Math.max(w,h)>cap){
+      const resized=document.createElement('canvas'),factor=cap/Math.max(w,h);
+      resized.width=Math.max(1,Math.round(w*factor));resized.height=Math.max(1,Math.round(h*factor));
+      const ctx=resized.getContext('2d');if(ctx){ctx.drawImage(im,0,0,resized.width,resized.height);t.image=resized;im.close?.();}
+     }
+    }
+    configureTexture(t,{color,scale,clamp});textures.push(t);return t;
+   });
+   const task=compactBoot?textureQueue.then(load):load();
+   if(compactBoot)textureQueue=task.catch(()=>null);
+   maps.set(key,task);
+  }
   return maps.get(key);
  }
- const lifeTask=loadOptionalAegisDecor(read=>loadAegisVie(T,read),{low});
- const planterTask=loadOptionalAegisDecor(loadAegisCourPlanterKit, {low});
- const briefingTask=loadOptionalAegisDecor(loadAegisBriefingKit, {low});
- const courSidesTask=loadOptionalAegisDecor(loadAegisCourSidesKit, {low});
- const courEntryTask=loadOptionalAegisDecor(loadAegisCourEntryKit, {low});
- const sasTask=loadOptionalAegisDecor(loadAegisSasKit, {low});
- const vestiaireTask=loadOptionalAegisDecor(loadAegisVestiaireKit, {low});
- const logisticsTask=loadOptionalAegisDecor(loadAegisLogisticsKit, {low});
- const landingTask=loadOptionalAegisDecor(loadAegisLandingKit, {low});
- const stairTask=loadOptionalAegisDecor(loadAegisStairKit, {low});
- const archiveTask=loadOptionalAegisDecor(loadAegisArchiveKit, {low});
- const loungeTask=loadOptionalAegisDecor(loadAegisLoungeKit, {low});
- const forumTask=loadOptionalAegisDecor(loadAegisForumKit, {low});
- const canteenTask=loadOptionalAegisDecor(loadAegisCanteenKit, {low});
- const commandTask=loadOptionalAegisDecor(loadAegisCommandKit, {low});
- const clinicTask=loadOptionalAegisDecor(loadAegisClinicKit, {low});
- const lockerTask=loadOptionalAegisDecor(loadAegisLockerKit, {low});
- const dockTask=loadOptionalAegisDecor(loadAegisDockKit, {low});
- const workshopTask=loadOptionalAegisDecor(loadAegisWorkshopKit, {low});
- const gymBytes=loadOptionalAegisDecor(fetchBlenderGym, {low});
- const salonBytes=loadOptionalAegisDecor(fetchBlenderSalon, {low});
- const doorTask=loadOptionalAegisDecor(read=>loadAegisDoorKit({read}), {low});
- const suiteTask=loadOptionalAegisDecor(read=>loadAegisSuiteKit({read}), {low});
+ const optionalDecor=(load,options)=>compactBoot?Promise.resolve(null):loadOptionalAegisDecor(load,options);
+ const lifeTask=optionalDecor(read=>loadAegisVie(T,read),{low});
+ const planterTask=optionalDecor(loadAegisCourPlanterKit, {low});
+ const briefingTask=optionalDecor(loadAegisBriefingKit, {low});
+ const courSidesTask=optionalDecor(loadAegisCourSidesKit, {low});
+ const courEntryTask=optionalDecor(loadAegisCourEntryKit, {low});
+ const sasTask=optionalDecor(loadAegisSasKit, {low});
+ const vestiaireTask=optionalDecor(loadAegisVestiaireKit, {low});
+ const logisticsTask=optionalDecor(loadAegisLogisticsKit, {low});
+ const landingTask=optionalDecor(loadAegisLandingKit, {low});
+ const stairTask=optionalDecor(loadAegisStairKit, {low});
+ const archiveTask=optionalDecor(loadAegisArchiveKit, {low});
+ const loungeTask=optionalDecor(loadAegisLoungeKit, {low});
+ const forumTask=optionalDecor(loadAegisForumKit, {low});
+ const canteenTask=optionalDecor(loadAegisCanteenKit, {low});
+ const commandTask=optionalDecor(loadAegisCommandKit, {low});
+ const clinicTask=optionalDecor(loadAegisClinicKit, {low});
+ const lockerTask=optionalDecor(loadAegisLockerKit, {low});
+ const dockTask=optionalDecor(loadAegisDockKit, {low});
+ const workshopTask=optionalDecor(loadAegisWorkshopKit, {low});
+ const gymBytes=optionalDecor(fetchBlenderGym, {low});
+ const salonBytes=optionalDecor(fetchBlenderSalon, {low});
+ const doorTask=optionalDecor(read=>loadAegisDoorKit({read}), {low});
+ const suiteTask=optionalDecor(read=>loadAegisSuiteKit({read}), {low});
  async function finishTexture(name,{space,color=false,scale=1}){
-  const t=await loadOptionalAegisDecor(async(_read,signal)=>{
+  const t=await optionalDecor(async(_read,signal)=>{
    const response=await fetch(new URL('./assets/'+space+'/'+name,import.meta.url),{signal});
    if(!response.ok)throw Error('Optional finish unavailable');
    const blob=await response.blob();
@@ -119,16 +135,18 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  }
  await Promise.all(Object.entries(definitions).map(async([name,m])=>{
   const color=new T.Color(...m.color),space=m.panorama||m.textureSpace==='hideout'?'hideout':'cc0',scale=m.uvScale||1;
-  const map=m.panorama?
+  let map=null;
+  try{map=m.panorama?
    await texture(REFUGE_WINDOW_PLATE,{space,color:true,clamp:true}).catch(()=>texture(m.panorama,{space,color:true,clamp:true})):
    m.texture?await texture(m.texture,{space,color:true,scale,clamp:m.localUV}):null;
-  if(m.panorama)setupRefugeWindowMap(map);
+  }catch(error){if(!compactBoot)throw error;}
+  if(m.panorama&&map)setupRefugeWindowMap(map);
   // Mobile Ultra adds shared 512px steel/concrete detail; keep other mobile
   // materials and meshes compact and allow missing maps to fall back cleanly.
   const enhanced=iosUltra&&/^(steel|concrete)-/.test(m.normalMap||'');
   const extra=path=>optionalDetail(path,space,scale);
-  const detailNormal=m.normalMap&&(!low||enhanced||/^(fabric|deck)-/.test(m.normalMap));
-  const [normalMap,roughnessMap]=await Promise.all([detailNormal?(enhanced?extra(m.normalMap):texture(m.normalMap,{space,scale})):null,m.roughnessMap&&(!low||enhanced)?(enhanced?extra(m.roughnessMap):texture(m.roughnessMap,{space,scale})):null]);
+  const detailNormal=m.normalMap&&!compactBoot&&(!low||enhanced||/^(fabric|deck)-/.test(m.normalMap));
+  const [normalMap,roughnessMap]=await Promise.all([detailNormal?(enhanced?extra(m.normalMap):texture(m.normalMap,{space,scale})):null,m.roughnessMap&&!compactBoot&&(!low||enhanced)?(enhanced?extra(m.roughnessMap):texture(m.roughnessMap,{space,scale})):null]);
   const Kind=m.frost&&!low?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
   const normalStrength=low&&!enhanced ? .35 : .55;
   const parameters={color:m.localUV?0xffffff:color,map,normalMap,normalScale:new T.Vector2(normalStrength,normalStrength),roughnessMap,bumpMap:!normalMap&&!low&&!m.localUV?map:null,bumpScale:.009,metalness:m.metalness,roughness:roughnessMap?1:m.roughness,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide,emissive:m.localUV?0xffffff:m.emissive?new T.Color(...m.color):0,emissiveMap:m.localUV?map:null,emissiveIntensity:m.localUV?.55:m.emissive||0};
@@ -176,7 +194,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  finally{workshopKit?.dispose();}
  const workshopFrame=attachRoomTransform(T,root,workshop.root,'atelier');
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=hub-fluidite-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=verger-1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=ios-cadre-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=verger-1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
@@ -197,7 +215,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   // depends on the city resource, even if a pending aerial load is dropped.
   city?.dispose();city=null;
  }
- const loadShowcase=()=>loadHideoutShowcase(T,{low,displayOutfits,layout});
+ const loadShowcase=()=>loadHideoutShowcase(T,{low,displayOutfits,layout,maxTextureEdge:compactBoot?384:0});
  const showcase=deferShowcase?deferredRefugeShowcase(new T.Group(),loadShowcase,{
   onError:error=>console.warn('Planque / présentoirs décoratifs',error)
  }):await loadShowcase();
@@ -207,7 +225,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  // The original opaque furniture meshes span walls and entire rooms.
  // Mobile submits only the sector bounds in view, using identical faces.
  const sectors=[],sectorGroups=[];
- if(low||macCompact){
+ if((low||macCompact)&&!compactBoot){
   const dense=new Set(['Métal brossé','Cadres anthracite','Tissu rose','Acier patiné']);
   for(const p of parsed.primitives){
    const original=root.children.find(m=>m.isMesh&&m.geometry===p.geometry);

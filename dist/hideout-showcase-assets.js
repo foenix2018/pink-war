@@ -5,7 +5,21 @@ import {readNanoProfile} from './nano-forge.js';
 import {suitStage} from './armor-progression.js';
 
 // Offline captures of the true animated rigs. No extra live rigs in the hideout.
-export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layout=null}={}){
+async function boundedShowcaseImages(loader,items,max){
+ if(!max)return loader.parseImagesAsync(items);
+ const images={};
+ for(const item of items||[]){
+  const result=await loader.parseImagesAsync([item]);Object.assign(images,result);
+  const source=result[item.uuid],im=source?.data,w=im?.naturalWidth||im?.width,h=im?.naturalHeight||im?.height;
+  if(!w||!h||Math.max(w,h)<=max)continue;
+  const canvas=document.createElement('canvas'),scale=max/Math.max(w,h);
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)continue;
+  ctx.drawImage(im,0,0,canvas.width,canvas.height);source.data=canvas;source.needsUpdate=true;im.close?.();
+ }
+ return images;
+}
+export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layout=null,maxTextureEdge=0}={}){
  async function load(stem){
   const [meshResponse,materialResponse]=await Promise.all([stem+'.pwm.gz',stem+'-materials.json'].map(name=>fetch(new URL('./assets/hideout/'+name,import.meta.url))));
   if(!meshResponse.ok||!materialResponse.ok)throw Error('Présentoir indisponible : '+stem);
@@ -13,7 +27,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
   if(String.fromCharCode(...new Uint8Array(compressed,0,4))==='PWM1')bytes=compressed;
   else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   else{const{gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(compressed));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
-  const definitions=await materialResponse.json(),loader=new T.ObjectLoader(),images=await loader.parseImagesAsync(definitions.images),textures=loader.parseTextures(definitions.textures,images);
+  const definitions=await materialResponse.json(),loader=new T.ObjectLoader(),images=await boundedShowcaseImages(loader,definitions.images,maxTextureEdge),textures=loader.parseTextures(definitions.textures,images);
   for(const texture of Object.values(textures))texture.anisotropy=low?2:4;
   const materials=loader.parseMaterials(definitions.materials,textures),parsed=parsePWM(T,bytes),root=new T.Group();
   // The catalogue is an immutable baked native-weapon mesh; move only the
